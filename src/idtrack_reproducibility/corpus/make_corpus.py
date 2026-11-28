@@ -5,7 +5,7 @@ Usage (in the tree's Python; `pipeline.py make` starts it, as a job or locally):
         [--seed 20261111] [--tables] [--workdir <folder>]
 
 The graph is the configured one of the tree and organism, loaded through the tree's api of the `d4c2dda` generation
-only to sample identifiers: the corpus itself names no version of idtrack. With `--tables` the stratum
+only to sample identifiers: the corpus itself names no version of IDTrack. With `--tables` the stratum
 `gene_table_at_release` is drawn from the raw Ensembl gene table of every assembly and release, read from the
 graph's own folder (the local repository the graph was built in, holding `idtrack_tables/`); without it the stratum
 is left out and no table is read or downloaded.

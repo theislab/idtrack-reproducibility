@@ -27,7 +27,7 @@ Checks (each over every release of the graph's window that the truth has):
   not include is counted as `database_not_in_graph` (the externals file of the organism chooses it).
 
 Outputs in --out: `summary.tsv` (check, class, by_design, count, distinct ids, example), `summary.json`, and one
-`<check>.tsv.gz` with every row that is not `ok`. Nothing here reads idtrack's answers; the graph is read through its
+`<check>.tsv.gz` with every row that is not `ok`. Nothing here reads IDTrack's answers; the graph is read through its
 accessors (`history_edges`, `xref_edges`, `active_releases`, `combined`), which both api generations have.
 """
 import argparse

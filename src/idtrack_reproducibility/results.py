@@ -3,7 +3,7 @@
 The registry `results.toml` names, per benchmark, tree and organism, the scored folder in the data root and the tables
 to take from it. For every table this command writes `results/<family>/<tree>/<organism>/<name>` (a copy of the table
 the pipeline wrote into the scored folder), a row of `results/provenance.tsv` (the file's sha256, the source in the
-data root with its sha256, when the source was scored, the idtrack commit and the graph's content digest), and, for
+data root with its sha256, when the source was scored, the IDTrack commit and the graph's content digest), and, for
 tables of rates, the rows of `results/index.tsv` (one per family, stratum, organism and tree: n, the outcomes, the
 rate and its interval). Regenerating replaces: files of the registry's benchmarks that the registry no longer names
 are removed, so `results/` holds only the current results.

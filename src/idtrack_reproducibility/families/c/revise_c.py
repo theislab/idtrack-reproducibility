@@ -189,7 +189,7 @@ class LabelNames:
 
 
 def rfam_label_rows(org, lines, ctx):
-    """Rules `one_kind_per_database` and `rfam_display_label` (decided, built from idtrack's next version on): an RFAM
+    """Rules `one_kind_per_database` and `rfam_display_label` (decided, built from IDTrack's next version on): an RFAM
     label line (`c4_rfam_label_*`, `c7_rfam_label`) asks the label rows of `RFAM`, which a graph that records a name
     of their own (`record.label_names`) holds under that name (`RFAM label`): the line says so (`from_database_rows:
     labels`; the adapter asks the graph's name, a graph without the record `RFAM`). A label written as the entry's
@@ -268,7 +268,7 @@ def rfam_label_rows(org, lines, ctx):
 
 
 def par_shared_names(org, lines, ctx):
-    """Rule `par_shared_names` (decided, built from idtrack's next version on): a value that the X and Y copies of a
+    """Rule `par_shared_names` (decided, built from IDTrack's next version on): a value that the X and Y copies of a
     pseudoautosomal gene share names the X gene, the Y copy reported apart: the accuracy harness's revision of the
     same name (`make_queries.rev_par_shared_names`, Ensembl's assembly exceptions and GTF places) applied to C's lines."""
     from idtrack_reproducibility.harness import make_queries as M
@@ -311,7 +311,7 @@ class HeldEarly:
 
 
 def display_names_at_release(org, lines, ctx):
-    """Rule `display_names_at_release` (decided, built from idtrack's next version on): every display name of every
+    """Rule `display_names_at_release` (decided, built from IDTrack's next version on): every display name of every
     release is a name of its gene there, whatever database Ensembl filed it under, and NCBI gene ids are read on every
     form (the gene, its transcripts, its translations). A value the reference tree's configuration never holds (rule
     `safe`: `c1_not_held`, `c3_entry`, `c4_*_not_held`, ...) that Ensembl gives a gene in one of these ways at some
@@ -347,7 +347,7 @@ def display_names_at_release(org, lines, ctx):
 
 
 def no_mito_nuclear_step(org, lines, ctx):
-    """Rule `no_mito_nuclear_step` (decided, built from idtrack's next version on): a history step between the
+    """Rule `no_mito_nuclear_step` (decided, built from IDTrack's next version on): a history step between the
     mitochondrial genome and a nuclear sequence is not followed, and the versions of a stable id on its two sides are
     two genes (family A's truth, `truth.TruthA`, follows it). A line read at one release and asked at another whose
     value names, at the release read (`core_xref`, any database's accession or label), a gene of the lineages the rule
@@ -407,7 +407,7 @@ def _carriers_of(org, genes):
 
 
 def mirbase_genes(org, lines, ctx):
-    """Rule `mirbase_genes` (decided, built from idtrack's next version on): a miRBase entry that Ensembl gives to genes
+    """Rule `mirbase_genes` (decided, built from IDTrack's next version on): a miRBase entry that Ensembl gives to genes
     at two loci is no identifier of them: the accuracy harness's revision of the same name
     (`make_queries.rev_mirbase_genes`: the loci from Ensembl's cross-references and the GTFs) applied to C's lines."""
     from idtrack_reproducibility.harness import make_queries as M
@@ -538,7 +538,7 @@ def _read_as(org, ctx, lines, name, reading):
 
 
 def version_not_judged(org, lines, ctx):
-    """Rule `accession_versions`, its edit counters (built in idtrack's next version after its first round): a version dates an accession only where it
+    """Rule `accession_versions`, its edit counters (built in IDTrack's next version after its first round): a version dates an accession only where it
     is a property of the sequence record that holds over time. Of the pairs of consecutive releases at which one link
     (the accession, the Ensembl object with its version, the database) holds, the share in which Ensembl's stored
     `xref.version` differs, measured from Ensembl's cross-references of every release (`truth_c.version_change_shares`);
@@ -590,7 +590,7 @@ def _judged_reading(rec, acc, ver, fam, g, counters):
 
 
 def versions_in_window(org, lines, ctx):
-    """Rule `accession_versions` as built in idtrack's next version after its first round (row I140: an accession's
+    """Rule `accession_versions` as built in IDTrack's next version after its first round (row I140: an accession's
     versions are spellings of its links), on the versions the graph's window had. A version it had is read at the
     latest release with it; a version above every version the accession had is read as the latest where the accession
     is attached at the graph's last release (row I150: elsewhere it is an unknown version, nothing, as rule
@@ -615,7 +615,7 @@ HELD_KIND = re.compile(r"^(c1|c2|c3|c4_rfam_acc|c4_rfam_label|c5_ccds|c5_ottg|c5
 
 
 def database_continuity(org, lines, ctx):
-    """Rule `database_filing` (rows I149 and I157, built in idtrack after its second round): a database of
+    """Rule `database_filing` (rows I149 and I157, built in IDTrack after its second round): a database of
     Ensembl that continues one the graph includes (the links that move between them from one release to the next:
     `truth_c.continuations`, read from Ensembl's cross-references) is that database, so its values are held at its
     releases: RefSeq's accessions that Ensembl filed as `RefSeq_dna` and `RefSeq_dna_predicted` before release 64 are

@@ -1,4 +1,4 @@
-"""Family H: performance. What idtrack costs in time and memory, per tree and organism, measured by the repository's
+"""Family H: performance. What IDTrack costs in time and memory, per tree and organism, measured by the repository's
 own code on the configured graphs (docs/families/h.md).
 
 Measures (each a module run in the tree's Python, writing `<performance>/runs/<tree>/<organism>/<measure>_rep<k>.json`):

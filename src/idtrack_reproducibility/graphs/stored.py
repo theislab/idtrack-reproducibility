@@ -2,12 +2,12 @@
 
 Usage: idtrack-repro graph-stored <graph file> --out <folder>
 
-A graph file is a zip archive of numpy arrays (`.npz`) whose members idtrack compresses where that makes them markedly
+A graph file is a zip archive of numpy arrays (`.npz`) whose members IDTrack compresses where that makes them markedly
 smaller. The copy holds the same members with the same bytes and dates, each stored (`ZIP_STORED`), under the same
 name in `--out`; it loads as the same graph (the same content digest). Its use: family H's `load` measure compares
 the load of the two layouts when a tree is configured a second time with the stored copies as its graphs
 (docs/families/h.md). The copy is written to a temporary name and renamed when complete; the sha256 of both files is
-printed. Nothing imports idtrack.
+printed. Nothing imports `idtrack`.
 """
 from __future__ import annotations
 

@@ -1,9 +1,9 @@
 """The gene ids of Ensembl's GRCh37 site at every release it was served with (76 to 115), for D2's release-mode truth.
-Nothing of idtrack.
+Nothing of IDTrack.
 
 Usage: fetch_grch37.py [first last]
 
-Ensembl keeps serving human GRCh37 beside GRCh38 (`ftp.ensembl.org/pub/grch37/release-<n>/`), and idtrack's human graph
+Ensembl keeps serving human GRCh37 beside GRCh38 (`ftp.ensembl.org/pub/grch37/release-<n>/`), and IDTrack's human graph
 holds that site's genes as assembly 37 at those releases; `infer_source` in release mode merges the assemblies, so a
 release's gene ids are the main GTF's (GRCh38) and the GRCh37 site's. For each release: the core database's `gene`
 table (`mysql/homo_sapiens_core_<n>_37/gene.txt.gz`, or `.gz.bz2`/`.bz2` at some releases; the stable id is the first column that is an Ensembl gene id, the version the next: 13 and 14 from 90 on, 14 and 15 before), its BSD `sum`

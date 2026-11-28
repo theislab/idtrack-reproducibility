@@ -4,20 +4,20 @@ Usage: python -m idtrack_reproducibility.families.g.reading [--organisms ...] [-
 
 Reads `<families>/g/report/disagreements.tsv` (the seeded sample, `sampled`), G's lines, the answers of each tool
 (form best: the release it answered at), the truth store (Ensembl's GTF, names, synonyms and cross-references of
-that release, Ensembl's history) and, for idtrack's wrong lines, the causes of the families' own runs of the tree
+that release, Ensembl's history) and, for IDTrack's wrong lines, the causes of the families' own runs of the tree
 (`<families>/<source family>/runs/<tree>/<organism>/causes.tsv.gz`, or a scoring folder's) with their rows of the
 known-limitations table (`results/limitations/limitations.tsv`). Nothing is fetched. Writes into
 `<families>/g/report/`:
 
   reading.tsv          every sampled line: subject, organism, task, qid, the two verdicts, the answer of the side read
-                       (`got`: the tool's, or idtrack's), the class, its group and its evidence (for idtrack the judge's
+                       (`got`: the tool's, or IDTrack's), the class, its group and its evidence (for IDTrack the judge's
                        reason), and its weight (the lines of its sampling cell, subject x organism x task x outcome
                        pair, per sampled line)
-  reading_classes.tsv  per side (tool, idtrack), subject, task and class: its group, the sampled lines, their share of
+  reading_classes.tsv  per side (tool, IDTrack), subject, task and class: its group, the sampled lines, their share of
                        the side's sampled lines, the weighted share (the estimated share of all the subject's
                        disagreements of that side and task, every organism together), three examples
   reading_summary.tsv  per subject and task: the sampled lines where the tool is wrong and the weighted shares of the
-                       groups below; the sampled lines where idtrack is wrong and the weighted share with a known
+                       groups below; the sampled lines where IDTrack is wrong and the weighted share with a known
                        limitation
 
 A sampled line where the tool is wrong is classed by what the tool did, read in this order:
@@ -56,11 +56,11 @@ question the tool claims` (a reading of another release; a synonym a display-nam
 Ensembl's tables of the tool's release do not name the gene), `the service failed` (the service could not read the
 input).
 
-A sampled line where idtrack is wrong is classed by its cause in the families' runs and that cause's row of the
+A sampled line where IDTrack is wrong is classed by its cause in the families' runs and that cause's row of the
 known-limitations table (`L-...`; the family's and organism's row, else the row of any family that states the cause;
 the cause `unexplained` names none), else by the source family's map of its wrong answers' classes
-(`limitations_map_outcomes.tsv`, `limits_outcomes.classify`) on idtrack's answer. A line no known limitation states is
-read here by what idtrack did (`idtrack_class`, against Ensembl's tables of the release the line asks to): a string
+(`limitations_map_outcomes.tsv`, `limits_outcomes.classify`) on IDTrack's answer. A line no known limitation states is
+read here by what IDTrack did (`idtrack_class`, against Ensembl's tables of the release the line asks to): a string
 that stands for a missing value, refused (`L-missing-values`); a symbol in another case that is another gene's synonym
 (the answer's match `synonym:case`) or a string no Ensembl table of any release holds, answered (the graph holds
 Ensembl's strings only: one held in another case) (`L-case-synonym`); else a new cause (`new: ...`): a gene where the truth names none, the truth's copies on patches or
@@ -177,7 +177,7 @@ def tool_class(line, got, tool_outcome, at, truth, status=None, synonyms=True):
 
 
 def idtrack_class(line, got, at, match=None, reason=None):
-    """What idtrack did on a wrong line that no known limitation states (Ensembl's tables of the release the line asks
+    """What IDTrack did on a wrong line that no known limitation states (Ensembl's tables of the release the line asks
     to, `at`):
     (class, the limitation it falls under, or None for a cause the table does not state)."""
     exp = set(line.get("expect") or [])
@@ -196,7 +196,7 @@ def idtrack_class(line, got, at, match=None, reason=None):
     missing, extra = exp - g, g - exp
     if g and missing and not extra and region(missing) <= {"patch"}:
         # idtrack answers the primary assembly's gene and reports copies apart (`alternative_locus_genes`)
-        return "the truth's copies on patches or haplotypes in the answer (idtrack answers the primary gene)", None
+        return "the truth's copies on patches or haplotypes in the answer (IDTrack answers the primary gene)", None
     if extra and missing and region(extra | missing) <= {"patch"}:
         return "a name on patches answered with another patch's gene", None
     return "another gene", None
@@ -248,7 +248,7 @@ def outcome_maps():
 
 
 def idtrack_outcomes(organism):
-    """{qid: (status, match, reason, got)} of idtrack's scoring on G's lines (view all)."""
+    """{qid: (status, match, reason, got)} of IDTrack's scoring on G's lines (view all)."""
     import pyarrow.parquet as pq
     d = os.path.join(C.family_dir("g"), "runs", "idtrack", "stated", organism, "outcomes")
     out = {}

@@ -13,7 +13,7 @@ Usage: revise_e.py --organism <o> --revision <name> [--dry]
   lines with the source database named stay open (looked up there).
 - `e2_names_every_release` (both judges: the truth's reach): a made-unique form (`X-1`, `X.1`, `X_1`: strata
   `e2_makeunique_*`, `e2_all_makeunique`, `hunt_IN-3`) that Ensembl gives exactly, as a value of any database or as the
-  GTF's gene name, to other genes at a release of the window names those genes too (idtrack reads an identifier at
+  GTF's gene name, to other genes at a release of the window names those genes too (IDTrack reads an identifier at
   the latest release where it exists, rule `start_release`). The truth read names at BioMart's releases only; it now
   reads every release's core cross-references (`core_xref/<release>.tsv.gz`) and GTF: those genes (walked to the
   target) join `expect` (rule `safe`: the string names them). Synonyms are read only at the releases that have
@@ -28,18 +28,18 @@ Usage: revise_e.py --organism <o> --revision <name> [--dry]
   gene carries exactly expects every such gene (the symbol's own gene too); `open` is left only where no gene
   carries it exactly. Published as `e2_case_r1`.
 - `stray_decided` (judge `decided`; published as `e1_dec3`, `e2_dec3`): rule `stray_punctuation` (decided, built in
-  idtrack's next version) composed with the others: punctuation that ends a sentence and quotes at the ends of a string
+  IDTrack's next version) composed with the others: punctuation that ends a sentence and quotes at the ends of a string
   are no part of an identifier, so a string that is a missing value once they are cut (`None.`; strata
   `e1_single_other`, `e1_batch_other`, no source database named) expects `MissingValueError`, as the missing value
   itself does; and E2's junk strings whose cut form is a name (`CLEC1?`: stratum `e2_junk_wild`, the wildcard `?` is
   terminal punctuation) expect the genes the harness's revision `stray_punctuation` gives them (`make_queries`).
 - `e3_missing_items` (judge `decided`; published as `e3_dec`): rule `missing_values` for a batch (decided, built in
-  idtrack's next version): an item of a batch that holds no value as Python, NumPy and pandas hold it (`None`, a float
+  IDTrack's next version): an item of a batch that holds no value as Python, NumPy and pandas hold it (`None`, a float
   NaN, `pd.NA`, `NaT`) is that item's error, `MissingValueError`, and the batch goes on (before, the whole batch was
   refused as holding an item that is no string; any other such item still is): E3's batch lines of such an item
   (strata `e3_batch_nonstring_item`, `e3_batch_pd_string_na`) expect `MissingValueError` under the decided judge.
 - `mirbase_decided` (judge `decided`; published as `<set>_dec<k>`, the next free name of each set the rule changes):
-  rule `mirbase_genes` (decided, built in idtrack's next version): a miRBase entry that Ensembl gives to genes at two
+  rule `mirbase_genes` (decided, built in IDTrack's next version): a miRBase entry that Ensembl gives to genes at two
   loci is no identifier of them; the accuracy harness's revision of that name (`make_queries.rev_mirbase_genes`)
   applied to the decided judge's latest lines.
 - `e8_identity_dec` (judge `decided`): rule `lrg_answers_gene` (decided): an LRG id answers the Ensembl gene

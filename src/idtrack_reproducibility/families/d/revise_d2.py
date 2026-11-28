@@ -6,8 +6,8 @@ Every line is generated again by gen_d2.py (its current truth: synthetic, matric
 (`expect`, `open`) differs from the latest published line of its qid is published in the revision set, with `revised_by`:
 
 - `grch37_site` (2026-11-19): human releases 76 to 115 hold, beside the main GTF's genes, the genes of Ensembl's GRCh37
-  site, which idtrack's graph keeps as assembly 37 and release mode merges; the first truth read only the main GTFs, so
-  lists whose ids also live on GRCh37 tied fewer releases than idtrack (d4c2dda: 1,828 of 5,440 synthetic lines wrong,
+  site, which IDTrack's graph keeps as assembly 37 and release mode merges; the first truth read only the main GTFs, so
+  lists whose ids also live on GRCh37 tied fewer releases than IDTrack (d4c2dda: 1,828 of 5,440 synthetic lines wrong,
   1,382 of them a superset of the expected releases).
 
 - `grch37_site_items` (2026-11-19, `--truth-only`): `d2_r1` regenerated the lines whole, and for the lists with noise of
@@ -16,12 +16,12 @@ Every line is generated again by gen_d2.py (its current truth: synthetic, matric
   asked. `d2_r2` gives every line of the family its first publication's items with the truth computed on them (a
   published question never changes); `d2_r1` stays published and is superseded qid by qid.
 - `core_genes` (2026-11-19, `--truth-only`): human 48 to 51 hold genes of the core database the GTF lacks (unplaced
-  scaffolds; A*'s `TruthA` and finding hh-5), which idtrack's graph holds: lists of 50 to 54 tied fewer releases than
+  scaffolds; A*'s `TruthA` and finding hh-5), which IDTrack's graph holds: lists of 50 to 54 tied fewer releases than
   the graph tells (d4c2dda: 31 synthetic lines wrong after `d2_r2`, every one a superset with 48-51).
 - `versionless_releases` (2026-11-19, `--truth-only`): lists of versioned ids (`d2_v2`) from releases near 77 were
   expected at the releases whose GTF writes the versions, but pig and human GTFs write no versions before 77, while
-  idtrack's graph holds the versions there (from the core tables; finding hh-5): such lines are open with the reason.
-- `band_rule` (2026-11-20, `--truth-only`, set `d2_r4`): idtrack answers the band of releases the list
+  IDTrack's graph holds the versions there (from the core tables; finding hh-5): such lines are open with the reason.
+- `band_rule` (2026-11-20, `--truth-only`, set `d2_r4`): IDTrack answers the band of releases the list
   cannot tell apart (rule `inference_per_release`, a one-sided sign test at 0.05), and in mode `release` counts a release on the
   assembly that serves it. Every line gets the exact tie (`expect`) and the band (`band`) from Ensembl's records alone,
   rule `within_band` (all of the tie, nothing outside the band); the GRCh37 site no longer counts for human 76 to 115

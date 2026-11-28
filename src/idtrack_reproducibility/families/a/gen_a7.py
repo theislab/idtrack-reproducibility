@@ -8,7 +8,7 @@ Transcript and translation ids cost 6 to 18 ms per query on d4c2dda (docs/method
   version at R to the target T (strategy `both`; the stable id where the GTF of R writes no versions, kind `a7_<k>`);
 - `a7_<k>_s`: a seeded sample of (id, release) pairs of the whole matrix (about `--sample` lines over both kinds,
   chosen by crc32 of `20261118:<id>:<release>` below a threshold), the stable id to T (strategy `both`).
-Truth (nothing of idtrack): the gene the GTF of R gives the id (a translation: the gene of its transcript), then that
+Truth (nothing of IDTrack): the gene the GTF of R gives the id (a translation: the gene of its transcript), then that
 gene's walk read by A*'s `gen.Gen.truth_at` (strict walk with living ids, broad, copies apart, locus), as in A1.
 """
 import argparse

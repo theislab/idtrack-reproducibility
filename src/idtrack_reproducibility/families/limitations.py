@@ -42,7 +42,7 @@ F0_MAP = {
     "rfam_family_label": ("L-rfam-labels", "names", "RFAM family labels name many genes",
                           "an RFAM family label attaches the string to genes whose name it is not",
                           "use the gene's own symbol", "decided: rule `rfam_display_label`"),
-    "rule_decided_after_tree": ("L-decided-rules", "rules", "rules decided for idtrack after the tree",
+    "rule_decided_after_tree": ("L-decided-rules", "rules", "rules decided for IDTrack after the tree",
                                 "where a rule decided after the tree answers otherwise (the Y copy of a pseudoautosomal "
                                 "name apart, missing values refused, a lower-case symbol, stray punctuation, an RFAM label "
                                 "only for the gene it is the display name of, a release counted on the assembly that "
@@ -68,8 +68,8 @@ F0_MAP = {
     "variant_lacks_broad": ("L-other-name-sources", "names", "case and separator variants of names from other sources",
                             "as L-other-name-sources for spelling variants", "type the exact spelling", "none"),
     "gtf_lacks_core_gene": ("L-truth-gtf-short", "truth", "genes of a release missing from its GTF",
-                            "human release 48 (NCBI36): the GTF lists 32,354 genes, the core gene table 32,561; idtrack "
-                            "answers genes of the core that the truth's gene list lacks", "none needed (idtrack follows "
+                            "human release 48 (NCBI36): the GTF lists 32,354 genes, the core gene table 32,561; IDTrack "
+                            "answers genes of the core that the truth's gene list lacks", "none needed (IDTrack follows "
                             "the core)", "none (the truth: presence from the core table where the GTF is short)"),
     "newer_version_kind_reversed": ("L-newer-versions", "history", "a version newer than the graph is answered",
                                  "a version above every version of a living id is answered with its gene, flagged "

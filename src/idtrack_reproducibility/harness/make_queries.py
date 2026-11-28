@@ -1,4 +1,4 @@
-"""Build the fixed, seeded query sets of the accuracy harness from Ensembl's own files (never from idtrack).
+"""Build the fixed, seeded query sets of the accuracy harness from Ensembl's own files (never from IDTrack).
 
 Usage: make_queries.py --organism <name> --set <v1|v2|...> --kinds <kind,...|all> [--target 115]
        make_queries.py --organism <name> --set <new> --copies-apart | --names-first [--dry-run]   (a revision set)
@@ -917,7 +917,7 @@ class Ctx78:
     def support(self, rel, gene, v, synonyms=False):
         """In how many of BioMart's sources a gene carries string v at a release (rule `support_ranks_shared_name`): the
         name sources (the display name, HGNC, MGI, UniProt gene name, NCBI label, WikiGene) for a string read as a name;
-        `synonyms` for a string read as a synonym (no gene carries it as a name), the synonyms beside them. idtrack reads
+        `synonyms` for a string read as a synonym (no gene carries it as a name), the synonyms beside them. IDTrack reads
         a string as the names that carry it, else as the synonyms (rule `names_before_synonyms`), and counts the
         databases attaching what it read (`Candidate.entry_support`): a synonym is no source of a name."""
         n = int(self.display(rel)[1].get(gene, ("", ""))[0] == v)
@@ -1206,8 +1206,8 @@ def rev_support(org, lines, C):
 
 
 def rev_support_names(org, lines, C):
-    """Rule `support_ranks_shared_name` with idtrack's count of a name's sources: the support of `support` counted BioMart's
-    synonyms as a source of a name (`name_ambiguous_to_set`, `name_old_to_current`), which idtrack does not (it reads a string as the names that carry it, rule
+    """Rule `support_ranks_shared_name` with IDTrack's count of a name's sources: the support of `support` counted BioMart's
+    synonyms as a source of a name (`name_ambiguous_to_set`, `name_old_to_current`), which IDTrack does not (it reads a string as the names that carry it, rule
     `names_before_synonyms`, and counts the databases attaching those, `Candidate.entry_support`). Every line of
     `rev_support`'s kinds gets the support of the name sources alone (`Ctx78.support`); the lines where that differs
     from what they hold are revised (`support` set, changed, or dropped where the genes no longer differ)."""
@@ -1483,7 +1483,7 @@ def mixed_case_symbols(C, rel):
     writes its symbols in mixed letter case, else None. The authority is the source of most genes' display names in
     BioMart's gene table (MGI Symbol for mouse, HGNC Symbol for human and pig, VGNC Symbol for the macaques); it writes
     in mixed case when more than half of those display names hold a small letter. Rule `single_case_symbols` applies
-    to organisms of that kind only (idtrack reads the same convention from its graph's symbols)."""
+    to organisms of that kind only (IDTrack reads the same convention from its graph's symbols)."""
     def make():
         g2n = C.display(rel)[1]
         sources = collections.Counter(src for name, src in g2n.values() if name and src)

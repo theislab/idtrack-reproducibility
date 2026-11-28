@@ -1,6 +1,6 @@
 # An iteration
 
-An **iteration** is one measurement of an idtrack tree under development: its graphs built and judged, its answers to the [modest set](modest.md) (or to the families' panels) asked and compared with the iteration before it and with the reference, the [regression corpus](corpus.md) asked, and one short report. `idtrack-repro iterate <tree>` makes it as one resumable plan of jobs; calling it again continues the plan where it stands. Code: `idtrack_reproducibility.iterate`.
+An **iteration** is one measurement of an IDTrack tree under development: its graphs built and judged, its answers to the [modest set](modest.md) (or to the families' panels) asked and compared with the iteration before it and with the reference, the [regression corpus](corpus.md) asked, and one short report. `idtrack-repro iterate <tree>` makes it as one resumable plan of jobs; calling it again continues the plan where it stands. Code: `idtrack_reproducibility.iterate`.
 
 ```
 idtrack-repro iterate <tree> [--previous <tree>] [--reference <tree>] [--organisms <o,...|all>] [--families <f,...>]
@@ -94,7 +94,7 @@ Family A's graph fidelity (A0, `<families>/a/a0/<tree>*/`) is listed as kept as 
 
 ## Adding a tree
 
-1. Check out idtrack at the tree's commit, make its environment, and add `[trees.<tree>]` with its graphs where `graph-build` writes them ([README](../README.md#trees), [graphs](graphs.md#places)).
+1. Check out IDTrack at the tree's commit, make its environment, and add `[trees.<tree>]` with its graphs where `graph-build` writes them ([README](../README.md#trees), [graphs](graphs.md#places)).
 2. Add the tree at the end of `[iterations] order`.
 3. `idtrack-repro iterate <tree> --dry`, then `idtrack-repro iterate <tree>`; call it again after the jobs end (or are lost) until every step is `done`, and read `iterate_report.md`.
 4. A run that a result rests on is registered in `results.toml` as the families' documents say.

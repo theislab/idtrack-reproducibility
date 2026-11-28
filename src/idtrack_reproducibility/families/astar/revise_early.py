@@ -6,7 +6,7 @@
 2. `copies_apart_early`: rule `judge_copies_apart`'s copies apart where the GTF labels copies `primary` (no `chr_patch_hapl_scaff`
    file before 82): a gene on a haplotype, patch or alternative-locus sequence of the target release's assembly
    exceptions (`exceptions/<release>.tsv`) goes from `expect` to `apart` when `expect` also holds a gene off them
-   (the regions hunt's J3, decided for idtrack's next version; gen.py writes it so from now on).
+   (the regions hunt's J3, decided for IDTrack's next version; gen.py writes it so from now on).
 Only the lines that change are published (F0's lines.publish), under their qids, after the latest line of each.
 
 Usage: revise_early.py <organism> --set <new name> --revises <set>[,<set>...]   (the sets in their order)

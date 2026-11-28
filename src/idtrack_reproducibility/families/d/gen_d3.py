@@ -1,4 +1,4 @@
-"""Family D3: published marker lists, every symbol asked as a user of the list asks it. Nothing of idtrack is read.
+"""Family D3: published marker lists, every symbol asked as a user of the list asks it. Nothing of IDTrack is read.
 
 Usage: gen_d3.py --organism <homo_sapiens|mus_musculus> [--publish <set>] [--dry]
 
@@ -20,7 +20,7 @@ plus one month) and without a release (`default`).
 **Truth** (Ensembl's: principle 2's first kind): the genes whose GTF `gene_name` the symbol is at the release read
 (exactly as written; else without letter case, `match: case`: PanglaoDB's mouse rows, papers' capitals), walked to
 115 by Ensembl's history (the harness's strict walk with living ids); several genes: rule `set` (`best` any of them,
-`all` all of them). `default` reads it as idtrack's rule `start_release` does: at 115 when the symbol is a name there, else at the
+`all` all of them). `default` reads it as IDTrack's rule `start_release` does: at 115 when the symbol is a name there, else at the
 latest release where it is one. A symbol that is no name at the release read is open; one whose genes Ensembl retired
 without successor is open within the genes that carry it at 115 (an answer elsewhere is wrong).
 

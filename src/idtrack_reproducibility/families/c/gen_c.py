@@ -5,7 +5,7 @@ Usage: gen_c.py <organism> --part c1|c2|c3|c4|c5|c6|c7 --set <name> [--target 11
 
 Every line has `strategy: both` (scored under `best` and `all`), `family: c`, a `stratum`, and `unit` = the external
 identifier without version (C6: the gene). qid `<kind>|<id>|<from or ->|<to>[|<final database>][|db=<from database>]`.
-Truth (nothing of idtrack; `truth_c.py`): Ensembl's xrefs of every release of the window (core dumps), the genes they
+Truth (nothing of IDTrack; `truth_c.py`): Ensembl's xrefs of every release of the window (core dumps), the genes they
 name at the release read; history walks of those genes to the target (family A's `GenA`: A*'s strict walk with living
 ids = `expect`, broad walk = `broad`, copies apart, the locus rule with places mapped across assemblies). The graph's
 scope (which databases at which releases) is the reference tree's configuration (`truth_c.Scope`). The authority's
@@ -102,7 +102,7 @@ def sample(org, what, pop, k):
 class GenC:
     def __init__(self, org, T, families, authority=True, continuity=False):
         """`continuity`: the databases that continue an included one are read as it (rule `database_filing`,
-        `truth_c.continuations`; the corrections of idtrack after its second round), else the configuration's alone."""
+        `truth_c.continuations`; the corrections of IDTrack after its second round), else the configuration's alone."""
         self.org, self.T = org, T
         self.G = GA.GenA(org, T)
         self.tr = self.G.tr

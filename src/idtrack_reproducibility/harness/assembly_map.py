@@ -1,6 +1,6 @@
 """Gene places mapped between assemblies through Ensembl's assembly chain files (`truth/<organism>/chain/`).
 
-Imports nothing of idtrack. A chain file (UCSC chain format, Ensembl's sequence names) aligns blocks of one assembly
+Imports nothing of `idtrack`. A chain file (UCSC chain format, Ensembl's sequence names) aligns blocks of one assembly
 (the chain's target, "from") to another (its query, "to"). A place (sequence, start, end, strand; GTF coordinates,
 1-based and inclusive) is mapped by taking every aligned block that overlaps it, grouping the mapped pieces by the
 sequence and strand they land on, and keeping the group with the most aligned bases: the mapped place spans that

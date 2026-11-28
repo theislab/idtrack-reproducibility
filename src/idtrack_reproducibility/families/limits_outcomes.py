@@ -4,7 +4,7 @@ the class of a wrong answer is read from the line's stratum and the answer itsel
 Usage: limits_outcomes.py --family <f> --map <map.tsv> --out <tsv> <scored folder> [<scored folder> ...]
 
 The map (one per family, `families/<family>/limitations_map_outcomes.tsv`) has the columns `limitation`, `group`,
-`title`, `what`, `user_action`, `fixed_by`, `rule`, `class` (the classes of `causes.py`: a, idtrack is wrong under its
+`title`, `what`, `user_action`, `fixed_by`, `rule`, `class` (the classes of `causes.py`: a, IDTrack is wrong under its
 own decisions; c, the graph lacks what the truth has; ...), `strata` (a regular expression on the stratum) and
 `when`, one of
 

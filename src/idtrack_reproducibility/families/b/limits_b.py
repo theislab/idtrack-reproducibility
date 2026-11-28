@@ -7,7 +7,7 @@ Usage: limits_b.py --out <tsv> <run folder> [<run folder> ...]   (`<run>/scores_
   (`b2_moved_from: history ends` of `report_b.tsv`): every answer is a bridge, which the truth judges by place where
   the two assemblies can be compared, and otherwise leaves undetermined; its size and its outcomes, not a rate;
 - `L-mgi-havana-symbols`: B8's wrong answers of a gene converted to `MGI Symbol` at a release where the symbol MGI gave
-  it was a Havana id (`OTTMUSG…`; MGI's `MRK_List1.rpt` holds each as a withdrawn MGI symbol): idtrack files such a
+  it was a Havana id (`OTTMUSG…`; MGI's `MRK_List1.rpt` holds each as a withdrawn MGI symbol): IDTrack files such a
   label under `Havana gene` (its rule of identifier schemes, `idtrack.build.continuity`, rule 3), so the gene has no
   MGI symbol there (row I170).
 """
@@ -48,7 +48,7 @@ def ends_rows(run, scored):
 
 HAVANA = ("L-mgi-havana-symbols", "external identifiers", "MGI's symbols that were Havana ids are filed as Havana ids",
           "at mouse releases 48 to 54 MGI gave genes without a symbol their Havana id (`OTTMUSG…`) as their symbol "
-          "(MGI's records hold each as a withdrawn symbol: `OTTMUSG00000000990` of MGI:3650286, now Heatr9); idtrack "
+          "(MGI's records hold each as a withdrawn symbol: `OTTMUSG00000000990` of MGI:3650286, now Heatr9); IDTrack "
           "files these labels under `Havana gene` (rule 3 of `idtrack.build.continuity`), so converted to `MGI Symbol` "
           "such a gene answers no symbol there (row I170)",
           "convert to `Havana gene` for these releases, or to `MGI Symbol` at a later release",

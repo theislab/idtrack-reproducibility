@@ -11,7 +11,7 @@ Reads the outcomes (one row per line and view) and the selection table (the patt
   hard_ids.tsv.gz     one row per id: patterns, lineage, lineage size, rows, right, wrong, undetermined, timeout,
                       error, the wrong cells (`kind R->t view`, up to 40)
   open.tsv            the lines left open by the truth (`open: ...` reasons) per reason and stratum
-An id counts under every pattern it has. Nothing of idtrack is read.
+An id counts under every pattern it has. Nothing of IDTrack is read.
 """
 import argparse
 import collections

@@ -6,7 +6,7 @@ Three sources, every number counted from the runs (never typed):
 1. the causes of the wrong answers and errors (`causes_e.py`, judge `now`: what users get from the tree), mapped
    by `MAP` (cause -> limitation); a cause that a decided rule removes is written with that rule as `fixed_by`, so
    that the next tree measures it again;
-2. what idtrack never reads (rule `safe`, answered nothing): forms of real identifiers that are not found (the
+2. what IDTrack never reads (rule `safe`, answered nothing): forms of real identifiers that are not found (the
    share of such lines not answered), per group of strata;
 3. what the docs leave open but users meet (`open` lines that named a gene: `undetermined_answered` of
    `e_summary.tsv`): missing-value spellings read as names, numbers of another organism read in every numeric

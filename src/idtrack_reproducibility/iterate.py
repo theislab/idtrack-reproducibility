@@ -1,4 +1,4 @@
-"""`idtrack-repro iterate <tree>`: one command per iteration of idtrack, a resumable plan of jobs (docs/iterate.md).
+"""`idtrack-repro iterate <tree>`: one command per iteration of IDTrack, a resumable plan of jobs (docs/iterate.md).
 
 Usage:
   idtrack-repro iterate <tree> [--previous <tree>] [--reference <tree>] [--organisms <o,...|all>] [--tables <folder>]

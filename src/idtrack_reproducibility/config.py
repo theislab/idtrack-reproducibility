@@ -1,4 +1,4 @@
-"""The one configuration of the benchmarks: where the data are, which idtrack trees are measured, how jobs run.
+"""The one configuration of the benchmarks: where the data are, which IDTrack trees are measured, how jobs run.
 
 Read from a TOML file and environment variables (README, "Configuration"). The file is the first of:
 `$IDTRACK_REPRO_CONFIG`, `./idtrack-repro.toml`; without one, every default below applies. Relative paths in the
@@ -19,7 +19,7 @@ Locations (each a folder; defaults under the data root):
     modest = "<root>/modest"       # IDTRACK_REPRO_MODEST       the modest set's runs, one folder per tree
     iterations = "<root>/iterations"  # IDTRACK_REPRO_ITERATIONS  the iterations' plans, states and reports, per tree
 
-Trees (an idtrack checkout at a commit, the Python that runs it, its graphs per organism):
+Trees (an IDTrack checkout at a commit, the Python that runs it, its graphs per organism):
 
     [trees.d4c2dda]
     commit = "d4c2dda25b61cf0b33b0a178bed22f745de676d6"
@@ -59,7 +59,7 @@ Jobs (`runner` is `slurm` or `local`; IDTRACK_REPRO_RUNNER):
     max_memory_gb = 300            # the memory they ask at once
     names = ""                     # count only the jobs whose names start so (default: every job of the user)
 
-The module reads no idtrack and runs on Python 3.11 too (the Python of an older tree imports it).
+The module imports no `idtrack` and runs on Python 3.11 too (the Python of an older tree imports it).
 """
 import os
 import sys

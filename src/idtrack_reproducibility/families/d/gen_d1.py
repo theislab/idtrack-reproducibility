@@ -3,10 +3,10 @@
 Usage: gen_d1.py --organism <o> [--publish <set>] [--dry] [--out <truth table .tsv.gz>]
 
 Inputs (read only): rosetta's per-feature tables of its matrices (`r3_build_matrix_locus_dev/out/m02/<dataset>.tsv.gz`:
-every author feature of a source mapped with idtrack, its counts in the source's cells, the source release rosetta used:
+every author feature of a source mapped with IDTrack, its counts in the source's cells, the source release rosetta used:
 stated by the authors or measured) and the datasets' configs (`rosetta/stages/data_preparation/<dataset>/configs/
-prepare.toml`: the declared type, `collapse_suffix`, `other_features`, the stated release). Nothing of idtrack is read
-for the truth (the source release rosetta measured with idtrack's graph is part of the question, not of the truth).
+prepare.toml`: the declared type, `collapse_suffix`, `other_features`, the stated release). Nothing of IDTrack is read
+for the truth (the source release rosetta measured with IDTrack's graph is part of the question, not of the truth).
 
 **The question** (as rosetta asks, `rosetta.preprocessing.author_matrix.gene_ids` and `genes.map_features`): the
 feature reduced as rosetta reduces it (the `collapse_suffix` cut, a version removed for `ensembl_gene_versioned`, an

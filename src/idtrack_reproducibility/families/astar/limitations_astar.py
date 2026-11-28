@@ -26,7 +26,7 @@ LIMITS = {
     "L-astar-1": ("No successor in Ensembl's history: the answer is a bridge elsewhere",
                   "an id whose history ends (retired without successor, or asked before its birth) is answered with "
                   "genes at another place, reached through names or external ids",
-                  "idtrack's bridges (rule `external_bridge`); the decided rule `bridge_same_place` restricts them by place",
+                  "IDTrack's bridges (rule `external_bridge`); the decided rule `bridge_same_place` restricts them by place",
                   "check `ExplainedPath` for external steps; treat answers with bridges as candidates",
                   lambda o, r: o == "wrong" and r.startswith("Ensembl has no successor; not at the query's place")),
     "L-astar-2": ("Places across an assembly handoff that no chain maps cannot be compared",

@@ -9,8 +9,8 @@ the answer (status, match kind, the release the identifier was read at, the erro
 Every row gets a cause; `unexplained` rows are read by hand and given one here.
 
 Writes `<run>/scores_<judge>/causes.tsv.gz` and `causes_summary.tsv` (the common columns: stratum, cause, class,
-rule, answers, units). Classes as F0's: a = idtrack wrong under its own decisions (here mostly a decision not
-built yet: `decided` judge), b = idtrack follows its rule and the truth (the user's meaning) contradicts it,
+rule, answers, units). Classes as F0's: a = IDTrack wrong under its own decisions (here mostly a decision not
+built yet: `decided` judge), b = IDTrack follows its rule and the truth (the user's meaning) contradicts it,
 c = the graph lacks what the truth has, d = the truth or the query is wrong, e = the truth cannot decide.
 """
 import argparse

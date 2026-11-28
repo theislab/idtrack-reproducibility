@@ -3,7 +3,7 @@
 Usage: run_f.py --organism <o> --clone <checkout of the tree> --graph <graph file> --out <families>/f/runs/<tree>/<o>
                 [--set f1_v1]
 
-Runs in an environment with idtrack's `harmonize` extra (anndata 0.13 or later; the package's own environment has none,
+Runs in an environment with IDTrack's `harmonize` extra (anndata 0.13 or later; the package's own environment has none,
 docs/families/f.md "Running it"), with the tree's checkout first on the path (as the common adapter puts it). Nothing is
 judged here: what the harmonizer did is written down, and `score_f.py` judges it against the truth.
 

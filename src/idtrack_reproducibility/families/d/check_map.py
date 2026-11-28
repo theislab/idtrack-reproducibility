@@ -1,5 +1,5 @@
 """The error bound of D1's locus truth across an assembly handoff (gen_d1.py: models mapped exon by exon through
-Ensembl's chain files). Nothing of idtrack.
+Ensembl's chain files). Nothing of IDTrack.
 
 Usage: check_map.py <organism> <last release of the old assembly> <first release of the new one> <out tsv>
 

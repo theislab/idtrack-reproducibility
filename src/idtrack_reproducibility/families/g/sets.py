@@ -23,7 +23,7 @@ A G line is the source line with: `family = g`, `stratum = g_<family>_<source st
 at the target, `b` an Ensembl id at its own release, `c` a symbol or name, `d` a previous symbol, alias or synonym, `e`
 an external identifier), and the genes compared without their versions (`cmp = base`; `expect`, `broad`,
 `open_within`, `apart` and `support`'s keys without versions): most tools answer genes without versions, so every
-subject (idtrack too) is judged at the gene. Nothing of the truth is computed here: the lines are the families'.
+subject (IDTrack too) is judged at the gene. Nothing of the truth is computed here: the lines are the families'.
 """
 import argparse
 import gzip

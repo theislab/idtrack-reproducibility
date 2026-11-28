@@ -7,7 +7,7 @@ Locations (docs/corpus.md, "Files"): everything lies under the configured `<corp
     reference/<organism>.<tree>.harmonize.jsonl.gz                its answers to the HarmonizeFeatures part
     runs/<tree>/<organism>/                                       every run, comparison and log
 
-Nothing here imports idtrack: the tree is put on `sys.path` by `use_clone` in the process that asks it.
+Nothing here imports `idtrack`: the tree is put on `sys.path` by `use_clone` in the process that asks it.
 """
 
 from __future__ import annotations
@@ -60,7 +60,7 @@ def tree(name: str) -> dict:
     """The configured tree (`[trees.<name>]`: commit, source, python, graphs)."""
     t = CFG.get().tree(name)
     if not t["source"]:
-        raise SystemExit(f"tree {name!r} has no `source` (a checkout of idtrack at its commit) in the configuration")
+        raise SystemExit(f"tree {name!r} has no `source` (a checkout of IDTrack at its commit) in the configuration")
     return t
 
 
@@ -86,19 +86,19 @@ def graph_in(repo: str, organism: str) -> str:
 
 def generation(clone: str) -> str:
     """`d4c2dda` (`API.convert_identifier` and the engine's `Track.convert`) or `convert` (the typed api: `API.convert`,
-    from 71690ab on): read from the checkout's files, so that nothing of idtrack is imported to decide it."""
+    from 71690ab on): read from the checkout's files, so that nothing of `idtrack` is imported to decide it."""
     if os.path.exists(os.path.join(clone, "idtrack", "api.py")):
         return "convert"
     if os.path.exists(os.path.join(clone, "idtrack", "_api.py")):
         return "d4c2dda"
-    raise SystemExit(f"{clone}: neither idtrack/api.py nor idtrack/_api.py; not an idtrack checkout")
+    raise SystemExit(f"{clone}: neither idtrack/api.py nor idtrack/_api.py; not an IDTrack checkout")
 
 
 def use_clone(clone: str) -> None:
-    """Put the checkout first on sys.path and make sure no other idtrack is importable before it."""
+    """Put the checkout first on sys.path and make sure no other `idtrack` is importable before it."""
     clone = os.path.abspath(clone)
     if not os.path.isdir(os.path.join(clone, "idtrack")):
-        raise SystemExit(f"not an idtrack checkout: {clone}")
+        raise SystemExit(f"not an IDTrack checkout: {clone}")
     sys.path.insert(0, clone)
     for mod in [m for m in sys.modules if m == "idtrack" or m.startswith("idtrack.")]:
         del sys.modules[mod]

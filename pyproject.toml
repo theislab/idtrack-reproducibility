@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "idtrack-reproducibility"
 version = "0.1.2"
-description = "Benchmarks of idtrack against independent truth: the accuracy harness, the benchmark families, the regression corpus, the weakness hunts and the performance measurements."
+description = "Benchmarks of IDTrack against independent truth: the accuracy harness, the benchmark families, the regression corpus, the weakness hunts and the performance measurements."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# The idtrack the benchmarks measure by default (the installed package; other trees are configured in
+# The IDTrack the benchmarks measure by default (the installed package; other trees are configured in
 # idtrack-repro.toml, see README "Trees"). Pinned to the tag of this repository's version on
 # github.com/theislab/idtrack (README "Installing", the version).
 idtrack = ["idtrack[harmonize] @ git+https://github.com/theislab/idtrack@v0.1.2"]

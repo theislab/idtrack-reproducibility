@@ -19,7 +19,7 @@ refuses an existing name; a change of truth is a revision set holding only the c
 qid, and the line of the latest set (highest `seq`) is the truth of a qid. The harness's sets (`family="harness"`)
 are read where they are (`accuracy/queries/<organism>/`), in the harness's order (`harness_lib.set_names`), with its
 exclusions (`harness_lib.EXCLUDED`, the `excluded` field) and its two judges (`published`: without the revision sets
-of the corrected judge and of the judge following idtrack's decided rules, `harness_lib.REVISED_JUDGES`).
+of the corrected judge and of the judge following IDTrack's decided rules, `harness_lib.REVISED_JUDGES`).
 """
 import datetime
 import gzip

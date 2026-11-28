@@ -1,14 +1,14 @@
 """Family C's authority measure (docs/methods.md principle 2): where each database's own file (`auth` of a line: the
 genes the database itself attaches to its identifier now) and Ensembl's truth (`expect`) differ, the difference is
-Ensembl's and is reported beside idtrack's rate, never as a wrong answer of idtrack; and what a user who trusts the
-database gets from idtrack.
+Ensembl's and is reported beside IDTrack's rate, never as a wrong answer of IDTrack; and what a user who trusts the
+database gets from IDTrack.
 
 Usage: authority_c.py --organism <o> --run <run folder>/<organism> [--sets ...]   writes <run>/authority.tsv
 
 Per stratum and view, over the lines with an `auth` (`["none"]`: the database attaches no gene or has retired the
 identifier): `lines`; `truths_agree` (the authority's genes equal Ensembl's expected genes, by stable id);
 `truths_differ` (and its share: the size of the limitation "Ensembl against the authority"); `auth_only_none` (the
-authority has nothing, Ensembl a gene), `ens_only_none` (Ensembl nothing, the authority a gene); and for idtrack's
+authority has nothing, Ensembl a gene), `ens_only_none` (Ensembl nothing, the authority a gene); and for IDTrack's
 answers: `idtrack_as_auth` (best: nothing when the authority has nothing, else a non-empty part of its genes; all:
 exactly its genes) and its share.
 """

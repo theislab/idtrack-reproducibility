@@ -46,13 +46,13 @@ UND = [
      "the authors' statement and Ensembl's gene lists disagree: the list's ids are genes of another release", "check the stated release", "none")),
     (r"no gene carries the symbol as its Ensembl name", ("L-marker-not-a-name", "names", "a marker string that is no Ensembl name at the list's release",
      "marker lists write aliases, old symbols and protein names (CD45, Ki67): Ensembl's names cannot judge them; the authority's reading is reported beside",
-     "convert the list's symbols with HGNC/MGI first, or read idtrack's match kind", "none")),
+     "convert the list's symbols with HGNC/MGI first, or read IDTrack's match kind", "none")),
     (r"history ends for the genes the symbol names", ("L-marker-retired", "names", "a marker whose gene Ensembl retired", "", "-", "rule `bridge_same_place`")),
     (r"within the wider set", ("L-branch", "history", "ids that branched off while the old id lived on", "", "use `all`", "decided: rule `main_line_first`")),
     # the harness's reasons, on D4's items (the harness's lines asked in lists)
     (r"every returned gene overlaps the query's place", ("L-bridge-at-place", "history",
-     "no successor in Ensembl's history; idtrack answers a gene at the same place",
-     "Ensembl's history ends the id; idtrack bridges (rule `bridge_same_place`) to a gene that overlaps the old place: plausible, "
+     "no successor in Ensembl's history; IDTrack answers a gene at the same place",
+     "Ensembl's history ends the id; IDTrack bridges (rule `bridge_same_place`) to a gene that overlaps the old place: plausible, "
      "not Ensembl's statement", "read the answer as a candidate at the same locus", "decided: rule `bridge_same_place`")),
     (r"places not comparable|no assembly chain from", ("L-no-chain", "history", "no successor and the place does not map: the answer cannot be judged",
      "the old place has no mapping to the target assembly through Ensembl's chain files", "check the answer's place in the explained path", "")),
@@ -61,8 +61,8 @@ UND = [
      "`nan`, `NA`, `None`, `null` in a list are looked up as identifiers (d4c2dda: nothing; 71690ab: `nan` -> SCN11A, `NA` -> XK "
      "in pig, by synonyms) until rule `missing_values` raises MissingValueError for them", "remove missing values before converting",
      "decided: rule `missing_values`")),
-    (r"write no versions in their GTF", ("T-versionless-releases", "truth", "versions at releases whose GTF writes none (not idtrack's)",
-     "pig and human GTFs before 77 (mouse 76) write no versions; idtrack's graph holds them (from the core tables), so whether "
+    (r"write no versions in their GTF", ("T-versionless-releases", "truth", "versions at releases whose GTF writes none (not IDTrack's)",
+     "pig and human GTFs before 77 (mouse 76) write no versions; IDTrack's graph holds them (from the core tables), so whether "
      "such a release belongs to a versioned list's tie cannot be told from the GTFs", "-", "the truth: the core tables' versions")),
     (r"carry the name in more name sources than every expected gene left out", ("L-shared-names", "names", "a name of several genes: `best` keeps the better-supported", "", "use `all`",
      "none (rule `support_ranks_shared_name`: by design)")),

@@ -1,7 +1,7 @@
 """Family C's causes (a plugin of F0's causes.py: `--plugin families/c/causes_c.py`).
 
 Each test reads the scored row (query, expected, got, reason), the explain record where there is one, and Ensembl's
-xref extracts of family C (`truth_c.read_xref`), never idtrack's code:
+xref extracts of family C (`truth_c.read_xref`), never IDTrack's code:
 
 - `accession_version_never_had` (a; rule `accession_versions`, decided: the answer to the open choice Q2, docs/methods.md): a RefSeq or UniProt accession written with a
   version that Ensembl never gave it in the graph's window (below every version, in a gap, or above every version of

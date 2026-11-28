@@ -13,7 +13,7 @@ For every selected id (`selection/<organism>.tsv.gz`, ids present in a GTF of th
   name database of the travel matrix (HGNC Symbol, MGI Symbol, else UniProtKB Gene Name).
 Every line has `strategy` `both` (scored under `best` and `all`).
 
-Truth (truth.py; nothing of idtrack): the strict walk with living ids (`expect`), the broad walk with living and
+Truth (truth.py; nothing of IDTrack): the strict walk with living ids (`expect`), the broad walk with living and
 returned ids (`broad`), both without a step between the mitochondrial genome and a nuclear sequence (rule
 `no_mito_nuclear_step`; sets published before it are revised by revise_rules.py), copies on patches reported apart (rule `judge_copies_apart`), the locus rule with the place mapped across
 assemblies (the corrected judge's `places`); BioMart's values of the expected genes for `astar_db`. The second reading: for
@@ -72,7 +72,7 @@ class Gen:
     def apart_of(self, Ev, rel):
         """Rule `judge_copies_apart`'s copies apart, at every release: a gene on a haplotype, patch or alternative locus (GTF region
         `patch`, or before 82, where the GTF labels them `primary`, a sequence of the release's assembly exceptions:
-        the regions hunt's J3, decided for idtrack's next version) is a copy."""
+        the regions hunt's J3, decided for IDTrack's next version) is a copy."""
         if rel not in self.regions:
             exc = self.exc.rows(rel)
             where = {g: ("patch" if r["region"] == "patch" or (r["seqname"] in exc and any(e["type"] != "PAR" for e in

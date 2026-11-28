@@ -7,7 +7,7 @@ Usage: truth_f.py --organism <o> --check [--set f1_v1]        the F lines whose 
 A feature's expected gene(s) at 115 are its line's `expect`, copied by the generator from the A or B line it was drawn
 from (the latest line of that qid, so the revisions published before the set), and judged by the common scorer with
 the source's rule. A revision of a source line published later is a revision set of F (`--check` lists the lines it
-concerns). Nothing of idtrack is read.
+concerns). Nothing of IDTrack is read.
 
 `decided`: a feature's truth names one destination when it expects one gene (and its broad walk allows no other, and
 it is not open), or nothing (and no place rule could accept a gene: no `locus`, no `broad`); every other feature (several

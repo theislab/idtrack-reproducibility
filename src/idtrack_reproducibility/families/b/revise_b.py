@@ -52,7 +52,7 @@ of the core cross-references whose label it is, the display name; for a line ask
 support of the genes whose strict walk reaches it), where the genes differ; published as `S_<name>` (`_support`).
 
 `--correction support_names` (with `--name`; judge `78`): the support of `support_from_xrefs` counted Ensembl's
-synonyms as a name source; idtrack reads a string as the names that carry it (rule `names_before_synonyms`) and
+synonyms as a name source; IDTrack reads a string as the names that carry it (rule `names_before_synonyms`) and
 counts the databases attaching those (`Candidate.entry_support`), so a synonym is no source (BioMart's synonyms in
 the generator's support, Ensembl's core synonyms in `support_from_xrefs`'s): every B1 line of a name several genes
 carry, with or without `support`, gets the support the published sets give it in their order, of the name sources
@@ -600,7 +600,7 @@ def _generated_support(nb, ln):
 def _support(org, todo, nb=None):
     """{qid: support or None} of B1 lines of a name several genes carry (rule `support_ranks_shared_name`), each by the
     procedure that gave its published support, of name sources alone: a synonym is none (rule `names_before_synonyms`:
-    idtrack reads a string as the names that carry it and counts the databases attaching those,
+    IDTrack reads a string as the names that carry it and counts the databases attaching those,
     `Candidate.entry_support`). At a release with BioMart's tables, the generator's support (`_generated_support`:
     BioMart's name sources, which it counted with BioMart's synonyms); where that leaves the genes equal, and at the
     other releases, the core records' (`_core_support`, the correction `support_from_xrefs`, which counted Ensembl's

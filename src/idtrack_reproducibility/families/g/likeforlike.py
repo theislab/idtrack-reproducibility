@@ -1,12 +1,12 @@
 """The rule of equal truth (docs/families/g.md, "Like for like"): which of G's lines asked at release 115 have the
 same truth at another release T, the release a tool answers at (116: Ensembl REST, MyGene.info, HGNC, UniProt; 114:
-g:Profiler; 111: BridgeDb; 113: EnsDb), so that a tool answering at T is compared with idtrack's graphs of 115 on
+g:Profiler; 111: BridgeDb; 113: EnsDb), so that a tool answering at T is compared with IDTrack's graphs of 115 on
 them only.
 
 Usage: python -m idtrack_reproducibility.families.g.likeforlike --organism <o> --releases 116,114,111 [--draft <folder>]
 
 A line asked to 115 keeps its truth at T when, read from the truth store (Ensembl's GTFs and core tables of every
-release, the core cross-references of 87 on; nothing of idtrack), with the harness's `make_queries.Truth`:
+release, the core cross-references of 87 on; nothing of IDTrack), with the harness's `make_queries.Truth`:
 
 1. every gene its truth names (`expect`, `broad`, `open_within`) is in the GTFs of 115 and of T, and no mapping
    session between them maps it to another id or retires it;

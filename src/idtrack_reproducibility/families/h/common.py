@@ -1,5 +1,5 @@
 """Shared by family H's measurements: locations, the inputs drawn from the corpus, memory readings, the api calls of
-both generations. Imports nothing of idtrack at module level (the measurement modules import the tree's idtrack after
+both generations. Imports nothing of `idtrack` at module level (the measurement modules import the tree's `idtrack` after
 `load` has put it on sys.path).
 
 Locations: a measurement of tree `t` and organism `o` writes `<performance>/runs/<t>/<o>/<measure>_rep<k>.json`

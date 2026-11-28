@@ -23,7 +23,7 @@ Other benchmarks follow the same pattern: the accuracy harness (`harness`), the 
 - **Families**: one lower-case word of letters and digits (`f0`, `astar`, `a`, `e`); the hardest lineages are `astar` (A* in prose).
 - **Strata**: lower case with underscores, prefixed by the family's stratum code where the family has one (`a1_versioned`, `e2_zerowidth`); the harness's strata are its kinds (`retired_split`).
 - **Sets**: `<stratum or group>_v<n>` for a published set, `<set>_r<n>` for a revision set of it (a family's own scheme is kept once published: published names never change); the harness's sets are `v<n>` in publication order.
-- **Trees**: the short commit of idtrack (`d4c2dda`, `71690ab`), with a suffix for a variant run of the same tree (`d4c2dda_s110`: a graph of snapshot 110).
+- **Trees**: the short commit of IDTrack (`d4c2dda`, `71690ab`), with a suffix for a variant run of the same tree (`d4c2dda_s110`: a graph of snapshot 110).
 - **Runs**: `runs/<tree>/<organism>/`.
 - **Result files**: lower case, `[a-z0-9_.-]`, the table's kind first (`report.tsv`, `scores.tsv`, `travel_report.tsv`, `moved_d4c2dda_to_71690ab.tsv`).
 
@@ -33,10 +33,10 @@ A family's query line is the common line ([the common machinery](families/f0.md#
 
 ## Rules of writing
 
-- Truth never comes from idtrack: every expectation is read from Ensembl's or an authority's files, recorded in the truth store with its URL, size, checksum and time.
+- Truth never comes from IDTrack: every expectation is read from Ensembl's or an authority's files, recorded in the truth store with its URL, size, checksum and time.
 - A published set is never rewritten; a change of truth is a revision set.
 - No machine path: every location comes from the configuration (`idtrack_reproducibility.config`); jobs go through `idtrack_reproducibility.jobs.submit`.
-- Cite idtrack's behaviour by its rule's name ([rules](rules.md)); add a rule there when a family needs one.
+- Cite IDTrack's behaviour by its rule's name ([rules](rules.md)); add a rule there when a family needs one.
 - Every number in a document is copied from a generated result, and the document names the result file.
 
 ## Steps

@@ -11,7 +11,7 @@ The graph is the configured one (`[trees.<tree>.graphs]`). For each organism, in
   `--repository`, default the graph's build folder `<graphs>/<tree>/<organism>/build/`). Trees without the command
   (before it existed) are marked `not available`.
 - `history`: the graph's gene history against Ensembl's (`<truth>/<organism>/core/`, the `stable_id_event` and
-  `mapping_session` tables of the snapshot release's core database, read here, nothing of idtrack reads them). Every
+  `mapping_session` tables of the snapshot release's core database, read here, nothing of IDTrack reads them). Every
   gene event of Ensembl between two different stable ids whose session's old release lies in the graph's window: is
   it a history edge from the old `<id>.<version>` to the new one? An event is `held`, `placed` (the record lists it as
   placed with the version of the release), `ids_in_no_table` (an id no release of the graph has) or `missing` (a
@@ -20,7 +20,7 @@ The graph is the configured one (`[trees.<tree>.graphs]`). For each organism, in
   (`genes_without_place_at_an_active_release`, a fault otherwise). For trees whose graph has a record and places (the
   graph format of 2026-11 on); otherwise `not available`.
 - `diff` (with `--against <tree>`): what differs from that tree's configured graph of the organism, read from both
-  files' arrays without idtrack (`graphs.diff`): nodes added and removed by type, cross-reference links per database
+  files' arrays without IDTrack (`graphs.diff`): nodes added and removed by type, cross-reference links per database
   (only in one, other releases, moved to another database), history edges added and removed.
 
 The exit status is 1 when `verify` fails or `history` finds a fault.

@@ -15,8 +15,8 @@ root = "data"
 # modest = "data/modest"            # the modest set's runs, one folder per tree (docs/modest.md)
 # iterations = "data/iterations"    # the iterations' plans, states and reports, one folder per tree (docs/iterate.md)
 
-# The idtrack trees the benchmarks measure: a checkout of github.com/theislab/idtrack at the commit, the Python that
-# runs it (an environment with idtrack's dependencies; default: the Python running this package) and its graphs.
+# The IDTrack trees the benchmarks measure: a checkout of github.com/theislab/idtrack at the commit, the Python that
+# runs it (an environment with IDTrack's dependencies; default: the Python running this package) and its graphs.
 [trees.d4c2dda]
 commit = "d4c2dda25b61cf0b33b0a178bed22f745de676d6"
 source = "trees/d4c2dda"

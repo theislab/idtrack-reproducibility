@@ -52,7 +52,7 @@ MODE_D4C2DDA = {"release": "ensembl_release", "assembly_release": "assembly_ense
 
 
 def decode(v):
-    """An encoded value (module docstring) as the Python value passed to idtrack."""
+    """An encoded value (module docstring) as the Python value passed to IDTrack."""
     if not isinstance(v, dict) or "$" not in v:
         return v
     c, x = v["$"], v.get("v")

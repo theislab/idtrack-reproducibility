@@ -1,6 +1,6 @@
 """Family B's truth: what a string names at every release, from Ensembl's own tables, and what the authorities say.
 
-Nothing here reads idtrack. Sources (the one truth store `accuracy/truth/<organism>/`, every file in SOURCES.tsv):
+Nothing here reads IDTrack. Sources (the one truth store `accuracy/truth/<organism>/`, every file in SOURCES.tsv):
 
 - **display names**: the GTF's `gene_name` of every release (Ensembl's display name; `gtf/genes_<R>.tsv.gz`), with
   the region (primary, patch) where the release's GTF marks patches (human and mouse from 82);
@@ -14,7 +14,7 @@ Nothing here reads idtrack. Sources (the one truth store `accuracy/truth/<organi
   whose other name sources are not read, an answer within the reach is open, an answer outside it is wrong;
 - **the history**: the harness's walks (`astar.truth.TruthA`: `make_queries.Truth` with sessions placed where they
   take effect, the core genes the GTF lacks), strict with living ids, broad with ids brought back (rule `resurrection`);
-- **the authorities** (principle 2, measured beside idtrack, never a wrong answer): HGNC's complete set (symbol,
+- **the authorities** (principle 2, measured beside IDTrack, never a wrong answer): HGNC's complete set (symbol,
   prev_symbol, alias_symbol, ensembl_gene_id) and withdrawn list; MGI's MRK_List1 (withdrawn symbols and their
   current symbol, synonyms) and MRK_ENSEMBL (MGI's own Ensembl ids); VGNC's gene sets (symbol, prev_symbol,
   alias_symbol, ensembl_gene_id); NCBI's gene_info (Synonyms, dbXrefs Ensembl) where fetched.

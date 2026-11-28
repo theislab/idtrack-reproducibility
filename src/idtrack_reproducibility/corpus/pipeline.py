@@ -19,7 +19,7 @@
 
 `--submit` runs the same subcommand as one job through the configured runner (`jobs.submit`, named
 `corpus_<subcommand>_<tree>_<organism>`, log in the run folder's `logs/`), memory from `[jobs.memory_gb]`. Without it
-the subcommand runs here; the steps that ask idtrack run in the tree's Python (`[trees.<tree>] python`) in their own
+the subcommand runs here; the steps that ask IDTrack run in the tree's Python (`[trees.<tree>] python`) in their own
 processes, with `PYTHONHASHSEED` set per step.
 """
 

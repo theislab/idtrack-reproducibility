@@ -11,7 +11,7 @@ version it had at R), `symbols` (display names of R) and `mix` (all three, with 
 dataset, and its `mix` holds ids and names only (A1's few versioned lines there, genes of the core gene table that
 the GTF lacks, are no form of the release).
 
-Every feature is drawn (seeded) from a published line with its truth, never from idtrack:
+Every feature is drawn (seeded) from a published line with its truth, never from IDTrack:
 
 - ids and versioned ids: family A's A1 lines from R to 115 (`a1_*` sets, the latest line of each qid), classed by the
   id's history (`<families>/a/patterns/<organism>.tsv.gz`: unchanged, born_late, renamed, merged, split, retired

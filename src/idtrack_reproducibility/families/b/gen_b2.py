@@ -5,8 +5,8 @@ Usage: gen_b2.py --organism <o> [--sets b4,b5,b6,b7] [--dry]
 Two truths (DESIGN principle 2): every line's `expect` is **Ensembl's** (the GTF's display names, BioMart's and the
 core xrefs' name sources and synonyms at the release, the history's walks: as B1 judges, `gen_b.GenB1`); the
 **authority's** gene (HGNC, MGI, VGNC, NCBI: the record's own Ensembl id, at 115) is the line's `authority` field,
-never a judge: the report gives the share where idtrack's answer is the authority's gene and the share where Ensembl
-and the authority differ (a limitation of Ensembl's data, not an answer of idtrack).
+never a judge: the report gives the share where IDTrack's answer is the authority's gene and the share where Ensembl
+and the authority differ (a limitation of Ensembl's data, not an answer of IDTrack).
 
 - **B4** (`b4_v1`): every previous symbol (HGNC `prev_symbol` and the withdrawn list's symbols merged into an approved
   one; MGI's withdrawn gene symbols with their current marker; VGNC `prev_symbol`), asked without a release
@@ -141,10 +141,10 @@ class Ctx:
         `make_queries.core_readings`), names before synonyms (rule `names_before_synonyms`), and its genes walked to
         115 (the strict walk with living ids `expect`, the broad walk `broad`; one gene without a successor holds its
         place, `locus`), as the corrected judge's `held_in_core` reads the strings its tables had not found. The
-        line names the release read (`read_at`). A string that a gene of 115 carries in another letter case (idtrack's
+        line names the release read (`read_at`). A string that a gene of 115 carries in another letter case (IDTrack's
         spelling steps may read it there first), one that no record holds as written, and every such line without
         the records of every release, stays as `default_line` made it: open within every gene that ever carried the
-        string (the release idtrack reads it at cannot be fixed), or nothing where no table holds it. Lines are
+        string (the release IDTrack reads it at cannot be fixed), or nothing where no table holds it. Lines are
         revised in place; returns how many."""
         todo = [ln for ln in lines if ln.get("kind") == "b_string_default" and not ln.get("expect")
                 and (ln.get("open") or ln.get("note") == "no Ensembl table of any release holds the string")

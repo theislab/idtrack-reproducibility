@@ -1,5 +1,5 @@
 """Family D3's inputs: published marker lists, and the dates of Ensembl's releases (for the release current at a list's
-date). One file at a time, one connection per host. Nothing of idtrack.
+date). One file at a time, one connection per host. Nothing of IDTrack.
 
 Usage: fetch_d3.py
 

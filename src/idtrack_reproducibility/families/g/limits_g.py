@@ -2,11 +2,11 @@
 
 Usage: python -m idtrack_reproducibility.families.g.limits_g --out <tsv> <scored folder of idtrack> [...]
 
-Family G reads a seeded sample of its disagreements with idtrack (`families/g/reading.py`): every sampled line where
-idtrack is wrong has a class, either a known limitation (`L-...: <cause>`, the limitation the families' causes or
+Family G reads a seeded sample of its disagreements with IDTrack (`families/g/reading.py`): every sampled line where
+IDTrack is wrong has a class, either a known limitation (`L-...: <cause>`, the limitation the families' causes or
 G's reading name) or a new cause (`new: <class> (...)`). One row per limitation and organism: `answers` the sampled
-lines where idtrack is wrong in that class (each line once, whichever tool it disagreed with), `units` their inputs,
-`of_answers` every sampled line where idtrack is wrong in that organism, `share` the one over the other: a measured
+lines where IDTrack is wrong in that class (each line once, whichever tool it disagreed with), `units` their inputs,
+`of_answers` every sampled line where IDTrack is wrong in that organism, `share` the one over the other: a measured
 size in G's sample, not in G's every line. A new cause becomes the row of G's map (`limitations_map_g.tsv`: the
 first row whose `strata` matches the line's stratum, whose `organisms` matches its organism (empty: every organism)
 and whose `when` is the reading's class, `*` any class), stated as what its reading found, with its backlog row; a
@@ -108,14 +108,14 @@ def rows(reading, scored, gmap=None, texts=None):
                         rule=by_map.get(lid, {}).get("rule", ""), user_action=t.get("user_action", ""),
                         fixed_by=t.get("fixed_by", ""),
                         measured_by=f"g: the reading of its sample (report/reading.tsv), {of[org]} sampled lines "
-                                    f"where idtrack is wrong", since=commit))
+                                    f"where IDTrack is wrong", since=commit))
     return out
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m idtrack_reproducibility.families.g.limits_g", description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", required=True)
-    ap.add_argument("scored", nargs="+", help="idtrack's scored folders of G (their run.json)")
+    ap.add_argument("scored", nargs="+", help="IDTrack's scored folders of G (their run.json)")
     a = ap.parse_args(argv)
     reading = os.path.join(C.family_dir("g"), "report", "reading.tsv")
     out = rows(reading, [d for d in a.scored if os.path.exists(os.path.join(d, "run.json"))])

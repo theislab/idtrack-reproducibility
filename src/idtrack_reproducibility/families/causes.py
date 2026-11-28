@@ -7,7 +7,7 @@ The classifier of the reading of every wrong answer of the reference tree's harn
 (`wrong.tsv.gz` or, with --und, `undetermined.tsv.gz`) and the explain records of `explain.py` (default
 `<scored>/explain_wrong.jsonl.gz`, or `explain_undetermined.jsonl.gz`). Every cause is a test
 `t_<cause>(ctx) -> detail or None`; the first test that holds names the cause; a row no test explains is
-`unexplained` and is read by hand. Classes (the reading's): a = idtrack is wrong under its own decisions; b = idtrack
+`unexplained` and is read by hand. Classes (the reading's): a = IDTrack is wrong under its own decisions; b = IDTrack
 follows a decision that the truth contradicts; c = the graph lacks what the truth has; d = the truth is wrong or the
 query invalid; e = the truth cannot decide.
 
@@ -84,14 +84,14 @@ CAUSE_CLASS = {
     "name_in_db_not_in_truth": ("d", "-", "the returned gene carries the string in a database whose names the truth "
                                 "does not read (Vega gene, Havana gene, VGNC symbol)"),
     "external_bridge": ("b", "rule `external_bridge`",
-                        "Ensembl's history has no successor; idtrack bridges through an external id to a gene that "
+                        "Ensembl's history has no successor; IDTrack bridges through an external id to a gene that "
                         "does not overlap the query's gene"),
     "newer_version_kind_reversed": ("d", "rule `version_newer_than_graph`", "the harness's kind `nonexistent_version` (a current id with its "
                                  "largest version + 37, expecting nothing): rule `version_newer_than_graph` answers a version above every "
                                  "version of a living id with its gene, flagged; the kind is kept and left out of the acceptance"),
     "history_branch": ("e", "-", "(undetermined only) the answer follows Ensembl's history, a branch outside the strict walk"),
-    "rule_decided_after_tree": ("a", "rule `judge_follows_rules` (a rule idtrack decided after this tree)",
-                                "the line follows a rule decided for idtrack after this tree (a revision of `DECIDED_RULE_REVISIONS`); "
+    "rule_decided_after_tree": ("a", "rule `judge_follows_rules` (a rule IDTrack decided after this tree)",
+                                "the line follows a rule decided for IDTrack after this tree (a revision of `DECIDED_RULE_REVISIONS`); "
                                 "the answer is the one the judge before the rule expected"),
     "unexplained": ("?", "-", "no test holds"),
 }
@@ -161,7 +161,7 @@ class World:
         return rel if rel in H.biomart_releases(self.org) else None
 
     def core_ids(self, rel):
-        """Gene stable ids of the core `gene` table of a release (the tables idtrack downloaded to build the reference
+        """Gene stable ids of the core `gene` table of a release (the tables IDTrack downloaded to build the reference
         graph, `<graphs>/<organism>/idtrack_tables/`, read only)."""
         if rel in self._core:
             return self._core[rel]

@@ -1,5 +1,5 @@
 """Check family C's reading of Ensembl's xrefs (the core dumps) against Ensembl's two other publications of them: the
-FTP `tsv/` tables (87 on) and BioMart (the archive releases fetched by the harness). Nothing of idtrack.
+FTP `tsv/` tables (87 on) and BioMart (the archive releases fetched by the harness). Nothing of IDTrack.
 
 Usage: check_truth_c.py <organism> [<organism> ...]   writes <families>/c/truth_check/<organism>.tsv
 

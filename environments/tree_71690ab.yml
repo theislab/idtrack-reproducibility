@@ -1,6 +1,6 @@
 # The environment the tree 71690ab ran in for every stored result of this repository (the runs record Python 3.13.18):
-# idtrack's dependencies at these versions, plus pyarrow for the runner's Parquet answers. The trees after 71690ab
-# (Python 3.12 or newer) run in it too. The checkout is put first on the path by the adapter; idtrack is not
+# IDTrack's dependencies at these versions, plus pyarrow for the runner's Parquet answers. The trees after 71690ab
+# (Python 3.12 or newer) run in it too. The checkout is put first on the path by the adapter; `idtrack` is not
 # installed here.
 #   mamba env create -p <prefix> -f environments/tree_71690ab.yml
 name: idtrack-tree-71690ab

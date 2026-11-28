@@ -1,4 +1,4 @@
-"""Fetch Ensembl's core history tables, xref dumps and BioMart tables over HTTPS (no idtrack involved).
+"""Fetch Ensembl's core history tables, xref dumps and BioMart tables over HTTPS (no IDTrack involved).
 
 Usage:
   fetch_tables.py --organism <name> core [--release 115]        stable_id_event, mapping_session, gene, meta of the core db

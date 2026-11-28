@@ -1,5 +1,5 @@
 """Sizes of the populations the benchmark families would draw from, per organism, read from the harness's truth files
-(GTFs of every release, the release-115 core history tables, BioMart archives). Nothing of idtrack is read.
+(GTFs of every release, the release-115 core history tables, BioMart archives). Nothing of IDTrack is read.
 
 Usage: python -m idtrack_reproducibility.design.sizes <organism> [<truth dir> [<out json>]]
 """

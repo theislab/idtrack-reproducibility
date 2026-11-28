@@ -1,4 +1,4 @@
-"""Gene models (merged exons) of Ensembl's GTF of given releases, for family D1's locus truth. Imports nothing of idtrack.
+"""Gene models (merged exons) of Ensembl's GTF of given releases, for family D1's locus truth. Imports nothing of `idtrack`.
 
 Usage: fetch_exons.py <organism>:<release>[,<release>...] ...
 

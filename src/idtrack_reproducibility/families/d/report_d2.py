@@ -7,10 +7,10 @@ Usage (the band's price): report_d2.py <scored folder> --organism <o> --price [-
 
 Writes `<scored>/d2/`:
   synthetic.tsv  size, noise: lines, right, wrong, rate; of the wrong: the answer holds the expected releases and more
-                 (`superset`: idtrack ties releases the GTFs tell apart), a part of them (`subset`), other releases
+                 (`superset`: IDTrack ties releases the GTFs tell apart), a part of them (`subset`), other releases
                  (`other`), with the drawn release among the answer (`drawn_in_answer`)
   matrices.tsv   every matrix line: dataset, source, features, stated release, rosetta's release, the expected releases,
-                 idtrack's answer, outcome
+                 IDTrack's answer, outcome
   price.tsv      (`--price`; the judge accepts any answer between the exact tie and the band, so what the
                  band costs and gains is measured beside the rate) per stratum and per group (`d2_synth_ids`, every
                  synthetic id list; `*`): lines judged, right, wrong, rate; the number of releases per answer (mean,

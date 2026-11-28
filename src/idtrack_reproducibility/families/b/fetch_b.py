@@ -1,6 +1,6 @@
 """Truth of family B (names over time): the authorities' own name files, fetched over HTTPS.
 
-Nothing of idtrack is read. Every file is listed in its organism's `SOURCES.tsv` of the one truth store
+Nothing of IDTrack is read. Every file is listed in its organism's `SOURCES.tsv` of the one truth store
 (`<truth>/<organism>/`) with URL, size and md5 of the download and the time. Downloads
 stream to disk (`.tmp`, then renamed), one connection per host: one subcommand per host, run one at a time.
 
@@ -14,7 +14,7 @@ Usage (standard library only):
                       Ensembl's synonyms of every xref of a release (core MySQL dumps: external_synonym, xref,
                       object_xref, external_db, gene, transcript, translation; read, not kept): `core_synonyms/<R>.tsv.gz`
                       (synonym, gene, the xref's database and label). BioMart's synonym table holds only the synonyms
-                      of a gene's display xref (cynomolgus 115: 113); idtrack reads those of every xref  [ftp.ensembl.org]
+                      of a gene's display xref (cynomolgus 115: 113); IDTrack reads those of every xref  [ftp.ensembl.org]
   fetch_b.py display [--releases all|<r,r,...>] [--organisms <o>,...]
                       every gene's display cross-reference of a release (core dumps gene, xref, external_db; read, not
                       kept): `core_display/<R>.tsv.gz` (the gene, the database Ensembl filed its display name under, the

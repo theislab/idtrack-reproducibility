@@ -1,6 +1,6 @@
 """Truth of family C (external identifiers): fetch each database's own files and Ensembl's xref tables over HTTPS.
 
-Nothing of idtrack is read. Every file fetched is listed in the one truth store's `SOURCES.tsv`
+Nothing of IDTrack is read. Every file fetched is listed in the one truth store's `SOURCES.tsv`
 (`<truth>/<organism>/SOURCES.tsv`; files of no single organism in
 `truth/_shared/SOURCES.tsv`) with URL, size and md5 of the download and the time; where only an organism's rows of a
 file are kept, the row says so and gives the md5 of the kept file. Downloads stream (a file is never held in memory)

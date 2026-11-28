@@ -1,7 +1,7 @@
 """A*'s truth: Ensembl's history walked as the harness walks it (`make_queries.Truth`), with two corrections that the
 hardest lineages need, and a second, independent reading from Ensembl REST `archive/id`.
 
-Nothing here reads idtrack. Sources: the truth store (`accuracy/truth/<organism>/`): GTFs of every release, the
+Nothing here reads IDTrack. Sources: the truth store (`accuracy/truth/<organism>/`): GTFs of every release, the
 release-115 core history tables, the core gene tables fetched by `fetch_core_genes.py`, REST records fetched by
 `fetch_rest.py`.
 

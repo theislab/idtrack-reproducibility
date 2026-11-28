@@ -1,11 +1,11 @@
-"""D3's own report (beside F0's report.tsv): idtrack's answers to the marker lists' symbols read against the authority
+"""D3's own report (beside F0's report.tsv): IDTrack's answers to the marker lists' symbols read against the authority
 (HGNC, MGI: principle 2's second truth), and how often the authority and Ensembl's names differ.
 
 Usage: report_d3.py <scored folder> --organism <o> [--sets d3_v1]
 
 Writes `<scored>/d3/authority.tsv`: per stratum and view, lines; with an authority reading (`authority` non-empty);
 `ensembl_vs_authority_differ` (lines with an Ensembl truth whose expected genes differ from the authority's);
-idtrack's answer equal to the authority's gene(s) (`agree`), another gene (`other`), nothing (`nothing`), on all lines
+IDTrack's answer equal to the authority's gene(s) (`agree`), another gene (`other`), nothing (`nothing`), on all lines
 and apart on the lines Ensembl's names leave open (`open_*`: the string is no Ensembl name at the release read: aliases,
 old symbols, papers' spellings), by the authority's reading (`approved`, `previous`, `alias`, `withdrawn`, `synonym`).
 A right answer's genes are the expected ones (F0 stores the answer of non-right rows only; a `best` answer that is a

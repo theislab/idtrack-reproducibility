@@ -1,6 +1,6 @@
 # The record
 
-Every benchmark keeps, for every query line it asks, one row per line, view and **subject** (an idtrack tree, or another tool): the query, the truth with its source and revision, the answer as the subject returned it, the verdict, the cause of a wrong answer and its known limitation, the time, and what made the answer (the tree's commit or the tool's version, the graph's digest, the Python). These rows are the record: the tables of `results/` are derived from them, and any other table or figure can be made from them. The rows live in the data root ([data](data.md)); the repository holds the code that writes and reads them, this dictionary, their manifests (with checksums) and the derived tables. `idtrack-repro check` fails where a registered result has no rows behind it in the data root ([checks](#checks)).
+Every benchmark keeps, for every query line it asks, one row per line, view and **subject** (an IDTrack tree, or another tool): the query, the truth with its source and revision, the answer as the subject returned it, the verdict, the cause of a wrong answer and its known limitation, the time, and what made the answer (the tree's commit or the tool's version, the graph's digest, the Python). These rows are the record: the tables of `results/` are derived from them, and any other table or figure can be made from them. The rows live in the data root ([data](data.md)); the repository holds the code that writes and reads them, this dictionary, their manifests (with checksums) and the derived tables. `idtrack-repro check` fails where a registered result has no rows behind it in the data root ([checks](#checks)).
 
 Record version: **1** (`idtrack_reproducibility.records.RECORD_VERSION`; a scored folder's `run.json` says `record_version`). Every stored scoring is of this version: the scorings made before 2026-11-20 (version 0, which held the query, the truth and the answer on the rows that were not right only) were scored again from their stored answers ([scoring again](#scoring-again)); the loader refuses a folder of an earlier version and says how to score it again.
 
@@ -83,7 +83,7 @@ The table is `records.SCHEMA` (the one source of the column list, the export's P
 | column | type | meaning | values |
 | --- | --- | --- | --- |
 | `record_version` | int32 | the version of the record the scored folder was written as | `1`: every row holds the query, the truth and the answer |
-| `subject_kind` | string | what answered | `tree` (an idtrack checkout), `tool` (another tool: family G) |
+| `subject_kind` | string | what answered | `tree` (an IDTrack checkout), `tool` (another tool: family G) |
 | `subject` | string | its name | a tree: its commit's first seven characters; a tool: its name (`run.json` `subject.name`) |
 | `subject_version` | string | its version | a tree: the full commit; a tool: its version or release as the tool reports it |
 | `graph_digest` | string | the content digest of the graph a tree was asked on (`,` between several) |  |

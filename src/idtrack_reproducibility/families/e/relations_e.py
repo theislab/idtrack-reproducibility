@@ -9,7 +9,7 @@ Relations (no truth; each violation listed with the answers):
 - composition: R1 -> R2 answers one gene h (`best`); then h R2 -> R3 must give what R1 -> R3 gives. A violation is
   read leg by leg against Ensembl's history (`make_queries.Truth`, strict walk with living ids): where the history
   itself composes for that triple (the walk R1 -> R2 is {h} and the walk of h R2 -> R3 equals the walk R1 -> R3) the
-  violation is idtrack's (`refuted`); otherwise the history does not compose there either (splits and merges:
+  violation is IDTrack's (`refuted`); otherwise the history does not compose there either (splits and merges:
   `by_history`). The travel matrix's reading (accuracy README): a report, not a gate.
 - return: an id that the history carries unchanged from R1 to R2 (same id and version in both GTFs, the strict walk
   {id}) answers itself R1 -> R2, and its answer back R2 -> R1 is itself.

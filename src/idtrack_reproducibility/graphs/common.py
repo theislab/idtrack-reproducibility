@@ -7,7 +7,7 @@
     <graphs>/<tree>/<organism>/build/            the local repository of the build (left out of the data manifests)
     <graphs>/<tree>/<organism>/logs/             the jobs' logs
 
-Nothing here imports idtrack.
+Nothing here imports `idtrack`.
 """
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def farm(source: str, repository: str) -> dict:
     """Link the raw tables of a local repository `source` into `repository`, file by file; copy its index files.
 
     Each raw table (RAW_TABLE under `idtrack_tables/`, every file under `assembly_chain/`) becomes a link to the
-    resolved file, so that a build reads it and never writes through it (idtrack writes a table it lacks as a new file,
+    resolved file, so that a build reads it and never writes through it (IDTrack writes a table it lacks as a new file,
     and never rewrites one it has). The derived tables of `source` are left out: the build derives them again. The index
     files (`ensembl_https_index_*.json`, which a build may rewrite) are copied. A file already in `repository` is kept.
     Returns the counts and the resolved sources with their size and modification time (to check afterwards that none

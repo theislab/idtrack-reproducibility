@@ -1,4 +1,4 @@
-"""`idtrack-repro modest`: the modest set, a measurement of an idtrack tree in a few hours on one job per organism.
+"""`idtrack-repro modest`: the modest set, a measurement of an IDTrack tree in a few hours on one job per organism.
 
 Per organism it holds (docs/modest.md):
 

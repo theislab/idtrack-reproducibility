@@ -1,6 +1,6 @@
 """Truth of family C (external identifiers): Ensembl's xrefs at every release and each database's own files.
 
-Nothing here reads idtrack's code or answers. The scope of the graph (which databases at which releases, the window)
+Nothing here reads IDTrack's code or answers. The scope of the graph (which databases at which releases, the window)
 is read from the externals configuration of the reference tree (`default_config/<organism>_externals_modified.yml`),
 as the window is: it says what a graph holds, not what is right.
 
@@ -91,7 +91,7 @@ EDIT_COUNTER_SHARE = 0.5
 
 
 def version_change_shares(org, dbs, upto=None):
-    """Rule `accession_versions`' edit counters measured from Ensembl's records, not from idtrack: per `db_name` of `dbs`, (pairs, changed): of
+    """Rule `accession_versions`' edit counters measured from Ensembl's records, not from IDTrack: per `db_name` of `dbs`, (pairs, changed): of
     the pairs of consecutive releases of the extracts (up to `upto`) at which one link (the accession, the Ensembl
     object with its version, the database) holds with a version (`xref.version` not empty or 0), the pairs and those
     in which the version differs."""
@@ -168,7 +168,7 @@ CONTINUITY_SHARE = 0.5
 
 
 def continuations(org, scope, share=CONTINUITY_SHARE, upto=None, log=print):
-    """Rule `database_filing` read from Ensembl's cross-references (`core_xref/<release>`), not from idtrack: which
+    """Rule `database_filing` read from Ensembl's cross-references (`core_xref/<release>`), not from IDTrack: which
     databases continue a database the reference tree's configuration includes. A link is (accession, gene). The
     included databases (`selected`): each `db_name` that the configuration includes on some form, its links on those
     forms together. The others: a `db_name` the configuration includes on no form (`RefSeq_dna`), all its forms

@@ -6,7 +6,7 @@ Usage: patterns_a.py <organism> [--target 115]   -> <families>/a/patterns/<organ
 Flags (an id may have several; none = `plain`):
 - `cross_events`: the id has an event with another id (a lineage); `lineage5`: its lineage has 5 ids or more;
 - `retired_none` (hh-4): retired, and the strict walk from its last release reaches nothing at the target (Ensembl's
-  history gives no successor; where idtrack answers through a bridge, rule `bridge_same_place`);
+  history gives no successor; where IDTrack answers through a bridge, rule `bridge_same_place`);
 - `split`, `merged`, `renamed`, `retired_branch`: the travel matrix's history class of a retired id;
 - `gap` (hh-3): absent from a GTF release between two where it is present (retired and back, or a hole);
 - `version_drop` (hh-3): its version falls between two consecutive GTF releases; `version_jump`: rises by more than 1;

@@ -1,4 +1,4 @@
-"""The adapter (F0): ask one query line of any family through one idtrack tree, whatever its api generation.
+"""The adapter (F0): ask one query line of any family through one IDTrack tree, whatever its api generation.
 
     a = Adapter(clone, graph_file, organism, release, workdir)   # loads the graph once (gc.freeze after)
     answers = a.ask(line, explain=False)                          # one answer per view of the line

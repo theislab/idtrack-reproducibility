@@ -1,5 +1,5 @@
 """Family D2: source inference (`infer_identifier_source` on d4c2dda, `infer_source` from 71690ab on), judged by Ensembl's
-GTFs. Nothing of idtrack is read for the truth.
+GTFs. Nothing of IDTrack is read for the truth.
 
 Usage: gen_d2.py --organism <o> [--publish <set>] [--dry] [--parts synthetic,matrices]
 

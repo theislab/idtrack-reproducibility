@@ -1,20 +1,20 @@
 """Family D's causes (a plugin of F0's causes.py: `--plugin families/d/causes_d.py`).
 
 D1 judges by place (gen_d1.py); Ensembl's history is the other reading of Ensembl's own data. A wrong answer of D1
-that follows Ensembl's history where the place says otherwise is idtrack following Ensembl's history (class b: a
+that follows Ensembl's history where the place says otherwise is IDTrack following Ensembl's history (class b: a
 decision the truth contradicts), never a fault of the reading; a wrong answer that leaves a successor of the history
-out is idtrack's (class a). The tests read the D1 line (its `history`, `open`, `open_within`, `genes_at_source`) by
+out is IDTrack's (class a). The tests read the D1 line (its `history`, `open`, `open_within`, `genes_at_source`) by
 qid, and run before the generic tests for D1's lines only.
 
 - `d1_history_to_another_place` (b): the answer is Ensembl's strict walk R -> 115, which names genes other than the
-  place's (rule `place_moves_marked`, finding hh-2: Ensembl's history carries the id to another place, idtrack follows it).
+  place's (rule `place_moves_marked`, finding hh-2: Ensembl's history carries the id to another place, IDTrack follows it).
 - `d1_history_split_place_one` (b): the answer is the strict walk, several genes of which the place holds one
   (`all` returns every successor of a split, the place shows one gene; or `best` ties between them).
 - `d1_history_part_not_place` (b): the answer is a part of the strict walk's genes, not (only) the place's (`best`
   chose another successor of the split).
-- `d1_no_successor_nothing` (b, rule `bridge_same_place`): Ensembl's history retires the id; idtrack answers nothing; the place holds
+- `d1_no_successor_nothing` (b, rule `bridge_same_place`): Ensembl's history retires the id; IDTrack answers nothing; the place holds
   a gene of 115 (Ensembl gave the place a new id without an event).
-- `d1_successor_dropped` (a): Ensembl's history has a successor, idtrack answers nothing.
+- `d1_successor_dropped` (a): Ensembl's history has a successor, IDTrack answers nothing.
 - `d1_open_follows_history` (b): an open line (the place names no one gene) answered by Ensembl's history (strict or
   broad walk) to a gene outside the place.
 - `d1_name_history_to_another_place` (b): a symbol line whose answer is the strict walk of the gene(s) the GTF of R
@@ -220,8 +220,8 @@ def d3_line(c):
 
 
 def d3_read_elsewhere(c):
-    """D3 `default`: idtrack read the symbol at another release than Ensembl's names say (the truth reads it at 115
-    where it is a display name there, else at the latest release where it is one; idtrack reads any name database)."""
+    """D3 `default`: IDTrack read the symbol at another release than Ensembl's names say (the truth reads it at 115
+    where it is a display name there, else at the latest release where it is one; IDTrack reads any name database)."""
     q = d3_line(c)
     if not q or not c.res or q.get("from_release") is not None:
         return None
@@ -305,7 +305,7 @@ def d2_names_read_at_last_release(c):
 
 
 def d4_separator_synonym(c):
-    """D4: a case or separator variant of a name (the harness's `case_variant`, `separator_variant` lines) that idtrack reads
+    """D4: a case or separator variant of a name (the harness's `case_variant`, `separator_variant` lines) that IDTrack reads
     as a synonym of other genes, at the latest release where that spelling is one (match `synonym:separator`)."""
     if not str(c.r.get("qid", "")).startswith("d4|") or not c.res:
         return None
@@ -326,8 +326,8 @@ for mod in {id(m): m for m in (K, __main__) if hasattr(m, "register") and hasatt
             ("d1_history_part_not_place", "b", "ranking among Ensembl's successors",
              "D1: `best` answers a successor of the split that is not the place's gene", d1_history_part_not_place),
             ("d1_no_successor_nothing", "b", "rule `bridge_same_place`",
-             "D1: Ensembl retires the id without successor, idtrack answers nothing; the place holds a 115 gene", d1_no_successor_nothing),
-            ("d1_successor_dropped", "a", "-", "D1: Ensembl's history has a successor; idtrack answers nothing", d1_successor_dropped),
+             "D1: Ensembl retires the id without successor, IDTrack answers nothing; the place holds a 115 gene", d1_no_successor_nothing),
+            ("d1_successor_dropped", "a", "-", "D1: Ensembl's history has a successor; IDTrack answers nothing", d1_successor_dropped),
             ("d1_open_follows_history", "b", "rule `place_moves_marked`",
              "D1: the place names no one gene; the answer is Ensembl's walk to a gene outside the place", d1_open_follows_history),
             ("d1_name_history_to_another_place", "b", "rule `place_moves_marked`",
@@ -337,7 +337,7 @@ for mod in {id(m): m for m in (K, __main__) if hasattr(m, "register") and hasatt
             ("d1_name_no_successor_nothing", "b", "rule `bridge_same_place`",
              "D1: a symbol read as the GTF's gene of R, which Ensembl retires without successor; nothing answered, the place "
              "holds a 115 gene", d1_name_no_successor_nothing),
-            ("d1_name_not_found", "c", "-", "D1: a symbol that R's GTF names is not found by idtrack at R", d1_name_not_found),
+            ("d1_name_not_found", "c", "-", "D1: a symbol that R's GTF names is not found by IDTrack at R", d1_name_not_found),
             ("d1_name_several_part", "c", "rule `mirbase_genes`",
              "D1: a name of several genes at R: `all` returns the successors of only some of them", d1_name_several_part),
             ("d1_name_successor_dropped", "a", "-", "D1: a symbol read at R whose gene's history has a successor; nothing answered",
@@ -351,12 +351,12 @@ for mod in {id(m): m for m in (K, __main__) if hasattr(m, "register") and hasatt
                  "synonym, or at another release)", d1_name_not_a_name_at_source, before="external_bridge")
     for name, cls, dec, text, fn in (
             ("d3_read_elsewhere", "e", "rule `start_release`",
-             "D3 default: idtrack reads the symbol at another release than Ensembl's display names place it", d3_read_elsewhere),
+             "D3 default: IDTrack reads the symbol at another release than Ensembl's display names place it", d3_read_elsewhere),
             ("d3_name_in_other_source", "e", "rule `names_before_synonyms`",
              "D3: the answer adds genes that carry the string in another name source or as a synonym", d3_name_in_other_source),
             ("d3_part_of_several", "c", "rule `mirbase_genes`",
              "D3: a name of several genes; `all` returns only some of them", d3_part_of_several),
-            ("d3_nothing", "c", "-", "D3: Ensembl names a gene so at the release read; idtrack answers nothing", d3_nothing)):
+            ("d3_nothing", "c", "-", "D3: Ensembl names a gene so at the release read; IDTrack answers nothing", d3_nothing)):
         mod.register(name, cls, dec, text, fn, before="external_bridge")
     mod.register("d2_names_read_at_last_release", "a", "rule `inference_per_release`",
                  "D2: a symbol list's releases inferred from names read at the graph's last release, in every name database", d2_names_read_at_last_release,

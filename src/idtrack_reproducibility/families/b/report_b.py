@@ -11,7 +11,7 @@ Writes into the run folder:
                     the old gene without a successor: every answer is a bridge, which the truth judges by place or
                     leaves undetermined; no rate, its outcomes only), the group B2 from the measured part
   authority_b.tsv   per stratum of the lines that carry an authority's gene (B4, B5's aliases): lines, the authority
-                    names a gene at 115, Ensembl's truth equals the authority's gene (agree), differs; idtrack's `best`
+                    names a gene at 115, Ensembl's truth equals the authority's gene (agree), differs; IDTrack's `best`
                     answer equals the authority's gene, holds it among others, misses it, answers nothing
   name_src_b.tsv    per stratum and the tables the truth read at the line's release (`name_src`): rows and outcomes
 """

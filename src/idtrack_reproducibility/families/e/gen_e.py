@@ -28,7 +28,7 @@ Strata (docs/methods.md, E; the input hunt's findings IN-1 to IN-11 as strata, d
 - hunt_inputs: the reproducers of findings IN-1 to IN-11 (and IN-7's source inference of name lists).
 
 Expectations come from Ensembl's tables (truth_e.py; the harness's published lines) and from the docs; never
-from idtrack. A form that is itself an identifier the truth knows (any table, any release, in any case and
+from IDTrack. A form that is itself an identifier the truth knows (any table, any release, in any case and
 separator form) is `open` (the truth cannot say which the user meant). Line fields of family E: adapter_e.py;
 `e_rule` (`contains`: the expected values are among the answer's; `or_error`: an error of the classes in
 `or_error` is right as well as the line's rule) is applied by score_e.py after F0's scorer.

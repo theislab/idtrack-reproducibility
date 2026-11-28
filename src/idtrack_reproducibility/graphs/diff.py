@@ -1,4 +1,4 @@
-"""What differs between two graph files, read from their arrays without idtrack (`idtrack-repro graph-judge --against`).
+"""What differs between two graph files, read from their arrays without IDTrack (`idtrack-repro graph-judge --against`).
 
 Both graph formats of 2026-11 (d4c2dda's `_narrow` files and the typed api's) store the same arrays for nodes, edges
 and connections: `document` (JSON: node types, databases, record), `names` (NUL-separated), `ntype`, the edges

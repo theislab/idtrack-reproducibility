@@ -7,7 +7,7 @@ Usage:
   python -m idtrack_reproducibility.hunts.reproduce <angle|all> <id|all> --submit [--tree d4c2dda,71690ab] [--out d]
                                                    one job per organism (jobs.submit), each tree in turn
 
-Each finding of the hunts (angles `inputs`, `history`, `regions`; `attack`: the audit by attack of idtrack's next
+Each finding of the hunts (angles `inputs`, `history`, `regions`; `attack`: the audit by attack of IDTrack's next
 version, its first round recorded on the tree `next` (AT-1 to AT-5), its second on `r1b` (AT-6 to AT-11); `readings`:
 the readings of the benchmarks' wrong answers on the tree `main`, recorded there) has here the calls the hunt made, the
 answer the truth expects with the truth's source, and the answer the hunt recorded. A call is
@@ -146,7 +146,7 @@ FINDINGS = [
     ]),
     dict(angle="inputs", id="IN-6", title="the graph's internal names are read as input", calls=[
         conv(HS, "synonym_id::TP53", dict(status="converted", match="exact", got=["ENSG00000067369.15"]),
-             "nothing, or an input error (no database writes this string)", "the docs of idtrack's input forms",
+             "nothing, or an input error (no database writes this string)", "the docs of IDTrack's input forms",
              to_release=115),
         conv(HS, "ENSG00000141510.Void", dict(status="converted", match="exact", got=["ENSG00000141510.20"]),
              "nothing, or an input error (`Void` is no version)", GTF115 + " (versions)", to_release=115),
@@ -529,7 +529,7 @@ FINDINGS = [
          ]),
     dict(angle="readings", id="RD-4", title="an alias's copies on patches and haplotypes are reported apart, the "
          "truth's alias lines expect them in the answer", calls=[
-             conv(HS, "1A1", dict(status="converted", match="synonym:exact", got_base=["ENSG00000164175"], apart=["ENSG00000281919.2"]), "ENSG00000164175 and ENSG00000281919 (the truth's line; idtrack lists the "
+             conv(HS, "1A1", dict(status="converted", match="synonym:exact", got_base=["ENSG00000164175"], apart=["ENSG00000281919.2"]), "ENSG00000164175 and ENSG00000281919 (the truth's line; IDTrack lists the "
                   "patch copy apart)", "NCBI gene_info aliases; Ensembl's GTF of release 115", to_release=115),
              conv(HS, "ABC17", dict(status="converted", match="synonym:exact", got_base=["ENSG00000168394"], n_got=1, apart_any=True), "ENSG00000168394 and its haplotype copies (the truth's line)",
                   "NCBI gene_info aliases; Ensembl's GTF of release 115", to_release=115),
@@ -573,10 +573,10 @@ FINDINGS = [
                   "the atlas matrix's locus table (family D1); the chain GRCh37 -> GRCh38", from_release=75,
                   to_release=115),
          ]),
-    dict(angle="readings", id="RD-11", title="answers the truth judges wrong where its answer keys lag: not idtrack's",
+    dict(angle="readings", id="RD-11", title="answers the truth judges wrong where its answer keys lag: not IDTrack's",
          calls=[
              conv(MM, "CH36-169F23.3", dict(status="converted", got_base=["ENSMUSG00000100982"], apart=["ENSMUSG00000103117.1"]), "the reference gene that carries the name at the copies' place "
-                  "(the truth expects the patch copy ENSMUSG00000103117, which idtrack lists apart)",
+                  "(the truth expects the patch copy ENSMUSG00000103117, which IDTrack lists apart)",
                   "Ensembl's GTF and core database of release 85", from_release=85, to_release=85),
              conv(HS, "HYAL3", dict(got_base=["ENSG00000186792", "ENSG00000243477"]), "ENSG00000186792 and the gene that carries HYAL3 as UniProt's gene name "
                   "at 71 (filed Uniprot_genename, which the truth does not read)", "Ensembl's core database of "
@@ -758,7 +758,7 @@ class Session:
         cfg = CFG.get()
         self.tree = cfg.tree(tree)
         if not self.tree["source"]:
-            raise SystemExit(f"tree {tree}: no `source` (a checkout of idtrack) in the configuration")
+            raise SystemExit(f"tree {tree}: no `source` (a checkout of IDTrack) in the configuration")
         if self.tree["source"] not in sys.path:
             sys.path.insert(0, self.tree["source"])  # the tree's idtrack before any other
         self.timeout, self.workdir = timeout, workdir

@@ -1,6 +1,6 @@
 """D1's measure of rule `bridge_same_place` (bridges where Ensembl's history has no successor): among the D1 lines whose place names
 a gene (`expect`) and whose Ensembl history from the source release has no successor (`history` empty), how often
-idtrack's answer is the place's gene (a bridge that lands right), nothing, or another gene; by stratum and view, by
+IDTrack's answer is the place's gene (a bridge that lands right), nothing, or another gene; by stratum and view, by
 lines and by counts. Usage: bridges_d1.py <scored folder> --organism <o> [--sets d1_v1,d1_r1]"""
 import argparse
 import collections

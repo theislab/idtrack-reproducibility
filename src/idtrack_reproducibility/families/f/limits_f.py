@@ -4,7 +4,7 @@ reason (undetermined.tsv.gz of each scoring), and rows for the checks of the mat
 do not hold (`f_checks.tsv` of the run: each such check a class of outputs the harmonizer does not give as its
 documentation says; the `truth_*` checks are left out, as an output that differs from the truth's on decided features
 is a wrong assignment, which the causes count), and a row of the cost of reading the result cache (`cache.json`: the
-constructor again over its valid cache against the first conversion; idtrack's documented cost). Every number comes from the runs; nothing typed by hand.
+constructor again over its valid cache against the first conversion; IDTrack's documented cost). Every number comes from the runs; nothing typed by hand.
 
 Usage: limits_f.py --out <tsv> <run folder or scored folder> ...   (a run folder: its scorings `scores_<config>`)
 """
@@ -36,13 +36,13 @@ UND = [
      "an id Ensembl's history ends, asked across an assembly change without a chain file: the gene answered cannot be "
      "checked by place", "check the answer's place in the explained path", "")),
     (r"every returned gene overlaps the query's place", ("L-bridge-at-place", "history",
-     "no successor in Ensembl's history; idtrack answers a gene at the same place",
-     "Ensembl's history ends the id; idtrack bridges (rule `bridge_same_place`) to a gene that overlaps the old place",
+     "no successor in Ensembl's history; IDTrack answers a gene at the same place",
+     "Ensembl's history ends the id; IDTrack bridges (rule `bridge_same_place`) to a gene that overlaps the old place",
      "read the answer as a candidate at the same locus, not as Ensembl's successor", "decided: rule `bridge_same_place`")),
     (r"support_ranks_shared_name", ("L-shared-names", "names", "a name of several genes: `best` keeps the better-supported",
      "", "use the `all` view (the harmonizer reads `best`)", "none (rule `support_ranks_shared_name`: by design)")),
     (r"^open: the form is a string of the truth store", ("T-made-unique-taken", "truth",
-     "a made-unique form that is a name of its own (not idtrack's)",
+     "a made-unique form that is a name of its own (not IDTrack's)",
      "a form `X.1`/`X-1` drawn as a copy of X is a string of the truth store (revision `copies_taken`): its copy's truth "
      "does not hold", "-", "the truth: the set's revision `copies_taken`")),
     (r"no place on the reference sequence", ("L-unplaced-copy", "history",
@@ -106,7 +106,7 @@ def rows_for(scored):
         again, first = c["again"]["seconds"], c["again"]["construct_seconds"]
         lim = ("L-harmonize-cache-reuse", "performance", "reading the harmonizer's result cache costs nearly a conversion",
                f"constructing the harmonizer again over its valid result cache took {again} s against {first} s for "
-               f"converting every feature (share: the cache read's time over the conversion's), the cost idtrack's "
+               f"converting every feature (share: the cache read's time over the conversion's), the cost IDTrack's "
                f"documentation states (usage, \"Known Costs of This Version\")",
                "keep the harmonizer, or write the merged AnnData to a file, rather than constructing it again",
                "none (the release's documented cost)")

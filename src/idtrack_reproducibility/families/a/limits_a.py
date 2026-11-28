@@ -24,15 +24,15 @@ from idtrack_reproducibility.families import limitations as LIM
 UND = [
     (r"no assembly chain from", ("L-no-chain", "history", "no successor and no assembly chain: the answer cannot be judged",
      "an id Ensembl's history ends, asked across an assembly change for which Ensembl publishes no chain file (pig "
-     "Sscrofa10.2 -> 11.1, rhesus, cynomolgus): idtrack's answer (a bridge, or nothing) cannot be checked by place",
+     "Sscrofa10.2 -> 11.1, rhesus, cynomolgus): IDTrack's answer (a bridge, or nothing) cannot be checked by place",
      "check the answer's place in the explained path; prefer `allow_bridges=False` when only Ensembl's history counts",
      "")),
     (r"places not comparable", ("L-chain-gap", "history", "no successor and the place does not map: the answer cannot be judged",
      "the old place does not align through the chain file (no aligned block, sequence not in the chain, too little "
      "aligned)", "as L-no-chain", "")),
     (r"every returned gene overlaps the query's place", ("L-bridge-at-place", "history",
-     "no successor in Ensembl's history; idtrack answers a gene at the same place",
-     "Ensembl's history ends the id; idtrack bridges (rule `bridge_same_place`) to a gene that overlaps the old place: plausible, "
+     "no successor in Ensembl's history; IDTrack answers a gene at the same place",
+     "Ensembl's history ends the id; IDTrack bridges (rule `bridge_same_place`) to a gene that overlaps the old place: plausible, "
      "not Ensembl's statement", "read the answer as a candidate at the same locus, not as Ensembl's successor",
      "decided: rule `bridge_same_place`")),
     (r"wider set", ("L-branch", "history", "ids that branched off while the old id lived on",

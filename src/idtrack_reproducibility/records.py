@@ -1,4 +1,4 @@
-"""The record: one row per query line, view and subject (an idtrack tree or another tool), over every part (docs/records.md).
+"""The record: one row per query line, view and subject (an IDTrack tree or another tool), over every part (docs/records.md).
 
     from idtrack_reproducibility import records
     df = records.load(parts=["a"], organisms=["sus_scrofa"])            # a pandas frame, one long table
@@ -40,7 +40,7 @@ RECORD_VERSION = 1
 SCHEMA = [
     ("record_version", "int32", "the version of the record the scored folder was written as",
      "`1`: every row holds the query, the truth and the answer"),
-    ("subject_kind", "string", "what answered", "`tree` (an idtrack checkout), `tool` (another tool: family G)"),
+    ("subject_kind", "string", "what answered", "`tree` (an IDTrack checkout), `tool` (another tool: family G)"),
     ("subject", "string", "its name",
      "a tree: its commit's first seven characters; a tool: its name (`run.json` `subject.name`)"),
     ("subject_version", "string", "its version",

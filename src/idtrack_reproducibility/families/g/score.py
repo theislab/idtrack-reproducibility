@@ -262,7 +262,7 @@ def main(argv=None):
     ap.add_argument("--subjects", default="all")
     ap.add_argument("--organisms", default="all")
     ap.add_argument("--forms", default="best,stated")
-    ap.add_argument("--tree", default="main", help="the idtrack tree whose families' answers are idtrack's rows")
+    ap.add_argument("--tree", default="main", help="the IDTrack tree whose families' answers are IDTrack's rows")
     a = ap.parse_args(argv)
     subs = list(SUBJECTS) + ["idtrack"] if a.subjects == "all" else a.subjects.split(",")
     orgs = CFG.ORGANISMS if a.organisms == "all" else a.organisms.split(",")

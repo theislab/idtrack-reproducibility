@@ -2,7 +2,7 @@
 version newer than the graph or unknown), transcript and translation ids, symbols (unique, of several genes, synonyms,
 case and separator variants, a name that moved to another gene), NCBI gene ids, RefSeq and UniProt accessions, strings
 that are nothing, missing values and duplicates, in one `convert_many` call to 115 without a release (a list of
-several origins has none). Nothing of idtrack is read.
+several origins has none). Nothing of IDTrack is read.
 
 Usage: gen_d4.py --organism <o> [--publish <set>] [--dry] [--lists 2000]
 

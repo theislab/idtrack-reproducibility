@@ -1,10 +1,10 @@
-"""Family E's reading of the one truth store (nothing of idtrack): what a string can name, per organism.
+"""Family E's reading of the one truth store (nothing of IDTrack): what a string can name, per organism.
 
 - `Names(org)`: every string the truth store knows for the organism, as Ensembl's own tables write it: the GTF's
   `gene_id` and `gene_name` of every release, and every column but the gene id of every BioMart table of every
   release the store holds (display names, synonyms, HGNC/MGI/VGNC symbols and ids, UniProt gene names, WikiGene
   names, NCBI ids and labels, RefSeq, UniProt, RFAM accessions), plus VGNC's own symbols (`harness_lib.vgnc_symbols`).
-  `fold(s)` is the reading idtrack's case and separator steps make equal (casefold; `-`, `_`, `.` as one character);
+  `fold(s)` is the reading IDTrack's case and separator steps make equal (casefold; `-`, `_`, `.` as one character);
   `owners_folded(s)` the base gene ids of every string that folds to it; `exact115(s)` the genes that carry exactly
   `s` at 115 (GTF 115 names and ids, BioMart 115). Used to keep a form out of a judgement when it is itself another
   gene's identifier (`open`), and to judge cross-organism names.

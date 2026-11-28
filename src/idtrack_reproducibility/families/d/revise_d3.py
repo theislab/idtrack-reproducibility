@@ -2,7 +2,7 @@
 
 Usage: revise_d3.py --organism <o> --set <new set> [--revision par_shared_names|names_broad] [--dry]
 
-- `par_shared_names` (2026-11-20, `d3_r1`; rule `par_shared_names`, decided, built from idtrack's next version on): a
+- `par_shared_names` (2026-11-20, `d3_r1`; rule `par_shared_names`, decided, built from IDTrack's next version on): a
   marker symbol that the X and Y copies of a pseudoautosomal gene share (`CD99`) names the X gene, the Y copy reported
   apart: the accuracy harness's revision of the same name (`make_queries.rev_par_shared_names`: Ensembl's assembly
   exceptions and GTF places) applied to D3's latest lines (judge `rules`).

@@ -9,7 +9,7 @@ Usage: revise_d4.py --organism <o> --set <new set> [--revision blank_refuses_bat
   `MissingValueError`). Every line of a list that holds "" or " " now expects that error (`expect_error`
   MissingValueError|d4c2dda:ValueError; the item's own truth kept as `expect_alone`); a list with only the other
   missing values (`nan`, `NA`, `None`, `null`) keeps rule `missing_values`'s item-level error for them and its genes for the rest.
-- `blank_item_error` (2026-11-20, `d4_r3`): idtrack's next version makes
+- `blank_item_error` (2026-11-20, `d4_r3`): IDTrack's next version makes
   an empty or blank string an error of its own item (`MissingValueError`) and answers the other items of the list
   (`convert_many` "records an error of one identifier on that item instead of losing the batch"). Every line that
   `blank_refuses_batch` revised expects its own truth again (`expect_alone` back to `expect`, its first publication's

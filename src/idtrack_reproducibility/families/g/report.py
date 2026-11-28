@@ -12,7 +12,7 @@ and the raw index (`<families>/g/raw/`), and writes into `--out` (default `<fami
                        `not_answered` (posable, no usable response stored: not answered by the service on the dates
                        asked), left out
                        by the rule of equal truth, kept, right / wrong / undetermined / error under `all` and `best`,
-                       the rate with its Wilson interval, coverage (kept lines with a gene), and idtrack's rate on the
+                       the rate with its Wilson interval, coverage (kept lines with a gene), and IDTrack's rate on the
                        same kept lines (the tree's answers, `all` and `best`)
   not_supported.tsv    subject x organism x reason: the lines a subject cannot pose, counted by reason
   by_distance.tsv      A1's and A*'s lines by distance in releases to 115: n, right, rate per subject (form best)
@@ -21,10 +21,10 @@ and the raw index (`<families>/g/raw/`), and writes into `--out` (default `<fami
   speed.tsv            per subject and organism: requests, seconds of the requests, lines asked, seconds per 1,000 lines
   failures.tsv         per organism and task: the sets of subjects wrong (form best, view all) on the lines kept for
                        every subject of the set, counted (an UpSet's table)
-  disagreements.tsv    every line where a subject and idtrack disagree (form best, view all), its class, and a seeded
+  disagreements.tsv    every line where a subject and IDTrack disagree (form best, view all), its class, and a seeded
                        sample of at most 200 per subject, task and organism stratified by the outcome pair (`sampled`)
-  disagreement_classes.tsv  the classes counted: `idtrack wrong` (the subject right, idtrack wrong), `the tool wrong`
-                       (idtrack right), `both wrong`, `the truth cannot decide` (either undetermined)
+  disagreement_classes.tsv  the classes counted: `idtrack wrong` (the subject right, IDTrack wrong), `the tool wrong`
+                       (IDTrack right), `both wrong`, `the truth cannot decide` (either undetermined)
 """
 import argparse
 import collections
@@ -305,7 +305,7 @@ def _pct(x):
 
 def doc_tables(root):
     """{block: Markdown table} of the document's tables, from the published tables (`results/g/main/all/`): `rates`
-    (each tool's rate and idtrack's on the same kept lines, form best, view all, with the kept lines) and `reading`
+    (each tool's rate and IDTrack's on the same kept lines, form best, view all, with the kept lines) and `reading`
     (the reading's groups per tool and task, weighted shares)."""
     import pandas as pd
     d = os.path.join(root, PUBLISH_DIR)
@@ -327,7 +327,7 @@ def doc_tables(root):
         lines.append(f"| {SUBJECT_NAMES.get(s, s)} | {t} | " + " | ".join(cells) + " |")
     out = {"rates": "\n".join(lines)}
     rs = pd.read_csv(os.path.join(d, "reading_summary.tsv"), sep="\t")
-    lines = ["| tool | task | tool wrong, read | " + " | ".join(GROUPS) + " | idtrack wrong, read | of them a known limitation |",
+    lines = ["| tool | task | tool wrong, read | " + " | ".join(GROUPS) + " | IDTrack wrong, read | of them a known limitation |",
              "| --- | --- | --- | " + " | ".join("---" for _ in GROUPS) + " | --- | --- |"]
     for _, r in rs.iterrows():
         lines.append(f"| {SUBJECT_NAMES.get(r.subject, r.subject)} | {r.task} | {int(r.tool_wrong_sampled):,} | "

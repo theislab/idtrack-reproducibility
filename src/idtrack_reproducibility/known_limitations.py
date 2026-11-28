@@ -9,7 +9,7 @@ The builders: the harness's sets (`f0` runs; F0's map of the residual causes), `
 (`limits_a`: the causes with A's map plus the undetermined answers by reason; A0's summaries with `--a0`), `e`
 (`limits_e`, judge `now`: what users get from the tree), `c` (F0's builder with C's map), `d` (`limits_d`); and
 `f` (`limits_f`: F's causes with its map, the undetermined answers by reason and the checks that do not
-hold, from each run's scorings `scores_gene` and `scores_symbol`); `g` (`limits_g`: idtrack's wrong lines of G's read
+hold, from each run's scorings `scores_gene` and `scores_symbol`); `g` (`limits_g`: IDTrack's wrong lines of G's read
 sample, by known limitation and G's map of new causes; another tool's runs have no rows); `b` (`limits_b`: B's map of the wrong answers'
 classes and B2's names whose old gene ended, from `scores_now` and `report_b.tsv`); and `outcomes` for a registry entry that says `limits = "outcomes"` (`limits_outcomes`: the class of a wrong answer read
 from its stratum and the answer, with the family's `limitations_map_outcomes.tsv`; the scored folders of the entry's

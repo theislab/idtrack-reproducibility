@@ -1,1 +1,1 @@
-"""Benchmarks of idtrack against independent truth (README)."""
+"""Benchmarks of IDTrack against independent truth (README)."""

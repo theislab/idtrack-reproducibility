@@ -10,7 +10,7 @@ For every release whose FTP folder has a GTF for the organism, writes under
 - `tx_<release>.tsv.gz`: transcript_id, transcript_version, gene_id, protein_id, protein_version, region
 - one line per downloaded file in `<work>/truth/<organism>/SOURCES.tsv` (url, bytes, md5, fetched at)
 
-Nothing here reads idtrack. Resumable: a release whose two output files exist is skipped.
+Nothing here reads IDTrack. Resumable: a release whose two output files exist is skipped.
 """
 import argparse
 import datetime

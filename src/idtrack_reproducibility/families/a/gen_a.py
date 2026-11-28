@@ -21,7 +21,7 @@ Strata (every line `strategy: both`, scored under `best` and `all`; qid `<kind>|
   born_late, renamed, merged, split, retired_none, retired_branch) and assembly era of the id's first release.
 - A8 `a8`, `a8_v`: A1 against the graph of an older snapshot S (issue #71): every (id, R <= S) to S.
 
-Truth (nothing of idtrack): A*'s `truth.TruthA` (the harness's `make_queries.Truth` with sessions placed where their
+Truth (nothing of IDTrack): A*'s `truth.TruthA` (the harness's `make_queries.Truth` with sessions placed where their
 effect appears, plus core genes the GTF lacks) read by A*'s `gen.Gen.truth_at` (strict walk with living ids =
 `expect`; broad walk with returned ids = `broad`; copies on patches apart (rule `judge_copies_apart`); the locus rule with the place
 projected through Ensembl's assembly exceptions and mapped across assemblies by the chain files). REST is not read

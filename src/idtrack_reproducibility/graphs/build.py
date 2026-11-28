@@ -8,7 +8,7 @@ For each organism, in its own job with `--submit` (the configured runner, `jobs.
 
 1. The local repository of the build, `<graphs>/<tree>/<organism>/build/`, is made a farm of the stored tables
    (`graphs.common.farm`): every raw Ensembl table of `--tables` linked (default: the reference graphs' folder
-   `<graphs>/<organism>/`; any local repository of idtrack whose builds hold the tables a tree's builder reads), the
+   `<graphs>/<organism>/`; any local repository of IDTrack whose builds hold the tables a tree's builder reads), the
    derived tables left out, so that the tree's builder derives them itself. A table the farm lacks is downloaded by the
    builder into the build folder (over HTTPS): move it into the tables folder to keep it.
 2. The graph is built in the tree's Python (`[trees.<tree>] python`, its checkout first on the path) through the
@@ -100,7 +100,7 @@ def build_here(tree: str, organism: str, snapshot: int, tables: str, keep_existi
     import idtrack
 
     if not os.path.realpath(idtrack.__file__).startswith(os.path.realpath(t["source"]) + os.sep):
-        raise SystemExit(f"idtrack was imported from {idtrack.__file__}, not from the tree's checkout {t['source']}")
+        raise SystemExit(f"`idtrack` was imported from {idtrack.__file__}, not from the tree's checkout {t['source']}")
     existed = G.graph_in(repository, organism)
     started = time.perf_counter()
     if gen == "d4c2dda":
@@ -146,7 +146,7 @@ def main(argv=None):
     ap.add_argument("--organisms", required=True, help="comma-separated, or `all`")
     ap.add_argument("--snapshot", type=int, default=115)
     ap.add_argument("--tables", default=None,
-                    help="a local repository of idtrack holding the stored tables, with `{organism}` for the organism "
+                    help="a local repository of IDTrack holding the stored tables, with `{organism}` for the organism "
                          "(default: the reference graphs' folder <graphs>/<organism>)")
     ap.add_argument("--submit", action="store_true", help="one job per organism through the configured runner")
     ap.add_argument("--mem", type=int, default=None, help="GB of each job (default: graphs.common.MEMORY_GB)")
