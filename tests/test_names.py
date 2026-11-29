@@ -16,8 +16,9 @@ Code is defined once, by these rules:
   (``idtrack.API``, ``idtrack-repro``, ``idtrack_reproducibility``, ``idtrack[harmonize]``);
 * a string constant, or a field of a table, without white space: a name, a key, a column or a path, never a sentence;
 * Python's import statement in a string of code (``import idtrack; idtrack.API(...)``);
-* a string that a module compares a value with (``==``, ``!=``, ``in``): a label of the data (``"idtrack wrong"``),
-  wherever a module of ``src/`` writes it.
+* a label of the data, wherever a module of ``src/`` or a field of its tables holds it: a string that a module
+  compares a value with (``==``, ``!=``, ``in``; ``"idtrack wrong"``), and a string that a module and a table of
+  ``src/`` both hold whole (a class the reading writes and its map matches, column ``when`` of G's map).
 """
 from __future__ import annotations
 
@@ -193,8 +194,12 @@ def _tracked(*patterns: str) -> list[str]:
 def repository_bare() -> list[Bare]:
     """Every bare name of the repository's texts."""
     found: list[Bare] = []
-    modules = [f for f in _tracked("*.py") if f.startswith("src/")]
-    labels = frozenset().union(*(compared(ast.parse((REPOSITORY / f).read_text(encoding="utf-8"))) for f in modules))
+    read = lambda f: (REPOSITORY / f).read_text(encoding="utf-8")  # noqa: E731
+    trees = [ast.parse(read(f)) for f in _tracked("*.py") if f.startswith("src/")]
+    tables = [f for f in _tracked("*.tsv") if f.startswith("src/")]
+    fields = {field for f in tables for line in read(f).split("\n") for field in line.split("\t")}
+    constants = {n.value for t in trees for n in ast.walk(t) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
+    labels = frozenset(constants & fields).union(*(compared(t) for t in trees))
     for file in _tracked("*.md", "*.py", "*.tsv", "*.toml", "*.yml", "*.yaml"):
         if file.endswith((".py", ".tsv")) and not file.startswith("src/"):
             continue  # the tests are code; the tables outside src/ are data
@@ -207,7 +212,8 @@ def repository_bare() -> list[Bare]:
             found += python_bare(file, source, labels)
         elif file.endswith(".tsv"):
             found += [Bare(file, n + 1, line.strip()) for n, line in enumerate(source.split("\n"))
-                      if BARE.search(ADDRESS.sub(_blank, message_prose(line)))]
+                      if BARE.search(ADDRESS.sub(_blank, message_prose(
+                          "\t".join("" if field in labels else field for field in line.split("\t")))))]
         elif file.endswith(".toml"):
             found += toml_bare(file, source)
         else:

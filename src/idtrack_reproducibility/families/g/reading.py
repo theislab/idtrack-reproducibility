@@ -196,7 +196,7 @@ def idtrack_class(line, got, at, match=None, reason=None):
     missing, extra = exp - g, g - exp
     if g and missing and not extra and region(missing) <= {"patch"}:
         # idtrack answers the primary assembly's gene and reports copies apart (`alternative_locus_genes`)
-        return "the truth's copies on patches or haplotypes in the answer (IDTrack answers the primary gene)", None
+        return "the truth's copies on patches or haplotypes in the answer (idtrack answers the primary gene)", None
     if extra and missing and region(extra | missing) <= {"patch"}:
         return "a name on patches answered with another patch's gene", None
     return "another gene", None
