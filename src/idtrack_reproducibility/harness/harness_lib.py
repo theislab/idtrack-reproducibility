@@ -1,4 +1,4 @@
-"""Shared helpers of the accuracy harness: locations, downloads, table readers, intervals. Imports nothing of `idtrack`.
+"""Shared helpers of the accuracy harness: locations, downloads, table readers, intervals. Imports nothing of idtrack.
 
 The truth store is `<truth>/<organism>/` and the query sets `<harness>/queries/<organism>/` of the configuration
 (README, "Configuration")."""

@@ -6,7 +6,10 @@ into the tables), and the fields of its tables (the maps of the known limitation
 of the TOML files (``pyproject.toml``'s description, the configuration's example, ``results.toml``); the comments and
 the ``name:`` of the YAML files (the workflow, its steps, the environments). A use of the name in lower case (or as
 ``Idtrack``) that is not code fails, with its file, line and text. What is data is not read: the published results
-(``results/``, but for their pages), the manifests (``manifests/``) and the hunts' records (``hunts/``).
+(``results/``, but for their pages), the manifests (``manifests/``) and the hunts' records (``hunts/``). Nor are the
+judge's modules (``families.scorer.JUDGE_MODULES``): their bytes are part of the key of every stored scoring
+(``scoring_key``), so a change of their text alone would make every scoring of the data root stale; they take the name
+with the next change of the judge, which scores everything again anyway.
 
 Code is defined once, by these rules:
 
@@ -191,6 +194,15 @@ def _tracked(*patterns: str) -> list[str]:
                        if ".git" not in p.parts})
 
 
+def judge_modules() -> tuple[str, ...]:
+    """The modules whose bytes the key of a scoring holds (``JUDGE_MODULES`` of ``families/scorer.py``, read as text)."""
+    tree = ast.parse((REPOSITORY / "src/idtrack_reproducibility/families/scorer.py").read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "JUDGE_MODULES" for t in node.targets):
+            return tuple(ast.literal_eval(node.value))
+    raise AssertionError("families/scorer.py names no JUDGE_MODULES")
+
+
 def repository_bare() -> list[Bare]:
     """Every bare name of the repository's texts."""
     found: list[Bare] = []
@@ -200,9 +212,10 @@ def repository_bare() -> list[Bare]:
     fields = {field for f in tables for line in read(f).split("\n") for field in line.split("\t")}
     constants = {n.value for t in trees for n in ast.walk(t) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
     labels = frozenset(constants & fields).union(*(compared(t) for t in trees))
+    judge = {f"src/idtrack_reproducibility/{m}" for m in judge_modules()}
     for file in _tracked("*.md", "*.py", "*.tsv", "*.toml", "*.yml", "*.yaml"):
-        if file.endswith((".py", ".tsv")) and not file.startswith("src/"):
-            continue  # the tests are code; the tables outside src/ are data
+        if file.endswith((".py", ".tsv")) and not file.startswith("src/") or file in judge:
+            continue  # the tests are code; the tables outside src/ are data; the judge's bytes are a scoring's key
         if file.startswith(DATA) and not file.endswith(".md"):
             continue
         source = (REPOSITORY / file).read_text(encoding="utf-8")

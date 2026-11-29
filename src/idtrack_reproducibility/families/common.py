@@ -1,5 +1,5 @@
 """Locations, constants and small helpers shared by the benchmark families (the common machinery). Imports nothing of
-IDTrack.
+idtrack.
 
 Every family's code is a package `idtrack_reproducibility.families.<family>`; its data (query sets, runs, logs) lie in
 `<families>/<family>/` of the data root and the one truth store is `<truth>/<organism>/` (README, "Configuration").
@@ -51,7 +51,7 @@ def generation(clone):
         return "convert"
     if os.path.exists(os.path.join(clone, "idtrack", "_api.py")):
         return "d4c2dda"
-    raise SystemExit(f"{clone}: neither idtrack/api.py nor idtrack/_api.py; not an IDTrack clone")
+    raise SystemExit(f"{clone}: neither idtrack/api.py nor idtrack/_api.py; not an idtrack clone")
 
 
 def python_for(clone):

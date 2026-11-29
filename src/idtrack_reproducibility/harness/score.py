@@ -1,4 +1,4 @@
-"""Score a clone of IDTrack on a graph against the fixed query sets of the accuracy harness.
+"""Score a clone of idtrack on a graph against the fixed query sets of the accuracy harness.
 
 Usage:
   score.py --clone <clone> --graph <graph file or folder> --organism <name> --out <folder>
@@ -56,7 +56,7 @@ def _alarm(signum, frame):
 
 def load_queries(org, sets, kinds, judge="revised", within=None):
     """The latest line of every qid over the sets named (default: every published set, in order). With judge
-    `published`, the revision sets of the corrected judge and of the judge following IDTrack's decided rules (manifest
+    `published`, the revision sets of the corrected judge and of the judge following idtrack's decided rules (manifest
     `judge` `78` or `rules`: harness_lib.REVISED_JUDGES) are left out: the judge as it was before. `within` (set
     names): only the qids these sets publish (the kinds of a run, scored with revision sets that also revise the
     travel matrix's lines)."""
