@@ -3,8 +3,7 @@
     # the record walked, Ensembl's history table read by the harness (no IDTrack)
     python -m idtrack_reproducibility.experiments.vocabularies.answers walk --data <data root>
     # IDTrack (its environment, the package on the path, the released graph)
-    python -m idtrack_reproducibility.experiments.vocabularies.answers idtrack --data <data root> --graph <graph file> \
-        [--workers 8]
+    `python -m idtrack_reproducibility.experiments.vocabularies.answers idtrack --data <data root> --graph <graph file> [--workers 8]`
 
 Both write to `<data>/experiments/vocabularies/derived/answers/`, one schema (`COLUMNS`), one row per question:
 
