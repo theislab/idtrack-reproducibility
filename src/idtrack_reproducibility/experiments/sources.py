@@ -141,21 +141,32 @@ def store_rows(folder, rehash=True, names=INDEX_FILES):
     return rows, problems
 
 
+# The statuses of a table's row that name a stored file: a whole response (`complete`, `200`, `206`, `ok`), a file
+# imported from an earlier fetch, a member read from a stored archive, and a response kept as it came when its stream
+# was stopped on purpose (`partial`: the vocabularies store's head of an archive, completed by a range).
+STORED_STATUSES = ("complete", "200", "206", "ok", "imported", "member", "partial")
+
+
+def _tsv_path(r):
+    """The path in its store of the file a table's row names (relative to the table's folder)."""
+    if r.get("list_id") and r.get("file"):  # the vocabularies store: one folder per list
+        return f"{r['list_id']}/{r['file']}"
+    return r.get("path") or r.get("name") or r.get("file") or ""
+
+
 def _index_rows(ip):
     """{key in the index: the last row of it} of an index file: family G's and the named stores' `index.jsonl` by
     request id; a table of rows (the expression store's `INDEX.tsv`: `path`, `url`, `fetched_at`, status `complete`;
     the knowledge store's `index.tsv`: `name`, `address`, `time`, status `200`; the `SOURCES.tsv` of the rebuild and
     connected stores: `path`, `address`, `time`, status `ok`; the vocabularies store's `index.tsv`: `list_id` and
-    `file`, statuses `200`, `206`, `imported`, `member`) by its file, read as the same fields; a row names a stored
+    `file`, statuses `200`, `206`, `imported`, `member`, `partial`) by its file, read as the same fields; a row names a stored
     file when its status is one of these and the file is there."""
     last = {}
     if ip.endswith(".tsv"):
         with open(ip, newline="") as fh:
             for r in csv.DictReader(fh, delimiter="\t"):
-                path = r.get("path") or r.get("name") or r.get("file") or ""
-                if r.get("list_id") and r.get("file"):  # the vocabularies store: one folder per list
-                    path = f"{r['list_id']}/{r['file']}"
-                ok = r.get("status", r.get("http_status")) in ("complete", "200", "206", "ok", "imported", "member") \
+                path = _tsv_path(r)
+                ok = r.get("status", r.get("http_status")) in STORED_STATUSES \
                     and os.path.exists(os.path.join(os.path.dirname(ip), path))
                 last[path] = dict(file=path if ok else "", url=r.get("url") or r.get("address"),
                                   asked_at=r.get("fetched_at") or r.get("time") or r.get("asked_at"),
@@ -387,7 +398,7 @@ def _mirror_index(base, rel):
         for raw in lines[1:]:
             if raw.strip():
                 r = dict(zip(cols, raw.split("\t")))
-                out[r.get("path") or r.get("name") or r.get("file")] = (raw, "", head)
+                out[_tsv_path(r)] = (raw, "", head)  # keyed as the manifest's rows are (`_index_rows`)
         return out
     for raw in lines:
         if raw.strip():

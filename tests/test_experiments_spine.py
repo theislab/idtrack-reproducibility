@@ -369,6 +369,34 @@ def test_manifest_reads_a_tsv_index(root, monkeypatch):
     assert [(r["path"], r["index"], r["sha256"] == sha) for r in rows] == [("files/x.gz", "INDEX.tsv", True)]
 
 
+
+def test_the_mirror_takes_a_table_store_of_folders_per_list_with_its_rows(root, monkeypatch):
+    """A table index whose rows name their file by a list's folder (`list_id`, `file`), with an archive's head kept
+    as it came (`partial`): the manifest and the mirror key the rows alike, so every file and its row are taken."""
+    _fixture(root, monkeypatch, _steps())
+    monkeypatch.setattr(SO, "HERE", str(root / "repo_experiments"))
+    os.makedirs(root / "repo_experiments" / "demo")
+    record = root / "record" / "demo" / "raw"
+    files = {"l1/tokens.pkl": b"tokens", "l2/a.tar.gz.head_5": b"head!"}
+    lines = ["list_id\taddress\tasked\ttime\tbytes\tsha256\tlast_modified\tstatus\tfile\tnote"]
+    for path, body in files.items():
+        os.makedirs(record / os.path.dirname(path), exist_ok=True)
+        open(record / path, "wb").write(body)
+        lid, fn = path.split("/")
+        status = "partial" if "head" in fn else "200"
+        lines.append(f"{lid}\thttps://example.org/{fn}\tGET\t2026-11-30T10:00:00+00:00\t{len(body)}\t"
+                     f"{hashlib.sha256(body).hexdigest()}\t\t{status}\t{fn}\t")
+    (record / "index.tsv").write_text("\n".join(lines) + "\n")
+    assert SO.cmd_manifest("demo", str(record), out=lambda *a: None) == 0
+    assert {r["path"]: r["index"] for r in SO.read_manifest("demo")} == {p: "index.tsv" for p in files}
+    counts = SO.seed("demo", base=str(root / "record"), out=lambda *a: None)
+    assert counts == dict(taken=2, absent=0, differs=0, exists=0)
+    local = root / "data" / "experiments" / "demo" / "raw"
+    assert {p: open(local / p, "rb").read() for p in files} == files
+    got = open(local / "index.tsv").read().splitlines()
+    assert got[0].startswith("list_id\t") and len(got) == 3
+    assert {r["path"]: c for c, _, r in SO.compare("demo")} == {p: "same" for p in files}
+
 def test_the_command_group_is_wired():
     r = subprocess.run([sys.executable, "-m", "idtrack_reproducibility.cli", "experiments", "--help"],
                        capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=S.SRC))
