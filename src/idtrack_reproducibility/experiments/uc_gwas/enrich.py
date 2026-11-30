@@ -22,7 +22,10 @@ with a list of today's symbols; a member that is no symbol of today is never hit
    at q < 0.05 with at least two genes shared;
    the universe: every gene of any version or query);
 4. counts the (query, trait) pairs each version finds, gained and lost against the published library and against the
-   composite, and judges every gained pair by its re-read members: the place of each one's lead variant (`scores`).
+   composite, and judges every gained pair by the re-read members the query hits: `gained_by_nearest` (one of them is
+   on or nearest to its lead variant), `gained_by_within_1mb`, `gained_by_far` (they are all far from it, or have no
+   place), `gained_without_reread_hit` (the query hits no re-read member: the pair is gained through the set's size or
+   through the correction for the other traits).
 
 Writes `scores/<version>/enrich/members.tsv.gz` (per member: its trait, its units, each version's gene and its place),
 `terms.tsv` (per trait: members, members no symbol of today, members re-read by each version), `pairs.tsv.gz` (every
@@ -166,7 +169,7 @@ def main(argv=None):
     mem.to_csv(os.path.join(out, "members.tsv.gz"), sep="\t", index=False)
     terms = []
     for term, d in mem.groupby("term", sort=False):
-        rec = dict(term=term, members=len(d), not_a_symbol_today=int((~d["member"].isin(today)).sum()))
+        rec = dict(term=term, members=len(d), not_a_symbol_today=int((d["today"] == 0).sum()))
         for v in VERSIONS[1:]:
             rec[f"reread_{v}"] = int(d[f"{v}_changed"].sum())
         terms.append(rec)
@@ -190,7 +193,7 @@ def main(argv=None):
     qset = {q: set(g) for q, g in qs.items()}
     mem_by_term = {t: d for t, d in mem.groupby("term", sort=False)}
     summ = []
-    for v in VERSIONS:
+    for v in VERSIONS[1:]:
         for ref in ("published", "composite"):
             if v == ref:
                 continue
@@ -203,12 +206,12 @@ def main(argv=None):
                 hit = d[(d[v] != was) & d[v].isin(qset[q])]
                 cls = set(hit[f"{v}_place"])
                 support["nearest" if cls & {"on", "nearest"} else "within_1mb" if "near" in cls else
-                        "far" if "far" in cls else "unjudged"] += 1
+                        "far" if "far" in cls else "no_reread_hit"] += 1
             summ.append(dict(version=v, against=ref, significant=int(pairs[f"{v}_sig"].sum()),
                              significant_against=int(pairs[f"{ref}_sig"].sum()), gained=len(g), lost=len(lost),
                              gained_terms=g["term"].nunique(), lost_terms=lost["term"].nunique(),
                              gained_by_nearest=support["nearest"], gained_by_within_1mb=support["within_1mb"],
-                             gained_by_far=support["far"], gained_unjudged=support["unjudged"]))
+                             gained_by_far=support["far"], gained_without_reread_hit=support["no_reread_hit"]))
     pd.DataFrame(summ).to_csv(os.path.join(out, "summary.tsv"), sep="\t", index=False)
     print(pd.DataFrame(summ).to_string())
 

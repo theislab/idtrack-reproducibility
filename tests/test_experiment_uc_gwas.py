@@ -87,7 +87,7 @@ def test_ncbi_truth_reads_one_official_gene_only():
         ncbi = type("X", (), {"carry": staticmethod(lambda g: (g, "current"))})()
 
         @staticmethod
-        def to_ensembl(g):
+        def links(g):
             return {f"ENSG_{g}"}
 
     nd = object.__new__(S.NcbiDated)
@@ -140,6 +140,14 @@ def test_enrichment_test_is_the_hypergeometric_tail():
     assert ov == 3
     assert p == pytest.approx(hypergeom.sf(2, 10, 4, 4))
     assert ("q", "other") not in res  # fewer than two genes shared
+
+
+def test_enrichment_single_gene_tail_in_closed_form(monkeypatch):
+    monkeypatch.setattr(E, "MIN_OVERLAP", 1)
+    lib = {"trait": ["A", "B", "C", "D"], "other": ["E", "F", "G"]}
+    res = E.test(lib, {"q": ["A", "E", "X"]}, set("ABCDEFGXYZWV"))
+    assert res[("q", "trait")][1] == pytest.approx(hypergeom.sf(0, 12, 4, 3))
+    assert res[("q", "other")][1] == pytest.approx(hypergeom.sf(0, 12, 3, 3))
 
 
 def test_steps_are_ordered_and_importable():

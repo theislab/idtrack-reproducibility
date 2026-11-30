@@ -73,6 +73,13 @@ def main(argv=None):
         cc = pd.read_csv(c, sep="\t")
         out.append("== control (gnomAD v2.1.1 to genes of 115), open half")
         out.append(cc[cc["fold"] == "open"].to_csv(sep="\t", index=False, float_format="%.4g"))
+    gtf = [line.split("\t") for line in open(P.truth("SOURCES.tsv")).read().splitlines()[1:]]
+    gtf = [(int(f[0][4:]), int(f[2])) for f in gtf if f[0][:4] == "gtf/" and f[0][4:].isdigit() and "chr_patch" not in f[1]
+           and 48 <= int(f[0][4:]) <= P.TARGET]
+    out.append(f"== the careful routes' inputs: Ensembl's gene tables of {len({r for r, _ in gtf})} releases "
+               f"({min(r for r, _ in gtf)} to {max(r for r, _ in gtf)}), {sum(b for _, b in gtf) / 1e9:.2f} GB as GTF files; "
+               f"the transcript and translation history of 115's core database; the committee's file; NCBI's gene_info, "
+               f"gene_history and gene2ensembl")
     m = json.load(open(P.answers(a.version, "manifest.json")))
     out.append(f"== cost: graph load {m['load_seconds']} s; every reading {m['seconds']} s; per route {m['route_seconds']}")
     open(os.path.join(s, "summary.txt"), "w").write("\n".join(out) + "\n")
