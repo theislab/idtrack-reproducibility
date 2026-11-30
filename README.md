@@ -22,6 +22,7 @@ Reproducibility material for [IDTrack](https://github.com/theislab/idtrack): the
 | the regression corpus | whether an answer changed between two IDTrack trees (no truth) | [docs/corpus.md](docs/corpus.md) | `idtrack_reproducibility.corpus` |
 | the weakness hunts | findings of the hunts (inputs, history, regions; the attack on IDTrack's next version in two rounds; the readings of the benchmarks' wrong answers on `main`), with runnable reproducers | [docs/hunts.md](docs/hunts.md) | `idtrack_reproducibility.hunts` |
 | a tree's graphs | building a tree's graphs from stored tables, judging them (the tree's own verify, the history against Ensembl's, the differences from another tree's), a stored copy for load measurements | [docs/graphs.md](docs/graphs.md) | `idtrack_reproducibility.graphs` |
+| the survey of public deposits (an experiment) | the annotation release of the gene lists of public single-cell deposits (GEO), read from their identifiers by IDTrack's source inference without fetching a matrix: the frame of series and how each list can be reached, the store of every file fetched, the reader, the dating, the release a deposit states; built and piloted, the full survey not run | [docs/experiments/survey.md](docs/experiments/survey.md) | `idtrack_reproducibility.experiments.survey` |
 
 Every benchmark keeps one row per query line, view and subject (a tree or another tool): [the record](docs/records.md) (its columns, how to load it, a worked example). How the move into this package was verified (the stored scorings scored again, line by line) is [docs/verification.md](docs/verification.md). A measurement of any tree in a few hours is the [modest set](docs/modest.md).
 
@@ -31,7 +32,7 @@ The design of the whole programme (principles, needs, coverage, the parts of F n
 
 | path | what |
 | --- | --- |
-| `src/idtrack_reproducibility/` | the package: `config.py` (locations), `jobs.py` (runners), `cli.py` (the commands), `harness/`, `families/` (the common machinery and one package per family), `corpus/`, `hunts/`, `graphs/` (a tree's graphs), `modest.py` (the modest set), `iterate.py` (an iteration: one plan of jobs per tree), `results.py`, `records.py` (the record's columns, loader and export), `rescore.py` (scoring again), `manifests.py`, `check.py` |
+| `src/idtrack_reproducibility/` | the package: `config.py` (locations), `jobs.py` (runners), `cli.py` (the commands), `harness/`, `families/` (the common machinery and one package per family), `corpus/`, `hunts/`, `graphs/` (a tree's graphs), `experiments/` (the experiments: one package each), `modest.py` (the modest set), `iterate.py` (an iteration: one plan of jobs per tree), `results.py`, `records.py` (the record's columns, loader and export), `rescore.py` (scoring again), `manifests.py`, `check.py` |
 | `docs/` | the methods of each benchmark, the rules, the data, the record, an iteration, how to add a benchmark |
 | `results/` | the current results: tables per benchmark, tree and organism, `index.tsv` (one row per family, stratum, organism and tree) and `provenance.tsv` (what generated each file, from which source) |
 | `results.toml` | the registry of the scored runs whose tables are the results |

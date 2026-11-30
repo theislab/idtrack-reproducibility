@@ -1,0 +1,100 @@
+# The survey of public deposits
+
+A gene list is written at one annotation release, and the release is rarely recorded with it. IDTrack reads the release off a list's identifiers (`API.source_inference`, IDTrack's documentation, "Where a list comes from"). The survey applies this to the public record: the single-cell series of NCBI's Gene Expression Omnibus (GEO) dated by their feature lists, without fetching a matrix, to measure which releases are in use, how old the annotation is on the day of deposit, how many releases are in use at once, and how often a deposit states its release. This document describes the instrument (`idtrack_reproducibility.experiments.survey`) and its pilot; the full survey has not been run.
+
+## State
+
+Built and piloted on a seeded stratified sample of 288 series (below, [the pilot](#the-pilot)). The full survey (the census of the universe) has not been fetched.
+
+## The frame
+
+**The universe** is the GEO series that NCBI's query service (E-utilities, `db=gds`) finds for a text proxy of single-cell work: `gse[ETYP]` and one of "single cell", "single-cell", scRNA-seq, snRNA-seq, "single nucleus", "single-nucleus" in any field (`frame.UNIVERSE_TERM`). It is enumerated by `esearch` (10,000 identifiers a page) and described by `esummary` (200 series a request): accession, first public date, organisms, the types of the supplementary files, the number of samples. `esummary` refuses a page whose JSON would exceed 10 MB (a series of many thousand samples overflows it); such a page is asked again in ten parts, down to single series (`frame.summaries`). The answers of one day are stored under that day's name: the universe is a snapshot of a day. The proxy has false positives (series of other assays that mention single cells; one earlier survey of GEO found 9.8 % in a manual check of such a query, Puntambekar et al. 2021, PLoS Biol, doi:10.1371/journal.pbio.3001077) and misses series that use none of the words.
+
+**The holdings of a series** are read from two small files of NCBI's file server: the listing of the series' `suppl/` folder (names, dates and sizes rounded to K, M, G) and, where the folder holds a `GSE<n>_RAW.tar`, its `filelist.txt` (each member of the archive with its exact size and type). Every member of a `RAW.tar` is also a file of its own in its sample's folder, `samples/GSM<range>nnn/GSM<n>/suppl/<name>` (the range folder replaces the accession's last three digits by `nnn`, GEO's rule), so a sample's list is fetched without the archive.
+
+**The kind of each file** (`frame.file_kind`), by its name and size:
+
+| kind | name | how the gene list is reached |
+| --- | --- | --- |
+| `list` | `features`, `genes` or `gene` just before `.tsv`, `.csv` or `.txt` (compressed or not), at most 8 MiB | a file of its own |
+| `h5`, `h5ad`, `loom` | HDF5 files: 10x's matrix, AnnData, loom | the group that holds the genes, by byte ranges ([below](#reading-by-byte-ranges)) |
+| `bundle` | `.tar.gz`, `.tgz`, `.zip`, `.tar.bz2` | a member of a compressed archive: the archive's head must be read and inflated up to the member |
+| `table` | other `.txt`, `.csv`, `.tsv`, `.tab` (compressed or not), `.xls(x)` | a dense table: its header (genes as columns) or its first column (genes as rows, the whole file) |
+| `rds` | `.rds`, `.rda`, `.RData`, `.robj`, `.h5seurat`, `.qs` | not without the whole object |
+| `mtx`, `barcodes`, `tar`, `other` | a sparse matrix, a barcode list, an uncompressed archive, anything else | no gene list |
+
+**The reach of a series' list** (`frame.holding`) is the best of its files: `alone` (a list is a file of its own, in the series' folder or a sample's), `range` (a list lies only inside an HDF5 file or a compressed bundle), `table` (only a dense table holds the genes), `none` (only R objects, or no file that holds genes).
+
+**A second archive.** ArrayExpress (in BioStudies) holds 81,140 studies of which 1,291 are of the type "RNA-seq of coding RNA from single cells" and 48,110 are imports from GEO (its search and facets API, read 2026-11-30); its files are listed by `api/v1/studies/<accession>/info` and served from `ftp.ebi.ac.uk/biostudies/`, so a second enumerator is a study search, one info request and one listing per study, after removing the GEO imports: about 1,300 studies, an hour of requests at one a second. The Human Cell Atlas portal (Azul) lists files by format (4,148 `tsv.gz`, 1,758 `mtx.gz`, 997 `h5`, 188 `h5ad` among 592,509 files) through its manifests; its contributor-generated matrices vary in format, and its own processing re-expresses data in its pinned reference, as CELLxGENE does. Neither is built.
+
+## The store
+
+Everything the survey fetches lies in the data root's area `<experiments>/survey/raw/` (the location `experiments` of the [configuration](../data.md#layout)), **as fetched, and nothing in it is removed, overwritten or truncated** (`survey.store`):
+
+| where | what |
+| --- | --- |
+| `<accession>/<file name>` | a file of a series or a sample, under that accession and the file's own name |
+| `<accession>/<file name>.range-<a>-<b>` | the bytes `a` to `b` of a file (the head of a SOFT file, a member of a tar, a block of an HDF5 file) |
+| `<accession>/_listing_suppl.html` | the listing of the series' `suppl/` folder |
+| `<accession>/filelist.txt` | the members of the series' `RAW.tar` |
+| `_eutils/<what>.json` | the answers of NCBI's query service (`universe_<day>_esearch_<start>`, `universe_<day>_esummary_<n>`) |
+| `<name>.failed-<time>`, `<name>.partial-<time>` | a response that failed (an HTTP status other than 200 or 206, a connection error) or came shorter than its `Content-Length`, under a name of its own |
+| `index.jsonl` | one row per request (address, parameters, time, status, seconds, bytes, sha256, the stored name, the error), appended after the bytes are written, never rewritten |
+| `headers.jsonl` | the response headers of each request |
+
+A request whose file is stored, or that the server answered 404 (the file is not there), is not asked again; any other failure is asked again by the next pass. The client is family G's ([G, the client](../families/g.md#the-client)), given the survey's two hosts: NCBI's query service at 1.5 requests a second (half of its documented three a second without a key) and NCBI's file server at one request a second (no rate documented), one connection to each, with G's backoff on 429 and 503 and on errors. The User-Agent is a generic client name; no contact address is sent (E-utilities' `tool` is a generic name, without `email`). `store.in_ncbi_hours` tells whether now is in the hours NCBI asks large jobs to keep to (weekends, or 9 pm to 5 am US Eastern on weekdays), and the pilot's fetch waits for them when told (`--ncbi-hours`).
+
+The records the steps derive from the store lie in `<experiments>/survey/records/` and are rebuilt from it.
+
+## Reading by byte ranges
+
+NCBI's file server answers `Range: bytes=a-b` with 206 and the bytes asked (`survey.ranges`):
+
+- **A member of a `RAW.tar`**: `filelist.txt` lists the members in order with their exact sizes, so a member's offset is the sum, over the members before it, of a 512-byte header and the data padded to 512 bytes. One range of the member's header and data is asked; the header's name and size are checked against the list before the bytes are used. Since every member is also a file of its own, this matters only where a sample's folder lacks the file.
+- **An HDF5 file** is opened through `ranges.RangeFile`, a read-only file whose reads are served from blocks of 256 KiB, each asked once and stored; h5py reads the datasets that hold the genes (10x's `matrix/features/id` and `name`, or `<genome>/genes` and `gene_names` of its older format; AnnData's `var` index and `var/gene_ids`; loom's `row_attrs`).
+
+What one trial of each cost is in [the pilot](#the-pilot).
+
+## The reader
+
+`reader.read_list` reads a list by its structure, never by the genes it names:
+
+1. gzip and bzip2 are undone by their magic bytes; the text is UTF-8 (undecodable bytes replaced); the delimiter is the tab where the first rows hold one, else the comma, else white space; quotes are removed.
+2. The identifier column is the one whose values most often have the form of an Ensembl gene id (`ENS`, a species code, `G`, eleven digits, an optional version), after a genome prefix of a mixed reference (`GRCh38_`, `mm10___`) is set apart; it names the column when at least half the rows have the form. The type column is one of at most 20 distinct values that holds one of 10x's feature types (`Gene Expression`, `Antibody Capture`, ...); the symbol column is the first other column of text that is not a row number.
+3. The first row is a header when its cell in the identifier column lacks the column's form; in a list without identifiers, when one of its cells is empty or a column name (`x`, `V1`, `gene...`, `feature...`, `symbol...`, `name...`, `id...`, `ensembl...`, `index`, `row...`, `var...`).
+4. The form of the list: `ensembl` (with its organisms, read from Ensembl's table of stable-id prefixes, `ensembl_prefixes.tsv`, from https://www.ensembl.org/info/genome/stable_ids/prefixes.html, fetched 2026-11-30), another identifier scheme (`other:ncbi_gene`, `other:refseq`, `other:flybase`, `other:wormbase`), `symbols`, or `unread`. A version suffix is counted and removed.
+5. Set apart, never dated: features whose type is not gene expression; ERCC spike-ins (`ERCC-` and five digits); in a list of Ensembl ids, the ids of another organism than the list's main one (a mixed reference) and the rows whose id has no identifier form (a transgene, a reporter, a custom feature).
+
+A list's organism is the main organism of its Ensembl ids; a list of symbols takes the series' organism when the series has one.
+
+## The dating
+
+`survey.dating` asks IDTrack, for each list whose organism has a graph, `API.source_inference(values, mode="release")` once on the list's unversioned ids and once on its symbols (IDTrack's documentation, "Where a list comes from": each distinct identifier counts at every release at which it is an identifier, and the band is the releases the list cannot tell apart from the best by a one-sided sign test). One row per list (`dating.SCHEMA`): the best release, the band (its first and last release and its size), the identifiers found at the best release, the identifiers found anywhere and not at all, the margin, the seconds; and the IDTrack version, commit and graph. Lists of one content (often the samples of one series) are dated once. It runs in the environment of the IDTrack tree with its checkout on the path, is resumable, and writes nothing beside the graphs.
+
+A list is a biotype-filtered subset of one release (10x's references keep protein-coding, lncRNA and immune-receptor genes, without version suffixes), so its count at the best release is below the release's gene count; the band is a statement about which releases the list cannot tell apart, not about the release's whole gene set.
+
+## The stated release
+
+`survey.stated` reads what a series' own metadata says of its annotation, from its SOFT file (`soft/<GSE>_family.soft.gz`: the series record and every sample record), read from its head: a byte range of 4 MiB, inflated as far as it goes. (A series of arrays holds its platforms' and samples' tables in the SOFT file, which reaches gigabytes; a series of sequencing holds none, and 4 MiB is its whole file in most cases; a cut file is marked `soft_partial`.) The fields read are the processing lines, the descriptions, the overall design and the summary (`stated.FIELDS`).
+
+The patterns, the vendor's table and GENCODE's table are data in one file, `stated.tsv`:
+
+- `pattern` rows: regular expressions with named groups: an Ensembl release (`Ensembl 98`, `Homo_sapiens.GRCh38.104.gtf`, `GRCh38.98`, `ftp.ensembl.org/pub/release-98`), a GENCODE release (`GENCODE v32`, `gencode.vM23`), a 10x reference package (`refdata-gex-GRCh38-2020-A`, `GRCh38 (v 3.0.0)`, `mm10-3.0.0`, `2020-A` alone), an assembly only (never read as a release), the version of the vendor's software (never read as a release);
+- `vendor` rows: 10x's reference packages with their genome and Ensembl release, as 10x's release notes give them (read from the Internet Archive's copies, whose addresses are in `source`: 1.2.0 Ensembl 84 for GRCh38 and mm10, 82 for hg19; 2.1.0 82 (hg19) and 84 (mm10); 3.0.0 93, hg19 87; 3.1.0 93; 2020-A 98; 2024-A 110);
+- `gencode` rows: each GENCODE release with its Ensembl release, from GENCODE's tables of releases (https://www.gencodegenes.org/human/releases.html, .../mouse/releases.html, fetched 2026-11-30).
+
+A series' statement is the set of Ensembl releases its matches give, by organism; a package without a genome takes the vendor's rows of the series' organisms, and a package with two genomes of one organism (GRCh38 and hg19 of 3.0.0) gives both. A series whose patterns give no release is "not stated by pattern" (with the assembly where one is stated), and goes to a seeded sample read by a person (`stated.reading_sample`). Where a release is stated, the pilot asks whether the dating's band holds it: the pilot of the dating's validation.
+
+## The pilot
+
+`python -m idtrack_reproducibility.experiments.survey.pilot <step>` runs the steps in order: `universe`, `sample`, `fetch`, `ranges`, `read`, `stated`; then `survey.dating` in the tree's environment; then `summary`. The sample: seed 20261130, stratified by year of first public date (2015 to 2026) and organism (human alone, mouse alone, any other or several), 8 series per stratum (36 strata, 288 series); per series up to three lists, one per sample (the samples drawn by the seed; a series' own lists where it has them). Shares of the universe are weighted by stratum (a series of a stratum of N series of which n were drawn stands for N / n).
+
+What the pilot found is in `<experiments>/survey/records/summary.json`, written by `survey.summary` from the records alone.
+
+## Known limitations
+
+- The universe is a text proxy: it holds series of other assays and misses single-cell series that use none of its words.
+- The reach is read from file names and sizes; a file named like a list that holds something else is found only when it is read.
+- A list of symbols is dated only when its series names one organism; a mixed reference's second organism is set apart, not dated.
+- A list made at a release after the graphs' last (Ensembl 116 and later; the released graphs end at 115) cannot be dated at its own release.
+- The stated release is read by patterns; a statement in other words is "not stated by pattern" and needs a person's reading.

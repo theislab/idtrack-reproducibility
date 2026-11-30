@@ -1,0 +1,303 @@
+"""The pilot's tables, from its records alone (no network): `records/summary.json` and `records/summary.md`
+(docs/experiments/survey.md, "The pilot").
+
+Usage: python -m idtrack_reproducibility.experiments.survey.summary [--release-dates <ensembl_release_dates.json>]
+
+Shares of the universe are weighted by stratum (a series drawn from a stratum of N series of which n were drawn stands
+for N / n); counts of the pilot itself are given unweighted beside them. The age of a list on the day of deposit is the
+months from the first day of the month of its best release (Ensembl's release dates, the file IDTrack ships) to the
+series' first public date. The projection of the full survey multiplies the pilot's means per series by the universe's
+size, at the store's rates (survey.store.HOSTS).
+"""
+import argparse
+import collections
+import json
+import os
+import statistics
+
+from idtrack_reproducibility.experiments.survey import frame as F
+from idtrack_reproducibility.experiments.survey import store as S
+
+
+def rec(name):
+    return os.path.join(S.records_root(), name)
+
+
+def load(name):
+    p = rec(name)
+    return F.read_jsonl(p) if os.path.exists(p) else []
+
+
+def q(values, ps=(0.5, 0.9, 1.0)):
+    v = sorted(x for x in values if x is not None)
+    if not v:
+        return {}
+    return {f"p{int(p * 100)}": v[min(len(v) - 1, int(round(p * (len(v) - 1))))] for p in ps} | dict(
+        n=len(v), mean=round(statistics.fmean(v), 3), sum=round(sum(v), 3))
+
+
+def weighted_shares(series, key):
+    w = collections.Counter()
+    tot = 0.0
+    for s in series:
+        wt = s["stratum_size"] / s["stratum_drawn"]
+        w[key(s)] += wt
+        tot += wt
+    return {k: round(v / tot, 4) for k, v in sorted(w.items(), key=lambda kv: -kv[1])}, tot
+
+
+def months_between(year, month, pdat):
+    y, m = int(pdat[:4]), int(pdat[5:7])
+    return (y - year) * 12 + (m - month)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--release-dates", default=None)
+    ap.add_argument("--day", default="2026-11-30")
+    a = ap.parse_args(argv)
+    universe = load(f"universe_{a.day}.jsonl")
+    series = load("pilot_series.jsonl")
+    fetches = load("pilot_fetches.jsonl")
+    lists = load("lists.jsonl")
+    datings = {d["list"]: d for name in sorted(os.listdir(S.records_root())) if name.startswith("datings")
+               and name.endswith(".jsonl") for d in load(name)}
+    stated = {s["accession"]: s for s in load("stated.jsonl")}
+    trials = load("range_trials.jsonl")
+    out = {}
+    # ----- the frame
+    in_years = [u for u in universe if u.get("year") and 2015 <= u["year"] <= 2026]
+    sf = collections.Counter(t for u in universe for t in u.get("suppfile") or [])
+    out["universe"] = dict(series=len(universe), in_2015_2026=len(in_years),
+                           suppfile={k: sf[k] for k in ("MTX", "TSV", "H5", "H5AD", "LOOM", "RDS", "TXT", "CSV", "TAR")},
+                           any_mtx_h5_h5ad=sum(1 for u in universe if {"MTX", "H5", "H5AD"} & set(u.get("suppfile") or [])))
+    shares, total_w = weighted_shares(series, lambda s: s["reach"])
+    out["reach"] = dict(weighted=shares, counts=dict(collections.Counter(s["reach"] for s in series)),
+                        estimated_series={k: round(v * len(in_years)) for k, v in shares.items()},
+                        listing_problems=[(s["accession"], s["listing"]) for s in series if s["listing"] != "ok"])
+    by_org = {}
+    for g in ("homo_sapiens", "mus_musculus", "other"):
+        ss = [s for s in series if s["stratum"].endswith(g)]
+        by_org[g] = weighted_shares(ss, lambda s: s["reach"])[0] if ss else {}
+    out["reach_by_organism"] = by_org
+    by_year = {}
+    for y in range(2015, 2027):
+        ss = [s for s in series if s["year"] == y]
+        by_year[y] = dict(collections.Counter(s["reach"] for s in ss))
+    out["reach_by_year"] = by_year
+    kinds = collections.Counter()
+    for s in series:
+        for k in s["kinds"]:
+            kinds[k] += 1
+    out["series_with_kind"] = dict(kinds.most_common())
+    out["per_series"] = dict(
+        files=q([s["n_files"] for s in series]), list_files=q([s["n_list_files"] for s in series]),
+        list_places=q([s["n_list_places"] for s in series if s["reach"] == "alone"]),
+        list_bytes_listed=q([s["list_bytes_listed"] for s in series if s["reach"] == "alone"]),
+        bytes_listed=q([s["bytes_listed"] for s in series]), soft_bytes=q([s["soft_bytes"] for s in series]),
+        seconds=q([s["seconds"] for s in series]))
+    # ----- the fetches
+    ok = [f for f in fetches if f["status"] == 200 and not f["error"]]
+    out["fetches"] = dict(n=len(fetches), ok=len(ok), bytes=q([f["bytes"] for f in ok]),
+                          seconds=q([f["seconds"] for f in ok]),
+                          failures=collections.Counter(f"{f['status']} {(f['error'] or '')[:60]}".strip()
+                                                       for f in fetches if f not in ok).most_common())
+    # ----- the reader
+    forms = collections.Counter(l.get("form") or l.get("problem") for l in lists)
+    out["reader"] = dict(lists=len(lists), forms=dict(forms.most_common()),
+                         problems=[(l["list"], l.get("problem")) for l in lists if l.get("problem")],
+                         organisms=dict(collections.Counter(l.get("organism") for l in lists).most_common()),
+                         versioned_lists=sum(1 for l in lists if l.get("versioned")),
+                         header_lists=sum(1 for l in lists if l.get("header")),
+                         set_apart=dict(sum((collections.Counter(l.get("set_apart") or {}) for l in lists),
+                                            collections.Counter()).most_common()),
+                         lists_with_set_apart=sum(1 for l in lists if l.get("set_apart")),
+                         read_seconds=q([l.get("read_seconds") for l in lists]))
+    # ----- the dating
+    rows = [d for d in datings.values()]
+    dat = {}
+    for kind in ("ids", "symbols"):
+        rs = [d for d in rows if d.get(f"{kind}_best") is not None]
+        dat[kind] = dict(
+            dated=len(rs), errors=collections.Counter((d.get(f"{kind}_error") or "")[:80] for d in rows
+                                                      if d.get(f"{kind}_error")).most_common(),
+            best=dict(sorted(collections.Counter(d[f"{kind}_best"] for d in rs).items())),
+            band_n=q([d[f"{kind}_band_n"] for d in rs]),
+            band_n_counts=dict(sorted(collections.Counter(d[f"{kind}_band_n"] for d in rs).items())),
+            share_not_found=q([d[f"{kind}_not_found"] / max(1, d[f"{kind}_n"]) for d in rs]),
+            seconds=q([d.get(f"{kind}_seconds") for d in rs if not d.get("dated_as")]))
+    both = [d for d in rows if d.get("ids_best") is not None and d.get("symbols_best") is not None]
+    dat["ids_vs_symbols"] = dict(
+        lists=len(both), same_best=sum(1 for d in both if d["ids_best"] == d["symbols_best"]),
+        symbols_best_in_ids_band=sum(1 for d in both if d["symbols_best"] in d["ids_band"]),
+        bands_overlap=sum(1 for d in both if set(d["ids_band"]) & set(d["symbols_band"])),
+        symbols_narrower=sum(1 for d in both if d["symbols_band_n"] < d["ids_band_n"]))
+    # agreement within a series
+    per = collections.defaultdict(list)
+    for d in rows:
+        per[d["series"]].append(d)
+    multi = {k: v for k, v in per.items() if len(v) > 1}
+    agree = dict(series=len(multi), same_content=0, same_best=0, bands_overlap=0, disagreeing=[])
+    for k, v in multi.items():
+        if len({d["content"] for d in v}) == 1:
+            agree["same_content"] += 1
+        kind = "ids" if all(d.get("ids_best") is not None for d in v) else "symbols"
+        bests = {d.get(f"{kind}_best") for d in v}
+        if len(bests) == 1:
+            agree["same_best"] += 1
+        bands = [set(d.get(f"{kind}_band") or []) for d in v]
+        if bands and set.intersection(*bands):
+            agree["bands_overlap"] += 1
+        else:
+            agree["disagreeing"].append(dict(series=k, kind=kind, lists=[(d["list"], d.get(f"{kind}_band_lo"),
+                                                                          d.get(f"{kind}_band_hi")) for d in v]))
+    dat["within_series"] = agree
+    # age on the day of deposit
+    if a.release_dates:
+        with open(a.release_dates) as fh:
+            rd = {r["release"]: (r["year"], r["month"]) for r in json.load(fh)["releases"]}
+        pdat = {s["accession"]: s["pdat"] for s in series}
+        ages = {}
+        for kind in ("ids", "symbols"):
+            ages[kind] = q([months_between(*rd[d[f"{kind}_best"]], pdat[d["series"]]) for d in rows
+                            if d.get(f"{kind}_best") in rd and d["series"] in pdat])
+        firsts = {}
+        for d in rows:  # one list per series: the first in its order
+            firsts.setdefault(d["series"], d)
+        ages["ids_one_per_series"] = q([months_between(*rd[d["ids_best"]], pdat[d["series"]]) for d in firsts.values()
+                                        if d.get("ids_best") in rd and d["series"] in pdat])
+        dat["age_months"] = ages
+        # releases in use at once: distinct best releases per year of deposit (one list per series)
+        yr = collections.defaultdict(collections.Counter)
+        for d in firsts.values():
+            if d.get("ids_best") is not None and d["series"] in pdat:
+                yr[pdat[d["series"]][:4]][d["ids_best"]] += 1
+        dat["best_by_year"] = {y: dict(sorted(c.items())) for y, c in sorted(yr.items())}
+    out["dating"] = dat
+    # ----- stated releases
+    st_rows = list(stated.values())
+    out["stated"] = dict(series=len(st_rows), stated=sum(1 for s in st_rows if s.get("stated")),
+                         partial_soft=sum(1 for s in st_rows if s.get("soft_partial")),
+                         with_assembly_only=sum(1 for s in st_rows if not s.get("stated") and s.get("assemblies")),
+                         patterns=dict(collections.Counter(e["pattern"] for s in st_rows for o in (s.get("releases") or {}).values()
+                                                           for ev in o.values() for e in ev[:1]).most_common()))
+    sw, _ = weighted_shares([s for s in series if s["accession"] in stated],
+                            lambda s: bool(stated[s["accession"]].get("stated")))
+    out["stated"]["weighted_share_stated"] = sw
+    dated_series = {d["series"] for d in rows}
+    out["stated"]["dated_series"] = len(dated_series)
+    out["stated"]["dated_and_stated"] = sum(1 for k in dated_series if stated.get(k, {}).get("stated"))
+    checks = []
+    for d in rows:
+        s = stated.get(d["series"]) or {}
+        rel = (s.get("releases") or {}).get(d["organism"]) or (s.get("releases") or {}).get("_unknown")
+        if not rel:
+            continue
+        stated_set = sorted(int(r) for r in rel)
+        for kind in ("ids", "symbols"):
+            band = d.get(f"{kind}_band")
+            if not band:
+                continue
+            checks.append(dict(list=d["list"], series=d["series"], kind=kind, stated=stated_set,
+                               band_lo=d[f"{kind}_band_lo"], band_hi=d[f"{kind}_band_hi"], best=d[f"{kind}_best"],
+                               held=any(r in band for r in stated_set), all_held=all(r in band for r in stated_set),
+                               evidence={r: rel[str(r)][:2] for r in stated_set}))
+    out["validation"] = dict(
+        checks=len(checks),
+        held={k: sum(1 for c in checks if c["kind"] == k and c["held"]) for k in ("ids", "symbols")},
+        of={k: sum(1 for c in checks if c["kind"] == k) for k in ("ids", "symbols")},
+        disagreements=[c for c in checks if not c["held"]])
+    out["range_trials"] = trials
+    # ----- projection
+    n_univ = len(universe)
+    reqs = collections.Counter()
+    asked = load_index()
+    for r in asked:
+        nm = r["endpoint"]
+        kind = ("eutils" if nm.startswith("_eutils/") else "listing" if "/_listing_" in nm else
+                "filelist" if nm.endswith("/filelist.txt") else "soft" if "_family.soft.gz" in nm else
+                "range" if ".range-" in nm else "list")
+        reqs[kind] += 1
+    out["requests"] = dict(reqs)
+    out["index_bytes"] = sum(r.get("bytes") or 0 for r in asked)
+    out["projection"] = projection(universe, series, asked, rows)
+    with open(rec("summary.json"), "w") as fh:
+        json.dump(out, fh, indent=1, sort_keys=True, default=str)
+    print(json.dumps({k: out[k] for k in ("universe", "reach", "fetches", "requests")}, indent=1, default=str))
+    return out
+
+
+def request_kind(name):
+    if name.startswith("_eutils/"):
+        return "eutils"
+    if "/_listing_" in name:
+        return "listing"
+    if name.endswith("/filelist.txt"):
+        return "filelist"
+    if "_family.soft.gz" in name:
+        return "soft"
+    if ".range-" in name:
+        return "range_trial"
+    return "list"
+
+
+def projection(universe, series, asked, datings):
+    """The full survey's cost from the pilot's means per series (weighted by stratum), for two designs: the pilot's
+    (up to three lists per series) and a census of every sample's list."""
+    per = collections.defaultdict(lambda: collections.Counter())
+    for r in asked:
+        k = request_kind(r["endpoint"])
+        if k in ("eutils", "range_trial"):
+            continue
+        acc = (r.get("qids") or [None])[0]
+        per[acc][f"{k}_requests"] += 1
+        per[acc][f"{k}_bytes"] += r.get("bytes") or 0
+        per[acc][f"{k}_seconds"] += r.get("seconds") or 0
+        # the client starts a request one interval after the last one started, or when the last one ended
+        per[acc][f"{k}_wall"] += max(S.HOSTS["ncbi_ftp"].interval, r.get("seconds") or 0)
+    eut = [r for r in asked if request_kind(r["endpoint"]) == "eutils" and "universe_" in r["endpoint"]]
+    wsum = sum(s["stratum_size"] / s["stratum_drawn"] for s in series)
+
+    def wmean(f):
+        return sum(f(s) * s["stratum_size"] / s["stratum_drawn"] for s in series) / wsum
+
+    keys = ("listing", "filelist", "soft", "list")
+    means = {f"{k}_{m}": round(wmean(lambda s, k=k, m=m: per[s["accession"]][f"{k}_{m}"]), 4)
+             for k in keys for m in ("requests", "bytes", "seconds", "wall")}
+    alone = [s for s in series if s["reach"] == "alone"]
+    list_bytes = [b for s in alone for b in [per[s["accession"]]["list_bytes"] / max(1, per[s["accession"]]["list_requests"])]
+                  if per[s["accession"]]["list_requests"]]
+    mean_list_bytes = statistics.fmean(list_bytes) if list_bytes else 0
+    mean_list_seconds = statistics.fmean([per[s["accession"]]["list_wall"] / per[s["accession"]]["list_requests"]
+                                          for s in alone if per[s["accession"]]["list_requests"]] or [0])
+    places = wmean(lambda s: s["n_list_places"] if s["reach"] == "alone" else 0)
+    n = len(universe)
+    out = dict(universe=n, weighted_means_per_series=means, mean_list_bytes=round(mean_list_bytes),
+               mean_list_wall_seconds=round(mean_list_seconds, 3), weighted_list_places_per_series=round(places, 3),
+               eutils=dict(requests=len(eut), bytes=sum(r.get("bytes") or 0 for r in eut),
+                           seconds=round(sum(r.get("seconds") or 0 for r in eut), 1)))
+    for design, lists_per in (("pilot_design", means["list_requests"]), ("census_of_samples", places)):
+        req = n * (means["listing_requests"] + means["filelist_requests"] + means["soft_requests"] + lists_per)
+        byt = n * (means["listing_bytes"] + means["filelist_bytes"] + means["soft_bytes"] + lists_per * mean_list_bytes)
+        wall = n * (means["listing_wall"] + means["filelist_wall"] + means["soft_wall"] + lists_per * mean_list_seconds)
+        hours = (wall + out["eutils"]["seconds"]) / 3600
+        out[design] = dict(requests=round(req + len(eut)), gigabytes=round((byt + out["eutils"]["bytes"]) / 1e9, 2),
+                           lists=round(n * lists_per), hours=round(hours, 1))
+    secs = [d.get("ids_seconds", 0) + d.get("symbols_seconds", 0) for d in datings if not d.get("dated_as")]
+    distinct_share = (sum(1 for d in datings if not d.get("dated_as")) / len(datings)) if datings else 0
+    mean_secs = statistics.fmean(secs) if secs else 0
+    for design in ("pilot_design", "census_of_samples"):
+        lists = out[design]["lists"]
+        dated = lists * (sum(1 for d in datings) / max(1, sum(1 for s in series for _ in s["lists_chosen"])))
+        out[design]["dating_core_hours"] = round(dated * distinct_share * mean_secs / 3600, 1)
+    out["dating"] = dict(mean_seconds_per_distinct_list=round(mean_secs, 2), distinct_share=round(distinct_share, 3))
+    return out
+
+
+def load_index():
+    p = os.path.join(S.raw_root(), "index.jsonl")
+    return F.read_jsonl(p) if os.path.exists(p) else []
+
+
+if __name__ == "__main__":
+    main()

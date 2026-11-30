@@ -31,7 +31,7 @@ idtrack-repro = "idtrack_reproducibility.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-idtrack_reproducibility = ["py.typed", "families/*/*.tsv"]
+idtrack_reproducibility = ["py.typed", "families/*/*.tsv", "experiments/*/*.tsv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

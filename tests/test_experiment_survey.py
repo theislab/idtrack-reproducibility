@@ -350,3 +350,22 @@ def test_a_dating_row():
     assert D.date_one(FakeAPI(), ["nothing"])["error"].startswith("ValueError")
     assert D.date_one(FakeAPI(), []) == {"n": 0}
     assert D.content_of({"ids": ["a"], "symbols": ["b"]}) != D.content_of({"ids": ["a", "b"], "symbols": []})
+
+
+def test_a_member_of_a_compressed_tar_is_read_from_its_head(tmp_path):
+    import random as _r
+    rng = _r.Random(1)
+    noise = bytes(rng.randrange(256) for _ in range(5000))  # incompressible: the member lies past one range
+    matrix = bytes(rng.randrange(256) for _ in range(20000))
+    tgz = gzip.compress(make_tar([("s/barcodes.tsv.gz", noise), ("s/features.tsv.gz", b"F" * 10), ("s/matrix.mtx.gz", matrix)]))
+    url = S.FTP + "samples/GSM5nnn/GSM5000/suppl/GSM5000_s.tar.gz"
+
+    def ranged(u, rng):
+        a, b = (int(x) for x in rng.split("=")[1].split("-"))
+        return Resp(206, tgz[a:b + 1])
+
+    f, sess = fetcher_with(tmp_path, {url: ranged})
+    data, cost = RG.bundle_member(f, "GSM5000", url, "GSM5000_s.tar.gz", len(tgz), lambda m: F.file_kind(m) == "list",
+                                  step=2048)
+    assert data == b"F" * 10 and cost["member"] == "s/features.tsv.gz" and cost["problem"] is None
+    assert 1 < cost["requests"] < len(tgz) // 2048 + 1  # stopped before the archive's end

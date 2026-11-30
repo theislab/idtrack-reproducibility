@@ -28,7 +28,8 @@ SCHEMA = [
     ("organism", "the list's main organism (from its Ensembl ids; for a list of symbols, the series' single organism)"),
     ("content", "sha256 of the list's ids and symbols (lists of one content are dated once)"),
     ("graph", "the graph's file name"),
-    ("idtrack", "the IDTrack version that dated it"),
+    ("idtrack", "the IDTrack version that dated it (`unknown` for a checkout on the path that is not installed)"),
+    ("idtrack_commit", "the git commit of the IDTrack that dated it"),
     ("{kind}_n", "distinct ids (kind `ids`) or symbols (kind `symbols`) given"),
     ("{kind}_found", "distinct identifiers counted at one release at least"),
     ("{kind}_not_found", "distinct strings counted at no release"),
@@ -79,8 +80,9 @@ def main(argv=None):
     a = ap.parse_args(argv)
     graphs = dict(g.split("=", 1) for g in a.graph)
     only = set(a.organisms.split(",")) if a.organisms else None
-    import idtrack
     from idtrack import API
+    from idtrack import _version
+    code = dict(idtrack=_version.package_version(), idtrack_commit=_version.package_commit())
     with open(a.readings) as fh:
         readings = [json.loads(x) for x in fh if x.strip()]
     done, by_content = set(), {}
@@ -99,7 +101,7 @@ def main(argv=None):
                 continue
             content = content_of(rd)
             row = dict(list=rd["list"], series=rd["series"], where=rd["where"], organism=org, content=content,
-                       graph=os.path.basename(graphs[org]), idtrack=idtrack.__version__)
+                       graph=os.path.basename(graphs[org]), **code)
             prev = by_content.get((org, content))
             if prev:
                 row.update({k: v for k, v in prev.items() if k.startswith(KINDS)}, dated_as=prev["list"])

@@ -6,6 +6,8 @@ NCBI's file server answers `Range: bytes=a-b` with 206 and the bytes asked. Two 
   their exact sizes, so a member's offset is the sum, over the members before it, of a 512-byte header and the data
   padded to 512 bytes (`tar_offsets`). One range of the member's header and data is asked; the header's name and size
   are checked against the list before the data are used (`tar_member`).
+- **A member of a compressed tar** (`.tar.gz`, a sample's 10x output folder as one file): the archive's head is read
+  by ranges in turn, inflated as it comes, until the member is whole (`bundle_member`).
 - **An HDF5 group** (a 10x `.h5`, an AnnData `.h5ad`, a `.loom`): the file is opened through `RangeFile`, a read-only
   file object whose reads are served from blocks of `BLOCK` bytes, each block asked once by range and stored; h5py
   reads the groups that hold the genes (`H5_PATHS`) and nothing else.
@@ -52,6 +54,43 @@ def tar_member(fetcher, accession, tar_url, tar_name, members, wanted):
     if name != wanted or got != size:
         return None, dict(cost, problem=f"header at {a} names {name!r} of {got} bytes, not {wanted!r} of {size}")
     return data[512:512 + size], dict(cost, problem=None)
+
+
+def bundle_member(fetcher, accession, url, name, size, is_wanted, step=1024 * 1024, cap=16 * 1024 * 1024):
+    """The first member of a compressed tar (`.tar.gz`) for which `is_wanted(member name)` holds, read from the
+    archive's head: ranges of `step` bytes are asked in turn and inflated as they come, the tar's headers are read as the
+    inflated stream passes them, and the reading stops when the member is whole (or at `cap` bytes, or the end).
+    (bytes or None, dict(requests, bytes, member, problem))."""
+    import zlib
+    inflate = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    stream, pos, fetched, requests, off = b"", 0, 0, 0, 0
+    member = None
+    while pos < min(size, cap):
+        a, b = pos, min(size, pos + step) - 1
+        row = fetcher.get(url, f"{accession}/{name}.range-{a}-{b}", accession, byte_range=(a, b))
+        requests += 1
+        if row.get("http_status") != 206:
+            return None, dict(requests=requests, bytes=fetched, member=member,
+                              problem=f"HTTP {row.get('http_status')} {row.get('error') or ''}".strip())
+        chunk = fetcher.store.read(row["endpoint"])
+        fetched += len(chunk)
+        pos = b + 1
+        try:
+            stream += inflate.decompress(chunk)
+        except zlib.error as e:
+            return None, dict(requests=requests, bytes=fetched, member=member, problem=f"inflate: {e}")
+        while len(stream) >= off + 512:
+            mname, msize = tar_header(stream[off:off + 512])
+            if not mname:
+                return None, dict(requests=requests, bytes=fetched, member=None, problem="end of the archive")
+            if is_wanted(mname):
+                member = mname
+                if len(stream) >= off + 512 + msize:
+                    return stream[off + 512:off + 512 + msize], dict(requests=requests, bytes=fetched, member=mname,
+                                                                     problem=None)
+                break
+            off += 512 + ((msize + 511) // 512) * 512
+    return None, dict(requests=requests, bytes=fetched, member=member, problem=f"not whole within {cap} bytes")
 
 
 class RangeFile(io.RawIOBase):
