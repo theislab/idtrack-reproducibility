@@ -1,0 +1,107 @@
+"""IDTrack's answers to every question, named by the package's version.
+
+Usage: python -m idtrack_reproducibility.experiments.uc_lncrna.answers --graph <human graph> --label <version>
+       [--target 115] [--questions tables/questions.tsv] [--out answers.tsv]
+
+Runs in an environment with IDTrack importable (the version under test). Writes `answers/<label>/answers.tsv` (the
+routes' schema of `routes.COLUMNS`, with `match`, `read_at`, `inferred`, `other_readings` (the releases at which the
+string names another gene, `|`-joined, as the result lists them) and `seconds`) and `answers/<label>/manifest.json`
+(the package's version, the graph's file and size, the time taken).
+
+The routes (`ROUTES`):
+
+- `idtrack_undated`: `convert(name)` with no release: what one call answers when the reader does not know the
+  release;
+- `idtrack_recorded`: the same with `allow_bridges=False`: recorded links only;
+- `idtrack_self_dated`: the paper's names dated by IDTrack itself (`source_inference(names, mode="release")`, the
+  first release of its band), then `convert(name, from_release=<that release>)`;
+- `idtrack_given`: `convert(name, from_release=<the stated release>)` where the paper states one (else not asked);
+- `idtrack_era`: `convert(name, from_release=<the era release>)` (a sensitivity: the release rule of the archive-file
+  route `era`).
+"""
+import argparse
+import csv
+import json
+import os
+import sys
+import time
+
+from idtrack_reproducibility.experiments.uc_lncrna import paths as P
+
+ROUTES = ("idtrack_undated", "idtrack_recorded", "idtrack_self_dated", "idtrack_given", "idtrack_era")
+COLUMNS = ("unit", "name", "route", "release", "answer", "status", "tier", "match", "read_at", "inferred",
+           "other_readings", "seconds")
+
+
+def base(x):
+    return x.split(".")[0]
+
+
+def row_of(u, n, route, release, res, seconds):
+    best = list(res.view("best")) if res.candidates else []
+    genes = sorted({base(c.target) for c in best})
+    other = sorted({r for o in res.other_readings for r in (o.releases or ())})
+    st = "one" if len(genes) == 1 else "several" if genes else ("not_a_name" if res.graph_id is None else "none")
+    return dict(unit=u, name=n, route=route, release=release or "", answer="|".join(genes), status=st,
+                tier="inferred" if any(c.bridges for c in best) else ("recorded" if genes else ""),
+                match=res.match or "", read_at=res.from_release or "", inferred=int(any(c.bridges for c in best)),
+                other_readings="|".join(str(r) for r in other), seconds=round(seconds, 4))
+
+
+def dated(api, names):
+    try:
+        inf = api.source_inference(sorted(names), mode="release")
+    except Exception:  # noqa: BLE001  (no name counts at any release: undated)
+        return None
+    return int(inf.band[0]) if inf.band else None
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--graph", required=True)
+    ap.add_argument("--label", required=True)
+    ap.add_argument("--target", type=int, default=P.SNAPSHOT)
+    ap.add_argument("--questions", default=None, help="a questions table (default tables/questions.tsv)")
+    ap.add_argument("--out", default=None, help="the answers table (default answers/<label>/answers.tsv)")
+    args = ap.parse_args(argv)
+    import idtrack
+    from idtrack import API
+    t0 = time.time()
+    api = API.load(args.graph)
+    load = time.time() - t0
+    qs = list(csv.DictReader(open(args.questions or P.tables("questions.tsv")), delimiter="\t"))
+    by_paper = {}
+    for q in qs:
+        by_paper.setdefault(q["unit"], set()).add(q["name"])
+    self_rel = {u: dated(api, ns) for u, ns in by_paper.items()}
+    out = []
+    t1 = time.time()
+    for q in qs:
+        u, n = q["unit"], q["name"]
+        asks = [("idtrack_undated", None, {}), ("idtrack_recorded", None, dict(allow_bridges=False)),
+                ("idtrack_self_dated", self_rel[u], {}), ("idtrack_given", q.get("stated_release") or None, {}),
+                ("idtrack_era", q.get("era_release") or None, {})]
+        for route, rel, kw in asks:
+            if route in ("idtrack_self_dated", "idtrack_given", "idtrack_era") and not rel:
+                out.append(dict(unit=u, name=n, route=route, release="", answer="", status="not_asked", tier="",
+                                match="", read_at="", inferred="", other_readings="", seconds=""))
+                continue
+            s = time.time()
+            res = api.convert(n, from_release=int(rel) if rel else None, to_release=args.target, **kw)
+            out.append(row_of(u, n, route, rel, res, time.time() - s))
+    path = args.out or P.answers(args.label, "answers.tsv")
+    with open(P.ensure(path), "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=COLUMNS, delimiter="\t")
+        w.writeheader()
+        w.writerows(out)
+    with open(os.path.join(os.path.dirname(path), "manifest.json" if not args.out else
+                           os.path.basename(path) + ".json"), "w") as fh:
+        json.dump(dict(idtrack_version=getattr(idtrack, "__version__", "?"), label=args.label, graph=args.graph,
+                       graph_bytes=os.path.getsize(args.graph), target=args.target, load_seconds=round(load, 1),
+                       answer_seconds=round(time.time() - t1, 1), questions=len(qs),
+                       self_dated={u: r for u, r in sorted(self_rel.items())}), fh, indent=1)
+    print(len(out), "answers in", round(time.time() - t1, 1), "s")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

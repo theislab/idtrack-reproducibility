@@ -1,0 +1,98 @@
+"""The readings by hand: which annotation each paper of a seeded sample used (the second reading of its methods), and
+the published survival association of each chosen signature.
+
+Usage:
+  python -m idtrack_reproducibility.experiments.uc_lncrna.readings export
+  python -m idtrack_reproducibility.experiments.uc_lncrna.readings agree
+
+- `export` writes the texts a reader reads, under the store's `readings/`: `methods/<unit>.txt` (the methods
+  sections, or the whole body where no section is marked as methods) of `SAMPLE` papers of the open half with a full
+  text, drawn with `SEED` from the papers ordered by unit; `signatures/<unit>.txt` (the whole text) of each chosen
+  signature (`tables/signature_choice.tsv`).
+- The reader fills two tables, kept in this package: `methods_reading.tsv` (`unit`, `annotation`: what the
+  paper says it used to name its genes, as `gencode:<n>`, `ensembl:<n>`, `refseq`, `array:<platform>`,
+  `tcga:<pipeline>` or `none`; `release`: the Ensembl release it implies, empty where it implies none; `quote`) and
+  `published.tsv` (`unit`, `cohort`, `training_is_tcga`, `endpoint`, `hr_kind` (`continuous` or `high_vs_low`),
+  `hr`, `hr_lo`, `hr_hi`, `p`, `km_p`, `expression`, `quote`).
+- `agree` compares the first reading (`truth.stated`, the rules on the methods' words) with the second, per paper, and
+  writes `tables/methods_agreement.tsv` and its counts.
+"""
+import csv
+import os
+import random
+import sys
+
+from idtrack_reproducibility.experiments.uc_lncrna import fulltext as FT
+from idtrack_reproducibility.experiments.uc_lncrna import paths as P
+from idtrack_reproducibility.experiments.uc_lncrna import truth as T
+
+SAMPLE = 60
+SEED = 20261130
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def sample_units():
+    papers = T.read("papers.tsv")
+    stored = FT.stored_articles(whole=True)
+    units = sorted(r["unit"] for r in papers if r["fold"] == "open" and r["pmcid"] in stored)
+    return sorted(random.Random(SEED).sample(units, SAMPLE)), {r["unit"]: r for r in papers}, stored
+
+
+def methods_text(a):
+    import re
+    body = a.find("body")
+    secs = [s for s in body.iter("sec") if "method" in (s.get("sec-type") or "").lower()
+            or re.search(r"method|material|data (?:collection|source|acquisition)|bioinformatic",
+                         FT.text_of(s.find("title")) if s.find("title") is not None else "", re.I)]
+    top = [s for s in secs if not any(s is not o and s in list(o.iter("sec")) for o in secs)]
+    return "\n\n".join(FT.text_of(s) for s in top) if top else FT.text_of(body)
+
+
+def export():
+    units, papers, stored = sample_units()
+    for u in units:
+        pid = papers[u]["pmcid"]
+        for p, a in FT._articles_of(stored[pid]):
+            if p == pid:
+                path = P.ensure(P.store("readings", "methods", u.replace(":", "_") + ".txt"))
+                with open(path, "w") as fh:
+                    fh.write(f"{u} {pid} {papers[u]['first_published']}\n{papers[u]['title']}\n\n{methods_text(a)}\n")
+    for c in T.read("signature_choice.tsv"):
+        pid = papers[c["unit"]]["pmcid"]
+        for p, a in FT._articles_of(stored[pid]):
+            if p == pid:
+                path = P.ensure(P.store("readings", "signatures", c["unit"].replace(":", "_") + ".txt"))
+                parts = [FT.text_of(x) for x in (a.find("front"), a.find("body"), a.find("back")) if x is not None]
+                tables = []
+                for tw in a.iter("table-wrap"):
+                    head, rows = FT.table_rows(tw)
+                    tables.append("\n".join(" | ".join(r) for r in head + rows))
+                with open(path, "w") as fh:
+                    fh.write(f"{c['unit']} {pid} {papers[c['unit']]['first_published']} cohort by rule: {c['project']}\n"
+                             + "\n\n".join(parts) + "\n\nTABLES\n\n" + "\n\n".join(tables) + "\n")
+    print(len(units), "methods texts;", "signature texts written")
+
+
+def agree():
+    first = {r["unit"]: r for r in T.read("statements_by_paper.tsv")}
+    second = list(csv.DictReader(open(os.path.join(HERE, "methods_reading.tsv")), delimiter="\t"))
+    rows = []
+    for r in second:
+        a = first.get(r["unit"], {}).get("stated_release", "")
+        b = r["release"]
+        rows.append(dict(unit=r["unit"], first=a, second=b, annotation=r["annotation"],
+                         agree=int(a == b), both_state=int(bool(a) and bool(b))))
+    T.write("methods_agreement.tsv", rows)
+    import collections
+    print(len(rows), "papers; second reading states a release:", sum(bool(r["second"]) for r in rows),
+          "; first:", sum(bool(r["first"]) for r in rows), "; agree:", sum(r["agree"] for r in rows),
+          collections.Counter(r["annotation"].split(":")[0] for r in second))
+
+
+def main(argv=None):
+    what = (argv or sys.argv[1:] or ["export"])[0]
+    export() if what == "export" else agree()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

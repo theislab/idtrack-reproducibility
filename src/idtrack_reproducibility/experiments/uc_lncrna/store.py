@@ -1,0 +1,150 @@
+"""The experiment's store of fetched files: every file kept as it came, every request in an index that is only appended
+to (docs/experiments/uc_lncrna.md, "The store").
+
+- **Where**: `raw/` of the store (`paths.raw()`). Europe PMC's search pages at `epmc/search/<query>_p<page>.json`, its
+  full texts at `epmc/fulltext/<PMCID>.xml`; PubMed Central's full texts, asked of NCBI's E-utilities forty at a
+  time, at `ncbi/pmc/<first PMCID>_<n>.xml`; the UCSC Xena GDC hub's files at `xena/<file>`; files that another
+  study of this programme fetched first and that are moved in rather than fetched again at `imported/<origin>/<file>`.
+- **Index**: `index.jsonl`, one row per request (`records.RAW_COLUMNS`; `endpoint` the stored name; `file` where the
+  bytes lie), with the response headers in `headers.jsonl`: the survey's store (`experiments/survey/store.py`,
+  `Store`), whose rules hold here: a request answered (200) or refused as absent (404) is never asked again, any
+  other failure is kept under a name of its own (`<name>.failed-<time>`) and asked again by the next pass; nothing is
+  overwritten or removed.
+- **Imported files**: a row of their own (`tool` = `imported`), with the address, time, size and sha256 that the first
+  fetch recorded (`imported_from` names its record); the sha256 is computed again from the bytes and must agree.
+- **Large files** (`download`): streamed to disk in pieces, with the same row.
+- **Client**: family G's (`families/g/client.py`: one connection per host, a pause between requests, backoff), with
+  this module's hosts; a generic client name, no contact address.
+"""
+import hashlib
+import json
+import os
+import shutil
+import time
+import urllib.parse
+
+from idtrack_reproducibility.experiments.survey import store as SV
+from idtrack_reproducibility.experiments.uc_lncrna import paths as P
+from idtrack_reproducibility.families.g import client as K
+
+# No rate is documented by Europe PMC's REST service or the Xena hubs: at most one request every two seconds, one
+# connection per host. NCBI's E-utilities: the survey's host (half of three requests per second without a key).
+HOSTS = {
+    "epmc": K.Host("epmc", 0.5, "Europe PMC REST: no rate documented; one request every two seconds"),
+    "xena": K.Host("xena", 0.5, "UCSC Xena hubs: no rate documented; one request every two seconds"),
+    "ensembl_ftp": K.Host("ensembl_ftp", 0.5, "Ensembl's FTP site over HTTPS: no rate documented"),
+    "ncbi_eutils": SV.HOSTS["ncbi_eutils"],
+}
+EPMC = "https://www.ebi.ac.uk/europepmc/webservices/rest/"
+
+
+def group_of(url):
+    h = urllib.parse.urlparse(url).hostname or ""
+    if h == "www.ebi.ac.uk":
+        return "epmc"
+    if h.endswith("xenahubs.net") or h.endswith("amazonaws.com"):
+        return "xena"
+    if h == "ftp.ensembl.org":
+        return "ensembl_ftp"
+    if h == "eutils.ncbi.nlm.nih.gov":
+        return "ncbi_eutils"
+    raise ValueError(f"{url}: a host this experiment does not ask (add it to HOSTS)")
+
+
+class Store(SV.Store):
+    """The survey's store in this experiment's folder."""
+
+    tool, version, organism = "uc_lncrna", "-", P.ORGANISM
+
+    def __init__(self, folder=None):
+        super().__init__(folder or P.raw())
+
+    def file(self, name):
+        """The path of a stored file by its name (`KeyError` when it is not stored)."""
+        return self.path(self.by_name[name]["file"])
+
+    def import_file(self, src, name, url, asked_at, sha256, origin):
+        """Move a file another study fetched into the store under `name`, with its first fetch's record."""
+        if self.has(name):
+            return self.by_name[name]
+        dst = self.path(name)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        tmp = f"{dst}.{os.getpid()}.tmp"
+        shutil.copyfile(src, tmp)
+        h = hashlib.sha256()
+        with open(tmp, "rb") as fh:
+            for b in iter(lambda: fh.read(1 << 20), b""):
+                h.update(b)
+        if sha256 and h.hexdigest() != sha256:
+            os.unlink(tmp)
+            raise SystemExit(f"{src}: sha256 {h.hexdigest()} differs from its record {sha256}")
+        os.link(tmp, dst)
+        os.unlink(tmp)
+        row = dict(request_id=K.request_id("GET", url, None, None, "imported"), tool="imported", tool_version="-",
+                   organism=P.ORGANISM, endpoint=name, method="GET", url=url, params={}, body=None, qids=[],
+                   asked_at=asked_at, http_status=200, seconds=None, bytes=os.path.getsize(dst),
+                   sha256=h.hexdigest(), file=name, error=None, imported_from=origin)
+        with open(self.index_path, "a") as fh:
+            fh.write(json.dumps(row, sort_keys=True, default=str) + "\n")
+        self._remember(row)
+        return row
+
+
+class Fetcher:
+    """Fetches into the store through family G's client with this experiment's hosts. `client` is for tests."""
+
+    def __init__(self, store=None, client=None, log=None):
+        self.store = store or Store()
+        self.client = client or K.Client(hosts=HOSTS, group_of=group_of, log=log)
+
+    def get(self, url, name, qid="-", params=None, ext="bin"):
+        return self.client.fetch(self.store, "GET", url, params=params, qids=[qid], endpoint=name, ext=ext)
+
+    def download(self, url, name, qid="-"):
+        """A large file streamed to disk (the store's rules; the bytes lie under `name`)."""
+        rid = K.request_id("GET", url)
+        old = self.store.done(rid)
+        if old is not None:
+            return old
+        group = group_of(url)
+        self.client._wait_turn(group)
+        row = dict(request_id=rid, tool=self.store.tool, tool_version="-", organism=P.ORGANISM, endpoint=name,
+                   method="GET", url=url, params={}, body=None, qids=[qid], asked_at=K.now(), http_status=None,
+                   seconds=None, bytes=None, sha256=None, file=None, error=None)
+        t0 = time.monotonic()
+        dst = self.store.path(name)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
+        part = f"{dst}.part-{stamp}"
+        h, n, headers = hashlib.sha256(), 0, {}
+        try:
+            with self.client.session(group).get(url, headers={"User-Agent": K.USER_AGENT}, stream=True,
+                                                timeout=K.TIMEOUT) as r:
+                row["http_status"], headers = r.status_code, dict(r.headers)
+                with open(part, "xb") as fh:
+                    for b in r.iter_content(1 << 20):
+                        fh.write(b)
+                        h.update(b)
+                        n += len(b)
+        except Exception as e:  # noqa: BLE001  (the part stays under its own name; the next pass asks again)
+            row.update(error=f"{type(e).__name__}: {e}", bytes=n, file=os.path.relpath(part, self.store.folder))
+        row["seconds"] = round(time.monotonic() - t0, 3)
+        want = headers.get("Content-Length")
+        if row["error"] is None and row["http_status"] == 200 and want and int(want) != n:
+            row["error"] = f"partial: {n} of {want} bytes"
+        if row["error"] is None and row["http_status"] == 200:
+            os.link(part, dst)
+            os.unlink(part)
+            row.update(bytes=n, sha256=h.hexdigest(), file=name)
+        elif row["error"] is None:
+            failed = f"{dst}.failed-{stamp}"
+            os.link(part, failed)
+            os.unlink(part)
+            row.update(error=f"HTTP {row['http_status']}", bytes=n, sha256=h.hexdigest(),
+                       file=os.path.relpath(failed, self.store.folder))
+        with open(self.store.index_path, "a") as fh:
+            fh.write(json.dumps(row, sort_keys=True, default=str) + "\n")
+        with open(os.path.join(self.store.folder, "headers.jsonl"), "a") as fh:
+            fh.write(json.dumps({"request_id": rid, "headers": headers}, sort_keys=True) + "\n")
+        self.store._remember(row)
+        return row
