@@ -42,7 +42,7 @@ macaca_fascicularis = "data/graphs/macaca_fascicularis/graph_macaca_fascicularis
 # The iterations (`idtrack-repro iterate <tree>`, docs/iterate.md): the trees in the order they were made. A tree's
 # previous iteration is the tree before it here; every iteration is also compared with the reference (default: the
 # first of the order). A data root that holds the reference and the trees after it would read
-# order = ["d4c2dda", "r1", "r1b", "r2", "main"].
+# order = ["d4c2dda", "r1", "r1b", "r2", "main", "v013"].
 [iterations]
 order = ["d4c2dda", "71690ab"]
 # reference = "d4c2dda"

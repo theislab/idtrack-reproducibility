@@ -208,7 +208,7 @@ The counts are those of the findings table, each the audit's probe on `r1b`. The
 
 ## Readings
 
-**What was read.** Every answer of the complete run on `main` (IDTrack `cabfd9a`, whose answers are those of release 0.1.2; [Trees](../README.md#trees)) that went from right to wrong against `d4c2dda`, and every wrong answer of family G's sample of IDTrack's lines that no known limitation explained, was read one by one with the explained path ([family A*](families/astar.md), [family B](families/b.md), [family G](families/g.md)); a reading of IDTrack's documents against what it answers added one. Each class found is a finding here, its reproducer recorded on `main`; its size is the reading's count of the lines it read, and the families' strata named in `measured_by` measure it.
+**What was read.** Every answer of the complete run on `main` (IDTrack `cabfd9a`, whose answers are those of the releases 0.1.2 and 0.1.3; [Trees](../README.md#trees)) that went from right to wrong against `d4c2dda`, and every wrong answer of family G's sample of IDTrack's lines that no known limitation explained, was read one by one with the explained path ([family A*](families/astar.md), [family B](families/b.md), [family G](families/g.md)); a reading of IDTrack's documents against what it answers added one. Each class found is a finding here, its reproducer recorded on `main`; its size is the reading's count of the lines it read, and the families' strata named in `measured_by` measure it.
 
 | id | severity | finding | disposition | measured by |
 | --- | --- | --- | --- | --- |

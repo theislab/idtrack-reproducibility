@@ -20,7 +20,7 @@ What was run and scored, on the reference tree `d4c2dda` and its graphs:
 | `runs/d4c2dda/sus_scrofa/` | `c1_v1` to `c7_v1` | yes | yes | yes |
 | mouse, human | – | not run | – | – |
 
-The complete run on the tree `main` (IDTrack's main `cabfd9a`, whose answers are those of the release 0.1.2, `7f71b26`: documentation strings only; 2026-11-24): `runs/main/<organism>/` of all five organisms, every set with every correction of the judge, with `run.json`, `report.tsv`, causes and the authority measure ([results](#on-main)); mouse and human have no run of the reference tree to compare with.
+The complete run on the tree `main` (IDTrack's main `cabfd9a`, whose answers are those of the releases 0.1.2 and 0.1.3: [Trees](../../README.md#trees); 2026-11-24): `runs/main/<organism>/` of all five organisms, every set with every correction of the judge, with `run.json`, `report.tsv`, causes and the authority measure ([results](#on-main)); mouse and human have no run of the reference tree to compare with.
 
 What is not built:
 
@@ -130,7 +130,7 @@ A rescoring after a correction of the judge reads the stored answers (`runner ..
 
 ### On main
 
-Runs `<families>/c/runs/main/<organism>/`, every line of the seven parts in the five organisms (mouse's and human's c3 to c7 made for this run, with every correction of the judge the other organisms' sets received), the tree `main` (IDTrack's main `cabfd9a`, whose answers are those of the release 0.1.2, `7f71b26`: documentation strings only), on `r2`'s graph files, which `main`'s own builder rebuilt with the same content digests (`[graphs.main]` of `results.toml`), 2026-11-24. Result files `results/c/main/<organism>/`. Mouse and human have no exhaustive reference (`d4c2dda` ran C in pig, rhesus and cynomolgus). Totals:
+Runs `<families>/c/runs/main/<organism>/`, every line of the seven parts in the five organisms (mouse's and human's c3 to c7 made for this run, with every correction of the judge the other organisms' sets received), the tree `main` (IDTrack's main `cabfd9a`, whose answers are those of the releases 0.1.2 and 0.1.3: [Trees](../../README.md#trees)), on `r2`'s graph files, which `main`'s own builder rebuilt with the same content digests (`[graphs.main]` of `results.toml`), 2026-11-24. Result files `results/c/main/<organism>/`. Mouse and human have no exhaustive reference (`d4c2dda` ran C in pig, rhesus and cynomolgus). Totals:
 
 | family | organism | n | right | wrong | undetermined | rate (Wilson 95 %) | d4c2dda |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |

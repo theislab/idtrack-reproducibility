@@ -129,7 +129,7 @@ The snapshot-110 graphs are built by the tree from the same downloaded tables, t
 
 ### On main
 
-Runs `<families>/a/runs/main/<organism>/` (every line of A's sets), A0 `<families>/a/a0/main/<organism>/` (main's graphs against Ensembl's tables) and A8 `runs/main_s110/<organism>/` (pig and human, on the snapshot-110 graphs `main`'s builder made: `graphs/main_s110`, built from Ensembl's tables of 110, not judged against `d4c2dda`'s), the tree `main` (IDTrack's main `cabfd9a`, whose answers are those of the release 0.1.2, `7f71b26`: documentation strings only), on `r2`'s graph files, which `main`'s own builder rebuilt with the same content digests (`[graphs.main]` of `results.toml`), 2026-11-24. Result files `results/a/main/<organism>/` and `results/a/main_s110/<organism>/`. Totals:
+Runs `<families>/a/runs/main/<organism>/` (every line of A's sets), A0 `<families>/a/a0/main/<organism>/` (main's graphs against Ensembl's tables) and A8 `runs/main_s110/<organism>/` (pig and human, on the snapshot-110 graphs `main`'s builder made: `graphs/main_s110`, built from Ensembl's tables of 110, not judged against `d4c2dda`'s), the tree `main` (IDTrack's main `cabfd9a`, whose answers are those of the releases 0.1.2 and 0.1.3: [Trees](../../README.md#trees)), on `r2`'s graph files, which `main`'s own builder rebuilt with the same content digests (`[graphs.main]` of `results.toml`), 2026-11-24. Result files `results/a/main/<organism>/` and `results/a/main_s110/<organism>/`. Totals:
 
 | family | organism | n | right | wrong | undetermined | rate (Wilson 95 %) | d4c2dda |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |

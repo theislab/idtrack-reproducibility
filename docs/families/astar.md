@@ -180,7 +180,7 @@ The truth's own fetches for A* (beyond the harness's): `python -m idtrack_reprod
 
 ### On main
 
-Runs `<families>/astar/runs/main/<organism>/` (gene lines) and `runs/main_tx/<organism>/` (transcripts and translations), every line of A*'s sets with their revision sets (human with `v1r5`), the tree `main` (IDTrack's main `cabfd9a`, whose answers are those of the release 0.1.2, `7f71b26`: documentation strings only), on `r2`'s graph files, which `main`'s own builder rebuilt with the same content digests (`[graphs.main]` of `results.toml`), 2026-11-24. Result files `results/astar/main/<organism>/` (`report.tsv`, `scores.tsv`, A*'s own tables) and `results/astar/main_tx/<organism>/`. Totals (answers are lines x views; the interval of a total is Wilson's; per stratum the cluster bootstrap over the lineage):
+Runs `<families>/astar/runs/main/<organism>/` (gene lines) and `runs/main_tx/<organism>/` (transcripts and translations), every line of A*'s sets with their revision sets (human with `v1r5`), the tree `main` (IDTrack's main `cabfd9a`, whose answers are those of the releases 0.1.2 and 0.1.3: [Trees](../../README.md#trees)), on `r2`'s graph files, which `main`'s own builder rebuilt with the same content digests (`[graphs.main]` of `results.toml`), 2026-11-24. Result files `results/astar/main/<organism>/` (`report.tsv`, `scores.tsv`, A*'s own tables) and `results/astar/main_tx/<organism>/`. Totals (answers are lines x views; the interval of a total is Wilson's; per stratum the cluster bootstrap over the lineage):
 
 | family | organism | n | right | wrong | undetermined | rate (Wilson 95 %) | d4c2dda |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |

@@ -19,7 +19,7 @@ What was run and scored (the graphs of the reference tree `d4c2dda`, which `7169
 | `runs/d4c2dda_d3/` | D3 | mouse, human: `d3_v1` | yes | `d3/` |
 | `runs/d4c2dda_d4/` | D4 | all five: `d4_v1`, `d4_r1`, `d4_r2` | yes (cynomolgus: no wrong answer) | `d4/` |
 | `runs/71690ab_d2/` | D2 on `71690ab` | pig and mouse: `d2_v1`, `d2_v2`, `d2_r1`; human: `d2_v2` | yes | – |
-| `runs/main/`, `runs/main_d2/`, `runs/main_d3/`, `runs/main_d4/` | D1 to D4 on `main` (IDTrack's main `cabfd9a`, whose answers are those of the release 0.1.2, `7f71b26`: documentation strings only; 2026-11-24) | every organism and set of each part, D1 with `d1_r3` and D3 with `d3_r2` (the corrected judge `names_broad`) | D1, D3, D4 | `d1/`, `d2/`, `d3/`, `d4/` |
+| `runs/main/`, `runs/main_d2/`, `runs/main_d3/`, `runs/main_d4/` | D1 to D4 on `main` (IDTrack's main `cabfd9a`, whose answers are those of the releases 0.1.2 and 0.1.3: [Trees](../../README.md#trees); 2026-11-24) | every organism and set of each part, D1 with `d1_r3` and D3 with `d3_r2` (the corrected judge `names_broad`) | D1, D3, D4 | `d1/`, `d2/`, `d3/`, `d4/` |
 
 Every one of these folders holds `run.json` and `report.tsv`. Not run: `runs/71690ab_d4/` (D4 on `71690ab`, stopped before it started; the question it would answer for missing values is checked directly: `<families>/d/checks/missing_71690ab_pig.json`).
 
@@ -165,7 +165,7 @@ python -m idtrack_reproducibility.families.d.limits_d --out <tsv> <run folder> [
 
 ### On main
 
-Runs `<families>/d/runs/main/<organism>/` (D1, with the corrected judge `names_broad`: `d1_r3`), `main_d2` (D2), `main_d3` (D3, `d3_r2`) and `main_d4` (D4; its single calls are `r2`'s answers to the harness's sets, the same package and graphs), the tree `main` (IDTrack's main `cabfd9a`, whose answers are those of the release 0.1.2, `7f71b26`: documentation strings only), on `r2`'s graph files, which `main`'s own builder rebuilt with the same content digests (`[graphs.main]` of `results.toml`), 2026-11-24. Result files `results/d/<run>/<organism>/`. Totals:
+Runs `<families>/d/runs/main/<organism>/` (D1, with the corrected judge `names_broad`: `d1_r3`), `main_d2` (D2), `main_d3` (D3, `d3_r2`) and `main_d4` (D4; its single calls are `r2`'s answers to the harness's sets, the same package and graphs), the tree `main` (IDTrack's main `cabfd9a`, whose answers are those of the releases 0.1.2 and 0.1.3: [Trees](../../README.md#trees)), on `r2`'s graph files, which `main`'s own builder rebuilt with the same content digests (`[graphs.main]` of `results.toml`), 2026-11-24. Result files `results/d/<run>/<organism>/`. Totals:
 
 | family | organism | n | right | wrong | undetermined | rate (Wilson 95 %) | d4c2dda |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |

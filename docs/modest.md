@@ -16,7 +16,7 @@ A family's part is a published selection of qids, `<families>/<family>/panels/<o
 
 ## Where the runs lie
 
-A tree's run is a folder `<out>` (the `--out` of `modest run`, [Commands](#commands)) that holds `<out>/<organism>/<part>/` and the comparisons. In the data root of record ([data](data.md#layout)) the runs are `modest/<tree>/`, one per tree of the configuration (`d4c2dda`, `71690ab`, `next`, `r1`, `r1b`, `r2`); this document writes that folder `<modest>` (so `<modest>/r2/compare.tsv` is the data root's `modest/r2/compare.tsv`), and the commands below write `<folder>` for it, so that `<folder>/<tree>` is `modest/<tree>/` there. `results.toml` names the runs whose tables are the results (`folder = "modest/<tree>/{organism}/<part>"`).
+A tree's run is a folder `<out>` (the `--out` of `modest run`, [Commands](#commands)) that holds `<out>/<organism>/<part>/` and the comparisons. In the data root of record ([data](data.md#layout)) the runs are `modest/<tree>/`, one per tree of the configuration (`d4c2dda`, `71690ab`, `next`, `r1`, `r1b`, `r2`, `v013`); this document writes that folder `<modest>` (so `<modest>/r2/compare.tsv` is the data root's `modest/r2/compare.tsv`), and the commands below write `<folder>` for it, so that `<folder>/<tree>` is `modest/<tree>/` there. `results.toml` names the runs whose tables are the results (`folder = "modest/<tree>/{organism}/<part>"`).
 
 ## Size
 
@@ -230,6 +230,29 @@ The answers that went from right to undetermined (all parts) are bridges the jud
 The known-limitations rows of `r2` (`results/limitations/f0_r2.tsv`, `astar_r2.tsv`, `b_r2.tsv`, `e_r2.tsv`, from the outcomes): `L-split-no-target` pig 10 of the 22,920 `travel_split` answers and 6 of 1,000 `db` answers, human 6 of 23,586 and 2 of 5,070, rhesus 10 of 3,126 `db`, cynomolgus 10 of 9,510 and 10 of 1,218; `L-filing-forms` mouse 41 of 8,700 `old_gene_to_db` answers; `L-display-name-other` and `L-display-name-not-held` (B9) as on `r1b`; `L-batch-copies` (E8) as on `r1b` but mouse 22 (`r1b` 20: `Igh-6` above).
 
 The round's faults, before (`r1b`) and after (`r2`), on the modest selection (right / (right + wrong + error), both views): family C's version strata pig 0.935 -> 1.000 (904 wrong -> 0), mouse 0.825 -> 0.9997 (1,402 -> 2, one line of a bridge, `L-bridges`), human 0.993 -> 1.000 (36 -> 0), rhesus 0.892 -> 1.000 (1,504 -> 0), cynomolgus 0.911 -> 1.000 (1,244 -> 0); B9 unchanged (pig 0.9995, mouse 0.9515, human 0.9868, rhesus 0.9995, cynomolgus 1.000). Round 1's wrong bridges through names held now that Ensembl's chain puts elsewhere (65 lines, all wrong on `r1b`): 10 right, 15 undetermined, 40 wrong on `r2`. The hunts' reproducers hold or changed as on `r1b` but AT-5 (mouse; a copy on a patch bridged far from its place), which changed to nothing; round 2's audit reproducers R2-1 to R2-6 and H5, asked on `r2`'s graphs, give the answers Ensembl's records expect (R2-2's three symbols of genes without one: `no_target` with the gene; R2-5's batch item: the record's id form, `lrg:exact`).
+
+## The tree `v013`
+
+`v013` is IDTrack's release 0.1.3 ([Trees](../README.md#trees)): its runs at `70d7988`, the candidate on IDTrack's main, which the data root's `[trees.v013]` names, asked on `r2`'s graph files. The release adds the dates of Ensembl's releases and the name IDTrack in the package's texts; `git diff 70d7988 v0.1.3 -- idtrack/` holds only words of source inference (the docstrings of `API.source_inference` and `SourceInference`, the text of its warning and of the message of its `UnknownIdentifierError`), no code, status or reason, so the run of `70d7988` stands for the tag `v0.1.3` (`ac7fd58`). Three more checks that the builder and the answers did not change against `v0.1.2`: the syntax trees of `idtrack/` with every string constant blanked differ only in `__init__.py`, `__main__.py`, `api.py`, `results.py` and the new `releases.py` (nothing under `build/`, `graph/` or `engine/`, nor `reading.py` or `ids.py`); the unit suite's contract file of the cut graphs' content digests is unchanged; and the cynomolgus graph built again by `70d7988` from the stored tables has `r2`'s content digest (`881d8af7...`).
+
+Its modest run (2026-11-29, the selections and jobs of `r2`'s) took 55 minutes (pig), 2 h 21 (mouse), 2 h 44 (human), 57 minutes (rhesus) and 28 minutes (cynomolgus), the scheduler's peaks 2.3, 4.5, 4.8, 1.6 and 1.1 GB; then every part was scored again under today's judge (`modest organism --score-only`, 9 to 31 minutes per organism), and `r2`'s stored scoring with it in the comparison.
+
+**The answers.** Every answer line of the run equals `r2`'s, compared column by column but the time (qid and view joined; the five organisms, every part): 4,272,843 lines, of which five of family E differ only in a memory address an answer prints. The hunts' reproducers that both runs hold give the same results (52 equal, one by a printed address only; 27, the attack's second round and the readings, added to the hunts after `r2`'s run, are in this run only).
+
+**The outcomes.** Against `r2` (`<modest>/v013/compare_vs_r2.tsv`, `<organism>/<part>/moved_vs_r2.tsv`) no line went from right to wrong or error in any part of any organism. 1,917 lines changed their outcome with the same answer, because today's judge applies revision sets published after `r2`'s stored scoring (family B: `b_r1`, `copies_apart_early`, `b6_dec`, `b_r1_dec`, `support_from_xrefs`, `places`, `exceptions`, `mirbase_genes`; family D: `names_broad`, `name_several_set`):
+
+| organism | part | lines | undetermined -> right | wrong -> right | wrong -> undetermined | undetermined -> wrong |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| pig | b | 285 | 261 | 4 | 18 | 2 |
+| pig | d | 6 | 0 | 0 | 6 | 0 |
+| mouse | b | 147 | 105 | 13 | 25 | 4 |
+| mouse | d | 30 | 0 | 0 | 30 | 0 |
+| human | b | 669 | 125 | 512 | 28 | 4 |
+| human | d | 107 | 0 | 0 | 107 | 0 |
+| rhesus | b | 386 | 377 | 5 | 4 | 0 |
+| cynomolgus | b | 287 | 282 | 0 | 5 | 0 |
+
+Against `d4c2dda` (`<modest>/v013/compare.tsv`) every part has `r2`'s verdict but two of family B, for the same reason: rhesus `b` goes from ok to regression on three B6 lines of miRNA names (`mml-mir-30c-2`, `mml-mir-507`, `mml-mir-516a-1`, both views): under the revision `mirbase_genes`, which `r2`'s stored scoring predates, the answer `r2` and `v013` give them is wrong where `d4c2dda`'s is right; and human `b` from regression to ok (`MT-ATP6` from 53 to 115, both views: right on `d4c2dda`, wrong in `r2`'s stored scoring, undetermined under today's judge). The published results stay those of the tree `main`, whose answers are `r2`'s ([Trees](../README.md#trees)): this comparison shows them to be the release's.
 
 ## What it can and cannot detect
 

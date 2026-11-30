@@ -15,7 +15,7 @@ The configuration names the trees in the order they were made (`idtrack-repro.ex
 
 ```
 [iterations]
-order = ["d4c2dda", "r1", "r1b", "r2", "main"]
+order = ["d4c2dda", "r1", "r1b", "r2", "main", "v013"]
 reference = "d4c2dda"            # default: the first of the order
 ```
 

@@ -500,7 +500,7 @@ FINDINGS = [
              conv(MM, "OTTMUSG00000006163.4", dict(status="not_found", got_base=[]), "ENSMUSG00000069476",
                   "Ensembl's core database of release 83 (Vega_gene, version 4)", from_release=83, to_release=83),
          ]),
-    # ---- readings of the benchmarks' wrong answers on the tree main (the answers of release 0.1.2) ----
+    # ---- readings of the benchmarks' wrong answers on the tree main (the answers of releases 0.1.2 and 0.1.3) ----
     dict(angle="readings", id="RD-1", title="an LRG record's gene id of the GRCh37 releases lists its answer among the "
          "copies", calls=[
              conv(HS, "LRG_7_g1", dict(status="converted", match="lrg:exact", got_base=["ENSG00000141837"], apart=["ENSG00000141837.24"]), "ENSG00000141837 (CACNA1A) with the record LRG_7 listed apart, as "
