@@ -14,7 +14,11 @@ Each route is judged at the step's new release where the table holds the retired
 release 115 (the table's target for every retired gene): a route's genes are then carried there by the record (the
 harness's corrected walk) and IDTrack's answer is the one it gives for 115. Writes
 `products/<organism>/scores/judged.tsv` (every link of the cascade, of the record's two tiers, of each rule and of
-IDTrack's answers, on the open half, with its verdict and the release judged at) and `judged_summary.tsv`.
+IDTrack's answers, on the open half, with its verdict and the release judged at), `judged_summary.tsv` and
+`judged_rates.tsv`: per stratum (`primary` for genes on chromosomes and unplaced scaffolds, `patch` for patches and
+haplotypes; `_within` or `_across` a change of assembly), tier of the record and route: the links, those judged
+(every verdict but the sequence's abstention), right (`same` or `part`), exact (`same`), `copy`, wrong (`touch` or
+`elsewhere`), the share right of those judged and its Wilson interval.
 
     python -m idtrack_reproducibility.experiments.rebuild.judge --organism homo_sapiens --sequence <sequence.tsv.gz>
 """
@@ -22,6 +26,7 @@ import argparse
 import csv
 import gzip
 import json
+import math
 import os
 
 from idtrack_reproducibility.experiments.rebuild import record as RC
@@ -58,6 +63,34 @@ def verdict(row, y, y_bases):
     if n and ((aligned and n >= PART * aligned) or (y_bases and n >= PART * y_bases)):
         return "part"
     return "touch" if n else "elsewhere"
+
+
+def wilson(k, n, z=1.959964):
+    if n == 0:
+        return ""
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return f"({round(max(0.0, c - h), 3)}, {round(min(1.0, c + h), 3)})"
+
+
+def rates(df):
+    """The share right by sequence per stratum, tier and route (module docstring), from the judged links."""
+    import pandas as pd
+
+    d = df.assign(stratum=df["seq_kind"].map(lambda k: "primary" if k in ("chromosome", "scaffold") else "patch")
+                  + df["assembly_change"].map(lambda a: "_across" if a else "_within"))
+    out = []
+    for (s, t, r), g in d.groupby(["stratum", "tier", "route"]):
+        v = g["verdict"]
+        judged = int(v.isin(["same", "part", "copy", "touch", "elsewhere"]).sum())
+        right = int(v.isin(["same", "part"]).sum())
+        out.append(dict(stratum=s, tier=t, route=r, links=len(g), judged=judged, right=right,
+                        exact=int((v == "same").sum()), copy=int((v == "copy").sum()),
+                        wrong=int(v.isin(["touch", "elsewhere"]).sum()),
+                        right_share=round(right / judged, 3) if judged else "", wilson=wilson(right, judged)))
+    return pd.DataFrame(out)
 
 
 def run(organism, sequence, version):
@@ -125,6 +158,7 @@ def run(organism, sequence, version):
     if len(df):
         summ = df.groupby(["judged_at_step", "assembly_change", "seq_kind", "tier", "route", "verdict"]).size().unstack("verdict", fill_value=0)
         summ.to_csv(os.path.join(out, "judged_summary.tsv"), sep="\t")
+        rates(df).to_csv(os.path.join(out, "judged_rates.tsv"), sep="\t", index=False)
         print(summ.to_string())
 
 

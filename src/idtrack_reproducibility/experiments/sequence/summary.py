@@ -17,6 +17,11 @@ lineages; per identifier first, per link beside it.
 - `item4_controls.tsv`: the instrument's error per organism, every pair of control releases and both kinds pooled.
 - `item4_ranking.tsv`: the ranking among two or more recorded successors (open fold): Ensembl's highest score,
   IDTrack's answer, the rule with the score before the support of a name, place.
+- `item4_check_single_high.tsv`: a single recorded successor at a score of 0.99 or more across a change of
+  assembly, judged by sequence (`single_high`).
+- `item4_c_chain.tsv`: item (c) where place is independent of the instrument: across a change of assembly that a
+  chain file joins to release 115 (`record_ends_chain`).
+- `item4_cases.tsv`: two named cases, by the rule of `cases` (human; needs `--pubmed`).
 All on the primary assembly; the other regions are in each organism's scores.
 """
 import collections
@@ -182,10 +187,153 @@ def ranking(org, label):
     return out
 
 
-def run(organisms, label):
+def single_high(org, label):
+    """The check of a single recorded successor at a high score (`item4_check_single_high.tsv`): the retired ids whose
+    session crosses a change of assembly, with exactly one recorded successor there, scored 0.99 or more by Ensembl,
+    on the primary assembly; whether that successor is the gene the old gene's sequence names (`exact`) or that gene
+    or one holding part of its sequence (`right`), of those the sequence judges (its abstentions apart); both halves
+    of the fold (no answer of IDTrack is involved) and the open half, every biotype and protein-coding genes alone."""
+    links = [r for r in _read(org, label, "links.tsv")
+             if r["change"] == "across" and r["successors"] == "1" and r["x_region"] == "primary"
+             and r["score"] not in ("", None) and float(r["score"]) >= 0.99]
+    out = []
+    for fold in ("both", "open"):
+        for grp in ("all", "protein_coding"):
+            rr = [r for r in links if (fold == "both" or r["fold"] == fold) and (grp == "all" or r["group"] == grp)]
+            judged = [r for r in rr if r["verdict"] in SC.JUDGED]
+            ex, ri = _rate(judged, lambda r: r["verdict"] == "same"), _rate(judged, lambda r: r["verdict"] in SC.RIGHT)
+            out.append(dict(organism=org, fold=fold, biotype_group=grp, ids=len(rr), abstained=len(rr) - len(judged),
+                            judged=ex["n"], exact=ex["k"], exact_share=ex["rate"], exact_lower=ex["lower"],
+                            exact_upper=ex["upper"], right=ri["k"], right_share=ri["rate"], right_lower=ri["lower"],
+                            right_upper=ri["upper"], lineages=ex["lineages"]))
+    return out
+
+
+def _ints(r):
+    for k in ("idtrack_n", "place_rule_n", "history_n", "walk_n", "tier2_n", "symbol_n"):
+        r[k] = int(r.get(k) or 0)
+    return r
+
+
+def chained(org):
+    """{(assembly, assembly of the target)} joined by Ensembl's chain files (directly or through one assembly: the
+    place instrument's own paths, `harness.assembly_map.Mapper.path`)."""
+    from idtrack_reproducibility.harness import assembly_map as AM
+    from idtrack_reproducibility.harness import harness_lib as H
+
+    asm, mapper = H.gtf_assemblies(org), AM.Mapper(org)
+    target = asm[P.TARGET]
+    return {a for a in set(asm.values()) if a != target and mapper.path(a, target)}, asm
+
+
+def record_ends_chain(org, label):
+    """Item (c) where place is independent of the instrument (`item4_c_chain.tsv`): retired ids of the open half on
+    the primary assembly whose last release lies on another assembly than release 115 and is joined to it by a chain
+    file, with no recorded successor in either tier. Where the sequence names exactly one gene (class `one` or
+    `dominant`): IDTrack's answer (`reaches`: exactly that gene; `other`: an answer without it, or with it among
+    others; `nothing`: no answer) beside the rule on gene models (the place instrument's answer, read the same way);
+    the paired difference of the shares that reach the gene, with its interval from a bootstrap over lineages; where
+    the two answers differ and at least one answers, which is exactly right. Where the sequence finds no gene (class
+    `none`): how often each answers at all."""
+    ok, asm = chained(org)
+    rows = [_ints(r) for r in _read(org, label, "answers.tsv")
+            if r["region"] == "primary" and r["fold"] == "open" and r["record"] == "none"
+            and asm.get(int(r["release"])) in ok]
+    one = [r for r in rows if r["seq_class"] in ("one", "dominant") and ";" not in r["seq_named"]]
+    gone = [r for r in rows if r["seq_class"] == "none"]
+
+    def state(r, route):
+        o = SC.outcome(r, route)
+        return "reaches" if o == "exact" else ("nothing" if o == "none" else "other")
+
+    out = dict(organism=org, assemblies=";".join(sorted(ok)), ids=len(rows), one_gene=len(one), no_gene=len(gone))
+    for route, key in (("idtrack", "idtrack"), ("place_rule", "place")):
+        for st in ("reaches", "other", "nothing"):
+            x = _rate(one, lambda r, route=route, st=st: state(r, route) == st)
+            out.update({f"{key}_{st}": x["k"], f"{key}_{st}_share": x["rate"], f"{key}_{st}_lower": x["lower"],
+                        f"{key}_{st}_upper": x["upper"]})
+        g = _rate(gone, lambda r, route=route: SC.outcome(r, route) != "none")
+        out.update({f"{key}_answers_where_no_gene": g["k"], f"{key}_answers_where_no_gene_share": g["rate"],
+                    f"{key}_answers_where_no_gene_lower": g["lower"], f"{key}_answers_where_no_gene_upper": g["upper"]})
+    pa, pb, d, lo, hi = SC.paired_boot(one, "idtrack", "place_rule", lambda o: o == "exact")
+    out.update(paired_idtrack=pa, paired_place=pb, paired_difference=d, paired_lower=lo, paired_upper=hi)
+    differ = [r for r in one if (r["idtrack_best"] or "") != (r["place_rule"] or "")
+              and (r["idtrack_n"] or r["place_rule_n"])]
+    c = collections.Counter((state(r, "idtrack") == "reaches", state(r, "place_rule") == "reaches") for r in differ)
+    out.update(differ=len(differ), differ_idtrack_right=c[(True, False)], differ_place_right=c[(False, True)],
+               differ_neither_right=c[(False, False)])
+    return [out]
+
+
+def pubmed_counts(path):
+    """{NCBI gene id: number of PubMed articles} of NCBI's gene2pubmed (human rows, tax id 9606)."""
+    import gzip
+
+    n = collections.Counter()
+    with gzip.open(path, "rt") as fh:
+        next(fh)
+        for line in fh:
+            if line.startswith("9606\t"):
+                n[line.split("\t", 2)[1]] += 1
+    return n
+
+
+def cases(org, label, pubmed):
+    """Two named cases, chosen by a rule fixed before they were looked at (`item4_cases.tsv`); human, open half,
+    primary assembly. (A) A retired id the gene-level record leaves without a successor and the transcript and
+    translation tier carries, at 115, to exactly one gene, the one its sequence names exactly. (B) A retired id
+    with no recorded successor in either tier whose sequence names exactly one gene that the rule on gene models
+    names too, alone. Among the candidates of each, the one whose gene at 115 has most articles in NCBI's
+    gene2pubmed (Ensembl gene id to NCBI gene id by HGNC's complete set), ties broken by the smaller gene id. Each
+    with the size of its class and its rank."""
+    from idtrack_reproducibility import config as CFG
+
+    rows = [_ints(r) for r in _read(org, label, "answers.tsv") if r["region"] == "primary" and r["fold"] == "open"]
+    hgnc = {}
+    with open(os.path.join(CFG.get().truth, org, "hgnc", "hgnc_complete_set.txt")) as fh:
+        for r in csv.DictReader(fh, delimiter="\t"):
+            if r.get("ensembl_gene_id") and r.get("entrez_id"):
+                hgnc[r["ensembl_gene_id"]] = (r["entrez_id"], r["symbol"])
+    pm = pubmed_counts(pubmed)
+    seqrows = {}
+    import gzip
+    with gzip.open(os.path.join(P.results(org), "sequence.tsv.gz"), "rt") as fh:
+        for r in csv.DictReader(fh, delimiter="\t"):
+            if r["target"] == str(P.TARGET):
+                seqrows[(r["gene_id"], r["release"])] = r
+    single = lambda r: r["seq_class"] in ("one", "dominant") and r["seq_named"] and ";" not in r["seq_named"]  # noqa: E731
+    classes = {
+        "A_second_tier_only": [r for r in rows if r["record"] == "transcript_or_translation" and single(r)
+                               and r["tier2"] == r["seq_named"]],
+        "B_record_ends_place_agrees": [r for r in rows if r["record"] == "none" and single(r)
+                                       and r["place_rule"] == r["seq_named"]],
+    }
+    out = []
+    for name, cand in classes.items():
+        ranked = sorted(cand, key=lambda r: (-pm.get(hgnc.get(r["seq_named"], ("", ""))[0], 0), r["gene_id"]))
+        for rank, r in enumerate(ranked[:5], 1):
+            sq = seqrows.get((r["gene_id"], r["release"]), {})
+            out.append(dict(organism=org, case=name, rank=rank, class_size=len(cand), gene_id=r["gene_id"],
+                            last_release=r["release"], change=r["change"], old_name=r["name"],
+                            old_biotype=r["gene_biotype"], gene_at_115=r["seq_named"],
+                            name_at_115=hgnc.get(r["seq_named"], ("", ""))[1], new_biotype=r["seq_named_biotype"],
+                            pubmed_articles=pm.get(hgnc.get(r["seq_named"], ("", ""))[0], 0),
+                            tier2_next=r["tier2_next"], place_rule=r["place_rule"],
+                            idtrack_best=r["idtrack_best"], idtrack_route=r["idtrack_route"],
+                            identical_transcript=int(r["seq_named"] in (r["identical"] or "").split(";")),
+                            transcripts=sq.get("n_transcripts", ""), aligned=sq.get("n_aligned", ""),
+                            identity_min=sq.get("identity_min", ""), sequence_hits=sq.get("hits", "")))
+    return out
+
+
+def run(organisms, label, pubmed=None):
     folder = os.path.join(summary_root(), f"summary_{label}")
     tables = collections.defaultdict(list)
     for org in organisms:
+        tables["item4_check_single_high.tsv"] += single_high(org, label)
+        tables["item4_c_chain.tsv"] += record_ends_chain(org, label)
+        if pubmed and org == "homo_sapiens":
+            tables["item4_cases.tsv"] += cases(org, label, pubmed)
         tables["item4_a_calibration.tsv"] += calibration(org, label)
         tables["item4_b_tiers.tsv"] += tiers(org, label)
         ends, bt = record_ends(org, label)
@@ -212,9 +360,10 @@ def main(argv=None):
     ap.add_argument("--organism", action="append", default=[], required=True)
     ap.add_argument("--scope", default="pilot", choices=sorted(P.SCOPES))
     ap.add_argument("--label", required=True, help="IDTrack's version label, which names the outputs")
+    ap.add_argument("--pubmed", help="NCBI's gene2pubmed.gz (the record experiment's store): ranks the named cases")
     a = ap.parse_args(argv)
     P.configure(a.scope, "primary")
-    run(a.organism, a.label)
+    run(a.organism, a.label, a.pubmed)
 
 if __name__ == "__main__":
     main()

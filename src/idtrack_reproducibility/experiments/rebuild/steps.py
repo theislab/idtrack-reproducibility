@@ -10,10 +10,10 @@ organism."""
 from idtrack_reproducibility.experiments.spine import Step
 
 ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa")
-JUDGED = ("homo_sapiens", "sus_scrofa")  # the organisms whose links the sequence experiment's table judges
+JUDGED = ORGANISMS  # the sequence experiment's table of the whole run holds every retired gene of the three
 REBUILT = ("step_homo_sapiens", "step_mus_musculus", "step_sus_scrofa")
 TRUTH = ("truth/{organism}/gtf", "truth/{organism}/core", "truth/{organism}/SOURCES.tsv")
-SEQUENCE = "sequence/products/pilot/{organism}/sequence.tsv.gz"  # the sequence experiment's table (not yet declared)
+SEQUENCE = "sequence/products/full/{organism}/sequence.tsv.gz"  # the sequence experiment's table (its step `evaluate`)
 _STEP_WRITES = ("products/{organism}/steps.tsv", "products/{organism}/steps/*.questions.parquet",
                 "products/{organism}/steps/*.links.parquet", "products/{organism}/steps/*.events.parquet",
                 "products/{organism}/steps/*.control.parquet", "products/{organism}/steps/*.info.tsv",
@@ -80,15 +80,17 @@ STEPS = [
          measured=_BY_HAND + "; it holds the same record as the step job"),
     Step("judge", ".judge", "every route's links judged by sequence (the sequence experiment's table of retired genes)",
          args=("--organism", "{organism}", "--sequence", "{experiments}/" + SEQUENCE, "--version", "{label}"),
-         organisms=JUDGED, writes=("products/{organism}/scores/judged.tsv", "products/{organism}/scores/judged_summary.tsv"),
-         after=REBUILT + ("answers",), package=True, memory_gb=9, hours=0.5,
-         reads=TRUTH + ("experiments/" + SEQUENCE,),
-         measured=_BY_HAND + "; it holds the same record as the step job"),
+         organisms=JUDGED, writes=("products/{organism}/scores/judged.tsv", "products/{organism}/scores/judged_summary.tsv",
+                                 "products/{organism}/scores/judged_rates.tsv"),
+         after=REBUILT + ("answers", "sequence:evaluate"), package=True, memory_gb=7, hours=0.5, reads=TRUTH,
+         measured="human 1:50 minutes and 5.0 GB at most, mouse 2:00 and 3.9 GB, pig 0:39 and 1.5 GB "
+                  "(idtrack_ms_sequence_rebuild_judge_<organism>)"),
 ]
 
 PUBLISH = [f"products/{o}/scores/{t}" for o in ORGANISMS for t in (
     "outcomes.tsv", "rules.tsv", "recall_by_class.tsv", "by_step.tsv", "control.tsv", "tiers.tsv", "gap.tsv",
-    "compare_{label}_summary.tsv")] + [f"products/{o}/scores/judged_summary.tsv" for o in JUDGED]
+    "compare_{label}_summary.tsv")] + [f"products/{o}/scores/{t}" for o in JUDGED
+                                     for t in ("judged_summary.tsv", "judged_rates.tsv")]
 
 ENVIRONMENTS = {}
 
