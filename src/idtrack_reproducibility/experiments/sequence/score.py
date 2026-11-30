@@ -469,10 +469,19 @@ def place_vs_sequence(pr, org):
     return rows
 
 
+def _resample(n_clusters, seed, reps, chunk=100):
+    """Bootstrap draws over clusters: arrays of cluster indices, `chunk` replicates at a time."""
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    for i in range(0, reps, chunk):
+        yield rng.integers(0, n_clusters, size=(min(chunk, reps - i), n_clusters))
+
+
 def boot(rows, cluster, hit, seed=20261130, reps=1000):
     """(k, n, rate, lower, upper): the share of `rows` for which `hit(row)` holds, with a 95 % interval from a bootstrap
     over the clusters (`cluster(row)`: the lineage)."""
-    import random
+    import numpy as np
 
     n, k = len(rows), sum(1 for r in rows if hit(r))
     if not n:
@@ -482,18 +491,10 @@ def boot(rows, cluster, hit, seed=20261130, reps=1000):
         c = by[cluster(r)]
         c[0] += 1
         c[1] += bool(hit(r))
-    cl = list(by.values())
-    rng = random.Random(seed)
-    est = []
-    for _ in range(reps):
-        nn = kk = 0
-        for _ in range(len(cl)):
-            a, b = cl[rng.randrange(len(cl))]
-            nn += a
-            kk += b
-        est.append(kk / nn if nn else 0.0)
-    est.sort()
-    return k, n, round(k / n, 4), round(est[int(0.025 * reps)], 4), round(est[int(0.975 * reps) - 1], 4)
+    cl = np.array(list(by.values()), dtype=float)
+    est = np.concatenate([cl[ix, 1].sum(axis=1) / cl[ix, 0].sum(axis=1) for ix in _resample(len(cl), seed, reps)])
+    lo, hi = np.quantile(est, [0.025, 0.975])
+    return k, n, round(k / n, 4), round(float(lo), 4), round(float(hi), 4)
 
 
 def headlines(org, link_rows, answer_rows):
@@ -598,7 +599,7 @@ def outcome(r, route):
 
 def paired_boot(rows, a, b, hit, seed=20261130, reps=1000):
     """(share for a, share for b, difference, its 95 % interval) on the same rows, bootstrap over lineages."""
-    import random
+    import numpy as np
 
     by = collections.defaultdict(lambda: [0, 0, 0])
     for r in rows:
@@ -606,21 +607,15 @@ def paired_boot(rows, a, b, hit, seed=20261130, reps=1000):
         c[0] += 1
         c[1] += hit(outcome(r, a))
         c[2] += hit(outcome(r, b))
-    cl = list(by.values())
-    n = sum(c[0] for c in cl)
-    if not n:
+    if not by:
         return "", "", "", "", ""
-    pa, pb = sum(c[1] for c in cl) / n, sum(c[2] for c in cl) / n
-    rng = random.Random(seed)
-    est = []
-    for _ in range(reps):
-        nn = ka = kb = 0
-        for _ in range(len(cl)):
-            c = cl[rng.randrange(len(cl))]
-            nn, ka, kb = nn + c[0], ka + c[1], kb + c[2]
-        est.append((ka - kb) / nn)
-    est.sort()
-    return round(pa, 4), round(pb, 4), round(pa - pb, 4), round(est[int(0.025 * reps)], 4), round(est[int(0.975 * reps) - 1], 4)
+    cl = np.array(list(by.values()), dtype=float)
+    n = cl[:, 0].sum()
+    pa, pb = cl[:, 1].sum() / n, cl[:, 2].sum() / n
+    est = np.concatenate([(cl[ix, 1].sum(axis=1) - cl[ix, 2].sum(axis=1)) / cl[ix, 0].sum(axis=1)
+                          for ix in _resample(len(cl), seed, reps)])
+    lo, hi = np.quantile(est, [0.025, 0.975])
+    return round(pa, 4), round(pb, 4), round(pa - pb, 4), round(float(lo), 4), round(float(hi), 4)
 
 
 def paired(org, answer_rows):
@@ -764,7 +759,7 @@ def ranking(pr, org, link_rows, answer_rows, units):
                 continue
             for field in ("top_status", "name_status", "idtrack_status", "rule_status", "decided_by",
                           "recomputed_equals_idtrack", "place_status", "identical_status"):
-                for val, n in sorted(collections.Counter(r.get(field, "") for r in sub).items()):
+                for val, n in sorted(collections.Counter(str(r.get(field, "")) for r in sub).items()):
                     summ.append(dict(change=change, gap_bin=gb, field=field, value=val, n=n, of=len(sub)))
             both = collections.Counter((r.get("idtrack_status", ""), r.get("rule_status", "")) for r in sub)
             for (i, ru), n in sorted(both.items()):
