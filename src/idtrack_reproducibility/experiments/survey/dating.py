@@ -41,6 +41,7 @@ SCHEMA = [
     ("{kind}_band_n", "the band's size in releases"),
     ("{kind}_margin", "the best count minus the count of the best release outside the band (None: every release in it)"),
     ("{kind}_seconds", "seconds of the inference"),
+    ("{kind}_counts", "every release with the identifiers found there ({release: count})"),
     ("{kind}_error", "the error's type and message where the inference raised"),
 ]
 KINDS = ("ids", "symbols")
@@ -67,7 +68,8 @@ def date_one(api, values):
     band = sorted(int(x) for x in inf.band)
     out.update(n=len(values), found=inf.identifiers, not_found=inf.not_found, best=int(inf.band[0]),
                count_best=int(inf.counts[0][1]), band=band, band_lo=band[0], band_hi=band[-1], band_n=len(band),
-               margin=inf.margin, seconds=round(time.monotonic() - t0, 2))
+               margin=inf.margin, seconds=round(time.monotonic() - t0, 2),
+               counts={str(int(o)): int(c) for o, c in inf.counts})
     return out
 
 

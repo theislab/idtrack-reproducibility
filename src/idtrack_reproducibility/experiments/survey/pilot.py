@@ -223,12 +223,14 @@ def step_ranges(fetcher, kinds=("tar", "bundle", "h5", "h5ad", "loom", "table"),
                 same = (data is not None and alone.get("http_status") == 200
                         and fetcher.store.read(alone["endpoint"]) == data)
                 out.append(dict(kind=kind, series=acc, file=f"{acc}_RAW.tar", member=want, members=len(members),
-                                seconds=round(time.monotonic() - t0, 2), same_as_sample_file=same, **cost))
+                                wall_seconds=round(time.monotonic() - t0, 2), same_as_sample_file=same, **cost))
             elif kind == "bundle":
-                cands = [f for f in s["files"] if f["kind"] == "bundle" and f["bytes"] and f["name"].endswith(".tar.gz")]
+                # a sample's matrix folder as one file (10x's `filtered_feature_bc_matrix`, `gene_bc_matrices`)
+                cands = [f for f in s["files"] if f["kind"] == "bundle" and f["bytes"] and f["name"].endswith(".tar.gz")
+                         and "matri" in f["name"].lower()]
                 if not cands:
                     continue
-                f = sorted(cands, key=lambda f: f["name"])[0]
+                f = sorted(cands, key=lambda f: f["bytes"])[0]
                 url = F.sample_url(f["where"], f["name"]) if f["where"] != "series" else F.series_url(acc) + f["name"]
                 owner = f["where"] if f["where"] != "series" else acc
                 t0 = time.monotonic()
@@ -236,7 +238,7 @@ def step_ranges(fetcher, kinds=("tar", "bundle", "h5", "h5ad", "loom", "table"),
                                               lambda m: F.file_kind(m) == "list")
                 rd = R.read_list(data, cost.get("member") or "") if data else {}
                 out.append(dict(kind=kind, series=acc, file=f["name"], size=f["bytes"],
-                                seconds=round(time.monotonic() - t0, 2), form=rd.get("form"), n_ids=rd.get("n_ids"),
+                                wall_seconds=round(time.monotonic() - t0, 2), form=rd.get("form"), n_ids=rd.get("n_ids"),
                                 **cost))
             elif kind == "table":
                 cands = [f for f in s["files"] if f["kind"] == "table" and f["bytes"]]
@@ -245,16 +247,18 @@ def step_ranges(fetcher, kinds=("tar", "bundle", "h5", "h5ad", "loom", "table"),
                 f = sorted(cands, key=lambda f: f["bytes"])[0]
                 out.append(dict(kind=kind, series=acc, file=f["name"], size=f["bytes"], **table_head(fetcher, acc, f)))
             else:
-                cands = [f for f in s["files"] if f["kind"] == kind and f["exact"] and f["bytes"]]
+                cands = sorted((f for f in s["files"] if f["kind"] == kind and f["bytes"]), key=lambda f: f["bytes"])
                 if not cands:
                     continue
-                f = sorted(cands, key=lambda f: f["bytes"])[0]
-                url = F.sample_url(f["where"], f["name"]) if f["where"] != "series" else F.series_url(acc) + f["name"]
-                t0 = time.monotonic()
-                ids, syms, cost = RG.h5_genes(fetcher, url, f["name"], f["where"], f["bytes"])
-                out.append(dict(kind=kind, series=acc, file=f["name"], seconds=round(time.monotonic() - t0, 2),
-                                n_ids=len(ids or []), n_symbols=len(syms or []), first_ids=(ids or [])[:3],
-                                first_symbols=(syms or [])[:3], **cost))
+                for f in {id(x): x for x in (cands[0], cands[-1])}.values():  # the smallest and the largest file
+                    url = F.sample_url(f["where"], f["name"]) if f["where"] != "series" else F.series_url(acc) + f["name"]
+                    owner = f["where"] if f["where"] != "series" else acc
+                    t0 = time.monotonic()
+                    size = f["bytes"] if f["exact"] else RG.size_of(fetcher, url, f["name"], owner)
+                    ids, syms, cost = RG.h5_genes(fetcher, url, f["name"], owner, size)
+                    out.append(dict(kind=kind, series=acc, file=f["name"], wall_seconds=round(time.monotonic() - t0, 2),
+                                    n_ids=len(ids or []), n_symbols=len(syms or []), first_ids=(ids or [])[:3],
+                                    first_symbols=(syms or [])[:3], **cost))
             log(out[-1])
             if kind != "table":  # one trial of each kind; the head of every series' table (its orientation)
                 break

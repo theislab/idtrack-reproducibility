@@ -80,6 +80,13 @@ def main(argv=None):
         ss = [s for s in series if s["stratum"].endswith(g)]
         by_org[g] = weighted_shares(ss, lambda s: s["reach"])[0] if ss else {}
     out["reach_by_organism"] = by_org
+    gtype = {u["accession"]: u.get("gdstype") or "" for u in universe}
+    hts = [s for s in series if "Expression profiling by high throughput sequencing" in gtype.get(s["accession"], "")]
+    out["reach_hts_expression"] = dict(series=len(hts), weighted=weighted_shares(hts, lambda s: s["reach"])[0] if hts else {},
+                                       counts=dict(collections.Counter(s["reach"] for s in hts)),
+                                       universe=sum(1 for u in in_years if "Expression profiling by high throughput "
+                                                    "sequencing" in (u.get("gdstype") or "")))
+    out["reach_not_hts"] = dict(collections.Counter(s["reach"] for s in series if s not in hts))
     by_year = {}
     for y in range(2015, 2027):
         ss = [s for s in series if s["year"] == y]
@@ -133,9 +140,10 @@ def main(argv=None):
         bands_overlap=sum(1 for d in both if set(d["ids_band"]) & set(d["symbols_band"])),
         symbols_narrower=sum(1 for d in both if d["symbols_band_n"] < d["ids_band_n"]))
     # agreement within a series
-    per = collections.defaultdict(list)
+    per = collections.defaultdict(list)  # the dated lists of one series and organism
     for d in rows:
-        per[d["series"]].append(d)
+        if d.get("ids_best") is not None or d.get("symbols_best") is not None:
+            per[(d["series"], d["organism"])].append(d)
     multi = {k: v for k, v in per.items() if len(v) > 1}
     agree = dict(series=len(multi), same_content=0, same_best=0, bands_overlap=0, disagreeing=[])
     for k, v in multi.items():
@@ -149,8 +157,9 @@ def main(argv=None):
         if bands and set.intersection(*bands):
             agree["bands_overlap"] += 1
         else:
-            agree["disagreeing"].append(dict(series=k, kind=kind, lists=[(d["list"], d.get(f"{kind}_band_lo"),
-                                                                          d.get(f"{kind}_band_hi")) for d in v]))
+            agree["disagreeing"].append(dict(series=k[0], organism=k[1], kind=kind,
+                                             lists=[(d["list"], d.get(f"{kind}_band_lo"), d.get(f"{kind}_band_hi"))
+                                                    for d in v]))
     dat["within_series"] = agree
     # age on the day of deposit
     if a.release_dates:
@@ -181,6 +190,8 @@ def main(argv=None):
                          with_assembly_only=sum(1 for s in st_rows if not s.get("stated") and s.get("assemblies")),
                          patterns=dict(collections.Counter(e["pattern"] for s in st_rows for o in (s.get("releases") or {}).values()
                                                            for ev in o.values() for e in ev[:1]).most_common()))
+    from idtrack_reproducibility.experiments.survey import stated as ST
+    out["stated"]["reading_sample"] = ST.reading_sample(st_rows)
     sw, _ = weighted_shares([s for s in series if s["accession"] in stated],
                             lambda s: bool(stated[s["accession"]].get("stated")))
     out["stated"]["weighted_share_stated"] = sw
@@ -201,13 +212,16 @@ def main(argv=None):
             checks.append(dict(list=d["list"], series=d["series"], kind=kind, stated=stated_set,
                                band_lo=d[f"{kind}_band_lo"], band_hi=d[f"{kind}_band_hi"], best=d[f"{kind}_best"],
                                held=any(r in band for r in stated_set), all_held=all(r in band for r in stated_set),
+                               count_best=d.get(f"{kind}_count_best"), n=d.get(f"{kind}_n"),
+                               count_at_stated={r: (d.get(f"{kind}_counts") or {}).get(str(r)) for r in stated_set},
                                evidence={r: rel[str(r)][:2] for r in stated_set}))
     out["validation"] = dict(
         checks=len(checks),
         held={k: sum(1 for c in checks if c["kind"] == k and c["held"]) for k in ("ids", "symbols")},
         of={k: sum(1 for c in checks if c["kind"] == k) for k in ("ids", "symbols")},
         disagreements=[c for c in checks if not c["held"]])
-    out["range_trials"] = trials
+    out["range_trials"] = [t for t in trials if t["kind"] != "table"]
+    out["table_heads"] = table_orientation([t for t in trials if t["kind"] == "table"])
     # ----- projection
     n_univ = len(universe)
     reqs = collections.Counter()
@@ -225,6 +239,46 @@ def main(argv=None):
         json.dump(out, fh, indent=1, sort_keys=True, default=str)
     print(json.dumps({k: out[k] for k in ("universe", "reach", "fetches", "requests")}, indent=1, default=str))
     return out
+
+
+def table_orientation(heads):
+    """The orientation of each dense table whose head was read (`pilot.table_head`): `genes_as_rows` when at least half
+    of the first column's cells read are identifiers or symbols of the pilot's own lists (their union: a vocabulary
+    from the data, not typed), `genes_as_columns` when half of the first row's are, else `neither` (probes, peaks,
+    another assay or an organism none of the pilot's lists names); `unread` when the head was not fetched."""
+    from idtrack_reproducibility.experiments.survey import pilot as P
+    from idtrack_reproducibility.experiments.survey import reader as R
+    vocab = set()
+    for r in load("readings.jsonl"):
+        vocab.update(r.get("ids") or [])
+        vocab.update(r.get("symbols") or [])
+    store = S.Store()
+    names = {n.rsplit("/", 1)[1]: n for n in store.by_name if n.endswith(f".range-0-{P.TABLE_HEAD - 1}")}
+    out = collections.Counter()
+    rows_out = []
+    for t in heads:
+        name = names.get(f"{t['file']}.range-0-{P.TABLE_HEAD - 1}")
+        if t.get("status") not in (200, 206) or not name:
+            out["unread"] += 1
+            continue
+        import zlib
+        data = store.read(name)
+        if data[:2] == b"\x1f\x8b":
+            try:
+                data = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(data)
+            except zlib.error:
+                data = b""
+        lines = data.decode("utf-8", "replace").splitlines()[:-1]
+        rows, _ = R.rows_of("\n".join(lines)) if lines else ([], None)
+        col = [r[0].split(".")[0] if r and R.ensembl_of(r[0]) else (r[0] if r else "") for r in rows[1:]]
+        first = rows[0][1:] if rows else []
+        in_col = sum(1 for c in col if c in vocab) / max(1, len(col))
+        in_row = sum(1 for c in first if c in vocab) / max(1, len(first))
+        kind = "genes_as_rows" if in_col >= 0.5 else "genes_as_columns" if in_row >= 0.5 else "neither"
+        out[kind] += 1
+        rows_out.append(dict(series=t["series"], file=t["file"], orientation=kind, first_column_in_vocabulary=round(in_col, 3),
+                             first_row_in_vocabulary=round(in_row, 3)))
+    return dict(counts=dict(out), tables=rows_out, vocabulary=len(vocab))
 
 
 def request_kind(name):

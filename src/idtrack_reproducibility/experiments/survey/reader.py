@@ -6,7 +6,8 @@ A list is read by structure, never by the genes it names:
    delimiter is the tab where the first rows hold one, else the comma, else white space; quotes around a field are
    removed.
 2. **Header**: the first row is a header when its cell in the identifier column does not have the column's form while
-   most rows do, or, in a list without identifiers, when one of its cells is empty or a column name (`HEADER_RE`).
+   most rows do, or, in a list without identifiers, when one of its cells is empty or a column name (`HEADER_RE`;
+   a vendor's feature type such as `Gene Expression` is a value, not a column name).
 3. **Columns**: the identifier column is the one whose values most often have the form of an Ensembl gene id (after a
    genome prefix such as `GRCh38_` or `mm10___` is set apart); the type column is one of few distinct values that holds
    `Gene Expression` or another of the vendor's feature types (`FEATURE_TYPES`); the symbol column is the first other
@@ -130,7 +131,7 @@ def read_list(data, name=""):
     if has_ids:
         header = not ensembl_of(first[id_col] if id_col < len(first) else "")
     else:
-        header = any(HEADER_RE.match(c) for c in first) and len(rows) > 1
+        header = any(HEADER_RE.match(c) and c not in FEATURE_TYPES for c in first) and len(rows) > 1
     data_rows = rows[1:] if header else rows
     out.update(header=header, rows=len(data_rows), header_cells=first if header else None)
     # type column

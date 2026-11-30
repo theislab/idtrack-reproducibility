@@ -210,6 +210,8 @@ def test_reader_reads_a_mixed_reference_and_a_header():
 def test_reader_reads_symbols_with_row_numbers_and_other_schemes():
     r = R.read_list(b'"","x"\n"1","TP53"\n"2","BRCA1"\n"3","EGFR"\n', "genes.csv")
     assert r["form"] == "symbols" and r["header"] is True and r["symbols"]["_unknown"] == ["TP53", "BRCA1", "EGFR"]
+    r = R.read_list(b"Xkr4\tXkr4\tGene Expression\nRp1\tRp1\tGene Expression\n", "features.tsv")
+    assert r["form"] == "symbols" and r["header"] is False and r["symbols"]["_unknown"] == ["Xkr4", "Rp1"]
     r = R.read_list(b"7157\tTP53\n672\tBRCA1\n1956\tEGFR\n", "genes.tsv")
     assert r["form"] == "other:ncbi_gene"
     r = R.read_list(b"", "genes.tsv")
@@ -237,6 +239,9 @@ def soft(lines):
     ("!Sample_data_processing = gencode.v32.annotation.gtf", ["homo_sapiens"], {"homo_sapiens": ["98"]}),
     ("!Sample_data_processing = Homo_sapiens.GRCh38.104.gtf", ["homo_sapiens"], {"homo_sapiens": ["104"]}),
     ("!Sample_data_processing = Ensembl release 102 genes", ["mus_musculus"], {"mus_musculus": ["102"]}),
+    ("!Sample_data_processing = aligned to GRCh38.96/hg38", ["homo_sapiens", "mus_musculus"], {"homo_sapiens": ["96"]}),
+    ("!Sample_data_processing = content: mm10_GRCm38.96", ["homo_sapiens", "mus_musculus"], {"mus_musculus": ["96"]}),
+    ("!Sample_data_processing = Mus_musculus.GRCm38.102.gtf", ["homo_sapiens", "mus_musculus"], {"mus_musculus": ["102"]}),
     ("!Sample_data_processing = reference GRCh38-3.0.0 and hg19 (v 1.2.0)", ["homo_sapiens"],
      {"homo_sapiens": ["82", "93"]}),
 ])

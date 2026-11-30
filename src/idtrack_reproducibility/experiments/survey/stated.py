@@ -5,7 +5,9 @@ The text read is the series' SOFT file (`soft/<GSE>_family.soft.gz`: the series 
 fields `FIELDS` (processing lines, descriptions, the overall design and the summary). The patterns, the vendor's table
 and GENCODE's table are data in one file, `stated.tsv`:
 
-- `pattern` rows: a regular expression (case-insensitive) with named groups: `ensembl` (an Ensembl release), `gencode`
+- `pattern` rows: a regular expression (case-insensitive) with named groups: `ensembl` (an Ensembl release, for the
+  species an Ensembl file name gives (`species`) or the organism of a GRC assembly (`asm`: GRCh human, GRCm mouse),
+  else for the series' organisms), `gencode`
   (a GENCODE release, `M` for mouse), `package` with or without `genome` (a 10x reference package), `assembly` (an
   assembly only, never read as a release), `software` (the version of the vendor's software, never read as a release);
 - `vendor` rows: 10x's reference packages, the genome and the Ensembl release, as 10x's release notes give them (the
@@ -86,8 +88,14 @@ def releases_of(name, groups, organisms):
     out = {}
     if "ensembl" in groups:
         r = int(groups["ensembl"])
+        if "species" in groups:  # an Ensembl file's name gives its species
+            owners = [groups["species"].lower()]
+        elif "asm" in groups:  # the Genome Reference Consortium's names: GRCh human, GRCm mouse
+            owners = ["homo_sapiens" if groups["asm"].startswith("GRCh") else "mus_musculus"]
+        else:
+            owners = organisms or ["_unknown"]
         if ENSEMBL_MIN <= r <= ENSEMBL_MAX:
-            for o in organisms or ["_unknown"]:
+            for o in owners:
                 out[o] = r
     elif "gencode" in groups:
         g = groups["gencode"].upper()

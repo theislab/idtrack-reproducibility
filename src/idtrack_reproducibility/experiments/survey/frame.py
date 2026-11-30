@@ -11,7 +11,7 @@
    own in its sample's folder `samples/GSM<range>nnn/GSM<n>/suppl/`).
 3. **The kind of each file** (`file_kind`), by its name and size: a gene list (`features`, `genes` or `gene` before a
    `.tsv`, `.csv` or `.txt` ending, compressed or not, of at most `LIST_MAX_BYTES`), a barcode list, a sparse matrix,
-   an HDF5 matrix (10x `.h5`, AnnData `.h5ad`, `.loom`), a bundle (`.tar.gz`, `.zip`: a list inside a compressed
+   an HDF5 matrix (10x `.h5`, AnnData `.h5ad`, `.loom`; compressed, `hdf5_gz`: no range reaches inside), a bundle (`.tar.gz`, `.zip`: a list inside a compressed
    archive), an R object (`.rds`, `.rda`, `.RData`), a dense table (a larger `.txt`, `.csv` or `.tsv`), or other.
 4. **The reach of a series' list** (`holding`): `alone` when a gene list is a file of its own (in the series' folder or
    in a sample's); `range` when the list lies only inside a file that can be read in part (an HDF5 group, by byte ranges;
@@ -39,15 +39,16 @@ LIST_MAX_BYTES = 8 * 1024 * 1024
 LIST_RE = re.compile(r"(?:^|[._-])(?:features?|genes?)\.(?:tsv|csv|txt)(?:\.gz)?$", re.I)
 BARCODES_RE = re.compile(r"(?:^|[._-])barcodes?\.(?:tsv|csv|txt)(?:\.gz)?$", re.I)
 MTX_RE = re.compile(r"\.mtx(?:\.gz)?$", re.I)
-H5_RE = re.compile(r"\.(?:h5|hdf5)(?:\.gz)?$", re.I)
-H5AD_RE = re.compile(r"\.h5ad(?:\.gz)?$", re.I)
-LOOM_RE = re.compile(r"\.loom(?:\.gz)?$", re.I)
+H5_RE = re.compile(r"\.(?:h5|hdf5)$", re.I)
+H5AD_RE = re.compile(r"\.h5ad$", re.I)
+LOOM_RE = re.compile(r"\.loom$", re.I)
+HDF5_GZ_RE = re.compile(r"\.(?:h5|hdf5|h5ad|loom)\.(?:gz|bz2|zip)$", re.I)  # a compressed HDF5 file: no range reaches in
 BUNDLE_RE = re.compile(r"\.(?:tar\.gz|tgz|zip|tar\.bz2)$", re.I)
 TAR_RE = re.compile(r"\.tar$", re.I)
 RDS_RE = re.compile(r"\.(?:rds|rda|rdata|robj|h5seurat|qs)(?:\.gz)?$", re.I)
 TABLE_RE = re.compile(r"\.(?:tsv|csv|txt|tab)(?:\.gz|\.bz2)?$|\.xlsx?$", re.I)
 GSM_RE = re.compile(r"^(GSM\d+)")
-KINDS = ("list", "barcodes", "mtx", "h5", "h5ad", "loom", "bundle", "tar", "rds", "table", "other")
+KINDS = ("list", "barcodes", "mtx", "h5", "h5ad", "loom", "hdf5_gz", "bundle", "tar", "rds", "table", "other")
 REACH = ("alone", "range", "table", "none")
 
 
@@ -153,7 +154,8 @@ def file_kind(name, size=None):
         return "barcodes"
     if LIST_RE.search(base):
         return "list" if size is None or size <= LIST_MAX_BYTES else "table"
-    for kind, rx in (("mtx", MTX_RE), ("h5ad", H5AD_RE), ("loom", LOOM_RE), ("h5", H5_RE), ("bundle", BUNDLE_RE),
+    for kind, rx in (("mtx", MTX_RE), ("hdf5_gz", HDF5_GZ_RE), ("h5ad", H5AD_RE), ("loom", LOOM_RE), ("h5", H5_RE),
+                     ("bundle", BUNDLE_RE),
                      ("tar", TAR_RE), ("rds", RDS_RE), ("table", TABLE_RE)):
         if rx.search(base):
             return kind

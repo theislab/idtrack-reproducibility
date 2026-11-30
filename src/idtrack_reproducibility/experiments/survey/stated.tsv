@@ -1,15 +1,15 @@
 kind	key	organism	assembly	ensembl_release	pattern	source
 pattern	tenx_refdata				refdata-(?:cellranger-|gex-)?(?:arc-|atac-)?(?P<genome>GRCh38|hg19|mm10|GRCm39)(?:-and-(?:GRCh38|hg19|mm10|GRCm39))?-(?P<package>1\.2\.0|2\.1\.0|3\.0\.0|3\.1\.0|2020-A|2024-A)	a 10x reference package by its folder name (refdata-gex-GRCh38-2020-A, refdata-cellranger-mm10-3.0.0): the vendor's table gives its release
-pattern	tenx_genome_package				\b(?P<genome>GRCh38|hg19|mm10|GRCm39)[-_ ](?:and[-_ ](?:GRCh38|hg19|mm10|GRCm39)[-_ ])?(?P<package>1\.2\.0|2\.1\.0|3\.0\.0|3\.1\.0|2020-A|2024-A)\b	a genome and a 10x package version (GRCh38-2020-A, mm10-3.0.0, GRCh38 2020-A)
+pattern	tenx_genome_package				(?<![A-Za-z0-9])(?P<genome>GRCh38|hg19|mm10|GRCm39)[-_ ](?:and[-_ ](?:GRCh38|hg19|mm10|GRCm39)[-_ ])?(?P<package>1\.2\.0|2\.1\.0|3\.0\.0|3\.1\.0|2020-A|2024-A)\b	a genome and a 10x package version (GRCh38-2020-A, mm10-3.0.0, GRCh38 2020-A)
 pattern	tenx_genome_vpackage				\b(?P<genome>GRCh38|hg19|mm10|GRCm39)\s*\(\s*v(?:ersion)?\.?\s*(?P<package>1\.2\.0|2\.1\.0|3\.0\.0|3\.1\.0|2020-A|2024-A)\s*\)	a genome with a 10x package version in brackets (GRCh38 (v 3.0.0))
 pattern	tenx_package				\b(?P<package>2020-A|2024-A)\b	a 10x package version alone (2020-A, 2024-A): the genome is the series' organism's in the vendor's table
 pattern	ensembl_release				\bEnsembl(?:'s)?\s*(?:gene\s*)?(?:annotations?\s*|genes?\s*|GTF\s*)?(?:\(\s*)?(?:release|version|ver\.?|rel\.?|v\.?|r)?\s*[-_:#]?\s*(?P<ensembl>\d{2,3})\b	Ensembl and a release number (Ensembl 98, Ensembl release 104, Ensembl v93, Ensembl (v93))
-pattern	ensembl_gtf				\b[A-Z][a-z]+_[a-z]+\.[A-Za-z0-9_.-]+?\.(?P<ensembl>\d{2,3})\.(?:chr\.)?gtf\b	the name of an Ensembl GTF (Homo_sapiens.GRCh38.98.gtf, Mus_musculus.GRCm38.102.chr.gtf)
+pattern	ensembl_gtf				\b(?P<species>[A-Z][a-z]+_[a-z]+)\.[A-Za-z0-9_.-]+?\.(?P<ensembl>\d{2,3})\.(?:chr\.)?gtf\b	the name of an Ensembl GTF (Homo_sapiens.GRCh38.98.gtf, Mus_musculus.GRCm38.102.chr.gtf): the release counts for the species the name gives
 pattern	ensembl_ftp_release				ensembl\.org/pub/release-(?P<ensembl>\d{2,3})\b	an address of Ensembl's FTP site with its release (ftp.ensembl.org/pub/release-98)
-pattern	assembly_dot_release				\b(?:GRCh3[78]|GRCm3[89])\.(?P<ensembl>\d{2,3})\b	an assembly with an Ensembl release after a dot (GRCh38.98, GRCm38.102), as Ensembl names its files
+pattern	assembly_dot_release				(?<![A-Za-z0-9])(?P<asm>GRCh3[78]|GRCm3[89])\.(?P<ensembl>\d{2,3})\b	an assembly with an Ensembl release after a dot (GRCh38.98, GRCm38.102, mm10_GRCm38.96), as Ensembl names its files: the release counts for the assembly's organism (GRCh human, GRCm mouse)
 pattern	gencode_release				\bGENCODE\s*(?:\(\s*)?(?:release|version|ver\.?|rel\.?|v\.?|r)?\s*[-_:#]?\s*(?P<gencode>M?\d{1,2})\b	GENCODE and a release (GENCODE v32, GENCODE release 38, GENCODE M23)
 pattern	gencode_file				\bgencode\.v(?P<gencode>M?\d{1,2})\b	the name of a GENCODE file (gencode.v32.annotation.gtf, gencode.vM23)
-pattern	assembly				\b(?P<assembly>GRCh38|GRCh37|hg38|hg19|GRCm39|GRCm38|mm39|mm10|mm9)\b	an assembly (not a release): recorded as the assembly stated
+pattern	assembly				(?<![A-Za-z0-9])(?P<assembly>GRCh38|GRCh37|hg38|hg19|GRCm39|GRCm38|mm39|mm10|mm9)\b	an assembly (not a release): recorded as the assembly stated
 pattern	software_cellranger				\bcell\s*ranger\s*(?:count\s*|multi\s*|arc\s*)?(?:\(\s*)?(?:v(?:ersion)?\.?\s*)?(?P<software>\d+\.\d+(?:\.\d+)?)	the version of the vendor's software (not of its reference): recorded, never read as a release
 vendor	1.2.0	homo_sapiens	GRCh38	84		https://web.archive.org/web/20210119155910/https://support.10xgenomics.com/single-cell-gene-expression/software/release-notes/build
 vendor	1.2.0	homo_sapiens	hg19	82		https://web.archive.org/web/20210119155910/https://support.10xgenomics.com/single-cell-gene-expression/software/release-notes/build

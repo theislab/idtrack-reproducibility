@@ -87,6 +87,7 @@ class Store:
         os.makedirs(self.folder, exist_ok=True)
         self.index_path = os.path.join(self.folder, "index.jsonl")
         self.rows = {}  # request id -> its last row
+        self.headers = {}  # request id -> the response headers of this process's requests
         self.by_name = {}  # stored name -> the row of the request that stored it
         if os.path.exists(self.index_path):
             with open(self.index_path) as fh:
@@ -146,8 +147,20 @@ class Store:
             fh.write(json.dumps(row, sort_keys=True, default=str) + "\n")
         with open(os.path.join(self.folder, "headers.jsonl"), "a") as fh:
             fh.write(json.dumps({"request_id": row["request_id"], "headers": headers}, sort_keys=True) + "\n")
+        self.headers[row["request_id"]] = headers
         self._remember(row)
         return row
+
+    def headers_of(self, rid):
+        """The response headers of a request (this process's, else read from `headers.jsonl`)."""
+        if rid not in self.headers and os.path.exists(os.path.join(self.folder, "headers.jsonl")):
+            with open(os.path.join(self.folder, "headers.jsonl")) as fh:
+                for raw in fh:
+                    if rid in raw:
+                        h = json.loads(raw)
+                        if h["request_id"] == rid:
+                            self.headers[rid] = h["headers"]
+        return self.headers.get(rid, {})
 
     def read(self, name):
         with open(self.path(self.by_name[name]["file"]), "rb") as fh:

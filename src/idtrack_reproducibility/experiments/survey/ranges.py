@@ -137,6 +137,14 @@ class RangeFile(io.RawIOBase):
         return n
 
 
+def size_of(fetcher, url, name, accession, block=BLOCK):
+    """A file's exact size from the `Content-Range` of its first block (asked as the first block of a `RangeFile`)."""
+    row = fetcher.get(url, f"{accession}/{name}.range-0-{block - 1}", accession, byte_range=(0, block - 1))
+    h = fetcher.store.headers_of(row["request_id"])
+    m = CONTENT_RANGE.match(h.get("Content-Range") or h.get("content-range") or "")
+    return int(m.group(1)) if m else None
+
+
 def h5_genes(fetcher, url, name, accession, size):
     """(ids, symbols, cost) of an HDF5 file's genes read by ranges (module docstring)."""
     import h5py
