@@ -1,0 +1,107 @@
+"""Experiments `record` and `joins` on the invented history of conftest's truth store, with names and a transcript
+history of their own (no real data, no idtrack)."""
+import collections
+import gzip
+import os
+
+import pytest
+
+from idtrack_reproducibility.experiments.record import fates as FA
+from idtrack_reproducibility.experiments.record import history as HI
+
+from conftest import GENE_COLS, write_gz
+
+A, B, C, D, F, G, B0 = ("ENSSSCG00000000001", "ENSSSCG00000000002", "ENSSSCG00000000003", "ENSSSCG00000000004",
+                        "ENSSSCG00000000006", "ENSSSCG00000000007", "ENSSSCG00000000009")
+
+
+@pytest.fixture
+def store(truth_store):
+    """conftest's history, plus: gene G at releases 1 and 2 whose transcript T7 belongs to D at release 3 (a
+    transcript event T7 -> T7 in session 2, no gene event of G); names at release 3 chosen so that GA names another
+    gene (F), GC names C's successor (B) and GB0 names nothing."""
+    t = truth_store
+    genes = {
+        1: [(A, 1, "GA", "protein_coding", "1", 100, 200, "+", "primary"),
+            (C, 1, "GC", "protein_coding", "1", 1000, 1200, "+", "primary"),
+            (B0, 1, "GB0", "protein_coding", "2", 100, 300, "-", "primary"),
+            (G, 1, "GG", "lncRNA", "4", 10, 90, "+", "primary")],
+        2: [(A, 1, "GA", "protein_coding", "1", 100, 200, "+", "primary"),
+            (B, 1, "GB", "protein_coding", "1", 1000, 1250, "+", "primary"),
+            (B0, 1, "GB0", "protein_coding", "2", 100, 300, "-", "primary"),
+            (G, 1, "GG", "lncRNA", "4", 10, 90, "+", "primary")],
+        3: [(B, 2, "GC", "protein_coding", "1", 1000, 1250, "+", "primary"),
+            (D, 1, "GX", "protein_coding", "1", 100, 180, "+", "primary"),
+            (F, 1, "GA", "protein_coding", "3", 5, 50, "+", "primary")],
+    }
+    for r, rows in genes.items():
+        write_gz(str(t / "gtf" / f"genes_{r}.tsv.gz"), GENE_COLS, rows)
+    tx_cols = ["transcript_id", "transcript_version", "gene_id", "protein_id", "protein_version", "region"]
+    write_gz(str(t / "gtf" / "tx_1.tsv.gz"), tx_cols, [("ENSSSCT00000000007", 1, G, "", "", "primary")])
+    write_gz(str(t / "gtf" / "tx_2.tsv.gz"), tx_cols, [("ENSSSCT00000000007", 1, G, "", "", "primary")])
+    write_gz(str(t / "gtf" / "tx_3.tsv.gz"), tx_cols, [("ENSSSCT00000000007", 2, D, "", "", "primary")])
+    p = t / "core" / "sus_scrofa_core_3_1.stable_id_event.txt.gz"
+    with gzip.open(p, "rt") as fh:
+        rows = [line.rstrip("\n").split("\t") for line in fh]
+    rows.append(["ENSSSCT00000000007", "1", "ENSSSCT00000000007", "2", "2", "transcript", "1.0"])
+    write_gz(str(p), None, rows)
+    return t
+
+
+@pytest.fixture
+def hist(store):
+    return HI.History("sus_scrofa", 3)
+
+
+def test_name_classes():
+    assert HI.name_class("TP53") == "named"
+    assert HI.name_class("AC012345.1") == "placeholder"
+    assert HI.name_class("RP11-34P13.7") == "placeholder"
+    assert HI.name_class("Gm12345") == "placeholder" and HI.name_class("1700001C19Rik") == "placeholder"
+    assert HI.name_class("LOC100287102") == "placeholder"
+    assert HI.name_class("") == "unnamed" and HI.name_class("ENSG00000141510") == "unnamed"
+    assert HI.name_class("HLA-A") == "named" and HI.name_class("NKX2-1") == "named"
+
+
+def test_fold_is_fixed_and_balanced():
+    assert HI.fold_of("ENSG00000141510") == HI.fold_of("ENSG00000141510")
+    c = collections.Counter(HI.fold_of(f"ENSG{i:011d}") for i in range(2000))
+    assert 900 < c["sealed"] < 1100
+
+
+def test_biotype_groups_and_vendor_filter():
+    assert HI.biotype_group("protein_coding") == "protein_coding"
+    assert HI.biotype_group("lincRNA") == "lncRNA" and HI.biotype_group("IG_V_pseudogene") == "pseudogene"
+    assert "lncRNA" in HI.VENDOR_KEEP and "processed_pseudogene" not in HI.VENDOR_KEEP
+
+
+def test_places_overlap():
+    pl = HI.Places({"x": dict(seqname="1", strand="+", start="100", end="200"),
+                    "y": dict(seqname="1", strand="-", start="150", end="160"),
+                    "z": dict(seqname="1", strand="+", start="10", end="5000")})
+    assert sorted(pl.overlapping("1", 190, 300, "+")) == ["x", "z"]
+    assert pl.overlapping("2", 1, 10, "+") == []
+
+
+def test_id_fates_three_tiers(hist):
+    rows, cont = FA.id_fates(hist, 1)
+    fate = {r["gene_id"]: r["fate"] for r in rows}
+    assert fate[A] == "replaced_split"           # A -> B and D in session 2, no self event
+    assert fate[C] == "replaced_merged"          # C -> B, which A also reaches
+    assert fate[B0] == "replaced_one_to_one"     # B0 -> F
+    assert fate[G] == "replaced_by_transcript_record"  # only its transcript continues, under D
+    assert cont[G] == {D}
+    assert {r["fold"] for r in rows} <= {"open", "sealed"}
+
+
+def test_symbol_fates_apart(hist):
+    _, cont = FA.id_fates(hist, 1)
+    fate = {r["symbol"]: r["fate"] for r in FA.symbol_fates(hist, 1, cont)}
+    assert fate["GA"] == "reassigned"   # A lives on as B and D; GA names F today
+    assert fate["GC"] == "same_gene"    # C became B, which is GC today
+    assert fate["GB0"] == "renamed"     # B0 became F, GB0 names nothing today
+
+
+def test_out_dir_under_root(data_root):
+    p = HI.out_dir("record", "x")
+    assert os.path.isdir(p) and p.startswith(str(data_root))
