@@ -1,0 +1,179 @@
+"""The steps of the connected experiment, its headline tables and its sources (docs/reproduce.md; the spine,
+`experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
+time, at least half an hour (`measured` names the run). The steps that fetch append to one store's index
+(`raw/SOURCES.tsv`), so they run one after another, one organism at a time; the computing steps of the pilot ran in
+one interactive allocation, timed by their logs, with every step under 5 GB (docs/experiments/connected.md and the
+pilot's report). Two inputs are made by no step: `derived/truth/delac_tr_hits.txt` (the census's UniProt
+accessions looked up in UniProt's list of deleted TrEMBL entries) and the CCLE, DepMap and GEO files of `raw/`
+(fetched outside the steps); the steps that read them name them in `reads` and do not start without them."""
+from idtrack_reproducibility.experiments.spine import Step
+
+ORGANISMS = ("homo_sapiens", "mus_musculus")
+_PEAK = "every step of the pilot under 5 GB, not measured apart"
+_FETCHED_UNIPROT = "fetch_uniprot_homo_sapiens", "fetch_uniprot_mus_musculus"
+_FETCHED_REFSEQ = "fetch_refseq_homo_sapiens", "fetch_refseq_mus_musculus"
+
+STEPS = [
+    Step("fetch", ".fetch", "Ensembl 115's translations (pep.all) of both organisms, with each folder's CHECKSUMS",
+         args=ORGANISMS,
+         writes=("raw/ensembl/release-115/fasta/homo_sapiens/pep/Homo_sapiens.GRCh38.pep.all.fa.gz",
+                 "raw/ensembl/release-115/fasta/homo_sapiens/pep/CHECKSUMS",
+                 "raw/ensembl/release-115/fasta/mus_musculus/pep/Mus_musculus.GRCm39.pep.all.fa.gz",
+                 "raw/ensembl/release-115/fasta/mus_musculus/pep/CHECKSUMS"),
+         fetches=True, memory_gb=1, hours=0.5,
+         measured="the store's index: 4 requests, 31 MB in 3 s; memory not measured apart (the store's fetch jobs: "
+                  "0.53 GB at most)"),
+    Step("census", ".census", "every identifier of the five databases the graph holds, its releases and last genes",
+         args=("{organism}", "{graph}"), organisms=ORGANISMS, writes=("derived/census/{organism}.tsv.gz",),
+         package=True, env="idtrack", memory_gb=7, hours=0.5,
+         measured=f"106 s human, 60 s mouse (the pilot's logs; the graph loaded in 5 s, 1.6 GB); {_PEAK}"),
+    Step("answers", ".answers", "IDTrack's answers for the units, recorded links only and inferred",
+         args=("{organism}", "{graph}"), organisms=ORGANISMS,
+         writes=("derived/answers/{organism}_idtrack-{label}.tsv.gz",), after=("census",), package=True,
+         env="idtrack", memory_gb=7, hours=0.5, measured=f"265 s human, 147 s mouse (the pilot's logs); {_PEAK}"),
+    Step("answers_controls", ".answers", "IDTrack's answers at 115 for what the last release's table attaches",
+         args=("{organism}", "{graph}", "--controls"), organisms=ORGANISMS,
+         writes=("derived/answers/controls_{organism}_idtrack-{label}.tsv.gz",), after=("census",), package=True,
+         env="idtrack", memory_gb=7, hours=0.5, measured=f"146 s human, 88 s mouse (the pilot's logs); {_PEAK}"),
+    Step("truth", ".truth", "the record truth: UniProt's secondary and deleted lists, NCBI's history, RefSeq 238",
+         args=("{organism}",), organisms=ORGANISMS, writes=("derived/truth/record_{organism}.tsv.gz",),
+         after=("census",), memory_gb=7, hours=0.5,
+         reads=("truth/_shared/uniprot", "truth/{organism}/uniprot", "truth/{organism}/ncbi",
+                "truth/{organism}/refseq", "experiments/connected/derived/truth/delac_tr_hits.txt"),
+         measured=f"about a minute per organism (the pilot's report); {_PEAK}"),
+    Step("fetch_uniprot_homo_sapiens", ".sequence", "UniProt's current human entries; UniSave for a sample",
+         args=("fetch_uniprot", "homo_sapiens"),
+         writes=("raw/uniprot/proteome/homo_sapiens_current.fasta.gz", "raw/uniprot/unisave"),
+         after=("fetch", "truth"), fetches=True, memory_gb=1, hours=1.1,
+         measured="the pilot's UniProt fetch job (stopped once and resumed): 1,441 requests, 77 MB in 30.5 "
+                  "minutes by the store's index; 0.53 GB at most"),
+    Step("fetch_uniprot_mus_musculus", ".sequence", "UniProt's current mouse entries; UniSave for a sample",
+         args=("fetch_uniprot", "mus_musculus"),
+         writes=("raw/uniprot/proteome/mus_musculus_current.fasta.gz", "raw/uniprot/unisave"),
+         after=("fetch_uniprot_homo_sapiens", "truth"), fetches=True, memory_gb=1, hours=0.7,
+         measured="the pilot's UniProt fetch job: 1,025 requests, 56 MB in 18:20 minutes by the store's "
+                  "index; 0.39 GB at most"),
+    Step("fetch_refseq_homo_sapiens", ".sequence", "NCBI's summaries of the human RefSeq units; a sample's sequences",
+         args=("fetch_refseq", "homo_sapiens"), writes=("raw/ncbi/esummary", "raw/ncbi/efetch"),
+         after=("fetch_uniprot_mus_musculus", "truth"), fetches=True, memory_gb=1, hours=0.8,
+         measured="the pilot's RefSeq fetch job: 375 requests, 63 MB in 21:17 minutes by the store's "
+                  "index; 0.40 GB at most"),
+    Step("fetch_refseq_mus_musculus", ".sequence", "NCBI's summaries of the mouse RefSeq units; a sample's sequences",
+         args=("fetch_refseq", "mus_musculus"), writes=("raw/ncbi/esummary", "raw/ncbi/efetch"),
+         after=("fetch_refseq_homo_sapiens", "truth"), fetches=True, memory_gb=1, hours=0.5,
+         measured="the pilot's RefSeq fetch job: 294 requests, 50 MB in 14:57 minutes by the store's "
+                  "index; 0.40 GB at most"),
+    Step("match", ".sequence", "the sequence truth: an identical translation of 115, else DIAMOND's best hits",
+         args=("match", "{organism}"), organisms=ORGANISMS,
+         writes=("derived/truth/sequence_{organism}.tsv.gz", "derived/sequence/{organism}/pep115.dmnd"),
+         after=("truth", "fetch") + _FETCHED_UNIPROT + _FETCHED_REFSEQ, cores=8, env="exp_connected",
+         memory_gb=7, hours=0.5, measured=f"about 4 minutes per organism on 8 threads (the pilot's report); {_PEAK}"),
+    Step("place", ".place", "the truth by place for NCBI gene ids: Ensembl 115's genes over NCBI's span",
+         args=("{organism}",), organisms=ORGANISMS, writes=("derived/truth/place_{organism}.tsv.gz",),
+         after=("truth",), memory_gb=7, hours=0.5, reads=("truth/{organism}/ncbi", "truth/{organism}/gtf"),
+         measured=f"about 2 minutes (the pilot's report); {_PEAK}"),
+    Step("score", ".score", "every route's class per unit, the summaries with intervals, the second readings",
+         args=("{organism}", "{label}"), organisms=ORGANISMS,
+         writes=("derived/score/answers_{organism}_idtrack-{label}.tsv.gz",
+                 "derived/score/units_{organism}_idtrack-{label}.tsv.gz",
+                 "derived/score/summary_{organism}_idtrack-{label}.tsv",
+                 "derived/score/summary_by_era_{organism}_idtrack-{label}.tsv",
+                 "derived/score/summary_by_record_{organism}_idtrack-{label}.tsv",
+                 "derived/score/crossing_{organism}.tsv",
+                 "derived/score/second_reading_{organism}_idtrack-{label}.tsv"),
+         after=("census", "truth", "match", "place", "answers"), package=True, memory_gb=7, hours=0.5,
+         reads=("truth/{organism}/biomart/115", "truth/{organism}/gtf", "truth/{organism}/core"),
+         measured=f"about a minute, the walk 22 s to load and 3.6 GB (the pilot's report); {_PEAK}"),
+    Step("controls", ".controls", "the negative controls: IDTrack at 115 against the last release's own table",
+         args=("{organism}", "{label}"), organisms=ORGANISMS,
+         writes=("derived/controls/differences_{organism}.tsv.gz", "derived/controls/counts_{organism}.tsv"),
+         after=("answers_controls",), package=True, memory_gb=7, hours=0.5,
+         reads=("truth/{organism}/biomart/115",), measured=f"not measured apart; {_PEAK}"),
+    Step("services_homo_sapiens", ".services", "UniProt's ID mapping asked for a seeded sample of human units",
+         args=("homo_sapiens",),
+         writes=("raw/uniprot/idmapping", "derived/services/uniprot_idmapping_homo_sapiens.tsv.gz"),
+         after=("truth", "fetch_refseq_mus_musculus"), fetches=True, memory_gb=7, hours=0.5,
+         measured=f"19 requests in 1.4 minutes by the store's index; {_PEAK}"),
+    Step("services_mus_musculus", ".services", "UniProt's ID mapping asked for a seeded sample of mouse units",
+         args=("mus_musculus",),
+         writes=("raw/uniprot/idmapping", "derived/services/uniprot_idmapping_mus_musculus.tsv.gz"),
+         after=("truth", "services_homo_sapiens"), fetches=True, memory_gb=7, hours=0.5,
+         measured=f"16 requests in 1.2 minutes by the store's index; {_PEAK}"),
+    Step("annotators", ".annotators", "where NCBI's and Ensembl's tables between gene ids differ, judged by place",
+         args=("{organism}",), organisms=("homo_sapiens",), writes=("derived/annotators/{organism}.tsv.gz",),
+         memory_gb=7, hours=0.5,
+         reads=("truth/{organism}/ncbi", "truth/{organism}/biomart/115", "truth/{organism}/gtf"),
+         measured=f"about 2 minutes (the pilot's report); {_PEAK}"),
+    Step("pairs_answers", ".pairs", "IDTrack's answers for the CCLE proteomics accessions and DepMap's gene ids",
+         args=("answers", "{graph:homo_sapiens}"), writes=("derived/pairs/idtrack_{label}.tsv.gz",), package=True,
+         reads=("experiments/connected/raw/ccle",),
+         env="idtrack", memory_gb=7, hours=0.5,
+         measured=f"the three steps of the pairs under 5 minutes (the pilot's report); {_PEAK}"),
+    Step("pairs_paralogues", ".pairs", "each CCLE protein's closest paralogue among Ensembl 115's genes (DIAMOND)",
+         args=("paralogues",),
+         writes=("derived/pairs/paralogues.tsv.gz", "derived/pairs/diamond/proteins.fa",
+                 "derived/pairs/diamond/hits.tsv"),
+         after=("fetch", "fetch_uniprot_homo_sapiens", "match"), cores=8, env="exp_connected", memory_gb=7,
+         hours=0.5, measured=f"the three steps of the pairs under 5 minutes (the pilot's report); {_PEAK}"),
+    Step("pairs_support", ".pairs", "the protein-RNA support of each route's pairs: agreed, paralogue null, bounds",
+         args=("support", "{label}"),
+         writes=("derived/pairs/pairs_{label}.tsv.gz", "derived/pairs/references.tsv.gz",
+                 "derived/pairs/support_{label}.tsv"),
+         after=("pairs_answers", "pairs_paralogues"), package=True, memory_gb=7, hours=0.5,
+         reads=("truth/homo_sapiens/uniprot", "truth/homo_sapiens/biomart/115"),
+         measured=f"the three steps of the pairs under 5 minutes (the pilot's report); {_PEAK}"),
+    Step("kinds", ".kinds", "the identifier strings of six public tables, classed by scheme and looked up in the graph",
+         args=("{graph:homo_sapiens}",), writes=("derived/kinds/kinds.tsv", "derived/kinds/strings_*.tsv.gz"),
+         reads=("experiments/connected/raw/ccle", "experiments/connected/raw/geo"),
+         package=True, env="idtrack", memory_gb=7, hours=0.5,
+         measured=f"under a minute (its log written 42 s after its last table was fetched); {_PEAK}"),
+]
+
+# The headline tables: copied into results/experiments/connected/ by `idtrack-repro experiments publish`.
+PUBLISH = [f"derived/score/{t}_{o}_idtrack-{{label}}.tsv" for o in ORGANISMS
+           for t in ("summary", "summary_by_era", "summary_by_record", "second_reading")] \
+    + [f"derived/score/crossing_{o}.tsv" for o in ORGANISMS] \
+    + [f"derived/controls/counts_{o}.tsv" for o in ORGANISMS] \
+    + [f"derived/services/uniprot_idmapping_{o}.tsv.gz" for o in ORGANISMS] \
+    + ["derived/pairs/support_{label}.tsv", "derived/kinds/kinds.tsv"]
+
+ENVIRONMENTS = {"exp_connected": "environments/exp_connected.yml"}
+
+# Modules with a `__main__` that no step runs itself: {module: what runs it}.
+HELPERS = {}
+
+# The store of record (raw/ 0.81 GB) and the derived tables (0.37 GB), as measured.
+DISK_GB = 1.2
+
+# The store's index: a table of rows (experiments/sources.py).
+STORE_INDEX = ("SOURCES.tsv",)
+
+# (pattern of a stored path, source, reproducible, why): the first that matches (experiments/sources.py).
+SOURCES = [
+    ("*.failed-*", "a failed attempt, kept under its own name", "stored", "a refusal or error of the day it was asked"),
+    ("ensembl/release-115/*", "Ensembl's FTP site: release 115's translations and CHECKSUMS", "exact",
+     "an archived release"),
+    ("uniprot/proteome/*", "UniProt's REST: the organism's current entries (FASTA stream)", "stored",
+     "the current entries change with every UniProt release"),
+    ("uniprot/unisave/*", "UniProt's UniSave: an entry's versions", "stored",
+     "a live service's answer; an entry still alive gains versions"),
+    ("uniprot/idmapping/*", "UniProt's ID mapping: a job's run, status and results", "stored",
+     "a live service's answer of a day, under a job id it gives"),
+    ("uniprot/tests/*", "UniProt's REST: trial requests of UniParc and UniSave", "stored",
+     "live services' answers of a day; no step reads them"),
+    ("ncbi/esummary/*", "NCBI's E-utilities: summaries of RefSeq protein records", "stored",
+     "a record's status and comment change"),
+    ("ncbi/efetch/*", "NCBI's E-utilities: sequences of RefSeq protein records", "stored",
+     "a live service's answer of a day; a record can be suppressed or removed"),
+    ("ncbi/tests/*", "NCBI's E-utilities: trial requests", "stored",
+     "a live service's answer of a day; no step reads them"),
+    ("ccle/gygi/*", "the CCLE proteomics table of the Gygi lab's site", "stored",
+     "a file named current, served at the same address"),
+    ("ccle/depmap/*", "the DepMap portal's listing of its downloads", "stored", "a listing that gains releases"),
+    ("ccle/figshare/*", "figshare's API: the search for DepMap's releases and the files of 24Q4", "stored",
+     "a search and an API's answer of a day"),
+    ("ccle/depmap_24q4/*", "figshare: DepMap Public 24Q4's files, by file id", "exact",
+     "a published file, its md5 recorded by figshare"),
+    ("geo/*", "NCBI GEO's platform annotation of GPL570", "stored",
+     "an annotation file regenerated from NCBI's current gene records"),
+]

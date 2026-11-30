@@ -2,7 +2,7 @@
 
 - The data root (read): the configuration's `truth/homo_sapiens/` (HGNC's complete set and withdrawn file, NCBI's
   gene_info and gene_history) and `families/d/inputs/` (the marker databases, Ensembl's release dates).
-- The store (written): `$IDTRACK_KNOWLEDGE_STORE`, else `<data root>/experiments/knowledge/`:
+- The store (written): `$IDTRACK_KNOWLEDGE_STORE`, else the configuration's `experiments` location's `knowledge/`:
   `raw/` (every fetched file as fetched, `raw/index.tsv`), `tables/` (parsed entries and truths), `updaters/` (the
   symbol updaters' answers), `answers/<idtrack version>/` (IDTrack's answers), `scores/<idtrack version>/`.
 """
@@ -24,7 +24,7 @@ def d_inputs(*parts):
 
 
 def store(*parts):
-    base = os.environ.get("IDTRACK_KNOWLEDGE_STORE") or os.path.join(root(), "experiments", "knowledge")
+    base = os.environ.get("IDTRACK_KNOWLEDGE_STORE") or os.path.join(CFG.get().experiments, "knowledge")
     return os.path.join(base, *parts)
 
 

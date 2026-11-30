@@ -1,6 +1,6 @@
 """The questions asked of every route, their truth, and the answers of the routes that are not IDTrack.
 
-Usage: python -m idtrack_reproducibility.experiments.authority_record.lines --organism <o> [--unchanged 1000]
+Usage: python -m idtrack_reproducibility.experiments.authority_record.lines --organism <o> --release-dates <csv> [--unchanged 1000]
        (writes `lines/<task>_<organism>.tsv.gz`, `queries/<task>_<organism>.tsv` for IDTrack, and
        `routes/<task>_<organism>.tsv.gz`; tasks `retired` and `symbols`)
 
@@ -270,12 +270,14 @@ def main(argv=None):
     ap.add_argument("--organism", required=True, choices=["homo_sapiens", "mus_musculus"])
     ap.add_argument("--unchanged", type=int, default=1000)
     ap.add_argument("--tasks", default="retired,symbols")
+    ap.add_argument("--release-dates", required=True,
+                    help="IDTrack's table of Ensembl's release months: docs/release_dates.csv of an IDTrack checkout")
     a = ap.parse_args(argv)
     log = lambda *x: print(*x, file=sys.stderr, flush=True)  # noqa: E731
     from idtrack_reproducibility.families.astar.truth import TruthA
     tr = TruthA(a.organism, T)
     up = Updater(a.organism)
-    rd = SY.release_dates()
+    rd = SY.release_dates(a.release_dates)
     base = S.exp_dir()
     for task in a.tasks.split(","):
         if task == "retired":

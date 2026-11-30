@@ -317,18 +317,15 @@ def main(argv=None):
     log(f"mouse: {len(mrows):,} undated rows")
 
 
-def release_dates():
-    """{release: first day of its month} of Ensembl's release months (IDTrack's table of Ensembl's dates, the package
-    file `idtrack/default_config/ensembl_release_dates.json` is not read: the benchmark keeps no copy, so the months
-    are read from the documentation's `release_dates.csv` of the IDTrack checkout named by `IDTRACK_CLONE`)."""
+def release_dates(path):
+    """{release: first day of its month} of Ensembl's release months, read from IDTrack's documentation table
+    `docs/release_dates.csv` of an IDTrack checkout (`path`; the package file
+    `idtrack/default_config/ensembl_release_dates.json` is not read: the benchmark keeps no copy)."""
     import csv
-    clone = os.environ.get("IDTRACK_CLONE")
-    if not clone:
-        raise SystemExit("IDTRACK_CLONE: the IDTrack checkout whose docs/release_dates.csv dates Ensembl's releases")
     months = {m: i for i, m in enumerate(["January", "February", "March", "April", "May", "June", "July", "August",
                                           "September", "October", "November", "December"], 1)}
     out = {}
-    with open(os.path.join(clone, "docs", "release_dates.csv")) as fh:
+    with open(path) as fh:
         for r in csv.DictReader(fh):
             mo, yr = r["published"].split()
             out[int(r["release"])] = datetime.date(int(yr), months[mo], 1).isoformat()

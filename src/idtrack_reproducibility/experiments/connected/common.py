@@ -33,7 +33,7 @@ ENSEMBL_PEP = {
 
 def root():
     """The experiment's folder in the data root."""
-    return os.path.join(CFG.get().root, "experiments", "connected")
+    return os.path.join(CFG.get().experiments, "connected")
 
 
 def raw_dir():
@@ -48,8 +48,7 @@ def derived_dir(*parts):
 
 def truth_dir():
     """The truth folder of the data root (read only): the authorities' files fetched for the benchmarks."""
-    t = os.environ.get("IDTRACK_REPRO_TRUTH")
-    return t if t else os.path.join(CFG.get().root, "truth")
+    return CFG.get().truth
 
 
 def truth_file(*parts):
