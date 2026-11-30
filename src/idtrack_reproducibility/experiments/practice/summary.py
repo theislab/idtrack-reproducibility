@@ -71,9 +71,29 @@ def distribution(readings, item, weights, first_only=False):
             for v, c in counts.most_common()}
 
 
+def sample_of(readings, pos, per_year):
+    """The sample: per year, the readings of the order's head up to (and with) its `per_year`-th eligible article
+    (all of the year's readings when it has fewer); and the readings beyond that cut (read, not in the sample)."""
+    by_year = collections.defaultdict(list)
+    for r in readings:
+        by_year[pos[r["pmcid"]][0]].append(r)
+    keep, beyond = [], []
+    for y, rs in by_year.items():
+        rs.sort(key=lambda r: pos[r["pmcid"]][1])
+        n = 0
+        for i, r in enumerate(rs):
+            if n >= per_year:
+                beyond += rs[i:]
+                break
+            keep.append(r)
+            n += C.base(r["eligibility"]) in C.ELIGIBLE
+    return keep, beyond
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--reader", default="r1")
+    ap.add_argument("--per-year", type=int, default=FR.PILOT_PER_YEAR)
     ap.add_argument("--day", default="2026-11-30")
     ap.add_argument("--version", type=int, default=FR.VERSION, help="the frame's version (frame.VERSION)")
     a = ap.parse_args(argv)
@@ -82,8 +102,9 @@ def main(argv=None):
         counts = json.load(fh)["counts"]
     with open(os.path.join(rec, f"order_{FR.tag(a.version)}{a.day}.json")) as fh:
         orders = json.load(fh)["orders"]
-    readings = SF.read_jsonl(os.path.join(S.readings_root(), f"reader_{a.reader}.jsonl"))
+    every = SF.read_jsonl(os.path.join(S.readings_root(), f"reader_{a.reader}.jsonl"))
     pos = {p: (int(y), i) for y, o in orders.items() for i, p in enumerate(o)}
+    readings, beyond = sample_of(every, pos, a.per_year)
     year_of = {r["pmcid"]: pos[r["pmcid"]][0] for r in readings}
     eligible = [r for r in readings if C.base(r["eligibility"]) in C.ELIGIBLE]
     per_year = collections.Counter(year_of[r["pmcid"]] for r in eligible)
@@ -94,8 +115,14 @@ def main(argv=None):
         y = year_of[r["pmcid"]]
         weights[r["pmcid"]] = counts[str(y)] * (per_year[y] / read_year[y]) / per_year[y]
     out = dict(reader=a.reader, frame=counts, day=a.day, codebook_sha256=C.codebook_sha256())
+    gaps = {}
+    for y in FR.YEARS:
+        got = sorted(pos[r["pmcid"]][1] for r in readings if pos[r["pmcid"]][0] == y)
+        if got:
+            gaps[str(y)] = [orders[str(y)][i] for i in range(got[-1] + 1) if i not in set(got)]
     out["reading"] = dict(
-        read=len(readings), eligible=len(eligible),
+        read=len(readings), eligible=len(eligible), read_beyond_the_cut=[r["pmcid"] for r in beyond],
+        not_fetched_in_the_head=gaps,
         by_year={str(y): dict(read=read_year[y], eligible=per_year[y], frame=counts[str(y)]) for y in FR.YEARS},
         not_eligible=dict(collections.Counter(C.base(r["eligibility"]) for r in readings
                                               if C.base(r["eligibility"]) not in C.ELIGIBLE)),
