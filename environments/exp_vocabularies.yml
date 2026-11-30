@@ -1,0 +1,16 @@
+# The environment of the vocabularies experiment's one step that reads the portal's long-term data releases
+# (TileDB-SOMA arrays of the Census): idtrack_reproducibility.experiments.vocabularies.census.
+#   mamba env create -p <prefix> -f environments/exp_vocabularies.yml
+name: idtrack-exp-vocabularies
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12.16
+  - numpy=2.5.5
+  - pandas=2.3.3
+  - pyarrow=26.0.1
+  - requests=2.34.2
+  - tiledb=2.30.1
+  - libtiledbsoma=2.3.0
+  - somacore=1.0.29
+  - tiledbsoma-py=2.3.0

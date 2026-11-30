@@ -43,3 +43,10 @@ small_rna_biotypes = ["miRNA", "snoRNA", "snRNA", "misc_RNA", "scaRNA", "scRNA",
 [coverage]
 # Datasets of other dates: Ensembl's own gene sets at these releases (ids and symbols), and the three vendor lists.
 releases = [75, 84, 93, 98, 104, 110, 115]
+
+[symbols]
+# Added after the first dating (a design change, stated in the document): Ensembl's GTF tables leave the gene name
+# empty for unnamed genes from release 98 on, while GENCODE's files name them by clone (AC012345.1), so a list of
+# GENCODE's names cannot be dated by those tokens. The basis `named` dates a symbol list on the tokens that do not
+# look like clone-based names.
+clone_name = ['^[A-Z]{1,2}\d{5,6}\.\d+$', '^(RP\d+|CT[ABCD]|CTC|CTD|XX|LL\d+NC\d+|GS1|KB|AC\d+|RP\d+)-[0-9A-Z.]+$']
