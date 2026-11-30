@@ -6,7 +6,8 @@ from idtrack_reproducibility.experiments.spine import Step
 
 ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis")
 TRUTH = ("truth/{organism}/gtf", "truth/{organism}/core", "truth/{organism}/core_display", "truth/{organism}/core_xref",
-         "truth/{organism}/exceptions", "families/d/inputs")
+         "truth/{organism}/exceptions", "families/d/inputs/ensembl_releases.tsv",
+         "families/d/inputs/ensembl_gtf_dates.tsv")
 TABLES = ("fates_summary.tsv", "fates_ids.tsv.gz", "fates_symbols.tsv.gz", "retired_gene_there_biotypes.tsv",
           "events_per_release.tsv", "events_per_session.tsv", "contradictions.tsv", "contradiction_rows.tsv.gz",
           "census_symbols.tsv.gz", "genes_per_symbol.tsv", "symbols_per_gene.tsv", "extremes.tsv",

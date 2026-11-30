@@ -6,7 +6,8 @@ from idtrack_reproducibility.experiments.spine import Step
 
 ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis")
 TRUTH = ("truth/{organism}/gtf", "truth/{organism}/core", "truth/{organism}/core_xref", "truth/{organism}/exceptions",
-         "families/d/inputs")
+         "families/d/inputs/ensembl_releases.tsv",
+         "families/d/inputs/ensembl_gtf_dates.tsv")
 
 STEPS = [
     Step("updaters", ".updaters", "every name of the organism's genes asked of HGNChelper and limma, offline",
