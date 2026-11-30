@@ -68,7 +68,7 @@ SNAPSHOT = 115  # the Ensembl release of IDTrack's graphs that every experiment 
 DATA_SUFFIXES = (".tsv", ".toml", ".json", ".txt", ".csv", ".yml", ".yaml")  # data files of an experiment's folder
 ENVIRONMENTS = {
     "repro": "environments/repro.yml",
-    "idtrack": "environments/repro.yml, then pip install -e \".[idtrack]\"",
+    "idtrack": "environments/repro.yml, then `pip install -e \".[idtrack]\"`",
 }
 
 
@@ -340,7 +340,7 @@ def label():
         r = subprocess.run([python_of("idtrack"), "-c", code], capture_output=True, text=True,
                            env=dict(os.environ, **_env_for("idtrack")))
         if r.returncode:
-            raise SystemExit("IDTrack is not importable in the `idtrack` environment (pip install -e \".[idtrack]\", or "
+            raise SystemExit("IDTrack is not importable in the `idtrack` environment (`pip install -e \".[idtrack]\"`, or "
                              f"[experiments] idtrack_source = <checkout>):\n{r.stderr.strip()}")
         _LABEL["v"] = r.stdout.strip().splitlines()[-1]
     return _LABEL["v"]
@@ -780,7 +780,7 @@ def markdown(names=None, with_experiment=True):
         if r["env"] not in ("repro", "idtrack"):
             needs = ", ".join(filter(None, [needs, f"environment `{r['env']}`"]))
         cmd = f"`{r['command']}`" + (f" (per organism: {r['organisms']})" if r["organisms"] else "")
-        cells = ([r["experiment"]] if with_experiment else []) + [
+        cells = ([f"`{r['experiment']}`"] if with_experiment else []) + [
             r["step"], r["what"], cmd, ", ".join(f"`{w}`" for w in r["writes"]) or "",
             ", ".join(f"`{a}`" for a in r["after"]), f"{r['cores']}, {_num(r['memory_gb'])} GB, {_num(r['hours'])} h",
             needs]
