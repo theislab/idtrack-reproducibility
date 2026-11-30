@@ -1,19 +1,38 @@
-"""The steps of the task `guides` (gathered by `crossmodal/steps.py`)."""
+"""The steps of the task `guides` (gathered by `crossmodal/steps.py`).
+
+The dependency map's guide table is the `connected` experiment's (`connected:fetch_support`); Ensembl 115's
+transcripts are the task `arrays`' (`arrays_fetch`). Limits: the measured peak memory plus a quarter, twice the
+measured time (at least half an hour).
+"""
 from idtrack_reproducibility.experiments.spine import Step
 
-ORGANISMS = ('homo_sapiens', 'mus_musculus')
-_TODO = "not yet measured"
+ORGANISMS = ("homo_sapiens", "mus_musculus")
+_TRUTH = tuple(f"truth/{o}/{p}" for o in ORGANISMS for p in ("gtf", "ncbi", "core_xref")) + (
+    "truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi")
+_MATCH = "jobs idtrack_ms_crossmodal_guides_match_<organism> (to be measured)"
 
 STEPS = [
-    Step("guides_fetch", ".guides.fetch", "the task's inputs, once, into raw/guides/", writes=("raw/guides/index.tsv",),
-         fetches=True, memory_gb=2, hours=1, measured=_TODO),
-    Step("guides_units", ".guides.units", "the task's units and their truth", writes=("tables/guides/units.tsv.gz",),
-         after=("guides_fetch",), memory_gb=4, hours=1, measured=_TODO),
+    Step("guides_fetch", ".guides.fetch", "the literature counts of the rule, the libraries' pages and files",
+         writes=("raw/guides/index.tsv",), fetches=True, memory_gb=2, hours=0.5,
+         measured="the login node, 2026-12-01: seconds, under 1 GB"),
+    Step("guides_match", ".guides.match", "each library's guides matched exactly against Ensembl 115's transcripts",
+         args=("{organism}",), writes=("tables/guides/guides_*.tsv.gz", "tables/guides/hits_*.tsv.gz"),
+         after=("guides_fetch", "arrays_fetch", "connected:fetch_support"), organisms=ORGANISMS, force="--force",
+         memory_gb=16, hours=3, measured=_MATCH),
+    Step("guides_units", ".guides.units", "the libraries' gene labels and their truth by the guides' sequences",
+         writes=("tables/guides/units.tsv.gz", "tables/guides/kinds.tsv"), after=("guides_match",), memory_gb=8,
+         hours=0.5, reads=_TRUTH, measured="to be measured"),
     Step("guides_routes", ".guides.routes", "the routes without IDTrack and the questions to IDTrack",
-         writes=("routes/guides.tsv.gz", "queries/guides.tsv.gz"), after=("guides_units",), memory_gb=4, hours=1,
-         measured=_TODO),
+         writes=("routes/guides.tsv.gz", "queries/guides.tsv.gz"), after=("guides_units",), memory_gb=8, hours=0.5,
+         reads=_TRUTH, measured="to be measured"),
 ]
 
-SOURCES = []
+# (pattern under raw/guides/, source, reproducible, why): the first that matches
+SOURCES = [
+    ("epmc/*", "Europe PMC's article counts of the library families", "stored", "the literature grows"),
+    ("addgene/*", "the plasmid repository's library pages", "stored", "a page of a day"),
+    ("libraries/*", "a library's file as the repository serves it", "exact", "a file at a fixed address"),
+    ("*", "a failed or refused response, kept", "stored", "a failure of one day"),
+]
 
-DISK_GB = 0
+DISK_GB = 0.2

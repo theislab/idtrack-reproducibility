@@ -1,7 +1,7 @@
 """The inputs of the task `arrays`, once, into `raw/arrays/` (store.py), and the rule that chooses the platforms.
 
 Usage:
-    python -m idtrack_reproducibility.experiments.crossmodal.arrays.fetch
+    python -m idtrack_reproducibility.experiments.crossmodal.arrays.fetch --rscript <Rscript>
 
 **The rule** (docs/experiments/crossmodal.md, `arrays`): per organism, GEO's platform records (E-utilities `esearch`
 and `esummary` on the database `gds`, entry type `gpl`) ranked by the number of samples GEO lists; array
@@ -9,19 +9,26 @@ technologies only (`ARRAY_TECHNOLOGIES`); a platform whose title says it measure
 methylation, microRNA, genotyping, copy number, ChIP) is skipped; the first `PER_ORGANISM` whose probe sequences are
 public: a Bioconductor probe package named for the chip (the bracketed chip name of the title, lower-cased, with
 everything but letters and digits removed, then `probe` or `v1probe`, in Bioconductor's PACKAGES of the store), else a
-column `SEQUENCE` of DNA in GEO's own platform table.
+column `SEQUENCE` of DNA in GEO's own platform table; and whose sequences are keyed by the platform's own probe sets
+(at least `MIN_KEYED` of the probe sets of GEO's annotation file have probes).
 
 **Files.** The platform lists and the PACKAGES file; per chosen platform GEO's annotation file (`<GPL>.annot.gz`:
 the gene symbol and NCBI gene id of every probe set, of the file's date) and the probe sequences (the probe package's
 source tarball, or GEO's platform table); Ensembl 115's cDNA and ncRNA FASTA files of each organism with their
-CHECKSUMS (checked). Files fetched before by the trials of this task are taken in with their address, time and sha256
+CHECKSUMS (checked). The probes of every platform the rule reads are written to `tables/arrays/probes_<GPL>.tsv.gz`. Files fetched before by the trials of this task are taken in with their address, time and sha256
 (`IMPORTED`; the trials' folder is `$IDTRACK_CROSSMODAL_TRIALS`, else the address is fetched).
 """
+import argparse
 import glob
+import io
 import json
 import os
 import re
 import subprocess
+import tarfile
+import tempfile
+
+import pandas as pd
 
 from idtrack_reproducibility.experiments.crossmodal import common as C
 from idtrack_reproducibility.experiments.crossmodal import store as S
@@ -151,9 +158,75 @@ def geo_table_address(gpl):
     return f"https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc={gpl}&targ=self&form=text&view=full"
 
 
-def choose(organism, fetch=False):
+R_EXPORT = ('a <- commandArgs(TRUE); e <- new.env(); load(a[1], envir = e); x <- get(ls(e)[1], envir = e); '
+            'write.table(x, file = gzfile(a[2]), sep = "\\t", quote = FALSE, row.names = FALSE)')
+MIN_KEYED = 0.9  # the share of the annotation's probe sets that the sequences' probe sets must cover
+
+
+def probes_path(gpl):
+    return C.tables(TASK, f"probes_{gpl}.tsv.gz")
+
+
+def probes_from_package(package, version, rscript):
+    """The probe package's probes (probe set, probe, sequence), read by R's `load` (base R only)."""
+    tar = S.stored(TASK, f"bioconductor/{package}_{version}.tar.gz")
+    os.makedirs(C.tables(TASK), exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=C.tables(TASK)) as tmp:
+        with tarfile.open(tar) as t:
+            m = t.getmember(f"{package}/data/{package}.rda")
+            t.extract(m, tmp, filter="data")
+        out = os.path.join(tmp, "probes.tsv.gz")
+        subprocess.run([rscript, "-e", R_EXPORT, os.path.join(tmp, m.name), out], check=True)
+        p = pd.read_csv(out, sep="\t", dtype=str)
+    return pd.DataFrame({"probe_set": p["Probe.Set.Name"], "probe": p["Probe.Set.Name"] + "#" + p["x"] + "_" + p["y"],
+                         "sequence": p["sequence"]})
+
+
+def probes_from_table(gpl):
+    """GEO's platform table's probes: one per probe id, its column SEQUENCE."""
+    with C.open_text(S.stored(TASK, geo_table_path(gpl))) as fh:
+        for line in fh:
+            if line.startswith("!platform_table_begin"):
+                break
+        rows = []
+        head = fh.readline().rstrip("\n").split("\t")
+        i_id, i_seq = head.index("ID"), head.index("SEQUENCE")
+        for line in fh:
+            if line.startswith("!platform_table_end"):
+                break
+            f = line.rstrip("\n").split("\t")
+            if len(f) > i_seq and f[i_seq]:
+                rows.append((f[i_id], f[i_id], f[i_seq]))
+    return pd.DataFrame(rows, columns=["probe_set", "probe", "sequence"])
+
+
+def annotation(gpl):
+    """GEO's annotation file of a platform: (its table, its annotation date)."""
+    lines, date = [], ""
+    with C.open_text(S.stored(TASK, f"geo/{gpl}/{gpl}.annot.gz")) as fh:
+        started = False
+        for line in fh:
+            if line.startswith("!Annotation_date"):
+                date = line.split("=", 1)[1].strip()
+            if line.startswith("ID\t"):
+                started = True
+            if started and not line.startswith(("!", "#", "^")):
+                lines.append(line)
+    return pd.read_csv(io.StringIO("".join(lines)), sep="\t", dtype=str, keep_default_na=False), date
+
+
+def keyed_share(gpl, probes):
+    """The share of the annotation's probe sets that the probes' probe sets cover."""
+    ids = set(annotation(gpl)[0]["ID"])
+    return len(ids & set(probes["probe_set"])) / len(ids) if ids else 0.0
+
+
+def choose(organism, fetch=False, rscript=None):
     """The platforms of an organism by the rule: dicts of gpl, title, samples, technology, sequences (`bioconductor`
-    or `geo_table`), package and version, and the platforms skipped before them with why."""
+    or `geo_table`), package and version, and the platforms skipped before them with why. A platform qualifies when
+    its sequences' probe sets cover at least `MIN_KEYED` of its annotation's probe sets (a probe package keyed by
+    other probe sets than the platform's does not give the platform's probes). With `fetch`, the files a decision
+    needs are fetched and the probes read into `tables/arrays/probes_<GPL>.tsv.gz`; without it they must be there."""
     pk = bioconductor_packages()
     chosen, skipped = [], []
     for samples, gpl, tech, title in platform_records(organism):
@@ -168,15 +241,29 @@ def choose(organism, fetch=False):
         pkg = next((n for n in (f"{name}probe", f"{name}v1probe") if name and n in pk), None)
         d = dict(organism=organism, gpl=gpl, title=title, samples=samples, technology=tech)
         if pkg:
-            chosen.append(dict(d, sequences="bioconductor", package=pkg, version=pk[pkg]))
-            continue
-        path = geo_table_path(gpl)
-        local = S.stored(TASK, path) or (S.fetch(TASK, geo_table_address(gpl), path) if fetch else None)
-        if local and table_has_sequence(local):
-            chosen.append(dict(d, sequences="geo_table", package="", version=""))
+            d.update(sequences="bioconductor", package=pkg, version=pk[pkg])
         else:
-            skipped.append(dict(gpl=gpl, title=title, samples=samples, why="no public probe sequences"
-                                if local else "platform table not stored"))
+            path = geo_table_path(gpl)
+            local = S.stored(TASK, path) or (S.fetch(TASK, geo_table_address(gpl), path) if fetch else None)
+            if not (local and table_has_sequence(local)):
+                skipped.append(dict(gpl=gpl, title=title, samples=samples, why="no public probe sequences"))
+                continue
+            d.update(sequences="geo_table", package="", version="")
+        annot = f"geo/{gpl}/{gpl}.annot.gz"
+        if fetch:
+            S.fetch(TASK, f"https://ftp.ncbi.nlm.nih.gov/geo/platforms/{gpl_folder(gpl)}/{gpl}/annot/{gpl}.annot.gz",
+                    annot)
+            if pkg:
+                S.fetch(TASK, f"{BIOC}/{pkg}_{pk[pkg]}.tar.gz", f"bioconductor/{pkg}_{pk[pkg]}.tar.gz")
+        pf = probes_path(gpl)
+        if fetch and not os.path.exists(pf):
+            C.write_tsv(probes_from_package(pkg, pk[pkg], rscript) if pkg else probes_from_table(gpl), pf)
+        share = keyed_share(gpl, C.read_tsv(pf))
+        if share < MIN_KEYED:
+            skipped.append(dict(gpl=gpl, title=title, samples=samples,
+                                why=f"its probe sequences are keyed by other probe sets ({share:.3f} of the platform's)"))
+            continue
+        chosen.append(dict(d, keyed=round(share, 4)))
     return chosen, skipped
 
 
@@ -206,7 +293,10 @@ def transcripts_files(organism):
     return [C.raw(TASK, "ensembl", organism, fn) for fn in FASTA[organism]]
 
 
-def main():
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--rscript", required=True, help="an Rscript (base R) to read the probe packages' data")
+    rscript = ap.parse_args(argv).rscript
     take_in(TASK, IMPORTED)
     S.fetch(TASK, f"{BIOC}/PACKAGES", "bioconductor/PACKAGES")
     for organism, name in ORGANISMS.items():
@@ -223,15 +313,9 @@ def main():
             kind = "cdna" if ".cdna." in fn else "ncrna"
             check_checksums(C.raw(TASK, "ensembl", organism, fn), C.raw(TASK, "ensembl", organism,
                                                                         f"{kind}_CHECKSUMS"))
-        chosen, skipped = choose(organism, fetch=True)
+        chosen, skipped = choose(organism, fetch=True, rscript=rscript)
         for c in chosen:
-            gpl = c["gpl"]
-            S.fetch(TASK, f"https://ftp.ncbi.nlm.nih.gov/geo/platforms/{gpl_folder(gpl)}/{gpl}/annot/{gpl}.annot.gz",
-                    f"geo/{gpl}/{gpl}.annot.gz")
-            if c["sequences"] == "bioconductor":
-                fn = f"{c['package']}_{c['version']}.tar.gz"
-                S.fetch(TASK, f"{BIOC}/{fn}", f"bioconductor/{fn}")
-            print(organism, gpl, c["samples"], c["sequences"], c["package"], c["title"])
+            print(organism, c["gpl"], c["samples"], c["sequences"], c["package"], c["keyed"], c["title"])
         for s in skipped:
             print(organism, "skipped", s["gpl"], s["samples"], s["why"], s["title"])
 
