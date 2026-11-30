@@ -18,7 +18,7 @@ The dating's truth is each maker's statement, tabulated in the roster before dat
 
 ## The fixed files
 
-`roster.tsv` (sha256 `4faf3393310708fa2428e983d43e590cabe779068fc092eb74d68b30cbac85e3`) and `design.toml` (sha256 `5c9484a611c47ddafcb0a5a06bc7822f80fd365b287c50321c3ac677dadfd641`) are the experiment's fixed inputs. Two changes were made to `design.toml` after the first dating, and are part of the version above: the basis `named` for symbols (`[symbols]`), and the condition that the GRCh37 token of the cause `assembly` lies on GRCh37's primary assembly (without it, haplotype copies of GRCh37 were counted as two ids of one gene).
+`roster.tsv` (sha256 `0908eee2051092ec82dd1dba825efa6c4a0e3924e99c23514036ab5fbc0820ef`) and `design.toml` (sha256 `5c9484a611c47ddafcb0a5a06bc7822f80fd365b287c50321c3ac677dadfd641`) are the experiment's fixed inputs. Two changes were made to `design.toml` after the first dating, and are part of the version above: the basis `named` for symbols (`[symbols]`), and the condition that the GRCh37 token of the cause `assembly` lies on GRCh37's primary assembly (without it, haplotype copies of GRCh37 were counted as two ids of one gene). The roster's notes on four imported files were reworded after the fetch; no row, address, statement or release changed.
 
 ## How to run
 
