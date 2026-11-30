@@ -41,6 +41,10 @@ EVERY_SAMPLE = 1000
 SAMPLE_CAP = 200  # a series of more samples has this many drawn by the seed (the cap is recorded with the series)
 BLOCK = 1024 * 1024  # blocks of a range read: a request costs at least a second, a MiB a fraction of it
 BUNDLE_CAP = 4 * 1024 * 1024  # the head of a bundle read for its list, at most
+# The most read of one HDF5 file: the genes of a matrix take one to eight MiB (the pilot's trials); a file whose
+# features are genomic bins or fragments (hundreds of thousands of names) is not a gene list, and reading it whole
+# would hold hundreds of MiB.
+H5_LIMIT = 16 * 1024 * 1024
 RANGE_KINDS = ("h5", "bundle", "h5ad", "loom")  # the order a series' range holdings are taken in
 
 
@@ -115,7 +119,7 @@ def read_by_range(fetcher, acc, f):
         size = f["bytes"] if f["exact"] else RG.size_of(fetcher, url, f["name"], owner, block=BLOCK)
         if not size:
             return None, dict(requests=1, bytes=None, problem="no size")
-        ids, syms, cost = RG.h5_genes(fetcher, url, f["name"], owner, size, block=BLOCK)
+        ids, syms, cost = RG.h5_genes(fetcher, url, f["name"], owner, size, block=BLOCK, limit=H5_LIMIT)
         if not ids and not syms:
             return None, cost
         n = max(len(ids or []), len(syms or []))

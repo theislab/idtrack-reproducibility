@@ -571,10 +571,15 @@ def part_pairs(dated, key_series):
     agg = collections.defaultdict(collections.Counter)
     npairs = collections.Counter()
     examples = collections.defaultdict(list)
+    per_pair = []
     for stratum, a, b in sample:
         c, ex = PA.compare(content(a["key"])["pairs"], content(b["key"])["pairs"])
         agg[stratum].update(c)
         npairs[stratum] += 1
+        sa, sb = sorted(a["series"]), sorted(b["series"])
+        per_pair.append(dict(stratum=stratum, a=a["key"], b=b["key"], a_best=a["best"], b_best=b["best"],
+                             a_series=sa[:5], b_series=sb[:5],
+                             fold="sealed" if any(sealed(x) for x in sa + sb) else "open", counts=c))
         for k, v in ex.items():
             if len(examples[k]) < 10:
                 examples[k].extend(v[:2])
@@ -587,6 +592,18 @@ def part_pairs(dated, key_series):
                        mean_per_pair={k: round(v / n, 1) for k, v in sorted(c.items())},
                        share_of_rows={k: round(v / (rows_named if k.endswith("_named") else rows_ph), 5)
                                       for k, v in sorted(c.items()) if k.startswith("by_") and (rows_named if k.endswith("_named") else rows_ph)})
+    path = CE.rec("pairs_compared.jsonl")
+    with open(path + ".tmp", "w") as fh:
+        for r in per_pair:
+            fh.write(json.dumps(r, sort_keys=True) + "\n")
+    os.replace(path + ".tmp", path)
+    for st in out:
+        ps = [r["counts"] for r in per_pair if r["stratum"] == st]
+        for what, keys in (("wrong_by_symbol_named", ("by_symbol_wrong_swap_named", "by_symbol_wrong_other_named")),
+                           ("lost_by_id_named", ("by_id_lost_named",)),
+                           ("swaps_named", ("symbol_two_ids_swap_named",))):
+            v = [sum(c.get(k, 0) for k in keys) for c in ps]
+            out[st][f"pairs_with_{what}"] = {f">={t}": wilson(sum(1 for x in v if x >= t), len(v)) for t in (1, 10, 100)}
     return dict(lists=len(lists), shared_lists=sum(1 for x in lists if x["shared"]), strata=out,
                 examples={k: v[:10] for k, v in examples.items()}, placeholder_rule=PA.PLACEHOLDER.pattern)
 

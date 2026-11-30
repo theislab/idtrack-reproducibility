@@ -96,8 +96,9 @@ def bundle_member(fetcher, accession, url, name, size, is_wanted, step=1024 * 10
 class RangeFile(io.RawIOBase):
     """A read-only file over byte ranges of one URL (module docstring); `requests` and `fetched` count the cost."""
 
-    def __init__(self, fetcher, url, name, accession, size, block=BLOCK):
+    def __init__(self, fetcher, url, name, accession, size, block=BLOCK, limit=None):
         self.fetcher, self.url, self.name, self.acc, self.size, self.block = fetcher, url, name, accession, size, block
+        self.limit = limit  # the most bytes read from one file (a group of genes larger than this is not read)
         self.pos, self.blocks, self.requests, self.fetched = 0, {}, 0, 0
 
     def readable(self):
@@ -115,6 +116,8 @@ class RangeFile(io.RawIOBase):
 
     def _block(self, i):
         if i not in self.blocks:
+            if self.limit is not None and (len(self.blocks) + 1) * self.block > self.limit:
+                raise OSError(f"more than {self.limit} bytes of the file would be read")
             a = i * self.block
             b = min(self.size, a + self.block) - 1
             row = self.fetcher.get(self.url, f"{self.acc}/{self.name}.range-{a}-{b}", self.acc, byte_range=(a, b))
@@ -145,10 +148,10 @@ def size_of(fetcher, url, name, accession, block=BLOCK):
     return int(m.group(1)) if m else None
 
 
-def h5_genes(fetcher, url, name, accession, size, block=BLOCK):
-    """(ids, symbols, cost) of an HDF5 file's genes read by ranges (module docstring)."""
+def h5_genes(fetcher, url, name, accession, size, block=BLOCK, limit=None):
+    """(ids, symbols, cost) of an HDF5 file's genes read by ranges (module docstring); at most `limit` bytes read."""
     import h5py
-    rf = RangeFile(fetcher, url, name, accession, size, block=block)
+    rf = RangeFile(fetcher, url, name, accession, size, block=block, limit=limit)
     ids = syms = None
     problem = None
     try:

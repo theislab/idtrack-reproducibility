@@ -448,3 +448,14 @@ def test_the_dating_by_overlap_uses_the_tables_alone():
 def test_the_fold_is_the_salted_hash_of_the_series():
     from idtrack_reproducibility.experiments.survey import analysis as AN
     assert AN.fold("GSE163218") == "open" and AN.fold("GSE231636") == "sealed"
+
+
+def test_a_range_file_stops_at_its_limit(tmp_path):
+    blob = bytes(range(256)) * 40
+    url = S.FTP + "samples/GSM5nnn/GSM5000/suppl/y.h5"
+    f, sess = fetcher_with(tmp_path, {url: lambda u, rng: Resp(206, blob[int(rng.split("=")[1].split("-")[0]):
+                                                                            int(rng.split("-")[-1]) + 1])})
+    rf = RG.RangeFile(f, url, "y.h5", "GSM5000", len(blob), block=1000, limit=2000)
+    assert rf.read(1500) == blob[:1500]
+    with pytest.raises(OSError):
+        rf.read(2000)
