@@ -17,7 +17,8 @@ an error of the declaration.
 **The check** (`idtrack-repro experiments fetch`) compares a store with its manifest, request by request (a file
 without a request by its path), and puts each in one class: `same` (the same bytes), `changed` (the source answered
 the same request with other bytes), `gone` (the manifest's file is not in the store: the source refused or failed,
-or no step asks it any more), `new` (in the store, not in the manifest). It writes
+or no step asks it any more), `new` (in the store, not in the manifest); a file the store holds under another request
+(fetched from its address where the record took it in from an earlier study) is `same` by its path and bytes. It writes
 `<experiments>/<name>/sources_check.tsv` and prints the counts by class and source.
 
 **The mirror** (`IDTRACK_REPRO_RAW_MIRROR`): a folder, or the address of one (`https://...`), laid out as the data
@@ -256,7 +257,19 @@ def compare(name, folder=None, manifest=None):
         if k not in seen:
             c = classify(name, h["path"], rules) or ("", "")
             out.append(("new", "", dict(h, source=c[0], reproducible=c[1])))
-    return out
+    # a file the manifest has under one request and the store under another (taken in from an earlier study, fetched
+    # here from its address): the same file when its path and bytes are the same, changed when only its path is
+    by_path = {r["path"]: (i, r) for i, (c, _, r) in enumerate(out) if c == "new"}
+    drop = set()
+    for i, (c, d, r) in enumerate(out):
+        if c == "gone" and r["path"] in by_path:
+            j, h = by_path[r["path"]]
+            same = h["sha256"] == r["sha256"]
+            out[i] = ("same" if same else "changed", "" if same else f"sha256 {h['sha256'][:12]}... (was "
+                      f"{r['sha256'][:12]}...)", r)
+            out[i] = (out[i][0], (out[i][1] + "; " if out[i][1] else "") + "stored under another request", r)
+            drop.add(j)
+    return [x for i, x in enumerate(out) if i not in drop]
 
 
 def _request_status(folder, names=INDEX_FILES):

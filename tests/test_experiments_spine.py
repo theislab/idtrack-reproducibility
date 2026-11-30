@@ -340,6 +340,11 @@ def test_manifest_check_classes_and_mirror(root, monkeypatch):
     assert got["files/c.txt"] == "same" and got["COPIED.txt"] == "same"
     rows = [json.loads(x) for x in open(local / "index.jsonl")]
     assert rows[-1]["file"] == "files/c.txt" and rows[-1]["asked_at"] == "2026-11-30T10:00:00+00:00"
+    # the same file under another request (taken in by the record, fetched here from its address) is the same
+    rows_m = SO.read_manifest("demo")
+    moved = [dict(r, request_id="0" * 32) if r["path"] == "files/a.txt" else r for r in rows_m]
+    got = {r["path"]: (c, d) for c, d, r in SO.compare("demo", manifest=moved)}
+    assert got["files/a.txt"] == ("same", "stored under another request")
     # a mirror's file whose bytes differ from the manifest is not taken
     (local / "files" / "c.txt").unlink()
     open(record / "files" / "c.txt", "wb").write(b"tampered")
