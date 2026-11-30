@@ -126,3 +126,40 @@ def test_release_116_is_held_out():
                      "homo_sapiens", 110) == ("Homo_sapiens.GRCh38.110.chr_patch_hapl_scaff.gtf.gz", "chr_patch_hapl_scaff")
     assert FE.choose(["Homo_sapiens.GRCh38.80.gtf.gz", "Homo_sapiens.GRCh38.80.chr.gtf.gz"], "homo_sapiens", 80) == (
         "Homo_sapiens.GRCh38.80.gtf.gz", "main")
+
+
+def test_outcome_classes():
+    from idtrack_reproducibility.experiments.rebuild import score as SC
+
+    assert SC.outcome({"A"}, {"A"}, set()) == "same"
+    assert SC.outcome({"A", "B"}, {"A"}, set()) == "part"
+    assert SC.outcome({"B"}, {"A"}, set()) == "other"
+    assert SC.outcome(set(), {"A"}, set()) == "missed"
+    assert SC.outcome({"B"}, set(), set()) == "hole"
+    assert SC.outcome(set(), set(), set()) == "none"
+    assert SC.outcome({"B"}, set(), {"B"}) == "same"  # the second tier is the reference where the first is empty
+
+
+def test_link_verdicts():
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.rebuild import score as SC
+
+    q = pd.DataFrame(dict(session=[1, 1, 1], gene_id=["X", "Z", "W"], tier1=["A", "", ""], tier2=["A;B", "C", ""]))
+    links = pd.DataFrame(dict(session=[1, 1, 1, 1, 1], gene_id=["X", "X", "X", "Z", "W"], linked=["A", "B", "D", "C", "E"]))
+    v = SC.verdicts(q, links)["verdict"].tolist()
+    assert v == ["tier1", "tier2", "elsewhere", "tier2", "silent"]
+    v1 = SC.verdicts(q, links, only_tier1=True)["verdict"].tolist()
+    assert v1 == ["tier1", "elsewhere", "elsewhere", "silent", "silent"]
+
+
+def test_sequence_verdict():
+    from idtrack_reproducibility.experiments.rebuild import judge as JU
+
+    row = dict(**{"class": "one"}, named="Y", hits="Y:900;Z:300;V:10", aligned_bases="1000", copy_genes="")
+    assert JU.verdict(row, "Y", 1000) == "same"
+    assert JU.verdict(row, "Z", 5000) == "part"  # 30 % of the aligned bases
+    assert JU.verdict(row, "V", 1000) == "touch"
+    assert JU.verdict(row, "Q", 1000) == "elsewhere"
+    assert JU.verdict(None, "Y", 1000) == "not_judged"
+    assert JU.verdict(dict(**{"class": "unaligned"}), "Y", 1000) == "unaligned"

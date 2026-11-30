@@ -38,18 +38,37 @@ def ask(api, gid, rel, to, bridges):
                             for c in r.candidates], bridges_taken=taken, seconds=round(time.time() - t0, 4))
 
 
-def questions(organism):
+def export(organism):
+    """Write the ids to ask (`answer_queries.tsv`), from the step tables; run in the benchmark's environment (IDTrack's
+    environment reads no parquet)."""
     import pandas as pd
 
     parts = [pd.read_parquet(p) for p in sorted(glob.glob(os.path.join(ST.products(organism), "steps", "*.questions.parquet")))]
     q = pd.concat([p for p in parts if len(p)], ignore_index=True)
-    return q[(q["fold"] == "open") & (q["tier1"].fillna("") == "")]
+    q = q[(q["fold"] == "open") & (q["tier1"].fillna("") == "")]
+    q[["session", "gene_id", "old_release", "new_release"]].to_csv(
+        os.path.join(ST.products(organism), "answer_queries.tsv"), sep="\t", index=False)
+    print(organism, len(q), "ids to ask")
+
+
+def questions(organism):
+    import csv
+
+    with open(os.path.join(ST.products(organism), "answer_queries.tsv")) as fh:
+        return list(csv.DictReader(fh, delimiter="\t"))
 
 
 def run(organism, graph):
     import idtrack
 
-    version = getattr(idtrack, "__version__", "unknown")
+    version = getattr(idtrack, "__version__", "") or "unknown"
+    if version == "unknown":  # a checkout on the path, not installed: the version its pyproject.toml states
+        import re
+
+        src = os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__)))
+        with open(os.path.join(src, "pyproject.toml")) as fh:
+            m = re.search(r'^version = "([^"]+)"', fh.read(), re.M)
+        version = m.group(1) if m else version
     out = os.path.join(ST.products(organism), f"answers_{version}.jsonl.gz")
     q = questions(organism)
     t0 = time.time()
@@ -57,11 +76,12 @@ def run(organism, graph):
     load = time.time() - t0
     n = 0
     with gzip.open(out + ".tmp", "wt") as fo:
-        for r in q.itertuples(index=False):
-            for to in sorted({int(r.new_release), TARGET}):
+        for r in q:
+            for to in sorted({int(r["new_release"]), TARGET}):
                 for bridges in (True, False):
-                    rec = dict(session=int(r.session), gene_id=r.gene_id, release=int(r.old_release), to_release=to,
-                               bridges_allowed=bridges, **ask(api, r.gene_id, int(r.old_release), to, bridges))
+                    rec = dict(session=int(r["session"]), gene_id=r["gene_id"], release=int(r["old_release"]),
+                               to_release=to, bridges_allowed=bridges,
+                               **ask(api, r["gene_id"], int(r["old_release"]), to, bridges))
                     fo.write(json.dumps(rec) + "\n")
                     n += 1
     os.replace(out + ".tmp", out)
@@ -78,9 +98,13 @@ def run(organism, graph):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--organism", required=True)
-    ap.add_argument("--graph", required=True)
+    ap.add_argument("--graph", default="")
+    ap.add_argument("--export", action="store_true", help="only write the ids to ask (the benchmark's environment)")
     a = ap.parse_args(argv)
-    run(a.organism, a.graph)
+    if a.export:
+        export(a.organism)
+    else:
+        run(a.organism, a.graph)
 
 
 if __name__ == "__main__":

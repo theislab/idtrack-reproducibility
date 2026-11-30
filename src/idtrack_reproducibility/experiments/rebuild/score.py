@@ -29,7 +29,6 @@ import random
 
 import numpy as np
 
-from idtrack_reproducibility.experiments.rebuild import rules as RU
 from idtrack_reproducibility.experiments.rebuild import step as ST
 from idtrack_reproducibility.harness import harness_lib as H
 
@@ -75,10 +74,11 @@ def split_ids(s):
     return set(s.split(";")) if isinstance(s, str) and s else set()
 
 
-def verdicts(q, links):
-    """The links with their verdict against the questions' tiers."""
+def verdicts(q, links, only_tier1=False):
+    """The links with their verdict against the questions' tiers (`only_tier1`: against the gene-level record alone,
+    for the tier-2 record scored as a rule)."""
     t1 = dict(zip(zip(q["session"], q["gene_id"]), q["tier1"].map(split_ids)))
-    t2 = dict(zip(zip(q["session"], q["gene_id"]), q["tier2"].map(split_ids)))
+    t2 = {} if only_tier1 else dict(zip(zip(q["session"], q["gene_id"]), q["tier2"].map(split_ids)))
     out = []
     for s, x, y in zip(links["session"], links["gene_id"], links["linked"]):
         a, b = t1.get((s, x), set()), t2.get((s, x), set())
@@ -151,11 +151,11 @@ def run(organism, folds=("open",)):
     t2links = {(s, x, y) for s, x, t in zip(qf["session"], qf["gene_id"], qf["tier2"]) for y in split_ids(t)}
     found["record_tier2"] = t2links
     all_rules = rules + ["cascade", "record_tier2"]
-    lf_c = lf[lf.apply(lambda r: (r["session"], r["gene_id"], r["linked"]) in cascade_links, axis=1)].copy()
+    lf_c = lf[[casc.get((s, x)) == r for s, x, r in zip(lf["session"], lf["gene_id"], lf["rule"])]].copy()
     lf_c["rule"] = "cascade"
     lf_t2 = pd.DataFrame([dict(rule="record_tier2", session=s, gene_id=x, linked=y) for s, x, y in t2links])
     if len(lf_t2):
-        lf_t2 = verdicts(qf, lf_t2)
+        lf_t2 = verdicts(qf, lf_t2, only_tier1=True)
     lall = pd.concat([lf, lf_c, lf_t2], ignore_index=True)
     lall = lall.merge(qf[["session", "gene_id", "seq_kind", "assembly_change", "biotype"]], on=["session", "gene_id"], how="left")
     steps = sorted(set(qf["session"]))
@@ -182,12 +182,28 @@ def run(organism, folds=("open",)):
             k_rec = [int(e_m[e_m["session"] == s]["hit"].sum()) for s in steps]
             n_rec = [int((e_m["session"] == s).sum()) for s in steps]
             rec = ratio(k_rec, n_rec, rng)
+            # each retired id weighs one, shared among its recorded successors (a multi-copy family's fan-out of
+            # identical copies counts once)
+            w = 1.0 / e_m.groupby(["session", "old_id"])["new_id"].transform("size") if len(e_m) else e_m["hit"]
+            e_m = e_m.assign(w=w)
+            wk = [float((e_m["w"] * e_m["hit"])[e_m["session"] == s].sum()) for s in steps]
+            wn = [float(e_m["w"][e_m["session"] == s].sum()) for s in steps]
+            wtot = sum(wn)
+            wrec = round(sum(wk) / wtot, 4) if wtot else None
+            if len(steps) > 1 and wtot:
+                idx = rng.integers(0, len(steps), size=(BOOT, len(steps)))
+                num, den = np.asarray(wk)[idx].sum(1), np.asarray(wn)[idx].sum(1)
+                b = num[den > 0] / den[den > 0]
+                wboot = [round(float(np.quantile(b, 0.025)), 4), round(float(np.quantile(b, 0.975)), 4)]
+            else:
+                wboot = None
             ver = l_m["verdict"] if len(l_m) else pd.Series([], dtype=str)
             k_ag = [int(((l_m["session"] == s) & l_m["verdict"].isin(["tier1", "tier2"])).sum()) for s in steps] if len(l_m) else [0]
             n_judged = [int(((l_m["session"] == s) & (l_m["verdict"] != "silent")).sum()) for s in steps] if len(l_m) else [0]
             ag = ratio(k_ag, n_judged, rng)
             rows.append(dict(rule=rule, stratum=sname, events=rec["n"], found=rec["k"], recall=rec["rate"],
-                             recall_wilson=rec["wilson"], recall_boot=rec["boot"], links=int(len(l_m)),
+                             recall_wilson=rec["wilson"], recall_boot=rec["boot"], ids=round(wtot),
+                             recall_per_id=wrec, recall_per_id_boot=wboot, links=int(len(l_m)),
                              tier1=int((ver == "tier1").sum()), tier2=int((ver == "tier2").sum()),
                              elsewhere=int((ver == "elsewhere").sum()), silent=int((ver == "silent").sum()),
                              agreement=ag["rate"], agreement_wilson=ag["wilson"], agreement_boot=ag["boot"]))
@@ -209,13 +225,15 @@ def run(organism, folds=("open",)):
     head["score_bin"] = head["score"].map(sbin)
     top_bt = head["old_biotype"].value_counts().index[:6].tolist()
     head["biotype_class"] = head["old_biotype"].where(head["old_biotype"].isin(top_bt), "other")
+    nsucc = head.groupby(["session", "old_id"])["new_id"].transform("size")
+    head["successors"] = np.where(nsucc == 1, "1", np.where(nsucc <= 10, "2-10", ">10"))
     crows = []
     for rule in ["a_coordinates", "b_one_transcript", "c_overlap_1to1", "d_overlap_nm", "e_ensembl_published", "portal",
                  "cascade", "record_tier2"]:
         F = found.get(rule, set())
         hit = [((s, x, y) in F) for s, x, y in zip(head["session"], head["old_id"], head["new_id"])]
         h = head.assign(hit=hit)
-        for col in ("kind", "biotype_class", "score_bin"):
+        for col in ("kind", "biotype_class", "score_bin", "successors"):
             for val, g in h.groupby(col):
                 r = ratio([int(g[g["session"] == s]["hit"].sum()) for s in steps], [int((g["session"] == s).sum()) for s in steps], rng)
                 crows.append(dict(rule=rule, by=col, value=val, events=r["n"], found=r["k"], recall=r["rate"],
@@ -223,23 +241,41 @@ def run(organism, folds=("open",)):
     pd.DataFrame(crows).to_csv(os.path.join(out_dir, "recall_by_class.tsv"), sep="\t", index=False)
 
     # per question outcomes per rule (headline stratum)
-    qh = qf[stratum_masks(qf)["primary_within"]]
     orows = []
-    for rule in all_rules:
-        F = found.get(rule, set())
-        by_q = {}
-        for s, x, y in F:
-            by_q.setdefault((s, x), set()).add(y)
-        oc = [outcome(by_q.get((s, x), set()), split_ids(a), split_ids(b)) for s, x, a, b in
-              zip(qh["session"], qh["gene_id"], qh["tier1"], qh["tier2"])]
-        vc = pd.Series(oc).value_counts()
-        orows.append(dict(rule=rule, questions=int(len(qh)), **{k: int(vc.get(k, 0)) for k in
-                                                                   ("same", "part", "other", "missed", "hole", "none")}))
+    for sname, smask in stratum_masks(qf).items():
+        qh = qf[smask]
+        if not len(qh):
+            continue
+        for rule in all_rules:
+            F = found.get(rule, set())
+            by_q = {}
+            for s, x, y in F:
+                by_q.setdefault((s, x), set()).add(y)
+            oc = [outcome(by_q.get((s, x), set()), split_ids(a), set() if rule == "record_tier2" else split_ids(b)) for s, x, a, b in
+                  zip(qh["session"], qh["gene_id"], qh["tier1"], qh["tier2"])]
+            vc = pd.Series(oc).value_counts()
+            ocs = pd.DataFrame(dict(session=qh["session"].to_numpy(), oc=oc))
+            rec_q = ocs[ocs["oc"].isin(["same", "part", "other", "missed"])]
+            sil_q = ocs[ocs["oc"].isin(["hole", "none"])]
+            hit = ratio([int(((rec_q["session"] == s) & rec_q["oc"].isin(["same", "part"])).sum()) for s in steps],
+                        [int((rec_q["session"] == s).sum()) for s in steps], rng)
+            wrong = ratio([int(((rec_q["session"] == s) & (rec_q["oc"] == "other")).sum()) for s in steps],
+                          [int((rec_q["session"] == s).sum()) for s in steps], rng)
+            hole = ratio([int(((sil_q["session"] == s) & (sil_q["oc"] == "hole")).sum()) for s in steps],
+                         [int((sil_q["session"] == s).sum()) for s in steps], rng)
+            orows.append(dict(stratum=sname, rule=rule, questions=int(len(qh)), **{k: int(vc.get(k, 0)) for k in
+                                                                       ("same", "part", "other", "missed", "hole", "none")},
+                              with_record=hit["n"], recorded_found=hit["rate"], recorded_found_wilson=hit["wilson"],
+                              recorded_found_boot=hit["boot"], only_other=wrong["rate"], only_other_wilson=wrong["wilson"],
+                              without_record=hole["n"], proposes=hole["rate"], proposes_wilson=hole["wilson"]))
     pd.DataFrame(orows).to_csv(os.path.join(out_dir, "outcomes.tsv"), sep="\t", index=False)
-    summary["outcomes_primary_within"] = orows
+    summary["outcomes"] = orows
 
     # the leave-one-step-out picture: per step, the cascade's recall and its links by verdict
     brows = []
+    casc_by_q = {}
+    for a, b, c in found["cascade"]:
+        casc_by_q.setdefault((a, b), set()).add(c)
     for s in sorted(set(q["session"])):
         qs = qf[qf["session"] == s]
         es = ef[ef["session"] == s]
@@ -248,7 +284,14 @@ def run(organism, folds=("open",)):
         hits = sum((a, b, c) in found["cascade"] for a, b, c in zip(es["session"], es["old_id"], es["new_id"]))
         hits_c = sum((a, b, c) in found.get("c_overlap_1to1", set()) for a, b, c in zip(es["session"], es["old_id"], es["new_id"]))
         i = info[info["session"] == s].iloc[0] if len(info[info["session"] == s]) else {}
-        brows.append(dict(session=s, old_release=i.get("old_release"), new_release=i.get("new_release"),
+        prim = qs[qs["seq_kind"] != "patch_or_haplotype"]
+        with_t1 = [(x, split_ids(t)) for x, t in zip(prim["gene_id"], prim["tier1"]) if split_ids(t)]
+        silent = [x for x, t, u in zip(prim["gene_id"], prim["tier1"], prim["tier2"]) if not split_ids(t) and not split_ids(u)]
+        brows.append(dict(primary_ids_with_tier1=len(with_t1),
+                          primary_ids_found=sum(1 for x, t in with_t1 if casc_by_q.get((s, x), set()) & t),
+                          primary_ids_only_other=sum(1 for x, t in with_t1 if casc_by_q.get((s, x)) and not casc_by_q[(s, x)] & t),
+                          primary_ids_silent=len(silent), primary_silent_linked=sum(1 for x in silent if casc_by_q.get((s, x))),
+                          session=s, old_release=i.get("old_release"), new_release=i.get("new_release"),
                           assembly_change=i.get("assembly_change"), retired=int(len(qs)),
                           tier1=int((qs["tier"] == "tier1").sum()), tier2_only=int((qs["tier"] == "tier2_only").sum()),
                           events=int(len(es)), cascade_found=int(hits), c_found=int(hits_c),
@@ -263,10 +306,11 @@ def run(organism, folds=("open",)):
     # the control: both folds
     if len(ctl):
         cr = []
-        for (rule, same), g in ctl.groupby(["rule", "same_model"]):
+        ctl = ctl.merge(info[["session", "assembly_change"]], on="session", how="left")
+        for (rule, same, across), g in ctl.groupby(["rule", "same_model", "assembly_change"]):
             r = ratio([int(g[g["session"] == s]["self_linked"].sum()) for s in sorted(set(g["session"]))],
                       [int((g["session"] == s).sum()) for s in sorted(set(g["session"]))], rng)
-            cr.append(dict(rule=rule, same_model=bool(same), genes=r["n"], self_linked=r["k"], rate=r["rate"],
+            cr.append(dict(rule=rule, same_model=bool(same), assembly_change=bool(across), genes=r["n"], self_linked=r["k"], rate=r["rate"],
                            wilson=r["wilson"], boot=r["boot"], with_others=int((g["others"] > 0).sum()),
                            others_mean=round(float(g["others"].mean()), 4)))
         pd.DataFrame(cr).to_csv(os.path.join(out_dir, "control.tsv"), sep="\t", index=False)

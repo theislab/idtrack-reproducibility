@@ -1,0 +1,141 @@
+"""Links judged by sequence: the rebuilt links, the record's and IDTrack's, read against the sequence experiment's
+table of retired genes (`experiments.sequence`, its `sequence.tsv.gz`: each retired gene's transcripts aligned to the
+genome of the next release, the gene they name and the genes they touch).
+
+A pair (retired gene, gene of the next release) is `same` (the gene the sequence names), `copy` (a gene holding an
+equal copy of a multi-copy gene), `part` (not named, but holding at least a fifth of the aligned bases or having a
+fifth of its own exonic bases covered: a split or a merge), `touch` (some bases), `elsewhere` (none of the aligned
+bases), or the sequence's abstention (`unaligned`, `no_sequence`, `not_judged` where the table has no row for the
+gene at that step). Right by sequence is `same` or `part`. Within an assembly the alignment lands on the same gene
+models that the rules by place read, so agreement there is not independent of place; across a change of assembly
+it is.
+
+Each route is judged at the step's new release where the table holds the retired gene with that target, else at
+release 115 (the table's target for every retired gene): a route's genes are then carried there by the record (the
+harness's corrected walk) and IDTrack's answer is the one it gives for 115. Writes
+`products/<organism>/scores/judged.tsv` (every link of the cascade, of the record's two tiers, of each rule and of
+IDTrack's answers, on the open half, with its verdict and the release judged at) and `judged_summary.tsv`.
+
+    python -m idtrack_reproducibility.experiments.rebuild.judge --organism homo_sapiens --sequence <sequence.tsv.gz>
+"""
+import argparse
+import csv
+import gzip
+import json
+import os
+
+from idtrack_reproducibility.experiments.rebuild import record as RC
+from idtrack_reproducibility.experiments.rebuild import score as SC
+from idtrack_reproducibility.experiments.rebuild import step as ST
+
+PART = 0.2
+
+
+def read_sequence(path):
+    out = {}
+    with gzip.open(path, "rt") as fh:
+        for r in csv.DictReader(fh, delimiter="\t"):
+            out[(r["gene_id"], int(r["release"]), int(r["target"]))] = r
+    return out
+
+
+def verdict(row, y, y_bases):
+    if row is None:
+        return "not_judged"
+    if row["class"] in ("unaligned", "no_sequence"):
+        return row["class"]
+    hits = {}
+    for h in (row.get("hits") or "").split(";"):
+        if ":" in h:
+            g, n = h.rsplit(":", 1)
+            hits[g] = int(n)
+    if y == row.get("named"):
+        return "same"
+    if y in set((row.get("copy_genes") or "").split(";")) - {""}:
+        return "copy"
+    n = hits.get(y, 0)
+    aligned = int(row.get("aligned_bases") or 0)
+    if n and ((aligned and n >= PART * aligned) or (y_bases and n >= PART * y_bases)):
+        return "part"
+    return "touch" if n else "elsewhere"
+
+
+def run(organism, sequence, version):
+    import pandas as pd
+
+    seq = read_sequence(sequence)
+    T = SC.load(organism)
+    q, links = T["questions"], T["links"]
+    q = q[q["fold"] == "open"]
+    by = {}
+    for rule, s, x, y in zip(links["rule"], links["session"], links["gene_id"], links["linked"]):
+        by.setdefault((rule, s, x), set()).add(y)
+    ans = {}
+    p = os.path.join(ST.products(organism), f"answers_{version}.jsonl.gz")
+    if os.path.exists(p):
+        with gzip.open(p, "rt") as fh:
+            for line in fh:
+                r = json.loads(line)
+                if r["bridges_allowed"]:
+                    ans[(r["session"], r["gene_id"], r["to_release"])] = {g.split(".")[0] for g in r.get("best", [])}
+    rec = RC.Record(organism)
+    cache = {}
+
+    def walk(y, a0):
+        if (y, a0) not in cache:
+            cache[(y, a0)] = rec.truth.walk_fwd(y, a0, 115, strict=True, living=True, resurrect=True)
+        return cache[(y, a0)]
+
+    sizes = {}
+    rows = []
+    for r in q.itertuples(index=False):
+        s, x, a0 = int(r.session), r.gene_id, int(r.new_release)
+        at = a0 if (x, int(r.old_release), a0) in seq else 115
+        row = seq.get((x, int(r.old_release), at))
+        if at not in sizes:
+            from idtrack_reproducibility.experiments.rebuild import models as MD
+            from idtrack_reproducibility.experiments.rebuild import rules as RU
+
+            g, t = MD.load(organism, at)
+            foot = {}
+            for gid, ex in zip(t["gene_id"], t["exons"]):
+                foot.setdefault(gid, []).extend(tuple(map(int, e.split("-"))) for e in ex.split(",") if e)
+            sizes[at] = {gid: RU.bases(RU.Gene(gid, "", "", 0, 0, "", {"t": tuple(v)}).footprint()) for gid, v in foot.items()}
+        routes = {"cascade": by.get((r.cascade, s, x), set()) if isinstance(r.cascade, str) and r.cascade else set(),
+                  "record_tier1": SC.split_ids(r.tier1), "record_tier2": SC.split_ids(r.tier2)}
+        for rule in ("a_coordinates", "c_overlap_1to1", "d_overlap_nm", "e_ensembl_published", "portal"):
+            routes[rule] = by.get((rule, s, x), set())
+        if at != a0:
+            routes = {k: set().union(*(walk(y, a0) for y in v)) if v else set() for k, v in routes.items()}
+        if (s, x, at) in ans:
+            routes["idtrack"] = ans[(s, x, at)]
+        for route, ys in routes.items():
+            for y in sorted(ys):
+                rows.append(dict(session=s, gene_id=x, old_release=int(r.old_release), new_release=a0, judged_at=at,
+                                 assembly_change=bool(r.assembly_change), seq_kind=r.seq_kind,
+                                 tier="tier1" if r.tier1 else "tier2_only" if r.tier2 else "none",
+                                 route=route, linked=y, sequence_class=row["class"] if row else "",
+                                 verdict=verdict(row, y, sizes[at].get(y, 0))))
+    df = pd.DataFrame(rows)
+    if len(df):
+        df["judged_at_step"] = df["judged_at"] == df["new_release"]
+    out = os.path.join(ST.products(organism), "scores")
+    os.makedirs(out, exist_ok=True)
+    df.to_csv(os.path.join(out, "judged.tsv"), sep="\t", index=False)
+    if len(df):
+        summ = df.groupby(["judged_at_step", "assembly_change", "seq_kind", "tier", "route", "verdict"]).size().unstack("verdict", fill_value=0)
+        summ.to_csv(os.path.join(out, "judged_summary.tsv"), sep="\t")
+        print(summ.to_string())
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--organism", required=True)
+    ap.add_argument("--sequence", required=True, help="the sequence experiment's sequence.tsv.gz of the organism")
+    ap.add_argument("--version", default="0.1.3")
+    a = ap.parse_args(argv)
+    run(a.organism, a.sequence, a.version)
+
+
+if __name__ == "__main__":
+    main()
