@@ -1,0 +1,147 @@
+"""Tests of the experiment uc_lists on small fixtures (no data root, no network, no IDTrack)."""
+import collections
+import re
+
+import pytest
+
+from idtrack_reproducibility.experiments.uc_lists import committee, design, frame, reference, routes, score, steps
+
+
+def test_design_is_fixed_and_steps_are_declared():
+    d = design.design()
+    assert d["routes"]["target"] == 115
+    assert d["frame"]["pilot_fetch_lines"] > 0 and d["frame"]["census_fetch_lines"] > 0
+    names = [s["name"] for s in steps.STEPS]
+    assert len(names) == len(set(names))
+    keys = {"name", "module", "args", "writes", "after", "cores", "memory_gb", "hours", "fetches", "package",
+            "organisms"}
+    for s in steps.STEPS:
+        assert set(s) == keys
+        assert all(a in names for a in s["after"]), s["name"]
+        assert names.index(s["name"]) > max((names.index(a) for a in s["after"]), default=-1)
+
+
+def test_fold_is_the_addendums_rule():
+    import hashlib
+    for unit in ("GSE275123", "GSE274778", "abc"):
+        h = int(hashlib.sha256(("idtrack-fold-2026-11-30:" + unit).encode()).hexdigest()[:8], 16)
+        assert design.fold_of(unit) == ("sealed" if h % 2 else "open")
+    assert design.fold_of("GSE275123") == "open" and design.fold_of("GSE274778") == "sealed"
+
+
+def test_ordered_rows_keep_gene_expression_in_order():
+    from idtrack_reproducibility.experiments.survey import reader as R
+    text = ("ENSG00000243485\tMIR1302-2HG\tGene Expression\nENSG00000237613\tFAM138A\tGene Expression\n"
+            "CD3\tCD3_TotalSeqB\tAntibody Capture\nENSG00000186092\tOR4F5\tGene Expression\n").encode()
+    reading = R.read_list(text, "features.tsv")
+    rows = frame.ordered_rows(text, reading)
+    assert rows == [("ENSG00000243485", "MIR1302-2HG"), ("ENSG00000237613", "FAM138A"), ("ENSG00000186092", "OR4F5")]
+    sym = b"Xkr4\nGm1992\nRp1\n"
+    assert frame.ordered_rows(sym, R.read_list(sym, "genes.tsv")) == [("", "Xkr4"), ("", "Gm1992"), ("", "Rp1")]
+
+
+PATTERNS = [re.compile(p) for p in design.design()["reference"]["suffix_patterns"]]
+
+
+def test_suffix_rule_reads_a_made_unique_symbol_as_its_stem_only_when_the_stem_is_repeated():
+    held, dup = {"TBCE", "MATR3", "HLA-A"}, {"TBCE", "MATR3"}
+    assert reference.suffix_stem("TBCE.1", held, dup, PATTERNS) == "TBCE"
+    assert reference.suffix_stem("MATR3-1", held, dup, PATTERNS) == "MATR3"
+    assert reference.suffix_stem("HLA-A", held, dup, PATTERNS) == "HLA-A"
+    assert reference.suffix_stem("FOO.1", held, dup, PATTERNS) == "FOO.1"
+
+
+def test_ordered_assignment_places_repeated_symbols_by_order_only_when_all_are_present():
+    ref = ["A", "TBCE", "B", "TBCE", "C"]
+    held, dup = set(ref), {"TBCE"}
+    pos, stems = reference.ordered_assign(["A", "TBCE", "TBCE.1", "C"], ref, dup, PATTERNS, held)
+    assert pos == [0, 1, 3, 4] and stems == ["A", "TBCE", "TBCE", "C"]
+    pos, _ = reference.ordered_assign(["A", "TBCE", "C"], ref, dup, PATTERNS, held)
+    assert pos == [0, -1, 4]
+    pos, _ = reference.ordered_assign(["C", "A"], ref, dup, PATTERNS, held)
+    assert pos is None
+    pos, _ = reference.ordered_assign(["A", "EGFP", "C"], ref, dup, PATTERNS, held)
+    assert pos == [0, None, 4]
+
+
+class FakeTables:
+    """Two genes over releases 48 to 51: g1 named X throughout, g2 named Y at 48-49 and Z from 50."""
+
+    def __init__(self):
+        b = lambda *rs: sum(1 << (r - 48) for r in rs)  # noqa: E731
+        self.pair_mask = {("g1", "X"): b(48, 49, 50, 51), ("g2", "Y"): b(48, 49), ("g2", "Z"): b(50, 51)}
+        self.by_name = collections.defaultdict(list)
+        for (g, n), m in self.pair_mask.items():
+            self.by_name[n].append((g, m))
+
+    @staticmethod
+    def bit(r):
+        return 1 << (r - 48)
+
+
+def test_pair_dating_counts_pairs_of_id_and_name_at_each_release(monkeypatch):
+    monkeypatch.setattr(reference, "FIRST", 48)
+    monkeypatch.setattr(reference, "LAST", 51)
+    best, band, counts, n = reference.pair_dating([("g1", "X"), ("g2", "Z")], FakeTables(), [])
+    assert (best, band, n) == (2, [50, 51], 2) and counts[48] == 1
+
+
+def test_hand_release_is_the_latest_best_release(monkeypatch):
+    monkeypatch.setattr(routes, "FIRST", 48)
+    monkeypatch.setattr(routes, "LAST", 51)
+    r, n, counts = routes.hand_release(["X", "Y", "AC012345.1"], FakeTables(), [re.compile(r"^A[CLPF]\d{6}\.\d+$")])
+    assert (r, n) == (49, 2) and counts[51] == 1
+
+
+@pytest.mark.parametrize("cls,truth,answer,out", [
+    ("alive", "g1", "g1", "right"), ("alive", "g1", "g2", "wrong"), ("alive", "g1", "", "none"),
+    ("alive", "g1", "g1 g2", "several_with_truth"), ("alive", "g1", "g2 g3", "several"),
+    ("gene_record", "g2 g3", "g3", "right"), ("gene_record", "g2 g3", "g4", "wrong"),
+    ("none", "", "", "right"), ("none", "", "g5", "unjudged"),
+])
+def test_one_rule_scores_one_answer(cls, truth, answer, out):
+    assert score.outcome(cls, truth, answer) == out
+
+
+def test_wilson_interval():
+    lo, hi = score.wilson(50, 100)
+    assert lo == pytest.approx(0.4038, abs=1e-3) and hi == pytest.approx(0.5962, abs=1e-3)
+    assert score.wilson(0, 0) == ("", "")
+
+
+def test_committee_updater_order():
+    u = committee.Updater()
+    u.approved = {"RACK1": "H:1", "ELOB": "H:2", "SEPTIN1": "H:3"}
+    u.symbol_of = {"H:1": "RACK1", "H:2": "ELOB", "H:3": "SEPTIN1", "H:4": "OTHER"}
+    u.ens = {"H:1": "ENSG1", "H:2": "ENSG2"}
+    u.prev = {"GNB2L1": {"H:1"}, "SEPT1": {"H:3"}, "TWO": {"H:1", "H:2"}}
+    u.alias = {"TCEB2": {"H:2"}}
+    u.withdrawn = {"OLD1": "H:4"}
+    assert u.update("RACK1") == ("RACK1", "H:1", "approved")
+    assert u.update("GNB2L1") == ("RACK1", "H:1", "previous")
+    assert u.update("TCEB2") == ("ELOB", "H:2", "alias")
+    assert u.update("TWO") == ("", "", "previous_several")
+    assert u.update("OLD1") == ("OTHER", "H:4", "withdrawn_merged")
+    assert u.update("NOPE") == ("", "", "none")
+    assert u.ensembl("H:1") == "ENSG1" and u.ensembl("H:3") == ""
+
+
+def test_archive_at_takes_the_last_set_before_the_date():
+    arch = [("2020-07-01", "a"), ("2022-01-01", "b"), ("2024-01-01", "c")]
+    assert committee.archive_at(arch, "2023-05-05") == ("2022-01-01", "b", "before")
+    assert committee.archive_at(arch, "2019-01-01") == ("2020-07-01", "a", "after")
+
+
+def test_symbol_only_class_sets_apart_peaks_and_ids():
+    genes = [("", f"G{i}") for i in range(100)]
+    assert frame.symbol_only_class(genes, 50) == "symbol_only"
+    assert frame.symbol_only_class(genes[:10], 50) == "small"
+    assert frame.symbol_only_class(genes + [("", "chr1:100-200")] * 2, 50) == "peaks"
+    ids = [("", f"hg38_egfp_ENSG{i:011d}") for i in range(60)] + [("", f"ENSG{i:011d}.5_3") for i in range(60)]
+    assert frame.symbol_only_class(ids, 50) == "ids"
+
+
+def test_gencode_release_table_is_gencodes_own():
+    from idtrack_reproducibility.experiments.uc_lists import tables
+    hs, mm = tables.gencode_releases("homo_sapiens"), tables.gencode_releases("mus_musculus")
+    assert hs[98] == "32" and hs[115] == "49" and mm[100] == "M25" and mm[103] == "M26" and 101 not in mm

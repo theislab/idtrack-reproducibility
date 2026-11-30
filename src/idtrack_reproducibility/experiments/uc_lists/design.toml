@@ -1,0 +1,64 @@
+# The design of the experiment uc_lists, fixed before any answer was scored (docs/experiments/uc_lists.md).
+
+[frame]
+# The lists of the survey's store that the frame reads: the first lines of its two fetch records, as they stood when
+# the frame was fixed (2026-11-30 18:20). A list is a fetched file of its own (`alone`) or the gene list the survey read
+# out of an HDF5 file by byte ranges (`range`).
+pilot_fetches = "records/pilot_fetches.jsonl"
+pilot_fetch_lines = 133
+pilot_series = "records/pilot_series.jsonl"
+census_fetches = "records/census/fetches.jsonl"
+census_fetch_lines = 3208
+census_series = "records/census/series.jsonl"
+# A list enters the frame when the survey's reader reads it as symbols only (no column of Ensembl gene ids, no column
+# of another scheme), its series names exactly one of the organisms below, and it holds at least min_rows rows of gene
+# expression (antibody and other feature types set apart).
+organisms = ["Homo sapiens", "Mus musculus"]
+min_rows = 5000
+# Added after the first reading of the frame and before any route was run (the reader of the survey reads as symbols
+# every list without an id column, structure alone): a list is not a list of gene symbols when at least 1 % of its
+# tokens are genomic intervals (<sequence>:<start>-<end>, accessible regions of a multiome or ATAC list) or at least
+# half of them begin with an Ensembl gene id (ids behind a genome prefix or before a suffix); frame.symbol_only_class.
+# A list with a column of Ensembl gene ids and a column of symbols, of human or mouse, enters the reference library.
+
+[reference]
+# The row's identity (truth T1): the reference list of the library that holds the deposit's rows. Candidates are the
+# library's distinct contents. In order: a candidate whose symbol column, read in order, holds the deposit's symbols as
+# an ordered subsequence (every row matched, in order) gives each row its own id ("order"); else a candidate that holds
+# every distinct symbol of the deposit (after the suffix rule) gives each symbol its id where the candidate names one
+# gene by it ("set"; a symbol two genes of the candidate carry is "several", undecided). Among several candidates the
+# one with the fewest rows not used wins, then the smallest checksum. A deposit no candidate holds at min_share of its
+# distinct symbols has no T1 and is counted apart; in a deposit that one holds, a token the candidate lacks is a row
+# `not_held` (counted apart), and the order is read on the tokens it holds. min_share was set to 0.995 (the dating's
+# near share) after the first reading of the candidates' shares and before any route was run: the tokens the best
+# candidate lacks were features of the depositor's own (transgenes, a newer reference's ids, joined names).
+min_share = 0.995
+# The suffix rule: a deposit may make repeated symbols unique by a suffix (".1", "-1", "_1"). Such a token is read as
+# its stem when the stem is a symbol of the candidate carried by more than one gene and the token itself is not.
+suffix_patterns = ['^(.+)\.(\d+)$', '^(.+)-(\d+)$', '^(.+)_(\d+)$']
+# The candidate's release: the overlap dating of its gene ids on the primary assembly (vocabularies' presence tables,
+# no graph, no IDTrack); the right release r* is the latest release of the range.
+
+[routes]
+target = 115
+# Clone-based names (Ensembl leaves unnamed genes without a name from release 98 on; GENCODE names them by clone):
+# set apart in the dating's basis "named".
+clone_name = ['^A[CLPF]\d{6}\.\d+$', '^[A-Z]{2}\d{6}\.\d+$', '^(?:RP\d+|CT[AB]|CTD|CTC|KB|XX)-[\w.]+$']
+# The release found by hand: the latest release with the largest count of the list's named symbols among Ensembl's
+# tables (the comparison with every candidate release's table).
+# One release off: the nearest releases before and after r* whose gene table differs from r*'s in at least one
+# name of the list.
+
+[dating]
+# Partial lists of a vendor list with counts: genes detected (at least one molecule in at least detected_min_cells
+# cells), the n_variable most variable genes (the variance of log1p of counts per 10,000 over cells, among detected
+# genes, by its rank), a random n_random of the list (seed below).
+detected_min_cells = 3
+n_variable = 2000
+n_random = 2000
+seed = 20261130
+
+[score]
+# Intervals: Wilson 95 % for shares of rows; a bootstrap over series (2,000 resamples, the seed above) for the
+# pooled shares and for paired differences of two routes.
+bootstrap = 2000
