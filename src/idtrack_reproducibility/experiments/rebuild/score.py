@@ -3,7 +3,7 @@
 The unit of a question is a gene id a step retires; the unit of recall is a recorded gene event from a retired id to
 a gene of the new release; the unit of agreement is a link a rule proposes. Every rate is given with a Wilson
 interval and with a bootstrap over release steps (the steps resampled with replacement, `BOOT` times, seeded).
-Scores are on the open half of the fold (`record.fold_of`) unless a table says `both`: the rules are candidates for
+Scores are on the open half of the fold (`experiments/fold.py`) unless a table says `both`: the rules are candidates for
 the package, so the sealed half is kept for the complete run; the control (no answer of anything but the rules on
 genes whose identity is known) is on both halves. Within an assembly the agreement of a rule by place with the record
 is not independent of place: Ensembl's own mapping uses exon overlap.

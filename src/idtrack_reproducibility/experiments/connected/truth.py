@@ -30,6 +30,7 @@ import sys
 
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.connected import common as C
 
 
@@ -223,7 +224,7 @@ def main(argv=None):
         parts.append(t)
     df = pd.concat(parts, ignore_index=True)
     df.insert(0, "organism", organism)
-    df["fold"] = [C.fold(x) for x in df.identifier]
+    df["fold"] = [FO.fold(x) for x in df.identifier]
     out = os.path.join(C.derived_dir("truth"), f"record_{organism}.tsv.gz")
     C.write_tsv(df, out)
     units = census[(census.at_last_any == "False") & (census.at_last_other_assembly == "False")][["family", "identifier"]]

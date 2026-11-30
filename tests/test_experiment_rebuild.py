@@ -1,6 +1,7 @@
 """The rebuild experiment on invented gene models: each rule's links, the record's second tier, the fold, the lift."""
 import hashlib
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.rebuild import lift as LF
 from idtrack_reproducibility.experiments.rebuild import record as RC
 from idtrack_reproducibility.experiments.rebuild import rules as RU
@@ -89,7 +90,7 @@ def test_units_and_fold():
     u = RC.units(ev)
     assert u["C"] == u["B"] == u["A"] == "A" and u["D"] == "D" and u["E"] == "E"
     want = "sealed" if int(hashlib.sha256(b"idtrack-fold-2026-11-30:A").hexdigest()[:8], 16) % 2 else "open"
-    assert RC.fold_of("A") == want
+    assert FO.fold("A") == want
 
 
 class _Chain:

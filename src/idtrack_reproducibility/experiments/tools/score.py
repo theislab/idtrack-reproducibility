@@ -11,7 +11,7 @@ G's scored folder), and IDTrack of the version asked by `idtrack_routes` with in
 and recorded links only (`idtrack_<v>_recorded`). Each answer is judged by `families/scorer.score_line` under the view
 `all` (the answer must be exactly the truth's genes), as G's published table.
 
-Every line carries its lineage's unit (the cluster of every bootstrap) and its fold (`record.fold`): IDTrack's routes
+Every line carries its lineage's unit (the cluster of every bootstrap) and its fold (`experiments/fold.py`): IDTrack's routes
 are summarised on the open half only; the other routes on the open half (the paired comparison) and on both halves.
 Every line of task a also carries the tier of Ensembl's record that gives it a successor (`record`: gene,
 transcript or translation, none) and the region of the id at its release (primary assembly, patch or haplotype, not
@@ -29,6 +29,7 @@ import collections
 import json
 import os
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.tools import common as E
 from idtrack_reproducibility.experiments.tools import lines as LN
 from idtrack_reproducibility.experiments.tools import record as RC
@@ -187,7 +188,7 @@ def line_info(lines, truth, units, walked, log=print):
                 gt, gp = t2.successors(x, a)
                 tier = "transcript" if gt else ("translation" if gp else "none")
                 t2g = ",".join(sorted(gt | gp))
-        out[q["qid"]] = dict(lineage=unit, fold=RC.fold(unit), region=region, tier=tier, tier2_genes=t2g)
+        out[q["qid"]] = dict(lineage=unit, fold=FO.fold(unit), region=region, tier=tier, tier2_genes=t2g)
     log(truth.org, "tiers:", dict(collections.Counter(v["tier"] for v in out.values())))
     return out
 

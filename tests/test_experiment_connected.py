@@ -5,6 +5,7 @@ import types
 
 import numpy as np
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.connected import common as C
 from idtrack_reproducibility.experiments.connected import controls, pairs, score, truth
 
@@ -14,7 +15,7 @@ HERE = os.path.join(os.path.dirname(__file__), "..", "src", "idtrack_reproducibi
 def test_fold_is_the_papers_salted_hash():
     for unit in ("P04637", "730418", "NP_001001705"):
         odd = int(hashlib.sha256(("idtrack-fold-2026-11-30:" + unit).encode()).hexdigest()[:8], 16) % 2 == 1
-        assert C.fold(unit) == ("sealed" if odd else "open")
+        assert FO.fold(unit) == ("sealed" if odd else "open")
 
 
 def test_one_rule_scores_one_answer():

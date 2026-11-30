@@ -94,15 +94,6 @@ class Hgnc:
         return set(), "none"
 
 
-def fold(unit):
-    """`sealed` or `open`: the fold of the development data (the unit here: the committee identifier as the committee
-    writes it, `HGNC:<n>`; for a unit without one, its second identifier as the collection writes it)."""
-    import hashlib
-
-    h = int(hashlib.sha256(("idtrack-fold-2026-11-30:" + unit).encode()).hexdigest()[:8], 16)
-    return "sealed" if h % 2 == 1 else "open"
-
-
 def classify(symbol, truth, hgnc):
     """The class of `symbol` written for the HGNC gene `truth` (None: the truth could not be carried to today)."""
     if truth is None:

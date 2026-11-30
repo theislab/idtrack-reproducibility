@@ -3,7 +3,7 @@ beside IDTrack and the empty answer on the same lines (no network; G's scored fo
 
 Usage: python -m idtrack_reproducibility.experiments.tools.blocks --organisms <o,...>
 
-Every line has its fold (`record.fold`) by its unit: an Ensembl gene id's lineage (`record.lineage_units`), any other
+Every line has its fold (`experiments/fold.py`) by its unit: an Ensembl gene id's lineage (`record.lineage_units`), any other
 string (a name, an external identifier) itself, as the line's unit names it. IDTrack's columns are computed on the open
 half only; the tools' and the empty answer's columns are given on the open half (beside IDTrack) and on both halves.
 
@@ -18,6 +18,7 @@ import argparse
 import json
 import os
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.tools import classes as K
 from idtrack_reproducibility.experiments.tools import common as E
 from idtrack_reproducibility.experiments.tools import record as RC
@@ -49,7 +50,7 @@ def organism_tables(organism, log=print):
     idt_o = dict(zip(idt.qid, idt.outcome))
     from idtrack_reproducibility.families import lines as L
     units = RC.lineage_units(gene_events=RC.events(organism, E.TARGET, "gene"))
-    fold = {q: RC.fold(units.get(L.unit_of(line), L.unit_of(line))) for q, line in lines.items()}
+    fold = {q: FO.fold(units.get(L.unit_of(line), L.unit_of(line))) for q, line in lines.items()}
     places = HS.Places(organism)
     null_cache = {}
 

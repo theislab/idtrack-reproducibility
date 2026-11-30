@@ -22,7 +22,7 @@ or answered nothing.
 `idtrack_date_recorded`. Routes that read the committee's table are judged by it too: `committee` is listed for what
 the record says, not as an independent result.
 
-**The fold**: every unit carries `fold` (names.fold of its truth's HGNC id). IDTrack's rates are computed on the open
+**The fold**: every unit carries `fold` (`experiments/fold.py`, of its truth's HGNC id). IDTrack's rates are computed on the open
 half only; the other routes and the classes, which use no answer of IDTrack, on both.
 
 Writes `scores/<version>/lines.tsv.gz` (one row per unit: its class, fold, publications, each route's answer and
@@ -37,6 +37,7 @@ import os
 import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.knowledge import paths as P
 from idtrack_reproducibility.harness.harness_lib import wilson
@@ -135,7 +136,7 @@ def lines(version):
         k = pubs.get(hg.entrez.get(truth)) if truth else None
         row = dict(collection=u.collection, symbol=u.symbol, second=u.second, date=u.date,
                    release_at_date=u.release_at_date, truth=u.truth, truth_how=u.truth_how, uniprot_vote=u.uniprot_vote,
-                   n_lists=u.n_lists, fold=N.fold(u.truth or u.second), cls=cls,
+                   n_lists=u.n_lists, fold=FO.fold(u.truth or u.second), cls=cls,
                    approved_2025_10=int(bool(truth) and h115.approved.get(u.symbol) == truth),
                    exposed=int(cls == "current" and bool(other)),
                    other_genes="|".join(sorted(hg.symbol[h] for h in other)),

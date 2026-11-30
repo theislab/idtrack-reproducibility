@@ -27,6 +27,7 @@ import os
 import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.knowledge import paths as P
 from idtrack_reproducibility.experiments.knowledge import score as S
@@ -123,7 +124,7 @@ def main(argv=None):
             lo, hi = wilson(k, n)
             wrong = sorted(s for s in join if truth.get(s) != join[s])
             lost = sorted(s for s in t_join if s not in join)
-            sealed = sum(N.fold(join[s]) == "sealed" for s in join)
+            sealed = sum(FO.fold(join[s]) == "sealed" for s in join)
             summary.append(dict(cohort=c, route=route, genes_joined=len(join), genes_in_truth=len(t_join),
                                 lost="|".join(lost), wrongly_joined="|".join(wrong), sealed_genes_joined=sealed,
                                 patients=n, reassigned=k, reassigned_share=k / n, lo=lo, hi=hi,

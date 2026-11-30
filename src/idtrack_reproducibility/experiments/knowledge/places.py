@@ -35,6 +35,7 @@ import zipfile
 
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.knowledge import paths as P
 from idtrack_reproducibility.experiments.knowledge import score as S
@@ -189,7 +190,7 @@ def score(version):
         c, a, b, rel = u.chrom, int(u.start), int(u.end), int(u.release_at_date)
         own = sp.overlapping(c, a, b)
         ch, _ = hg.authority(u.symbol)
-        unit_fold = N.fold(sorted(ch)[0]) if len(ch) == 1 else N.fold(u.symbol)
+        unit_fold = FO.fold(sorted(ch)[0]) if len(ch) == 1 else FO.fold(u.symbol)
         row = dict(collection=u.collection, symbol=u.symbol, year=u.year, chrom=c, start=a, end=b, n=u.n,
                    release_at_date=rel, place_genes=min(len(own), 2), fold=unit_fold)
         for route in routes:

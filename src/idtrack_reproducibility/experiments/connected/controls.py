@@ -23,6 +23,7 @@ import sys
 
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.connected import common as C
 from idtrack_reproducibility.experiments.connected.score import biomart_table
 
@@ -65,7 +66,7 @@ def main(argv=None):
                     cl = compare(C.join_set(genes), best, alt)
                 rows.append(dict(organism=organism, family=fam, identifier=ident, mode=mode,
                                  table_genes=C.join_set(genes), idtrack_best=best, idtrack_alt_locus=alt,
-                                 idtrack_status=status, control_class=cl, fold=C.fold(ident)))
+                                 idtrack_status=status, control_class=cl, fold=FO.fold(ident)))
     df = pd.DataFrame(rows)
     out = C.derived_dir("controls")
     C.write_tsv(df[df.control_class != "identical"], os.path.join(out, f"differences_{organism}.tsv.gz"))

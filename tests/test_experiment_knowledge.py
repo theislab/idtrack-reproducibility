@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.knowledge import places as PL
 from idtrack_reproducibility.experiments.knowledge import score as S
@@ -63,7 +64,7 @@ def test_authority_order(hg):
 def test_fold_is_the_salted_hash():
     for unit in ("HGNC:1", "HGNC:6944", "NCBI:4171"):
         h = int(hashlib.sha256(("idtrack-fold-2026-11-30:" + unit).encode()).hexdigest()[:8], 16)
-        assert N.fold(unit) == ("sealed" if h % 2 else "open")
+        assert FO.fold(unit) == ("sealed" if h % 2 else "open")
 
 
 def test_toolkit_rules(hg):

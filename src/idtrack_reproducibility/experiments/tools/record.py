@@ -19,10 +19,7 @@ import copy
 import gzip
 import os
 
-from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.harness import harness_lib as H
-
-fold = FO.fold  # the experiments' fold (experiments/fold.py)
 
 
 def events(org, release, kind):

@@ -86,15 +86,3 @@ def split_set(text):
 def join_set(items):
     return ";".join(sorted(set(items)))
 
-
-FOLD_SALT = "idtrack-fold-2026-11-30:"
-
-
-def fold(unit):
-    """The half of the development data a unit belongs to: ``sealed`` or ``open`` (the paper's salted hash; the unit
-    of this experiment is the identifier string as the graph holds it). IDTrack's accuracy is read on ``open`` only
-    until the package is frozen; the instrument's own controls, which use no answer of IDTrack, use both halves."""
-    import hashlib
-
-    digest = hashlib.sha256((FOLD_SALT + unit).encode()).hexdigest()
-    return "sealed" if int(digest[:8], 16) % 2 == 1 else "open"

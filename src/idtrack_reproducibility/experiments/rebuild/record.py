@@ -15,20 +15,12 @@
 """
 import collections
 import gzip
-import hashlib
 import os
 
 from idtrack_reproducibility.experiments.rebuild import store as S
 from idtrack_reproducibility.harness import harness_lib as H
 
 SNAPSHOT = 115
-SALT = "idtrack-fold-2026-11-30:"
-
-
-def fold_of(unit):
-    return "sealed" if int(hashlib.sha256((SALT + unit).encode()).hexdigest()[:8], 16) % 2 == 1 else "open"
-
-
 def dump_path(organism, table):
     d = os.path.join(H.truth_dir(organism), "core")
     found = [f for f in os.listdir(d) if f.startswith(f"{organism}_core_{SNAPSHOT}_") and f.endswith(f".{table}.txt.gz")]

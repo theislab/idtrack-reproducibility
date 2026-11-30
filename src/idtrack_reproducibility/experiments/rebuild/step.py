@@ -28,6 +28,7 @@ import resource
 import time
 import tomllib
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.rebuild import lift as LF
 from idtrack_reproducibility.experiments.rebuild import models as MD
 from idtrack_reproducibility.experiments.rebuild import record as RC
@@ -162,7 +163,7 @@ def run_step(rec, s, thr, sweep, cache, out_prefix):
         row = dict(session=s, old_release=b0, new_release=a0, assembly_change=info["assembly_change"], gene_id=x,
                    version=tr.get("gene_version", ""), biotype=old[x].biotype, seqname=old[x].seqname,
                    region=tr.get("region", ""), seq_kind=seq_kind(old[x].seqname, tr.get("region", "")), unit=unit,
-                   fold=RC.fold_of(unit), exonic_bases=RU.bases(old[x].footprint()),
+                   fold=FO.fold(unit), exonic_bases=RU.bases(old[x].footprint()),
                    tier1=";".join(sorted(succ.get(x, ()))), tier2=";".join(sorted(t2.get(x, ()))),
                    event_to_nothing=x in to_nothing, mapped="" if not info["assembly_change"] else
                    ("no chain" if old_index is None else ("yes" if x in old_index.genes else mapped_why.get(x, "?"))))
@@ -187,7 +188,7 @@ def run_step(rec, s, thr, sweep, cache, out_prefix):
                                new_born=y in new_ids and y not in old_ids,
                                kind=classify(x, y, succ, pred, old_ids, new_ids),
                                old_biotype=old[x].biotype if x in old else "", new_biotype=new[y].biotype if y in new else "",
-                               old_region=truth_old.get(x, {}).get("region", ""), unit=unit, fold=RC.fold_of(unit)))
+                               old_region=truth_old.get(x, {}).get("region", ""), unit=unit, fold=FO.fold(unit)))
     # the control: genes on both sides, the rules applied as if the id were unknown
     c_rows = []
     if old_index is not None:
@@ -201,7 +202,7 @@ def run_step(rec, s, thr, sweep, cache, out_prefix):
             for rule in RU.RULES:
                 ys = links.get(rule, {})
                 c_rows.append(dict(session=s, gene_id=x, rule=rule, self_linked=x in ys, others=len(set(ys) - {x}),
-                                   same_model=same_model, biotype=old[x].biotype, unit=unit, fold=RC.fold_of(unit)))
+                                   same_model=same_model, biotype=old[x].biotype, unit=unit, fold=FO.fold(unit)))
     for name, rows in (("questions", q_rows), ("links", l_rows), ("events", e_rows), ("control", c_rows)):
         df = pd.DataFrame(rows)
         df.to_parquet(f"{out_prefix}.{name}.parquet.tmp", index=False)

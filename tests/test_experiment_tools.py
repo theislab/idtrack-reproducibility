@@ -3,6 +3,7 @@ small invented cases (no data needed)."""
 import collections
 import types
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.tools import classes as K
 from idtrack_reproducibility.experiments.tools import follow as FW
 from idtrack_reproducibility.experiments.tools import record as RC
@@ -36,9 +37,9 @@ def test_open_ids_are_the_replacements_not_yet_asked():
 
 
 def test_fold_is_fixed_by_the_unit():
-    assert RC.fold("ENSG00000000003") in ("open", "sealed")
-    assert RC.fold("ENSG00000000003") == RC.fold("ENSG00000000003")
-    folds = collections.Counter(RC.fold(f"ENSG{i:011d}") for i in range(2000))
+    assert FO.fold("ENSG00000000003") in ("open", "sealed")
+    assert FO.fold("ENSG00000000003") == FO.fold("ENSG00000000003")
+    folds = collections.Counter(FO.fold(f"ENSG{i:011d}") for i in range(2000))
     assert 800 < folds["sealed"] < 1200
 
 

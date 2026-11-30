@@ -25,7 +25,7 @@ to the last release, the harness's walk); ``idtrack_recorded`` (``allow_bridges=
 (the default). The database's own service is shown as reach beside them: for UniProt and NCBI its answer is the
 record itself, which is the truth, so it is not scored against it.
 
-**IDTrack's accuracy is computed on the open half only** (``common.fold``); the truths' own crossing (record against
+**IDTrack's accuracy is computed on the open half only** (``experiments/fold.py``); the truths' own crossing (record against
 sequence), which uses no answer of IDTrack, on both halves. Intervals: Wilson for shares; a bootstrap over the
 clusters (the gene the identifier was last attached to; 1,000 draws, seed 20261130).
 
@@ -38,6 +38,7 @@ import sys
 import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.connected import common as C
 
 CLASSES = ("right", "tie_with_right", "other_gene", "answered_truth_none", "rightly_unanswered", "wrongly_unanswered",
@@ -217,7 +218,7 @@ def main(argv=None):
     units["truth_kind"] = [t[0] for t in tk]
     units["truth_genes"] = [t[1] for t in tk]
     units["truth_source"] = [t[2] for t in tk]
-    units["fold"] = [C.fold(x) for x in units.identifier]
+    units["fold"] = [FO.fold(x) for x in units.identifier]
     # routes
     ans = C.read_tsv(os.path.join(C.derived_dir("answers"), f"{organism}_idtrack-{version}.tsv.gz"))
     routes = {}

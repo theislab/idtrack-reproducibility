@@ -37,6 +37,7 @@ import sys
 import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.connected import common as C
 from idtrack_reproducibility.experiments.connected import sequence as S
 from idtrack_reproducibility.experiments.connected import store
@@ -227,7 +228,7 @@ def support(version):
     gmap = dict(zip(one[one.side == "rna"].identifier, one[one.side == "rna"].best_genes))
     rmap = {c: gmap.get(g, "") for c, g in zip(rcols.column, rcols.geneid)}
     pairs = route_pairs(meta, rcols, pmap, rmap, bmap)
-    pairs["fold"] = [C.fold(a) for a in pairs.accession]
+    pairs["fold"] = [FO.fold(a) for a in pairs.accession]
     P = prot.to_numpy(dtype=float)
     Rm = rna.T  # genes x lines
     col_index = {c: i for i, c in enumerate(Rm.index)}
@@ -254,7 +255,7 @@ def support(version):
     made["private_to"] = [next(iter(r)) if len(r) == 1 else "" for r in main_routes]
     made["private_base"] = ["idtrack_base" in r and not m for r, m in zip(made.routes, main_routes)]
     made["accession"] = meta.Uniprot_Acc.to_numpy()[made.row.to_numpy()]
-    made["fold"] = [C.fold(a) for a in made.accession]
+    made["fold"] = [FO.fold(a) for a in made.accession]
     # the references
     agreed = made[made.agreed]
     par = C.read_tsv(os.path.join(C.derived_dir("pairs"), "paralogues.tsv.gz"))

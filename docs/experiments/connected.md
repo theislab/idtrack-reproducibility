@@ -21,7 +21,7 @@ IDTrack's graph holds, for one organism, every identifier of every database that
 
 ## The design fixed in advance
 
-- **The fold.** Every unit belongs to the open or the sealed half by the paper's salted hash of the identifier string (`common.fold`). IDTrack's accuracy is computed and read on the open half only until the package is frozen; the truths' crossings and the instrument's checks use both.
+- **The fold.** Every unit belongs to the open or the sealed half by the paper's salted hash of the identifier string (`experiments/fold.py`, shared by the experiments). IDTrack's accuracy is computed and read on the open half only until the package is frozen; the truths' crossings and the instrument's checks use both.
 - **One rule scores one answer**: right when the answer is not empty and every answered gene is in the truth (a tie is right only if all its genes are).
 - **Thresholds** (`src/idtrack_reproducibility/experiments/connected/thresholds.toml`, sha256 `7717375e529e59a13625b41a1c22cb87d832665719b7f62c30248d5216da2a24`): sequence identity and coverage; the correlation's minimum samples, variance filter and minimum number of private pairs judged (30); the overlap of place.
 - **Intervals**: Wilson for shares; a bootstrap over clusters (the gene the identifier was last attached to; 1,000 draws, seed 20261130). Strata: database, record status, the era of the last attachment.

@@ -19,6 +19,7 @@ import collections
 
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.knowledge import paths as P
 from idtrack_reproducibility.experiments.knowledge import score as S
@@ -55,7 +56,7 @@ def main(argv=None):
         for s, m in fixed.items():
             members = [(sym, e, h) for sym, e, h in m]
             if half == "open":
-                members = [x for x in members if N.fold(x[2]) == "open"]
+                members = [x for x in members if FO.fold(x[2]) == "open"]
                 if not members:
                     continue
             truth = {h for _, _, h in members}
