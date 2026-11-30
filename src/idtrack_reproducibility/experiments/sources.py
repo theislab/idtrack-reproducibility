@@ -18,8 +18,9 @@ an error of the declaration.
 without a request by its path), and puts each in one class: `same` (the same bytes), `changed` (the source answered
 the same request with other bytes), `gone` (the manifest's file is not in the store: the source refused or failed,
 or no step asks it any more), `new` (in the store, not in the manifest); a file the store holds under another request
-(fetched from its address where the record took it in from an earlier study) is `same` by its path and bytes. It writes
-`<experiments>/<name>/sources_check.tsv` and prints the counts by class and source.
+(fetched from its address where the record took it in from an earlier study) is `same` by its path and bytes, and so
+is a manifest's file the store keeps at its path when its request was answered again since (the later answer is
+`new`). It writes `<experiments>/<name>/sources_check.tsv` and prints the counts by class and source.
 
 **The mirror** (`IDTRACK_REPRO_RAW_MIRROR`): a folder, or the address of one (`https://...`), laid out as the data
 root's experiments location (`<mirror>/<name>/raw/...`: a deposited copy of the stores). Before the fetch steps run,
@@ -249,7 +250,7 @@ def compare(name, folder=None, manifest=None):
         raise SystemExit(f"{name} has no manifest (experiments/{name}/fetched.tsv)")
     have, _ = store_rows(folder, rehash=False, names=index_names(name)) if os.path.isdir(folder) else ({}, [])
     status_of = _request_status(folder, index_names(name))
-    out, seen = [], set()
+    out, seen, later, kept = [], set(), [], set()
     for m in manifest:
         k = key_of(m)
         seen.add(k)
@@ -259,13 +260,19 @@ def compare(name, folder=None, manifest=None):
         elif h is None:
             st = status_of.get((m["index"], m["request_id"] or os.path.relpath(m["path"], os.path.dirname(m["index"]) or ".")))
             out.append(("gone", f"asked, not stored: {st}" if st else "not asked", m))
+        elif h["sha256"] != m["sha256"] and h["path"] != m["path"] and _holds(folder, m):
+            # the manifest's file is kept as it was (a refusal, say) and the request was asked again since: the file
+            # is the same, the later answer is new
+            out.append(("same", f"kept; the request has a later answer, {h['path']}", m))
+            later.append(h)
+            kept.add(m["path"])
         elif h["sha256"] != m["sha256"]:
             out.append(("changed", f"{h['bytes']} bytes, sha256 {h['sha256'][:12]}... (was {m['sha256'][:12]}...)", m))
         else:
             out.append(("same", "", m))
     rules = _rules(name)
-    for k, h in have.items():
-        if k not in seen:
+    for k, h in list(have.items()) + [(None, h) for h in later]:
+        if (k is None or k not in seen) and h["path"] not in kept:
             c = classify(name, h["path"], rules) or ("", "")
             out.append(("new", "", dict(h, source=c[0], reproducible=c[1])))
     # a file the manifest has under one request and the store under another (taken in from an earlier study, fetched
@@ -281,6 +288,12 @@ def compare(name, folder=None, manifest=None):
             out[i] = (out[i][0], (out[i][1] + "; " if out[i][1] else "") + "stored under another request", r)
             drop.add(j)
     return [x for i, x in enumerate(out) if i not in drop]
+
+
+def _holds(folder, m):
+    """Whether a store holds a manifest's file at its path with its bytes."""
+    p = os.path.join(folder, m["path"])
+    return os.path.isfile(p) and sha256(p) == m["sha256"]
 
 
 def _request_status(folder, names=INDEX_FILES):

@@ -398,6 +398,27 @@ def test_the_mirror_takes_a_table_store_of_folders_per_list_with_its_rows(root, 
     assert {r["path"]: c for c, _, r in SO.compare("demo")} == {p: "same" for p in files}
 
 
+def test_a_kept_file_whose_request_was_answered_again_is_the_same(root, monkeypatch):
+    """The record keeps a refusal under a request; the store keeps that file and holds a later answer of the request
+    (asked again by its fetch): the manifest's file is the same, the later answer new, nothing changed."""
+    _fixture(root, monkeypatch, _steps())
+    monkeypatch.setattr(SO, "HERE", str(root / "repo_experiments"))
+    os.makedirs(root / "repo_experiments" / "demo")
+    record = root / "record" / "demo" / "raw"
+    _store(str(record), {"files/a.txt": b"alpha", "files/c.failed-1": b"refused"})
+    assert SO.cmd_manifest("demo", str(record), out=lambda *a: None) == 0
+    assert SO.seed("demo", base=str(root / "record"), out=lambda *a: None)["taken"] == 2
+    local = root / "data" / "experiments" / "demo" / "raw"
+    rid = hashlib.sha256(b"files/c.failed-1").hexdigest()[:32]
+    open(local / "files" / "c.txt", "wb").write(b"gamma")
+    with open(local / "index.jsonl", "a") as fh:
+        fh.write(json.dumps(dict(request_id=rid, url="https://example.org/c", params={}, endpoint="c", file="files/c.txt",
+                                 bytes=5, sha256=hashlib.sha256(b"gamma").hexdigest(), http_status=200,
+                                 asked_at="2026-12-01T10:00:00+00:00", error=None)) + "\n")
+    got = sorted((c, r["path"]) for c, _, r in SO.compare("demo"))
+    assert got == [("new", "files/c.txt"), ("same", "files/a.txt"), ("same", "files/c.failed-1")]
+
+
 def test_fetch_seeds_every_store_before_a_step_runs(root, monkeypatch):
     """A fetching step that waits for another experiment's fetching step: both stores are taken from the mirror
     before either step runs, so neither asks the network for what the mirror holds."""
