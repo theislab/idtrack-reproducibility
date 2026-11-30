@@ -18,6 +18,7 @@ article's rule applied to them (docs/experiments/practice.md, "What the rule did
 """
 import argparse
 import collections
+import re
 import json
 import os
 import sys
@@ -30,7 +31,7 @@ from idtrack_reproducibility.experiments.survey import frame as SF
 from idtrack_reproducibility.experiments.survey import reader as R
 from idtrack_reproducibility.experiments.survey import store as SS
 
-GSE = __import__("re").compile(r"^GSE\d+$")
+GSE = re.compile(r"^GSE\d+$")
 
 
 def pairs_of(data, name=""):
@@ -56,6 +57,44 @@ def pairs_of(data, name=""):
             sym = sym[len(pre):].lstrip("_")
         out.append(dict(id=uid, symbol=sym or None, species=R.species_of(code)))
     return out, rd
+
+
+CELL_NAME = re.compile(r"[ACGT]{8,}|cell|barcode|_lib\d|^[A-Z]\d+_[A-Z]\d+", re.I)
+
+
+def first_columns(data, limit=None):
+    """The genes of a dense table, streamed (gzip or bzip2 undone by their magic bytes), as the bytes of a small table
+    the list reader reads. Genes as rows: the first column, and the second where it holds text (a symbol beside an
+    id); genes as columns (the first column names cells): the header's cells. The cells' values are dropped."""
+    import bz2
+    import gzip
+    import io
+    raw = io.BytesIO(data)
+    if data[:2] == b"\x1f\x8b":
+        fh = gzip.GzipFile(fileobj=raw)
+    elif data[:3] == b"BZh":
+        fh = bz2.BZ2File(raw)
+    else:
+        fh = raw
+    rows, delim, header = [], None, None
+    for n, line in enumerate(io.TextIOWrapper(fh, encoding="utf-8", errors="replace")):
+        if delim is None:
+            delim = "\t" if "\t" in line else ("," if "," in line else None)
+        cells = [c.strip().strip('"') for c in (line.rstrip("\r\n").split(delim) if delim else line.split())]
+        if header is None:
+            header = cells
+            continue
+        rows.append(cells[:2])
+        if limit and n >= limit:
+            break
+    firsts = [r[0] for r in rows[:200] if r]
+    if firsts and sum(1 for x in firsts if CELL_NAME.search(x)) > len(firsts) / 2:
+        genes = [c for c in header[1:] if c]
+        return ("gene\n" + "\n".join(genes) + "\n").encode()
+    text2 = [r[1] for r in rows[:200] if len(r) > 1]
+    two = bool(text2) and sum(1 for x in text2 if x and not x.replace(".", "").replace("-", "").isdigit()) > len(text2) / 2
+    out = ["gene\tname" if two else "gene"] + ["\t".join(r[:2]) if two else r[0] for r in rows if r]
+    return ("\n".join(out) + "\n").encode()
 
 
 def series_of(readings):
@@ -93,6 +132,21 @@ class Reader:
         return self.survey is not None and self.survey.has(name)
 
 
+TABLE_MAX = 64 * 1024 * 1024  # a dense table is fetched whole only up to this size
+NOT_EXPRESSION = re.compile(r"meta|annot|barcode|cell[_.-]?(?:type|info|label)|cluster|tsne|umap|coord|marker|"
+                            r"de[_.-]?genes|differential|clinical|sample[_.-]?info|readme|summary|adt|hto|antibod|protein|intron", re.I)
+EXPRESSION = re.compile(r"count|umi|expr|matrix|raw|data|tpm|cpm|fpkm|rpkm", re.I)
+
+
+def pick_table(files):
+    """The smallest dense table of a series that may hold the genes as rows: named like an expression table, not like
+    metadata, and at most `TABLE_MAX` bytes (None when there is none)."""
+    t = [f for f in files if f["kind"] == "table" and f.get("url") and f.get("bytes") and f["bytes"] <= TABLE_MAX
+         and not NOT_EXPRESSION.search(f["name"])]
+    t.sort(key=lambda f: (not EXPRESSION.search(f["name"]), f["where"] != "series", f["bytes"], f["name"]))
+    return t[0] if t else None
+
+
 def step_fetch(readings, survey_raw, log=print):
     geo = S.Store(os.path.join(S.raw_root(), "geo"))
     fetcher = S.Fetcher(store=geo, log=log)
@@ -108,36 +162,68 @@ def step_fetch(readings, survey_raw, log=print):
             src = fetcher
         files, status = SF.series_files(src, acc)
         reach, kinds = SF.holding(files)
-        row.update(listing=status, reach=reach, kinds=kinds)
+        row.update(listing=status, reach=reach, kinds=kinds,
+                   files=[dict(name=f["name"], where=f["where"], bytes=f["bytes"], kind=f["kind"]) for f in files][:400])
         f = choose(files)
         if f is not None:
             name = f"{f['where'] if f['where'] != 'series' else acc}/{f['name']}"
-            store_used = src
-            if src is not fetcher and not rd.survey.has(name):
-                store_used = fetcher  # the survey listed the series but did not fetch this list
+            store_used = src if (src is not fetcher and rd.survey.has(name)) else fetcher
             got = store_used.get(f["url"], name, acc, ext="gz")
-            row.update(list=name, list_store="survey" if store_used is not fetcher else "practice",
+            row.update(list=name, via="list", list_store="survey" if store_used is not fetcher else "practice",
                        status=got.get("http_status"), bytes=got.get("bytes"), error=got.get("error"))
         else:
-            h5 = [x for x in files if x["kind"] == "h5" and x.get("url")]
-            row.update(list=None, h5_candidates=[x["name"] for x in h5][:3])
+            from idtrack_reproducibility.experiments.survey import ranges as RG
+            h5 = sorted([x for x in files if x["kind"] == "h5" and x.get("url")], key=lambda x: (x["where"], x["name"]))
+            bundles = sorted([x for x in files if x["kind"] == "bundle" and x.get("url") and x["name"].endswith(
+                (".tar.gz", ".tgz"))], key=lambda x: (x["bytes"] or 0, x["name"]))
+            table = pick_table(files)
             if h5:
-                from idtrack_reproducibility.experiments.survey import ranges as RG
-                x = sorted(h5, key=lambda x: (x["where"], x["name"]))[0]
-                try:
-                    genes = RG.h5_genes(fetcher, x["url"], f"{x['where']}/{x['name']}", acc, x["bytes"])
-                except Exception as e:  # noqa: BLE001  (recorded: the list is not reached)
-                    genes = None
-                    row["h5_error"] = f"{type(e).__name__}: {e}"[:300]
-                if genes:
-                    row.update(list=f"h5:{x['where']}/{x['name']}", h5_genes=genes)
+                x = h5[0]
+                ids, syms, cost = RG.h5_genes(fetcher, x["url"], f"{x['where']}/{x['name']}", acc, x["bytes"])
+                row.update(via="h5", h5=x["name"], cost=cost)
+                if ids or syms:
+                    row.update(list=f"h5:{x['where']}/{x['name']}", h5_genes=dict(ids=ids or [], names=syms or []))
+            elif bundles:
+                x = bundles[0]
+                size = RG.size_of(fetcher, x["url"], f"{x['where']}/{x['name']}", acc)
+                data, cost = RG.bundle_member(fetcher, acc, x["url"], x["name"], size or x["bytes"],
+                                              lambda m: bool(SF.LIST_RE.search(m)))
+                row.update(via="bundle", bundle=x["name"], cost=cost)
+                if data:
+                    name = f"{acc}/{x['name']}::{cost['member']}"
+                    row.update(list=name, bundle_bytes=data)
+            elif table:
+                name = f"{table['where'] if table['where'] != 'series' else acc}/{table['name']}"
+                got = fetcher.get(table["url"], name, acc, ext="gz")
+                row.update(list=name, via="table", list_store="practice", status=got.get("http_status"),
+                           bytes=got.get("bytes"), error=got.get("error"))
+            else:
+                row.update(via="none")
         rows.append(row)
-        log(acc, row.get("reach"), row.get("list"), row.get("status"))
-        SF.write_jsonl(os.path.join(S.records_root(), "inputs.jsonl"), rows)
+        log(acc, row.get("reach"), row.get("via"), row.get("list"), row.get("status"))
+        SF.write_jsonl(os.path.join(S.records_root(), "inputs.jsonl"),
+                       [{k: v for k, v in r.items() if k != "bundle_bytes"} for r in rows])
+        if row.get("bundle_bytes"):
+            os.makedirs(os.path.join(S.records_root(), "bundle_members"), exist_ok=True)
+            with open(os.path.join(S.records_root(), "bundle_members", f"{acc}.bin"), "wb") as fh:
+                fh.write(row["bundle_bytes"])
     return rows
 
 
-def step_read(survey_raw):
+ORGANISM_KEYS = {"human": "homo_sapiens", "mouse": "mus_musculus"}
+
+
+def series_organism(readings):
+    """{GSE: organism key} where every article that joined the series names one organism (for lists of symbols)."""
+    orgs = collections.defaultdict(set)
+    for r in readings:
+        for acc, pm in series_of([r]).items():
+            os_ = {ORGANISM_KEYS.get(o, o) for o in r.get("organisms") or []}
+            orgs[acc] |= os_ if len(os_) == 1 else {None}
+    return {a: next(iter(o)) for a, o in orgs.items() if len(o) == 1 and None not in o}
+
+
+def step_read(survey_raw, readings=()):
     geo = S.Store(os.path.join(S.raw_root(), "geo"))
     sv = SS.Store(survey_raw) if survey_raw and os.path.isdir(survey_raw) else None
     out, lists = [], []
@@ -153,17 +239,27 @@ def step_read(survey_raw):
                      for i, s in zip(ids, syms)]
             pairs = [p for p in pairs if p["id"]]
             form = "ensembl" if pairs else "unread"
+        elif row.get("via") == "bundle":
+            with open(os.path.join(S.records_root(), "bundle_members", f"{row['series']}.bin"), "rb") as fh:
+                pairs, rd = pairs_of(fh.read(), name)
+            form = rd.get("form")
         else:
             st = sv if row.get("list_store") == "survey" else geo
-            pairs, rd = pairs_of(st.read(name), name)
+            data = st.read(name)
+            if row.get("via") == "table":
+                data = first_columns(data)
+            pairs, rd = pairs_of(data, name)
             form = rd.get("form")
+            if form == "symbols":  # a list or table of symbols only: the symbols, without ids
+                pairs = [dict(id=None, symbol=x, species=None) for x in rd.get("symbols", {}).get("_unknown", [])]
         sp = collections.Counter(p["species"] for p in pairs).most_common(1)
         main = sp[0][0] if sp else None
-        org = R.organism_key(main) if main else None
-        pairs = [p for p in pairs if p["species"] == main]
+        org = R.organism_key(main) if main else series_organism(readings).get(row["series"])
+        if main:
+            pairs = [p for p in pairs if p["species"] == main]
         lists.append(dict(series=row["series"], list=name, form=form, organism=org, n=len(pairs), pairs=pairs))
         out.append(dict(list=name, series=row["series"], where="input", organism=org,
-                        ids=list(dict.fromkeys(p["id"] for p in pairs)),
+                        ids=list(dict.fromkeys(p["id"] for p in pairs if p["id"])),
                         symbols=list(dict.fromkeys(p["symbol"] for p in pairs if p["symbol"]))))
     SF.write_jsonl(os.path.join(S.records_root(), "input_readings.jsonl"), out)
     SF.write_jsonl(os.path.join(S.records_root(), "input_pairs.jsonl"), lists)
@@ -200,7 +296,9 @@ def step_join(readings, index_dir):
                 places[org] = J.Places(CFG.get().truth, index_dir, org)
             ls = [lists[a]["pairs"] for a in group]
             row["by_symbol"] = J.join(ls, "symbol", places[org].same_gene)
-            row["by_id"] = J.join(ls, "id", places[org].same_gene)
+            if all(any(p["id"] for p in x) for x in ls):
+                row["by_id"] = J.join(ls, "id", places[org].same_gene)
+            row["lists_without_ids"] = sum(1 for x in ls if not any(p["id"] for p in x))
             bests = [datings.get(a, {}).get("ids_best") for a in group]
             row["releases"] = bests
             row["distance"] = (max(b for b in bests if b) - min(b for b in bests if b)) if all(bests) else None
@@ -222,7 +320,7 @@ def main(argv=None):
         rows = step_fetch(readings, a.survey_raw)
         print(len(rows), "series")
     elif a.step == "read":
-        print(step_read(a.survey_raw), "lists read")
+        print(step_read(a.survey_raw, readings), "lists read")
     else:
         rows = step_join(readings, a.index_dir)
         print(sum(1 for r in rows if "by_symbol" in r), "articles joined of", len(rows))

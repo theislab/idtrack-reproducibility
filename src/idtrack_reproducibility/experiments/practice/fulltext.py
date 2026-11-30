@@ -132,6 +132,7 @@ def main(argv=None):
     ap.add_argument("--version", type=int, default=FR.VERSION, help="the frame's version (frame.VERSION)")
     ap.add_argument("--per-year", type=int, default=8)
     ap.add_argument("--from", dest="start", type=int, default=0)
+    ap.add_argument("--years", default=None, help="comma-separated years (default: every year of the frame)")
     a = ap.parse_args(argv)
     rec = S.records_root()
     with open(os.path.join(rec, f"order_{FR.tag(a.version)}{a.day}.json")) as fh:
@@ -139,7 +140,8 @@ def main(argv=None):
     frame = {r["pmcid"]: r for r in SF.read_jsonl(os.path.join(rec, f"frame_{FR.tag(a.version)}{a.day}.jsonl"))}
     if a.step == "fetch":
         f = S.Fetcher(log=print)
-        for y in FR.YEARS:
+        years = [int(y) for y in a.years.split(",")] if a.years else FR.YEARS
+        for y in years:
             for p in orders[str(y)][a.start:a.start + a.per_year]:
                 r = f.fulltext(p)
                 print(y, p, r.get("http_status"), r.get("bytes"), r.get("seconds"), r.get("error") or "", flush=True)
