@@ -204,6 +204,8 @@ def step_ranges(fetcher, kinds=("tar", "bundle", "h5", "h5ad", "loom", "table"),
     from idtrack_reproducibility.experiments.survey import ranges as RG
     out = []
     series = F.read_jsonl(rec("pilot_series.jsonl"))
+    for s in series:  # a member of a RAW.tar named by no sample has no file of its own: only the archive reaches it
+        s["files"] = [f for f in s["files"] if f["where"] != "raw_tar"]
     for kind in kinds:
         for s in series:
             acc = s["accession"]

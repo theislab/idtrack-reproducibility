@@ -4,7 +4,7 @@ A gene list is written at one annotation release, and the release is rarely reco
 
 ## State
 
-Built and piloted on a seeded stratified sample of 288 series (below, [the pilot](#the-pilot)). The full survey (the census of the universe) has not been fetched.
+Built and piloted on a seeded stratified sample of 288 series ([the pilot](#the-pilot)). The full survey (the census of the universe) has not been fetched.
 
 ## The frame
 
@@ -25,7 +25,7 @@ Built and piloted on a seeded stratified sample of 288 series (below, [the pilot
 
 **The reach of a series' list** (`frame.holding`) is the best of its files: `alone` (a list is a file of its own, in the series' folder or a sample's), `range` (a list lies only inside an HDF5 file or a compressed bundle), `table` (only a dense table holds the genes), `none` (only R objects, or no file that holds genes).
 
-**A second archive.** ArrayExpress (in BioStudies) holds 81,140 studies of which 1,291 are of the type "RNA-seq of coding RNA from single cells" and 48,110 are imports from GEO (its search and facets API, read 2026-11-30); its files are listed by `api/v1/studies/<accession>/info` and served from `ftp.ebi.ac.uk/biostudies/`, so a second enumerator is a study search, one info request and one listing per study, after removing the GEO imports: about 1,300 studies, an hour of requests at one a second. The Human Cell Atlas portal (Azul) lists files by format (4,148 `tsv.gz`, 1,758 `mtx.gz`, 997 `h5`, 188 `h5ad` among 592,509 files) through its manifests; its contributor-generated matrices vary in format, and its own processing re-expresses data in its pinned reference, as CELLxGENE does. Neither is built.
+**A second archive.** ArrayExpress (in BioStudies) holds 81,140 studies of which 1,291 are of the type "RNA-seq of coding RNA from single cells" and 48,110 are imports from GEO (its search and facets API, read 2026-11-30); its files are listed by `api/v1/studies/<accession>/info` and served from `ftp.ebi.ac.uk/biostudies/`, so a second enumerator is a study search, then one info request and one listing per study: for the 1,291 single-cell studies (those imported from GEO left out, since the frame holds them already) about 2,600 requests, under an hour at one a second, before any list is fetched. The Human Cell Atlas portal (Azul) lists files by format (4,148 `tsv.gz`, 1,758 `mtx.gz`, 997 `h5`, 188 `h5ad` among 592,509 files) through its manifests; its contributor-generated matrices vary in format, and its own processing re-expresses data in its pinned reference, as CELLxGENE does. Neither is built.
 
 ## The store
 
@@ -89,7 +89,23 @@ A series' statement is the set of Ensembl releases its matches give, by organism
 
 `python -m idtrack_reproducibility.experiments.survey.pilot <step>` runs the steps in order: `universe`, `sample`, `fetch`, `ranges`, `read`, `stated`; then `survey.dating` in the tree's environment; then `summary`. The sample: seed 20261130, stratified by year of first public date (2015 to 2026) and organism (human alone, mouse alone, any other or several), 8 series per stratum (36 strata, 288 series); per series up to three lists, one per sample (the samples drawn by the seed; a series' own lists where it has them). Shares of the universe are weighted by stratum (a series of a stratum of N series of which n were drawn stands for N / n).
 
-What the pilot found is in `<experiments>/survey/records/summary.json`, written by `survey.summary` from the records alone.
+What the pilot found is in `<experiments>/survey/records/summary.json`, written by `survey.summary` from the records alone (the keys named below). The pilot was run on 2026-11-30 against IDTrack 0.1.3 (`ac7fd58`) and its released graphs of human, mouse, pig and rhesus.
+
+| what | the pilot | key |
+| --- | --- | --- |
+| the universe | 35,430 series (34,783 first public in 2015 to 2026) | `universe` |
+| series whose list is a file of its own | 59 of 288; 32 % of the universe weighted by stratum (39 % of the series of expression profiling by sequencing) | `reach`, `reach_hts_expression` |
+| the other reaches | an HDF5 file or a compressed bundle 18 %, a dense table only 36 %, none 13 % (weighted) | `reach` |
+| lists fetched | 133, none failed; 273 kB median (417 kB at most), 0.39 s median | `fetches` |
+| forms | 108 lists of Ensembl ids, 25 without (symbols or other names) | `reader` |
+| dated | 104 lists of human, mouse, pig and rhesus; every id found at one release at least; the band of the ids one release in 51 of 94 lists, two in 32 | `dating` |
+| ids and symbols | the symbols' best release lies in the ids' band in 94 of 94 lists; the symbols' band is narrower in 40 | `dating.ids_vs_symbols` |
+| samples of one series | 32 of 33 series (and organism) whose lists were dated have one best release for all their lists; one has two | `dating.within_series` |
+| stated | 32 of 288 series state a release by pattern (11 % weighted); 176 state an assembly only | `stated` |
+| dating and statement | 6 series are both dated and stated: in 4 the band holds the stated release, in 2 it does not | `validation` |
+| reading by ranges | a member of a `RAW.tar`: 1 request, 218 kB; a list in an 80 MB `.tar.gz`: 1 request of 1 MiB; 10x `.h5` of 1.9 and 14.9 MB: 3 and 4 requests, 0.75 and 1.0 MiB; AnnData `.h5ad` of 335 MB and 1.19 GB: 8 requests, 2.0 MB each | `range_trials` |
+| dense tables | the heads of 151 tables: 47 hold genes as rows (the whole file is needed), none as columns, 104 neither | `table_heads` |
+| the full census, projected | the pilot's design (up to three lists a series): about 120,000 requests, 9.8 GB, 33 hours at the store's rates, 12 core hours of dating; every sample's list: about 163,000 requests, 20 GB, 45 hours, 32 core hours | `projection` |
 
 ## Known limitations
 
@@ -98,3 +114,6 @@ What the pilot found is in `<experiments>/survey/records/summary.json`, written 
 - A list of symbols is dated only when its series names one organism; a mixed reference's second organism is set apart, not dated.
 - A list made at a release after the graphs' last (Ensembl 116 and later; the released graphs end at 115) cannot be dated at its own release.
 - The stated release is read by patterns; a statement in other words is "not stated by pattern" and needs a person's reading.
+- In the mode `release` a release counts on the assembly that serves it: human GRCh37 serves releases up to 75, so a list of GRCh37 genes made from a later release of Ensembl's GRCh37 archive (10x's hg19 packages name Ensembl 82 and 87) is dated at 75 or before; in the pilot, 9 lists of 32,738 human genes (3 series) have the band 74 to 75 by their ids and 75 by their symbols.
+- The form `symbols` holds every list without Ensembl ids and without a recognised scheme: gene names, and also other schemes' identifiers (NCBI's `LOC` names, a parasite's locus tags, another genome project's ids), which the dating finds at no release.
+- A member of a `RAW.tar` that no sample names (a platform's file) has no file of its own; only the archive reaches it.
