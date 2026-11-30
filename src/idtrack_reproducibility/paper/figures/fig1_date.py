@@ -74,7 +74,7 @@ def instance(fig, src: Sources, top: float, bottom: float, right: float) -> None
     band.set_axis_off()
     D.awaiting(band, "each name’s molecules in the two samples (the survey’s instance table)"[:0] +
                "each name’s molecules in both samples (the survey’s instance table)", frame=False)
-    ax = place(fig, x0, bottom + 0.14, width, y - bottom - 0.25)
+    ax = place(fig, x0, bottom + 0.14, width, y - bottom - 0.31)
     if cases is None:
         D.awaiting(ax, "the cases of the illustration")
         return
@@ -92,7 +92,7 @@ def instance(fig, src: Sources, top: float, bottom: float, right: float) -> None
               text=D.count(by_id + read["meet"]),
               parts=(((by_id + read["meet_on_the_record"]) / n, "record"),
                      (read["meet_on_an_inferred_link"] / n, "inferred")))],
-        limits=(0, 1), columns={"value": (31, f"of {D.count(n)} rows meet"), "harm": (64, "another gene")},
+        limits=(0, 1), columns={"value": (31, f"of {D.count(n)}\nrows meet"), "harm": (60, "another\ngene")},
         label_width=label * 72 - 2, axis=False)
 
 
@@ -246,7 +246,7 @@ def census(fig, src: Sources, top: float, bottom: float) -> None:
             ax.add_patch(Rectangle((edge, yy), scale.span[1] - edge, 1.0, facecolor=style.TINTS["grey"],
                                    edgecolor="none", zorder=0))
         ax.plot([scale.span[0], scale.span[1]], [yy, yy], color=style.HAIRLINE, linewidth=0.4, zorder=1)
-        if year % 2 == 0:
+        if (year - years[0]) % 4 == 0:
             ax.annotate(str(year), (scale.span[0], yy + 0.42), xytext=(-5, 0), textcoords="offset points",
                         ha="right", va="center", fontsize=style.SIZE["small"], color=style.SECONDARY,
                         annotation_clip=False)
@@ -752,8 +752,9 @@ def illustration(ax, c: dict, values) -> float:
                 va="center_baseline", zorder=5, fontstyle="italic")
     for k, level in enumerate(rec["levels"]):
         yy = grid_y - 0.082 - k * 0.136
-        ax.plot([lx, cx - 0.045], [yy + 0.037] * 2, color=style.HAIRLINE, linewidth=0.4, zorder=5)
-        ax.plot([rx, bx + bw - 0.05], [yy + 0.037] * 2, color=style.HAIRLINE, linewidth=0.4, zorder=5)
+        if k == 0:  # one rule under the heads of the two columns
+            ax.plot([lx, cx - 0.045], [yy + 0.04] * 2, color=style.HAIRLINE, linewidth=0.4, zorder=5)
+            ax.plot([rx, bx + bw - 0.05], [yy + 0.04] * 2, color=style.HAIRLINE, linewidth=0.4, zorder=5)
         ax.text(lx, yy, level["level"], fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left",
                 va="center_baseline", zorder=5)
         ax.text(lx, yy - 0.066, C._base(level["ensembl"]) if level["ensembl"] else "",
