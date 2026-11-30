@@ -40,7 +40,6 @@ JUDGED = VERDICTS[:6]  # the verdicts of a pair the instrument judged (it abstai
 RIGHT = ("same", "part")
 ORDER = VERDICTS + ["not_evaluated"]  # from the strongest agreement to abstention
 REGIONS = ("primary", "patch", "haplotype_or_patch", "par")  # the headline is the primary assembly's; the others apart
-RELEASED_TREE = "r2"  # the modest run whose answers the release gives (README, "Trees")
 
 
 def score_bin(s):
@@ -149,6 +148,14 @@ class Products:
         return "no_gene" if r["place_class"] == "none" else "elsewhere"
 
 
+LABEL = {}
+
+
+def scores_dir(org):
+    """The scores of IDTrack's version under scoring (`--label`), beside the instrument's products."""
+    return os.path.join(P.results(org), f"scores_{LABEL['label']}")
+
+
 def _write(path, columns, rows):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as fo:
@@ -204,7 +211,7 @@ def controls(pr, org):
                         f"{k}_spec_same": rate(nj - a[f"{k}_same"], nj)})
         out[(L, T, kind, grp)] = row
     cols = list(next(iter(out.values())).keys()) if out else ["release"]
-    _write(os.path.join(P.results(org), "scores", "controls.tsv"), cols, out.values())
+    _write(os.path.join(scores_dir(org), "controls.tsv"), cols, out.values())
     return out
 
 
@@ -256,7 +263,7 @@ def links(pr, org, ctl):
             "x_class",
             "x_named",
             "multicopy", "successors", "assembly", "target_assembly", "verdict", "identical", "place"]
-    _write(os.path.join(P.results(org), "scores", "links.tsv"), cols, rows)
+    _write(os.path.join(scores_dir(org), "links.tsv"), cols, rows)
     summary = collections.defaultdict(collections.Counter)
     for r in rows:
         era = pr.asm[r["L"]] + "\t" + pr.asm[r["T"]]
@@ -298,7 +305,7 @@ def links(pr, org, ctl):
                         corrected=round(corr_num / corr_den, 4) if corr_den else "",
                         place_same=s["place_same"], place_touch=s["place_touch"], place_elsewhere=s["place_elsewhere"],
                         place_no_gene=s["place_no_gene"], place_not_judged=s["place_not_judged"]))
-    _write(os.path.join(P.results(org), "scores", "links_summary.tsv"), list(out[0].keys()) if out else ["change"], out)
+    _write(os.path.join(scores_dir(org), "links_summary.tsv"), list(out[0].keys()) if out else ["change"], out)
     # per old gene: do its recorded successors (at the session's other side) include the gene by sequence?
     by_x = collections.defaultdict(list)
     for r in rows:
@@ -319,13 +326,14 @@ def links(pr, org, ctl):
             xs[key + (rr[0]["x_class"] if not named else "named", best, top)] += 1
     xout = [dict(change=k[0], successors=k[1], x_class=k[2], best_verdict=k[3], top_scored=k[4], old_genes=v)
             for k, v in sorted(xs.items(), key=lambda kv: tuple(map(str, kv[0])))]
-    _write(os.path.join(P.results(org), "scores", "links_by_old_gene.tsv"),
+    _write(os.path.join(scores_dir(org), "links_by_old_gene.tsv"),
            ["change", "successors", "x_class", "best_verdict", "top_scored", "old_genes"], xout)
     return rows, out
 
 
 def read_answers(org):
-    p = os.path.join(P.products(org), "answers.jsonl.gz")
+    from idtrack_reproducibility.experiments.sequence import answers as AN
+    p = AN.answers_path(org, LABEL["label"])
     out = {}
     if not os.path.exists(p):
         return out
@@ -403,6 +411,12 @@ def answers(pr, org, units):
             v, _ = verdict_of_set(pr, g, L, T, genes)
             row.update({route: ";".join(genes), f"{route}_n": len(genes), f"{route}_verdict": v})
         row["tier2_next"] = ";".join(sorted(t2))
+        # the rule on gene models: the gene of the target that the old gene's model overlaps (place, family D1's)
+        pl = pr.place.get((g, L, T))
+        pn = sorted(set(pl["place_named"].split(";")) - {""}) if pl else []
+        row["place_rule"] = ";".join(pn)
+        row["place_rule_n"] = len(pn)
+        row["place_rule_verdict"], _ = verdict_of_set(pr, g, L, T, pn)
         row["record"] = "gene" if walk else ("transcript_or_translation" if t2_at else "none")
         for mode, key in (("idtrack", True), ("history", False)):
             a = A.get((g, L, key))
@@ -422,30 +436,32 @@ def answers(pr, org, units):
         rows.append(row)
     cols = ["gene_id", "release", "lineage", "fold", "change", "region", "group", "gene_biotype", "seq_class",
             "seq_named", "seq_named_biotype", "multicopy", "identical", "name", "record", "walk", "walk_n",
-            "walk_verdict", "tier2_next", "tier2", "tier2_n", "tier2_verdict", "symbol", "symbol_n", "symbol_verdict"] + [
+            "walk_verdict", "tier2_next", "tier2", "tier2_n", "tier2_verdict", "symbol", "symbol_n", "symbol_verdict",
+            "place_rule", "place_rule_n", "place_rule_verdict"] + [
         f"{m}_{f}" for m in ("idtrack", "history") for f in
         ("status", "route", "best", "n", "tie", "verdict", "verdicts", "score", "place", "via")]
-    _write(os.path.join(P.results(org), "scores", "answers.tsv"), cols, rows)
+    _write(os.path.join(scores_dir(org), "answers.tsv"), cols, rows)
     summ = collections.Counter()
     for r in rows:
         for scope in ("all", r["change"] + "|" + r["region"]):
-            for mode in ("idtrack", "history", "walk", "tier2", "symbol"):
+            for mode in ("idtrack", "history", "walk", "tier2", "symbol", "place_rule"):
                 n = r.get(f"{mode}_n", 0)
                 route = r.get(f"{mode}_route") or (mode if n else "none")
                 summ[(r["fold"], scope, mode, route, r["record"], "1" if n == 1 else (">1" if n else "0"),
                       r.get(f"{mode}_verdict", ""), r["seq_class"])] += 1
     out = [dict(fold=k[0], scope=k[1], answer_of=k[2], route=k[3], record=k[4], genes=k[5], verdict=k[6],
                 seq_class=k[7], n=v) for k, v in sorted(summ.items(), key=lambda kv: tuple(map(str, kv[0])))]
-    _write(os.path.join(P.results(org), "scores", "answers_summary.tsv"),
+    _write(os.path.join(scores_dir(org), "answers_summary.tsv"),
            ["fold", "scope", "answer_of", "route", "record", "genes", "verdict", "seq_class", "n"], out)
     return rows
 
 
-def undetermined(pr, org):
-    """The harness's undetermined answers of the released tree for the scope's retired ids asked to the target."""
+def undetermined(pr, org, tree):
+    """The harness's undetermined answers of a tree's modest run (`--harness-tree`: the released tree's) for the
+    scope's retired ids asked to the target."""
     import pandas as pd
 
-    files = sorted(glob.glob(os.path.join(CFG.get().modest, RELEASED_TREE, org, "harness", "outcomes", "*.parquet")))
+    files = sorted(glob.glob(os.path.join(CFG.get().modest, tree, org, "harness", "outcomes", "*.parquet")))
     if not files:
         return []
     ids = {}
@@ -468,7 +484,7 @@ def undetermined(pr, org):
                              region=pr.region(g, L), from_release=q.get("from_release"), last_release=L,
                              got=";".join(genes), verdict=v, verdicts=";".join(vs), seq_class=pr.seq[(g, L, P.TARGET)]["class"],
                              reason=reason))
-    _write(os.path.join(P.results(org), "scores", "undetermined.tsv"),
+    _write(os.path.join(scores_dir(org), "undetermined.tsv"),
            ["qid", "kind", "view", "gene_id", "fold", "region", "from_release", "last_release", "got", "verdict",
             "verdicts", "seq_class", "reason"], rows)
     return rows
@@ -491,7 +507,7 @@ def place_vs_sequence(pr, org):
         rows.append(dict(gene_id=g, release=L, fold=r["fold"], region=pr.region(g, L), group=r["group"], seq_class=r["class"],
                          seq_named=r["named"], place_class=p["place_class"], place_named=p["place_named"],
                          relation=rel, seq_hits=r["hits"], place_hits=p["place_hits"]))
-    _write(os.path.join(P.results(org), "scores", "place_vs_sequence.tsv"),
+    _write(os.path.join(scores_dir(org), "place_vs_sequence.tsv"),
            ["gene_id", "release", "fold", "region", "group", "seq_class", "seq_named", "place_class", "place_named",
             "relation", "seq_hits", "place_hits"], rows)
     return rows
@@ -600,14 +616,30 @@ def headlines(org, link_rows, answer_rows):
                 lambda r: r.get("idtrack_verdict") == "same", "open fold; the gain of inferred links over the record")
             add("idtrack_other_gene_where_record_ends", change, region, one,
                 lambda r: r.get("idtrack_verdict") in ("touch", "elsewhere", "no_gene"), "open fold")
+            one_all = [r for r in rows if r["record"] == "none" and r["seq_class"] in I.NAMED]
+            add("place_rule_reaches_gene_where_record_ends", change, region, one_all,
+                lambda r: r.get("place_rule_verdict") == "same" and r.get("place_rule_n") == 1,
+                "both folds: the rule on gene models (place), no answer of IDTrack")
+            add("place_rule_other_gene_where_record_ends", change, region, one_all,
+                lambda r: r.get("place_rule_verdict") in ("touch", "elsewhere", "no_gene"), "both folds")
+            add("place_rule_reaches_gene_where_record_ends", change + "|open", region, one,
+                lambda r: r.get("place_rule_verdict") == "same" and r.get("place_rule_n") == 1,
+                "open fold, the lines of IDTrack's rows above")
+            add("place_rule_other_gene_where_record_ends", change + "|open", region, one,
+                lambda r: r.get("place_rule_verdict") in ("touch", "elsewhere", "no_gene"), "open fold")
+            ab = [r for r in rows if r["record"] == "none" and r["seq_class"] in ("none",)]
+            add("idtrack_answers_where_sequence_has_no_gene", change, region, [r for r in ab if r["fold"] == "open"],
+                lambda r: r.get("idtrack_route") not in (None, "", "none"), "open fold: harm where the gene is gone")
+            add("place_rule_answers_where_sequence_has_no_gene", change, region, ab,
+                lambda r: r.get("place_rule_n", 0) > 0, "both folds")
             tie = [r for r in op if r.get("idtrack_tie") == 1 and judged(r, "idtrack_verdict")]
             add("idtrack_ties_include_gene", change, region, tie, exact("idtrack_verdict"), "open fold")
-    _write(os.path.join(P.results(org), "scores", "headlines.tsv"),
+    _write(os.path.join(scores_dir(org), "headlines.tsv"),
            ["name", "scope", "region", "k", "n", "rate", "lower", "upper", "clusters", "note"], out)
     return out
 
 
-ROUTES = ("idtrack", "history", "walk", "tier2", "symbol")
+ROUTES = ("idtrack", "history", "walk", "tier2", "symbol", "place_rule")
 
 
 def outcome(r, route):
@@ -667,7 +699,7 @@ def paired(org, answer_rows):
                 for (i, w, sy), v in sorted(cnt.items()):
                     out.append(dict(region=region, change=change, lines=subset, other="crossed",
                                     measure=f"idtrack={i};walk={w};symbol={sy}", n=v))
-    _write(os.path.join(P.results(org), "scores", "paired.tsv"),
+    _write(os.path.join(scores_dir(org), "paired.tsv"),
            ["region", "change", "lines", "other", "measure", "n", "idtrack", "other_rate", "difference", "lower",
             "upper"], out)
     return out
@@ -777,7 +809,7 @@ def ranking(pr, org, link_rows, answer_rows, units):
             "top_status", "gap", "gap_bin", "name_status", "sequence_gene_115", "idtrack_best", "idtrack_tie",
             "idtrack_route", "decided_by", "idtrack_status", "recomputed_equals_idtrack", "rule_best", "rule_status",
             "place_status", "identical_status", "candidates"]
-    _write(os.path.join(P.results(org), "scores", "ranking.tsv"), cols, rows)
+    _write(os.path.join(scores_dir(org), "ranking.tsv"), cols, rows)
     summ = []
     for change in ("within", "across", "all"):
         for gb in ["all"] + sorted({r["gap_bin"] for r in rows}):
@@ -802,12 +834,13 @@ def ranking(pr, org, link_rows, answer_rows, units):
                 for (i, v), n in sorted(cross.items()):
                     summ.append(dict(change=change, gap_bin=gb, field=f"idtrack_status x {f2}", value=f"{i} x {v}", n=n,
                                      of=len(sub)))
-    _write(os.path.join(P.results(org), "scores", "ranking_summary.tsv"),
+    _write(os.path.join(scores_dir(org), "ranking_summary.tsv"),
            ["change", "gap_bin", "field", "value", "n", "of"], summ)
     return rows
 
 
-def run(org):
+def run(org, label, harness_tree=None):
+    LABEL["label"] = label
     pr = Products(org)
     units = U.Units(org, P.TARGET)
     ctl = controls(pr, org)
@@ -816,6 +849,7 @@ def run(org):
     headlines(org, link_rows, answer_rows)
     paired(org, answer_rows)
     ranking(pr, org, link_rows, answer_rows, units)
-    undetermined(pr, org)
+    if harness_tree:
+        undetermined(pr, org, harness_tree)
     place_vs_sequence(pr, org)
-    print(f"{org}: scores written to {os.path.join(P.results(org), 'scores')}", flush=True)
+    print(f"{org}: scores written to {scores_dir(org)}", flush=True)

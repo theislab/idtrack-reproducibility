@@ -3,10 +3,10 @@ graph, so that the alignments and the instrument never depend on the package's t
 
 Every retired id is asked from its last release to the target, twice: as IDTrack answers by default (bridges
 allowed) and with Ensembl's history alone (`allow_bridges=False`), with `explain=True`. One JSON line per (id,
-mode) in `products/<scope>/<organism>/answers.jsonl.gz`: the status, the reasons, the tie, what decided, and per candidate the
+mode) in `products/<scope>/<organism>/answers_<label>.jsonl.gz` (the label: IDTrack's version): the status, the reasons, the tie, what decided, and per candidate the
 gene, whether it is best, every field the ranking compares (`idtrack.results.CRITERIA`) and the history steps of
 its path (Ensembl's score of each), and the bridges taken with the identifiers they went through;
-`answers.json` records IDTrack's version, the graph file and its size.
+`answers_<label>.json` records IDTrack's version, the graph file and its size.
 """
 import gzip
 import json
@@ -47,7 +47,11 @@ def ask(api, gid, rel, bridges):
                 seconds=round(time.time() - t0, 4))
 
 
-def run(org, graph):
+def answers_path(org, label):
+    return os.path.join(P.products(org), f"answers_{label}.jsonl.gz")
+
+
+def run(org, graph, label):
     import idtrack
 
     if not graph:
@@ -56,7 +60,7 @@ def run(org, graph):
     t0 = time.time()
     api = idtrack.API.load(graph)
     load = time.time() - t0
-    out = os.path.join(P.products(org), "answers.jsonl.gz")
+    out = answers_path(org, label)
     n = 0
     with gzip.open(out + ".tmp", "wt") as fo:
         for r in q:
@@ -71,6 +75,7 @@ def run(org, graph):
     meta = dict(organism=org, idtrack=getattr(idtrack, "__version__", ""), idtrack_commit=commit,
                 graph=os.path.basename(graph), graph_bytes=os.path.getsize(graph), load_seconds=round(load, 2),
                 calls=n, seconds=round(time.time() - t0, 1), time=time.strftime("%Y-%m-%dT%H:%M:%S"))
-    with open(os.path.join(P.products(org), "answers.json"), "w") as fo:
+    meta["label"] = label
+    with open(answers_path(org, label)[: -len(".jsonl.gz")] + ".json", "w") as fo:
         json.dump(meta, fo, indent=1)
     print(json.dumps(meta), flush=True)

@@ -1,6 +1,6 @@
 """The steps of the sequence experiment for one organism, each writing its own files and resumable by rerunning.
 
-    python -m idtrack_reproducibility.experiments.sequence <step> --organism <o> [--scope pilot|full]
+    python -m idtrack_reproducibility.experiments.sequence.cli <step> --organism <o> [--scope pilot|full]
            [--thresholds primary|ensembl]
 
 1. `units`: the retired ids, the recorded links and the controls of the scope (`products/<scope>/<o>/queries.tsv.gz`,
@@ -309,7 +309,7 @@ def step_sequences(org, scope):
           f"{sum(report['built'].values())} genes, not built for {sum(report['not_built'].values())}", flush=True)
 
 
-def step_align(org, scope, threads, drop_index=False):
+def step_align(org, scope, threads, drop_index=False, force=False):
     th, sha = I.thresholds()  # the aligner's settings are those of the primary file for every thresholds file
     recs = {}
     out = os.path.join(products(org), "align.json")
@@ -320,7 +320,7 @@ def step_align(org, scope, threads, drop_index=False):
             continue
         asm = f[len("queries_"):-len(".fa")]
         paf = os.path.join(scoped(org), f"alignments_{asm}.paf")
-        if os.path.exists(paf) and asm in recs:
+        if os.path.exists(paf) and asm in recs and not force:
             continue
         genome = genome_of(org, asm)
         mmi, mi = A.index(org, asm, genome, th, threads)

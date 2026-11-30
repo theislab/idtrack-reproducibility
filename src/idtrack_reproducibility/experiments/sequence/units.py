@@ -23,21 +23,17 @@ history tables of the release-115 core database, through the harness's `Truth`),
 import bisect
 import collections
 import gzip
-import hashlib
 import os
 import random
 
+from idtrack_reproducibility.experiments import fold as FOLD
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.harness.make_queries import Truth
 
-FOLD_SALT = "idtrack-fold-2026-11-30:"
-
-
 def fold(unit):
-    """`open` or `sealed`: the half of the development data a unit belongs to (the unit of this experiment is a
-    lineage, named by its smallest gene id). IDTrack's accuracy is read on the open half only until the freeze; the
-    instrument's controls, which hold no answer of IDTrack, use both."""
-    return "sealed" if int(hashlib.sha256((FOLD_SALT + unit).encode()).hexdigest()[:8], 16) % 2 == 1 else "open"
+    """`open` or `sealed` of a lineage (named by its smallest gene id), by the shared rule (`experiments/fold.py`)."""
+    return FOLD.fold(unit)
+
 
 SMALL_RNA = {"miRNA", "snRNA", "snoRNA", "scaRNA", "misc_RNA", "rRNA", "rRNA_pseudogene", "Mt_tRNA", "Mt_rRNA",
              "ribozyme", "sRNA", "scRNA", "vault_RNA", "Y_RNA", "tRNA", "piRNA", "vaultRNA"}
