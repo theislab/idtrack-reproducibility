@@ -11,8 +11,8 @@ Routes made here (`write_local`), needing nothing but the two GTFs and Ensembl's
   made unique in file order as the common readers do (`gtf.make_unique`), matched exactly to b's names made unique the
   same way;
 - `overlap`: the gene of b on the same sequence and strand whose exons overlap the gene's exons by the most bases
-  (a tie: all tied genes); within one assembly the coordinates are compared as they are; across assemblies the
-  coordinates of a are first lifted (`lift`, not yet written: the route answers nothing across assemblies until it is);
+  (a tie: all tied genes); within one assembly the coordinates are compared as they are; across assemblies a's exons
+  are first lifted to b's assembly by Ensembl's chain file (`lift.py`);
 - `ensembl_walk`: Ensembl's history (the core database of release 115, `HISTORY_RELEASE`: mapping sessions and gene
   events) walked from a to b
   through every session, every successor followed, as the accuracy harness reads it (`harness.make_queries.Truth`,
@@ -188,16 +188,39 @@ def write(route, answers, out):
     pd.DataFrame(rows, columns=["a_gene", "answers"]).to_csv(os.path.join(out, f"{route}.tsv"), sep="\t", index=False)
 
 
-def write_local(ga, ea, gb, eb, a, b, organism, out, walk=True, tx_a=None, tx_b=None):
+def seurat(names):
+    """The toolkit's `UpdateSymbolList` as shipped today (human only), computed from HGNC's complete set of the data
+    root by the rule of the knowledge experiment (`experiments.knowledge.updaters.seurat_rule`, checked there against
+    HGNC's service): {gene of a: the updated symbol}."""
+    from idtrack_reproducibility.experiments.knowledge import names as N
+    from idtrack_reproducibility.experiments.knowledge import updaters as U
+    hg = N.Hgnc()
+    return {g: U.seurat_rule(n, hg, "seurat_today") for g, n in names.items()}
+
+
+def write_names(ga, out):
     os.makedirs(out, exist_ok=True)
     names = matrix_names(ga)
     pd.DataFrame({"a_gene": names.index, "name": names.to_numpy()}).to_csv(os.path.join(out, "a_genes.tsv"), sep="\t",
                                                                             index=False)
+    return os.path.join(out, "a_genes.tsv")
+
+
+def write_local(ga, ea, gb, eb, a, b, organism, out, walk=True, tx_a=None, tx_b=None, chain=None):
+    write_names(ga, out)
+    names = matrix_names(ga)
     ids, syms = exact_id(ga, gb), exact_symbol(ga, gb)
     write("exact_id", ids, out)
     write("exact_symbol", syms, out)
     write("hybrid_exact_symbol", hybrid(ids, syms), out)
+    if chain:
+        from idtrack_reproducibility.experiments.recount import lift as LF
+        ea = LF.lift_exons(ea, LF.Chain(chain))
     write("overlap", overlap(ea, eb), out)
+    if organism == "homo_sapiens":
+        sym = by_symbol(seurat(names), gb)
+        write("seurat", sym, out)
+        write("hybrid_seurat", hybrid(ids, sym), out)
     if walk:
         if not os.path.exists(os.path.join(out, "ensembl_walk.tsv")):
             write("ensembl_walk", ensembl_walk(organism, a, b, list(ga["gene_id"])), out)

@@ -223,7 +223,7 @@ def test_truth_classes(truth_case):
     assert cl.loc["M", "class"] == "mixed"
     s = json.load(open(os.path.join(truth_case, "summary.json")))
     assert s["molecules_a_one"] == 100 and s["molecules_a_none"] == 1
-    assert s["fate_of_a_one"] == dict(kept_same_id=29, another_gene=43, several=2, none=26)
+    assert s["fate_of_a_one"] == dict(kept_same_id=29, another_gene=43, several=2, none=26, unaligned=0)
     assert s["thresholds"]["min_molecules"] == 20 and len(s["thresholds_sha256"]) == 64
 
 
@@ -340,3 +340,136 @@ def test_store_fetches_once_and_continues_a_part(tmp_path, monkeypatch):
     assert st.verify() == []
     rows = st.rows()
     assert len(rows) == 1 and rows[0]["status"] == "complete" and rows[0]["bytes"] == "8"
+
+
+# ---------- the full run: assemblies, chunks, lifts, masks, reads of other layouts ----------
+
+
+def test_pairs_and_assemblies():
+    assert S.assembly_of("homo_sapiens", 75) == "GRCh37" and S.assembly_of("mus_musculus", 102) == "GRCm38"
+    hp = S.pairs("homo_sapiens")
+    assert (75, 115) in hp and (75, 76) in hp and (114, 115) in hp and (76, 84) in hp
+    assert all(a < b for a, b in hp) and 116 not in {x for p in hp for x in p}
+    assert (102, 104) in S.pairs("mus_musculus")
+
+
+def test_steps_are_declared_in_order():
+    from idtrack_reproducibility.experiments.recount import steps as STP
+    names = [s["name"] for s in STP.STEPS]
+    keys = {"name", "module", "args", "writes", "after", "cores", "memory_gb", "hours", "fetches", "package",
+            "organisms", "over"}
+    for i, s in enumerate(STP.STEPS):
+        assert keys <= set(s)
+        assert all(a in names[:i] for a in s["after"]), s["name"]
+        STP.commands(s)
+    assert len(STP.commands(next(s for s in STP.STEPS if s["name"] == "align"))) == 14
+
+
+def test_cross_assembly_join_marks_unaligned(tmp_path):
+    a, b = str(tmp_path / "a.parquet"), str(tmp_path / "b.parquet")
+    _mol(a, [(1 << BC.UMI_BITS | 1, "one", "G1"), (1 << BC.UMI_BITS | 2, "one", "G1"), (2 << BC.UMI_BITS | 1, "one", "G2")])
+    _mol(b, [(1 << BC.UMI_BITS | 1, "one", "H1")])
+    out = str(tmp_path / "t")
+    TR.write(a, b, None, out, same_alignment=False)
+    t = pd.read_parquet(os.path.join(out, "table.parquet")).set_index(["a_gene", "b"])["molecules"].to_dict()
+    assert t == {("G1", "H1"): 1, ("G1", "unaligned"): 1, ("G2", "unaligned"): 1}
+    with pytest.raises(SystemExit):
+        TR.write(a, b, None, str(tmp_path / "t2"), same_alignment=True)
+
+
+def test_kept_id_moved_class(tmp_path):
+    a, b = str(tmp_path / "a.parquet"), str(tmp_path / "b.parquet")
+    rows_a = [(k, "one", "G1") for k in range(25)]
+    rows_b = [(k, "one", "G9") for k in range(25)]
+    _mol(a, rows_a)
+    _mol(b, rows_b)
+    gb = pd.DataFrame(dict(gene_id=["G1", "G9"], gene_biotype=["lncRNA", "protein_coding"]))
+    out = str(tmp_path / "t")
+    TR.write(a, b, None, out, genes_b=gb)
+    cl = pd.read_csv(os.path.join(out, "classes.tsv"), sep="\t").set_index("a_gene")
+    assert bool(cl.loc["G1", "kept_id_moved"]) and cl.loc["G1", "own_id_share"] == 0
+    routes = tmp_path / "r"
+    routes.mkdir()
+    RT.write("exact_id", {"G1": ["G1"]}, str(routes))
+    SC.write(out, str(routes))
+    km = pd.read_csv(os.path.join(out, "kept_id_moved.tsv"), sep="\t").set_index("a_gene")
+    assert km.loc["G1", "exact_id_verdict"] == "misplaced" and km.loc["G1", "oracle_verdict"] == "right"
+
+
+def test_molecules_by_chunks_equal_the_whole(tmp_path):
+    rows = [(BC.molecule_key([cb], [u])[0], g) for cb in range(5) for u in range(3) for g in ("G1", "G1", "G2", None)]
+    p = str(tmp_path / "reads.parquet")
+    pq.write_table(pa.table({"serial": pa.array(range(len(rows)), pa.int64()),
+                             "key": pa.array([r[0] for r in rows], pa.int64()),
+                             "genes": pa.array([r[1] for r in rows], pa.string())}), p)
+    whole = MO.from_reads(pq.read_table(p, columns=["key", "genes"])).to_pandas()
+    out = str(tmp_path / "m" / "exon50" / "93.parquet")
+    MO.molecules(p, out, chunk_reads=7)
+    parts = pq.read_table(out).to_pandas()
+    pd.testing.assert_frame_equal(whole.reset_index(drop=True), parts.reset_index(drop=True))
+    assert os.path.exists(str(tmp_path / "m" / "cells.tsv"))
+
+
+def test_chain_lift(tmp_path):
+    from idtrack_reproducibility.experiments.recount import lift as LF
+    p = tmp_path / "c.chain"
+    # source 1:100-199 (0-based 100..200) -> target 1:1100-1199; gap; source 300-349 -> target 1300-1349
+    p.write_text("chain 1000 1 1000 + 100 350 1 5000 + 1100 1350 1\n100 100 100\n50\n\n"
+                 "chain 900 2 1000 + 0 50 2 1000 - 0 50 2\n50\n")
+    c = LF.Chain(str(p))
+    assert c.lift("1", 151, 160, "+") == [("1", 1151, 1160, "+")]
+    assert c.lift("1", 190, 320, "+") == [("1", 1190, 1200, "+"), ("1", 1301, 1320, "+")]
+    assert c.lift("1", 250, 260, "+") == []
+    assert c.lift("2", 1, 10, "+") == [("2", 991, 1000, "-")]
+
+
+def test_par_mask(tmp_path):
+    from idtrack_reproducibility.experiments.recount import align as AL
+    ex = tmp_path / "115.tsv"
+    ex.write_text("seqname\tstart\tend\ttype\tref_seqname\tref_start\tref_end\n"
+                  "Y\t3\t5\tPAR\tX\t3\t5\nP1\t1\t9\tPATCH_FIX\t1\t1\t9\n")
+    regions = AL.par_regions(str(ex))
+    assert regions == [("Y", 3, 5)]
+    g = tmp_path / "g.fa.gz"
+    with gzip.open(g, "wt") as fh:
+        fh.write(">X x\nACGTACGT\n>Y y\nACGTACGT\n")
+    out = str(tmp_path / "g.fa")
+    st = AL.masked_genome(str(g), regions, out)
+    assert open(out).read() == ">X x\nACGTACGT\n>Y y\nACNNNCGT\n" and st["bases"] == 3
+    genes = pd.DataFrame(dict(seqname=["X", "X", "Y"], start=[1, 10, 3], end=[4, 20, 4]))
+    assert list(G.regions(genes, [("X", 3, 5)])) == ["PAR", "main", "main"]
+
+
+def _gz(text):
+    import io
+    b = io.BytesIO()
+    with gzip.GzipFile(fileobj=b, mode="wb") as fh:
+        fh.write(text.encode())
+    return b.getvalue()
+
+
+def test_prepare_reads_the_first_chemistry(tmp_path):
+    import io
+    import shutil
+    import tarfile
+    from idtrack_reproducibility.experiments.recount import reads as RD
+    if not shutil.which("pigz"):
+        pytest.skip("pigz is not installed")
+    ra = "@r1\nACGTACGTAC\n+\nIIIIIIIIII\n@r1u\nAAAACCCCGG\n+\nIIIIIIIIII\n" \
+         "@r2\nTTTTGGGGCC\n+\nIIIIIIIIII\n@r2u\nAAAANCCCGG\n+\nIIIIIIIIII\n"
+    i2 = "@r1\nACGTACGTACGTAC\n+\nIIIIIIIIIIIIII\n@r2\nACGTACGTACGTAC\n+\nIIIIIIIIIIIIII\n"
+    tar = tmp_path / "v1.tar"
+    with tarfile.open(tar, "w") as t:
+        for name, text in (("f/read-RA_si-X_lane-001-chunk-001.fastq.gz", ra),
+                           ("f/read-I2_si-X_lane-001-chunk-001.fastq.gz", i2)):
+            data = _gz(text)
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            t.addfile(info, io.BytesIO(data))
+    bl = tmp_path / "list.txt"
+    bl.write_text("ACGTACGTACGTAC\nTTTTTTTTTTTTTT\n")
+    out = str(tmp_path / "cdna.fastq.gz")
+    s = RD.prepare(str(tar), str(bl), out, str(tmp_path / "s.json"), cb_length=14, umi_length=10, layout="v1")
+    assert s["kept"] == 1 and s["umi_with_n"] == 1
+    lines = gzip.open(out, "rt").read().splitlines()
+    assert lines[0] == f"@0_0_{BC.umi_code('AAAACCCCGG')}" and lines[1] == "ACGTACGTAC"

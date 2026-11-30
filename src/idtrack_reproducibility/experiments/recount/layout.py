@@ -2,16 +2,21 @@
 
     <root>/experiments/recount/
         raw/                       the store: every fetched file, kept for good (store.py), INDEX.tsv
-        reference/<assembly>/      the genome-only aligner index of an assembly (rebuildable from raw/)
-        reads/<library>/           the reads with their corrected barcode and molecular identifier (rebuildable)
-        align/<library>/           the one alignment of a library to its assembly (rebuildable)
-        assign/<library>/<alignment>/<rule>/<release>.parquet  per read: its genes under a release (rebuildable)
+        reference/<assembly>/      the aligner's index of an assembly's genome, pseudoautosomal copies masked
+        reads/<library>/           the reads with their corrected barcode and molecular identifier
+        align/<library>/<alignment>/  the one alignment of a library to an assembly (`<alignment>`: the assembly)
+        assign/<library>/<alignment>/<rule>/<release>.parquet  per read: its genes under a release
+        assign/<library>/<alignment>/classes/<release>.parquet  per read: exonic, intronic, antisense, intergenic
         molecules/<library>/<alignment>/<rule>/<release>.parquet  per molecule: its genes (the stored product)
-        genes/<assembly>/<release>.parquet  the genes of a release's GTF (rebuildable from raw/)
-        routes/<library>/<a>_<b>/<route>.tsv  each route's answer for the genes of release a at release b
-        truth/<library>/<alignment>/<rule>/<a>_<b>/  the truth table, the classes and the scores of the routes
+        molecules/<library>/<alignment>/cells.tsv  the called cells of the alignment
+        genes/<assembly>/<release>.{genes,exons,tx}.parquet  the genes of a release's GTF
+        routes/<organism>/<a>_<b>/<route>.tsv  each route's answer for every gene of release a at release b
+        truth/<library>/<rule>/<a>_<b>/  the truth table, the classes and the scores of the routes
         costs/<library>.tsv        counting again against converting
         logs/                      the steps' measurements (time, memory, bytes)
+
+The pilot's own alignments (`align/pbmc_1k_v3/genome`, `genome_sjunion`, the subsamples `genome_every30*`) and what
+was made from them keep their names.
 """
 import os
 
@@ -27,5 +32,4 @@ def raw():
 
 
 def path(*parts):
-    p = os.path.join(base(), *[str(x) for x in parts])
-    return p
+    return os.path.join(base(), *[str(x) for x in parts])

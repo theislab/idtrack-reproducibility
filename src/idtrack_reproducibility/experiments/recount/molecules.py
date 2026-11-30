@@ -109,15 +109,54 @@ def from_reads(reads, drop=frozenset()):
                                 preserve_index=False)
 
 
-def molecules(assign_parquet, out, drop=frozenset()):
-    reads = pq.read_table(assign_parquet, columns=["key", "genes"])
-    t = from_reads(reads, drop)
+CHUNK_READS = 80_000_000  # reads per chunk of barcodes: the molecule rule holds one chunk in memory
+
+
+def chunks(dataset, chunk_reads=CHUNK_READS):
+    """Ranges of barcode indices [lo, hi) that split the reads of a per-read table into parts of about `chunk_reads`
+    (the barcode is the high part of the molecule key, so a range of barcodes is a range of keys); the reads per
+    barcode are counted batch by batch, so the whole table is never in memory."""
+    counts = np.zeros(1, dtype=np.int64)
+    for batch in dataset.to_batches(columns=["key"]):
+        cb = batch.column("key").to_numpy() >> BC.UMI_BITS
+        if len(cb):
+            c = np.bincount(cb)
+            if len(c) > len(counts):
+                counts = np.concatenate([counts, np.zeros(len(c) - len(counts), dtype=np.int64)])
+            counts[:len(c)] += c
+    cum = np.cumsum(counts)
+    total = int(cum[-1])
+    edges = [0]
+    for k in range(1, -(-total // chunk_reads) if total else 1):
+        edges.append(int(np.searchsorted(cum, k * chunk_reads)) + 1)
+    edges.append(len(counts))
+    edges = sorted(set(edges))
+    return [(lo, hi) for lo, hi in zip(edges, edges[1:])]
+
+
+def key_range(lo, hi):
+    import pyarrow.dataset as ds
+    return (ds.field("key") >= (lo << BC.UMI_BITS)) & (ds.field("key") < (hi << BC.UMI_BITS))
+
+
+def molecules(assign_parquet, out, drop=frozenset(), chunk_reads=CHUNK_READS):
+    """The molecule table of a per-read table, computed per range of barcodes (a molecule's reads share its barcode,
+    so each part is complete), the parts written in key order; and the cells of the alignment (`cells.tsv` beside the
+    rules' folders) if they are not there yet."""
+    import pyarrow.dataset as ds
+    d = ds.dataset(assign_parquet)
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    pq.write_table(t, out + ".part", compression="zstd")
+    writer = pq.ParquetWriter(out + ".part", SCHEMA, compression="zstd")
+    keys = []
+    for lo, hi in chunks(d, chunk_reads):
+        t = from_reads(d.to_table(columns=["key", "genes"], filter=key_range(lo, hi)), drop)
+        writer.write_table(t)
+        keys.append(t.column("key").to_numpy())
+    writer.close()
     os.replace(out + ".part", out)
     cells_path = os.path.join(os.path.dirname(os.path.dirname(out)), "cells.tsv")
     if not os.path.exists(cells_path):
-        write_cells(t.column("key").to_numpy(), cells_path)
+        write_cells(np.concatenate(keys), cells_path)
     return out
 
 

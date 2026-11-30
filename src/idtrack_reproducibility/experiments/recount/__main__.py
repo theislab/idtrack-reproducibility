@@ -1,17 +1,20 @@
-"""`idtrack-repro recount <step>`: the steps of the recount experiment (docs/experiments/recount.md, "Steps").
+"""`idtrack-repro recount <step>`: the steps of the recount experiment (docs/experiments/recount.md, "Steps";
+`steps.py` declares them in order, with what each writes, waits for and costs).
 
-    fetch      --library L --releases 93,115     the library's reads, the vendor's outputs, the genome, the GTFs
-    index      --assembly GRCh38 --threads 16     the genome-only aligner index of an assembly
-    prepare    --library L [--every k]            the cDNA reads with their corrected barcode and molecular identifier
-    align      --library L --threads 16           the one alignment of the library
+    fetch      --library L | --organism O       the library's reads and the vendor's outputs; the genomes and GTFs
+    barcodes   --cellranger <install>           the vendor's barcode lists from its installed counting software
+    index      --assembly A --threads 16        the aligner's index of an assembly, pseudoautosomal copies masked
+    prepare    --library L [--every k]          the cDNA reads with their corrected barcode and molecular identifier
+    align      --library L --assembly A         the library's alignment to an assembly
     assign     --library L --release R --rule exon50   each aligned read's genes under the release (featureCounts)
     molecules  --library L --release R --rule exon50   each molecule's genes under the release; the cells
-    classes    --library L --release R            each read's class (exonic, intronic, antisense, intergenic)
-    genes      --library L --release R            the release's genes (and the vendor filters' gene sets)
+    classes    --library L --release R          each read's class (exonic, intronic, antisense, intergenic)
+    genes      --organism O --release R         the release's genes (regions, vendor filters), exons, transcripts
     truth      --library L --a 93 --b 115 --rule exon50   the truth table, the classes
-    routes     --library L --a 93 --b 115         the routes' answers that need no other environment
+    names      --organism O --a 93 --b 115      the genes of a with the names a matrix holds (the updaters' input)
+    routes     --organism O --a 93 --b 115      the routes' answers that need no other environment
     score      --library L --a 93 --b 115 --rule exon50   every route scored against the truth table
-    cost       --library L                        the costs of counting again against converting, as one table
+    cost       --library L                      the costs of counting again against converting, as one table
 
 Each step writes only its own outputs, skips what is complete, and records its time, peak memory and bytes written in
 `<base>/logs/<step>_<what>.json`. IDTrack's answers (`idtrack_answers.py`) and the symbol updaters' (`updaters.R`) are
@@ -71,71 +74,68 @@ def _lib(name):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="idtrack-repro recount", description=__doc__.split("\n\n")[0])
-    ap.add_argument("step", choices=["fetch", "index", "prepare", "align", "assign", "molecules", "genes", "truth",
-                                     "routes", "score", "cost", "classes"])
+    ap.add_argument("step", choices=["fetch", "barcodes", "index", "prepare", "align", "assign", "molecules",
+                                     "classes", "genes", "truth", "names", "routes", "score", "cost"])
     ap.add_argument("--library")
+    ap.add_argument("--organism")
     ap.add_argument("--assembly")
     ap.add_argument("--release", type=int)
-    ap.add_argument("--releases")
     ap.add_argument("--a", type=int)
     ap.add_argument("--b", type=int)
     ap.add_argument("--rule", default="exon50")
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--every", type=int, default=1)
-    ap.add_argument("--tag", default="", help="a name for a variant of the alignment (the comparison of tools)")
-    ap.add_argument("--gtf-release", type=int, help="align: insert this release's junctions (the comparison only)")
-    ap.add_argument("--junction-releases", help="align: insert the union of these releases' introns, e.g. 93,98,115")
+    ap.add_argument("--tag", default="", help="a variant of the alignment (the comparison of tools): genomeonly")
+    ap.add_argument("--gtf-release", type=int, help="align: one release's junctions and STARsolo (the comparison)")
+    ap.add_argument("--cellranger", help="barcodes: the installed counting software of the vendor")
     a = ap.parse_args(argv)
-    from idtrack_reproducibility.experiments.recount import steps as ST
+    from idtrack_reproducibility.experiments.recount import run as ST
+    sfx = (f"_every{a.every}" if a.every > 1 else "") + (f"_{a.tag}" if a.tag else "")
     if a.step == "fetch":
-        ST.fetch(a.library, [int(x) for x in a.releases.split(",")])
+        ST.fetch(library=a.library, organism=a.organism)
+    elif a.step == "barcodes":
+        ST.barcodes_from(a.cellranger)
     elif a.step == "index":
-        org = {"GRCh38": "homo_sapiens", "GRCh37": "homo_sapiens", "GRCm38": "mus_musculus",
-               "GRCm39": "mus_musculus"}[a.assembly]
-        out = LY.path("reference", a.assembly)
-        measured("index", a.assembly, [out], lambda: ST.index(org, a.assembly, a.threads), a.threads)
+        org = [o for (o, x) in S.RELEASES if x == a.assembly][0]
+        measured("index", a.assembly, [LY.path("reference", a.assembly)],
+                 lambda: ST.index(org, a.assembly, a.threads), a.threads)
     elif a.step == "prepare":
         _lib(a.library)
-        what = a.library + (f"_every{a.every}" if a.every > 1 else "")
-        measured("prepare", what, [ST.reads_path(a.library, a.every)],
+        measured("prepare", a.library + sfx, [ST.reads_path(a.library, a.every)],
                  lambda: ST.prepare(a.library, a.every, a.threads), a.threads)
     elif a.step == "align":
         _lib(a.library)
-        name = ST.alignment_name(a.every, a.tag)
+        name = ST.alignment_name(a.assembly, a.every, a.tag)
         measured("align", f"{a.library}_{name}", [LY.path("align", a.library, name)],
-                 lambda: ST.align(a.library, a.threads, a.every, a.tag, a.gtf_release,
-                                  [int(x) for x in a.junction_releases.split(",")] if a.junction_releases else None),
-                 a.threads)
+                 lambda: ST.align(a.library, a.assembly, a.threads, a.every, a.tag, a.gtf_release), a.threads)
     elif a.step == "assign":
         _lib(a.library)
-        name = ST.alignment_name(a.every, a.tag)
-        out = ST.assign_path(a.library, name, a.rule, a.release)
-        measured("assign", f"{a.library}_{name}_{a.rule}_{a.release}", [out],
+        out = ST.assign_path(a.library, a.release, a.rule, a.every, a.tag)
+        measured("assign", f"{a.library}_{a.rule}_{a.release}{sfx}", [out],
                  lambda: ST.assign(a.library, a.release, a.rule, a.threads, a.every, a.tag), a.threads)
     elif a.step == "molecules":
         _lib(a.library)
-        name = ST.alignment_name(a.every, a.tag)
-        out = ST.molecules_path(a.library, name, a.rule, a.release)
-        measured("molecules", f"{a.library}_{name}_{a.rule}_{a.release}", [out],
+        out = ST.molecules_path(a.library, a.release, a.rule, a.every, a.tag)
+        measured("molecules", f"{a.library}_{a.rule}_{a.release}{sfx}", [out],
                  lambda: ST.molecules(a.library, a.release, a.rule, a.every, a.tag))
-    elif a.step == "genes":
-        lib = _lib(a.library)
-        ST.genes(lib["organism"], lib["assembly"], a.release)
-    elif a.step == "truth":
-        _lib(a.library)
-        name = ST.alignment_name(a.every, a.tag)
-        measured("truth", f"{a.library}_{name}_{a.rule}_{a.a}_{a.b}",
-                 [LY.path("truth", a.library, name, a.rule, f"{a.a}_{a.b}")],
-                 lambda: ST.truth(a.library, a.a, a.b, a.rule, a.every, a.tag))
-    elif a.step == "routes":
-        _lib(a.library)
-        ST.routes(a.library, a.a, a.b)
-    elif a.step == "score":
-        _lib(a.library)
-        ST.score(a.library, a.a, a.b, a.rule, a.every, a.tag)
     elif a.step == "classes":
         _lib(a.library)
         print(ST.classes(a.library, a.release, a.every, a.tag))
+    elif a.step == "genes":
+        ST.genes(a.organism, S.assembly_of(a.organism, a.release), a.release)
+    elif a.step == "truth":
+        _lib(a.library)
+        measured("truth", f"{a.library}_{a.rule}_{a.a}_{a.b}{sfx}",
+                 [ST.truth_dir(a.library, a.a, a.b, a.rule, a.every, a.tag)],
+                 lambda: ST.truth(a.library, a.a, a.b, a.rule, a.every, a.tag))
+    elif a.step == "names":
+        print(ST.names(a.organism, a.a, a.b))
+    elif a.step == "routes":
+        measured("routes", f"{a.organism}_{a.a}_{a.b}", [ST.routes_dir(a.organism, a.a, a.b) + "/hybrid_limma.tsv"],
+                 lambda: ST.routes(a.organism, a.a, a.b))
+    elif a.step == "score":
+        _lib(a.library)
+        ST.score(a.library, a.a, a.b, a.rule, a.every, a.tag)
     elif a.step == "cost":
         _lib(a.library)
         print(ST.cost(a.library))

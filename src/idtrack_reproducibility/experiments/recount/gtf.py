@@ -122,6 +122,17 @@ def vendor_2020(path):
 FILTERS = {"vendor_2018": vendor_2018, "vendor_2020": vendor_2020}
 
 
+def regions(genes, par):
+    """`PAR` for a gene that overlaps a pseudoautosomal region (`par`: (sequence, first, last) on the sequence that
+    keeps it), else `main`: the pseudoautosomal genes are reported as rows of their own."""
+    import numpy as np
+    out = np.full(len(genes), "main", dtype=object)
+    for s, a, b in par:
+        hit = (genes["seqname"].to_numpy() == s) & (genes["start"].to_numpy() <= b) & (genes["end"].to_numpy() >= a)
+        out[hit] = "PAR"
+    return out
+
+
 def make_unique(names):
     """Names made unique as the common single-cell readers do (anndata's `var_names_make_unique`): the first
     occurrence keeps the name, the later ones get `-1`, `-2`, ... in file order (an empty name stays empty)."""
