@@ -1,19 +1,47 @@
-"""The steps of the task `proteomes` (gathered by `crossmodal/steps.py`)."""
+"""The steps of the task `proteomes` (gathered by `crossmodal/steps.py`).
+
+The trials' files are taken into the store by the helper `proteomes.trials` (not a step: a reproduction takes them from
+the deposited store, `IDTRACK_REPRO_RAW_MIRROR`). The connected experiment's store holds Ensembl 115's translations,
+UniProt's current entries of human and mouse and UniSave's responses it fetched: read where they lie.
+"""
 from idtrack_reproducibility.experiments.spine import Step
 
-ORGANISMS = ('homo_sapiens', 'mus_musculus')
-_TODO = "not yet measured"
+ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa")
+CONNECTED = ("connected:fetch", "connected:fetch_uniprot_homo_sapiens", "connected:fetch_uniprot_mus_musculus")
+UNIPROT = ("truth/_shared/uniprot", "truth/homo_sapiens/uniprot", "truth/mus_musculus/uniprot",
+           "truth/sus_scrofa/uniprot")
+GENES = ("truth/homo_sapiens/gtf", "truth/mus_musculus/gtf", "truth/sus_scrofa/gtf")
 
 STEPS = [
-    Step("proteomes_fetch", ".proteomes.fetch", "the task's inputs, once, into raw/proteomes/", writes=("raw/proteomes/index.tsv",),
-         fetches=True, memory_gb=2, hours=1, measured=_TODO),
-    Step("proteomes_units", ".proteomes.units", "the task's units and their truth", writes=("tables/proteomes/units.tsv.gz",),
-         after=("proteomes_fetch",), memory_gb=4, hours=1, measured=_TODO),
-    Step("proteomes_routes", ".proteomes.routes", "the routes without IDTrack and the questions to IDTrack",
-         writes=("routes/proteomes.tsv.gz", "queries/proteomes.tsv.gz"), after=("proteomes_units",), memory_gb=4, hours=1,
-         measured=_TODO),
+    Step("proteomes_fetch", ".proteomes.fetch", "ProteomeXchange's list of datasets; the deposits by the rule (their "
+         "records, listings and protein-group tables by byte ranges); pig's translations and UniProt entries; UniSave's "
+         "last versions of deleted leading entries", writes=("raw/proteomes/index.tsv", "tables/proteomes/deposits.tsv"),
+         after=CONNECTED, fetches=True, reads=UNIPROT + GENES, memory_gb=6, hours=2, measured="not yet measured"),
+    Step("proteomes_units", ".proteomes.units", "the protein groups of every table and their truth by the leading "
+         "protein's sequence (DIAMOND)", args=("--threads", "8"), writes=("tables/proteomes/units.tsv.gz",),
+         after=("proteomes_fetch",) + CONNECTED, cores=8, env="exp_connected", reads=UNIPROT + GENES, memory_gb=8,
+         hours=1, measured="not yet measured"),
+    Step("proteomes_routes", ".proteomes.routes", "the routes without IDTrack (any member) and the questions to IDTrack",
+         writes=("routes/proteomes.tsv.gz", "queries/proteomes.tsv.gz"), after=("proteomes_units",),
+         reads=UNIPROT + GENES + ("truth/homo_sapiens/core_xref", "truth/mus_musculus/core_xref",
+                                  "truth/sus_scrofa/core_xref", "truth/homo_sapiens/ncbi", "truth/mus_musculus/ncbi",
+                                  "truth/sus_scrofa/ncbi", "truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi",
+                                  "truth/sus_scrofa/vgnc"), memory_gb=8, hours=1, measured="not yet measured"),
 ]
 
-SOURCES = []
+ENVIRONMENTS = {"exp_connected": "environments/exp_connected.yml"}
 
-DISK_GB = 0
+DISK_GB = 1.2
+
+SOURCES = [
+    ("frame/*", "ProteomeXchange's list of every dataset", "stored", "the list grows and is revised"),
+    ("px/*", "ProteomeXchange's record of a deposit", "stored", "a record is revised"),
+    ("pride_listings/*", "the proteomics archive's folder listings (the trials' scan)", "stored", "the archive grows"),
+    ("probe/*", "responses to probes of the archive's services", "stored", "a failure or answer of one day"),
+    ("PXD*/*", "a deposit's files or members of its zip read by byte ranges", "exact", "a deposit's files are fixed"),
+    ("mouse/PXD*/*", "a deposit's files read by the trials", "exact", "a deposit's files are fixed"),
+    ("unisave/*", "UniSave's versions of an entry", "exact", "an entry's past versions are fixed"),
+    ("uniprot/*", "UniProt's current entries of an organism", "stored", "UniProt's current release changes"),
+    ("ensembl/*", "Ensembl's translations of a release and their CHECKSUMS", "exact", "an archived release"),
+    ("*.failed-*", "a response that was not a 200, kept", "stored", "a failure of one day"),
+]
