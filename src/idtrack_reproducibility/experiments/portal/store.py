@@ -5,7 +5,9 @@ appended to (docs/experiments/portal.md, "The store").
   `curation/<commit>/<path in the repository>` (a file of the portal's curation repository at a commit),
   `github_api/<what>.json` (an answer of GitHub's API: a commit, a file's history, an issue and its comments),
   `census/<build>/<path in the build>` (a file of a Census build, as its bucket holds it; `census/_listing/...xml` a
-  listing of the bucket), `ensembl/release-<R>/<path>` (a file of Ensembl's FTP site).
+  listing of the bucket), `ensembl/release-<R>/<path>` (a file of Ensembl's FTP site), `hosted/<file>.range-<a>-<b>`
+  (bytes of a dataset file the portal hosts), `curation_api/collections/<id>.json` (the portal's
+  curation API), `geo/` (the survey's store of GEO files: listings and gene lists).
 - **Index and store**: the survey's (`experiments/survey/store.py`, `Store`): `index.jsonl` one row per request
   (`records.RAW_COLUMNS`), `headers.jsonl` the response headers (the server's `Last-Modified` among them); a response
   that failed or came short is kept under its own name; a stored file or a 404 is never asked again.
@@ -37,6 +39,8 @@ HOSTS = {
     "github_api": K.Host("github_api", 30 / 3600, "GitHub REST API without a token: 60 per hour documented; half"),
     "census_s3": K.Host("census_s3", 2.0, "the Census's public bucket on Amazon S3: no rate documented for a reader"),
     "ensembl_ftp": K.Host("ensembl_ftp", 1.0, "Ensembl's FTP site over HTTPS: no rate documented"),
+    "cxg_datasets": K.Host("cxg_datasets", 1.0, "the portal's hosted dataset files: no rate documented"),
+    "cxg_api": K.Host("cxg_api", 1.0, "the portal's public curation API: no rate documented"),
 }
 
 
@@ -50,6 +54,10 @@ def group_of(url):
         return "census_s3"
     if h == "ftp.ensembl.org":
         return "ensembl_ftp"
+    if h == "datasets.cellxgene.cziscience.com":
+        return "cxg_datasets"
+    if h == "api.cellxgene.cziscience.com":
+        return "cxg_api"
     raise ValueError(f"{url}: a host the portal experiment does not ask (add it to HOSTS with its documented rate)")
 
 
@@ -107,9 +115,14 @@ class Fetcher:
         self.store = store or Store()
         self.client = client or K.Client(hosts=HOSTS, group_of=group_of, log=log)
 
-    def get(self, url, name, *, params=None, ext="bin", what=""):
-        """The stored row of `url` under `name` (fetched only when the store has no answer to it)."""
-        return self.client.fetch(self.store, "GET", url, params=params, qids=[what or name], endpoint=name, ext=ext)
+    def get(self, url, name, *, params=None, ext="bin", what="", byte_range=None):
+        """The stored row of `url` under `name` (fetched only when the store has no answer to it); `byte_range` (a, b)
+        asks the bytes a to b only."""
+        headers, salt = None, None
+        if byte_range is not None:
+            headers, salt = {"Range": f"bytes={byte_range[0]}-{byte_range[1]}"}, f"range={byte_range[0]}-{byte_range[1]}"
+        return self.client.fetch(self.store, "GET", url, params=params, qids=[what or name], endpoint=name, ext=ext,
+                                 headers=headers, salt=salt)
 
     def download(self, url, name, what=""):
         """A large file streamed into the store under `name` (family G's `download`)."""
