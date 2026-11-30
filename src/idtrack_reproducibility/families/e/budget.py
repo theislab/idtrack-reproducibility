@@ -85,8 +85,10 @@ def run(a):
     import idtrack
     from idtrack.errors import SearchBudgetExceededError as Budget
     from idtrack_reproducibility.families.e import det
+    from idtrack_reproducibility import words as W
     link = F0.link_graph(a.graph, a.out)
     api = idtrack.API.load(link)
+    itf = W.interface(a.clone)
     import gc
     gc.collect()
     gc.freeze()
@@ -101,7 +103,7 @@ def run(a):
     for q in picked:
         def ask(**b):
             try:
-                return ("answer", det.dig(api.convert(q["id"], **q["kw"], **b).to_dict() | {"path": None}))
+                return ("answer", det.dig(api.convert(q["id"], **W.arguments(q["kw"], itf), **b).to_dict() | {"path": None}))
             except Budget:
                 return ("budget", None)
             except Exception as e:  # noqa: BLE001
@@ -124,7 +126,7 @@ def run(a):
         if others is None:
             others = ["zz_nothing_zz", q["id"]]
         try:
-            br = api.convert_many([q["id"], "zz_nothing_zz"], **q["kw"], budget_states=1, budget_seconds=1e6)
+            br = api.convert_many([q["id"], "zz_nothing_zz"], **W.arguments(q["kw"], itf), budget_states=1, budget_seconds=1e6)
             if br[0].status == "error" and br[0].error.type != "SearchBudgetExceededError":
                 v.append(f"batch_item_other_error: {br[0].error.type}")
             if br[1].status == "error":

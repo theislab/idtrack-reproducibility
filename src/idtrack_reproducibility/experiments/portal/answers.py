@@ -5,7 +5,8 @@
         --graph mus_musculus=<graph.npz> [--explain <id>,<id>,...]
 
 Each id of `<derived>/lists.tsv` is asked `convert(id, from_release=<old pin>, to_release=<new pin>)` twice: with
-recorded links only (`allow_bridges=False`) and with inferred links (`allow_bridges=True`, the default). Writes
+recorded links only (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0) and with inferred links (the
+default). Writes
 `<derived>/answers_<label>_<organism>.tsv` (the label: IDTrack's version, or `git-<commit>` for a checkout that is
 not installed) (columns `COLUMNS`); the ids named by `--explain` are asked again
 with `explain=True` and their results written whole to `<derived>/explain_<label>.jsonl`.
@@ -15,10 +16,11 @@ import json
 import os
 import time
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.portal import lists as L
 from idtrack_reproducibility.experiments.portal import store as P
 
-COLUMNS = ["migration", "organism", "feature_id", "from_release", "to_release", "mode", "status", "reason",
+COLUMNS = ["migration", "organism", "feature_id", "from_release", "to_release", "mode", "status", "notes",
            "match", "best", "all", "best_bridges", "tie", "idtrack", "idtrack_commit", "graph", "seconds"]
 
 
@@ -28,9 +30,10 @@ def gene(x):
 
 def ask(api, gid, a, b, bridges, explain=False):
     t0 = time.monotonic()
-    r = api.convert(gid, from_release=a, to_release=b, allow_bridges=bridges, explain=explain)
+    of = W.interface_of(api)
+    r = api.convert(gid, from_release=a, to_release=b, explain=explain, **W.arguments(dict(inference=bridges), of))
     best = [c for c in r.candidates if c.best]
-    return r, dict(status=r.status, reason=r.reason or "", match=r.match or "",
+    return r, dict(status=r.status, notes=",".join(W.notes(r, of)), match=r.match or "",
                    best="|".join(sorted({gene(c.target) for c in best})),
                    all="|".join(sorted({gene(c.target) for c in r.candidates})),
                    best_bridges="|".join(str(c.bridges) for c in sorted(best, key=lambda c: c.target)),

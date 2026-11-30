@@ -28,7 +28,7 @@ Each answer is a set of Ensembl genes of release 115 (several genes: a tie, not 
 | `composite_alive` | `committee`, else the newest archived table that holds the name, its genes kept where they are genes of 115, else `loc_ncbi` (the order of an earlier reading of these data) |
 | `idtrack_none` | IDTrack without a release |
 | `idtrack_date` | IDTrack given the release at the paper's date |
-| `idtrack_date_recorded` | the same with Ensembl's recorded history only (`allow_bridges=False`) |
+| `idtrack_date_recorded` | the same with Ensembl's recorded history only (inferred links off, `inference=False` (`allow_bridges=False` before IDTrack 0.2.0)) |
 | `idtrack_self` | IDTrack dated by itself: the release `API.source_inference` finds for the paper's whole list of reported strings (the first origin of its band), the list read there |
 
 ## The truths

@@ -2,7 +2,7 @@
 
 For each such id (`answers.py`), at the step's new release: the genes of the rules' cascade, of the record's tier 2
 and of each rule alone, against IDTrack's best genes with bridges allowed (its inferred links; with
-`allow_bridges=False` it answers from the record alone). A pair's class: `both_none`, `only_rule`, `only_idtrack`,
+inferred links off (`inference=False`) it answers from the record alone). A pair's class: `both_none`, `only_rule`, `only_idtrack`,
 `same`, `overlap`, `differ`. At release 115 the rule's genes are carried by the record (the harness's corrected walk:
 strict, with living and returned ids) and compared with IDTrack's answer at 115 in the same classes. The named
 checks (the known harms the plan names, chosen before looking) are printed with every route's answer.

@@ -17,8 +17,8 @@ read as today's through `status`.
 """
 import os
 
-# A result's status: 0.1's word -> 0.2's.
-STATUS = {"no_conversion": "unresolved"}
+# A result's status, and the harmonizer's status of a feature: 0.1's word -> 0.2's.
+STATUS = {"no_conversion": "unresolved", "unconverted_no_conversion": "unconverted_unresolved"}
 
 # The arguments of `convert`, `convert_many` and the harmonizer: 0.1's name -> 0.2's.
 ARGUMENTS = {"final_database": "to_database", "allow_bridges": "inference"}
@@ -28,10 +28,29 @@ REMOVED_CALLS = {"classify": "API.classify (0.2.0: ConversionTable.summary())"}
 
 INTERFACES = ("0.1", "0.2")
 
+# `idtrack verify`'s option naming the tables a graph was built from, per interface.
+VERIFY_TABLES = {"0.1": "--repository", "0.2": "--tables"}
+
 
 def status(word):
     """A status in today's word (a stored status of 0.1 mapped; any other word, None included, as it is)."""
     return STATUS.get(word, word)
+
+
+def in_0_1_words(x):
+    """A canonical answer (dicts, lists, strings) with 0.2's renamed words written as 0.1 wrote them: a key that names a
+    renamed argument (`to_database` -> `final_database`), a string that is a renamed status (`unresolved` ->
+    `no_conversion`). The regression corpus writes every tree's answers in the reference's form, so that its comparator
+    compares answers, not words."""
+    keys = {new: old for old, new in ARGUMENTS.items()}
+    words = {new: old for old, new in STATUS.items()}
+    if isinstance(x, dict):
+        return {keys.get(k, k): in_0_1_words(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [in_0_1_words(v) for v in x]
+    if isinstance(x, str):
+        return words.get(x, x)
+    return x
 
 
 def interface(clone):
@@ -44,6 +63,13 @@ def interface(clone):
             if "class ConversionTable" in fh.read():
                 return "0.2"
     return "0.1"
+
+
+def interface_of(api):
+    """`0.2` or `0.1`: the interface of a loaded IDTrack API (0.2.0's `convert` takes `inference`, 0.1's
+    `allow_bridges`), for code that imports the installed package rather than a checkout."""
+    import inspect
+    return "0.2" if "inference" in inspect.signature(type(api).convert).parameters else "0.1"
 
 
 def arguments(kwargs, to):

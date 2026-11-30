@@ -6,10 +6,10 @@ Usage: idtrack-repro graph-judge --tree <tree> --organisms <o,...|all> [--agains
 The graph is the configured one (`[trees.<tree>.graphs]`). For each organism, in its own job with `--submit` (named
 `graph_judge_<tree>_<organism>`), in the tree's Python, three checks, written to `<graphs>/<tree>/<organism>/judge.json`:
 
-- `verify`: the tree's own `idtrack verify <graph> --repository <repository>`: the graph's format and record, its
-  content digest computed again, and the package's self-tests against the tables it was built from (the repository:
-  `--repository`, default the graph's build folder `<graphs>/<tree>/<organism>/build/`). Trees without the command
-  (before it existed) are marked `not available`.
+- `verify`: the tree's own `idtrack verify <graph> --tables <repository>` (`--repository` on a tree before 0.2.0,
+  `words.VERIFY_TABLES`): the graph's format and record, its content digest computed again, and the package's
+  self-tests against the tables it was built from (the repository: `--repository`, default the graph's build folder
+  `<graphs>/<tree>/<organism>/build/`). Trees without the command (before it existed) are marked `not available`.
 - `history`: the graph's gene history against Ensembl's (`<truth>/<organism>/core/`, the `stable_id_event` and
   `mapping_session` tables of the snapshot release's core database, read here, nothing of IDTrack reads them). Every
   gene event of Ensembl between two different stable ids whose session's old release lies in the graph's window: is
@@ -36,6 +36,7 @@ import sys
 
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility import jobs
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.graphs import common as G
 from idtrack_reproducibility.graphs import diff as D
 
@@ -155,7 +156,7 @@ def verify_here(python: str, source: str, graph_path: str, repository: str | Non
         return {"status": "not available (the tree has no `idtrack verify`)"}
     command = [python, "-m", "idtrack", "verify", graph_path]
     if repository:
-        command += ["--repository", repository]
+        command += [W.VERIFY_TABLES[W.interface(source)], repository]
     env = dict(os.environ, PYTHONPATH=os.path.abspath(source) + os.pathsep + os.environ.get("PYTHONPATH", ""))
     r = subprocess.run(command, capture_output=True, text=True, env=env, cwd=repository or None)
     return {"status": "holds" if r.returncode == 0 else "fails", "exit": r.returncode, "repository": repository,

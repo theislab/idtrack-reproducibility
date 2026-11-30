@@ -30,6 +30,7 @@ import json
 import os
 import sys
 
+from . import words as W
 from . import config as CFG
 
 RECORD_VERSION = 1
@@ -77,8 +78,9 @@ SCHEMA = [
     ("reason", "string", "why, in words (the rule that decided it)", ""),
     ("got", "string", "the answer's ids as the subject returned them (`,` between)", ""),
     ("n_got", "int32", "how many", ""),
-    ("status", "string", "the answer's own status",
-     "`converted`, `tie`, `no_target`, `no_conversion`, `not_found`, `unknown_version`, as the subject reports it"),
+    ("status", "string", "the answer's own status, in IDTrack 0.2.0's words",
+     "`converted`, `tie`, `no_target`, `unresolved`, `not_found`, `unknown_version`, as the subject reports it; a stored "
+     "answer of a tree before 0.2.0 keeps its `no_conversion`, read as `unresolved` (`words.status`)"),
     ("match", "string", "how the identifier was matched", "as the subject reports it"),
     ("error_type", "string", "the class of an error raised", ""),
     ("seconds", "float64", "the time of the call that gave this view", ""),
@@ -188,6 +190,8 @@ def _frame(df, info, folder, part, causes, limitations):
     judged_now = os.path.basename(folder) != "scores_decided"
     df["limitation"] = [limitations.get((fam, o, c)) if c and judged_now else None
                         for o, c in zip(df["organism"], df["cause"])]
+    if "status" in df:
+        df["status"] = [W.status(x) for x in df["status"]]
     return df.reindex(columns=COLUMNS)
 
 
@@ -360,6 +364,8 @@ def load_export(folder, parts=None, organisms=None, subjects=None, columns=None)
         return pd.DataFrame(columns=columns or COLUMNS)
     t = pa.concat_tables(tabs)
     df = t.to_pandas(types_mapper={pa.int32(): pd.Int32Dtype()}.get)
+    if "status" in df:  # an export made before 0.2.0's words: its statuses read as today's
+        df["status"] = [W.status(x) for x in df["status"]]
     return df.reindex(columns=columns or COLUMNS)
 
 
@@ -383,7 +389,7 @@ def load_hunts(folder):
                                  outcome="right" if not c.get("differences") else "wrong",
                                  reason="; ".join(map(str, c.get("differences") or [])),
                                  got=",".join(obs.get("got") or []), n_got=len(obs.get("got") or []),
-                                 status=obs.get("status"), match=obs.get("match"), error_type=obs.get("error_type"),
+                                 status=W.status(obs.get("status")), match=obs.get("match"), error_type=obs.get("error_type"),
                                  seconds=obs.get("seconds"), scored_at=d.get("when"), folder=p))
     return pd.DataFrame(rows).reindex(columns=COLUMNS)
 

@@ -41,6 +41,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.families import lines as L
@@ -264,7 +265,7 @@ def paths(ad, T, org, n, rng, out):
         for q in sample:
             kw = {k: q.get(k) for k in ("from_release", "to_release", "final_database") if q.get(k) is not None}
             try:
-                r = ad.api.convert(q["id"], explain=True, budget_seconds=60, **kw)
+                r = ad.api.convert(q["id"], explain=True, budget_seconds=60, **W.arguments(kw, ad.interface))
             except Exception as e:  # noqa: BLE001
                 stats["call_error"] += 1
                 fo.write(json.dumps(dict(qid=q["qid"], problem="call_error", detail=str(e)[:300])) + "\n")

@@ -13,7 +13,7 @@ The specification is the documentation of the tree's harmonizer (on IDTrack's ma
 - **Order** (E8's relation): the union of the datasets in another order, each with its features permuted, gives the same features with the same inputs and values in every dataset's block, the same merged columns and the same answer per feature.
 - **The result cache** (rule [`cache_by_digest`](../rules.md#cache_by_digest)): its headers name the graph's content digest and the rules' version and nothing of the package's version; constructing again over it gives the same conversions, faster; a stored digest that is not the graph's is computed again and written with the graph's; without `api` the graph is not loaded; datasets whose feature names changed are converted again.
 
-Two configurations of the harmonizer are run on the same datasets: `gene` (`final_database="ensembl_gene"`: the features become Ensembl genes, which the truth names) and `symbol` (the organism's default final database, what users get: HGNC symbols for human, MGI for mouse, VGNC for pig and the macaques).
+Two configurations of the harmonizer are run on the same datasets: `gene` (the database `ensembl_gene`, `to_database="ensembl_gene"`, `final_database` before IDTrack 0.2.0: the features become Ensembl genes, which the truth names) and `symbol` (the organism's default final database, what users get: HGNC symbols for human, MGI for mouse, VGNC for pig and the macaques).
 
 ## The sets
 

@@ -17,7 +17,9 @@ third corpus release before the last one, `ensembl_gene`), `ncbi_latest` (the la
 `run_corpus.py`): the conversion report, `feature_harmonizer` of each dataset with `merge="flag"` and `merge="sum"`
 (features before and after, the var table, the column sums of X), and `unify_multiple_anndatas` in union and
 intersect mode. Both api generations take the same arguments under their own names (the typed api: `to_release`,
-`organism`, `snapshot_release`, `verbosity`, `features`).
+`organism`, `snapshot_release`, `verbosity`, `features`; IDTrack 0.2.0's `to_database`). A tree of 0.2.0's interface
+writes its answers with its renamed words as 0.1 wrote them (`words.in_0_1_words`: `final_database`,
+`no_conversion`), so that the comparator compares answers, not words.
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ import shutil
 import time
 import traceback
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.corpus import _common as C
 from idtrack_reproducibility.corpus.run_corpus import canon, error_type, norm_message
 
@@ -128,7 +131,7 @@ def configurations(organism: str, snapshot: int, summary: dict) -> list[tuple[st
     ]
 
 
-def harmonizer(gen, datasets, proj, repo, target, fdb, organism, snapshot):
+def harmonizer(gen, datasets, proj, repo, target, fdb, organism, snapshot, of="0.1"):
     from idtrack import HarmonizeFeatures
 
     if gen == "d4c2dda":
@@ -136,8 +139,8 @@ def harmonizer(gen, datasets, proj, repo, target, fdb, organism, snapshot):
                                  idtrack_local_repository=repo, target_ensembl_release=target, final_database=fdb,
                                  organism_name=organism, graph_last_ensembl_release=snapshot, verbose_level=0)
     return HarmonizeFeatures(project_name="corpus", data_h5ad_dict=dict(datasets), project_local_repository=proj,
-                             idtrack_local_repository=repo, to_release=target, final_database=fdb, organism=organism,
-                             snapshot_release=snapshot, verbosity=0)
+                             idtrack_local_repository=repo, to_release=target, organism=organism,
+                             snapshot_release=snapshot, verbosity=0, **W.arguments({"final_database": fdb}, of))
 
 
 def unify(gen, hf, mode):
@@ -167,6 +170,7 @@ def main(argv=None) -> None:
     link = C.link_graph(graph, workdir)
     repo = os.path.dirname(link)
     gen = C.generation(t["source"])
+    of = W.interface(t["source"])
     C.use_clone(t["source"])
     exclude = slow_identifiers(args.exclude_slow, corpus) if args.exclude_slow else set()
     datasets = make_datasets(corpus, os.path.join(workdir, "datasets"), args.seed, exclude)
@@ -186,7 +190,7 @@ def main(argv=None) -> None:
             steps = []
             t0 = time.perf_counter()
             try:
-                hf = harmonizer(gen, datasets, proj, repo, target, fdb, organism, snapshot)
+                hf = harmonizer(gen, datasets, proj, repo, target, fdb, organism, snapshot, of)
                 steps.append(("conversion_report", lambda: table_summary(hf.conversion_report())))
                 for d in sorted(datasets):
                     for merge in ("flag", "sum"):
@@ -202,7 +206,7 @@ def main(argv=None) -> None:
                 rec = {"qid": f"{organism}-harmonize-{name}-{sname}", "entry": "harmonize"}
                 t1 = time.perf_counter()
                 try:
-                    rec["result"] = canon(fn())
+                    rec["result"] = canon(fn()) if of == "0.1" else W.in_0_1_words(canon(fn()))
                     rec["ok"] = True
                 except Exception as e:  # noqa: BLE001
                     rec["ok"] = False

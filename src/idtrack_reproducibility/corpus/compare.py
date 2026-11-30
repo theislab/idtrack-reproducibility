@@ -24,6 +24,9 @@ calls` and the differing calls grouped by entry and class of difference, with ex
   `final_conversion_details` when only their details do);
 - `value:<field>` for other dict answers, `value` for anything else.
 
+A batch's `classified` is compared where both answers hold it: a tree of IDTrack 0.2.0's interface does not classify a
+batch (0.2.0 removed `API.classify`), and its batch answers are compared by their `results`.
+
 Groups are keyed by (entry, class) and, when a corpus is given, list the strata involved. `dt` is ignored.
 """
 
@@ -86,6 +89,10 @@ def classify(a, b):
             return "error_message_order_only"
         return None
     ra, rb = a["result"], b["result"]
+    if a["entry"] == "convert_identifier_multiple" and isinstance(ra, dict) and isinstance(rb, dict) and \
+            ("classified" in ra) != ("classified" in rb):
+        # a tree of 0.2.0's interface does not classify a batch (it removed `API.classify`): the results are compared
+        ra, rb = {k: v for k, v in ra.items() if k != "classified"}, {k: v for k, v in rb.items() if k != "classified"}
     if ra == rb:
         return None
     if unorder(ra) == unorder(rb):

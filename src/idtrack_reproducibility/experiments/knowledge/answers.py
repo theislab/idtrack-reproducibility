@@ -7,11 +7,12 @@ Three readings per symbol, each one call of `API.convert_many` to the graph's sn
 
 - `idtrack_none`: no release given (the symbol read at 115, or where it names nothing there at its latest release);
 - `idtrack_date`: `from_release` = the release at the entry's date;
-- `idtrack_date_recorded`: the same with `allow_bridges=False` (Ensembl's recorded history only).
+- `idtrack_date_recorded`: the same with inferred links off (`inference=False`; `allow_bridges=False` before IDTrack
+  0.2.0): Ensembl's recorded history only.
 
 Writes `answers/<version>/answers.tsv.gz`: route, symbol, from_release, status, best (the best view's Ensembl gene
 ids without version, `|`-joined), all (every candidate), bridges (the most bridges on a best candidate), match,
-fallback, reasons; and `answers/<version>/manifest.json` (graph file, its size, the package's version and commit,
+fallback, notes (the codes of the result's notes, `,`-joined); and `answers/<version>/manifest.json` (graph file, its size, the package's version and commit,
 seconds). The version label defaults to the package's version (`idtrack.__version__`, else `--version`).
 """
 import argparse
@@ -21,9 +22,10 @@ import os
 import subprocess
 import time
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.knowledge import paths as P
 
-COLUMNS = ("route", "symbol", "from_release", "status", "best", "all", "bridges", "match", "fallback", "reasons")
+COLUMNS = ("route", "symbol", "from_release", "status", "best", "all", "bridges", "match", "fallback", "notes")
 ROUTES = ("idtrack_none", "idtrack_date", "idtrack_date_recorded")
 
 
@@ -49,13 +51,13 @@ def questions():
     return sorted(out)
 
 
-def row(route, symbol, rel, r):
+def row(route, symbol, rel, r, of):
     best = r.view("best") if r.status != "error" else ()
     return dict(route=route, symbol=symbol, from_release=rel if rel is not None else "", status=r.status,
                 best="|".join(sorted({base(c.gene) for c in best})),
                 all="|".join(sorted({base(c.gene) for c in (r.view("all") if r.status != "error" else ())})),
                 bridges=max((c.bridges for c in best), default=""), match=r.match or "",
-                fallback=int(bool(getattr(r, "from_release_fallback", False))), reasons=",".join(r.reasons or ()))
+                fallback=int(bool(W.fallback(r, of))), notes=",".join(W.notes(r, of)))
 
 
 def main(argv=None):
@@ -69,6 +71,7 @@ def main(argv=None):
     version = a.version or getattr(idtrack, "__version__", "unknown")
     t0 = time.time()
     api = API.load(a.graph)
+    of = W.interface_of(api)
     load_s = time.time() - t0
     qs = questions()
     os.makedirs(P.answers(version), exist_ok=True)
@@ -79,15 +82,15 @@ def main(argv=None):
         fh.write("\t".join(COLUMNS) + "\n")
         symbols = sorted({s for s, _ in qs})
         for r_, s in zip(api.convert_many(symbols), symbols):
-            fh.write("\t".join(str(v) for v in row("idtrack_none", s, None, r_).values()) + "\n")
+            fh.write("\t".join(str(v) for v in row("idtrack_none", s, None, r_, of).values()) + "\n")
             n += 1
         by_rel = {}
         for s, rel in qs:
             by_rel.setdefault(rel, []).append(s)
         for rel, syms in sorted(by_rel.items()):
             for route, bridges in (("idtrack_date", True), ("idtrack_date_recorded", False)):
-                for r_, s in zip(api.convert_many(syms, from_release=rel, allow_bridges=bridges), syms):
-                    fh.write("\t".join(str(v) for v in row(route, s, rel, r_).values()) + "\n")
+                for r_, s in zip(api.convert_many(syms, **W.arguments(dict(from_release=rel, inference=bridges), of)), syms):
+                    fh.write("\t".join(str(v) for v in row(route, s, rel, r_, of).values()) + "\n")
                     n += 1
     os.replace(tmp, out)
     pkg = os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__)))

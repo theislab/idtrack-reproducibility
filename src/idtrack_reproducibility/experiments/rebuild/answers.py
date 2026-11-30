@@ -3,8 +3,9 @@ environment on a released graph, so that the rebuilt links never depend on the p
 
 Only the open half of the fold is asked (the sealed half is kept for the complete run). Every such id is asked from
 the old release of its step to the new release of the step and to release 115, with bridges allowed (IDTrack's
-default) and with Ensembl's history alone (`allow_bridges=False`), `explain=True`. One JSON line per (id, target,
-mode) in `products/<organism>/answers_<version>.jsonl.gz`: the status, the reasons, the best genes, every candidate
+default) and with Ensembl's history alone (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0),
+`explain=True`. One JSON line per (id, target, mode) in `products/<organism>/answers_<version>.jsonl.gz`: the status,
+the codes of the notes, the release read and whether at another than given, the best genes, every candidate
 with its bridges, and the bridges taken with what they went through; `answers_<version>.json` records IDTrack's
 version and commit, the graph file and its size.
 
@@ -19,6 +20,7 @@ import os
 import subprocess
 import time
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.rebuild import step as ST
 
 TARGET = 115
@@ -27,13 +29,14 @@ TARGET = 115
 def ask(api, gid, rel, to, bridges):
     t0 = time.time()
     try:
-        r = api.convert(gid, from_release=rel, to_release=to, explain=True, allow_bridges=bridges)
+        of = W.interface_of(api)
+        r = api.convert(gid, from_release=rel, to_release=to, explain=True, **W.arguments(dict(inference=bridges), of))
     except Exception as e:  # noqa: BLE001 - an error is an answer: recorded, never raised
         return dict(error=f"{type(e).__name__}: {e}", seconds=round(time.time() - t0, 4))
     taken = [dict(source=b.source, target=b.target, places=b.places, through=[list(x) for x in b.through])
              for b in (r.path.bridges if r.path is not None else ()) if b.taken]
-    return dict(status=r.status, reasons=list(r.reasons), tie=r.tie, from_release=r.from_release,
-                fallback=r.from_release_fallback, best=sorted({c.gene for c in r.candidates if c.best}),
+    return dict(status=r.status, notes=list(W.notes(r, of)), tie=r.tie, read_at=W.read_at(r, of),
+                fallback=W.fallback(r, of), best=sorted({c.gene for c in r.candidates if c.best}),
                 candidates=[dict(gene=c.gene, best=c.best, bridges=c.bridges, history_steps=c.history_steps)
                             for c in r.candidates], bridges_taken=taken, seconds=round(time.time() - t0, 4))
 

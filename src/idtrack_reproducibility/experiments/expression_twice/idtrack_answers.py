@@ -6,10 +6,11 @@
 Reads `<folder>/queries.tsv` (`old_row`, `query`: the earlier table's gene id as written, without GENCODE's `_PAR_Y`
 suffix) and writes into `<folder>/idtrack-<version>/`:
 
-- `idtrack_strict.tsv`: each query asked at release a for release b with `allow_bridges=False` (recorded links only);
-- `idtrack.tsv`: the same with inferred links (`allow_bridges=True`, the default);
+- `idtrack_strict.tsv`: each query asked at release a for release b with inferred links off (`inference=False`;
+  `allow_bridges=False` before IDTrack 0.2.0): recorded links only;
+- `idtrack.tsv`: the same with inferred links (the default);
 
-each with `old_row`, `query`, `status`, `reason`, `best` (the best answer's genes without version, `;`-joined), `all`
+each with `old_row`, `query`, `status`, `notes` (the codes of the result's notes, `,`-joined), `best` (the best answer's genes without version, `;`-joined), `all`
 (every candidate's gene); and `meta.json` (the version, the graph, the time of each route). It imports only IDTrack and
 the standard library, so that nothing of this package depends on IDTrack's tree.
 """
@@ -19,6 +20,18 @@ import os
 import subprocess
 import sys
 import time
+
+
+def switch_off(api):
+    """The argument that turns inferred links off, in the loaded package's name: `inference` from IDTrack 0.2.0 on,
+    `allow_bridges` before (read here, as this module imports nothing of the benchmark package)."""
+    import inspect
+    return "inference" if "inference" in inspect.signature(type(api).convert_many).parameters else "allow_bridges"
+
+
+def note_codes(r):
+    """The codes of a result's notes (IDTrack 0.2.0's `note_codes()`; its reasons before, the same codes)."""
+    return tuple(r.note_codes()) if hasattr(r, "note_codes") else tuple(r.reasons or ())
 
 
 def main(graph, folder, a, b):
@@ -40,15 +53,15 @@ def main(graph, folder, a, b):
     meta["queries"] = len(queries)
     for route, bridges in (("idtrack_strict", False), ("idtrack", True)):
         t0 = time.time()
-        res = api.convert_many(queries, from_release=a, to_release=b, allow_bridges=bridges)
+        res = api.convert_many(queries, from_release=a, to_release=b, **{switch_off(api): bridges})
         tmp = os.path.join(dest, f"{route}.tsv.tmp")
         with open(tmp, "w", newline="") as fh:
             w = csv.writer(fh, delimiter="\t", lineterminator="\n")
-            w.writerow(["old_row", "query", "status", "reason", "best", "all"])
+            w.writerow(["old_row", "query", "status", "notes", "best", "all"])
             for r, q, x in zip(rows, queries, res):
                 best = sorted({t.split(".")[0] for t in x.targets("best")})
                 every = sorted({t.split(".")[0] for t in x.targets("all")})
-                w.writerow([r["old_row"], q, x.status, x.reason or "", ";".join(best), ";".join(every)])
+                w.writerow([r["old_row"], q, x.status, ",".join(note_codes(x)), ";".join(best), ";".join(every)])
         os.replace(tmp, os.path.join(dest, f"{route}.tsv"))
         meta[f"{route}_seconds"] = round(time.time() - t0, 1)
     with open(os.path.join(dest, "meta.json"), "w") as fh:

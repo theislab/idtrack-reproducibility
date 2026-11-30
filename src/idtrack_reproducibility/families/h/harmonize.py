@@ -23,6 +23,7 @@ import json
 import os
 import shutil
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.corpus import _common as CC
 from idtrack_reproducibility.families.h import common as H
 
@@ -82,7 +83,8 @@ def harmonizer(tree, idtrack, paths, project, folder, snapshot, symbol_db, api):
         return idtrack.HarmonizeFeatures("p", dict(paths), project, folder, snapshot, final_database=symbol_db, api=api,
                                          verbose_level=0)
     from idtrack.harmonize import HarmonizeFeatures
-    return HarmonizeFeatures("p", dict(paths), project, folder, snapshot, final_database=symbol_db, api=api, verbosity=0)
+    return HarmonizeFeatures("p", dict(paths), project, folder, snapshot, api=api, verbosity=0,
+                             **W.arguments({"final_database": symbol_db}, tree.interface))
 
 
 def main(argv=None):

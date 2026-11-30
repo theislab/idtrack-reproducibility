@@ -109,7 +109,7 @@ The table is `records.SCHEMA` (the one source of the column list, the export's P
 | `reason` | string | why, in words (the rule that decided it) |  |
 | `got` | string | the answer's ids as the subject returned them (`,` between) |  |
 | `n_got` | int32 | how many |  |
-| `status` | string | the answer's own status | `converted`, `tie`, `no_target`, `no_conversion`, `not_found`, `unknown_version`, as the subject reports it |
+| `status` | string | the answer's own status, in IDTrack 0.2.0's words | `converted`, `tie`, `no_target`, `unresolved`, `not_found`, `unknown_version`, as the subject reports it; a stored answer of a tree before 0.2.0 keeps its `no_conversion`, read as `unresolved` (`words.status`) |
 | `match` | string | how the identifier was matched | as the subject reports it |
 | `error_type` | string | the class of an error raised |  |
 | `seconds` | float64 | the time of the call that gave this view |  |

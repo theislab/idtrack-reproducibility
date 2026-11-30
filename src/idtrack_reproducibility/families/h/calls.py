@@ -31,6 +31,7 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.families.h import common as H
 
 
@@ -41,16 +42,16 @@ def outcome_of(tree, r):
     if tree.gen == "d4c2dda":
         return {k: bool(r.get(k)) for k in ("no_corresponding", "no_conversion", "no_target", "ambiguous", "tie")}
     best = r.view("best")
-    return {"no_corresponding": r.status in ("not_found", "unknown_version"), "no_conversion": r.status == "no_conversion",
+    return {"no_corresponding": r.status in ("not_found", "unknown_version"), "no_conversion": W.status(r.status) == "unresolved",
             "no_target": bool(r.no_target), "ambiguous": len({c.target for c in best}) > 1, "tie": bool(r.tie)}
 
 
 def status_of(flags):
-    """The answer's status in the record's words (docs/records.md) from its outcome flags."""
+    """The answer's status in today's words (`words.STATUS`) from its outcome flags."""
     if not flags:
         return None
     if flags.get("no_conversion"):
-        return "no_conversion"
+        return "unresolved"
     if flags.get("no_corresponding"):
         return "not_found"
     if flags.get("no_target"):

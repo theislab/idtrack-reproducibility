@@ -12,7 +12,8 @@ The routes (`ROUTES`):
 
 - `idtrack_undated`: `convert(name)` with no release: what one call answers when the reader does not know the
   release;
-- `idtrack_recorded`: the same with `allow_bridges=False`: recorded links only;
+- `idtrack_recorded`: the same with inferred links off (`inference=False`; `allow_bridges=False` before IDTrack
+  0.2.0): recorded links only;
 - `idtrack_self_dated`: the paper's names dated by IDTrack itself (`source_inference(names, mode="release")`, the
   first release of its band), then `convert(name, from_release=<that release>)`;
 - `idtrack_given`: `convert(name, from_release=<the stated release>)` where the paper states one (else not asked);
@@ -26,6 +27,7 @@ import os
 import sys
 import time
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.uc_lncrna import paths as P
 
 ROUTES = ("idtrack_undated", "idtrack_recorded", "idtrack_self_dated", "idtrack_given", "idtrack_era")
@@ -37,14 +39,14 @@ def base(x):
     return x.split(".")[0]
 
 
-def row_of(u, n, route, release, res, seconds):
+def row_of(u, n, route, release, res, seconds, of):
     best = list(res.view("best")) if res.candidates else []
     genes = sorted({base(c.target) for c in best})
     other = sorted({r for o in res.other_readings for r in (o.releases or ())})
     st = "one" if len(genes) == 1 else "several" if genes else ("not_a_name" if res.graph_id is None else "none")
     return dict(unit=u, name=n, route=route, release=release or "", answer="|".join(genes), status=st,
                 tier="inferred" if any(c.bridges for c in best) else ("recorded" if genes else ""),
-                match=res.match or "", read_at=res.from_release or "", inferred=int(any(c.bridges for c in best)),
+                match=res.match or "", read_at=W.read_at(res, of) or "", inferred=int(any(c.bridges for c in best)),
                 other_readings="|".join(str(r) for r in other), seconds=round(seconds, 4))
 
 
@@ -68,6 +70,7 @@ def main(argv=None):
     from idtrack import API
     t0 = time.time()
     api = API.load(args.graph)
+    of = W.interface_of(api)
     load = time.time() - t0
     qs = list(csv.DictReader(open(args.questions or P.tables("questions.tsv")), delimiter="\t"))
     by_paper = {}
@@ -78,7 +81,7 @@ def main(argv=None):
     t1 = time.time()
     for q in qs:
         u, n = q["unit"], q["name"]
-        asks = [("idtrack_undated", None, {}), ("idtrack_recorded", None, dict(allow_bridges=False)),
+        asks = [("idtrack_undated", None, {}), ("idtrack_recorded", None, dict(inference=False)),
                 ("idtrack_self_dated", self_rel[u], {}), ("idtrack_given", q.get("stated_release") or None, {}),
                 ("idtrack_era", q.get("era_release") or None, {})]
         for route, rel, kw in asks:
@@ -87,8 +90,8 @@ def main(argv=None):
                                 match="", read_at="", inferred="", other_readings="", seconds=""))
                 continue
             s = time.time()
-            res = api.convert(n, from_release=int(rel) if rel else None, to_release=args.target, **kw)
-            out.append(row_of(u, n, route, rel, res, time.time() - s))
+            res = api.convert(n, from_release=int(rel) if rel else None, to_release=args.target, **W.arguments(kw, of))
+            out.append(row_of(u, n, route, rel, res, time.time() - s, of))
     path = args.out or P.answers(args.label, "answers.tsv")
     with open(P.ensure(path), "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=COLUMNS, delimiter="\t")

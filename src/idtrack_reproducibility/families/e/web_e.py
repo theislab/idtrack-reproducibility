@@ -145,6 +145,8 @@ def main():
             cmd += ["--graph", g]
         subprocess.run(cmd, check=True, stdout=open(os.path.join(out, "publish.log"), "w"), stderr=subprocess.STDOUT)
     import idtrack
+    from idtrack_reproducibility import words as W
+    itf = W.interface(os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__))))
     apis = {}
     repo = os.path.join(out, "repo")
     os.makedirs(repo, exist_ok=True)
@@ -169,7 +171,7 @@ def main():
                 kw = {x: q.get(x) for x in ("from_release", "to_release", "final_database", "from_database") if q.get(x) is not None}
                 bad_id = (not ident.strip()) or len(ident) > max_len or any(ord(c) < 32 or 0x7F <= ord(c) < 0xA0 for c in ident)
                 try:
-                    ref = api.convert(ident, budget_seconds=30, **kw).to_dict()
+                    ref = api.convert(ident, budget_seconds=30, **W.arguments(kw, itf)).to_dict()
                     ref_err = None
                 except Exception as e:  # noqa: BLE001
                     ref, ref_err = None, type(e).__name__
@@ -199,7 +201,7 @@ def main():
                 for i in range(0, len(items), 100):
                     chunk = items[i:i + 100]
                     ids = [q["id"] for _, q, _ in chunk]
-                    ref = [x.to_dict() for x in api.convert_many(ids, budget_seconds=30, **kw)]
+                    ref = [x.to_dict() for x in api.convert_many(ids, budget_seconds=30, **W.arguments(kw, itf))]
                     r = S.post(f"{srv.url}/organisms/{o}/convert/batch", json=dict(identifiers=ids, **kw), timeout=600)
                     body = r.json() if r.headers.get("content-type", "").startswith("application/json") else None
                     res = body.get("results") if isinstance(body, dict) else body

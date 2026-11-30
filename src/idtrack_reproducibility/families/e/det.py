@@ -43,6 +43,7 @@ import time
 import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.families import lines as L
 
@@ -79,6 +80,7 @@ class Asker:
         sys.path.insert(0, clone)
         from idtrack_reproducibility.families import adapter as F0
         self.gen = C.generation(clone)
+        self.interface = W.interface(clone) if self.gen != "d4c2dda" else None
         import idtrack
         link = F0.link_graph(graph, workdir)
         if self.gen == "d4c2dda":
@@ -96,6 +98,7 @@ class Asker:
             k["strategy"] = q["strategy"] if q["strategy"] in ("best", "all") else "best"
         else:
             k["budget_seconds"] = BIG
+            k = W.arguments(k, self.interface)
         if explain:
             k["explain"] = True
         return k

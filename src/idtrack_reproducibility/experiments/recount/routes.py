@@ -29,7 +29,7 @@ baseline on all three tiers. The two-line recipe is `hybrid_<updater>` (by id, e
 `hybrid_exact_symbol` where no updater is at hand.
 
 Routes made in their own environments, written to the same folder: `idtrack_strict` (IDTrack by recorded links only,
-`allow_bridges=False`), `idtrack` (with inferred links, the default), `idtrack_symbol` (IDTrack asked the symbol at
+inferred links off, `inference=False`), `idtrack` (with inferred links, the default), `idtrack_symbol` (IDTrack asked the symbol at
 release a) by `idtrack_answers.py`; `hgnchelper` and `limma` (each symbol updated, then matched as `exact_symbol`) by
 `updaters.R`. The input of both is `a_genes.tsv` (gene id, the name as a matrix holds it).
 """

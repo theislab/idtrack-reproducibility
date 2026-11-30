@@ -2,9 +2,9 @@
 
 Each unit is converted as a user converts a column of that database: ``convert_many(..., to_release=<last>,
 from_database=<the database that last attached it>)``, once with inferred links allowed (the default) and once with
-recorded links only (``allow_bridges=False``). Per unit and mode: the status, the release it was read at, the best
-genes (base ids, a tie as several), every candidate gene, the inferred links on the best path, the genes on
-alternative loci set aside, and the first reason.
+recorded links only (``inference=False``; ``allow_bridges=False`` before IDTrack 0.2.0). Per unit and mode: the
+status, the release it was read at (``read_at``), the best genes (base ids, a tie as several), every candidate gene,
+the inferred links on the best path, the genes on alternative loci set aside, and the codes of the notes (``notes``).
 
     python -m idtrack_reproducibility.experiments.connected.answers <organism> <graph.npz> [--controls]
 
@@ -17,6 +17,7 @@ import time
 
 import pandas as pd
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.connected import common as C
 
 MODES = {"inferred": True, "recorded": False}
@@ -45,19 +46,20 @@ def package_version():
 
 def answer_rows(api, identifiers, database, last, from_release=None):
     rows = []
+    of = W.interface_of(api)
     for mode, bridges in MODES.items():
         results = api.convert_many(identifiers, from_release=from_release, to_release=last, from_database=database,
-                                   allow_bridges=bridges)
+                                   **W.arguments(dict(inference=bridges), of))
         for q, r in zip(identifiers, results):
             best = r.view("best") if r.candidates else ()
             rows.append(dict(
-                identifier=q, database=database, mode=mode, status=r.status, from_release=r.from_release or "",
+                identifier=q, database=database, mode=mode, status=r.status, read_at=W.read_at(r, of) or "",
                 best_genes=C.join_set(C.base_id(c.gene) for c in best),
                 all_genes=C.join_set(C.base_id(c.gene) for c in r.candidates),
                 best_bridges=max((c.bridges for c in best), default=0),
                 entry_genes=C.join_set(C.base_id(c.entry_gene) for c in best),
                 alternative_locus_genes=C.join_set(C.base_id(g) for g in r.alternative_locus_genes),
-                tie=bool(r.tie), reason=r.reason or "", error=(r.error.type if r.error else ""),
+                tie=bool(r.tie), notes=",".join(W.notes(r, of)), error=(r.error.type if r.error else ""),
             ))
     return rows
 

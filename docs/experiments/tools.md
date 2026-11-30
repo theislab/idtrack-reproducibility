@@ -36,7 +36,7 @@ The truth of every line is family G's (the families' truth: Ensembl's record wal
 | `geneslator` | Geneslator's `mapIds(keytype = "ENSEMBL", column = "ENSEMBL", search.archives = TRUE, multiVals = "list")` on its database of the record 2026.11 |
 | `hca_rule` | a consortium validator's rule for retired ids (one successor per id among events scored above 0, followed to the reference) |
 | `idtrack_g` | IDTrack as G scored it (the tree `main`) |
-| `idtrack_<version>_inferred`, `idtrack_<version>_recorded` | IDTrack of the version asked, `allow_bridges=True` and `False` |
+| `idtrack_<version>_inferred`, `idtrack_<version>_recorded` | IDTrack of the version asked, inferred links on and off (`inference=True` and `False`; `allow_bridges` before IDTrack 0.2.0) |
 | `nothing` | the empty answer |
 
 ## The ID History Converter and the service

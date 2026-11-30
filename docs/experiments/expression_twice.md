@@ -57,7 +57,7 @@ Each step is `python -m idtrack_reproducibility.experiments.expression_twice.<st
 | `recipe` | the two-line recipe: by gene id; where the id is absent from v10, by symbol after the updater |
 | `walk` | the release-aware baseline: the table read at its own release (88), joined by gene id, and Ensembl's gene record walked to 105 (`harness.make_queries.Truth.walk_fwd`, strict, with ids that live on and ids that come back) |
 | `walk_tiers` | `walk`, and where it reaches no gene at 105, the gene's transcripts and translations at 88 walked through Ensembl's transcript and translation record to 105, and the genes that hold them there |
-| `idtrack_strict` | IDTrack, the id as written asked from 88 to 105 with recorded links only (`allow_bridges=False`) |
+| `idtrack_strict` | IDTrack, the id as written asked from 88 to 105 with recorded links only (inferred links off, `inference=False` (`allow_bridges=False` before IDTrack 0.2.0)) |
 | `idtrack` | the same with inferred links |
 | `nothing` | no answer (the baseline that cannot be gamed by silence) |
 

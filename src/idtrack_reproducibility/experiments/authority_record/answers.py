@@ -5,11 +5,12 @@ Usage (in an environment that holds IDTrack and its dependencies, with the packa
         --queries <queries .tsv> --out <answers .tsv.gz>
 
 Each query line (`qid`, `identifier`, `from_release`, `to_release`) is converted twice: with recorded links only
-(`allow_bridges=False`: route `idtrack_recorded`) and with inferred links (route `idtrack_inferred`), with `explain`, so
+(`inference=False`, `allow_bridges=False` before IDTrack 0.2.0: route `idtrack_recorded`) and with inferred links
+(route `idtrack_inferred`), with `explain`, so
 that the databases through which an inferred link passed are kept (`bridge_databases`: the databases of the steps
 `bridge_near` and `bridge_far` of the best targets' paths; `transcript` where a bridge passed through a shared
 transcript). Lines are grouped by release and converted with `convert_many`. One row per line and route: the best
-answer's genes without version (`targets`), the status, the reason, how the identifier matched, whether it was read at
+answer's genes without version (`targets`), the status, the codes of the notes, how the identifier matched, whether it was read at
 another release than asked, the bridges on the best paths and an error. Nothing here judges an answer: the scoring
 (`score.py`) does, and only on the open half of the fold. This module imports nothing of the benchmark package beyond
 itself, so that it runs in IDTrack's own environment.
@@ -23,7 +24,7 @@ import resource
 import sys
 import time
 
-COLUMNS = ["qid", "route", "idtrack_version", "status", "reason", "match", "read_elsewhere", "targets", "n_targets",
+COLUMNS = ["qid", "route", "idtrack_version", "status", "notes", "match", "read_elsewhere", "targets", "n_targets",
            "bridges", "bridge_databases", "error"]
 
 
@@ -52,14 +53,23 @@ def bridge_dbs(res):
 
 def row_of(qid, route, version, res):
     if res.error is not None:
-        return dict(qid=qid, route=route, idtrack_version=version, status="error", reason="", match="", read_elsewhere="",
+        return dict(qid=qid, route=route, idtrack_version=version, status="error", notes="", match="", read_elsewhere="",
                     targets="", n_targets=0, bridges="", bridge_databases="", error=str(res.error)[:300])
     tg = sorted({base(t) for t in res.targets()})
     best = res.best
-    return dict(qid=qid, route=route, idtrack_version=version, status=res.status, reason=res.reason or "",
-                match=res.match or "", read_elsewhere=int(bool(res.from_release_fallback)),
+    new = hasattr(res, "note_codes")  # IDTrack 0.2.0's result; its reasons and from_release_fallback before
+    return dict(qid=qid, route=route, idtrack_version=version, status=res.status,
+                notes=",".join(res.note_codes() if new else (res.reasons or ())), match=res.match or "",
+                read_elsewhere=int(bool(res.read_at_fallback if new else res.from_release_fallback)),
                 targets=",".join(tg), n_targets=len(tg), bridges=max((c.bridges for c in best), default=0),
                 bridge_databases=bridge_dbs(res), error="")
+
+
+def switch_off(api):
+    """The argument that turns inferred links off, in the loaded package's name: `inference` from IDTrack 0.2.0 on,
+    `allow_bridges` before (read here, as this module imports nothing of the benchmark package)."""
+    import inspect
+    return "inference" if "inference" in inspect.signature(type(api).convert_many).parameters else "allow_bridges"
 
 
 def checkout_version(idtrack):
@@ -104,7 +114,7 @@ def main(argv=None):
             ids = [q[1] for q in qs]
             for route, bridges in (("idtrack_recorded", False), ("idtrack_inferred", True)):
                 t1 = time.time()
-                res = api.convert_many(ids, from_release=fr, to_release=to, explain=True, allow_bridges=bridges)
+                res = api.convert_many(ids, from_release=fr, to_release=to, explain=True, **{switch_off(api): bridges})
                 for (qid, _), r in zip(qs, res):
                     row = row_of(qid, route, version, r)
                     out.write("\t".join(str(row[c]).replace("\t", " ").replace("\n", " ") for c in COLUMNS) + "\n")

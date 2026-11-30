@@ -4,8 +4,9 @@
 
 Reads `<routes folder>/a_genes.tsv` (gene id of release a, the name a matrix holds) and writes, in the same folder:
 
-- `idtrack_strict.tsv`: each id asked at release a for release b with `allow_bridges=False` (recorded links only);
-- `idtrack.tsv`: the same with inferred links (`allow_bridges=True`, the default);
+- `idtrack_strict.tsv`: each id asked at release a for release b with inferred links off (`inference=False`;
+  `allow_bridges=False` before IDTrack 0.2.0): recorded links only;
+- `idtrack.tsv`: the same with inferred links (the default);
 - `idtrack_symbol.tsv`: the name asked at release a (the default arguments otherwise);
 
 each with `a_gene`, `answers` (the best answer's target genes without version, `;`-joined), `status`, `all` (every
@@ -17,6 +18,13 @@ import json
 import os
 import sys
 import time
+
+
+def switch_off(api):
+    """The argument that turns inferred links off, in the loaded package's name: `inference` from IDTrack 0.2.0 on,
+    `allow_bridges` before (read here, as this module imports nothing of the benchmark package)."""
+    import inspect
+    return "inference" if "inference" in inspect.signature(type(api).convert_many).parameters else "allow_bridges"
 
 
 def main(graph, folder, a, b):
@@ -36,7 +44,7 @@ def main(graph, folder, a, b):
     for route, queries, bridges in (("idtrack_strict", ids, False), ("idtrack", ids, True),
                                     ("idtrack_symbol", names, True)):
         t0 = time.time()
-        res = api.convert_many(queries, from_release=a, to_release=b, allow_bridges=bridges)
+        res = api.convert_many(queries, from_release=a, to_release=b, **{switch_off(api): bridges})
         with open(os.path.join(folder, f"{route}.tsv"), "w", newline="") as fh:
             w = csv.writer(fh, delimiter="\t", lineterminator="\n")
             w.writerow(["a_gene", "answers", "status", "all"])

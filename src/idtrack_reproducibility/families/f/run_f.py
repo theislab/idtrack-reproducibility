@@ -188,6 +188,8 @@ def main():
     from idtrack_reproducibility.families import common as C
     from idtrack_reproducibility.families import lines as L
     from idtrack_reproducibility.families.f import h5ad
+    from idtrack_reproducibility import words as W
+    itf = W.interface(clone)
     log = lambda *x: print(time.strftime("%H:%M:%S"), *x, file=sys.stderr, flush=True)  # noqa: E731
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
@@ -251,12 +253,13 @@ def main():
         def make(dsets, folder, api_=api, order=None):
             names = order or list(dsets)
             return HarmonizeFeatures(f"f1_{cfg}", {k: dsets[k] for k in names}, folder, repo, to_release=TARGET,
-                                     final_database=fd, organism=a.organism, snapshot_release=TARGET,
-                                     from_release_by_dataset={k: releases[k] for k in names}, api=api_, verbosity=0)
+                                     organism=a.organism, snapshot_release=TARGET,
+                                     from_release_by_dataset={k: releases[k] for k in names}, api=api_, verbosity=0,
+                                     **W.arguments({"final_database": fd}, itf))
         t = time.time()
         h = make(datasets, cache)
         sec = time.time() - t
-        final_db = h.final_database
+        final_db = h.to_database if itf == "0.2" else h.final_database
         log(cfg, "constructed", round(sec, 1), "s; final database", final_db)
         # the answers
         n_all = sum(len(h.feature_names[d]) for d in handles)
@@ -276,9 +279,9 @@ def main():
                         emro, err = [et], (m.error.message if m.error is not None else str(row["reason"]))[:500]
                     a_ = dict(qid=f"f1|{d}|{name}", view="best", outcome=outcome, got=got,
                               apart=sorted(str(x) for x in (m.alternative_locus_genes or [])), status=st, match=m.match,
-                              tie=bool(m.tie), from_release=m.from_release, fallback=bool(m.from_release_fallback),
+                              tie=bool(m.tie), from_release=W.read_at(m, itf), fallback=bool(W.fallback(m, itf)),
                               final_database=final_db, flags=json.dumps(dict(no_corresponding=m.status in ("not_found", "unknown_version"),
-                                                                             no_conversion=m.status == "no_conversion",
+                                                                             no_conversion=W.status(m.status) == "unresolved",
                                                                              no_target=bool(m.no_target))),
                               error_type=et, error_mro=emro, error=err, traceback=None, seconds=round(sec / n_all, 6),
                               calls=1, path=None, conv_status=m.status, reason=text(row["reason"]), graph_id=m.graph_id,

@@ -21,7 +21,7 @@ answered gene is in the truth; ``answered_truth_none``; ``rightly_unanswered``; 
 (Ensembl's cross-references of the last release: the units are, by their definition, attached there to no gene; the
 BioMart tables of that release in the truth folder are read to check it); ``release_walk`` (the release-aware
 baseline: the genes the identifier's own last release attached it to, then Ensembl's record of gene events walked
-to the last release, the harness's walk); ``idtrack_recorded`` (``allow_bridges=False``) and ``idtrack_inferred``
+to the last release, the harness's walk); ``idtrack_recorded`` (inferred links off, ``inference=False``) and ``idtrack_inferred``
 (the default). The database's own service is shown as reach beside them: for UniProt and NCBI its answer is the
 record itself, which is the truth, so it is not scored against it.
 

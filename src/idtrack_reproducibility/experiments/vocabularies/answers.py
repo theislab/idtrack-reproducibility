@@ -11,7 +11,7 @@ Both write to `<data>/experiments/vocabularies/derived/answers/`, one schema (`C
   vocabulary at the list's release) or `coverage` (an identifier of a dataset of release R carried to a vocabulary's
   release V);
 - `route`: `walk` (Ensembl's gene-level record walked from R to V, every successor kept: the harness's
-  `Truth.walk_series`, non-strict), `idtrack_recorded` (IDTrack with `allow_bridges=False`), `idtrack_inferred`
+  `Truth.walk_series`, non-strict), `idtrack_recorded` (IDTrack with inferred links off, `inference=False`), `idtrack_inferred`
   (IDTrack with inferred links allowed);
 - `query`, `from_release`, `to_release`, `answer` (the unversioned gene ids reached, space-separated, sorted),
   `status` (one, tie, none, error, as the route gives it), `detail` (IDTrack's status and reason; the walk's count),
@@ -28,6 +28,7 @@ import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.vocabularies import roster
 from idtrack_reproducibility.experiments.vocabularies.date import read_tokens
@@ -174,13 +175,14 @@ def _convert(task):
         return path
     rows = []
     for route, bridges in (("idtrack_recorded", False), ("idtrack_inferred", True)):
-        res = _API.convert_many(queries, from_release=fr, to_release=to, allow_bridges=bridges)
+        res = _API.convert_many(queries, from_release=fr, to_release=to,
+                                **W.arguments(dict(inference=bridges), W.interface_of(_API)))
         for q, r in zip(queries, res):
             tg = sorted({t.split(".")[0] for t in r.targets()}) if r.status not in ("error",) else []
             st = "error" if r.status == "error" else ("tie" if len(tg) > 1 else ("one" if tg else "none"))
             rows.append(dict(piece=piece, list_id=lid, route=route, query=q, from_release=fr if fr else "",
                              to_release=to, answer=" ".join(tg), status=st,
-                             detail=f"{r.status}:{r.reason or ''}:{r.decided_by or ''}", fold=FO.fold(q)))
+                             detail=f"{r.status}:{(W.notes(r, W.interface_of(_API)) or ('',))[0]}:{r.decided_by or ''}", fold=FO.fold(q)))
     write(path, rows)
     return path
 

@@ -30,7 +30,7 @@ The portal's curation repository (`chanzuckerberg/single-cell-curation`) keeps, 
 
 ## IDTrack's answers
 
-`answers` (the only step that imports IDTrack) asks every removed id `convert(id, from_release=<old pin>, to_release=<new pin>)`, with recorded links only (`allow_bridges=False`) and with inferred links (the default), and stores every answer per line (`answers_<label>_<organism>.tsv`; the label is the version, or `git-<commit>` for a checkout); named ids are asked again with `explain=True` and kept whole.
+`answers` (the only step that imports IDTrack) asks every removed id `convert(id, from_release=<old pin>, to_release=<new pin>)`, with recorded links only (inferred links off, `inference=False` (`allow_bridges=False` before IDTrack 0.2.0)) and with inferred links (the default), and stores every answer per line (`answers_<label>_<organism>.tsv`; the label is the version, or `git-<commit>` for a checkout); named ids are asked again with `explain=True` and kept whole.
 
 ## What the ids held
 

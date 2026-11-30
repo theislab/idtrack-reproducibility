@@ -118,7 +118,7 @@ Every gene of the older release (its unversioned id is the unit) belongs to an *
 | `ensembl_walk_tiers` | where the gene-level record gives no gene at *b*, the transcript- and translation-level records: each transcript and translation of the gene at *a* walked through the same sessions, and the genes of *b* that hold the ids reached |
 | `release_aware` | the release-aware baseline: the list read with the gene table of its own release (stated: *a*), joined by gene id where *b* has the id, else `ensembl_walk` |
 | `release_aware_tiers` | the same with `ensembl_walk_tiers` |
-| `idtrack_strict` | IDTrack asked the id at release *a* for release *b*, recorded links only (`allow_bridges=False`): the best answer's targets |
+| `idtrack_strict` | IDTrack asked the id at release *a* for release *b*, recorded links only (inferred links off, `inference=False` (`allow_bridges=False` before IDTrack 0.2.0)): the best answer's targets |
 | `idtrack` | the same with inferred links (the default) |
 | `idtrack_symbol` | IDTrack asked the name at release *a* |
 | `oracle` | the gene of *b* that receives most of its molecules: the ceiling |

@@ -30,7 +30,9 @@ Two api generations answer the same calls (`_common.generation`):
   holds, so that the comparator compares answers, not formats. Error types are written as the nearest class that
   `d4c2dda` raised (the typed input errors derive from the built-in errors it raised); messages that name a renamed
   argument name it as `d4c2dda` did (counted in `meta_end.messages_mapped`); every result is checked to survive its
-  own JSON round trip (`meta_end.round_trips_checked`).
+  own JSON round trip (`meta_end.round_trips_checked`). A tree of IDTrack 0.2.0's interface (`words.interface`) is
+  asked in its names (`to_database`, `inference`) and read through `words` (`read_at`, `fallback`, `status`); its
+  batches are not classified (0.2.0 removed `API.classify`), so their answer holds `results` alone.
 """
 
 from __future__ import annotations
@@ -46,6 +48,7 @@ import signal
 import time
 import traceback
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.corpus import _common as C
 
 
@@ -138,7 +141,8 @@ def run_one(api, q):
 # Error classes whose names d4c2dda used itself; any other typed error is written as its nearest built-in base.
 _OLD_ERROR_NAMES = {"InactiveAtReleaseError", "UnknownVersionError", "SearchBudgetExceededError", "GraphMismatchError"}
 # Arguments the typed api renamed (one name per concept); a message is compared with them named as d4c2dda named them.
-_RENAMED_ARGUMENTS = {"allow_bridges": "go_external", "bridge_limit": "jump_limit", "identifiers": "identifier_list"}
+_RENAMED_ARGUMENTS = {"allow_bridges": "go_external", "inference": "go_external", "to_database": "final_database",
+                      "bridge_limit": "jump_limit", "identifiers": "identifier_list"}
 _RENAMED_ENGINE = {"identifier": "from_id"}
 COUNTS = {"round_trips_checked": 0, "messages_mapped": 0}
 
@@ -189,20 +193,28 @@ def round_trip(r) -> None:
     COUNTS["round_trips_checked"] += 1
 
 
-def old_conversion(r, strategy: str, explain: bool) -> dict:
-    """A typed ConversionResult as d4c2dda's `convert_identifier` returned it for one strategy."""
+def _given(r, of):
+    """The release given with a result's call (0.2's `read_at_given` as one release; 0.1's `from_release_given`)."""
+    if of == "0.2":
+        return None if r.read_at_given is None else r.read_at_given.release
+    return r.from_release_given
+
+
+def old_conversion(r, strategy: str, explain: bool, of: str = "0.1") -> dict:
+    """A typed ConversionResult (of interface `of`) as d4c2dda's `convert_identifier` returned it for one strategy."""
     round_trip(r)
     cands = r.view(strategy)
     targets = list(dict.fromkeys(c.target for c in cands))
+    given = _given(r, of)
     out = {
         "query_id": r.query_id,
         "graph_id": r.graph_id,
         "match": r.match,
         "known_versions": list(r.known_versions),
-        "from_release": r.from_release,
-        "from_release_inferred": r.from_release_inferred,
-        "from_release_given": r.from_release_given,
-        "from_release_fallback": r.from_release_fallback,
+        "from_release": W.read_at(r, of),
+        "from_release_inferred": (given is None or W.fallback(r, of)) if of == "0.2" else r.from_release_inferred,
+        "from_release_given": given,
+        "from_release_fallback": W.fallback(r, of),
         "from_databases": list(r.from_databases),
         "to_release": r.to_release,
         "strategy": strategy,
@@ -213,7 +225,7 @@ def old_conversion(r, strategy: str, explain: bool) -> dict:
         "tie": r.tie,
         "alternative_locus_genes": list(r.alternative_locus_genes),
         "no_corresponding": r.status in ("not_found", "unknown_version"),
-        "no_conversion": r.status == "no_conversion",
+        "no_conversion": W.status(r.status) == "unresolved",
         "no_target": r.no_target,
         "no_target_genes": list(r.no_target_genes),
         "error": None if r.error is None else {"type": r.error.type, "message": old_message(r.error.message, "")},
@@ -292,15 +304,17 @@ _LIST = {
 _MODES = {"ensembl_release": "release", "assembly_ensembl_release": "assembly_release"}
 
 
-def run_one_typed(api, q):
+def run_one_typed(api, q, of="0.1"):
+    """One call through the typed api of interface `of` (`words.interface`), its answer in d4c2dda's fields."""
     entry, a = q["entry"], dict(q["args"])
     if "go_external" in a:
         a["allow_bridges"] = a.pop("go_external")
+    a = W.arguments(a, of)
     if entry == "convert_identifier":
         strategy = a.pop("strategy", "best")
         explain = a.pop("explain", False)
         r = api.convert(a.pop("identifier"), explain=explain, **a)
-        return canon(old_conversion(r, strategy, explain))
+        return canon(old_conversion(r, strategy, explain, of))
     if entry == "track_convert":
         a.pop("deprioritize_lrg_genes", None)  # rule `lrg_copies`, as for d4c2dda
         prioritize = a.pop("prioritize_to_one_filter", False)
@@ -312,12 +326,12 @@ def run_one_typed(api, q):
         explain = a.pop("explain", False)
         lst = a.pop("identifier_list")
         res = api.convert_many(lst, explain=explain, **a)
-        bins = [api.classify([r], strategy) for r in res]
-        names = sorted(bins[0]) if bins else []
-        return {
-            "results": [canon(old_conversion(r, strategy, explain)) for r in res],
-            "classified": {k: [i for i, b in enumerate(bins) if b[k]] for k in names},
-        }
+        out = {"results": [canon(old_conversion(r, strategy, explain, of)) for r in res]}
+        if of == "0.1":
+            bins = [api.classify([r], strategy) for r in res]
+            names = sorted(bins[0]) if bins else []
+            out["classified"] = {k: [i for i, b in enumerate(bins) if b[k]] for k in names}
+        return out
     if entry == "infer_identifier_source":
         mode = a.get("mode", "assembly_ensembl_release")
         return canon(api.infer_source(a["id_list"], mode=_MODES.get(mode, mode),
@@ -394,9 +408,11 @@ def main(argv=None) -> None:
     t1 = C.now()
     api, gen = C.load_api(t["source"], link)
     t_load = C.now() - t1
-    ask = run_one if gen == "d4c2dda" else run_one_typed
+    of = W.interface(t["source"])
+    ask = run_one if gen == "d4c2dda" else (lambda api_, q_: run_one_typed(api_, q_, of))
     meta = {
-        "tree": args.tree, "commit": t["commit"], "generation": gen, "idtrack_file": idtrack.__file__,
+        "tree": args.tree, "commit": t["commit"], "generation": gen, "interface": of if gen != "d4c2dda" else None,
+        "idtrack_file": idtrack.__file__,
         "graph": os.path.basename(graph), "graph_real": os.path.realpath(graph), "corpus": os.path.abspath(corpus),
         "n": len(queries), "shuffle": args.shuffle, "timeout": args.timeout,
         "pythonhashseed": os.environ.get("PYTHONHASHSEED"), "host": os.uname().nodename,

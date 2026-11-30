@@ -8,12 +8,13 @@ The map (one per family, `families/<family>/limitations_map_outcomes.tsv`) has t
 own decisions; c, the graph lacks what the truth has; ...), `strata` (a regular expression on the stratum) and
 `when`, one of
 
-- `read_elsewhere`: the string was not read at the release asked (the answer says `from_release_fallback`, or the
-  string is not found or not converted at all): the class of a name the graph does not hold at that release;
+- `read_elsewhere`: the string was not read at the release asked (the answer says it read the string at another
+  release, `fallback`, or the string is not found or not converted at all): the class of a name the graph does not hold at that release;
 - `copy`: the answer's match is a copy of another item of the batch (`copy:<step>`);
 - `reason:<regular expression>`: the judge's reason for the wrong answer (the outcome's `reason`: `not expected:
-  XM_006530327`, `no answer`) matches it; `status:<regular expression>`: the answer's status (`no_target`) does: a
-  class the answer's own fields name;
+  XM_006530327`, `no answer`) matches it; `status:<regular expression>`: the answer's status in today's words
+  (`no_target`; a stored `no_conversion` is read as `unresolved`, `words.status`) does: a class the answer's own
+  fields name;
 - `any`: every wrong answer of the strata the rows above left.
 
 Every wrong outcome row (line and view) goes to the first map row whose `strata` and `when` hold; one table row per
@@ -29,6 +30,7 @@ import os
 import re
 import sys
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.families import limitations as LIM
 
 WHEN = ("read_elsewhere", "copy", "any")
@@ -49,7 +51,7 @@ def load_map(path):
 
 def read_elsewhere(ans):
     """The string was not read at the release asked: a fallback, or nothing found or converted."""
-    return bool(ans.get("fallback")) or ans.get("status") in ("not_found", "no_conversion")
+    return bool(ans.get("fallback")) or W.status(ans.get("status")) in ("not_found", "unresolved")
 
 
 def classify(m, stratum, ans):
@@ -59,7 +61,8 @@ def classify(m, stratum, ans):
             continue
         if r["when"] == "any" or (r["when"] == "copy" and (ans.get("match") or "").startswith("copy:")) or \
                 (r["when"] == "read_elsewhere" and read_elsewhere(ans)) or \
-                (r.get("field") is not None and r["field"][1].search(ans.get(r["field"][0]) or "")):
+                (r.get("field") is not None and r["field"][1].search(
+                    (W.status(ans.get("status")) if r["field"][0] == "status" else ans.get(r["field"][0])) or "")):
             return r
     return None
 

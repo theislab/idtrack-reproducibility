@@ -18,6 +18,7 @@ import resource
 import sys
 import time
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.corpus import _common as CC
 
@@ -192,6 +193,7 @@ class Tree:
         self.name = name
         self.cfg = CC.tree(name)
         self.gen = CC.generation(self.cfg["source"])
+        self.interface = W.interface(self.cfg["source"]) if self.gen != "d4c2dda" else None
         CC.use_clone(self.cfg["source"])
 
     def link(self, organism: str, workdir: str) -> str:
@@ -217,14 +219,14 @@ class Tree:
         kw.pop("strategy", None)
         if "go_external" in kw:
             kw["allow_bridges"] = kw.pop("go_external")
-        return api.convert(identifier, **kw)
+        return api.convert(identifier, **W.arguments(kw, self.interface))
 
     def convert_many(self, api, identifiers, **kw):
         if self.gen == "d4c2dda":
             return api.convert_identifier_multiple(identifiers, verbose=False, **kw)
         kw = dict(kw)
         kw.pop("strategy", None)
-        return api.convert_many(identifiers, **kw)
+        return api.convert_many(identifiers, **W.arguments(kw, self.interface))
 
     def gene_to_database(self, api, gene, database, release):
         if self.gen == "d4c2dda":
