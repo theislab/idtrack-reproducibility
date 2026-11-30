@@ -1,12 +1,14 @@
 """The statements of experiments `record` and `joins`, read back from their tables (docs/experiments/record.md,
-"Facts"): each with its count, its total, its interval and the table it comes from.
+"Facts"): each count with its total, its Wilson interval and the table it comes from. IDTrack's routes are read on
+the open half of the fold only.
 
-Usage: python -m idtrack_reproducibility.experiments.record.facts --organism <o> [--cohort <release>]
+Usage: python -m idtrack_reproducibility.experiments.record.facts --organism <o>
 
-Writes `experiments/record/<organism>/facts.tsv` (statement, n, total, share, lo, hi, source) and prints it. IDTrack's
-routes are read on the open half of the fold only.
+Writes `experiments/record/<organism>/facts_<part>.tsv` (cohorts, events, census, churn, studied_changed, agree,
+joins_safety, joins_named, joins_alone, joins_curve, joins_margin) and prints a digest.
 """
 import argparse
+import glob
 import os
 
 import pandas as pd
@@ -14,70 +16,217 @@ import pandas as pd
 from idtrack_reproducibility.experiments.record import history as HI
 from idtrack_reproducibility.harness import harness_lib as H
 
-YEARS = (5, 10)
+NAMED_PAIRS = ((75, 84), (84, 93), (93, 98), (98, 110), (75, 98), (84, 98), (93, 110), (98, 115), (110, 115), (75, 115))
+GENE_TIER = ("replaced_one_to_one", "replaced_merged", "replaced_split")
 
 
-def rows_share(name, n, tot, source):
-    lo, hi = H.wilson(n, tot) if tot else (float("nan"), float("nan"))
-    return dict(statement=name, n=int(n), total=int(tot), share=round(n / tot, 4) if tot else "", lo=round(lo, 4),
-                hi=round(hi, 4), source=source)
+def wil(n, t):
+    lo, hi = H.wilson(n, t) if t else (float("nan"), float("nan"))
+    return round(n / t, 5) if t else None, round(lo, 5), round(hi, 5)
 
 
-def fates_facts(d, cohort):
-    f = pd.read_csv(os.path.join(d, "fates_summary.tsv"), sep="\t")
-    out = []
-    for unit in ("gene_id", "symbol"):
-        for st in ("all", "protein_coding|names:named", "names:named", "studied:top1000", "studied:pubs_gt100",
-                   "protein_coding|studied:top1000"):
-            if unit == "gene_id" and st.startswith("protein_coding|names"):
-                st = "group:protein_coding"
-            x = f[(f.release == cohort) & (f.unit == unit) & (f.stratum == st)]
-            for _, r in x.iterrows():
-                out.append(rows_share(f"{unit}s of {cohort}, {st}: {r.fate} at {r.target}", r.n, r.total,
-                                      "fates_summary.tsv"))
+def cohorts(h_rels, assemblies, dates):
+    """The cohorts read: the first release, the first of the last assembly, and the releases nearest to 5 and 10 years
+    before the target."""
+    rels = [r for r in h_rels if r < HI.TARGET]
+    last_asm = assemblies.get(HI.TARGET)
+    out = {"first": rels[0], "first_of_assembly": min(r for r in rels if assemblies.get(r) == last_asm)}
+    t = dates.get(HI.TARGET, (None,))[0]
+    for y in (5, 10):
+        if t:
+            cand = [(abs((t - dates[r][0]).days / 365.25 - y), r) for r in rels if r in dates]
+            out[f"{y}_years"] = min(cand)[1]
     return out
 
 
-def joins_facts(org):
-    import glob
+def part_cohorts(d, which):
+    f = pd.read_csv(os.path.join(d, "fates_summary.tsv"), sep="\t")
+    ids = pd.read_csv(os.path.join(d, "fates_ids.tsv.gz"), sep="\t", dtype=str, keep_default_na=False, usecols=["release", "region", "group", "fate",
+                                                                               "place", "name_class"])
+    rows = []
+    for label, R in which.items():
+        for unit, strata in (("gene_id", ("all", "group:protein_coding", "names:named", "studied:top1000",
+                                          "studied:pubs_gt100", "region:par_x", "region:par_y", "region:patch_fix",
+                                          "region:patch_novel", "region:hap")),
+                             ("symbol", ("all", "protein_coding|names:named", "names:placeholder",
+                                         "named|studied:top1000", "named|studied:pubs_gt100"))):
+            for st in strata:
+                x = f[(f.release == R) & (f.unit == unit) & (f.stratum == st)]
+                for _, r in x.iterrows():
+                    rows.append(dict(cohort=label, release=R, date=r.date, unit=unit, stratum=st, fate=r.fate, n=r.n,
+                                     total=r.total, share=r.share, lo=r.lo, hi=r.hi))
+                if unit == "gene_id" and not x.empty:
+                    tot = int(x.total.iloc[0])
+                    g = int(x[x.fate.isin(GENE_TIER)].n.sum())
+                    rows.append(dict(cohort=label, release=R, date=x.date.iloc[0], unit=unit, stratum=st,
+                                     fate="replaced_gene_record", n=g, total=tot, **dict(zip(("share", "lo", "hi"), wil(g, tot)))))
+        # the place split of no recorded successor (primary)
+        y = ids[(ids.release == str(R)) & (ids.region == "primary")]
+        for gs, z in (("all", y), ("group:protein_coding", y[y.group == "protein_coding"])):
+            tot = len(z)
+            for place, n in z[z.fate == "no_recorded_successor"].place.value_counts().items():
+                rows.append(dict(cohort=label, release=R, date="", unit="gene_id", stratum=gs,
+                                 fate=f"no_recorded_successor:{place}", n=int(n), total=tot,
+                                 **dict(zip(("share", "lo", "hi"), wil(int(n), tot)))))
+    return pd.DataFrame(rows)
+
+
+def part_events(d):
+    e = pd.read_csv(os.path.join(d, "events_per_release.tsv"), sep="\t")
+    tot = e.retired_for_good.sum()
+    e = e.sort_values("retired_for_good", ascending=False)
+    e["cum_share"] = (e.retired_for_good.cumsum() / tot).round(4)
+    e["rank"] = range(1, len(e) + 1)
+    return e[["rank", "release", "previous", "date", "assembly", "assembly_change", "born", "retired",
+              "retired_for_good", "retired_protein_coding", "renamed", "renamed_named_to_named",
+              "renamed_placeholder_to_named", "renamed_to_unnamed", "cum_share"]]
+
+
+def part_census(d):
+    c = pd.read_csv(os.path.join(d, "census_symbols.tsv.gz"), sep="\t", keep_default_na=False)
+    c = c[(c.name_class == "named") & (c.family_label == 0)]
+    rows = []
+    for gs, z in (("all", c), ("protein_coding", c[c.biotypes.str.contains("protein_coding")])):
+        hp = z[(z.handover_by_place == "1") | (z.handover_by_place == 1)]
+        rows += [dict(gene_set=gs, measure="named symbols, two or more lineages by record", n=len(z)),
+                 dict(gene_set=gs, measure="... of which passed from one lineage to another (record)",
+                      n=int((z.handover.astype(int) == 1).sum())),
+                 dict(gene_set=gs, measure="... passed between genes apart by record and by place", n=len(hp)),
+                 dict(gene_set=gs, measure="... of these with every pair of places compared",
+                      n=int((hp.place_undecided.astype(str) == "0").sum())),
+                 dict(gene_set=gs, measure="... held by two or more lineages at one release (record)",
+                      n=int((z.concurrent.astype(int) == 1).sum()))]
+    return pd.DataFrame(rows), c
+
+
+def part_churn(d):
+    s = pd.read_csv(os.path.join(d, "churn_strata.tsv"), sep="\t")
+    keep = ("all", "group:protein_coding", "committee_symbol", "studied:top1000", "studied:top5000",
+            "studied:pubs_gt100", "gencc", "protein_coding:studied:top1000", "protein_coding:gencc")
+    s = s[s.stratum.isin(keep)]
+    g = pd.read_csv(os.path.join(d, "churn_genes.tsv.gz"), sep="\t", keep_default_na=False)
+    g["pubs"] = pd.to_numeric(g.pubs, errors="coerce").fillna(0)
+    top = []
+    for k in ("id_changed", "renamed_named"):
+        z = g[g[k].astype(int) == 1].sort_values(["pubs", "gene_id"], ascending=[False, True]).head(10)
+        for _, r in z.iterrows():
+            top.append(dict(rule=f"the 10 genes of 115 with the most publications among those with {k}",
+                            gene_id=r.gene_id, name=r["name"], biotype=r.biotype, pubs=int(r.pubs),
+                            predecessors=r.predecessors, names=r.names))
+    return s, pd.DataFrame(top)
+
+
+def part_agree(d):
+    p = os.path.join(d, "agree_summary.tsv")
+    if not os.path.exists(p):
+        return pd.DataFrame()
+    a = pd.read_csv(p, sep="\t")
+    g = a.groupby(["gene_set", "comparison", "verdict"])[["n"]].sum().reset_index()
+    tot = a[a.verdict == "agree"].groupby(["gene_set", "comparison"]).total.sum()
+    g["total"] = [tot.get((r.gene_set, r.comparison), 0) for r in g.itertuples()]
+    g["share"] = (g.n / g.total).round(5)
+    return g
+
+
+def read_pairs(org):
     parts = sorted(glob.glob(os.path.join(HI.out_dir("joins", org), "pairs*.tsv.gz")))
-    if not parts:
-        return []
-    x = pd.concat(pd.read_csv(p, sep="\t", usecols=["r1", "r2", "years_apart", "assembly_change", "list", "gene_set", "stratum",
-                                         "route", "asked", "kept", "kept_with_others", "swapped", "kept_t2",
-                                         "swapped_t2", "swapped_by_place", "harm", "restored"]) for p in parts)
-    x = x[(x.list == "all") & (x.assembly_change == 0)]
-    out = []
-    for yrs in YEARS:
-        w = x[(x.years_apart - yrs).abs() <= 0.5]
-        for gs in ("all", "protein_coding"):
-            for route in ("id", "symbol", "release_aware", "recipe", "idtrack"):
-                st = "fold:open" if route.startswith("idtrack") else "all:all"
-                s = w[(w.gene_set == gs) & (w.stratum == st) & (w.route == route)]
-                if s.empty:
-                    continue
-                kept = (s.kept + s.kept_t2) / s.asked
-                wrong = (s.swapped + s.swapped_t2 + s.kept_with_others + s.swapped_by_place) / s.asked
-                out.append(dict(statement=f"within one assembly, {yrs}+-0.5 years apart, {gs}, route {route} ({st}): "
-                                          f"kept share median {kept.median():.4f} (min {kept.min():.4f}, max "
-                                          f"{kept.max():.4f}); wrong-row share median {wrong.median():.5f} (max "
-                                          f"{wrong.max():.5f}); over {len(s)} pairs",
-                                n=int(s.kept.sum() + s.kept_t2.sum()), total=int(s.asked.sum()), share="", lo="",
-                                hi="", source="joins pairs.tsv.gz"))
+    return pd.concat(pd.read_csv(p, sep="\t") for p in parts) if parts else pd.DataFrame()
+
+
+def rates(x):
+    x = x.copy()
+    x["kept_all"] = x.kept + x.kept_t2
+    x["wrong"] = x.swapped + x.swapped_t2 + x.kept_with_others + x.kept_with_others_t2 + x.swapped_by_place
+    x["swapped_record"] = x.swapped + x.swapped_t2 + x.kept_with_others + x.kept_with_others_t2
+    x["lost"] = x[[c for c in x.columns if c.startswith("lost_")]].sum(axis=1)
+    for c in ("kept_all", "wrong", "swapped_record", "lost", "matched_undecided", "matched_same_place", "restored",
+              "harm"):
+        x[c + "_share"] = (x[c] / x.asked).round(5)
+    return x
+
+
+def part_joins(org):
+    P = read_pairs(org)
+    if P.empty:
+        return {}
+    P = rates(P)
+    out = {}
+    base = P[(P.list == "all")]
+    st_of = lambda route: "fold:open" if route.startswith("idtrack") else "all:all"  # noqa: E731
+    sel = base[base.apply(lambda r: r.stratum == st_of(r.route), axis=1)]
+    rows = []
+    for y in (5, 10):
+        w = sel[((sel.years_apart - y).abs() <= 0.5) & (sel.assembly_change == 0)]
+        for (gs, route), z in w.groupby(["gene_set", "route"]):
+            rows.append(dict(years=y, gene_set=gs, route=route, pairs=len(z), kept_median=z.kept_all_share.median(),
+                             kept_min=z.kept_all_share.min(), lost_median=z.lost_share.median(),
+                             wrong_record_median=z.swapped_record_share.median(),
+                             wrong_record_max=z.swapped_record_share.max(), wrong_median=z.wrong_share.median()))
+    out["safety"] = pd.DataFrame(rows)
+    named = []
+    for lst in ("all", "vendor"):
+        b = P[P.list == lst]
+        for r1, r2 in NAMED_PAIRS:
+            z = b[(b.r1 == r1) & (b.r2 == r2)]
+            z = z[z.apply(lambda r: r.stratum == st_of(r.route), axis=1)]
+            named.append(z)
+    cols = ["r1", "r2", "years_apart", "assembly_change", "list", "gene_set", "stratum", "route", "asked", "kept_all",
+            "lost", "swapped_record", "matched_same_place", "swapped_by_place", "matched_undecided", "restored", "harm",
+            "lost_left_out_by_filter", "lost_renamed", "lost_replaced", "lost_replaced_t2", "lost_retired_gene_there",
+            "lost_retired_no_gene_there", "lost_retired_undecided", "new", "list_b"]
+    out["named"] = pd.concat(named)[cols] if named else pd.DataFrame()
+    curve = sel.groupby(["gene_set", "route", "assembly_change", "releases_apart"]).agg(
+        pairs=("asked", "size"), kept=("kept_all_share", "median"), lost=("lost_share", "median"),
+        wrong_record=("swapped_record_share", "median"), wrong=("wrong_share", "median")).reset_index()
+    out["curve"] = curve
+    # IDTrack's margin over the release-aware baseline and the recipe, open half, pairs where it was asked
+    op = base[base.stratum == "fold:open"]
+    m = []
+    for (gs, r1, r2), z in op.groupby(["gene_set", "r1", "r2"]):
+        z = z.set_index("route")
+        if "idtrack" not in z.index:
+            continue
+        for other in ("release_aware", "recipe", "hybrid", "symbol", "id"):
+            if other in z.index:
+                m.append(dict(gene_set=gs, r1=r1, r2=r2, versus=other, asked=int(z.loc["idtrack", "asked"]),
+                              kept_idtrack=int(z.loc["idtrack", "kept_all"]), kept_other=int(z.loc[other, "kept_all"]),
+                              wrong_idtrack=int(z.loc["idtrack", "wrong"]), wrong_other=int(z.loc[other, "wrong"]),
+                              undecided_idtrack=int(z.loc["idtrack", "matched_undecided"] + z.loc["idtrack", "matched_same_place"]),
+                              undecided_other=int(z.loc[other, "matched_undecided"] + z.loc[other, "matched_same_place"])))
+    out["margin"] = pd.DataFrame(m)
+    al = sorted(glob.glob(os.path.join(HI.out_dir("joins", org), "lists_alone.*tsv.gz")) +
+                glob.glob(os.path.join(HI.out_dir("joins", org), "lists_alone.tsv.gz")))
+    al = sorted(set(p for p in al if "symbols" not in p))
+    if al:
+        A = pd.concat(pd.read_csv(p, sep="\t") for p in al)
+        A = A[A.apply(lambda r: (r.r1, r.r2) in NAMED_PAIRS, axis=1)]
+        out["alone"] = A
     return out
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--organism", required=True)
-    ap.add_argument("--cohort", type=int, default=None)
     a = ap.parse_args(argv)
     d = HI.out_dir("record", a.organism)
-    cohort = a.cohort or min(H.gtf_releases(a.organism))
-    out = fates_facts(d, cohort) + joins_facts(a.organism)
-    pd.DataFrame(out).to_csv(os.path.join(d, "facts.tsv"), sep="\t", index=False)
-    for r in out:
-        print(r["statement"], r["n"], r["total"], r["share"], sep="\t")
+    ev = pd.read_csv(os.path.join(d, "events_per_release.tsv"), sep="\t")
+    rels = sorted(set(ev.release) | set(ev.previous))
+    asm = dict(zip(ev.release, ev.assembly))
+    asm[min(rels)] = H.gtf_assemblies(a.organism).get(min(rels), asm.get(min(rels)))
+    dates = {int(r): (pd.Timestamp(x).date(), "") for r, x in zip(ev.release, ev.date) if isinstance(x, str) and x}
+    which = cohorts(rels, asm, dates)
+    parts = {"cohorts": part_cohorts(d, which), "events": part_events(d)}
+    parts["census"], _ = part_census(d)
+    parts["churn"], parts["studied_changed"] = part_churn(d)
+    parts["agree"] = part_agree(d)
+    for k, v in part_joins(a.organism).items():
+        parts["joins_" + k] = v
+    for k, v in parts.items():
+        v.to_csv(os.path.join(d, f"facts_{k}.tsv"), sep="\t", index=False)
+    print("cohorts:", which)
+    for k in ("census", "churn", "agree"):
+        print(f"--- {k}")
+        print(parts[k].to_string(index=False))
 
 
 if __name__ == "__main__":

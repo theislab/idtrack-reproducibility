@@ -37,8 +37,9 @@ COMMITTEE_DBS = {"HGNC", "MGI", "VGNC", "HGNC_curated_gene", "HGNC_automatic_gen
 # with), else `named`. A bare UniProt accession is not among them: its form matches 77 of HGNC's approved and previous
 # symbols (H2AC11, O3FAR1); Ensembl displayed UniProt names as entry names (Q8N507_HUMAN). The patterns, in order:
 PLACEHOLDER_PATTERNS = (
-    ("accession", re.compile(r"^[A-Z]{1,2}\d{5,8}\.\d+$")),        # a GenBank accession with its version: AC012345.1
-    ("clone", re.compile(r"^[A-Za-z0-9]+-[A-Za-z0-9]+\.\d+$")),   # a clone and a serial: RP11-34P13.7, CTD-2588J6.1
+    ("accession", re.compile(r"^[A-Z]{1,2}\d{5,8}(\.\d+)+(-\d+)?$")),  # a GenBank accession with its version: AC012345.1,
+    # AC016722.4.1 (a further serial), AB019438.1-6
+    ("clone", re.compile(r"^[A-Za-z0-9]+-[A-Za-z0-9]+(\.\d+)+$")),  # a clone and a serial: RP11-34P13.7, CTB-51A17.1.1
     ("refseq", re.compile(r"^[NXYAW][MRPC]_\d+(\.\d+)?$")),         # a RefSeq accession: NP_071745.1
     ("uniprot_entry_name", re.compile(r"^[A-Z0-9]{1,11}_(HUMAN|MOUSE|PIG|MACMU|MACFA)$")),  # Q8N507_HUMAN
     ("ncbi_loc", re.compile(r"^LOC\d+$")),                         # NCBI's interim name of a gene id: LOC100287102
