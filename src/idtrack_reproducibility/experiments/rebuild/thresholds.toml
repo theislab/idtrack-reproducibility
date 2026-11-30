@@ -1,0 +1,26 @@
+# The rebuilding rules' thresholds, fixed before any link was scored (docs/experiments/rebuild.md gives this file's
+# sha256). A share is of a gene's exonic bases: the union of the exons of all its transcripts on its strand.
+
+[exon_overlap]
+# (c) one-to-one: the two genes are each other's best partner by shared exonic bases (on the same sequence and
+# strand), and the shared bases are at least this share of each gene's exonic bases.
+one_to_one = 0.5
+# (d) one-to-many and many-to-one: the shared bases are at least this share of one of the two genes' exonic bases
+# (the smaller gene lies mostly within the other), so a gene may be linked to several.
+containment = 0.5
+# The same two rules at these shares, reported as curves beside the fixed ones (never used to choose a share).
+sweep = [0.1, 0.25, 0.5, 0.75, 0.9]
+
+[ensembl_published]
+# (e) Ensembl's stable-id mapping as Ruffier et al. 2017 (Database, bax020) publish it, without its penalties for a
+# change of biotype: two exons are the same where they share at least this share of the longer exon's bases ...
+exon = 0.9
+# ... two transcripts are the same where the same exons make at least this share of the union of their exon sets ...
+transcript = 0.25
+# ... and two genes are linked where they hold a pair of the same transcripts.
+
+[assembly]
+# Across a change of assembly an old gene's exons are mapped through Ensembl's chain file; the mapping is kept where
+# at least this share of the gene's exonic bases aligns in one group of one sequence and strand (the harness's
+# `assembly_map.MIN_ALIGNED`).
+min_aligned = 0.5
