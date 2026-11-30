@@ -9,6 +9,7 @@ Steps (each `python -m idtrack_reproducibility.experiments.uc_gwas.<step>`; `ste
   archived gene tables with the recorded history walked, the composite of the careful routes);
 - `answers`: IDTrack's answers, named by the package's version;
 - `score`: every route against the truths of place and NCBI's dated symbol;
+- `examples`: the named cases and the reproducers of the package's faults, by rules fixed before looking;
 - `enrich`: the end-to-end demonstration (a trait gene-set library built from the reported genes, used as published);
 - `control`: the constraint table of an older assembly joined to current genes (where an id route is safe);
 - `report`: the tables a reader sees.

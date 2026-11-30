@@ -29,7 +29,7 @@ STEPS = [
          after=["score"]),
     step("enrich", "enrich", args=["--version", "<version>"], writes=["scores/<version>/enrich/"], after=["score"],
          memory_gb=4, hours=0.5),
-    step("control_routes", "control", args=["routes"], writes=["control/rows.tsv.gz"], after=["fetch"], memory_gb=7,
+    step("control_routes", "control", args=["routes"], writes=["control/rows.tsv.gz"], after=["fetch"], memory_gb=4,
          hours=0.5),
     step("control_answers", "control", args=["answers", "--graph", "<graph>", "--version", "<version>"],
          writes=["answers/<version>/control.tsv.gz"], after=["control_routes"], memory_gb=4, hours=0.25, package=True),

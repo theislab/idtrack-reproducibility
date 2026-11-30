@@ -72,7 +72,7 @@ python -m idtrack_reproducibility.experiments.uc_gwas.control score --version <I
 python -m idtrack_reproducibility.experiments.uc_gwas.report --version <IDTrack version>
 ```
 
-`steps.STEPS` lists the same steps with what each reads and writes, its cores, memory and wall time. The gnomAD files are fetched from their addresses in `sources.tsv` (fixed release files) and taken into the store with `--import-local`. Only `answers`, `control answers` and the steps after them depend on IDTrack: a new version of the package remakes those alone. The two steps that load every archived gene table (`routes`, `control routes`) need about 6 GB of memory; every other step needs less than 4 GB and a few minutes on one core.
+`steps.STEPS` lists the same steps with what each reads and writes, its cores, memory and wall time. The gnomAD files are fetched from their addresses in `sources.tsv` (fixed release files) and taken into the store with `--import-local`. Only `answers`, `control answers` and the steps after them depend on IDTrack: a new version of the package remakes those alone. The step `routes`, which loads every archived gene table, needs about 6 GB of memory and three minutes; every other step needs less than 4 GB and a few minutes on one core.
 
 ## What is stored for good and what is rebuilt
 
