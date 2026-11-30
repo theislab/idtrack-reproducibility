@@ -241,3 +241,16 @@ def test_fasta_header_ignores_the_description():
                         "gene:ENSMFAG00000040727.1 gene_biotype:protein_coding transcript_biotype:protein_coding "
                         "gene_symbol:PARD6G description:par-6 family [Source:NCBI gene (formerly Entrezgene);Acc:1]")
     assert (h["gene_id"], h["gene_version"], h["seqname"]) == ("ENSMFAG00000040727", "1", "18")
+
+
+def test_region_from_the_assembly_exceptions(monkeypatch):
+    pr = object.__new__(SC.Products)
+    pr.org = "x"
+    pr._genes = {1: {"HAP": dict(region="primary", seqname="HSCHR6_MHC_COX", start="10", end="20"),
+                     "PARY": dict(region="primary", seqname="Y", start="100", end="200"),
+                     "REF": dict(region="primary", seqname="6", start="10", end="20"),
+                     "PATCH": dict(region="patch", seqname="HG1_PATCH", start="1", end="2")}}
+    pr._exc = {1: [dict(seqname="HSCHR6_MHC_COX", type="HAP", start="1", end="9"),
+                   dict(seqname="Y", type="PAR", start="50", end="300")]}
+    assert [pr.region(g, 1) for g in ("HAP", "PARY", "REF", "PATCH", "NONE")] == \
+        ["haplotype_or_patch", "par", "primary", "patch", ""]

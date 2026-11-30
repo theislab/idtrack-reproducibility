@@ -39,6 +39,7 @@ VERDICTS = ["same", "part", "copy", "touch", "elsewhere", "no_gene", "unaligned"
 JUDGED = VERDICTS[:6]  # the verdicts of a pair the instrument judged (it abstains on the last two)
 RIGHT = ("same", "part")
 ORDER = VERDICTS + ["not_evaluated"]  # from the strongest agreement to abstention
+REGIONS = ("primary", "patch", "haplotype_or_patch", "par")  # the headline is the primary assembly's; the others apart
 RELEASED_TREE = "r2"  # the modest run whose answers the release gives (README, "Trees")
 
 
@@ -79,6 +80,33 @@ class Products:
                       for r in H.read_tsv(os.path.join(d, "place.tsv.gz"))}
         self.models = {}
         self.asm = H.gtf_assemblies(org)
+
+    def region(self, g, L):
+        """Where the old gene lay at its release: `patch` (the truth's GTF of patches), `haplotype_or_patch` (a
+        sequence that Ensembl's assembly exceptions of that release list as a haplotype or a patch: GRCh37's main GTF
+        holds the alternative haplotypes' genes), `par` (the pseudoautosomal copy, within a `PAR` exception), else
+        `primary` (the reference sequence)."""
+        if not hasattr(self, "_genes"):
+            self._genes, self._exc = {}, {}
+        if L not in self._genes:
+            self._genes[L] = H.gtf_genes(self.org, L) or {}
+            p = os.path.join(H.truth_dir(self.org), "exceptions", f"{L}.tsv")
+            self._exc[L] = H.read_tsv(p) if os.path.exists(p) else []
+        row = self._genes[L].get(g)
+        if row is None:
+            return ""
+        if row.get("region") == "patch":
+            return "patch"
+        seq, start, end = row["seqname"], int(row["start"]), int(row["end"])
+        for e in self._exc[L]:
+            if e["seqname"] != seq:
+                continue
+            t = e["type"].upper()
+            if t.startswith(("HAP", "PATCH")):
+                return "haplotype_or_patch"
+            if t == "PAR" and int(e["start"]) <= start and end <= int(e["end"]):
+                return "par"
+        return "primary"
 
     def model(self, T):
         if T not in self.models:
@@ -219,7 +247,7 @@ def links(pr, org, ctl):
                          change="across" if pr.asm[L] != pr.asm[T] else "within", lineage=k["lineage"],
                          fold=k.get("fold") or U.fold(k["lineage"]),
                          x_class=ev["cls"] if ev else "", x_named=";".join(ev["named"]) if ev else "",
-                         x_region=pr.seq[(x, L, T)]["region"] if ev else "",
+                         x_region=pr.region(x, L) if ev else "",
                          multicopy=int(ev["multicopy"]) if ev else "", group=ev["group"] if ev else "",
                          verdict=v, identical=int(bool(ev and y in ev["identical"])),
                          place=pr.place_verdict(x, L, T, y), successors=n_succ[(k["x"], k["L"], k["T"])],
@@ -367,7 +395,7 @@ def answers(pr, org, units):
         name = names_at[L].get(g, "")
         sym = sorted(by_name_t.get(name, set())) if name else []
         row = dict(gene_id=g, release=L, lineage=r["lineage"], fold=r["fold"],
-                   change="across" if pr.asm[L] != pr.asm[T] else "within", region=r["region"],
+                   change="across" if pr.asm[L] != pr.asm[T] else "within", region=pr.region(g, L),
                    group=r["group"], gene_biotype=r["gene_biotype"], seq_class=ev["cls"], seq_named=";".join(ev["named"]),
                    seq_named_biotype=";".join(bt_t.get(x, "") for x in ev["named"]),
                    multicopy=int(ev["multicopy"]), identical=";".join(sorted(ev["identical"])), name=name)
@@ -437,7 +465,7 @@ def undetermined(pr, org):
             genes = sorted({base(x) for x in (got or "").split(";") if x})
             v, vs = verdict_of_set(pr, g, L, P.TARGET, genes)
             rows.append(dict(qid=qid, kind=kind, view=view, gene_id=g, fold=pr.seq[(g, L, P.TARGET)]["fold"],
-                             region=pr.seq[(g, L, P.TARGET)]["region"], from_release=q.get("from_release"), last_release=L,
+                             region=pr.region(g, L), from_release=q.get("from_release"), last_release=L,
                              got=";".join(genes), verdict=v, verdicts=";".join(vs), seq_class=pr.seq[(g, L, P.TARGET)]["class"],
                              reason=reason))
     _write(os.path.join(P.results(org), "scores", "undetermined.tsv"),
@@ -460,7 +488,7 @@ def place_vs_sequence(pr, org):
             rel = "both_none" if (r["class"] == "none" and p["place_class"] == "none") else "neither_names"
         else:
             rel = "sequence_only" if sn else "place_only"
-        rows.append(dict(gene_id=g, release=L, fold=r["fold"], region=r["region"], group=r["group"], seq_class=r["class"],
+        rows.append(dict(gene_id=g, release=L, fold=r["fold"], region=pr.region(g, L), group=r["group"], seq_class=r["class"],
                          seq_named=r["named"], place_class=p["place_class"], place_named=p["place_named"],
                          relation=rel, seq_hits=r["hits"], place_hits=p["place_hits"]))
     _write(os.path.join(P.results(org), "scores", "place_vs_sequence.tsv"),
@@ -519,7 +547,7 @@ def headlines(org, link_rows, answer_rows):
         return lambda r: r.get(f) in RIGHT
 
     scopes = ["within", "across", "all"] + sorted({f"{r['assembly']} to {r['target_assembly']}" for r in link_rows})
-    for region in ("primary", "patch"):
+    for region in REGIONS:
         for scope in scopes:
             def inscope(r):
                 return scope == "all" or r["change"] == scope or f"{r['assembly']} to {r['target_assembly']}" == scope
@@ -538,7 +566,7 @@ def headlines(org, link_rows, answer_rows):
             add("recorded_old_genes_include_right", scope, region, xs, lambda r: r["best"] in RIGHT)
             add("recorded_old_genes_every_successor_right", scope, region, xs, lambda r: r["all_right"],
                 "per old gene: every recorded successor is that gene or holds part of it")
-    for region in ("primary", "patch"):
+    for region in REGIONS:
         prim = [r for r in answer_rows if r["region"] == region]
         for change in ("within", "across", "all"):
             rows = [r for r in prim if change == "all" or r["change"] == change]
@@ -623,7 +651,7 @@ def paired(org, answer_rows):
     sequence names exactly one gene at the target, every line in the denominator (no answer counts as not right);
     all such lines, and those where Ensembl's record (both tiers) ends."""
     out = []
-    for region in ("primary", "patch"):
+    for region in REGIONS:
         for change in ("within", "across", "all"):
             base_rows = [r for r in answer_rows if r["fold"] == "open" and r["region"] == region
                          and (change == "all" or r["change"] == change) and r["seq_class"] in I.NAMED]
