@@ -1,19 +1,30 @@
 """The steps of the task `mutations` (gathered by `crossmodal/steps.py`)."""
 from idtrack_reproducibility.experiments.spine import Step
 
-ORGANISMS = ('homo_sapiens',)
-_TODO = "not yet measured"
+ORGANISMS = ("homo_sapiens",)
+TRUTH = ("truth/homo_sapiens/ncbi", "truth/homo_sapiens/hgnc", "truth/homo_sapiens/gtf", "truth/homo_sapiens/core_xref",
+         "truth/homo_sapiens/exons", "truth/homo_sapiens/chain")
 
 STEPS = [
-    Step("mutations_fetch", ".mutations.fetch", "the task's inputs, once, into raw/mutations/", writes=("raw/mutations/index.tsv",),
-         fetches=True, memory_gb=2, hours=1, measured=_TODO),
-    Step("mutations_units", ".mutations.units", "the task's units and their truth", writes=("tables/mutations/units.tsv.gz",),
-         after=("mutations_fetch",), memory_gb=4, hours=1, measured=_TODO),
+    Step("mutations_fetch", ".mutations.fetch", "the portal's study list and the chosen studies' mutation tables",
+         writes=("raw/mutations/index.tsv", "raw/mutations/cbioportal_studies.json",
+                 "raw/mutations/datahub/*/data_mutations.txt"),
+         fetches=True, memory_gb=1, hours=1, measured="the pilot's fetch on the login node: 309 MB in about 15 minutes"),
+    Step("mutations_units", ".mutations.units", "one unit per study, symbol and gene id, with its truth by place",
+         writes=("tables/mutations/units.tsv.gz", "tables/mutations/studies.tsv", "tables/mutations/dropped.tsv"),
+         after=("mutations_fetch",), reads=TRUTH, memory_gb=1, hours=0.5,
+         measured="job idtrack_ms_crossmodal_mutations_units (with routes): 0.45 GB, 44 s"),
     Step("mutations_routes", ".mutations.routes", "the routes without IDTrack and the questions to IDTrack",
-         writes=("routes/mutations.tsv.gz", "queries/mutations.tsv.gz"), after=("mutations_units",), memory_gb=4, hours=1,
-         measured=_TODO),
+         writes=("routes/mutations.tsv.gz", "queries/mutations.tsv.gz"), after=("mutations_units",), reads=TRUTH,
+         memory_gb=1, hours=0.5, measured="job idtrack_ms_crossmodal_mutations_units (with units): 0.45 GB, 44 s"),
 ]
 
-SOURCES = []
+SOURCES = [
+    ("*.failed-*", "responses that were not a 200, kept", "stored", "a failure of one day"),
+    ("cbioportal_studies.json", "the cancer genomics portal's study service, every study's details", "stored",
+     "a service's current answer: the list grows and its counts change"),
+    ("datahub/*/data_mutations.txt", "the portal's data hub: a study's mutation table (or the pointer the hub serves "
+     "where its large-file store lacks the table)", "stored", "the hub's files are curated and replaced in place"),
+]
 
-DISK_GB = 0
+DISK_GB = 0.45
