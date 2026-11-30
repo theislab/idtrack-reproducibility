@@ -25,12 +25,13 @@ organism's unit. A step that reads IDTrack's answers (`package=True`) waits for 
 
 **Current and stale.** When a unit's command ends well and every output it declares is there, a stamp is written
 beside the outputs (`<experiments>/<experiment>/.stamps/<unit>.json`). The stamp is the sha256 of: the files of the
-step's module and of every module of this package it imports, transitively (`code_files`), with the data files of its
-experiment's folder (tables and settings it reads beside its modules); the step's declared arguments; the committed
-manifest of fetched files, for a step that fetches; IDTrack's version label, for a step that reads its answers; and
-the stamps the units it waits for would have now. A unit is current when its stamp file holds the stamp computed now
-and every output it recorded is there with the size it recorded; `stale` names every other unit with outputs and
-why. A unit with outputs and no stamp (made before the spine, or by hand) is `unstamped`: it is not current.
+step's module and of every module of this package it imports, transitively (`code_files`; the spine's own modules and
+the repository's checks left out), with the data files of its experiment's folder (tables and settings it reads beside
+its modules); the step's declared arguments; the files of the committed manifest of fetched files (each path with its
+sha256), for a step that fetches; IDTrack's version label, for a step that reads its answers; and the stamps the units
+it waits for would have now. A unit is current when its stamp file holds the stamp computed now and every output it
+recorded is there with the size it recorded; `stale` names every other unit with outputs and why. A unit with outputs
+and no stamp (made before the spine, or by hand) is `unstamped`: it is not current.
 
 **Environments.** A step runs in the environment `env` names: `repro` (this package's, `environments/repro.yml`),
 `idtrack` (the same with IDTrack installed: `pip install -e ".[idtrack]"`, the version this repository carries), or
@@ -459,6 +460,10 @@ def sha256_file(path):
     return h.hexdigest()
 
 
+# The modules that plan and check the steps and compute nothing a step writes: left out of every step's code.
+NOT_CODE_OF_STEPS = {f"{PACKAGE}.experiments.spine", f"{PACKAGE}.experiments.sources", f"{PACKAGE}.check"}
+
+
 def module_file(name):
     """The source file of a module of this package (None for another package's)."""
     if name != PACKAGE and not name.startswith(PACKAGE + "."):
@@ -497,7 +502,7 @@ def code_files(module):
     while todo:
         m = todo.pop()
         p = module_file(m)
-        if not p or p in seen.values():
+        if not p or p in seen.values() or m in NOT_CODE_OF_STEPS:
             continue
         seen[m] = p
         todo += _imports(p, m)
@@ -520,9 +525,16 @@ def code_digest(module):
 
 
 def manifest_digest(experiment):
+    """The sha256 of the committed manifest's files: each stored path with its sha256 (the descriptive columns, a
+    source's name or its reproducibility, are no input of a step)."""
     from idtrack_reproducibility.experiments import sources as SO
-    p = SO.manifest_path(experiment)
-    return sha256_file(p) if p and os.path.exists(p) else ""
+    rows = SO.read_manifest(experiment)
+    if rows is None:
+        return ""
+    h = hashlib.sha256()
+    for path, sha in sorted((r["path"], r["sha256"]) for r in rows):
+        h.update(f"{path}\0{sha}\n".encode())
+    return h.hexdigest()
 
 
 def stamp_parts(unit, us, memo=None):
