@@ -1,12 +1,15 @@
-"""The visual vocabulary of the paper's figures: the release axis, an identifier as a thread along it, and one glyph
-for each thing that can happen to an identifier (docs/paper.md, "The vocabulary").
+"""The visual vocabulary of the paper's figures: the release axis as a shelf of editions, an identifier as a thread
+along it, one glyph for each thing that can happen to an identifier, and the objects of the illustrations (a
+volume, a page, a stamp, an entry, a gene model) (docs/paper.md, "The vocabulary").
 
 The drawing is the web app's (idtrack-web `web/DESIGN.md`, "The figure grammar"), set for print: time runs left to
 right, every release shown is one column of the same width (`Releases`), a stretch of releases left out is a break
 (two slanted strokes) on the axis and on every thread that crosses it, and a change of genome assembly is a dashed
-hairline with the assembly's name over it. An identifier is a thread: a line in ink at one of three weights
-(`style.THREAD`). Hue lives at the knots alone, and each kind of step has its own glyph in the hue of its meaning
-(`style`):
+hairline with the assembly's name over it. Every release is an edition of the gene catalog: under the axis's rule
+each stands as a small volume, the volumes of one year in one grey (`release_axis`), and an illustration draws the
+same shelf large (`shelf`). An identifier is a thread: a line in ink at one of three weights (`style.THREAD`). Hue
+lives at the knots, each kind of step with its own glyph in the hue of its meaning (`style`), and in the light
+tints of the same hues as the ground of what the step happened to:
 
 | glyph | what happens | hue |
 | --- | --- | --- |
@@ -34,7 +37,7 @@ The forms a panel may take, each with its function (docs/paper.md, "The forms of
 | rows | routes or things as rows: a bar from zero (or a mark on an axis marked as not from zero), an answer on another gene as a thin orange bar under it, values in aligned columns | `rows`, `Row` |
 | the ground | a panel whose x is time: the release axis with its years and assemblies, and on it marks, ranges, tallies and profiles | `ground`, `pile`, `span`, `tally` |
 | a series | a route's values along an axis, its mark at every point, labelled at its end | `series`, `direct_labels` |
-| a drawing | line art in ink and greys: the glyphs, a gene list, the three ways of reading a list in time, and the overview of the space an identifier lives in | `glyph`, `sheet`, `when`, `space` |
+| a drawing | line art with hue at the knots and tints as grounds: the glyphs, a gene list, the three ways of reading a list in time, and the objects of the illustrations: an edition as a volume and the editions on a shelf, a gene list as a page with the stamp of its edition, the edition asked lying open, an entry as a card, a gene model with its molecules, and the four kinds of statement an answer can rest on, as a tie between two entries and as a row's label | `glyph`, `sheet`, `when`, `volume`, `shelf`, `page`, `stamp`, `open_volume`, `entry`, `gene_model`, `molecules`, `tie`, `rests` |
 | an awaited panel | the frame, the axes and the title of a panel whose table does not exist yet | `awaiting` |
 """
 from __future__ import annotations
@@ -44,20 +47,23 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from matplotlib.lines import Line2D
-from matplotlib.patches import Circle, PathPatch, Polygon, Rectangle
+from matplotlib.patches import BoxStyle, Circle, FancyBboxPatch, PathPatch, Polygon, Rectangle
 from matplotlib.path import Path
 from matplotlib.transforms import Affine2D, ScaledTranslation
 
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import style
 
-__all__ = ["BLANK", "GLYPHS", "KNOT", "Releases", "Row", "apart", "assembly_change", "awaiting", "direct_labels",
-           "glyph", "ground", "heading", "inferred", "ink", "knot", "mark", "merge", "note", "percent", "pile",
-           "release_axis", "release_context", "replacement", "retirement", "rows", "rule", "series", "sheet",
-           "space", "span", "split", "swap", "tally", "thread", "version", "when", "words"]
+__all__ = ["BLANK", "GLYPHS", "KNOT", "Releases", "Row", "STATEMENTS", "apart", "assembly_change", "awaiting",
+           "direct_labels", "entry", "fills", "gene_model", "glyph", "ground", "heading", "inferred", "ink", "knot", "mark", "merge",
+           "molecules", "note", "open_volume", "page", "percent", "pile", "release_axis", "release_context",
+           "replacement", "rests", "retirement", "rows", "rule", "series", "sheet", "shelf", "span", "split", "stamp",
+           "swap", "tally", "thread", "tie", "version", "volume", "when", "words"]
 
 KNOT = 5.0
 """The height of a knot on a thread (pt)."""
+SPINE = 4.6
+"""The height (pt) of a volume of the shelf under the release axis: each release shown is one."""
 YEAR_ROOM = 16.0
 """The least distance (pt) between the centres of two years under the release axis; a year that would stand
 closer to the one before it is left out (the next year shown says where time has got to)."""
@@ -152,7 +158,8 @@ def _break_mark(ax, x: float, y: float, color: str, lw: float = style.LINE) -> N
 
 def release_axis(ax, scale: Releases, y: float, years: Mapping[int, int] | None = None,
                  assemblies: Iterable[tuple[int, str]] = (), top: float | None = None, labels: str = "all") -> None:
-    """The release axis at height `y`: a rule with a tick per release, the release under it (`labels`: "all",
+    """The release axis at height `y`, drawn as a shelf: a rule and under it one small volume per release, the
+    volumes of one year in one grey (`style.SPINES`, alternating with the years); the release under it (`labels`: "all",
     "fives" for every fifth, "ends" for the first and last and every tenth, "none"), the year under the first
     release shown of each year
     (`years`: release to year) where it keeps `YEAR_ROOM` from the year before it, a break where releases are left out, and for each (release, name) of `assemblies` a
@@ -168,20 +175,25 @@ def release_axis(ax, scale: Releases, y: float, years: Mapping[int, int] | None 
     seen_years: set[int] = set()
     last_year_at = -1e9
     points_per_unit = (ax.transData.transform((1, 0))[0] - ax.transData.transform((0, 0))[0]) * 72 / ax.figure.dpi
+    order = sorted(set((years or {}).values()))
     for r in scale.shown:
         x = scale.x(r)
-        _line(ax, [0, 0], [0, -2.0], _points(ax, x, y), style.SECONDARY, style.LINE, z=3)
+        year = (years or {}).get(r)
+        # the shelf: each release a volume under the rule, the volumes of one year in one grey
+        fill = style.SPINES[order.index(year) % 2] if year is not None else style.SPINES[0]
+        w = 0.84 * points_per_unit
+        ax.add_patch(Rectangle((-w / 2, -SPINE), w, SPINE - 0.25, transform=_points(ax, x, y), facecolor=fill,
+                               edgecolor="none", zorder=2, clip_on=False))
         if labels == "all" or (labels == "fives" and r % 5 == 0) or \
                 (labels == "ends" and (r in (scale.shown[0], scale.shown[-1]) or r % 10 == 0)):
-            ax.annotate(str(r), (x, y), xytext=(0, -3.2), textcoords="offset points", ha="center", va="top",
+            ax.annotate(str(r), (x, y), xytext=(0, -SPINE - 1.6), textcoords="offset points", ha="center", va="top",
                         fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
-        year = (years or {}).get(r)
         # a year under the first release of that year shown, where it keeps clear of the year before it
         if year is not None and year not in seen_years:
             seen_years.add(year)
-            if (x - last_year_at) * points_per_unit >= YEAR_ROOM:
+            if (x - last_year_at) * points_per_unit >= YEAR_ROOM and labels != "none":
                 last_year_at = x
-                ax.annotate(str(year), (x, y), xytext=(0, -9.6), textcoords="offset points", ha="center",
+                ax.annotate(str(year), (x, y), xytext=(0, -SPINE - 7.8), textcoords="offset points", ha="center",
                             va="top", fontsize=style.SIZE["small"], color=style.MUTED, annotation_clip=False)
     for release, name in assemblies:
         x = scale.between(release)
@@ -578,21 +590,21 @@ def mark(ax, x: float, y: float, kind: str = "other", dated: bool | None = True,
 
 
 def when(ax, kind: str, x: float, y: float, width: float = 15.0, dx: float = 0.0) -> None:
-    """The time at which a route reads a list, drawn as a release axis in small, centred `dx` points right of
-    (x, y): `today` (one mark on the last release), `every` (a mark on every release) or `dated` (one mark on the
-    list's own release, before the last). Used as the label of a row."""
+    """The time at which a route reads a list, drawn as a shelf in small, centred `dx` points right of (x, y): six
+    volumes on a board, in ink the editions the route opens: `today` (the last one), `every` (each of them) or
+    `dated` (the list's own, before the last). Used as the label of a row."""
     if kind not in ("today", "every", "dated"):
         raise ValueError(f"no reading {kind!r}")
     t = Affine2D().translate(dx, 0) + _points(ax, x, y)
     w = width / 2
-    _line(ax, [-w, w], [0, 0], t, style.SECONDARY, style.LINE, z=4)
-    ticks = [-w + i * (2 * w / 5) for i in range(6)]
-    for tx in ticks:
-        _line(ax, [tx, tx], [0, -1.3], t, style.SECONDARY, style.LINE, z=4)
-    at = {"today": ticks[-1:], "every": ticks, "dated": ticks[2:3]}[kind]
-    for tx in at:
-        ax.add_patch(Circle((tx, 1.6), 1.05, transform=t, facecolor=style.INK, edgecolor="none", zorder=5,
-                            clip_on=False))
+    _line(ax, [-w - 0.6, w + 0.6], [-2.6, -2.6], t, style.SECONDARY, style.LINE, z=4)
+    step = 2 * w / 6
+    opened = {"today": (5,), "every": tuple(range(6)), "dated": (2,)}[kind]
+    for i in range(6):
+        left = -w + i * step
+        ax.add_patch(Rectangle((left + 0.25, -2.6), step - 0.5, 5.6 if i in opened else 4.4, transform=t,
+                               facecolor=style.INK if i in opened else style.SPINES[1], edgecolor="none", zorder=5,
+                               clip_on=False))
 
 
 def sheet(ax, x: float, y: float, width: float = 13.0, height: float = 16.0, lines: int = 5,
@@ -909,132 +921,305 @@ def tally(ax, scale: Releases, y: float, filled: Mapping[int, float], hollow: Ma
                                    zorder=3))
 
 
-# ---- the overview: the space an identifier lives in, and a path through it ----------------------------------------
+# ---- the editions: volumes on a shelf, pages copied from them, entries --------------------------------------------
+#
+# Drawn on a blank axis whose data units are inches (`figures.blank`), so that every object keeps its proportions.
 
 
-def space(ax, first: int = 72, last: int = 115, lists: Sequence[tuple[int, int]] = ((83, 84), (92, 93)),
-          organism: str = "homo_sapiens") -> None:
-    """The paper's overview, drawn on a blank axis whose data units are inches: the space an identifier lives in
-    and a path through it. A plane seen from above and the side: along its front edge the release axis (when), in
-    its depth one lane per database (where), over it the planes of transcripts and proteins (what). Two gene lists
-    hover over the plane at the releases their identifiers fit (`lists`: the first and last release of each; by
-    whom: an annotation or a person); each identifier is read at that date (an open ring), carried along Ensembl's
-    record (the thread, with a new version, a merge, a change of assembly) to the release asked, and answered (a
-    filled square), in another database where that is asked. A schematic: its identifiers are no records."""
-    x0, y0, cw, sx, sy, lift = 1.02, 0.43, 0.0668, 0.2, 0.12, 0.1
-    lanes = (("Ensembl gene id", 0.0), ("symbol", 1.55), ("NCBI gene id", 2.4), ("protein accession", 3.25))
-    depth = 3.75
+def volume(ax, x: float, y: float, width: float, height: float, label: str | None = None,
+           fill: str = style.SPINES[0], edge: str = style.SECONDARY, weight: float = 0.4, text: str = style.INK,
+           bold: bool = False, bands: bool = True, z: float = 3) -> None:
+    """A volume seen from its spine, its lower left corner at (x, y): one edition of the gene catalog (one Ensembl
+    release), its number written up the spine between two bands."""
+    ax.add_patch(FancyBboxPatch((x, y), width, height, boxstyle=BoxStyle("Round", pad=0.0, rounding_size=0.011),
+                                facecolor=fill, edgecolor=edge, linewidth=weight, zorder=z, joinstyle="round"))
+    if bands:
+        for f in (0.085, 0.915):
+            ax.plot([x + 0.006, x + width - 0.006], [y + f * height] * 2, color=text if fill == style.INK else edge,
+                    linewidth=0.3, zorder=z + 0.1, solid_capstyle="butt")
+    if label:
+        ax.text(x + width / 2, y + height * 0.43, label, rotation=90, ha="center", va="center",
+                fontsize=style.SIZE["small"], color=text, fontweight="bold" if bold else "normal", zorder=z + 0.2)
 
-    def px(release: float, d: float) -> float:
-        return x0 + (release - first) * cw + d * sx
 
-    def py(d: float, layer: int = 0) -> float:
-        return y0 + d * sy + layer * lift
-
-    span_x = (first - 0.5, last + 0.5)
-    # the plane of genes, and over it the planes of transcripts and proteins
-    corners = [(px(span_x[0], 0), py(0)), (px(span_x[1], 0), py(0)), (px(span_x[1], depth), py(depth)),
-               (px(span_x[0], depth), py(depth))]
-    ax.add_patch(Polygon(corners, closed=True, facecolor=style.TINTS["grey"], edgecolor=style.MUTED,
-                         linewidth=style.LINE, zorder=0, joinstyle="round"))
-    for layer, name in ((1, "transcripts"), (2, "proteins")):
-        edge = [(px(span_x[0], depth), py(depth, layer)), (px(span_x[1], depth), py(depth, layer)),
-                (px(span_x[1], 0), py(0, layer))]
-        ax.plot(*zip(*edge), color=style.MUTED, linewidth=style.LINE, zorder=1, solid_joinstyle="round")
-        ax.plot([px(span_x[1], 0)] * 2, [py(0, layer - 1), py(0, layer)], color=style.HAIRLINE, linewidth=style.LINE)
-        ax.text(px(span_x[1], 0) + 0.04, py(0, layer), name, fontsize=style.SIZE["small"], va="center", ha="left",
-                color=style.SECONDARY)
-    ax.text(px(span_x[1], 0) + 0.04, py(0), "what: genes", fontsize=style.SIZE["small"], va="center", ha="left",
-            color=style.SECONDARY)
-    # the lanes of the databases, in the plane's depth
-    for name, d in lanes:
-        ax.plot([px(span_x[0], d), px(span_x[1], d)], [py(d)] * 2, color=style.HAIRLINE, linewidth=style.LINE,
-                zorder=1)
-        ax.text(px(span_x[0], d) - 0.05, py(d), name, fontsize=style.SIZE["tick"], va="center", ha="right",
-                color=style.INK)
-    # the release axis on the front edge
+def shelf(ax, left: float, right: float, y: float, first: int, last: int, years: Mapping[int, int],
+          assemblies: Mapping[int, str], height: float = 0.38, raised: Mapping[int, float] | None = None,
+          asked: int | None = None, bookend: float = 0.055,
+          labels: Mapping[int, Sequence[str]] | None = None) -> dict[int, float]:
+    """A shelf of the editions `first` to `last` standing on a board at height `y` between `left` and `right`: each
+    release one volume, the volumes of one year in one tint (the tints alternate with the years, each year named
+    under the board), the volumes of `raised` (release to lift) drawn out of the row in the secondary grey (the
+    editions a list was copied from), the edition asked (`asked`) in ink, and a plate in the hue of a change of
+    assembly between the last volume of one genome assembly and the first of the next. `labels` gives a volume
+    the labels on its spine (release to the meanings of `style.HUES`): one band in the hue of each thing that
+    happens, in that edition, to an entry the figure follows. Returns the centre of each volume."""
+    raised = dict(raised or {})
     shown = list(range(first, last + 1))
-    years, _, changes = release_context(organism, shown)
-    seen: set[int] = set()
+    changes = [r for r in shown[1:] if assemblies.get(r) != assemblies.get(r - 1)]
+    pitch = (right - left - bookend * len(changes)) / len(shown)
+    gap = 0.011
+    centre: dict[int, float] = {}
+    x = left
+    plates = []
     for r in shown:
-        ax.plot([px(r, 0)] * 2, [py(0), py(0) - 0.025], color=style.SECONDARY, linewidth=style.LINE, zorder=3)
-        if r % 5 == 0:
-            ax.text(px(r, 0), py(0) - 0.04, str(r), fontsize=style.SIZE["small"], va="top", ha="center",
+        if r in changes:
+            plates.append((x, r))
+            x += bookend
+        centre[r] = x + pitch / 2
+        x += pitch
+    ax.add_patch(Rectangle((left - 0.05, y - 0.03), right - left + 0.1, 0.03, facecolor=style.SPINES[1],
+                           edgecolor=style.SECONDARY, linewidth=style.LINE, zorder=2))
+    order = sorted(set(years.values()))
+    for r in shown:
+        lift = raised.get(r, 0.0)
+        strong = r in raised
+        fill = style.INK if r == asked else (style.SECONDARY if strong else style.SPINES[order.index(years[r]) % 2])
+        tall = height + (0.03 if r == asked else 0.0)
+        volume(ax, centre[r] - pitch / 2 + gap / 2, y + lift, pitch - gap, tall, str(r), fill=fill,
+               edge=style.INK if (strong or r == asked) else style.SECONDARY,
+               text=style.PAPER if (strong or r == asked) else style.SECONDARY, bold=strong or r == asked,
+               z=4 if strong else 3)
+    for r, meanings in (labels or {}).items():
+        lift = raised.get(r, 0.0)
+        for k, meaning in enumerate(meanings):
+            ax.add_patch(Rectangle((centre[r] - pitch / 2 + gap / 2 + 0.004, y + lift + height * 0.8 - k * 0.04),
+                                   pitch - gap - 0.008, 0.032, facecolor=style.HUES[meaning], edgecolor="none",
+                                   zorder=5))
+    for x_plate, r in plates:
+        mid = x_plate + bookend / 2
+        ax.add_patch(Polygon([(mid - 0.008, y), (mid - 0.008, y + height + 0.07), (mid + 0.008, y + height + 0.07),
+                              (mid + 0.008, y)], closed=True, facecolor=style.TINTS["handoff"],
+                             edgecolor=style.HANDOFF, linewidth=0.6, zorder=3, joinstyle="round"))
+        knot(ax, "assembly", mid, y + height + 0.07, size=4.4)
+        centre[-r] = mid  # the plate before release r
+    for year in order:
+        mine = [r for r in shown if years[r] == year]
+        a, b = centre[mine[0]] - pitch / 2 + gap, centre[mine[-1]] + pitch / 2 - gap
+        ax.plot([a, a, b, b], [y - 0.045, y - 0.06, y - 0.06, y - 0.045], color=style.MUTED, linewidth=0.4,
+                zorder=2, solid_joinstyle="miter")
+        if b - a > 0.15:
+            ax.text((a + b) / 2, y - 0.072, str(year), fontsize=style.SIZE["small"], ha="center", va="top",
                     color=style.SECONDARY)
-        if years.get(r) not in seen and years.get(r, 0) % 2 == 1:
-            ax.text(px(r, 0), py(0) - 0.125, str(years[r]), fontsize=style.SIZE["small"], va="top", ha="center",
-                    color=style.MUTED)
-        seen.add(years.get(r))
-    for release, name in changes:
-        ax.plot([px(release - 0.5, 0), px(release - 0.5, depth)], [py(0), py(depth)], color=style.MUTED,
-                linewidth=style.LINE, dashes=(2.0, 1.6), zorder=1)
-        knot(ax, "assembly", px(release - 0.5, 0), py(0), size=4.4)
-        ax.text(px(release - 0.5, 0.42) + 0.04, py(0.42), name, fontsize=style.SIZE["small"], va="center",
-                ha="left", color=style.SECONDARY)
-    # Ensembl's record on the lane of gene ids: a gene's thread, a second one that merges into it
-    older, newer = lists[0], lists[1]
-    read_a, read_b = older[1], newer[1]
-    merge_at = min(last - 7, read_b + 9)
-    ax.plot([px(first, 0), px(read_a, 0)], [py(0)] * 2, color=style.SECONDARY, linewidth=style.THREAD["context"],
-            zorder=3)
-    ax.plot([px(read_a, 0), px(last, 0)], [py(0)] * 2, color=style.INK, linewidth=style.THREAD["path"], zorder=4,
-            solid_capstyle="butt")
-    ax.plot([px(first + 6, 0.62), px(merge_at - 1.2, 0.62)], [py(0.62)] * 2, color=style.SECONDARY,
-            linewidth=style.THREAD["context"], zorder=3)
-    _curve(ax, px(merge_at - 1.2, 0.62), py(0.62), px(merge_at, 0), py(0), color=style.SECONDARY,
-           lw=style.THREAD["context"], z=3)
-    knot(ax, "merge", px(merge_at, 0), py(0))
-    for at in (read_a + 4.5, merge_at + 4.5):
-        knot(ax, "version", px(at, 0), py(0))
-    for release, _ in changes:
-        knot(ax, "assembly", px(release - 0.5, 0), py(0))
-    # the gene's symbol on its lane: one name until the gene is renamed, another after
-    renamed = (read_a + read_b) / 2 + 1
-    d_symbol = lanes[1][1]
-    for a, b in ((first, renamed - 0.6), (renamed + 0.6, last)):
-        ax.plot([px(a, d_symbol), px(b, d_symbol)], [py(d_symbol)] * 2, color=style.SECONDARY,
-                linewidth=style.THREAD["context"], zorder=3)
-    for at, name in ((renamed - 4.2, "the gene’s old symbol"), (renamed + 9.5, "its new symbol")):
-        ax.text(px(at, d_symbol), py(d_symbol) + 0.022, name, fontsize=style.SIZE["small"], va="bottom",
-                ha="center", color=style.SECONDARY)
-    knot(ax, "inferred", px(renamed, d_symbol), py(d_symbol), size=4.2)
-    # the two lists over the plane, each at its date; the identifier of each read there
-    for k, ((low, high), d, what) in enumerate(((older, d_symbol, "a list of symbols"),
-                                                (newer, 0.0, "a list of gene ids"))):
-        at = (low + high) / 2
-        x, y = px(at, d), py(d)
-        top = py(depth, 2) + 0.17
-        ax.plot([x, x], [y, top - 0.11], color=style.SECONDARY, linewidth=style.LINE, dashes=(1.2, 1.2), zorder=5)
-        sheet(ax, x, top, width=11.0, height=13.0, marked=(1,) if k == 0 else (3,))
-        ax.annotate(f"{what}\nof release{'s' if high > low else ''} {low}" + (f"–{high}" if high > low else ""),
-                    (x, top), xytext=(-8.5 if k == 0 else 8.5, 0), textcoords="offset points",
-                    ha="right" if k == 0 else "left", va="center",
-                    fontsize=style.SIZE["note"], color=style.INK, linespacing=1.12, annotation_clip=False)
-        knot(ax, "read", x, y, size=5.4)
-    # the path of the older list's symbol: to its gene at its date, along the record, to the release asked
-    xa = px((older[0] + older[1]) / 2, 0)
-    path = Path([(px((older[0] + older[1]) / 2, d_symbol), py(d_symbol)), (xa + 0.02, py(d_symbol * 0.5)),
-                 (xa - 0.02, py(d_symbol * 0.45)), (xa, py(0))],
-                [Path.MOVETO, Path.CURVE4, Path.CURVE4, Path.CURVE4])
-    ax.add_patch(PathPatch(path, facecolor="none", edgecolor=style.INK, linewidth=style.THREAD["focus"], zorder=5,
-                           linestyle=(0, (2.2, 1.4))))
-    knot(ax, "inferred", xa, py(0), size=4.2)
-    knot(ax, "answer", px(last, 0), py(0), size=5.6)
-    d_far = lanes[3][1]
-    ax.plot([px(last, 0), px(last, d_far)], [py(0), py(d_far)], color=style.INK, linewidth=style.THREAD["focus"],
-            zorder=4)
-    knot(ax, "answer_external", px(last, d_far), py(d_far), size=5.2)
-    # the four steps, in words
-    for at, d, dy, text, ha in (
-            (first - 25.0, depth, 0.37, "1  date each list by\nits own identifiers", "left"),
-            (first - 0.5, 0.0, -0.3, "2  read each identifier at the date of its list", "left"),
-            (last + 17.0, 0.0, -0.3, "3  follow the record to the release asked", "right"),
-            (last + 2.2, 2.7, 0.0, "4  answer,\nwith its\nevidence", "left")):
-        ax.text(px(at, d), py(d) + dy, text, fontsize=style.SIZE["label"], fontweight="bold", va="center", ha=ha,
-                color=style.INK, linespacing=1.1)
-    for at, d, dy, text, ha in (
-            (first - 0.5, lanes[3][1], 0.11, "where: the database", "right"),
-            (first - 3.5, 0.0, -0.15, "when: the release", "right"),
-            (newer[1] + 9.0, depth, 0.37, "each written by an annotation,\nor by a person", "left")):
-        ax.text(px(at, d), py(d) + dy, text, fontsize=style.SIZE["note"], va="center", ha=ha, color=style.SECONDARY,
-                linespacing=1.1)
+    centre[0] = pitch
+    return centre
+
+
+def page(ax, x: float, y: float, width: float, height: float, corner: float = 0.085, edge: str = style.SECONDARY,
+         z: float = 3) -> None:
+    """A page with a folded corner and its shadow, its lower left corner at (x, y): a gene list, written by a
+    person or a pipeline from one edition."""
+    outline = [(x, y), (x + width, y), (x + width, y + height - corner), (x + width - corner, y + height),
+               (x, y + height)]
+    ax.add_patch(Polygon([(px + 0.022, py - 0.022) for px, py in outline], closed=True, facecolor=style.SPINES[1],
+                         edgecolor="none", zorder=z - 0.2))
+    ax.add_patch(Polygon(outline, closed=True, facecolor=style.PAPER, edgecolor=edge, linewidth=0.6, zorder=z,
+                         joinstyle="round"))
+    ax.add_patch(Polygon([(x + width - corner, y + height), (x + width - corner, y + height - corner),
+                          (x + width, y + height - corner)], closed=True, facecolor=style.SPINES[0], edgecolor=edge,
+                         linewidth=0.5, zorder=z + 0.1, joinstyle="round"))
+
+
+def stamp(ax, x: float, y: float, text: str, sub: str | None = None, width: float = 0.5, height: float = 0.2,
+          angle: float = -7.0, z: float = 6) -> None:
+    """A stamp centred on (x, y): the edition a page is dated to, in a double frame set at a slant."""
+    turn = Affine2D().rotate_deg_around(x, y, angle) + ax.transData
+    for pad, weight in ((0.0, 0.9), (-0.018, 0.35)):
+        ax.add_patch(FancyBboxPatch((x - width / 2 - pad, y - height / 2 - pad), width + 2 * pad, height + 2 * pad,
+                                    boxstyle=BoxStyle("Round", pad=0.0, rounding_size=0.03),
+                                    facecolor=style.PAPER if pad == 0.0 else "none", edgecolor=style.INK,
+                                    linewidth=weight, zorder=z, transform=turn))
+    ax.text(x, y + (0.028 if sub else 0.0), text, rotation=angle, rotation_mode="anchor", ha="center", va="center",
+            fontsize=style.SIZE["label"], fontweight="bold", color=style.INK, zorder=z + 0.1)
+    if sub:
+        dx, dy = _turned(0.0, -0.052, angle)
+        ax.text(x + dx, y + dy, sub, rotation=angle, rotation_mode="anchor", ha="center", va="center",
+                fontsize=style.SIZE["small"], color=style.SECONDARY, zorder=z + 0.1)
+
+
+def _turned(dx: float, dy: float, angle: float) -> tuple[float, float]:
+    import math
+
+    a = math.radians(angle)
+    return dx * math.cos(a) - dy * math.sin(a), dx * math.sin(a) + dy * math.cos(a)
+
+
+def open_volume(ax, x: float, y: float, width: float, height: float, z: float = 3) -> tuple[float, float]:
+    """A volume lying open, its lower left corner at (x, y): two pages that rise to the gutter, the block of pages
+    under them and the cover under that. Returns the gutter's x and the height of the pages' top at their outer
+    edge, for what is written on them."""
+    cx, sag, block = x + width / 2, 0.035, 0.035
+    cover = [(x - 0.025, y - 0.012), (x + width + 0.025, y - 0.012), (x + width + 0.025, y + height - sag - 0.01),
+             (x - 0.025, y + height - sag - 0.01)]
+    ax.add_patch(Polygon(cover, closed=True, facecolor=style.SECONDARY, edgecolor=style.INK, linewidth=0.5,
+                         zorder=z - 0.3, joinstyle="round"))
+    for k in (2, 1):  # the block of pages under the open ones
+        d = k * block / 2
+        for side in (-1, 1):
+            edge_x = cx + side * (width / 2 - 0.004 * k)
+            path = Path([(cx, y + d - block), (cx + side * 0.3 * width, y + d - block - 0.012),
+                         (edge_x, y + d - block + 0.012), (edge_x, y + d - block + 0.02)],
+                        [Path.MOVETO, Path.CURVE4, Path.CURVE4, Path.CURVE4])
+            ax.add_patch(PathPatch(path, facecolor="none", edgecolor=style.MUTED, linewidth=0.4, zorder=z - 0.1))
+    for side in (-1, 1):
+        ex = cx + side * width / 2
+        verts = [(cx, y + height), (cx + side * 0.18 * width, y + height + 0.012),
+                 (cx + side * 0.36 * width, y + height - sag), (ex, y + height - sag),
+                 (ex, y + 0.03 - sag + 0.02),
+                 (cx + side * 0.36 * width, y + 0.03 - sag + 0.02), (cx + side * 0.18 * width, y + 0.03 + 0.012),
+                 (cx, y + 0.03), (cx, y + height)]
+        codes = [Path.MOVETO, Path.CURVE4, Path.CURVE4, Path.CURVE4, Path.LINETO, Path.CURVE4, Path.CURVE4,
+                 Path.CURVE4, Path.CLOSEPOLY]
+        ax.add_patch(PathPatch(Path(verts, codes), facecolor=style.PAPER, edgecolor=style.SECONDARY, linewidth=0.6,
+                               zorder=z, joinstyle="round"))
+    ax.plot([cx, cx], [y + 0.03, y + height], color=style.MUTED, linewidth=0.5, zorder=z + 0.1)
+    return cx, y + height - sag
+
+
+def gene_model(ax, x0: float, x1: float, y: float, span: tuple[int, int], start: int, end: int,
+               exons: Sequence[Sequence[int]], strand: str, height: float = 0.07, fill: str = style.SECONDARY,
+               edge: str | None = None, hatch: str | None = None, z: float = 3) -> tuple[float, float]:
+    """A gene model on a stretch of genome: the positions `span` are drawn from `x0` to `x1`, the gene's body a
+    line from `start` to `end` at height `y` with marks that point along its strand, and each of `exons` (start,
+    end) a box on it. Returns the model's left and right ends."""
+    def at(position: float) -> float:
+        return x0 + (position - span[0]) / (span[1] - span[0]) * (x1 - x0)
+
+    a, b = at(start), at(end)
+    ax.plot([a, b], [y, y], color=edge or fill, linewidth=0.6, zorder=z, solid_capstyle="butt")
+    step = 0.11
+    count = int((b - a) / step)
+    sign = 1 if strand in ("+", 1, "1") else -1
+    boxes = [(at(s), at(e)) for s, e in exons]
+    for k in range(1, count + 1):
+        cx = a + k * (b - a) / (count + 1)
+        if any(s - 0.02 <= cx <= e + 0.02 for s, e in boxes):
+            continue
+        ax.plot([cx - sign * 0.012, cx + sign * 0.012, cx - sign * 0.012], [y + 0.017, y, y - 0.017],
+                color=edge or fill, linewidth=0.5, zorder=z, solid_joinstyle="miter", solid_capstyle="butt")
+    for s, e in boxes:
+        ax.add_patch(Rectangle((s, y - height / 2), max(e - s, 0.012), height, facecolor=style.PAPER if hatch else fill,
+                               edgecolor=edge or fill, linewidth=0.5, zorder=z + 0.1, hatch=hatch))
+    return a, b
+
+
+def molecules(ax, x: float, y: float, n: int, per: int, columns: int = 10, color: str = style.INK,
+              pitch: float = 0.05, lead: float = 0.026, z: float = 4) -> float:
+    """A pile of molecules with its lower left corner at (x, y): one short stroke for every `per` molecules of `n`
+    (at least one), `columns` to a row. Returns the pile's top."""
+    strokes = max(1, round(n / per))
+    for k in range(strokes):
+        row, col = divmod(k, columns)
+        sx = x + col * pitch + (pitch / 2 if row % 2 else 0.0)
+        ax.plot([sx, sx + 0.034], [y + row * lead] * 2, color=color, linewidth=1.1, solid_capstyle="butt",
+                zorder=z)
+    return y + ((strokes - 1) // columns) * lead
+
+
+STATEMENTS = {
+    "record": ("Ensembl’s gene record", "history"),
+    "content": ("the gene that holds its transcripts", "history"),
+    "place": ("the gene at its place", "ink"),
+    "keys": ("another database’s record that was its own", "external"),
+}
+"""The four kinds of statement an answer can rest on: its words and the meaning of its hue."""
+
+
+def _card(ax, t, x: float, y: float, w: float, h: float, lines: int = 0, edge: str = style.INK, z: float = 4) -> None:
+    """An entry of an edition, in points around the transform `t`: a small card, with so many lines under its
+    head (its transcripts)."""
+    ax.add_patch(Rectangle((x - w / 2, y - h / 2), w, h, transform=t, facecolor=style.PAPER, edgecolor=edge,
+                           linewidth=0.6, zorder=z, clip_on=False))
+    _line(ax, [x - w / 2 + 0.9, x + w / 2 - 0.9], [y + h / 2 - 1.3] * 2, t, edge, 0.9, z=z + 0.1)
+    for k in range(lines):
+        ly = y + h / 2 - 2.9 - 1.5 * k
+        _line(ax, [x - w / 2 + 1.6, x + w / 2 - 0.9], [ly, ly], t, style.MUTED, 0.5, z=z + 0.1)
+
+
+def rests(ax, kind: str, x: float, y: float, size: float = 1.0) -> None:
+    """What an answer rests on, as a small drawing centred on the data point (x, y), about 26 by 12 points at
+    `size` 1: an old entry at the left, the entry of the release asked at the right, and between them the kind of
+    statement that ties them (`STATEMENTS`): Ensembl's gene record (a stroke with the tick of a recorded link),
+    the transcripts of the old gene held by the new one (their lines tied one by one), the same place (the two
+    genes on one stretch of genome), a record of another database that was the old gene's own (the open square of
+    an external identifier, held by both). The same drawing stands in an opening schematic and before a row."""
+    if kind not in STATEMENTS:
+        raise ValueError(f"no statement {kind!r}")
+    t = Affine2D().scale(size) + _points(ax, x, y)
+    blue, green = style.HISTORY, style.EXTERNAL
+    if kind == "record":
+        _card(ax, t, -9, 0, 8, 9)
+        _card(ax, t, 9, 0, 8, 9)
+        _line(ax, [-5, 5], [0, 0], t, style.INK, style.THREAD["focus"], z=4)
+        _line(ax, [0, 0], [-2.8, 2.8], t, blue, 1.1, z=5)
+    elif kind == "content":
+        _card(ax, t, -9, 0, 8, 11, lines=3)
+        _card(ax, t, 9, 0, 8, 11, lines=3)
+        for k in range(3):
+            ly = 5.5 - 2.9 - 1.5 * k
+            _line(ax, [-5, 5], [ly, ly], t, blue, 0.6, z=4)
+    elif kind == "place":
+        for ly in (3.2, -3.2):
+            _line(ax, [-12, 12], [ly, ly], t, style.MUTED, 0.5, z=4)
+            ax.add_patch(Rectangle((-5, ly - 1.7), 10, 3.4, transform=t, facecolor=style.SECONDARY if ly > 0 else
+                                   style.INK, edgecolor="none", zorder=4.5, clip_on=False))
+        for lx in (-5, 5):
+            _line(ax, [lx, lx], [-6.2, 6.2], t, style.INK, 0.4, z=5, dashes=(1.0, 1.0))
+    elif kind == "keys":
+        _card(ax, t, -9, 0, 8, 9)
+        _card(ax, t, 9, 0, 8, 9)
+        _line(ax, [-5, -2], [0, 0], t, green, 0.7, z=3, dashes=(1.4, 1.0))
+        _line(ax, [2, 5], [0, 0], t, green, 0.7, z=3, dashes=(1.4, 1.0))
+        ax.add_patch(Rectangle((-2, -2), 4, 4, transform=t, facecolor=style.PAPER, edgecolor=green, linewidth=0.7,
+                               zorder=5, clip_on=False))
+        ax.add_patch(Circle((0, 0), 0.55, transform=t, facecolor=green, edgecolor="none", zorder=6, clip_on=False))
+
+
+def entry(ax, x: float, y: float, width: float, height: float, z: float = 3) -> None:
+    """An entry of an edition, as a card with its lower left corner at (x, y): what the catalog prints of one gene
+    (its id, its transcripts, its place, its records in other databases), written on it by the figure."""
+    ax.add_patch(FancyBboxPatch((x + 0.02, y - 0.02), width, height, boxstyle=BoxStyle("Round", pad=0.0,
+                                                                                   rounding_size=0.03),
+                                facecolor=style.SPINES[1], edgecolor="none", zorder=z - 0.2))
+    ax.add_patch(FancyBboxPatch((x, y), width, height, boxstyle=BoxStyle("Round", pad=0.0, rounding_size=0.03),
+                                facecolor=style.PAPER, edgecolor=style.SECONDARY, linewidth=0.6, zorder=z))
+
+
+def tie(ax, kind: str, x0: float, x1: float, y: float) -> None:
+    """The tie of one kind of statement (`STATEMENTS`) between an old entry and the entry of the release asked,
+    from x0 to x1 at height y: Ensembl's gene record a stroke with the tick of a recorded link; the transcripts
+    three thin strokes in the hue of the record; the place a dotted stroke in ink; another database's record a
+    dashed stroke in the external hue between the open squares of an external identifier."""
+    if kind not in STATEMENTS:
+        raise ValueError(f"no statement {kind!r}")
+    if kind == "record":
+        ax.plot([x0, x1], [y, y], color=style.INK, linewidth=style.THREAD["path"], zorder=4, solid_capstyle="butt")
+        knot(ax, "version", x1 - 0.3, y, size=7.0)
+    elif kind == "content":
+        for dy in (-0.022, 0.0, 0.022):
+            ax.plot([x0, x1], [y + dy] * 2, color=style.HISTORY, linewidth=0.7, zorder=4, solid_capstyle="butt")
+    elif kind == "place":
+        ax.plot([x0, x1], [y, y], color=style.INK, linewidth=style.THREAD["focus"], zorder=4, dashes=(1.0, 1.4))
+    else:
+        ax.plot([x0 + 0.03, x1 - 0.03], [y, y], color=style.EXTERNAL, linewidth=style.THREAD["focus"], zorder=4,
+                dashes=(2.2, 1.4))
+        knot(ax, "inferred", x0 + 0.03, y)
+        knot(ax, "inferred", x1 - 0.03, y)
+
+
+def fills(fig, left: float, top: float, items: Sequence[tuple[str, str]], pitch: float = 0.2) -> float:
+    """The key of a bar's fills, its top left corner at (`left`, `top`) inches: for each (kind, words) a swatch as
+    `rows` fills a bar ("record": the hue of Ensembl's record, solid; "inferred": the hue of an inference,
+    hatched; "harm": the thin bar of an answer on another gene) and its words. Returns the height under it."""
+    w, h = fig.get_size_inches()
+    y = top
+    for kind, words in items:
+        lines = words.count("\n") + 1
+        box_h = 0.03 if kind == "harm" else 0.07
+        fig.add_artist(Rectangle((left / w, (y - 0.047 - box_h / 2) / h), 0.16 / w, box_h / h,
+                                 transform=fig.transFigure, linewidth=0.0 if kind != "inferred" else 0.5,
+                                 facecolor={"record": style.HISTORY, "harm": style.HARM}.get(kind, style.PAPER),
+                                 edgecolor=style.EXTERNAL if kind == "inferred" else "none",
+                                 hatch="//////" if kind == "inferred" else None))
+        _text(fig, left + 0.22, y, words, style.SIZE["note"], color=style.SECONDARY)
+        y -= style.LEAD["note"] * lines + 0.025
+    return y

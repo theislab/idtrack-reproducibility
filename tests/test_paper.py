@@ -225,6 +225,61 @@ def test_every_glyph_draws():
         draw.knot(ax, "nothing", 0, 0)
 
 
+def test_the_editions_draw_and_a_shelf_places_its_volumes():
+    style = pytest.importorskip("idtrack_reproducibility.paper.figures.style")
+    draw = pytest.importorskip("idtrack_reproducibility.paper.figures.draw")
+    fig = style.figure(2.0)
+    ax = fig.add_axes((0, 0, 1, 1))
+    ax.set_xlim(0, style.WIDTH)
+    ax.set_ylim(0, 2.0)
+    years = {r: 2014 + (r - 74) // 3 for r in range(74, 84)}
+    assemblies = {r: "one" if r < 76 else "two" for r in range(74, 84)}
+    centre = draw.shelf(ax, 0.5, 4.5, 0.5, 74, 83, years, assemblies, raised={80: 0.07}, asked=83,
+                        labels={78: ("history", "external")})
+    assert [centre[r] for r in range(74, 84)] == sorted(centre[r] for r in range(74, 84))
+    # the plate of a change of assembly stands between the last volume of one assembly and the first of the next
+    assert centre[75] < centre[-76] < centre[76]
+    assert centre[76] - centre[75] > centre[75] - centre[74]
+    draw.volume(ax, 0.1, 0.1, 0.1, 0.4, "74")
+    draw.page(ax, 0.6, 1.0, 1.0, 0.8)
+    draw.stamp(ax, 1.0, 1.0, "edition 84")
+    gutter, top = draw.open_volume(ax, 2.0, 1.0, 1.6, 0.8)
+    assert gutter == pytest.approx(2.8) and top < 1.8
+    draw.entry(ax, 3.8, 1.0, 1.0, 0.8)
+    ends = draw.gene_model(ax, 0.5, 2.5, 0.3, (100, 300), 150, 250, [(150, 170), (220, 250)], "-")
+    assert ends == pytest.approx((1.0, 2.0))
+    assert draw.molecules(ax, 0.5, 0.2, 2500, 100, columns=10) > 0.2  # 25 strokes: three rows
+    for kind in draw.STATEMENTS:
+        draw.rests(ax, kind, 3.0, 0.3)
+        draw.tie(ax, kind, 3.2, 4.0, 0.3)
+    with pytest.raises(ValueError):
+        draw.rests(ax, "hearsay", 0, 0)
+    assert draw.fills(fig, 0.1, 1.9, (("record", "a"), ("inferred", "b"), ("harm", "c"))) < 1.9
+    assert style.from_paper(style.SPINES[0]) >= 6 and all(style.from_paper(t) >= 6 for t in style.TINTS.values())
+
+
+def test_the_stored_cases_hold_what_the_illustrations_draw():
+    cases = pytest.importorskip("idtrack_reproducibility.paper.cases").load()
+    assert cases is not None
+    page = cases["page"]
+    assert page["series"] == cases["page"]["series"] and len(page["rows"]) == 8
+    gene = [r for r in page["rows"] if r["gene"] == page["gene"]][0]
+    assert gene["by_id"] == "right" and gene["by_name"] == "lost" and gene["older"]["name"] != gene["newer"]["name"]
+    # a name that meets another gene names, in the other list, a gene of the page: the two rows cross
+    crossed = {r["gene"]: r["name_goes_to"] for r in page["rows"] if r["by_name"] == "another"}
+    assert crossed and all(crossed[other] == g for g, other in crossed.items())
+    thread = cases["threads"][page["gene"]]
+    assert [name for name, _, _ in thread["names"]] == [gene["older"]["name"], gene["newer"]["name"]]
+    assert cases["path"]["answer"] == [thread["versions"][-1][0]] == cases["undated"]["answer"]
+    for case in cases["loci"]["cases"]:
+        assert sum(g["molecules"] for g in case["goes_to"]) == case["molecules"]
+        assert all(v["right"] + v["another_gene"] <= case["molecules"] for v in case["routes"].values())
+    st = cases["statements"]
+    assert st["old"].split(".")[0] == st["gene"] and st["keys"]["old"] == st["keys"]["new"]
+    # no machine path in what is stored
+    assert "/home/" not in str(cases) and all(not f.startswith("/") for f in page["read_from"])
+
+
 # ---- the sources of an experiment's tables -----------------------------------------------------------------------
 
 

@@ -16,7 +16,7 @@ from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import place, style
 from idtrack_reproducibility.paper.figures import panels
-from idtrack_reproducibility.paper.figures.panels import Route, Sources, framed, routes_panel
+from idtrack_reproducibility.paper.figures.panels import Route, Sources, framed, route_rows
 
 __all__ = ["classifier", "counts", "draw", "nulls", "opening", "portal", "tutorial"]
 
@@ -43,11 +43,26 @@ def portal(fig, src: Sources, top: float, bottom: float) -> None:
               Route("Ensembl’s record, three tiers", "careful", {"policy": "sum_recorded_tiers"}, True),
               Route("IDTrack, recorded links", "idtrack", {"policy": "idtrack_recorded"}, True),
               Route("IDTrack", "idtrack", {"policy": "idtrack_inferred"}, True, bold=True))
-    routes_panel(fig, src, (LEFT, bottom + 0.27, 3.6, y - bottom - 0.42), POLICIES, routes,
-                 awaited="the experiment portal", base={**MIGRATION, "half": "open"}, value="right_by_place",
-                 harm="other_gene_at_place", of="ids", label_width=1.45, columns_width=0.9, limits=(0, 1),
-                 ticks=(0, 0.5, 1), xlabel="removed gene ids restored to the right gene",
-                 columns={"value": (40, "restored"), "harm": (62, "another\ngene")})
+    box = (LEFT, bottom + 0.27, 3.6, y - bottom - 0.42)
+    how = {"limits": (0, 1), "ticks": (0, 0.5, 1), "xlabel": "removed gene ids restored to the right gene",
+           "columns": {"value": (40, "restored"), "harm": (62, "another\ngene")}}
+    try:
+        items = route_rows(src, POLICIES, routes, base={**MIGRATION, "half": "open"}, value="right_by_place",
+                           harm="other_gene_at_place", of="ids")
+    except sources.Awaited:
+        framed(fig, box[0] + 1.45, box[1], box[2] - 1.45 - 0.9, box[3], "the experiment portal", how["xlabel"])
+        return
+    # IDTrack's bar is composed of what its answers rest on: the part that recorded links alone restore, in the
+    # hue of Ensembl's record, and what its inferred links add to it, hatched in the hue of an inference
+    recorded, whole = items[-2], items[-1]
+    whole.parts = ((recorded.value, "record"), (max(whole.value - recorded.value, 0.0), "inferred"))
+    whole.sub = f"{recorded.text.split(' of ')[0]} by recorded links alone"
+    del items[-2]
+    ax = place(fig, box[0] + 1.45, box[1], box[2] - 1.45 - 0.9, box[3])
+    D.rows(ax, items, label_width=1.45 * 72 - 2, **how)
+    D.fills(fig, 3.85, y - 0.62, (("record", "IDTrack’s answers that rest on\nEnsembl’s record"),
+                                  ("inferred", "and on an inferred link"),
+                                  ("harm", "an answer on another gene")))
     D.note(fig, "awaiting: what each route changes\nin the datasets’ counts (the share of\nnon-zero entries "
                 "that move)", 3.85, y - 0.2)
 

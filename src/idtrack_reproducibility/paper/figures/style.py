@@ -20,8 +20,9 @@ hairlines:
 - the greys (`INK`, `SECONDARY`, `MUTED`, `HAIRLINE`): exact matching, other tools, chance and anything unlinked.
 
 Text is never coloured: what a mark means is told by the mark beside its words. Areas take the light tints of the hues
-(`TINTS`). Wherever several routes share an axis each has its own mark (`MARKS`), so that shade is never the only
-thing that tells two series apart.
+(`TINTS`), and a tint keeps its hue's meaning: it is the ground of the thing that the hue's event happened to. The
+volumes of a shelf take two greys that alternate with the years (`SPINES`). Wherever several routes share an axis
+each has its own mark (`MARKS`), so that shade is never the only thing that tells two series apart.
 
 In a panel of data the hues say what an answer rests on, never which route gave it:
 
@@ -70,7 +71,8 @@ from matplotlib import font_manager  # noqa: E402
 from matplotlib.path import Path as Outline  # noqa: E402
 
 __all__ = ["BAND", "EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HARM", "HEIGHT", "HISTORY", "HUES", "INK", "LEAD",
-           "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "ROUTE_GREY", "SECONDARY", "SHEET", "SIZE", "THREAD",
+           "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "ROUTE_GREY", "SECONDARY", "SHEET", "SIZE", "SPINES",
+           "THREAD",
            "TINTS", "WIDTH", "cvd_distances", "face", "figure", "from_paper", "letter", "quiet", "save", "tint",
            "use"]
 
@@ -119,6 +121,10 @@ HARM = EVENT
 BAND = tint(MUTED, 0.34)
 """The grey of a band behind the rows a panel speaks of, and of an awaited panel's ground: dark enough to print
 (`from_paper`)."""
+
+SPINES = (tint(MUTED, 0.22), tint(MUTED, 0.46))
+"""The two greys of the volumes on a shelf (`draw.shelf`): the editions of one year share one, and the two
+alternate with the years, so that the years are seen without a second axis."""
 
 SHEET = Outline([(-0.62, -1.0), (0.62, -1.0), (0.62, 1.0), (-0.62, 1.0), (-0.62, -1.0)], closed=True)
 """The mark of a gene list (a deposit's, a resource's, a model's): a small upright sheet, the drawing of a list
