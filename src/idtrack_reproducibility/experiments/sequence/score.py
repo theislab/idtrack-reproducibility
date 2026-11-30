@@ -853,3 +853,21 @@ def run(org, label, harness_tree=None):
         undetermined(pr, org, harness_tree)
     place_vs_sequence(pr, org)
     print(f"{org}: scores written to {scores_dir(org)}", flush=True)
+
+
+def main(argv=None):
+    import argparse
+
+    ap = argparse.ArgumentParser(prog="python -m idtrack_reproducibility.experiments.sequence.score")
+    ap.add_argument("--organism", action="append", default=[], required=True)
+    ap.add_argument("--scope", default="pilot", choices=sorted(P.SCOPES))
+    ap.add_argument("--thresholds", default="primary", help="the thresholds file: primary, or ensembl")
+    ap.add_argument("--harness-tree", help="the tree of the modest run whose undetermined lines are scored again")
+    ap.add_argument("--label", required=True, help="IDTrack's version label, which names the outputs")
+    a = ap.parse_args(argv)
+    P.configure(a.scope, a.thresholds)
+    for org in a.organism:
+        run(org, a.label, harness_tree=a.harness_tree)
+
+if __name__ == "__main__":
+    main()

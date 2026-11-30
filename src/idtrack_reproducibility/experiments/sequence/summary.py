@@ -178,7 +178,7 @@ def ranking(org, label):
         diff = collections.Counter((r["idtrack_status"], r["rule_status"]) for r in rr
                                    if r["idtrack_status"] != r["rule_status"])
         for (a, b), n in sorted(diff.items()):
-            out.append(dict(organism=org, scope=change, field="idtrack -> rule", value=f"{a} -> {b}", n=n, of=len(rr)))
+            out.append(dict(organism=org, scope=change, field="idtrack_status -> rule_status", value=f"{a} -> {b}", n=n, of=len(rr)))
     return out
 
 
@@ -203,3 +203,18 @@ def summary_root():
     base = os.path.join(P.S.root(), "products", P.STATE["scope"])
     t = P.STATE["thresholds"]
     return base if t == "primary" else os.path.join(base, f"thresholds_{t}")
+
+
+def main(argv=None):
+    import argparse
+
+    ap = argparse.ArgumentParser(prog="python -m idtrack_reproducibility.experiments.sequence.summary")
+    ap.add_argument("--organism", action="append", default=[], required=True)
+    ap.add_argument("--scope", default="pilot", choices=sorted(P.SCOPES))
+    ap.add_argument("--label", required=True, help="IDTrack's version label, which names the outputs")
+    a = ap.parse_args(argv)
+    P.configure(a.scope, "primary")
+    run(a.organism, a.label)
+
+if __name__ == "__main__":
+    main()

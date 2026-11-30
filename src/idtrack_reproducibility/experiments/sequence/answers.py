@@ -79,3 +79,20 @@ def run(org, graph, label):
     with open(answers_path(org, label)[: -len(".jsonl.gz")] + ".json", "w") as fo:
         json.dump(meta, fo, indent=1)
     print(json.dumps(meta), flush=True)
+
+
+def main(argv=None):
+    import argparse
+
+    ap = argparse.ArgumentParser(prog="python -m idtrack_reproducibility.experiments.sequence.answers")
+    ap.add_argument("--organism", action="append", default=[], required=True)
+    ap.add_argument("--scope", default="pilot", choices=sorted(P.SCOPES))
+    ap.add_argument("--graph", required=True, help="IDTrack's graph file of the organism")
+    ap.add_argument("--label", required=True, help="IDTrack's version label, which names the outputs")
+    a = ap.parse_args(argv)
+    P.configure(a.scope, "primary")
+    for org in a.organism:
+        run(org, a.graph, a.label)
+
+if __name__ == "__main__":
+    main()
