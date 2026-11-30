@@ -29,6 +29,7 @@ import os
 import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.uc_gwas import paths as P
 from idtrack_reproducibility.experiments.uc_gwas import routes as R
@@ -75,7 +76,7 @@ def routes():
         truth = tx2gene.get(tx)
         row = dict(gene=r.gene, gene_id=r.gene_id, transcript=tx, loeuf_v2=r.oe_lof_upper, bin=r.oe_lof_upper_bin,
                    truth="|".join(truth) if truth else "", truth_how="in_v4" if tx in tx2gene.index else "absent_in_v4",
-                   fold=N.fold(r.gene_id))
+                   fold=FO.fold(r.gene_id))
         c, _ = com.read(r.gene)
         row["symbol_exact"] = "|".join(sorted(com.exact(r.gene)))
         row["symbol_committee"] = "|".join(sorted(c))

@@ -35,6 +35,7 @@ import os
 import re
 import zipfile
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.knowledge import tables as KT
 from idtrack_reproducibility.experiments.uc_gwas import paths as P
@@ -115,7 +116,7 @@ def build(path=None):
         fh.write("\t".join(COLUMNS) + "\n")
         for (pmid, s), u in sorted(units.items()):
             k = kind(s, hg.approved, hg.approved_upper)
-            fold = N.fold(pmid)
+            fold = FO.fold(pmid)
             part = "added_2021_on" if u["added"] >= LATER_FROM else "through_2020"
             rel = KT.release_at(u["date"], dates) if u["date"] else P.TARGET
             row = (pmid, s, "|".join(sorted(u["positions"])), u["n"], u["date"], u["date"][:4], rel, u["added"],

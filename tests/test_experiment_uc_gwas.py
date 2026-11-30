@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 from scipy.stats import hypergeom
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.uc_gwas import enrich as E
 from idtrack_reproducibility.experiments.uc_gwas import routes as R
@@ -40,7 +41,7 @@ def test_fold_is_the_shared_rule():
     import hashlib
     for unit in ("29228018", "17463246"):
         h = int(hashlib.sha256(("idtrack-fold-2026-11-30:" + unit).encode()).hexdigest()[:8], 16)
-        assert N.fold(unit) == ("sealed" if h % 2 else "open")
+        assert FO.fold(unit) == ("sealed" if h % 2 else "open")
 
 
 @pytest.fixture
@@ -151,17 +152,15 @@ def test_enrichment_single_gene_tail_in_closed_form(monkeypatch):
 
 
 def test_steps_are_ordered_and_importable():
-    names = [s["name"] for s in ST.STEPS]
+    names = [s.name for s in ST.STEPS]
     assert len(names) == len(set(names))
     seen = set()
-    keys = {"name", "module", "args", "writes", "after", "cores", "memory_gb", "hours", "fetches", "package", "organisms"}
     for s in ST.STEPS:
-        assert set(s) == keys
-        assert set(s["after"]) <= seen
-        seen.add(s["name"])
-        importlib.import_module(s["module"])
-    assert [s["name"] for s in ST.STEPS if s["package"]] == ["answers", "control_answers"]
-    assert [s["name"] for s in ST.STEPS if s["fetches"]] == ["fetch"]
+        assert {a for a in s.after if ":" not in a} <= seen
+        seen.add(s.name)
+        importlib.import_module(f"idtrack_reproducibility.experiments.uc_gwas{s.module}")
+    assert [s.name for s in ST.STEPS if s.package and s.env == "idtrack"] == ["answers", "control_answers"]
+    assert [s.name for s in ST.STEPS if s.fetches] == ["fetch"]
 
 
 def test_manifest_of_sources():
