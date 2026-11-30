@@ -8,7 +8,7 @@
   hg19, Ensembl 75; the population each library was sorted for is the truth of its cells' type) and the vendor's PBMC
   libraries of four references (hg19 1.1.0; GRCh38 1.2.0; GRCh38 3.0.0; GRCh38 2020-A).
 - **The public deposits with their authors' labels** (`GEO_RULE`): from the survey's universe of GEO single-cell series
-  (its snapshot of 2026-11-30), the series of human only whose title names blood or immune cells (`IMMUNE_TITLE`),
+  (a snapshot of one day, `fetch geo --universe <day>`), the series of human only whose title names blood or immune cells (`IMMUNE_TITLE`),
   stratified by the year of first release (`GEO_YEARS`), ordered within a year by sha256("uc_models-order:" +
   accession), taken in that order until `GEO_PER_YEAR` are accepted: a series is accepted when its files hold a table of
   cells whose name reads as metadata (`META_NAME`) and whose header holds a label column (`LABEL_COLUMN`, 2 to 300
@@ -88,7 +88,6 @@ def tenx_url(unit):
 
 
 # The survey's universe and the rule that chooses the deposits (module docstring)
-UNIVERSE = ("survey", "records", "universe_2026-11-30.jsonl")
 IMMUNE_TITLE = re.compile(r"\b(PBMCs?|peripheral blood|blood|immune|T[- ]cells?|B[- ]cells?|NK[- ]cells?|monocytes?|"
                           r"macrophages?|leukocytes?|lymphocytes?|bone marrow)\b", re.I)
 GEO_YEARS = tuple(range(2016, 2026))

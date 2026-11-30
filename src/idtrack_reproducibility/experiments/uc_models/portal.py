@@ -1,7 +1,7 @@
 """Every model of the classifier's registry against the largest portal's current gene names (U14, first part).
 
-    python -m idtrack_reproducibility.experiments.uc_models.portal prepare --data <data> [--shared <root>]
-    python -m idtrack_reproducibility.experiments.uc_models.portal score --data <data> [--shared <root>] --label <v>
+    python -m idtrack_reproducibility.experiments.uc_models.portal prepare
+    python -m idtrack_reproducibility.experiments.uc_models.portal score --label <v>
 
 A dataset downloaded from the portal names its genes by the portal's pinned gene table (schema 7.0: GENCODE 48,
 Ensembl 114); the classifier matches its model's features to the dataset's names exactly. `prepare` writes one list per
@@ -151,9 +151,9 @@ def score(L, label):
             crows.append(dict(model=m["model"], fold=meta["fold"], cell_type=str(ct),
                               absent_weight_share=round(float(a[absent].sum() / a.sum()), 5),
                               top50_positive_absent=int(absent[top].sum())))
-    _write(L.derived("tables", "portal_models.tsv"), rows)
-    _write(L.derived("tables", "portal_features.tsv.gz"), frows)
-    _write(L.derived("tables", "portal_cell_types.tsv.gz"), crows)
+    _write(L.derived("tables", label, "portal_models.tsv"), rows)
+    _write(L.derived("tables", label, "portal_features.tsv.gz"), frows)
+    _write(L.derived("tables", label, "portal_cell_types.tsv.gz"), crows)
 
 
 def _write(path, rows):
@@ -175,7 +175,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", choices=["prepare", "score"])
     LY.add_arguments(ap)
-    ap.add_argument("--label", default="0.1.3")
+    ap.add_argument("--label", required=True, help="IDTrack's version label of the answers read")
     a = ap.parse_args(argv)
     L = LY.from_args(a)
     prepare(L) if a.what == "prepare" else score(L, a.label)

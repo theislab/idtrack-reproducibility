@@ -1,7 +1,7 @@
 """Read the open deposits into one form, and write their lists for the classifier and the id-keyed model.
 
-    python -m idtrack_reproducibility.experiments.uc_models.deposits read --data <data> [--shared <root>]
-    python -m idtrack_reproducibility.experiments.uc_models.deposits lists --data <data> [--shared <root>]
+    python -m idtrack_reproducibility.experiments.uc_models.deposits read
+    python -m idtrack_reproducibility.experiments.uc_models.deposits lists
 
 `read` writes, per open deposit, `derived/deposits/<unit>/`: `counts.npz` (a sparse matrix, cells by genes, the values
 as deposited), `genes.tsv` (the deposit's symbol and, where it has one, its gene id, in the deposit's order) and

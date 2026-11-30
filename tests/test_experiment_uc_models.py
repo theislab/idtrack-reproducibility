@@ -63,7 +63,7 @@ def test_updater_keeps_approved_and_follows_one_previous(tmp_path):
             "TWO\tHGNC:2\tprevious_undated\t\t\t\tapproved\tB\tE5"]
     with gzip.open(t / "symbol_periods_homo_sapiens.tsv.gz", "wt") as fh:
         fh.write("\n".join(rows) + "\n")
-    u = N.Updater(LY.Layout(str(tmp_path)), "homo_sapiens")
+    u = N.Updater(LY.Layout(experiments=str(tmp_path / "experiments"), truth=str(tmp_path)), "homo_sapiens")
     assert u("AARS") == "AARS1" and u("AARS1") == "AARS1"
     assert u("MCM2") == "MCM2"  # approved today: never sent to the gene whose previous symbol it also is
     assert u("TWO") == "" and u("RP11-1A1.1") == ""

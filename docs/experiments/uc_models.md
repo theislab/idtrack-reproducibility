@@ -54,38 +54,12 @@ From the survey's universe of GEO single-cell series (its snapshot of 2026-11-30
 
 ## How to run
 
-`<data>` is the data root (its `experiments/uc_models/` is this experiment's folder; the other experiments' stores and `truth/` are read from it, or from `--shared`). The steps and their order, with the resources each job asks for, are `steps.py` (`STEPS`).
-
-```
-python -m idtrack_reproducibility.experiments.uc_models.fetch imports --data <data> --from <tsv>
-python -m idtrack_reproducibility.experiments.uc_models.fetch models --data <data>
-python -m idtrack_reproducibility.experiments.uc_models.fetch tenx --data <data>
-python -m idtrack_reproducibility.experiments.uc_models.fetch usage --data <data>
-python -m idtrack_reproducibility.experiments.uc_models.fetch gencode --data <data>
-python -m idtrack_reproducibility.experiments.uc_models.fetch geo --data <data>
-python -m idtrack_reproducibility.experiments.uc_models.models --data <data>                      # exp_uc_models.yml
-python -m idtrack_reproducibility.experiments.uc_models.portal prepare --data <data>
-python -m idtrack_reproducibility.experiments.uc_models.perturb prepare --data <data>             # exp_uc_models.yml
-python -m idtrack_reproducibility.experiments.uc_models.perturb lists --data <data>
-python -m idtrack_reproducibility.experiments.uc_models.deposits read --data <data>
-python -m idtrack_reproducibility.experiments.uc_models.deposits lists --data <data>
-python -m idtrack_reproducibility.experiments.uc_models.routes --data <data>                      # IDTRACK_REPRO_CONFIG
-python -m idtrack_reproducibility.experiments.uc_models.idtrack_answers --data <data> \
-    --graph homo_sapiens=<human graph> --graph mus_musculus=<mouse graph> --label <version>     # IDTrack's environment
-python -m idtrack_reproducibility.experiments.uc_models.classify --data <data> --label <version>  # exp_uc_models.yml
-python -m idtrack_reproducibility.experiments.uc_models.score --data <data>
-python -m idtrack_reproducibility.experiments.uc_models.portal score --data <data> --label <version>
-python -m idtrack_reproducibility.experiments.uc_models.perturb score --data <data> --label <version>
-python -m idtrack_reproducibility.experiments.uc_models.geneformer --data <data> --label <version>
-python -m idtrack_reproducibility.experiments.uc_models.manifest --data <data> --check
-```
-
-`fetch imports` reads a table (`url`, `file`) of local copies of earlier fetches of the addresses `sources.IMPORTS` names; without it those addresses are fetched once. When IDTrack changes, `idtrack_answers`, `classify` and the four scoring steps are made again; the store, the deposits, the lists and the other routes stand.
+The steps, their order and the resources each job asks for are declared in `steps.py` (`STEPS`) and listed under "Reproduce". Every module reads its places from the configuration (the experiments location, the truth location); the vocabularies experiment's readers it calls take the folder above the experiments location, which is the data root while the location keeps its default place. `fetch imports --from <table>` (a helper, run by hand) imports local copies of earlier fetches of the addresses `sources.IMPORTS` names; without them `fetch_imported` fetches those addresses once. When IDTrack changes, `idtrack_answers`, `classify` and the four scoring steps are made again (their outputs are named by IDTrack's version label); the store, the deposits, the lists and the other routes stand.
 
 ## What is stored
 
-- `raw/`: every file as fetched or imported, never overwritten or removed, with `raw/INDEX.tsv` (path, address, what was asked, time, status, bytes, sha256, the server's size and Last-Modified, error, note); a failed response is kept under its own name (`<path>.failed_<status>_<time>`). The files the vocabularies experiment's store holds (the registry, the default model, three vendor lists, the models' vocabularies and tables, the portal's pins) are read there and never fetched again. `sources.tsv` beside the code is the manifest (`manifest.py`): per file its address, date, bytes, sha256 and whether it can be fetched again byte for byte (`exact`), may have been replaced at its address (`moving`), or is a service's answer that only the stored response gives again (`stored`).
-- `derived/` (rebuildable from `raw/` and the shared stores): `models/` (features, cell types and weights of each model), `perturb/`, `deposits/<unit>/` (counts, genes, cells) and `deposits/index.tsv`, `lists/`, `dating/`, `routes/`, `questions/`, `answers/<version>/` (IDTrack's answers, per list), `labels/` (per cell, the classifier's label under every route and control seed, with and without majority voting), `tables/` (the experiment's tables: `portal_models.tsv`, `portal_features.tsv.gz`, `portal_cell_types.tsv.gz`, `perturb_routes.tsv`, `perturb_genes.tsv.gz`, `perturb_targets.tsv`, `classify_routes.tsv`, `classify_controls.tsv`, `classify_pooled.tsv`, `tokens_routes.tsv`, `tokens_lines.tsv.gz`, `tokens_named.tsv`).
+- `raw/`: every file as fetched or imported, never overwritten or removed, with `raw/INDEX.tsv` (path, address, what was asked, time, status, bytes, sha256, the server's size and Last-Modified, error, note); a failed response is kept under its own name (`<path>.failed_<status>_<time>`). The files the vocabularies experiment's store holds (the registry, the default model, three vendor lists, the models' vocabularies and tables, the portal's pins) are read there and never fetched again. `fetched.tsv` beside the code is the manifest, made from the store by `idtrack-repro experiments sources uc_models`: per file its address, date, bytes, sha256, its source and whether it can be fetched again byte for byte (`exact`) or only the stored response holds it (`stored`), by `SOURCES` in `steps.py`.
+- `derived/` (rebuildable from `raw/` and the other experiments' stores): `models/` (features, cell types and weights of each model), `perturb/`, `deposits/<unit>/` (counts, genes, cells) and `deposits/index.tsv`, `lists/`, `dating/`, `routes/`, `questions/`, `answers/<label>/` (IDTrack's answers, per list), `labels/<label>/` (per cell, the classifier's label under every route and control seed, with and without majority voting), `tables/<label>/` (the experiment's tables: `portal_models.tsv`, `portal_features.tsv.gz`, `portal_cell_types.tsv.gz`, `perturb_routes.tsv`, `perturb_genes.tsv.gz`, `perturb_targets.tsv`, `classify_routes.tsv`, `classify_controls.tsv`, `classify_pooled.tsv`, `tokens_routes.tsv`, `tokens_lines.tsv.gz`, `tokens_named.tsv`).
 
 ## Fixed files
 
@@ -96,3 +70,38 @@ python -m idtrack_reproducibility.experiments.uc_models.manifest --data <data> -
 | `authors.tsv` | `2801c5e9f338a8046d1ce46ea533b4c2554e246c868bc42cb87258caf08b07a1` |
 
 `populations.tsv` and `lineages.tsv` were fixed before any deposit was classified; `authors.tsv` was written from the open public deposits' label vocabularies (their names and counts) before any of their cells was classified.
+
+## Reproduce
+
+`idtrack-repro experiments submit uc_models` makes every step below ([Reproducing the paper](../reproduce.md)); its steps:
+
+<!-- steps: uc_models (generated by `idtrack-repro experiments plan --markdown`; do not edit) -->
+| step | what | command | writes | after | cores, memory, time limit | needs |
+|---|---|---|---|---|---|---|
+| fetch_imported | the addresses an earlier fetch held (the screen, GEARS's and Geneformer's files, scGPT's tutorial, six purified populations): fetched where the store lacks them | `python -m idtrack_reproducibility.experiments.uc_models.fetch imported` | `raw/dataverse.harvard.edu` |  | 1, 2 GB, 0.5 h | network |
+| fetch_models | every model of the classifier's registry (the registry and the default model are read in the vocabularies store) | `python -m idtrack_reproducibility.experiments.uc_models.fetch models` | `raw/celltypist.cog.sanger.ac.uk` | `fetch_imported`, `vocabularies:fetch` | 1, 1 GB, 0.5 h | network |
+| fetch_tenx | the vendor's purified populations and PBMC libraries | `python -m idtrack_reproducibility.experiments.uc_models.fetch tenx` | `raw/cf.10xgenomics.com` | `fetch_models` | 1, 1 GB, 0.5 h | network |
+| fetch_usage | download and article counts | `python -m idtrack_reproducibility.experiments.uc_models.fetch usage` | `raw/pypistats.org` | `fetch_tenx` | 1, 1 GB, 0.5 h | network |
+| fetch_gencode | GENCODE's annotation of the human releases from 98 on that the routes read | `python -m idtrack_reproducibility.experiments.uc_models.fetch gencode` | `raw/ftp.ebi.ac.uk` | `fetch_usage` | 1, 1 GB, 0.5 h | network |
+| fetch_geo | the public deposits with their authors' labels, by the rule of sources.py | `python -m idtrack_reproducibility.experiments.uc_models.fetch geo --universe 2026-11-30` | `derived/geo/frame.tsv`, `raw/ftp.ncbi.nlm.nih.gov` | `fetch_gencode` | 1, 4 GB, 6 h | network |
+| models | each model's features, cell types and weights, by the classifier's own loader | `python -m idtrack_reproducibility.experiments.uc_models.models` | `derived/models/models.tsv` | `fetch_models` | 1, 2 GB, 0.5 h | environment `exp_uc_models` |
+| portal_lists | one list per model of human or mouse cells against the portal's pinned names | `python -m idtrack_reproducibility.experiments.uc_models.portal prepare` | `derived/lists/portal__Immune_All_Low.json` | `models` | 1, 2 GB, 0.5 h |  |
+| perturb_prepare | the screen's genes, conditions and scored genes from GEARS's file | `python -m idtrack_reproducibility.experiments.uc_models.perturb prepare` | `derived/perturb/genes.tsv`, `derived/perturb/conditions.tsv`, `derived/perturb/de20.tsv` | `fetch_imported` | 1, 6 GB, 0.5 h | environment `exp_uc_models` |
+| perturb_lists | the screen's genes against scGPT's vocabulary; its targets against GEARS's genes | `python -m idtrack_reproducibility.experiments.uc_models.perturb lists` | `derived/lists/perturb__adamson__scgpt.json`, `derived/lists/perturb__adamson__gears.json` | `perturb_prepare`, `vocabularies:fetch`, `vocabularies:profiles` | 1, 2 GB, 0.5 h |  |
+| deposits_read | the open deposits read into one form (the sealed half is not read) | `python -m idtrack_reproducibility.experiments.uc_models.deposits read` | `derived/deposits/index.tsv` | `fetch_tenx`, `fetch_geo` | 1, 4 GB, 0.5 h |  |
+| deposits_lists | each open deposit against the default model and Geneformer V2's tokens | `python -m idtrack_reproducibility.experiments.uc_models.deposits lists` | `derived/lists/classify__naive_t__Immune_All_Low.json` | `deposits_read`, `models`, `vocabularies:lists`, `vocabularies:profiles` | 1, 2 GB, 0.5 h |  |
+| routes | every route but IDTrack's on every list, the overlap dating, IDTrack's questions | `python -m idtrack_reproducibility.experiments.uc_models.routes` | `derived/routes/perturb__adamson__scgpt.tsv.gz`, `derived/questions/perturb__adamson__scgpt.tsv` | `portal_lists`, `perturb_lists`, `deposits_lists`, `fetch_gencode`, `vocabularies:profiles`, `authority_record:symbols` | 1, 10 GB, 1 h |  |
+| idtrack_answers | IDTrack's answers to the open lists' questions, recorded links only and inferred | `python -m idtrack_reproducibility.experiments.uc_models.idtrack_answers --graph homo_sapiens={graph:homo_sapiens} --graph mus_musculus={graph:mus_musculus} --label {label}` | `derived/answers/{label}/perturb__adamson__scgpt.tsv.gz` | `routes` | 2, 6 GB, 1 h | IDTrack |
+| classify | the classifier with majority voting on every open deposit under every route and control seed | `python -m idtrack_reproducibility.experiments.uc_models.classify --label {label}` | `derived/labels/{label}/naive_t__Immune_All_Low.tsv.gz` | `idtrack_answers`, `fetch_models` | 2, 17 GB, 2 h | IDTrack, environment `exp_uc_models` |
+| score_classify | labels against the deposits' own labels, harm beside gain, controls, pooled | `python -m idtrack_reproducibility.experiments.uc_models.score --label {label}` | `derived/tables/{label}/classify_routes.tsv`, `derived/tables/{label}/classify_controls.tsv`, `derived/tables/{label}/classify_pooled.tsv` | `classify` | 1, 4 GB, 0.5 h | IDTrack |
+| score_portal | every model against the portal's names, by class of absent gene and route | `python -m idtrack_reproducibility.experiments.uc_models.portal score --label {label}` | `derived/tables/{label}/portal_models.tsv`, `derived/tables/{label}/portal_features.tsv.gz`, `derived/tables/{label}/portal_cell_types.tsv.gz` | `idtrack_answers` | 1, 3 GB, 0.5 h | IDTrack |
+| score_perturb | the tutorial's input, targets and scored pairs by route | `python -m idtrack_reproducibility.experiments.uc_models.perturb score --label {label}` | `derived/tables/{label}/perturb_routes.tsv`, `derived/tables/{label}/perturb_genes.tsv.gz`, `derived/tables/{label}/perturb_targets.tsv` | `idtrack_answers` | 1, 2 GB, 0.5 h | IDTrack |
+| score_tokens | Geneformer V2's input by route; IDTrack's tokens against the careful route's | `python -m idtrack_reproducibility.experiments.uc_models.geneformer --label {label}` | `derived/tables/{label}/tokens_routes.tsv`, `derived/tables/{label}/tokens_lines.tsv.gz`, `derived/tables/{label}/tokens_named.tsv` | `idtrack_answers` | 1, 6 GB, 1 h | IDTrack |
+<!-- end of steps -->
+
+The headline numbers of the pilot (IDTrack 0.1.3), each with the table and the row it is read from (`derived/tables/0.1.3/`):
+
+- The tutorial's input (`perturb_routes.tsv`, route `exact`): 4,399 of 5,060 genes fed (`fed`), 92.58 % of the expression; 75 of 86 targets fed (`targets_fed`), 39,322 of 44,340 perturbed cells with their target fed; 1,684 of 1,720 scored pairs fed, padded pairs in 24 conditions. Every name-aware route feeds 85 or 86 targets (`updater`, `release_dated`, `two_line`, `idtrack_inferred:given`); judged by the model's own id table, `release_dated` restores 539 genes right and 0 wrong, `idtrack_inferred:given` 537 right, 0 wrong and 45 the table cannot judge, `idtrack_inferred:undated` 508 right and 19 wrong.
+- The registry against the portal (`portal_models.tsv`): `Immune_All_Low` has 550 of 6,639 features absent (`absent`), 13.49 % of its weight (`absent_weight_share`); over the 25 open models of human cells, 9,260 absent features, of which `updater` reaches 2,612, `release_dated` 8,320, `release_latest` 8,805, `idtrack_recorded:given` 8,809, `idtrack_inferred:given` 8,983.
+- The classifier on deposits with their cells' types (`classify_pooled.tsv`, reading `cell`, level `lineage`, 8 open deposits, 137,334 cells): `release_dated` minus `exact` +0.0119 (bootstrap over deposits −0.0104 to 0.0337), `idtrack_inferred:given` minus `exact` +0.0126 (−0.0093 to 0.0360), `idtrack_inferred:given` minus the reference route +0.0007 (−0.0014 to 0.0034); after majority voting (`mv`) every route is within −0.0056 to 0 of `exact`.
+- Geneformer V2's input (`tokens_routes.tsv`, unit `memory_t`): `own_rule` 19,050 tokens, `careful` 19,224, `idtrack_inferred:given_id` 19,217, `idtrack_recorded:given_id` 19,032, `release_stated` 19,001.

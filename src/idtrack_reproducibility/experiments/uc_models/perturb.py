@@ -1,8 +1,8 @@
 """A foundation model's own perturbation tutorial on its own input (U15, with GEARS's gene list as U17's control).
 
-    python -m idtrack_reproducibility.experiments.uc_models.perturb prepare --data <data>   # exp_uc_models.yml
-    python -m idtrack_reproducibility.experiments.uc_models.perturb lists --data <data> [--shared <root>]
-    python -m idtrack_reproducibility.experiments.uc_models.perturb score --data <data> [--shared <root>] --label <v>
+    python -m idtrack_reproducibility.experiments.uc_models.perturb prepare   # exp_uc_models.yml
+    python -m idtrack_reproducibility.experiments.uc_models.perturb lists
+    python -m idtrack_reproducibility.experiments.uc_models.perturb score --label <v>
 
 The input is the screen of Adamson et al. 2016 (GEO GSE90546; the fold's unit) as GEARS distributes it (`adamson.zip`:
 5,060 genes with their Ensembl ids and symbols, the condition of every cell, the 20 most changed genes of each
@@ -145,7 +145,7 @@ def score(L, label):
     for i, g in enumerate(genes):
         rows.append(dict(line=i, gene_id=g["gene_id"], symbol=g["symbol"], expression=g["expression"],
                          truth=truth[i] or "", **{r: tok[(i, r)] for r in routes}))
-    PO._write(L.derived("tables", "perturb_genes.tsv.gz"), rows)
+    PO._write(L.derived("tables", label, "perturb_genes.tsv.gz"), rows)
     line_of_symbol = {g["symbol"]: i for i, g in enumerate(genes)}
     line_of_id = {g["gene_id"]: i for i, g in enumerate(genes)}
     targets_all = sorted({t for c in conds for t in c["targets"].split()})
@@ -178,7 +178,7 @@ def score(L, label):
                         scored_pairs=len(pairs), scored_pairs_fed=pfed,
                         conditions_with_a_padded_pair=len({d["condition"] for d in pairs
                                                            if line_of_id[d["gene_id"]] not in fedset})))
-    PO._write(L.derived("tables", "perturb_routes.tsv"), out)
+    PO._write(L.derived("tables", label, "perturb_routes.tsv"), out)
     # the targets in scGPT's vocabulary and in GEARS's perturbable genes
     gl = "perturb__adamson__gears"
     gmeta, glines, gtargets = RT.read_list(L, gl)
@@ -194,7 +194,7 @@ def score(L, label):
         for r in groutes:
             row[f"gears_{r}"] = GR.get((j, r), "") if not r.startswith("idtrack") else GI.get((j, r), "")
         trows.append(row)
-    PO._write(L.derived("tables", "perturb_targets.tsv"), trows)
+    PO._write(L.derived("tables", label, "perturb_targets.tsv"), trows)
 
 
 def _idtrack(L, lid, label, meta, targets):
@@ -214,7 +214,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", choices=["prepare", "lists", "score"])
     LY.add_arguments(ap)
-    ap.add_argument("--label", default="0.1.3")
+    ap.add_argument("--label", required=True, help="IDTrack's version label of the answers read")
     a = ap.parse_args(argv)
     L = LY.from_args(a)
     {"prepare": prepare, "lists": lists}.get(a.what, lambda L: score(L, a.label))(L)

@@ -1,6 +1,6 @@
 """An id-keyed model fed data of another assembly: Geneformer V2's input from the vendor's libraries (U16, the control).
 
-    python -m idtrack_reproducibility.experiments.uc_models.geneformer --data <data> [--shared <root>] --label <v>
+    python -m idtrack_reproducibility.experiments.uc_models.geneformer --label <v>
 
 Geneformer reads a dataset by its Ensembl ids: its tokenizer upper-cases each id, maps it through the model's
 collapsing dictionary (`ensembl_mapping_dict_gc104M.pkl`, kept to ids the token dictionary holds), sums the columns
@@ -165,15 +165,15 @@ def score(L, label):
                 nrows.append(dict(unit=unit, symbol=lines[i][0], gene_id=lines[i][1], token=t, counts=int(colsum[i]),
                                   cells_with_token=len(pos), median_rank=int(np.median(pos)) if pos else ""))
         print(lid, flush=True)
-    PO._write(L.derived("tables", "tokens_routes.tsv"), rrows)
-    PO._write(L.derived("tables", "tokens_lines.tsv.gz"), lrows)
-    PO._write(L.derived("tables", "tokens_named.tsv"), nrows)
+    PO._write(L.derived("tables", label, "tokens_routes.tsv"), rrows)
+    PO._write(L.derived("tables", label, "tokens_lines.tsv.gz"), lrows)
+    PO._write(L.derived("tables", label, "tokens_named.tsv"), nrows)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     LY.add_arguments(ap)
-    ap.add_argument("--label", default="0.1.3")
+    ap.add_argument("--label", required=True, help="IDTrack's version label of the answers read")
     a = ap.parse_args(argv)
     score(LY.from_args(a), a.label)
 

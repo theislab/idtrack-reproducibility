@@ -1,6 +1,6 @@
 """Score the classifier's labels against the deposits' own labels, with harm beside every gain (U14, the outcome).
 
-    python -m idtrack_reproducibility.experiments.uc_models.score --data <data> [--shared <root>] [--boot 2000]
+    python -m idtrack_reproducibility.experiments.uc_models.score --label <version> [--boot 2000]
 
 The truth of a cell is what its deposit says it is: the population a purified library was sorted for (`populations.tsv`:
 the labels of the default model that name that population, and its lineage), or the authors' label of a public deposit
@@ -58,16 +58,16 @@ def truths(unit, labels):
     return None, [au.get((unit, x), "") if x else "" for x in labels]
 
 
-def score(L, boot):
+def score(L, label, boot):
     lin = {r["label"]: r["lineage"] for r in table("lineages.tsv")}
     rows, crows, per = [], [], []
-    for path in sorted(glob.glob(L.derived("labels", "*.tsv.gz"))):
+    for path in sorted(glob.glob(L.derived("labels", label, "*.tsv.gz"))):
         base = os.path.basename(path)[:-7]
         unit, model = base.rsplit("__", 1)
         if LY.fold_of(unit) != "open":
             continue
         d = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False)
-        feats = pd.read_csv(L.derived("labels", f"{base}.features.tsv"), sep="\t")
+        feats = pd.read_csv(L.derived("labels", label, f"{base}.features.tsv"), sep="\t")
         ref = feats.reference.iloc[0]
         acc, tl = truths(unit, d.label.tolist())
         tl = np.array(tl)
@@ -128,8 +128,8 @@ def score(L, boot):
                                cells=len(d), scored=0, changed_vs_exact=int((lab != ex).sum()),
                                changed_vs_reference=int((lab != rf).sum()), reference=ref, fold="open")
                     (crows if r.startswith("control_") else rows).append(row)
-    PO._write(L.derived("tables", "classify_routes.tsv"), rows)
-    PO._write(L.derived("tables", "classify_controls.tsv"), crows)
+    PO._write(L.derived("tables", label, "classify_routes.tsv"), rows)
+    PO._write(L.derived("tables", label, "classify_controls.tsv"), crows)
     # pooled over deposits
     pf = pd.DataFrame(per)
     prow = []
@@ -155,15 +155,16 @@ def score(L, boot):
                              minus_reference_ci=(round(float(np.nanpercentile(br, 2.5)), 5),
                                                  round(float(np.nanpercentile(br, 97.5)), 5)),
                              gained=int(g.gained.sum()), harmed=int(g.harmed.sum()), scored=int(g.scored.sum())))
-    PO._write(L.derived("tables", "classify_pooled.tsv"), prow)
+    PO._write(L.derived("tables", label, "classify_pooled.tsv"), prow)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     LY.add_arguments(ap)
     ap.add_argument("--boot", type=int, default=2000)
+    ap.add_argument("--label", required=True, help="IDTrack's version label of the labels scored")
     a = ap.parse_args(argv)
-    score(LY.from_args(a), a.boot)
+    score(LY.from_args(a), a.label, a.boot)
 
 
 if __name__ == "__main__":

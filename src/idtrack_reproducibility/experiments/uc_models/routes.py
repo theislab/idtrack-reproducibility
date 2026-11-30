@@ -1,6 +1,6 @@
 """Every route but IDTrack's, on every list, and the questions IDTrack is asked (docs/experiments/uc_models.md, "Routes").
 
-    python -m idtrack_reproducibility.experiments.uc_models.routes --data <data> [--shared <root>]   # IDTRACK_REPRO_CONFIG
+    python -m idtrack_reproducibility.experiments.uc_models.routes   # IDTRACK_REPRO_CONFIG
 
 A **list** is what one use reads: the genes of a deposit (or of a model) as the source wrote them, each line a symbol
 and, where the source has one, a gene id; the release the source states, if it does; the release of the vocabulary it is

@@ -1,86 +1,133 @@
-"""The steps of the uc_models experiment, in order (docs/experiments/uc_models.md, "How to run").
+"""The steps of the uc_models experiment, in order, its headline tables and its sources (docs/experiments/uc_models.md,
+"How to run"; the spine, `experiments/spine.py`, docs/reproduce.md).
 
-Each step is `python -m <module> <args>` with `--data <data root>` (and `--shared <data root>` where the other
-experiments' stores lie elsewhere) added by the runner; a module that starts with `.` is relative to this package.
-`env` names the environment (`repro`: environments/repro.yml; `exp_uc_models`: environments/exp_uc_models.yml;
-`idtrack`: IDTrack's own, the package on the path); `package` marks the steps made again when IDTrack changes (their
-outputs carry `{label}`, IDTrack's version); `reads` names what a step reads outside its experiment, `<location>/<path>`
-of the data root; cores, memory (GB) and hours are the job's, from the measured peak plus a quarter and twice the
-measured time, at least half an hour (`measured` says which run).
+Cores, memory and time limits: the measured peak plus a quarter and twice the measured time, at least half an hour
+(`measured` names the pilot's job). The fetching steps append to one index of the store (`raw/INDEX.tsv`), so they run
+one after another. The modules read their places from the configuration; the vocabularies experiment's readers they
+call take the folder above the experiments location (layout.py).
 """
+from idtrack_reproducibility.experiments.spine import Step
 
+_LOGIN = "the pilot, on the login node: under 2 GB and a few minutes; not measured apart"
 _V = "experiments/vocabularies"
-_TRUTH = "truth/homo_sapiens"
-_AUTH = "experiments/authority_record/tables"
-
-
-def _step(name, module, what, **k):
-    d = dict(name=name, module=module, what=what, args=(), writes=(), after=(), cores=1, memory_gb=4, hours=0.5,
-             fetches=False, package=False, organisms=(), env="repro", reads=(), measured="")
-    d.update(k)
-    return d
-
+TRUTH = ("truth/homo_sapiens/gtf", "truth/homo_sapiens/core", "truth/mus_musculus/gtf", "truth/mus_musculus/core")
+UNIVERSE_DAY = "2026-11-30"  # the survey's universe of GEO series the deposits are chosen from (sources.py)
 
 STEPS = [
-    _step("fetch_imports", ".fetch", "files an earlier fetch of the same address holds, imported into the store",
-          args=("imports", "--from", "{imports}"), writes=("raw/INDEX.tsv",), measured="seconds (login node)"),
-    _step("fetch_models", ".fetch", "every model of the classifier's registry (the default model from the "
-          "vocabularies store)", args=("models",), writes=("raw/celltypist.cog.sanger.ac.uk/*",), fetches=True,
-          reads=(_V + "/raw/support_celltypist_models", _V + "/raw/celltypist_immune_low"),
-          measured="60 files, 80 MB, 3 minutes"),
-    _step("fetch_tenx", ".fetch", "the vendor's purified populations and PBMC libraries",
-          args=("tenx",), writes=("raw/cf.10xgenomics.com/*",), fetches=True, reads=(_V + "/raw",),
-          measured="10 files, 2 minutes"),
-    _step("fetch_gencode", ".fetch", "GENCODE's annotation of the human releases from 98 on that the routes read",
-          args=("gencode",), writes=("raw/ftp.ebi.ac.uk/*",), fetches=True, measured="4 files, 181 MB, 2 minutes"),
-    _step("fetch_usage", ".fetch", "download and article counts", args=("usage",), writes=("raw/pypistats.org/*",),
-          fetches=True, measured="8 requests"),
-    _step("fetch_geo", ".fetch", "the public deposits with their authors' labels, by the rule of sources.py",
-          args=("geo",), writes=("derived/geo/frame.tsv", "raw/ftp.ncbi.nlm.nih.gov/*"), fetches=True, hours=6,
-          reads=("experiments/survey/records/universe_2026-11-30.jsonl",), measured="see the document"),
-    _step("models", ".models", "each model's features, cell types and weights, by the classifier's own loader",
-          writes=("derived/models/models.tsv",), after=("fetch_models",), env="exp_uc_models",
-          measured="61 models in 2 minutes"),
-    _step("portal_lists", ".portal", "one list per model of human or mouse cells against the portal's names",
-          args=("prepare",), writes=("derived/lists/portal__*",), after=("models",),
-          reads=(_V + "/raw/cxg_pin_7.0_hs", _V + "/raw/cxg_pin_7.0_mm")),
-    _step("perturb_prepare", ".perturb", "the screen's genes, conditions and scored genes from GEARS's file",
-          args=("prepare",), writes=("derived/perturb/genes.tsv",), after=("fetch_imports",), env="exp_uc_models",
-          memory_gb=6, measured="1 minute"),
-    _step("perturb_lists", ".perturb", "the screen's genes against scGPT's vocabulary; its targets against GEARS's genes",
-          args=("lists",), writes=("derived/lists/perturb__*",), after=("perturb_prepare",),
-          reads=(_V + "/raw/scgpt_vocab_mirror", _V + "/raw/scgpt_gene_info", _V + "/derived/presence")),
-    _step("deposits_read", ".deposits", "the open deposits in one form", args=("read",),
-          writes=("derived/deposits/index.tsv",), after=("fetch_tenx", "fetch_geo"), memory_gb=16, hours=1,
-          reads=(_V + "/raw",), measured="see the document"),
-    _step("deposits_lists", ".deposits", "each open deposit against the default model and Geneformer V2",
-          args=("lists",), writes=("derived/lists/classify__*", "derived/lists/tokens__*"),
-          after=("deposits_read", "models"), reads=(_V + "/derived/lists/gf_v2.tsv.gz", _V + "/derived/presence")),
-    _step("routes", ".routes", "every route but IDTrack's on every list, the overlap dating, IDTrack's questions",
-          writes=("derived/routes/*", "derived/questions/*"),
-          after=("portal_lists", "perturb_lists", "deposits_lists", "fetch_gencode"), memory_gb=12, hours=3, reads=(_TRUTH + "/gtf", _TRUTH + "/core", _AUTH, _V + "/derived/presence"),
-          measured="about 50 s per list after a 20 s load; two jobs (11 and 67 lists)"),
-    _step("idtrack_answers", ".idtrack_answers", "IDTrack's answers to the open lists' questions",
-          args=("--graph", "homo_sapiens={graph:homo_sapiens}", "--graph", "mus_musculus={graph:mus_musculus}",
-                "--label", "{label}"), writes=("derived/answers/{label}/*",), after=("routes",), cores=2,
-          memory_gb=8, hours=4, package=True, env="idtrack", measured="about 80 s per deposit list"),
-    _step("classify", ".classify", "the classifier with majority voting on every open deposit under every route",
-          args=("--label", "{label}"), writes=("derived/labels/*",), after=("idtrack_answers",), cores=2,
-          memory_gb=16, hours=8, package=True, env="exp_uc_models", measured="see the document"),
-    _step("score_classify", ".score", "labels against the deposits' own labels, harm beside gain, controls, pooled",
-          writes=("derived/tables/classify_routes.tsv", "derived/tables/classify_pooled.tsv"), after=("classify",),
-          package=True),
-    _step("score_portal", ".portal", "every model against the portal's names, by class and route",
-          args=("score", "--label", "{label}"), writes=("derived/tables/portal_models.tsv",),
-          after=("idtrack_answers",), package=True, reads=(_AUTH, _V + "/derived/presence")),
-    _step("score_perturb", ".perturb", "the tutorial's input, targets and scored pairs by route",
-          args=("score", "--label", "{label}"), writes=("derived/tables/perturb_routes.tsv",),
-          after=("idtrack_answers",), package=True),
-    _step("score_tokens", ".geneformer", "Geneformer V2's input by route, IDTrack's copies against the careful route",
-          args=("--label", "{label}"), writes=("derived/tables/tokens_routes.tsv",), after=("idtrack_answers",),
-          memory_gb=8, hours=1, package=True, reads=(_AUTH,)),
+    Step("fetch_imported", ".fetch", "the addresses an earlier fetch held (the screen, GEARS's and Geneformer's files, "
+         "scGPT's tutorial, six purified populations): fetched where the store lacks them",
+         args=("imported",), writes=("raw/dataverse.harvard.edu",), fetches=True, memory_gb=2, hours=0.5,
+         measured="the pilot imported them (`fetch imports --from`, a HELPER); 18 files, 257 MB"),
+    Step("fetch_models", ".fetch", "every model of the classifier's registry (the registry and the default model are "
+         "read in the vocabularies store)", args=("models",), writes=("raw/celltypist.cog.sanger.ac.uk",),
+         after=("fetch_imported", "vocabularies:fetch"), fetches=True, memory_gb=1, hours=0.5,
+         measured="the store's index: 60 files, 80 MB in 3 minutes"),
+    Step("fetch_tenx", ".fetch", "the vendor's purified populations and PBMC libraries", args=("tenx",),
+         writes=("raw/cf.10xgenomics.com",), after=("fetch_models",), fetches=True, memory_gb=1, hours=0.5,
+         measured="the store's index: 8 files, 117 MB in 2 minutes"),
+    Step("fetch_usage", ".fetch", "download and article counts", args=("usage",), writes=("raw/pypistats.org",),
+         after=("fetch_tenx",), fetches=True, memory_gb=1, hours=0.5, measured="the store's index: 8 requests"),
+    Step("fetch_gencode", ".fetch", "GENCODE's annotation of the human releases from 98 on that the routes read",
+         args=("gencode",), writes=("raw/ftp.ebi.ac.uk",), after=("fetch_usage",), fetches=True, memory_gb=1,
+         hours=0.5, measured="the store's index: 4 files, 181 MB in 2 minutes"),
+    Step("fetch_geo", ".fetch", "the public deposits with their authors' labels, by the rule of sources.py",
+         args=("geo", "--universe", UNIVERSE_DAY), writes=("derived/geo/frame.tsv", "raw/ftp.ncbi.nlm.nih.gov"),
+         after=("fetch_gencode",), fetches=True, memory_gb=4, hours=6,
+         reads=(f"experiments/survey/records/universe_{UNIVERSE_DAY}.jsonl",),
+         measured="the pilot's first pass: 299 candidates listed, 7 accepted, 1.6 GB, about 70 minutes at one request "
+                  "every 2 s; memory not measured apart (a metadata table is read whole)"),
+    Step("models", ".models", "each model's features, cell types and weights, by the classifier's own loader",
+         writes=("derived/models/models.tsv",), after=("fetch_models",), env="exp_uc_models", memory_gb=2, hours=0.5,
+         measured=_LOGIN),
+    Step("portal_lists", ".portal", "one list per model of human or mouse cells against the portal's pinned names",
+         args=("prepare",), writes=("derived/lists/portal__Immune_All_Low.json",), after=("models",),
+         memory_gb=2, hours=0.5, reads=(f"{_V}/raw/cxg_pin_7.0_hs", f"{_V}/raw/cxg_pin_7.0_mm"), measured=_LOGIN),
+    Step("perturb_prepare", ".perturb", "the screen's genes, conditions and scored genes from GEARS's file",
+         args=("prepare",), writes=("derived/perturb/genes.tsv", "derived/perturb/conditions.tsv",
+                                    "derived/perturb/de20.tsv"),
+         after=("fetch_imported",), env="exp_uc_models", memory_gb=6, hours=0.5,
+         measured="the pilot, on the login node: one minute; the screen's 606 MB AnnData file read whole"),
+    Step("perturb_lists", ".perturb", "the screen's genes against scGPT's vocabulary; its targets against GEARS's genes",
+         args=("lists",), writes=("derived/lists/perturb__adamson__scgpt.json",
+                                  "derived/lists/perturb__adamson__gears.json"),
+         after=("perturb_prepare", "vocabularies:fetch", "vocabularies:profiles"), memory_gb=2, hours=0.5,
+         measured=_LOGIN),
+    Step("deposits_read", ".deposits", "the open deposits read into one form (the sealed half is not read)",
+         args=("read",), writes=("derived/deposits/index.tsv",), after=("fetch_tenx", "fetch_geo"), memory_gb=4,
+         hours=0.5, measured="idtrack_ms_uc_models_deposits_geo (44130387): 6:23 minutes, 2.6 GB at most "
+                             "(the vendor's libraries, read before, take a minute)"),
+    Step("deposits_lists", ".deposits", "each open deposit against the default model and Geneformer V2's tokens",
+         args=("lists",), writes=("derived/lists/classify__naive_t__Immune_All_Low.json",),
+         after=("deposits_read", "models", "vocabularies:lists", "vocabularies:profiles"), memory_gb=2, hours=0.5,
+         measured=_LOGIN),
+    Step("routes", ".routes", "every route but IDTrack's on every list, the overlap dating, IDTrack's questions",
+         writes=("derived/routes/perturb__adamson__scgpt.tsv.gz", "derived/questions/perturb__adamson__scgpt.tsv"),
+         after=("portal_lists", "perturb_lists", "deposits_lists", "fetch_gencode", "vocabularies:profiles",
+                "authority_record:symbols"),
+         memory_gb=10, hours=1, reads=TRUTH,
+         measured="idtrack_ms_uc_models_routes_2 (44130391): 67 lists in 11:03 minutes, 8.0 GB at most; routes_1 "
+                  "(44130390): 11 lists in 3:02, 4.3 GB"),
+    Step("idtrack_answers", ".idtrack_answers", "IDTrack's answers to the open lists' questions, recorded links only "
+         "and inferred", args=("--graph", "homo_sapiens={graph:homo_sapiens}", "--graph",
+                               "mus_musculus={graph:mus_musculus}", "--label", "{label}"),
+         writes=("derived/answers/{label}/perturb__adamson__scgpt.tsv.gz",), after=("routes",), cores=2,
+         memory_gb=6, hours=1, package=True, env="idtrack",
+         measured="four jobs (idtrack_ms_uc_models_idtrack_a to d): 4:36 to 18:09 minutes, 4.2 GB at most"),
+    Step("classify", ".classify", "the classifier with majority voting on every open deposit under every route and "
+         "control seed", args=("--label", "{label}"), writes=("derived/labels/{label}/naive_t__Immune_All_Low.tsv.gz",),
+         after=("idtrack_answers", "fetch_models"), cores=2, memory_gb=17, hours=2, package=True, env="exp_uc_models",
+         measured="one job per deposit in the pilot (idtrack_ms_uc_models_classify_<unit>): 2:16 to 8:56 minutes each, "
+                  "13.0 GB at most (GSE162335, 55,931 cells); in one process the thirteen deposits take about an hour"),
+    Step("score_classify", ".score", "labels against the deposits' own labels, harm beside gain, controls, pooled",
+         args=("--label", "{label}"),
+         writes=("derived/tables/{label}/classify_routes.tsv", "derived/tables/{label}/classify_controls.tsv",
+                 "derived/tables/{label}/classify_pooled.tsv"), after=("classify",), package=True, memory_gb=4,
+         hours=0.5, measured=_LOGIN),
+    Step("score_portal", ".portal", "every model against the portal's names, by class of absent gene and route",
+         args=("score", "--label", "{label}"),
+         writes=("derived/tables/{label}/portal_models.tsv", "derived/tables/{label}/portal_features.tsv.gz",
+                 "derived/tables/{label}/portal_cell_types.tsv.gz"), after=("idtrack_answers",), package=True,
+         memory_gb=3, hours=0.5, measured=_LOGIN),
+    Step("score_perturb", ".perturb", "the tutorial's input, targets and scored pairs by route",
+         args=("score", "--label", "{label}"),
+         writes=("derived/tables/{label}/perturb_routes.tsv", "derived/tables/{label}/perturb_genes.tsv.gz",
+                 "derived/tables/{label}/perturb_targets.tsv"), after=("idtrack_answers",), package=True,
+         memory_gb=2, hours=0.5, measured=_LOGIN),
+    Step("score_tokens", ".geneformer", "Geneformer V2's input by route; IDTrack's tokens against the careful route's",
+         args=("--label", "{label}"),
+         writes=("derived/tables/{label}/tokens_routes.tsv", "derived/tables/{label}/tokens_lines.tsv.gz",
+                 "derived/tables/{label}/tokens_named.tsv"), after=("idtrack_answers",), package=True,
+         memory_gb=6, hours=1, measured="the pilot, on the login node: about 6 minutes; memory not measured apart"),
 ]
 
-PUBLISH = ["derived/tables/portal_models.tsv", "derived/tables/perturb_routes.tsv", "derived/tables/perturb_targets.tsv",
-           "derived/tables/classify_routes.tsv", "derived/tables/classify_pooled.tsv",
-           "derived/tables/classify_controls.tsv", "derived/tables/tokens_routes.tsv", "derived/tables/tokens_named.tsv"]
+PUBLISH = ["derived/tables/{label}/portal_models.tsv", "derived/tables/{label}/perturb_routes.tsv",
+           "derived/tables/{label}/perturb_targets.tsv", "derived/tables/{label}/classify_routes.tsv",
+           "derived/tables/{label}/classify_pooled.tsv", "derived/tables/{label}/classify_controls.tsv",
+           "derived/tables/{label}/tokens_routes.tsv", "derived/tables/{label}/tokens_named.tsv"]
+
+ENVIRONMENTS = {"exp_uc_models": "environments/exp_uc_models.yml"}
+
+HELPERS = {"fetch": "`fetch imports --from <table>` imports local copies of earlier fetches of the addresses "
+                    "`sources.IMPORTS` names (by hand; `fetch_imported` fetches what no copy was given for)"}
+
+# The store of record (raw/ 2.3 GB) and the derived files (deposits 1.0 GB, labels, routes, tables), as measured.
+DISK_GB = 3.6
+
+# (pattern of a stored path, source, reproducible, why): the first that matches (experiments/sources.py).
+SOURCES = [
+    ("*.failed_*", "responses other than 200, kept under their own name", "stored", "a failure of one day"),
+    ("celltypist.cog.sanger.ac.uk/*", "the classifier's models, by version in their path", "exact",
+     "a model's file at a versioned address"),
+    ("cf.10xgenomics.com/*", "the vendor's public datasets", "exact", "a published dataset's archive"),
+    ("ftp.ebi.ac.uk/pub/databases/gencode/*", "GENCODE's annotation of a release", "exact", "an archived release"),
+    ("dataverse.harvard.edu/*", "GEARS's files on Harvard Dataverse", "exact", "a deposited file's id"),
+    ("ftp.ncbi.nlm.nih.gov/geo/*", "NCBI GEO's listings and files of the candidate series", "stored",
+     "a series' files can be added or replaced"),
+    ("huggingface.co/api/*", "Hugging Face's model record (downloads)", "stored", "a count of a day"),
+    ("huggingface.co/*", "Geneformer's dictionaries and tokenizer on the repository's main branch", "stored",
+     "a branch's file can be replaced"),
+    ("raw.githubusercontent.com/*", "scGPT's perturbation tutorial on its main branch", "stored",
+     "a branch's file can be replaced"),
+    ("pypistats.org/*", "PyPI's download counts", "stored", "a count of a day"),
+    ("www.ebi.ac.uk/*", "Europe PMC's article counts", "stored", "the literature grows"),
+]

@@ -1,6 +1,6 @@
 """IDTrack's answers to the questions of the open lists (routes.py writes them), one file per list and package version.
 
-    python -m idtrack_reproducibility.experiments.uc_models.idtrack_answers --data <data> --graph <graph> [--label <v>]
+    python -m idtrack_reproducibility.experiments.uc_models.idtrack_answers --graph <graph> [--label <v>]
 
 Runs in IDTrack's environment with the package on the path. Each question is asked twice, with recorded links only
 (`allow_bridges=False`, route `idtrack_recorded`) and with inferred links (`idtrack_inferred`). The mode `self` reads
@@ -32,10 +32,10 @@ def label_of():
         return getattr(idtrack, "__version__", "path")
 
 
-def answer_list(api, L, qpath, label):
+def answer_list(api, L, qpath, label, force=False):
     list_id = os.path.basename(qpath)[:-4]
     out = L.derived("answers", label, f"{list_id}.tsv.gz")
-    if os.path.exists(out):
+    if os.path.exists(out) and not force:
         return list_id, "stored"
     with open(qpath) as fh:
         qs = list(csv.DictReader(fh, delimiter="\t"))
@@ -79,7 +79,7 @@ def answer_list(api, L, qpath, label):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    LY.add_arguments(ap)
+    LY.add_arguments(ap, force=True)
     ap.add_argument("--graph", required=True, action="append", help="organism=path of a graph (repeatable)")
     ap.add_argument("--label", help="the package's version label (default: the installed version)")
     ap.add_argument("--only", nargs="*")
@@ -100,7 +100,7 @@ def main(argv=None):
             continue
         if org not in apis:
             apis[org] = API.load(graphs[org])
-        print(*answer_list(apis[org], L, qpath, label), flush=True)
+        print(*answer_list(apis[org], L, qpath, label, a.force), flush=True)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 """The store of the uc_models experiment: every file fetched or imported, kept for good, with an appended index.
 
-The store is `<data>/experiments/uc_models/raw/` (`layout.Layout.raw`). A file lies at `<host>/<the address's path>`
+The store is `<experiments>/uc_models/raw/` (`layout.Layout.raw`). A file lies at `<host>/<the address's path>`
 (`store_path`); an address with a query string gets the query's sha256 (first 16 digits) as its last part. The rules:
 
 - A file is fetched once. A complete file is never fetched again, overwritten, truncated or removed.

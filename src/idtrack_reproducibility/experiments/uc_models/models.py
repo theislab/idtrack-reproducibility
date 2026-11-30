@@ -1,6 +1,6 @@
 """Read every model of the classifier's registry with the classifier's own loader: its features, classes and weights.
 
-    python -m idtrack_reproducibility.experiments.uc_models.models --data <data> [--shared <root>]   # exp_uc_models.yml
+    python -m idtrack_reproducibility.experiments.uc_models.models   # exp_uc_models.yml
 
 Writes `derived/models/<model>.npz` (features, cell types, the coefficient matrix of the linear model, the scaler's
 mean and scale) and `derived/models/models.tsv`: one row per registry entry, with its organism (`organism_of`), the

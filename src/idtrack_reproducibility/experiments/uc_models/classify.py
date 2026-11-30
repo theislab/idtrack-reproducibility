@@ -1,6 +1,6 @@
 """The classifier as released, with its majority voting, on every open deposit under every route (U14, second part).
 
-    python -m idtrack_reproducibility.experiments.uc_models.classify --data <data> [--shared <root>] --label <v> \
+    python -m idtrack_reproducibility.experiments.uc_models.classify --label <v> \
         [--only <unit> ...] [--seeds 20]        # exp_uc_models.yml
 
 For a deposit and a model, a route says which of the model's features each column of the deposit feeds (one token;
@@ -130,17 +130,17 @@ def classify(L, unit, model_name, label, seeds):
             rng = np.random.default_rng(20261130 + s)
             drop = set(rng.choice(fed_ref, size=min(k, len(fed_ref)), replace=False)) if k else set()
             run(f"control_{s}", [x if x not in drop else "" for x in toks[ref]])
-    path = L.derived("labels", f"{unit}__{model_name}.tsv.gz")
-    pd.DataFrame(frows).assign(reference=ref).to_csv(L.derived("labels", f"{unit}__{model_name}.features.tsv"),
-                                                    sep="\t", index=False)
+    path = L.derived("labels", label, f"{unit}__{model_name}.tsv.gz")
+    pd.DataFrame(frows).assign(reference=ref).to_csv(
+        L.derived("labels", label, f"{unit}__{model_name}.features.tsv"), sep="\t", index=False)
     out.to_csv(path + ".tmp", sep="\t", index=False, compression="gzip")
     os.replace(path + ".tmp", path)  # written last and whole: a run stopped before has left no labels file
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    LY.add_arguments(ap)
-    ap.add_argument("--label", default="0.1.3")
+    LY.add_arguments(ap, force=True)
+    ap.add_argument("--label", required=True, help="IDTrack's version label of the answers read")
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--seeds", type=int, default=20)
     ap.add_argument("--model", default="Immune_All_Low")
@@ -151,7 +151,7 @@ def main(argv=None):
     for u in units:
         if a.only and u not in a.only:
             continue
-        if os.path.exists(L.derived("labels", f"{u}__{a.model}.tsv.gz")):
+        if os.path.exists(L.derived("labels", a.label, f"{u}__{a.model}.tsv.gz")) and not a.force:
             print(u, "stored", flush=True)
             continue
         classify(L, u, a.model, a.label, a.seeds)

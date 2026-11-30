@@ -91,7 +91,7 @@ def gencode_table(L, release):
 
 def names_at(L, organism, release):
     """{gene id: name} at a release (module docstring); a gene without a name has ''."""
-    key = (L.shared, organism, release)
+    key = (L.truth_root, organism, release)
     if key not in _NAMES:
         g = gtf_genes(L, organism, release)
         out = dict(zip(g.gene_id, g.gene_name))
@@ -170,5 +170,5 @@ _P = {}
 def presence(L, organism):
     from idtrack_reproducibility.experiments.vocabularies.profiles import Presence
     if organism not in _P:
-        _P[organism] = Presence(L.shared, organism)
+        _P[organism] = Presence(L.data_root, organism)
     return _P[organism]

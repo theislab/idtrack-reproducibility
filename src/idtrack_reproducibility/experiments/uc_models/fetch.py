@@ -1,14 +1,16 @@
 """Fetch the experiment's sources into its store, once (sources.py says what and why; store.py the rules).
 
-    python -m idtrack_reproducibility.experiments.uc_models.fetch imports --data <data> --from <tsv>
-    python -m idtrack_reproducibility.experiments.uc_models.fetch models --data <data> [--shared <root>]
-    python -m idtrack_reproducibility.experiments.uc_models.fetch tenx --data <data> [--shared <root>]
-    python -m idtrack_reproducibility.experiments.uc_models.fetch usage --data <data>
-    python -m idtrack_reproducibility.experiments.uc_models.fetch gencode --data <data>
-    python -m idtrack_reproducibility.experiments.uc_models.fetch geo --data <data> [--shared <root>]
+    python -m idtrack_reproducibility.experiments.uc_models.fetch imports --from <tsv>
+    python -m idtrack_reproducibility.experiments.uc_models.fetch imported
+    python -m idtrack_reproducibility.experiments.uc_models.fetch models
+    python -m idtrack_reproducibility.experiments.uc_models.fetch tenx
+    python -m idtrack_reproducibility.experiments.uc_models.fetch usage
+    python -m idtrack_reproducibility.experiments.uc_models.fetch gencode
+    python -m idtrack_reproducibility.experiments.uc_models.fetch geo --universe <day>
 
 `imports --from` reads a TSV (columns `url`, `file`: a local copy of an earlier fetch of that address) and imports each
-address of `sources.IMPORTS` it names; an address the store holds is not imported again.
+address of `sources.IMPORTS` it names; an address the store holds is not imported again. `imported` fetches every
+address of `sources.IMPORTS` the store does not hold (what a store without those earlier copies does).
 
 `geo` applies the rule of `sources.GEO_RULE`: per year, the candidates in their order are listed (the series' folder;
 the RAW archive's file list), and a candidate is accepted or set aside with its reason (`derived/geo/frame.tsv`);
@@ -43,6 +45,16 @@ def imports(L, table):
             continue
         p = s.add_local(local[url], S.path_of(url), url, f"imported from an earlier fetch of the same address ({when})")
         print("imported", p)
+
+
+def imported(L):
+    """Every address of `sources.IMPORTS` that the store does not hold, fetched (where no earlier copy was imported)."""
+    s = _store(L)
+    for url in S.IMPORTS:
+        try:
+            print(s.fetch(url, S.path_of(url)), flush=True)
+        except ST.FetchFailed as e:
+            print("FAILED", e, flush=True)
 
 
 def models(L):
@@ -167,9 +179,9 @@ def label_column(df):
     return None, 0
 
 
-def geo(L):
+def geo(L, universe):
     s = _store(L)
-    cands = S.geo_candidates(os.path.join(L.shared, "experiments", *S.UNIVERSE))
+    cands = S.geo_candidates(L.other("survey", "records", f"universe_{universe}.jsonl"))
     out = L.derived("geo", "frame.tsv")
     rows = []
     for year in S.GEO_YEARS:
@@ -226,15 +238,19 @@ def geo(L):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", choices=["imports", "models", "tenx", "usage", "geo", "gencode"])
+    ap.add_argument("what", choices=["imports", "imported", "models", "tenx", "usage", "geo", "gencode"])
     LY.add_arguments(ap)
     ap.add_argument("--from", dest="table")
+    ap.add_argument("--universe", help="the day of the survey's universe of series (its records' file name)")
     a = ap.parse_args(argv)
     L = LY.from_args(a)
     if a.what == "imports":
         imports(L, a.table)
     else:
-        {"models": models, "tenx": tenx, "usage": usage, "geo": geo, "gencode": gencode}[a.what](L)
+        if a.what == "geo":
+            geo(L, a.universe)
+        else:
+            {"imported": imported, "models": models, "tenx": tenx, "usage": usage, "gencode": gencode}[a.what](L)
 
 
 if __name__ == "__main__":
