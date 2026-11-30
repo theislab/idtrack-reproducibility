@@ -59,8 +59,15 @@ def translations_file(task, organism, release=C.TARGET):
                                        "*.pep.all.fa.gz"))
         if hits:
             return hits[0]
-    hits = glob.glob(C.raw(task, "ensembl", f"release-{release}", organism, "*.pep.all.fa.gz"))
+    hits = glob.glob(C.raw(task, "ensembl", f"release-{release}", organism, "*.pep.all.fa.gz")) or \
+        glob.glob(C.raw(task, "ensembl", f"release-{release}", f"{_species(organism)}.*.pep.all.fa.gz"))
     return hits[0] if hits else None
+
+
+def protein_sequences(path):
+    """{protein id without version: sequence} of a pep.all file."""
+    with C.open_text(path) as fh:
+        return {C.base(h.split()[0]): norm(s) for h, s in read_fasta(fh)}
 
 
 def read_fasta(handle):

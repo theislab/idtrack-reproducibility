@@ -1,0 +1,69 @@
+"""The routes of the task `network` that read no IDTrack, and its questions to IDTrack.
+
+    python -m idtrack_reproducibility.experiments.crossmodal.network.routes
+
+Every route answers genes of Ensembl 115's primary assembly (`design.tsv`): `id_115` (the protein id, without its
+version, as a translation of 115), `alias_gene` (every alias of the protein in the network's alias file that is an
+Ensembl gene id of 115), `committee` and `name_exact` (the preferred name); the coalesced routes. Writes
+`routes/network.tsv.gz` and `queries/network.tsv.gz` (the protein id: `idtrack`, `idtrack_dated`, `idtrack_recorded`).
+"""
+import re
+
+import pandas as pd
+
+from idtrack_reproducibility.experiments.crossmodal import common as C
+from idtrack_reproducibility.experiments.crossmodal.network import fetch as F
+from idtrack_reproducibility.experiments.crossmodal.proteomes import sequence as SQ
+
+TASK = "network"
+GENE = re.compile(r"ENS[A-Z]*G\d{11}")
+
+
+def alias_genes(v, org, prim):
+    out = {}
+    with C.open_text(C.raw(TASK, F.path(v, org, "aliases"))) as fh:
+        for line in fh:
+            if line.startswith("#"):
+                continue
+            f = line.rstrip("\n").split("\t")
+            if len(f) >= 2 and GENE.fullmatch(f[1].split(".")[0]):
+                g = f[1].split(".")[0]
+                if g in prim:
+                    out.setdefault(f[0].split(".", 1)[1], set()).add(g)
+    return out
+
+
+def main(argv=None):
+    u = C.read_tsv(C.tables(TASK, "units.tsv.gz"))
+    routes, queries = [], []
+    for org, uo in u.groupby("organism"):
+        prim = frozenset(C.ensembl_genes(org, C.TARGET)["gene_id"])
+        trans = SQ.Translations(SQ.translations_file(TASK, org), org)
+        names = C.ensembl_names(org, C.TARGET)
+        com = C.Committee(org)
+        for (table, v), d in uo.groupby(["table", "version"]):
+            al = alias_genes(v, org, prim)
+            src = {"id_115": [frozenset([trans.tr[C.base(p)][0]]) & prim if C.base(p) in trans.tr else frozenset()
+                              for p in d["row"]],
+                   "alias_gene": [frozenset(al.get(p, ())) for p in d["row"]],
+                   "committee": [com.checker(n) & prim for n in d["name"]],
+                   "name_exact": [frozenset(names.get(n, ())) & prim for n in d["name"]]}
+            for r, ans in src.items():
+                routes.append(C.route_rows(TASK, table, d["row"], r, ans))
+            for route in ("coalesced", "coalesced_alias_first"):
+                ans, via = C.coalesce(src, C.order(TASK, route))
+                routes.append(C.route_rows(TASK, table, d["row"], route, ans, via))
+            for p in d["row"]:
+                base = dict(task=TASK, table=table, row=p, organism=org, to_release=str(C.TARGET), from_database="",
+                            string=p)
+                queries += [dict(base, reading="idtrack", from_release="", bridges="1"),
+                            dict(base, reading="idtrack_dated", from_release="self", bridges="1"),
+                            dict(base, reading="idtrack_recorded", from_release="", bridges="0")]
+            print(table, len(d), flush=True)
+    C.write_tsv(pd.concat(routes, ignore_index=True), C.routes_file(TASK), C.ROUTE_COLUMNS)
+    C.write_tsv(pd.DataFrame(queries), C.queries_file(TASK), C.QUERY_COLUMNS)
+    print(len(u), "units", len(queries), "questions")
+
+
+if __name__ == "__main__":
+    main()

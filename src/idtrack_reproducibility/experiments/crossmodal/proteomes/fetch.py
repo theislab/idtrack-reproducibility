@@ -8,7 +8,7 @@
    choice, recorded as such: thirteen human deposits and one mouse deposit); for mouse, per year of publication from `FIRST_YEAR` to `LAST_YEAR`, the first deposit
    of the archive (PRIDE) by accession number whose species is mouse alone, whose search output holds a MaxQuant
    protein-group table (`proteinGroups.txt`, alone or inside a zip) and whose lab head differs from every deposit
-   chosen before (the trials' among them); for pig, the first `PIG_DEPOSITS` such deposits of those years by
+   chosen before (the trials' among them; names compared without titles and punctuation, `lab_key`); for pig, the first `PIG_DEPOSITS` such deposits of those years by
    accession, of different lab heads. The scan of an organism ends when every year is filled, or after `SCAN_AFTER`
    records in a row published after `LAST_YEAR`.
    Each candidate's ProteomeXchange record (`px/<accession>.xml`) gives its folder (the year of publication) and its
@@ -183,6 +183,15 @@ def tables_of(pxd, rec):
     return []
 
 
+TITLES = {"prof", "professor", "dr", "phd", "md", "mr", "mrs", "ms", "msc", "jr", "sr"}
+
+
+def lab_key(name):
+    """A lab head's name without titles and punctuation, in lower case (two spellings of one name compare equal)."""
+    words = re.findall(r"[^\W\d_]+", (name or "").lower())
+    return " ".join(w for w in words if w not in TITLES)
+
+
 def choose(frame, organism, labs):
     """The deposits of an organism by the rule of the module; `labs`: the lab heads already read (the trials')."""
     rows = [r for r in frame if r[2] == "PRIDE" and (r[3] or "") in SPECIES[organism]]
@@ -190,7 +199,7 @@ def choose(frame, organism, labs):
     chosen, labs, scanned, after = [], set(labs), {}, 0
     want_years = set(range(FIRST_YEAR, LAST_YEAR + 1))
     for r in rows:
-        pxd, lab = r[0], (r[8] or "").strip()
+        pxd, lab = r[0], lab_key(r[8])
         rec = px_record(pxd)
         if rec is None:
             continue
@@ -204,7 +213,7 @@ def choose(frame, organism, labs):
         if year not in want_years:
             continue
         scanned[year] = scanned.get(year, 0) + 1
-        if scanned[year] > SCAN_PER_YEAR or lab in labs:
+        if scanned[year] > SCAN_PER_YEAR or (lab and lab in labs):
             continue
         if organism == "mus_musculus" and any(c["year"] == year for c in chosen):
             continue
@@ -262,7 +271,7 @@ def main(argv=None):
                     params={"pageSize": "100000", "resultType": "compact"})
     frame = json.load(open(p))["datasets"]
     deps = trial_deposits()
-    seen_labs = {(r[8] or "").strip() for r in frame if r[0] in {d["deposit"] for d in deps}}
+    seen_labs = {lab_key(r[8]) for r in frame if r[0] in {d["deposit"] for d in deps}}
     deps += choose(frame, "mus_musculus", seen_labs) + choose(frame, "sus_scrofa", set())
     out = pd.DataFrame(deps)
     C.write_tsv(out, C.tables(TASK, "deposits.tsv"))
