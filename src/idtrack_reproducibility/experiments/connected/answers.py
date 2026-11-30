@@ -1,0 +1,103 @@
+"""IDTrack's answers for the units of the census: each identifier to the genes of the last release.
+
+Each unit is converted as a user converts a column of that database: ``convert_many(..., to_release=<last>,
+from_database=<the database that last attached it>)``, once with inferred links allowed (the default) and once with
+recorded links only (``allow_bridges=False``). Per unit and mode: the status, the release it was read at, the best
+genes (base ids, a tie as several), every candidate gene, the inferred links on the best path, the genes on
+alternative loci set aside, and the first reason.
+
+    python -m idtrack_reproducibility.experiments.connected.answers <organism> <graph.npz> [--controls]
+
+Writes ``derived/answers/<organism>_idtrack-<version>.tsv.gz`` (with ``--controls``: the identifiers the last
+release's own table attaches, read at that release, ``controls_<organism>_idtrack-<version>.tsv.gz``). Needs IDTrack.
+"""
+import os
+import sys
+import time
+
+import pandas as pd
+
+from idtrack_reproducibility.experiments.connected import common as C
+
+MODES = {"inferred": True, "recorded": False}
+
+
+def package_version():
+    """IDTrack's version: the installed distribution's, else the ``pyproject.toml`` of the checkout that runs, with
+    its commit where git can tell it (``0.1.3+ac7fd58``)."""
+    import subprocess
+    import tomllib
+
+    import idtrack
+
+    if idtrack.__version__ != "unknown":
+        return idtrack.__version__
+    top = os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__)))
+    with open(os.path.join(top, "pyproject.toml"), "rb") as fh:
+        version = tomllib.load(fh)["project"]["version"]
+    try:
+        commit = subprocess.run(["git", "-C", top, "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
+                                check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return version
+    return f"{version}+{commit}"
+
+
+def answer_rows(api, identifiers, database, last, from_release=None):
+    rows = []
+    for mode, bridges in MODES.items():
+        results = api.convert_many(identifiers, from_release=from_release, to_release=last, from_database=database,
+                                   allow_bridges=bridges)
+        for q, r in zip(identifiers, results):
+            best = r.view("best") if r.candidates else ()
+            rows.append(dict(
+                identifier=q, database=database, mode=mode, status=r.status, from_release=r.from_release or "",
+                best_genes=C.join_set(C.base_id(c.gene) for c in best),
+                all_genes=C.join_set(C.base_id(c.gene) for c in r.candidates),
+                best_bridges=max((c.bridges for c in best), default=0),
+                entry_genes=C.join_set(C.base_id(c.entry_gene) for c in best),
+                alternative_locus_genes=C.join_set(C.base_id(g) for g in r.alternative_locus_genes),
+                tie=bool(r.tie), reason=r.reason or "", error=(r.error.type if r.error else ""),
+            ))
+    return rows
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    organism, graph_path = argv[0], argv[1]
+    controls = "--controls" in argv
+    from idtrack import API
+
+    t0 = time.time()
+    version = package_version()
+    api = API.load(graph_path)
+    last = api.releases()[-1]
+    census = C.read_tsv(os.path.join(C.derived_dir("census"), f"{organism}.tsv.gz"))
+    if controls:
+        chosen = census[census.at_last_family == "True"].copy()
+        chosen["database"] = chosen.last_databases.str.split(";").str[0]
+        from_release = last
+        name = f"controls_{organism}_idtrack-{version}.tsv.gz"
+    else:
+        chosen = census[(census.at_last_any == "False") & (census.at_last_other_assembly == "False")].copy()
+        chosen["database"] = chosen.last_databases.str.split(";").str[-1]
+        from_release = None
+        name = f"{organism}_idtrack-{version}.tsv.gz"
+    rows = []
+    for (fam, database), part in chosen.groupby(["family", "database"]):
+        ids = sorted(set(part.identifier))
+        t1 = time.time()
+        for r in answer_rows(api, ids, database, last, from_release):
+            r["family"] = fam
+            rows.append(r)
+        print(organism, fam, database, len(ids), round(time.time() - t1), "s", flush=True)
+    df = pd.DataFrame(rows)
+    df["package_version"] = version
+    out = os.path.join(C.derived_dir("answers"), name)
+    C.write_tsv(df, out)
+    print("written", out, len(df), round(time.time() - t0), "s")
+    return out
+
+
+if __name__ == "__main__":
+    main()

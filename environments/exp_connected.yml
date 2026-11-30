@@ -1,0 +1,18 @@
+# The environment of the connected experiment (docs/experiments/connected.md): this package's Python and the
+# protein aligner DIAMOND, pinned, for matching protein sequences to an Ensembl release's translations.
+#   mamba env create -n idtrack_exp_connected -f environments/exp_connected.yml
+#   then run with this repository's src/ on PYTHONPATH (or pip install --no-deps -e . into it)
+name: idtrack_exp_connected
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.13.18
+  - numpy=2.5.4
+  - pandas=3.1.1
+  - pyarrow=26.0.1
+  - scipy=1.18.1
+  - requests=2.34.2
+  - pytest=9.2.0
+  - diamond=2.2.8

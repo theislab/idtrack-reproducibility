@@ -1,0 +1,24 @@
+# Fixed in advance of any result (2026-11-30), before the first sequence was matched. Its sha256 is in
+# docs/experiments/connected.md.
+[sequence]
+# A protein accession's sequence names the genes of the last release whose translation it is identical to; else the
+# genes of the best DIAMOND hits with at least this identity (per cent) over at least this share of the query.
+min_identity = 95.0
+min_query_coverage = 90.0
+threads = 8
+
+[correlation]
+# The protein-RNA support (M3), fixed before any pair was looked at: Spearman across cell lines with at least
+# min_samples values of both; a protein row is kept when its values vary (interquartile range above min_iqr in its
+# own units); a route's private pairs are judged only when there are at least min_private_pairs of them, against
+# two references from the same data, the pairs every route agrees on and a hard null of each protein with the mRNA
+# of its closest paralogue (the gene of the last release whose translation is most similar and is not its own).
+min_samples = 20
+min_iqr = 0.0
+min_private_pairs = 30
+
+[place]
+# The truth by place for NCBI gene ids (a second reading beside NCBI's record), fixed before it was computed: the
+# Ensembl genes of the last release on the primary assembly, on the same chromosome and strand as the NCBI gene's
+# span on the reference assembly (gene2refseq), whose span overlaps it by at least this share of the shorter span.
+min_overlap_of_shorter = 0.5
