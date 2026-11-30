@@ -23,11 +23,15 @@ An answer (one per view; plain data, the runner's Parquet row, record version 1)
 trees before 0.2.0), `fallback` (read at another release than the one given), `final_database` (of the result),
 `flags` (the harness's judge reads these: `no_corresponding`, `no_conversion`, `no_target`, in d4c2dda's names, the
 reference whose dict the judge was written for; every generation fills them; `read_at` holds the text of a range of
-several releases where a result read one), `error_type`, `error_mro` (class names, for the rule `expect_error`),
+several releases where a result read one; `record_answer` the ids that Ensembl's gene record alone gives, where the
+result carries them, `words.record_answer`, scored apart by `families.record_answer`), `error_type`, `error_mro` (class names, for the rule `expect_error`),
 `error` (message), `traceback`, `seconds` (of the call that gave this view), `calls` (calls made for the line), and
 with `explain` `path` (JSON: per candidate of the view `ensembl_gene`, `target_id`, `entry_gene`, `external_jump`,
 `edges` [source, target, kind, release], `edge_dbs` [`<database>@<assembly>`, ...]: the format the cause classifier
 reads, for both generations).
+
+The writer: the families' truth is Ensembl's tables, the annotation's reading, so a tree whose `convert` takes
+`written_by` is asked with `written_by="annotation"` (`words.FAMILIES_WRITTEN_BY`; the load record says so).
 
 Budget: `timeout` seconds per call. d4c2dda: SIGALRM at `timeout` (the harness's limit); 71690ab on:
 `budget_seconds=timeout` and SIGALRM at `timeout + 30` as a backstop. A `SearchBudgetExceededError` is the outcome
@@ -154,13 +158,16 @@ class Adapter:
             self.graph = self.api.graph
             from idtrack.errors import SearchBudgetExceededError as Budget
         self.budget_error = Budget
+        # the families' truth is Ensembl's tables: a tree whose `convert` takes the writer is asked as the annotation
+        self.written_by = W.FAMILIES_WRITTEN_BY if self.gen == "convert" and W.takes(self.api, "written_by") else None
         manifest = graph_manifest(self.graph)
         self.renamed = renamed_databases(self.graph)
         self.label_names = label_names(self.graph)
         gc.collect()
         gc.freeze()  # a full collection over the loaded graph pauses for seconds; it would be counted as query time
         signal.signal(signal.SIGALRM, _alarm)
-        self.info = dict(generation=self.gen, interface=self.interface, idtrack_file=idtrack.__file__, pythonhashseed=os.environ.get("PYTHONHASHSEED"),
+        self.info = dict(generation=self.gen, interface=self.interface, written_by=self.written_by,
+                         idtrack_file=idtrack.__file__, pythonhashseed=os.environ.get("PYTHONHASHSEED"),
                          python=sys.version.split()[0], load_seconds=round(time.time() - t0, 1), graph=os.path.abspath(graph),
                          graph_real=os.path.realpath(graph), files_written_in_repo=sorted(set(os.listdir(repo)) - before),
                          content_digest=manifest.get("content_digest"), package_commit=manifest.get("package_commit"),
@@ -254,8 +261,9 @@ class Adapter:
             a["path"] = json.dumps(self._paths_d4c2dda(res.get("the_path") or []), default=str)
         return a
 
-    def fill(self, a, res):
-        """The answer row's fields read from a ConversionResult (71690ab on), in the record's columns (the ids apart)."""
+    def fill(self, a, res, view="best"):
+        """The answer row's fields read from a ConversionResult (71690ab on) for one view, in the record's columns (the
+        ids apart); where the result carries Ensembl's gene record's own answer, its ids in `flags.record_answer`."""
         a.update(status=res.status, match=res.match, graph_id=res.graph_id, tie=bool(res.tie),
                  from_release=W.read_at(res, self.interface), fallback=W.fallback(res, self.interface),
                  final_database=res.final_database)
@@ -264,11 +272,16 @@ class Adapter:
         rng = W.read_at_range(res, self.interface)
         if rng is not None:
             a["flags"]["read_at"] = rng
+        rec = W.record_answer(res, view)
+        if rec is not None:
+            a["flags"]["record_answer"] = rec
 
     def _ask_convert(self, line, views, explain):
         db = self.database(line.get("final_database"))
         kw = W.arguments(dict(from_release=line.get("from_release"), to_release=line.get("to_release"),
                               final_database=db, budget_seconds=self.timeout), self.interface)
+        if self.written_by:
+            kw["written_by"] = self.written_by
         if explain:
             kw["explain"] = True
         if line.get("from_database") is not None:
@@ -290,7 +303,7 @@ class Adapter:
                 got = []
             a["got"] = sorted(set(str(x) for x in got))
             a["apart"] = sorted(str(x) for x in res.alternative_locus_genes)
-            self.fill(a, res)
+            self.fill(a, res, v)
             if explain:
                 a["path"] = json.dumps(self._paths_convert(res, v), default=str)
             out.append(a)

@@ -5,6 +5,8 @@ Per organism it holds (docs/modest.md):
 - the accuracy harness's published sets, every line (the judge's fixed queries; through the common runner, family
   `harness`);
 - every reproducer of the weakness hunts (`idtrack_reproducibility.hunts.reproduce`, the organism's calls);
+- for the harness, A* and A, whose truth is Ensembl's gene record, the record's own answer beside the answer
+  (`<part>/record/`, `families.record_answer`), where the tree's results carry one;
 - per family (A*, A, B, C, D, E) a seeded stratified sample: up to `--per-stratum` lines (default 500) of every stratum
   of the family's own sets, the lines with the smallest hash of (seed, family, organism, qid), with the family's hunt
   lines. It is a published selection of qids (`<families>/<family>/panels/<organism>/modest_v<k>.parquet`, built by
@@ -38,10 +40,14 @@ import sys
 import time
 
 from . import config as CFG
+from .families import record_answer as RA
 
 FAMILIES = ["astar", "a", "b", "c", "d", "e"]
 PER_STRATUM = 500
 SELECTION = "modest"
+# The parts whose truth is Ensembl's gene record: the record's own answer is scored beside the answer
+# (`families.record_answer`), where the tree's results carry one.
+RECORD_PARTS = RA.RECORD_PARTS
 # The runner of each family's lines (A*, A, B, C use the common runner; D and E have their own, with the same options).
 RUNNER = {"d": "idtrack_reproducibility.families.d.run_d", "e": "idtrack_reproducibility.families.e.run_e"}
 
@@ -155,6 +161,8 @@ def organism_parts(tree, organism, out, families=FAMILIES, shards=None, selectio
     parts = [("harness", [asked(f"{py_tree} -m idtrack_reproducibility.families.runner --family harness {common} "
                                 f"--out {base}/harness", shards.get("harness", 1)),
                           f"{py} -m idtrack_reproducibility.families.scorer --family harness --organism {organism} "
+                          f"--run {base}/harness",
+                          f"{py} -m idtrack_reproducibility.families.record_answer --family harness --organism {organism} "
                           f"--run {base}/harness"])]
     for f in families:
         sel = selections.get(f) or selection(f, organism)
@@ -171,6 +179,9 @@ def organism_parts(tree, organism, out, families=FAMILIES, shards=None, selectio
                             f"--run {base}/e --sets {sets} --scores-to {base}/e/scores_{judge}")
         else:
             cmds.append(f"{py} -m idtrack_reproducibility.families.scorer --family {f} --organism {organism} "
+                        f"--run {base}/{f} --sets {sel}")
+        if f in RECORD_PARTS:  # the record's own answer scored beside the answer, where the results carry it
+            cmds.append(f"{py} -m idtrack_reproducibility.families.record_answer --family {f} --organism {organism} "
                         f"--run {base}/{f} --sets {sel}")
         parts.append((f, cmds))
     parts.append(("hunts", [f"{py} -m idtrack_reproducibility.hunts.reproduce all all --tree {tree} "
@@ -211,7 +222,7 @@ def cmd_organism(a):
     for part, cmds in organism_parts(a.tree, a.organism, a.out, a.families, shards_of(getattr(a, "shards", None)),
                                      **({"selections": chosen} if chosen else {})):
         if getattr(a, "score_only", False):  # the stored answers scored again (the judge of today); nothing asked
-            cmds = [c for c in cmds if isinstance(c, str) and "families.scorer" in c]
+            cmds = [c for c in cmds if isinstance(c, str) and ("families.scorer" in c or "families.record_answer" in c)]
         elif again:  # only the parts named, their lines of the revision set asked again (runner `--again`), then scored
             if part not in again:
                 continue
@@ -281,7 +292,7 @@ def cmd_compare(a):
         o = os.path.basename(os.path.dirname(org_dir))
         for part_dir in sorted(glob.glob(os.path.join(a.a, o, "*"))):
             part = os.path.basename(part_dir)
-            for sub in (["scores_now", "scores_decided"] if part == "e" else [""]):
+            for sub in (["scores_now", "scores_decided"] if part == "e" else [""]) + [RA.FOLDER]:
                 pa, pb = os.path.join(part_dir, sub), os.path.join(a.b, o, part, sub)
                 if not os.path.exists(os.path.join(pa, "report.tsv")) or not os.path.exists(os.path.join(pb, "report.tsv")):
                     continue

@@ -28,6 +28,10 @@ REMOVED_CALLS = {"classify": "API.classify (0.2.0: ConversionTable.summary())"}
 
 INTERFACES = ("0.1", "0.2")
 
+# The writer of every identifier the benchmark families ask: their truth is Ensembl's tables, the annotation's reading,
+# so a tree whose `convert` takes `written_by` (IDTrack 0.2.0's engine) is asked under it.
+FAMILIES_WRITTEN_BY = "annotation"
+
 # `idtrack verify`'s option naming the tables a graph was built from, per interface.
 VERIFY_TABLES = {"0.1": "--repository", "0.2": "--tables"}
 
@@ -113,3 +117,23 @@ def notes_of(stored):
     if "notes" in stored:
         return list(stored["notes"] or [])
     return [stored["reason"]] if stored.get("reason") else []
+
+
+def takes(api, argument):
+    """Whether a loaded API's `convert` takes `argument` (a field a later engine adds: `written_by`)."""
+    import inspect
+    return argument in inspect.signature(type(api).convert).parameters
+
+
+def record_answer(result, view="best"):
+    """The ids that Ensembl's gene record alone gives a result (its `record_answer`, beside the answer itself), sorted,
+    or None for a result without the field. The field is a result of its own (its targets in the view), a sequence of
+    candidates (their targets, else their genes) or a sequence of ids."""
+    rec = getattr(result, "record_answer", None)
+    if rec is None:
+        return None
+    if hasattr(rec, "targets"):
+        ids = rec.targets(view)
+    else:
+        ids = [x if isinstance(x, str) else (getattr(x, "target", None) or getattr(x, "gene", None)) for x in rec]
+    return sorted({str(x) for x in ids if x is not None})

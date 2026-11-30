@@ -216,7 +216,7 @@ def test_table_is_well_formed():
             assert set(c["recorded"]) <= set(R.FIELDS)
             if c["kind"] in ("convert", "convert_many"):
                 assert c["view"] in ("best", "all")
-                assert set(c["kwargs"]) <= {"from_release", "to_release", "final_database", "from_database"}
+                assert set(c["kwargs"]) <= {"from_release", "to_release", "to_database", "from_database"}
             if c["kind"] == "convert_many":
                 assert 0 <= c["pos"] < len(c["items"]) and c["id"] == c["items"][c["pos"]]
 

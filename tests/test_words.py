@@ -1,0 +1,210 @@
+"""IDTrack's words across its interfaces (`words`), the adapter's asking of a tree of 0.2.0's interface, the writer of
+the families' identifiers and the record's own answer (`families.record_answer`), on invented results (no IDTrack)."""
+import json
+
+import pytest
+
+from idtrack_reproducibility import words as W
+from idtrack_reproducibility.families import adapter as A
+from idtrack_reproducibility.families import record_answer as RA
+from idtrack_reproducibility.families.e import adapter_e as AE
+
+
+class Range:
+    def __init__(self, first, last=None):
+        self.first, self.last = first, first if last is None else last
+        self.release = self.first if self.first == self.last else None
+
+    def __str__(self):
+        return str(self.first) if self.release is not None else f"{self.first}-{self.last}"
+
+
+class Cand:
+    def __init__(self, gene, target=None, best=True):
+        self.gene, self.target, self.best = gene, target or gene, best
+        self.entry_gene, self.bridges, self.bridge_gap, self.score, self.path, self.final_path = gene, 0, 0, 1.0, (), ()
+
+
+class Result02:
+    """A result of IDTrack 0.2.0's interface (the fields the benchmarks read)."""
+
+    def __init__(self, status="converted", genes=("G1.1",), read_at=Range(100), fallback=False, notes=(),
+                 record=None, final_database=None, no_target=False):
+        self.status, self.match, self.graph_id, self.tie = status, "exact", "x", len(genes) > 1
+        self.candidates = tuple(Cand(g) for g in genes)
+        self.read_at, self.read_at_fallback, self._notes = read_at, fallback, tuple(notes)
+        self.final_database, self.no_target, self.alternative_locus_genes = final_database, no_target, ()
+        self.path, self.error = None, None
+        if record is not None:
+            self.record_answer = record
+
+    def view(self, strategy="best"):
+        return tuple(c for c in self.candidates if c.best) if strategy == "best" else self.candidates
+
+    def targets(self, strategy="best"):
+        return tuple(dict.fromkeys(c.target for c in self.view(strategy)))
+
+    def note_codes(self):
+        return self._notes
+
+    def to_dict(self):
+        return {"status": self.status}
+
+
+class Result01(Result02):
+    """A result of the 0.1 interface: `from_release`, `from_release_fallback`, `reasons`."""
+
+    def __init__(self, status="converted", genes=("G1.1",), from_release=100, fallback=False, reasons=()):
+        super().__init__(status=status, genes=genes)
+        del self.read_at, self.read_at_fallback
+        self.from_release, self.from_release_fallback, self.reasons = from_release, fallback, tuple(reasons)
+        self.reason = self.reasons[0] if self.reasons else None
+
+
+class Api02:
+    """A loaded API of 0.2.0's interface; `written_by` only when the engine takes it."""
+
+    def __init__(self, result):
+        self.result, self.calls = result, []
+
+    def convert(self, identifier, from_release=None, to_release=None, to_database=None, from_database=None,
+                explain=False, inference=True, budget_states=None, budget_seconds=None):
+        self.calls.append(dict(identifier=identifier, from_release=from_release, to_release=to_release,
+                               to_database=to_database, inference=inference))
+        return self.result
+
+
+class Api02Writer(Api02):
+    def convert(self, identifier, from_release=None, to_release=None, to_database=None, from_database=None,
+                explain=False, inference=True, budget_states=None, budget_seconds=None, written_by="infer"):
+        self.calls.append(dict(identifier=identifier, to_database=to_database, inference=inference, written_by=written_by))
+        return self.result
+
+
+class Api01:
+    def convert(self, identifier, from_release=None, to_release=None, final_database=None, allow_bridges=True):
+        return None
+
+
+def test_a_stored_status_of_0_1_reads_as_today_s_word():
+    """Fails if a stored `no_conversion` (trees up to 0.1.3) is not read as 0.2.0's `unresolved`, or another word moves."""
+    assert W.status("no_conversion") == "unresolved"
+    assert W.status("unconverted_no_conversion") == "unconverted_unresolved"
+    for word in ("unresolved", "converted", "tie", "no_target", "not_found", "unknown_version", "error", None):
+        assert W.status(word) == word
+
+
+def test_arguments_are_named_as_the_interface_asked_names_them():
+    """A stored line's 0.1 names reach a 0.2 tree as 0.2's, and 0.2's names reach a 0.1 tree as 0.1's; others stay."""
+    old = dict(final_database="HGNC Symbol", allow_bridges=False, from_release=75)
+    new = dict(to_database="HGNC Symbol", inference=False, from_release=75)
+    assert W.arguments(old, "0.2") == new and W.arguments(new, "0.2") == new
+    assert W.arguments(new, "0.1") == old and W.arguments(old, "0.1") == old
+    with pytest.raises(ValueError):
+        W.arguments(old, "0.3")
+
+
+def test_the_interface_of_a_checkout_and_of_a_loaded_api(tmp_path):
+    (tmp_path / "idtrack").mkdir()
+    (tmp_path / "idtrack" / "results.py").write_text("class ConversionResult:\n    pass\n")
+    assert W.interface(str(tmp_path)) == "0.1"
+    (tmp_path / "idtrack" / "results.py").write_text("class ConversionTable:\n    pass\n")
+    assert W.interface(str(tmp_path)) == "0.2"
+    assert W.interface_of(Api02(None)) == "0.2" and W.interface_of(Api01()) == "0.1"
+    assert W.takes(Api02Writer(None), "written_by") and not W.takes(Api02(None), "written_by")
+
+
+def test_a_result_of_either_interface_is_read_alike():
+    """The release read, the fallback and the note codes of a 0.2 result and of a 0.1 result with the same content."""
+    new, old = Result02(read_at=Range(98), fallback=True, notes=("read_at_another_release",)), \
+        Result01(from_release=98, fallback=True, reasons=("read_at_another_release",))
+    assert W.read_at(new, "0.2") == W.read_at(old, "0.1") == 98
+    assert W.fallback(new, "0.2") is W.fallback(old, "0.1") is True
+    assert W.notes(new, "0.2") == W.notes(old, "0.1") == ("read_at_another_release",)
+    assert W.read_at_range(new, "0.2") is None
+    wide = Result02(read_at=Range(74, 75))
+    assert W.read_at(wide, "0.2") is None and W.read_at_range(wide, "0.2") == "74-75"
+    assert W.notes_of({"reason": "not_in_graph"}) == ["not_in_graph"] and W.notes_of({"notes": ["a", "b"]}) == ["a", "b"]
+    assert W.notes_of({}) == [] and W.notes_of(None) == []
+
+
+def test_the_corpus_writes_0_2_s_words_as_the_reference_did():
+    x = {"to_database": "HGNC Symbol", "rows": [["A", "unresolved"], ["B", "unconverted_unresolved"]], "n": 1}
+    assert W.in_0_1_words(x) == {"final_database": "HGNC Symbol", "rows": [["A", "no_conversion"],
+                                                                         ["B", "unconverted_no_conversion"]], "n": 1}
+
+
+def test_record_answer_is_read_from_the_forms_the_field_may_take():
+    """None without the field; the targets of a nested result; the targets, else the genes, of candidates; ids."""
+    assert W.record_answer(Result02()) is None
+    assert W.record_answer(Result02(record=Result02(genes=("G2.1", "G3.1")))) == ["G2.1", "G3.1"]
+    assert W.record_answer(Result02(record=(Cand("G4.1"),))) == ["G4.1"]
+    assert W.record_answer(Result02(record=("G5.1", "G5.1"))) == ["G5.1"]
+    assert W.record_answer(Result02(record=())) == []
+
+
+def adapter(api, interface="0.2"):
+    ad = A.Adapter.__new__(A.Adapter)
+    ad.gen, ad.interface, ad.timeout, ad.renamed, ad.label_names = "convert", interface, 30.0, {}, {}
+    ad.api, ad.budget_error = api, type("Budget", (Exception,), {})
+    ad.written_by = W.FAMILIES_WRITTEN_BY if W.takes(api, "written_by") else None
+    return ad
+
+
+def test_a_0_2_tree_is_asked_a_line_s_database_as_to_database_and_read_in_the_record_s_columns():
+    """Fails if the line's `final_database` reaches a 0.2 tree under its 0.1 name, or the answer row's status, release,
+    fallback and flags differ from a 0.1 tree's for the same result."""
+    api = Api02(Result02(status="unresolved", genes=(), read_at=Range(80), fallback=True))
+    line = dict(qid="q", id="X", from_release=80, to_release=115, final_database=None, strategy="both")
+    rows = adapter(api).ask(line)
+    assert api.calls == [dict(identifier="X", from_release=80, to_release=115, to_database=None, inference=True)]
+    assert [r["view"] for r in rows] == ["best", "all"]
+    r = rows[0]
+    assert (r["status"], r["from_release"], r["fallback"], r["got"]) == ("unresolved", 80, True, [])
+    assert r["flags"] == dict(no_corresponding=False, no_conversion=True, no_target=False)
+    api = Api02(Result02(genes=("G1.1",), final_database="HGNC Symbol"))
+    rows = adapter(api).ask(dict(qid="q", id="X", to_release=115, final_database="HGNC Symbol"))
+    assert api.calls[0]["to_database"] == "HGNC Symbol" and rows[0]["got"] == ["G1.1"]
+
+
+def test_the_families_are_asked_as_the_annotation_where_the_engine_takes_a_writer():
+    api = Api02Writer(Result02())
+    adapter(api).ask(dict(qid="q", id="X", to_release=115))
+    assert api.calls[0]["written_by"] == "annotation"
+    ad = AE.AdapterE.__new__(AE.AdapterE)
+    ad.interface, ad.written_by = "0.2", "annotation"
+    kw = ad._kwargs(dict(call="convert", kwargs={"allow_bridges": False, "final_database": "MGI Symbol"}))
+    assert kw == dict(inference=False, to_database="MGI Symbol", written_by="annotation")
+    assert "written_by" not in ad._kwargs(dict(call="infer_source"))
+    assert ad._kwargs(dict(call="convert", kwargs={"written_by": "authority"}))["written_by"] == "authority"
+
+
+def test_a_removed_call_is_not_asked_on_a_0_2_tree():
+    assert not AE.asked_on(dict(call="classify"), "convert", "0.2")
+    assert AE.asked_on(dict(call="classify"), "convert", "0.1") and AE.asked_on(dict(call="convert"), "convert", "0.2")
+    assert not AE.asked_on(dict(call="convert", generations=["d4c2dda"]), "convert", "0.2")
+
+
+def test_the_record_s_answer_is_written_beside_the_answer_and_derived_into_a_run_of_its_own(tmp_path):
+    """The adapter keeps `record_answer`'s ids in the flags; `record_answer.derive` makes the record's run from them
+    (failed calls as they are, rows without the field left out), and writes nothing for a tree without the field."""
+    from idtrack_reproducibility.families import runner as R
+    api = Api02(Result02(genes=("G1.1",), record=("G9.1",)))
+    row = adapter(api).ask(dict(qid="q1", id="X", to_release=115))[0]
+    assert row["flags"]["record_answer"] == ["G9.1"] and row["got"] == ["G1.1"]
+    run = tmp_path / "run"
+    (run / "answers").mkdir(parents=True)
+    rows = [dict(row), dict(qid="q2", view="best", outcome="error", got=[], error_type="ValueError"),
+            dict(qid="q3", view="best", outcome="answer", got=["G7.1"], flags=json.dumps({"no_target": False}))]
+    R.write_part(str(run), 0, 1, rows)
+    (run / "answers" / "load_0_of_1.json").write_text(json.dumps({"content_digest": "d"}))
+    assert RA.derive(str(run)) == 2
+    import pyarrow.parquet as pq
+    got = {r["qid"]: r for r in pq.read_table(str(run / "record" / "answers" / "shard_0_of_1.0.parquet")).to_pylist()}
+    assert set(got) == {"q1", "q2"} and got["q1"]["got"] == ["G9.1"] and got["q1"]["status"] == "record"
+    assert "record_answer" not in json.loads(got["q1"]["flags"]) and got["q2"]["outcome"] == "error"
+    assert json.loads((run / "record" / "answers" / "load_0_of_1.json").read_text())["answer"] == "record_answer"
+    plain = tmp_path / "plain"
+    (plain / "answers").mkdir(parents=True)
+    R.write_part(str(plain), 0, 1, rows[1:])
+    assert RA.derive(str(plain)) == 0 and not (plain / "record").exists()

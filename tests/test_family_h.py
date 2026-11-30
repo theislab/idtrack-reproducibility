@@ -40,9 +40,9 @@ class FakeTypedApi:
         return ["r"]
 
 
-def typed_tree():
+def typed_tree(interface="0.1"):
     t = object.__new__(H.Tree)
-    t.name, t.gen, t.cfg = "71690ab", "convert", {"commit": "c"}
+    t.name, t.gen, t.cfg, t.interface = "71690ab", "convert", {"commit": "c"}, interface
     return t
 
 
@@ -52,6 +52,14 @@ def test_the_typed_api_is_asked_without_strategy_and_with_its_own_argument_names
     t.convert_many(api, ["X"], strategy="best", final_database="HGNC Symbol")
     assert api.calls == [("convert", "X", {"allow_bridges": False, "to_release": 100, "explain": True}),
                          ("convert_many", ["X"], {"final_database": "HGNC Symbol"})]
+
+
+def test_a_tree_of_the_0_2_interface_is_asked_in_its_names():
+    t, api = typed_tree("0.2"), FakeTypedApi()
+    t.convert(api, "X", strategy="all", go_external=False, to_release=100)
+    t.convert_many(api, ["X"], final_database="HGNC Symbol")
+    assert api.calls == [("convert", "X", {"inference": False, "to_release": 100}),
+                         ("convert_many", ["X"], {"to_database": "HGNC Symbol"})]
 
 
 def test_typed_outcomes_are_named_as_d4c2dda_names_them():

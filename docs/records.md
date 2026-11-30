@@ -122,6 +122,19 @@ The table is `records.SCHEMA` (the one source of the column list, the export's P
 
 The truth's source is the set's manifest (`<set>.manifest.json`: generator, sources with their checksums, `revises`, `judge`, `revision`); seeds are in the sets' and selections' manifests.
 
+## Words of earlier versions
+
+IDTrack 0.2.0 renamed words of its interface; the benchmarks' code speaks 0.2.0's. A stored file keeps the words it was written in, and one module reads them, `idtrack_reproducibility.words`, wherever a stored answer is read:
+
+| stored word (trees up to 0.1.3) | read as | where |
+| --- | --- | --- |
+| status `no_conversion` | `unresolved` | an answer's and the record's `status` (`records.load`, `load_hunts`, an export), family H's timed calls, the hunts' observed answers, the known-limitations maps (`status:`, `read_elsewhere`) |
+| the harmonizer's `unconverted_no_conversion` | `unconverted_unresolved` | the same |
+| a line's argument `final_database`, `allow_bridges` (family E's `kwargs`) | `to_database`, `inference` | the adapter, when it asks a tree of 0.2.0 (`words.arguments`; a tree of 0.1 is asked in its own names) |
+| an answer's first reason, `flags.reason` (family E) | its first note code | `words.notes_of` |
+
+The record's columns are not renamed: they are record version 1, which every stored scoring shares, and the judge's modules (`scorer.JUDGE_MODULES`), whose bytes key every scoring, read them as they are. So an answer's `from_release` is the release the identifier was read at (the result's `read_at` from 0.2.0 on, one release; a range of several releases is the text in `flags.read_at`), `fallback` whether at another release than the one given, and `flags` holds `no_corresponding`, `no_conversion` and `no_target` in the reference's names, the input of the harness's judge, for every tree. A line's `final_database` is the database the line asks into, the word 0.2.0 keeps for the database of the last hop (`ConversionResult.final_database`, `final_databases()`), passed as `to_database`. The regression corpus writes every tree's answers in the reference's form (its comparator compares answers, not words: `words.in_0_1_words`, [the corpus](corpus.md#the-canonical-answer-format)).
+
 ## Another tool (family G)
 
 A tool is a subject of its own: its runs are scored by the same scorer into the same rows, with `run.json` naming it (`"subject": {"kind": "tool", "name": ..., "version": ..., "asked_at": ..., "endpoint": ...}`). A query the tool cannot ask (another organism, a release it does not serve, a database it does not map) is `not_supported`, kept apart from `wrong` and from the rate's denominator.

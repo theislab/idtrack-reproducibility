@@ -174,7 +174,12 @@ class AdapterE(F0.Adapter):
         kw = {k: line.get(k) for k in keys if line.get(k) is not None}
         for k, v in (line.get("kwargs") or {}).items():
             kw[k] = decode(v)
-        return W.arguments(kw, self.interface) if self.interface else kw
+        if not self.interface:
+            return kw
+        kw = W.arguments(kw, self.interface)
+        if self.written_by and line.get("call") in (None, "convert", "convert_many"):
+            kw.setdefault("written_by", self.written_by)
+        return kw
 
     @staticmethod
     def database_asked(line):
@@ -210,7 +215,7 @@ class AdapterE(F0.Adapter):
             got = []
         a["got"] = sorted(set(str(x) for x in got))
         a["apart"] = sorted(str(x) for x in res.alternative_locus_genes)
-        self.fill(a, res)
+        self.fill(a, res, view)
         a["flags"].update(digest=digest(res.to_dict()), notes=list(W.notes(res, self.interface)))
         if res.status == "error" and res.error is not None:
             a.update(outcome="error", error_type=res.error.type, error_mro=self._mro_of(res.error.type),

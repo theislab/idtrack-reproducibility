@@ -226,7 +226,7 @@ The counts are those of the findings table, each the audit's probe on `r1b`. The
 
 ## Reproducing
 
-Every finding but J4 has a runnable reproducer: one table in `idtrack_reproducibility.hunts.reproduce`, one command. The configuration names the trees (an IDTrack checkout, its Python, its graphs per organism) and the data root ([configuration](../README.md#configuration)); the reproducer restarts itself in the tree's Python with `PYTHONHASHSEED=0`, loads the graph of each organism its calls need (one at a time), asks the calls through the families' adapter (so `d4c2dda`'s api and `71690ab`'s are read alike), and prints for each call the expected answer with its truth's source, the answer recorded and the answer got.
+Every finding but J4 has a runnable reproducer: one table in `idtrack_reproducibility.hunts.reproduce`, one command. The configuration names the trees (an IDTrack checkout, its Python, its graphs per organism) and the data root ([configuration](../README.md#configuration)); the reproducer restarts itself in the tree's Python with `PYTHONHASHSEED=0`, loads the graph of each organism its calls need (one at a time), asks the calls through the families' adapter (so `d4c2dda`'s api, `71690ab`'s and IDTrack 0.2.0's are read alike; the table writes a call's database as `to_database` and a status in 0.2.0's words, `unresolved` for 0.1's `no_conversion`, and a tree of an earlier interface is asked and read in its own: `words`), and prints for each call the expected answer with its truth's source, the answer recorded and the answer got.
 
 ```
 # the table, without a graph
