@@ -1,0 +1,184 @@
+"""Experiment E03, truth by the committees' records: the readers, the classes, the periods and the scoring on small
+invented cases (no data root needed)."""
+import collections
+import gzip
+import hashlib
+
+from idtrack_reproducibility.experiments.authority_record import bioc as B
+from idtrack_reproducibility.experiments.authority_record import committees as K
+from idtrack_reproducibility.experiments.authority_record import ensembl_ids as E
+from idtrack_reproducibility.experiments.authority_record import fetch as F
+from idtrack_reproducibility.experiments.authority_record import fold as FO
+from idtrack_reproducibility.experiments.authority_record import ncbi as N
+from idtrack_reproducibility.experiments.authority_record import score as SC
+from idtrack_reproducibility.experiments.authority_record import stats as ST
+from idtrack_reproducibility.experiments.authority_record import symbols as SY
+from idtrack_reproducibility.experiments.authority_record.tiers import TxRecord
+
+
+def test_fold_is_the_plans_salted_hash():
+    for unit in ("HGNC:5", "MGI:102487", "HGNC:31038"):
+        h = int(hashlib.sha256(("idtrack-fold-2026-11-30:" + unit).encode()).hexdigest()[:8], 16)
+        assert FO.fold(unit) == ("sealed" if h % 2 else "open")
+    assert FO.fold("") == "none"
+
+
+def test_hgnc_accession_with_or_without_prefix():
+    assert K.hgnc_norm("20661") == "HGNC:20661"
+    assert K.hgnc_norm("HGNC:5") == "HGNC:5"
+    assert K.hgnc_norm("MGI:1") is None
+
+
+def test_withdrawn_list_reads_merges(tmp_path):
+    p = tmp_path / "withdrawn.txt"
+    p.write_text("HGNC_ID\tSTATUS\tWITHDRAWN_SYMBOL\tMERGED_INTO_REPORT(S) (i.e HGNC_ID|SYMBOL|STATUS)\n"
+                 "HGNC:1\tEntry Withdrawn\tA12M1\t\n"
+                 "HGNC:6\tMerged/Split\tA1S9T\tHGNC:12469|UBA1|Approved\n"
+                 "HGNC:7\tMerged/Split\tXX\tHGNC:1|A|Approved, HGNC:2|B|Approved\n")
+    w = K.hgnc_withdrawn(str(p))
+    assert w["HGNC:1"]["status"] == "Entry Withdrawn" and w["HGNC:1"]["merged_into"] == []
+    assert w["HGNC:6"]["merged_into"] == [("HGNC:12469", "UBA1", "Approved")]
+    assert [x[0] for x in w["HGNC:7"]["merged_into"]] == ["HGNC:1", "HGNC:2"]
+
+
+def test_display_databases_of_the_committee():
+    assert E.display_db("HGNC") == "HGNC"
+    assert E.display_db("HGNC_curated_gene") == "HGNC"
+    assert E.display_db("MGI_automatic_gene") == "MGI"
+    assert E.display_db("Clone_based_vega_gene") is None
+
+
+def test_classes_of_a_retired_id():
+    c = E.classify
+    assert c(True, "withdrawn", "", False, set(), False) == "committee_withdrawn"
+    assert c(True, "merged", "", False, set(), False) == "committee_merged"
+    assert c(True, "merged", "ENSG2", True, set(), False) == "ensembl_silent"  # merged into one record with a gene
+    assert c(True, "approved", "", False, set(), False) == "committee_no_ensembl"
+    assert c(True, "approved", "ENSG2", False, set(), False) == "committee_dead_id"
+    assert c(True, "approved", "ENSG2", True, {"ENSG2"}, False) == "agree"
+    assert c(True, "approved", "ENSG2", True, set(), True) == "ensembl_silent"
+    assert c(True, "approved", "ENSG2", True, {"ENSG3"}, False) == "disagree"
+    assert c(False, "approved", "ENSG1", True, {"ENSG1"}, False) == "alive_same"
+    assert c(False, "approved", "ENSG9", True, {"ENSG1"}, False) == "alive_other"
+
+
+def _snap(date, rows):
+    return SY.Snap(date, {h: dict(symbol=s, status="Approved", prev_symbol=p, alias_symbol=[], ensembl_gene_id=g)
+                          for h, (s, p, g) in rows.items()})
+
+
+def test_periods_events_and_a_reassigned_symbol():
+    s1 = _snap("2020-07-01", {"HGNC:1": ("OLD", [], "ENSG1"), "HGNC:2": ("B", [], "ENSG2")})
+    s2 = _snap("2020-10-01", {"HGNC:1": ("NEW", ["OLD"], "ENSG1"), "HGNC:2": ("B", [], "ENSG2")})
+    s3 = _snap("2021-01-01", {"HGNC:1": ("NEW", ["OLD"], "ENSG1"), "HGNC:3": ("OLD", [], "ENSG3")})
+    per = SY.periods([s1, s2, s3])
+    assert ("OLD", "HGNC:1", "2020-07-01", "2020-07-01", "2020-10-01") in per
+    assert ("OLD", "HGNC:3", "2021-01-01", "2021-01-01", "") in per
+    wd = {"2021-01-01": {"HGNC:2": dict(status="Entry Withdrawn", symbol="B", merged_into=[])}}
+    ev = SY.events([s1, s2, s3], wd)
+    kinds = collections.Counter(e[2] for e in ev)
+    assert kinds["renamed"] == 1 and kinds["withdrawn"] == 1 and kinds["reassigned"] == 1 and kinds["new"] == 1
+    assert s2.named("OLD") == ("previous", {"HGNC:1"})
+    assert s3.named("OLD") == ("approved", {"HGNC:3"})
+    assert s3.named("ZZZ") == ("not_named", set())
+
+
+def test_release_at_a_date():
+    rd = {98: "2019-09-01", 99: "2020-03-01", 100: "2020-04-01"}
+    assert SY.release_at("2020-03-31", rd) == 99
+    assert SY.release_at("2020-04-15", rd) == 100
+    assert SY.release_at("2019-01-01", rd) is None
+
+
+def test_ncbi_fates_follow_the_history():
+    hist = [("10", "11", "A", "20100101"), ("11", "12", "A", "20120101"), ("20", None, "B", "20150101"),
+            ("30", "31", "C", "20160101")]
+    f = N.fates(hist, alive={"12", "99"})
+    assert f["10"][:3] == ("replaced", "12", 2)
+    assert f["20"][0] == "discontinued"
+    assert f["30"][0] == "discontinued"  # replaced by an id that is not listed today
+    assert f["99"][0] == "alive"
+
+
+def test_bioc_dates_and_index():
+    assert B.source_date("2007-Aug23") == "2007-08-23"
+    assert B.source_date("2025-Sep3") == "2025-09-03"
+    txt = "Package: org.Hs.eg.db\nVersion: 3.5.0\n\nPackage: other\nVersion: 1\n\nPackage: org.Mm.eg.db\nVersion: 3.5.0\n"
+    assert F.bioc_versions(txt) == {"org.Hs.eg.db": "3.5.0", "org.Mm.eg.db": "3.5.0"}
+
+
+def test_hgnc_archive_choice_fetches_each_content_once():
+    objs = [dict(name="hgnc/archive/archive/quarterly/tsv/hgnc_complete_set_2021-01-01.txt", md5Hash="a", size="1"),
+            dict(name="hgnc/archive/archive/monthly/tsv/hgnc_complete_set_2021-01-01.txt", md5Hash="a", size="1"),
+            dict(name="hgnc/archive/archive/monthly/tsv/hgnc_complete_set_2021-02-01.tsv", md5Hash="b", size="1"),
+            dict(name="hgnc/archive/archive/monthly/json/hgnc_complete_set_2021-02-01.json", md5Hash="c", size="1")]
+    ch = F.choose_hgnc(objs)
+    chosen = [o["name"] for o, c in ch if c]
+    assert chosen == ["hgnc/archive/archive/quarterly/tsv/hgnc_complete_set_2021-01-01.txt",
+                      "hgnc/archive/archive/monthly/tsv/hgnc_complete_set_2021-02-01.tsv"]
+
+
+class _Tr:
+    """A history of three sessions for the transcript tier (effective releases 2, 3, 4)."""
+    org = "x"
+
+    def sessions_between(self, a, b):
+        return [s for s, e in ((1, 2), (2, 3), (3, 4)) if a < e <= b]
+
+
+def test_transcript_tier_walks_products(tmp_path, monkeypatch):
+    t = TxRecord.__new__(TxRecord)
+    t.tr, t.T = _Tr(), 4
+    t.succ = collections.defaultdict(lambda: collections.defaultdict(set))
+    t.succ[1]["ENST1"] = {"ENST2"}
+    t.succ[2]["ENST2"] = {"ENST2"}
+    t.succ[3]["ENSP9"] = {None}
+    t._tx = {1: {"ENSG_OLD": {"ENST1", "ENSP9"}}, 4: {"ENSG_NEW": {"ENST2"}}}
+    t._gene_of_115 = None
+    genes, n = t.genes("ENSG_OLD", 1)
+    assert genes == {"ENSG_NEW"} and n == 2
+    assert t.genes("ENSG_NONE", 1) == (set(), 0)
+
+
+def test_one_rule_scores_one_answer():
+    o = SC.outcome
+    assert o({"G1"}, "G1") == "right"
+    assert o({"G1", "G2"}, "G1") == "tie_right"
+    assert o({"G2"}, "G1") == "wrong"
+    assert o(set(), "G1") == "lost"
+    assert o(set(), "") == "unanswered"
+    assert o({"G2"}, "") == "answered"
+    assert SC.NAME_DATABASE.search("HGNC Symbol") and not SC.NAME_DATABASE.search("NCBI gene (formerly Entrezgene)")
+
+
+def test_intervals():
+    lo, hi = ST.wilson(50, 100)
+    assert 0.40 < lo < 0.41 and 0.59 < hi < 0.60
+    rows = [dict(c=i // 2, v=float(i % 2)) for i in range(200)]
+    est, lo, hi = ST.cluster_boot(rows, lambda r: r["c"], lambda r: r["v"], B=200)
+    assert est == 0.5 and lo == hi == 0.5  # every cluster holds one of each
+
+
+def test_mgi_readers(tmp_path):
+    p1 = tmp_path / "MRK_List1.rpt"
+    head = ("MGI Accession ID\tChr\tcM Position\tgenome coordinate start\tgenome coordinate end\tstrand\tMarker Symbol\t"
+            "Status\tMarker Name\tMarker Type\tFeature Type\tMarker Synonyms (pipe-separated)\t"
+            "Current MGI Accession ID (if withdrawn)\tCurrent Marker Symbol (if withdrawn)\n")
+    p1.write_text(head + "NULL\t3\tN/A\t\t\t\t0610005A07Rik\tW\twithdrawn, = Gstm7\tGene\t\t\tMGI:1915562\tGstm7\n"
+                  "MGI:1\t1\t1\t1\t2\t+\tAbc\tO\tname\tGene\tprotein coding gene\tAbc1|Abc2\t\t\n")
+    assert K.mgi_withdrawn(str(p1)) == {"0610005A07Rik": [("MGI:1915562", "Gstm7")]}
+    m = K.mgi_markers(str(p1))
+    assert m["MGI:1"]["symbol"] == "Abc" and m["MGI:1"]["synonyms"] == ["Abc1", "Abc2"]
+    pe = tmp_path / "MRK_ENSEMBL.rpt"
+    pe.write_text("MGI:1\tAbc\tname\t1.0\t1\tENSMUSG00000000001\tENSMUST1\n")
+    assert K.mgi_ensembl(str(pe)) == {"MGI:1": "ENSMUSG00000000001"}
+
+
+def test_ncbi_info_reads_crossreferences(tmp_path):
+    p = tmp_path / "gene_info.gz"
+    with gzip.open(p, "wt") as fh:
+        fh.write("#tax_id\tGeneID\tSymbol\tLocusTag\tSynonyms\tdbXrefs\tchromosome\tmap_location\tdescription\t"
+                 "type_of_gene\tSymbol_from_nomenclature_authority\n")
+        fh.write("9606\t1\tA1BG\t-\tA1B\tMIM:138670|HGNC:HGNC:5|Ensembl:ENSG00000121410\t19\t19q\td\tprotein-coding\tA1BG\n")
+    r = K.ncbi_info(str(p))["1"]
+    assert r["ensembl"] == ["ENSG00000121410"] and r["committee"] == ["HGNC:5"]
