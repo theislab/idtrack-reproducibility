@@ -1,6 +1,6 @@
 """Where the experiment `tools` keeps its data, and what it reads from family G.
 
-The experiment's data lie in `<experiments>/tools/`: `$IDTRACK_REPRO_EXPERIMENTS` if set, else `<data root>/experiments`.
+The experiment's data lie in `<experiments>/tools/` (the configuration's location `experiments`).
 
 - `raw/<tool>/<version>/<organism>/`: the responses this experiment fetched, laid out as family G's store
   (`families/g/client.RawStore`: each body under its sha256, `index.jsonl` appended, `headers.jsonl`, `passes.jsonl`),
@@ -18,9 +18,7 @@ TARGET = 115
 
 
 def root():
-    env = os.environ.get("IDTRACK_REPRO_EXPERIMENTS")
-    base = env if env else os.path.join(CFG.get().root, "experiments")
-    return os.path.join(base, "tools")
+    return os.path.join(CFG.get().experiments, "tools")
 
 
 def raw_dir(tool, version, organism):
