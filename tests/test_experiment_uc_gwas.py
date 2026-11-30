@@ -10,7 +10,6 @@ import pytest
 from scipy.stats import hypergeom
 
 from idtrack_reproducibility.experiments import fold as FO
-from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.uc_gwas import enrich as E
 from idtrack_reproducibility.experiments.uc_gwas import routes as R
 from idtrack_reproducibility.experiments.uc_gwas import score as S
