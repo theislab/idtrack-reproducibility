@@ -3,6 +3,7 @@ refusals, the generated tables, where an experiment's table is read from, the st
 the palette's distances, the tints as grounds), the objects and the ribbons, the stored cases, the forms of a panel,
 and every figure drawn without its data."""
 import json
+import re
 
 import pytest
 
@@ -396,7 +397,7 @@ def test_the_stored_cases_hold_what_the_illustrations_draw():
     # every file says what it was made with and where each part was read; no machine path in what is stored
     for figure in cases.COLLECTORS:
         stored = cases.load(figure)
-        assert stored["made_with"]["idtrack"] and "/home/" not in str(stored) and "/ictstr" not in str(stored)
+        assert stored["made_with"]["idtrack"] and not re.search(r"(?:^|[\s'\"(=:,])/[A-Za-z_]", str(stored))
     assert all(not f.startswith("/") for f in page["read_from"])
     with pytest.raises(ValueError, match="open half only"):
         cases._open("sealed", "a gene")
