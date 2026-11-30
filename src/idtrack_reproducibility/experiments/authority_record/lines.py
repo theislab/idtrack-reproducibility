@@ -4,7 +4,7 @@ Usage: python -m idtrack_reproducibility.experiments.authority_record.lines --or
        (writes `lines/<task>_<organism>.tsv.gz`, `queries/<task>_<organism>.tsv` for IDTrack, and
        `routes/<task>_<organism>.tsv.gz`; tasks `retired` and `symbols`)
 
-Only lines of the open half of the fold (`fold.py`) are asked: IDTrack's accuracy is computed on that half alone until
+Only lines of the open half of the fold (`experiments/fold.py`) are asked: IDTrack's accuracy is computed on that half alone until
 the freeze. Nothing here reads IDTrack.
 
 **Task `retired`** (from table (c)): every retired gene id last listed on the reference assembly that a reading of
@@ -46,7 +46,7 @@ import random
 import sys
 
 from idtrack_reproducibility.experiments.authority_record import committees as K
-from idtrack_reproducibility.experiments.authority_record import fold as FO
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.authority_record import store as S
 from idtrack_reproducibility.experiments.authority_record import symbols as SY
 
@@ -218,7 +218,7 @@ def symbol_lines(org, tr, up, rd, n_unchanged, log):
             by_name[R] = idx
         changed, unchanged = [], []
         for s, v in sym.items():
-            if FO.fold(v["unit"]) != "open":
+            if FO.fold_or_none(v["unit"]) != "open":
                 continue
             (unchanged if v["symbol_today"] == s else changed).append(s)
         unchanged.sort()

@@ -17,16 +17,12 @@
 import collections
 import copy
 import gzip
-import hashlib
 import os
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.harness import harness_lib as H
 
-FOLD_SALT = "idtrack-fold-2026-11-30:"
-
-
-def fold(unit):
-    return "sealed" if int(hashlib.sha256((FOLD_SALT + unit).encode()).hexdigest()[:8], 16) % 2 == 1 else "open"
+fold = FO.fold  # the experiments' fold (experiments/fold.py)
 
 
 def events(org, release, kind):

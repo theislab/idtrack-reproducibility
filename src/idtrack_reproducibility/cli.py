@@ -52,6 +52,8 @@ COMMANDS = {
                     "judge a tree's graph: its own verify, its history against Ensembl's, its differences from another's"),
     "graph-stored": ("idtrack_reproducibility.graphs.stored", "a copy of a graph file with every member stored (load layouts)"),
     # the experiments
+    "experiments": ("idtrack_reproducibility.experiments.spine",
+                    "the experiments' steps: plan, run, submit (Slurm), fetch (checked), stale, publish, sources"),
     "recount": ("idtrack_reproducibility.experiments.recount",
                 "the recount experiment: the same reads counted under several releases, the molecules' truth table"),
     # results, data, tidiness

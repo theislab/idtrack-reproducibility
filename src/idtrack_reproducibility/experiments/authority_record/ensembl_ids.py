@@ -51,7 +51,7 @@ import time
 
 from idtrack_reproducibility.experiments.authority_record import committees as K
 from idtrack_reproducibility.experiments.authority_record import dated as DT
-from idtrack_reproducibility.experiments.authority_record import fold as FO
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.authority_record.tiers import TxRecord
 from idtrack_reproducibility.experiments.authority_record import store as S
 from idtrack_reproducibility.families import common as C
@@ -301,7 +301,7 @@ def build(org, log=print):
                       coexist_named=int(bool(named)), place=place.verdict(loc, why, cgene) if retired and alive else "",
                       cls=classify(retired, st, cgene, alive, walk | txg, coexist))
             row.update({f"{p_}_{c}": rd[c] for c in READING_COLUMNS})
-        row["fold"] = FO.fold(row["d_id"] or row["a_id"])
+        row["fold"] = FO.fold_or_none(row["d_id"] or row["a_id"])
         rows.append(row)
     log(f"{org}: {len(rows):,} rows ({time.time() - t0:.0f} s)")
     return rows

@@ -1,0 +1,52 @@
+"""The steps of the tools experiment, its headline tables and its sources (docs/reproduce.md; the spine,
+`experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
+time, at least half an hour (`measured` names the jobs)."""
+from idtrack_reproducibility.experiments.spine import Step
+
+ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa")  # the pilot's organisms (`common.ORGANISMS`)
+_G = ("families/g/raw/ensembl_rest", "families/g/queries")
+_TABLES = ("followed", "followed_by_distance", "followed_by_successor", "followed_by_region", "followed_by_tier",
+           "paired", "readings", "tiers", "adds", "requests", "left_out")
+
+STEPS = [
+    Step("follow", ".follow", "Ensembl REST's archive/id followed to the end of every chain",
+         writes=tuple(f"raw/ensembl_rest/116/{o}/index.jsonl" for o in ORGANISMS), fetches=True,
+         memory_gb=2, hours=0.5, reads=_G, measured="human 9 requests, mouse 7, pig 7, in 5 minutes (the pilot)"),
+    Step("idtrack_routes", ".idtrack_routes", "IDTrack's answers to the id lines, recorded links only and inferred",
+         args=("--organism", "{organism}", "--clone", "{idtrack_source}", "--graph", "{graph}"), organisms=ORGANISMS,
+         writes=("runs/idtrack_{label}_inferred/{organism}/answers/shard_0_of_1.0.parquet",
+                 "runs/idtrack_{label}_recorded/{organism}/answers/shard_0_of_1.0.parquet"),
+         package=True, env="idtrack", memory_gb=4, hours=0.5, reads=_G,
+         measured="the three organisms in one job: 6:14 minutes, 2.6 GB at most"),
+    Step("score", ".score", "every route on the same lines, scored by the common scorer; the experiment's tables",
+         args=("--idtrack-version", "{label}"),
+         writes=tuple(f"tables/{t}.tsv" for t in _TABLES) + ("tables/checks.json",),
+         after=("follow", "idtrack_routes"), package=True, memory_gb=9, hours=0.5,
+         reads=_G + ("experiments/tools/raw/geneslator/2026.11", "truth/homo_sapiens/core"),
+         measured="9:36 minutes, 6.6 GB at most (one job)"),
+    Step("blocks", ".blocks", "every tool of family G by kind of question and block",
+         writes=("tables/blocks.tsv", "tables/blocks_idtrack.tsv"), after=("follow",), memory_gb=4, hours=1,
+         reads=("families/g",), measured="27:44 minutes, 3.1 GB at most (one job)"),
+    Step("equivalence", ".equivalence", "the service's records against the query its code runs on the stored dump",
+         writes=("tables/equivalence.tsv",), after=("follow",), memory_gb=4, hours=0.5,
+         reads=_G, measured="not measured apart"),
+    Step("repeat", ".repeat", "the cost of a repeat of the stored requests and the seeded tenth",
+         writes=("tables/repeat_cost.tsv", "tables/repeat_cost_hosts.tsv", "repeat/sample_v1.tsv"), after=("follow",),
+         memory_gb=2, hours=0.5,
+         reads=("families/g/raw",), measured="not measured apart"),
+]
+
+PUBLISH = [f"tables/{t}.tsv" for t in _TABLES] + ["tables/checks.json", "tables/equivalence.tsv", "tables/blocks.tsv",
+                                                  "tables/blocks_idtrack.tsv", "tables/repeat_cost.tsv",
+                                                  "tables/repeat_cost_hosts.tsv"]
+
+ENVIRONMENTS = {}
+
+# The store of record (raw/ 0.68 GB) and the runs and tables, as measured.
+DISK_GB = 0.72
+
+SOURCES = [
+    ("ensembl_rest/_versions/*", "Ensembl REST's version calls", "stored", "the service answers at its current release"),
+    ("ensembl_rest/*", "Ensembl REST's archive/id, followed", "stored", "the service answers at its current release"),
+    ("geneslator/*", "Geneslator's databases of the record 2026.11", "exact", "a versioned record"),
+]

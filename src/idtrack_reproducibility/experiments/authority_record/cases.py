@@ -1,7 +1,7 @@
 """The named cases, judged by the truth tables (and, on the open half, by IDTrack's stored answers).
 
-Usage: python -m idtrack_reproducibility.experiments.authority_record.cases --organism homo_sapiens
-       (writes `results/cases_<organism>.md`)
+Usage: python -m idtrack_reproducibility.experiments.authority_record.cases --organism homo_sapiens --label <version>
+       (writes `results/cases_<organism>.md`; IDTrack's answers are those of `answers/retired_<organism>_idtrack-<version>`)
 
 Two sets of cases:
 
@@ -41,6 +41,7 @@ def symbol_record(sym, periods, ncbi):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--organism", default="homo_sapiens")
+    ap.add_argument("--label", required=True, help="IDTrack's version whose stored answers are read (e.g. 0.1.3)")
     a = ap.parse_args(argv)
     org = a.organism
     periods = collections.defaultdict(list)
@@ -58,7 +59,7 @@ def main(argv=None):
         for lab in {r["a_label"], r["d_label"]} - {""}:
             by_label[lab].append(r)
     answers = collections.defaultdict(dict)
-    ap_ = os.path.join(S.exp_dir(), "answers", f"retired_{org}_idtrack-0.1.3.tsv.gz")
+    ap_ = os.path.join(S.exp_dir(), "answers", f"retired_{org}_idtrack-{a.label}.tsv.gz")
     if os.path.exists(ap_):
         for r in read_gz(ap_):
             answers[r["qid"]][r["route"]] = r

@@ -28,6 +28,7 @@ import gzip
 import os
 import subprocess
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.portal import lists as L
 from idtrack_reproducibility.experiments.portal import store as P
 from idtrack_reproducibility.harness import harness_lib as H
@@ -244,13 +245,6 @@ def record_class(gid, walk_new, walk_ever, old_genes, new_genes, place_cls, tx_g
             "place_partial": "no_successor_place_partial"}.get(place_cls, "no_successor_place_none"), "none"
 
 
-FOLD_SALT = "idtrack-fold-2026-11-30:"
-
-
-def fold_of(unit):
-    """`sealed` or `open`: the fold of the development data (EXPERIMENTS.md, the sealed fold)."""
-    import hashlib
-    return "sealed" if int(hashlib.sha256((FOLD_SALT + unit).encode()).hexdigest()[:8], 16) % 2 == 1 else "open"
 
 
 class Lineages:
@@ -396,7 +390,7 @@ def build(organism, store=None, rows=None):
                 seqname=g.get("seqname", ""), start=g.get("start", ""), end=g.get("end", ""),
                 strand=g.get("strand", ""), exon_bases=m["bases"] if m else "", last_release=last,
                 in_old_gtf=int(gid in old_genes), in_new_gtf=int(gid in new_genes),
-                region=region, fold=fold_of(unit), lineage_unit=unit, record_class=rc, record_tier=tier,
+                region=region, fold=FO.fold(unit), lineage_unit=unit, record_class=rc, record_tier=tier,
                 record_successors="|".join(sorted(walk_new - {gid})),
                 record_successors_115="|".join(sorted(strict.get(TARGET, set()))),
                 broad_successors="|".join(sorted(broad.get(b, set()) - {gid})),

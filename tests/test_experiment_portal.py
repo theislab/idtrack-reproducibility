@@ -2,6 +2,7 @@
 import gzip
 import hashlib
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.portal import lists as L
 from idtrack_reproducibility.experiments.portal import score as S
 from idtrack_reproducibility.experiments.portal import truth as T
@@ -85,10 +86,10 @@ def test_record_class_three_tiers():
     assert T.record_class("B", set(), set(), old, new, "place_one")[0] == "same_id_present"
 
 
-def test_fold_of_follows_the_salted_hash():
+def test_fold_follows_the_salted_hash():
     for unit in ("ENSG00000000003", "ENSMUSG00000000001"):
         odd = int(hashlib.sha256(("idtrack-fold-2026-11-30:" + unit).encode()).hexdigest()[:8], 16) % 2 == 1
-        assert T.fold_of(unit) == ("sealed" if odd else "open")
+        assert FO.fold(unit) == ("sealed" if odd else "open")
 
 
 def test_lineage_unit_is_the_smallest_id_of_the_events_component():

@@ -18,7 +18,7 @@ import os
 import sys
 
 from idtrack_reproducibility.experiments.authority_record import committees as K
-from idtrack_reproducibility.experiments.authority_record import fold as FO
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.authority_record import store as S
 from idtrack_reproducibility.experiments.authority_record import symbols as SY
 
@@ -82,7 +82,7 @@ def build(org):
         today = info.get(cur, {}) if cur else {}
         com = today.get("committee", [])
         com = [c if c.startswith(("HGNC:", "MGI:")) else f"HGNC:{c}" if c.isdigit() else c for c in com]
-        rows.append(dict(ncbi_gene_id=g, fold=FO.fold(com[0]) if com else "none", fate=fate, current_id=cur, steps=steps,
+        rows.append(dict(ncbi_gene_id=g, fold=FO.fold_or_none(com[0]) if com else "none", fate=fate, current_id=cur, steps=steps,
                          discontinued_date=date, discontinued_symbol=sym, symbol_today=today.get("symbol", ""),
                          committee_id_today=",".join(com), ensembl_ncbi_today=",".join(today.get("ensembl", [])),
                          ensembl_committee_today=",".join(sorted({cg.get(c, "") for c in com} - {""})),

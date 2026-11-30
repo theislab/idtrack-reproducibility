@@ -53,7 +53,7 @@ The class of a retired id, per reading (`ensembl_ids.classify`): `committee_with
 
 ## The fold
 
-Every line belongs to the open or the sealed half by the plan's salted hash of its unit, the committee identifier as the committee writes it (`fold.py`; an NCBI gene without a committee identifier: `NCBIGene:<id>`). The truth tables and the counts that use no answer of IDTrack hold both halves. IDTrack is asked, and every route scored, on the open half only (`lines.py` writes open lines alone; `score.py` refuses a sealed one) until the freeze.
+Every line belongs to the open or the sealed half by the plan's salted hash of its unit, the committee identifier as the committee writes it (`experiments/fold.py`, shared by the experiments; an NCBI gene without a committee identifier: `NCBIGene:<id>`). The truth tables and the counts that use no answer of IDTrack hold both halves. IDTrack is asked, and every route scored, on the open half only (`lines.py` writes open lines alone; `score.py` refuses a sealed one) until the freeze.
 
 ## The questions and the routes
 

@@ -1,0 +1,399 @@
+"""The committed manifests of what the experiments fetched, the check of a store against its manifest, and the mirror
+of stored files (docs/reproduce.md, "Fetched files").
+
+**The manifest** of an experiment is `experiments/<name>/sources.tsv` (`.tsv.gz` above 5,000 rows), written by
+`idtrack-repro experiments sources <name>` from the experiment's store of record (`<experiments>/<name>/raw/`): one
+row per stored file (`COLUMNS`). A file a request stored is read from the store's index (`index.jsonl`, wherever it
+lies under `raw/`: the survey's and the portal's named stores, family G's stores of the committees' records): its
+request (`request_id`, `url`, `params`), the time it was asked, the status, its bytes and its sha256 (hashed again
+from the file: a file whose bytes differ from its index row is an error); a file under `raw/` that no index names (a
+listing kept by hand, a copy with its own record) is a row without a request. Each row's `source` and `reproducible`
+come from the experiment's `SOURCES` (in `steps.py`): an ordered list of `(pattern, source, reproducible, why)`,
+the first whose pattern (`fnmatch` on the path) matches; `reproducible` is `exact` (the source serves the same bytes
+again: a file at a commit, an archived release) or `stored` (only the stored response holds it: a query service's
+answer of a day, a listing of a growing archive, a file replaced at the same address). A row no pattern matches is
+an error of the declaration.
+
+**The check** (`idtrack-repro experiments fetch`) compares a store with its manifest, request by request (a file
+without a request by its path), and puts each in one class: `same` (the same bytes), `changed` (the source answered
+the same request with other bytes), `gone` (the manifest's file is not in the store: the source refused or failed,
+or no step asks it any more), `new` (in the store, not in the manifest). It writes
+`<experiments>/<name>/sources_check.tsv` and prints the counts by class and source.
+
+**The mirror** (`IDTRACK_REPRO_RAW_MIRROR`): a folder, or the address of one (`https://...`), laid out as the data
+root's experiments location (`<mirror>/<name>/raw/...`: a deposited copy of the stores). Before the fetch steps run,
+every file of the manifest that the store lacks is taken from the mirror when its sha256 is the manifest's, with its
+request's row from the mirror's index (and its headers), so that the experiment's own fetcher finds it stored and
+asks the source only for what the mirror did not hold. A file of the mirror whose checksum differs is not taken.
+"""
+from __future__ import annotations
+
+import csv
+import fnmatch
+import gzip
+import hashlib
+import io
+import json
+import os
+import sys
+
+from idtrack_reproducibility import config as CFG
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+COLUMNS = ["path", "index", "request_id", "url", "params", "fetched", "status", "bytes", "sha256", "source",
+           "reproducible"]
+REPRODUCIBLE = ("exact", "stored")
+INDEX_FILES = ("index.jsonl", "INDEX.tsv")  # family G's and the named stores' index; the expression store's
+NOT_STORED = ("index.jsonl", "headers.jsonl", "index.parquet", "INDEX.tsv")  # the indexes (appended to), not stored files
+GZ_ABOVE = 5000
+OK = (200, 206)
+
+
+def raw_root(name):
+    return os.path.join(CFG.get().experiments, name, "raw")
+
+
+def manifest_path(name, existing=True):
+    """The committed manifest of an experiment (the `.tsv.gz` where that one exists)."""
+    base = os.path.join(HERE, name, "sources.tsv")
+    if existing and os.path.exists(base + ".gz"):
+        return base + ".gz"
+    return base
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def _rules(name):
+    from idtrack_reproducibility.experiments import spine
+    return list(getattr(spine.declaration(name), "SOURCES", ()))
+
+
+def classify(name, path, rules=None):
+    """(source, reproducible) of a stored path by the experiment's `SOURCES`; None where no pattern matches."""
+    for pat, source, repro, _why in (rules if rules is not None else _rules(name)):
+        if fnmatch.fnmatch(path, pat):
+            return source, repro
+    return None
+
+
+def store_rows(folder, rehash=True):
+    """One row per file of a store (module docstring): {key: row}; a key is `<index>#<request_id>` for a file a request
+    stored, `<path>` for one without a request. Returns (rows, problems)."""
+    rows, problems, named = {}, [], set()
+    for dp, dns, fns in os.walk(folder):
+        dns.sort()
+        for fn in sorted(fns):
+            if fn not in INDEX_FILES:
+                continue
+            ip = os.path.join(dp, fn)
+            rel_dir = os.path.relpath(dp, folder)
+            rel_dir = "" if rel_dir == "." else rel_dir
+            last = _index_rows(ip)
+            for rid, r in last.items():
+                if not r.get("file"):
+                    continue  # nothing stored (an error without a body)
+                path = os.path.join(rel_dir, r["file"]) if rel_dir else r["file"]
+                full = os.path.join(folder, path)
+                named.add(path)
+                if not os.path.exists(full):
+                    problems.append(f"{path}: named by {os.path.relpath(ip, folder)} but not in the store")
+                    continue
+                size = os.path.getsize(full)
+                sha = sha256(full) if rehash else r.get("sha256") or ""
+                if r.get("sha256") and rehash and sha != r["sha256"]:
+                    problems.append(f"{path}: its bytes differ from its index row (sha256 {r['sha256'][:12]}...)")
+                if r.get("bytes") is not None and size != r["bytes"] and not (r.get("error") or "").startswith("partial"):
+                    problems.append(f"{path}: {size} bytes, its index row says {r['bytes']}")
+                params = r.get("params") or {}
+                row = dict(
+                    path=path, index=os.path.relpath(ip, folder), request_id=r.get("request_id") or "",
+                    url=r.get("url") or "",
+                    params=json.dumps(params, sort_keys=True, separators=(",", ":")) if params else "",
+                    fetched=(r.get("asked_at") or "")[:10], status=str(r.get("http_status") or ""),
+                    bytes=str(size), sha256=sha)
+                rows[key_of(row)] = row
+    for dp, dns, fns in os.walk(folder):
+        dns.sort()
+        for fn in sorted(fns):
+            full = os.path.join(dp, fn)
+            path = os.path.relpath(full, folder)
+            if fn in NOT_STORED or path in named or fn.endswith((".part", ".tmp")):
+                continue
+            import datetime
+            t = datetime.datetime.fromtimestamp(os.path.getmtime(full), datetime.timezone.utc).date().isoformat()
+            rows[path] = dict(path=path, index="", request_id="", url="", params="", fetched=t, status="",
+                              bytes=str(os.path.getsize(full)), sha256=sha256(full))
+    return rows, problems
+
+
+def _index_rows(ip):
+    """{key in the index: the last row of it} of an index file: family G's and the named stores' `index.jsonl` by
+    request id; the expression store's `INDEX.tsv` by path (its rows read as the same fields: `file` the path,
+    `asked_at` its `fetched_at`, the status `complete` as 200)."""
+    last = {}
+    if ip.endswith(".tsv"):
+        with open(ip, newline="") as fh:
+            for r in csv.DictReader(fh, delimiter="\t"):
+                ok = r.get("status") == "complete"
+                last[r["path"]] = dict(file=r["path"] if ok else "", url=r.get("url"), asked_at=r.get("fetched_at"),
+                                       http_status=200 if ok else r.get("status"), bytes=int(r["bytes"]) if ok and
+                                       r.get("bytes") else None, sha256=r.get("sha256"), error=r.get("error") or None,
+                                       _line="\t".join(r.get(c) or "" for c in fh_columns(ip)))
+        return last
+    with open(ip) as fh:
+        for raw in fh:
+            if raw.strip():
+                r = json.loads(raw)
+                last[r["request_id"]] = dict(r, _line=raw)  # the last row of a request wins (as the stores read it)
+    return last
+
+
+def fh_columns(ip):
+    with open(ip) as fh:
+        return fh.readline().rstrip("\n").split("\t")
+
+
+def key_of(r):
+    """A stored file's key: its request in its index (the request id, else its path), else its path."""
+    if r.get("index"):
+        return f"{r['index']}#{r.get('request_id') or r['path']}"
+    return r["path"]
+
+
+def write_manifest(name, rows, path=None):
+    rows = sorted(rows, key=lambda r: (r["path"], r["index"], r["request_id"]))
+    path = path or manifest_path(name, existing=False)
+    if len(rows) > GZ_ABOVE:
+        path = path if path.endswith(".gz") else path + ".gz"
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=COLUMNS, delimiter="\t", lineterminator="\n")
+    w.writeheader()
+    w.writerows(rows)
+    data = buf.getvalue().encode()
+    if path.endswith(".gz"):
+        data = gzip.compress(data, mtime=0)
+    with open(path + ".tmp", "wb") as fh:
+        fh.write(data)
+    os.replace(path + ".tmp", path)
+    other = path[:-3] if path.endswith(".gz") else path + ".gz"
+    if os.path.exists(other):
+        os.remove(other)  # one manifest per experiment
+    return path
+
+
+def read_manifest(name, path=None):
+    path = path or manifest_path(name)
+    if not os.path.exists(path):
+        return None
+    with (gzip.open(path, "rt") if path.endswith(".gz") else open(path)) as fh:
+        return list(csv.DictReader(fh, delimiter="\t"))
+
+
+def cmd_manifest(name, store=None, out=print):
+    """Write `experiments/<name>/sources.tsv` from a store (default the configured data root's)."""
+    folder = store or raw_root(name)
+    if not os.path.isdir(folder):
+        raise SystemExit(f"no store at {folder}")
+    rows, problems = store_rows(folder)
+    rules = _rules(name)
+    for r in rows.values():
+        c = classify(name, r["path"], rules)
+        if c is None:
+            problems.append(f"{r['path']}: no pattern of {name}'s SOURCES matches it")
+            c = ("", "")
+        r["source"], r["reproducible"] = c
+    for p in problems:
+        out("problem: " + p)
+    path = write_manifest(name, list(rows.values()))
+    total = sum(int(r["bytes"]) for r in rows.values())
+    out(f"{name}: {len(rows)} files, {total:,} bytes -> {os.path.relpath(path, os.path.dirname(os.path.dirname(HERE)))}")
+    return 1 if problems else 0
+
+
+def compare(name, folder=None, manifest=None):
+    """[(class, detail, row)] of a store against its manifest (module docstring, "The check")."""
+    folder = folder or raw_root(name)
+    manifest = manifest if manifest is not None else read_manifest(name)
+    if manifest is None:
+        raise SystemExit(f"{name} has no manifest (experiments/{name}/sources.tsv)")
+    have, _ = store_rows(folder, rehash=False) if os.path.isdir(folder) else ({}, [])
+    status_of = _request_status(folder)
+    out, seen = [], set()
+    for m in manifest:
+        k = key_of(m)
+        seen.add(k)
+        h = have.get(k)
+        if h is None and not m.get("index"):
+            out.append(("gone", "no request fetches it: only the deposited store holds it", m))
+        elif h is None:
+            st = status_of.get((m["index"], m["request_id"] or m["path"]))
+            out.append(("gone", f"asked, not stored: {st}" if st else "not asked", m))
+        elif h["sha256"] != m["sha256"]:
+            out.append(("changed", f"{h['bytes']} bytes, sha256 {h['sha256'][:12]}... (was {m['sha256'][:12]}...)", m))
+        else:
+            out.append(("same", "", m))
+    rules = _rules(name)
+    for k, h in have.items():
+        if k not in seen:
+            c = classify(name, h["path"], rules) or ("", "")
+            out.append(("new", "", dict(h, source=c[0], reproducible=c[1])))
+    return out
+
+
+def _request_status(folder):
+    """{(index, request id): the last status or error} of every request of a store, stored or not."""
+    out = {}
+    if not os.path.isdir(folder):
+        return out
+    for dp, _, fns in os.walk(folder):
+        for fn in INDEX_FILES:
+            if fn in fns:
+                ip = os.path.join(dp, fn)
+                for k, r in _index_rows(ip).items():
+                    out[(os.path.relpath(ip, folder), k)] = r.get("error") or f"HTTP {r.get('http_status')}"
+    return out
+
+
+def write_check(name, result, out=print):
+    import collections
+    p = os.path.join(CFG.get().experiments, name, "sources_check.tsv")
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t", lineterminator="\n")
+        w.writerow(["class", "path", "source", "reproducible", "bytes", "sha256", "detail"])
+        for cls, detail, r in result:
+            w.writerow([cls, r["path"], r.get("source", ""), r.get("reproducible", ""), r["bytes"], r["sha256"], detail])
+    by = collections.Counter((cls, r.get("source", ""), r.get("reproducible", "")) for cls, _, r in result)
+    for (cls, src, rep), n in sorted(by.items()):
+        out(f"{name}\t{cls}\t{src}\t{rep}\t{n}")
+    return p
+
+
+# --- the mirror --------------------------------------------------------------------------------------------------
+
+
+def mirror():
+    return os.environ.get("IDTRACK_REPRO_RAW_MIRROR") or ""
+
+
+def _mirror_read(base, rel):
+    """The bytes of `<base>/<rel>` (a folder or an https address), or None."""
+    if base.startswith(("https://", "http://")):
+        import requests
+        from idtrack_reproducibility.families.g import client as K
+        r = requests.get(base.rstrip("/") + "/" + rel, headers={"User-Agent": K.USER_AGENT}, timeout=(30, 600))
+        return r.content if r.status_code == 200 else None
+    p = os.path.join(base, rel)
+    if not os.path.exists(p):
+        return None
+    with open(p, "rb") as fh:
+        return fh.read()
+
+
+def seed(name, base=None, folder=None, out=print):
+    """Take from the mirror every file of the manifest that the store lacks (module docstring); returns the counts."""
+    base = base or mirror()
+    if not base:
+        return {}
+    folder = folder or raw_root(name)
+    manifest = read_manifest(name) or []
+    have, _ = store_rows(folder, rehash=False) if os.path.isdir(folder) else ({}, [])
+    want = [m for m in manifest if key_of(m) not in have]
+    counts = dict(taken=0, absent=0, differs=0, exists=0)
+    index_rows = {}  # index path -> {request id: (row line, headers line)}
+    for m in want:
+        rel = f"{name}/raw/{m['path']}"
+        body = _mirror_read(base, rel)
+        if body is None:
+            counts["absent"] += 1
+            continue
+        if hashlib.sha256(body).hexdigest() != m["sha256"]:
+            counts["differs"] += 1
+            continue
+        target = os.path.join(folder, m["path"])
+        if os.path.exists(target):
+            counts["exists"] += 1  # a file of that name with other bytes: never written over
+            continue
+        if m["index"] and m["index"] not in index_rows:
+            index_rows[m["index"]] = _mirror_index(base, f"{name}/raw/{m['index']}")
+        rk = m["request_id"] or m["path"]
+        if m["index"] and rk not in index_rows[m["index"]]:
+            counts["absent"] += 1
+            continue
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target + ".tmp", "xb") as fh:
+            fh.write(body)
+        os.link(target + ".tmp", target)
+        os.unlink(target + ".tmp")
+        if m["index"]:
+            row, hdr, head = index_rows[m["index"]][rk]
+            ip = os.path.join(folder, m["index"])
+            new_index = not os.path.exists(ip)
+            os.makedirs(os.path.dirname(ip), exist_ok=True)
+            with open(ip, "a") as fh:
+                if new_index and head:
+                    fh.write(head + "\n")  # a table's header line
+                fh.write(row.rstrip("\n") + "\n")
+            if hdr:
+                with open(os.path.join(os.path.dirname(ip), "headers.jsonl"), "a") as fh:
+                    fh.write(hdr.rstrip("\n") + "\n")
+        counts["taken"] += 1
+    out(f"{name}: from the mirror {counts}")
+    return counts
+
+
+def _mirror_index(base, rel):
+    """{request id: (its last index line, its headers line)} of an index of the mirror."""
+    out = {}
+    body = _mirror_read(base, rel)
+    if body is None:
+        return out
+    lines = body.decode().splitlines()
+    if rel.endswith(".tsv"):
+        head = lines[0] if lines else ""
+        cols = head.split("\t")
+        for raw in lines[1:]:
+            if raw.strip():
+                out[dict(zip(cols, raw.split("\t")))["path"]] = (raw, "", head)
+        return out
+    for raw in lines:
+        if raw.strip():
+            out[json.loads(raw)["request_id"]] = (raw, "", "")
+    hb = _mirror_read(base, os.path.join(os.path.dirname(rel), "headers.jsonl"))
+    if hb is not None:
+        for raw in hb.decode().splitlines():
+            if raw.strip():
+                rid = json.loads(raw)["request_id"]
+                if rid in out:
+                    out[rid] = (out[rid][0], raw, "")
+    return out
+
+
+def cmd_fetch(names, compare_only=False, out=print):
+    """Seed from the mirror, run every fetching step of the experiments, then check each store against its manifest."""
+    from idtrack_reproducibility.experiments import spine
+    status = 0
+    for n in names:
+        if read_manifest(n) is None:
+            out(f"{n}: no manifest (experiments/{n}/sources.tsv); nothing to check")
+            continue
+        if not compare_only:
+            seed(n, out=out)
+            fetchers = [i for i, u in spine.select([n]).items() if u.step.fetches and u.experiment == n]
+            if fetchers:
+                spine.cmd_run(fetchers, only=True)
+        res = compare(n)
+        write_check(n, res, out=out)
+        if any(c in ("changed", "gone") for c, _, _ in res):
+            status = 1
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(cmd_fetch(sys.argv[1:]))

@@ -1,0 +1,90 @@
+"""The steps of the committees' records experiment, its headline tables and its sources (docs/reproduce.md; the spine,
+`experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
+time, at least half an hour (`measured` names the jobs)."""
+from idtrack_reproducibility.experiments.spine import Step
+
+ORGANISMS = ("homo_sapiens", "mus_musculus")
+_ALL = "the pilot: every step under 3 minutes and 7 GB (docs/experiments/authority_record.md, \"The pilot\")"
+
+STEPS = [
+    Step("fetch", ".fetch", "the bucket's listing, HGNC's archived sets and withdrawn lists, VGNC's pig set, MGI's index",
+         args=("listing", "hgnc", "vgnc", "mgi"), writes=("raw/SOURCES.tsv", "raw/hgnc/index.jsonl"),
+         fetches=True, memory_gb=1, hours=0.5, measured="2:49 minutes, 39 MB at most (one job)"),
+    Step("fetch_bioc", ".fetch", "NCBI Gene's table as packaged by Bioconductor, every release from 2.1 to 3.22",
+         args=("bioc",), writes=("raw/bioc/index.jsonl",), after=("fetch",),
+         fetches=True, memory_gb=1, hours=0.5, measured="3:54 minutes, 43 MB at most, 4.5 GB fetched (one job)"),
+    Step("symbols", ".symbols", "truth (a): a symbol at a date by HGNC's archive; MGI's undated record",
+         writes=("tables/symbol_periods_homo_sapiens.tsv.gz", "tables/symbol_events_homo_sapiens.tsv.gz",
+                 "tables/reassigned_homo_sapiens.tsv", "tables/symbol_periods_mus_musculus.tsv.gz"),
+         after=("fetch",), memory_gb=9, hours=0.5, reads=("truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi"),
+         measured=_ALL),
+    Step("dated", ".dated", "reading d: the Ensembl gene ids that HGNC's dated files link to a record",
+         args=("--organism", "{organism}"), organisms=ORGANISMS, writes=("tables/dated_links_{organism}.tsv.gz",),
+         after=("fetch",), memory_gb=9, hours=0.5, measured=_ALL),
+    Step("bioc", ".bioc", "truth (a) for NCBI's era: a symbol's runs in the packaged tables",
+         args=("--organism", "{organism}"), organisms=ORGANISMS,
+         writes=("tables/ncbi_symbols_{organism}.tsv.gz", "tables/ncbi_packages_{organism}.tsv"),
+         after=("fetch_bioc",), memory_gb=1, hours=0.5, measured="1:51 minutes, 0.34 GB at most (human)"),
+    Step("ncbi", ".ncbi", "truth (b): an NCBI gene id's fate",
+         args=("--organism", "{organism}"), organisms=ORGANISMS, writes=("tables/ncbi_fate_{organism}.tsv.gz",),
+         after=("bioc",), memory_gb=9, hours=0.5, reads=("truth/{organism}/ncbi",), measured=_ALL),
+    Step("ensembl_ids", ".ensembl_ids", "truth (c): the Ensembl gene ids that carried a committee's name",
+         args=("--organism", "{organism}"), organisms=ORGANISMS, writes=("tables/ensembl_ids_{organism}.tsv.gz",),
+         after=("dated",), memory_gb=9, hours=0.5,
+         reads=("truth/{organism}/gtf", "truth/{organism}/core", "truth/{organism}/core_display"),
+         measured="1:48 minutes, 6.8 GB at most (human)"),
+    Step("measure", ".measure", "the 2x2 of retired named ids, symbol changes, reassigned symbols",
+         args=("--organism", "{organism}"), organisms=ORGANISMS,
+         writes=("results/measure_{organism}.md", "results/retired_2x2_{organism}.tsv",
+                 "results/symbol_changes_{organism}.tsv", "results/reassigned_{organism}.tsv"),
+         after=("ensembl_ids", "ncbi", "symbols"), memory_gb=9, hours=0.5, measured=_ALL),
+    Step("lines", ".lines", "the lines of both tasks, IDTrack's queries and the routes that are not IDTrack",
+         args=("--organism", "{organism}"), organisms=ORGANISMS,
+         writes=("lines/retired_{organism}.tsv.gz", "queries/retired_{organism}.tsv", "routes/retired_{organism}.tsv.gz",
+                 "lines/symbols_{organism}.tsv.gz", "queries/symbols_{organism}.tsv", "routes/symbols_{organism}.tsv.gz"),
+         after=("ensembl_ids", "ncbi", "symbols"), memory_gb=8, hours=0.5,
+         measured="1:56 minutes, 5.7 GB at most (human)"),
+    Step("answers_retired", ".answers", "IDTrack's answers to the retired ids",
+         args=("--graph", "{graph}", "--queries", "{root}/queries/retired_{organism}.tsv",
+               "--out", "{root}/answers/retired_{organism}_idtrack-{label}.tsv.gz"), organisms=ORGANISMS,
+         writes=("answers/retired_{organism}_idtrack-{label}.tsv.gz",), after=("lines",), package=True,
+         env="idtrack", memory_gb=3, hours=0.5, measured="37 s, 1.6 GB at most (mouse)"),
+    Step("answers_symbols", ".answers", "IDTrack's answers to the symbols at their dates",
+         args=("--graph", "{graph}", "--queries", "{root}/queries/symbols_{organism}.tsv",
+               "--out", "{root}/answers/symbols_{organism}_idtrack-{label}.tsv.gz"), organisms=ORGANISMS,
+         writes=("answers/symbols_{organism}_idtrack-{label}.tsv.gz",), after=("lines",), package=True,
+         env="idtrack", memory_gb=3, hours=0.5, measured="2:33 minutes, 2.3 GB at most (human)"),
+    Step("score_retired", ".score", "every route scored on the retired ids",
+         args=("--organism", "{organism}", "--task", "retired",
+               "--answers", "{root}/answers/retired_{organism}_idtrack-{label}.tsv.gz"), organisms=ORGANISMS,
+         writes=("scores/retired_{organism}.tsv.gz", "results/score_retired_{organism}.md"),
+         after=("answers_retired",), package=True, memory_gb=9, hours=0.5, measured=_ALL),
+    Step("score_symbols", ".score", "every route scored on the symbols at their dates",
+         args=("--organism", "{organism}", "--task", "symbols",
+               "--answers", "{root}/answers/symbols_{organism}_idtrack-{label}.tsv.gz"), organisms=ORGANISMS,
+         writes=("scores/symbols_{organism}.tsv.gz", "results/score_symbols_{organism}.md"),
+         after=("answers_symbols",), package=True, memory_gb=9, hours=0.5, measured=_ALL),
+    Step("cases", ".cases", "the named cases of human",
+         args=("--organism", "homo_sapiens", "--label", "{label}"), writes=("results/cases_homo_sapiens.md",),
+         after=("answers_retired", "measure"), package=True, memory_gb=9, hours=0.5, measured=_ALL),
+]
+
+PUBLISH = ["results/retired_2x2_{organism}.tsv", "results/symbol_changes_{organism}.tsv",
+           "results/reassigned_{organism}.tsv", "results/measure_{organism}.md",
+           "results/score_retired_{organism}.md", "results/score_symbols_{organism}.md", "results/cases_homo_sapiens.md"]
+
+ENVIRONMENTS = {}
+
+# The store of record (raw/ 5.7 GB) and the tables, lines, answers and scores, as measured.
+DISK_GB = 6.0
+
+SOURCES = [
+    ("SOURCES.tsv", "the store's own list of requests", "stored", "written by the fetch, beside the store"),
+    ("listing/*", "Google Cloud Storage's listing of HGNC's and VGNC's bucket", "stored", "the archive grows"),
+    ("hgnc/choice.tsv", "the choice of one archived file per content", "stored", "made from the listing"),
+    ("hgnc/*", "HGNC's archived complete sets and withdrawn lists", "exact", "archived files under dated names"),
+    ("vgnc/*", "VGNC's current pig set", "stored", "a current file, replaced at the same address"),
+    ("mgi/*", "MGI's reports index", "stored", "a current page"),
+    ("bioc/*", "Bioconductor's indexes and its packages of NCBI Gene's table", "exact",
+     "a released package is not changed"),
+]

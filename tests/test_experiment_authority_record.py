@@ -8,7 +8,7 @@ from idtrack_reproducibility.experiments.authority_record import bioc as B
 from idtrack_reproducibility.experiments.authority_record import committees as K
 from idtrack_reproducibility.experiments.authority_record import ensembl_ids as E
 from idtrack_reproducibility.experiments.authority_record import fetch as F
-from idtrack_reproducibility.experiments.authority_record import fold as FO
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.authority_record import ncbi as N
 from idtrack_reproducibility.experiments.authority_record import score as SC
 from idtrack_reproducibility.experiments.authority_record import stats as ST
@@ -20,7 +20,7 @@ def test_fold_is_the_plans_salted_hash():
     for unit in ("HGNC:5", "MGI:102487", "HGNC:31038"):
         h = int(hashlib.sha256(("idtrack-fold-2026-11-30:" + unit).encode()).hexdigest()[:8], 16)
         assert FO.fold(unit) == ("sealed" if h % 2 else "open")
-    assert FO.fold("") == "none"
+    assert FO.fold_or_none("") == "none" and FO.fold_or_none("HGNC:5") == FO.fold("HGNC:5")
 
 
 def test_hgnc_accession_with_or_without_prefix():

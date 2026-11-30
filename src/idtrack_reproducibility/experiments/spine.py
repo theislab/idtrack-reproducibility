@@ -1,0 +1,1044 @@
+"""`idtrack-repro experiments`: every experiment's steps from one declaration, planned, run, submitted, checked and
+published by one set of commands (docs/reproduce.md).
+
+    idtrack-repro experiments plan [<target> ...] [--json | --markdown]   every step, its command, outputs and limits
+    idtrack-repro experiments run [<target> ...] [--only] [--force]       the steps in one process, in dependency order
+    idtrack-repro experiments submit [<target> ...] [--only] [--force] [--dry]   the same as a chain of Slurm jobs
+    idtrack-repro experiments fetch [<experiment> ...] [--compare]        every source, checked against its manifest
+    idtrack-repro experiments stale [<target> ...]                        stored results the present code did not make
+    idtrack-repro experiments publish [<experiment> ...]                  the headline tables into results/experiments/
+    idtrack-repro experiments sources <experiment> [--store <raw folder>] the committed manifest of a store
+
+A target is an experiment (`portal`), a step (`portal:score`) or one organism of a step (`authority_record:lines:
+mus_musculus`); without one, every experiment. `run` and `submit` take the steps a target waits for too (they are
+skipped where current) unless `--only` is given.
+
+**The declaration.** Each experiment's package has a module `steps.py` whose `STEPS` is an ordered list of `Step`s
+(below); `PUBLISH` lists its headline tables, `SOURCES` how far each of its sources can be fetched again
+(`sources.py`), `ENVIRONMENTS` the environments its steps need beside the package's own. The experiment `idtrack` is
+declared here: the graphs of IDTrack that every step reading IDTrack's answers asks (`graph.py`).
+
+**A step's unit** is the step, or one organism of it where the step fans out (`organisms`). A unit waits for every
+unit of each step it names in `after`, except that where both fan out over organisms it waits only for the same
+organism's unit. A step that reads IDTrack's answers (`package=True`) waits for the graphs it names (`{graph}`,
+`{graph:<organism>}`).
+
+**Current and stale.** When a unit's command ends well and every output it declares is there, a stamp is written
+beside the outputs (`<experiments>/<experiment>/.stamps/<unit>.json`). The stamp is the sha256 of: the files of the
+step's module and of every module of this package it imports, transitively (`code_files`), with the data files of its
+experiment's folder (tables and settings it reads beside its modules); the step's declared arguments; the committed
+manifest of fetched files, for a step that fetches; IDTrack's version label, for a step that reads its answers; and
+the stamps the units it waits for would have now. A unit is current when its stamp file holds the stamp computed now
+and every output it recorded is there with the size it recorded; `stale` names every other unit with outputs and
+why. A unit with outputs and no stamp (made before the spine, or by hand) is `unstamped`: it is not current.
+
+**Environments.** A step runs in the environment `env` names: `repro` (this package's, `environments/repro.yml`),
+`idtrack` (the same with IDTrack installed: `pip install -e ".[idtrack]"`, the version this repository carries), or
+one an experiment declares in `ENVIRONMENTS` (`exp_portal`: `environments/exp_portal.yml`). Its Python is
+`[experiments.python] <env>` of the configuration or the variable `IDTRACK_REPRO_PYTHON_<ENV>`; `repro` and `idtrack`
+default to `[jobs] python` (the Python of this process). `[experiments] idtrack_source`, a checkout of IDTrack, is put
+first on the path of the `idtrack` steps; `[experiments] graphs` (variable `IDTRACK_REPRO_EXPERIMENT_GRAPHS`) is the
+folder of IDTrack's graphs, default `<experiments>/idtrack/graphs`.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import dataclasses
+import datetime
+import fnmatch
+import glob
+import hashlib
+import importlib
+import json
+import os
+import shlex
+import subprocess
+import sys
+
+from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import jobs as J
+
+PACKAGE = "idtrack_reproducibility"
+HERE = os.path.dirname(os.path.abspath(__file__))  # the experiments' folder of the package
+SRC = os.path.dirname(os.path.dirname(HERE))  # src/
+ROOT = os.path.dirname(SRC)  # the repository
+SNAPSHOT = 115  # the Ensembl release of IDTrack's graphs that every experiment asks
+DATA_SUFFIXES = (".tsv", ".toml", ".json", ".txt", ".csv", ".yml", ".yaml")  # data files of an experiment's folder
+ENVIRONMENTS = {
+    "repro": "environments/repro.yml",
+    "idtrack": "environments/repro.yml, then pip install -e \".[idtrack]\"",
+}
+
+
+@dataclasses.dataclass(frozen=True)
+class Step:
+    """One step of an experiment (module docstring).
+
+    - `name`: unique in its experiment; `module`: what runs (`python -m <module> <args>`), a leading `.` relative to the
+      experiment's package; `args`: its arguments, with the placeholders `{organism}`, `{label}` (IDTrack's version
+      label), `{graph}` (the graph of the unit's organism), `{graph:<organism>}`, `{root}` (the experiment's folder in
+      the data root), `{experiments}` (the data root's experiments location);
+    - `writes`: what it writes, paths under the experiment's folder (placeholders allowed; a pattern with `*` stands for
+      the files it matches, at least one);
+    - `after`: the steps it waits for, `<step>` of this experiment or `<experiment>:<step>`;
+    - `cores`, `memory_gb`, `hours`: its job's cores, memory and time limit, from measured runs (`measured` says which);
+    - `fetches`: it asks the network; `package`: it reads IDTrack's answers (it is made again when the package changes;
+      its outputs carry `{label}`); `organisms`: it runs once per organism; `env`: its environment;
+    - `reads`: inputs from outside the experiments, `<location>/<path>` of the data root (`truth/homo_sapiens/core`),
+      checked before it runs;
+    - `what`: one line for the table.
+    """
+
+    name: str
+    module: str
+    what: str = ""
+    args: tuple = ()
+    writes: tuple = ()
+    after: tuple = ()
+    cores: int = 1
+    memory_gb: float = 4
+    hours: float = 1
+    fetches: bool = False
+    package: bool = False
+    organisms: tuple = ()
+    env: str = "repro"
+    reads: tuple = ()
+    measured: str = ""
+
+
+@dataclasses.dataclass
+class Unit:
+    experiment: str
+    step: Step
+    organism: str | None = None
+    after: list = dataclasses.field(default_factory=list)  # unit ids
+
+    @property
+    def id(self):
+        return ":".join([self.experiment, self.step.name] + ([self.organism] if self.organism else []))
+
+    @property
+    def module(self):
+        m = self.step.module
+        return f"{PACKAGE}.experiments.{self.experiment}{m}" if m.startswith(".") else m
+
+
+# --- the declarations --------------------------------------------------------------------------------------------
+
+
+def experiment_names():
+    """The experiments of the package: every subpackage of `experiments/` (each must have `steps.py`)."""
+    return sorted(d for d in os.listdir(HERE) if os.path.isfile(os.path.join(HERE, d, "__init__.py"))
+                  and not d.startswith("_"))
+
+
+def declaration(name):
+    """The module `experiments/<name>/steps.py` (or, for `idtrack`, this module's own declaration)."""
+    if name == "idtrack":
+        return _IdtrackDeclaration
+    return importlib.import_module(f"{PACKAGE}.experiments.{name}.steps")
+
+
+class _IdtrackDeclaration:
+    """The graphs of IDTrack that the experiments ask: one per organism a step names, built once by `graph.py`."""
+
+    PUBLISH = ()
+    SOURCES = ()
+    ENVIRONMENTS = {}
+    DISK_GB = 0.0
+
+    @staticmethod
+    def steps(organisms):
+        return [Step("graph", f"{PACKAGE}.experiments.graph", what="IDTrack's graph of the organism at Ensembl 115",
+                     args=("--organism", "{organism}", "--folder", "{graphs}", "--snapshot", str(SNAPSHOT)),
+                     writes=("{graphs}/graph_{organism}_*_max115.npz",), cores=1, memory_gb=6, hours=3,
+                     fetches=True, package=True, organisms=tuple(organisms), env="idtrack",
+                     measured="cold builds of the reference graphs (docs/data.md): human 1:56 h and 4.2 GiB at most, "
+                              "mouse 37 min, pig, rhesus and cynomolgus under 16 min; a graph on disk loads in seconds")]
+
+
+def graph_organisms(steps):
+    out = []
+    for s in steps:
+        for a in s.args:
+            for o in _graph_names(a, s.organisms):
+                if o not in out:
+                    out.append(o)
+    return out
+
+
+def _graph_names(arg, organisms):
+    import re
+    names = re.findall(r"\{graph:([a-z_]+)\}", arg)
+    if "{graph}" in arg:
+        names += list(organisms)
+    return names
+
+
+def all_steps(names=None):
+    """{experiment: [Step]} of the named experiments (all), with the experiment `idtrack` where a step asks a graph."""
+    names = names or experiment_names()
+    out = {n: list(declaration(n).STEPS) for n in names if n != "idtrack"}
+    orgs = graph_organisms([s for ss in out.values() for s in ss])
+    if orgs:
+        out = {"idtrack": _IdtrackDeclaration.steps(orgs), **out}
+    return out
+
+
+def units(names=None):
+    """Every unit of the experiments, in an order where each comes after the units it waits for; {id: Unit}."""
+    decl = all_steps(names)
+    if names:  # the experiments a named one waits for are part of its plan
+        decl = _closure(decl)
+    by_step = {}
+    for exp, steps in decl.items():
+        for s in steps:
+            us = [Unit(exp, s, o) for o in s.organisms] if s.organisms else [Unit(exp, s)]
+            by_step[f"{exp}:{s.name}"] = us
+    for exp, steps in decl.items():
+        names_here = {s.name for s in steps}
+        for s in steps:
+            for u in by_step[f"{exp}:{s.name}"]:
+                deps = []
+                for a in s.after:
+                    key = a if ":" in a else f"{exp}:{a}"
+                    if key not in by_step:
+                        raise SystemExit(f"{exp}:{s.name} waits for {a!r}, which no experiment declares"
+                                         + ("" if ":" in a or a in names_here else ""))
+                    deps += _matching(by_step[key], u)
+                if s.package:
+                    for o in _graph_names(" ".join(s.args), [u.organism] if u.organism else s.organisms):
+                        deps += [g for g in by_step.get("idtrack:graph", []) if g.organism == o]
+                u.after = sorted({d.id for d in deps}, key=[x.id for x in _flat(by_step)].index)
+    return _ordered({u.id: u for u in _flat(by_step)})
+
+
+def _closure(decl):
+    """The declarations of `decl` and of every experiment a step of them waits for."""
+    decl = dict(decl)
+    while True:
+        more = [a.split(":")[0] for ss in decl.values() for s in ss for a in s.after if ":" in a]
+        more = [m for m in more if m not in decl]
+        if not more:
+            return decl
+        extra = all_steps(sorted(set(more) - {"idtrack"}))
+        for k, v in extra.items():
+            decl.setdefault(k, v)
+
+
+def _flat(by_step):
+    return [u for us in by_step.values() for u in us]
+
+
+def _matching(deps, u):
+    """The units of a step that a unit waits for: the same organism's where both fan out over organisms."""
+    if u.organism and all(d.organism for d in deps) and any(d.organism == u.organism for d in deps):
+        return [d for d in deps if d.organism == u.organism]
+    return list(deps)
+
+
+def _ordered(us):
+    """`us` in dependency order (stable: declaration order among the free); a cycle is an error."""
+    done, out, seen = set(), [], set()
+
+    def visit(i, path):
+        if i in done:
+            return
+        if i in seen:
+            raise SystemExit("a cycle among the steps: " + " -> ".join(path + [i]))
+        seen.add(i)
+        for d in us[i].after:
+            if d not in us:
+                raise SystemExit(f"{i} waits for {d}, which is not declared")
+            visit(d, path + [i])
+        done.add(i)
+        out.append(i)
+
+    for i in us:
+        visit(i, [])
+    return {i: us[i] for i in out}
+
+
+def select(targets, only=False):
+    """The units of the targets (with what they wait for unless `only`), in order."""
+    if not targets:
+        return units()
+    exps = sorted({t.split(":")[0] for t in targets})
+    for e in exps:
+        if e != "idtrack" and e not in experiment_names():
+            raise SystemExit(f"no experiment {e!r}: the experiments are {', '.join(experiment_names())}")
+    us = units([e for e in exps if e != "idtrack"] or None)
+    picked = [i for i in us if any(i == t or i.startswith(t + ":") for t in targets)]
+    if not picked:
+        raise SystemExit(f"no step matches {' '.join(targets)} (`idtrack-repro experiments plan` lists them)")
+    if only:
+        return {i: us[i] for i in picked}
+    need, todo = set(), list(picked)
+    while todo:
+        i = todo.pop()
+        if i not in need:
+            need.add(i)
+            todo += us[i].after
+    return {i: u for i, u in us.items() if i in need}
+
+
+# --- places, placeholders ----------------------------------------------------------------------------------------
+
+
+def exp_settings():
+    return CFG.get().raw.get("experiments", {})
+
+
+def experiments_root():
+    return CFG.get().experiments
+
+
+def exp_root(name):
+    return os.path.join(experiments_root(), name)
+
+
+def graphs_folder():
+    env = os.environ.get("IDTRACK_REPRO_EXPERIMENT_GRAPHS")
+    if env:
+        return os.path.abspath(env)
+    g = exp_settings().get("graphs")
+    if g:
+        base = os.path.dirname(os.path.abspath(CFG.get().path)) if CFG.get().path else os.getcwd()
+        return os.path.normpath(os.path.join(base, os.path.expanduser(g)))
+    return os.path.join(exp_root("idtrack"), "graphs")
+
+
+def python_of(env):
+    v = os.environ.get(f"IDTRACK_REPRO_PYTHON_{env.upper()}") or exp_settings().get("python", {}).get(env)
+    if v:
+        return v
+    if env in ("repro", "idtrack"):
+        return CFG.get().python
+    decl = [n for n in experiment_names() if env in getattr(declaration(n), "ENVIRONMENTS", {})]
+    yml = declaration(decl[0]).ENVIRONMENTS[env] if decl else "?"
+    raise SystemExit(f"the environment {env!r} is not configured: build it (mamba env create -p <prefix> -f {yml}) "
+                     f"and name its Python in [experiments.python] {env} = \"<prefix>/bin/python\" (or the variable "
+                     f"IDTRACK_REPRO_PYTHON_{env.upper()})")
+
+
+_LABEL = {}
+# Variables of the spine passed on to every step and job (with those `jobs.job_env` passes).
+PASSED = ("IDTRACK_REPRO_EXPERIMENT_GRAPHS", "IDTRACK_REPRO_RAW_MIRROR", "IDTRACK_REPRO_IDTRACK_SOURCE",
+          "IDTRACK_REPRO_RSCRIPT", "IDTRACK_REPRO_PYTHON_REPRO", "IDTRACK_REPRO_PYTHON_IDTRACK")
+
+
+def label():
+    """IDTrack's version label of the `idtrack` environment: its version, or `git-<commit>` for a checkout on the path
+    that is not an installed distribution; `[experiments] label` overrides it."""
+    if exp_settings().get("label"):
+        return exp_settings()["label"]
+    if "v" not in _LABEL:
+        code = ("from idtrack import _version as v; n = v.package_version(); c = v.package_commit() or 'unknown'; "
+                "print(n if n != 'unknown' else 'git-' + c[:7])")
+        r = subprocess.run([python_of("idtrack"), "-c", code], capture_output=True, text=True,
+                           env=dict(os.environ, **_env_for("idtrack")))
+        if r.returncode:
+            raise SystemExit("IDTrack is not importable in the `idtrack` environment (pip install -e \".[idtrack]\", or "
+                             f"[experiments] idtrack_source = <checkout>):\n{r.stderr.strip()}")
+        _LABEL["v"] = r.stdout.strip().splitlines()[-1]
+    return _LABEL["v"]
+
+
+def _from_config(value):
+    base = os.path.dirname(os.path.abspath(CFG.get().path)) if CFG.get().path else os.getcwd()
+    return os.path.normpath(os.path.join(base, os.path.expanduser(value)))
+
+
+def setting(key, variable, what):
+    """A setting of `[experiments]` (or its variable) that a step needs; an error that says what it is."""
+    v = os.environ.get(variable) or exp_settings().get(key)
+    if not v:
+        raise SystemExit(f"a step needs [experiments] {key} (or the variable {variable}): {what}")
+    return v
+
+
+def idtrack_source(required=True):
+    """A checkout of IDTrack at the version of the `idtrack` environment (`[experiments] idtrack_source`), for the
+    steps that read the checkout itself; empty where none is configured and none is required."""
+    v = os.environ.get("IDTRACK_REPRO_IDTRACK_SOURCE") or exp_settings().get("idtrack_source")
+    if not v:
+        if required:
+            raise SystemExit("a step needs a checkout of IDTrack: [experiments] idtrack_source = <checkout of "
+                             "github.com/theislab/idtrack at the tag of the installed version> (or the variable "
+                             "IDTRACK_REPRO_IDTRACK_SOURCE)")
+        return ""
+    return _from_config(v) if not os.environ.get("IDTRACK_REPRO_IDTRACK_SOURCE") else os.path.abspath(v)
+
+
+def idtrack_package():
+    """The folder of the `idtrack` package that the `idtrack` environment imports (the files IDTrack ships)."""
+    if "pkg" not in _LABEL:
+        r = subprocess.run([python_of("idtrack"), "-c", "import idtrack, os; print(os.path.dirname(idtrack.__file__))"],
+                           capture_output=True, text=True, env=dict(os.environ, **_env_for("idtrack")))
+        if r.returncode:
+            raise SystemExit(f"IDTrack is not importable in the `idtrack` environment:\n{r.stderr.strip()}")
+        _LABEL["pkg"] = r.stdout.strip().splitlines()[-1]
+    return _LABEL["pkg"]
+
+
+def graph_file(organism, required=True):
+    """IDTrack's graph of an organism at the snapshot in the graphs folder (`graph_<organism>_*_max115.npz`)."""
+    hits = sorted(glob.glob(os.path.join(graphs_folder(), f"graph_{organism}_assembly*_max{SNAPSHOT}.npz")))
+    if len(hits) == 1:
+        return hits[0]
+    if not required:
+        return None
+    raise SystemExit(f"{len(hits)} graphs of {organism} in {graphs_folder()} (one expected: run "
+                     f"`idtrack-repro experiments run idtrack:graph:{organism}`)")
+
+
+def fill(text, unit, symbolic=False):
+    """A declared string with its placeholders filled for a unit (`symbolic`: as the plan prints them)."""
+    import re
+
+    def one(m):
+        key = m.group(1)
+        if symbolic:
+            return "{" + key + "}" if key not in ("organism",) or not unit.organism else unit.organism
+        if key == "organism":
+            return unit.organism or ""
+        if key == "label":
+            return label()
+        if key == "graph":
+            return graph_file(unit.organism)
+        if key.startswith("graph:"):
+            return graph_file(key.split(":", 1)[1])
+        if key == "root":
+            return exp_root(unit.experiment)
+        if key == "experiments":
+            return experiments_root()
+        if key == "graphs":
+            return graphs_folder()
+        if key == "idtrack_python":
+            return python_of("idtrack")
+        if key in ("idtrack_source", "idtrack_path"):
+            return idtrack_source(required=key == "idtrack_source")
+        if key == "idtrack_package":
+            return idtrack_package()
+        if key == "rscript":
+            return setting("rscript", "IDTRACK_REPRO_RSCRIPT", "an Rscript whose R has HGNChelper (environments/g_r.yml)")
+        raise SystemExit(f"{unit.id}: unknown placeholder {{{key}}}")
+
+    return re.sub(r"\{([a-z_]+(?::[a-z_]+)?)\}", one, text)
+
+
+def out_path(unit, w):
+    p = fill(w, unit)
+    return p if os.path.isabs(p) else os.path.join(exp_root(unit.experiment), p)
+
+
+def outputs(unit):
+    """{declared output: [files present]} of a unit."""
+    out = {}
+    for w in unit.step.writes:
+        p = out_path(unit, w)
+        out[w] = sorted(glob.glob(p)) if "*" in p else ([p] if os.path.exists(p) else [])
+    return out
+
+
+def command(unit, symbolic=False):
+    args = [fill(a, unit, symbolic) for a in unit.step.args]
+    py = "python" if symbolic else python_of(unit.step.env)
+    return [py, "-m", unit.module] + args
+
+
+# --- stamps ------------------------------------------------------------------------------------------------------
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def module_file(name):
+    """The source file of a module of this package (None for another package's)."""
+    if name != PACKAGE and not name.startswith(PACKAGE + "."):
+        return None
+    base = os.path.join(SRC, *name.split("."))
+    for p in (base + ".py", os.path.join(base, "__init__.py")):
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def _imports(path, name):
+    """The modules of this package that a module imports (by its source), as dotted names."""
+    tree = ast.parse(open(path, encoding="utf-8").read(), path)
+    pkg = name if path.endswith("__init__.py") else name.rsplit(".", 1)[0]
+    out = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            out += [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                base = pkg.split(".")
+                base = base[:len(base) - node.level + 1]
+                mod = ".".join(base + ([node.module] if node.module else []))
+            else:
+                mod = node.module or ""
+            out.append(mod)
+            out += [f"{mod}.{a.name}" for a in node.names]  # `from pkg import module`
+    return [m for m in out if module_file(m)]
+
+
+def code_files(module):
+    """The files a step's result depends on by its code: its module, every module of this package it imports,
+    transitively (with the packages' `__init__.py` on the way), and the data files of its experiment's folder."""
+    seen, todo = {}, [module]
+    while todo:
+        m = todo.pop()
+        p = module_file(m)
+        if not p or p in seen.values():
+            continue
+        seen[m] = p
+        todo += _imports(p, m)
+        parts = m.split(".")
+        todo += [".".join(parts[:i]) for i in range(2, len(parts))]
+    files = set(seen.values())
+    parts = module.split(".")
+    if len(parts) >= 3 and parts[1] == "experiments":
+        d = os.path.join(SRC, *parts[:3])
+        if os.path.isdir(d):
+            files |= {os.path.join(d, f) for f in os.listdir(d) if f.endswith(DATA_SUFFIXES) and f != "sources.tsv"}
+    return sorted(files)
+
+
+def code_digest(module):
+    h = hashlib.sha256()
+    for p in code_files(module):
+        h.update(f"{os.path.relpath(p, SRC)}\0{sha256_file(p)}\n".encode())
+    return h.hexdigest()
+
+
+def manifest_digest(experiment):
+    from idtrack_reproducibility.experiments import sources as SO
+    p = SO.manifest_path(experiment)
+    return sha256_file(p) if p and os.path.exists(p) else ""
+
+
+def stamp_parts(unit, us, memo=None):
+    """What a unit's stamp is made of, now ({part: value})."""
+    memo = {} if memo is None else memo
+    if unit.id in memo:
+        return memo[unit.id]
+    s = unit.step
+    parts = {"module": unit.module, "args": [fill(a, unit, symbolic=True) for a in s.args],
+             "organism": unit.organism or "", "code": code_digest(unit.module)}
+    if s.fetches and unit.experiment != "idtrack":
+        parts["sources"] = manifest_digest(unit.experiment)
+    if s.package:
+        parts["label"] = label()
+    parts["after"] = {d: stamp_of(us[d], us, memo) for d in unit.after if d in us}
+    memo[unit.id] = parts
+    return parts
+
+
+def stamp_of(unit, us, memo=None):
+    parts = stamp_parts(unit, us, memo)
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
+
+
+def stamp_path(unit):
+    return os.path.join(exp_root(unit.experiment), ".stamps", unit.id.replace(":", "__") + ".json")
+
+
+def read_stamp(unit):
+    p = stamp_path(unit)
+    if not os.path.exists(p):
+        return None
+    with open(p) as fh:
+        return json.load(fh)
+
+
+def write_stamp(unit, us, seconds, memo=None):
+    files = {}
+    for w, ps in outputs(unit).items():
+        for p in ps:
+            files[os.path.relpath(p, experiments_root()) if p.startswith(experiments_root()) else p] = \
+                os.path.getsize(p)
+    rec = dict(unit=unit.id, stamp=stamp_of(unit, us, memo), parts=stamp_parts(unit, us, memo), outputs=files,
+               seconds=round(seconds, 1), made=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"))
+    p = stamp_path(unit)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + ".tmp", "w") as fh:
+        json.dump(rec, fh, indent=1, sort_keys=True)
+    os.replace(p + ".tmp", p)
+    return rec
+
+
+def status(unit, us, memo=None):
+    """(`current` | `stale` | `unstamped` | `incomplete` | `missing`, why) of a unit."""
+    outs = outputs(unit)
+    have = [w for w, ps in outs.items() if ps]
+    if not outs:  # a check that writes nothing: current while its stamp holds
+        rec = read_stamp(unit)
+        if rec is None:
+            return "missing", "not run"
+        return ("current", "") if rec["stamp"] == stamp_of(unit, us, memo) else ("stale", "changed since it ran")
+    if not have:
+        return "missing", "no output"
+    if len(have) < len(outs):
+        return "incomplete", "missing: " + ", ".join(w for w, ps in outs.items() if not ps)
+    rec = read_stamp(unit)
+    if rec is None:
+        return "unstamped", "outputs without a stamp"
+    now = stamp_parts(unit, us, memo)
+    if rec["stamp"] != stamp_of(unit, us, memo):
+        why = [k for k in now if json.dumps(now[k], sort_keys=True) != json.dumps(rec["parts"].get(k), sort_keys=True)]
+        if "after" in why:
+            why[why.index("after")] = "after (" + ", ".join(
+                d for d in now["after"] if now["after"][d] != rec["parts"].get("after", {}).get(d)) + ")"
+        return "stale", "changed: " + ", ".join(why)
+    for rel, size in rec.get("outputs", {}).items():
+        p = rel if os.path.isabs(rel) else os.path.join(experiments_root(), rel)
+        if not os.path.exists(p):
+            return "stale", f"{rel} is gone"
+        if os.path.getsize(p) != size:
+            return "stale", f"{rel} changed after it was made"
+    return "current", ""
+
+
+# --- running -----------------------------------------------------------------------------------------------------
+
+
+def _env_for(env):
+    e = J.job_env()
+    for k in sorted(os.environ):
+        if (k in PASSED or k.startswith("IDTRACK_REPRO_PYTHON_")) and os.environ[k]:
+            e[k] = os.environ[k]
+    return e
+
+
+def check_reads(unit):
+    missing = [r for r in unit.step.reads if not os.path.exists(_read_path(fill(r, unit)))]
+    if missing:
+        raise SystemExit(f"{unit.id} reads {', '.join(missing)}, which the data root does not hold (docs/reproduce.md, "
+                         "\"Storage and configuration\": the benchmarks' truth)")
+
+
+def _read_path(r):
+    loc, _, rest = r.partition("/")
+    if loc in CFG.LOCATIONS:
+        return os.path.join(getattr(CFG.get(), loc), rest)
+    return os.path.join(CFG.get().root, r)
+
+
+def run_unit(unit, us, force=False, log=print, memo=None):
+    """Run one unit unless it is current; returns `skipped` or `ran`."""
+    import time
+    st, _ = status(unit, us, memo)
+    if st == "current" and not force:
+        log(f"{unit.id}: current")
+        return "skipped"
+    check_reads(unit)
+    cmd = command(unit)
+    log(f"{unit.id}: {shlex.join(cmd)}")
+    t0 = time.monotonic()
+    env = dict(os.environ, **_env_for(unit.step.env))
+    os.makedirs(exp_root(unit.experiment), exist_ok=True)
+    r = subprocess.run(cmd, env=env)
+    if r.returncode:
+        raise SystemExit(f"{unit.id} failed (exit {r.returncode})")
+    outs = outputs(unit)
+    lacking = [w for w, ps in outs.items() if not ps]
+    if lacking:
+        raise SystemExit(f"{unit.id} ended without writing {', '.join(lacking)}")
+    write_stamp(unit, us, time.monotonic() - t0, memo)
+    return "ran"
+
+
+def cmd_run(targets, only=False, force=False):
+    us = select(targets, only)
+    memo = {}
+    for u in us.values():
+        run_unit(u, us, force, memo=memo)
+        memo.clear()  # a unit just made changes what its dependants' stamps rest on
+    return 0
+
+
+def _hours(h):
+    m = max(1, int(round(h * 60)))
+    return f"{m // 60:02d}:{m % 60:02d}:00"
+
+
+def sbatch_line(unit, after_ids, log_dir):
+    """The `sbatch` command of one unit: the job runs `idtrack-repro experiments run <unit> --only` with this package's
+    Python, which runs the step in its own environment and writes its stamp."""
+    cfg = CFG.get()
+    e = _env_for("repro")
+    exports = " ".join(f"{k}={shlex.quote(v)}" for k, v in sorted(e.items()))
+    name = f"{cfg.name_prefix}exp_{unit.id.replace(':', '_')}"
+    s = unit.step
+    cmd = ["sbatch", "--parsable", "-p", cfg.slurm["partition"]]
+    if cfg.slurm["qos"]:
+        cmd += ["--qos", cfg.slurm["qos"]]
+    cmd += ["-c", str(s.cores), "--mem", f"{max(1, int(-(-s.memory_gb // 1)))}G", "-t", _hours(s.hours),
+            f"--job-name={name}", f"--output={log_dir}/%x_%j.out"] + cfg.slurm["extra"]
+    if after_ids:
+        cmd.append(f"--dependency=afterok:{':'.join(after_ids)}")
+        cmd.append("--kill-on-invalid-dep=yes")
+    run = f"cd {shlex.quote(os.getcwd())} && {shlex.quote(cfg.python)} -m {PACKAGE}.cli experiments run {unit.id} --only"
+    cmd.append(f"--wrap=export {exports}; {run}")
+    return cmd
+
+
+def cmd_submit(targets, only=False, force=False, dry=False, out=print):
+    """Each unit that is not current as a Slurm job, after the jobs of the units it waits for (`afterok`)."""
+    us = select(targets, only)
+    memo, ids, n = {}, {}, 0
+    for i, u in us.items():
+        if not force and status(u, us, memo)[0] == "current":
+            out(f"# {i}: current")
+            continue
+        after = [ids[d] for d in u.after if d in ids]
+        log_dir = os.path.join(exp_root(u.experiment), "logs")
+        line = sbatch_line(u, after, log_dir)
+        n += 1
+        if dry:
+            ids[i] = f"dry_{n}"
+            out(shlex.join(line))
+            continue
+        os.makedirs(log_dir, exist_ok=True)
+        r = subprocess.run(line, capture_output=True, text=True)
+        if r.returncode:
+            raise SystemExit(f"sbatch refused {i}: {r.stderr.strip()}")
+        ids[i] = r.stdout.strip().split(";")[0]
+        out(f"{i}\t{ids[i]}")
+    out(f"# {n} jobs{' (dry: nothing submitted)' if dry else ''}")
+    return 0
+
+
+# --- plan, stale, publish ----------------------------------------------------------------------------------------
+
+
+def plan_rows(targets=None):
+    us = select(targets) if targets else units()
+    rows = []
+    for i, u in us.items():
+        s = u.step
+        rows.append(dict(unit=i, experiment=u.experiment, step=s.name, organism=u.organism or "",
+                         what=s.what, command=shlex.join(command(u, symbolic=True)),
+                         writes=[fill(w, u, symbolic=True) for w in s.writes], after=list(u.after),
+                         cores=s.cores, memory_gb=s.memory_gb, hours=s.hours, fetches=s.fetches, package=s.package,
+                         env=s.env, reads=list(s.reads), measured=s.measured))
+    return rows
+
+
+def step_rows(names=None):
+    """One row per step (not per organism): the documents' tables."""
+    decl = all_steps(names)
+    rows = []
+    for exp, steps in decl.items():
+        for s in steps:
+            u = Unit(exp, s, "{organism}" if s.organisms else None)
+            orgs = ", ".join(s.organisms)
+            cmd = shlex.join(command(Unit(exp, s), symbolic=True)).replace("'", "")
+            rows.append(dict(experiment=exp, step=s.name, what=s.what, command=cmd, organisms=orgs,
+                             writes=[fill(w, u, symbolic=True) for w in s.writes],
+                             after=list(s.after), cores=s.cores, memory_gb=s.memory_gb, hours=s.hours,
+                             fetches=s.fetches, package=s.package, env=s.env))
+    return rows
+
+
+def _num(x):
+    return f"{x:g}"
+
+
+def markdown(names=None, with_experiment=True):
+    """The table of steps (docs/reproduce.md and each experiment's "Reproduce")."""
+    head = (["experiment"] if with_experiment else []) + ["step", "what", "command", "writes", "after",
+                                                           "cores, memory, time limit", "needs"]
+    out = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for r in step_rows(names):
+        if names and r["experiment"] == "idtrack" and "idtrack" not in names:
+            continue
+        needs = ", ".join(x for x, y in (("network", r["fetches"]), ("IDTrack", r["package"])) if y)
+        if r["env"] not in ("repro", "idtrack"):
+            needs = ", ".join(filter(None, [needs, f"environment `{r['env']}`"]))
+        cmd = f"`{r['command']}`" + (f" (per organism: {r['organisms']})" if r["organisms"] else "")
+        cells = ([r["experiment"]] if with_experiment else []) + [
+            r["step"], r["what"], cmd, ", ".join(f"`{w}`" for w in r["writes"]) or "",
+            ", ".join(f"`{a}`" for a in r["after"]), f"{r['cores']}, {_num(r['memory_gb'])} GB, {_num(r['hours'])} h",
+            needs]
+        out.append("| " + " | ".join(c.replace("|", "\\|") for c in cells) + " |")
+    return "\n".join(out)
+
+
+def totals(names=None):
+    """Core hours and memory asked (the sum of the units' limits), the longest chain of time limits, the disk the
+    experiments declare (DISK_GB: their stores and derived files as measured)."""
+    us = select(names) if names else units()
+    core_h = sum(u.step.cores * u.step.hours for u in us.values())
+    longest = {}
+    for i, u in us.items():
+        longest[i] = u.step.hours + max((longest[d] for d in u.after if d in longest), default=0)
+    exps = sorted({u.experiment for u in us.values()})
+    disk = {e: getattr(declaration(e), "DISK_GB", 0.0) for e in exps}
+    return dict(units=len(us), core_hours=round(core_h, 1), wall_hours=round(max(longest.values(), default=0), 1),
+                largest_memory_gb=max((u.step.memory_gb for u in us.values()), default=0),
+                disk_gb=round(sum(disk.values()), 2), disk_by_experiment=disk,
+                network=sorted({u.id for u in us.values() if u.step.fetches}),
+                package=sorted({u.id for u in us.values() if u.step.package}))
+
+
+DOC_BEGIN, DOC_END = "<!-- steps: {} (generated by `idtrack-repro experiments plan --markdown`; do not edit) -->", \
+    "<!-- end of steps -->"
+
+
+def doc_blocks():
+    """{document: (experiments named, the table it must hold)}: docs/reproduce.md the whole table, and each
+    experiment's document its own rows."""
+    out = {os.path.join("docs", "reproduce.md"): ("all", markdown())}
+    for n in experiment_names():
+        out[os.path.join("docs", "experiments", f"{n}.md")] = (n, markdown([n], with_experiment=False))
+    return out
+
+
+def doc_differences(write=False):
+    """The documents whose generated table differs from the declaration (writes them with `write`)."""
+    import re
+    diffs = []
+    for rel, (key, table) in doc_blocks().items():
+        p = os.path.join(ROOT, rel)
+        if not os.path.exists(p):
+            diffs.append((rel, "no such document"))
+            continue
+        text = open(p, encoding="utf-8").read()
+        begin = DOC_BEGIN.format(key)
+        pat = re.compile(re.escape(begin) + r"\n(.*?)\n" + re.escape(DOC_END), re.S)
+        m = pat.search(text)
+        if not m:
+            diffs.append((rel, f"no generated table (a line `{begin}`)"))
+            continue
+        if m.group(1) != table:
+            diffs.append((rel, "its table differs from the declaration"))
+            if write:
+                text = text[:m.start(1)] + table + text[m.end(1):]
+                with open(p, "w", encoding="utf-8") as fh:
+                    fh.write(text)
+    return diffs
+
+
+def cmd_plan(targets, as_json=False, as_markdown=False, write_docs=False, out=print):
+    if write_docs:
+        for rel, why in doc_differences(write=True):
+            out(f"{rel}: {why}" + ("" if "differs" not in why else " (written)"))
+        return 0
+    if as_markdown:
+        out(markdown(sorted({t.split(":")[0] for t in targets}) if targets else None))
+        return 0
+    rows = plan_rows(targets)
+    if as_json:
+        out(json.dumps(dict(steps=rows, totals=totals(sorted({t.split(":")[0] for t in targets}) if targets else None)),
+                       indent=1))
+        return 0
+    w = max(len(r["unit"]) for r in rows)
+    for r in rows:
+        flags = "".join(c for c, y in (("N", r["fetches"]), ("P", r["package"])) if y) or "-"
+        out(f"{r['unit'].ljust(w)}  {r['cores']:>2} {_num(r['memory_gb']):>4}G {_num(r['hours']):>5}h  {flags:<2}  "
+            f"{r['command']}")
+    t = totals(sorted({x.split(":")[0] for x in targets}) if targets else None)
+    out(f"# {t['units']} units; {t['core_hours']} core hours at most (the sum of the limits), the longest chain "
+        f"{t['wall_hours']} h of limits; largest job {_num(t['largest_memory_gb'])} GB; disk {t['disk_gb']} GB; "
+        f"N: needs the network, P: reads IDTrack's answers")
+    return 0
+
+
+def cmd_stale(targets, out=print):
+    us = select(targets) if targets else units()
+    memo, n = {}, 0
+    for i, u in us.items():
+        st, why = status(u, us, memo)
+        if st in ("current", "missing"):
+            continue
+        n += 1
+        out(f"{i}\t{st}\t{why}")
+    out(f"# {n} of {len(us)} units stale, unstamped or incomplete")
+    return 0
+
+
+def published_root():
+    return os.path.join(ROOT, "results", "experiments")
+
+
+PROV_COLS = ["file", "sha256", "experiment", "unit", "source", "source_sha256", "stamp", "made", "idtrack"]
+
+
+def cmd_publish(names, out=print):
+    """Each experiment's headline tables (`PUBLISH`) copied into `results/experiments/<name>/`, a row each in
+    `results/experiments/provenance.tsv`: the unit that wrote it, its source in the data root, the stamp."""
+    import csv
+    import shutil
+    names = names or experiment_names()
+    us = units()
+    memo = {}
+    prov_p = os.path.join(published_root(), "provenance.tsv")
+    old = []
+    if os.path.exists(prov_p):
+        with open(prov_p) as fh:
+            old = [r for r in csv.DictReader(fh, delimiter="\t") if r["experiment"] not in names]
+    rows, problems = [], []
+    for n in names:
+        dest = os.path.join(published_root(), n)
+        for p in glob.glob(os.path.join(dest, "**", "*"), recursive=True):
+            if os.path.isfile(p):
+                os.remove(p)  # publishing replaces
+        for pat in getattr(declaration(n), "PUBLISH", ()):
+            writer = _writer_of(n, pat, us)
+            if writer is None:
+                problems.append(f"{n}: {pat} is written by no declared step")
+                continue
+            st, why = status(writer, us, memo)
+            if st != "current":
+                problems.append(f"{n}: {pat} is not current ({writer.id}: {st} {why})")
+                continue
+            src = out_path(writer, pat)
+            files = sorted(glob.glob(src)) if "*" in src else [src]
+            rec = read_stamp(writer)
+            for f in files:
+                rel_src = os.path.relpath(f, exp_root(n))
+                target = os.path.join(dest, rel_src)
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                shutil.copyfile(f, target)
+                sha = sha256_file(target)
+                rows.append(dict(file=os.path.relpath(target, ROOT), sha256=sha, experiment=n, unit=writer.id,
+                                 source=os.path.relpath(f, CFG.get().root) if f.startswith(CFG.get().root) else
+                                 os.path.join("experiments", n, rel_src),
+                                 source_sha256=sha, stamp=rec["stamp"], made=rec["made"],
+                                 idtrack=label() if _reads_package(writer, us) else ""))
+    for p in problems:
+        out("problem: " + p)
+    rows = sorted(old + rows, key=lambda r: r["file"])
+    os.makedirs(published_root(), exist_ok=True)
+    with open(prov_p + ".tmp", "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=PROV_COLS, delimiter="\t", lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    os.replace(prov_p + ".tmp", prov_p)
+    out(f"{sum(1 for r in rows if r['experiment'] in names)} files published; {len(problems)} problems")
+    return 1 if problems else 0
+
+
+def _reads_package(unit, us):
+    """Whether a unit or a unit it waits for, transitively, reads IDTrack's answers."""
+    seen, todo = set(), [unit.id]
+    while todo:
+        i = todo.pop()
+        if i in seen or i not in us:
+            continue
+        seen.add(i)
+        if us[i].step.package:
+            return True
+        todo += us[i].after
+    return False
+
+
+def _writer_of(n, pat, us):
+    """The unit of experiment `n` whose declared outputs hold the published path `pat`."""
+    for u in us.values():
+        if u.experiment != n:
+            continue
+        for w in u.step.writes:
+            if fnmatch.fnmatch(fill(pat, u, symbolic=True), fill(w, u, symbolic=True)) or \
+                    fill(pat, u, symbolic=True) == fill(w, u, symbolic=True):
+                return u
+    return None
+
+
+def check_published(problems):
+    """`idtrack-repro check`: every file of results/experiments/ has its provenance row with its sha256."""
+    import csv
+    root = published_root()
+    if not os.path.isdir(root):
+        return
+    prov_p = os.path.join(root, "provenance.tsv")
+    prov = {}
+    if os.path.exists(prov_p):
+        with open(prov_p) as fh:
+            prov = {r["file"]: r for r in csv.DictReader(fh, delimiter="\t")}
+    for p in glob.glob(os.path.join(root, "**", "*"), recursive=True):
+        if not os.path.isfile(p) or p == prov_p:
+            continue
+        rel = os.path.relpath(p, ROOT)
+        if rel not in prov:
+            problems.append(("experiments", rel, "not published by `idtrack-repro experiments publish` (no provenance row)"))
+        elif prov[rel]["sha256"] != sha256_file(p):
+            problems.append(("experiments", rel, "edited after it was published (sha256 differs from its provenance)"))
+    for rel in prov:
+        if not os.path.exists(os.path.join(ROOT, rel)):
+            problems.append(("experiments", "results/experiments/provenance.tsv", f"row of a missing file: {rel}"))
+
+
+def check_declarations(problems):
+    """`idtrack-repro check`: every experiment declares its steps, and every document holds its generated table."""
+    for n in experiment_names():
+        if not os.path.exists(os.path.join(HERE, n, "steps.py")):
+            problems.append(("experiments", n, f"no steps.py (src/{PACKAGE}/experiments/{n}/steps.py)"))
+    try:
+        units()
+    except SystemExit as e:
+        problems.append(("experiments", "steps", str(e)))
+        return
+    for rel, why in doc_differences():
+        problems.append(("experiments", rel, why + " (`idtrack-repro experiments plan --write-docs`)"))
+
+
+# --- the command -------------------------------------------------------------------------------------------------
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="idtrack-repro experiments", description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("plan", help="every step with its command, outputs, dependencies and limits")
+    p.add_argument("targets", nargs="*")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--markdown", action="store_true")
+    p.add_argument("--write-docs", action="store_true", help="write the generated tables into the documents")
+    for name, h in (("run", "run the steps here, in dependency order"),
+                    ("submit", "submit the steps as Slurm jobs chained by their dependencies")):
+        p = sub.add_parser(name, help=h)
+        p.add_argument("targets", nargs="*")
+        p.add_argument("--only", action="store_true", help="the named steps alone, not what they wait for")
+        p.add_argument("--force", action="store_true", help="run current steps too")
+        if name == "submit":
+            p.add_argument("--dry", action="store_true", help="print every sbatch line, submit nothing")
+    p = sub.add_parser("fetch", help="every source of the experiments, checked against the committed manifests")
+    p.add_argument("experiments", nargs="*")
+    p.add_argument("--compare", action="store_true", help="compare the stores with the manifests only, fetch nothing")
+    p = sub.add_parser("stale", help="stored results that the present code and inputs did not compute")
+    p.add_argument("targets", nargs="*")
+    p = sub.add_parser("publish", help="the experiments' headline tables into results/experiments/")
+    p.add_argument("experiments", nargs="*")
+    p = sub.add_parser("sources", help="write an experiment's committed manifest from its store")
+    p.add_argument("experiment")
+    p.add_argument("--store", default=None, help="the store's folder (default <experiments>/<experiment>/raw)")
+    a = ap.parse_args(argv)
+    if a.cmd == "plan":
+        return cmd_plan(a.targets, a.json, a.markdown, a.write_docs)
+    if a.cmd == "run":
+        return cmd_run(a.targets, a.only, a.force)
+    if a.cmd == "submit":
+        return cmd_submit(a.targets, a.only, a.force, a.dry)
+    if a.cmd == "stale":
+        return cmd_stale(a.targets)
+    if a.cmd == "publish":
+        return cmd_publish(a.experiments)
+    from idtrack_reproducibility.experiments import sources as SO
+    if a.cmd == "fetch":
+        return SO.cmd_fetch(a.experiments or experiment_names(), compare_only=a.compare)
+    if a.cmd == "sources":
+        return SO.cmd_manifest(a.experiment, a.store)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,61 @@
+"""The steps of the expression experiment, its headline tables and its sources (docs/reproduce.md; the spine,
+`experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
+time, at least half an hour (`measured` names the jobs)."""
+from idtrack_reproducibility.experiments.spine import Step
+
+STEPS = [
+    Step("fetch", ".fetch", "GTEx v8's and v10's per-sample tables, models and annotations; Compara's homologies",
+         writes=("raw/INDEX.tsv",), fetches=True, memory_gb=1, hours=1,
+         measured="4.4 GB in minutes (the pilot); large files in ranges of 256 MiB"),
+    Step("verify", ".fetch", "every stored file of the bucket against the MD5 of the bucket's stored listing",
+         args=("--verify",), after=("fetch",), memory_gb=1, hours=0.5, measured="not measured apart"),
+    Step("prepare", ".prepare", "the shared samples, each release's genes, log2(TPM + 1) of the shared samples",
+         writes=("prepared/genes_v8.tsv", "prepared/genes_v10.tsv", "prepared/log_v8.npy", "prepared/log_v10.npy",
+                 "prepared/samples.tsv", "prepared/prepare.json"),
+         after=("verify",), cores=2, memory_gb=4, hours=0.5, measured="11:44 minutes on 2 cores, 3.2 GB at most"),
+    Step("fingerprints", ".fingerprints", "each gene's ranks, the control, the nulls, the threshold, the partners",
+         writes=("fingerprints/instrument.json", "fingerprints/control.tsv", "fingerprints/null_hard.tsv",
+                 "fingerprints/null_random.tsv", "fingerprints/partners.tsv", "fingerprints/partner_counts.tsv",
+                 "fingerprints/rows_v8.tsv", "fingerprints/rows_v10.tsv"),
+         after=("prepare",), cores=8, memory_gb=14, hours=1, measured="24:21 minutes on 8 cores, 11.1 GB at most"),
+    Step("routes_tables", ".routes", "the routes by the tables: id with and without version, symbol, updater, recipe",
+         args=("--tables", "--rscript", "{rscript}"),
+         writes=("routes/vid.tsv", "routes/id.tsv", "routes/sym.tsv", "routes/upd.tsv", "routes/recipe.tsv",
+                 "routes/tables.json"),
+         after=("prepare",), memory_gb=5, hours=0.5, measured="the routes in one job: 1:21 minutes, 3.9 GB at most"),
+    Step("routes_record", ".routes", "the release-aware walk of Ensembl's record, in one and in three tiers",
+         args=("--record",), writes=("routes/walk.tsv", "routes/walk_tiers.tsv"), after=("prepare",),
+         memory_gb=5, hours=0.5, reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core"),
+         measured="the routes in one job: 1:21 minutes, 3.9 GB at most"),
+    Step("routes_idtrack", ".routes", "IDTrack's answers from 88 to 105, recorded links only and inferred",
+         args=("--idtrack", "--graph", "{graph:homo_sapiens}", "--idtrack-python", "{idtrack_python}",
+               "--idtrack-path", "{idtrack_path}"),
+         writes=("routes/idtrack-{label}/idtrack.tsv", "routes/idtrack-{label}/idtrack_strict.tsv"),
+         after=("prepare",), package=True, memory_gb=5, hours=0.5,
+         measured="the routes in one job: 1:21 minutes, 3.9 GB at most (IDTrack's two routes 36 s)"),
+    Step("score", ".score", "the truth, the instrument, every route's answers, rates, paired differences, cases",
+         args=("--idtrack", "{label}"),
+         writes=("score/truth.tsv", "score/instrument.tsv", "score/mapping_score.tsv",
+                 "score/idtrack-{label}/answers.tsv", "score/idtrack-{label}/rates.tsv",
+                 "score/idtrack-{label}/paired.tsv", "score/idtrack-{label}/cases.tsv",
+                 "score/idtrack-{label}/score.json"),
+         after=("fingerprints", "routes_tables", "routes_record", "routes_idtrack"), package=True,
+         memory_gb=7, hours=0.5, measured="9:05 minutes, 5.2 GB at most (one job)"),
+]
+
+PUBLISH = ["score/instrument.tsv", "score/mapping_score.tsv", "score/idtrack-{label}/rates.tsv",
+           "score/idtrack-{label}/paired.tsv", "score/idtrack-{label}/cases.tsv", "score/idtrack-{label}/score.json"]
+
+ENVIRONMENTS = {}
+
+# The store (raw/ 4.2 GB), prepared/ 7.2 GB and fingerprints/ 15 GB (both rebuildable), routes and score, as measured.
+DISK_GB = 26.5
+
+SOURCES = [
+    ("storage.googleapis.com/storage/v1/*", "the GTEx bucket's listings", "stored", "the bucket gains files"),
+    ("storage.googleapis.com/adult-gtex/*", "GTEx's public bucket: releases v8 and v10", "exact",
+     "a release's files under its own folder"),
+    ("ftp.ensembl.org/*/_index", "Ensembl's FTP site: a folder's listing", "exact", "an archived release"),
+    ("ftp.ensembl.org/*", "Ensembl's FTP site: Compara 105's homologies", "exact", "an archived release"),
+    ("duffel.rail.bio/*", "recount3's file server", "stored", "probed, not used"),
+]

@@ -27,7 +27,6 @@ right (every row named is a partner), partly (some are), wrong (none is), lost (
 no partner, undecided (answered or silent). Harm: wrong where the gene-id join was right or answered nothing.
 """
 import argparse
-import hashlib
 import json
 import math
 import os
@@ -37,6 +36,7 @@ import numpy as np
 import pandas as pd
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.expression_twice import fingerprints as F
 from idtrack_reproducibility.experiments.expression_twice import prepare as P
 from idtrack_reproducibility.experiments.expression_twice import sources, store
@@ -65,8 +65,7 @@ def wilson(k, n, z=1.959963984540054):
 
 def fold(gene_id, salt):
     """`sealed` or `open`: the fold of an unversioned gene id of the earlier table (thresholds.toml, [fold])."""
-    unit = gene_id.replace("_PAR_Y", "")
-    return "sealed" if int(hashlib.sha256((salt + unit).encode()).hexdigest()[:8], 16) % 2 == 1 else "open"
+    return FO.fold(gene_id.replace("_PAR_Y", ""), salt)
 
 
 def strata(old, new):
