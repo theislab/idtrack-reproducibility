@@ -1,7 +1,7 @@
 """The steps of the task `antibodies` (gathered by `crossmodal/steps.py`).
 
 Measured on the pilot's runs (2026-12-01): `fetch` takes the trial's files in (seconds), `units` 6 s and `routes` under
-a minute on the login node; `check` as the job named.
+a minute on the login node; `check` as the job named; IDTrack's answers for the task (the shared `answers`) took 34 s and 1.1 GB.
 """
 from idtrack_reproducibility.experiments.spine import Step
 
@@ -19,8 +19,8 @@ STEPS = [
          hours=0.5, reads=TRUTH, measured=_LOGIN),
     Step("antibodies_check", ".antibodies.check", "the instrument: each tag against its truth gene's RNA in the same "
          "cells", writes=("tables/antibodies/check.tsv", "tables/antibodies/check_summary.tsv"),
-         after=("antibodies_units",), memory_gb=2, hours=0.5, reads=("truth/homo_sapiens/gtf",),
-         measured="job idtrack_ms_crossmodal_antibodies_check (not yet measured)"),
+         after=("antibodies_units",), memory_gb=5, hours=0.5, reads=("truth/homo_sapiens/gtf",),
+         measured="job idtrack_ms_crossmodal_antibodies_check 44139054: 62 s, 3.56 GB"),
     Step("antibodies_routes", ".antibodies.routes", "the routes without IDTrack and the questions to IDTrack",
          writes=("routes/antibodies.tsv.gz", "queries/antibodies.tsv.gz"), after=("antibodies_units",), memory_gb=3,
          hours=0.5, reads=TRUTH, measured=_LOGIN),
