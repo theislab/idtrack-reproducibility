@@ -81,6 +81,7 @@ STEPS = [
     Step("answers_idtrack", ".answers", "IDTrack's answers, recorded links only and inferred: the fates, the coverage, "
                                         "its own dating of every list",
          args=("idtrack", "--data", DATA, "--graph", "{graph:homo_sapiens}", "--workers", "6"),
+         force="--force",
          writes=("derived/answers/fate_idtrack_{label}.tsv.gz", "derived/answers/dating_idtrack_{label}.tsv")
          + tuple(f"derived/answers/coverage_{r}_idtrack_{{label}}.tsv.gz" for r in COVERAGE),
          after=("lists", "profiles", "date"), package=True, env="idtrack", cores=6, memory_gb=20, hours=1,

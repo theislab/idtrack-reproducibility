@@ -2,7 +2,8 @@
 record's three tiers for each, every rule's links, the recorded gene events with their classes, and the control.
 
 Writes, per session, `products/<organism>/steps/<session>.{questions,links,events,control}.parquet` (a step already
-written is skipped, so a job that stops is resumed by running it again), and `products/<organism>/steps.tsv` (one
+written is skipped, so a job that stops is resumed by running it again; `--force` makes every step, and the gene models
+and the events table they are read from, again), and `products/<organism>/steps.tsv` (one
 row per step: its releases, assemblies, counts, and why it was not rebuilt where it was not).
 
 - *questions*: one row per retired id: session, the two releases, whether the assembly changes, the id, its version,
@@ -214,21 +215,27 @@ def run_step(rec, s, thr, sweep, cache, out_prefix):
     return info
 
 
-def run(organism, first, last, sessions=None):
+def run(organism, first, last, sessions=None, force=False):
     import pandas as pd
 
     thr, sweep = thresholds()
-    rec = RC.Record(organism)
+    rec = RC.Record(organism, force)
     d = products(organism)
     cache = {}
     rows = []
+    built = set()
     for s in rec.steps:
         b0, a0 = rec.sides(s)
         if b0 < first or a0 > last or a0 > RC.SNAPSHOT or (sessions and s not in sessions):
             continue
         prefix = os.path.join(d, "steps", str(s))
         t0 = time.time()
-        if os.path.exists(prefix + ".control.parquet") and os.path.exists(prefix + ".info.tsv"):
+        if force:
+            for r in (b0, a0):
+                if r not in built:  # the release's gene models made again once, before a step reads them
+                    MD.build(organism, r, force=True)
+                    built.add(r)
+        elif os.path.exists(prefix + ".control.parquet") and os.path.exists(prefix + ".info.tsv"):
             rows.append(pd.read_csv(prefix + ".info.tsv", sep="\t").iloc[0].to_dict())
             continue
         info = run_step(rec, s, thr, sweep, cache, prefix)
@@ -248,8 +255,9 @@ def main(argv=None):
     ap.add_argument("--first", type=int, required=True, help="the first old release of a step")
     ap.add_argument("--last", type=int, default=RC.SNAPSHOT, help="the last new release of a step")
     ap.add_argument("--sessions", default="", help="only these sessions (comma-separated ids)")
+    ap.add_argument("--force", action="store_true", help="make every step again, with its gene models and events")
     a = ap.parse_args(argv)
-    run(a.organism, a.first, a.last, {int(x) for x in a.sessions.split(",") if x} or None)
+    run(a.organism, a.first, a.last, {int(x) for x in a.sessions.split(",") if x} or None, a.force)
 
 
 if __name__ == "__main__":

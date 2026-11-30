@@ -167,10 +167,10 @@ def _part_path(parts, piece, lid, fr, to):
 
 def _convert(task):
     """One batch: (parts folder, piece, list_id, queries, from_release, to_release) -> the file of its rows (both
-    IDTrack routes). A batch whose file exists is not asked again (a rerun continues)."""
-    parts, piece, lid, queries, fr, to = task
+    IDTrack routes). A batch whose file exists is not asked again (a rerun continues), unless the task says `force`."""
+    parts, piece, lid, queries, fr, to, force = task
     path = _part_path(parts, piece, lid, fr, to)
-    if os.path.exists(path):
+    if os.path.exists(path) and not force:
         return path
     rows = []
     for route, bridges in (("idtrack_recorded", False), ("idtrack_inferred", True)):
@@ -185,7 +185,7 @@ def _convert(task):
     return path
 
 
-def run_idtrack(data, graph, workers):
+def run_idtrack(data, graph, workers, force=False):
     import idtrack
     from importlib.metadata import PackageNotFoundError, version
     from idtrack_reproducibility.experiments.vocabularies.profiles import Presence
@@ -205,13 +205,13 @@ def run_idtrack(data, graph, workers):
     for lid, tok, r, kind in fates:
         by.setdefault((lid, r), []).append(tok)
     for (lid, r), toks in by.items():
-        tasks.append((parts, "fate", lid, toks, r, 115))
+        tasks.append((parts, "fate", lid, toks, r, 115, force))
     targets = sorted({v for vs in (vocab_targets(data)[x] for x in COVERAGE_VOCABS) for v in vs})
     for R in design["coverage"]["releases"]:
         ids = dataset_ids(data, R, [k for k, rec in P.genes.items() if int(rec.mask, 16) & P.bit(R)])
         for V in targets:
-            tasks.append((parts, "coverage", f"ensembl_{R}", ids, R, V))
-    todo = [t for t in tasks if not os.path.exists(_part_path(t[0], t[1], t[2], t[4], t[5]))]
+            tasks.append((parts, "coverage", f"ensembl_{R}", ids, R, V, force))
+    todo = [t for t in tasks if force or not os.path.exists(_part_path(t[0], t[1], t[2], t[4], t[5]))]
     with ProcessPoolExecutor(max_workers=workers, initializer=_init, initargs=(graph,)) as ex:
         for path in ex.map(_convert, todo):
             print(os.path.basename(path), flush=True)
@@ -261,11 +261,12 @@ def main(argv=None):
     ap.add_argument("--data", required=True)
     ap.add_argument("--graph")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--force", action="store_true", help="ask every batch again, the stored batches' files replaced")
     a = ap.parse_args(argv)
     if a.what == "walk":
         run_walk(a.data)
     else:
-        run_idtrack(a.data, a.graph, a.workers)
+        run_idtrack(a.data, a.graph, a.workers, a.force)
 
 
 if __name__ == "__main__":

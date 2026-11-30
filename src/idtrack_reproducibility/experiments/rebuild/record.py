@@ -29,12 +29,13 @@ def dump_path(organism, table):
     return os.path.join(d, found[0])
 
 
-def events(organism):
-    """Every row of the release-115 `stable_id_event` (all types) as a data frame, cached in `derived/`."""
+def events(organism, force=False):
+    """Every row of the release-115 `stable_id_event` (all types) as a data frame, cached in `derived/` (`force`: made
+    again from the dump)."""
     import pandas as pd
 
     cache = os.path.join(S.root(), "derived", organism, "stable_id_event_115.parquet")
-    if os.path.exists(cache):
+    if os.path.exists(cache) and not force:
         return pd.read_parquet(cache)
     rows = []
     with gzip.open(dump_path(organism, "stable_id_event"), "rt") as fh:
@@ -79,12 +80,12 @@ def units(gene_events):
 class Record:
     """The record of one organism: sessions and their sides, events by type, lineage units."""
 
-    def __init__(self, organism):
+    def __init__(self, organism, force=False):
         from idtrack_reproducibility.harness import make_queries as M
 
         self.organism = organism
         self.truth = M.Truth(organism, SNAPSHOT)
-        ev = events(organism)
+        ev = events(organism, force)
         self.gene = ev[ev["type"] == "gene"]
         self.tx = ev[ev["type"] == "transcript"]
         self.tl = ev[ev["type"] == "translation"]

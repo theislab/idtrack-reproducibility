@@ -232,6 +232,40 @@ def test_a_unit_run_alone_stamps_what_it_waits_for(root, monkeypatch):
     assert sorted(rec["parts"]["after"]) == ["demo:a:cow", "demo:a:pig"]
 
 
+def test_a_stale_unit_is_run_with_its_force_argument(root, monkeypatch):
+    # a step that keeps an output it finds written: rerun because its arguments changed, it must be told to write again
+    pkg = root / "mods" / "fixture_steps"
+    _fixture(root, monkeypatch, [])
+    (pkg / "keep.py").write_text(
+        "import os, sys\n"
+        "out, text = sys.argv[1], sys.argv[2]\n"
+        "if os.path.exists(out) and '--force' not in sys.argv:\n    sys.exit(0)\n"
+        "os.makedirs(os.path.dirname(out), exist_ok=True)\n"
+        "open(out, 'w').write(text + '\\n')\n"
+        "if __name__ == '__main__':\n    pass\n")
+
+    def steps(text):
+        return [S.Step("k", "fixture_steps.keep", args=("{root}/out/k.tsv", text), writes=("out/k.tsv",),
+                       force="--force", measured="t")]
+    monkeypatch.setattr(S, "declaration", lambda n: type("D", (_Decl,), {"STEPS": steps("first")}))
+    S.cmd_run([])
+    out = root / "data" / "experiments" / "demo" / "out" / "k.tsv"
+    assert out.read_text() == "first\n"
+    monkeypatch.setattr(S, "declaration", lambda n: type("D", (_Decl,), {"STEPS": steps("second")}))
+    us = S.units()
+    assert S.status(us["demo:k"], us)[0] == "stale"
+    S.cmd_run([])
+    assert out.read_text() == "second\n"  # without the force argument the old output would have been stamped
+    us = S.units()
+    assert S.status(us["demo:k"], us)[0] == "current"
+
+
+def test_every_step_that_keeps_written_outputs_declares_its_force():
+    for n, mod in (("rebuild", "step"), ("vocabularies", "answers")):
+        steps = [s for s in S.declaration(n).STEPS if s.module == f".{mod}" and (n != "vocabularies" or "idtrack" in s.args)]
+        assert steps and all(s.force == "--force" for s in steps), n
+
+
 def test_submit_dry_prints_a_chain(root, monkeypatch):
     _fixture(root, monkeypatch, _steps())
     lines = []

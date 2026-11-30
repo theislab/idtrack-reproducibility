@@ -89,6 +89,9 @@ class Step:
       its outputs carry `{label}`); `organisms`: it runs once per organism; `env`: its environment;
     - `reads`: inputs from outside the experiments, `<location>/<path>` of the data root (`truth/homo_sapiens/core`),
       checked before it runs;
+    - `force`: the argument that makes the step write its outputs again where they exist (a step that skips what it
+      finds written); the spine adds it whenever it runs a unit that has outputs it did not make with the present
+      code and inputs (`stale`, `unstamped`, `incomplete`), so that old outputs are never stamped as current;
     - `what`: one line for the table.
     """
 
@@ -107,6 +110,7 @@ class Step:
     env: str = "repro"
     reads: tuple = ()
     measured: str = ""
+    force: str = ""
 
 
 @dataclasses.dataclass
@@ -659,6 +663,8 @@ def run_unit(unit, us, force=False, log=print, memo=None):
         return "skipped"
     check_reads(unit)
     cmd = command(unit)
+    if unit.step.force and (st in ("stale", "unstamped", "incomplete") or force):
+        cmd.append(unit.step.force)  # outputs not made by the present code: written again, never reused
     log(f"{unit.id}: {shlex.join(cmd)}")
     t0 = time.monotonic()
     env = dict(os.environ, **_env_for(unit.step.env))
