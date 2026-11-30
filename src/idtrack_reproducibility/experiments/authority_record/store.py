@@ -33,9 +33,9 @@ SOURCES_COLUMNS = ["url", "what", "asked_at", "bytes", "sha256", "last_modified"
 
 
 def exp_dir():
-    """The experiment's folder: `[data] experiments` of the configuration where it is set, else `<root>/experiments`."""
+    """The experiment's folder under the configuration's location `experiments`."""
     cfg = CFG.get()
-    base = getattr(cfg, "experiments", None) or os.environ.get("IDTRACK_REPRO_EXPERIMENTS") or os.path.join(cfg.root, "experiments")
+    base = cfg.experiments
     return os.path.join(base, NAME)
 
 
