@@ -221,6 +221,17 @@ def test_run_stamps_skips_and_finds_stale(root, monkeypatch):
     assert S.status(us["demo:b"], us)[0] == "unstamped"
 
 
+def test_a_unit_run_alone_stamps_what_it_waits_for(root, monkeypatch):
+    # a job runs one unit (`run <unit> --only`): its stamp still rests on the units it waits for
+    _fixture(root, monkeypatch, _steps())
+    for i in ("demo:a:pig", "demo:a:cow", "demo:b"):
+        assert S.cmd_run([i], only=True) == 0
+    us = S.units()
+    assert {i: S.status(u, us)[0] for i, u in us.items()} == {i: "current" for i in us}
+    rec = S.read_stamp(us["demo:b"])
+    assert sorted(rec["parts"]["after"]) == ["demo:a:cow", "demo:a:pig"]
+
+
 def test_submit_dry_prints_a_chain(root, monkeypatch):
     _fixture(root, monkeypatch, _steps())
     lines = []

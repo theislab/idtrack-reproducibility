@@ -677,9 +677,10 @@ def run_unit(unit, us, force=False, log=print, memo=None):
 
 
 def cmd_run(targets, only=False, force=False):
-    us = select(targets, only)
+    sel = select(targets, only)
+    us = select(targets) if only else sel  # a stamp rests on every unit a unit waits for, run here or not
     memo = {}
-    for u in us.values():
+    for u in sel.values():
         run_unit(u, us, force, memo=memo)
         memo.clear()  # a unit just made changes what its dependants' stamps rest on
     return 0
@@ -713,9 +714,10 @@ def sbatch_line(unit, after_ids, log_dir):
 
 def cmd_submit(targets, only=False, force=False, dry=False, out=print):
     """Each unit that is not current as a Slurm job, after the jobs of the units it waits for (`afterok`)."""
-    us = select(targets, only)
+    sel = select(targets, only)
+    us = select(targets) if only else sel
     memo, ids, n = {}, {}, 0
-    for i, u in us.items():
+    for i, u in sel.items():
         if not force and status(u, us, memo)[0] == "current":
             out(f"# {i}: current")
             continue
