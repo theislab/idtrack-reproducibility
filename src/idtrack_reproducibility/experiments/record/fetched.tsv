@@ -1,0 +1,3 @@
+path	index	request_id	url	params	fetched	status	bytes	sha256	source	reproducible
+gene2pubmed.gz	index.tsv		https://ftp.ncbi.nlm.nih.gov/gene/DATA/gene2pubmed.gz		2026-11-30	200	292550625	5adce9903b3940f4f49c111414cc2040ff3cf225099bb7c9a83801d17c0c27d8	NCBI's FTP site: gene/DATA/gene2pubmed.gz	stored
+gene2pubmed.gz.headers					2026-11-30		593	1931ab1e70a876a06bf5563f93dc3b4ad4f969ee39db203658ae14ac37eed003	NCBI's FTP site: the response headers of the fetch of gene2pubmed	stored

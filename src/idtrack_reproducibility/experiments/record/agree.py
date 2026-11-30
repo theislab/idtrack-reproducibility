@@ -1,17 +1,18 @@
 """Experiment `record`: Ensembl's record read from the tables against IDTrack 0.1.3's answers, every primary gene id of
 every release to the target (docs/experiments/record.md, "The tables against IDTrack").
 
-Usage: python -m idtrack_reproducibility.experiments.record.agree --organism <o> [--answers idtrack-0.1.3]
+Usage: python -m idtrack_reproducibility.experiments.record.agree --organism <o> --label <IDTrack's version label>
 
 Per line: the gene-level record's continuation (history.History.walk), the transcript-level record's where the first is
 empty (history.TierTwo), IDTrack's best answer with recorded links only (`allow_bridges=False`) and with inferred links.
 Classes of the recorded-links answer against the gene-level record: `agree`, `idtrack_more` (a superset), `idtrack_fewer`
 (a subset, not empty), `differ` (other genes), `idtrack_none` (record has genes, IDTrack none), `record_none` (IDTrack
-has genes, the record none). Rates are summed on the open half of the fold only (history.fold_of); every line keeps its
+has genes, the record none). Rates are summed on the open half of the fold only (experiments/fold.py, by the lineage: history.History.fold); every line keeps its
 `fold`.
 
-Writes `experiments/record/<organism>/agree_lines.tsv.gz` (every line), `agree_summary.tsv` (open half),
-`agree_disagreements.tsv.gz` (every line of the open half that is not `agree`).
+Reads `answers/<label>/<organism>/` (record/answers.py). Writes `experiments/record/<organism>/`:
+`agree_<label>_lines.tsv.gz` (every line), `agree_<label>_summary.tsv` (open half), `agree_<label>_disagreements.tsv.gz`
+(every line of the open half that is not `agree`).
 """
 import argparse
 import collections
@@ -40,7 +41,7 @@ def compare(a, b):
     return "differ"
 
 
-def run(h, answers, log=print):
+def run(h, answers, label, log=print):
     d = HI.out_dir("record", h.org)
     T = h.T
     lines, summ = [], collections.Counter()
@@ -71,8 +72,8 @@ def run(h, answers, log=print):
                     summ[(R, gs, "bridges_vs_record_both_tiers", k2)] += 1
                     summ[(R, gs, "_n", "")] += 1
         log(f"agree {h.org} {R}: {len(ids)} ids")
-    H.write_tsv_gz(os.path.join(d, "agree_lines.tsv.gz"), COLS, ([r[c] for c in COLS] for r in lines))
-    H.write_tsv_gz(os.path.join(d, "agree_disagreements.tsv.gz"), COLS,
+    H.write_tsv_gz(os.path.join(d, f"agree_{label}_lines.tsv.gz"), COLS, ([r[c] for c in COLS] for r in lines))
+    H.write_tsv_gz(os.path.join(d, f"agree_{label}_disagreements.tsv.gz"), COLS,
                    ([r[c] for c in COLS] for r in lines if r["fold"] == "open" and r["recorded_vs_record"] != "agree"))
     out = []
     for (R, gs, what, k), n in sorted(summ.items()):
@@ -82,7 +83,7 @@ def run(h, answers, log=print):
         lo, hi = H.wilson(n, tot)
         out.append(dict(organism=h.org, release=R, fold="open", gene_set=gs, comparison=what, verdict=k, n=n,
                         total=tot, share=round(n / tot, 6), lo=round(lo, 6), hi=round(hi, 6)))
-    FA.write_tsv(os.path.join(d, "agree_summary.tsv"), out,
+    FA.write_tsv(os.path.join(d, f"agree_{label}_summary.tsv"), out,
                  ["organism", "release", "fold", "gene_set", "comparison", "verdict", "n", "total", "share", "lo", "hi"])
 
 
@@ -90,10 +91,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--organism", required=True)
     ap.add_argument("--target", type=int, default=HI.TARGET)
-    ap.add_argument("--answers", default="idtrack-0.1.3")
+    ap.add_argument("--label", required=True, help="IDTrack's version label of the answers read")
     a = ap.parse_args(argv)
     h = HI.History(a.organism, a.target)
-    run(h, HI.out_dir("record", "answers", a.answers, a.organism))
+    run(h, HI.out_dir("record", "answers", a.label, a.organism), a.label)
 
 
 if __name__ == "__main__":

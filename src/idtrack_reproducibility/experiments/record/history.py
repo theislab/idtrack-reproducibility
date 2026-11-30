@@ -19,6 +19,7 @@ import os
 import re
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.harness import assembly_map as AM
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.harness import make_queries as MQ
@@ -95,8 +96,8 @@ VENDOR_KEEP = frozenset({"protein_coding", "lncRNA", "lincRNA", "antisense", "an
 
 
 def out_dir(experiment, *parts):
-    """Where an experiment writes: `<data root>/experiments/<experiment>/...` (made when missing)."""
-    p = os.path.join(CFG.get().root, "experiments", experiment, *parts)
+    """Where an experiment writes: `<experiments>/<experiment>/...` of the configuration (made when missing)."""
+    p = os.path.join(CFG.get().experiments, experiment, *parts)
     os.makedirs(p, exist_ok=True)
     return p
 
@@ -221,8 +222,9 @@ class History:
         return self._lineages
 
     def fold(self, gid):
-        """`open` or `sealed` (fold_of) by the smallest id of gid's lineage of recorded links."""
-        return fold_of(self.lineages().find(gid))
+        """`open` or `sealed` (the shared fold, experiments/fold.py) of gid's lineage: its unit is the smallest id of
+        the lineage of recorded links."""
+        return FO.fold(self.lineages().find(gid))
 
     # ----- regions -----
     def region_class(self, gid, r):
@@ -392,15 +394,7 @@ def studied_strata(pubs, rank):
 REGIONS = ("primary", "par_x", "par_y", "hap", "patch_fix", "patch_novel", "nonprimary_other")
 
 
-# ---------- lineages and the sealed fold ----------
-FOLD_SALT = "idtrack-fold-2026-11-30:"
-
-
-def fold_of(unit):
-    """`sealed` when the first 8 hex digits of sha256(salt + unit) are odd, else `open` (the pilots' rule)."""
-    import hashlib
-    return "sealed" if int(hashlib.sha256((FOLD_SALT + unit).encode()).hexdigest()[:8], 16) % 2 == 1 else "open"
-
+# ---------- lineages ----------
 
 class Lineages:
     """Union-find over the gene ids that recorded links (gene events between two different ids) join; the root of a

@@ -1,7 +1,7 @@
 """Every table step of experiments `record` and `joins` for one organism in one process (the tables are read once).
 
-Usage: python -m idtrack_reproducibility.experiments.record.all --organism <o> [--steps fates,events,census,churn,agree,joins]
-           [--answers idtrack-0.1.3] [--only <releases>]
+Usage: python -m idtrack_reproducibility.experiments.record.all --organism <o> [--steps fates,events,census,churn]
+           [--label <IDTrack's version label: for the steps agree and joins>] [--only <releases>] [--shard i/n]
 """
 import argparse
 import json
@@ -30,7 +30,7 @@ def main(argv=None):
     ap.add_argument("--organism", required=True)
     ap.add_argument("--target", type=int, default=HI.TARGET)
     ap.add_argument("--steps", default=",".join(STEPS))
-    ap.add_argument("--answers", default="idtrack-0.1.3")
+    ap.add_argument("--label", default="", help="IDTrack's version label (steps agree, joins)")
     ap.add_argument("--only", default="")
     ap.add_argument("--shard", default="1/1", help="joins only: the i-th of n shards of the releases R1")
     a = ap.parse_args(argv)
@@ -40,7 +40,9 @@ def main(argv=None):
     log(f"history {a.organism}: {len(h.rels)} releases read")
     studied = HI.Studied(h) if {"fates", "churn", "joins"} & set(steps) else None
     log("publications read")
-    answers = HI.out_dir("record", "answers", a.answers, a.organism)
+    if {"agree", "joins"} & set(steps) and not a.label:
+        raise SystemExit("the steps agree and joins read IDTrack's answers: give --label")
+    answers = HI.out_dir("record", "answers", a.label, a.organism) if a.label else None
     times = {}
     for s in steps:
         t = time.time()
@@ -53,9 +55,10 @@ def main(argv=None):
         elif s == "churn":
             CH.run(h, studied, log)
         elif s == "agree":
-            AG.run(h, answers, log)
+            AG.run(h, answers, a.label, log)
         elif s == "joins":
-            PA.run(h, studied, answers, log, only={int(x) for x in a.only.split(",") if x} or None, shard=a.shard)
+            PA.run(h, studied, answers, log, only={int(x) for x in a.only.split(",") if x} or None, shard=a.shard,
+                   label=a.label)
         times[s] = round(time.time() - t)
         log(f"step {s} done in {times[s]} s")
     tag = "_".join(steps) + ("" if a.shard == "1/1" else "_" + a.shard.replace("/", "of"))

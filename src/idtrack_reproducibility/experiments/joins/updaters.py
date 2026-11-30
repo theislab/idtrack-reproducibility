@@ -35,7 +35,7 @@ def all_names(org, target=HI.TARGET):
 
 def load(org):
     """{updater: {symbol: (updated symbols,)}} (a symbol absent or without an answer keeps itself)."""
-    p = os.path.join(HI.out_dir("joins", org), "updaters.tsv.gz")
+    p = os.path.join(HI.out_dir("joins", org), "updaters.tsv.gz")  # made by this module's step, not named by a label
     out = {u: {} for u in UPDATERS}
     if not os.path.exists(p):
         return None

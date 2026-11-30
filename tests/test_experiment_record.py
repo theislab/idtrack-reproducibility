@@ -69,10 +69,10 @@ def test_name_classes():
     assert HI.name_class("HLA-A") == "named" and HI.name_class("NKX2-1") == "named"
 
 
-def test_fold_is_fixed_and_balanced():
-    assert HI.fold_of("ENSG00000141510") == HI.fold_of("ENSG00000141510")
-    c = collections.Counter(HI.fold_of(f"ENSG{i:011d}") for i in range(2000))
-    assert 900 < c["sealed"] < 1100
+def test_the_fold_is_the_lineage_s_smallest_id(hist):
+    from idtrack_reproducibility.experiments import fold as FO
+    assert hist.fold(F) == FO.fold(min([A, B, C, D, F, B0])) == hist.fold(A)
+    assert hist.fold(G) == FO.fold(G)  # an id that no recorded link joins is its own unit
 
 
 def test_biotype_groups_and_vendor_filter():
@@ -135,5 +135,4 @@ def test_census_and_churn_write_their_tables(hist):
     for f in ("census_symbols.tsv.gz", "genes_per_symbol.tsv", "symbols_per_gene.tsv", "extremes.tsv",
               "churn_genes.tsv.gz", "churn_strata.tsv"):
         assert os.path.exists(os.path.join(d, f))
-    # one lineage joins A, B, C, D, B0 and F by recorded links: GA names one gene throughout
-    assert HI.fold_of(hist.lineages().find(F)) == hist.fold(A)
+    assert hist.lineages().find(F) == A  # one lineage joins A, B, C, D, B0 and F by recorded links

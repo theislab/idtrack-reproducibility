@@ -1,0 +1,69 @@
+"""The steps of experiment `record`, its headline tables and its sources (docs/reproduce.md; the spine,
+`experiments/spine.py`). Memory: the measured peak plus a quarter; time: twice the measured time, at least half an
+hour (`measured` names the jobs of the pilot, 2026-11-30). The step `tables` runs the four table steps of the
+experiment in one process (`all.py`), which reads the organism's gene sets and history once."""
+from idtrack_reproducibility.experiments.spine import Step
+
+ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis")
+TRUTH = ("truth/{organism}/gtf", "truth/{organism}/core", "truth/{organism}/core_display", "truth/{organism}/core_xref",
+         "truth/{organism}/exceptions", "families/d/inputs")
+TABLES = ("fates_summary.tsv", "fates_ids.tsv.gz", "fates_symbols.tsv.gz", "retired_gene_there_biotypes.tsv",
+          "events_per_release.tsv", "events_per_session.tsv", "contradictions.tsv", "contradiction_rows.tsv.gz",
+          "census_symbols.tsv.gz", "genes_per_symbol.tsv", "symbols_per_gene.tsv", "extremes.tsv",
+          "shared_names_per_release.tsv", "name_class_check.tsv", "churn_genes.tsv.gz", "churn_strata.tsv")
+FACTS = ("cohorts", "events", "census", "churn", "studied_changed", "agree", "joins_safety", "joins_named",
+         "joins_alone", "joins_curve", "joins_margin", "joins_table")
+
+STEPS = [
+    Step("fetch", ".fetch", "NCBI's gene2pubmed, once, into the store with its index row",
+         writes=("raw/gene2pubmed.gz", "raw/index.tsv"), fetches=True, memory_gb=1, hours=0.5,
+         measured="the store's index: 292,550,625 bytes in under a minute (2026-11-30)"),
+    Step("tables", ".all", "fates of ids and symbols in three tiers, events, contradictions, the census, churn",
+         args=("--organism", "{organism}", "--steps", "fates,events,census,churn"), organisms=ORGANISMS,
+         writes=tuple("{organism}/" + t for t in TABLES), after=("fetch",), memory_gb=10, hours=0.5, reads=TRUTH,
+         measured="human 14:34 minutes and 7.96 GB at most with the agreement step (job 44128962); mouse 20:20 and "
+                  "6.38 GB (44128963); the others under 7 minutes and 3.5 GB"),
+    Step("answers", ".answers", "IDTrack's answers: every primary gene id of every release to 115 (both modes) and "
+         "to 75, 84, 93, 98, 110 (inferred links)",
+         args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"), organisms=ORGANISMS,
+         writes=("answers/{label}/{organism}/R*_T*_*.tsv.gz",), package=True, env="idtrack", memory_gb=3, hours=7,
+         reads=("truth/{organism}/gtf",),
+         measured="human in three shards of 59 to 65 minutes and 2.38 GB at most (jobs 44126125 to 44126127); mouse "
+                  "three of 66 to 68 minutes, 1.86 GB; pig 47 minutes, 0.73 GB; rhesus 58 minutes, 0.67 GB"),
+    Step("agree", ".agree", "Ensembl's record read from the tables against IDTrack's answers, open half",
+         args=("--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
+         writes=("{organism}/agree_{label}_lines.tsv.gz", "{organism}/agree_{label}_summary.tsv",
+                 "{organism}/agree_{label}_disagreements.tsv.gz"),
+         after=("answers",), package=True, memory_gb=10, hours=0.5, reads=TRUTH,
+         measured="human 7:22 minutes with the census and churn (job 44130761); the History it reads is the peak of "
+                  "`tables`"),
+    Step("facts", ".facts", "the statements read back from the tables of record and joins, IDTrack on the open half",
+         args=("--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
+         writes=tuple("{organism}/facts_{label}_" + f + ".tsv" for f in FACTS),
+         after=("tables", "agree", "joins:pairs"), package=True, memory_gb=2, hours=0.5,
+         measured="job 44128838: 1:05 minutes for the five organisms, 0.42 GB at most"),
+]
+
+# The headline tables: copied into results/experiments/record/ by `idtrack-repro experiments publish`.
+PUBLISH = ["{organism}/facts_{label}_cohorts.tsv", "{organism}/facts_{label}_joins_table.tsv",
+           "{organism}/facts_{label}_joins_safety.tsv", "{organism}/facts_{label}_events.tsv",
+           "{organism}/facts_{label}_census.tsv", "{organism}/facts_{label}_churn.tsv",
+           "{organism}/facts_{label}_studied_changed.tsv", "{organism}/facts_{label}_agree.tsv",
+           "{organism}/contradictions.tsv", "{organism}/events_per_release.tsv", "{organism}/fates_summary.tsv"]
+
+ENVIRONMENTS = {}
+
+# The modules with a __main__ that no step runs alone: `tables` runs them in one process (all.py).
+HELPERS = {"fates": "run by the step tables (all.py)", "events": "run by the step tables (all.py)",
+           "census": "run by the step tables (all.py)", "churn": "run by the step tables (all.py)"}
+
+# The store (raw/ 0.29 GB), the tables (0.53 GB) and IDTrack's answers (0.31 GB), as measured.
+DISK_GB = 1.15
+
+# (pattern of a stored path, source, reproducible, why): the first that matches (experiments/sources.py).
+SOURCES = [
+    ("gene2pubmed*.headers", "NCBI's FTP site: the response headers of the fetch of gene2pubmed", "stored",
+     "the headers of one response"),
+    ("gene2pubmed*", "NCBI's FTP site: gene/DATA/gene2pubmed.gz", "stored",
+     "NCBI rewrites the file every week; no dated copy is served"),
+]

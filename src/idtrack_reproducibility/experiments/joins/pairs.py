@@ -2,8 +2,8 @@
 keeps, loses and swaps, route by route, each loss in one class; and the swap counted from the two lists alone
 (docs/experiments/joins.md).
 
-Usage: python -m idtrack_reproducibility.experiments.joins.pairs --organism <o> [--target 115] [--answers <name>]
-           [--only <releases>]
+Usage: python -m idtrack_reproducibility.experiments.joins.pairs --organism <o> --label <IDTrack's version label>
+           [--target 115] [--only <releases>] [--shard i/n]
 
 **Lists.** A release's list is the genes of its GTF on the primary assembly (`all`), or those whose biotype the vendor
 filter keeps (`vendor`, history.VENDOR_KEEP), each written as the gene id without version and the gene's name.
@@ -42,7 +42,8 @@ all genes and protein-coding genes.
 an older id is still in the newer list (with another name, or with none) or absent from it; by the name's class
 (history.name_class) and the older gene's biotype.
 
-Writes `experiments/joins/<organism>/`: `pairs.tsv.gz` (one row per pair, list, gene set, stratum and route),
+Reads IDTrack's answers from `experiments/record/answers/<label>/<organism>/`. Writes
+`experiments/joins/<organism>/<label>/`: `pairs.tsv.gz` (one row per pair, list, gene set, stratum and route),
 `lines.tsv.gz` (one line per gene of R1's list for the pairs among `NAMED_RELEASES` and every pair to the target, list
 `all`: the truth's tier and ids and every route's class and answer), `lists_alone.tsv.gz`, `lists_alone_symbols.tsv.gz`
 (the symbols themselves for the pairs among `NAMED_RELEASES`), `run.json`.
@@ -355,10 +356,10 @@ class Pairs:
         return out, region, fold
 
 
-def run(h, studied, answers_dir=None, log=print, only=None, shard="1/1"):
+def run(h, studied, answers_dir=None, log=print, only=None, shard="1/1", label="none"):
     """All pairs (or those among `only`); with `shard` i/n, the pairs whose R1 is the i-th of every n releases, into
     files named `<name>.part<i>of<n>.tsv.gz` (readers take every part)."""
-    d = HI.out_dir("joins", h.org)
+    d = HI.out_dir("joins", h.org, label)
     si, sn = (int(x) for x in shard.split("/"))
     suffix = "" if sn == 1 else f".part{si}of{sn}"
     upd = UP.load(h.org)
@@ -391,8 +392,7 @@ def run(h, studied, answers_dir=None, log=print, only=None, shard="1/1"):
     for name in names:
         os.replace(os.path.join(d, name + ".tmp"), os.path.join(d, name))
     with open(os.path.join(d, f"run{suffix}.json"), "w") as fo:
-        json.dump(dict(organism=h.org, target=h.T, pairs=n_pairs, seconds=round(time.time() - t0),
-                       answers=os.path.basename(os.path.dirname(answers_dir)) if answers_dir else None,
+        json.dump(dict(organism=h.org, target=h.T, pairs=n_pairs, seconds=round(time.time() - t0), label=label,
                        updaters=sorted(upd_by_rel)), fo, indent=1)
 
 
@@ -400,13 +400,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--organism", required=True)
     ap.add_argument("--target", type=int, default=HI.TARGET)
-    ap.add_argument("--answers", default="idtrack-0.1.3")
+    ap.add_argument("--label", required=True, help="IDTrack's version label of the answers read")
     ap.add_argument("--only", default="", help="comma-separated releases: only pairs among them (a quick look)")
     ap.add_argument("--shard", default="1/1")
     a = ap.parse_args(argv)
     h = HI.History(a.organism, a.target)
-    ans = os.path.join(HI.out_dir("record", "answers", a.answers, a.organism)) if a.answers else None
-    run(h, HI.Studied(h), ans, only={int(x) for x in a.only.split(",") if x} or None, shard=a.shard)
+    ans = HI.out_dir("record", "answers", a.label, a.organism)
+    run(h, HI.Studied(h), ans, only={int(x) for x in a.only.split(",") if x} or None, shard=a.shard, label=a.label)
 
 
 if __name__ == "__main__":
