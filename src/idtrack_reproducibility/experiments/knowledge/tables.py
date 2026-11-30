@@ -39,7 +39,10 @@ CC_DATE = "2016-04-08"  # the publication of the cell-cycle lists (doi:10.1126/s
 
 def release_dates():
     """{release: date it was public}: Ensembl's archive index (first day of its month), else the human GTF's date plus
-    31 days (the files of the data root's family D inputs)."""
+    31 days (the files of the data root's family D inputs; for releases 48 to 53, which they do not date, the GTF's
+    date in Ensembl's FTP listing kept in the store)."""
+    import re
+
     out = {}
     for line in open(P.d_inputs("ensembl_releases.tsv")).read().splitlines()[1:]:
         r, m = line.split("\t")
@@ -48,6 +51,11 @@ def release_dates():
         r, d = line.split("\t")
         if d and int(r) not in out:
             out[int(r)] = datetime.date.fromisoformat(d) + datetime.timedelta(days=31)
+    for r in range(FIRST_RELEASE, 54):
+        p = P.raw(f"ensembl_ftp_release-{r}_gtf_homo_sapiens.html")
+        m = re.search(r'gtf\.gz</a></td><td align="right">(\d{4}-\d\d-\d\d)', open(p).read()) if os.path.exists(p) else None
+        if m and r not in out:
+            out[r] = datetime.date.fromisoformat(m.group(1)) + datetime.timedelta(days=31)
     return out
 
 
