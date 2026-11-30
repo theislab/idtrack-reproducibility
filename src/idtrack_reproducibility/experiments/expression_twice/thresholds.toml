@@ -1,5 +1,7 @@
-# The design of the expression experiment, fixed before any expression value of the two tables was read
-# (docs/experiments/expression_twice.md, "The design fixed in advance"; its checksum is in that document).
+# The design of the expression experiment, fixed before any similarity of two genes was computed
+# (docs/experiments/expression_twice.md, "The design fixed in advance"; its checksum is in that document). First
+# written before any expression value was read; the kinds of the hard null, the deciles and the fold were added before
+# any similarity was computed.
 # The acceptance threshold itself is not a number written here: it is the rule below, applied to the hard null.
 
 [samples]
@@ -31,8 +33,13 @@ accept_on = "s_within"
 # The hard null: pairs of two different genes that a matching by data could most easily confuse. For each evaluable
 # gene of the earlier table whose unversioned id is also in the later table (so that both genes are known to persist),
 # the later table's evaluable genes with another id that are
-#   - among its `neighbours` nearest genes on the same chromosome (distance between spans, overlap counted as 0), or
-#   - its paralogs in Ensembl Compara at the later release (homology types containing "paralog").
+#   - its paralogs in Ensembl Compara at the later release (homology types containing "paralog");
+#   - its antisense genes: genes that overlap it on the other strand;
+#   - its tandem neighbours: the nearest gene on the same strand that does not overlap it, on each side;
+#   - genes that overlap it on the same strand;
+#   - among its `neighbours` nearest genes on the same chromosome (distance between spans, overlap counted as 0).
+# A pair carries every kind it belongs to; the threshold is taken over all of them together, and the false acceptance
+# is reported per kind and per expression decile.
 neighbours = 10
 # The acceptance threshold: the `quantile` of s_within over the hard null pairs, so that `1 - quantile` of the hard
 # null is falsely accepted.
@@ -47,6 +54,9 @@ seed = 20261130
 # table and whose gene model, as the makers' gene-model files give it (the collapsed exons), is the same in both.
 # Its share below the threshold is the instrument's false-negative rate, reported by expression level and biotype.
 expression_bins = [1, 5, 20, 100]   # mean TPM over the shared samples: edges of the bins
+# Every result is also reported by decile of expression: the deciles of the mean TPM over the shared samples of the
+# earlier table's evaluable genes.
+deciles = 10
 
 [truth]
 # The genes the truth is made for (each an evaluable gene of the earlier table):
@@ -59,7 +69,18 @@ expression_bins = [1, 5, 20, 100]   # mean TPM over the shared samples: edges of
 top = 10            # the best rows stored per gene, by s_within
 strata = ["absent", "renamed", "new_version", "unchanged"]
 
+[fold]
+# The sealed fold of the development data: a gene of the earlier table (its unversioned id, without GENCODE's `_PAR_Y`
+# suffix) is sealed when the first eight hexadecimal digits of SHA-256 of `salt` + id are odd. IDTrack's answers are
+# scored on the open half only until the package is frozen; the instrument's controls, and the routes that use no
+# answer of IDTrack, on both halves.
+salt = "idtrack-fold-2026-11-30:"
+
 [score]
+# The routes are given in docs/experiments/expression_twice.md ("Routes"); among them the release-aware baseline (the
+# earlier table read at its own release, joined by gene id, Ensembl's gene record walked to the later release) and the
+# two-line recipe (by gene id; where the id is absent from the later table, by symbol after the updater).
+# One rule scores one answer of any route (one row, several or none) against a truth of one, several or none:
 # A route's answer for a gene: the rows of the later table it names (none, one or several).
 #   right:      the gene has partners and every row named is a partner;
 #   partly:     the gene has partners and some, not all, rows named are partners;

@@ -1,0 +1,159 @@
+"""The expression experiment on an invented pair of tables (docs/experiments/expression_twice.md): the store's rules,
+the statistics, the hard null's neighbours, and the steps from the store to the scores."""
+import gzip
+import json
+import os
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from idtrack_reproducibility.experiments.expression_twice import fingerprints as F
+from idtrack_reproducibility.experiments.expression_twice import prepare as P
+from idtrack_reproducibility.experiments.expression_twice import routes as R
+from idtrack_reproducibility.experiments.expression_twice import score as S
+from idtrack_reproducibility.experiments.expression_twice import sources, store
+
+
+def test_store_path_keeps_host_path_and_query():
+    assert store.store_path("https://h.org/a/b.gz") == os.path.join("h.org", "a/b.gz")
+    assert store.store_path("https://h.org/a/").endswith("a/_index")
+    assert "_query_prefix=x%2F" in store.store_path("https://h.org/o?prefix=x/")
+
+
+def test_split_id_keeps_par_suffix():
+    assert P.split_id("ENSG00000141510.16") == ("ENSG00000141510", "16")
+    assert P.split_id("ENSG00000182378.14_PAR_Y") == ("ENSG00000182378_PAR_Y", "14")
+
+
+def test_unit_ranks_give_spearman():
+    rng = np.random.default_rng(1)
+    x = rng.random((3, 50))
+    x[1] = x[0] ** 3  # monotone: Spearman 1
+    x[2, :10] = 0  # ties
+    r, var = F.unit_ranks(x)
+    assert var.all()
+    assert np.isclose(r[0] @ r[1], 1.0, atol=1e-6)
+    a = pd.Series(x[0]).rank().to_numpy()
+    c = pd.Series(x[2]).rank().to_numpy()
+    assert np.isclose(r[0] @ r[2], np.corrcoef(a, c)[0, 1], atol=1e-5)
+    r, var = F.unit_ranks(np.ones((1, 5)))
+    assert not var[0] and (r == 0).all()
+
+
+def test_residuals_remove_tissue_means():
+    x = np.array([[1.0, 3.0, 10.0, 14.0]])
+    y = F.residuals(x, np.array([0, 0, 1, 1]), 2)
+    assert np.allclose(y, [[-1, 1, -2, 2]])
+
+
+def test_positional_kinds_of_the_hard_null():
+    old = pd.DataFrame({"row": [0], "id": ["G0"], "chrom": ["1"], "start": [100], "end": [200], "strand": ["+"]})
+    new = pd.DataFrame({"row": [10, 11, 12, 13, 14, 15], "id": ["G0", "G1", "G2", "G3", "G4", "G5"],
+                        "chrom": ["1", "1", "1", "2", "1", "1"], "start": [100, 150, 900, 100, 120, 2000],
+                        "end": [200, 400, 1000, 200, 180, 2100], "strand": ["+", "+", "+", "+", "-", "+"]})
+    k = F.positional(old, new, 1)  # not itself, not on another chromosome
+    assert k[(0, 11)] == {"overlap_same_strand"} or k[(0, 11)] == {"overlap_same_strand", "neighbour"}
+    assert "antisense" in k[(0, 14)]
+    assert k[(0, 12)] == {"tandem"}  # the nearest non-overlapping gene on its strand; G5 is further
+    assert (0, 15) not in k and (0, 13) not in k
+    assert sum("neighbour" in v for v in k.values()) == 1
+
+
+def test_wilson():
+    lo, hi = S.wilson(0, 10)
+    assert lo == 0 and 0.2 < hi < 0.35
+    assert np.isnan(S.wilson(0, 0)[0])
+
+
+# An invented pair of releases: 6 genes in the earlier table, 6 in the later; 3 tissues of 30 samples.
+#   A unchanged (control); B renamed (same id, new symbol); C absent, its gene is the later table's C2 (new id);
+#   D absent, no partner (its later counterpart is missing); E a new version of its id; F a neighbour of A that
+#   carries a profile of its own; the later table's G is new.
+TISSUES = ["T1", "T2", "T3"]
+
+
+def _gct(path, ids, symbols, samples, x):
+    with gzip.open(path, "wt") as fh:
+        fh.write("#1.2\n")
+        fh.write(f"{len(ids)}\t{len(samples)}\n")
+        fh.write("\t".join(["Name", "Description"] + samples) + "\n")
+        for i, s, v in zip(ids, symbols, x):
+            fh.write("\t".join([i, s] + [f"{t:.4f}" for t in v]) + "\n")
+
+
+def _gtf(path, genes):
+    with open(path, "w") as fh:
+        for g, sym, chrom, start, end in genes:
+            a = f'gene_id "{g}"; gene_type "protein_coding"; gene_name "{sym}";'
+            fh.write(f"{chrom}\tX\tgene\t{start}\t{end}\t.\t+\t.\t{a}\n")
+            fh.write(f"{chrom}\tX\texon\t{start}\t{end}\t.\t+\t.\t{a}\n")
+
+
+@pytest.fixture
+def toy(data_root, monkeypatch):
+    rng = np.random.default_rng(7)
+    samples = [f"S{i:03d}" for i in range(90)]
+    tissue = [TISSUES[i // 30] for i in range(90)]
+    base = {k: rng.gamma(2.0, 10.0, size=90) * (1 + 3 * (np.array(tissue) == t))
+            for k, t in zip("ABCDEFG", ["T1", "T2", "T3", "T1", "T2", "T1", "T3"])}
+    noise = lambda: rng.normal(1.0, 0.02, size=90)  # noqa: E731
+    old = [("ENSG00000000001.1", "GA", base["A"]), ("ENSG00000000002.1", "GB", base["B"]),
+           ("ENSG00000000003.1", "GC", base["C"]), ("ENSG00000000004.1", "GD", base["D"]),
+           ("ENSG00000000005.1", "GE", base["E"]), ("ENSG00000000006.1", "GF", base["F"])]
+    new = [("ENSG00000000001.1", "GA", base["A"] * noise()), ("ENSG00000000002.1", "GB2", base["B"] * noise()),
+           ("ENSG00000000013.1", "GC", base["C"] * noise()), ("ENSG00000000005.2", "GE", base["E"] * noise()),
+           ("ENSG00000000006.1", "GF", base["F"] * noise()), ("ENSG00000000007.1", "GG", base["G"])]
+    places = {"A": 100, "B": 5000, "C": 9000, "D": 20000, "E": 30000, "F": 300, "G": 40000}
+    files = {}
+    root = store.raw()
+    for rel, rows in (("v8", old), ("v10", new)):
+        d = os.path.join(root, rel)
+        os.makedirs(d, exist_ok=True)
+        files[(rel, "tpm")] = os.path.join(d, "tpm.gct.gz")
+        _gct(files[(rel, "tpm")], [r[0] for r in rows], [r[1] for r in rows], samples, [r[2] for r in rows])
+        files[(rel, "gtf")] = os.path.join(d, "genes.gtf")
+        _gtf(files[(rel, "gtf")], [(r[0], r[1], "chr1", places[r[1][1]], places[r[1][1]] + 100) for r in rows])
+        files[(rel, "samples")] = os.path.join(d, "samples.txt")
+        pd.DataFrame({"SAMPID": samples, "SMTSD": tissue}).to_csv(files[(rel, "samples")], sep="\t", index=False)
+    hom = os.path.join(root, "hom.tsv.gz")
+    with gzip.open(hom, "wt") as fh:
+        fh.write("gene_stable_id\thomology_type\thomology_species\thomology_gene_stable_id\n")
+        fh.write("ENSG00000000001\twithin_species_paralog\thomo_sapiens\tENSG00000000005\n")
+    for (rel, kind), path in files.items():
+        url = f"https://example.org/{rel}/{kind}"
+        monkeypatch.setitem(sources.RELEASES[rel], kind, url)
+        store._append(dict(path=os.path.relpath(path, root), url=url, status="complete"))
+    store._append(dict(path="hom.tsv.gz", url="https://example.org/hom.tsv.gz", status="complete"))
+    monkeypatch.setattr(sources, "HOMOLOGIES", ["https://example.org/hom.tsv.gz"])
+
+
+def test_steps_from_store_to_scores(toy, monkeypatch):
+    th = P.thresholds()
+    th["samples"]["min_tissue_samples"] = 10
+    th["null"]["random_pairs"] = 50
+    th["truth"]["top"] = 3
+    monkeypatch.setattr(P, "thresholds", lambda: th)
+    assert P.main(["--chunk", "4"]) == 0
+    g = pd.read_csv(P.out("genes_v8.tsv"), sep="\t")
+    assert g["evaluable"].all() and list(g["id"])[0] == "ENSG00000000001"
+    assert F.main(["--chunk", "4"]) == 0
+    inst = json.load(open(F.out("instrument.json")))
+    assert inst["control"]["genes"] == 3  # A, B and F: same id, version and exons (a new symbol does not matter)
+    assert inst["hard_null"]["pairs"] > 0
+    R.main(["--tables"])
+    assert S.main([]) == 0
+    truth = pd.read_csv(S.out(None, "truth.tsv"), sep="\t")
+    by = truth.set_index("symbol")
+    assert by.at["GC", "stratum"] == "absent" and by.at["GC", "best_gene"] == "ENSG00000000013.1"
+    assert by.at["GB", "stratum"] == "renamed" and by.at["GE", "stratum"] == "new_version"
+    assert by.at["GD", "truth"] == "none"  # its counterpart is missing from the later table
+    rates = pd.read_csv(S.out(None, "rates.tsv"), sep="\t", dtype={"decile": str})
+    rates = rates[(rates["fold"] == "both") & (rates["decile"] == "all")].set_index(["route", "stratum"])
+    assert rates.at[("id", "absent"), "lost"] == 1 and rates.at[("sym", "absent"), "right"] == 1
+    assert rates.at[("vid", "new_version"), "lost"] == 1 and rates.at[("id", "new_version"), "right"] == 1
+    assert rates.at[("nothing", "all"), "wrong"] == 0
+    assert rates.at[("recipe", "absent"), "right"] == 1  # by symbol where the id is absent (here exact, no updater)
+    assert set(truth["fold"]) <= {"open", "sealed"}
+    inst = pd.read_csv(S.out(None, "instrument.tsv"), sep="\t")
+    assert {"control", "hard_all", "random", "neighbour"} <= set(inst["set"])
