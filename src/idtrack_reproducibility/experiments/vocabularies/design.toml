@@ -1,0 +1,45 @@
+# The design of the vocabularies experiment, fixed before any list is dated (docs/experiments/vocabularies.md).
+
+[releases]
+# Ensembl releases scanned for presence. Release 116 is held out and never read.
+human_first = 48
+mouse_first = 48
+last = 115
+# Releases whose gene set is GRCh37 (55 to 75 on the main site). A list whose best release lies in this span and
+# whose share at 75 equals the best is dated "GRCh37" (the frozen GRCh37 set, one class).
+grch37 = [55, 75]
+
+[presence]
+# A gene id is present at a release when a gene of that release's GTF table (every sequence region) has it.
+# A symbol is present when a gene of that release has it as its gene name. A versioned id when id and version
+# match. A protein id when a translation of that release has it.
+# The sequence class of a gene at a release, from its sequence name: chromosome (1-22, X, Y, MT and their
+# mouse equivalents), scaffold (names starting GL, KI, JH, or containing "_random" or "Un"), alt (every other:
+# patches and alternative haplotypes, HSCHR*, HG*, CHR_*, MHC*).
+
+[dating]
+# The range of a list: the releases whose count is at least the best count times (1 - range_tolerance).
+range_tolerance = 0.001
+# "dated": the range is at most this many releases wide.
+dated_width = 3
+# Classes of fit, on the tokens found at one release at least (tokens of no release are counted apart):
+#   whole      a release holds every found token
+#   near       the best release holds at least near_share of them
+#   no_single  the best holds less, and the best union of two releases holds at least near_share
+#   spread     no union of two releases holds near_share
+near_share = 0.995
+
+[doubled]
+# Two tokens are one gene when IDTrack converts both to the same gene at release 115: with recorded links only
+# (allow_bridges=False) and, apart, with inferred links. Each pair is given one cause, first that applies:
+#   assembly   one token is a gene id last seen at a GRCh37 release (<= 75) and the other is on a chromosome from 76 on
+#   alt_copy   one token is a gene id that is never on a chromosome or scaffold at any release (patch or haplotype copy)
+#   small_rna  one token's biotype at its last release is a small RNA (miRNA, snoRNA, snRNA, misc_RNA, scaRNA)
+#              and the other's is not
+#   other      the rest
+# A vocabulary is "doubled" for a gene only by the cause assembly.
+small_rna_biotypes = ["miRNA", "snoRNA", "snRNA", "misc_RNA", "scaRNA", "scRNA", "sRNA"]
+
+[coverage]
+# Datasets of other dates: Ensembl's own gene sets at these releases (ids and symbols), and the three vendor lists.
+releases = [75, 84, 93, 98, 104, 110, 115]
