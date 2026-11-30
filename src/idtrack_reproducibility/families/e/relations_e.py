@@ -22,7 +22,8 @@ cross_assembly, travel_*; a seeded sample), `explain=True`, every candidate of `
 - every `history` and `self_loop` step is an event of the release-115 core `stable_id_event` between its two ids
   (in either order) of a session crossed between its `old_release` and `new_release` (by the session's labels or by
   where its effect appears, `Truth.effective_release`); the versions of the event are reported apart;
-- every `bridge_near`/`bridge_far` step is an identifier that the BioMart tables of its release attach to the gene
+- every step of a link through a shared identifier (`bridge_near`/`bridge_far`; `shared_identifier` from IDTrack
+  0.2.0's 4ed8ba9 on) is an identifier that the BioMart tables of its release attach to the gene
   (any table: names, synonyms, NCBI, RefSeq, UniProt...), where the store holds BioMart tables of that release, else
   undetermined; likewise the `final` step at the target release;
 - the path is contiguous, starts at the query's node and ends at the candidate's gene.
@@ -303,7 +304,7 @@ def paths(ad, T, org, n, rng, out):
                                     fo.write(json.dumps(dict(qid=q["qid"], gene=c.gene, note="versions",
                                                              step=[s.source, s.target, s.old_release, s.new_release],
                                                              event=[o, ov, nn, nv, sess])) + "\n")
-                    elif s.kind in ("bridge_near", "bridge_far", "final"):
+                    elif s.kind in W.SHARED_IDENTIFIER_STEPS + ("final",):
                         stats[f"{s.kind}_steps"] += 1
                         is_gene = re.compile(r"^ENS[A-Z]*G\d{11}")
                         is_tx = re.compile(r"^ENS[A-Z]*[TP]\d{11}")

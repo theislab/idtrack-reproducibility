@@ -30,7 +30,10 @@ Two api generations answer the same calls (`_common.generation`):
   holds, so that the comparator compares answers, not formats. Error types are written as the nearest class that
   `d4c2dda` raised (the typed input errors derive from the built-in errors it raised); messages that name a renamed
   argument name it as `d4c2dda` did (counted in `meta_end.messages_mapped`); every result is checked to survive its
-  own JSON round trip (`meta_end.round_trips_checked`). A tree of IDTrack 0.2.0's interface (`words.interface`) is
+  own JSON round trip (`meta_end.round_trips_checked`). On a tree whose result has no count of links through a
+  shared identifier and no release distance (IDTrack 0.2.0 from 4ed8ba9 on), `external_jump` is counted from the
+  explained path where there is one and is None otherwise, `external_gap` is None, and the run's `meta.not_compared`
+  names the fields the comparator leaves out (`words.NOT_COMPARED`). A tree of IDTrack 0.2.0's interface (`words.interface`) is
   asked in its names (`to_database`, `inference`) and read through `words` (`read_at`, `fallback`, `status`); its
   batches are not classified (0.2.0 removed `API.classify`), so their answer holds `results` alone.
 """
@@ -144,6 +147,10 @@ _OLD_ERROR_NAMES = {"InactiveAtReleaseError", "UnknownVersionError", "SearchBudg
 _RENAMED_ARGUMENTS = {"allow_bridges": "go_external", "inference": "go_external", "to_database": "final_database",
                       "bridge_limit": "jump_limit", "identifiers": "identifier_list"}
 _RENAMED_ENGINE = {"identifier": "from_id"}
+# The fields of the reference's answer a tree without links counted or release distances states nothing of, by the
+# reason of `words.NOT_COMPARED`: the comparator leaves them out on both sides.
+NOT_COMPARED = {"external_jump": W.NOT_COMPARED["bridges"], "external_gap": W.NOT_COMPARED["bridge_gap"],
+                "initial_filter": "the engine's ranking criteria, which IDTrack 0.2.0 replaces"}
 COUNTS = {"round_trips_checked": 0, "messages_mapped": 0}
 
 
@@ -236,8 +243,8 @@ def old_conversion(r, strategy: str, explain: bool, of: str = "0.1") -> dict:
                 "ensembl_gene": c.gene,
                 "target_id": c.target,
                 "entry_gene": c.entry_gene,
-                "external_jump": c.bridges,
-                "external_gap": c.bridge_gap,
+                "external_jump": W.bridges_of(c, r.path.steps),
+                "external_gap": W.bridge_gap_of(c),
                 "score": c.score,
                 "edges": raw_steps(r.path, c.path + c.final_path),
             }
@@ -262,8 +269,8 @@ def old_engine(conv, prioritize: bool, return_path: bool):
                 "entry_gene": c.entry_gene,
                 "entry_support": c.entry_support,
                 "to_release": conv.to_release,
-                "external_jump": c.bridges,
-                "external_gap": c.bridge_gap,
+                "external_jump": W.bridges_of(c),
+                "external_gap": W.bridge_gap_of(c),
                 "external_step": c.external_steps,
                 "ensembl_step": c.history_steps,
                 "score": c.score,
@@ -285,7 +292,8 @@ def old_engine(conv, prioritize: bool, return_path: bool):
             element["the_path"] = raw_steps(conv.path, c.final_path)
         if prioritize:
             element["filter_scores"] = {
-                "initial_filter": [c.final_confidence, c.bridges, c.bridge_gap, c.entry_support, round(c.score, 12)],
+                "initial_filter": [c.final_confidence, W.bridges_of(c), W.bridge_gap_of(c), c.entry_support,
+                                   round(c.score, 12)],
                 "same_as_input_filter": c.same_as_query,
                 "node_importance_filter": None if c.annotation is None else list(c.annotation),
             }
@@ -410,7 +418,11 @@ def main(argv=None) -> None:
     t_load = C.now() - t1
     of = W.interface(t["source"])
     ask = run_one if gen == "d4c2dda" else (lambda api_, q_: run_one_typed(api_, q_, of))
+    # a tree whose candidates count no links through a shared identifier (IDTrack 0.2.0 from 4ed8ba9 on)
+    counts_links = gen == "d4c2dda" or "bridges" in getattr(__import__("idtrack.results", fromlist=["Candidate"]),
+                                                            "Candidate").__dataclass_fields__
     meta = {
+        "not_compared": [] if counts_links else sorted(NOT_COMPARED),
         "tree": args.tree, "commit": t["commit"], "generation": gen, "interface": of if gen != "d4c2dda" else None,
         "idtrack_file": idtrack.__file__,
         "graph": os.path.basename(graph), "graph_real": os.path.realpath(graph), "corpus": os.path.abspath(corpus),

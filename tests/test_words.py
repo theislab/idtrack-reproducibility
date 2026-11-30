@@ -208,3 +208,59 @@ def test_the_record_s_answer_is_written_beside_the_answer_and_derived_into_a_run
     (plain / "answers").mkdir(parents=True)
     R.write_part(str(plain), 0, 1, rows[1:])
     assert RA.derive(str(plain)) == 0 and not (plain / "record").exists()
+
+
+class Step:
+    def __init__(self, kind, reason=""):
+        self.kind, self.reason = kind, reason
+
+
+class CandNoBridges:
+    """A candidate of IDTrack 0.2.0 from 4ed8ba9 on: no `bridges`, no `bridge_gap`."""
+
+    def __init__(self, path=(), final_path=()):
+        self.gene = self.target = "G1.1"
+        self.path, self.final_path = path, final_path
+
+
+def test_links_through_a_shared_identifier_are_counted_from_the_path_where_the_result_has_no_count():
+    """`bridges` where the candidate has it; else the path's steps that leave a gene through a shared identifier; else
+    None (no explained path: the result states no count). Fails if a step entering a gene is counted, or a count is
+    invented without a path."""
+    old = Cand("G1.1")
+    old.bridges, old.bridge_gap = 2, 7
+    assert W.bridges_of(old) == 2 and W.bridge_gap_of(old) == 7
+    steps = [Step("history"), Step("shared_identifier", W.SHARED_OUT), Step("shared_identifier", "shared_identifier_in"),
+             Step("final")]
+    new = CandNoBridges(path=(0, 1, 2), final_path=(3,))
+    assert W.bridges_of(new, steps) == 1 and W.bridges_of(new) is None and W.bridge_gap_of(new) is None
+    assert W.most_bridges([old, old]) == 2 and W.most_bridges([new]) is None and W.most_bridges([]) is None
+    assert set(W.NOT_COMPARED) == {"bridges", "bridge_gap", "decided_by"}
+
+
+def test_the_class_and_agreement_are_kept_where_the_engine_states_them():
+    r = Result02()
+    assert W.answer_class(r) == (None, None)
+    r.answer_class, r.agreement = "record/single/same/no_fork", "single"
+    row = adapter(Api02(r)).ask(dict(qid="q", id="X", to_release=115))[0]
+    assert (row["flags"]["answer_class"], row["flags"]["agreement"]) == ("record/single/same/no_fork", "single")
+    assert "answer_class" not in adapter(Api02(Result02())).ask(dict(qid="q", id="X"))[0]["flags"]
+
+
+def test_a_corpus_comparison_leaves_out_what_a_tree_states_nothing_of(tmp_path):
+    """A tree whose run names `not_compared` fields: they are left out of both sides, and the report says so."""
+    import gzip
+    from idtrack_reproducibility.corpus import compare as CMP
+
+    def run(path, meta, jump):
+        with gzip.open(path, "wt") as fh:
+            fh.write(json.dumps({"meta": meta}) + "\n")
+            fh.write(json.dumps({"qid": "q", "entry": "convert_identifier", "ok": True,
+                                 "result": {"target_id": ["A"], "the_path": [{"external_jump": jump, "score": 1}]}}) + "\n")
+    run(tmp_path / "a.jsonl.gz", {}, 1)
+    run(tmp_path / "b.jsonl.gz", {"not_compared": ["external_gap", "external_jump", "initial_filter"]}, None)
+    rep = CMP.compare(str(tmp_path / "a.jsonl.gz"), str(tmp_path / "b.jsonl.gz"))
+    assert not rep["groups"] and set(rep["not_compared"]) == {"external_gap", "external_jump", "initial_filter"}
+    assert "not compared: external_jump" in CMP.text(rep)
+    run(tmp_path / "c.jsonl.gz", {}, 2)
+    assert CMP.compare(str(tmp_path / "a.jsonl.gz"), str(tmp_path / "c.jsonl.gz"))["groups"]

@@ -51,12 +51,16 @@ def questions():
     return sorted(out)
 
 
+def _text(x):
+    return "" if x is None else x
+
+
 def row(route, symbol, rel, r, of):
     best = r.view("best") if r.status != "error" else ()
     return dict(route=route, symbol=symbol, from_release=rel if rel is not None else "", status=r.status,
                 best="|".join(sorted({base(c.gene) for c in best})),
                 all="|".join(sorted({base(c.gene) for c in (r.view("all") if r.status != "error" else ())})),
-                bridges=max((c.bridges for c in best), default=""), match=r.match or "",
+                bridges=_text(W.most_bridges(best)), match=r.match or "",
                 fallback=int(bool(W.fallback(r, of))), notes=",".join(W.notes(r, of)))
 
 

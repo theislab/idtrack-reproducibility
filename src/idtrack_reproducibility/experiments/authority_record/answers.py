@@ -8,7 +8,7 @@ Each query line (`qid`, `identifier`, `from_release`, `to_release`) is converted
 (`inference=False`, `allow_bridges=False` before IDTrack 0.2.0: route `idtrack_recorded`) and with inferred links
 (route `idtrack_inferred`), with `explain`, so
 that the databases through which an inferred link passed are kept (`bridge_databases`: the databases of the steps
-`bridge_near` and `bridge_far` of the best targets' paths; `transcript` where a bridge passed through a shared
+`bridge_near` and `bridge_far` of the best targets' paths, `shared_identifier` from IDTrack 0.2.0's 4ed8ba9 on; `transcript` where a bridge passed through a shared
 transcript). Lines are grouped by release and converted with `convert_many`. One row per line and route: the best
 answer's genes without version (`targets`), the status, the codes of the notes, how the identifier matched, whether it was read at
 another release than asked, the bridges on the best paths and an error. Nothing here judges an answer: the scoring
@@ -42,7 +42,7 @@ def bridge_dbs(res):
     for cand in res.best:
         for i in cand.path:
             st = steps[i]
-            if st.kind in ("bridge_near", "bridge_far"):
+            if st.kind in SHARED_IDENTIFIER_STEPS:
                 for nid in (st.source, st.target):
                     n = nodes.get(nid)
                     if n is not None and n.kind in ("ensembl_transcript", "ensembl_translation"):
@@ -61,7 +61,7 @@ def row_of(qid, route, version, res):
     return dict(qid=qid, route=route, idtrack_version=version, status=res.status,
                 notes=",".join(res.note_codes() if new else (res.reasons or ())), match=res.match or "",
                 read_elsewhere=int(bool(res.read_at_fallback if new else res.from_release_fallback)),
-                targets=",".join(tg), n_targets=len(tg), bridges=max((c.bridges for c in best), default=0),
+                targets=",".join(tg), n_targets=len(tg), bridges=links(res, best),
                 bridge_databases=bridge_dbs(res), error="")
 
 
@@ -70,6 +70,22 @@ def switch_off(api):
     `allow_bridges` before (read here, as this module imports nothing of the benchmark package)."""
     import inspect
     return "inference" if "inference" in inspect.signature(type(api).convert_many).parameters else "allow_bridges"
+
+
+# The kinds of the steps of a link through a shared identifier (0.1: `bridge_near`, `bridge_far`; IDTrack 0.2.0 from
+# 4ed8ba9 on: `shared_identifier`, the step that leaves a gene with the reason `shared_identifier_out`).
+SHARED_IDENTIFIER_STEPS = ("bridge_near", "bridge_far", "shared_identifier")
+
+
+def links(res, best):
+    """The most links through a shared identifier on the best candidates' paths: their `bridges` (0.1), else counted
+    from the explained path (a tree whose result has no such field)."""
+    if best and hasattr(best[0], "bridges"):
+        return max((c.bridges for c in best), default=0)
+    steps = res.path.steps if res.path is not None else ()
+    return max((sum(1 for i in list(c.path) + list(c.final_path)
+                    if steps[i].kind == "shared_identifier" and steps[i].reason == "shared_identifier_out")
+                for c in best), default=0)
 
 
 def checkout_version(idtrack):

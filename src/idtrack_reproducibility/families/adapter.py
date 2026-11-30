@@ -24,11 +24,15 @@ trees before 0.2.0), `fallback` (read at another release than the one given), `f
 `flags` (the harness's judge reads these: `no_corresponding`, `no_conversion`, `no_target`, in d4c2dda's names, the
 reference whose dict the judge was written for; every generation fills them; `read_at` holds the text of a range of
 several releases where a result read one; `record_answer` the ids that Ensembl's gene record alone gives, where the
-result carries them, `words.record_answer`, scored apart by `families.record_answer`), `error_type`, `error_mro` (class names, for the rule `expect_error`),
+result carries them, `words.record_answer`, scored apart by `families.record_answer`; `answer_class` and `agreement`,
+the class label and the agreement of origins where the engine states them, kept for the tables of the class),
+`error_type`, `error_mro` (class names, for the rule `expect_error`),
 `error` (message), `traceback`, `seconds` (of the call that gave this view), `calls` (calls made for the line), and
 with `explain` `path` (JSON: per candidate of the view `ensembl_gene`, `target_id`, `entry_gene`, `external_jump`,
 `edges` [source, target, kind, release], `edge_dbs` [`<database>@<assembly>`, ...]: the format the cause classifier
-reads, for both generations).
+reads, for both generations; `external_jump` is the candidate's links through a shared identifier, counted from its
+explained path on a tree from 4ed8ba9 on, whose result has no `bridges`, and `external_gap` None there,
+`words.bridges_of`).
 
 The writer: the families' truth is Ensembl's tables, the annotation's reading, so a tree whose `convert` takes
 `written_by` is asked with `written_by="annotation"` (`words.FAMILIES_WRITTEN_BY`; the load record says so).
@@ -275,6 +279,9 @@ class Adapter:
         rec = W.record_answer(res, view)
         if rec is not None:
             a["flags"]["record_answer"] = rec
+        label, agreement = W.answer_class(res)
+        if label is not None or agreement is not None:  # the class of the answer, for the tables of the class
+            a["flags"].update(answer_class=label, agreement=agreement)
 
     def _ask_convert(self, line, views, explain):
         db = self.database(line.get("final_database"))
@@ -366,8 +373,9 @@ class Adapter:
                 s = steps[i]
                 edges.append([s.source, s.target, s.kind, s.release if s.release is not None else s.new_release])
                 dbs.append([f"{d}@{s.assembly}" for d in s.databases] if s.databases else None)
-            out.append(dict(ensembl_gene=c.gene, target_id=c.target, entry_gene=c.entry_gene, external_jump=c.bridges,
-                            external_gap=c.bridge_gap, score=c.score, edges=edges, edge_dbs=dbs))
+            out.append(dict(ensembl_gene=c.gene, target_id=c.target, entry_gene=c.entry_gene,
+                            external_jump=W.bridges_of(c, steps), external_gap=W.bridge_gap_of(c), score=c.score,
+                            edges=edges, edge_dbs=dbs))
             if len(out) >= keep:
                 break
         return out

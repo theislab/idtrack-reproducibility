@@ -44,7 +44,7 @@ def row(route, s, rel, r, of):
     best = r.view("best") if ok else ()
     return (route, s, "" if rel is None else rel, r.status, "|".join(sorted({base(c.gene) for c in best})),
             "|".join(sorted({base(c.gene) for c in (r.view("all") if ok else ())})),
-            max((c.bridges for c in best), default=""), r.match or "", r.graph_id or "",
+            "" if W.most_bridges(best) is None else W.most_bridges(best), r.match or "", r.graph_id or "",
             "|".join(r.from_databases or ()), r.decided_by or "", int(bool(W.fallback(r, of))),
             ",".join(W.notes(r, of)), len(r.other_readings or ()))
 

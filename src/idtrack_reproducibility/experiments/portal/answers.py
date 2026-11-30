@@ -36,7 +36,9 @@ def ask(api, gid, a, b, bridges, explain=False):
     return r, dict(status=r.status, notes=",".join(W.notes(r, of)), match=r.match or "",
                    best="|".join(sorted({gene(c.target) for c in best})),
                    all="|".join(sorted({gene(c.target) for c in r.candidates})),
-                   best_bridges="|".join(str(c.bridges) for c in sorted(best, key=lambda c: c.target)),
+                   best_bridges="|".join("" if W.bridges_of(c, r.path.steps if r.path is not None else None) is None
+                                         else str(W.bridges_of(c, r.path.steps if r.path is not None else None))
+                                         for c in sorted(best, key=lambda c: c.target)),
                    tie=int(bool(r.tie)), seconds=round(time.monotonic() - t0, 4))
 
 

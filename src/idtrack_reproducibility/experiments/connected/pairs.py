@@ -37,6 +37,7 @@ import sys
 import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.connected import common as C
 from idtrack_reproducibility.experiments.connected import sequence as S
@@ -138,7 +139,7 @@ def answers(graph_path):
             best = r.view("best") if r.candidates else ()
             rows.append(dict(side=what, identifier=q, status=r.status,
                              best_genes=C.join_set(C.base_id(c.gene) for c in best),
-                             bridges=max((c.bridges for c in best), default=0)))
+                             bridges="" if W.most_bridges(best) is None else (W.most_bridges(best) or 0)))
     df = pd.DataFrame(rows)
     df["package_version"] = version
     C.write_tsv(df, os.path.join(C.derived_dir("pairs"), f"idtrack_{version}.tsv.gz"))

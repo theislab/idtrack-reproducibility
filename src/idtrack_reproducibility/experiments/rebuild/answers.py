@@ -34,10 +34,11 @@ def ask(api, gid, rel, to, bridges):
     except Exception as e:  # noqa: BLE001 - an error is an answer: recorded, never raised
         return dict(error=f"{type(e).__name__}: {e}", seconds=round(time.time() - t0, 4))
     taken = [dict(source=b.source, target=b.target, places=b.places, through=[list(x) for x in b.through])
-             for b in (r.path.bridges if r.path is not None else ()) if b.taken]
+             for b in W.shared_identifier_checks(r.path) if b.taken]
     return dict(status=r.status, notes=list(W.notes(r, of)), tie=r.tie, read_at=W.read_at(r, of),
                 fallback=W.fallback(r, of), best=sorted({c.gene for c in r.candidates if c.best}),
-                candidates=[dict(gene=c.gene, best=c.best, bridges=c.bridges, history_steps=c.history_steps)
+                candidates=[dict(gene=c.gene, best=c.best, history_steps=c.history_steps,
+                                 bridges=W.bridges_of(c, r.path.steps if r.path is not None else None))
                             for c in r.candidates], bridges_taken=taken, seconds=round(time.time() - t0, 4))
 
 

@@ -28,6 +28,22 @@ REMOVED_CALLS = {"classify": "API.classify (0.2.0: ConversionTable.summary())"}
 
 INTERFACES = ("0.1", "0.2")
 
+# The kinds of the steps of a link through an identifier two genes carried: 0.1's and 8413d5a's `bridge_near` and
+# `bridge_far`; from 4ed8ba9 on both sides are `shared_identifier`, told apart by their reason (`SHARED_OUT` leaves a
+# gene).
+SHARED_IDENTIFIER_STEPS = ("bridge_near", "bridge_far", "shared_identifier")
+SHARED_OUT = "shared_identifier_out"
+
+# What a comparison of a tree from 4ed8ba9 on with stored answers never compares, and why: the result no longer has
+# the field, or its word means another thing there (`decided_by` was a ranking criterion; from 4ed8ba9 on it is the
+# kind of statement that decided, `None` until the engine states it).
+NOT_COMPARED = {
+    "bridges": "the result of IDTrack 0.2.0 (4ed8ba9 on) has no count of links through a shared identifier",
+    "bridge_gap": "IDTrack 0.2.0 states no release distance between two carriers of an identifier",
+    "decided_by": "0.1's ranking criterion; from 4ed8ba9 on the kind of statement that decided, None until the engine "
+                  "states it",
+}
+
 # The writer of every identifier the benchmark families ask: their truth is Ensembl's tables, the annotation's reading,
 # so a tree whose `convert` takes `written_by` (IDTrack 0.2.0's engine) is asked under it.
 FAMILIES_WRITTEN_BY = "annotation"
@@ -137,3 +153,46 @@ def record_answer(result, view="best"):
     else:
         ids = [x if isinstance(x, str) else (getattr(x, "target", None) or getattr(x, "gene", None)) for x in rec]
     return sorted({str(x) for x in ids if x is not None})
+
+
+def bridges_of(candidate, steps=None):
+    """The links through a shared identifier on a candidate's path: its `bridges` (0.1, 8413d5a); from 4ed8ba9 on,
+    where the result has no such field, the steps of the candidate's explained path (`steps`, the result's
+    `path.steps`) that leave a gene through a shared identifier (kind `shared_identifier`, reason `SHARED_OUT`), or
+    None without an explained path: the result states no count, and the reading waits for the engine's evidence."""
+    n = getattr(candidate, "bridges", None)
+    if n is not None:
+        return n
+    if steps is None:
+        return None
+    idx = list(getattr(candidate, "path", ()) or ()) + list(getattr(candidate, "final_path", ()) or ())
+    return sum(1 for i in idx if steps[i].kind == "shared_identifier" and getattr(steps[i], "reason", "") == SHARED_OUT)
+
+
+def bridge_gap_of(candidate):
+    """0.1's and 8413d5a's release distance of a candidate's links through a shared identifier; None from 4ed8ba9 on,
+    which states none (`NOT_COMPARED`)."""
+    return getattr(candidate, "bridge_gap", None)
+
+
+def shared_identifier_checks(path):
+    """The checks of the links through a shared identifier of an explained path (`shared_identifiers` from 4ed8ba9
+    on, `bridges` before)."""
+    if path is None:
+        return ()
+    return getattr(path, "shared_identifiers", None) or getattr(path, "bridges", None) or ()
+
+
+def answer_class(result):
+    """(the class label, `agreement`) of a result of 0.2.0's engine, for the tables of the class (each None where the
+    result has no such field or the engine does not state it yet)."""
+    return getattr(result, "answer_class", None), getattr(result, "agreement", None)
+
+
+def most_bridges(candidates, steps=None):
+    """The most links through a shared identifier on these candidates' paths (`bridges_of`), or None where a result
+    states no count (a tree from 4ed8ba9 on without an explained path: the reading waits for the engine's evidence)."""
+    counts = [bridges_of(c, steps) for c in candidates]
+    if any(n is None for n in counts):
+        return None
+    return max(counts, default=None)

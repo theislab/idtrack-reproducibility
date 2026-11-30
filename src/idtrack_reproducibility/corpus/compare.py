@@ -24,6 +24,10 @@ calls` and the differing calls grouped by entry and class of difference, with ex
   `final_conversion_details` when only their details do);
 - `value:<field>` for other dict answers, `value` for anything else.
 
+Where a run's header names fields its tree states nothing of (`meta.not_compared`: `external_jump`, `external_gap`,
+`initial_filter` on a tree whose result has no count of links through a shared identifier, IDTrack 0.2.0 from 4ed8ba9
+on), they are left out of both answers, and the report lists them with the reason (`not compared: ...`).
+
 A batch's `classified` is compared where both answers hold it: a tree of IDTrack 0.2.0's interface does not classify a
 batch (0.2.0 removed `API.classify`), and its batch answers are compared by their `results`.
 
@@ -175,18 +179,35 @@ def read_corpus(path):
     return out
 
 
+def without(x, keys):
+    """An answer with the fields `keys` left out at every depth."""
+    if isinstance(x, dict):
+        return {k: without(v, keys) for k, v in x.items() if k not in keys}
+    if isinstance(x, list):
+        return [without(v, keys) for v in x]
+    return x
+
+
 def compare(a: str, b: str, corpus: str | None = None, examples: int = 5) -> dict:
-    A, _ = load(a)
-    B, _ = load(b)
+    A, ma = load(a)
+    B, mb = load(b)
+    from idtrack_reproducibility.corpus.run_corpus import NOT_COMPARED
+    skip = set(ma.get("meta", {}).get("not_compared") or ()) | set(mb.get("meta", {}).get("not_compared") or ())
+    if skip:  # a tree that states nothing of these fields: left out on both sides, and the report says so
+        for D in (A, B):
+            for r in D.values():
+                if r.get("ok") and "result" in r:
+                    r["result"] = without(r["result"], skip)
     report = compare_records(A, B, read_corpus(corpus), examples)
-    return {"a": a, "b": b, **report}
+    return {"a": a, "b": b, "not_compared": {k: NOT_COMPARED.get(k, "") for k in sorted(skip)}, **report}
 
 
 def text(report: dict) -> str:
     """The printed form: the first line is `IDENTICAL (<n> calls)` or `DIFFERENT: <k> of <n> calls`."""
+    nc = "".join(f"not compared: {k} ({why})\n" for k, why in (report.get("not_compared") or {}).items())
     if not report["groups"]:
-        return f"IDENTICAL ({report['calls']} calls)\n"
-    lines = [f"DIFFERENT: {report['differing']} of {report['calls']} calls"]
+        return f"IDENTICAL ({report['calls']} calls)\n" + nc
+    lines = [f"DIFFERENT: {report['differing']} of {report['calls']} calls"] + nc.splitlines()
     for g in report["groups"]:
         lines.append(f"\n== {g['entry']} / {g['kind']}: {g['count']}" + (f"  strata={g['strata']}" if "strata" in g else ""))
         for e in g["examples"]:

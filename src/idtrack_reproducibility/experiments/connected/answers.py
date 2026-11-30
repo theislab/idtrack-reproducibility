@@ -56,7 +56,7 @@ def answer_rows(api, identifiers, database, last, from_release=None):
                 identifier=q, database=database, mode=mode, status=r.status, read_at=W.read_at(r, of) or "",
                 best_genes=C.join_set(C.base_id(c.gene) for c in best),
                 all_genes=C.join_set(C.base_id(c.gene) for c in r.candidates),
-                best_bridges=max((c.bridges for c in best), default=0),
+                best_bridges="" if W.most_bridges(best) is None else (W.most_bridges(best) or 0),
                 entry_genes=C.join_set(C.base_id(c.entry_gene) for c in best),
                 alternative_locus_genes=C.join_set(C.base_id(g) for g in r.alternative_locus_genes),
                 tie=bool(r.tie), notes=",".join(W.notes(r, of)), error=(r.error.type if r.error else ""),
