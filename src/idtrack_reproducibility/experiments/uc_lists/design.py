@@ -7,7 +7,6 @@ import tomllib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DESIGN = os.path.join(HERE, "design.toml")
-FOLD_SALT = "idtrack-fold-2026-11-30:"
 ORGANISMS = ("homo_sapiens", "mus_musculus")
 
 
@@ -25,18 +24,35 @@ def checksum(path):
 
 
 def fold_of(unit):
-    """`open` or `sealed`: the sealed fold of the addendum's point 1 (a series by its accession, a list by its
-    checksum)."""
-    return "sealed" if int(hashlib.sha256((FOLD_SALT + unit).encode()).hexdigest()[:8], 16) % 2 == 1 else "open"
+    """`open` or `sealed`: the shared fold (`experiments.fold`; a series by its accession, a list by its checksum)."""
+    from idtrack_reproducibility.experiments.fold import fold
+    return fold(unit)
 
 
-def area(data, *parts):
-    """`<data>/experiments/uc_lists/<parts>` (the experiment's area of a data root)."""
-    return os.path.join(data, "experiments", "uc_lists", *parts)
+def experiments():
+    """The experiments' location of the data root (the configuration's `experiments`)."""
+    from idtrack_reproducibility import config as CFG
+    return CFG.get().experiments
 
 
-def derived(data, *parts):
-    p = area(data, "derived", *parts)
+def truth():
+    """The benchmarks' truth (the configuration's `truth`; read only)."""
+    from idtrack_reproducibility import config as CFG
+    return CFG.get().truth
+
+
+def other(experiment, *parts):
+    """A path in another experiment's folder (read only)."""
+    return os.path.join(experiments(), experiment, *parts)
+
+
+def area(*parts):
+    """`<experiments>/uc_lists/<parts>`: the experiment's folder, the only place its steps write."""
+    return os.path.join(experiments(), "uc_lists", *parts)
+
+
+def derived(*parts):
+    p = area("derived", *parts)
     os.makedirs(os.path.dirname(p) if os.path.splitext(p)[1] else p, exist_ok=True)
     return p
 

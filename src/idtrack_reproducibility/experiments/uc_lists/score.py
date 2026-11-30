@@ -1,6 +1,6 @@
 """Score every route's answer of every row against the truth, by fold, input, organism and the rows at issue.
 
-    python -m idtrack_reproducibility.experiments.uc_lists.score --data <data root> --version <IDTrack's version>
+    python -m idtrack_reproducibility.experiments.uc_lists.score --label <IDTrack's version>
 
 One rule scores one answer (a set of gene ids at 115) against the truth of the row (`routes.py`):
 
@@ -18,7 +18,7 @@ One rule scores one answer (a set of gene ids at 115) against the truth of the r
 `harm`: a row a route answers wrongly (one other gene, or several genes) where `exact_115` was right or gave nothing:
 a gene put into the wrong row. `at_issue`: the rows `exact_115` does not get right (the rows a route can restore).
 
-Writes `derived/scores/`: `rows.tsv.gz` (per row: truth, every route's outcome, fold), `table.tsv` (per input,
+Writes `derived/scores/<label>/`: `rows.tsv.gz` (per row: truth, every route's outcome, fold), `table.tsv` (per input,
 route: counts, shares with Wilson 95 % intervals, on all rows and on the rows at issue), `pooled.tsv` (per class of
 input, organism, fold and route: shares pooled over inputs with a bootstrap over series), `paired.tsv` (IDTrack's
 routes against each other route on the same rows: the difference of right shares with its bootstrap interval),
@@ -63,21 +63,21 @@ def outcome(truth_class, truth115, answer):
     return "right" if ans <= tr else "wrong"
 
 
-def load(data, version):
-    deposits = D.read_tsv(D.derived(data, "reference", "deposits.tsv"))
+def load(version):
+    deposits = D.read_tsv(D.derived("reference", "deposits.tsv"))
     out = []
     for d in deposits:
         if d["input"] == "deposit":  # a deposit's class by the mode of its truth: order (row identity), set, none
             d = dict(d, input=f"deposit_{d['mode'] or 'none'}")
         c = d["content"]
-        tpath = D.derived(data, "routes", f"{c}.truth.tsv.gz")
+        tpath = D.derived("routes", f"{c}.truth.tsv.gz")
         if not os.path.exists(tpath):
             continue
         truth = {r["row"]: r for r in D.read_tsv(tpath)}
         ans = collections.defaultdict(dict)
-        for r in D.read_tsv(D.derived(data, "routes", f"{c}.tsv.gz")):
+        for r in D.read_tsv(D.derived("routes", f"{c}.tsv.gz")):
             ans[r["row"]][r["route"]] = r
-        ipath = D.derived(data, "answers", f"idtrack_{version}", f"{c}.tsv.gz")
+        ipath = D.derived("answers", f"idtrack_{version}", f"{c}.tsv.gz")
         if d["fold"] == "open" and os.path.exists(ipath):
             for r in D.read_tsv(ipath):
                 ans[r["row"]][r["route"]] = r
@@ -100,11 +100,11 @@ def boot_ci(units, stat, n, seed):
     return round(vals[int(0.025 * len(vals))], 6), round(vals[min(len(vals) - 1, int(0.975 * len(vals)))], 6)
 
 
-def build(data, version):
+def build(version):
     des = D.design()
     nboot, seed = des["score"]["bootstrap"], des["dating"]["seed"]
-    loaded = load(data, version)
-    out = D.derived(data, "scores")
+    loaded = load(version)
+    out = D.derived("scores", version)
     rows_out, table = [], []
     per_unit = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))
     for d, truth, ans in loaded:
@@ -209,9 +209,9 @@ def build(data, version):
                                        b_only=sum(1 for x in recs if (not issue or x["at_issue"]) and x[b] == "right" and x[a] != "right"),
                                        diff=round((da - db) / n, 6), lo=lo, hi=hi, units=len(ul)))
     D.write_tsv(os.path.join(out, "paired.tsv"), paired)
-    D.write_tsv(os.path.join(out, "dating.tsv"), dating(data, version))
+    D.write_tsv(os.path.join(out, "dating.tsv"), dating(version))
     D.write_tsv(os.path.join(out, "agreement.tsv"), agreement(loaded))
-    ex, faults = examples(data, rows_out)
+    ex, faults = examples(rows_out)
     D.write_tsv(os.path.join(out, "examples.tsv"), ex)
     D.write_tsv(os.path.join(out, "faults.tsv"), faults)
     return out
@@ -222,7 +222,7 @@ def _place(T, g):
     return (r["seqname"], int(r["start"]), int(r["end"]), r["strand"]) if r and r["start"].isdigit() else None
 
 
-def examples(data, rows_out):
+def examples(rows_out):
     """Named examples by a rule fixed before looking, on the open half and the deposits read by order (row identity):
     per kind, the tokens held by the most series (then the most deposits, then the token): `restored` (exact_115 not
     right, idtrack_selfdated right), `careful_too` (of those, table_hand right as well), `idtrack_only` (table_hand
@@ -232,7 +232,7 @@ def examples(data, rows_out):
     another release), whether it overlaps the truth's gene (`place`: same sequence and strand and overlapping, the last
     release's coordinates of each; else `elsewhere`), and the names of both at 115."""
     from idtrack_reproducibility.experiments.uc_lists.tables import Tables
-    deposits = {d["content"]: d for d in D.read_tsv(D.derived(data, "reference", "deposits.tsv"))}
+    deposits = {d["content"]: d for d in D.read_tsv(D.derived("reference", "deposits.tsv"))}
     mine = [r for r in rows_out if r["fold"] == "open" and r["input"] == "deposit_order" and "idtrack_selfdated" in r]
     kinds = {
         "restored": lambda r: r["exact_115"] != "right" and r["idtrack_selfdated"] == "right",
@@ -265,7 +265,7 @@ def examples(data, rows_out):
                 continue
             org = r["organism"]
             if org not in tables:
-                tables[org] = Tables(data, org)
+                tables[org] = Tables(org)
             T = tables[org]
             ans = r[route + "_answer"].split()
             had = any((a, r["token"]) in T.pair_mask for a in ans)
@@ -285,13 +285,13 @@ def examples(data, rows_out):
     return out, faults
 
 
-def dating(data, version):
+def dating(version):
     """Per input: the reference's band (the truth of its release), the release found by hand and whether the band
     holds it; on the open half IDTrack's own dating (the first release of its band) and whether the band holds it."""
-    rel = {r["content"]: r for r in D.read_tsv(D.derived(data, "routes", "releases.tsv"))}
-    deposits = {d["content"]: d for d in D.read_tsv(D.derived(data, "reference", "deposits.tsv"))}
+    rel = {r["content"]: r for r in D.read_tsv(D.derived("routes", "releases.tsv"))}
+    deposits = {d["content"]: d for d in D.read_tsv(D.derived("reference", "deposits.tsv"))}
     idt = {}
-    folder = D.derived(data, "answers", f"idtrack_{version}", "dating")
+    folder = D.derived("answers", f"idtrack_{version}", "dating")
     for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
         for r in D.read_tsv(os.path.join(folder, f)):
             idt[r["content"]] = r
@@ -330,10 +330,9 @@ def agreement(loaded):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--data", required=True)
-    ap.add_argument("--version", required=True)
+    ap.add_argument("--label", required=True, help="IDTrack's version: the answers read and the outputs' folder")
     a = ap.parse_args(argv)
-    print(build(a.data, a.version))
+    print(build(a.label))
 
 
 if __name__ == "__main__":

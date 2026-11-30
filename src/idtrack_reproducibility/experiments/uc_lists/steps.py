@@ -1,50 +1,94 @@
-"""The steps of the experiment uc_lists, in order (docs/experiments/uc_lists.md, "How to run").
+"""The steps of the experiment uc_lists, in order, its headline tables and its sources (docs/experiments/uc_lists.md,
+"Reproduce"; the spine, `experiments/spine.py`, docs/reproduce.md). Memory is the measured peak plus a quarter,
+rounded up; time twice the measured time, at least half an hour (`measured` names the run: the pilot's jobs and
+login-node runs of 2026-11-30, each timed with its peak resident memory by `scripts/measured` of the pilot)."""
+from idtrack_reproducibility.experiments.spine import Step
 
-Each step: `name`; `module` (run as `python -m <module> <args>`); `args` (placeholders: `<data>` the experiment's data
-root, `<survey>` the survey's area of the benchmarks' data root, `<truth>` its truth folder, `<authority>` the
-authority experiment's raw store, `<graph_<organism>>` a released graph of IDTrack, `<version>` IDTrack's version);
-`writes` (under `<data>/experiments/uc_lists/`); `after` (the steps it reads); `cores`, `memory_gb` and `hours` (as
-measured on the pilot, rounded up); `fetches` (whether it uses the network); `package` (whether IDTrack runs: such a
-step runs in IDTrack's environment and is made again when IDTrack changes); `organisms`.
-"""
-
-_P = "idtrack_reproducibility.experiments.uc_lists."
-_BOTH = ["homo_sapiens", "mus_musculus"]
+ORGANISMS = ("homo_sapiens", "mus_musculus")
+TRUTH = ("truth/{organism}/gtf",)
+HISTORY = ("truth/homo_sapiens/gtf", "truth/mus_musculus/gtf", "truth/homo_sapiens/core", "truth/mus_musculus/core",
+           "truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi")
 
 STEPS = [
-    dict(name="import", module=_P + "store", args=["import", "--data", "<data>", "--from", "<SOURCES.tsv> ..."],
-         writes=["raw/"], after=[], cores=1, memory_gb=1, hours=0.1, fetches=False, package=False, organisms=_BOTH),
-    dict(name="fetch", module=_P + "store", args=["fetch", "--data", "<data>", "<address> ..."], writes=["raw/"],
-         after=[], cores=1, memory_gb=1, hours=0.2, fetches=True, package=False, organisms=_BOTH),
-    dict(name="tables_human", module=_P + "tables", args=["--truth", "<truth>", "--data", "<data>", "--organism",
-                                                          "homo_sapiens"],
-         writes=["derived/tables/homo_sapiens/"], after=[], cores=1, memory_gb=3, hours=0.1, fetches=False,
-         package=False, organisms=["homo_sapiens"]),
-    dict(name="tables_mouse", module=_P + "tables", args=["--truth", "<truth>", "--data", "<data>", "--organism",
-                                                          "mus_musculus"],
-         writes=["derived/tables/mus_musculus/"], after=[], cores=1, memory_gb=3, hours=0.1, fetches=False,
-         package=False, organisms=["mus_musculus"]),
-    dict(name="frame", module=_P + "frame", args=["--survey", "<survey>", "--data", "<data>"],
-         writes=["derived/frame/"], after=[], cores=1, memory_gb=2, hours=1.0, fetches=False, package=False,
-         organisms=_BOTH),
-    dict(name="vendor", module=_P + "vendor", args=["--data", "<data>"], writes=["derived/vendor/", "derived/frame/rows/"],
-         after=["import"], cores=1, memory_gb=2, hours=0.1, fetches=False, package=False, organisms=_BOTH),
-    dict(name="reference", module=_P + "reference", args=["--data", "<data>"], writes=["derived/reference/"],
-         after=["frame", "vendor", "tables_human", "tables_mouse"], cores=1, memory_gb=4, hours=0.5, fetches=False,
-         package=False, organisms=_BOTH),
-    dict(name="routes", module=_P + "routes", args=["--data", "<data>", "--truth", "<truth>", "--authority",
-                                                    "<authority>", "--survey", "<survey>"],
-         writes=["derived/routes/"], after=["reference"], cores=1, memory_gb=12, hours=1.0, fetches=False,
-         package=False, organisms=_BOTH),
-    dict(name="answers_human", module=_P + "answers", args=["--data", "<data>", "--organism", "homo_sapiens", "--graph",
-                                                            "<graph_homo_sapiens>"],
-         writes=["derived/answers/idtrack_<version>/"], after=["reference"], cores=1, memory_gb=6, hours=2.0,
-         fetches=False, package=True, organisms=["homo_sapiens"]),
-    dict(name="answers_mouse", module=_P + "answers", args=["--data", "<data>", "--organism", "mus_musculus", "--graph",
-                                                            "<graph_mus_musculus>"],
-         writes=["derived/answers/idtrack_<version>/"], after=["reference"], cores=1, memory_gb=5, hours=2.0,
-         fetches=False, package=True, organisms=["mus_musculus"]),
-    dict(name="score", module=_P + "score", args=["--data", "<data>", "--version", "<version>"],
-         writes=["derived/scores/"], after=["routes", "answers_human", "answers_mouse"], cores=1, memory_gb=4,
-         hours=0.3, fetches=False, package=False, organisms=_BOTH),
+    Step("fetch", ".store", "the vendor's six sample matrices, GENCODE's GTFs of twenty releases, the GEO files of "
+                            "the end-to-end deposit and of the candidates for it",
+         args=("fetch", "--all"), writes=("raw/index.tsv",), fetches=True, memory_gb=1, hours=0.5,
+         measured="the store's index: 41 addresses, 1.0 GB, about 15 minutes at one connection and a pause"),
+    Step("tables", ".tables", "Ensembl's gene tables of releases 48 to 115 as presence tables of ids and names",
+         args=("--organism", "{organism}"), organisms=ORGANISMS, reads=TRUTH,
+         writes=("derived/tables/{organism}/pairs.tsv.gz", "derived/tables/{organism}/genes.tsv.gz",
+                 "derived/tables/{organism}/meta.json"),
+         memory_gb=4, hours=0.5, measured="the pilot: under two minutes each (peak in MEASURED below)"),
+    Step("gencode", ".tables", "the names of GENCODE's GTF of every release the store holds",
+         args=("--organism", "{organism}", "--gencode"), organisms=ORGANISMS, after=("fetch",),
+         writes=("derived/tables/{organism}/gencode/*.tsv.gz",), memory_gb=2, hours=0.5,
+         measured="the pilot: under five minutes each"),
+    Step("frame", ".frame", "the survey's stored lists read again: the symbol-only deposits and the reference library",
+         after=("survey:fetch",), reads=("experiments/survey/records", "experiments/survey/raw"),
+         writes=("derived/frame/lists.tsv", "derived/frame/meta.json", "derived/frame/rows/*.tsv.gz"),
+         memory_gb=2, hours=1, measured="the pilot: 25 minutes on the login node (3,341 files of the survey's store)"),
+    Step("vendor", ".vendor", "the vendor's lists with their counts: whole, detected, variable, random",
+         after=("fetch",), writes=("derived/vendor/lists.tsv", "derived/vendor/genes/*.tsv.gz",
+                                   "derived/vendor/rows/*.tsv.gz"),
+         memory_gb=2, hours=0.5, measured="the pilot: 13 seconds"),
+    Step("published", ".published", "the LINCS L1000 gene table read by its symbols, judged by its authors' numbers",
+         after=("vocabularies:fetch", "authority_record:ncbi"),
+         writes=("derived/published/lists.tsv", "derived/published/rows/*.tsv.gz"), memory_gb=2, hours=0.5,
+         measured="the pilot: seconds"),
+    Step("reference", ".reference", "truth T1: each deposit's reference list, each row's gene id, the reference's release",
+         after=("frame", "vendor", "published", "tables"),
+         writes=("derived/reference/deposits.tsv", "derived/reference/candidates.tsv", "derived/reference/rows/*.tsv.gz"),
+         memory_gb=4, hours=0.5, measured="the pilot: 1:46 minutes on the login node"),
+    Step("routes", ".routes", "every route without IDTrack per row, the truth at 115 in three tiers, T2",
+         after=("reference", "tables", "gencode", "authority_record:fetch", "survey:fetch"), reads=HISTORY,
+         writes=("derived/routes/releases.tsv", "derived/routes/*.tsv.gz"), memory_gb=11, hours=0.5,
+         measured="job 44130864: 4:09 minutes, 8.5 GB at most"),
+    Step("answers", ".answers", "IDTrack's answers on the open half: undated, dated by itself, given the release",
+         args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"), organisms=ORGANISMS,
+         after=("reference",), package=True, env="idtrack",
+         writes=("derived/answers/idtrack_{label}/*.tsv.gz", "derived/answers/idtrack_{label}/dating/*.tsv"),
+         memory_gb=3, hours=3,
+         measured="the pilot on the login node: about 4 minutes a deposit of 40,000 rows (six calls of convert_many); "
+                  "human 14 inputs, mouse 26, about 1:20 h for mouse in one process; the graph loads in 5 s, 1.5 GB"),
+    Step("score", ".score", "every route scored per row; pooled shares, paired differences, dating, T1 against T2, "
+                            "named examples, IDTrack's faults",
+         args=("--label", "{label}"), after=("routes", "answers"), package=True,
+         writes=("derived/scores/{label}/rows.tsv.gz", "derived/scores/{label}/table.tsv",
+                 "derived/scores/{label}/pooled.tsv", "derived/scores/{label}/paired.tsv",
+                 "derived/scores/{label}/dating.tsv", "derived/scores/{label}/agreement.tsv",
+                 "derived/scores/{label}/examples.tsv", "derived/scores/{label}/faults.tsv"),
+         memory_gb=6, hours=0.5, measured="the pilot: 2:43 minutes on the login node"),
+    Step("endtoend", ".endtoend", "one deposit joined to the portal's pinned genes: genes, molecules, markers",
+         args=("--label", "{label}"), after=("score", "fetch", "vocabularies:fetch"), package=True,
+         writes=("derived/endtoend/{label}/GSE163837/summary.tsv", "derived/endtoend/{label}/GSE163837/markers.tsv",
+                 "derived/endtoend/{label}/GSE163837/genes.tsv.gz"),
+         memory_gb=4, hours=0.5, measured="the pilot: under a minute"),
+]
+
+PUBLISH = ["derived/scores/{label}/pooled.tsv", "derived/scores/{label}/table.tsv", "derived/scores/{label}/paired.tsv",
+           "derived/scores/{label}/dating.tsv", "derived/scores/{label}/agreement.tsv",
+           "derived/scores/{label}/examples.tsv", "derived/scores/{label}/faults.tsv",
+           "derived/endtoend/{label}/GSE163837/summary.tsv", "derived/endtoend/{label}/GSE163837/markers.tsv",
+           "derived/reference/deposits.tsv", "derived/routes/releases.tsv"]
+
+ENVIRONMENTS = {}
+
+HELPERS = {}
+
+# The store (raw/ 1.6 GB: the GENCODE files 0.9 GB, the matrices and the imported files) and the derived tables (0.6
+# GB), as measured.
+DISK_GB = 2.2
+
+# (pattern of a stored path, source, reproducible, why): the first that matches (experiments/sources.py).
+SOURCES = [
+    ("*.failed_*", "a response that was not a 200, kept", "stored", "a failure of one day"),
+    ("cf.10xgenomics.com/*", "the vendor's public sample files", "exact", "files of a fixed sample release"),
+    ("ftp.ebi.ac.uk/pub/databases/gencode/*", "GENCODE's annotation files", "exact", "a numbered release"),
+    ("ftp.ensembl.org/*", "Ensembl's FTP site: GTFs (imported, read by no step)", "exact", "an archived release"),
+    ("storage.googleapis.com/adult-gtex/*", "GTEx's release files (imported, read by no step)", "exact",
+     "a numbered release"),
+    ("ftp.ncbi.nlm.nih.gov/geo/*/index.html", "GEO's listings of series' folders", "stored",
+     "a series' folder can gain or replace files"),
+    ("ftp.ncbi.nlm.nih.gov/geo/*", "GEO's supplementary files of series and samples", "stored",
+     "a series' files can be added or replaced"),
 ]

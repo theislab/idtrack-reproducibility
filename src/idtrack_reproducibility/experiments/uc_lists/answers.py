@@ -1,7 +1,7 @@
-"""IDTrack's answers for every row of every deposit (and every list of the dating), named by the package's version.
+"""IDTrack's answers for every row of every deposit and list of the open half, named by IDTrack's version label.
 
-    python -m idtrack_reproducibility.experiments.uc_lists.answers --data <data root> --organism homo_sapiens \
-        --graph <graph file> [--only <content> ...]
+    python -m idtrack_reproducibility.experiments.uc_lists.answers --organism homo_sapiens --graph <graph file> \
+        --label <IDTrack's version> [--only <content> ...] [--force]
 
 Run in IDTrack's own environment with the package on the path and a released graph (about 2.5 GB in memory). Three
 routes, each a call of `API.convert_many` to release 115 and `final_database="base_ensembl_gene"`:
@@ -14,9 +14,9 @@ routes, each a call of `API.convert_many` to release 115 and `final_database="ba
 
 Only deposits of the open half are asked (the sealed half is kept unseen: no answer of IDTrack is made for it).
 Each with inferred links allowed (the default) and, apart, with recorded links only (`allow_bridges=False`, route
-names ending `_recorded`). Writes `derived/answers/idtrack_<version>/<content>.tsv.gz` (row, token, route,
+names ending `_recorded`). Writes `derived/answers/idtrack_<label>/<content>.tsv.gz` (row, token, route,
 release_read, answer, status, detail: IDTrack's status, reason and the rule that decided) and
-`derived/answers/idtrack_<version>/dating/<content>.tsv` (per deposit: the band, margin, counts at the top five
+`derived/answers/idtrack_<label>/dating/<content>.tsv` (per deposit: the band, margin, counts at the top five
 releases).
 A deposit whose file exists is not asked again (a rerun continues).
 """
@@ -26,32 +26,21 @@ import os
 from idtrack_reproducibility.experiments.uc_lists import design as D
 
 
-def version_label():
-    from importlib.metadata import PackageNotFoundError, version
-    try:
-        v = version("idtrack")
-    except PackageNotFoundError:
-        import idtrack
-        v = getattr(idtrack, "__version__", "path")
-    return os.environ.get("IDTRACK_VERSION_LABEL", v)
-
-
-def run(data, organism, graph, only=None):
+def run(organism, graph, label, only=None, force=False):
     from idtrack import API
     api = API.load(graph)
-    ver = version_label()
-    out = D.derived(data, "answers", f"idtrack_{ver}")
-    deposits = [d for d in D.read_tsv(D.derived(data, "reference", "deposits.tsv"))
+    out = D.derived("answers", f"idtrack_{label}")
+    deposits = [d for d in D.read_tsv(D.derived("reference", "deposits.tsv"))
                 if d["organism"] == organism and d["fold"] == "open" and (not only or d["content"] in only)]
     dating = {}
     os.makedirs(os.path.join(out, "dating"), exist_ok=True)
     for d in deposits:
         dpath = os.path.join(out, "dating", f"{d['content']}.tsv")
-        if os.path.exists(dpath):
+        if os.path.exists(dpath) and not force:
             dating[d["content"]] = D.read_tsv(dpath)[0]
         content = d["content"]
         path = os.path.join(out, f"{content}.tsv.gz")
-        trows = D.read_tsv(D.derived(data, "reference", "rows", f"{content}.tsv.gz"))
+        trows = D.read_tsv(D.derived("reference", "rows", f"{content}.tsv.gz"))
         tokens = [r["token"] for r in trows]
         distinct = list(dict.fromkeys(tokens))
         if content not in dating:
@@ -59,9 +48,9 @@ def run(data, organism, graph, only=None):
             dating[content] = dict(content=content, organism=organism, band=" ".join(map(str, si.band)),
                                    margin=si.margin if si.margin is not None else "", found=si.identifiers,
                                    not_found=si.not_found, top=" ".join(f"{o}:{c}" for o, c in si.counts[:5]))
-        if not os.path.exists(dpath):
+        if force or not os.path.exists(dpath):
             D.write_tsv(dpath, [dating[content]])
-        if os.path.exists(path):
+        if os.path.exists(path) and not force:
             continue
         band = dating[content]["band"].split()
         selfd = int(band[0]) if band else None
@@ -89,12 +78,13 @@ def run(data, organism, graph, only=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--data", required=True)
     ap.add_argument("--organism", required=True, choices=D.ORGANISMS)
     ap.add_argument("--graph", required=True)
+    ap.add_argument("--label", required=True, help="IDTrack's version: it names the outputs")
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--force", action="store_true", help="ask again what is stored")
     a = ap.parse_args(argv)
-    print(run(a.data, a.organism, a.graph, a.only))
+    print(run(a.organism, a.graph, a.label, a.only, a.force))
 
 
 if __name__ == "__main__":

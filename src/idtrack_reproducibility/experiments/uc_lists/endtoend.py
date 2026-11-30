@@ -1,8 +1,7 @@
 """End to end: one real symbol-only deposit joined to the largest portal's current gene reference, with and without
 re-keying: genes and molecules recovered, and the markers of its labelled cell types present under the right id.
 
-    python -m idtrack_reproducibility.experiments.uc_lists.endtoend --data <data root> --survey <experiments>/survey \
-        --pin <the portal's pinned gene file> --version <IDTrack's version> --series GSE163837
+    python -m idtrack_reproducibility.experiments.uc_lists.endtoend --label <IDTrack's version> [--series GSE163837]
 
 The deposit is chosen by a rule fixed before any of its rows was scored: among the open symbol-only deposits whose rows
 the reference reads by order (row identity), the one whose series holds a matrix and a table of its cells with the
@@ -10,7 +9,7 @@ authors' labels of cell types, with the smallest download (GSE163837's sample GS
 hold hashtags or genotypes only, or their matrix is larger). Reads the
 deposit's list (the survey's store), matrix, barcodes and table of cells (this experiment's store), the truth and the
 routes of its rows (`routes.py`, `answers.py`), and the portal's pinned gene file (its schema 7.0 reference, read
-only). Writes `derived/endtoend/<series>/`:
+only). Writes `derived/endtoend/<label>/<series>/`:
 
 - `genes.tsv.gz`: per row, its token, its truth at 115, its molecules and cells, and each route's id;
 - `summary.tsv`: per route, the rows, distinct genes and molecules that land on the right gene of the pin, on a wrong
@@ -44,6 +43,9 @@ DEPOSITS = {
                       label="Cluster", organism="mus_musculus"),
 }
 MIN_CELLS, N_MARKERS = 50, 20
+# The portal's pinned gene reference of its schema 7.0 (Ensembl 114), in the vocabularies experiment's store.
+PIN = {"homo_sapiens": ("cxg_pin_7.0_hs", "genes_homo_sapiens.csv.gz"),
+       "mus_musculus": ("cxg_pin_7.0_mm", "genes_mus_musculus.csv.gz")}
 
 
 def read_pin(path):
@@ -56,7 +58,8 @@ def read_pin(path):
     return ids, names
 
 
-def build(data, survey, pin, version, series):
+def build(version, series):
+    survey, pin = D.other("survey"), D.other("vocabularies", "raw", *PIN[DEPOSITS[series]["organism"]])
     spec = DEPOSITS[series]
     from idtrack_reproducibility.experiments.uc_lists import frame as F
     from idtrack_reproducibility.experiments.survey import reader as R
@@ -64,27 +67,27 @@ def build(data, survey, pin, version, series):
         raw = fh.read()
     rows = F.ordered_rows(raw, R.read_list(raw, os.path.basename(spec["list"])))
     content = F.content_key(rows)
-    truth = {int(r["row"]): r for r in D.read_tsv(D.derived(data, "routes", f"{content}.truth.tsv.gz"))}
+    truth = {int(r["row"]): r for r in D.read_tsv(D.derived("routes", f"{content}.truth.tsv.gz"))}
     answers = collections.defaultdict(dict)
-    for p in (D.derived(data, "routes", f"{content}.tsv.gz"),
-              D.derived(data, "answers", f"idtrack_{version}", f"{content}.tsv.gz")):
+    for p in (D.derived("routes", f"{content}.tsv.gz"),
+              D.derived("answers", f"idtrack_{version}", f"{content}.tsv.gz")):
         if os.path.exists(p):
             for r in D.read_tsv(p):
                 answers[r["route"]][int(r["row"])] = r["answer"]
     pin_ids, pin_names = read_pin(pin)
     answers["exact_pin"] = {i: " ".join(sorted(pin_names.get(t, ()))) for i, (_, t) in enumerate(rows)}
-    mat = scipy.io.mmread(io.BytesIO(gzip.decompress(open(S.local(data, spec["matrix"]), "rb").read()))).tocsr()
+    mat = scipy.io.mmread(io.BytesIO(gzip.decompress(open(S.local(spec["matrix"]), "rb").read()))).tocsr()
     if mat.shape[0] != len(rows):
         raise SystemExit(f"matrix rows {mat.shape[0]} differ from the list's {len(rows)}")
-    with gzip.open(S.local(data, spec["barcodes"]), "rt") as fh:
+    with gzip.open(S.local(spec["barcodes"]), "rt") as fh:
         barcodes = [x.strip().split("\t")[0] for x in fh if x.strip()]
-    with gzip.open(S.local(data, spec["cells"]), "rt") as fh:
+    with gzip.open(S.local(spec["cells"]), "rt") as fh:
         cells = {r[spec["cell_key"]]: r[spec["label"]] for r in csv.DictReader(fh, delimiter="\t")}
     labels = np.array([cells.get(b + spec.get("barcode_suffix", ""), "") for b in barcodes], dtype=object)
     labelled = labels != ""
     mol = np.asarray(mat.sum(axis=1)).ravel()
     ncell = np.asarray((mat > 0).sum(axis=1)).ravel()
-    out = D.derived(data, "endtoend", series)
+    out = D.derived("endtoend", version, series)
     os.makedirs(out, exist_ok=True)
     route_names = sorted(answers)
     # per route: where each row lands
@@ -142,13 +145,10 @@ def build(data, survey, pin, version, series):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--data", required=True)
-    ap.add_argument("--survey", required=True)
-    ap.add_argument("--pin", required=True)
-    ap.add_argument("--version", required=True)
+    ap.add_argument("--label", required=True, help="IDTrack's version: the answers read and the outputs' folder")
     ap.add_argument("--series", default="GSE163837", choices=sorted(DEPOSITS))
     a = ap.parse_args(argv)
-    print(build(a.data, a.survey, a.pin, a.version, a.series))
+    print(build(a.label, a.series))
 
 
 if __name__ == "__main__":

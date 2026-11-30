@@ -1,6 +1,6 @@
 """The vendor's lists with their counts, stripped of their ids, whole and partial (design.toml, [dating]).
 
-    python -m idtrack_reproducibility.experiments.uc_lists.vendor --data <data root>
+    python -m idtrack_reproducibility.experiments.uc_lists.vendor
 
 Reads the vendor's filtered matrices of the store (`VENDOR`: address, organism, the package the vendor names); writes
 `derived/vendor/`:
@@ -9,7 +9,7 @@ Reads the vendor's filtered matrices of the store (`VENDOR`: address, organism, 
   with at least one molecule, and the variance over cells of log1p of the counts per 10,000;
 - `lists.tsv`: the lists made from each (`whole`; `detected`: genes with a molecule in at least `detected_min_cells`
   cells; `variable`: the `n_variable` detected genes of largest variance; `random`: `n_random` genes drawn with the
-  seed), each written as the frame writes a list (`derived/frame/rows/<content>.tsv.gz`, the vendor's id beside each
+  seed), each written as the frame writes a list (`derived/vendor/rows/<content>.tsv.gz`, the vendor's id beside each
   symbol: the truth of the row), with its fold (by the checksum of the whole list, so that a list and its parts
   share a half) and its vendor statement.
 """
@@ -73,14 +73,14 @@ def gene_stats(mat):
     return total, cells, var
 
 
-def build(data):
+def build():
     des = D.design()["dating"]
-    out = D.derived(data, "vendor")
+    out = D.derived("vendor")
     os.makedirs(os.path.join(out, "genes"), exist_ok=True)
-    rows_dir = D.derived(data, "frame", "rows")
+    rows_dir = D.derived("vendor", "rows")
     lists = []
     for name, (address, org, package) in VENDOR.items():
-        feats, mat = read_tar(S.local(data, address))
+        feats, mat = read_tar(S.local(address))
         keep = [i for i, f in enumerate(feats) if not f[2] or f[2] == "Gene Expression"]
         total, cells, var = gene_stats(mat)
         genes = [dict(row=k, gene_id=feats[i][0].split(".")[0], symbol=feats[i][1], molecules=int(total[i]),
@@ -107,9 +107,8 @@ def build(data):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--data", required=True)
     a = ap.parse_args(argv)
-    print(build(a.data))
+    print(build())
 
 
 if __name__ == "__main__":

@@ -1,0 +1,46 @@
+# The addresses the steps read, fetched once into the store (store.py fetch --all); see docs/experiments/uc_lists.md.
+# The vendor's filtered matrices of six public samples (vendor.py)
+https://cf.10xgenomics.com/samples/cell-exp/1.1.0/pbmc3k/pbmc3k_filtered_gene_bc_matrices.tar.gz
+https://cf.10xgenomics.com/samples/cell-exp/2.1.0/neurons_900/neurons_900_filtered_gene_bc_matrices.tar.gz
+https://cf.10xgenomics.com/samples/cell-exp/2.1.0/pbmc4k/pbmc4k_filtered_gene_bc_matrices.tar.gz
+https://cf.10xgenomics.com/samples/cell-exp/3.0.0/heart_1k_v3/heart_1k_v3_filtered_feature_bc_matrix.tar.gz
+https://cf.10xgenomics.com/samples/cell-exp/3.0.0/pbmc_1k_v3/pbmc_1k_v3_filtered_feature_bc_matrix.tar.gz
+https://cf.10xgenomics.com/samples/cell-exp/6.1.0/500_PBMC_3p_LT_Chromium_X/500_PBMC_3p_LT_Chromium_X_filtered_feature_bc_matrix.tar.gz
+# GENCODE's annotation of the releases a table route reads (tables.py --gencode)
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_31/gencode.v31.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_32/gencode.v32.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_33/gencode.v33.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_43/gencode.v43.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_44/gencode.v44.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_45/gencode.v45.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_46/gencode.v46.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_47/gencode.v47.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_49/gencode.v49.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M22/gencode.vM22.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M23/gencode.vM23.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M24/gencode.vM24.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M25/gencode.vM25.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M26/gencode.vM26.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M31/gencode.vM31.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M33/gencode.vM33.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M36/gencode.vM36.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M37/gencode.vM37.annotation.gtf.gz
+https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M38/gencode.vM38.annotation.gtf.gz
+# GEO: the listings and tables of cells of the open deposits read by order, from which the end-to-end deposit is chosen
+https://ftp.ncbi.nlm.nih.gov/geo/series/GSE163nnn/GSE163837/suppl/
+https://ftp.ncbi.nlm.nih.gov/geo/series/GSE163nnn/GSE163837/suppl/filelist.txt
+https://ftp.ncbi.nlm.nih.gov/geo/series/GSE163nnn/GSE163837/suppl/GSE163837_scRNA-Seq.SoupX.metadata.txt.gz
+https://ftp.ncbi.nlm.nih.gov/geo/series/GSE195nnn/GSE195887/suppl/
+https://ftp.ncbi.nlm.nih.gov/geo/series/GSE195nnn/GSE195887/suppl/GSE195887_matedata.csv.gz
+https://ftp.ncbi.nlm.nih.gov/geo/series/GSE211nnn/GSE211701/suppl/
+https://ftp.ncbi.nlm.nih.gov/geo/series/GSE300nnn/GSE300978/suppl/
+https://ftp.ncbi.nlm.nih.gov/geo/series/GSE309nnn/GSE309239/suppl/
+https://ftp.ncbi.nlm.nih.gov/geo/series/GSE330nnn/GSE330985/suppl/
+https://ftp.ncbi.nlm.nih.gov/geo/series/GSE330nnn/GSE330985/suppl/GSE330985_cell_metadata.tsv.gz
+https://ftp.ncbi.nlm.nih.gov/geo/series/GSE347nnn/GSE347935/suppl/
+https://ftp.ncbi.nlm.nih.gov/geo/series/GSE347nnn/GSE347935/suppl/GSE347935_cell_metadata.tsv.gz
+https://ftp.ncbi.nlm.nih.gov/geo/series/GSE347nnn/GSE347935/suppl/GSE347935_cells.tsv.gz
+# GEO: the end-to-end deposit's matrix and barcodes (endtoend.py)
+https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM4988nnn/GSM4988080/suppl/GSM4988080_GFP.barcodes.tsv.gz
+https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM4988nnn/GSM4988080/suppl/GSM4988080_GFP.matrix.mtx.gz

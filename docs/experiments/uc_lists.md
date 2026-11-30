@@ -24,55 +24,52 @@ Every route gives each row a set of gene ids at 115 (`routes.py`, `answers.py`):
 
 | route | what a reader does | what it needs |
 | --- | --- | --- |
-| `exact_115` | join the names to a current table (its names; an unnamed gene by its id) | nothing |
+| `exact_115` | join the names to a current table: GENCODE's names of release 115 (as a current atlas shows them), or a gene's id | nothing |
 | `committee` | the committee's updater (approved, else a unique previous symbol, else a unique alias, else a withdrawn symbol merged into one entry), then the entry's own Ensembl id | the committee's current file |
 | `updater_115` | the updater, then the current names | the committee's current file |
 | `two_line` | a token that is an Ensembl id by id, every other by `updater_115` | the committee's current file |
-| `table_right` | the names read in Ensembl's table of r*, each gene carried to 115 by the gene-level record walked (the release-aware baseline) | the right release and its table |
+| `table_right` | the names read in the annotation of r* (GENCODE's GTF of that release where it has one: it names the genes Ensembl's own GTF leaves unnamed from release 98 on, as the vendor's references since 2020-A do; else Ensembl's table), each gene carried to 115 by the gene-level record walked (the release-aware baseline) | the right release and its file |
 | `table_right_join` | the same without the walk (kept where release 115 lists the gene) | the right release |
+| `table_right_tiers` | as `table_right`, and where the gene-level record names no gene, the transcript- and translation-level record (all that Ensembl records) | the right release, its file and Ensembl's history tables |
 | `table_before`, `table_after` | as `table_right` at the release just before or after the reference's band | a release one off |
 | `table_hand` | as `table_right` at the release found by hand: the latest release whose table holds the most of the list's named tokens (every release's table compared) | every release's table |
 | `idtrack_undated` | `convert_many` to 115 without a release | IDTrack |
 | `idtrack_selfdated` | `source_inference` on the list, then `convert_many` from the first release of its band | IDTrack |
 | `idtrack_given` | `convert_many` from r* | IDTrack and the right release |
 
-IDTrack's routes run with inferred links allowed and, apart, with recorded links only (`_recorded`).
+IDTrack's routes run with inferred links allowed and, apart, with recorded links only (`_recorded`). Where a band of releases holds the reference equally, r* is its last release, or where the band reaches 98 its last release whose GENCODE file the store holds; IDTrack is given the band's last release.
 
 ## Scoring
 
-One rule scores one answer against the truth of one row (`score.py`): `right` (one gene, the truth's), `wrong` (one other gene), `several` (more than one gene; `several_with_truth` when the truth is among them), `none`. Against a truth `none` an empty answer is `right` and any gene is `unjudged`. `harm` counts rows a route answers wrongly where `exact_115` was right or gave nothing. The rows at issue are those `exact_115` does not get right. Shares carry Wilson 95 % intervals over rows; shares pooled over deposits a bootstrap over series (2,000 resamples); IDTrack's routes against every other route are paired on the same rows. The dating is judged by whether the reference's band holds the release found (`dating.tsv`).
+One rule scores one answer against the truth of one row (`score.py`): `right` (one gene, the truth's), `wrong` (one other gene), `several` (more than one gene; `several_with_truth` when the truth is among them), `none`. Against a truth `none` an empty answer is `right` and any gene is `unjudged`. `harm` counts rows a route answers wrongly where `exact_115` was right or gave nothing. The rows at issue are those `exact_115` does not get right. A row whose token the list itself carries on more than one row (`repeated_in_list`: two genes of one name in the list's own reference) is counted apart: only its place in the list tells it from the other, and every reading by name gives both rows one answer. Shares carry Wilson 95 % intervals over rows; shares pooled over deposits a bootstrap over series (2,000 resamples); IDTrack's routes against every other route are paired on the same rows. The dating is judged by whether the reference's band holds the release found (`dating.tsv`).
 
-**The sealed fold** (the addendum's rule): a deposit belongs to the half of its series accession, a vendor's list to that of the checksum of its whole list, the published table to that of its file's checksum. IDTrack is run only on the open half; the sealed half's inputs are kept unseen as a regression set for a later version. The routes that use no IDTrack, the truths and the overlap dating are made on both halves.
+**The sealed fold** (the shared module `experiments/fold.py`): a deposit belongs to the half of its series accession, a content shared by several series is sealed when any of them is, a vendor's list follows the checksum of its whole list, the published table its file's checksum. IDTrack is run only on the open half; the sealed half's inputs are kept unseen as a regression set for a later version. The routes that use no IDTrack, the truths and the overlap dating are made on both halves.
 
 ## The fixed files
 
 `design.toml` holds every choice. Two of its rules were set after the first reading of the frame and before any route was run, and are stated there: the classes of lists that are not gene symbols, and `min_share` 0.995 (at 1.0, the deposits holding a handful of their own features, a transgene or a newer reference's ids, had no reference).
 
-## How to run
+## Reproduce
 
-`steps.py` lists the steps in order with their inputs, outputs, cost and whether they run IDTrack. `<data>` is the experiment's data root; `<root>` the benchmarks' data root (read only).
+`idtrack-repro experiments submit uc_lists` makes every step below ([Reproducing the paper](../reproduce.md)), after the survey's, the vocabularies experiment's and the committees' records experiment's steps whose files it reads (the survey's stored lists and records, the LINCS table and the portal's pinned genes of the vocabularies store, HGNC's dated sets and NCBI's record of the committees' experiment). Every step reads and writes the configuration's locations (`experiments`, `truth`); only `answers` runs IDTrack (in its own environment, with a released graph), and only `answers`, `score` and `endtoend` are made again when IDTrack changes. The files fetched are listed in `addresses.txt` of the subpackage and, with their checksums, in its manifest `fetched.tsv`; files that earlier work had fetched were copied into the store with the line of their source (`store import`) rather than fetched again.
 
-```
-python -m idtrack_reproducibility.experiments.uc_lists.tables --truth <root>/truth --data <data> --organism homo_sapiens
-python -m idtrack_reproducibility.experiments.uc_lists.tables --truth <root>/truth --data <data> --organism mus_musculus
-python -m idtrack_reproducibility.experiments.uc_lists.store import --data <data> --from <SOURCES.tsv> ...
-python -m idtrack_reproducibility.experiments.uc_lists.store fetch --data <data> <address> ...    # manifest.tsv
-python -m idtrack_reproducibility.experiments.uc_lists.frame --survey <root>/experiments/survey --data <data>
-python -m idtrack_reproducibility.experiments.uc_lists.vendor --data <data>
-python -m idtrack_reproducibility.experiments.uc_lists.published --data <data> --vocabularies-raw <root>/experiments/vocabularies/raw --authority-tables <root>/experiments/authority_record/tables
-python -m idtrack_reproducibility.experiments.uc_lists.reference --data <data>
-python -m idtrack_reproducibility.experiments.uc_lists.routes --data <data> --truth <root>/truth --authority <root>/experiments/authority_record/raw --survey <root>/experiments/survey
-python -m idtrack_reproducibility.experiments.uc_lists.answers --data <data> --organism homo_sapiens --graph <graph>
-python -m idtrack_reproducibility.experiments.uc_lists.answers --data <data> --organism mus_musculus --graph <graph>
-python -m idtrack_reproducibility.experiments.uc_lists.score --data <data> --version <IDTrack's version>
-python -m idtrack_reproducibility.experiments.uc_lists.endtoend --data <data> --survey <root>/experiments/survey --pin <the portal's genes_mus_musculus.csv.gz> --version <IDTrack's version>
-```
-
-`routes` reads Ensembl's history through the harness (`IDTRACK_REPRO_CONFIG`) and needs about 12 GB; `answers` runs in IDTrack's environment with the package on the path and a released graph (about 2 GB).
+<!-- steps: uc_lists (generated by `idtrack-repro experiments plan --markdown`; do not edit) -->
+| step | what | command | writes | after | cores, memory, time limit | needs |
+|---|---|---|---|---|---|---|
+| fetch | the vendor's six sample matrices, GENCODE's GTFs of twenty releases, the GEO files of the end-to-end deposit and of the candidates for it | `python -m idtrack_reproducibility.experiments.uc_lists.store fetch --all` | `raw/index.tsv` |  | 1, 1 GB, 0.5 h | network |
+| tables | Ensembl's gene tables of releases 48 to 115 as presence tables of ids and names | `python -m idtrack_reproducibility.experiments.uc_lists.tables --organism {organism}` (per organism: homo_sapiens, mus_musculus) | `derived/tables/{organism}/pairs.tsv.gz`, `derived/tables/{organism}/genes.tsv.gz`, `derived/tables/{organism}/meta.json` |  | 1, 4 GB, 0.5 h |  |
+| gencode | the names of GENCODE's GTF of every release the store holds | `python -m idtrack_reproducibility.experiments.uc_lists.tables --organism {organism} --gencode` (per organism: homo_sapiens, mus_musculus) | `derived/tables/{organism}/gencode/*.tsv.gz` | `fetch` | 1, 2 GB, 0.5 h |  |
+| frame | the survey's stored lists read again: the symbol-only deposits and the reference library | `python -m idtrack_reproducibility.experiments.uc_lists.frame` | `derived/frame/lists.tsv`, `derived/frame/meta.json`, `derived/frame/rows/*.tsv.gz` | `survey:fetch` | 1, 2 GB, 1 h |  |
+| vendor | the vendor's lists with their counts: whole, detected, variable, random | `python -m idtrack_reproducibility.experiments.uc_lists.vendor` | `derived/vendor/lists.tsv`, `derived/vendor/genes/*.tsv.gz`, `derived/vendor/rows/*.tsv.gz` | `fetch` | 1, 2 GB, 0.5 h |  |
+| published | the LINCS L1000 gene table read by its symbols, judged by its authors' numbers | `python -m idtrack_reproducibility.experiments.uc_lists.published` | `derived/published/lists.tsv`, `derived/published/rows/*.tsv.gz` | `vocabularies:fetch`, `authority_record:ncbi` | 1, 2 GB, 0.5 h |  |
+| reference | truth T1: each deposit's reference list, each row's gene id, the reference's release | `python -m idtrack_reproducibility.experiments.uc_lists.reference` | `derived/reference/deposits.tsv`, `derived/reference/candidates.tsv`, `derived/reference/rows/*.tsv.gz` | `frame`, `vendor`, `published`, `tables` | 1, 4 GB, 0.5 h |  |
+| routes | every route without IDTrack per row, the truth at 115 in three tiers, T2 | `python -m idtrack_reproducibility.experiments.uc_lists.routes` | `derived/routes/releases.tsv`, `derived/routes/*.tsv.gz` | `reference`, `tables`, `gencode`, `authority_record:fetch`, `survey:fetch` | 1, 11 GB, 0.5 h |  |
+| answers | IDTrack's answers on the open half: undated, dated by itself, given the release | `python -m idtrack_reproducibility.experiments.uc_lists.answers --organism {organism} --graph {graph} --label {label}` (per organism: homo_sapiens, mus_musculus) | `derived/answers/idtrack_{label}/*.tsv.gz`, `derived/answers/idtrack_{label}/dating/*.tsv` | `reference` | 1, 3 GB, 3 h | IDTrack |
+| score | every route scored per row; pooled shares, paired differences, dating, T1 against T2, named examples, IDTrack's faults | `python -m idtrack_reproducibility.experiments.uc_lists.score --label {label}` | `derived/scores/{label}/rows.tsv.gz`, `derived/scores/{label}/table.tsv`, `derived/scores/{label}/pooled.tsv`, `derived/scores/{label}/paired.tsv`, `derived/scores/{label}/dating.tsv`, `derived/scores/{label}/agreement.tsv`, `derived/scores/{label}/examples.tsv`, `derived/scores/{label}/faults.tsv` | `routes`, `answers` | 1, 6 GB, 0.5 h | IDTrack |
+| endtoend | one deposit joined to the portal's pinned genes: genes, molecules, markers | `python -m idtrack_reproducibility.experiments.uc_lists.endtoend --label {label}` | `derived/endtoend/{label}/GSE163837/summary.tsv`, `derived/endtoend/{label}/GSE163837/markers.tsv`, `derived/endtoend/{label}/GSE163837/genes.tsv.gz` | `score`, `fetch`, `vocabularies:fetch` | 1, 4 GB, 0.5 h | IDTrack |
+<!-- end of steps -->
 
 ## What is stored
 
-- `raw/`: every file fetched or imported, never overwritten, with `raw/index.tsv` (address, time, bytes, sha256, Last-Modified, status, and for an imported file the source line it came from); a failed response is kept under its own name. `manifest.tsv` in this subpackage lists them with whether each can be fetched again byte for byte.
-- `derived/` (rebuildable from `raw/`, the survey's store and the truth folder): `tables/`, `frame/` (`lists.tsv`, `rows/<content>.tsv.gz`), `vendor/`, `published/`, `reference/` (`deposits.tsv`, `candidates.tsv`, `rows/`), `routes/` (per content the routes' answers and the truth; `releases.tsv`), `answers/idtrack_<version>/`, `scores/` (`rows.tsv.gz`, `table.tsv`, `pooled.tsv`, `paired.tsv`, `dating.tsv`, `agreement.tsv`), `endtoend/<series>/`.
-
-When IDTrack changes, only `answers`, `score` and `endtoend` are made again.
+- `raw/`: every file fetched or imported, never overwritten, with `raw/index.tsv` (address, time, bytes, sha256, Last-Modified, status, and for an imported file the source line it came from); a failed response is kept under its own name. A few files the store holds are read by no step (Ensembl's GTFs of 88, 105 and 115, GTEx's v8 and v10 tables, a series' gene lists and matrices that earlier work used, and the files of a first candidate for the end-to-end deposit): they came with the imported inputs or before the rule for the deposit was fixed, and are kept as fetched.
+- `derived/` (rebuildable from `raw/`, the other experiments' files and the truth): `tables/<organism>/` (with `gencode/`), `frame/` (`lists.tsv`, `rows/<content>.tsv.gz`), `vendor/`, `published/`, `reference/` (`deposits.tsv`, `candidates.tsv`, `rows/`), `routes/` (per content the routes' answers and the truth; `releases.tsv`), `answers/idtrack_<label>/`, `scores/<label>/` (`rows.tsv.gz`, `table.tsv`, `pooled.tsv`, `paired.tsv`, `dating.tsv`, `agreement.tsv`, `examples.tsv`, `faults.tsv`), `endtoend/<label>/<series>/`.

@@ -1,16 +1,16 @@
 """The frame: the gene lists of the survey's store read again, row by row, to find the real symbol-only deposits of human
 and mouse and the reference library of lists that pair an Ensembl gene id with a symbol (design.toml, [frame]).
 
-    python -m idtrack_reproducibility.experiments.uc_lists.frame --survey <experiments>/survey --data <data root>
-    python -m idtrack_reproducibility.experiments.uc_lists.frame --survey <experiments>/survey --data <data root> --reclassify
+    python -m idtrack_reproducibility.experiments.uc_lists.frame
 
-Reads only the survey's area (its fetch records up to the fixed line counts, its raw store and its range lists); writes
-`<data>/experiments/uc_lists/derived/frame/`:
+Reads only the survey's folder `<experiments>/survey/` (its fetch records up to the fixed line counts, its raw store
+and its range lists); writes
+`<experiments>/uc_lists/derived/frame/`:
 
 - `lists.tsv`: one row per fetched list of human or mouse that the reader reads: the survey's path, series, place,
   organism, form (`symbols`, `ensembl`, other), rows of gene expression, the file's sha256 and the sha256 of its rows
-  (`content`, the list's key), whether it enters the frame (`symbol_only`, with `symbol_class`: why a list read as
-  symbols does not, `symbol_only_class`) or the library (`reference`), the fold of its series;
+  (`content`, the list's key), whether it enters the frame (`symbol_only`; `symbol_class` says why a list read as
+  symbols does not: `symbol_only_class`) or the library (`reference`), the fold of its series;
 - `rows/<content>.tsv.gz`: the rows of each distinct content, in order (`row`, `gene_id`, `symbol`): the deposit's
   tokens or the reference's pairs;
 - `meta.json`: the fetch records' line counts and the sha256 of the lines read.
@@ -98,25 +98,6 @@ def symbol_only_class(rows, min_rows):
     return "symbol_only"
 
 
-def reclassify(data):
-    """Apply `symbol_only_class` to a frame already read (its stored rows), as `build` applies it."""
-    d = D.design()["frame"]
-    path = D.derived(data, "frame", "lists.tsv")
-    rows = D.read_tsv(path)
-    cache = {}
-    for r in rows:
-        if r["form"] == "symbols" and int(r["rows"]) >= d["min_rows"]:
-            if r["content"] not in cache:
-                toks = [(x["gene_id"], x["symbol"]) for x in D.read_tsv(D.derived(data, "frame", "rows", f"{r['content']}.tsv.gz"))]
-                cache[r["content"]] = symbol_only_class(toks, d["min_rows"])
-            r["symbol_class"] = cache[r["content"]]
-            r["symbol_only"] = int(cache[r["content"]] == "symbol_only")
-        else:
-            r.setdefault("symbol_class", "")
-    D.write_tsv(path, rows)
-    return path
-
-
 def content_key(rows):
     h = hashlib.sha256()
     for gid, sym in rows:
@@ -124,14 +105,15 @@ def content_key(rows):
     return h.hexdigest()
 
 
-def build(survey, data):
+def build():
+    survey = D.other("survey")
     d = D.design()["frame"]
     pilot, ph = _lines(os.path.join(survey, d["pilot_fetches"]), d["pilot_fetch_lines"])
     census, ch = _lines(os.path.join(survey, d["census_fetches"]), d["census_fetch_lines"])
     orgs = series_organisms(os.path.join(survey, d["pilot_series"]))
     orgs.update(series_organisms(os.path.join(survey, d["census_series"])))
     wanted = set(d["organisms"])
-    out = D.derived(data, "frame")
+    out = D.derived("frame")
     os.makedirs(os.path.join(out, "rows"), exist_ok=True)
     rows_out, seen, written = [], set(), set()
     todo = [("pilot", r, os.path.join(survey, "raw", r["stored"])) for r in pilot if r.get("stored") and not r.get("error")]
@@ -195,11 +177,8 @@ def build(survey, data):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--survey", required=True, help="the survey's area of the data root (read only)")
-    ap.add_argument("--data", required=True)
-    ap.add_argument("--reclassify", action="store_true", help="only apply the classes of lists to a frame already read")
     a = ap.parse_args(argv)
-    print(reclassify(a.data) if a.reclassify else build(a.survey, a.data))
+    print(build())
 
 
 if __name__ == "__main__":

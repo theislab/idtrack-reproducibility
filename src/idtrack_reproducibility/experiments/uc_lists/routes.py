@@ -1,7 +1,10 @@
 """Every route that does not use IDTrack, per row of every deposit, and the truth at release 115 (no graph).
 
-    python -m idtrack_reproducibility.experiments.uc_lists.routes --data <data root> --truth <truth dir> \
-        --authority <experiments>/authority_record/raw --survey <experiments>/survey [--only <content> ...]
+    python -m idtrack_reproducibility.experiments.uc_lists.routes [--only <content> ...]
+
+Reads the experiment's derived tables, the benchmarks' truth (Ensembl's tables and history through the harness; the
+committees' current files), HGNC's dated sets of the authority experiment's store (`<experiments>/authority_record/raw/`)
+and the survey's records of each series' date (`<experiments>/survey/records/`).
 
 The routes (docs/experiments/uc_lists.md, "The routes"); the answer of each is a set of gene ids at release 115:
 
@@ -54,8 +57,8 @@ def status_of(ans):
 class Reader:
     """Reading tokens in Ensembl's tables of one organism, and carrying genes to 115 by the record."""
 
-    def __init__(self, data, organism, history=None):
-        self.T = Tables(data, organism)
+    def __init__(self, organism, history=None):
+        self.T = Tables(organism)
         self.H = history
         self._walk = {}
         self._label115 = None
@@ -136,13 +139,14 @@ def subgene(organism, T):
     return PT.SubGeneRecord(organism, T), PT.tx_tables
 
 
-def build(data, truth, authority, survey, only=None):
+def build(only=None):
+    truth, authority, survey = D.truth(), D.other("authority_record", "raw"), D.other("survey")
     des = D.design()
     clone = [re.compile(c) for c in des["routes"]["clone_name"]]
-    deposits = D.read_tsv(D.derived(data, "reference", "deposits.tsv"))
+    deposits = D.read_tsv(D.derived("reference", "deposits.tsv"))
     dates = series_dates(survey)
     archives = C.hgnc_archives(authority)
-    out = D.derived(data, "routes")
+    out = D.derived("routes")
     rel_rows = []
     for org in D.ORGANISMS:
         mine = [d for d in deposits if d["organism"] == org and (not only or d["content"] in only)]
@@ -150,7 +154,7 @@ def build(data, truth, authority, survey, only=None):
             continue
         from idtrack_reproducibility.harness.make_queries import Truth
         H = Truth(org, TARGET)
-        Rd = Reader(data, org, H)
+        Rd = Reader(org, H)
         upd = C.current(truth, org)
         sub, tx_tables = subgene(org, H)
         lab = Rd.label115()
@@ -181,7 +185,7 @@ def build(data, truth, authority, survey, only=None):
         dated_cache = {}
         for d in mine:
             content = d["content"]
-            trows = D.read_tsv(D.derived(data, "reference", "rows", f"{content}.tsv.gz"))
+            trows = D.read_tsv(D.derived("reference", "rows", f"{content}.tsv.gz"))
             tokens = [r["token"] for r in trows]
             band = [int(x) for x in d["band"].split()]
             # the release read as "the right one": the band's last release, or where the band reaches 98 the last of
@@ -271,13 +275,9 @@ def build(data, truth, authority, survey, only=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--data", required=True)
-    ap.add_argument("--truth", required=True)
-    ap.add_argument("--authority", required=True)
-    ap.add_argument("--survey", required=True)
     ap.add_argument("--only", nargs="*")
     a = ap.parse_args(argv)
-    print(build(a.data, a.truth, a.authority, a.survey, a.only))
+    print(build(a.only))
 
 
 if __name__ == "__main__":

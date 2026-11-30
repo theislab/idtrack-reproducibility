@@ -11,14 +11,23 @@ def test_design_is_fixed_and_steps_are_declared():
     d = design.design()
     assert d["routes"]["target"] == 115
     assert d["frame"]["pilot_fetch_lines"] > 0 and d["frame"]["census_fetch_lines"] > 0
-    names = [s["name"] for s in steps.STEPS]
+    names = [s.name for s in steps.STEPS]
     assert len(names) == len(set(names))
-    keys = {"name", "module", "args", "writes", "after", "cores", "memory_gb", "hours", "fetches", "package",
-            "organisms"}
     for s in steps.STEPS:
-        assert set(s) == keys
-        assert all(a in names for a in s["after"]), s["name"]
-        assert names.index(s["name"]) > max((names.index(a) for a in s["after"]), default=-1)
+        assert all(a in names or ":" in a for a in s.after), s.name
+        assert names.index(s.name) > max((names.index(a) for a in s.after if a in names), default=-1)
+        assert all(not w.startswith("/") for w in s.writes)
+    assert {s.name for s in steps.STEPS if s.package} == {"answers", "score", "endtoend"}
+
+
+def test_addresses_are_the_fetch_steps_and_classified():
+    from idtrack_reproducibility.experiments.uc_lists import store
+    import fnmatch
+    adds = store.addresses()
+    assert adds and len(adds) == len(set(adds)) and all(a.startswith("https://") for a in adds)
+    for a in adds:
+        p = store.path_of(a)
+        assert any(fnmatch.fnmatch(p, pat) for pat, *_ in steps.SOURCES), p
 
 
 def test_fold_is_the_addendums_rule():

@@ -2,7 +2,7 @@
 its rows, and through it each row's gene id; the reference's release by the pairs of id and name it shares with each
 release's table (design.toml, [reference]; no graph, no IDTrack).
 
-    python -m idtrack_reproducibility.experiments.uc_lists.reference --data <data root>
+    python -m idtrack_reproducibility.experiments.uc_lists.reference
 
 Reads `derived/frame/` and `derived/tables/<organism>/`; writes `derived/reference/`:
 
@@ -25,8 +25,9 @@ from idtrack_reproducibility.experiments.uc_lists import design as D
 from idtrack_reproducibility.experiments.uc_lists.tables import FIRST, LAST, Tables
 
 
-def load_rows(data, content):
-    return [(r["gene_id"], r["symbol"]) for r in D.read_tsv(D.derived(data, "frame", "rows", f"{content}.tsv.gz"))]
+def load_rows(content, where="frame"):
+    """The rows of a list (`derived/<where>/rows/<content>.tsv.gz`: the frame's, the vendor's or the published table's)."""
+    return [(r["gene_id"], r["symbol"]) for r in D.read_tsv(D.derived(where, "rows", f"{content}.tsv.gz"))]
 
 
 def suffix_stem(token, held, dup, patterns):
@@ -78,22 +79,22 @@ def pair_dating(rows, T, clone):
     return best, band, counts, len(pairs)
 
 
-def build(data):
+def build():
     des = D.design()
     patterns = [re.compile(p) for p in des["reference"]["suffix_patterns"]]
     clone = [re.compile(c) for c in des["routes"]["clone_name"]]
     min_share = des["reference"]["min_share"]
-    lists = D.read_tsv(D.derived(data, "frame", "lists.tsv"))
-    out = D.derived(data, "reference")
+    lists = D.read_tsv(D.derived("frame", "lists.tsv"))
+    out = D.derived("reference")
     os.makedirs(os.path.join(out, "rows"), exist_ok=True)
     deposits, cand_rows = [], []
     for org in D.ORGANISMS:
-        T = Tables(data, org)
+        T = Tables(org)
         lib = {}
         for r in lists:
             if r["organism"] == org and r["reference"] == "1" and r["content"] not in lib:
                 lib[r["content"]] = dict(series=r["series"], path=r["path"])
-        lib_rows = {c: load_rows(data, c) for c in lib}
+        lib_rows = {c: load_rows(c) for c in lib}
         lib_syms = {c: [s for _, s in rows] for c, rows in lib_rows.items()}
         lib_set = {c: set(s) for c, s in lib_syms.items()}
         lib_dup = {c: {s for s, k in collections.Counter(v).items() if k > 1} for c, v in lib_syms.items()}
@@ -102,7 +103,7 @@ def build(data):
             if r["organism"] == org and r["symbol_only"] == "1":
                 by_content[r["content"]].append(r)
         for content, members in sorted(by_content.items()):
-            rows = load_rows(data, content)
+            rows = load_rows(content)
             tokens = [s for _, s in rows]
             distinct = list(dict.fromkeys(tokens))
             series = sorted({m["series"] for m in members})
@@ -170,11 +171,11 @@ def build(data):
             print(org, content[:12], series, mode, chosen[:12] if chosen else None, band[:1], band[-1:], dict(st),
                   flush=True)
         # the vendor's lists stripped of their ids (vendor.py): each row's own id is its truth
-        vpath = D.derived(data, "vendor", "lists.tsv")
+        vpath = D.derived("vendor", "lists.tsv")
         for v in (D.read_tsv(vpath) if os.path.exists(vpath) else []):
             if v["organism"] != org:
                 continue
-            ref = load_rows(data, v["content"])
+            ref = load_rows(v["content"], "vendor")
             D.write_tsv(os.path.join(out, "rows", f"{v['content']}.tsv.gz"),
                         (dict(row=i, token=sym, read_as=sym, truth_id=g, truth_status="one") for i, (g, sym) in enumerate(ref)),
                         ["row", "token", "read_as", "truth_id", "truth_status"])
@@ -188,11 +189,11 @@ def build(data):
                                  r_star=max(band) if band else "", one=len(ref), several=0, not_held=0, no_reference=0))
             print(org, v["name"], band[:1], band[-1:], flush=True)
         # a names-only published table (published.py): the authors' second identifier, through NCBI's link, is the truth
-        ppath = D.derived(data, "published", "lists.tsv")
+        ppath = D.derived("published", "lists.tsv")
         for v in (D.read_tsv(ppath) if os.path.exists(ppath) else []):
             if v["organism"] != org:
                 continue
-            ref = load_rows(data, v["content"])
+            ref = load_rows(v["content"], "published")
             D.write_tsv(os.path.join(out, "rows", f"{v['content']}.tsv.gz"),
                         (dict(row=i, token=sym, read_as=sym, truth_id=g, truth_status="one" if g else "no_reference")
                          for i, (g, sym) in enumerate(ref)), ["row", "token", "read_as", "truth_id", "truth_status"])
@@ -210,9 +211,8 @@ def build(data):
 def main(argv=None):
     import argparse as _a
     ap = _a.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--data", required=True)
     a = ap.parse_args(argv)
-    print(build(a.data))
+    print(build())
 
 
 if __name__ == "__main__":
