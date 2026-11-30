@@ -1,0 +1,517 @@
+"""Score the vocabularies experiment from the store: the table of lists, the cards, fates, doubled genes, coverage and
+what a dataset feeds each model.
+
+    python -m idtrack_reproducibility.experiments.vocabularies.score --data <data root> --truth <truth dir>
+
+Reads only stored files (the lists, the dating, the per-line answers of `answers.py`, the datasets' counts, the GTF
+tables of the truth store for the names of a release) and writes `<data>/experiments/vocabularies/derived/scores/`.
+
+Routes of the coverage (per-line in `answers.py`, joined here):
+
+- `own`: the model's own matching rule (`OWN_RULE`): an exact gene id; an exact symbol; a symbol ignoring letter case;
+  Geneformer V2's collapsing dictionary (`own_dictionary`: the id upper-cased, looked up in the dictionary, kept where
+  the value is a token, as its tokenizer does);
+- `recipe`: the two-line recipe: by gene id; where the id gives no token, by exact symbol;
+- `walk`: the release-aware baseline: the dataset read at its own release, joined by gene id after Ensembl's
+  gene-level record walked from that release to the vocabulary's (every successor kept; several are a tie, no single
+  token);
+- `idtrack_recorded`, `idtrack_inferred`: IDTrack 0.1.3 from the dataset's release to the vocabulary's.
+
+A route feeds a column to a token when its answer is one gene whose id (a gene-id vocabulary) or whose name at the
+vocabulary's release (a symbol vocabulary) is a token. The three classes of input, by the model's own rule against a
+reference route X (walk, or IDTrack on the open half of the fold only): `dropped` (no token), `false_zero` (a token
+the own rule leaves unfed although X feeds it from a measured column), `other_gene` (the own rule feeds the column to
+a token while X gives one gene that is not that token's gene).
+"""
+import argparse
+import collections
+import csv
+import gzip
+import json
+import math
+import os
+
+from idtrack_reproducibility.experiments.vocabularies import answers as A
+from idtrack_reproducibility.experiments.vocabularies import roster
+from idtrack_reproducibility.experiments.vocabularies.date import read_tokens
+from idtrack_reproducibility.experiments.vocabularies.profiles import Presence
+
+OWN_RULE = {"gf_v1": "exact_id", "gf_v2": "exact_id", "nicheformer": "exact_id", "tahoe_x1": "exact_id",
+            "transcriptformer_sapiens": "exact_id", "hlca_scarches": "exact_id", "scgpt_vocab": "exact_symbol",
+            "scfoundation": "exact_symbol", "cellfm": "exact_symbol", "celltypist_immune_low": "exact_symbol",
+            "uce": "casefold_symbol"}
+ZERO_FILL = {"scfoundation", "hlca_scarches"}  # unmatched vocabulary genes enter as zeros (their code, as read)
+SMALL = set(roster.design()["doubled"]["small_rna_biotypes"])
+
+
+def clopper_pearson(k, n, alpha=0.05):
+    from scipy.stats import beta
+    if n == 0:
+        return (math.nan, math.nan)
+    lo = 0.0 if k == 0 else beta.ppf(alpha / 2, k, n - k + 1)
+    hi = 1.0 if k == n else beta.ppf(1 - alpha / 2, k + 1, n - k)
+    return (lo, hi)
+
+
+def wilson(k, n, z=1.959964):
+    if n == 0:
+        return (math.nan, math.nan)
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return (max(0.0, c - h), min(1.0, c + h))
+
+
+def read_answers(path):
+    with gzip.open(path, "rt") as fh:
+        return list(csv.DictReader(fh, delimiter="\t"))
+
+
+def gtf_names(truth, release):
+    """(id -> name, name -> {ids}) of a release's GTF table (every sequence)."""
+    path = os.path.join(truth, "homo_sapiens", "gtf", f"genes_{release}.tsv.gz")
+    id2n, n2id = {}, collections.defaultdict(set)
+    with gzip.open(path, "rt") as fh:
+        for r in csv.DictReader(fh, delimiter="\t"):
+            id2n[r["gene_id"]] = r["gene_name"]
+            if r["gene_name"]:
+                n2id[r["gene_name"]].add(r["gene_id"])
+    return id2n, n2id
+
+
+def write_tsv(path, rows, cols=None):
+    cols = cols or (list(rows[0].keys()) if rows else [])
+    op = gzip.open if path.endswith(".gz") else open
+    with op(path, "wt") as fh:
+        w = csv.DictWriter(fh, cols, delimiter="\t", lineterminator="\n", extrasaction="ignore")
+        w.writeheader()
+        w.writerows(rows)
+
+
+class Ctx:
+    def __init__(self, data, truth):
+        self.data, self.truth = data, truth
+        self.out = os.path.join(data, "experiments", "vocabularies", "derived", "scores")
+        os.makedirs(self.out, exist_ok=True)
+        self.ans = os.path.join(data, "experiments", "vocabularies", "derived", "answers")
+        self.P = Presence(data, "homo_sapiens")
+        self.roster = {r["list_id"]: r for r in roster.read()}
+        self.targets = A.vocab_targets(data)
+        self._names = {}
+        self.lists = {}
+        path = os.path.join(data, "experiments", "vocabularies", "derived", "lists", "lists.tsv")
+        with open(path) as fh:
+            self.listinfo = {r["list_id"]: r for r in csv.DictReader(fh, delimiter="\t")}
+
+    def names(self, r):
+        if r not in self._names:
+            self._names[r] = gtf_names(self.truth, r)
+        return self._names[r]
+
+    def tokens(self, lid):
+        if lid not in self.lists:
+            self.lists[lid] = read_tokens(self.data, lid)
+        return self.lists[lid]
+
+    def is_small(self, gid):
+        rec = self.P.genes.get(gid)
+        return rec is not None and rec.biotype in SMALL
+
+    def ever_primary(self, gid):
+        return bool(self.P.seqmask(gid, "chrom") | self.P.seqmask(gid, "scaffold"))
+
+    def grch37_only(self, gid):
+        m = self.P.gene_mask.get(gid, 0)
+        return bool(m) and m < self.P.bit(76)
+
+    def primary_from_76(self, gid):
+        return bool((self.P.seqmask(gid, "chrom") | self.P.seqmask(gid, "scaffold")) >> (76 - self.P.first))
+
+
+# ---------- fates and doubled genes ----------
+
+def cause(ctx, a, b, at=()):
+    """The cause of two tokens that reach one gene (design.toml, [doubled]); `at`: the vocabulary's release(s)."""
+    if (ctx.grch37_only(a) and ctx.primary_from_76(b)) or (ctx.grch37_only(b) and ctx.primary_from_76(a)):
+        return "assembly"
+    if not ctx.ever_primary(a) or not ctx.ever_primary(b):
+        return "alt_copy"
+    if ctx.is_small(a) != ctx.is_small(b):
+        return "small_rna"
+    if any(ctx.P.gene_mask.get(a, 0) & ctx.P.bit(r) and ctx.P.gene_mask.get(b, 0) & ctx.P.bit(r) for r in at):
+        return "merged_later"
+    return "other"
+
+
+ORDER = ["assembly", "alt_copy", "small_rna", "merged_later", "other"]
+
+
+def fates(ctx):
+    walk = read_answers(os.path.join(ctx.ans, "fate_walk.tsv.gz"))
+    idt = read_answers(os.path.join(ctx.ans, "fate_idtrack_0.1.3.tsv.gz"))
+    rows, doubled_rows, pairs = [], [], []
+    by = collections.defaultdict(list)
+    for r in walk + idt:
+        by[(r["list_id"], r["route"])].append(r)
+    id115 = set(ctx.names(115)[0])
+    for (lid, route), rs in sorted(by.items()):
+        id_rs = [r for r in rs if r["query"].startswith("ENSG")]
+        sym_rs = [r for r in rs if not r["query"].startswith("ENSG")]
+        for half in (("both", "open") if route == "walk" else ("open",)):
+            sel = [r for r in id_rs if half == "both" or r["fold"] == "open"]
+            c = collections.Counter()
+            for r in sel:
+                ans = r["answer"].split()
+                if r["status"] == "one" and ans == [r["query"]]:
+                    c["same_id"] += 1
+                elif r["status"] == "one":
+                    c["replaced"] += 1
+                elif r["status"] == "tie":
+                    c["several"] += 1
+                else:
+                    c["none"] += 1
+            groups = collections.defaultdict(list)
+            for r in sel:
+                if r["status"] == "one":
+                    groups[r["answer"]].append(r["query"])
+            gcause = collections.Counter()
+            for g, toks in groups.items():
+                if len(toks) < 2:
+                    continue
+                cs = {cause(ctx, a, b, ctx.targets.get(lid, ())) for i, a in enumerate(toks) for b in toks[i + 1:]}
+                first = next(x for x in ORDER if x in cs)
+                gcause[first] += 1
+                if half == ("both" if route == "walk" else "open"):
+                    pairs.append(dict(list_id=lid, route=route, gene_115=g, name_115=ctx.names(115)[0].get(g, ""),
+                                      tokens=" ".join(sorted(toks)), cause=first, causes=" ".join(sorted(cs))))
+            rows.append(dict(list_id=lid, route=route, half=half, kind="gene_id", n=len(sel), **{k: c[k] for k in
+                             ("same_id", "replaced", "several", "none")},
+                             genes_with_two_tokens=sum(gcause.values()),
+                             **{f"two_tokens_{k}": gcause[k] for k in ORDER}))
+            if sym_rs and route != "walk":
+                sel = [r for r in sym_rs if half == "both" or r["fold"] == "open"]
+                id2n115, n2id115 = ctx.names(115)
+                c = collections.Counter()
+                for r in sel:
+                    ans = r["answer"].split()
+                    holders = n2id115.get(r["query"], set())
+                    if r["status"] == "one":
+                        nm = id2n115.get(ans[0], "")
+                        if nm == r["query"]:
+                            c["same_symbol"] += 1
+                        elif holders:
+                            c["symbol_now_another_gene"] += 1
+                        else:
+                            c["renamed"] += 1
+                    elif r["status"] == "tie":
+                        c["several"] += 1
+                    else:
+                        c["none"] += 1
+                rows.append(dict(list_id=lid, route=route, half=half, kind="symbol", n=len(sel), **c))
+    sym_present = []
+    for lid in A.VOCABS:
+        toks = [t["token"] for t in ctx.tokens(lid) if t["kind"] == "symbol"]
+        if toks:
+            n2 = ctx.names(115)[1]
+            sym_present.append(dict(list_id=lid, n=len(toks), name_at_115=sum(1 for t in toks if t in n2),
+                                    not_a_name_at_115=sum(1 for t in toks if t not in n2)))
+    write_tsv(os.path.join(ctx.out, "fates.tsv"), rows, cols=["list_id", "route", "half", "kind", "n", "same_id",
+              "replaced", "several", "none", "same_symbol", "renamed", "symbol_now_another_gene",
+              "genes_with_two_tokens"] + [f"two_tokens_{k}" for k in ORDER])
+    write_tsv(os.path.join(ctx.out, "doubled_genes.tsv.gz"), pairs)
+    write_tsv(os.path.join(ctx.out, "symbols_at_115.tsv"), sym_present)
+    return rows, pairs
+
+
+# ---------- coverage and inputs ----------
+
+def token_index(ctx, lid):
+    toks = ctx.tokens(lid)
+    ids = {t["token"] for t in toks if t["kind"] == "gene_id"}
+    syms = {t["token"] for t in toks if t["kind"] == "symbol"}
+    return ids, syms
+
+
+def feed_from_answer(ctx, lid, answers_by_v, ids, syms):
+    """The token(s) a route's answers feed, over the vocabulary's release(s): a set (empty: none or a tie)."""
+    out = set()
+    for V, (status, ans) in answers_by_v.items():
+        if status != "one":
+            continue
+        g = ans[0]
+        if ids and g in ids:
+            out.add(g)
+        if syms:
+            nm = ctx.names(V)[0].get(g, "")
+            if nm in syms:
+                out.add(nm)
+    return out
+
+
+def own_feed(ctx, lid, gid, sym, ids, syms, casefold, gf_dict):
+    rule = OWN_RULE[lid]
+    if rule == "exact_id":
+        return {gid} if gid in ids else set()
+    if rule == "exact_symbol":
+        return {sym} if sym in syms else set()
+    if rule == "casefold_symbol":
+        t = casefold.get(sym.lower())
+        return {t} if t else set()
+    if rule == "dictionary":
+        t = gf_dict.get(gid.upper())
+        return {t} if t in ids else set()
+    return set()
+
+
+def coverage(ctx):
+    design = roster.design()
+    rows, inputs, merged_rows = [], [], []
+    gf_dict = {t["token"]: t["paired"] for t in ctx.tokens("gf_v2_dict")}
+    counts = {}
+    for d in A.DATASETS:
+        with gzip.open(os.path.join(ctx.data, "experiments", "vocabularies", "derived", "datasets", f"{d}.tsv.gz"),
+                       "rt") as fh:
+            counts[d] = {r["token"]: r for r in csv.DictReader(fh, delimiter="\t")}
+    for R in design["coverage"]["releases"]:
+        walk = read_answers(os.path.join(ctx.ans, f"coverage_walk_{R}.tsv.gz"))
+        idt = read_answers(os.path.join(ctx.ans, f"coverage_{R}_idtrack_0.1.3.tsv.gz"))
+        ans = collections.defaultdict(dict)  # (route, query) -> {V: (status, [ids])}
+        fold = {}
+        for r in walk + idt:
+            ans[(r["route"], r["query"])][int(r["to_release"])] = (r["status"], r["answer"].split())
+            fold[r["query"]] = r["fold"]
+        id2n_R = ctx.names(R)[0]
+        ensembl_ids = sorted(id2n_R)
+        columns = {f"ensembl_{R}": [(g, id2n_R.get(g, "")) for g in ensembl_ids]}
+        for d, dr in A.DATASETS.items():
+            if dr == R:
+                columns[d] = [(t["token"], t["paired"]) for t in ctx.tokens(d)]
+        for lid in A.COVERAGE_VOCABS:
+            ids, syms = token_index(ctx, lid)
+            vocab = ids | syms
+            casefold = {}
+            for s in sorted(syms):
+                casefold.setdefault(s.lower(), s)
+            Vs = ctx.targets[lid]
+            for dname, cols in columns.items():
+                feeds = {}
+                routes = ["own", "recipe", "walk", "idtrack_recorded", "idtrack_inferred"]
+                if lid == "gf_v2":
+                    routes.insert(1, "own_dictionary")
+                for route in routes:
+                    f = {}
+                    for gid, sym in cols:
+                        if route == "own":
+                            f[gid] = own_feed(ctx, lid, gid, sym, ids, syms, casefold, gf_dict)
+                        elif route == "own_dictionary":
+                            t = gf_dict.get(gid.upper())
+                            f[gid] = {t} if t in ids else set()
+                        elif route == "recipe":
+                            if ids:
+                                t = {gid} if gid in ids else set()
+                                if not t and sym:
+                                    cand = set().union(*(ctx.names(V)[1].get(sym, set()) for V in Vs)) & ids
+                                    t = cand if len(cand) == 1 else set()
+                            else:
+                                t = set()
+                                for V in Vs:
+                                    nm = ctx.names(V)[0].get(gid, "")
+                                    if nm in syms:
+                                        t.add(nm)
+                                if not t and sym in syms:
+                                    t = {sym}
+                            f[gid] = t
+                        else:
+                            a = {V: ans.get((route, gid), {}).get(V, ("none", [])) for V in Vs}
+                            f[gid] = feed_from_answer(ctx, lid, a, ids, syms)
+                    feeds[route] = f
+                for route, f in feeds.items():
+                    for half in ("both", "open"):
+                        sel = [g for g, _ in cols if half == "both" or fold.get(g, A.fold_of(g)) == "open"]
+                        reached = set().union(*(f[g] for g in sel)) if sel else set()
+                        matched = sum(1 for g in sel if f[g])
+                        tok_cols = collections.Counter(t for g in sel for t in f[g])
+                        rows.append(dict(vocab=lid, dataset=dname, release=R, vocab_release="+".join(map(str, Vs)),
+                                         route=route, half=half, columns=len(sel), columns_fed=matched,
+                                         vocab_size=len(vocab), tokens_reached=len(reached),
+                                         share_vocab=round(len(reached) / len(vocab), 6) if vocab else "",
+                                         tokens_fed_by_two_or_more=sum(1 for v in tok_cols.values() if v > 1)))
+                        if half == "both" or route.startswith("idtrack"):
+                            for t, k in tok_cols.items():
+                                if k > 1:
+                                    src = [g for g in sel if t in f[g]]
+                                    merged_rows.append(dict(vocab=lid, dataset=dname, route=route, half=half, token=t,
+                                                            columns=" ".join(src),
+                                                            small_rna_columns=sum(1 for g in src if ctx.is_small(g))))
+                if dname in counts:
+                    inputs.extend(input_classes(ctx, lid, dname, cols, feeds, counts[dname], fold, vocab))
+    write_tsv(os.path.join(ctx.out, "coverage.tsv"), rows)
+    write_tsv(os.path.join(ctx.out, "inputs.tsv"), inputs)
+    write_tsv(os.path.join(ctx.out, "merged_tokens.tsv.gz"), merged_rows)
+    return rows, inputs
+
+
+def input_classes(ctx, lid, dname, cols, feeds, cnt, fold, vocab):
+    """The three classes of input by the own rule against each reference route, on a vendor dataset with counts."""
+    out = []
+    own = feeds["own"]
+    tot = sum(int(r["counts"]) for r in cnt.values()) or 1
+    cells = int(next(iter(cnt.values()))["cells"])
+    for ref in ("walk", "idtrack_recorded", "idtrack_inferred"):
+        X = feeds[ref]
+        for half in (("both", "open") if ref == "walk" else ("open",)):
+            sel = [g for g, _ in cols if half == "both" or fold.get(g, A.fold_of(g)) == "open"]
+            measured = [g for g in sel if int(cnt[g]["counts"]) > 0]
+            dropped = [g for g in measured if not own[g]]
+            restorable = [g for g in dropped if X[g]]
+            own_tokens = set().union(*(own[g] for g in sel)) if sel else set()
+            x_tokens = {}
+            for g in measured:
+                for t in X[g]:
+                    x_tokens.setdefault(t, g)
+            false_zero = sorted(t for t in x_tokens if t not in own_tokens)
+            other = [g for g in measured if own[g] and X[g] and not (own[g] & X[g])]
+
+            def share(gs):
+                return round(sum(int(cnt[g]["counts"]) for g in gs) / tot, 6)
+
+            def common(gs):
+                return sum(1 for g in gs if float(cnt[g]["detected"]) >= 0.1)
+
+            def top(gs):
+                return round(sum(int(cnt[g]["top100"]) for g in gs) / (100 * cells), 6)
+
+            fz_cols = [x_tokens[t] for t in false_zero]
+            out.append(dict(vocab=lid, dataset=dname, reference=ref, half=half, zero_fill=lid in ZERO_FILL,
+                            measured_columns=len(measured), dropped=len(dropped), dropped_counts_share=share(dropped),
+                            dropped_common=common(dropped), dropped_top100_share=top(dropped),
+                            dropped_restorable_by_ref=len(restorable), restorable_counts_share=share(restorable),
+                            false_zero_tokens=len(false_zero), false_zero_counts_share=share(fz_cols),
+                            false_zero_common=common(fz_cols),
+                            other_gene_columns=len(other), other_gene_counts_share=share(other),
+                            other_gene_common=common(other),
+                            top_dropped=" ".join(f"{cnt[g]['symbol']}:{cnt[g]['counts']}" for g in
+                                                 sorted(dropped, key=lambda g: -int(cnt[g]["counts"]))[:8]),
+                            top_false_zero=" ".join(f"{t}<-{cnt[x_tokens[t]]['symbol']}:{cnt[x_tokens[t]]['counts']}"
+                                                    for t in sorted(false_zero, key=lambda t: -int(cnt[x_tokens[t]]["counts"]))[:8]),
+                            top_other_gene=" ".join(f"{cnt[g]['symbol']}->{'/'.join(sorted(own[g]))}(ref:{'/'.join(sorted(X[g]))}):{cnt[g]['counts']}"
+                                                    for g in sorted(other, key=lambda g: -int(cnt[g]["counts"]))[:8])))
+    return out
+
+
+# ---------- the table, the cards, the portal's releases ----------
+
+def pick_dating(rows, lid):
+    mine = [r for r in rows if r["list_id"] == lid and r["organism"] == "homo_sapiens"]
+    if not mine:
+        mine = [r for r in rows if r["list_id"] == lid]
+    pref = {("gene_id", "primary"): 0, ("gene_id", "all"): 1, ("gene_id_unversioned", "primary"): 2,
+            ("symbol", "named"): 3, ("protein_id", "all"): 4, ("versioned_gene_id", "all"): 5, ("symbol", "all"): 6}
+    mine = [r for r in mine if (r["kind"], r["basis"]) in pref]
+    mine.sort(key=lambda r: (pref[(r["kind"], r["basis"])], -int(r["n"])))
+    big = [r for r in mine if int(r["n"]) >= 0.5 * max(int(x["n"]) for x in mine)] if mine else []
+    return big[0] if big else None
+
+
+def table_and_cards(ctx, fate_rows, pairs):
+    path = os.path.join(ctx.data, "experiments", "vocabularies", "derived", "dating", "overlap.tsv")
+    with open(path) as fh:
+        ov = list(csv.DictReader(fh, delimiter="\t"))
+    idt = {}
+    p = os.path.join(ctx.ans, "dating_idtrack_0.1.3.tsv")
+    if os.path.exists(p):
+        with open(p) as fh:
+            for r in csv.DictReader(fh, delimiter="\t"):
+                idt[(r["list_id"], r["kind"])] = r
+    table = []
+    cards_dir = os.path.join(ctx.out, "cards")
+    os.makedirs(cards_dir, exist_ok=True)
+    for lid, ro in ctx.roster.items():
+        info = ctx.listinfo.get(lid, {})
+        d = pick_dating(ov, lid)
+        row = dict(list_id=lid, cls=ro["cls"], name=ro["name"], key=ro["key"], status=info.get("status", "not stored"),
+                   sha256=info.get("sha256", ""), tokens=info.get("tokens", ""), stated=ro["stated_release"],
+                   stated_kind=ro["stated_kind"], statement_source=ro["statement_source"])
+        if d:
+            look = "gene_id" if d["kind"].startswith("gene_id") else d["kind"]
+            it = idt.get((lid, "gene_id" if look == "gene_id" else look))
+            row.update(dated_kind=d["kind"], dated_basis=d["basis"], dated_range=d["range"], best_releases=d["best_releases"],
+                       best_share=d["best_share"], fit=d["cls"], dated=d["dated"], tokens_of_no_release=d["no_release"],
+                       never_coexist=d["never_coexist"], alt_only_ids=d["alt_only_ids"],
+                       stated_in_range=d["stated_in_range"], releases_from_115=d["releases_from_115"],
+                       years_from_115=d["years_from_115"], idtrack_band=it["band"] if it else "")
+        f = [r for r in fate_rows if r["list_id"] == lid and r["route"] == "walk" and r["half"] == "both"
+             and r["kind"] == "gene_id"]
+        if f:
+            row.update(fate_same_id=f[0]["same_id"], fate_replaced=f[0]["replaced"], fate_several=f[0]["several"],
+                       fate_none=f[0]["none"], two_tokens_assembly=f[0]["two_tokens_assembly"],
+                       two_tokens_alt_copy=f[0]["two_tokens_alt_copy"], two_tokens_small_rna=f[0]["two_tokens_small_rna"],
+                       two_tokens_merged_later=f[0]["two_tokens_merged_later"], two_tokens_other=f[0]["two_tokens_other"])
+        table.append(row)
+        if row.get("sha256"):
+            card = dict(row)
+            card["fates_by_route"] = [r for r in fate_rows if r["list_id"] == lid]
+            card["doubled_by_record"] = [p for p in pairs if p["list_id"] == lid and p["route"] == "walk"]
+            card["roster"] = ro
+            with open(os.path.join(cards_dir, f"{row['sha256']}.json"), "w") as fh:
+                json.dump(card, fh, indent=1, sort_keys=True, default=str)
+    write_tsv(os.path.join(ctx.out, "table.tsv"), table, cols=["list_id", "cls", "name", "key", "status", "sha256",
+              "tokens", "stated", "stated_kind", "dated_kind", "dated_basis", "dated_range", "best_releases",
+              "best_share", "fit", "dated", "tokens_of_no_release", "never_coexist", "alt_only_ids", "stated_in_range",
+              "releases_from_115", "years_from_115", "idtrack_band", "fate_same_id", "fate_replaced", "fate_several",
+              "fate_none", "two_tokens_assembly", "two_tokens_alt_copy", "two_tokens_small_rna", "two_tokens_merged_later",
+              "two_tokens_other",
+              "statement_source"])
+    # validation against the makers' statements: k of n with exact intervals
+    val = []
+    for kind in ("stated", "pin", "any"):
+        sel = [r for r in table if r.get("stated_in_range") in ("yes", "no")
+               and (kind == "any" or r["stated_kind"] == kind)]
+        k = sum(1 for r in sel if r["stated_in_range"] == "yes")
+        lo, hi = clopper_pearson(k, len(sel))
+        best = sum(1 for r in sel if r["stated"].isdigit() and r["stated"] in r.get("best_releases", "").split())
+        narrow = sum(1 for r in sel if r.get("dated") == "yes" and r["stated_in_range"] == "yes")
+        val.append(dict(statement=kind, n=len(sel), holds=k, lo=round(lo, 4), hi=round(hi, 4), stated_is_a_best=best,
+                        dated_and_holds=narrow,
+                        disagree=" ".join(r["list_id"] for r in sel if r["stated_in_range"] == "no")))
+    write_tsv(os.path.join(ctx.out, "validation.tsv"), val)
+    return table
+
+
+def portal(ctx):
+    sets = {}
+    for lid in ("scgpt_gene_info", "census_lts_2023-12-15", "census_lts_2025-01-30", "census_lts_2025-11-08",
+                "cxg_pin_3.1_hs", "cxg_pin_5.0_hs", "cxg_pin_7.0_hs"):
+        try:
+            sets[lid] = {t["token"] for t in ctx.tokens(lid) if t["kind"] == "gene_id"}
+        except FileNotFoundError:
+            pass
+    rows = []
+    names = list(sets)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            A_, B_ = sets[a], sets[b]
+            rows.append(dict(a=a, b=b, n_a=len(A_), n_b=len(B_), shared=len(A_ & B_), only_a=len(A_ - B_),
+                             only_b=len(B_ - A_)))
+    write_tsv(os.path.join(ctx.out, "portal_releases.tsv"), rows)
+    return rows
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--data", required=True)
+    ap.add_argument("--truth", required=True)
+    ap.add_argument("--skip-coverage", action="store_true")
+    a = ap.parse_args(argv)
+    ctx = Ctx(a.data, a.truth)
+    portal(ctx)
+    fate_rows, pairs = fates(ctx)
+    table_and_cards(ctx, fate_rows, pairs)
+    if not a.skip_coverage:
+        coverage(ctx)
+    print("scores in", ctx.out)
+
+
+if __name__ == "__main__":
+    main()

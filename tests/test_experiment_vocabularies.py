@@ -1,0 +1,116 @@
+"""Tests of the vocabularies experiment on small fixtures (no data root, no network, no IDTrack)."""
+import hashlib
+import pickle
+
+import pytest
+
+from idtrack_reproducibility.experiments.vocabularies import answers, date, lists, profiles, roster, score
+
+
+def test_roster_and_design_are_fixed():
+    rows = roster.read()
+    ids = [r["list_id"] for r in rows]
+    assert len(ids) == len(set(ids))
+    assert {"gf_v1", "gf_v2", "scgpt_vocab", "hlca_scarches", "gtex_v8", "open_targets"} <= set(ids)
+    held = [r for r in rows if r["stated_release"] == "116"]
+    assert held and all("held out" in r["note"] for r in held)
+    d = roster.design()
+    assert d["releases"]["last"] == 115
+    assert 0 < d["dating"]["near_share"] < 1
+
+
+@pytest.mark.parametrize("token,kind", [
+    ("ENSG00000141510", "gene_id"), ("ENSG00000141510.18", "versioned_gene_id"),
+    ("ENSG00000228572.7_PAR_Y", "versioned_gene_id"), ("ENSGR0000228572.5", "gene_id_par"),
+    ("DEPRECATED_ENSG00000001630", "gene_id_marked_deprecated"), ("ENSG00000072694-1", "gene_id_made_unique"),
+    ("ENSMUSG00000000001", "gene_id"), ("ENSP00000269305", "protein_id"), ("TP53", "symbol"), ("AC012345.1", "symbol"),
+])
+def test_kind_of(token, kind):
+    assert lists.kind_of(token) == kind
+
+
+@pytest.mark.parametrize("seq,cls", [("1", "chromosome"), ("MT", "chromosome"), ("GL000220.1", "scaffold"),
+                                     ("KI270728.1", "scaffold"), ("HSCHR6_MHC_COX", "alt"), ("HG1287_PATCH", "alt"),
+                                     ("CHR_HSCHR1_1_CTG3", "alt"), ("c6_COX", "alt")])
+def test_seq_class(seq, cls):
+    assert profiles.seq_class(seq) == cls
+
+
+def test_mask_releases():
+    assert profiles.mask_releases(0b1011, 48) == [48, 49, 51]
+
+
+def _masks(present, releases):
+    first = releases[0]
+    return [sum(1 << (r - first) for r in rs) for rs in present]
+
+
+DESIGN = {"dating": {"range_tolerance": 0.001, "dated_width": 3, "near_share": 0.995}}
+
+
+def test_dating_whole_list():
+    rel = list(range(100, 106))
+    d = date.dating(_masks([[102, 103]] * 50 + [[103]] * 50, rel), rel, rel[0], DESIGN)
+    assert d["cls"] == "whole" and d["best_releases"] == [103] and d["range"] == [103] and d["no_release"] == 0
+
+
+def test_dating_mixed_list_is_no_single_release():
+    rel = list(range(70, 80))
+    toks = [[70, 71, 72, 73, 74, 75]] * 90 + [[76, 77, 78, 79]] * 10
+    d = date.dating(_masks(toks, rel), rel, rel[0], DESIGN)
+    assert d["cls"] == "no_single" and d["best"] == 90 and d["union2"] == 100
+
+
+def test_dating_counts_tokens_of_no_release_apart():
+    rel = [100, 101]
+    d = date.dating(_masks([[100, 101]] * 10 + [[]] * 2, rel), rel, rel[0], DESIGN)
+    assert d["found"] == 10 and d["no_release"] == 2 and d["cls"] == "whole"
+
+
+def test_stated_holds():
+    assert date.stated_holds("104", [102, 103, 104], False) == "yes"
+    assert date.stated_holds("96 and 98", [97, 98], False) == "yes"
+    assert date.stated_holds("GRCh37", [74, 75], True) == "yes"
+    assert date.stated_holds("113", [110], False) == "no"
+    assert date.stated_holds("", [110], False) == ""
+
+
+def test_fold_rule_matches_the_addendum():
+    unit = "ENSG00000141510"
+    h = int(hashlib.sha256(("idtrack-fold-2026-11-30:" + unit).encode()).hexdigest()[:8], 16)
+    assert answers.fold_of(unit) == ("sealed" if h % 2 == 1 else "open")
+    folds = {answers.fold_of(f"ENSG{i:011d}") for i in range(200)}
+    assert folds == {"open", "sealed"}
+
+
+def test_safe_unpickler_refuses_code(tmp_path):
+    p = tmp_path / "evil.pkl"
+    p.write_bytes(pickle.dumps(print))
+    with pytest.raises(pickle.UnpicklingError):
+        lists.safe_pickle(str(p))
+    q = tmp_path / "ok.pkl"
+    q.write_bytes(pickle.dumps({"ENSG00000141510": 2, "<pad>": 0}))
+    assert lists.safe_pickle(str(q))["ENSG00000141510"] == 2
+
+
+def test_pickle_strings_reads_without_building(tmp_path):
+    p = tmp_path / "m.pkl"
+    p.write_bytes(pickle.dumps({"description": {"x": 1}, "features": ["CD3E", "CCL5", "GNB2L1"]}))
+    assert lists.pickle_strings(str(p)) == ["description", "x", "features", "CD3E", "CCL5", "GNB2L1"]
+
+
+def test_intervals():
+    lo, hi = score.clopper_pearson(29, 29)
+    assert hi == 1.0 and 0.87 < lo < 0.89
+    lo, hi = score.wilson(5, 10)
+    assert lo < 0.5 < hi
+
+
+def test_feed_from_answer_ties_feed_nothing():
+    class C:
+        def names(self, r):
+            return ({"ENSG1": "A", "ENSG2": "B"}, {})
+    ids, syms = {"ENSG1"}, {"B"}
+    assert score.feed_from_answer(C(), "x", {104: ("one", ["ENSG1"])}, ids, set()) == {"ENSG1"}
+    assert score.feed_from_answer(C(), "x", {104: ("tie", ["ENSG1", "ENSG2"])}, ids, set()) == set()
+    assert score.feed_from_answer(C(), "x", {104: ("one", ["ENSG2"])}, set(), syms) == {"B"}
