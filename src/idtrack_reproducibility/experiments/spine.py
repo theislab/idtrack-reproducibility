@@ -563,8 +563,9 @@ def write_stamp(unit, us, seconds, memo=None):
     files = {}
     for w, ps in outputs(unit).items():
         for p in ps:
+            # a folder (a store's area) is recorded as there; a file with its size
             files[os.path.relpath(p, experiments_root()) if p.startswith(experiments_root()) else p] = \
-                os.path.getsize(p)
+                None if os.path.isdir(p) else os.path.getsize(p)
     rec = dict(unit=unit.id, stamp=stamp_of(unit, us, memo), parts=stamp_parts(unit, us, memo), outputs=files,
                seconds=round(seconds, 1), made=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"))
     p = stamp_path(unit)
@@ -602,7 +603,7 @@ def status(unit, us, memo=None):
         p = rel if os.path.isabs(rel) else os.path.join(experiments_root(), rel)
         if not os.path.exists(p):
             return "stale", f"{rel} is gone"
-        if os.path.getsize(p) != size:
+        if size is not None and not os.path.isdir(p) and os.path.getsize(p) != size:
             return "stale", f"{rel} changed after it was made"
     return "current", ""
 
@@ -644,6 +645,8 @@ def run_unit(unit, us, force=False, log=print, memo=None):
     log(f"{unit.id}: {shlex.join(cmd)}")
     t0 = time.monotonic()
     env = dict(os.environ, **_env_for(unit.step.env))
+    # the environment's own programs (DIAMOND, Rscript) first on the path, as activating it would put them
+    env["PATH"] = os.path.dirname(os.path.abspath(cmd[0])) + os.pathsep + env.get("PATH", "")
     os.makedirs(exp_root(unit.experiment), exist_ok=True)
     r = subprocess.run(cmd, env=env)
     if r.returncode:
@@ -903,7 +906,6 @@ def cmd_publish(names, out=print):
     """Each experiment's headline tables (`PUBLISH`) copied into `results/experiments/<name>/`, a row each in
     `results/experiments/provenance.tsv`: the unit that wrote it, its source in the data root, the stamp."""
     import csv
-    import shutil
     names = names or experiment_names()
     us = units()
     memo = {}
@@ -919,28 +921,15 @@ def cmd_publish(names, out=print):
             if os.path.isfile(p):
                 os.remove(p)  # publishing replaces
         for pat in getattr(declaration(n), "PUBLISH", ()):
-            writer = _writer_of(n, pat, us)
-            if writer is None:
+            writers = _writers_of(n, pat, us)
+            if not writers:
                 problems.append(f"{n}: {pat} is written by no declared step")
-                continue
-            st, why = status(writer, us, memo)
-            if st != "current":
-                problems.append(f"{n}: {pat} is not current ({writer.id}: {st} {why})")
-                continue
-            src = out_path(writer, pat)
-            files = sorted(glob.glob(src)) if "*" in src else [src]
-            rec = read_stamp(writer)
-            for f in files:
-                rel_src = os.path.relpath(f, exp_root(n))
-                target = os.path.join(dest, rel_src)
-                os.makedirs(os.path.dirname(target), exist_ok=True)
-                shutil.copyfile(f, target)
-                sha = sha256_file(target)
-                rows.append(dict(file=os.path.relpath(target, ROOT), sha256=sha, experiment=n, unit=writer.id,
-                                 source=os.path.relpath(f, CFG.get().root) if f.startswith(CFG.get().root) else
-                                 os.path.join("experiments", n, rel_src),
-                                 source_sha256=sha, stamp=rec["stamp"], made=rec["made"],
-                                 idtrack=label() if _reads_package(writer, us) else ""))
+            for writer in writers:  # every organism's unit of a step that fans out
+                st, why = status(writer, us, memo)
+                if st != "current":
+                    problems.append(f"{n}: {pat} is not current ({writer.id}: {st} {why})")
+                    continue
+                rows += _publish(n, writer, pat, dest, us)
     for p in problems:
         out("problem: " + p)
     rows = sorted(old + rows, key=lambda r: r["file"])
@@ -968,16 +957,38 @@ def _reads_package(unit, us):
     return False
 
 
-def _writer_of(n, pat, us):
-    """The unit of experiment `n` whose declared outputs hold the published path `pat`."""
+def _writers_of(n, pat, us):
+    """The units of experiment `n` whose declared outputs hold the published path `pat` (one per organism where the
+    step fans out and the path names `{organism}`; else the first)."""
+    out = []
     for u in us.values():
         if u.experiment != n:
             continue
-        for w in u.step.writes:
-            if fnmatch.fnmatch(fill(pat, u, symbolic=True), fill(w, u, symbolic=True)) or \
-                    fill(pat, u, symbolic=True) == fill(w, u, symbolic=True):
-                return u
-    return None
+        if any(fnmatch.fnmatch(fill(pat, u, symbolic=True), fill(w, u, symbolic=True)) for w in u.step.writes):
+            out.append(u)
+            if "{organism}" not in pat:
+                break
+    return out
+
+
+def _publish(n, writer, pat, dest, us):
+    """Copy the files of `pat` that `writer` made into `dest`; their provenance rows."""
+    import shutil
+    src = out_path(writer, pat)
+    rec = read_stamp(writer)
+    rows = []
+    for f in (sorted(glob.glob(src)) if "*" in src else [src]):
+        rel_src = os.path.relpath(f, exp_root(n))
+        target = os.path.join(dest, rel_src)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.copyfile(f, target)
+        sha = sha256_file(target)
+        rows.append(dict(file=os.path.relpath(target, ROOT), sha256=sha, experiment=n, unit=writer.id,
+                         source=os.path.relpath(f, CFG.get().root) if f.startswith(CFG.get().root) else
+                         os.path.join("experiments", n, rel_src),
+                         source_sha256=sha, stamp=rec["stamp"], made=rec["made"],
+                         idtrack=label() if _reads_package(writer, us) else ""))
+    return rows
 
 
 def check_published(problems):

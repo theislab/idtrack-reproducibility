@@ -43,9 +43,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 COLUMNS = ["path", "index", "request_id", "url", "params", "fetched", "status", "bytes", "sha256", "source",
            "reproducible"]
 REPRODUCIBLE = ("exact", "stored")
-INDEX_FILES = ("index.jsonl", "INDEX.tsv")  # family G's and the named stores' index; the expression store's
+INDEX_FILES = ("index.jsonl", "INDEX.tsv", "index.tsv")  # family G's and the named stores'; two tables of rows
 # the indexes and logs of passes (appended to by every pass), not stored files
-NOT_STORED = ("index.jsonl", "headers.jsonl", "index.parquet", "INDEX.tsv", "passes.jsonl")
+NOT_STORED = ("index.jsonl", "headers.jsonl", "index.parquet", "INDEX.tsv", "index.tsv", "passes.jsonl")
 GZ_ABOVE = 5000
 OK = (200, 206)
 
@@ -83,14 +83,21 @@ def classify(name, path, rules=None):
     return None
 
 
-def store_rows(folder, rehash=True):
+def index_names(name):
+    """The file names of a store's indexes: the common ones and those the experiment's `STORE_INDEX` names (a table
+    of rows kept under another name, such as `SOURCES.tsv`)."""
+    from idtrack_reproducibility.experiments import spine
+    return INDEX_FILES + tuple(getattr(spine.declaration(name), "STORE_INDEX", ()))
+
+
+def store_rows(folder, rehash=True, names=INDEX_FILES):
     """One row per file of a store (module docstring): {key: row}; a key is `<index>#<request_id>` for a file a request
     stored, `<path>` for one without a request. Returns (rows, problems)."""
     rows, problems, named = {}, [], set()
     for dp, dns, fns in os.walk(folder):
         dns.sort()
         for fn in sorted(fns):
-            if fn not in INDEX_FILES:
+            if fn not in names:
                 continue
             ip = os.path.join(dp, fn)
             rel_dir = os.path.relpath(dp, folder)
@@ -124,7 +131,7 @@ def store_rows(folder, rehash=True):
         for fn in sorted(fns):
             full = os.path.join(dp, fn)
             path = os.path.relpath(full, folder)
-            if fn in NOT_STORED or path in named or fn.endswith((".part", ".tmp")):
+            if fn in NOT_STORED or fn in names or path in named or fn.endswith((".part", ".tmp")):
                 continue
             import datetime
             t = datetime.datetime.fromtimestamp(os.path.getmtime(full), datetime.timezone.utc).date().isoformat()
@@ -135,17 +142,20 @@ def store_rows(folder, rehash=True):
 
 def _index_rows(ip):
     """{key in the index: the last row of it} of an index file: family G's and the named stores' `index.jsonl` by
-    request id; the expression store's `INDEX.tsv` by path (its rows read as the same fields: `file` the path,
-    `asked_at` its `fetched_at`, the status `complete` as 200)."""
+    request id; a table of rows (the expression store's `INDEX.tsv`: `path`, `url`, `fetched_at`, status `complete`;
+    the knowledge store's `index.tsv`: `name`, `address`, `time`, status `200`; the `SOURCES.tsv` of the rebuild and
+    connected stores: `path`, `address`, `time`, status `ok`) by its file, read as the same fields."""
     last = {}
     if ip.endswith(".tsv"):
         with open(ip, newline="") as fh:
             for r in csv.DictReader(fh, delimiter="\t"):
-                ok = r.get("status") == "complete"
-                last[r["path"]] = dict(file=r["path"] if ok else "", url=r.get("url"), asked_at=r.get("fetched_at"),
-                                       http_status=200 if ok else r.get("status"), bytes=int(r["bytes"]) if ok and
-                                       r.get("bytes") else None, sha256=r.get("sha256"), error=r.get("error") or None,
-                                       _line="\t".join(r.get(c) or "" for c in fh_columns(ip)))
+                path = r.get("path") or r.get("name") or r.get("file") or ""
+                ok = r.get("status", r.get("http_status")) in ("complete", "200", "ok")
+                last[path] = dict(file=path if ok else "", url=r.get("url") or r.get("address"),
+                                  asked_at=r.get("fetched_at") or r.get("time") or r.get("asked_at"),
+                                  http_status=200 if ok else r.get("status"),
+                                  bytes=int(r["bytes"]) if ok and r.get("bytes") else None, sha256=r.get("sha256"),
+                                  error=r.get("error") or None)
         return last
     with open(ip) as fh:
         for raw in fh:
@@ -155,11 +165,6 @@ def _index_rows(ip):
                 # fetched by hand, with its address) by the file it names
                 last[r.get("request_id") or r.get("file") or r.get("url")] = dict(r, _line=raw)
     return last
-
-
-def fh_columns(ip):
-    with open(ip) as fh:
-        return fh.readline().rstrip("\n").split("\t")
 
 
 def key_of(r):
@@ -203,7 +208,7 @@ def cmd_manifest(name, store=None, out=print):
     folder = store or raw_root(name)
     if not os.path.isdir(folder):
         raise SystemExit(f"no store at {folder}")
-    rows, problems = store_rows(folder)
+    rows, problems = store_rows(folder, names=index_names(name))
     rules = _rules(name)
     for r in rows.values():
         c = classify(name, r["path"], rules)
@@ -225,8 +230,8 @@ def compare(name, folder=None, manifest=None):
     manifest = manifest if manifest is not None else read_manifest(name)
     if manifest is None:
         raise SystemExit(f"{name} has no manifest (experiments/{name}/sources.tsv)")
-    have, _ = store_rows(folder, rehash=False) if os.path.isdir(folder) else ({}, [])
-    status_of = _request_status(folder)
+    have, _ = store_rows(folder, rehash=False, names=index_names(name)) if os.path.isdir(folder) else ({}, [])
+    status_of = _request_status(folder, index_names(name))
     out, seen = [], set()
     for m in manifest:
         k = key_of(m)
@@ -249,13 +254,13 @@ def compare(name, folder=None, manifest=None):
     return out
 
 
-def _request_status(folder):
+def _request_status(folder, names=INDEX_FILES):
     """{(index, request id): the last status or error} of every request of a store, stored or not."""
     out = {}
     if not os.path.isdir(folder):
         return out
     for dp, _, fns in os.walk(folder):
-        for fn in INDEX_FILES:
+        for fn in names:
             if fn in fns:
                 ip = os.path.join(dp, fn)
                 for k, r in _index_rows(ip).items():
@@ -306,7 +311,7 @@ def seed(name, base=None, folder=None, out=print):
         return {}
     folder = folder or raw_root(name)
     manifest = read_manifest(name) or []
-    have, _ = store_rows(folder, rehash=False) if os.path.isdir(folder) else ({}, [])
+    have, _ = store_rows(folder, rehash=False, names=index_names(name)) if os.path.isdir(folder) else ({}, [])
     want = [m for m in manifest if key_of(m) not in have]
     counts = dict(taken=0, absent=0, differs=0, exists=0)
     index_rows = {}  # index path -> {request id: (row line, headers line)}
@@ -363,7 +368,8 @@ def _mirror_index(base, rel):
         cols = head.split("\t")
         for raw in lines[1:]:
             if raw.strip():
-                out[dict(zip(cols, raw.split("\t")))["path"]] = (raw, "", head)
+                r = dict(zip(cols, raw.split("\t")))
+                out[r.get("path") or r.get("name") or r.get("file")] = (raw, "", head)
         return out
     for raw in lines:
         if raw.strip():
