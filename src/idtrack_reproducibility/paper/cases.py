@@ -1,67 +1,105 @@
-"""The real cases the figures' illustrations draw (docs/paper.md, "The cases of the illustrations").
+"""The real cases the figures' illustrations draw (docs/paper.md, "The stored cases").
 
-An illustration of the paper draws real things: rows of two deposited gene lists, a gene's entries through Ensembl's
-releases, gene models at two releases with the molecules counted on them. Each is read once from the stored tables
-and from a graph through IDTrack, and written with where it was read into `cases.json` beside this module; the
-figures read that file alone (`load`), so that they draw without the data root and without a graph, and never draw an
-identifier, a name, a release or a count that the file does not hold.
+An illustration of the paper draws real things: rows of two deposited gene lists, a gene id's lane through Ensembl's
+releases with what a reading passes on the way, an identifier of another database read to its gene, gene models at
+two releases with the molecules counted on them. Each is read once from the stored tables and from a graph through
+IDTrack, and written with where it was read into one file per figure beside this module (`cases_<figure>.json`); a
+figure reads its own file alone (`load`), so that it draws without the data root and without a graph, and never draws
+an identifier, a name, a release or a count that the file does not hold.
 
-    idtrack-repro paper cases --data <data root> --graph <graph file of the organism>
+    idtrack-repro paper cases --data <data root> --graph <graph file of the organism> [--figure fig1]
 
-What is chosen by hand is named here and nowhere else (`PAGE`, `LOCI`, `STATEMENTS`): which series and which gene
-the worked example of Figure 1 opens on, which genes Figures 2 and 4 draw. Everything drawn of them is read:
+Every file opens with `made_with` (IDTrack's version; the graph's file, organism, releases and content digest) and
+`chosen` (what was chosen by hand, in words), and each of its parts names the files it was read from (`read_from`).
+What is chosen by hand is named here and nowhere else (`FIG1`, `FIG2`, `FIG4`): which series and gene the worked
+example of Figure 1 opens on and which rows its lanes follow, which genes Figures 2 and 4 draw. Everything drawn of
+them is read. A case of the sealed half of the development data is refused (`_open`): the fold of a case is the one
+of the experiment it is read from (the table's own `fold` column), and a gene id whose lane Figure 1 follows is of
+the open half by the fold of the experiment `record` (`FOLD`), the instance's own gene apart (`FIG1["gene"]`: the
+series' gene the paper opens on is not a choice of the illustration; the file lists it under `sealed_shown`).
 
-- `page`: two samples of one public series whose gene lists are of two releases (the experiment `survey`): the
-  rows of the older list around the gene, the same rows of the newer list, how each row joins by gene id and by
-  name, and the same counts over the whole lists;
-- `threads`: for each gene of the page that the illustration follows, its versioned id and its names at every
-  release of the shelf, as IDTrack reads them from the graph; the release at which a name first stands on another
-  gene; the path of the gene's name from the older list's release to the release asked;
-- `entry`: the gene's entry at the release asked: its ids in other databases, its place;
-- `loci`: gene models of two releases of one assembly with the molecules of one library on them, and what each
-  route of joining does with those molecules (the experiment `recount`, open half);
-- `statements`: for one old gene id, the four kinds of statement an answer can rest on, each read at the release
-  asked: Ensembl's gene record, the genes that hold the old gene's transcripts, the gene at its place, the records
-  of other databases that were its own.
+A figure adds its cases by one function `_<figure>(api, data)` registered in `COLLECTORS`.
 """
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
 
-__all__ = ["FILE", "LOCI", "PAGE", "SHELF", "STATEMENTS", "collect", "load", "write"]
+__all__ = ["COLLECTORS", "FIG1", "FIG2", "FIG4", "SHELF", "collect", "file", "load", "write"]
 
-FILE = Path(__file__).with_name("cases.json")
-"""The stored cases."""
 SHELF = (74, 115)
-"""The releases the cases are read at (the shelf of Figure 1)."""
-PAGE = {"series": "GSE139249", "gene": "ENSG00000204628", "before": 2, "after": 5}
-"""Figure 1's worked example: the series, the gene its text opens on, and the window of rows around the gene in the
-older list (so many before it, so many after it)."""
-FOLLOWED = 3
-"""How many rows of the page are followed as threads: the gene, and the rows whose name stands on another gene."""
-LOCI = {"library": "pbmc_1k_v3", "alignment": "genome_sjunion", "rule": "exon50", "a": 93, "b": 115,
+"""The releases the cases of Figure 1 are read at (the shelf)."""
+FIG1 = {
+    "series": "GSE139249", "gene": "ENSG00000204628", "before": 2, "after": 5,
+    "groups": (
+        ("two_names", "one gene, two names", "name", ("ENSG00000204628",)),
+        ("two_genes", "one name, two genes", "name", ("MEG8",)),
+        ("by_name", "new id, same name", "id", ("ENSG00000183729",)),
+        ("ends", "an id ends", "id", ("ENSG00000221961",)),
+    ),
+    "crossing": {"experiment": "connected", "organism": "homo_sapiens", "families": ("uniprot_unreviewed",
+                                                                                      "uniprot_reviewed"),
+                 "last": (102, 104), "words": "another database"},
+}
+"""Figure 1's worked example. The series and the gene its text opens on, with the window of rows around the gene in
+the older list (so many before it, so many after it). The groups of lanes under the shelf, each one thing that
+happens to a row between its list's release and the release asked, chosen so that each kind occurs once: its key,
+its words, whether its rows are read by name or by gene id, and the rows followed (a gene id, or a name that both
+lists hold). The identifier of another database is not named: it is the unit of the experiment `connected` that
+its report's rule names (among the open half's units of these families that IDTrack carries to the right gene and
+whose last attachment was at one of these releases, the one attached at the most releases; among equals the one
+whose sequence agrees best with a translation of its gene, then the first by its accession)."""
+FOLD = "experiments/record/{organism}/fates_ids.tsv.gz"
+"""Where the fold of a gene id is read: the per-id table of the experiment `record` (its unit is the lineage)."""
+FIG2 = {"library": "pbmc_1k_v3", "alignment": "genome_sjunion", "rule": "exon50", "a": 93, "b": 115,
         "assembly": "GRCh38",
         "genes": (("renamed", "ENSG00000104964"), ("new_id", "ENSG00000148362"), ("id_kept", "ENSG00000181126"))}
 """Figure 2's loci: the library and the two releases of the recount, and one detected gene of the open half for each
 of three things that happen to a gene between two releases (chosen for gene models short enough to draw)."""
+LOCI = FIG2
 ROUTES = ("exact_id", "exact_symbol", "idtrack", "overlap")
-STATEMENTS = {"gene": "ENSG00000112096", "a": 93, "b": 115}
+FIG4 = {"gene": "ENSG00000112096", "a": 93, "b": 115}
 """Figure 4's worked example: one gene id of release a, asked at release b."""
+STATEMENTS = FIG4
 NAME_DATABASES = ("HGNC Symbol", "Clone_based_ensembl_gene", "Clone_based_vega_gene", "Vega gene")
 """The databases a gene's display name is read from, in this order."""
 KEYS = (("NCBI gene", "EntrezGene"), ("symbol", "HGNC Symbol"), ("UniProt", "Uniprot/SWISSPROT"))
 """The records of other databases that an entry shows: the words and the graph's database."""
+LEVELS = (("gene", "NCBI gene", "EntrezGene"), ("transcript", "RefSeq", "RefSeq_mRNA"),
+          ("protein", "UniProt", "Uniprot/SWISSPROT"))
+"""The levels of the open record: the level, the words of the other database shown at it, the graph's database."""
 
 
-def load() -> dict[str, Any] | None:
-    """The stored cases, or None where the file is not there (an illustration then says what it awaits)."""
-    if not FILE.is_file():
+def file(figure: str) -> Path:
+    """The stored cases of a figure."""
+    return Path(__file__).with_name(f"cases_{figure}.json")
+
+
+def load(figure: str) -> dict[str, Any] | None:
+    """The stored cases of a figure, or None where the file is not there (an illustration then says what it
+    awaits)."""
+    path = file(figure)
+    if not path.is_file():
         return None
-    with open(FILE, encoding="utf-8") as fh:
+    with open(path, encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def _open(fold: str, what: str) -> None:
+    """Refuse a case of the sealed half."""
+    if fold != "open":
+        raise ValueError(f"{what} is of the {fold} half: an illustration draws the open half only")
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
 
 
 def _rows(path: Path) -> list[list[str]]:
@@ -69,55 +107,104 @@ def _rows(path: Path) -> list[list[str]]:
         return [line.rstrip("\n").split("\t") for line in fh]
 
 
+def _table(path: Path) -> list[dict[str, str]]:
+    import csv
+
+    with (gzip.open(path, "rt", encoding="utf-8", newline="") if path.suffix == ".gz" else
+          open(path, encoding="utf-8", newline="")) as fh:
+        return list(csv.DictReader(fh, delimiter="\t"))
+
+
+def _base(node: str) -> str:
+    return node.rsplit(".", 1)[0] if node.startswith("ENS") else node
+
+
+# ---- Figure 1 ---------------------------------------------------------------------------------------------------
+
+
 def _page(data: Path) -> dict[str, Any]:
+    """The two lists of the instance: the window of rows, how each joins, the same over the whole lists, and how
+    each list dates itself."""
     survey = data / "experiments" / "survey"
     with open(survey / "records" / "summary.json", encoding="utf-8") as fh:
-        pairs = json.load(fh)["dating"]["within_series"]["disagreeing"]
-    pair = [p for p in pairs if p["series"] == PAGE["series"]][0]
+        summary = json.load(fh)
+    within = summary["dating"]["within_series"]
+    pair = [p for p in within["disagreeing"] if p["series"] == FIG1["series"]][0]
     older, newer = pair["lists"][0], pair["lists"][-1]
     stated = {}
     with open(survey / "records" / "stated.jsonl", encoding="utf-8") as fh:
         for line in fh:
             record = json.loads(line)
-            if record["accession"] == PAGE["series"]:
+            if record["accession"] == FIG1["series"]:
                 stated = {"assemblies": sorted(record["assemblies"]), "releases": sorted(record["releases"]),
                           "stated": bool(record["stated"])}
+    dated = {}
+    with open(survey / "records" / f"datings_{pair['organism']}.jsonl", encoding="utf-8") as fh:
+        for line in fh:
+            record = json.loads(line)
+            if record["series"] == FIG1["series"]:
+                dated[record["list"]] = record
     lists = []
     for name, low, high in (older, newer):
         rel = f"experiments/survey/raw/{name}"
         rows = _rows(data / rel)
-        lists.append({"file": rel, "sample": name.split("/")[0], "rows": len(rows), "low": low, "high": high,
+        d = dated[name]
+        if (d["ids_band_lo"], d["ids_band_hi"]) != (low, high):
+            raise ValueError(f"{name}: the summary and the dating disagree on its releases")
+        lists.append({"file": rel, "sha256": _sha256(data / rel), "sample": name.split("/")[0], "rows": len(rows),
+                      "low": low, "high": high, "read_at": high, "ids": d["ids_n"],
+                      "names_fit": [d["symbols_band_lo"], d["symbols_band_hi"]],
+                      "not_found": {str(r): d["ids_n"] - int(d["ids_counts"][str(r)])
+                                    for r in range(SHELF[0], SHELF[1] + 1)},
                       "_rows": rows})
     a, b = lists[0]["_rows"], lists[1]["_rows"]
-    at = [i for i, r in enumerate(a) if r[0] == PAGE["gene"]][0]
-    window = range(at - PAGE["before"], at + PAGE["after"] + 1)
+    at = [i for i, r in enumerate(a) if r[0] == FIG1["gene"]][0]
+    window = range(at - FIG1["before"], at + FIG1["after"] + 1)
     b_line = {r[0]: i for i, r in enumerate(b)}
-    b_named: dict[str, list[str]] = {}
-    for r in b:
-        b_named.setdefault(r[1], []).append(r[0])
     a_named: dict[str, list[str]] = {}
-    for r in a:
-        a_named.setdefault(r[1], []).append(r[0])
+    b_named: dict[str, list[str]] = {}
+    for rows, named in ((a, a_named), (b, b_named)):
+        for r in rows:
+            named.setdefault(r[1], []).append(r[0])
+
+    def by_name(gene: str, name: str) -> str:
+        partners = b_named.get(name, [])
+        return "lost" if not partners else ("right" if partners == [gene] else "another")
+
     out_rows = []
     for i in window:
         gene, name = a[i][0], a[i][1]
         j = b_line.get(gene)
-        partners = b_named.get(name, [])
-        by_name = "lost" if not partners else ("right" if partners == [gene] else "another")
+        how = by_name(gene, name)
         out_rows.append({"gene": gene, "older": {"line": i + 1, "name": name},
                          "newer": {"line": j + 1, "name": b[j][1]} if j is not None else None,
-                         "by_id": "right" if j is not None else "lost", "by_name": by_name,
-                         "name_goes_to": partners[0] if by_name == "another" else None})
+                         "by_id": "right" if j is not None else "lost", "by_name": how,
+                         "name_goes_to": b_named[name][0] if how == "another" else None})
     ids_a, ids_b = {r[0]: r[1] for r in a}, {r[0]: r[1] for r in b}
     shared = [g for g in ids_a if g in ids_b]
-    whole = {"shared_ids": len(shared), "shared_ids_two_names": sum(ids_a[g] != ids_b[g] for g in shared),
+    names = [by_name(r[0], r[1]) for r in a]
+    # a row that meets another gene id by its name: the id of another row of its own list (another gene), or an id
+    # its own list does not hold (a gene id that is new in the newer list)
+    another_row = sum(1 for r, how in zip(a, names)
+                      if how == "another" and any(g != r[0] and g in ids_a for g in b_named[r[1]]))
+    whole = {"shared_ids": len(shared), "older_without_partner": sum(g not in ids_b for g in ids_a),
+             "newer_without_partner": sum(g not in ids_a for g in ids_b),
+             "shared_ids_two_names": sum(ids_a[g] != ids_b[g] for g in shared),
              "names_on_two_ids": sum(1 for n, g in a_named.items()
-                                     if len(g) == 1 and len(b_named.get(n, ())) == 1 and b_named[n] != g)}
-    for entry in lists:
-        del entry["_rows"]
-    return {"series": PAGE["series"], "gene": PAGE["gene"], "organism": pair["organism"], "lists": lists,
-            "stated": stated, "rows": out_rows, "whole": whole,
-            "read_from": ["experiments/survey/records/summary.json: dating.within_series.disagreeing",
+                                     if len(g) == 1 and len(b_named.get(n, ())) == 1 and b_named[n] != g),
+             "by_name": {how: names.count(how) for how in ("right", "lost", "another")}
+             | {"another_row_of_the_older_list": another_row}}
+    window_counts = {"rows": len(out_rows), "by_name_right": sum(r["by_name"] == "right" for r in out_rows),
+                     "by_id_right": sum(r["by_id"] == "right" for r in out_rows),
+                     "first_line": out_rows[0]["older"]["line"], "last_line": out_rows[-1]["older"]["line"]}
+    series = {"with_several_lists": within["series"], "lists_of_one_release": within["same_best"],
+              "lists_of_several_releases": len(within["disagreeing"])}
+    return {"series": FIG1["series"], "gene": FIG1["gene"], "organism": pair["organism"], "lists": lists,
+            "stated": stated, "rows": out_rows, "window": window_counts, "whole": whole,
+            "series_of_the_pilot": series,
+            "read_from": ["experiments/survey/records/summary.json: dating.within_series",
+                          f"experiments/survey/records/datings_{pair['organism']}.jsonl: ids_n, ids_counts, "
+                          "ids_band_lo, ids_band_hi, symbols_band_lo, symbols_band_hi of the two lists",
                           "experiments/survey/records/stated.jsonl", lists[0]["file"], lists[1]["file"]]}
 
 
@@ -153,20 +240,202 @@ def _thread(api, gene: str) -> dict[str, Any]:
     return {"gene": gene, "versions": versions, "names": names}
 
 
-def _path(api, identifier: str, a: int, b: int, bridges: bool = True) -> dict[str, Any]:
-    result = api.convert(identifier, from_release=a, to_release=b, explain=True, allow_bridges=bridges)
+def _path(api, identifier: str, a: int, b: int, bridges: bool = True, **how: Any) -> dict[str, Any]:
+    result = api.convert(identifier, from_release=a, to_release=b, explain=True, allow_bridges=bridges, **how)
     steps = [{"kind": s.kind, "reason": s.reason, "from": s.source, "to": s.target, "old_release": s.old_release,
-              "new_release": s.new_release, "score": s.weight, "databases": list(s.databases)}
+              "new_release": s.new_release, "release": getattr(s, "release", None), "score": s.weight,
+              "databases": list(s.databases)}
              for s in result.path.steps if s.kind != "self_loop"] if result.path else []
     return {"asked": identifier, "read_at": a, "to_release": b, "status": result.status,
             "answer": list(result.targets("best")), "steps": steps}
 
 
-def _first_on(api, name: str, gene: str) -> int | None:
-    """The first release of the shelf at which `name` (not as a synonym) stands on the gene id `gene`."""
-    releases = [r for m in api.genes_named(name) if not m.synonym and m.gene.split(".")[0] == gene
-                for r in m.releases if SHELF[0] <= r <= SHELF[1]]
-    return min(releases) if releases else None
+def _kind(path: dict[str, Any], gene: str) -> str:
+    """What a reading of a gene id passes on its way: `none` (no gene to answer with), `undecided` (several, none preferred), `inferred` (an inferred
+    link), `another_id` (Ensembl's record carries it to another gene id), `version` (new versions only), `same`."""
+    reasons = [s["reason"] for s in path["steps"]]
+    if path["status"] != "converted":
+        return "none" if path["status"] == "no_conversion" else "undecided"
+    if any(r.startswith("bridge") for r in reasons):
+        return "inferred"
+    if any(_base(x) != gene for x in path["answer"]):
+        return "another_id"
+    return "version" if "new_version" in reasons else "same"
+
+
+def _fig1(api, data: Path) -> dict[str, Any]:
+    asked = SHELF[1]
+    page = _page(data)
+    lists = page["lists"]
+    rows = [lst.pop("_rows") for lst in lists]
+    organism = page["organism"]
+    fold = {r["gene_id"]: r["fold"] for r in _table(data / FOLD.format(organism=organism))}
+    sealed_shown: list[str] = []
+
+    def open_half(gene: str) -> None:
+        if gene == FIG1["gene"]:
+            if fold.get(gene) != "open" and gene not in sealed_shown:
+                sealed_shown.append(gene)
+            return
+        _open(fold.get(gene, "unknown"), f"{gene} (a lane of Figure 1)")
+
+    # every row of the older list, read by its gene id at its list's release
+    readings = {r[0]: _path(api, r[0], lists[0]["read_at"], asked) for r in rows[0]}
+    kinds = {g: _kind(p, g) for g, p in readings.items()}
+    newer_answers = {_base(x) for r in rows[1] for x in _path(api, r[0], lists[1]["read_at"], asked)["answer"]}
+    newer_ids = {r[0] for r in rows[1]}
+    orphans = [g for g in readings if g not in newer_ids]
+    made = {k: sum(kinds[g] == k or (k == "record" and kinds[g] in ("another_id", "version", "same"))
+                   for g in orphans) for k in ("record", "inferred", "none")}
+    whole = page["whole"]
+    whole["read_by_id"] = {k: sum(v == k for v in kinds.values()) for k in ("same", "version", "another_id",
+                                                                           "inferred", "none", "undecided")}
+    meets = {g for g in readings if any(_base(x) in newer_answers for x in readings[g]["answer"])}
+    whole["without_partner_read"] = {
+        "rows": len(orphans), **made, "to_a_gene": made["record"] + made["inferred"],
+        "meet_the_newer_list": sum(g in meets for g in orphans),
+        "meet_on_the_record": sum(g in meets and kinds[g] != "inferred" for g in orphans),
+        "meet_on_an_inferred_link": sum(g in meets and kinds[g] == "inferred" for g in orphans)}
+    # the join itself: each row of the older list without a partner by gene id, read at its list's release and asked
+    # at the newer list's
+    there = {g: _path(api, g, lists[0]["read_at"], lists[1]["read_at"]) for g in orphans}
+    kind_there = {g: _kind(p, g) for g, p in there.items()}
+    met = [g for g in orphans if any(_base(x) in newer_ids for x in there[g]["answer"])]
+    whole["without_partner_asked_at_the_newer_release"] = {
+        "rows": len(orphans), "asked_at": lists[1]["read_at"], "meet": len(met),
+        "meet_on_the_record": sum(kind_there[g] != "inferred" for g in met),
+        "meet_on_an_inferred_link": sum(kind_there[g] == "inferred" for g in met),
+        "to_a_gene_the_newer_list_does_not_hold": sum(kind_there[g] not in ("none", "undecided") for g in orphans)
+        - len(met),
+        "none": sum(kind_there[g] in ("none", "undecided") for g in orphans)}
+    whole["read_meets"] = {"rows": len(meets), "on_an_inferred_link": sum(kinds[g] == "inferred" for g in meets),
+                           "on_the_record": sum(kinds[g] != "inferred" for g in meets)}
+
+    # the groups of lanes
+    line_of = [{r[0]: i + 1 for i, r in enumerate(rs)} for rs in rows]
+    name_of = [{r[0]: r[1] for r in rs} for rs in rows]
+    ids_named = [{}, {}]
+    for k, rs in enumerate(rows):
+        for r in rs:
+            ids_named[k].setdefault(r[1], []).append(r[0])
+    count = {"two_names": (whole["shared_ids_two_names"], "gene ids that the two lists write under two names"),
+             "two_genes": (whole["names_on_two_ids"], "names that the two lists write on two gene ids"),
+             "by_name": (whole["read_by_id"]["inferred"], "rows of the older list read on an inferred link"),
+             "merge": (whole["read_by_id"]["another_id"], "rows of the older list that Ensembl's record carries to "
+                                                         "another gene id"),
+             "ends": (whole["read_by_id"]["none"], "rows of the older list with no gene to answer with")}
+    groups, threads = [], {}
+    for key, words, by, followed in FIG1["groups"]:
+        reads = []
+        for what in followed:
+            for k, lst in enumerate(lists):
+                if by == "name":
+                    genes = [g for g in name_of[k] if name_of[k][g] == what] if not what.startswith("ENSG") \
+                        else [what]
+                else:
+                    genes = [what] if what in name_of[k] else []
+                for gene in genes:
+                    identifier = name_of[k][gene] if by == "name" else gene
+                    path = _path(api, identifier, lst["read_at"], asked)
+                    reads.append({"list": k, "line": line_of[k][gene], "gene": gene, "name": name_of[k][gene],
+                                  "by": by, **path})
+        lanes: list[str] = []
+        for read in reads:
+            walk = [read["gene"]] + [_base(s["to"]) for s in read["steps"] if s["to"].startswith("ENSG")]
+            for gene in walk:
+                if gene not in lanes:
+                    lanes.append(gene)
+        for read in reads:
+            open_half(read["gene"])
+        for gene in lanes:
+            threads[gene] = _thread(api, gene) | {"fold": fold.get(gene, "unknown")}
+        groups.append({"kind": key, "words": words, "read_by": by, "lanes": lanes, "reads": reads,
+                       "rows_of_kind": count[key][0], "rows_of_kind_are": count[key][1]})
+
+    # the open record: the answer of the instance's row, with its levels and what it rests on
+    lead = [r for r in groups[0]["reads"] if r["list"] == 0][0]
+    answer = lead["answer"][0]
+    gene = _base(answer)
+    place = None
+    for node in api.convert(gene, from_release=asked, to_release=asked, explain=True).path.nodes:
+        for p in getattr(node, "places", ()):
+            place = {"region": p.region, "start": p.start, "end": p.end, "strand": p.strand, "assembly": p.assembly}
+    levels = []
+    for level, words, database in LEVELS:
+        found = api.convert(gene, from_release=asked, to_release=asked, final_database=database)
+        ids = list(found.targets("best"))
+        ensembl = None
+        if ids and level != "gene":
+            back = _path(api, ids[0], asked, asked)
+            prefix = {"transcript": "ENST", "protein": "ENSP"}[level]
+            ensembl = next((s["to"] for s in back["steps"] if s["to"].startswith(prefix)), None)
+        levels.append({"level": level, "ensembl": answer if level == "gene" else ensembl, "database": words,
+                       "ids": ids, "status": found.status})
+    record = {"gene": answer, "release": asked, "name": _name(api, answer, asked), "place": place, "levels": levels,
+              "asked": lead["asked"], "read_at": lead["read_at"],
+              "recorded_steps": sum(s["kind"] == "history" for s in lead["steps"]),
+              "undated": list(api.convert(lead["asked"], to_release=asked).targets("best"))}
+
+    description = api.describe()
+    dates = api.release_dates()
+    years = {str(r): [dates[r].year, dates[r].month] for r in range(SHELF[0], SHELF[1] + 1) if dates.get(r)}
+    assemblies = {str(r): a.name for a in description.assemblies for r in a.serves if SHELF[0] <= r <= SHELF[1]}
+    return {"shelf": list(SHELF), "asked": asked, "years": years, "assemblies": assemblies, "page": page,
+            "groups": groups, "threads": threads, "record": record, "crossings": [_crossing(api, data, threads)],
+            "sealed_shown": sealed_shown,
+            "chosen": {"series": FIG1["series"], "gene": FIG1["gene"],
+                       "window": f"{FIG1['before']} rows before the gene and {FIG1['after']} after it, in the older "
+                                 "list's order",
+                       "groups": {key: list(followed) for key, _, _, followed in FIG1["groups"]},
+                       "crossing": "the rule of the experiment's report, not a name"},
+            "read_from": ["the graph, through IDTrack: API.convert (each id at each release; the paths, with "
+                          "explain; final_database for the levels), API.names_of, API.release_dates, API.describe",
+                          FOLD.format(organism=organism) + ": fold"]}
+
+
+def _crossing(api, data: Path, threads: dict[str, Any]) -> dict[str, Any]:
+    """An identifier of another database that Ensembl attached to a gene at earlier releases and that no table of
+    the release asked holds, read to its gene: the unit the experiment's rule names."""
+    spec = FIG1["crossing"]
+    organism = spec["organism"]
+    derived = data / "experiments" / spec["experiment"] / "derived"
+    from idtrack_reproducibility.paper import sources
+
+    label = sources.LABELS[spec["experiment"]]
+    census = {r["identifier"]: r for r in _table(derived / "census" / f"{organism}.tsv.gz")
+              if r["family"] in spec["families"]}
+    units = [r for r in _table(derived / "score" / f"units_{organism}_idtrack-{label}.tsv.gz")
+             if r["family"] in spec["families"] and r["fold"] == "open" and r["idtrack_recorded_class"] == "right"
+             and spec["last"][0] <= int(r["last_release"]) <= spec["last"][1]]
+    most = max(int(census[r["identifier"]]["n_releases"]) for r in units)
+    unit = sorted((r for r in units if int(census[r["identifier"]]["n_releases"]) == most),
+                  key=lambda r: (-float(r["identity"] or 0), r["identifier"]))[0]
+    _open(unit["fold"], unit["identifier"])
+    seen = census[unit["identifier"]]
+    last = int(seen["last_release"])
+    path = _path(api, unit["identifier"], last, SHELF[1])
+    gene = _base(path["answer"][0])
+    threads[gene] = _thread(api, gene) | {"fold": "the unit's: " + unit["fold"]}
+    out = {}
+    for words, database in KEYS:
+        found = api.convert(unit["identifier"], from_release=last, to_release=SHELF[1], final_database=database)
+        out[words] = list(found.targets("best")) if found.status == "converted" else []
+    held = sum(1 for r in census.values() if r["at_last_any"] == "False" and r["at_last_other_assembly"] == "False")
+    return {"identifier": unit["identifier"], "database": path["steps"][0]["databases"][0], "family": unit["family"],
+            "first_release": int(seen["first_release"]), "last_release": last, "n_releases": int(seen["n_releases"]),
+            "in_a_table_of_the_release_asked": seen["at_last_any"] == "True", "truth": unit["truth_source"],
+            "identity": float(unit["identity"]) if unit["identity"] else None, "fold": unit["fold"],
+            "words": spec["words"], "gene": gene, "out": out, **path,
+            "identifiers_of_its_kind": held,
+            "identifiers_of_its_kind_are": "UniProt accessions that Ensembl attached to a human gene at some "
+                                           "release and that no table of the last release holds",
+            "read_from": [f"experiments/{spec['experiment']}/derived/census/{organism}.tsv.gz",
+                          f"experiments/{spec['experiment']}/derived/score/units_{organism}_idtrack-{label}.tsv.gz",
+                          "the graph, through IDTrack: API.convert with explain; final_database for its gene's "
+                          "records elsewhere"]}
+
+
+# ---- Figures 2 and 4 --------------------------------------------------------------------------------------------
 
 
 def _entry(api, gene: str, release: int) -> dict[str, Any]:
@@ -178,43 +447,6 @@ def _entry(api, gene: str, release: int) -> dict[str, Any]:
             ids = []
         out["ids"][words] = list(ids)
     return out
-
-
-def _threads(api, page: dict[str, Any]) -> dict[str, Any]:
-    low, asked = page["lists"][0]["high"], SHELF[1]
-    newer = page["lists"][1]["high"]
-    swapped = [r for r in page["rows"] if r["by_name"] == "another"]
-    follow = [page["gene"]] + [r["gene"] for r in swapped][:FOLLOWED - 1]
-    threads = {gene: _thread(api, gene) for gene in follow}
-    row = {r["gene"]: r for r in page["rows"]}
-    name = row[page["gene"]]["older"]["name"]
-    path = _path(api, name, low, asked)
-    undated = _path(api, name, asked, asked)
-    passes = []
-    for r in swapped:
-        other = r["name_goes_to"]
-        passes.append({"name": r["older"]["name"], "from": r["gene"], "to": other,
-                       "release": _first_on(api, r["older"]["name"], other),
-                       "read_at_older": _path(api, r["older"]["name"], low, asked)["answer"],
-                       "read_at_newer": _path(api, r["older"]["name"], newer, asked)["answer"],
-                       "read_undated": list(api.convert(r["older"]["name"], to_release=asked).targets("best"))})
-    place = None
-    result = api.convert(page["gene"], from_release=asked, to_release=asked, explain=True)
-    for node in result.path.nodes:
-        for p in getattr(node, "places", ()):
-            place = {"region": p.region, "start": p.start, "end": p.end, "strand": p.strand, "assembly": p.assembly}
-    entries = [_entry(api, threads[page["gene"]]["versions"][-1][0], asked)]
-    older_version = [v for v, first, last in threads[page["gene"]]["versions"] if first <= low <= last][0]
-    entries.append(_entry(api, older_version, low))
-    description = api.describe()
-    dates = api.release_dates()
-    years = {str(r): [dates[r].year, dates[r].month] for r in range(SHELF[0], SHELF[1] + 1) if dates.get(r)}
-    assemblies = {str(r): a.name for a in description.assemblies for r in a.serves if SHELF[0] <= r <= SHELF[1]}
-    return {"threads": threads, "path": path, "undated": undated, "passes": passes, "place": place,
-            "entries": entries, "years": years, "assemblies": assemblies,
-            "read_from": ["the graph, through IDTrack: API.convert (each id at each release; the paths, with "
-                          "explain), API.names_of, API.genes_named, API.gene_to_database, API.release_dates, "
-                          "API.describe"]}
 
 
 def _loci(data: Path) -> dict[str, Any]:
@@ -310,29 +542,44 @@ def _statements(api, data: Path) -> dict[str, Any]:
                           ".genes.parquet (the places)"]}
 
 
-def collect(data: Path, graph: Path) -> dict[str, Any]:
-    """Read every case from the data root and the graph."""
+def _fig2(api, data: Path) -> dict[str, Any]:
+    return {"loci": _loci(data), "chosen": {"genes": {kind: gene for kind, gene in FIG2["genes"]},
+                                             "library": FIG2["library"], "releases": [FIG2["a"], FIG2["b"]]}}
+
+
+def _fig4(api, data: Path) -> dict[str, Any]:
+    return {"statements": _statements(api, data), "chosen": {"gene": FIG4["gene"],
+                                                              "releases": [FIG4["a"], FIG4["b"]]}}
+
+
+COLLECTORS = {"fig1": _fig1, "fig2": _fig2, "fig4": _fig4}
+"""The figures that hold cases, each with the function that reads them."""
+
+
+def collect(figure: str, data: Path, graph: Path, api=None) -> dict[str, Any]:
+    """Read the cases of a figure from the data root and the graph."""
     import idtrack
 
-    api = idtrack.API.load(str(graph))
+    api = api or idtrack.API.load(str(graph))
     description = api.describe()
-    page = _page(data)
-    out = {"idtrack": idtrack.__version__,
-           "graph": {"organism": description.organism, "releases": [description.releases[0],
-                                                                    description.releases[-1]],
-                     "file": Path(graph).name},
-           "shelf": list(SHELF), "page": page}
-    out.update(_threads(api, page))
-    out["loci"] = _loci(data)
-    out["statements"] = _statements(api, data)
+    out = {"made_with": {"idtrack": idtrack.__version__,
+                         "graph": {"file": Path(graph).name, "organism": description.organism,
+                                   "releases": [description.releases[0], description.releases[-1]],
+                                   "digest": description.content_digest}}}
+    out.update(COLLECTORS[figure](api, Path(data)))
     return out
 
 
-def write(data: Path, graph: Path, to: Path = FILE) -> Path:
-    """Read every case (`collect`) and store it in `to`."""
-    cases = collect(data, graph)
-    with open(to, "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(cases, fh, indent=1, sort_keys=True, ensure_ascii=False)
-        fh.write("\n")
-    return to
+def write(data: Path, graph: Path, figures: tuple[str, ...] | None = None) -> list[Path]:
+    """Read the cases of `figures` (default: every figure that holds cases) and store each in its file."""
+    import idtrack
 
+    api = idtrack.API.load(str(graph))
+    written = []
+    for figure in figures or tuple(COLLECTORS):
+        cases = collect(figure, data, graph, api)
+        with open(file(figure), "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(cases, fh, indent=1, sort_keys=True, ensure_ascii=False)
+            fh.write("\n")
+        written.append(file(figure))
+    return written

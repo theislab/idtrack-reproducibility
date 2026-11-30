@@ -1,0 +1,147 @@
+{
+ "chosen": {
+  "gene": "ENSG00000112096",
+  "releases": [
+   93,
+   115
+  ]
+ },
+ "made_with": {
+  "graph": {
+   "digest": "f922779314f8a27dd1d1a7a4f24e7b6a316fa7fb8f7b071f3d66857095682cfb",
+   "file": "graph_homo_sapiens_assembly38_min48_max115.npz",
+   "organism": "homo_sapiens",
+   "releases": [
+    48,
+    115
+   ]
+  },
+  "idtrack": "0.1.3"
+ },
+ "statements": {
+  "a": 93,
+  "answer": "ENSG00000291237.2",
+  "b": 115,
+  "content": {
+   "held_by": {
+    "ENSG00000291237": 14
+   },
+   "transcripts": 14
+  },
+  "gene": "ENSG00000112096",
+  "keys": {
+   "new": {
+    "NCBI gene": [
+     "6648"
+    ],
+    "UniProt": [
+     "P04179"
+    ],
+    "symbol": [
+     "SOD2"
+    ]
+   },
+   "old": {
+    "NCBI gene": [
+     "6648"
+    ],
+    "UniProt": [
+     "P04179"
+    ],
+    "symbol": [
+     "SOD2"
+    ]
+   }
+  },
+  "old": "ENSG00000112096.17",
+  "place": {
+   "bases_of_old": 76130,
+   "covered_by": {
+    "ENSG00000220305": 1185,
+    "ENSG00000251988": 126,
+    "ENSG00000291237": 76118
+   },
+   "new": {
+    "end": 159762529,
+    "gene": "ENSG00000291237",
+    "name": "SOD2",
+    "region": "6",
+    "start": 159669069,
+    "strand": "-"
+   },
+   "old": {
+    "end": 159745186,
+    "gene": "ENSG00000112096",
+    "name": "SOD2",
+    "region": "6",
+    "start": 159669057,
+    "strand": "-"
+   }
+  },
+  "read_from": [
+   "the graph, through IDTrack: API.convert without inferred links (the record), API.gene_to_database (the keys)",
+   "experiments/recount/genes/GRCh38/<release>.tx.parquet (the transcripts), .genes.parquet (the places)"
+  ],
+  "record": {
+   "steps": [
+    {
+     "databases": [
+      "base_ensembl_gene"
+     ],
+     "from": "ENSG00000112096",
+     "kind": "entry",
+     "new_release": null,
+     "old_release": null,
+     "reason": "entry",
+     "release": 93,
+     "score": null,
+     "to": "ENSG00000112096.17"
+    },
+    {
+     "databases": [],
+     "from": "ENSG00000112096.17",
+     "kind": "history",
+     "new_release": 96,
+     "old_release": 95,
+     "reason": "new_version",
+     "release": null,
+     "score": 0.998601,
+     "to": "ENSG00000112096.18"
+    },
+    {
+     "databases": [],
+     "from": "ENSG00000112096.18",
+     "kind": "history",
+     "new_release": 101,
+     "old_release": 100,
+     "reason": "new_version",
+     "release": null,
+     "score": 0.976967,
+     "to": "ENSG00000112096.19"
+    },
+    {
+     "databases": [],
+     "from": "ENSG00000112096.19",
+     "kind": "history",
+     "new_release": 108,
+     "old_release": 107,
+     "reason": "replaced",
+     "release": null,
+     "score": 0.99,
+     "to": "ENSG00000291237.1"
+    },
+    {
+     "databases": [],
+     "from": "ENSG00000291237.1",
+     "kind": "history",
+     "new_release": 115,
+     "old_release": 114,
+     "reason": "new_version",
+     "release": null,
+     "score": 0.99,
+     "to": "ENSG00000291237.2"
+    }
+   ]
+  }
+ }
+}

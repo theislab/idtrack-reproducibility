@@ -4,7 +4,7 @@
     idtrack-repro paper values --to <manuscript>                 the numbers and tables into <manuscript>/generated/
     idtrack-repro paper all <manuscript>                         both: figures into <manuscript>/figures/
     idtrack-repro paper check <manuscript>                       the written numbers and tables against their files
-    idtrack-repro paper cases --graph <graph file>               the real cases the illustrations draw, read again
+    idtrack-repro paper cases --graph <graph file> [--figure <f>] the real cases the illustrations draw, read again
 
 A number or a table read from the data root needs it: `--data <root>`, or the configuration's `[data] root`
 (README, "Configuration") where that folder exists.
@@ -72,6 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("manuscript", type=Path)
     k = sub.add_parser("cases", help="read the illustrations' cases from the data root and a graph")
     k.add_argument("--graph", required=True, type=Path, help="the graph file of the organism (IDTrack's)")
+    k.add_argument("--figure", action="append", help="a figure that holds cases (repeatable); default every one")
     for p in (f, v, a, c, k):
         p.add_argument("--data", default=None, help="the data root (default: the configuration's, where it exists)")
     args = ap.parse_args(argv)
@@ -81,7 +82,8 @@ def main(argv: list[str] | None = None) -> int:
 
         if data is None:
             ap.error("the cases are read from the data root: give --data")
-        print(f"cases\t{os.path.relpath(cases.write(data, args.graph))}")
+        for path in cases.write(data, args.graph, tuple(args.figure) if args.figure else None):
+            print(f"cases\t{os.path.relpath(path)}")
         return 0
     if args.what in ("figures", "all"):
         folder = args.to if args.what == "figures" else args.manuscript / "figures"

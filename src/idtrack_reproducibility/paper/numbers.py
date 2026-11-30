@@ -15,12 +15,16 @@ from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.tables import Column, Table
 
-__all__ = ["G_BY_DISTANCE", "SURVEY", "VOCABULARIES", "define", "figure_values", "registry", "tables"]
+__all__ = ["CASES", "G_BY_DISTANCE", "SURVEY", "VOCABULARIES", "define", "figure_values", "registry", "tables"]
 
 SURVEY = "results/experiments/survey/records/summary.json"
 """The survey's pilot: the tables of its 288 sampled series (docs/experiments/survey.md, "The pilot")."""
 VOCABULARIES = "results/experiments/vocabularies/derived/scores/"
 """The lists that data are joined to, each dated (docs/experiments/vocabularies.md)."""
+
+CASES = {figure: f"src/idtrack_reproducibility/paper/cases_{figure}.json" for figure in ("fig1", "fig2", "fig4")}
+"""The stored cases of the illustrations, per figure (`paper.cases`): the numbers printed inside an illustration
+are registered from them (keys `fig<n>.a.*`)."""
 
 G_BY_DISTANCE = "results/g/main/all/by_distance.tsv"
 """Family G's lines of families A and A* by their distance in releases to release 115, per subject and organism: n
@@ -110,6 +114,53 @@ def figure_values(reg: V.Registry) -> None:
 
     def tsv(key: str, path: str, fmt: V.Format, column: str, note: str, reduce: str | None = None, **where) -> None:
         _published(reg, key, path, fmt, column=column, where=where, reduce=reduce, note=note)
+
+    # Figure 1a: the numbers printed inside the overview, from its stored cases
+    if (reg.repository / CASES["fig1"]).is_file():
+        def case(key: str, note: str, *keys) -> None:
+            reg.add(f"fig1.a.{key}", V.Source(CASES["fig1"], list(keys)), V.count(), note)
+
+        whole = ("page", "whole")
+        case("series.several", "sampled series with several gene lists", "page", "series_of_the_pilot",
+             "with_several_lists")
+        case("series.same", "of them, the series whose lists date to one release", "page", "series_of_the_pilot",
+             "lists_of_one_release")
+        case("older.rows", "rows of the older list of the instance", "page", "lists", 0, "rows")
+        case("newer.rows", "rows of the newer list of the instance", "page", "lists", 1, "rows")
+        case("window.first", "the first line of the older list drawn", "page", "window", "first_line")
+        case("window.last", "the last line of the older list drawn", "page", "window", "last_line")
+        case("window.rows", "the rows of the older list drawn", "page", "window", "rows")
+        case("window.by_name", "of them, the rows that meet their gene's row by name", "page", "window",
+             "by_name_right")
+        case("window.by_id", "of them, the rows that meet their gene's row by gene id", "page", "window",
+             "by_id_right")
+        case("whole.by_name", "rows of the older list that meet their gene's row by name", *whole, "by_name", "right")
+        case("whole.by_name.lost", "rows of the older list whose name the newer list does not hold", *whole,
+             "by_name", "lost")
+        case("whole.by_name.another", "rows of the older list whose name meets another gene's row", *whole,
+             "by_name", "another_row_of_the_older_list")
+        case("whole.by_id", "gene ids that both lists hold", *whole, "shared_ids")
+        case("whole.no_partner", "rows of the older list whose gene id the newer list does not hold", *whole,
+             "older_without_partner")
+        case("whole.two_names", "gene ids that the two lists write under two names", *whole, "shared_ids_two_names")
+        case("whole.two_genes", "names that the two lists write on two gene ids", *whole, "names_on_two_ids")
+        read = (*whole, "without_partner_read")
+        case("read.gene", "of the rows without a partner by gene id, those IDTrack reads to a gene of the release "
+             "asked", *read, "to_a_gene")
+        case("read.record", "of them, on Ensembl's record alone", *read, "record")
+        case("read.inferred", "of them, on an inferred link", *read, "inferred")
+        case("read.none", "rows without a partner by gene id that have no gene at the release asked", *read, "none")
+        join = (*whole, "without_partner_asked_at_the_newer_release")
+        case("join.meet", "rows without a partner by gene id that meet a row of the newer list when read at their "
+             "list's release", *join, "meet")
+        case("kind.inferred", "rows of the older list read on an inferred link", *whole, "read_by_id", "inferred")
+        case("kind.another_id", "rows of the older list that the record carries to another gene id", *whole,
+             "read_by_id", "another_id")
+        case("kind.none", "rows of the older list with no gene at the release asked", *whole, "read_by_id", "none")
+        case("crossing.kind", "UniProt accessions attached at some release and in no table of the last release",
+             "crossings", 0, "identifiers_of_its_kind")
+        case("crossing.releases", "releases at which the accession drawn was attached", "crossings", 0,
+             "n_releases")
 
     # Figure 2: recounted reads (the pilot's library, releases 93 and 115) and the symbol updaters
     recount = "results/experiments/recount/truth/pbmc_1k_v3/genome_sjunion/exon50/93_115/scores.tsv"
