@@ -1,0 +1,215 @@
+"""Fetch every outside file the experiment reads, once, into the store's `raw/`.
+
+Usage: python -m idtrack_reproducibility.experiments.knowledge.fetch [--only <name> ...] [--list]
+
+Each source (`SOURCES`: a name, its address, what it is) is fetched once: a name with a stored file is never asked
+again. The body is kept as it came, under its name in `raw/`, and a row is appended to `raw/index.tsv`: name, address,
+what was asked, time (UTC), bytes, sha256, the server's Last-Modified, the HTTP status. A response that is not a 200
+(or that breaks off) is kept under `raw/failed/<name>.<time>` with its own row, and the name is asked again on the
+next run. Nothing in `raw/` is overwritten or removed.
+
+Politeness: a generic client name and no contact address; one connection at a time; a pause of `PAUSE` seconds
+between two requests to one host.
+"""
+import argparse
+import datetime
+import hashlib
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from idtrack_reproducibility.experiments.knowledge import paths as P
+
+USER_AGENT = "gene-id-benchmark-client/1.0"
+PAUSE = 3.0
+INDEX_COLUMNS = ("name", "address", "what", "time", "bytes", "sha256", "last_modified", "status")
+
+GH = "https://api.github.com/repos/satijalab/seurat"
+HGNC_Q = "https://storage.googleapis.com/public-download-files/hgnc/archive/archive/quarterly/tsv"
+MSIG = "https://data.broadinstitute.org/gsea-msigdb/msigdb/release"
+BIOC = "https://bioconductor.org/packages"
+CLINVAR = "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited"
+GWAS = "https://ftp.ebi.ac.uk/pub/databases/gwas/releases/latest"
+
+SOURCES = [
+    # (a) the usual repair: the toolkit's cell-cycle lists, where they were made and since when they are shipped
+    ("seurat_commits_cc_genes_updated_2019.json", f"{GH}/commits?path=data/cc.genes.updated.2019.rda&per_page=100",
+     "the commits that touched the updated cell-cycle object in the toolkit's public repository"),
+    ("seurat_commits_cc_genes.json", f"{GH}/commits?path=data/cc.genes.rda&per_page=100",
+     "the commits that touched the original cell-cycle object"),
+    ("seurat_data.R", "https://raw.githubusercontent.com/satijalab/seurat/main/R/data.R",
+     "the documentation source of the toolkit's data objects (main branch)"),
+    ("seurat_d28233a_cc.genes.updated.2019.rda",
+     "https://raw.githubusercontent.com/satijalab/seurat/d28233a843ede385acdee1cae7e9fb9d70e76078/data/cc.genes.updated.2019.rda",
+     "the updated cell-cycle object at the commit 'Update cc.genes.updated.2019 using UpdateSymbolList' (2019-09-13)"),
+    ("seurat_3df6e71_cc.genes.updated.2019.rda",
+     "https://raw.githubusercontent.com/satijalab/seurat/3df6e7157aa9c5946682964ee88e0f9a3599b2ac/data/cc.genes.updated.2019.rda",
+     "the updated cell-cycle object at the commit that added it (2019-09-12)"),
+    ("seurat_d28233a_utilities.R",
+     "https://raw.githubusercontent.com/satijalab/seurat/d28233a843ede385acdee1cae7e9fb9d70e76078/R/utilities.R",
+     "the toolkit's utilities (UpdateSymbolList, GeneSymbolThesarus) as they stood at that commit"),
+    ("seurat_d28233a_commit.json", f"{GH}/commits/d28233a843ede385acdee1cae7e9fb9d70e76078",
+     "the commit record (files changed)"),
+    ("seurat_issues_MCM7.json", "https://api.github.com/search/issues?q=repo:satijalab/seurat+MCM7&per_page=100",
+     "the toolkit's issues and pull requests that mention MCM7"),
+    ("seurat_issues_cc_genes_updated_2019.json",
+     "https://api.github.com/search/issues?q=repo:satijalab/seurat+%22cc.genes.updated.2019%22&per_page=100",
+     "the toolkit's issues and pull requests that mention the updated object"),
+    ("seurat_issue_2076.json", f"{GH}/issues/2076", "the toolkit's issue or pull request #2076"),
+    ("seurat_issue_2076_comments.json", f"{GH}/issues/2076/comments?per_page=100", "its comments"),
+    ("seurat_issue_4545.json", f"{GH}/issues/4545", "the toolkit's issue or pull request #4545"),
+    ("seurat_issue_4545_comments.json", f"{GH}/issues/4545/comments?per_page=100", "its comments"),
+    ("seurat_issue_8179.json", f"{GH}/issues/8179", "the toolkit's issue or pull request #8179"),
+    ("seurat_issue_8179_comments.json", f"{GH}/issues/8179/comments?per_page=100", "its comments"),
+    # the casebook: documented incidents, each read in its source
+    ("case_hgnc_blog_2021-10-21.html", "https://blog.genenames.org/hgnc/2021/10/21/The-risks-of-using-unapproved-gene-symbols",
+     "HGNC's blog: the risks of using unapproved gene symbols"),
+    ("case_epmc_30344759.json", "https://www.ebi.ac.uk/europepmc/webservices/rest/article/MED/30344759?resultType=core&format=json",
+     "Europe PMC record of the retraction notice of PMID 29731861"),
+    ("case_epmc_29731861.json", "https://www.ebi.ac.uk/europepmc/webservices/rest/article/MED/29731861?resultType=core&format=json",
+     "Europe PMC record of the retracted article"),
+    ("case_epmc_PMC6176339_fulltext.xml", "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6176339/fullTextXML",
+     "full text of the retraction notice"),
+    ("case_epmc_PMC459209_fulltext.xml", "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC459209/fullTextXML",
+     "full text: Zeeberg et al. 2004, Mistaken identifiers"),
+    ("case_epmc_PMC4994289_fulltext.xml", "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4994289/fullTextXML",
+     "full text: Ziemann et al. 2016, Gene name errors are widespread"),
+    ("case_epmc_PMC7494048_fulltext.xml", "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7494048/fullTextXML",
+     "full text: Bruford et al. 2020, guidelines for human gene nomenclature"),
+    ("case_msigdb_7.0_release_notes.html", "https://docs.gsea-msigdb.org/MSigDB/Release_Notes/MSigDB_7.0",
+     "MSigDB 7.0 release notes"),
+    ("epmc_count_cc_genes_updated_2019.json",
+     "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22cc.genes.updated.2019%22&format=json&pageSize=1000&resultType=lite",
+     "Europe PMC: the articles whose text names the updated cell-cycle object"),
+    ("hgnc_complete_set_2025-10-07.txt", f"{HGNC_Q}/hgnc_complete_set_2025-10-07.txt",
+     "HGNC's complete set of 2025-10-07, the quarterly file closest after Ensembl 115 (September 2025): its Ensembl column "
+     "names Ensembl 115's genes"),
+    ("hgnc_complete_set_2020-07-01.txt", f"{HGNC_Q}/hgnc_complete_set_2020-07-01.txt",
+     "HGNC's complete set of 2020-07-01, the first file of its quarterly archive"),
+    # (b) the signatures: genefu (PAM50, the 70-gene and 21-gene lists, with Entrez ids; a public cohort)
+    ("bioc_genefu.html", f"{BIOC}/release/bioc/html/genefu.html", "the package's Bioconductor page (its version)"),
+    ("genefu_2.46.0.tar.gz", f"{BIOC}/release/bioc/src/contrib/genefu_2.46.0.tar.gz",
+     "genefu 2.46.0 (Artistic-2.0): its signatures with their Entrez ids and its small public cohorts"),
+    # (c) gene sets over versions: MSigDB, all collections, symbols and NCBI gene ids
+    ("msigdb_6.0_listing.html", f"{MSIG}/6.0/", "listing of MSigDB 6.0"),
+    ("msigdb_2026.2.Hs_listing.html", f"{MSIG}/2026.2.Hs/", "listing of MSigDB 2026.2 (human)"),
+    ("msigdb.v6.0.symbols.gmt", f"{MSIG}/6.0/msigdb.v6.0.symbols.gmt", "MSigDB 6.0, every collection, symbols"),
+    ("msigdb.v6.0.entrez.gmt", f"{MSIG}/6.0/msigdb.v6.0.entrez.gmt", "MSigDB 6.0, every collection, NCBI gene ids"),
+    ("msigdb.v2026.2.Hs.symbols.gmt", f"{MSIG}/2026.2.Hs/msigdb.v2026.2.Hs.symbols.gmt",
+     "MSigDB 2026.2 (human), every collection, symbols"),
+    ("msigdb.v2026.2.Hs.entrez.gmt", f"{MSIG}/2026.2.Hs/msigdb.v2026.2.Hs.entrez.gmt",
+     "MSigDB 2026.2 (human), every collection, NCBI gene ids"),
+    # how studied a gene is: NCBI's links of genes to publications
+    ("gene2pubmed.gz", "https://ftp.ncbi.nlm.nih.gov/gene/DATA/gene2pubmed.gz",
+     "NCBI gene2pubmed: every (taxon, gene id, PubMed id) link"),
+    # (d) the variant archive; (e) the association catalogue
+    ("clinvar_submission_summary.txt.gz", f"{CLINVAR}/submission_summary.txt.gz",
+     "ClinVar: every submission (SCV) with its submitted gene symbol"),
+    ("clinvar_variant_summary.txt.gz", f"{CLINVAR}/variant_summary.txt.gz",
+     "ClinVar: every variant with its place on GRCh37 and GRCh38 and its NCBI gene"),
+    ("gwas_latest_listing.html", f"{GWAS}/", "listing of the GWAS Catalog's latest release"),
+    ("gwas-catalog-associations-full.zip", f"{GWAS}/gwas-catalog-associations-full.zip",
+     "the GWAS Catalog's associations, every column (reported genes, the lead variant's place, dates)"),
+]
+EXTRA = {}  # name -> (address, what): sources found from a listing, added by `add`
+
+
+def add(name, address, what):
+    EXTRA[name] = (address, what)
+
+
+def _index_path():
+    return P.raw("index.tsv")
+
+
+def stored():
+    """{name: row} of the names fetched with a 200."""
+    out = {}
+    if os.path.exists(_index_path()):
+        for line in open(_index_path()).read().splitlines()[1:]:
+            row = dict(zip(INDEX_COLUMNS, line.split("\t")))
+            if row.get("status") == "200":
+                out[row["name"]] = row
+    return out
+
+
+def _append(row):
+    new = not os.path.exists(_index_path())
+    with open(_index_path(), "a") as fh:
+        if new:
+            fh.write("\t".join(INDEX_COLUMNS) + "\n")
+        fh.write("\t".join(str(row.get(k, "")) for k in INDEX_COLUMNS) + "\n")
+
+
+_last = {}
+
+
+def get(name, address, what, chunk=1 << 20, headers=None):
+    """Fetch `address` into raw/<name> unless stored; return the index row."""
+    done = stored()
+    if name in done and os.path.exists(P.raw(name)):
+        return done[name]
+    os.makedirs(P.raw("failed"), exist_ok=True)
+    os.makedirs(os.path.dirname(P.raw(name)), exist_ok=True)
+    host = urllib.parse.urlparse(address).hostname
+    wait = PAUSE - (time.monotonic() - _last.get(host, -1e9))
+    if wait > 0:
+        time.sleep(wait)
+    stamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    part = P.raw(name + ".part")
+    sha, n, status, lm = hashlib.sha256(), 0, "", ""
+    req = urllib.request.Request(address, headers={"User-Agent": USER_AGENT, **(headers or {})})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp, open(part, "wb") as out:
+            status, lm = str(resp.status), resp.headers.get("Last-Modified", "")
+            while True:
+                b = resp.read(chunk)
+                if not b:
+                    break
+                out.write(b)
+                sha.update(b)
+                n += len(b)
+    except urllib.error.HTTPError as e:
+        status = str(e.code)
+        with open(part, "wb") as out:
+            b = e.read()
+            out.write(b)
+            sha.update(b)
+            n = len(b)
+    except Exception as e:  # noqa: BLE001  a broken transfer is recorded, kept and asked again next run
+        status = f"error:{type(e).__name__}"
+    _last[host] = time.monotonic()
+    target = P.raw(name) if status == "200" else P.raw("failed", f"{name.replace('/', '__')}.{stamp}")
+    if os.path.exists(part):
+        os.replace(part, target)
+    row = dict(name=name if status == "200" else f"failed/{name.replace('/', '__')}.{stamp}", address=address, what=what, time=stamp,
+               bytes=n, sha256=sha.hexdigest(), last_modified=lm, status=status)
+    _append(row)
+    print(f"{status}\t{n}\t{name}", flush=True)
+    return row
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", nargs="*")
+    ap.add_argument("--list", action="store_true")
+    a = ap.parse_args(argv)
+    os.makedirs(P.raw(), exist_ok=True)
+    todo = [(n, u, w) for n, u, w in SOURCES] + [(n, u, w) for n, (u, w) in EXTRA.items()]
+    if a.only:
+        todo = [t for t in todo if t[0] in a.only]
+    if a.list:
+        done = stored()
+        for n, u, _ in todo:
+            print(("stored " if n in done else "missing") + f"\t{n}\t{u}")
+        return
+    bad = [n for n, u, w in todo if get(n, u, w)["status"] != "200"]
+    if bad:
+        sys.exit(f"not fetched: {bad}")
+
+
+if __name__ == "__main__":
+    main()

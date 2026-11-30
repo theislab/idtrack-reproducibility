@@ -1,0 +1,76 @@
+# Experiment `knowledge`: published gene lists read at their date
+
+Biology's working knowledge is kept as lists of gene symbols: marker lists of cell types, clinical signatures, gene-set collections, the genes a variant or an association is reported for. Each list was written at a date, in the symbols of that date, and is read today by matching strings, or after a symbol updater. This experiment measures, on the collections people use and with truths IDTrack did not write, how many entries no longer name their gene, how many now name another gene, how many are restored by reading each entry at its date, and what the usual repair, a symbol updater, does to symbols that were right.
+
+The code is `idtrack_reproducibility.experiments.knowledge`; its store is `<data root>/experiments/knowledge/` (or `$IDTRACK_KNOWLEDGE_STORE`): `raw/` (every fetched file, as fetched, with `raw/index.tsv`), `tables/`, `updaters/`, `answers/<version>/`, `scores/<version>/`.
+
+## What it measures
+
+- **The usual repair examined**: every approved human symbol of today through each updater (a census, no sampling); the toolkit's two shipped cell-cycle lists; the published signatures; dated lists.
+- **Marker databases and signatures at their date**: entries that do not resolve today, that resolve to another gene, and that a route restores, by route and by the year of the entry's publication.
+- **Gene sets over versions**: the same collection at an old version and at the current one.
+- **The variant archive and the association catalogue**: submitted and reported gene symbols judged by the place of the variant.
+
+## The truths
+
+None is written by IDTrack.
+
+| collection | unit | truth | date of the entry |
+| --- | --- | --- | --- |
+| census of approved symbols | an approved symbol of HGNC's complete set | its own HGNC id | today |
+| the toolkit's cell-cycle lists (`cc.genes`, `cc.genes.updated.2019`) | a list position | the committee's reading of the original list's symbol at that position (the update was made from the original) | 2016-04-08 (the publication), 2019-09-13 (the update) |
+| PAM50, the 70-gene and 21-gene signatures (genefu 2.46.0) | a (symbol, NCBI gene id) pair | the NCBI id, carried to today by NCBI's `gene_history`, to HGNC by HGNC's NCBI column | the signature's publication |
+| CellMarker 2.0 | a (marker as the paper wrote it, NCBI id, year) triple | the NCBI id, carried as above; UniProt (through HGNC's UniProt column) as a second vote | 30 June of the paper's year |
+| PanglaoDB (2020-03-27) | a symbol | no identifier is written beside the symbol: the committee's reading of today (approved, previous, alias), marked as such | 2020-03-27 |
+| MSigDB 6.0 and 2026.2 (every collection) | a (symbol, NCBI id) pair of a set, read position by position from the version's two files | the NCBI id, carried as above | the version's files |
+| ClinVar | a submission (SCV) with a submitted gene symbol | the variant's place (GRCh38) against the answered gene's span at Ensembl 115 | the submission's `DateLastEvaluated` (the file carries no date of submission) |
+| GWAS Catalog | an association with one placed lead variant and one reported gene | the lead variant's place | the publication's date |
+
+A truth that cannot decide (an NCBI id discontinued without successor, an NCBI gene without an HGNC entry) is a class of its own (`truth_open`), counted and shown with its share.
+
+**Is the second identifier independent of the symbol?** `checks` reads, per collection, whether the identifier agrees with the committee's reading of the symbol today, and how often a symbol that the committee gave to its present gene only after the entry's date still comes with that gene's identifier (an identifier filled from a later table). MSigDB states that from 7.0 on, identifiers and symbols are both mapped from Ensembl's BioMart; its later versions are therefore no independent truth for their own symbols, and 6.0's pairs are its curators' reading of 2017.
+
+## The classes of an entry today
+
+By HGNC's record of today, with respect to the gene its truth names: `current` (the approved symbol of its gene), `renamed_unique` (not approved for any gene; a previous or alias symbol of its gene only: harmless, a lookup merely misses it), `renamed_other` (a previous or alias symbol of one other gene only), `renamed_shared` (a previous or alias symbol of two or more genes), `another_gene` (today the approved symbol of another gene), `renamed_unrecorded` (recorded for no gene today), `truth_open`. The dangerous classes are `another_gene`, `renamed_other` and `renamed_shared`. Beside the class: `exposed` (a current symbol that is also another gene's previous or alias symbol: where every route that reads synonyms is at risk), `pubs` and `pub_stratum` (NCBI's `gene2pubmed` links of the truth's gene: 0-9, 10-99, 100-999, 1000+).
+
+## Routes
+
+`exact`; `upper` (letter case ignored); `hgnchelper` (`checkGeneSymbols`, its shipped map); `limma_table` (`alias2SymbolTable`, org.Hs.eg.db) and `limma_all` (`alias2Symbol`: every symbol); `seurat_today` and `seurat_2019` (the toolkit's `UpdateSymbolList` as shipped today, previous symbols only, and as it stood when the updated cell-cycle list was made, alias and previous symbols; both computed from HGNC's file and checked against HGNC's REST service, the address the function asks, on every symbol the rule changes and a seeded sample of 300 it does not); `committee` (HGNC's order: approved, previous, alias); `two_line` (exact, else HGNChelper); `release_aware` (the baseline: the symbol read with Ensembl's gene table of the release at its date, Ensembl's recorded history walked to 115 by the benchmark's strict walk; no graph); IDTrack without a release (`idtrack_none`), at the entry's release (`idtrack_date`) and at the entry's release with recorded links only (`idtrack_date_recorded`, `allow_bridges=False`).
+
+**One rule scores one answer.** Every answer is read as a set of HGNC ids: a returned symbol through today's approved symbols, an Ensembl id through the committee's own Ensembl column of its file of 2025-10-07, the first after Ensembl 115. Against the truth: `right`, `tie_right` (several, the truth among them), `wrong`, `none`, `undecided`. `restored`: right where exact matching is not. `harm`: wrong where exact matching was right or answered nothing.
+
+## The fold
+
+Every unit carries `fold`, `sealed` when `int(sha256("idtrack-fold-2026-11-30:" + unit)[:8], 16)` is odd, the unit being the truth's HGNC id (`HGNC:<n>`), else the second identifier as written. IDTrack's rates are computed on the open half only until the package is frozen; the classes, the truths' checks and the other routes, which use no answer of IDTrack, on both halves.
+
+## Design fixed in advance
+
+- Units and clusters: a (symbol, second identifier) pair per collection version; intervals are Wilson's for shares and a bootstrap over symbols (1,000 resamples, seed 20261130) for the headline shares of harm and restoration.
+- An entry's date is its cited publication's (CellMarker: the paper's year, read as 30 June), else the collection version's; the release at a date is the latest human release published on or before it (Ensembl's archive index; for releases it does not list, the human GTF's date plus 31 days); dates before release 48 are read at 48.
+- PAM50 (`signatures`): genefu's `pam50.robust` on genefu's two cohorts (`nkis`, `vdxs`, 150 patients each), the data's genes labelled by today's approved symbol through their NCBI ids, the classifier held fixed (genefu's `intrinsic.cluster.predict` for this model: robust rescaling of each gene, Spearman correlation to each centroid, the largest), only the join of centroid symbols to data symbols varied; the truth is genefu's own join by NCBI id. Patients are the units; reported: patients reassigned (Wilson) and Cohen's kappa against the truth's calls.
+- ClinVar and the GWAS Catalog (`places`): a ClinVar gene is on place when its span overlaps the variant, near within 5 kb; a GWAS reported gene is wrong when on another chromosome or more than 5 Mb from the lead variant; variants inside two or more genes at 115 are a stratum of their own (`place_genes` 2: ambiguous by place).
+
+## How to run
+
+```
+python -m idtrack_reproducibility.experiments.knowledge.fetch
+Rscript src/idtrack_reproducibility/experiments/knowledge/seurat_cc.R <store>/tables/seurat_cc.tsv
+Rscript src/idtrack_reproducibility/experiments/knowledge/genefu_export.R <genefu/data of the stored tarball> <store>/tables/genefu
+python -m idtrack_reproducibility.experiments.knowledge.tables
+python -m idtrack_reproducibility.experiments.knowledge.places build
+python -m idtrack_reproducibility.experiments.knowledge.updaters run --rscript <Rscript>
+python -m idtrack_reproducibility.experiments.knowledge.updaters check
+python -m idtrack_reproducibility.experiments.knowledge.baseline
+python -m idtrack_reproducibility.experiments.knowledge.answers --graph <graph> --version <IDTrack version>   # in IDTrack's environment
+python -m idtrack_reproducibility.experiments.knowledge.score --version <IDTrack version>
+python -m idtrack_reproducibility.experiments.knowledge.places score --version <IDTrack version>
+python -m idtrack_reproducibility.experiments.knowledge.signatures --version <IDTrack version>
+python -m idtrack_reproducibility.experiments.knowledge.checks --version <IDTrack version>
+```
+
+The R steps need R with Seurat, HGNChelper, limma and org.Hs.eg.db (the tool comparison's R environment, `environments/g_r.yml`). Only `answers` and the four scoring steps depend on IDTrack; a new package version remakes those alone.
+
+## What is stored for good and what is rebuilt
+
+Stored for good (`raw/`): every fetched file and response, never overwritten. Rebuilt from them: `tables/`, `updaters/` (the R tools' answers depend on the installed tools' versions, written in `updaters/r_tools.tsv.meta`), `answers/`, `scores/`.

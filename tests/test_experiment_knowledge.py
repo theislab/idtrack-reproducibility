@@ -1,0 +1,124 @@
+"""Experiment `knowledge`: the committee's reader, the classes, the fold, the toolkit's two rules, the outcome rule, the
+dating, the pairing of MSigDB's two files, the place rule and the fixed classifier, on invented data."""
+import datetime
+import hashlib
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from idtrack_reproducibility.experiments.knowledge import names as N
+from idtrack_reproducibility.experiments.knowledge import places as PL
+from idtrack_reproducibility.experiments.knowledge import score as S
+from idtrack_reproducibility.experiments.knowledge import signatures as SG
+from idtrack_reproducibility.experiments.knowledge import tables as T
+from idtrack_reproducibility.experiments.knowledge import updaters as U
+
+HEAD = ["hgnc_id", "symbol", "status", "location", "alias_symbol", "prev_symbol", "date_symbol_changed", "entrez_id",
+        "ensembl_gene_id", "uniprot_ids"]
+# An invented committee file: MCM7 lists MCM2 as previous symbol while MCM2 is approved for another gene (the case of
+# the toolkit's list); POLR1B lists RPA2 as an alias; CENPU's previous symbol MLF1IP names nothing else; TAZ is one
+# gene's previous symbol and another's alias; SHARED is the previous symbol of two genes.
+ROWS = [
+    ["HGNC:1", "MCM2", "Approved", "3q21.3", "", "CCNL1", "", "4171", "ENSG01", "P1"],
+    ["HGNC:2", "MCM7", "Approved", "7q22.1", "CDC47", "MCM2", "", "4176", "ENSG02", "P2"],
+    ["HGNC:3", "RPA2", "Approved", "1p35.3", "", "", "", "6118", "ENSG03", ""],
+    ["HGNC:4", "POLR1B", "Approved", "2q14.1", "RPA2|RPA135", "", "", "84172", "ENSG04", ""],
+    ["HGNC:5", "CENPU", "Approved", "4q35.1", "", "MLF1IP", "2013-11-05", "79682", "ENSG05", ""],
+    ["HGNC:6", "TAFAZZIN", "Approved", "Xq28", "", "TAZ", "2021-01-01", "6901", "ENSG06", ""],
+    ["HGNC:7", "WWTR1", "Approved", "3q25.1", "TAZ", "", "", "25937", "ENSG07", ""],
+    ["HGNC:8", "AAA1", "Approved", "1p1", "", "SHARED", "", "1", "", ""],
+    ["HGNC:9", "BBB1", "Approved", "1p2", "", "SHARED", "", "2", "ENSG09", ""],
+    ["HGNC:10", "CCNL1", "Approved", "3q25.32", "", "", "", "57018", "ENSG10", ""],
+]
+
+
+@pytest.fixture
+def hg(tmp_path):
+    p = tmp_path / "hgnc.txt"
+    p.write_text("\n".join("\t".join(r) for r in [HEAD] + ROWS) + "\n")
+    return N.Hgnc(str(p))
+
+
+def test_classes(hg):
+    assert N.classify("MCM2", "HGNC:1", hg) == "current"
+    assert N.classify("MCM7", "HGNC:1", hg) == "another_gene"  # the updated list's entry, written for MCM2
+    assert N.classify("MLF1IP", "HGNC:5", hg) == "renamed_unique"
+    assert N.classify("TAZ", "HGNC:6", hg) == "renamed_shared"
+    assert N.classify("SHARED", "HGNC:8", hg) == "renamed_shared"
+    assert N.classify("NOTHING", "HGNC:8", hg) == "renamed_unrecorded"
+    assert N.classify("MCM2", None, hg) == "truth_open"
+    assert hg.synonym_of_other("MCM2") == {"HGNC:2"} and hg.synonym_of_other("RPA2") == {"HGNC:4"}
+    assert hg.synonym_of_other("CENPU") == set()
+
+
+def test_authority_order(hg):
+    assert hg.authority("MCM2") == ({"HGNC:1"}, "approved")
+    assert hg.authority("mcm7") == ({"HGNC:2"}, "approved_case")
+    assert hg.authority("MLF1IP") == ({"HGNC:5"}, "previous")
+    assert hg.authority("RPA135") == ({"HGNC:4"}, "alias")
+    assert hg.authority("TAZ") == ({"HGNC:6"}, "previous")  # previous before alias, as the committee orders it
+
+
+def test_fold_is_the_salted_hash():
+    for unit in ("HGNC:1", "HGNC:6944", "NCBI:4171"):
+        h = int(hashlib.sha256(("idtrack-fold-2026-11-30:" + unit).encode()).hexdigest()[:8], 16)
+        assert N.fold(unit) == ("sealed" if h % 2 else "open")
+
+
+def test_toolkit_rules(hg):
+    # today's function: previous symbols only, approved or not
+    assert U.seurat_rule("MCM2", hg, "seurat_today") == "MCM7"
+    assert U.seurat_rule("RPA2", hg, "seurat_today") == "RPA2"
+    assert U.seurat_rule("CCNL1", hg, "seurat_today") == "MCM2"
+    assert U.seurat_rule("MLF1IP", hg, "seurat_today") == "CENPU"
+    assert U.seurat_rule("SHARED", hg, "seurat_today") == "SHARED"  # two hits: skipped
+    # the 2019 function: alias and previous; replaced only when the two searches found one symbol in all
+    assert U.seurat_rule("RPA2", hg, "seurat_2019") == "POLR1B"
+    assert U.seurat_rule("MCM2", hg, "seurat_2019") == "MCM7"
+    assert U.seurat_rule("TAZ", hg, "seurat_2019") == "TAZ"  # one alias hit and one previous hit: two, skipped
+
+
+def test_outcome_rule(hg):
+    assert S.outcome({"HGNC:1"}, "HGNC:1") == "right"
+    assert S.outcome({"HGNC:1", "HGNC:2"}, "HGNC:1") == "tie_right"
+    assert S.outcome({"HGNC:2"}, "HGNC:1") == "wrong"
+    assert S.outcome(set(), "HGNC:1") == "none"
+    assert S.outcome({"HGNC:1"}, None) == "undecided"
+    assert S.to_hgnc_symbols(("MCM7", "NOT_APPROVED"), hg) == {"HGNC:2"}
+    assert S.to_hgnc_symbols(("mcm7",), hg, upper=True) == {"HGNC:2"}
+
+
+def test_release_at():
+    dates = {48: datetime.date(2007, 12, 1), 84: datetime.date(2016, 3, 1), 85: datetime.date(2016, 7, 1),
+             115: datetime.date(2025, 9, 1)}
+    assert T.release_at("2016-04-08", dates) == 84
+    assert T.release_at("2002-01-31", dates) == 48  # before the first release of the graph
+    assert T.release_at(None, dates) == 115
+
+
+def test_msigdb_pairs_are_read_in_parallel(tmp_path, monkeypatch):
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    (raw / "msigdb.vX.symbols.gmt").write_text("SET_A\turl\tMCM2\tMCM7\nSET_B\turl\tTP53\n")
+    (raw / "msigdb.vX.entrez.gmt").write_text("SET_A\turl\t4171\t4176\nSET_B\turl\t7157\t1\n")
+    monkeypatch.setenv("IDTRACK_KNOWLEDGE_STORE", str(tmp_path))
+    pairs, bad = T.msigdb_pairs("X")
+    assert pairs == [("SET_A", "MCM2", "4171"), ("SET_A", "MCM7", "4176")] and bad == ["SET_B"]
+
+
+def test_place_distance():
+    assert PL.distance(("1", 100, 200), "1", 150, 150) == 0
+    assert PL.distance(("1", 100, 200), "1", 210, 210) == 10
+    assert PL.distance(("1", 100, 200), "2", 150, 150) is None
+
+
+def test_fixed_classifier_and_kappa():
+    cen = pd.DataFrame({"A": [1.0, 0.0, -1.0, 0.5], "B": [-1.0, 0.0, 1.0, -0.5]}, index=list("wxyz"))
+    rng = np.random.default_rng(0)
+    a = np.array([[2, 1, 0, 1.5], [0, 1, 2, 0.5]] * 10, float) + rng.normal(0, 0.01, (20, 4))
+    data = pd.DataFrame(a, columns=list("wxyz"))
+    calls = SG.classify(data, cen)
+    assert calls == ["A", "B"] * 10
+    assert SG.kappa(calls, calls) == 1.0
+    assert SG.kappa(["A", "B"], ["B", "A"]) < 0
