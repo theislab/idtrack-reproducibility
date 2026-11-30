@@ -35,6 +35,7 @@ FIGURES = {
     "fig4_record": Figure("fig4_record", "main"),
     "fig5_use": Figure("fig5_use", "main"),
     "sheet_vocabulary": Figure("sheet_vocabulary", "extended"),
+    "sheet_objects": Figure("sheet_objects", "extended"),
 }
 """The figures, by name, in the paper's order within each kind."""
 

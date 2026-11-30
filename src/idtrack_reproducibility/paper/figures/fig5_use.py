@@ -39,10 +39,13 @@ def portal(fig, src: Sources, top: float, bottom: float) -> None:
         "counts given to the right gene")
     routes = (Route("the portal’s own rule", "usual", {"policy": "portal"}, False),
               Route("exact matching by symbol", "usual", {"policy": "symbol_exact"}, False),
-              Route("Ensembl’s record, gene tier", "careful", {"policy": "sum_recorded"}, True),
-              Route("Ensembl’s record, three tiers", "careful", {"policy": "sum_recorded_tiers"}, True),
+              Route("Ensembl’s record, gene tier", "careful", {"policy": "sum_recorded"}, True, rests="record",
+                    statements=("record",)),
+              Route("Ensembl’s record, three tiers", "careful", {"policy": "sum_recorded_tiers"}, True,
+                    rests="record", statements=("record", "content")),
               Route("IDTrack, recorded links", "idtrack", {"policy": "idtrack_recorded"}, True),
-              Route("IDTrack", "idtrack", {"policy": "idtrack_inferred"}, True, bold=True))
+              Route("IDTrack", "idtrack", {"policy": "idtrack_inferred"}, True, bold=True,
+                    statements=("record", "keys")))
     box = (LEFT, bottom + 0.27, 3.6, y - bottom - 0.42)
     how = {"limits": (0, 1), "ticks": (0, 0.5, 1), "xlabel": "removed gene ids restored to the right gene",
            "columns": {"value": (40, "restored"), "harm": (62, "another\ngene")}}
@@ -50,18 +53,20 @@ def portal(fig, src: Sources, top: float, bottom: float) -> None:
         items = route_rows(src, POLICIES, routes, base={**MIGRATION, "half": "open"}, value="right_by_place",
                            harm="other_gene_at_place", of="ids")
     except sources.Awaited:
-        framed(fig, box[0] + 1.45, box[1], box[2] - 1.45 - 0.9, box[3], "the experiment portal", how["xlabel"])
+        framed(fig, box[0] + 1.75, box[1], box[2] - 1.75 - 0.9, box[3], "the experiment portal", how["xlabel"])
         return
-    # IDTrack's bar is composed of what its answers rest on: the part that recorded links alone restore, in the
-    # hue of Ensembl's record, and what its inferred links add to it, hatched in the hue of an inference
+    # a bar's fill is what its answers rest on, whichever route gave them: the routes that walk Ensembl's record
+    # in its hue, and IDTrack's bar composed of the part that recorded links alone restore and what its inferred
+    # links add to it, hatched in the hue of an inference
     recorded, whole = items[-2], items[-1]
     whole.parts = ((recorded.value, "record"), (max(whole.value - recorded.value, 0.0), "inferred"))
     whole.sub = f"{recorded.text.split(' of ')[0]} by recorded links alone"
     del items[-2]
-    ax = place(fig, box[0] + 1.45, box[1], box[2] - 1.45 - 0.9, box[3])
-    D.rows(ax, items, label_width=1.45 * 72 - 2, **how)
-    D.fills(fig, 3.85, y - 0.62, (("record", "IDTrack’s answers that rest on\nEnsembl’s record"),
-                                  ("inferred", "and on an inferred link"),
+    ax = place(fig, box[0] + 1.75, box[1], box[2] - 1.75 - 0.9, box[3])
+    D.rows(ax, items, label_width=1.75 * 72 - 2, **how)
+    D.fills(fig, 3.85, y - 0.62, (("record", "answers that rest on\nEnsembl’s record"),
+                                  ("inferred", "on an inferred link"),
+                                  ("none", "a route that reads no history"),
                                   ("harm", "an answer on another gene")))
     D.note(fig, "awaiting: what each route changes\nin the datasets’ counts (the share of\nnon-zero entries "
                 "that move)", 3.85, y - 0.2)
@@ -70,7 +75,8 @@ def portal(fig, src: Sources, top: float, bottom: float) -> None:
 def tutorial(fig, src: Sources, top: float, bottom: float, right: float) -> None:
     y = D.heading(fig, "c", src.words(
         "a model’s own tutorial:\n{fig5.tutorial.padded} of {fig5.tutorial.targets} perturbation\ntargets "
-        "are padded by\nexact matching"), LEFT, top,
+        "are padded by\nexact matching",
+        bare="a model’s own tutorial:\nperturbation targets\nare padded by\nexact matching"), LEFT, top,
         "the targets the model’s vocabulary\ndoes not hold, by route")
     framed(fig, LEFT + 0.16, bottom + 0.27, right - LEFT - 0.26, y - bottom - 0.37,
            "the model’s tutorial\n(experiment uc_models)", "targets the model receives")
@@ -79,7 +85,8 @@ def tutorial(fig, src: Sources, top: float, bottom: float, right: float) -> None
 def classifier(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     y = D.heading(fig, "d", src.words(
         "a classifier’s default\nmodel under the portal’s\nnames: {fig5.classifier.absent} of "
-        "{fig5.classifier.genes}\ngenes absent"), left, top,
+        "{fig5.classifier.genes}\ngenes absent",
+        bare="a classifier’s default\nmodel under the portal’s\nnames: genes absent"), left, top,
         "the model’s genes and their weight,\nby route")
     framed(fig, left + 0.16, bottom + 0.27, right - left - 0.26, y - bottom - 0.37,
            "the classifier’s genes\n(experiment uc_models)", "weight of the model received")

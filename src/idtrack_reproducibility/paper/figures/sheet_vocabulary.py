@@ -1,6 +1,7 @@
-"""The reference sheet of the figures' language: every glyph, the release axis with a path drawn on it, the palette
-with its meanings, the marks, the weights of line, the sizes of type and the forms a panel may take, on one sheet of
-the text width.
+"""The first reference sheet of the figures' language: every glyph, the release axis with a path drawn on it, the
+palette with its meanings, the marks, the weights of line, the sizes of type, and where hue fills (the grounds and
+the ribbons), on one sheet of the text width. The objects and the forms of a panel are on the second sheet
+(`sheet_objects`).
 
 The release axis is the human one of the releases it shows: the years under it are the months Ensembl published those
 releases (`idtrack.releases`) and its assemblies the ones IDTrack's organism table gives each release
@@ -10,7 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from idtrack_reproducibility.paper.figures import blank, place, style
+from idtrack_reproducibility.paper.figures import blank, style
 from idtrack_reproducibility.paper.figures import draw as vocabulary
 
 __all__ = ["draw"]
@@ -28,7 +29,7 @@ MEANINGS = {
     "split": "one identifier becomes several",
     "merge": "several identifiers become one",
     "retirement": "Ensembl records that the identifier ends",
-    "inferred": "a link through an external identifier or name",
+    "inferred": "a link through another database's identifier or a name",
     "assembly": "a step into another genome assembly",
     "swap": "a name passes from one gene to another",
     "answer": "the Ensembl identifier a path ends at",
@@ -38,14 +39,14 @@ MEANINGS = {
 """What each glyph says, as the sheet's second line under its name."""
 HUE_WORDS = {"ink": "ink", "history": "blue", "event": "orange", "external": "green", "handoff": "magenta"}
 ROLES = {
-    "history": "a recorded link of an identifier's history (Ensembl's record), a replacement among them",
-    "event": "a split or a merge, and a name passed to another gene",
-    "external": "an external identifier or name, and a link inferred through one",
+    "history": "Ensembl's record: a recorded link of an identifier's history; an answer that rests on it",
+    "event": "another gene: where an identifier or a name meets one; an answer on another gene",
+    "external": "another database's identifier or a name (solid); a link through one (dashed, hatched)",
     "handoff": "a change of genome assembly",
 }
-GREYS = (("ink", style.INK, "text, the path followed, IDTrack"),
+GREYS = (("ink", style.INK, "text, a thread in focus, the answer"),
          ("secondary", style.SECONDARY, "ticks, notes, a thread of the context, a careful route"),
-         ("muted", style.MUTED, "the usual route, chance, anything unlinked"),
+         ("muted", style.MUTED, "a route that reads no history, chance, anything unlinked"),
          ("hairline", style.HAIRLINE, "the one reference line"))
 
 
@@ -132,7 +133,7 @@ def _palette(fig, top: float) -> float:
     row = 0.182
     for i, (meaning, hue) in enumerate(style.HUES.items()):
         y = height - (i + 0.5) * row
-        ax.add_patch(_rect(0.12, y - 0.07, 0.42, 0.14, style.TINTS[meaning]))
+        vocabulary.tinted(ax, 0.12, y - 0.07, 0.42, 0.14, meaning, ROLES[meaning])
         ax.plot([0.16, 0.5], [y, y], color=style.INK, linewidth=style.THREAD["focus"], solid_capstyle="butt")
         vocabulary.knot(ax, {"history": "version", "event": "split", "external": "inferred", "handoff": "assembly"}[meaning],
                   0.33, y, size=4.6)
@@ -169,13 +170,15 @@ def _marks(fig, top: float) -> float:
         ax.text(0.38, y, words[route], fontsize=style.SIZE["note"], va="center", ha="left", color=style.SECONDARY)
     lines = (("a thread of the context", style.THREAD["context"], style.SECONDARY),
              ("a thread in focus", style.THREAD["focus"], style.INK),
-             ("the path followed", style.THREAD["path"], style.INK), ("axes and ticks", style.LINE, style.SECONDARY))
+             ("a path on a schematic axis", style.THREAD["path"], style.INK),
+             ("a ribbon; a leading one", style.RIBBON["path"], style.HISTORY),
+             ("axes and ticks", style.LINE, style.SECONDARY))
     for i, (name, lw, color) in enumerate(lines):
         y = height - 0.07 - i * 0.132
         ax.plot([1.72, 2.1], [y, y], color=color, linewidth=lw, solid_capstyle="butt")
-        ax.text(2.18, y, f"{name}, {lw:g} pt", fontsize=style.SIZE["note"], va="center", ha="left",
-                color=style.SECONDARY)
-    ax.text(1.72, height - 0.07 - 4.4 * 0.132, "filled: the route reads the list at its date;\nopen: it does not",
+        ax.text(2.18, y, f"{name}, {lw:g} pt" + (f"; {style.RIBBON['lead']:g} pt" if "ribbon" in name else ""),
+                fontsize=style.SIZE["note"], va="center", ha="left", color=style.SECONDARY)
+    ax.text(1.72, height - 0.07 - 5.4 * 0.132, "filled: the route reads the list at its date;\nopen: it does not",
             fontsize=style.SIZE["note"], va="center", ha="left", color=style.SECONDARY, linespacing=1.15)
     samples = (("a panel letter", style.LETTER, "bold"), ("a panel’s title", style.SIZE["title"], "bold"),
                ("an axis’s label", style.SIZE["label"], "normal"), ("a tick’s label", style.SIZE["tick"], "normal"),
@@ -187,58 +190,39 @@ def _marks(fig, top: float) -> float:
     return top - 0.2 - height
 
 
-def _forms(fig, top: float) -> None:
-    """The forms of a panel, each as a schematic without data: rows of routes with an answer on another gene under
-    each bar, the ground with a tally and a range, a series, and an awaited panel."""
-    _heading(fig, "e", "the forms of a panel (schematics, no data): rows, the ground, a series, an awaited panel",
-             top)
-    bottom, height = top - 1.0, 0.5
-    ax = place(fig, 1.62, bottom + 0.22, 0.5, height)
-    vocabulary.rows(ax, [
-        vocabulary.Row("the usual route", "usual", 0.35, 0.06, dated=False, reading="today"),
-        vocabulary.Row("a careful route", "careful", 0.8, 0.12, dated=True, reading="dated"),
-        vocabulary.Row("IDTrack", "idtrack", 0.78, 0.12, dated=False, reading="every", bold=True,
-                       parts=((0.6, "record"), (0.18, "inferred")))],
-        limits=(0, 1), ticks=(0, 1), label_width=92, columns={"value": (20, "right"), "harm": (44, "another\ngene")})
-    ax = place(fig, 2.95, bottom + 0.22, 0.95, height)
-    ax.set_ylim(-0.1, 2.2)
-    ax.set_axis_off()
-    scale = vocabulary.ground(ax, 100, 110, y=-0.1, organism=None, years=False, labels="none")
-    ax.add_patch(_rect(scale.x(106) + 0.5, 0.0, scale.span[1] - scale.x(106) - 0.5, 1.0, style.TINTS["grey"]))
-    vocabulary.tally(ax, scale, 0.0, {101: 1, 104: 2}, {102: 1, 104: 3, 105: 1}, 0.19)
-    vocabulary.span(ax, scale, 102, 106, 1.6, color=style.MUTED, weight=0.7)
-    vocabulary.mark(ax, scale.x(104), 1.6, "list", True, 3.0)
-    ax.annotate("a list: its range and its\nbest release; under it, a tally", (scale.span[0], 2.2), xytext=(0, 1),
-                textcoords="offset points", ha="left", va="bottom", fontsize=style.SIZE["small"],
-                color=style.SECONDARY, annotation_clip=False, linespacing=1.05)
-    ax = place(fig, 4.12, bottom + 0.22, 0.36, height)
-    vocabulary.series(ax, [0, 1, 2, 3], [0.7, 0.75, 0.72, 0.8], "idtrack", True, size=2.6)
-    vocabulary.series(ax, [0, 1, 2, 3], [0.6, 0.5, 0.42, 0.35], "usual", False, size=2.6)
-    ax.set_ylim(0, 1)
-    ax.set_xticks([])
-    ax.set_yticks([0, 1])
-    ax.set_yticklabels(["0%", "100%"])
-    style.quiet(ax)
-    ax = place(fig, 4.58, bottom + 0.22, 0.52, height)
-    ax.set_xticks([])
-    ax.set_yticks([])
-    vocabulary.awaiting(ax, "its\ntable")
-    ax = blank(fig, 0.0, bottom + 0.22, 0.4, height, xlim=(0, 0.4), ylim=(0, height))
-    vocabulary.sheet(ax, 0.2, height - 0.2)
-    ax.text(0.2, height - 0.4, "a gene list", fontsize=style.SIZE["small"], ha="center", va="top",
+def _grounds(fig, top: float) -> None:
+    """The tints as grounds, and the ribbons: where hue fills."""
+    _heading(fig, "e", "where hue fills: a tint is the ground of what its event happened to; a ribbon is the path "
+                       "followed", top)
+    height = 0.62
+    ax = blank(fig, 0.0, top - 0.2 - height, style.WIDTH, height, xlim=(0, style.WIDTH), ylim=(0, height))
+    grounds = (("record", "a new id in\nEnsembl’s record"), ("inferred", "a name, or another\ndatabase’s id"),
+               ("another", "on another gene"), ("assembly", "another genome\nassembly"), ("grey", "no hue: a place,\nwhat is awaited"))
+    for k, (meaning, words) in enumerate(grounds):
+        x = 0.12 + k * 1.0
+        vocabulary.tinted(ax, x, height - 0.3, 0.9, 0.27, meaning, words, rounding=0.03)
+        ax.text(x + 0.06, height - 0.165, words, fontsize=style.SIZE["note"], va="center", ha="left",
+                color=style.INK, linespacing=1.1)
+    ax.text(0.12, height - 0.37, f"a ground stands {style.TINT_FLOOR:g} or more from white (OKLab x 100) and is never "
+            "alone: a word or a mark on it says the same", fontsize=style.SIZE["note"], va="center", ha="left",
             color=style.SECONDARY)
+    vocabulary.carried_key(ax, 0.12, 0.1, (("record", "Ensembl’s record"),
+                                           ("inferred", "a name or another database’s\nidentifier; an inferred link"),
+                                           ("another", "another gene"), ("assembly", "a change of genome\nassembly")),
+                           (0.0, 1.2, 1.72, 1.02))
 
 
 def draw(repository: Path, data: Path | None = None):
     """The sheet."""
     fig = style.figure(HEIGHT)
     title = blank(fig, 0.0, HEIGHT - 0.22, style.WIDTH, 0.2)
-    title.text(style.MARGIN / style.WIDTH, 1.0, "the figures' language: a release axis, a thread for each identifier, a glyph for each event",
+    title.text(style.MARGIN / style.WIDTH, 1.0,
+               "the figures’ language: a release axis, a glyph for each event, four hues with one meaning each",
                fontsize=style.SIZE["title"], fontweight="bold", va="top", ha="left", color=style.INK)
     top = HEIGHT - 0.3
     top = _glyphs(fig, top) - 0.1
     top = _path(fig, top) - 0.2
     top = _palette(fig, top) - 0.02
     top = _marks(fig, top) - 0.08
-    _forms(fig, top)
+    _grounds(fig, top)
     return fig

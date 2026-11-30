@@ -17,8 +17,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from matplotlib.patches import BoxStyle, FancyBboxPatch
-
 from idtrack_reproducibility.paper import cases as C
 from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper.figures import draw as D
@@ -38,7 +36,8 @@ ORGANISMS = (("human", "homo_sapiens"), ("mouse", "mus_musculus"), ("pig", "sus_
 def score(fig, src: Sources, top: float, bottom: float, right: float) -> None:
     y = D.heading(fig, "b", src.words(
         "Ensembl’s mapping score separates:\nrecorded links scored 0.99 or more are\nright by sequence in "
-        "{fig4.score.high}"), LEFT, top,
+        "{fig4.score.high}",
+        bare="Ensembl’s mapping score separates\nthe recorded links that are right\nby sequence"), LEFT, top,
         "truth: by sequence, across a change of assembly;\na rate per identifier, never per link; five organisms")
     framed(fig, LEFT + 0.42, bottom + 0.27, right - LEFT - 0.5, y - bottom - 0.37,
            "recorded links judged by sequence\n(experiment sequence)", "Ensembl’s mapping score of the link",
@@ -70,7 +69,9 @@ def second_tier(fig, src: Sources, top: float, bottom: float, left: float) -> No
 def ends(fig, src: Sources, top: float, bottom: float, right: float) -> None:
     y = D.heading(fig, "d", src.words(
         "where the record ends: {fig4.ends.human} of human ids\nwith no recorded successor have exactly\none "
-        "gene by sequence"), LEFT, top,
+        "gene by sequence",
+        bare="where the record ends: human ids\nwith no recorded successor that have\nexactly one gene by "
+             "sequence"), LEFT, top,
         "truth: by sequence; what an inferred link (green, dashed)\nand a rule on gene models name there, each "
         "with its\nanswers on another gene (orange)")
     framed(fig, LEFT + 1.1, bottom + 0.27, right - LEFT - 1.3, y - bottom - 0.37,
@@ -128,13 +129,13 @@ def _megabases(position: int) -> str:
 
 
 def opening(fig, src: Sources, top: float, bottom: float) -> None:
-    """The opener: what an answer can rest on. One old gene id and the gene of the release asked, as two entries
-    of two editions, and between them the four kinds of statement that tie them, each read at the release asked:
+    """The opener: what an answer can rest on. One old gene id and the gene of the release asked, as two cards
+    of two releases, and between them the four kinds of statement that tie them, each read at the release asked:
     Ensembl's gene record, the genes that hold the old gene's transcripts, the gene at its place, the records of
     other databases that were its own (`paper.cases`: the record and the other databases' records through IDTrack,
-    the transcripts and the places from the releases' gene sets). Each tie's small drawing (`draw.rests`) returns
+    the transcripts and the places from the releases' gene sets). Each statement's drawing (`draw.statement`) returns
     as the label of a row."""
-    cases = C.load()
+    cases = C.load("fig4")
     note = "one old gene id, asked at a later release; each statement is read at the release asked"
     if cases:
         st = cases["statements"]
@@ -147,7 +148,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     if cases is None:
         D.awaiting(ax, "the cases of the illustrations (idtrack-repro paper cases)", frame=False)
         return
-    years = {int(r): ym[0] for r, ym in cases["years"].items()}
+    years, _, _ = D.release_context("homo_sapiens", [st["a"], st["b"]])
     old, new = st["old"], st["answer"]
     width, card_h = 1.36, height - 0.08
     xa, xb = 0.07, style.WIDTH - 0.07 - width
@@ -162,7 +163,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
         keys = st["keys"][side]
         ax.text(x + 0.07, 0.04 + card_h - 0.045, place["name"], fontsize=style.SIZE["title"], fontweight="bold",
                 ha="left", va="top", color=style.INK, zorder=5)
-        ax.text(x + width - 0.07, 0.04 + card_h - 0.06, f"edition {release}, {years[release]}",
+        ax.text(x + width - 0.07, 0.04 + card_h - 0.06, f"release {release}, {years[release]}",
                 fontsize=style.SIZE["small"], ha="right", va="top", color=style.SECONDARY, zorder=5)
         ax.plot([x + 0.05, x + width - 0.05], [0.04 + card_h - 0.19] * 2, color=style.HAIRLINE,
                 linewidth=style.LINE, zorder=5)
@@ -184,26 +185,25 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
               f"{D.count(covered)} of its {D.count(st['place']['bases_of_old'])} bases"),
              ("keys", "other databases’ records that were its own", "both, the new gene’s own"))
     for (kind, head, fact), yy in zip(words, ys):
-        # the ground of a statement's row, across both entries: the tint of its hue (grey for the place)
+        # the ground of a statement's band, across both genes: the tint of its hue (grey for the place)
         meaning = D.STATEMENTS[kind][1]
-        ax.add_patch(FancyBboxPatch((xa + 0.03, yy - pitch / 2 + 0.012), xb + width - xa - 0.06, pitch - 0.024,
-                                    boxstyle=BoxStyle("Round", pad=0.0, rounding_size=0.025), zorder=3.5,
-                                    facecolor=style.TINTS["grey" if meaning == "ink" else meaning],
-                                    edgecolor="none"))
-        D.tie(ax, kind, x0, x1, yy)
-        D.rests(ax, kind, x0 + 0.27, yy + 0.085, size=0.72)
+        D.tinted(ax, xa + 0.03, yy - pitch / 2 + 0.012, xb + width - xa - 0.06, pitch - 0.024,
+                 "grey" if meaning == "ink" else meaning, head, rounding=0.025, z=3.5)
+        D.tie(ax, kind, x0, x1, yy - 0.02)
+        D.statement(ax, kind, x0 + 0.24, yy + 0.085, size=0.95)
         ax.text(x0 + 0.47, yy + 0.085, head, fontsize=style.SIZE["tick"], fontweight="bold", ha="left",
                 va="center_baseline", color=style.INK, zorder=5)
-        ax.text(x0 + 0.47, yy - 0.075, fact, fontsize=style.SIZE["small"], ha="left", va="center_baseline",
+        ax.text(x0 + 0.47, yy - 0.105, fact, fontsize=style.SIZE["small"], ha="left", va="center_baseline",
                 color=style.SECONDARY, zorder=5)
 
 
-SITUATIONS = (("split", "the right copy among\nseveral recorded\nsuccessors"),
-              ("content", "the holder of a gene’s\ntranscripts at the\nrelease asked"),
-              ("swap", "an id kept while its\ngene’s content moved\nto a new id"),
-              ("retirement", "an answer where\nthe record ends"))
+SITUATIONS = ((("split",), "the right copy among\nseveral recorded\nsuccessors"),
+              (("content",), "the holder of a gene’s\ntranscripts at the\nrelease asked"),
+              (("record", "content"), "an id kept while its\ngene’s content moved\nto a new id"),
+              (("place", "keys"), "an answer where\nthe record ends"))
 """The four situations in which the next version's engine is designed to name the right gene where a route through
-the record names a set, another gene or nothing: each with the glyph it is drawn by."""
+the record names a set, another gene or nothing: each labelled by the drawings of the statements it turns on (the
+opener's, alone or in pairs; the glyph of a split for the first)."""
 
 
 def situations(fig, src: Sources, top: float, bottom: float) -> None:
@@ -213,29 +213,30 @@ def situations(fig, src: Sources, top: float, bottom: float) -> None:
     y = D.heading(fig, "g", "where the record names a set, another gene or nothing: four situations, on data the "
                             "engine never read", LEFT, top)
     width = (style.WIDTH - LEFT - 0.05) / len(SITUATIONS)
-    for k, (kind, words) in enumerate(SITUATIONS):
+    for k, (kind, words) in enumerate(SITUATIONS):  # kind: the drawings that label the situation
         left = LEFT + k * width
         ax = framed(fig, left + 0.05, bottom + 0.05, width - 0.1, y - bottom - 0.4,
                     "the engine of the next\nversion, sealed half")
-        at = (0.15, 1.0 + 0.2 / (y - bottom - 0.4))
-        if kind in D.STATEMENTS:
-            t = ax.transAxes
-            D.rests(ax, kind, *ax.transData.inverted().transform(t.transform(at)), size=0.8)
-        else:
-            D.glyph(ax, kind, *ax.transData.inverted().transform(ax.transAxes.transform(at)), size=5.0, width=18)
-        fig.text((left + 0.48) / style.WIDTH, (y - 0.03) / HEIGHT, words, fontsize=style.SIZE["small"], va="top",
-                 ha="left", color=style.INK, linespacing=1.1)
+        for i, one in enumerate(kind):
+            at = ax.transData.inverted().transform(ax.transAxes.transform(
+                (0.13 + i * 0.3 / (width - 0.1), 1.0 + 0.2 / (y - bottom - 0.4))))
+            if one in D.STATEMENTS:
+                D.statement(ax, one, *at, size=0.8)
+            else:
+                D.glyph(ax, one, *at, size=5.0, width=18)
+        fig.text((left + 0.2 + 0.3 * len(kind)) / style.WIDTH, (y - 0.03) / HEIGHT, words,
+                 fontsize=style.SIZE["small"], va="top", ha="left", color=style.INK, linespacing=1.1)
 
 
 def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
-    opening(fig, src, top=HEIGHT - 0.03, bottom=4.87)
-    score(fig, src, top=4.81, bottom=3.44, right=2.55)
-    second_tier(fig, src, top=4.81, bottom=3.44, left=2.68)
-    ends(fig, src, top=3.38, bottom=1.92, right=2.55)
-    readings(fig, src, top=3.38, bottom=1.92, left=2.68)
+    opening(fig, src, top=HEIGHT - 0.03, bottom=4.72)
+    score(fig, src, top=4.67, bottom=3.38, right=2.55)
+    second_tier(fig, src, top=4.67, bottom=3.38, left=2.68)
+    ends(fig, src, top=3.33, bottom=1.92, right=2.55)
+    readings(fig, src, top=3.33, bottom=1.92, left=2.68)
     rebuilt(fig, src, top=1.86, bottom=0.88)
     situations(fig, src, top=0.84, bottom=0.0)
     return fig

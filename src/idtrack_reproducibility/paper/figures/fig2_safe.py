@@ -15,8 +15,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from matplotlib.patches import BoxStyle, FancyBboxPatch, Rectangle
-
 from idtrack_reproducibility.paper import cases as C
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import blank, place, style
@@ -59,7 +57,8 @@ def within(fig, src: Sources, top: float, bottom: float, right: float) -> None:
 
 def across(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     y = D.heading(fig, "c", src.words(
-        "across the change of\nassembly: {fig2.across.exact_id} by gene\nid, {fig2.across.record} by the record"),
+        "across the change of\nassembly: {fig2.across.exact_id} by gene\nid, {fig2.across.record} by the record",
+        bare="across the change of\nassembly, by gene id\nand by the record"),
         left, top, "truth: by recounting, GRCh37 against\nGRCh38; the routes of b, in their order")
     framed(fig, left + 0.2, bottom + 0.27, style.WIDTH - left - 0.3, y - bottom - 0.42,
            "the recount across assemblies\n(six libraries; experiment recount)", "molecules on the right gene")
@@ -123,25 +122,26 @@ def unseen(fig, src: Sources, top: float, bottom: float, left: float) -> None:
 
 WHAT = {"renamed": ("renamed, the same id", "external"), "new_id": ("a new id, the same name", "history"),
         "id_kept": ("id kept, transcripts moved", "event")}
-"""What happens to a gene between two editions, as the opener draws it: its words and the meaning of the hue of
-its ground (a name is another database's; a new id is in Ensembl's record; the gene's content passed to another
-gene id)."""
+"""What happens to a gene between two releases, as the opener draws it: its words and the meaning of the hue of
+its card's ground (a name is another database's; a new id is in Ensembl's record; the gene's molecules stand on
+another gene)."""
 VERDICTS = (("exact_id", "by gene id", "usual"), ("exact_symbol", "by symbol", "usual"),
-            ("idtrack", "IDTrack", "idtrack"), ("overlap", "by gene models", "careful"))
-"""The routes whose verdict stands under each locus: the table's route, its words, its kind."""
+            ("idtrack", "IDTrack", "idtrack"), (None, "the next version", "idtrack"),
+            ("overlap", "by gene models", "careful"))
+"""The routes whose verdict stands under each locus: the table's route (None: awaited), its words, its kind."""
 PER = 100
-"""The molecules one stroke of a pile stands for."""
+"""The molecules one bead of a pile stands for."""
 
 
 def _locus(ax, case: dict, x0: float, x1: float, top: float, rows: tuple[float, float, float],
            verdict_ys) -> None:
-    """One gene at two editions between x0 and x1: its model at the older edition with the library's molecules
-    piled on it, the models at the newer edition of the genes that take those molecules (and of the gene that
-    kept the id), and under them what each route of joining does with the molecules."""
+    """One gene at two releases between x0 and x1, on a card in the tint of what happened to it: its model at the
+    older release (grey) with the library's molecules piled over it, the models at the newer release (ink) of the
+    genes that take those molecules (and of the gene that kept the id), and under them the verdict of each route
+    of joining on those molecules, with its count."""
     words, meaning = WHAT[case["kind"]]
-    ax.add_patch(FancyBboxPatch((x0, verdict_ys[-1] - 0.07), x1 - x0, top - verdict_ys[-1] + 0.07,
-                                boxstyle=BoxStyle("Round", pad=0.0, rounding_size=0.04),
-                                facecolor=style.TINTS[meaning], edgecolor="none", zorder=0))
+    D.tinted(ax, x0, verdict_ys[-1] - 0.07, x1 - x0, top - verdict_ys[-1] + 0.07, meaning, words, rounding=0.04,
+             z=0)
     ax.text(x0 + 0.06, top - 0.035, words, fontsize=style.SIZE["tick"], fontweight="bold", ha="left", va="top",
             color=style.INK)
     models = [case["a"]] + case["b"]
@@ -151,25 +151,23 @@ def _locus(ax, case: dict, x0: float, x1: float, top: float, rows: tuple[float, 
     left, right = x0 + 0.08, x1 - 0.08
     takes = {g["gene"]: g["molecules"] for g in case["goes_to"]}
 
-    def one(model: dict, y: float, n: int | None, fill: str) -> None:
-        ends = D.gene_model(ax, left, right, y, span, model["start"], model["end"], model["exons"], model["strand"],
-                            fill=fill, height=0.056)
+    def one(model: dict, y: float, n: int | None, color: str) -> None:
+        ends = D.gene_model(ax, left, right, y, model["start"], model["end"], model["exons"], model["strand"], span,
+                            color=color, height=4.4)
         ax.text(left, y + 0.05, model["name"], fontsize=style.SIZE["tick"], fontweight="bold", ha="left",
                 va="bottom", color=style.INK)
         ax.text(right, y + 0.05, model["gene"], fontsize=style.SIZE["small"], ha="right", va="bottom",
                 color=style.SECONDARY)
-        if n is not None:
-            centre = (ends[0] + ends[1]) / 2
-            strokes = max(1, round(n / PER)) if n else 0
-            width = min(strokes, 12) * 0.05
-            start = min(max(centre - width / 2, left + 0.42), right - 0.42 - width) if strokes else centre
-            if strokes:
-                D.molecules(ax, start, y + 0.175, n, PER, columns=12)
-            ax.text(start + width + 0.03 if strokes else right, y + 0.165 if strokes else y,
-                    D.count(n) if strokes else "no molecule", fontsize=style.SIZE["small"],
-                    ha="left" if strokes else "right", va="bottom" if strokes else "center", color=style.INK)
+        if n:
+            centre = min(max((ends[0] + ends[1]) / 2, left + 0.62), right - 0.62)
+            beads, _ = D.molecules(ax, centre, y + 0.17, n, PER, columns=12)
+            ax.text(centre + min(beads, 12) * 3.3 / 144 + 0.04, y + 0.165, D.count(n),
+                    fontsize=style.SIZE["small"], ha="left", va="bottom", color=style.INK)
+        elif n is not None:
+            ax.text(ends[1] + 0.06, y, "no molecule", fontsize=style.SIZE["small"], ha="left", va="center",
+                    color=style.INK)
 
-    one(case["a"], rows[0], case["molecules"], style.SECONDARY)
+    one(case["a"], rows[0], case["molecules"], style.MUTED)
     later = sorted(case["b"], key=lambda m: -takes.get(m["gene"], 0))
     for model, y in zip(later, rows[1:]):
         one(model, y, takes.get(model["gene"], 0), style.INK)
@@ -181,32 +179,35 @@ def _locus(ax, case: dict, x0: float, x1: float, top: float, rows: tuple[float, 
              f"{moved} of {n} transcripts are under the new id"),
             fontsize=style.SIZE["small"], ha="left", va="center_baseline", color=style.SECONDARY)
     for (route, _, _), y in zip(VERDICTS, verdict_ys):
-        v = case["routes"][route]
         x = x0 + 0.12
+        if route is None:
+            ax.text(x + 0.09, y, "awaiting", fontsize=style.SIZE["small"], ha="left", va="center_baseline",
+                    color=style.SECONDARY)
+            continue
+        v = case["routes"][route]
         if v["verdict"] == "right":
-            D.knot(ax, "answer", x, y, size=5.0)
+            D.verdict(ax, "right", x, y, size=5.0)
             text = f"{D.count(v['right'])} on the right gene"
         elif v["another_gene"]:
-            ax.add_patch(Rectangle((-1.8, -1.8), 3.6, 3.6, transform=D._points(ax, x, y), facecolor=style.HARM,
-                                   edgecolor="none", zorder=5, clip_on=False))
+            D.verdict(ax, "another", x, y, size=5.0)
             text = f"{D.count(v['another_gene'])} on another gene"
         else:
-            D.knot(ax, "none", x, y, size=5.4)
+            D.verdict(ax, "lost", x, y, size=5.4)
             text = "lost"
         ax.text(x + 0.09, y, text, fontsize=style.SIZE["small"], ha="left", va="center_baseline", color=style.INK)
 
 
 def opening(fig, src: Sources, top: float, bottom: float) -> None:
-    """The opener: the same reads counted against two editions of the annotation. Three real genes of one
-    library, each drawn at both editions with its molecules: one renamed, one given a new id, one whose id was
+    """The opener: the same reads counted against two releases of the annotation. Three real genes of one
+    library, each drawn at both releases with its molecules: one renamed, one given a new id, one whose id was
     kept while its transcripts moved to a new id; under each, what a join by gene id, by symbol, IDTrack and the
     overlap of gene models do with its molecules (`paper.cases`, read from the experiment `recount`)."""
-    cases = C.load()
+    cases = C.load("fig2")
     note = "how a join is judged here: by recounting, a truth that no table of identifiers wrote"
     if cases:
         loci = cases["loci"]
         note += (f";\nthree genes of one library (the open half), each at both releases: boxes, its exons "
-                 f"merged over its transcripts; a stroke, {PER} molecules")
+                 f"merged over its transcripts; a bead, {PER} molecules")
     y = D.heading(fig, "a", "the same reads, counted at two releases, say where every molecule belongs", LEFT, top,
                   note)
     height = y - bottom
@@ -214,15 +215,15 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     if cases is None:
         D.awaiting(ax, "the cases of the illustrations (idtrack-repro paper cases)", frame=False)
         return
-    years = {int(r): ym[0] for r, ym in cases["years"].items()}
     a, b = loci["a"], loci["b"]
+    years, _, _ = D.release_context("homo_sapiens", [a, b])
     top_y = height - 0.02
     rows = (top_y - 0.44, top_y - 0.78, top_y - 1.06)
-    verdict_ys = [top_y - 1.28 - k * 0.088 for k in range(len(VERDICTS))]
+    verdict_ys = [top_y - 1.28 - k * 0.086 for k in range(len(VERDICTS))]
     margin, gap = 0.74, 0.07
     width = (style.WIDTH - margin - 0.04 - 2 * gap) / 3
     for release, y_row in ((a, rows[0]), (b, rows[1])):
-        ax.text(margin - 0.08, y_row + 0.07, f"edition {release}", fontsize=style.SIZE["tick"], ha="right",
+        ax.text(margin - 0.08, y_row + 0.07, f"release {release}", fontsize=style.SIZE["tick"], ha="right",
                 va="center", color=style.INK, fontweight="bold")
         ax.text(margin - 0.08, y_row - 0.02, str(years[release]), fontsize=style.SIZE["small"], ha="right",
                 va="center", color=style.SECONDARY)
@@ -243,10 +244,10 @@ def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
-    opening(fig, src, top=HEIGHT - 0.03, bottom=4.5)
-    within(fig, src, top=4.44, bottom=2.74, right=3.42)
-    across(fig, src, top=4.44, bottom=2.74, left=3.6)
-    symbol_loss(fig, src, top=2.66, bottom=1.56)
+    opening(fig, src, top=HEIGHT - 0.03, bottom=4.42)
+    within(fig, src, top=4.38, bottom=2.72, right=3.42)
+    across(fig, src, top=4.38, bottom=2.72, left=3.6)
+    symbol_loss(fig, src, top=2.64, bottom=1.56)
     repair(fig, src, top=1.48, bottom=0.0, right=2.7)
     unseen(fig, src, top=1.48, bottom=0.0, left=2.85)
     return fig

@@ -91,7 +91,9 @@ def places(fig, src: Sources, top: float, bottom: float, left: float) -> None:
 def table_back(fig, src: Sources, top: float, bottom: float, right: float) -> None:
     y = D.heading(fig, "d", src.words(
         "a count table of symbols alone, given back\nits gene ids: {fig3.table.exact} by exact matching,\n"
-        "{fig3.table.idtrack} read against every release"), LEFT, top,
+        "{fig3.table.idtrack} read against every release",
+        bare="a count table of symbols alone, given back\nits gene ids: by exact matching and\nread against "
+             "every release"), LEFT, top,
         "truth: the row’s own gene id; exact matching, an updater, the archived\ntable of the right release, "
         "IDTrack without and with the list’s date")
     framed(fig, LEFT + 1.4, bottom + 0.27, right - LEFT - 1.9, y - bottom - 0.37,
@@ -101,7 +103,9 @@ def table_back(fig, src: Sources, top: float, bottom: float, right: float) -> No
 def one_table(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     y = D.heading(fig, "e", src.words(
         "why the release matters when one table is\nused: the same {fig3.one.names} names, read by the tables\n"
-        "of three consecutive releases"), left, top,
+        "of three consecutive releases",
+        bare="why the release matters when one table is\nused: the same names, read by the tables\nof three "
+             "consecutive releases"), left, top,
         "truth: the names’ own gene ids; each table on the release\naxis, at the release it was written")
     ax = framed(fig, left + 0.3, bottom + 0.27, style.WIDTH - left - 0.4, y - bottom - 0.37,
                 "the same names read at three\nreleases (experiment uc_lists)", None, "names read right")
