@@ -18,7 +18,9 @@ The routes (docs/experiments/uc_lists.md, "The routes"); the answer of each is a
   reference's release: the band's last, or where the band reaches 98 its last release with a GENCODE file),
   `before` and `after` (the releases just outside the reference's band), `hand` (the release found by hand: the
   latest release with the largest count of the list's named tokens among its names);
-- `table_right_join`: the token read at r* and kept where its gene is listed at 115 (no walk).
+- `table_right_join`: the token read at r* and kept where its gene is listed at 115 (no walk);
+- `table_right_tiers`: the token read at r*, each gene carried by the gene-level record, and where that names no gene
+  by the transcript- and translation-level record (the record's first two tiers, all that Ensembl records).
 
 The truth at 115 (`truth.tsv.gz`): the reference's gene id (T1) where release 115 lists it (`alive`); for a retired id
 Ensembl's record in three tiers: the gene-level record walked from r* to 115 (`gene_record`), else the transcript- and
@@ -159,6 +161,23 @@ def build(data, truth, authority, survey, only=None):
                 tx_cache[release] = tx_tables(org, release)
             return tx_cache[release]
 
+        sub_cache = {}
+
+        def subgene_successors(g, release):
+            """The genes of 115 that hold, by the transcript- and translation-level record walked from `release`, a
+            transcript or protein of gene g (the record's second tier)."""
+            if (g, release) not in sub_cache:
+                _, _, gt, gp = txt(release)
+                n_t2g, n_p2g, _, _ = txt(TARGET)
+                got = set()
+                for kind, ids, to_gene in (("transcript", gt.get(g, ()), n_t2g), ("translation", gp.get(g, ()), n_p2g)):
+                    for x in sub.walk(kind, ids, release, TARGET):
+                        y = to_gene.get(x)
+                        if y and y != g and Rd.T.has(y, TARGET):
+                            got.add(y)
+                sub_cache[(g, release)] = got
+            return sub_cache[(g, release)]
+
         dated_cache = {}
         for d in mine:
             content = d["content"]
@@ -202,6 +221,11 @@ def build(data, truth, authority, survey, only=None):
                         ans[f"table_{which}"] = (r, Rd.read(t, r))
                 if rstar:
                     ans["table_right_join"] = (rstar, Rd.read(t, rstar, walk=False))
+                    tiers = set()
+                    for g0 in Rd.at(t, rstar):
+                        got0 = Rd.carry(g0, rstar)
+                        tiers |= got0 if got0 else subgene_successors(g0, rstar)
+                    ans["table_right_tiers"] = (rstar, tiers)
                 for route, (r, a) in ans.items():
                     rows.append(dict(row=i, token=t, route=route, release_read=r, answer=" ".join(sorted(a)),
                                      status=status_of(a), detail=how if route in ("committee", "updater_115", "two_line") else ""))

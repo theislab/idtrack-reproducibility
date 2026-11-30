@@ -11,7 +11,9 @@ One rule scores one answer (a set of gene ids at 115) against the truth of the r
   answer is one gene among the successors, `wrong` when one gene outside them, `several`, `none` as above;
 - truth `none` (retired, the record names no successor): `right` when the answer is empty (`silent`), else
   `unjudged` (an inferred answer no record supports or refutes);
-- rows whose truth is `several`, `not_held` or `no_reference` are counted apart and never scored.
+- rows whose truth is `several`, `not_held` or `no_reference` are counted apart and never scored, and so are the rows
+  whose token the list itself carries on more than one row (`repeated_in_list`: two genes of one name in the list's
+  own reference; only their place in the list tells them apart, and every reading by name gives both rows one answer).
 
 `harm`: a row a route answers wrongly (one other gene, or several genes) where `exact_115` was right or gave nothing:
 a gene put into the wrong row. `at_issue`: the rows `exact_115` does not get right (the rows a route can restore).
@@ -31,7 +33,8 @@ import random
 
 from idtrack_reproducibility.experiments.uc_lists import design as D
 
-ROUTES = ["exact_115", "committee", "updater_115", "two_line", "table_right", "table_right_join", "table_before",
+ROUTES = ["exact_115", "committee", "updater_115", "two_line", "table_right", "table_right_join", "table_right_tiers",
+          "table_before",
           "table_after", "table_hand"]
 IDT = ["idtrack_undated", "idtrack_selfdated", "idtrack_given", "idtrack_undated_recorded",
        "idtrack_selfdated_recorded", "idtrack_given_recorded"]
@@ -108,8 +111,11 @@ def build(data, version):
         routes = ROUTES + (IDT if d["fold"] == "open" else [])
         counts = {r: collections.Counter() for r in routes}
         issue = {r: collections.Counter() for r in routes}
+        repeats = collections.Counter(t["token"] for t in truth.values())
         for row, t in truth.items():
             a = ans.get(row, {})
+            if t["truth_class"] in SCORED and repeats[t["token"]] > 1:
+                t = dict(t, truth_class="repeated_in_list")  # the list names two rows alike: no reading by name tells them apart
             if t["truth_class"] not in SCORED:
                 for r in routes:
                     counts[r]["undecided_" + t["truth_class"]] += 1
@@ -144,7 +150,8 @@ def build(data, version):
                               at_issue_n=i["n"], at_issue_right=i["right"], at_issue_wrong=i["wrong"],
                               at_issue_share=round(i["right"] / i["n"], 6) if i["n"] else "", at_issue_lo=ilo,
                               at_issue_hi=ihi,
-                              undecided=sum(v for k, v in c.items() if k.startswith("undecided_"))))
+                              undecided=sum(v for k, v in c.items() if k.startswith("undecided_")),
+                              repeated_in_list=c["undecided_repeated_in_list"]))
             per_unit[(d["input"], d["organism"], d["fold"], r)][unit].update(
                 {"n": c["n"], "right": c["right"], "wrong": c["wrong"], "harm": c["harm"], "in": i["n"],
                  "iright": i["right"]})
