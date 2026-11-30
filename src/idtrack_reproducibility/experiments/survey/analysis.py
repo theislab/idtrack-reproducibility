@@ -189,13 +189,14 @@ def part_partial(ov, stated_by):
     sizes, the widths of their bands, and how their dating meets a stated release."""
     out = {}
     for name, keep in (("whole", lambda d: whole(d) and not grch37_frozen(d)),
-                       ("partial_or_filtered", lambda d: not whole(d)),
-                       ("grch37_after_freeze", lambda d: whole(d) and grch37_frozen(d))):
+                       ("partial_or_filtered", lambda d: not whole(d) and not grch37_frozen(d)),
+                       ("grch37_after_freeze", lambda d: grch37_frozen(d))):
         xs = [d for d in ov if keep(d)]
         widths = [len(list_band(d)[0]) for d in xs if list_band(d)[0]]
         sizes = [d.get("ids_n") or d.get("symbols_n") or 0 for d in xs]
         v = part_validation(xs, stated_by)
         out[name] = dict(lists=len(xs), series=len({d["series"] for d in xs}), size=median_ci(sizes),
+                         whole_by_coding_share=sum(1 for d in xs if whole(d)),
                          width=median_ci(widths), width_counts=dict(sorted(collections.Counter(widths).items())),
                          validation=dict(scored=v["scored"], lists_held=v["lists_held"], series_all_held=v["series_all_held"]))
     return out
@@ -271,6 +272,30 @@ def classify_statement(st):
     if pats & REFERENCE_PATTERNS:
         return "names_reference"
     return "neither"
+
+
+def reading_lists(stated, series, n=300, seed=SEED):
+    """The seeded samples for readings by a person: `reading_300_all.tsv` (any census series: the second reading of the
+    statement classes) and `reading_300_not_stated.tsv` (series the patterns read no release or reference from), with
+    the class the patterns gave, the texts they matched and where the SOFT file's head lies in the store."""
+    acc = {s["accession"] for s in series}
+    sts = sorted((s for s in stated if s["accession"] in acc and s.get("stated") is not None), key=lambda s: s["accession"])
+    out = {}
+    for name, pool in (("all", sts), ("not_stated", [s for s in sts if classify_statement(s) == "neither"])):
+        rng = random.Random(f"{seed}:{name}")
+        pick = sorted(rng.sample(pool, min(n, len(pool))), key=lambda s: s["accession"])
+        path = CE.rec(f"reading_300_{name}.tsv")
+        with open(path + ".tmp", "w") as fh:
+            fh.write("accession\tfold\tclass_by_patterns\tassemblies\ttexts\tsoft_in_store\n")
+            for s in pick:
+                a = s["accession"]
+                texts = sorted({e["text"] for rl in (s.get("releases") or {}).values() for ev in rl.values() for e in ev})
+                soft = f"raw/{a}/{a}_family.soft.gz.range-0-4194303"
+                fh.write(f"{a}\t{fold(a)}\t{classify_statement(s) if not (classify_statement(s) == 'neither' and s.get('assemblies')) else 'assembly_only'}"
+                         f"\t{';'.join(sorted(s.get('assemblies') or {}))}\t{' | '.join(texts)[:300]}\t{soft}\n")
+        os.replace(path + ".tmp", path)
+        out[name] = dict(pool=len(pool), listed=len(pick), path=path)
+    return out
 
 
 def part_stated(stated, series):
@@ -403,6 +428,12 @@ def part_validation(dated, stated_by):
             else:
                 cls = "grch37" if (grch37_list or grch37_ref) else "grch38"
                 held = r in band or (grch37_ref and 75 in band)
+            by_kind = {}
+            for kind in ("ids", "symbols"):
+                kb = d.get(f"{kind}_band") or []
+                if kb:
+                    by_kind[kind] = dict(held=(r in kb or (grch37_ref and 75 in kb)) if r <= MAX_RELEASE else None,
+                                         width=len(kb))
             counts = {}
             for kind in ("ids", "symbols"):
                 c = d.get(f"{kind}_counts") or {}
@@ -413,7 +444,8 @@ def part_validation(dated, stated_by):
             vend = [e["text"] for e in ev if e["pattern"] in REFERENCE_PATTERNS]
             reference = (f"vendor:{vend[0].lower()}" if vend else f"release:{r}")
             checks.append(dict(list=d["list"], series=d["series"], organism=d["organism"], stated=r, cls=cls,
-                               fold=fold(d["series"]), reference=reference, patterns=sorted(set(pats)),
+                               fold=fold(d["series"]), reference=reference, patterns=sorted(set(pats)), by_kind=by_kind,
+                               length=length_bin(d.get("ids_n") or d.get("symbols_n") or 0),
                                held=held, band_lo=band[0], band_hi=band[-1], band_n=len(band), best=best,
                                texts=texts[:3], fields=sorted({e["field"] for e in ev})[:3], counts=counts))
     scored = [c for c in checks if c["held"] is not None]
@@ -448,6 +480,12 @@ def part_validation(dated, stated_by):
     out["vendor_references"] = dict(references=len({c["reference"] for c in vend}), lists_held=wilson(sum(1 for c in vend if c["held"]), len(vend)))
     out["other_references"] = dict(references=len({c["reference"] for c in other}), lists_held=wilson(sum(1 for c in other if c["held"]), len(other)))
     out["widths"] = dict(sorted(collections.Counter(c["band_n"] for c in scored).items()))
+    for kind in ("ids", "symbols"):
+        ks = [c["by_kind"][kind] for c in scored if kind in c["by_kind"] and c["by_kind"][kind]["held"] is not None]
+        out[f"by_kind_{kind}"] = dict(lists_held=wilson(sum(1 for k in ks if k["held"]), len(ks)),
+                                      widths=dict(sorted(collections.Counter(k["width"] for k in ks).items())))
+    out["by_length"] = {b: wilson(sum(1 for c in scored if c["length"] == b and c["held"]),
+                                  sum(1 for c in scored if c["length"] == b)) for b in sorted({c["length"] for c in scored})}
     return out
 
 
@@ -795,6 +833,61 @@ def export_pairs(dated):
     return out
 
 
+def part_guessers(ov, idt, stated_by):
+    """The two published guessers beside the dating by overlap and IDTrack's, on the same whole lists: each one's
+    answer against a stated release (held: the answer is the stated release; genevintage also with its tie), and its
+    agreement with the overlap dating's best and band. IDTrack's own column on the open half only."""
+    g = {(r["content"], r["organism"]): r for r in rows("guessers.jsonl")}
+    idt_by = {d["list"]: d for d in idt}
+    res = collections.defaultdict(lambda: collections.Counter())
+    rows_ = []
+    for d in ov:
+        gr = g.get((d["content"], d["organism"]))
+        band, best = list_band(d)
+        answers = {}
+        if gr:
+            gv = gr.get("genevintage") or {}
+            answers["genevintage"] = (gv.get("ensembl"), set(gv.get("tie_ensembl") or []))
+            for kind in ("ids", "symbols"):
+                cb = gr.get(f"cbgenes_{kind}") or {}
+                if cb.get("ensembl"):
+                    answers[f"cbgenes_{kind}"] = (cb["ensembl"], {cb["ensembl"]})
+        answers["overlap"] = (best, set(band))
+        i = idt_by.get(d["list"])
+        if i and not sealed(d["series"]):
+            ib, ibest = list_band(i)
+            answers["idtrack_open"] = (ibest, set(ib))
+        st = stated_by.get(d["series"]) or {}
+        rel = stated_releases_of(st, d["organism"]) if st.get("stated") else {}
+        stated = [int(r) for r in rel if int(r) <= MAX_RELEASE]
+        for name, (ans, tie) in answers.items():
+            if ans is None:
+                continue
+            res[name]["lists"] += 1
+            res[name]["equal_overlap_best"] += int(ans == best)
+            res[name]["in_overlap_band"] += int(ans in set(band))
+            if stated:
+                res[name]["stated_lists"] += 1
+                res[name]["stated_exact"] += int(any(ans == r for r in stated))
+                res[name]["stated_in_answer_set"] += int(any(r in tie for r in stated))
+                res[name]["stated_answer_set_size"] += len(tie)
+        rows_.append(dict(list=d["list"], series=d["series"], organism=d["organism"], fold=fold(d["series"]),
+                          stated=stated, answers={k: v[0] for k, v in answers.items()}))
+    out = {}
+    for name, c in res.items():
+        out[name] = dict(lists=c["lists"], equal_overlap_best=wilson(c["equal_overlap_best"], c["lists"]),
+                         in_overlap_band=wilson(c["in_overlap_band"], c["lists"]),
+                         stated_exact=wilson(c["stated_exact"], c["stated_lists"]),
+                         stated_in_answer_set=wilson(c["stated_in_answer_set"], c["stated_lists"]),
+                         mean_answer_set=round(c["stated_answer_set_size"] / c["stated_lists"], 2) if c["stated_lists"] else None)
+    path = CE.rec("guessers_compared.jsonl")
+    with open(path + ".tmp", "w") as fh:
+        for r in rows_:
+            fh.write(json.dumps(r, sort_keys=True) + "\n")
+    os.replace(path + ".tmp", path)
+    return out
+
+
 def part_classes(lists):
     """The features that are not Ensembl genes of the list's organism, as a table of classes (never on the release
     axis): per class the lists that hold any and the rows; and the lists whose form is not Ensembl's."""
@@ -876,6 +969,7 @@ def main(argv=None):
         out["reach"] = part_reach(series, universe)
     if want("stated"):
         out["stated"] = part_stated(list(stated_by.values()), series)
+        out["reading_lists"] = reading_lists(list(stated_by.values()), series)
     if want("releases"):
         out["releases_by_year"] = part_releases(srel, pdat)
         out["releases_by_year_idtrack"] = part_releases(srel_idt, pdat)
@@ -904,6 +998,8 @@ def main(argv=None):
         out["pairs"] = part_pairs(ov, key_series)
     if want("flags"):
         out["flags_open"] = part_flags(idt_open, series_releases(idt_open), {k: v for k, v in pdat.items() if not sealed(k)}, a.label)
+    if want("guessers"):
+        out["guessers"] = part_guessers(ov, idt, stated_by)
     if want("classes"):
         out["classes"] = part_classes(lists)
     if want("labels"):
