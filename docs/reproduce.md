@@ -121,20 +121,18 @@ A source that is a live service or a growing archive (a query service's answer o
 | authority_record | VGNC's current pig set (`vgnc/*`) | from the stored responses only | a current file, replaced at the same address | 1 | 3.2 |
 | authority_record | MGI's reports index (`mgi/*`) | from the stored responses only | a current page | 1 | 0.0 |
 | authority_record | Bioconductor's indexes and its packages of NCBI Gene's table (`bioc/*`) | exact | a released package is not changed | 112 | 4,753.4 |
-| expression_twice | the GTEx bucket's listings (`storage.googleapis.com/storage/v1/*`) | from the stored responses only | the bucket gains files | 0 | 0.0 |
-| expression_twice | GTEx's public bucket: releases v8 and v10 (`storage.googleapis.com/adult-gtex/*`) | exact | a release's files under its own folder | 0 | 0.0 |
-| expression_twice | Ensembl's FTP site: a folder's listing (`ftp.ensembl.org/*/_index`) | exact | an archived release | 0 | 0.0 |
-| expression_twice | Ensembl's FTP site: Compara 105's homologies (`ftp.ensembl.org/*`) | exact | an archived release | 0 | 0.0 |
-| expression_twice | recount3's file server (`duffel.rail.bio/*`) | from the stored responses only | probed, not used | 0 | 0.0 |
+| expression_twice | the GTEx bucket's listings (`storage.googleapis.com/storage/v1/*`) | from the stored responses only | the bucket gains files | 6 | 0.3 |
+| expression_twice | GTEx's public bucket: releases v8 and v10 (`storage.googleapis.com/adult-gtex/*`) | exact | a release's files under its own folder | 14 | 4,233.9 |
+| expression_twice | Ensembl's FTP site: a folder's listing (`ftp.ensembl.org/*/_index`) | exact | an archived release | 2 | 0.1 |
+| expression_twice | Ensembl's FTP site: Compara 105's homologies (`ftp.ensembl.org/*`) | exact | an archived release | 3 | 184.3 |
 | portal | the portal's curation repository (`curation/*`) | exact | files at fixed commits | 18 | 6.3 |
 | portal | GitHub's API: issue 572 (`github_api/issue_572*`) | from the stored responses only | an issue's comments can be edited or added to | 3 | 0.0 |
 | portal | GitHub's API: commits and file histories (`github_api/*`) | from the stored responses only | a file's history grows with every later commit | 4 | 0.2 |
-| portal | a copy kept with its record (COPIED.tsv) (`copied/*`) | from the stored responses only | copied from another reader's store | 2 | 0.0 |
+| portal | copies from another reader's store, recorded in COPIED.tsv (`copied/*`) | from the stored responses only | GitHub's API refused this store's requests; the copies' record names the original address | 2 | 0.0 |
 | portal | the Census bucket's listings (`census/_listing/*`) | from the stored responses only | the bucket gains builds | 30 | 0.1 |
 | portal | the Census builds' arrays (`census/*`) | exact | a long-term build is not changed | 334 | 109.0 |
 | portal | the Census's documentation pages (main branch) (`census_docs/*`) | from the stored responses only | a branch's page changes | 2 | 0.1 |
 | portal | Ensembl's FTP site: the pins' GTFs (`ensembl/*`) | exact | an archived release | 12 | 272.8 |
-| portal | Ensembl's FTP site: the pins' GTFs, streamed (`_downloads/*`) | exact | an archived release | 0 | 0.0 |
 | portal | the portal's curation API (`curation_api/*`) | from the stored responses only | a collection's record changes with its revisions | 60 | 3.1 |
 | portal | the portal's hosted dataset files (byte ranges) (`hosted/*`) | from the stored responses only | a dataset is revised under its id | 25 | 6.0 |
 | portal | NCBI GEO's files of the intake's series (`geo/*`) | from the stored responses only | a series' files can be added or replaced | 39 | 3.8 |
@@ -147,9 +145,9 @@ A source that is a live service or a growing archive (a query service's answer o
 | survey | NCBI's file server: a RAW.tar's member list (`*/filelist.txt`) | exact | a series' archive is fixed | 729 | 6.9 |
 | survey | NCBI's file server: the head of a SOFT file (`*/*_family.soft.gz.range-*`) | from the stored responses only | a series' SOFT file is rewritten when its records change | 1,036 | 195.1 |
 | survey | NCBI's file server: a series' or a sample's file (`G*`) | exact | a deposited file under its own name | 3,275 | 1,881.6 |
-| tools | Ensembl REST's version calls (`ensembl_rest/_versions/*`) | from the stored responses only | the service answers at its current release | 0 | 0.0 |
-| tools | Ensembl REST's archive/id, followed (`ensembl_rest/*`) | from the stored responses only | the service answers at its current release | 0 | 0.0 |
-| tools | Geneslator's databases of the record 2026.11 (`geneslator/*`) | exact | a versioned record | 0 | 0.0 |
+| tools | Ensembl REST's version calls (`ensembl_rest/_versions/*`) | from the stored responses only | the service answers at its current release | 6 | 0.0 |
+| tools | Ensembl REST's archive/id, followed (`ensembl_rest/*`) | from the stored responses only | the service answers at its current release | 23 | 1.6 |
+| tools | Geneslator's databases of the record 2026.11 (`geneslator/*`) | exact | a versioned record | 8 | 708.1 |
 <!-- end of steps -->
 
 ## One experiment alone

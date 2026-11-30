@@ -60,5 +60,4 @@ SOURCES = [
      "a release's files under its own folder"),
     ("ftp.ensembl.org/*/_index", "Ensembl's FTP site: a folder's listing", "exact", "an archived release"),
     ("ftp.ensembl.org/*", "Ensembl's FTP site: Compara 105's homologies", "exact", "an archived release"),
-    ("duffel.rail.bio/*", "recount3's file server", "stored", "probed, not used"),
 ]

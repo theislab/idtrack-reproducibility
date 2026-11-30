@@ -44,7 +44,8 @@ COLUMNS = ["path", "index", "request_id", "url", "params", "fetched", "status", 
            "reproducible"]
 REPRODUCIBLE = ("exact", "stored")
 INDEX_FILES = ("index.jsonl", "INDEX.tsv")  # family G's and the named stores' index; the expression store's
-NOT_STORED = ("index.jsonl", "headers.jsonl", "index.parquet", "INDEX.tsv")  # the indexes (appended to), not stored files
+# the indexes and logs of passes (appended to by every pass), not stored files
+NOT_STORED = ("index.jsonl", "headers.jsonl", "index.parquet", "INDEX.tsv", "passes.jsonl")
 GZ_ABOVE = 5000
 OK = (200, 206)
 
@@ -150,7 +151,9 @@ def _index_rows(ip):
         for raw in fh:
             if raw.strip():
                 r = json.loads(raw)
-                last[r["request_id"]] = dict(r, _line=raw)  # the last row of a request wins (as the stores read it)
+                # the last row of a request wins (as the stores read it); an index kept without request ids (a file
+                # fetched by hand, with its address) by the file it names
+                last[r.get("request_id") or r.get("file") or r.get("url")] = dict(r, _line=raw)
     return last
 
 
@@ -232,7 +235,7 @@ def compare(name, folder=None, manifest=None):
         if h is None and not m.get("index"):
             out.append(("gone", "no request fetches it: only the deposited store holds it", m))
         elif h is None:
-            st = status_of.get((m["index"], m["request_id"] or m["path"]))
+            st = status_of.get((m["index"], m["request_id"] or os.path.relpath(m["path"], os.path.dirname(m["index"]) or ".")))
             out.append(("gone", f"asked, not stored: {st}" if st else "not asked", m))
         elif h["sha256"] != m["sha256"]:
             out.append(("changed", f"{h['bytes']} bytes, sha256 {h['sha256'][:12]}... (was {m['sha256'][:12]}...)", m))
@@ -322,7 +325,7 @@ def seed(name, base=None, folder=None, out=print):
             continue
         if m["index"] and m["index"] not in index_rows:
             index_rows[m["index"]] = _mirror_index(base, f"{name}/raw/{m['index']}")
-        rk = m["request_id"] or m["path"]
+        rk = m["request_id"] or os.path.relpath(m["path"], os.path.dirname(m["index"]) or ".")
         if m["index"] and rk not in index_rows[m["index"]]:
             counts["absent"] += 1
             continue
@@ -364,7 +367,8 @@ def _mirror_index(base, rel):
         return out
     for raw in lines:
         if raw.strip():
-            out[json.loads(raw)["request_id"]] = (raw, "", "")
+            r = json.loads(raw)
+            out[r.get("request_id") or r.get("file") or r.get("url")] = (raw, "", "")
     hb = _mirror_read(base, os.path.join(os.path.dirname(rel), "headers.jsonl"))
     if hb is not None:
         for raw in hb.decode().splitlines():
