@@ -12,7 +12,8 @@ Each source (`SOURCES`: a name, its address, what it is) is fetched once: a name
 again. The body is kept as it came, under its name in `raw/`, and a row is appended to `raw/index.tsv`: name, address,
 what was asked, time (UTC), bytes, sha256, the server's Last-Modified, the HTTP status. A response that is not a 200
 (or that breaks off) is kept under `raw/failed/<name>.<time>` with its own row, and the name is asked again on the
-next run. Nothing in `raw/` is overwritten or removed.
+next run. A refusal ends the run well (it is the source's answer, kept; a later step that needs the file finds it
+missing); a broken transfer ends it with an error. Nothing in `raw/` is overwritten or removed.
 
 `--import-local` takes a file fetched earlier by another step of the work into the store (copied, its sha256 checked
 against the one recorded when it was fetched), with the address and time of that fetch: the file is then never
@@ -179,12 +180,12 @@ def main(argv=None):
         for n, u, _ in todo + [(n, u, "") for n, u in IMPORTED]:
             print(("stored " if n in done else "missing") + f"\t{n}\t{u}")
         return
-    bad = [n for n, u, w in todo if get(n, u, w)["status"] != "200"]
+    rows = {n: get(n, u, w) for n, u, w in todo}
     if not a.only:  # the release files taken in before, fetched from their addresses where the store lacks them
-        bad += [n for n, u in IMPORTED if n not in done
-                and get(n, u, "gnomAD's constraint table of a release, from its address")["status"] != "200"]
-    if bad:
-        sys.exit(f"not fetched: {bad}")
+        rows.update({n: get(n, u, "gnomAD's constraint table of a release, from its address")
+                     for n, u in IMPORTED if n not in done})
+    from idtrack_reproducibility.experiments.knowledge.fetch import _outcome
+    sys.exit(_outcome(rows))
 
 
 if __name__ == "__main__":

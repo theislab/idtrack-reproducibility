@@ -6,7 +6,8 @@ Each source (`SOURCES`: a name, its address, what it is) is fetched once: a name
 again. The body is kept as it came, under its name in `raw/`, and a row is appended to `raw/index.tsv`: name, address,
 what was asked, time (UTC), bytes, sha256, the server's Last-Modified, the HTTP status. A response that is not a 200
 (or that breaks off) is kept under `raw/failed/<name>.<time>` with its own row, and the name is asked again on the
-next run. Nothing in `raw/` is overwritten or removed.
+next run. A refusal ends the run well (it is the source's answer, kept; a later step that needs the file finds it
+missing); a broken transfer ends it with an error. Nothing in `raw/` is overwritten or removed.
 
 Politeness: a generic client name and no contact address; one connection at a time; a pause of `PAUSE` seconds
 between two requests to one host.
@@ -220,9 +221,19 @@ def main(argv=None):
         for n, u, _ in todo:
             print(("stored " if n in done else "missing") + f"\t{n}\t{u}")
         return
-    bad = [n for n, u, w in todo if get(n, u, w)["status"] != "200"]
-    if bad:
-        sys.exit(f"not fetched: {bad}")
+    rows = {n: get(n, u, w) for n, u, w in todo}
+    sys.exit(_outcome(rows))
+
+
+def _outcome(rows):
+    """The exit of a fetch: a source the server answered with another status than 200 is kept and reported, and is
+    no error here (the spine checks the step's declared outputs: a refused file a later step reads is a missing
+    output); a transfer that broke off is an error, so that the step is run, and the source asked, again."""
+    refused = sorted(n for n, r in rows.items() if r["status"] != "200" and not r["status"].startswith("error:"))
+    broken = sorted(n for n, r in rows.items() if r["status"].startswith("error:"))
+    if refused:
+        print(f"refused, kept under raw/failed/ and asked again on the next run: {refused}", flush=True)
+    return f"not fetched (the transfer broke off): {broken}" if broken else 0
 
 
 if __name__ == "__main__":

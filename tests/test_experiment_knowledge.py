@@ -123,3 +123,10 @@ def test_fixed_classifier_and_kappa():
     assert calls == ["A", "B"] * 10
     assert SG.kappa(calls, calls) == 1.0
     assert SG.kappa(["A", "B"], ["B", "A"]) < 0
+
+
+def test_a_refused_source_is_kept_and_no_error_while_a_broken_transfer_is():
+    from idtrack_reproducibility.experiments.knowledge.fetch import _outcome
+    assert _outcome({"a": {"status": "200"}, "b": {"status": "500"}, "c": {"status": "404"}}) == 0
+    msg = _outcome({"a": {"status": "200"}, "b": {"status": "500"}, "d": {"status": "error:TimeoutError"}})
+    assert msg and msg.endswith("['d']")
