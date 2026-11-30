@@ -37,7 +37,7 @@ SCHEMA = [("content", "the content's sha256 (census.put_content)"), ("organism",
           ("releases", "the releases of the organism's gene tables used"),
           ("{kind}_n", "distinct ids (kind `ids`) or symbols (`symbols`)"),
           ("{kind}_counts", "{release: distinct values found in that release's table}"),
-          ("{kind}_best", "the release with most (the latest where tied)"),
+          ("{kind}_best", "the release with most (the earliest where tied, as IDTrack ranks)"),
           ("{kind}_band", "the releases not significantly fewer than the best (sorted)"),
           ("{kind}_found_any", "distinct values found in some release's table")]
 
@@ -75,7 +75,7 @@ def date(values, masks, nrel):
         return None
     bits = np.array([[(m >> i) & 1 for i in range(nrel)] for m in found], dtype=bool)
     counts = bits.sum(axis=0)
-    best = int(max(range(nrel), key=lambda i: (counts[i], i)))
+    best = int(max(range(nrel), key=lambda i: (counts[i], -i)))  # the earliest where tied, as IDTrack ranks
     band = []
     for i in range(nrel):
         fewer = int((bits[:, best] & ~bits[:, i]).sum())

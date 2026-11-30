@@ -75,6 +75,35 @@ def datings(label):
     return list(out.values())
 
 
+def sealed(unit):
+    """The sealed half of the development data (a series accession is the survey's unit; a pair is sealed if either
+    member is): IDTrack's dating and answers are scored only on the open half until the freeze."""
+    return int(hashlib.sha256(("idtrack-fold-2026-11-30:" + unit).encode()).hexdigest()[:8], 16) % 2 == 1
+
+
+def fold(unit):
+    return "sealed" if sealed(unit) else "open"
+
+
+def overlap_datings(frame="census"):
+    """The dating by overlap (survey.overlap) as rows shaped like IDTrack's (one per list, from its reading's content)."""
+    rec = CE.rec if frame == "census" else (lambda n: os.path.join(S.records_root(), frame, n))
+    by = {(r["content"], r["organism"]): r for r in CE.read_rows(rec("overlap.jsonl"))}
+    out = []
+    for r in CE.read_rows(rec("readings.jsonl")):
+        o = by.get((r.get("content_file"), r.get("organism")))
+        if not o:
+            continue
+        row = dict(list=r["list"], series=r["series"], where=r["where"], organism=r["organism"], content=r["content_file"])
+        for kind in ("ids", "symbols"):
+            if o.get(f"{kind}_best") is not None:
+                row.update({f"{kind}_{k}": o[f"{kind}_{k}"] for k in ("n", "counts", "best", "band", "found_any")})
+                row[f"{kind}_band_lo"], row[f"{kind}_band_hi"] = o[f"{kind}_band"][0], o[f"{kind}_band"][-1]
+                row[f"{kind}_band_n"] = len(o[f"{kind}_band"])
+        out.append(row)
+    return out
+
+
 _CONTENT = {}
 
 
@@ -311,7 +340,11 @@ def part_validation(dated, stated_by):
                 if c:
                     counts[kind] = dict(at_stated=c.get(str(r)), at_best=c.get(str(d.get(f"{kind}_best"))),
                                         n=d.get(f"{kind}_n"))
+            pats = [e["pattern"] for e in ev]
+            vend = [e["text"] for e in ev if e["pattern"] in REFERENCE_PATTERNS]
+            reference = (f"vendor:{vend[0].lower()}" if vend else f"release:{r}")
             checks.append(dict(list=d["list"], series=d["series"], organism=d["organism"], stated=r, cls=cls,
+                               fold=fold(d["series"]), reference=reference, patterns=sorted(set(pats)),
                                held=held, band_lo=band[0], band_hi=band[-1], band_n=len(band), best=best,
                                texts=texts[:3], fields=sorted({e["field"] for e in ev})[:3], counts=counts))
     scored = [c for c in checks if c["held"] is not None]
@@ -334,6 +367,18 @@ def part_validation(dated, stated_by):
             seen.add((c["series"], c["stated"], c["band_lo"], c["band_hi"]))
             dis.append(c)
     out["disagreements"] = dis
+    refs = collections.defaultdict(list)
+    for c in scored:
+        refs[c["reference"]].append(c)
+    out["by_reference"] = {k: dict(lists=len(v), series=len({c["series"] for c in v}),
+                                   held=wilson(sum(1 for c in v if c["held"]), len(v)),
+                                   widths=dict(sorted(collections.Counter(c["band_n"] for c in v).items())))
+                           for k, v in sorted(refs.items(), key=lambda kv: -len(kv[1]))}
+    vend = [c for c in scored if c["reference"].startswith("vendor:")]
+    other = [c for c in scored if not c["reference"].startswith("vendor:")]
+    out["vendor_references"] = dict(references=len({c["reference"] for c in vend}), lists_held=wilson(sum(1 for c in vend if c["held"]), len(vend)))
+    out["other_references"] = dict(references=len({c["reference"] for c in other}), lists_held=wilson(sum(1 for c in other if c["held"]), len(other)))
+    out["widths"] = dict(sorted(collections.Counter(c["band_n"] for c in scored).items()))
     return out
 
 
@@ -661,6 +706,55 @@ def export_pairs(dated):
     return out
 
 
+def part_classes(lists):
+    """The features that are not Ensembl genes of the list's organism, as a table of classes (never on the release
+    axis): per class the lists that hold any and the rows; and the lists whose form is not Ensembl's."""
+    rows_ = collections.Counter()
+    holding = collections.Counter()
+    for l in lists:
+        for k, v in (l.get("set_apart") or {}).items():
+            rows_[k] += v
+            holding[k] += 1
+    forms = collections.Counter(l.get("form") or l.get("problem") or "unread" for l in lists)
+    return dict(lists=len(lists), classes={k: dict(lists=holding[k], rows=rows_[k]) for k in sorted(rows_)},
+                forms=dict(forms.most_common()))
+
+
+def part_labels(series):
+    lab = last_by(rows("labels.jsonl"), "accession")
+    xs = [lab[s["accession"]] for s in series if s["accession"] in lab]
+    reach = {s["accession"]: s["reach"] for s in series}
+    out = dict(series=len(xs), labelled=wilson(sum(1 for x in xs if x["labelled"]), len(xs)),
+               with_h5ad=sum(1 for x in xs if x["n_h5ad"]), with_metadata_table=sum(1 for x in xs if x["n_metadata_tables"] and x["matrix"]),
+               labelled_and_reachable=sum(1 for x in xs if x["labelled"] and reach.get(x["accession"]) in ("alone", "range")),
+               by_organism=dict(collections.Counter((x.get("organisms") or ["?"])[0] for x in xs if x["labelled"]).most_common(8)))
+    return out
+
+
+def part_fields():
+    ff = rows("file_fields.jsonl")
+    keys = collections.Counter(k for f in ff for k in f.get("fields") or {})
+    genomes = collections.Counter(g for f in ff for g in (f.get("fields") or {}).get("matrix/features/genome", []))
+    soft = collections.Counter(v for f in ff for k, v in (f.get("fields") or {}).items() if "software" in k.lower())
+    return dict(files=len(ff), problems=sum(1 for f in ff if f.get("problem")), keys=dict(keys.most_common(20)),
+                genomes=dict(genomes.most_common(20)), software=dict(soft.most_common(20)))
+
+
+def part_frame2(label):
+    rec = lambda n: os.path.join(S.records_root(), "arrayexpress", n)  # noqa: E731
+    st = CE.read_rows(rec("studies.jsonl"))
+    own = [x for x in st if not x.get("geo_import")]
+    c = collections.Counter(x["reach"] for x in own)
+    stated = CE.read_rows(rec("stated.jsonl"))
+    ov = overlap_datings("arrayexpress")
+    srel = series_releases(ov)
+    rel_dates = {}
+    return dict(studies=len(st), geo_imports=len(st) - len(own), own=len(own), reach=dict(c),
+                reachable=wilson(c["alone"] + c["range"], len(own)), lists=len(CE.read_rows(rec("lists.jsonl"))),
+                stated=wilson(sum(1 for x in stated if x.get("stated")), len(stated)),
+                dated_series=len(srel), releases=dict(collections.Counter(r["release"] for r in srel.values()).most_common()))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--label", default="idtrack-0.1.3")
@@ -673,14 +767,19 @@ def main(argv=None):
     series_by = last_by(rows("series.jsonl"), "accession")
     series = list(series_by.values())
     stated_by = last_by(rows("stated.jsonl"), "accession")
-    dated = [d for d in datings(a.label) if d["series"] in series_by]
+    lists = list(last_by(rows("lists.jsonl"), "list").values())
+    idt = [d for d in datings(a.label) if d["series"] in series_by]
+    ov = [d for d in overlap_datings() if d["series"] in series_by]
+    idt_open = [d for d in idt if not sealed(d["series"])]
     pdat = {acc: s["pdat"] for acc, s in series_by.items() if s.get("pdat")}
     with open(a.release_dates) as fh:
         rdates = {r["release"]: (r["year"], r["month"]) for r in json.load(fh)["releases"]}
-    srel = series_releases(dated)
-    out = dict(label=a.label, series=len(series), dated_lists=len(dated),
-               dated_contents=len({d["content"] for d in dated}), dated_series=len({k[0] for k in srel}),
-               lists_fetched=sum(1 for _ in rows("fetches.jsonl")))
+    srel = series_releases(ov)  # the primary dating: by overlap, no graph
+    srel_idt = series_releases(idt)
+    out = dict(label=a.label, series=len(series), lists=len(lists), dated_by_overlap=len(ov),
+               dated_by_idtrack=len(idt), contents_by_overlap=len({d["content"] for d in ov}),
+               dated_series=len({k[0] for k in srel}), lists_fetched=sum(1 for _ in rows("fetches.jsonl")),
+               fold_rule="sealed when int(sha256('idtrack-fold-2026-11-30:' + series)[:8], 16) is odd")
     want = lambda p: parts is None or p in parts  # noqa: E731
     if want("reach"):
         out["reach"] = part_reach(series, universe)
@@ -688,25 +787,38 @@ def main(argv=None):
         out["stated"] = part_stated(list(stated_by.values()), series)
     if want("releases"):
         out["releases_by_year"] = part_releases(srel, pdat)
+        out["releases_by_year_idtrack"] = part_releases(srel_idt, pdat)
     if want("age"):
         out["age"], _ = part_age(srel, series_by, stated_by, rdates, None)
+        out["age_idtrack"], _ = part_age(srel_idt, series_by, stated_by, rdates, None)
     if want("validation"):
-        out["validation"] = part_validation(dated, stated_by)
+        out["validation_overlap"] = part_validation(ov, stated_by)
+        out["validation_overlap_open"] = part_validation([d for d in ov if not sealed(d["series"])], stated_by)
+        out["validation_idtrack_open"] = part_validation(idt_open, stated_by)
     if want("mixtures"):
         out["mixtures"] = part_mixtures(srel, series_by)
+        out["mixtures_idtrack"] = part_mixtures(srel_idt, series_by)
     key_series = {}
     if want("coverage") or want("pairs"):
-        out["coverage"], key_series = part_coverage(dated, srel, stated_by)
+        out["coverage"], key_series = part_coverage(ov, srel, stated_by)
     if want("band_cost"):
-        out["band_cost"] = part_band_cost(dated, a.label)
+        out["band_cost_idtrack_open"] = part_band_cost(idt_open, a.label)
     if want("year_reading"):
-        out["year_reading"] = part_year_reading(dated, srel, pdat, a.label)
+        out["year_reading_open"] = part_year_reading(idt_open, series_releases(idt_open), pdat, a.label)
     if want("pairs"):
-        out["pairs"] = part_pairs(dated, key_series)
+        out["pairs"] = part_pairs(ov, key_series)
     if want("flags"):
-        out["flags"] = part_flags(dated, srel, pdat, a.label)
+        out["flags_open"] = part_flags(idt_open, series_releases(idt_open), {k: v for k, v in pdat.items() if not sealed(k)}, a.label)
+    if want("classes"):
+        out["classes"] = part_classes(lists)
+    if want("labels"):
+        out["labels"] = part_labels(series)
+    if want("fields"):
+        out["file_fields"] = part_fields()
+    if want("frame2"):
+        out["arrayexpress"] = part_frame2(a.label)
     if want("export"):
-        out["pairs_tables"] = export_pairs(dated)
+        out["pairs_tables"] = export_pairs(ov)
     path = CE.rec(f"analysis_{a.label}.json")
     with open(path + ".tmp", "w") as fh:
         json.dump(out, fh, indent=1, sort_keys=True, default=str)

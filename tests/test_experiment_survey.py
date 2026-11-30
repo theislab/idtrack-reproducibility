@@ -430,3 +430,21 @@ def test_series_bands_and_mixtures():
     w = AN.wilson(5, 10)
     assert w["share"] == 0.5 and w["lo"] < 0.5 < w["hi"]
     assert AN.DATE_NAME.match("1-Mar") and AN.DATE_NAME.match("Sep-2") and not AN.DATE_NAME.match("MARCH1")
+
+
+def test_the_dating_by_overlap_uses_the_tables_alone():
+    from idtrack_reproducibility.experiments.survey import overlap as OV
+    # three releases: G1..G100 in all; G101..G150 only in the last two; G151..G160 only in the last
+    masks = {f"G{i}": 0b111 for i in range(1, 101)}
+    masks.update({f"G{i}": 0b110 for i in range(101, 151)})
+    masks.update({f"G{i}": 0b100 for i in range(151, 161)})
+    d = OV.date([f"G{i}" for i in range(1, 151)], masks, 3)  # a list of the middle release
+    assert d["best"] == 1 and d["band"] == [1, 2] and list(d["counts"]) == [100, 150, 150] and d["found_any"] == 150
+    d = OV.date([f"G{i}" for i in range(1, 161)], masks, 3)
+    assert d["best"] == 2 and d["band"] == [2]  # ten genes of the last release tell it apart
+    assert OV.significantly_fewer(10, 0) and not OV.significantly_fewer(3, 0) and not OV.significantly_fewer(2, 5)
+
+
+def test_the_fold_is_the_salted_hash_of_the_series():
+    from idtrack_reproducibility.experiments.survey import analysis as AN
+    assert AN.fold("GSE163218") == "open" and AN.fold("GSE231636") == "sealed"
