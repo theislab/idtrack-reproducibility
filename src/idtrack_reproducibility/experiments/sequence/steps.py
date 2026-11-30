@@ -28,9 +28,11 @@ STEPS = [
     Step("sequences", ".cli", "the transcript tables, transcripts built from GTF and genome, the queries per assembly",
          args=("sequences",) + FULL + ("--organism", "{organism}"), organisms=ORGANISMS,
          writes=("derived/{organism}/transcripts/*.tsv.gz", "derived/{organism}/full/queries_*.fa",
-                 f"{P}/sequences.json"), after=("units",), memory_gb=2, hours=1.5, force="--force",
+                 f"{P}/sequences.json"), after=("units",), memory_gb=8, hours=1.5, force="--force",
          measured="human 16:36 minutes and 0.66 GB at most with its tables stored (the spine's job); about 40 minutes "
-                  "when the tables are made (the job idtrack_ms_sequence_full_homo_sapiens)"),
+                  "when the tables are made (the job idtrack_ms_sequence_full_homo_sapiens); building the transcripts "
+                  "Ensembl's files lack holds the needed chromosomes in memory: mouse ran out of memory at 2 GB, "
+                  "and ran in the whole jobs of 28 to 34 GB (not measured apart)"),
     Step("align", ".cli", "minimap2 of the transcripts to the genome of every target assembly (indexes removed after)",
          args=("align",) + FULL + ("--organism", "{organism}", "--threads", "8", "--drop-index"),
          organisms=ORGANISMS, writes=("derived/{organism}/full/alignments_*.paf", f"{P}/align.json"), force="--force",
