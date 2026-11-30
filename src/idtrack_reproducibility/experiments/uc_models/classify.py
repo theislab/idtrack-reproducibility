@@ -128,9 +128,10 @@ def classify(L, unit, model_name, label, seeds):
             drop = set(rng.choice(fed_ref, size=min(k, len(fed_ref)), replace=False)) if k else set()
             run(f"control_{s}", [x if x not in drop else "" for x in toks[ref]])
     path = L.derived("labels", f"{unit}__{model_name}.tsv.gz")
-    out.to_csv(path, sep="\t", index=False, compression="gzip")
     pd.DataFrame(frows).assign(reference=ref).to_csv(L.derived("labels", f"{unit}__{model_name}.features.tsv"),
                                                     sep="\t", index=False)
+    out.to_csv(path + ".tmp", sep="\t", index=False, compression="gzip")
+    os.replace(path + ".tmp", path)  # written last and whole: a run stopped before has left no labels file
 
 
 def main(argv=None):

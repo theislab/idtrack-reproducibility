@@ -4,7 +4,8 @@ record walked, and the dating of a list by overlap (docs/experiments/uc_models.m
 - **A release's names** (`names_at`): Ensembl's gene table of the release (`truth/<organism>/gtf/genes_<R>.tsv.gz`).
   From release 98 on, Ensembl's tables leave the name of an unnamed gene empty, while GENCODE's files (and the vendor's
   and the portal's tables made from them) name it by its clone or accession; a release for which the stores hold a
-  GENCODE-named table of its own (`GENCODE_TABLES`) has those names filled in from it. Every other empty name stays
+  GENCODE-named table of its own has those names filled in from it: GENCODE's annotation where the experiment fetched it
+  (`sources.GENCODE_RELEASES`), else the portal's pin or the vendor's list (`GENCODE_TABLES`). Every other empty name stays
   empty: such a gene has no name at that release.
 - **The committee's updater** (`Updater`): the nomenclature committee's dated record of symbols
   (`authority_record/tables/symbol_periods_<organism>.tsv.gz`, read only): a symbol the committee approves today is
@@ -70,15 +71,37 @@ def vendor_table(L, lid):
 _NAMES = {}
 
 
+def gencode_table(L, release):
+    """{gene id: name} of GENCODE's annotation of a human release (its gene lines), from the store."""
+    from idtrack_reproducibility.experiments.uc_models import sources as S
+    import re
+    out = {}
+    rx = re.compile(r'gene_id "([^"]+)";.*?gene_name "([^"]+)";')
+    with gzip.open(S.file_of(L, S.gencode_url(release)), "rt") as fh:
+        for line in fh:
+            if line.startswith("#"):
+                continue
+            p = line.split("\t", 8)
+            if len(p) > 8 and p[2] == "gene":
+                m = rx.search(p[8])
+                if m:
+                    out[unversion(m.group(1))] = m.group(2)
+    return out
+
+
 def names_at(L, organism, release):
     """{gene id: name} at a release (module docstring); a gene without a name has ''."""
     key = (L.shared, organism, release)
     if key not in _NAMES:
         g = gtf_genes(L, organism, release)
         out = dict(zip(g.gene_id, g.gene_name))
+        from idtrack_reproducibility.experiments.uc_models import sources as S
         src = GENCODE_TABLES.get((organism, release))
+        if organism == "homo_sapiens" and release in S.GENCODE_RELEASES:
+            src = ("gencode", "gencode")
         if src:
-            fill = pin_table(L, src[0]) if src[1] == "pin" else vendor_table(L, src[0])
+            fill = (gencode_table(L, release) if src[1] == "gencode" else pin_table(L, src[0]) if src[1] == "pin"
+                    else vendor_table(L, src[0]))
             for gid, n in out.items():
                 if not n and fill.get(gid):
                     out[gid] = fill[gid]

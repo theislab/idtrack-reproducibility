@@ -4,6 +4,7 @@
     python -m idtrack_reproducibility.experiments.uc_models.fetch models --data <data> [--shared <root>]
     python -m idtrack_reproducibility.experiments.uc_models.fetch tenx --data <data> [--shared <root>]
     python -m idtrack_reproducibility.experiments.uc_models.fetch usage --data <data>
+    python -m idtrack_reproducibility.experiments.uc_models.fetch gencode --data <data>
     python -m idtrack_reproducibility.experiments.uc_models.fetch geo --data <data> [--shared <root>]
 
 `imports --from` reads a TSV (columns `url`, `file`: a local copy of an earlier fetch of that address) and imports each
@@ -66,6 +67,15 @@ def tenx(L):
             continue
         try:
             print(s.fetch(url, S.path_of(url)), flush=True)
+        except ST.FetchFailed as e:
+            print("FAILED", e, flush=True)
+
+
+def gencode(L):
+    s = _store(L)
+    for r in S.GENCODE_RELEASES:
+        try:
+            print(r, s.fetch(S.gencode_url(r), S.path_of(S.gencode_url(r))), flush=True)
         except ST.FetchFailed as e:
             print("FAILED", e, flush=True)
 
@@ -139,8 +149,11 @@ def read_table(path):
     text = raw.decode("utf-8", "replace")
     head = text.split("\n", 1)[0]
     sep = "\t" if "\t" in head else ("," if "," in head else r"\s+")
-    if sep == r"\s+":
-        return pd.read_csv(io.StringIO(text), sep=sep, engine="python")
+    if sep == r"\s+":  # R's write.table: one space between fields, text in quotes, the header without the row names
+        try:
+            return pd.read_csv(io.StringIO(text), sep=" ", quotechar='"', low_memory=False)
+        except pd.errors.ParserError:
+            return pd.read_csv(io.StringIO(text), sep=sep, engine="python")
     return pd.read_csv(io.StringIO(text), sep=sep, low_memory=False)
 
 
@@ -213,7 +226,7 @@ def geo(L):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", choices=["imports", "models", "tenx", "usage", "geo"])
+    ap.add_argument("what", choices=["imports", "models", "tenx", "usage", "geo", "gencode"])
     LY.add_arguments(ap)
     ap.add_argument("--from", dest="table")
     a = ap.parse_args(argv)
@@ -221,7 +234,7 @@ def main(argv=None):
     if a.what == "imports":
         imports(L, a.table)
     else:
-        {"models": models, "tenx": tenx, "usage": usage, "geo": geo}[a.what](L)
+        {"models": models, "tenx": tenx, "usage": usage, "geo": geo, "gencode": gencode}[a.what](L)
 
 
 if __name__ == "__main__":

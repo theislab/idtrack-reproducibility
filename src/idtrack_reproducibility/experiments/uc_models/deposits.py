@@ -13,8 +13,8 @@ Readers: the vendor's archives (`genes.tsv` of the 1.x and 2.x pipelines, `featu
 gene-expression rows only); a public deposit as the rule accepted it (`fetch.choose`): a dense table of genes and cells
 (the genes in the first column or the index; a gene given as `ENSG…` and a symbol joined by `_` or `|` is split), the
 vendor's triplets of each sample, or the vendor's HDF5 files; its cells joined to the metadata table by name, or for a
-sample's triplets by the barcode within the metadata's prefix of that sample (the prefix whose barcodes overlap the
-sample's most).
+sample's triplets, or a sample's dense table whose cells the metadata names otherwise, by the barcode within the
+metadata's sample (the sample whose barcodes overlap the table's most).
 
 `lists` writes, per open deposit, `classify__<unit>__Immune_All_Low` (the deposit's genes against the default model's
 features at the release the overlap dating of the model's features gives) and, for the vendor's libraries, `tokens__<unit>__gf_v2` (its gene ids and
@@ -97,20 +97,32 @@ def split_gene(x):
 
 
 def read_dense(paths):
-    """A dense table of genes (rows) and cells (columns); several tables are joined by gene."""
+    """Dense tables of genes (rows) and cells (columns), each made sparse as it is read; several tables are joined by
+    gene (a gene absent from a table is zero there)."""
     from idtrack_reproducibility.experiments.uc_models.fetch import read_table
-    frames = []
+    parts, order, index = [], [], {}
     for p in paths:
         df = read_table(p)
         first = df.columns[0]
         if not pd.api.types.is_numeric_dtype(df[first]):
             df = df.set_index(first)
-        frames.append(df)
-    df = pd.concat(frames, axis=1) if len(frames) > 1 else frames[0]
-    df = df.loc[:, [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c])]]
-    X = sp.csr_matrix(df.to_numpy(dtype=np.float32).T)
-    genes = [split_gene(g) for g in df.index]
-    return X, genes, [str(c) for c in df.columns]
+        df = df.loc[:, [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c])]]
+        genes = [str(g) for g in df.index]
+        for g in genes:
+            if g not in index:
+                index[g] = len(order)
+                order.append(g)
+        M = sp.csr_matrix(df.to_numpy(dtype=np.float32).T)
+        parts.append((M, [index[g] for g in genes], [str(c) for c in df.columns]))
+        del df
+    blocks, cells, sizes = [], [], []
+    for M, cols, names in parts:
+        P = sp.csr_matrix((np.ones(len(cols), dtype=np.float32), (np.arange(len(cols)), cols)),
+                          shape=(len(cols), len(order)))
+        blocks.append(sp.csr_matrix(M @ P))
+        cells += names
+        sizes.append(len(names))
+    return sp.vstack(blocks).tocsr(), [split_gene(g) for g in order], cells, sizes
 
 
 def read_geo(L, acc, row):
@@ -126,19 +138,42 @@ def read_geo(L, acc, row):
     col = row["label_column"]
     if kind == "dense":
         chosen = [f for f in mats if re.search(r"count|umi|raw", f["name"], re.I)] or mats
-        X, genes, cells = read_dense([path(f) for f in chosen])
+        X, genes, cells, sizes = read_dense([path(f) for f in chosen])
         ids = _id_column(md, cells)
-        lab = dict(zip(md[ids].astype(str), md[col].astype(str))) if ids is not None else dict(
-            zip(md.index.astype(str), md[col].astype(str)))
-        return X, genes, [(c, lab.get(c, "")) for c in cells]
+        if ids is not None:
+            keys = md.index.astype(str) if ids == "(index)" else md[ids].astype(str)
+            lab = dict(zip(keys, md[col].astype(str)))
+            return X, genes, [(c, lab.get(c, "")) for c in cells]
+        return X, genes, _by_barcode(md, col, cells, sizes)
     if kind in ("10x_triplets", "10x_h5"):
         return _read_samples(L, s, kind, mats, md, col, path)
     raise ValueError(f"{acc}: a matrix of kind {kind} is not read")
 
 
+def _by_barcode(md, col, cells, sizes):
+    """Labels for cells named by a barcode within each table (one table per sample), when the metadata names cells
+    otherwise: the metadata's barcode column within its sample column (a column named as a sample, donor or library),
+    the sample being the one whose barcodes overlap the table's most."""
+    bc = next((c for c in md.columns if md[c].astype(str).str.fullmatch(r"[ACGT]{14,16}(-\d+)?").mean() > 0.9), None)
+    if bc is None:
+        return [(c, "") for c in cells]
+    grp = next((c for c in md.columns if S.NOT_LABEL.search(str(c)) and md[c].nunique() <= 1000), None)
+    keyed = {}
+    for g, b, lab in zip(md[grp].astype(str) if grp else [""] * len(md), md[bc].astype(str), md[col].astype(str)):
+        keyed.setdefault(g, {})[BARCODE.search(b).group(1)] = lab
+    out, start = [], 0
+    for n in sizes:
+        block = cells[start:start + n]
+        core = [BARCODE.search(c).group(1) if BARCODE.search(c) else c for c in block]
+        pre = max(keyed, key=lambda p: len(set(core) & set(keyed[p])))
+        out += [(c, keyed[pre].get(k, "")) for c, k in zip(block, core)]
+        start += n
+    return out
+
+
 def _id_column(md, cells):
     cs = set(cells)
-    best, share = None, 0.0
+    best, share = "(index)", float(pd.Index(md.index.astype(str)).isin(cs).mean())
     for c in md.columns:
         v = md[c].astype(str)
         sh = v.isin(cs).mean()

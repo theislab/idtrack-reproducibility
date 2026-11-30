@@ -18,6 +18,8 @@
   imported into the store with their address (the screen's processed data as GEARS distributes it, GEARS's gene list
   and gene-to-GO table, Geneformer's dictionaries and tokenizer, scGPT's perturbation tutorial, the purified
   populations).
+- **GENCODE's annotation** (`GENCODE_RELEASES`) of the human releases from 98 on that the routes read and for which
+  the stores hold no GENCODE-named table: the names of unnamed genes.
 - **Who does the task** (`USAGE`): the package indexes' download counts and Europe PMC's article counts.
 """
 import hashlib
@@ -118,6 +120,17 @@ def geo_candidates(universe_path):
     return {y: sorted(v, key=order_key) for y, v in sorted(by.items())}
 
 
+# GENCODE's comprehensive annotation of the human releases (from 98 on) at which a list is read or a vocabulary is
+# written and for which no other GENCODE-named table is held: Ensembl's tables of these releases leave unnamed genes
+# without a name (names.py). GENCODE release v of human is Ensembl release v + 66.
+GENCODE_RELEASES = (98, 101, 103, 107)
+
+
+def gencode_url(release):
+    v = release - 66
+    return f"https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_{v}/gencode.v{v}.annotation.gtf.gz"
+
+
 USAGE = [
     ("pypistats celltypist", "https://pypistats.org/api/packages/celltypist/recent"),
     ("pypistats scgpt", "https://pypistats.org/api/packages/scgpt/recent"),
@@ -155,8 +168,9 @@ IMPORTS = {
     "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22CellTypist%22&format=json&pageSize=1":
         "2026-11-30T17:37:11+01:00",
 }
-for _u in ("b_cells", "cd14_monocytes", "cd56_nk", "naive_cytotoxic", "naive_t", "regulatory_t"):
-    IMPORTS[tenx_url(_u)] = "2026-11-30T17:29Z"
+for _u, _t in (("b_cells", "17:29:21"), ("cd14_monocytes", "17:29:19"), ("cd56_nk", "17:29:24"),
+               ("naive_cytotoxic", "17:29:27"), ("naive_t", "17:29:31"), ("regulatory_t", "17:29:34")):
+    IMPORTS[tenx_url(_u)] = f"2026-11-30T{_t}+01:00"
 
 # Names in the store of addresses whose path holds no file name
 NAMES = {

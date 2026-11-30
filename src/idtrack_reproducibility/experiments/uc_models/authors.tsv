@@ -24,3 +24,18 @@ GSE162335	bcells_plasma	plasma
 GSE162335	mcells_monomac	monocyte;macrophage;DC
 GSE162335	bcells_cycling	B
 GSE162335	mcells_mast	mast
+GSE267033	Neutrophil	granulocyte
+GSE267033	Memory CD4+ T-cells and Treg	T_CD4
+GSE267033	CD14+ Monocyte	monocyte
+GSE267033	(Naive-like) CD4+ T-cell	T_CD4
+GSE267033	CD8+ memory T-cell	T_CD8
+GSE267033	NK	NK
+GSE267033	B-cell	B
+GSE267033	(Naive-like) CD8+ T-cell	T_CD8
+GSE267033	CD16+ Monocyte	monocyte
+GSE267033	MAIT T-cell	T_other
+GSE267033	Megakaryocyte	megakaryocyte
+GSE267033	Basophil	granulocyte;mast
+GSE267033	Plasmacytoid dendritic cell	pDC
+GSE267033	Monocyte	monocyte
+GSE267033	Plasma cell	plasma
