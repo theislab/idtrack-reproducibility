@@ -40,7 +40,11 @@ def _size(paths):
 
 
 def measured(step, what, outputs, fn, threads=1):
-    """Run fn(), then record wall seconds, peak memory (this process and its largest child) and bytes of outputs."""
+    """Run fn(), then record wall seconds, peak memory (this process and its largest child) and bytes of outputs. A
+    step whose outputs are all there already is complete: it is not run and its earlier record is kept."""
+    if outputs and all(os.path.exists(p) for p in outputs) and os.path.exists(LY.path("logs", f"{step}_{what}.json")):
+        print(f"{step} {what}: complete")
+        return None
     t0 = time.time()
     result = fn()
     self_kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
@@ -80,6 +84,7 @@ def main(argv=None):
     ap.add_argument("--every", type=int, default=1)
     ap.add_argument("--tag", default="", help="a name for a variant of the alignment (the comparison of tools)")
     ap.add_argument("--gtf-release", type=int, help="align: insert this release's junctions (the comparison only)")
+    ap.add_argument("--junction-releases", help="align: insert the union of these releases' introns, e.g. 93,98,115")
     a = ap.parse_args(argv)
     from idtrack_reproducibility.experiments.recount import steps as ST
     if a.step == "fetch":
@@ -98,7 +103,9 @@ def main(argv=None):
         _lib(a.library)
         name = ST.alignment_name(a.every, a.tag)
         measured("align", f"{a.library}_{name}", [LY.path("align", a.library, name)],
-                 lambda: ST.align(a.library, a.threads, a.every, a.tag, a.gtf_release), a.threads)
+                 lambda: ST.align(a.library, a.threads, a.every, a.tag, a.gtf_release,
+                                  [int(x) for x in a.junction_releases.split(",")] if a.junction_releases else None),
+                 a.threads)
     elif a.step == "assign":
         _lib(a.library)
         name = ST.alignment_name(a.every, a.tag)
@@ -116,14 +123,16 @@ def main(argv=None):
         ST.genes(lib["organism"], lib["assembly"], a.release)
     elif a.step == "truth":
         _lib(a.library)
-        measured("truth", f"{a.library}_{a.rule}_{a.a}_{a.b}", [LY.path("truth", a.library, a.rule, f"{a.a}_{a.b}")],
+        name = ST.alignment_name(a.every, a.tag)
+        measured("truth", f"{a.library}_{name}_{a.rule}_{a.a}_{a.b}",
+                 [LY.path("truth", a.library, name, a.rule, f"{a.a}_{a.b}")],
                  lambda: ST.truth(a.library, a.a, a.b, a.rule, a.every, a.tag))
     elif a.step == "routes":
         _lib(a.library)
         ST.routes(a.library, a.a, a.b)
     elif a.step == "score":
         _lib(a.library)
-        ST.score(a.library, a.a, a.b, a.rule)
+        ST.score(a.library, a.a, a.b, a.rule, a.every, a.tag)
     elif a.step == "classes":
         _lib(a.library)
         print(ST.classes(a.library, a.release, a.every, a.tag))

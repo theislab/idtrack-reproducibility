@@ -8,8 +8,11 @@ vendor's counts. Only uniquely aligned reads are written (`--outFilterMultimapNm
 several loci has no gene under any release (the vendor rescues some such reads by its annotation, which would make the
 molecules depend on the release). The output is one unsorted BAM whose read names carry the molecule (`reads.py`).
 
-`--sjdbGTFfile` at mapping (`gtf=`) makes the alignment annotation-guided, as the vendor's is; it is used only by the
-comparison of tools, never by the experiment.
+`--sjdbGTFfile` at mapping (`gtf=`) makes the alignment annotation-guided by one release, as the vendor's is; it is
+used only by the comparison of tools. `junctions` writes the union of the introns of several releases, which guides an
+alignment by every release alike (`--sjdbFileChrStartEnd`, the variant the pilot measures against the genome-only
+alignment: without annotated junctions, spliced reads of a gene that has an unspliced processed pseudogene align to
+the pseudogene).
 """
 import os
 import shutil
@@ -49,6 +52,35 @@ def align_command(index_dir, reads_fastq, out_prefix, threads, gtf=None, extra=(
     if gtf:
         cmd += ["--sjdbGTFfile", gtf, "--sjdbOverhang", "100"]
     return cmd + list(extra)
+
+
+def junctions(gtf_paths, out):
+    """The union of the annotated introns of several GTFs (one line per intron: sequence, first and last base,
+    strand), STAR's `--sjdbFileChrStartEnd`: an alignment guided by every release's junctions alike, so that the
+    alignment still favours no release over another."""
+    import gzip
+    introns = set()
+    for path in gtf_paths:
+        by_tx = {}
+        with (gzip.open if path.endswith(".gz") else open)(path, "rt") as fh:
+            for line in fh:
+                if line.startswith("#"):
+                    continue
+                f = line.split("\t")
+                if len(f) < 9 or f[2] != "exon":
+                    continue
+                t = f[8].split('transcript_id "', 1)[1].split('"', 1)[0]
+                by_tx.setdefault((t, f[0], f[6]), []).append((int(f[3]), int(f[4])))
+        for (_, chrom, strand), ex in by_tx.items():
+            ex.sort()
+            for (_, e0), (s1, _) in zip(ex, ex[1:]):
+                if s1 - e0 > 1:
+                    introns.add((chrom, e0 + 1, s1 - 1, strand))
+    with open(out + ".part", "w") as fh:
+        for c, a, b, st in sorted(introns):
+            fh.write(f"{c}\t{a}\t{b}\t{st}\n")
+    os.replace(out + ".part", out)
+    return out
 
 
 def build_index(genome_gz, out_dir, threads, sa_sparse=1):

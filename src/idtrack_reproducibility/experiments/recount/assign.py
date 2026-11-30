@@ -100,19 +100,23 @@ def assign(bam, gtf, rule, out, work, threads, strand="+"):
 
 
 def read_classes(exon50, genebody50, antisense, out):
-    """Per aligned read under one release: `serial`, `key`, `class` (`CLASSES`), from its three assignments."""
+    """Per aligned read under one release: `serial`, `key`, `class` (`CLASSES`), from its three assignments (joined
+    by the read's serial number: featureCounts' threads write the reads in an order that differs between runs)."""
     import numpy as np
-    t = {}
+    cols = {}
     for name, p in (("e", exon50), ("g", genebody50), ("a", antisense)):
         x = pq.read_table(p, columns=["serial", "key", "genes"])
-        t[name] = x
-    serial = t["e"].column("serial").to_numpy()
+        serial = x.column("serial").to_numpy()
+        order = np.argsort(serial, kind="stable")
+        cols[name] = (serial[order], x.column("key").to_numpy()[order],
+                      x.column("genes").is_valid().to_numpy(zero_copy_only=False)[order])
+    serial, key, _ = cols["e"]
     for k in ("g", "a"):
-        if not np.array_equal(serial, t[k].column("serial").to_numpy()):
-            raise SystemExit("the three assignments do not hold the same reads in the same order")
-    has = {k: t[k].column("genes").is_valid().to_numpy(zero_copy_only=False) for k in t}
+        if not np.array_equal(serial, cols[k][0]):
+            raise SystemExit("the three assignments do not hold the same reads")
+    has = {k: v[2] for k, v in cols.items()}
     cls = np.where(has["e"], 0, np.where(has["g"], 1, np.where(has["a"], 2, 3))).astype(np.int8)
-    tab = pa.table({"serial": t["e"].column("serial"), "key": t["e"].column("key"),
+    tab = pa.table({"serial": pa.array(serial), "key": pa.array(key),
                     "class": pa.DictionaryArray.from_arrays(pa.array(cls), pa.array(list(CLASSES)))})
     pq.write_table(tab, out + ".part", compression="zstd")
     os.replace(out + ".part", out)

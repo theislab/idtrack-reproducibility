@@ -52,7 +52,7 @@ Under the data root, `experiments/recount/` (`layout.py`):
 | `molecules/<library>/<alignment>/<rule>/<release>.parquet` | per molecule: its genes; `cells.tsv` | the stored product |
 | `genes/<assembly>/` | gene tables and merged exons per release | rebuildable from `raw/` (`genes`) |
 | `routes/<library>/<a>_<b>/` | each route's answers | the answers of IDTrack and of the updaters are kept; the others rebuildable |
-| `truth/<library>/<rule>/<a>_<b>/` | `table.parquet`, `classes.tsv`, `summary.json`, `scores.tsv`, `genes_<route>.tsv`, `beyond_relabelling.tsv` | rebuildable from the molecules and the routes |
+| `truth/<library>/<alignment>/<rule>/<a>_<b>/` | `table.parquet`, `classes.tsv`, `summary.json`, `scores.tsv`, `genes_<route>.tsv`, `beyond_relabelling.tsv` | rebuildable from the molecules and the routes |
 | `costs/<library>.tsv` | counting again against converting, per library | rebuildable (`cost`) from `logs/` |
 
 ## The store

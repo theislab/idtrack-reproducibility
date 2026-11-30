@@ -5,11 +5,12 @@
         reference/<assembly>/      the genome-only aligner index of an assembly (rebuildable from raw/)
         reads/<library>/           the reads with their corrected barcode and molecular identifier (rebuildable)
         align/<library>/           the one alignment of a library to its assembly (rebuildable)
-        assign/<library>/<rule>/<release>.parquet  per read: its genes under a release (rebuildable from align/)
-        molecules/<library>/<rule>/<release>.parquet  per molecule: its genes under a release (the stored product)
+        assign/<library>/<alignment>/<rule>/<release>.parquet  per read: its genes under a release (rebuildable)
+        molecules/<library>/<alignment>/<rule>/<release>.parquet  per molecule: its genes (the stored product)
         genes/<assembly>/<release>.parquet  the genes of a release's GTF (rebuildable from raw/)
         routes/<library>/<a>_<b>/<route>.tsv  each route's answer for the genes of release a at release b
-        truth/<library>/<rule>/<a>_<b>/       the truth table, the classes and the scores of the routes
+        truth/<library>/<alignment>/<rule>/<a>_<b>/  the truth table, the classes and the scores of the routes
+        costs/<library>.tsv        counting again against converting
         logs/                      the steps' measurements (time, memory, bytes)
 """
 import os

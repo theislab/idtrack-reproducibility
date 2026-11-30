@@ -91,6 +91,12 @@ def test_vendor_filters(gtf_file):
     assert G.vendor_2020(gtf_file) == {"G1", "G2"}
 
 
+def test_junction_union(gtf_file, tmp_path):
+    from idtrack_reproducibility.experiments.recount import align as AL
+    out = AL.junctions([gtf_file, gtf_file], str(tmp_path / "sj.tsv"))
+    assert open(out).read() == "1\t201\t299\t+\n"  # T1's one intron, once although two GTFs hold it
+
+
 def test_make_unique():
     assert G.make_unique(["AB", "BC", "AB", "AB", "", ""]) == ["AB", "BC", "AB-1", "AB-2", "", ""]
     assert G.make_unique(["AB", "AB-1", "AB"]) == ["AB", "AB-1", "AB-2"]
@@ -119,14 +125,16 @@ def test_assign_rules_are_stated():
 
 
 def test_read_classes(tmp_path):
-    def w(name, genes):
+    def w(name, genes, order=(0, 1, 2, 3)):
         p = str(tmp_path / f"{name}.parquet")
-        pq.write_table(pa.table({"serial": pa.array(range(4), pa.int64()), "key": pa.array([1, 1, 2, 3], pa.int64()),
-                                 "genes": pa.array(genes, pa.string())}), p)
+        keys = [1, 1, 2, 3]
+        pq.write_table(pa.table({"serial": pa.array(list(order), pa.int64()),
+                                 "key": pa.array([keys[i] for i in order], pa.int64()),
+                                 "genes": pa.array([genes[i] for i in order], pa.string())}), p)
         return p
     out = str(tmp_path / "c.parquet")
     counts = AS.read_classes(w("e", ["G1", None, None, None]), w("g", ["G1", "G1", None, None]),
-                             w("a", [None, None, "G2", None]), out)
+                             w("a", [None, None, "G2", None], order=(3, 1, 0, 2)), out)
     assert counts == dict(exonic=1, intronic=1, antisense=1, intergenic=1)
     assert list(pq.read_table(out).column("class").to_pylist()) == ["exonic", "intronic", "antisense", "intergenic"]
 

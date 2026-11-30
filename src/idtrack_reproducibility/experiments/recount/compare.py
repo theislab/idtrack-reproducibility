@@ -53,7 +53,7 @@ def starsolo_genes(bam, out):
 
 
 def _kind(g):
-    if g is None:
+    if not isinstance(g, str):
         return "none"
     return "several" if "," in g else "one"
 
@@ -63,10 +63,12 @@ def reads_agree(a, b):
     ta = pq.read_table(a, columns=["serial", "genes"]).to_pandas()
     tb = pq.read_table(b, columns=["serial", "genes"]).to_pandas()
     for t in (ta, tb):
-        t["genes"] = t["genes"].astype(object).where(t["genes"].notna(), None)
+        t["genes"] = t["genes"].astype(object)
     m = ta.merge(tb, on="serial", how="outer", suffixes=("_a", "_b"), indicator=True)
     ka = m["genes_a"].map(_kind)
     kb = m["genes_b"].map(_kind)
+    m["genes_a"] = m["genes_a"].where(ka != "none", None)
+    m["genes_b"] = m["genes_b"].where(kb != "none", None)
     agree = np.select(
         [m["_merge"] != "both",
          (ka == "none") & (kb == "none"),

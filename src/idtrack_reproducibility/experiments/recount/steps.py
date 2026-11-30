@@ -80,7 +80,7 @@ def alignment_name(every=1, tag=""):
     return "genome" + (f"_every{every}" if every > 1 else "") + (f"_{tag}" if tag else "")
 
 
-def align(library, threads, every=1, tag="", gtf_release=None):
+def align(library, threads, every=1, tag="", gtf_release=None, junction_releases=None):
     from idtrack_reproducibility.experiments.recount import align as AL
     lib = S.LIBRARIES[library]
     gtf, extra, bc = None, (), None
@@ -98,6 +98,11 @@ def align(library, threads, every=1, tag="", gtf_release=None):
         if not os.path.exists(bc):
             CO.starsolo_reads(reads_path(library, every), bl, bc, chem["cb_length"], chem["umi_length"])
         extra = AL.solo_options(wl, chem["cb_length"], chem["umi_length"])
+    if junction_releases:
+        sj = LY.path("reference", lib["assembly"], "junctions_" + "_".join(str(r) for r in junction_releases) + ".tsv")
+        if not os.path.exists(sj):
+            AL.junctions([gtf_path(lib["organism"], lib["assembly"], r) for r in junction_releases], sj)
+        extra = list(extra) + ["--sjdbFileChrStartEnd", sj, "--sjdbOverhang", "100"]
     return AL.align(LY.path("reference", lib["assembly"]), reads_path(library, every),
                     LY.path("align", library, alignment_name(every, tag)), threads, gtf, extra, bc)
 
@@ -182,7 +187,7 @@ def transcripts(organism, assembly, release):
 def truth(library, a, b, rule, every=1, tag=""):
     from idtrack_reproducibility.experiments.recount import truth as TR
     name = alignment_name(every, tag)
-    out = LY.path("truth", library, rule, f"{a}_{b}")
+    out = LY.path("truth", library, name, rule, f"{a}_{b}")
     cells = LY.path("molecules", library, name, "cells.tsv")
     lib = S.LIBRARIES[library]
     ga, _ = genes(lib["organism"], lib["assembly"], a)
@@ -202,9 +207,10 @@ def routes(library, a, b):
     return RT.write_local(ga, ea, gb, eb, a, b, lib["organism"], out, tx_a=ta, tx_b=tb)
 
 
-def score(library, a, b, rule):
+def score(library, a, b, rule, every=1, tag=""):
     from idtrack_reproducibility.experiments.recount import score as SC
-    return SC.write(LY.path("truth", library, rule, f"{a}_{b}"), LY.path("routes", library, f"{a}_{b}"))
+    return SC.write(LY.path("truth", library, alignment_name(every, tag), rule, f"{a}_{b}"),
+                    LY.path("routes", library, f"{a}_{b}"))
 
 
 def cost(library):
@@ -226,6 +232,11 @@ def cost(library):
                              bytes_written=r["bytes_written"]))
     for p in sorted(glob.glob(LY.path("routes", library, "*", "idtrack_meta.json"))):
         m = json.load(open(p))
+        if "graph_load_seconds" in m:
+            rows.append(dict(kind="convert", what=f"graph_load_{m['graph']}", wall_seconds=m["graph_load_seconds"],
+                             threads=1, cpu_hours=round(m["graph_load_seconds"] / 3600, 4),
+                             core_hours_reserved=round(m["graph_load_seconds"] / 3600, 4), peak_gb=None,
+                             bytes_written=None))
         for route in ("idtrack_strict", "idtrack", "idtrack_symbol"):
             if f"{route}_seconds" in m:
                 rows.append(dict(kind="convert", what=f"{route}_{m['a']}_{m['b']}_{m['genes']}_genes",
