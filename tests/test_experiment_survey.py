@@ -397,3 +397,36 @@ def test_the_census_order_is_seeded_and_range_holdings_take_one_per_place(data_r
 def test_the_reader_keeps_each_rows_id_and_symbol():
     r = R.read_list(b"ENSG00000000003\tTSPAN6\nENSG00000000005\tTNMD\nENSG00000000003\tTSPAN6\n", "genes.tsv")
     assert r["pairs"] == {"homo_sapiens": [["ENSG00000000003", "TSPAN6"], ["ENSG00000000005", "TNMD"]]}
+
+
+# ---------------------------------------------------------------------------------------------------------- analysis
+
+def test_two_lists_compared_by_their_own_columns():
+    from idtrack_reproducibility.experiments.survey import pairs as PA
+    a = [("G1", "ADORA3"), ("G2", "TAF9"), ("G3", "RP11-34P13.7"), ("G4", "GONE")]
+    b = [("G1", "TMIGD3"), ("G9", "ADORA3"), ("G2", "TAF9"), ("G8", "RP11-34P13.7")]
+    c, ex = PA.compare(a, b)
+    assert c["symbol_two_ids_swap_named"] == 1  # ADORA3: G1 in A, G9 in B, and G1 is in B as TMIGD3
+    assert c["symbol_two_ids_other_placeholder"] == 1  # the clone name moved to G8; G3 is not in B
+    assert c["by_id_lost_named"] == 1 and c["by_id_lost_placeholder"] == 1
+    assert c["by_symbol_wrong_swap_named"] == 1 and c["by_symbol_wrong_other_placeholder"] == 1
+    assert c["by_symbol_lost_named"] == 1  # GONE
+    assert c["by_id_then_symbol_other_id_placeholder"] == 1 and c["by_id_then_symbol_lost_named"] == 1
+    assert all(PA.placeholder(x) for x in ("AC012345.1", "RP11-34P13.7", "LOC106676409", "Gm12345", "0610005C13Rik",
+                                           "ENSG00000000003"))
+    assert not any(PA.placeholder(x) for x in ("TP53", "NKX2-1", "MIR1302-2HG", "Xkr4"))
+
+
+def test_series_bands_and_mixtures():
+    from idtrack_reproducibility.experiments.survey import analysis as AN
+    d = [dict(series="S1", organism="o", content="a", ids_band=[83, 84], symbols_band=[84], ids_best=83, symbols_best=84),
+         dict(series="S1", organism="o", content="a", ids_band=[83, 84], symbols_band=[84], ids_best=83, symbols_best=84),
+         dict(series="S2", organism="o", content="b", ids_band=[83, 84], ids_best=83),
+         dict(series="S2", organism="o", content="c", ids_band=[92, 93], ids_best=93)]
+    assert AN.list_band(d[0]) == ([84], 83)
+    sr = AN.series_releases(d)
+    assert sr[("S1", "o")]["release"] == 83 and not sr[("S1", "o")]["mixed"] and sr[("S1", "o")]["band"] == [84]
+    assert sr[("S2", "o")]["mixed"]
+    w = AN.wilson(5, 10)
+    assert w["share"] == 0.5 and w["lo"] < 0.5 < w["hi"]
+    assert AN.DATE_NAME.match("1-Mar") and AN.DATE_NAME.match("Sep-2") and not AN.DATE_NAME.match("MARCH1")

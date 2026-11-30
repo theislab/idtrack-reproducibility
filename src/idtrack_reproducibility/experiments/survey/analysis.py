@@ -1,0 +1,719 @@
+"""The census's analysis, from its records alone (no network, no IDTrack): `records/census/analysis_<label>.json`
+(docs/experiments/survey.md, "The census").
+
+Usage: python -m idtrack_reproducibility.experiments.survey.analysis --label idtrack-0.1.3
+       --release-dates <IDTrack's default_config/ensembl_release_dates.json>
+
+Definitions (each number of the output says its n and its unit):
+
+- **A list's band** is the intersection of its ids' band and its symbols' band where both are dated and they meet, else
+  the band of what is dated (ids first); its **best** is the ids' best, else the symbols'.
+- **A series' release**, per organism of its dated lists: the series' band is the intersection of its lists' bands;
+  the series is **mixed** when that is empty; its release is the most common best of its lists inside its band (the
+  earliest where tied), or, mixed, the most common best of its lists.
+- **Age** on the day of deposit: months from the month of the series' release (Ensembl's release dates) to the month
+  of its first public date; also to its submission date (the SOFT file's `!Series_submission_date`).
+- **Intervals**: a share's 95 % Wilson interval (the census taken as a draw of the process that makes deposits); a
+  median's 95 % percentile interval from 2,000 bootstrap resamples of series (seed `SEED`).
+- **States a release** (a pattern that reads a release: Ensembl, GENCODE, a GTF's or an FTP address's release, an
+  assembly with its release); **names a reference** (only a 10x package, whose release follows from the vendor's
+  table); **neither** (not recoverable from the text by the patterns).
+- **Validation** (the patterns of `stated.tsv` fixed before scoring: their sha256 is in each statement row): every
+  dated list of a stated series and organism is scored: held when a stated release lies in the list's band; a stated
+  release above the graphs' last (116 and later) is not scored; a GRCh37 reference (the statement's text names hg19 or
+  GRCh37) counts as held when the band holds 75 (the release at which Ensembl froze that gene set), and lists whose ids'
+  band lies at or before 75 in human are their own class (`grch37`).
+- **Coverage by reference**: lists are keyed by their set of ids (or of symbols where they have no ids); the fewest keys
+  that cover a share of the dated series (each step the key that covers most of the series not yet covered).
+"""
+import argparse
+import bisect
+import collections
+import datetime
+import glob
+import gzip
+import hashlib
+import json
+import math
+import os
+import random
+import re
+import statistics
+
+from idtrack_reproducibility.experiments.survey import census as CE
+from idtrack_reproducibility.experiments.survey import pairs as PA
+from idtrack_reproducibility.experiments.survey import stated as ST
+from idtrack_reproducibility.experiments.survey import store as S
+
+SEED = 20261203
+HERE = os.path.dirname(os.path.abspath(__file__))
+RELEASE_PATTERNS = {"ensembl_release", "ensembl_gtf", "ensembl_ftp_release", "assembly_dot_release", "gencode_release",
+                    "gencode_file"}
+REFERENCE_PATTERNS = {"tenx_refdata", "tenx_genome_package", "tenx_genome_vpackage", "tenx_package"}
+GRCH37 = re.compile(r"hg19|GRCh37", re.I)
+MAX_RELEASE = 115
+
+
+# ------------------------------------------------------------------------------------------------------------ loading
+
+def rows(name):
+    return CE.read_rows(CE.rec(name))
+
+
+def last_by(rs, key):
+    out = {}
+    for r in rs:
+        out[r[key]] = r
+    return out
+
+
+def datings(label):
+    out = {}
+    for p in sorted(glob.glob(os.path.join(CE.rec("datings"), label, "*.jsonl"))):
+        for r in CE.read_rows(p):
+            out[r["list"]] = r
+    return list(out.values())
+
+
+_CONTENT = {}
+
+
+def content(sha):
+    if sha not in _CONTENT:
+        if len(_CONTENT) > 4000:
+            _CONTENT.clear()
+        _CONTENT[sha] = CE.get_content(sha)
+    return _CONTENT[sha]
+
+
+# ------------------------------------------------------------------------------------------------------------ stats
+
+def wilson(k, n, z=1.96):
+    if not n:
+        return dict(k=k, n=n, share=None, lo=None, hi=None)
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return dict(k=k, n=n, share=round(p, 4), lo=round(c - h, 4), hi=round(c + h, 4))
+
+
+def median_ci(values, seed=SEED, b=2000):
+    v = sorted(values)
+    if not v:
+        return dict(n=0)
+    rng = random.Random(seed)
+    meds = sorted(statistics.median(rng.choices(v, k=len(v))) for _ in range(b))
+    return dict(n=len(v), median=statistics.median(v), lo=meds[int(0.025 * b)], hi=meds[int(0.975 * b) - 1],
+                mean=round(statistics.fmean(v), 2), p10=v[int(0.1 * (len(v) - 1))], p90=v[int(0.9 * (len(v) - 1))])
+
+
+# ------------------------------------------------------------------------------------------------------------ bands
+
+def list_band(d):
+    ids = set(d.get("ids_band") or [])
+    sym = set(d.get("symbols_band") or [])
+    if ids and sym and ids & sym:
+        band = ids & sym
+    else:
+        band = ids or sym
+    best = d.get("ids_best") if d.get("ids_best") is not None else d.get("symbols_best")
+    return sorted(band), best
+
+
+def series_releases(dated):
+    """{(series, organism): dict(band, release, mixed, lists)} (module docstring)."""
+    by = collections.defaultdict(list)
+    for d in dated:
+        band, best = list_band(d)
+        if band:
+            by[(d["series"], d["organism"])].append((d, set(band), best))
+    out = {}
+    for key, xs in by.items():
+        inter = set.intersection(*(b for _, b, _ in xs))
+        bests = collections.Counter(best for _, _, best in xs)
+        inside = [(c, -r) for r, c in bests.items() if r in inter]
+        release = (-max(inside)[1]) if inside else max(bests.items(), key=lambda rc: (rc[1], -rc[0]))[0]
+        out[key] = dict(band=sorted(inter), release=release, mixed=not inter, lists=len(xs),
+                        bests=sorted(bests), contents=len({d["content"] for d, _, _ in xs}))
+    return out
+
+
+def month_of(iso):
+    return int(iso[:4]) * 12 + int(iso[5:7]) - 1
+
+
+# ------------------------------------------------------------------------------------------------------------ parts
+
+def part_reach(series, universe):
+    n = len(series)
+    c = collections.Counter(s["reach"] for s in series)
+    out = dict(census=n, universe=len(universe), counts=dict(c),
+               reachable=wilson(c["alone"] + c["range"], n), alone=wilson(c["alone"], n), range=wilson(c["range"], n),
+               table=wilson(c["table"], n), none=wilson(c["none"], n))
+    hts = [s for s in series if "Expression profiling by high throughput sequencing" in (s.get("gdstype") or "")]
+    out["reachable_hts_expression"] = wilson(sum(1 for s in hts if s["reach"] in ("alone", "range")), len(hts))
+    by_year = {}
+    for y in sorted({s.get("year") for s in series if s.get("year")}):
+        ss = [s for s in series if s.get("year") == y]
+        by_year[y] = wilson(sum(1 for s in ss if s["reach"] in ("alone", "range")), len(ss))
+    out["reachable_by_year"] = by_year
+    tables = [s for s in series if s["reach"] == "table"]
+    out["tables_described"] = dict(series=len(tables),
+                                   bytes=sum(sum((s.get("bytes_by_kind") or {}).get("table", 0) for _ in [0]) for s in tables),
+                                   files=sum((s.get("files_by_kind") or {}).get("table", 0) for s in tables),
+                                   by_type=dict(collections.Counter((s.get("gdstype") or "")[:60] for s in tables).most_common(8)))
+    return out
+
+
+def classify_statement(st):
+    pats = {e["pattern"] for rel in (st.get("releases") or {}).values() for ev in rel.values() for e in ev}
+    if pats & RELEASE_PATTERNS:
+        return "states_release"
+    if pats & REFERENCE_PATTERNS:
+        return "names_reference"
+    return "neither"
+
+
+def part_stated(stated, series):
+    acc = {s["accession"] for s in series}
+    sts = [s for s in stated if s["accession"] in acc and s.get("stated") is not None]
+    c = collections.Counter(classify_statement(s) for s in sts)
+    n = len(sts)
+    reach = {s["accession"]: s["reach"] for s in series}
+    reachable = [s for s in sts if reach.get(s["accession"]) in ("alone", "range")]
+    cr = collections.Counter(classify_statement(s) for s in reachable)
+    return dict(series=n, patterns_sha256=sorted({s.get("patterns") for s in sts}),
+                states_release=wilson(c["states_release"], n), names_reference=wilson(c["names_reference"], n),
+                neither=wilson(c["neither"], n), assembly_only=wilson(sum(1 for s in sts if classify_statement(s) ==
+                                                                        "neither" and s.get("assemblies")), n),
+                reachable=dict(series=len(reachable), states_release=wilson(cr["states_release"], len(reachable)),
+                               names_reference=wilson(cr["names_reference"], len(reachable)),
+                               neither=wilson(cr["neither"], len(reachable))),
+                soft_partial=sum(1 for s in sts if s.get("soft_partial")))
+
+
+def part_releases(srel, pdat):
+    by_year = collections.defaultdict(collections.Counter)
+    for (acc, org), r in srel.items():
+        if acc in pdat:
+            by_year[(pdat[acc][:4], org)][r["release"]] += 1
+    out = {}
+    for (y, org), c in sorted(by_year.items()):
+        n = sum(c.values())
+        top = c.most_common()
+        cum, k80 = 0, None
+        for i, (_, k) in enumerate(top, 1):
+            cum += k
+            if k80 is None and cum >= 0.8 * n:
+                k80 = i
+        out[f"{y}:{org}"] = dict(series=n, distinct_releases=len(c), releases_for_80pct=k80,
+                                 top=[(r, k) for r, k in top[:5]], all=dict(sorted(c.items())))
+    return out
+
+
+def vendor_releases():
+    out = collections.defaultdict(set)
+    for (org, rel) in ((o, r) for rows_ in ST.VENDOR.values() for o, _a, r in rows_):
+        out[org].add(rel)
+    return out
+
+
+def vendor_dates():
+    import csv
+    with open(os.path.join(HERE, "vendor_dates.tsv")) as fh:
+        return {r["package"]: r["date"] for r in csv.DictReader(fh, delimiter="\t")}
+
+
+def part_age(srel, series_by, stated_by, rdates, readmonths):
+    vend = vendor_releases()
+    vdates = sorted((d, p) for p, d in vendor_dates().items())
+    rows_ = []
+    for (acc, org), r in srel.items():
+        s = series_by.get(acc)
+        rel = r["release"]
+        if not s or not s.get("pdat") or rel not in rdates:
+            continue
+        st = (stated_by.get(acc) or {}).get("dates") or {}
+        y, m = rdates[rel]
+        age = month_of(s["pdat"]) - (y * 12 + m - 1)
+        sub = st.get("submitted")
+        age_sub = month_of(sub) - (y * 12 + m - 1) if sub else None
+        embargo = (month_of(s["pdat"]) - month_of(sub)) if sub else None
+        newest = [p for d, p in vdates if d <= s["pdat"]]
+        newest_pkg = newest[-1] if newest else None
+        newest_rel = max((rr for o, a, rr in ST.VENDOR.get(newest_pkg, []) if o == org), default=None) if newest_pkg else None
+        rows_.append(dict(series=acc, organism=org, year=int(s["pdat"][:4]), release=rel, age=age, age_submitted=age_sub,
+                          embargo_months=embargo, at_vendor_release=rel in vend.get(org, set()),
+                          newest_vendor_release=newest_rel, at_newest_vendor=rel == newest_rel, mixed=r["mixed"]))
+    out = dict(all=median_ci([x["age"] for x in rows_]),
+               to_submission=median_ci([x["age_submitted"] for x in rows_ if x["age_submitted"] is not None]),
+               without_embargo_over_12_months=median_ci([x["age"] for x in rows_ if x["embargo_months"] is not None
+                                                         and x["embargo_months"] <= 12]),
+               embargo_over_12_months=wilson(sum(1 for x in rows_ if (x["embargo_months"] or 0) > 12), len(rows_)))
+    out["by_year"] = {y: median_ci([x["age"] for x in rows_ if x["year"] == y]) for y in sorted({x["year"] for x in rows_})}
+    out["by_organism"] = {o: median_ci([x["age"] for x in rows_ if x["organism"] == o])
+                          for o in sorted({x["organism"] for x in rows_})}
+    out["by_release"] = {r: median_ci([x["age"] for x in rows_ if x["release"] == r])
+                         for r in sorted({x["release"] for x in rows_})}
+    out["at_vendor_release"] = dict(share=wilson(sum(1 for x in rows_ if x["at_vendor_release"]), len(rows_)),
+                                    age=median_ci([x["age"] for x in rows_ if x["at_vendor_release"]]),
+                                    age_others=median_ci([x["age"] for x in rows_ if not x["at_vendor_release"]]))
+    hm = [x for x in rows_ if x["newest_vendor_release"] is not None]
+    out["vendor_lag"] = dict(
+        series=len(hm), at_newest_vendor=wilson(sum(1 for x in hm if x["at_newest_vendor"]), len(hm)),
+        at_older_vendor=wilson(sum(1 for x in hm if x["at_vendor_release"] and not x["at_newest_vendor"]), len(hm)),
+        not_vendor=wilson(sum(1 for x in hm if not x["at_vendor_release"]), len(hm)),
+        age_at_newest=median_ci([x["age"] for x in hm if x["at_newest_vendor"]]),
+        age_at_older=median_ci([x["age"] for x in hm if x["at_vendor_release"] and not x["at_newest_vendor"]]),
+        age_not_vendor=median_ci([x["age"] for x in hm if not x["at_vendor_release"]]))
+    by_named = collections.defaultdict(list)
+    for x in rows_:
+        st = stated_by.get(x["series"]) or {}
+        pk = sorted({e["text"] for rel in (st.get("releases") or {}).values() for ev in rel.values() for e in ev
+                     if e["pattern"] in REFERENCE_PATTERNS})
+        if pk:
+            by_named[";".join(pk)[:60]].append(x["age"])
+    out["by_named_reference"] = {k: median_ci(v) for k, v in sorted(by_named.items(), key=lambda kv: -len(kv[1]))[:15]}
+    return out, rows_
+
+
+def stated_releases_of(st, org):
+    rel = (st.get("releases") or {})
+    return rel.get(org) or rel.get("_unknown") or {}
+
+
+def part_validation(dated, stated_by):
+    checks = []
+    for d in dated:
+        st = stated_by.get(d["series"])
+        if not st or not st.get("stated"):
+            continue
+        rel = stated_releases_of(st, d["organism"])
+        if not rel:
+            continue
+        band, best = list_band(d)
+        if not band:
+            continue
+        grch37_list = d["organism"] == "homo_sapiens" and max(d.get("ids_band") or band) <= 75
+        for r, ev in rel.items():
+            r = int(r)
+            texts = [e["text"] for e in ev]
+            grch37_ref = any(GRCH37.search(t) for t in texts)
+            if r > MAX_RELEASE:
+                cls, held = "after_graphs", None
+            else:
+                cls = "grch37" if (grch37_list or grch37_ref) else "grch38"
+                held = r in band or (grch37_ref and 75 in band)
+            counts = {}
+            for kind in ("ids", "symbols"):
+                c = d.get(f"{kind}_counts") or {}
+                if c:
+                    counts[kind] = dict(at_stated=c.get(str(r)), at_best=c.get(str(d.get(f"{kind}_best"))),
+                                        n=d.get(f"{kind}_n"))
+            checks.append(dict(list=d["list"], series=d["series"], organism=d["organism"], stated=r, cls=cls,
+                               held=held, band_lo=band[0], band_hi=band[-1], band_n=len(band), best=best,
+                               texts=texts[:3], fields=sorted({e["field"] for e in ev})[:3], counts=counts))
+    scored = [c for c in checks if c["held"] is not None]
+    by_series = collections.defaultdict(list)
+    for c in scored:
+        by_series[(c["series"], c["stated"])].append(c["held"])
+    out = dict(checks=len(checks), scored=len(scored), after_graphs=sum(1 for c in checks if c["held"] is None),
+               lists_held=wilson(sum(1 for c in scored if c["held"]), len(scored)),
+               series_statements=len(by_series),
+               series_all_held=wilson(sum(1 for v in by_series.values() if all(v)), len(by_series)),
+               series_any_contradicted=wilson(sum(1 for v in by_series.values() if not all(v)), len(by_series)),
+               width=median_ci([c["band_n"] for c in scored]))
+    for cls in ("grch38", "grch37"):
+        cs = [c for c in scored if c["cls"] == cls]
+        out[cls] = dict(lists_held=wilson(sum(1 for c in cs if c["held"]), len(cs)), width=median_ci([c["band_n"] for c in cs]),
+                        series=len({c["series"] for c in cs}))
+    seen, dis = set(), []
+    for c in scored:
+        if not c["held"] and (c["series"], c["stated"], c["band_lo"], c["band_hi"]) not in seen:
+            seen.add((c["series"], c["stated"], c["band_lo"], c["band_hi"]))
+            dis.append(c)
+    out["disagreements"] = dis
+    return out
+
+
+def part_mixtures(srel, series_by):
+    every = {acc for acc, s in series_by.items() if s.get("every_sample")}
+    res = {}
+    for name, keep in (("every_sample", lambda acc: acc in every), ("all", lambda acc: True)):
+        xs = [(k, r) for k, r in srel.items() if keep(k[0]) and r["lists"] >= 2]
+        res[name] = dict(series=len(xs), mixed=wilson(sum(1 for _, r in xs if r["mixed"]), len(xs)),
+                         mixed_series=[dict(series=k[0], organism=k[1], bests=r["bests"], lists=r["lists"])
+                                       for k, r in xs if r["mixed"]][:200])
+    return res
+
+
+def idset_key(d):
+    doc = content(d["content"])
+    vals = doc.get("ids") or doc.get("symbols") or []
+    return hashlib.sha256("\n".join(sorted(vals)).encode()).hexdigest()[:20]
+
+
+def part_coverage(dated, srel, stated_by):
+    key_series = collections.defaultdict(set)
+    key_info = {}
+    for d in dated:
+        band, best = list_band(d)
+        if not band:
+            continue
+        k = idset_key(d)
+        key_series[k].add(d["series"])
+        info = key_info.setdefault(k, dict(organism=d["organism"], best=best, n=d.get("ids_n") or d.get("symbols_n"),
+                                           texts=collections.Counter()))
+        st = stated_by.get(d["series"]) or {}
+        for rel in (st.get("releases") or {}).values():
+            for ev in rel.values():
+                for e in ev[:1]:
+                    info["texts"][e["text"]] += 1
+    all_series = set().union(*key_series.values()) if key_series else set()
+    covered, steps = set(), []
+    remaining = dict(key_series)
+    while remaining and len(covered) < len(all_series):
+        k = max(remaining, key=lambda k: (len(remaining[k] - covered), k))
+        gain = remaining.pop(k) - covered
+        if not gain:
+            break
+        covered |= gain
+        steps.append((k, len(gain), len(covered)))
+    n = len(all_series)
+
+    def keys_for(share):
+        for i, (_, _, c) in enumerate(steps, 1):
+            if c >= share * n:
+                return i
+        return None
+    top = []
+    for k, g, c in steps[:25]:
+        i = key_info[k]
+        top.append(dict(key=k, organism=i["organism"], best=i["best"], genes=i["n"], series=len(key_series[k]),
+                        new_series=g, cumulative_share=round(c / n, 4), statements=i["texts"].most_common(3)))
+    return dict(dated_series=n, distinct_lists=len(key_series), keys_for_50pct=keys_for(0.5), keys_for_80pct=keys_for(0.8),
+                keys_for_90pct=keys_for(0.9), top=top,
+                shared_lists=sum(1 for v in key_series.values() if len(v) >= PA.SHARED)), key_series
+
+
+# ------------------------------------------------------------------------------------------------------------ (a), (3)
+
+def tables(label, organism):
+    from idtrack_reproducibility.experiments.survey import conversions as CV
+    f = CV.folder(label, organism)
+    if not os.path.exists(os.path.join(f, "plan.json")):
+        return None
+    with open(os.path.join(f, "plan.json")) as fh:
+        pl = json.load(fh)
+    out = {}
+    for r in pl["releases"]:
+        t = CV.load_table(label, organism, r)
+        if t is not None:
+            out[r if r == "none" else int(r)] = t
+    return out
+
+
+def length_bin(n):
+    for lo, hi in ((0, 999), (1000, 9999), (10000, 24999), (25000, 39999), (40000, 10 ** 9)):
+        if lo <= n <= hi:
+            return f"{lo}-{hi if hi < 10 ** 9 else 'more'}"
+
+
+def part_band_cost(dated, label):
+    rows_ = []
+    by_org = collections.defaultdict(list)
+    for d in dated:
+        by_org[d["organism"]].append(d)
+    for org, ds in by_org.items():
+        tab = tables(label, org)
+        if not tab:
+            continue
+        done = set()
+        for d in ds:
+            if d["content"] in done:
+                continue
+            done.add(d["content"])
+            doc = content(d["content"])
+            for kind in ("ids", "symbols"):
+                band = [r for r in d.get(f"{kind}_band") or [] if r in tab]
+                vals = doc.get(kind) or []
+                if not vals or not d.get(f"{kind}_band"):
+                    continue
+                if len(d[f"{kind}_band"]) == 1:
+                    rows_.append(dict(organism=org, kind=kind, width=1, n=len(vals), share=0.0))
+                    continue
+                if len(band) < len(d[f"{kind}_band"]):
+                    continue
+                diff = sum(1 for v in vals if len({tab[r].get(v) for r in band}) > 1)
+                rows_.append(dict(organism=org, kind=kind, width=len(band), n=len(vals), share=diff / len(vals)))
+    out = {}
+    for kind in ("ids", "symbols"):
+        rs = [r for r in rows_ if r["kind"] == kind]
+        out[kind] = dict(lists=len(rs), zero=wilson(sum(1 for r in rs if r["share"] == 0), len(rs)),
+                         share=median_ci([r["share"] for r in rs]),
+                         by_width={w: median_ci([r["share"] for r in rs if r["width"] == w]) for w in sorted({r["width"] for r in rs})},
+                         by_length={b: median_ci([r["share"] for r in rs if length_bin(r["n"]) == b])
+                                    for b in sorted({length_bin(r["n"]) for r in rs})},
+                         max=max((r["share"] for r in rs), default=None))
+    return out
+
+
+def part_year_reading(dated, srel, pdat, label):
+    half = lambda acc: int(hashlib.sha256(f"{SEED}:{acc}".encode()).hexdigest()[:8], 16) % 2  # noqa: E731
+    dist = collections.defaultdict(collections.Counter)
+    for (acc, org), r in srel.items():
+        if acc in pdat and half(acc) == 0:
+            dist[(org, pdat[acc][:4])][r["release"]] += 1
+    out = collections.defaultdict(list)
+    by_org = collections.defaultdict(list)
+    for d in dated:
+        if d["series"] in pdat and half(d["series"]) == 1:
+            by_org[d["organism"]].append(d)
+    for org, ds in by_org.items():
+        tab = tables(label, org)
+        if not tab or "none" not in tab:
+            continue
+        for d in ds:
+            y = pdat[d["series"]][:4]
+            dst = dist.get((org, y))
+            band, best = list_band(d)
+            if not dst or best not in tab:
+                continue
+            mode = max(dst.items(), key=lambda rc: (rc[1], -rc[0]))[0]
+            doc = content(d["content"])
+            for kind in ("ids", "symbols"):
+                vals = doc.get(kind) or []
+                if not vals:
+                    continue
+                truth = tab[best]
+
+                def agree(r):
+                    t = tab.get(r)
+                    return None if t is None else sum(1 for v in vals if t.get(v) == truth.get(v)) / len(vals)
+                tot = sum(c for r, c in dst.items() if r in tab)
+                expected = sum(c * agree(r) for r, c in dst.items() if r in tab) / tot if tot else None
+                out[kind].append(dict(year_mode=agree(mode), year_expected=expected, today=agree("none"),
+                                      mode_is_best=mode == best))
+    res = {}
+    for kind, rs in out.items():
+        res[kind] = dict(lists=len(rs), year_mode=median_ci([r["year_mode"] for r in rs if r["year_mode"] is not None]),
+                         year_expected=median_ci([r["year_expected"] for r in rs if r["year_expected"] is not None]),
+                         today=median_ci([r["today"] for r in rs if r["today"] is not None]),
+                         mean_year_mode=round(statistics.fmean([r["year_mode"] for r in rs if r["year_mode"] is not None] or [0]), 5),
+                         mean_today=round(statistics.fmean([r["today"] for r in rs if r["today"] is not None] or [0]), 5),
+                         mode_is_best=wilson(sum(1 for r in rs if r["mode_is_best"]), len(rs)))
+    return res
+
+
+# ------------------------------------------------------------------------------------------------------------ (b)
+
+def part_pairs(dated, key_series):
+    lists = []
+    seen = set()
+    for d in dated:
+        if d["content"] in seen or d.get("ids_best") is None:
+            continue
+        doc = content(d["content"])
+        if not doc.get("pairs"):
+            continue
+        seen.add(d["content"])
+        k = idset_key(d)
+        series = {x["series"] for x in dated if x["content"] == d["content"]}
+        lists.append(dict(key=d["content"], organism=d["organism"], series=series, best=d["ids_best"],
+                          shared=len(key_series.get(k, ())) >= PA.SHARED))
+    sample = PA.sample_pairs(lists)
+    agg = collections.defaultdict(collections.Counter)
+    npairs = collections.Counter()
+    examples = collections.defaultdict(list)
+    for stratum, a, b in sample:
+        c, ex = PA.compare(content(a["key"])["pairs"], content(b["key"])["pairs"])
+        agg[stratum].update(c)
+        npairs[stratum] += 1
+        for k, v in ex.items():
+            if len(examples[k]) < 10:
+                examples[k].extend(v[:2])
+    out = {}
+    for st in sorted(agg):
+        c = agg[st]
+        n = npairs[st]
+        rows_named, rows_ph = c["rows_named"], c["rows_placeholder"]
+        out[st] = dict(pairs=n, rows_named=rows_named, rows_placeholder=rows_ph,
+                       mean_per_pair={k: round(v / n, 1) for k, v in sorted(c.items())},
+                       share_of_rows={k: round(v / (rows_named if k.endswith("_named") else rows_ph), 5)
+                                      for k, v in sorted(c.items()) if k.startswith("by_") and (rows_named if k.endswith("_named") else rows_ph)})
+    return dict(lists=len(lists), shared_lists=sum(1 for x in lists if x["shared"]), strata=out,
+                examples={k: v[:10] for k, v in examples.items()}, placeholder_rule=PA.PLACEHOLDER.pattern)
+
+
+# ------------------------------------------------------------------------------------------------------------ flags
+
+DATE_NAME = re.compile(r"^(?:\d{1,2}-(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|"
+                       r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\d{1,2}|\d{4}-\d{2}-\d{2})$", re.I)
+UNIQUE_SUFFIX = re.compile(r"^(.+)[.-](\d{1,2})$")
+
+
+def part_flags(dated, srel, pdat, label):
+    """The checks before deposit on the series of 2024 to 2026 (docs: each flag, when it fires and how it is judged by
+    the list's own two columns)."""
+    recent = {acc for acc, p in pdat.items() if p[:4] in ("2024", "2025", "2026")}
+    out = {}
+    # mixed releases in a series: right when two of its lists give one id two symbols, or their id sets differ
+    mixed = [(k, r) for k, r in srel.items() if k[0] in recent and r["lists"] >= 2]
+    fired = [(k, r) for k, r in mixed if r["mixed"]]
+    right = 0
+    for (acc, org), r in fired:
+        docs = [content(d["content"]) for d in dated if d["series"] == acc and d["organism"] == org]
+        maps_ = [dict((i, s) for i, s in doc.get("pairs") or []) for doc in docs]
+        idsets = [set(doc.get("ids") or doc.get("symbols") or []) for doc in docs]
+        renamed = any(m1[i] != m2[i] for m1, m2 in zip(maps_, maps_[1:]) for i in set(m1) & set(m2))
+        right += int(renamed or any(a != b for a, b in zip(idsets, idsets[1:])))
+    out["mixed_releases"] = dict(series=len(mixed), fired=wilson(len(fired), len(mixed)), right=wilson(right, len(fired)))
+    # row-level flags, per distinct list of the recent series
+    lists_ = {}
+    for d in dated:
+        if d["series"] in recent:
+            lists_.setdefault(d["content"], d)
+    n_lists = len(lists_)
+    date_f = date_r = uniq_f = uniq_r = 0
+    lists_date = lists_uniq = 0
+    for sha, d in lists_.items():
+        doc = content(sha)
+        pairs = doc.get("pairs") or []
+        syms = [s for _, s in pairs] if pairs else (doc.get("symbols") or [])
+        ids_of = collections.defaultdict(set)
+        for i, s in pairs:
+            ids_of[s].add(i)
+        f1 = [s for s in syms if DATE_NAME.match(s)]
+        if f1:
+            lists_date += 1
+            date_f += len(f1)
+            date_r += sum(1 for s in f1 if ids_of.get(s))  # the row has an Ensembl id: a gene's name made a date
+        symset = set(syms)
+        f2 = [s for s in syms if UNIQUE_SUFFIX.match(s) and UNIQUE_SUFFIX.match(s).group(1) in symset]
+        if f2:
+            lists_uniq += 1
+            uniq_f += len(f2)
+            uniq_r += sum(1 for s in f2 if ids_of.get(s) and ids_of.get(UNIQUE_SUFFIX.match(s).group(1))
+                          and ids_of[s] != ids_of[UNIQUE_SUFFIX.match(s).group(1)])
+    out["date_shaped_names"] = dict(lists=n_lists, lists_fired=wilson(lists_date, n_lists), rows_fired=date_f,
+                                    rows_right=wilson(date_r, date_f))
+    out["names_made_unique"] = dict(lists=n_lists, lists_fired=wilson(lists_uniq, n_lists), rows_fired=uniq_f,
+                                    rows_right=wilson(uniq_r, uniq_f))
+    # an id and a symbol of one row naming different genes at the list's release (by the conversion tables at the
+    # list's best release); right when the list itself holds the symbol's gene on another row
+    fired_rows = right_rows = lists_fired = 0
+    by_org = collections.defaultdict(list)
+    for sha, d in lists_.items():
+        by_org[d["organism"]].append((sha, d))
+    for org, xs in by_org.items():
+        tab = tables(label, org)
+        if not tab:
+            continue
+        for sha, d in xs:
+            best = d.get("ids_best")
+            if best not in tab:
+                continue
+            t = tab[best]
+            doc = content(sha)
+            ids_in = set(doc.get("ids") or [])
+            f = 0
+            for i, s in doc.get("pairs") or []:
+                ai, as_ = t.get(i), t.get(s)
+                if not ai or not as_ or ai.split("#")[0] == "" or as_.split("#")[0] == "":
+                    continue
+                gi, gs = set(ai.split("#")[0].split("|")), set(as_.split("#")[0].split("|"))
+                if not gi & gs:
+                    f += 1
+                    others = {x.split(".")[0] for x in gs}
+                    right_rows += int(bool(others & {x for x in ids_in if x != i}))
+            fired_rows += f
+            lists_fired += int(f > 0)
+    out["row_id_symbol_disagree"] = dict(lists=n_lists, lists_fired=wilson(lists_fired, n_lists), rows_fired=fired_rows,
+                                         rows_right=wilson(right_rows, fired_rows))
+    return out
+
+
+# ------------------------------------------------------------------------------------------------------------ main
+
+def export_pairs(dated):
+    """The two-column truth: per organism, one row per (content, id, symbol) of every distinct dated list
+    (`records/census/pairs_<organism>.parquet`)."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    by = collections.defaultdict(lambda: ([], [], []))
+    seen = set()
+    for d in dated:
+        if d["content"] in seen:
+            continue
+        seen.add(d["content"])
+        for i, s in content(d["content"]).get("pairs") or []:
+            c, a, b = by[d["organism"]]
+            c.append(d["content"])
+            a.append(i)
+            b.append(s)
+    out = {}
+    for org, (c, a, b) in by.items():
+        path = CE.rec(f"pairs_{org}.parquet")
+        pq.write_table(pa.table({"content": c, "id": a, "symbol": b}), path + ".tmp")
+        os.replace(path + ".tmp", path)
+        out[org] = dict(rows=len(c), lists=len(set(c)))
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--label", default="idtrack-0.1.3")
+    ap.add_argument("--release-dates", required=True)
+    ap.add_argument("--day", default="2026-11-30")
+    ap.add_argument("--parts", default="all")
+    a = ap.parse_args(argv)
+    parts = set(a.parts.split(",")) if a.parts != "all" else None
+    universe = CE.F.read_jsonl(os.path.join(S.records_root(), f"universe_{a.day}.jsonl"))
+    series_by = last_by(rows("series.jsonl"), "accession")
+    series = list(series_by.values())
+    stated_by = last_by(rows("stated.jsonl"), "accession")
+    dated = [d for d in datings(a.label) if d["series"] in series_by]
+    pdat = {acc: s["pdat"] for acc, s in series_by.items() if s.get("pdat")}
+    with open(a.release_dates) as fh:
+        rdates = {r["release"]: (r["year"], r["month"]) for r in json.load(fh)["releases"]}
+    srel = series_releases(dated)
+    out = dict(label=a.label, series=len(series), dated_lists=len(dated),
+               dated_contents=len({d["content"] for d in dated}), dated_series=len({k[0] for k in srel}),
+               lists_fetched=sum(1 for _ in rows("fetches.jsonl")))
+    want = lambda p: parts is None or p in parts  # noqa: E731
+    if want("reach"):
+        out["reach"] = part_reach(series, universe)
+    if want("stated"):
+        out["stated"] = part_stated(list(stated_by.values()), series)
+    if want("releases"):
+        out["releases_by_year"] = part_releases(srel, pdat)
+    if want("age"):
+        out["age"], _ = part_age(srel, series_by, stated_by, rdates, None)
+    if want("validation"):
+        out["validation"] = part_validation(dated, stated_by)
+    if want("mixtures"):
+        out["mixtures"] = part_mixtures(srel, series_by)
+    key_series = {}
+    if want("coverage") or want("pairs"):
+        out["coverage"], key_series = part_coverage(dated, srel, stated_by)
+    if want("band_cost"):
+        out["band_cost"] = part_band_cost(dated, a.label)
+    if want("year_reading"):
+        out["year_reading"] = part_year_reading(dated, srel, pdat, a.label)
+    if want("pairs"):
+        out["pairs"] = part_pairs(dated, key_series)
+    if want("flags"):
+        out["flags"] = part_flags(dated, srel, pdat, a.label)
+    if want("export"):
+        out["pairs_tables"] = export_pairs(dated)
+    path = CE.rec(f"analysis_{a.label}.json")
+    with open(path + ".tmp", "w") as fh:
+        json.dump(out, fh, indent=1, sort_keys=True, default=str)
+    os.replace(path + ".tmp", path)
+    print(path)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

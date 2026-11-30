@@ -38,6 +38,8 @@ TOOL = "generic_reader"  # the `tool` value E-utilities asks for: a generic name
 HOSTS = {
     "ncbi_eutils": K.Host("ncbi_eutils", 1.5, "NCBI E-utilities: three requests per second without a key; half"),
     "ncbi_ftp": K.Host("ncbi_ftp", 1.0, "NCBI's FTP server over HTTPS: no rate documented"),
+    "ebi_biostudies": K.Host("ebi_biostudies", 1.0, "EMBL-EBI's BioStudies API: no rate documented"),
+    "ebi_ftp": K.Host("ebi_ftp", 1.0, "EMBL-EBI's FTP server over HTTPS: no rate documented"),
 }
 OK_STATUS = (200, 206)
 FINAL_STATUS = (404,)  # the server's answer that the file is not there: recorded, not asked again
@@ -49,6 +51,10 @@ def group_of(url):
         return "ncbi_eutils"
     if h == "ftp.ncbi.nlm.nih.gov":
         return "ncbi_ftp"
+    if h == "www.ebi.ac.uk":
+        return "ebi_biostudies"
+    if h == "ftp.ebi.ac.uk":
+        return "ebi_ftp"
     raise ValueError(f"{url}: a host the survey does not ask (add it to HOSTS with its documented rate)")
 
 

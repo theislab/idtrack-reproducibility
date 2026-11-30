@@ -1,0 +1,121 @@
+"""The dating by overlap alone: a list against each release's gene table, with no graph and no IDTrack
+(docs/experiments/survey.md, "The dating by overlap").
+
+Usage: python -m idtrack_reproducibility.experiments.survey.overlap [--readings census|arrayexpress]
+
+For each organism of the five, the gene tables of the truth store (`<truth>/<organism>/gtf/genes_<release>.tsv.gz`,
+one per release from Ensembl's GTF of the release, releases up to 115: nothing of 116 is used) give, per release, the
+set of gene ids (unversioned) and the set of gene names. A list's ids (and, apart, its symbols) are counted at every
+release: the count of distinct values found in that release's table. The best release is the one with the most; a
+release belongs to the band unless the values found at the best and not at it outnumber those found at it and not at
+the best by a one-sided sign test at the level `LEVEL` (the rule IDTrack's source inference states, applied here to
+the tables). One row per distinct content and organism (`SCHEMA`) to `records/<frame>/overlap.jsonl`, appended (a
+content there is done).
+
+This dating is the basis of every distance, weight and stratum of the survey; IDTrack's dating stands beside it as a
+sensitivity.
+"""
+import argparse
+import collections
+import csv
+import gzip
+import json
+import math
+import os
+import sys
+
+import numpy as np
+
+from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments.survey import census as CE
+from idtrack_reproducibility.experiments.survey import store as S
+
+LEVEL = 0.05
+MAX_RELEASE = 115
+ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis")
+SCHEMA = [("content", "the content's sha256 (census.put_content)"), ("organism", "the list's organism"),
+          ("releases", "the releases of the organism's gene tables used"),
+          ("{kind}_n", "distinct ids (kind `ids`) or symbols (`symbols`)"),
+          ("{kind}_counts", "{release: distinct values found in that release's table}"),
+          ("{kind}_best", "the release with most (the latest where tied)"),
+          ("{kind}_band", "the releases not significantly fewer than the best (sorted)"),
+          ("{kind}_found_any", "distinct values found in some release's table")]
+
+
+def tables(organism):
+    """(releases, {id: bit mask}, {name: bit mask}) of the organism's gene tables up to MAX_RELEASE."""
+    folder = os.path.join(CFG.get().truth, organism, "gtf")
+    rels = sorted(int(f[6:-7]) for f in os.listdir(folder) if f.startswith("genes_") and f.endswith(".tsv.gz")
+                  and int(f[6:-7]) <= MAX_RELEASE)
+    ids, names = collections.defaultdict(int), collections.defaultdict(int)
+    for i, r in enumerate(rels):
+        with gzip.open(os.path.join(folder, f"genes_{r}.tsv.gz"), "rt") as fh:
+            for row in csv.DictReader(fh, delimiter="\t"):
+                ids[row["gene_id"]] |= 1 << i
+                if row.get("gene_name"):
+                    names[row["gene_name"]] |= 1 << i
+    return rels, dict(ids), dict(names)
+
+
+def significantly_fewer(fewer, more):
+    n = fewer + more
+    if fewer <= more:
+        return False
+    if n <= 1000:
+        p = sum(math.comb(n, k) for k in range(fewer, n + 1)) / 2 ** n
+    else:  # normal approximation of the binomial tail
+        z = (fewer - 0.5 - n / 2) / math.sqrt(n / 4)
+        p = 0.5 * math.erfc(z / math.sqrt(2))
+    return p < LEVEL
+
+
+def date(values, masks, nrel):
+    found = [masks.get(v, 0) for v in dict.fromkeys(values)]
+    if not found:
+        return None
+    bits = np.array([[(m >> i) & 1 for i in range(nrel)] for m in found], dtype=bool)
+    counts = bits.sum(axis=0)
+    best = int(max(range(nrel), key=lambda i: (counts[i], i)))
+    band = []
+    for i in range(nrel):
+        fewer = int((bits[:, best] & ~bits[:, i]).sum())
+        more = int((bits[:, i] & ~bits[:, best]).sum())
+        if i == best or not significantly_fewer(fewer, more):
+            band.append(i)
+    return dict(n=len(found), counts=counts, best=best, band=band, found_any=int(bits.any(axis=1).sum()))
+
+
+def run(frame="census", log=print):
+    rec = (lambda n: CE.rec(n)) if frame == "census" else (lambda n: os.path.join(S.records_root(), frame, n))
+    done = {(r["content"], r["organism"]) for r in CE.read_rows(rec("overlap.jsonl"))}
+    todo = collections.defaultdict(set)
+    for r in CE.read_rows(rec("readings.jsonl")):
+        if r.get("organism") in ORGANISMS and (r["content_file"], r["organism"]) not in done:
+            todo[r["organism"]].add(r["content_file"])
+    for org, shas in todo.items():
+        rels, ids, names = tables(org)
+        log(f"{org}: {len(rels)} releases, {len(shas)} contents")
+        for sha in sorted(shas):
+            doc = CE.get_content(sha)
+            row = dict(content=sha, organism=org, releases=rels)
+            for kind, masks in (("ids", ids), ("symbols", names)):
+                d = date(doc.get(kind) or [], masks, len(rels))
+                if d is None:
+                    continue
+                row.update({f"{kind}_n": d["n"], f"{kind}_counts": {str(rels[i]): int(c) for i, c in enumerate(d["counts"])},
+                            f"{kind}_best": rels[d["best"]], f"{kind}_band": [rels[i] for i in d["band"]],
+                            f"{kind}_found_any": d["found_any"]})
+            CE.append(rec("overlap.jsonl"), row)
+    return sum(len(v) for v in todo.values())
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--frame", default="census", choices=["census", "arrayexpress"])
+    a = ap.parse_args(argv)
+    print(run(a.frame), "contents dated by overlap")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

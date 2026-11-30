@@ -16,12 +16,16 @@ Usage: python -m idtrack_reproducibility.experiments.survey.census <step> [--day
   with its content's sha256), the content once per distinct content in `records/census/contents/` (the ids and
   symbols to date and the (id, symbol) pairs of its rows: the two-column truth), and `records/census/lists.jsonl` (the
   reading's counts and forms); appended.
+- `stated`: every census series' statement and dates -> `records/census/stated.jsonl` (`step_stated`).
+- `fields`: the release fields the HDF5 files read by ranges carry themselves (`step_fields`, from the store only).
+- `labels`: which series hold a matrix with the authors' cell labels, by their files' names (`step_labels`).
 """
 import argparse
 import hashlib
 import json
 import os
 import random
+import re
 import sys
 import time
 
@@ -269,9 +273,132 @@ def step_read(store, universe):
     return n
 
 
+def step_stated(store):
+    """Each census series' statement (`stated.statement`, the patterns of `stated.tsv` as they are: their sha256 is in
+    every row) and its dates (`stated.soft_dates`) -> `records/census/stated.jsonl`, appended."""
+    from idtrack_reproducibility.experiments.survey import stated as ST
+    with open(os.path.join(os.path.dirname(ST.__file__), "stated.tsv"), "rb") as fh:
+        patterns = hashlib.sha256(fh.read()).hexdigest()
+    done = {r["accession"] for r in read_rows(rec("stated.jsonl"))}
+    n = 0
+    for srow in read_rows(rec("series.jsonl")):
+        acc = srow["accession"]
+        if acc in done:
+            continue
+        name = f"{acc}/{acc}_family.soft.gz"
+        name = name if store.has(name) else P.soft_name(acc)
+        if not store.has(name):
+            append(rec("stated.jsonl"), dict(accession=acc, stated=None, problem="no SOFT file", patterns=patterns))
+            continue
+        data = store.read(name)
+        orgs = [R.organism_key(o) for o in srow.get("organisms") or []]
+        append(rec("stated.jsonl"), dict(accession=acc, organisms=orgs, patterns=patterns, dates=ST.soft_dates(data),
+                                         **ST.statement(data, orgs)))
+        n += 1
+    return n
+
+
+class Offline:
+    """A fetcher that answers only from the store (a range not stored raises): a step that reads stored ranges again
+    asks no host, so it never opens a second connection beside a running fetch."""
+
+    def __init__(self, store):
+        self.store = store
+
+    def get(self, url, name, accession, **kw):
+        if not self.store.has(name):
+            raise OSError(f"{name}: not in the store")
+        return self.store.by_name[name]
+
+
+FIELD_RE = re.compile(r"version|reference|genome|annotation|gencode|ensembl|chemistry|software|pipeline", re.I)
+
+
+def h5_fields(fetcher, url, name, owner, size):
+    """The release fields an HDF5 file itself carries: its attributes (root, `matrix`, `features`, AnnData's `uns`)
+    whose names say version, reference, genome, annotation, ..., and the first value of 10x's `features/genome`."""
+    import h5py
+    rf = RG.RangeFile(fetcher, url, name, owner, size, block=BLOCK)
+    out = {}
+    with h5py.File(rf, "r") as h:
+        for g in ("/", "matrix", "matrix/features", "uns"):
+            if g in h:
+                for k, v in h[g].attrs.items():
+                    if FIELD_RE.search(k):
+                        out[f"{g}@{k}"] = RG._s(v) if isinstance(v, (bytes, str)) else str(v)[:200]
+        for path in ("matrix/features/genome",):
+            if path in h:
+                out[path] = sorted({RG._s(x) for x in h[path][:50]})
+        if "uns" in h and isinstance(h["uns"], h5py.Group):
+            for k in h["uns"].keys():
+                if FIELD_RE.search(k):
+                    v = h["uns"][k]
+                    out[f"uns/{k}"] = RG._s(v[()]) if isinstance(v, h5py.Dataset) and v.shape == () else "(group or array)"
+    return out
+
+
+def step_fields(store):
+    """The release fields of every HDF5 file the census read by ranges, from the stored ranges only (`Offline`) ->
+    `records/census/file_fields.jsonl`."""
+    done = {r["stored"] for r in read_rows(rec("file_fields.jsonl"))}
+    off = Offline(store)
+    series = {r["accession"]: r for r in read_rows(rec("series.jsonl"))}
+    n = 0
+    for fr in read_rows(rec("fetches.jsonl")):
+        if fr["how"] != "range" or fr["kind"] not in ("h5", "h5ad", "loom") or not fr.get("stored") or fr["stored"] in done:
+            continue
+        owner = fr["where"] if fr["where"] != "series" else fr["series"]
+        url = F.sample_url(owner, fr["name"]) if fr["where"] != "series" else F.series_url(fr["series"]) + fr["name"]
+        size = fr.get("size")
+        try:
+            if not size or fr["where"] == "series":
+                size = RG.size_of(off, url, fr["name"], owner, block=BLOCK) or size
+            fields, problem = h5_fields(off, url, fr["name"], owner, size), None
+        except Exception as e:  # noqa: BLE001  (a block never read, a file h5py cannot open)
+            fields, problem = {}, f"{type(e).__name__}: {e}"[:200]
+        append(rec("file_fields.jsonl"), dict(stored=fr["stored"], series=fr["series"], where=fr["where"], name=fr["name"],
+                                              kind=fr["kind"], fields=fields, problem=problem,
+                                              organisms=(series.get(fr["series"]) or {}).get("organisms")))
+        n += 1
+    return n
+
+
+LABEL_RE = re.compile(r"meta|annot|cell[_.-]?type|celltype|cluster|label|obs\b|cell[_.-]?info|identit", re.I)
+
+
+IMMUNE_RE = re.compile(r"contig|clonotype|airr", re.I)  # immune receptors' annotations, not cells' labels
+
+
+def step_labels(store):
+    """Which series hold a matrix with their authors' cell labels, by the names of their files (from the stored
+    listings only: `Offline`): an AnnData `.h5ad` (its annotation columns not read), or a table whose name says cell
+    metadata (`LABEL_RE`) beside a matrix -> `records/census/labels.jsonl`."""
+    done = {r["accession"] for r in read_rows(rec("labels.jsonl"))}
+    off = Offline(store)
+    n = 0
+    for srow in read_rows(rec("series.jsonl")):
+        acc = srow["accession"]
+        if acc in done:
+            continue
+        try:
+            files, status = F.series_files(off, acc)
+        except OSError as e:
+            files, status = [], str(e)
+        h5ad = [f["name"] for f in files if f["kind"] == "h5ad"]
+        meta = [f["name"] for f in files if f["kind"] in ("table", "list", "other") and LABEL_RE.search(f["name"])
+                and not F.BARCODES_RE.search(f["name"]) and not IMMUNE_RE.search(f["name"])]
+        matrix = any(f["kind"] in ("mtx", "h5", "h5ad", "loom", "bundle", "rds") for f in files)
+        append(rec("labels.jsonl"), dict(accession=acc, h5ad=h5ad[:20], n_h5ad=len(h5ad), metadata_tables=meta[:20],
+                                         n_metadata_tables=len(meta), matrix=matrix,
+                                         labelled=bool(h5ad) or (bool(meta) and matrix), listing=status,
+                                         organisms=srow.get("organisms"), year=srow.get("year")))
+        n += 1
+    return n
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="survey.census", description=__doc__.split("\n\n")[0])
-    ap.add_argument("step", choices=["fetch", "read"])
+    ap.add_argument("step", choices=["fetch", "read", "stated", "fields", "labels"])
     ap.add_argument("--day", default="2026-11-30")
     ap.add_argument("--max-hours", type=float, default=None)
     ap.add_argument("--limit", type=int, default=None)
@@ -282,6 +409,12 @@ def main(argv=None):
         print(f"{n} series this run", flush=True)
     elif a.step == "read":
         print(step_read(S.Store(), universe), "lists read")
+    elif a.step == "stated":
+        print(step_stated(S.Store()), "series read for their statement")
+    elif a.step == "fields":
+        print(step_fields(S.Store()), "HDF5 files read for their fields")
+    elif a.step == "labels":
+        print(step_labels(S.Store()), "series read for their cell labels")
     return 0
 
 

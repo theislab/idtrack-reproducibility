@@ -74,6 +74,49 @@ def soft_text(data):
     return out, partial
 
 
+DATE_FIELDS = ("!Series_submission_date", "!Series_last_update_date", "!Series_status", "!Sample_submission_date")
+
+
+def soft_dates(data):
+    """The dates a SOFT file's head gives: the series' submission, last update and public date ("Public on <date>"),
+    and the earliest and latest submission of its samples (ISO dates; None where the head holds none)."""
+    import datetime
+    if data[:2] == b"\x1f\x8b":
+        try:
+            data = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(data)
+        except zlib.error:
+            data = b""
+
+    def iso(text):
+        text = text.replace("Public on", "").strip()
+        for fmt in ("%b %d %Y", "%B %d %Y"):
+            try:
+                return datetime.datetime.strptime(text, fmt).date().isoformat()
+            except ValueError:
+                pass
+        return None
+
+    out = dict(submitted=None, last_update=None, public=None, samples_first=None, samples_last=None)
+    samples = []
+    for line in data.decode("utf-8", "replace").splitlines():
+        if "=" not in line or not line.startswith("!"):
+            continue
+        field, text = (x.strip() for x in line.split("=", 1))
+        if field == "!Series_submission_date":
+            out["submitted"] = iso(text)
+        elif field == "!Series_last_update_date":
+            out["last_update"] = iso(text)
+        elif field == "!Series_status":
+            out["public"] = iso(text)
+        elif field == "!Sample_submission_date":
+            d = iso(text)
+            if d:
+                samples.append(d)
+    if samples:
+        out.update(samples_first=min(samples), samples_last=max(samples))
+    return out
+
+
 def matches(text):
     """[(pattern, group dict, matched text)] of every pattern in one text."""
     out = []
