@@ -75,8 +75,8 @@ def score_route(t, answers, classes=None):
             if col in c:
                 df[col] = c[col].reindex(df.index)
     if "fold" not in df:
-        from idtrack_reproducibility.experiments.recount import truth as TR
-        df["fold"] = [TR.fold(g) for g in df.index]
+        from idtrack_reproducibility.experiments import fold as FO
+        df["fold"] = [FO.fold(g) for g in df.index]
     # the gene-level verdict: the route's single answer is the ceiling's gene (`right`), another gene (`misplaced`),
     # or none or several (`lost`); `no_gene_at_b` where b gives the gene's molecules to no single gene at all
     top = df["top_gene"] if "top_gene" in df else pd.Series(oracle(t)).map(lambda v: v[0] if v else "")

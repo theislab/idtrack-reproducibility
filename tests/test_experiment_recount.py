@@ -9,6 +9,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.recount import assign as AS
 from idtrack_reproducibility.experiments.recount import barcodes as BC
 from idtrack_reproducibility.experiments.recount import gtf as G
@@ -250,8 +251,8 @@ def test_fold_is_the_salted_hash():
     import hashlib
     for g in ("ENSG00000000003", "ENSG00000141510", "X"):
         h = int(hashlib.sha256(("idtrack-fold-2026-11-30:" + g).encode()).hexdigest()[:8], 16)
-        assert TR.fold(g) == ("sealed" if h % 2 else "open")
-    assert {TR.fold(f"ENSG{i:011d}") for i in range(20)} == {"open", "sealed"}
+        assert FO.fold(g) == ("sealed" if h % 2 else "open")
+    assert {FO.fold(f"ENSG{i:011d}") for i in range(20)} == {"open", "sealed"}
 
 
 def test_idtrack_routes_scored_on_the_open_half_only(truth_case, tmp_path):
@@ -262,7 +263,7 @@ def test_idtrack_routes_scored_on_the_open_half_only(truth_case, tmp_path):
     assert set(out.loc[out["route"] == "idtrack", "fold"]) == {"open"}
     genes = pd.read_csv(os.path.join(truth_case, "genes_idtrack.tsv"), sep="\t")
     assert set(genes["fold"]) <= {"open"}
-    assert len(genes) == sum(TR.fold(g) == "open" for g in "XSNKM")
+    assert len(genes) == sum(FO.fold(g) == "open" for g in "XSNKM")
 
 
 def test_routes_exact_and_overlap():

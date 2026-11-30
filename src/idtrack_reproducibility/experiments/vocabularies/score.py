@@ -31,6 +31,7 @@ import json
 import math
 import os
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.vocabularies import answers as A
 from idtrack_reproducibility.experiments.vocabularies import roster
 from idtrack_reproducibility.experiments.vocabularies.date import read_tokens
@@ -352,7 +353,7 @@ def coverage(ctx):
                     feeds[route] = f
                 for route, f in feeds.items():
                     for half in ("both", "open"):
-                        sel = [g for g, _ in cols if half == "both" or (fold.get(g) or A.fold_of(g)) == "open"]
+                        sel = [g for g, _ in cols if half == "both" or (fold.get(g) or FO.fold(g)) == "open"]
                         reached = set().union(*(f[g] for g in sel)) if sel else set()
                         matched = sum(1 for g in sel if f[g])
                         inv = collections.defaultdict(list)
@@ -390,7 +391,7 @@ def input_classes(ctx, lid, dname, cols, feeds, cnt, fold, vocab):
     for ref in ("walk", "idtrack_recorded", "idtrack_inferred"):
         X = feeds[ref]
         for half in (("both", "open") if ref == "walk" else ("open",)):
-            sel = [g for g, _ in cols if half == "both" or (fold.get(g) or A.fold_of(g)) == "open"]
+            sel = [g for g, _ in cols if half == "both" or (fold.get(g) or FO.fold(g)) == "open"]
             measured = [g for g in sel if int(cnt[g]["counts"]) > 0]
             dropped = [g for g in measured if not own[g]]
             restorable = [g for g in dropped if X[g]]

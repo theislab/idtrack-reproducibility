@@ -15,7 +15,7 @@ Both write to `<data>/experiments/vocabularies/derived/answers/`, one schema (`C
   (IDTrack with inferred links allowed);
 - `query`, `from_release`, `to_release`, `answer` (the unversioned gene ids reached, space-separated, sorted),
   `status` (one, tie, none, error, as the route gives it), `detail` (IDTrack's status and reason; the walk's count),
-  `fold` (`open` or `sealed`: the sealed fold of the identifier string, `fold_of`).
+  `fold` (`open` or `sealed`: the sealed fold of the identifier string, `experiments/fold.py`).
 
 The IDTrack file names carry the package's version. Coverage questions are made once per pair (R, V) for the union of
 the gene ids of Ensembl's table at R (every sequence) and of the vendor lists dated to R, so that every dataset of R
@@ -24,16 +24,15 @@ reads its answers from one table.
 import argparse
 import csv
 import gzip
-import hashlib
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.vocabularies import roster
 from idtrack_reproducibility.experiments.vocabularies.date import read_tokens
 
 COLUMNS = ["piece", "list_id", "route", "query", "from_release", "to_release", "answer", "status", "detail", "fold"]
-FOLD_SALT = "idtrack-fold-2026-11-30:"
 
 # The vocabularies whose tokens are carried to 115 and which the coverage feeds; `release` is the maker's stated
 # release where the roster's kind is "stated", else the overlap dating's best release; a mixed vocabulary gets the
@@ -46,10 +45,6 @@ COVERAGE_VOCABS = [v for v in VOCABS if v != "gene2vec"]
 VOCAB_ID_TABLE = {"scgpt_vocab": "scgpt_gene_info"}
 LIMIT = int(os.environ.get("VOCAB_ANSWERS_LIMIT", "0"))  # a test of the pipeline on the first ids only
 DATASETS = {"tenx_hg19_110": 75, "tenx_grch38_300": 93, "tenx_grch38_2020a": 98}
-
-
-def fold_of(unit):
-    return "sealed" if int(hashlib.sha256((FOLD_SALT + unit).encode()).hexdigest()[:8], 16) % 2 == 1 else "open"
 
 
 def overlap_rows(data):
@@ -130,12 +125,12 @@ def run_walk(data):
             continue
         if r is None:
             rows.append(dict(piece="fate", list_id=lid, route="walk", query=tok, to_release=115, status="none",
-                             detail="not in any table", fold=fold_of(tok)))
+                             detail="not in any table", fold=FO.fold(tok)))
             continue
         got = T.walk_series(tok, r, [115], strict=False)[115]
         rows.append(dict(piece="fate", list_id=lid, route="walk", query=tok, from_release=r, to_release=115,
                          answer=" ".join(sorted(got)), status="one" if len(got) == 1 else ("tie" if got else "none"),
-                         detail=len(got), fold=fold_of(tok)))
+                         detail=len(got), fold=FO.fold(tok)))
     out = answers_dir(data)
     write(os.path.join(out, "fate_walk.tsv.gz"), rows)
     print("fates", len(rows), flush=True)
@@ -150,7 +145,7 @@ def run_walk(data):
                 rows.append(dict(piece="coverage", list_id=f"ensembl_{R}", route="walk", query=gid, from_release=R,
                                  to_release=V, answer=" ".join(sorted(g)),
                                  status="one" if len(g) == 1 else ("tie" if g else "none"), detail=len(g),
-                                 fold=fold_of(gid)))
+                                 fold=FO.fold(gid)))
         write(os.path.join(out, f"coverage_walk_{R}.tsv.gz"), rows)
         print("coverage", R, len(ids), flush=True)
 
@@ -185,7 +180,7 @@ def _convert(task):
             st = "error" if r.status == "error" else ("tie" if len(tg) > 1 else ("one" if tg else "none"))
             rows.append(dict(piece=piece, list_id=lid, route=route, query=q, from_release=fr if fr else "",
                              to_release=to, answer=" ".join(tg), status=st,
-                             detail=f"{r.status}:{r.reason or ''}:{r.decided_by or ''}", fold=fold_of(q)))
+                             detail=f"{r.status}:{r.reason or ''}:{r.decided_by or ''}", fold=FO.fold(q)))
     write(path, rows)
     return path
 

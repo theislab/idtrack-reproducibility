@@ -16,7 +16,7 @@ Classes (`classes.tsv`), for each gene of a with at least `min_molecules` molecu
 A gene of b receives a molecule only when b assigns the molecule to that gene alone (`several` counts for no gene).
 Each gene of a also carries `cells_detected` and `cell_fraction` (the called cells holding at least one of its
 molecules: "detected in a tenth of cells" is `cell_fraction >= 0.1`), its biotype at a and its successor's at b
-(where the gene tables are given), and its `fold` (`fold`): the sealed half of the genes is not used to judge IDTrack
+(where the gene tables are given), and its `fold` (`experiments/fold.py`): the sealed half of the genes is not used to judge IDTrack
 until the package is frozen.
 `summary.json`: the molecules of a by their fate at b (kept on the same gene id, another gene, several, none; and a's
 own `several` and `none` molecules), the genes of a by molecules and by class.
@@ -30,18 +30,10 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.recount import barcodes as BC
 
 THRESHOLDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "thresholds.toml")
-
-
-FOLD_SALT = "idtrack-fold-2026-11-30:"
-
-
-def fold(unit):
-    """`open` or `sealed`: the half of the development data a unit (here the unversioned gene id of the older
-    release) belongs to, by a salted hash fixed before any answer of IDTrack was scored on this experiment."""
-    return "sealed" if int(hashlib.sha256((FOLD_SALT + unit).encode()).hexdigest()[:8], 16) % 2 == 1 else "open"
 
 
 def thresholds(path=THRESHOLDS):
@@ -153,8 +145,8 @@ def write(mol_a, mol_b, cells_tsv, out, th_path=THRESHOLDS, genes_a=None, genes_
     if genes_b is not None:
         cl["top_biotype"] = cl["top_gene"].map(genes_b.set_index("gene_id")["gene_biotype"])
         cl["a_id_at_b"] = cl["a_gene"].isin(set(genes_b["gene_id"]))
-    cl["fold"] = cl["a_gene"].map(fold)
-    t["fold"] = t["a_gene"].map(fold)
+    cl["fold"] = cl["a_gene"].map(FO.fold)
+    t["fold"] = t["a_gene"].map(FO.fold)
     os.makedirs(out, exist_ok=True)
     t.to_parquet(os.path.join(out, "table.parquet"), index=False)
     cl.to_csv(os.path.join(out, "classes.tsv"), sep="\t", index=False)

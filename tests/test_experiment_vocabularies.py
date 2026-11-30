@@ -4,6 +4,7 @@ import pickle
 
 import pytest
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.vocabularies import answers, date, lists, profiles, roster, score
 
 
@@ -78,8 +79,8 @@ def test_stated_holds():
 def test_fold_rule_matches_the_addendum():
     unit = "ENSG00000141510"
     h = int(hashlib.sha256(("idtrack-fold-2026-11-30:" + unit).encode()).hexdigest()[:8], 16)
-    assert answers.fold_of(unit) == ("sealed" if h % 2 == 1 else "open")
-    folds = {answers.fold_of(f"ENSG{i:011d}") for i in range(200)}
+    assert FO.fold(unit) == ("sealed" if h % 2 == 1 else "open")
+    folds = {FO.fold(f"ENSG{i:011d}") for i in range(200)}
     assert folds == {"open", "sealed"}
 
 
