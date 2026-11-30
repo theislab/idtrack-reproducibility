@@ -29,6 +29,11 @@ THRESHOLDS = os.path.join(HERE, "thresholds.toml")
 NAMED = ("one", "dominant")
 
 
+def threshold_file(name="primary"):
+    """The thresholds file of a name: `primary` (`thresholds.toml`), or `thresholds_<name>.toml` beside it."""
+    return THRESHOLDS if name == "primary" else os.path.join(HERE, f"thresholds_{name}.toml")
+
+
 def thresholds(path=THRESHOLDS):
     """(thresholds dict, sha256 of the file)."""
     with open(path, "rb") as fh:

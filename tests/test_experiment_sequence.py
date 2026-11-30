@@ -201,3 +201,36 @@ def test_second_tier_follows_transcripts_to_another_gene():
     t.tx = {1: {"TX1": "OLD", "P1": "OLD", "TX2": "OTHER"}, 2: {"TX9": "NEW", "P1": "NEW2"}}
     assert t.successors("OLD", 1) == (2, {"NEW", "NEW2"})
     assert t.successors("OTHER", 1) == (2, set())
+
+
+def test_built_transcript_joins_exons_and_reverses_the_minus_strand():
+    from idtrack_reproducibility.experiments.sequence import genomic as GN
+    genome = {"1": "AACCGGTTAC"}
+    plus = dict(seq="1", strand="+", exons=[(7, 8), (1, 2)])
+    minus = dict(seq="1", strand="-", exons=[(1, 4)])
+    assert GN.build(plus, genome) == "AATT"
+    assert GN.build(minus, genome) == "GGTT"
+    assert GN.build(dict(seq="2", strand="+", exons=[(1, 2)]), genome) is None
+
+
+def test_ranking_rule_moves_the_score_before_the_support_of_a_name():
+    named = dict(gene="NAMED.1", display_rank=0, entry_support=3, score=0.5)
+    scored = dict(gene="SCORED.1", display_rank=2, entry_support=1, score=0.99)
+    assert SC.ranked_best([named, scored], score_first=False) == {"NAMED"}
+    assert SC.ranked_best([named, scored], score_first=True) == {"SCORED"}
+    assert SC.ranked_best([dict(gene="A.1", score=1.0), dict(gene="B.2", score=1.0)], True) == {"A", "B"}
+
+
+def test_one_rule_for_every_route():
+    assert SC.outcome(dict(walk_n=1, walk_verdict="same"), "walk") == "exact"
+    assert SC.outcome(dict(walk_n=3, walk_verdict="same"), "walk") == "includes"
+    assert SC.outcome(dict(walk_n=1, walk_verdict="part"), "walk") == "part"
+    assert SC.outcome(dict(walk_n=1, walk_verdict="elsewhere"), "walk") == "wrong"
+    assert SC.outcome(dict(walk_n=0, walk_verdict="no_answer"), "walk") == "none"
+
+
+def test_paired_difference_on_the_same_lines():
+    rows = [dict(lineage=f"L{i}", idtrack_n=1, idtrack_verdict="same", walk_n=1 if i % 2 else 0,
+                 walk_verdict="same" if i % 2 else "no_answer") for i in range(10)]
+    pa, pb, d, lo, hi = SC.paired_boot(rows, "idtrack", "walk", lambda o: o == "exact")
+    assert (pa, pb, d) == (1.0, 0.5, 0.5) and lo <= 0.5 <= hi

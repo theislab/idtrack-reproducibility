@@ -10,9 +10,9 @@ history tables of the release-115 core database, through the harness's `Truth`),
   between `L` and the next release (the same history dump): the genes of the next release that hold an id Ensembl's
   record carries them to are successors Ensembl itself states, though not at the gene level.
 - **Folds**: every unit belongs to the open or the sealed half by its lineage (`fold`).
-- **Controls**: genes whose id and version are listed both at `L` and at the target (the gene unchanged; where the
-  GTF of `L` writes no versions: no event of a session crossed between them changes its version or joins it to
-  another id), drawn per
+- **Controls**: genes listed under the same id at `L` and at a later release, no event joining them to another id in
+  between, with the same version (`unchanged`) or another (`version_changed`: the model changed, the gene is the
+  same by Ensembl's own statement; where a GTF writes no versions, the events say which), drawn per
   biotype group with a recorded seed; each paired with its nearest neighbour at the target (the gene of the target
   whose span is closest to the control's without sharing an exon base with it, either strand), with its tandem
   neighbour (the nearest such gene on the same strand), with an antisense gene (a gene on the other strand whose
@@ -132,27 +132,45 @@ class Units:
                 key[y] = k
         return key
 
-    def version_changed(self, L):
-        """The ids whose version Ensembl's events change, or that an event joins to another id, in a session crossed
-        between L and the target (for releases whose GTF writes no versions)."""
+    def version_events(self, L, T):
+        """(ids whose version an event changes, ids an event joins to another id) over the sessions crossed between
+        L and T (for releases whose GTF writes no versions)."""
         _, ev, _ = self._events()
-        crossed = set(self.T.sessions_between(L, self.target))
-        return {o for o, ov, n, nv, s, sc in ev if s in crossed and o and (n != o or nv != ov)}
+        crossed = set(self.T.sessions_between(L, T))
+        changed, joined = set(), set()
+        for o, ov, n, nv, s, sc in ev:
+            if s in crossed and o:
+                if n != o:
+                    joined.add(o)
+                elif nv != ov:
+                    changed.add(o)
+        return changed, joined
 
-    def controls(self, L, per_group, seed, target_models, region="primary"):
-        """[dict(gene, L, group, neighbour, random)] of unchanged genes (same id and version at L and the target), at most
-        `per_group` per biotype group, drawn with `seed`; the negative partners are genes of the target's models."""
-        at_l, at_t = self.T.genes[L], self.T.genes[self.target]
-        changed = self.version_changed(L)
+    def controls(self, L, per_group, seed, target_models, region="primary", T=None, kind="unchanged"):
+        """[dict(gene, L, T, kind, group, negatives)] of genes listed at L and at T (default: the target) under the
+        same id, no event joining them to another id in between: `unchanged` (the same version) or
+        `version_changed` (another version: Ensembl's own statement that the gene's model changed but it is the same
+        gene); at most `per_group` per biotype group, drawn with `seed`; the negative partners are genes of T's
+        models."""
+        T = T or self.target
+        at_l, at_t = self.T.genes[L], self.T.genes[T]
+        changed, joined = self.version_events(L, T)
         pool = collections.defaultdict(list)
         for g, r in at_l.items():
             t = at_t.get(g)
-            same = (t["gene_version"] == r["gene_version"]) if t and r["gene_version"] and t["gene_version"] else (
-                bool(t) and g not in changed)
-            if (same and r.get("region", "primary") == region
-                    and t.get("region", "primary") == region and g in target_models.genes):
+            if not t or g in joined or g not in target_models.genes:
+                continue
+            if r["gene_version"] and t["gene_version"]:
+                differs = t["gene_version"] != r["gene_version"]
+            else:
+                differs = g in changed
+            if differs != (kind == "version_changed"):
+                continue
+            if r.get("region", "primary") == region and t.get("region", "primary") == region:
                 pool[group(r["gene_biotype"])].append(g)
-        rng = random.Random(f"{self.org}:{L}:{seed}")
+        # the seed's text: the pilot's controls (unchanged genes, to the target) were drawn with the shorter one
+        extra = "" if (T == self.target and kind == "unchanged") else f":{T}:{kind}"
+        rng = random.Random(f"{self.org}:{L}:{seed}{extra}")
         by_group = collections.defaultdict(list)
         for g, m in target_models.genes.items():
             by_group[group(m["biotype"])].append(g)
@@ -164,7 +182,7 @@ class Units:
             pick = sorted(rng.sample(genes, min(per_group, len(genes))))
             for g in pick:
                 others = [x for x in by_group[grp] if x != g]
-                out.append(dict(gene=g, L=L, group=grp, neighbour=nearest(target_models, g),
+                out.append(dict(gene=g, L=L, T=T, kind=kind, group=grp, neighbour=nearest(target_models, g),
                                 random=rng.choice(others) if others else "",
                                 tandem=nearest(target_models, g, strand="same"), antisense=antisense(target_models, g)))
         return out

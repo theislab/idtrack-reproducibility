@@ -87,8 +87,14 @@ def make_table(org, rel, files):
 
 
 def read_table(org, rel):
-    """{transcript_id: row} of a release's transcript table."""
-    return {r["transcript_id"]: r for r in H.read_tsv(table_path(org, rel))}
+    """{transcript_id: row} of a release's transcript table, with the transcripts built from the GTF and the genome
+    where they exist (`genomic.py`)."""
+    out = {r["transcript_id"]: r for r in H.read_tsv(table_path(org, rel))}
+    built = table_path(org, rel)[: -len(".tsv.gz")] + ".built.tsv.gz"
+    if os.path.exists(built):
+        for r in H.read_tsv(built):
+            out.setdefault(r["transcript_id"], r)
+    return out
 
 
 def write_selection(files, transcripts, fo, prefix):

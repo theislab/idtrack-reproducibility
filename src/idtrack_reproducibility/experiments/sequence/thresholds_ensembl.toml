@@ -1,0 +1,28 @@
+# A sensitivity analysis of the sequence instrument (docs/experiments/sequence.md, "Thresholds"): the thresholds of
+# Ensembl's own stable-id mapping in place of the primary file's (`thresholds.toml`). Ensembl's mapping takes an
+# exon as kept where 90 % of it is shared and a transcript as kept where 25 % of its exon content is; here a
+# transcript is aligned at 90 % identity over 25 % of its length, and a gene of the target holds the old gene at a
+# quarter of the aligned bases. The aligner's own settings are the primary file's (the alignments are the same).
+# Every product records the sha256 of the file it was made with.
+
+[aligner]
+preset = "splice:hq"
+min_dp_score = 20
+min_chain_score = 15
+min_minimizers = 2
+secondary_ratio = 0.9
+secondary_max = 20
+
+[alignment]
+min_identity = 0.90
+min_query_cover = 0.25
+equal_score = 0.99
+
+[gene]
+min_shared = 1
+min_share = 0.25
+dominance = 0.5
+multicopy_share = 0.5
+
+[link]
+part_share = 0.2

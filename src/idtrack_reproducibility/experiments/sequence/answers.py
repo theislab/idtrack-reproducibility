@@ -3,8 +3,9 @@ graph, so that the alignments and the instrument never depend on the package's t
 
 Every retired id is asked from its last release to the target, twice: as IDTrack answers by default (bridges
 allowed) and with Ensembl's history alone (`allow_bridges=False`), with `explain=True`. One JSON line per (id,
-mode) in `products/<organism>/answers.jsonl.gz`: the status, the reasons, the tie, what decided, and per candidate the
-gene, whether it is best, its bridges, its score and the history steps of its path (Ensembl's score of each);
+mode) in `products/<scope>/<organism>/answers.jsonl.gz`: the status, the reasons, the tie, what decided, and per candidate the
+gene, whether it is best, every field the ranking compares (`idtrack.results.CRITERIA`) and the history steps of
+its path (Ensembl's score of each), and the bridges taken with the identifiers they went through;
 `answers.json` records IDTrack's version, the graph file and its size.
 """
 import gzip
@@ -26,7 +27,9 @@ def _candidate(c, steps):
     kinds = [steps[i].kind for i in c.path]
     return dict(gene=c.gene, target=c.target, best=c.best, bridges=c.bridges, bridge_gap=c.bridge_gap,
                 score=c.score, unscored=c.unscored_steps, history_steps=c.history_steps, own_version=c.own_version,
-                kinds=kinds, history=hist)
+                final_confidence=c.final_confidence, display_name=c.display_name, display_rank=c.display_rank,
+                entry_support=c.entry_support, same_as_query=c.same_as_query,
+                annotation=list(c.annotation) if c.annotation is not None else None, kinds=kinds, history=hist)
 
 
 def ask(api, gid, rel, bridges):

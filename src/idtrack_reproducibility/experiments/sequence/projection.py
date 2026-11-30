@@ -2,7 +2,7 @@
 the truth store: per release the transcript files, the GTF where the truth store holds no exon table, the genomes of
 the assemblies; the units (retired ids, links between two different ids) and the transcripts to align.
 
-Writes `products/<organism>/projection.json`; fetches listings only.
+Writes `products/<scope>/<organism>/projection.json`; fetches listings only.
 """
 import json
 import os

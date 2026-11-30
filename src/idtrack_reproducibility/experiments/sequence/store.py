@@ -1,6 +1,6 @@
 """The store of what the sequence experiment fetches: kept for good, fetched once, indexed.
 
-Every file is fetched over HTTPS into `<root>/experiments/sequence/raw/<path>` (the path mirrors the address below
+Every file is fetched over HTTPS into `<experiments>/sequence/raw/<path>` of the data root (the path mirrors the address below
 `https://ftp.ensembl.org/pub/`), one connection to one host at a time, with a pause between requests and a generic
 client name. The index `raw/SOURCES.tsv` gets one appended row per attempt: address, path, time, bytes, sha256,
 status (`ok`, or `failed: <why>`) and the check made against the release folder's `CHECKSUMS` where there is one.
@@ -27,7 +27,7 @@ _last = [0.0]
 
 def root():
     """The experiment's folder in the data root."""
-    return os.path.join(CFG.get().root, "experiments", "sequence")
+    return os.path.join(CFG.get().experiments, "sequence")
 
 
 def raw_dir():

@@ -48,10 +48,10 @@ def models(org, rel):
 class Place(D1.Locus):
     """D1's place of a gene of a source release at a target release, with the experiment's gene models."""
 
-    def __init__(self, org, target):  # noqa: D107 (D1.Locus.__init__ with the experiment's models)
+    def __init__(self, org, target, target_models=None):  # noqa: D107 (D1.Locus.__init__, the experiment's models)
         self.org, self.T = org, target
         self.asm = H.gtf_assemblies(org)
-        self.target = models(org, target)
+        self.target = target_models or models(org, target)
         self.models = {}
         self.mapper = AM.Mapper(org)
         self.cache = {}
