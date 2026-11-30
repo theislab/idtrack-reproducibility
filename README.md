@@ -4,6 +4,8 @@
 
 Reproducibility material for [IDTrack](https://github.com/theislab/idtrack): the benchmarks that measure its accuracy, robustness and speed against independent truth, and the results a manuscript cites. Every expected answer is read from Ensembl's own files, never from IDTrack; the authorities' own files (HGNC, MGI, VGNC, NCBI, UniProt, ...) are kept beside that truth to measure where they differ from Ensembl, never to judge an answer. The code that makes the manuscript's numbers, tables and figures from these results lives here too ([docs/paper.md](docs/paper.md)).
 
+**Reproducing the paper**: every experiment, from the sources' files to its published tables, is made again by one command, `idtrack-repro experiments submit` (or `run`, in one process); [docs/reproduce.md](docs/reproduce.md) gives the configuration, every step with its command, outputs and limits, what needs the network and what needs the deposited stores, and how to check the paper's numbers.
+
 ## What is here
 
 | benchmark | what it measures | methods | code |
@@ -42,9 +44,9 @@ The design of the whole programme (principles, needs, coverage, the parts of F n
 
 | path | what |
 | --- | --- |
-| `src/idtrack_reproducibility/` | the package: `config.py` (locations), `jobs.py` (runners), `cli.py` (the commands), `harness/`, `families/` (the common machinery and one package per family), `corpus/`, `hunts/`, `graphs/` (a tree's graphs), `experiments/` (the experiments: one package each), `modest.py` (the modest set), `iterate.py` (an iteration: one plan of jobs per tree), `results.py`, `records.py` (the record's columns, loader and export), `rescore.py` (scoring again), `manifests.py`, `check.py`, `paper/` (the manuscript's numbers, tables and figures) |
+| `src/idtrack_reproducibility/` | the package: `config.py` (locations), `jobs.py` (runners), `cli.py` (the commands), `harness/`, `families/` (the common machinery and one package per family), `corpus/`, `hunts/`, `graphs/` (a tree's graphs), `experiments/` (the experiments: one package each, its steps declared in `steps.py`; `spine.py` and `sources.py` plan, run and check them), `modest.py` (the modest set), `iterate.py` (an iteration: one plan of jobs per tree), `results.py`, `records.py` (the record's columns, loader and export), `rescore.py` (scoring again), `manifests.py`, `check.py`, `paper/` (the manuscript's numbers, tables and figures) |
 | `docs/` | the methods of each benchmark, the rules, the data, the record, an iteration, how to add a benchmark, the paper's numbers and figures |
-| `results/` | the current results: tables per benchmark, tree and organism, `index.tsv` (one row per family, stratum, organism and tree) and `provenance.tsv` (what generated each file, from which source) |
+| `results/` | the current results: tables per benchmark, tree and organism, `index.tsv` (one row per family, stratum, organism and tree) and `provenance.tsv` (what generated each file, from which source); `experiments/` the experiments' headline tables with their own `provenance.tsv` |
 | `results.toml` | the registry of the scored runs whose tables are the results |
 | `manifests/` | one manifest per area of the data root (path, size, sha256, source, time, how to rebuild) and `areas.toml` |
 | `hunts/` | the weakness hunts' findings tables |
@@ -114,6 +116,7 @@ One TOML file and environment variables; nothing is a path of a particular machi
 | the modest set | `idtrack-repro modest build` once; `idtrack-repro modest run --tree <tree> --out <folder>` (one job per organism); `idtrack-repro modest compare <reference> <tree>` ([docs/modest.md](docs/modest.md)) |
 | an iteration of a tree, in one command | `idtrack-repro iterate <tree> [--dry]`: graph-build, graph-judge against the previous iteration, the modest set (or the families' panels), its comparisons with the previous iteration and the reference, the corpus, one report (`<iterations>/<tree>/iterate_report.md`), as one resumable plan of jobs; called again, it continues; `--complete` records a complete run ([docs/iterate.md](docs/iterate.md)) |
 | the paper's figures, numbers and tables | `idtrack-repro paper all <manuscript>` (or `paper figures --to <folder>`, `paper values --to <manuscript>`, `paper check <manuscript>`); the manuscript's `make` runs them, builds the PDFs and checks them ([docs/paper.md](docs/paper.md)) |
+| the experiments | `idtrack-repro experiments plan`, `run`, `submit [--dry]`, `fetch`, `stale`, `publish` ([docs/reproduce.md](docs/reproduce.md)) |
 | checks | `idtrack-repro check` |
 
 Each benchmark's document says how to reproduce it from an empty data root ("Reproducing from scratch"): [harness](docs/harness.md), [F0](docs/families/f0.md#reproducing-from-scratch), [A*](docs/families/astar.md#reproducing-from-scratch), [A](docs/families/a.md#reproducing-from-scratch), [B](docs/families/b.md#reproducing-from-scratch), [C](docs/families/c.md#reproducing-from-scratch), [D](docs/families/d.md#reproducing-from-scratch), [E](docs/families/e.md#reproducing-from-scratch), [F](docs/families/f.md#reproducing-from-scratch), [H](docs/families/h.md#reproducing-from-scratch), [the corpus](docs/corpus.md), [the hunts](docs/hunts.md#reproducing).
@@ -137,7 +140,7 @@ What each published number rests on (the tree `main` is IDTrack's main `cabfd9a`
 
 ## Checks
 
-`idtrack-repro check` fails on a machine path or a mention of a private working record in any tracked file, a broken link or section, a family without its methods document, tests or limitations rows, a result not generated by the pipeline or missing from the index, an index row of a missing file, a result whose source has changed since (stale), a result without the rows of [the record](docs/records.md) behind it in the data root, and a data manifest that does not match its files. Without the data root it says which checks it skipped. The CI workflow (`.github/workflows/tests.yml`) runs the tests and the checks on Python 3.12 to 3.14 on every push; run `python -m pytest -q` and `idtrack-repro check` before every push.
+`idtrack-repro check` fails on a machine path or a mention of a private working record in any tracked file, a broken link or section, a family without its methods document, tests or limitations rows, a result not generated by the pipeline or missing from the index, an index row of a missing file, a result whose source has changed since (stale), a result without the rows of [the record](docs/records.md) behind it in the data root, a data manifest that does not match its files, an experiment without its declared steps, a document whose generated table of steps differs from the declarations, and a published table of an experiment without its provenance. Without the data root it says which checks it skipped. The CI workflow (`.github/workflows/tests.yml`) runs the tests and the checks on Python 3.12 to 3.14 on every push; run `python -m pytest -q` and `idtrack-repro check` before every push.
 
 ## Adding a benchmark
 
