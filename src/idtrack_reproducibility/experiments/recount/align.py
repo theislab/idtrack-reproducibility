@@ -58,10 +58,10 @@ def align_command(index_dir, reads_fastq, out_prefix, threads, gtf=None, extra=(
     return cmd + list(extra)
 
 
-def junctions(gtf_paths, out):
+def junctions(gtf_paths, out, sequences=None):
     """The union of the annotated introns of several GTFs (one line per intron: sequence, first and last base,
     strand), STAR's `--sjdbFileChrStartEnd`: an alignment guided by every release's junctions alike, so that the
-    alignment still favours no release over another."""
+    alignment still favours no release over another; with `sequences`, only the introns on the genome's sequences."""
     import gzip
     introns = set()
     for path in gtf_paths:
@@ -80,6 +80,8 @@ def junctions(gtf_paths, out):
             for (_, e0), (s1, _) in zip(ex, ex[1:]):
                 if s1 - e0 > 1:
                     introns.add((chrom, e0 + 1, s1 - 1, strand))
+    if sequences is not None:  # an older GTF also annotates patches and haplotypes, which the genome does not hold
+        introns = {x for x in introns if x[0] in sequences}
     with open(out + ".part", "w") as fh:
         for c, a, b, st in sorted(introns):
             fh.write(f"{c}\t{a}\t{b}\t{st}\n")

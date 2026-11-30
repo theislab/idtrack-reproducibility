@@ -103,7 +103,9 @@ def junctions_path(organism, assembly):
     rels = S.RELEASES[(organism, assembly)]
     p = LY.path("reference", assembly, "junctions_" + "_".join(str(r) for r in rels) + ".tsv")
     if not os.path.exists(p):
-        AL.junctions([gtf_path(organism, assembly, r) for r in rels], p)
+        with open(LY.path("reference", assembly, "chrName.txt")) as fh:
+            seqs = {x.strip() for x in fh if x.strip()}
+        AL.junctions([gtf_path(organism, assembly, r) for r in rels], p, seqs)
     return p
 
 
