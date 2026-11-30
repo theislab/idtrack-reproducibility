@@ -52,13 +52,13 @@ TCGA_PROJECTS = ("ACC", "BLCA", "BRCA", "CESC", "CHOL", "COAD", "DLBC", "ESCA", 
 # TCGA's study names (with the words papers use for them), to read the cohort from a paper's title.
 TCGA_STUDIES = {
     "ACC": r"adrenocortical", "BLCA": r"bladder|urothelial", "BRCA": r"breast", "CESC": r"cervical",
-    "CHOL": r"cholangiocarcinoma|bile duct", "COAD": r"colon(?!.*rect)|colon adenocarcinoma",
+    "CHOL": r"cholangiocarcinoma|bile duct", "COAD": r"\bcolon\b|colorectal",
     "DLBC": r"diffuse large b", "ESCA": r"esophageal|oesophageal", "GBM": r"glioblastoma",
     "HNSC": r"head and neck", "KICH": r"chromophobe", "KIRC": r"clear cell renal|renal clear cell|kidney renal clear",
     "KIRP": r"papillary renal|renal papillary|kidney renal papillary", "LAML": r"acute myeloid",
     "LGG": r"lower[- ]grade glioma", "LIHC": r"hepatocellular|liver cancer|liver hepatocellular",
     "LUAD": r"lung adenocarcinoma", "LUSC": r"lung squamous", "MESO": r"mesothelioma", "OV": r"ovarian",
-    "PAAD": r"pancreatic", "PCPG": r"pheochromocytoma|paraganglioma", "PRAD": r"prostate", "READ": r"rectal",
+    "PAAD": r"pancreatic", "PCPG": r"pheochromocytoma|paraganglioma", "PRAD": r"prostate", "READ": r"\brectal\b|\brectum\b|colorectal",
     "SARC": r"sarcoma", "SKCM": r"melanoma", "STAD": r"gastric|stomach", "TGCT": r"testicular germ",
     "THCA": r"thyroid", "THYM": r"thymoma", "UCEC": r"endometrial|uterine corpus", "UCS": r"uterine carcinosarcoma",
     "UVM": r"uveal melanoma"}

@@ -1,0 +1,61 @@
+unit	annotation	release	assembly	quote
+PMID:24886442	array:Agilent_SurePrint_G3_Human_GE			LncRNA and mRNA expression was determined using the Agilent SurePrint G3 Human GE microarrays
+PMID:27835578	gencode:24	83	hg19	binding peaks were annotated by long noncoding RNA GTF file downloaded from GENECODE database (http://www.gencodegenes.org/) (Release 24)
+PMID:29481642	none		hg19	
+PMID:29884798	array:Arraystar_Human_LncRNA_Array_v4.0			The labeled cDNA then was hybridized onto the Arraystar Human LncRNA Array v4.0
+PMID:29953524	other:gtex_v6p		hg38	Data from the Genotype-Tissue Expression (GTEx) project release v6p [23] indicate that SNP rs255105 is a cis-expression quantitative trait locus
+PMID:30122881	tcga:htseq_counts			Level 3 RNA-seq data (HTSeq-counts) from 374 HCC tumor specimens and 50 peritumoral liver specimens
+PMID:30151992	array:Arraystar_Human_LncRNA_Array_V3.0			Microarrays were performed using Human LncRNA Array V3.0 (Arraystar, Rockville, Maryland, USA)
+PMID:30867055	array:Affymetrix_HTA2.0			Affymetrix HTA2.0 Array for mRNA and lncRNA
+PMID:30888082	array:Agilent_Human_GE_Microarray_V4.0			Human Gene Expression Microarray V4.0 (Agilent Technology, Palo Alto CA, USA) was used to screen downstream genes of miR-19a-5p
+PMID:31146489	tcga:target_tpm			The osteosarcoma RNA sequencing (RNA-seq) expression data and the corresponding clinical follow-up data were obtained from the public database TARGET (https://ocg.cancer.gov/)
+PMID:31798779	tcga:gdc			was downloaded using the Data Transfer Tool (provided by GDC Apps)
+PMID:31956102	array:GEO_GSE61850+GSE103909			The lncRNA expression profile data were obtained from GSE61850
+PMID:32733537	array:GPL570		GRCh37	We re-annotated probe sets of Affymetrix Hg-U133 Plus 2.0 array by mapping all probes to the human genome (GRCh37) using SeqMap
+PMID:33069246	refseq			Transcript quantification was performed using RSEM (v1.3.0) [58] against all 26,000 genes in NCBI RefSeq database (version date; 2015-07-17)
+PMID:33311454	ensembl			obtained from Ensemble database (http://asia.ensembl.org/index.html)
+PMID:33321875	gencode:35	101		non-coding RNA genes as annotated in the GENCODE version 35
+PMID:33324106	none			
+PMID:33381557	ensembl		GRCh38	The Ensembl human genome browser, GRCh38.p13 (http://asia.ensembl.org/index.html), was used to annotate and classify the lncRNAs and protein-coding genes
+PMID:33509158	ensembl:90	90	hg38	Mapped reads used the StringTie software and Ensembl GTF file(release 90) to obtain gene expression profiles
+PMID:33750353	tcga:tanric			The both lncRNA-sequencing data were downloaded from the TANRIC database [14]
+PMID:34180076	ensembl:85	85	GRCh38	SNPs were assigned to the genes obtained from Ensembl build 85 (only protein-coding genes)
+PMID:34238292	gencode		GRCh38	The lncRNAs were identified based on their annotation information in Genome Reference Consortium Human Build 38 (GRCh38) of the GENCODE database
+PMID:34336943	none		GRCh38	
+PMID:34609019	gencode:26	88	hg38	The transcripts were assembled with the mapped reads by reference annotation (version: Gencode.v26) using Cufflink
+PMID:34737423	array:CapitalBio_Human_LncRNA_Array_v4			A CapitalBio Technology Human LncRNA Array v4 containing probes for approximately 41,000 human lncRNAs
+PMID:34741346	gencode:22	79	hg38	The Gencode database (https://www.gencodegenes.org/) was used for gene annotation of the transcriptome (hg38, V22)
+PMID:34917302	tcga:tcga			RNA-seq expression information, and somatic mutation data of RC patients were obtained from The Cancer Genome Atlas (TCGA) database
+PMID:34938660	array:Arraystar_human_lncRNA_microarray_V5.0			The Arraystar human lncRNA microarray V5.0 was designed for the global profiling of human lncRNA
+PMID:35031021	tcga:tcga			The RNA-seq transcriptomics and clinical metadata for ER-positive breast cancer patients and normal cases (315 samples) were prepared out of the database of The Cancer Genome Atlas (TCGA)
+PMID:35071423	other:noncode+ensembl+gencode			81999 known lncRNAs were identified from the most reliable databases, including NONCODE, Ensembl, and Gencode
+PMID:35116701	gencode			In accordance with the annotation from the GENCODE project (http://www.gencodegenes.org), we obtained the lncRNA expression data
+PMID:35368624	none			
+PMID:35592538	other:TxDb.Hsapiens.UCSC.hg38.knownGene_v3.13.0		hg38	Genomic data in R package of TxDb.Hsapiens.UCSC.hg38.knownGene (v3.13.0) was used as the reference
+PMID:36661684	tcga:gdc			The original transcriptome sequencing data and HCC clinical information were downloaded from The Cancer Genome Atlas (TCGA) website (https://portal.gdc.cancer.gov/
+PMID:37397383	tcga:gdc			A total of 271 RNA-sequence (17 normal and 254 tumor tissues) data were acquired from the TCGA-HNSCC database
+PMID:37482612	tcga:gdc			From the TCGA database (https://portal.gdc.cancer.gov/repository), we obtained the clinical characteristics and transcriptome data of LUAD patients
+PMID:37647290	ensembl			Ensembl (http://ensemblgenomes.org/) offers the human.gtf file, and strawberry Perl was used to discriminate between mRNAs and lncRNAs
+PMID:37746284	tcga:fpkm			The RNA profiles (50 healthy and 374 cancer) were merged based on the fragments per kilobase million format
+PMID:37781080	tcga:gdc			Patient transcriptome data and clinical data were obtained from the Cancer Genome Atlas (TCGA; https://portal.gdc.cancer.gov
+PMID:38355480	tcga:tcga			The RNA-seq data and clinical information of patients with LUAD were extracted from TCGA database
+PMID:38371527	tcga:gdc			The mRNA and lncRNA expression data were obtained from the transcriptomic data using Strawberry Perl
+PMID:38461243	none			
+PMID:38643469	tcga:gdc			Transcriptome RNA sequencing and clinical data of 492 PCa tumor tissues and 51 non-tumor samples were downloaded from TCGA data portal (https://portal.gdc.cancer.gov/)
+PMID:38735964	none			
+PMID:38817877	tcga:gdc			Transcriptome RNA-sequencing data and clinical information of 531 ccRCC tumor tissue and 72 paracancerous tissue data were downloaded from The Cancer Genome Atlas (TCGA) database
+PMID:38988491	none			
+PMID:38988945	tcga:fpkm			The RNA-seq data were presented as fragments per kilobase of exon model per million mapped reads (FPKM), normalized
+PMID:39183405	tcga:gdc			was retrieved from The Cancer Genome Atlas (TCGA, https://portal.gdc.cancer.gov/Repository) repository
+PMID:39698793	none			
+PMID:40066455	tcga:target+gtex_fpkm			RNA sequencing data, along with clinical characteristics of osteosarcoma patients, were obtained from the TARGET database
+PMID:40281132	tcga:tcga			encompassing RNA sequencing (RNA-seq) data, somatic mutation data, and corresponding clinical information, were retrieved from The Cancer Genome Atlas (TCGA) dataset
+PMID:40386064	tcga:tcga			Transcriptome data were sourced from The Cancer Genome Atlas (TCGA) database (http://cancergenome.nih.gov/)
+PMID:40762736	array:Affymetrix_GSE97300			The “AnnaProbe” R package was used to map affymetrix probe IDs to gene symbols
+PMID:41221278	tcga:tcga			The data were retrieved from The Cancer Genome Atlas (TCGA; TCGA-BRCA cohort; https://tcga-data.nci.nih.gov/tcga/)
+PMID:41510073	tcga:tcga			RNA-sequencing (RNA-seq) data and corresponding clinical information for 174 esophageal tissue samples were obtained from TCGA database
+PMID:41730952	gencode:26	88		gene expression was quantified based on the GENECODE 26 annotation
+PMID:42228288	tcga:tcga			RNA sequence data, clinical characteristics and mutation data were extracted from The Cancer Genome Atlas-COAD dataset
+PMID:42388349	ensembl:111	111	GRCh38	Reads were aligned to the GRCh38 (Ensembl release 111) reference genome using STAR (v2.7.9a)
+PMID:42614356	ensembl		GRCh38	using lncRNA transcript annotations from Ensembl
+PMID:42889184	tcga:fpkm			Data on RNA sequencing (FPKM values) and related clinical details for HCC were sourced from the TCGA-LIHC dataset

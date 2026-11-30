@@ -53,9 +53,9 @@ NUM = re.compile(r"^[−–-]?\s*\d+(?:\.\d+)?(?:[eE][−-]?\d+)?$")
 COEF_HEAD = re.compile(r"coef|β|beta", re.I)
 NOT_COEF_HEAD = re.compile(r"\bp\b|p[- ]?value|\bHR\b|hazard|CI\b|95|exp", re.I)
 PRODUCT = re.compile(r"([−–-]?\s*\d+\.\d+)\s*[×*xX∗]\s*(?:the\s+)?(?:expression\s+(?:level\s+)?(?:of\s+)?)?\(?"
-                     r"([A-Za-z][\w.-]*\w)")
+                     r"([A-Za-z][\w.-]*\w)", re.I)
 PRODUCT_R = re.compile(r"(?:expression\s+(?:level\s+)?(?:of\s+)?)?\(?([A-Za-z][\w.-]*\w)\)?\s*(?:expression)?\s*[×*xX∗]\s*"
-                       r"\(?([−–-]?\s*\d+\.\d+)")
+                       r"\(?([−–-]?\s*\d+\.\d+)", re.I)
 RISK = re.compile(r"risk\s*score|prognostic\s+(?:index|score)|risk\s+model", re.I)
 # The first reading of the annotation a paper used: what its text says, with the sentence (fixed before reading).
 STATEMENTS = [

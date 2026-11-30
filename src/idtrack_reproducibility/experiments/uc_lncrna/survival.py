@@ -7,7 +7,7 @@ from scipy import stats
 
 
 def cox1(time, event, x, iters=50, tol=1e-10):
-    """Cox's model with one covariate: dict(beta, se, hr, lo, hi, p (Wald), n, events)."""
+    """Cox's model with one covariate: dict(beta, se, hr, score_chi2, lo, hi, p (Wald), n, events)."""
     t, e, x = (np.asarray(v, dtype=float) for v in (time, event, x))
     keep = np.isfinite(t) & np.isfinite(e) & np.isfinite(x)
     t, e, x = t[keep], e[keep], x[keep]
@@ -15,7 +15,8 @@ def cox1(time, event, x, iters=50, tol=1e-10):
     t, e, x = t[order], e[order], x[order]
     beta = 0.0
     uniq = np.unique(t[e > 0])
-    for _ in range(iters):
+    score_chi2 = float("nan")
+    for it in range(iters):
         w = np.exp(beta * x)
         cw, cwx, cwxx = np.cumsum(w), np.cumsum(w * x), np.cumsum(w * x * x)
         score, info = 0.0, 0.0
@@ -28,6 +29,8 @@ def cox1(time, event, x, iters=50, tol=1e-10):
             info += nd * (s2 / s0 - (s1 / s0) ** 2)
         if info <= 0:
             break
+        if it == 0:
+            score_chi2 = score * score / info  # the score test at beta = 0 (the log-rank test for a binary covariate)
         step = score / info
         beta += step
         if abs(step) < tol:
@@ -35,8 +38,10 @@ def cox1(time, event, x, iters=50, tol=1e-10):
     se = 1 / math.sqrt(info) if info > 0 else float("nan")
     z = beta / se if se == se and se > 0 else float("nan")
     p = 2 * stats.norm.sf(abs(z)) if z == z else float("nan")
-    return dict(beta=beta, se=se, hr=math.exp(beta), lo=math.exp(beta - 1.96 * se) if se == se else float("nan"),
-                hi=math.exp(beta + 1.96 * se) if se == se else float("nan"), p=p, n=int(len(t)), events=int(e.sum()))
+    nan = float("nan")
+    return dict(beta=beta, se=se, hr=math.exp(beta), score_chi2=score_chi2,
+                lo=math.exp(beta - 1.96 * se) if se == se else nan, hi=math.exp(beta + 1.96 * se) if se == se else nan,
+                p=p, n=int(len(t)), events=int(e.sum()))
 
 
 def logrank(time, event, group):

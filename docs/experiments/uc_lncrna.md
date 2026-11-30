@@ -1,0 +1,108 @@
+# Experiment `uc_lncrna`: the non-coding literature made readable
+
+Thousands of papers name a long non-coding RNA by a name that Ensembl's annotation gave it at one release and has since withdrawn: a clone-based name (`RP11-445H22.4`: a clone of the RP11 library and a serial number) or an accession-based name (`AC092718.4`: the sequence accession of a clone and a serial number). Today's tables do not hold these names, and an accession-based name is renumbered when a neighbour on the same clone gets a symbol, so that the same string names another gene at another release. This experiment measures, on the papers themselves and with truths IDTrack did not write, how often each way of reading such a name finds the gene the paper measured, how often it finds another gene, and whether published prognostic signatures written in such names can be computed again, and give the published result, on the cohort they were built on as it is served today.
+
+The code is `idtrack_reproducibility.experiments.uc_lncrna`; its store is `<data root>/experiments/uc_lncrna/` (or `$IDTRACK_UC_LNCRNA_STORE`): `raw/` (every fetched or imported file as it came, with `raw/index.jsonl`), `tables/` (what is read from the papers and the files, independent of IDTrack), `routes/` (the answers of the routes that are not IDTrack), `answers/<version>/` (IDTrack's answers), `scores/<version>/`, `signatures/` and `signatures/<version>/`, `readings/` (the texts the readers read).
+
+## What it measures
+
+- **Reading a name**: for every clone-based or accession-based name of a paper (a *question*: one paper and one name), the gene each route reads it as, against the gene the paper itself says it measured.
+- **The release a paper used**: what the papers' methods say of the annotation that named their genes, read twice (by rule and by a reader), and how often they say it at all.
+- **A published result computed again**: prognostic risk scores (sums of coefficient times expression) published with such names, computed on the same TCGA cohort from the public hub's matrix of today (GENCODE 36), by each route: how many can be computed whole, and whether high-risk patients still have worse overall survival.
+
+## The population
+
+The papers are those of two Europe PMC searches (clone-name tokens with lncRNA terms; accession-name tokens with lncRNA terms; the stored pages of `raw/epmc/search/`) whose title or abstract carries a full clone-based or accession-based name (`papers.CLONE`, `papers.ACCESSION`): 2,672 papers. Their names in the title, the abstract and, for the papers PubMed Central holds in open access, the full text (`fulltext.py`) are the questions.
+
+## The truths
+
+Neither truth is Ensembl's naming read back:
+
+- **`primer`, the paper's own primers.** The qPCR primers (and siRNA sequences) a paper prints for a name, read from its tables and text (`fulltext.py`), matched exactly to every transcript sequence of Ensembl 115 (`primers.py`): the genes whose transcripts hold the forward primer and, downstream, the reverse primer's reverse complement within 3,000 bases. What a sequence matches does not depend on any name. A pair held only in the other order (`pair_swapped`: the primers written the other way, or the antisense partner at the same place) is not a truth; nor a pair whose sequences stand under two labels of the paper, or whose gene the paper names elsewhere as the label of another pair (`claimed_twice`: a pair read under the wrong label). A pair whose primers lie in no transcript of 115 (`none`) or only one of them (`one_primer`) decides nothing and is counted.
+- **`printed`, the Ensembl gene id the paper prints beside the name** (in the same table row, or within 60 characters after the name with no other name between): a second identifier the authors wrote. Where that id is retired, Ensembl's record walked to 115 (`names.Walk`: the gene record, then the transcripts' and translations' record) gives its gene; the tier is stored.
+
+**The instrument's check** (no answer of IDTrack): the same papers' primer pairs for genes named by a current HGNC symbol of one Ensembl gene (reference genes, protein-coding genes) must measure that gene (`tables/controls.tsv`).
+
+**What the truths cannot decide**: a name with no printed primer and no printed id (most questions); a name whose primers lie in no transcript of 115; a name the paper measured with primers of an overlapping gene, which the primers then name instead (counted as the route's error although the paper's intention may have been the name's own gene: the cases are listed).
+
+## Routes
+
+Every route answers every question (`routes.py`, `answers.py`):
+
+| route | what it does |
+| --- | --- |
+| `exact_115` | the name in Ensembl 115's gene table (GENCODE 49) |
+| `hgnc` | HGNC's current set as its multi-symbol checker reads a name: approved, else previous, else alias symbol |
+| `ncbi` | NCBI's gene_info: symbol, else synonym |
+| `two_line` | the two-line recipe for a list without ids: the updated symbol where the updater knows the name, else the exact name |
+| `stated`, `stated_next`, `stated_prev` | the archive table of the release the paper's methods state, of the next and of the previous release (one release off), walked to 115 by Ensembl's record |
+| `era` | the archive table of the newest release at least a year before the paper |
+| `newest` | the newest table that holds the name |
+| `by_hand` | the release found by hand: the release whose table holds the most of the paper's names (all 62 tables from 54 to 115 compared; a tie to the newest) |
+| `release_aware` | the stated release where there is one, else the release found by hand; walked to 115 |
+| `idtrack_undated` | IDTrack's `convert(name)` without a release |
+| `idtrack_recorded` | the same with `allow_bridges=False` (recorded links only) |
+| `idtrack_self_dated` | the paper's names dated by IDTrack's `source_inference` (first release of its band), then `convert(name, from_release=...)` |
+| `idtrack_given` | `convert(name, from_release=<stated release>)` where the paper states one |
+| `idtrack_era` | `convert(name, from_release=<era release>)` (a sensitivity) |
+
+For the signatures the target is the hub's matrix (GENCODE 36, Ensembl 102): `exact_v36` (the term among the matrix's own gene names, the usual way) replaces `exact_115`, the archive routes walk to 102, and IDTrack converts to 102.
+
+## Scoring
+
+One rule scores one answer (`score.outcome`): with the truth a set T of genes and the answer a set A, `right` when A is a non-empty subset of T, `tie` when A meets T and holds another gene, `wrong` when A is non-empty and misses T (harm: the name read as another gene), `none` when the route gives no gene. Shares carry Wilson intervals; differences between IDTrack and another route are paired on the same questions, with a 95 % interval from 2,000 bootstrap draws over papers (`score.py`). Strata: clone-based and accession-based names; `reused` names (the name named more than one gene set over Ensembl's tables) against `stable`; papers that state a release against those that do not; `region=primary` where every truth gene lies on the primary assembly.
+
+## The fold
+
+The unit is the paper, `PMID:<n>`: sealed when `int(sha256("idtrack-fold-2026-11-30:" + unit)[:8], 16) % 2 == 1`. Full texts of both halves are fetched and stored; the sealed half's are not read until the complete run. Every table of truth and of scores carries the `fold` of its paper; IDTrack's accuracy is computed on the open half only.
+
+## The signatures
+
+Chosen by rule before any score was computed (`signatures.py`, `choose`): among the open half's papers whose full text prints a risk score as coefficients (at least three terms, at least one a clone-based or accession-based name; a term is a label some release's table or HGNC holds), those whose title names one TCGA study (`TCGA_STUDIES`) and whose text names the same project most often by its code; ordered by Europe PMC's citation count; the first twelve (`cited`) and the first eight with a clone-based term (`clone`). Each is computed on the hub's STAR FPKM matrix of its project (log2(FPKM + 1)), on primary tumours, one sample per patient, with the hub's overall survival: Cox's hazard ratio per standard deviation of the score and for the high against the low half (median split), with the log-rank test (`survival.py`). The published value it is compared with is read by hand from each paper into `published.tsv` of this package (the training cohort, how the cohort was split, the hazard ratio and log-rank p as printed, the expression measure and annotation as stated, with the sentence).
+
+## Design fixed in advance
+
+- The truths, the routes, the scoring rule, the strata, the fold, the rule choosing the signatures and the named cases (`report.py`) as above.
+- The tables read by hand: `methods_reading.tsv` (a second reading of the methods of 60 open-half papers drawn with seed 20261130, `readings.py`; sha256 `e9703719dff8157cd82bf0517cc9eb96023a393b2c5d747b3f3a6f354f959502`) and `published.tsv` (sha256 `b71867e930a4dd00cfdbba35bac91e1551498f0189928c244980f7f9939b1ef4`).
+
+## The pilot (IDTrack 0.1.3, open half)
+
+Units: a question is one paper and one name; intervals are Wilson intervals over questions, and differences between routes are paired with a bootstrap over papers (`scores/0.1.3/paired.tsv`).
+
+- **Population**: 2,672 papers (open half 1,313, of which 836 open access and 833 with a full text served whole); 3,777 questions on the open half (1,126 clone-based, 2,651 accession-based names). Today's tables answer almost none of them: Ensembl 115's table 1 (0.03 %), HGNC 595 (15.8 %), NCBI 7; the newest archive table that holds the name answers 3,553 (94.1 %), IDTrack without a release 3,538 (93.7 %) (`coverage.tsv`).
+- **The instrument's check**: of 308 primer pairs printed for genes with a current HGNC symbol and held as a pair by a transcript of 115, 295 measure the gene of their label (95.8 %, 92.9 to 97.5 %; `tables/instrument.tsv`): the reading of primers and labels from the texts errs for about one pair in twenty-five.
+- **Primer truth** (175 questions in 99 papers): right by Ensembl 115's table 0; by HGNC 31 (17.7 %, 12.8 to 24.1 %; 4 wrong); by the newest archive table 139 (79.4 %, 72.8 to 84.8 %; 31 wrong); by the release found by hand 135 (77.1 %; 29 wrong); by the release-aware baseline 134 (76.6 %; 28 wrong); by IDTrack without a release 137 (78.3 %, 71.6 to 83.8 %; 31 wrong, 17.7 %), with recorded links only 135, dated by itself 132. IDTrack against the newest table: −1.1 points (−2.8 to 0.0); against the release found by hand: +1.1 (−2.3 to +4.7): level. On the primary assembly (160 questions) the same.
+- **Printed-id truth** (209 questions in 96 papers): Ensembl 115's table 0; HGNC 38 (18.2 %); newest table 180 (86.1 %; 26 wrong); by hand 182 (87.1 %; 22 wrong); release-aware 181 (86.6 %; 21 wrong); IDTrack without a release 176 (84.2 %, 78.7 to 88.5 %; 28 wrong); IDTrack given the stated release, on the 23 questions of papers that state one, 23 of 23.
+- **Names that named more than one gene** (`reused.tsv`): 88 of the 175 primer-truth questions; on them every route that reads archive tables or history is wrong for about a quarter (newest table 24, IDTrack 25), against 7 and 6 of the 87 stable names. In 64 of the 88 the gene the primers measure is one of the name's own readings at some release; there the newest table reads the other reading for 8 (12.5 %, 6.5 to 22.8 %), IDTrack without a release for 9, the release found by hand for 7.
+- **Where wrong answers lie** (`wrong_kinds.tsv`): of IDTrack's 31 wrong answers against the primers, 25 are within 100 kb of the gene the primers measure (in 9 of them the primers measure a protein-coding gene), 5 lie on another chromosome.
+- **The release a paper states**: by the first reading, 44 of the 833 open-half full texts state a GENCODE or Ensembl release (5.3 %, 4.0 to 7.0 %). On the seeded sample of 60, the second reading finds a release in 8 (13.3 %, 6.9 to 24.2 %), the first in 3 of these 8 and in no other paper; the two readings agree on 55 of 60. Most papers name their source (TCGA, a microarray) and no release (`tables/methods_agreement.tsv`).
+- **The signatures** (19 chosen; `signatures/0.1.3/summary.tsv`, `headline.tsv`): every one trained on TCGA (`published.tsv`). Of the 8 written with clone-based names, the matrix's own names (the usual way) compute none whole; HGNC and the two-line recipe 1; the newest archive table 6; the release found by hand 4; the release-aware baseline 3; IDTrack without a release 8 (one through an inferred link to a protein-coding gene), with recorded links only 7. The high-risk half has worse overall survival at p < 0.05, computed whole, by the usual way in 0 of 8, by the newest table in 4, by IDTrack in 5. Of the 11 others (the most cited, with no clone-based term), the usual way computes 8 whole and IDTrack 9, with 8 such associations each.
+
+## How to run
+
+```
+python -m idtrack_reproducibility.experiments.uc_lncrna.fetch imports      # with IDTRACK_UC_LNCRNA_FROM_<ORIGIN>, or the mirror
+python -m idtrack_reproducibility.experiments.uc_lncrna.papers
+python -m idtrack_reproducibility.experiments.uc_lncrna.fetch fulltext --half both
+python -m idtrack_reproducibility.experiments.uc_lncrna.fulltext --half open
+python -m idtrack_reproducibility.experiments.uc_lncrna.primers
+python -m idtrack_reproducibility.experiments.uc_lncrna.truth
+python -m idtrack_reproducibility.experiments.uc_lncrna.routes
+python -m idtrack_reproducibility.experiments.uc_lncrna.answers --graph <human graph> --label <version>   # with IDTrack
+python -m idtrack_reproducibility.experiments.uc_lncrna.score --label <version>
+python -m idtrack_reproducibility.experiments.uc_lncrna.signatures choose
+python -m idtrack_reproducibility.experiments.uc_lncrna.fetch cohorts
+python -m idtrack_reproducibility.experiments.uc_lncrna.signatures routes
+python -m idtrack_reproducibility.experiments.uc_lncrna.answers --graph <human graph> --label <version> --target 102 \
+    --questions <store>/signatures/questions.tsv --out <store>/signatures/<version>/idtrack.tsv
+python -m idtrack_reproducibility.experiments.uc_lncrna.signatures compute --label <version>
+python -m idtrack_reproducibility.experiments.uc_lncrna.readings export
+python -m idtrack_reproducibility.experiments.uc_lncrna.readings agree
+python -m idtrack_reproducibility.experiments.uc_lncrna.report --label <version>
+```
+
+The steps, their order, outputs and measured limits are declared in `steps.py`; the fetched files in the committed manifest `sources.tsv` (path, address, time, bytes, sha256, and whether the source serves the same bytes again).
+
+## What is stored for good and what is rebuilt
+
+Kept for good: `raw/` (Europe PMC's search pages, the full texts of both halves, Ensembl 115's transcript sequences, the hub's gene map, matrices and survival tables) and the two tables read by hand. Rebuilt from them: everything under `tables/`, `routes/`, `signatures/`, `readings/`; when the package changes, only `answers/<version>/`, `scores/<version>/` and `signatures/<version>/`.

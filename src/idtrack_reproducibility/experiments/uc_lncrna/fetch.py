@@ -9,7 +9,8 @@ Usage:
   store with their first fetch's record (`IMPORTS`: the origin's record file, the stored name, the address): Europe
   PMC's search pages of the clone-name and accession-name queries, Ensembl 115's transcript sequences, the Xena GDC
   hub's gene map of GENCODE 36. Each origin is a folder with a record file (`SOURCES.tsv`) of address, time, bytes
-  and sha256; the sha256 is checked on the bytes.
+  and sha256; the sha256 is checked on the bytes. An origin is given by `--from <origin>=<folder>` or by its
+  variable (`ORIGIN_ENV`); without either, its files must already be in the store (from the mirror of the stores).
 - `fulltext`: the full text of every paper of `tables/papers.tsv` that Europe PMC lists in open access, the open half
   first; the sealed half's are stored and not read until the complete run. Asked of NCBI's E-utilities (`efetch`,
   database `pmc`, forty PMCIDs a request, `BATCH`), whose PubMed Central serves the same JATS files as Europe PMC
@@ -62,12 +63,19 @@ def _records(origin, folder):
     return out
 
 
+ORIGIN_ENV = {"noncoding": "IDTRACK_UC_LNCRNA_FROM_NONCODING", "sequence": "IDTRACK_UC_LNCRNA_FROM_SEQUENCE",
+              "cancer": "IDTRACK_UC_LNCRNA_FROM_CANCER"}
+
+
 def imports(origins):
+    for o, env in ORIGIN_ENV.items():
+        if o not in origins and os.environ.get(env):
+            origins[o] = os.environ[env]
     s = ST.Store()
     recs = {o: _records(o, f) for o, f in origins.items()}
     for origin, src, name in IMPORTS:
         if origin not in origins:
-            print("skipped (origin not given)", origin, src)
+            print("skipped (origin not given)" + (" (already stored)" if s.has(name) else ""), origin, src)
             continue
         if src not in recs[origin]:
             # the cancer study's record names its files by address; its local names are prefixed

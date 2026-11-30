@@ -1,0 +1,196 @@
+"""The experiment's headline tables and its named cases, from the stored scores (open half only).
+
+Usage: python -m idtrack_reproducibility.experiments.uc_lncrna.report --label <version>
+
+Writes `scores/<label>/headline.tsv` (per truth and stratum (`all`, `region=primary`, `kind=clone`,
+`kind=accession`, `reused`), the routes of `HEADLINE` with n, share right and share wrong with their Wilson
+intervals), `scores/<label>/reused.tsv` (the names that named more than one gene, against the primers),
+`scores/<label>/wrong_kinds.tsv` (where the wrong answers lie), `tables/instrument.tsv` (the instrument's check),
+`signatures/<label>/summary.tsv`, `scores/<label>/cases.tsv` (the named cases, by the rules of `CASE_RULES`, three per rule with their
+rank) and `signatures/<label>/headline.tsv` (per chosen signature and route of `SIGNATURE_ROUTES`: the terms
+found, whether it can be computed whole, the hazard ratio of the high against the low half and its log-rank p, beside
+the published value of `published.tsv`).
+
+**Named cases** (rules fixed before the cases were read; the count of a name is the number of the open half's
+papers whose title or abstract names it, ties by the papers' summed citations, then by name):
+
+- `only_history`: names with a primer truth that IDTrack without a release reads right and that no current table
+  (`exact_115`, `hgnc`, `ncbi`) reads right;
+- `reused`: names with a primer truth that named more than one gene over Ensembl's releases;
+- `all_wrong`: names with a primer truth that the newest table, the release found by hand and IDTrack without a
+  release all read as another gene.
+"""
+import argparse
+import collections
+import csv
+import os
+import sys
+
+from idtrack_reproducibility.experiments.uc_lncrna import paths as P
+from idtrack_reproducibility.experiments.uc_lncrna import truth as T
+
+HEADLINE = ("exact_115", "hgnc", "ncbi", "two_line", "stated", "stated_next", "era", "newest", "by_hand",
+            "release_aware", "idtrack_undated", "idtrack_recorded", "idtrack_self_dated", "idtrack_given")
+STRATA = ("all", "region=primary", "kind=clone", "kind=accession", "reused", "stable")
+SIGNATURE_ROUTES = ("exact_v36", "hgnc", "two_line", "newest", "by_hand", "release_aware", "idtrack_undated",
+                    "idtrack_recorded", "idtrack_self_dated")
+CASE_RULES = ("only_history", "reused", "all_wrong")
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--label", required=True)
+    args = ap.parse_args(argv)
+    rates = T.read_tsv_path(P.scores(args.label, "rates.tsv"))
+    head = [r for r in rates if r["route"] in HEADLINE and r["stratum"] in STRATA]
+    head.sort(key=lambda r: (r["truth"], STRATA.index(r["stratum"]), HEADLINE.index(r["route"])))
+    T.write_to(P.scores(args.label, "headline.tsv"), head)
+    # named cases
+    papers = {r["unit"]: r for r in T.read("papers.tsv")}
+    count, cites = collections.Counter(), collections.Counter()
+    for r in T.read("abstract_names.tsv"):
+        if papers[r["unit"]]["fold"] == "open":
+            count[r["name"]] += 1
+            cites[r["name"]] += int(papers[r["unit"]]["cited"] or 0)
+    lines = [x for x in T.read_tsv_path(P.scores(args.label, "lines.tsv")) if x["truth"] == "primer"]
+    by = collections.defaultdict(dict)
+    for x in lines:
+        by[(x["unit"], x["name"])][x["route"]] = x
+    readings = {r["name"]: r for r in T.read_tsv_path(P.routes("readings.tsv"))}
+    picks = collections.defaultdict(list)
+    for (u, n), o in by.items():
+        oc = {k: v["outcome"] for k, v in o.items()}
+        if oc.get("idtrack_undated") == "right" and all(oc.get(k) != "right" for k in ("exact_115", "hgnc", "ncbi")):
+            picks["only_history"].append((u, n))
+        if readings.get(n, {}).get("n_readings", "0") not in ("0", "1"):
+            picks["reused"].append((u, n))
+        if all(oc.get(k) == "wrong" for k in ("newest", "by_hand", "idtrack_undated")):
+            picks["all_wrong"].append((u, n))
+    cases = []
+    for rule in CASE_RULES:
+        ranked = sorted(picks[rule], key=lambda k: (-count[k[1]], -cites[k[1]], k[1], k[0]))
+        for i, (u, n) in enumerate(ranked[:3], 1):
+            o = by[(u, n)]
+            cases.append(dict(rule=rule, rank=i, of=len(ranked), unit=u, name=n, papers=count[n], cited=cites[n],
+                              primer_genes=o["newest"]["truth_genes"],
+                              exact_115=o["exact_115"]["answer"], hgnc=o["hgnc"]["answer"],
+                              newest=o["newest"]["answer"], by_hand=o["by_hand"]["answer"],
+                              idtrack_undated=o["idtrack_undated"]["answer"],
+                              idtrack_given=o.get("idtrack_given", {}).get("answer", ""),
+                              readings=readings.get(n, {}).get("readings", "")))
+    T.write_to(P.scores(args.label, "cases.tsv"), cases)
+    # signatures
+    path = P.signatures(args.label, "scores.tsv")
+    if os.path.exists(path):
+        pub = {}
+        pp = os.path.join(HERE, "published.tsv")
+        if os.path.exists(pp):
+            pub = {r["unit"]: r for r in csv.DictReader(open(pp), delimiter="\t")}
+        choice = {r["unit"]: r for r in T.read("signature_choice.tsv")}
+        out = []
+        for r in T.read_tsv_path(path):
+            if r["route"] not in SIGNATURE_ROUTES:
+                continue
+            p = pub.get(r["unit"], {})
+            out.append(dict(unit=r["unit"], stratum=choice.get(r["unit"], {}).get("stratum", ""),
+                            project=r["project"], route=r["route"], terms=r["terms"], found=r["found"],
+                            complete=r["complete"], missing=r["missing"], hr_median=r.get("hr_median", ""),
+                            p_logrank=r.get("p_logrank", ""), hr_sd=r.get("hr_sd", ""), p_sd=r.get("p_sd", ""),
+                            published_cohort=p.get("cohort", ""), published_hr_kind=p.get("hr_kind", ""),
+                            published_hr=p.get("hr", ""), published_p=p.get("p", ""), published_km_p=p.get("km_p", "")))
+        T.write_to(P.signatures(args.label, "headline.tsv"), out)
+    instrument()
+    wrong_kinds(args.label, lines)
+    reused(args.label, by, readings)
+    signature_summary(args.label)
+    print(len(head), "headline rows;", len(cases), "cases")
+
+
+def instrument():
+    """`tables/instrument.tsv`: the primer pairs of reference and other named genes (`truth.py`, controls) by class,
+    and how many of those held as a pair measure the gene of their label (no answer of IDTrack)."""
+    c = T.read("controls.tsv")
+    rows = []
+    for cls in ("pair", "pair_swapped", "one_primer", "none", "all"):
+        x = [r for r in c if cls == "all" or r["cls"] == cls]
+        rows.append(dict(cls=cls, pairs=len(x), papers=len({r["unit"] for r in x}),
+                         measure_label=sum(r["measures_it"] == "1" for r in x),
+                         only_label=sum(r["only_it"] == "1" for r in x)))
+    T.write("instrument.tsv", rows)
+
+
+def wrong_kinds(label, lines):
+    """`scores/<label>/wrong_kinds.tsv`: each route's wrong answers against the primer truth, by where the answered
+    gene lies from the truth's genes at 115 (`within_100kb`, `within_1mb`, `farther`, `other_chromosome`) and by the
+    truth's biotype."""
+    import gzip
+    pos = {}
+    with gzip.open(P.gene_table(P.SNAPSHOT), "rt") as fh:
+        for r in csv.DictReader(fh, delimiter="\t"):
+            pos[r["gene_id"]] = (r["seqname"], int(r["start"]), int(r["end"]), r["gene_biotype"])
+    out = collections.Counter()
+    for x in lines:
+        if x["outcome"] != "wrong":
+            continue
+        tg = [pos[g] for g in x["truth_genes"].split("|") if g in pos]
+        ag = [pos[g] for g in x["answer"].split("|") if g in pos]
+        best = "other_chromosome"
+        for t in tg:
+            for a in ag:
+                if a[0] != t[0]:
+                    continue
+                d = max(0, max(a[1], t[1]) - min(a[2], t[2]))
+                k = "within_100kb" if d <= 100_000 else "within_1mb" if d <= 1_000_000 else "farther"
+                order = ("within_100kb", "within_1mb", "farther", "other_chromosome")
+                if order.index(k) < order.index(best):
+                    best = k
+        bt = "protein_coding" if any(t[3] == "protein_coding" for t in tg) else (tg[0][3] if tg else "")
+        out[(x["route"], best, bt)] += 1
+    T.write_to(P.scores(label, "wrong_kinds.tsv"), [dict(route=r, where=w, truth_biotype=b, n=n)
+                                                     for (r, w, b), n in sorted(out.items())],
+               ["route", "where", "truth_biotype", "n"])
+
+
+def reused(label, by, readings):
+    """`scores/<label>/reused.tsv`: every question with a primer truth whose name named more than one gene over
+    Ensembl's releases: whether the gene the primers measure is one of the name's readings (and at which releases),
+    and the outcome of the newest table, the release found by hand and IDTrack's routes."""
+    out = []
+    for (u, n), o in sorted(by.items()):
+        rd = readings.get(n, {})
+        if rd.get("n_readings", "0") in ("0", "1"):
+            continue
+        truth = set(o["newest"]["truth_genes"].split("|"))
+        at = [part.split("@")[1] for part in rd["readings"].split(" ; ")
+              if set(part.split("@")[0].split("|")) & truth]
+        out.append(dict(unit=u, name=n, primer_genes="|".join(sorted(truth)), truth_is_a_reading=int(bool(at)),
+                        truth_read_at="|".join(at), readings=rd["readings"],
+                        **{k: o[k]["outcome"] for k in ("exact_115", "hgnc", "newest", "by_hand", "release_aware",
+                                                         "idtrack_undated", "idtrack_self_dated") if k in o}))
+    T.write_to(P.scores(label, "reused.tsv"), out)
+
+
+def signature_summary(label):
+    """`signatures/<label>/summary.tsv`: per route, the signatures computed whole, and those whose high-risk half has
+    worse overall survival at p < 0.05 (log-rank) on the whole cohort, computed whole and on the terms found."""
+    path = P.signatures(label, "scores.tsv")
+    if not os.path.exists(path):
+        return
+    rows = T.read_tsv_path(path)
+    out = []
+    for rt in sorted({r["route"] for r in rows}):
+        x = [r for r in rows if r["route"] == rt]
+
+        def worse(r):
+            return r.get("hr_median") not in ("", None) and float(r["hr_median"]) > 1 and float(r["p_logrank"]) < 0.05
+
+        out.append(dict(route=rt, signatures=len(x), whole=sum(r["complete"] == "1" for r in x),
+                        none_found=sum(r["found"] == "0" for r in x),
+                        worse_whole=sum(worse(r) and r["complete"] == "1" for r in x),
+                        worse_found=sum(worse(r) for r in x)))
+    T.write_to(P.signatures(label, "summary.tsv"), out)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

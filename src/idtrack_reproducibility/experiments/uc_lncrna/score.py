@@ -83,8 +83,8 @@ def regions():
 def strata(line):
     yield "all"
     yield f"kind={line['kind']}"
-    yield "reused" if line["reused"] == "1" else "stable"
-    yield "stated" if line["stated"] == "1" else "unstated"
+    yield "reused" if str(line["reused"]) == "1" else "stable"
+    yield "stated" if str(line["stated"]) == "1" else "unstated"
     if line["region"] == "primary":
         yield "region=primary"
     else:
