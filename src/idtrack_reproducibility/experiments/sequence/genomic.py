@@ -79,13 +79,13 @@ def built_paths(org, rel):
     return base + ".built.tsv.gz", base + ".built.fa.gz"
 
 
-def make(org, rel, genes, gtf, genome):
+def make(org, rel, genes, gtf, genome, force=False):
     """Build the transcripts of `genes` at `rel`; returns (table path, FASTA path, genes built, genes not built).
-    Kept if they exist."""
+    Kept if they exist, unless `force`."""
     from idtrack_reproducibility.harness import harness_lib as H
 
     table, fa = built_paths(org, rel)
-    if os.path.exists(table) and os.path.exists(fa):
+    if os.path.exists(table) and os.path.exists(fa) and not force:
         have = {r["gene_id"] for r in H.read_tsv(table)}
         return table, fa, have, set(genes) - have
     txs = exons_of(gtf, set(genes))

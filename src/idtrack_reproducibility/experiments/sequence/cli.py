@@ -24,7 +24,8 @@ def main(argv=None):
     ap.add_argument("--drop-index", action="store_true", help="align: remove each genome index after its alignment")
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--releases", help="projection: first:last release")
-    ap.add_argument("--force", action="store_true", help="align: align again where an alignment is stored")
+    ap.add_argument("--force", action="store_true",
+                    help="sequences, align: make the tables and alignments again where they are stored")
     a = ap.parse_args(argv)
     P.configure(a.scope, a.thresholds)
     for org in a.organism:
@@ -35,7 +36,7 @@ def main(argv=None):
         elif a.step in ("plan", "fetch"):
             P.step_plan(org, a.scope, dry=a.step == "plan")
         elif a.step == "sequences":
-            P.step_sequences(org, a.scope)
+            P.step_sequences(org, a.scope, force=a.force)
         elif a.step == "align":
             P.step_align(org, a.scope, a.threads, drop_index=a.drop_index, force=a.force)
         elif a.step == "evaluate":

@@ -268,10 +268,10 @@ def genome_of(org, asm):
     return S.local(E.genome_file(org, last)[0])
 
 
-def step_sequences(org, scope):
+def step_sequences(org, scope, force=False):
     old, targets = releases_of(org, scope)
     for r in sorted(set(old) | set(targets)):
-        FA.make_table(org, r, transcript_sources(org, r))
+        FA.make_table(org, r, transcript_sources(org, r), force=force)
     q = H.read_tsv(os.path.join(products(org), "queries.tsv.gz"))
     by_rel = collections.defaultdict(set)
     want = collections.defaultdict(set)  # (release, gene) -> assemblies of its targets
@@ -292,7 +292,7 @@ def step_sequences(org, scope):
         sources = transcript_sources(org, rel)
         if missing and scope != "pilot":
             gtf = S.local(E.gtf_file(org, rel)[0])
-            _, fa, built, not_built = GN.make(org, rel, missing, gtf, genome_of(org, assembly_of(org, rel)))
+            _, fa, built, not_built = GN.make(org, rel, missing, gtf, genome_of(org, assembly_of(org, rel)), force=force)
             report["built"][rel], report["not_built"][rel] = len(built), len(not_built)
             sources = sources + [fa]
             table = FA.read_table(org, rel)

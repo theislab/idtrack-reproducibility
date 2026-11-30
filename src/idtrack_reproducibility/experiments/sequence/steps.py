@@ -28,12 +28,12 @@ STEPS = [
     Step("sequences", ".cli", "the transcript tables, transcripts built from GTF and genome, the queries per assembly",
          args=("sequences",) + FULL + ("--organism", "{organism}"), organisms=ORGANISMS,
          writes=("derived/{organism}/transcripts/*.tsv.gz", "derived/{organism}/full/queries_*.fa",
-                 f"{P}/sequences.json"), after=("units",), memory_gb=2, hours=1.5,
+                 f"{P}/sequences.json"), after=("units",), memory_gb=2, hours=1.5, force="--force",
          measured="human 16:36 minutes and 0.66 GB at most with its tables stored (the spine's job); about 40 minutes "
                   "when the tables are made (the job idtrack_ms_sequence_full_homo_sapiens)"),
     Step("align", ".cli", "minimap2 of the transcripts to the genome of every target assembly (indexes removed after)",
          args=("align",) + FULL + ("--organism", "{organism}", "--threads", "8", "--drop-index"),
-         organisms=ORGANISMS, writes=("derived/{organism}/full/alignments_*.paf", f"{P}/align.json"),
+         organisms=ORGANISMS, writes=("derived/{organism}/full/alignments_*.paf", f"{P}/align.json"), force="--force",
          after=("sequences",), env="exp_sequence", cores=8, memory_gb=37, hours=0.5,
          measured="the jobs idtrack_ms_sequence_full_<organism>: an index 80 to 100 s and 18.5 GB at most (29.5 GB "
                   "for the NCBI36 and NCBIM37 toplevel genomes), an alignment under 2 minutes; seconds where stored"),

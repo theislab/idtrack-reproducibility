@@ -71,10 +71,11 @@ def table_path(org, rel):
     return os.path.join(S.root(), "derived", org, "transcripts", f"{rel}.tsv.gz")
 
 
-def make_table(org, rel, files):
-    """Write the transcript table of a release from its stored FASTA files; returns its path (kept if it exists)."""
+def make_table(org, rel, files, force=False):
+    """Write the transcript table of a release from its stored FASTA files; returns its path (kept if it exists,
+    unless `force`)."""
     out = table_path(org, rel)
-    if os.path.exists(out):
+    if os.path.exists(out) and not force:
         return out
     os.makedirs(os.path.dirname(out), exist_ok=True)
     rows, seen = [], set()
