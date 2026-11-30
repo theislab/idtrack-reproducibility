@@ -419,12 +419,19 @@ def cmd_fetch(names, compare_only=False, out=print):
     check each store against its manifest."""
     from idtrack_reproducibility.experiments import spine
     status = 0
+    if not compare_only:
+        # every store a fetching step of these experiments writes or reads, its own and those of the steps it waits
+        # for in other experiments, is seeded from the mirror before any step runs: a step run first would ask the
+        # network for what the mirror holds
+        stores = list(dict.fromkeys(list(names) + [u.experiment for u in spine.select(list(names)).values()]))
+        for n in stores:
+            if read_manifest(n) is not None:
+                seed(n, out=out)
     for n in names:
         if read_manifest(n) is None:
             out(f"{n}: no manifest (experiments/{n}/fetched.tsv); nothing to check")
             continue
         if not compare_only:
-            seed(n, out=out)
             fetchers = [i for i, u in spine.select([n]).items() if u.step.fetches and u.experiment == n]
             if fetchers:  # with the steps they wait for (a list to fetch can be a step's output)
                 spine.cmd_run(fetchers)

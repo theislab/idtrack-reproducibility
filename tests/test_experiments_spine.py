@@ -397,6 +397,23 @@ def test_the_mirror_takes_a_table_store_of_folders_per_list_with_its_rows(root, 
     assert got[0].startswith("list_id\t") and len(got) == 3
     assert {r["path"]: c for c, _, r in SO.compare("demo")} == {p: "same" for p in files}
 
+
+def test_fetch_seeds_every_store_before_a_step_runs(root, monkeypatch):
+    """A fetching step that waits for another experiment's fetching step: both stores are taken from the mirror
+    before either step runs, so neither asks the network for what the mirror holds."""
+    import types
+    calls = []
+    unit = lambda e, f: types.SimpleNamespace(experiment=e, step=types.SimpleNamespace(fetches=f))  # noqa: E731
+    sel = {"other:fetch": unit("other", True), "demo:fetch": unit("demo", True)}
+    monkeypatch.setattr(SO, "read_manifest", lambda n, path=None: [])
+    monkeypatch.setattr(SO, "seed", lambda n, out=print: calls.append(("seed", n)))
+    monkeypatch.setattr(SO, "compare", lambda n: [])
+    monkeypatch.setattr(SO, "write_check", lambda n, res, out=print: None)
+    monkeypatch.setattr(S, "select", lambda targets, only=False: dict(sel))
+    monkeypatch.setattr(S, "cmd_run", lambda ids, only=False, force=False: calls.append(("run", tuple(ids))))
+    assert SO.cmd_fetch(["demo"], out=lambda *a: None) == 0
+    assert calls[:2] == [("seed", "demo"), ("seed", "other")] and calls[2][0] == "run"
+
 def test_the_command_group_is_wired():
     r = subprocess.run([sys.executable, "-m", "idtrack_reproducibility.cli", "experiments", "--help"],
                        capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=S.SRC))
