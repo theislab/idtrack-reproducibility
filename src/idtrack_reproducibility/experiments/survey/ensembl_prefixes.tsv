@@ -1,0 +1,269 @@
+prefix	species
+ENS	Homo sapiens
+ENSABR	Anser brachyrhynchus
+ENSACA	Anolis carolinensis
+ENSACC	Aquila chrysaetos chrysaetos
+ENSACD	Anser cygnoides
+ENSACI	Amphilophus citrinellus
+ENSACL	Astatotilapia calliptera
+ENSACO	Amazona collaria
+ENSACU	Athene cunicularia
+ENSAHA	Apteryx haastii
+ENSAME	Ailuropoda melanoleuca
+ENSAMX	Astyanax mexicanus
+ENSANA	Aotus nancymaae
+ENSANI	Accipiter nisus
+ENSAOC	Amphiprion ocellaris
+ENSAOW	Apteryx owenii
+ENSAPE	Amphiprion percula
+ENSAPL	Anas platyrhynchos|Anas platyrhynchos platyrhynchos
+ENSAPO	Acanthochromis polyacanthus
+ENSARW	Apteryx rowi
+ENSATE	Anabas testudineus
+ENSAZO	Anas zonorhyncha
+ENSBBB	Bison bison bison
+ENSBGR	Bos grunniens
+ENSBIX	Bos indicus x Bos taurus
+ENSBJA	Buteo japonicus
+ENSBMS	Balaenoptera musculus
+ENSBMU	Bos mutus
+ENSBOB	Bubo bubo
+ENSBSL	Betta splendens
+ENSBTA	Bos taurus
+ENSCAB	Chelonoidis abingdonii
+ENSCAF	Canis lupus dingo|Canis lupus familiaris
+ENSCAN	Colobus angolensis palliatus
+ENSCAP	Cavia aperea
+ENSCAR	Carassius auratus
+ENSCAT	Cercocebus atys
+ENSCCA	Cebus imitator
+ENSCCE	Cyanistes caeruleus
+ENSCCN	Castor canadensis
+ENSCCR	Cyprinus carpio|Cyprinus carpio carpio
+ENSCDR	Camelus dromedarius
+ENSCGO	Cottoperca gobio
+ENSCGR	Cricetulus griseus
+ENSCHA	Clupea harengus|Scleropages formosus
+ENSCHI	Capra hircus
+ENSCHO	Choloepus hoffmanni
+ENSCHY	Cervus hanglu yarkandensis
+ENSCIN	Ciona intestinalis
+ENSCJA	Callithrix jacchus
+ENSCJP	Coturnix japonica
+ENSCLA	Chinchilla lanigera
+ENSCLM	Cyclopterus lumpus
+ENSCMI	Callorhinchus milii
+ENSCMM	Cairina moschata domestica
+ENSCMU	Corvus moneduloides
+ENSCPB	Chrysemys picta bellii
+ENSCPG	Calidris pygmaea
+ENSCPI	Chrysolophus pictus
+ENSCPO	Cavia porcellus
+ENSCPR	Crocodylus porosus
+ENSCPU	Calidris pugnax
+ENSCPV	Camarhynchus parvulus
+ENSCRF	Cyanoderma ruficeps
+ENSCSA	Chlorocebus sabaeus
+ENSCSAV	Ciona savignyi
+ENSCSE	Cynoglossus semilaevis
+ENSCSR	Chelydra serpentina
+ENSCUS	Catharus ustulatus
+ENSCVA	Cyprinodon variegatus
+ENSCWA	Catagonus wagneri
+ENSDAR	Danio rerio
+ENSDCD	Denticeps clupeoides
+ENSDLA	Dicentrarchus labrax
+ENSDLE	Delphinapterus leucas
+ENSDNO	Dasypus novemcinctus
+ENSDNV	Dromaius novaehollandiae
+ENSDOR	Dipodomys ordii
+ENSEAS	Equus asinus
+ENSEBU	Eptatretus burgeri
+ENSECA	Equus caballus
+ENSECR	Erpetoichthys calabaricus
+ENSEEE	Electrophorus electricus
+ENSEEU	Erinaceus europaeus
+ENSEGO	Erythrura gouldiae
+ENSELU	Esox lucius
+ENSENL	Echeneis naucrates
+ENSETE	Echinops telfairi
+ENSFAL	Ficedula albicollis
+ENSFCA	Felis catus
+ENSFCT	Felis catus
+ENSFDA	Fukomys damarensis
+ENSFHE	Fundulus heteroclitus
+ENSFTI	Falco tinnunculus
+ENSGAA	Gasterosteus aculeatus aculeatus
+ENSGAC	Gasterosteus aculeatus
+ENSGAF	Gambusia affinis
+ENSGAG	Gopherus agassizii
+ENSGAL	Gallus gallus
+ENSGEV	Gopherus evgoodei
+ENSGFO	Geospiza fortis
+ENSGGO	Gorilla gorilla gorilla
+ENSGMO	Gadus morhua
+ENSGWI	Gouania willdenowi
+ENSHBU	Haplochromis burtoni
+ENSHCO	Hippocampus comes
+ENSHGLF	Heterocephalus glaber
+ENSHHU	Hucho hucho
+ENSIPU	Ictalurus punctatus
+ENSIUO	Mus musculus domesticus
+ENSJHY	Junco hyemalis
+ENSJJA	Jaculus jaculus
+ENSKMA	Kryptolebias marmoratus
+ENSLAC	Latimeria chalumnae
+ENSLAF	Loxodonta africana
+ENSLBE	Labrus bergylta
+ENSLCA	Lates calcarifer
+ENSLCN	Lynx canadensis
+ENSLCO	Lepidothrix coronata
+ENSLCR	Larimichthys crocea
+ENSLLE	Leptobrachium leishanense
+ENSLLT	Laticauda laticaudata
+ENSLOC	Lepisosteus oculatus
+ENSLSD	Lonchura striata domestica
+ENSLUM	Mus musculus musculus
+ENSMAL	Monopterus albus
+ENSMAM	Mastacembelus armatus
+ENSMAU	Mesocricetus auratus
+ENSMCS	Malurus cyaneus samueli
+ENSMEU	Notamacropus eugenii
+ENSMFA	Macaca fascicularis
+ENSMGA	Meleagris gallopavo
+ENSMIC	Microcebus murinus
+ENSMLE	Mandrillus leucophaeus
+ENSMLU	Myotis lucifugus
+ENSMMD	Myripristis murdjan
+ENSMMM	Marmota marmota marmota
+ENSMMN	Monodon monoceros
+ENSMMO	Mola mola
+ENSMMS	Moschus moschiferus
+ENSMMU	Macaca mulatta
+ENSMNE	Macaca nemestrina
+ENSMOC	Microtus ochrogaster
+ENSMOD	Monodelphis domestica
+ENSMPU	Mustela putorius furo
+ENSMSI	Mus spicilegus
+ENSMSP	Mus spretus
+ENSMUG	Meriones unguiculatus
+ENSMUN	Melopsittacus undulatus
+ENSMUS	Mus musculus
+ENSMVI	Manacus vitellinus
+ENSMZE	Maylandia zebra
+ENSNBR	Neolamprologus brichardi
+ENSNFU	Nothobranchius furzeri
+ENSNGA	Nannospalax galili
+ENSNLE	Nomascus leucogenys
+ENSNME	Numida meleagris
+ENSNML	Neogobius melanostomus
+ENSNNA	Naja naja
+ENSNPE	Nothoprocta perdicaria
+ENSNSU	Notechis scutatus
+ENSNVI	Neovison vison
+ENSOAB	Oreochromis aureus
+ENSOAN	Ornithorhynchus anatinus
+ENSOAR	Ovis aries
+ENSOCU	Oryctolagus cuniculus
+ENSODE	Octodon degus
+ENSOGA	Otolemur garnettii
+ENSOJA	Oryzias javanicus
+ENSOKI	Oncorhynchus kisutch
+ENSOME	Oryzias melastigma
+ENSOMY	Oncorhynchus mykiss
+ENSONI	Oreochromis niloticus
+ENSOPR	Ochotona princeps
+ENSORL	Oryzias latipes
+ENSOSI	Oryzias sinensis
+ENSOSU	Otus sunia
+ENSOTS	Oncorhynchus tshawytscha
+ENSPAN	Papio anubis
+ENSPCA	Procavia capensis
+ENSPCE	Pelusios castaneus
+ENSPCI	Phascolarctos cinereus
+ENSPCL	Phasianus colchicus
+ENSPCO	Propithecus coquereli
+ENSPCT	Physeter catodon
+ENSPEM	Peromyscus maniculatus bairdii
+ENSPFO	Poecilia formosa
+ENSPKI	Paramormyrops kingsleyae
+ENSPLA	Poecilia latipinna
+ENSPLO	Panthera leo
+ENSPMA	Petromyzon marinus
+ENSPME	Poecilia mexicana
+ENSPMG	Periophthalmus magnuspinnatus
+ENSPMJ	Parus major
+ENSPMR	Podarcis muralis
+ENSPNA	Pygocentrus nattereri
+ENSPNY	Pundamilia nyererei
+ENSPPA	Pan paniscus
+ENSPPR	Panthera pardus
+ENSPPY	Pongo abelii
+ENSPRE	Poecilia reticulata
+ENSPRN	Parambassis ranga
+ENSPSI	Pelodiscus sinensis
+ENSPSM	Prolemur simus
+ENSPSN	Phocoena sinus
+ENSPST	Pavo cristatus
+ENSPTE	Piliocolobus tephrosceles
+ENSPTI	Panthera tigris altaica
+ENSPTR	Pan troglodytes
+ENSPTX	Pseudonaja textilis
+ENSPVA	Pteropus vampyrus
+ENSPVI	Pogona vitticeps
+ENSRBI	Rhinopithecus bieti
+ENSRFE	Rhinolophus ferrumequinum
+ENSRNO	Rattus norvegicus
+ENSRRO	Rhinopithecus roxellana
+ENSSAN	Sinocyclocheilus anshuiensis
+ENSSAR	Sorex araneus
+ENSSAU	Sparus aurata
+ENSSBO	Saimiri boliviensis boliviensis
+ENSSCA	Serinus canaria
+ENSSCU	Struthio camelus australis
+ENSSDA	Spermophilus dauricus
+ENSSDU	Seriola dumerili
+ENSSFA	Salarias fasciatus
+ENSSGR	Sinocyclocheilus grahami
+ENSSHA	Sarcophilus harrisii
+ENSSHB	Strigops habroptila
+ENSSLD	Seriola lalandi dorsalis
+ENSSLU	Sander lucioperca
+ENSSMA	Scophthalmus maximus
+ENSSMR	Salvator merianae
+ENSSOC	Strix occidentalis caurina
+ENSSOR	Sphaeramia orbicularis
+ENSSPA	Stegastes partitus
+ENSSPU	Sphenodon punctatus
+ENSSRH	Sinocyclocheilus rhinocerous
+ENSSSA	Salmo salar
+ENSSSC	Sus scrofa
+ENSSSU	Suricata suricatta
+ENSSTO	Ictidomys tridecemlineatus
+ENSSTU	Salmo trutta
+ENSSVL	Sciurus vulgaris
+ENSTBE	Tupaia belangeri
+ENSTCU	Mus musculus castaneus
+ENSTGE	Theropithecus gelada
+ENSTGU	Taeniopygia guttata
+ENSTMT	Terrapene carolina triunguis
+ENSTNI	Tetraodon nigroviridis
+ENSTRU	Takifugu rubripes
+ENSTSY	Carlito syrichta
+ENSTTR	Tursiops truncatus
+ENSUAM	Ursus americanus
+ENSUMA	Ursus maritimus
+ENSUMU	Mus musculus molossinus
+ENSUOD	Sus scrofa domesticus
+ENSUPA	Urocitellus parryii
+ENSUTT	Ursus thibetanus thibetanus
+ENSVKK	Varanus komodoensis
+ENSVPA	Vicugna pacos
+ENSVUR	Vombatus ursinus
+ENSVVU	Vulpes vulpes
+ENSXCO	Xiphophorus couchianus
+ENSXET	Xenopus tropicalis
+ENSXMA	Xiphophorus maculatus
+ENSZAL	Zonotrichia albicollis
+ENSZCA	Zalophus californianus
+ENSZLM	Zosterops lateralis melanops

@@ -1,0 +1,125 @@
+"""The dating: IDTrack's source inference on each list's ids and, apart, on its symbols (docs/experiments/survey.md,
+"The dating").
+
+Usage (in the environment of the IDTrack tree, its checkout on the path):
+
+    python -m idtrack_reproducibility.experiments.survey.dating --readings <readings.jsonl> --out <datings.jsonl>
+        --graph homo_sapiens=<graph.npz> --graph mus_musculus=<graph.npz> ...
+
+Each reading (one row of `readings.jsonl`, written by `survey.pilot read`) names the list's main organism, its
+unversioned Ensembl gene ids and its symbols. For a list whose organism has a graph, `API.source_inference(...,
+mode="release")` is asked once on the ids and once on the symbols; a list with neither is recorded without a dating.
+Lists of the same content (the same ids and symbols, as the samples of one series often are) are dated once and the
+dating is given to each (`content`, the sha256 of the identifiers). The output has one row per list (`SCHEMA`); a run
+that is interrupted continues where it stopped (lists already in the output are skipped). Nothing is written beside the
+graphs.
+"""
+import argparse
+import hashlib
+import json
+import os
+import sys
+import time
+
+SCHEMA = [
+    ("list", "the list: `<accession>/<file name>` in the store"),
+    ("series", "the series' accession"),
+    ("where", "`series`, or the sample's accession the list belongs to"),
+    ("organism", "the list's main organism (from its Ensembl ids; for a list of symbols, the series' single organism)"),
+    ("content", "sha256 of the list's ids and symbols (lists of one content are dated once)"),
+    ("graph", "the graph's file name"),
+    ("idtrack", "the IDTrack version that dated it"),
+    ("{kind}_n", "distinct ids (kind `ids`) or symbols (kind `symbols`) given"),
+    ("{kind}_found", "distinct identifiers counted at one release at least"),
+    ("{kind}_not_found", "distinct strings counted at no release"),
+    ("{kind}_best", "the release with most identifiers (the band's first)"),
+    ("{kind}_count_best", "identifiers found at the best release"),
+    ("{kind}_band", "the releases the list cannot tell apart from the best (sorted)"),
+    ("{kind}_band_lo", "the band's first release"),
+    ("{kind}_band_hi", "the band's last release"),
+    ("{kind}_band_n", "the band's size in releases"),
+    ("{kind}_margin", "the best count minus the count of the best release outside the band (None: every release in it)"),
+    ("{kind}_seconds", "seconds of the inference"),
+    ("{kind}_error", "the error's type and message where the inference raised"),
+]
+KINDS = ("ids", "symbols")
+
+
+def content_of(reading):
+    h = hashlib.sha256()
+    for kind in KINDS:
+        for x in reading.get(kind) or []:
+            h.update(x.encode() + b"\n")
+        h.update(b"--\n")
+    return h.hexdigest()
+
+
+def date_one(api, values):
+    out = {}
+    if not values:
+        return dict(n=0)
+    t0 = time.monotonic()
+    try:
+        inf = api.source_inference(values, mode="release")
+    except Exception as e:  # noqa: BLE001  (a list none of whose strings counts raises; recorded, not fatal)
+        return dict(n=len(values), error=f"{type(e).__name__}: {e}"[:300], seconds=round(time.monotonic() - t0, 2))
+    band = sorted(int(x) for x in inf.band)
+    out.update(n=len(values), found=inf.identifiers, not_found=inf.not_found, best=int(inf.band[0]),
+               count_best=int(inf.counts[0][1]), band=band, band_lo=band[0], band_hi=band[-1], band_n=len(band),
+               margin=inf.margin, seconds=round(time.monotonic() - t0, 2))
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--readings", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--graph", action="append", default=[], help="organism=path (repeat)")
+    ap.add_argument("--organisms", default=None, help="comma-separated: date only these organisms' lists")
+    a = ap.parse_args(argv)
+    graphs = dict(g.split("=", 1) for g in a.graph)
+    only = set(a.organisms.split(",")) if a.organisms else None
+    import idtrack
+    from idtrack import API
+    with open(a.readings) as fh:
+        readings = [json.loads(x) for x in fh if x.strip()]
+    done, by_content = set(), {}
+    if os.path.exists(a.out):
+        with open(a.out) as fh:
+            for x in fh:
+                if x.strip():
+                    r = json.loads(x)
+                    done.add(r["list"])
+                    by_content[(r["organism"], r["content"])] = r
+    apis = {}
+    with open(a.out, "a") as out:
+        for rd in readings:
+            org = rd.get("organism")
+            if rd["list"] in done or not org or org not in graphs or (only and org not in only):
+                continue
+            content = content_of(rd)
+            row = dict(list=rd["list"], series=rd["series"], where=rd["where"], organism=org, content=content,
+                       graph=os.path.basename(graphs[org]), idtrack=idtrack.__version__)
+            prev = by_content.get((org, content))
+            if prev:
+                row.update({k: v for k, v in prev.items() if k.startswith(KINDS)}, dated_as=prev["list"])
+            else:
+                if org not in apis:
+                    t0 = time.monotonic()
+                    before = set(os.listdir(os.path.dirname(os.path.realpath(graphs[org]))))
+                    apis[org] = API.load(graphs[org])
+                    after = set(os.listdir(os.path.dirname(os.path.realpath(graphs[org]))))
+                    print(f"loaded {org} in {time.monotonic() - t0:.1f} s; files written beside the graph: "
+                          f"{sorted(after - before) or 'none'}", flush=True)
+                for kind in KINDS:
+                    row.update({f"{kind}_{k}": v for k, v in date_one(apis[org], rd.get(kind) or []).items()})
+                by_content[(org, content)] = row
+            out.write(json.dumps(row, sort_keys=True) + "\n")
+            out.flush()
+            print(rd["list"], row.get("ids_best"), row.get("ids_band_n"), row.get("symbols_best"),
+                  row.get("symbols_band_n"), row.get("ids_seconds"), row.get("symbols_seconds"), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

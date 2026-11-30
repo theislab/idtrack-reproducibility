@@ -1,0 +1,352 @@
+"""The survey of public deposits: its store, frame, reader, stated release, byte ranges, sample and dating, on invented
+inputs (no network, no IDTrack)."""
+import datetime
+import gzip
+import io
+import json
+import os
+import tarfile
+
+import pytest
+
+from idtrack_reproducibility.experiments.survey import dating as D
+from idtrack_reproducibility.experiments.survey import frame as F
+from idtrack_reproducibility.experiments.survey import pilot as P
+from idtrack_reproducibility.experiments.survey import ranges as RG
+from idtrack_reproducibility.experiments.survey import reader as R
+from idtrack_reproducibility.experiments.survey import stated as ST
+from idtrack_reproducibility.experiments.survey import store as S
+from idtrack_reproducibility.families.g import client as K
+
+
+class Resp:
+    def __init__(self, status, content, headers=None):
+        self.status_code, self.content, self.headers = status, content, headers or {}
+
+
+class Sess:
+    """Answers by URL (and Range header): {url or (url, range): Resp}; records every call."""
+
+    def __init__(self, answers):
+        self.answers, self.calls = answers, []
+
+    def request(self, method, url, **kw):
+        rng = (kw.get("headers") or {}).get("Range")
+        self.calls.append((url, rng, kw.get("params")))
+        r = self.answers.get((url, rng), self.answers.get(url))
+        if callable(r):
+            return r(url, rng)
+        return r
+
+
+def fetcher_with(tmp_path, answers):
+    sess = Sess(answers)
+    client = K.Client(session_factory=lambda: sess, sleep=lambda s: None, hosts=S.HOSTS, group_of=S.group_of)
+    return S.Fetcher(store=S.Store(str(tmp_path / "raw")), client=client), sess
+
+
+URL = S.FTP + "series/GSE1nnn/GSE1000/suppl/GSE1000_features.tsv.gz"
+
+
+# ---------------------------------------------------------------------------------------------------------- store
+
+def test_a_stored_file_is_not_asked_again_and_lies_under_its_accession(tmp_path):
+    f, sess = fetcher_with(tmp_path, {URL: Resp(200, b"abc", {"Content-Length": "3"})})
+    r1 = f.get(URL, "GSE1000/GSE1000_features.tsv.gz", "GSE1000")
+    r2 = f.get(URL, "GSE1000/GSE1000_features.tsv.gz", "GSE1000")
+    assert len(sess.calls) == 1 and r1 == r2
+    assert (tmp_path / "raw" / "GSE1000" / "GSE1000_features.tsv.gz").read_bytes() == b"abc"
+    rows = [json.loads(x) for x in open(tmp_path / "raw" / "index.jsonl")]
+    assert len(rows) == 1 and rows[0]["sha256"] and rows[0]["qids"] == ["GSE1000"] and rows[0]["bytes"] == 3
+    assert S.Store(str(tmp_path / "raw")).has("GSE1000/GSE1000_features.tsv.gz")  # read back from the index
+
+
+def test_failed_and_short_responses_are_kept_under_names_of_their_own(tmp_path):
+    f, sess = fetcher_with(tmp_path, {URL: Resp(200, b"ab", {"Content-Length": "3"})})
+    r = f.get(URL, "GSE1000/x.tsv.gz", "GSE1000")
+    assert r["error"].startswith("partial") and ".partial-" in r["file"]
+    assert not f.store.has("GSE1000/x.tsv.gz") and not (tmp_path / "raw" / "GSE1000" / "x.tsv.gz").exists()
+    sess.answers[URL] = Resp(200, b"abc", {"Content-Length": "3"})
+    r = f.get(URL, "GSE1000/x.tsv.gz", "GSE1000")  # asked again: a partial answer is not an answer
+    assert r["file"] == "GSE1000/x.tsv.gz" and len(sess.calls) == 2
+    missing = S.FTP + "series/GSE1nnn/GSE1000/suppl/none.txt"
+    sess.answers[missing] = Resp(404, b"not found")
+    r = f.get(missing, "GSE1000/none.txt", "GSE1000")
+    assert r["http_status"] == 404 and ".failed-" in r["file"]
+    f.get(missing, "GSE1000/none.txt", "GSE1000")
+    assert len(sess.calls) == 3  # a 404 says the file is not there: not asked again
+    assert sorted(os.listdir(tmp_path / "raw" / "GSE1000"))[0].startswith("none.txt.failed-")
+
+
+def test_a_range_is_its_own_request(tmp_path):
+    f, sess = fetcher_with(tmp_path, {URL: Resp(200, b"abcdef"), (URL, "bytes=0-1"): Resp(206, b"ab")})
+    f.get(URL, "GSE1000/a", "GSE1000")
+    r = f.get(URL, "GSE1000/a.range-0-1", "GSE1000", byte_range=(0, 1))
+    assert r["http_status"] == 206 and f.store.read("GSE1000/a.range-0-1") == b"ab" and len(sess.calls) == 2
+
+
+def test_hosts_are_ncbis_only():
+    assert S.group_of(S.EUTILS + "esearch.fcgi") == "ncbi_eutils" and S.group_of(URL) == "ncbi_ftp"
+    assert S.HOSTS["ncbi_eutils"].interval >= 1 / 3 and S.HOSTS["ncbi_ftp"].interval >= 1.0
+    with pytest.raises(ValueError):
+        S.group_of("https://example.org/x")
+
+
+def test_ncbi_hours():
+    e = S.EASTERN
+    assert not S.in_ncbi_hours(datetime.datetime(2026, 11, 30, 12, 0, tzinfo=e))  # Monday noon
+    assert S.in_ncbi_hours(datetime.datetime(2026, 11, 30, 22, 0, tzinfo=e))
+    assert S.in_ncbi_hours(datetime.datetime(2026, 12, 1, 4, 59, tzinfo=e))
+    assert S.in_ncbi_hours(datetime.datetime(2026, 12, 5, 12, 0, tzinfo=e))  # Saturday
+
+
+# ---------------------------------------------------------------------------------------------------------- frame
+
+LISTING = """<pre>Name    Last modified   Size  <hr><a href="/geo/series/GSE1nnn/GSE1000/">Parent Directory</a>   -
+<a href="GSE1000_RAW.tar">GSE1000_RAW.tar</a>                2025-01-01 00:46  1.2G
+<a href="GSE1000_features.tsv.gz">GSE1000_features.tsv.gz</a>        2020-04-06 16:08  298K
+<a href="GSE1000_matrix.mtx.gz">GSE1000_matrix.mtx.gz</a>          2020-04-06 16:08  467M
+<a href="filelist.txt">filelist.txt</a>                     2025-01-01 00:46  2.8K
+<hr></pre>"""
+FILELIST = ("#Archive/File\tName\tTime\tSize\tType\nArchive\tGSE1000_RAW.tar\t01/01/2025 00:46:15\t1276231680\tTAR\n"
+            "File\tGSM5_a_barcodes.tsv.gz\t05/11/2023 00:33:47\t82399\tTSV\n"
+            "File\tGSM5_a_features.tsv.gz\t05/11/2023 00:33:49\t333437\tTSV\n"
+            "File\tGSM5_a_matrix.mtx.gz\t05/11/2023 00:33:49\t230964077\tMTX\n"
+            "File\tGSM6_b.h5\t05/11/2023 00:33:49\t1000\tH5\n")
+
+
+def test_range_folders_follow_geo():
+    assert F.range_folder("GSE149689") == "GSE149nnn" and F.range_folder("GSE1000") == "GSE1nnn"
+    assert F.range_folder("GSE999") == "GSEnnn" and F.range_folder("GSM8702816") == "GSM8702nnn"
+    assert F.sample_url("GSM8702816", "x.gz").endswith("/geo/samples/GSM8702nnn/GSM8702816/suppl/x.gz")
+
+
+def test_listing_filelist_and_kinds():
+    rows = F.parse_listing(LISTING)
+    assert [r[0] for r in rows] == ["GSE1000_RAW.tar", "GSE1000_features.tsv.gz", "GSE1000_matrix.mtx.gz",
+                                    "filelist.txt"]
+    assert rows[1][2] == 298 * 1024 and rows[0][2] == int(1.2 * 1024 ** 3)
+    fl = F.parse_filelist(FILELIST)
+    assert len(fl) == 4 and fl[1] == ("GSM5_a_features.tsv.gz", "05/11/2023 00:33:49", 333437, "TSV")
+    kinds = {n: F.file_kind(n, s) for n, s in [("a_features.tsv.gz", 3e5), ("genes.tsv", 1e5), ("x_gene.tsv.gz", 1e5),
+                                                ("a_barcodes.tsv.gz", 1), ("m.mtx.gz", 1), ("f.h5", 1), ("f.h5ad", 1),
+                                                ("f.loom", 1), ("b.tar.gz", 1), ("o.rds.gz", 1), ("c.txt.gz", 1),
+                                                ("big_genes.txt.gz", 9e8), ("p.png", 1)]}
+    assert kinds == {"a_features.tsv.gz": "list", "genes.tsv": "list", "x_gene.tsv.gz": "list",
+                     "a_barcodes.tsv.gz": "barcodes", "m.mtx.gz": "mtx", "f.h5": "h5", "f.h5ad": "h5ad",
+                     "f.loom": "loom", "b.tar.gz": "bundle", "o.rds.gz": "rds", "c.txt.gz": "table",
+                     "big_genes.txt.gz": "table", "p.png": "other"}
+
+
+def test_series_files_read_the_listing_and_the_archives_members(tmp_path):
+    base = F.series_url("GSE1000")
+    f, _ = fetcher_with(tmp_path, {base: Resp(200, LISTING.encode()), base + "filelist.txt": Resp(200, FILELIST.encode())})
+    files, status = F.series_files(f, "GSE1000")
+    assert status == "ok"
+    by = {x["name"]: x for x in files}
+    assert by["GSE1000_features.tsv.gz"]["where"] == "series" and not by["GSE1000_features.tsv.gz"]["exact"]
+    assert by["GSM5_a_features.tsv.gz"]["where"] == "GSM5" and by["GSM5_a_features.tsv.gz"]["exact"]
+    assert by["GSM5_a_features.tsv.gz"]["url"] == F.sample_url("GSM5", "GSM5_a_features.tsv.gz")
+    assert F.holding(files)[0] == "alone"
+    assert sorted(F.list_files(files)) == ["GSM5", "series"]
+    assert F.holding([dict(kind="h5")])[0] == "range" and F.holding([dict(kind="table")])[0] == "table"
+    assert F.holding([dict(kind="rds")])[0] == "none" and F.holding([])[0] == "none"
+
+
+def test_a_refused_summary_page_is_asked_again_in_parts(tmp_path):
+    def answer(url, rng):
+        raise AssertionError("not used")
+
+    calls = []
+
+    class Fake:
+        store = S.Store(str(tmp_path / "raw"))
+
+        def eutils(self, what, name, params):
+            ids = params["id"].split(",")
+            calls.append(len(ids))
+            body = ({"eutilsresult": {"ERROR": "too large"}} if len(ids) > 1 and "200000009" in ids else
+                    {"result": {i: {"uid": i, "accession": f"GSE{int(i[1:])}", "pdat": "2020/01/02",
+                                    "taxon": "Homo sapiens"} for i in ids if i != "200000009"}})
+            self.store.put(dict(request_id=name, endpoint=f"_eutils/{name}.json", http_status=200, error=None),
+                           json.dumps(body).encode(), "json", {})
+            return self.store.by_name[f"_eutils/{name}.json"]
+
+    ids = [f"2{n:08d}" for n in range(1, 21)]
+    out = F.summaries(Fake(), "d", ids, "0", log=lambda *a: None)
+    assert [r["accession"] for r in out] == [f"GSE{n}" for n in range(1, 21)]
+    assert [r for r in out if r.get("summarized") is False][0]["accession"] == "GSE9"
+    assert calls[0] == 20 and 2 in calls and 1 in calls
+
+
+# ---------------------------------------------------------------------------------------------------------- reader
+
+def gz(text):
+    return gzip.compress(text.encode())
+
+
+def test_reader_reads_a_vendor_features_file():
+    text = ("ENSG00000243485\tMIR1302-2HG\tGene Expression\nENSG00000237613.2\tFAM138A\tGene Expression\n"
+            "ENSMUSG00000051951\tXkr4\tGene Expression\nEGFP\tEGFP\tGene Expression\nERCC-00002\tERCC-00002\tGene Expression\n"
+            "CD3_TotalSeqB\tCD3\tAntibody Capture\nENSG00000000003\tTSPAN6\tGene Expression\n")
+    r = R.read_list(gz(text), "features.tsv.gz")
+    assert r["form"] == "ensembl" and r["header"] is False and r["main_organism"] == "homo_sapiens"
+    assert r["ids"]["homo_sapiens"] == ["ENSG00000243485", "ENSG00000237613", "ENSG00000000003"]
+    assert r["symbols"]["homo_sapiens"] == ["MIR1302-2HG", "FAM138A", "TSPAN6"]
+    assert r["versioned"] == 1
+    assert r["set_apart"] == {"type:Antibody Capture": 1, "spike_in": 1, "no_identifier_form": 1, "second_organism": 1}
+
+
+def test_reader_reads_a_mixed_reference_and_a_header():
+    text = ("gene_id,gene_name\nGRCh38_ENSG00000000003,GRCh38_TSPAN6\nGRCh38_ENSG00000000005,GRCh38_TNMD\n"
+            "mm10___ENSMUSG00000051951,mm10___Xkr4\n")
+    r = R.read_list(text.encode(), "genes.csv")
+    assert r["header"] is True and r["delimiter"] == "comma" and r["rows"] == 3
+    assert r["ids"]["homo_sapiens"] == ["ENSG00000000003", "ENSG00000000005"]
+    assert r["symbols"]["homo_sapiens"] == ["TSPAN6", "TNMD"] and r["symbols"]["mus_musculus"] == ["Xkr4"]
+    assert r["genome_prefixes"] == {"GRCh38": 2, "mm10": 1} and r["set_apart"] == {"second_organism": 1}
+
+
+def test_reader_reads_symbols_with_row_numbers_and_other_schemes():
+    r = R.read_list(b'"","x"\n"1","TP53"\n"2","BRCA1"\n"3","EGFR"\n', "genes.csv")
+    assert r["form"] == "symbols" and r["header"] is True and r["symbols"]["_unknown"] == ["TP53", "BRCA1", "EGFR"]
+    r = R.read_list(b"7157\tTP53\n672\tBRCA1\n1956\tEGFR\n", "genes.tsv")
+    assert r["form"] == "other:ncbi_gene"
+    r = R.read_list(b"", "genes.tsv")
+    assert r["problem"] == "empty"
+
+
+def test_prefixes_come_from_ensembls_table():
+    assert R.species_of("ENS") == "Homo sapiens" and R.species_of("ENSMUS") == "Mus musculus"
+    assert R.organism_key(R.species_of("ENSSSC")) == "sus_scrofa" and R.species_of("ENSXXXQ") is None
+    assert R.ensembl_of("ENSGALG00000000003.4") == (None, "ENSGALG00000000003", "4", "ENSGAL")
+
+
+# ---------------------------------------------------------------------------------------------------------- stated
+
+def soft(lines):
+    return gzip.compress(("^SERIES = GSE1\n!Series_title = t\n^SAMPLE = GSM1\n" + "\n".join(lines) + "\n").encode())
+
+
+@pytest.mark.parametrize("line,orgs,want", [
+    ("!Sample_data_processing = aligned to cellranger reference GRCh38 (v 3.0.0).", ["homo_sapiens"], {"homo_sapiens": ["93"]}),
+    ("!Sample_data_processing = refdata-gex-GRCh38-2020-A", ["homo_sapiens"], {"homo_sapiens": ["98"]}),
+    ("!Sample_data_processing = reference mm10-2020-A", ["mus_musculus"], {"mus_musculus": ["98"]}),
+    ("!Sample_data_processing = 10x reference 2024-A", ["mus_musculus"], {"mus_musculus": ["110"]}),
+    ("!Sample_data_processing = annotation GENCODE vM23", ["mus_musculus"], {"mus_musculus": ["98"]}),
+    ("!Sample_data_processing = gencode.v32.annotation.gtf", ["homo_sapiens"], {"homo_sapiens": ["98"]}),
+    ("!Sample_data_processing = Homo_sapiens.GRCh38.104.gtf", ["homo_sapiens"], {"homo_sapiens": ["104"]}),
+    ("!Sample_data_processing = Ensembl release 102 genes", ["mus_musculus"], {"mus_musculus": ["102"]}),
+    ("!Sample_data_processing = reference GRCh38-3.0.0 and hg19 (v 1.2.0)", ["homo_sapiens"],
+     {"homo_sapiens": ["82", "93"]}),
+])
+def test_stated_patterns(line, orgs, want):
+    st = ST.statement(soft([line]), orgs)
+    assert st["stated"] and {o: sorted(v) for o, v in st["releases"].items()} == want
+
+
+def test_an_assembly_or_a_software_version_is_not_a_release():
+    st = ST.statement(soft(["!Sample_data_processing = Genome_build: GRCh38",
+                            "!Sample_data_processing = Cell Ranger v3.0.2 count",
+                            "!Sample_title = Ensembl 98 in a field not read"]), ["homo_sapiens"])
+    assert not st["stated"] and st["assemblies"] == {"GRCh38": 1} and st["software"] == {"3.0.2": 1}
+
+
+def test_the_head_of_a_soft_file_is_read_as_far_as_it_goes():
+    whole = soft(["!Sample_data_processing = refdata-gex-GRCh38-2020-A"] + [f"!Sample_description = row {i}" for i in range(5000)])
+    st = ST.statement(whole[:len(whole) // 2], ["homo_sapiens"])
+    assert st["soft_partial"] and st["releases"] == {"homo_sapiens": {"98": st["releases"]["homo_sapiens"]["98"]}}
+    assert not ST.statement(whole, ["homo_sapiens"])["soft_partial"]
+
+
+# ---------------------------------------------------------------------------------------------------------- ranges
+
+def make_tar(members):
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w", format=tarfile.USTAR_FORMAT) as t:
+        for name, data in members:
+            ti = tarfile.TarInfo(name)
+            ti.size = len(data)
+            t.addfile(ti, io.BytesIO(data))
+    return buf.getvalue()
+
+
+def test_a_tar_member_is_read_by_one_range(tmp_path):
+    members = [("GSM5_a_barcodes.tsv.gz", b"x" * 700), ("GSM5_a_features.tsv.gz", b"FEATURES"), ("GSM5_m.mtx.gz", b"m" * 10)]
+    tar = make_tar(members)
+    url = S.FTP + "series/GSE1nnn/GSE1000/suppl/GSE1000_RAW.tar"
+
+    def ranged(u, rng):
+        a, b = (int(x) for x in rng.split("=")[1].split("-"))
+        return Resp(206, tar[a:b + 1], {"Content-Length": str(b + 1 - a)})
+
+    f, sess = fetcher_with(tmp_path, {url: ranged})
+    data, cost = RG.tar_member(f, "GSE1000", url, "GSE1000_RAW.tar", [(n, len(d)) for n, d in members],
+                               "GSM5_a_features.tsv.gz")
+    assert data == b"FEATURES" and cost["requests"] == 1 and cost["problem"] is None
+    assert RG.tar_offsets([("a", 700), ("b", 8)]) == {"a": (0, 700), "b": (1536, 8)}
+    _, cost = RG.tar_member(f, "GSE1000", url, "GSE1000_RAW.tar", [("GSM5_a_features.tsv.gz", 8)],
+                            "GSM5_a_features.tsv.gz")
+    assert cost["problem"].startswith("header at 0 names 'GSM5_a_barcodes.tsv.gz'")  # a wrong order is caught
+
+
+def test_a_range_file_reads_blocks_once(tmp_path):
+    blob = bytes(range(256)) * 10
+    url = S.FTP + "samples/GSM5nnn/GSM5000/suppl/x.h5"
+
+    def ranged(u, rng):
+        a, b = (int(x) for x in rng.split("=")[1].split("-"))
+        return Resp(206, blob[a:b + 1])
+
+    f, sess = fetcher_with(tmp_path, {url: ranged})
+    rf = RG.RangeFile(f, url, "x.h5", "GSM5000", len(blob), block=1000)
+    rf.seek(990)
+    assert rf.read(20) == blob[990:1010] and rf.requests == 2
+    rf.seek(5)
+    assert rf.read(3) == blob[5:8] and rf.requests == 2  # blocks are asked once
+    rf.seek(-2, 2)
+    assert rf.read(10) == blob[-2:]
+
+
+# ---------------------------------------------------------------------------------------------------------- sample
+
+def test_the_sample_is_seeded_and_stratified():
+    uni = [dict(accession=f"GSE{i}", year=2015 + i % 12, organisms=[["Homo sapiens"], ["Mus musculus"],
+                                                                     ["Homo sapiens", "Mus musculus"]][(i // 12) % 3])
+           for i in range(2000)]
+    a, b = P.draw(uni), P.draw(uni)
+    assert a == b and len(a) == 36 * P.PER_STRATUM
+    assert {s["stratum"] for s in a} == {f"{y}_{g}" for y in range(2015, 2027) for g in ("homo_sapiens", "mus_musculus", "other")}
+    small = [dict(accession="GSE1", year=2015, organisms=["Danio rerio"])]
+    assert P.draw(small)[0]["stratum_size"] == 1 and P.draw(small)[0]["stratum"] == "2015_other"
+
+
+def test_lists_are_chosen_one_per_sample():
+    files = [dict(kind="list", where=f"GSM{i}", name=f"GSM{i}_{x}_features.tsv.gz", url="u") for i in range(6) for x in "ab"]
+    got = P.choose_lists(files, "GSE1")
+    assert len(got) == 3 and len({g["where"] for g in got}) == 3 and all(g["name"].endswith("_a_features.tsv.gz") for g in got)
+    assert got == P.choose_lists(files, "GSE1")
+
+
+# ---------------------------------------------------------------------------------------------------------- dating
+
+class FakeInference:
+    def __init__(self, band, counts, identifiers, not_found, margin):
+        self.band, self.counts, self.identifiers, self.not_found, self.margin = band, counts, identifiers, not_found, margin
+
+
+class FakeAPI:
+    def source_inference(self, values, mode):
+        assert mode == "release"
+        if values == ["nothing"]:
+            raise ValueError("None of the 1 identifiers counts at any origin")
+        return FakeInference((98, 97, 99), ((98, 10), (97, 10), (99, 9)), 10, 1, 4)
+
+
+def test_a_dating_row():
+    row = D.date_one(FakeAPI(), ["a", "b"])
+    assert row["best"] == 98 and row["band"] == [97, 98, 99] and row["band_lo"] == 97 and row["band_n"] == 3
+    assert row["count_best"] == 10 and row["not_found"] == 1 and row["margin"] == 4
+    assert D.date_one(FakeAPI(), ["nothing"])["error"].startswith("ValueError")
+    assert D.date_one(FakeAPI(), []) == {"n": 0}
+    assert D.content_of({"ids": ["a"], "symbols": ["b"]}) != D.content_of({"ids": ["a", "b"], "symbols": []})

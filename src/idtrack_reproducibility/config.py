@@ -18,6 +18,7 @@ Locations (each a folder; defaults under the data root):
     cache = "<root>/cache"         # IDTRACK_REPRO_CACHE        caches of truth readers (rebuilt when missing)
     modest = "<root>/modest"       # IDTRACK_REPRO_MODEST       the modest set's runs, one folder per tree
     iterations = "<root>/iterations"  # IDTRACK_REPRO_ITERATIONS  the iterations' plans, states and reports, per tree
+    experiments = "<root>/experiments"  # IDTRACK_REPRO_EXPERIMENTS  the experiments' fetched files and records
 
 Trees (an IDTrack checkout at a commit, the Python that runs it, its graphs per organism):
 
@@ -66,7 +67,8 @@ import sys
 import tomllib
 
 ORGANISMS = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
-LOCATIONS = ["truth", "harness", "families", "corpus", "hunts", "performance", "graphs", "cache", "modest", "iterations"]
+LOCATIONS = ["truth", "harness", "families", "corpus", "hunts", "performance", "graphs", "cache", "modest", "iterations",
+             "experiments"]
 # Memory of one job that holds a graph of the reference tree (d4c2dda) and asks it, with room for the run (GB).
 MEMORY_GB = {"homo_sapiens": 90, "mus_musculus": 50, "sus_scrofa": 24, "macaca_mulatta": 24, "macaca_fascicularis": 20}
 # Memory of one job of the modest set (one organism; its parts run one after another, so the largest part's peak): the

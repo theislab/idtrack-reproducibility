@@ -200,9 +200,13 @@ class RawStore:
 
 
 class Client:
-    """Asks the hosts of family G (module docstring). `sleep` and `session_factory` are for tests."""
+    """Asks the hosts of family G (module docstring). `sleep` and `session_factory` are for tests. Another user of the
+    client (an experiment that fetches from other hosts) gives its own `hosts` ({group: Host}) and `group_of` (a URL to
+    its group, raising for a host it does not ask); the defaults are family G's."""
 
-    def __init__(self, session_factory=None, sleep=time.sleep, clock=time.monotonic, log=None):
+    def __init__(self, session_factory=None, sleep=time.sleep, clock=time.monotonic, log=None, hosts=None,
+                 group_of=None):
+        self.hosts, self.group_of = hosts or HOSTS, group_of or host_group
         self._sessions, self._last = {}, {}
         self._session_factory = session_factory or _session
         self.sleep, self.clock = sleep, clock
@@ -217,7 +221,7 @@ class Client:
     def _wait_turn(self, group):
         last = self._last.get(group)
         if last is not None:
-            gap = HOSTS[group].interval - (self.clock() - last)
+            gap = self.hosts[group].interval - (self.clock() - last)
             if gap > 0:
                 self.sleep(gap)
         self._last[group] = self.clock()
@@ -230,7 +234,7 @@ class Client:
         old = store.done(rid)
         if old is not None:
             return old
-        group = host_group(url)
+        group = self.group_of(url)
         hdrs = {"User-Agent": USER_AGENT}
         hdrs.update(headers or {})
         waited, refused_wait, attempt = 0.0, 60.0, 0
@@ -296,7 +300,7 @@ def download(store, url, endpoint=None, qids=(), version=None, client=None, chun
     old = store.done(rid)
     if old is not None:
         return old
-    group = host_group(url)
+    group = client.group_of(url)
     client._wait_turn(group)
     row = dict(request_id=rid, tool=store.tool, tool_version=version or store.version, organism=store.organism,
                endpoint=endpoint or url, method="GET", url=url, params={}, body=None, qids=list(qids), asked_at=now(),

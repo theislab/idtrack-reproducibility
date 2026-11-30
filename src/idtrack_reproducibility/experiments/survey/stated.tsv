@@ -1,0 +1,115 @@
+kind	key	organism	assembly	ensembl_release	pattern	source
+pattern	tenx_refdata				refdata-(?:cellranger-|gex-)?(?:arc-|atac-)?(?P<genome>GRCh38|hg19|mm10|GRCm39)(?:-and-(?:GRCh38|hg19|mm10|GRCm39))?-(?P<package>1\.2\.0|2\.1\.0|3\.0\.0|3\.1\.0|2020-A|2024-A)	a 10x reference package by its folder name (refdata-gex-GRCh38-2020-A, refdata-cellranger-mm10-3.0.0): the vendor's table gives its release
+pattern	tenx_genome_package				\b(?P<genome>GRCh38|hg19|mm10|GRCm39)[-_ ](?:and[-_ ](?:GRCh38|hg19|mm10|GRCm39)[-_ ])?(?P<package>1\.2\.0|2\.1\.0|3\.0\.0|3\.1\.0|2020-A|2024-A)\b	a genome and a 10x package version (GRCh38-2020-A, mm10-3.0.0, GRCh38 2020-A)
+pattern	tenx_genome_vpackage				\b(?P<genome>GRCh38|hg19|mm10|GRCm39)\s*\(\s*v(?:ersion)?\.?\s*(?P<package>1\.2\.0|2\.1\.0|3\.0\.0|3\.1\.0|2020-A|2024-A)\s*\)	a genome with a 10x package version in brackets (GRCh38 (v 3.0.0))
+pattern	tenx_package				\b(?P<package>2020-A|2024-A)\b	a 10x package version alone (2020-A, 2024-A): the genome is the series' organism's in the vendor's table
+pattern	ensembl_release				\bEnsembl(?:'s)?\s*(?:gene\s*)?(?:annotations?\s*|genes?\s*|GTF\s*)?(?:\(\s*)?(?:release|version|ver\.?|rel\.?|v\.?|r)?\s*[-_:#]?\s*(?P<ensembl>\d{2,3})\b	Ensembl and a release number (Ensembl 98, Ensembl release 104, Ensembl v93, Ensembl (v93))
+pattern	ensembl_gtf				\b[A-Z][a-z]+_[a-z]+\.[A-Za-z0-9_.-]+?\.(?P<ensembl>\d{2,3})\.(?:chr\.)?gtf\b	the name of an Ensembl GTF (Homo_sapiens.GRCh38.98.gtf, Mus_musculus.GRCm38.102.chr.gtf)
+pattern	ensembl_ftp_release				ensembl\.org/pub/release-(?P<ensembl>\d{2,3})\b	an address of Ensembl's FTP site with its release (ftp.ensembl.org/pub/release-98)
+pattern	assembly_dot_release				\b(?:GRCh3[78]|GRCm3[89])\.(?P<ensembl>\d{2,3})\b	an assembly with an Ensembl release after a dot (GRCh38.98, GRCm38.102), as Ensembl names its files
+pattern	gencode_release				\bGENCODE\s*(?:\(\s*)?(?:release|version|ver\.?|rel\.?|v\.?|r)?\s*[-_:#]?\s*(?P<gencode>M?\d{1,2})\b	GENCODE and a release (GENCODE v32, GENCODE release 38, GENCODE M23)
+pattern	gencode_file				\bgencode\.v(?P<gencode>M?\d{1,2})\b	the name of a GENCODE file (gencode.v32.annotation.gtf, gencode.vM23)
+pattern	assembly				\b(?P<assembly>GRCh38|GRCh37|hg38|hg19|GRCm39|GRCm38|mm39|mm10|mm9)\b	an assembly (not a release): recorded as the assembly stated
+pattern	software_cellranger				\bcell\s*ranger\s*(?:count\s*|multi\s*|arc\s*)?(?:\(\s*)?(?:v(?:ersion)?\.?\s*)?(?P<software>\d+\.\d+(?:\.\d+)?)	the version of the vendor's software (not of its reference): recorded, never read as a release
+vendor	1.2.0	homo_sapiens	GRCh38	84		https://web.archive.org/web/20210119155910/https://support.10xgenomics.com/single-cell-gene-expression/software/release-notes/build
+vendor	1.2.0	homo_sapiens	hg19	82		https://web.archive.org/web/20210119155910/https://support.10xgenomics.com/single-cell-gene-expression/software/release-notes/build
+vendor	1.2.0	mus_musculus	mm10	84		https://web.archive.org/web/20210119155910/https://support.10xgenomics.com/single-cell-gene-expression/software/release-notes/build
+vendor	2.1.0	homo_sapiens	hg19	82		https://web.archive.org/web/20210119155910/https://support.10xgenomics.com/single-cell-gene-expression/software/release-notes/build
+vendor	2.1.0	mus_musculus	mm10	84		https://web.archive.org/web/20210119155910/https://support.10xgenomics.com/single-cell-gene-expression/software/release-notes/build
+vendor	3.0.0	homo_sapiens	GRCh38	93		https://web.archive.org/web/20210119155910/https://support.10xgenomics.com/single-cell-gene-expression/software/release-notes/build
+vendor	3.0.0	homo_sapiens	hg19	87		https://web.archive.org/web/20210119155910/https://support.10xgenomics.com/single-cell-gene-expression/software/release-notes/build
+vendor	3.0.0	mus_musculus	mm10	93		https://web.archive.org/web/20210119155910/https://support.10xgenomics.com/single-cell-gene-expression/software/release-notes/build
+vendor	3.1.0	homo_sapiens	GRCh38	93		https://web.archive.org/web/20210119155910/https://support.10xgenomics.com/single-cell-gene-expression/software/release-notes/build
+vendor	3.1.0	mus_musculus	mm10	93		https://web.archive.org/web/20210119155910/https://support.10xgenomics.com/single-cell-gene-expression/software/release-notes/build
+vendor	2020-A	homo_sapiens	GRCh38	98		https://web.archive.org/web/20210119155910/https://support.10xgenomics.com/single-cell-gene-expression/software/release-notes/build
+vendor	2020-A	mus_musculus	mm10	98		https://web.archive.org/web/20210119155910/https://support.10xgenomics.com/single-cell-gene-expression/software/release-notes/build
+vendor	2024-A	homo_sapiens	GRCh38	110		https://web.archive.org/web/20260618102639/https://www.10xgenomics.com/support/software/cell-ranger/latest/release-notes/cr-reference-release-notes
+vendor	2024-A	mus_musculus	GRCm39	110		https://web.archive.org/web/20260618102639/https://www.10xgenomics.com/support/software/cell-ranger/latest/release-notes/cr-reference-release-notes
+gencode	50	homo_sapiens	GRCh38.p14	116		https://www.gencodegenes.org/human/releases.html
+gencode	49	homo_sapiens	GRCh38.p14	115		https://www.gencodegenes.org/human/releases.html
+gencode	48	homo_sapiens	GRCh38.p14	114		https://www.gencodegenes.org/human/releases.html
+gencode	47	homo_sapiens	GRCh38.p14	113		https://www.gencodegenes.org/human/releases.html
+gencode	46	homo_sapiens	GRCh38.p14	112		https://www.gencodegenes.org/human/releases.html
+gencode	45	homo_sapiens	GRCh38.p14	111		https://www.gencodegenes.org/human/releases.html
+gencode	44	homo_sapiens	GRCh38.p14	110		https://www.gencodegenes.org/human/releases.html
+gencode	43	homo_sapiens	GRCh38.p13	109		https://www.gencodegenes.org/human/releases.html
+gencode	42	homo_sapiens	GRCh38.p13	108		https://www.gencodegenes.org/human/releases.html
+gencode	41	homo_sapiens	GRCh38.p13	107		https://www.gencodegenes.org/human/releases.html
+gencode	40	homo_sapiens	GRCh38.p13	106		https://www.gencodegenes.org/human/releases.html
+gencode	39	homo_sapiens	GRCh38.p13	105		https://www.gencodegenes.org/human/releases.html
+gencode	38	homo_sapiens	GRCh38.p13	104		https://www.gencodegenes.org/human/releases.html
+gencode	37	homo_sapiens	GRCh38.p13	103		https://www.gencodegenes.org/human/releases.html
+gencode	36	homo_sapiens	GRCh38.p13	102		https://www.gencodegenes.org/human/releases.html
+gencode	35	homo_sapiens	GRCh38.p13	101		https://www.gencodegenes.org/human/releases.html
+gencode	34	homo_sapiens	GRCh38.p13	100		https://www.gencodegenes.org/human/releases.html
+gencode	33	homo_sapiens	GRCh38.p13	99		https://www.gencodegenes.org/human/releases.html
+gencode	32	homo_sapiens	GRCh38.p13	98		https://www.gencodegenes.org/human/releases.html
+gencode	31	homo_sapiens	GRCh38.p12	97		https://www.gencodegenes.org/human/releases.html
+gencode	30	homo_sapiens	GRCh38.p12	96		https://www.gencodegenes.org/human/releases.html
+gencode	29	homo_sapiens	GRCh38.p12	94		https://www.gencodegenes.org/human/releases.html
+gencode	28	homo_sapiens	GRCh38.p12	92		https://www.gencodegenes.org/human/releases.html
+gencode	27	homo_sapiens	GRCh38.p10	90		https://www.gencodegenes.org/human/releases.html
+gencode	26	homo_sapiens	GRCh38.p10	88		https://www.gencodegenes.org/human/releases.html
+gencode	25	homo_sapiens	GRCh38.p7	85		https://www.gencodegenes.org/human/releases.html
+gencode	24	homo_sapiens	GRCh38.p5	83		https://www.gencodegenes.org/human/releases.html
+gencode	23	homo_sapiens	GRCh38.p3	81		https://www.gencodegenes.org/human/releases.html
+gencode	22	homo_sapiens	GRCh38.p2	79		https://www.gencodegenes.org/human/releases.html
+gencode	21	homo_sapiens	GRCh38	77		https://www.gencodegenes.org/human/releases.html
+gencode	20	homo_sapiens	GRCh38	76		https://www.gencodegenes.org/human/releases.html
+gencode	19	homo_sapiens	GRCh37.p13	74		https://www.gencodegenes.org/human/releases.html
+gencode	18	homo_sapiens	GRCh37.p12	73		https://www.gencodegenes.org/human/releases.html
+gencode	17	homo_sapiens	GRCh37.p11	72		https://www.gencodegenes.org/human/releases.html
+gencode	16	homo_sapiens	GRCh37.p10	71		https://www.gencodegenes.org/human/releases.html
+gencode	15	homo_sapiens	GRCh37	70		https://www.gencodegenes.org/human/releases.html
+gencode	14	homo_sapiens	GRCh37	69		https://www.gencodegenes.org/human/releases.html
+gencode	13	homo_sapiens	GRCh37	68		https://www.gencodegenes.org/human/releases.html
+gencode	12	homo_sapiens	GRCh37	67		https://www.gencodegenes.org/human/releases.html
+gencode	11	homo_sapiens	GRCh37	66		https://www.gencodegenes.org/human/releases.html
+gencode	10	homo_sapiens	GRCh37	65		https://www.gencodegenes.org/human/releases.html
+gencode	9	homo_sapiens	GRCh37	64		https://www.gencodegenes.org/human/releases.html
+gencode	8	homo_sapiens	GRCh37	63		https://www.gencodegenes.org/human/releases.html
+gencode	7	homo_sapiens	GRCh37	62		https://www.gencodegenes.org/human/releases.html
+gencode	6	homo_sapiens	GRCh37	61		https://www.gencodegenes.org/human/releases.html
+gencode	5	homo_sapiens	GRCh37	60		https://www.gencodegenes.org/human/releases.html
+gencode	4	homo_sapiens	GRCh37	58		https://www.gencodegenes.org/human/releases.html
+gencode	3d	homo_sapiens	GRCh37	57		https://www.gencodegenes.org/human/releases.html
+gencode	3c	homo_sapiens	NCBI36 / GRCh37	56		https://www.gencodegenes.org/human/releases.html
+gencode	M39	mus_musculus	GRCm39	116		https://www.gencodegenes.org/mouse/releases.html
+gencode	M38	mus_musculus	GRCm39	115		https://www.gencodegenes.org/mouse/releases.html
+gencode	M37	mus_musculus	GRCm39	114		https://www.gencodegenes.org/mouse/releases.html
+gencode	M36	mus_musculus	GRCm39	113		https://www.gencodegenes.org/mouse/releases.html
+gencode	M35	mus_musculus	GRCm39	112		https://www.gencodegenes.org/mouse/releases.html
+gencode	M34	mus_musculus	GRCm39	111		https://www.gencodegenes.org/mouse/releases.html
+gencode	M33	mus_musculus	GRCm39	110		https://www.gencodegenes.org/mouse/releases.html
+gencode	M32	mus_musculus	GRCm39	109		https://www.gencodegenes.org/mouse/releases.html
+gencode	M31	mus_musculus	GRCm39	108		https://www.gencodegenes.org/mouse/releases.html
+gencode	M30	mus_musculus	GRCm39	107		https://www.gencodegenes.org/mouse/releases.html
+gencode	M29	mus_musculus	GRCm39	106		https://www.gencodegenes.org/mouse/releases.html
+gencode	M28	mus_musculus	GRCm39	105		https://www.gencodegenes.org/mouse/releases.html
+gencode	M27	mus_musculus	GRCm39	104		https://www.gencodegenes.org/mouse/releases.html
+gencode	M26	mus_musculus	GRCm39	103		https://www.gencodegenes.org/mouse/releases.html
+gencode	M25	mus_musculus	GRCm38.p6	100		https://www.gencodegenes.org/mouse/releases.html
+gencode	M24	mus_musculus	GRCm38.p6	99		https://www.gencodegenes.org/mouse/releases.html
+gencode	M23	mus_musculus	GRCm38.p6	98		https://www.gencodegenes.org/mouse/releases.html
+gencode	M22	mus_musculus	GRCm38.p6	97		https://www.gencodegenes.org/mouse/releases.html
+gencode	M21	mus_musculus	GRCm38.p6	96		https://www.gencodegenes.org/mouse/releases.html
+gencode	M20	mus_musculus	GRCm38.p6	95		https://www.gencodegenes.org/mouse/releases.html
+gencode	M19	mus_musculus	GRCm38.p6	94		https://www.gencodegenes.org/mouse/releases.html
+gencode	M18	mus_musculus	GRCm38.p6	93		https://www.gencodegenes.org/mouse/releases.html
+gencode	M17	mus_musculus	GRCm38.p6	92		https://www.gencodegenes.org/mouse/releases.html
+gencode	M16	mus_musculus	GRCm38.p5	91		https://www.gencodegenes.org/mouse/releases.html
+gencode	M15	mus_musculus	GRCm38.p5	90		https://www.gencodegenes.org/mouse/releases.html
+gencode	M14	mus_musculus	GRCm38.p5	89		https://www.gencodegenes.org/mouse/releases.html
+gencode	M13	mus_musculus	GRCm38.p5	88		https://www.gencodegenes.org/mouse/releases.html
+gencode	M12	mus_musculus	GRCm38.p5	87		https://www.gencodegenes.org/mouse/releases.html
+gencode	M11	mus_musculus	GRCm38.p4	86		https://www.gencodegenes.org/mouse/releases.html
+gencode	M10	mus_musculus	GRCm38.p4	85		https://www.gencodegenes.org/mouse/releases.html
+gencode	M9	mus_musculus	GRCm38.p4	84		https://www.gencodegenes.org/mouse/releases.html
+gencode	M8	mus_musculus	GRCm38.p4	83		https://www.gencodegenes.org/mouse/releases.html
+gencode	M7	mus_musculus	GRCm38.p4	82		https://www.gencodegenes.org/mouse/releases.html
+gencode	M6	mus_musculus	GRCm38.p4	81		https://www.gencodegenes.org/mouse/releases.html
+gencode	M5	mus_musculus	GRCm38.p3	80		https://www.gencodegenes.org/mouse/releases.html
+gencode	M4	mus_musculus	GRCm38.p3	78		https://www.gencodegenes.org/mouse/releases.html
+gencode	M3	mus_musculus	GRCm38.p2	76		https://www.gencodegenes.org/mouse/releases.html
+gencode	M2	mus_musculus	GRCm38.p2	74		https://www.gencodegenes.org/mouse/releases.html
+gencode	M1	mus_musculus	NCBIM37	65		https://www.gencodegenes.org/mouse/releases.html
