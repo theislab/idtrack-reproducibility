@@ -1,0 +1,89 @@
+"""IDTrack's words as the benchmarks use them, and the one place where the words of earlier versions are read.
+
+IDTrack 0.2.0 renamed words of its interface (its documentation's changes page lists them). The benchmarks' code speaks
+0.2.0's words. Two things keep the words they were made in, and are read here and nowhere else:
+
+- **a stored file** keeps the words it was written in: the answers of every tree up to the release 0.1.3 (status
+  `no_conversion`), the hunts' runs, the regression corpus's runs, the experiments' answer tables, and the published
+  query lines (family E's `kwargs` name the arguments `final_database` and `allow_bridges`). A reader maps such a word
+  at the boundary: `status` for a status, `arguments` for the arguments a stored line names, `notes_of` for the codes a
+  stored answer kept as reasons;
+- **a tree of an earlier interface** is asked in its own words: `interface` says which a checkout has, `arguments`
+  turns the arguments of a call into that interface's names, and `read_at`, `fallback`, `notes` read its result.
+
+The tables below are 0.1's word -> 0.2's word. The record's columns (docs/records.md) are not renamed: they are record
+version 1, which every stored scoring and the judge's code share; an answer's `status` holds the subject's own word,
+read as today's through `status`.
+"""
+import os
+
+# A result's status: 0.1's word -> 0.2's.
+STATUS = {"no_conversion": "unresolved"}
+
+# The arguments of `convert`, `convert_many` and the harmonizer: 0.1's name -> 0.2's.
+ARGUMENTS = {"final_database": "to_database", "allow_bridges": "inference"}
+
+# The calls of the 0.1 interface that 0.2 removed (a line that asks one is not asked on a tree of 0.2).
+REMOVED_CALLS = {"classify": "API.classify (0.2.0: ConversionTable.summary())"}
+
+INTERFACES = ("0.1", "0.2")
+
+
+def status(word):
+    """A status in today's word (a stored status of 0.1 mapped; any other word, None included, as it is)."""
+    return STATUS.get(word, word)
+
+
+def interface(clone):
+    """`0.2` for a checkout of IDTrack with 0.2.0's interface (its result table, `ConversionTable` in
+    `idtrack/results.py`), else `0.1` (71690ab to the release 0.1.3; d4c2dda's own api is the adapter's generation
+    `d4c2dda`). Reads the checkout's source; imports nothing."""
+    path = os.path.join(clone, "idtrack", "results.py")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as fh:
+            if "class ConversionTable" in fh.read():
+                return "0.2"
+    return "0.1"
+
+
+def arguments(kwargs, to):
+    """The arguments `kwargs` (in either interface's names) in the names of interface `to` (`0.1` or `0.2`)."""
+    if to not in INTERFACES:
+        raise ValueError(f"unknown interface {to!r}")
+    names = ARGUMENTS if to == "0.2" else {new: old for old, new in ARGUMENTS.items()}
+    return {names.get(k, k): v for k, v in kwargs.items()}
+
+
+def read_at(result, of):
+    """The release a result read the identifier at (an int), or None: 0.2's `read_at` when it is one release
+    (`read_at_range` gives a range of several), 0.1's `from_release`."""
+    if of == "0.2":
+        r = result.read_at
+        return None if r is None else r.release
+    return result.from_release
+
+
+def read_at_range(result, of):
+    """The text of a range of several releases a 0.2 result read the identifier at (`74-75`), else None."""
+    if of == "0.2" and result.read_at is not None and result.read_at.release is None:
+        return str(result.read_at)
+    return None
+
+
+def fallback(result, of):
+    """Whether the result read the identifier at another release than the one given (0.2's `read_at_fallback`, 0.1's
+    `from_release_fallback`)."""
+    return result.read_at_fallback if of == "0.2" else result.from_release_fallback
+
+
+def notes(result, of):
+    """The codes of a result's notes, in order (0.2's `note_codes()`; 0.1's reasons, which carry the same codes)."""
+    return tuple(result.note_codes()) if of == "0.2" else tuple(result.reasons or ())
+
+
+def notes_of(stored):
+    """The note codes a stored answer's flags hold (0.2: `notes`; 0.1: its first reason, `reason`), as a list."""
+    stored = stored or {}
+    if "notes" in stored:
+        return list(stored["notes"] or [])
+    return [stored["reason"]] if stored.get("reason") else []

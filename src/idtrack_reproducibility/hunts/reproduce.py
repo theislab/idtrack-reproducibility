@@ -23,7 +23,9 @@ answer the truth expects with the truth's source, and the answer the hunt record
 - `truth`: a fact of the truth store the finding rests on (a gene present or absent in Ensembl's GTF or in the core
   database's gene table of a release); no graph.
 
-The recorded answer is a set of fields, each compared with the answer got (`compare`): `outcome`, `status`, `match`,
+A call's arguments are in IDTrack 0.2.0's names (`to_database`), and a status in its words (`unresolved`); a tree of an
+earlier interface is asked and read in its own (the adapter, `words`). The recorded answer is a set of fields, each
+compared with the answer got (`compare`): `outcome`, `status`, `match`,
 `error_type` (equal), `got` (the same ids), `got_base` (the same stable ids, versions aside, where the hunt named no
 version), `got_has` (these ids among those got), `n_got` (as many ids), `apart_any` (copies reported apart, or not),
 `apart` (the same ids reported apart), `present` (a truth fact). A finding holds when every call answers as recorded.
@@ -44,6 +46,7 @@ import tempfile
 import time
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.harness import harness_lib as H
 
 ANGLES = ("inputs", "history", "regions", "attack", "readings")
@@ -201,7 +204,7 @@ FINDINGS = [
         conv(MM, "ENSMUSG00000118483", dict(status="converted", got=["ENSMUSG00000118430.3"]),
              "the same answer as from release 109 (one gene throughout)",
              "Ensembl's stable_id_event; GTFs of 97 to 115", from_release=102, to_release=108),
-        conv(MM, "ENSMUSG00000118483", dict(status="no_conversion", got=[]),
+        conv(MM, "ENSMUSG00000118483", dict(status="unresolved", got=[]),
              "the same answer as from release 102 (one gene throughout)",
              "Ensembl's stable_id_event; GTFs of 97 to 115", from_release=109, to_release=108),
     ]),
@@ -328,7 +331,7 @@ FINDINGS = [
     # ---- attack (the audit by attack of idtrack's next version; recorded on the tree `next`) ----
     dict(angle="attack", id="AT-1", title="a display name asked at its own release is not read there when its "
          "database is not in the graph", calls=[
-             conv(SS, "SMURF1", dict(status="no_conversion", got_base=[]), "ENSSSCG00000007608",
+             conv(SS, "SMURF1", dict(status="unresolved", got_base=[]), "ENSSSCG00000007608",
                   "Ensembl's core database of release 56: the gene's display xref SMURF1 (HGNC_curated_gene 16807); GTF 56",
                   from_release=56, to_release=56),
              conv(SS, "FBL", dict(status="converted", got_base=["ENSSSCG00000005747"]), "ENSSSCG00000017013 (chromosome 16)",
@@ -370,7 +373,7 @@ FINDINGS = [
     ]),
     dict(angle="attack", id="AT-3", title="miRBase entries: the one-gene rule removes labels of one gene and keeps "
          "labels of two", calls=[
-             conv(MMU, "mml-mir-508", dict(status="no_conversion", got_base=[]), "ENSMMUG00000033318",
+             conv(MMU, "mml-mir-508", dict(status="unresolved", got_base=[]), "ENSMMUG00000033318",
                   "Ensembl's core database of release 115: miRBase MI0006612 mml-mir-508 on ENSMMUG00000033318 only, its "
                   "display name", to_release=115),
              conv(MMU, "mml-mir-509-1", dict(status="converted", got_base=["ENSMMUG00000049721"]), "ENSMMUG00000050523",
@@ -391,7 +394,7 @@ FINDINGS = [
          ]),
     dict(angle="attack", id="AT-4", title="a RefSeq accession with an old version, asked without a release, is read "
          "where the accession last is", calls=[
-             conv(SS, "XM_003129161.3", dict(status="no_conversion", got_base=[]), "ENSSSCG00000026015 (version 3 was on it and on "
+             conv(SS, "XM_003129161.3", dict(status="unresolved", got_base=[]), "ENSSSCG00000026015 (version 3 was on it and on "
                   "ENSSSCG00000009034 at 67 to 77; version 4 on ENSSSCG00000009034 only at 78 to 89)",
                   "Ensembl's core databases of releases 67 to 89 (RefSeq_mRNA_predicted, accession and version)",
                   to_release=115),
@@ -442,16 +445,16 @@ FINDINGS = [
              conv(SS, "PSME1", dict(status="converted", got=["DCAF11"]), "no VGNC symbol (ENSSSCG00000002006 has none at "
                   "115): no_target with that gene, not DCAF11, the symbol of ENSSSCG00000002008",
                   "Ensembl's core database of release 115 (VGNC and display cross-references)", to_release=115,
-                  final_database="VGNC Symbol"),
+                  to_database="VGNC Symbol"),
              conv(SS, "SAAL1", dict(status="converted", got=["TPH1"]), "no VGNC symbol (SAAL1 is the display name of "
                   "ENSSSCG00000035393, which has none at 115)", "Ensembl's core database of release 115", to_release=115,
-                  final_database="VGNC Symbol"),
+                  to_database="VGNC Symbol"),
              conv(SS, "ATP6V1G1", dict(status="converted", got=["TMEM268"]), "no VGNC symbol (ATP6V1G1 is "
                   "ENSSSCG00000053522, which has none at 115)", "Ensembl's core database of release 115", to_release=115,
-                  final_database="VGNC Symbol"),
+                  to_database="VGNC Symbol"),
              conv(HS, "U2AF1L5", dict(status="converted", got=["U2AF1"]), "the HGNC symbol of ENSG00000275895 (the "
                   "gene U2AF1L5 is), or no_target with that gene", "Ensembl's core databases of releases 82 and 115",
-                  from_release=82, to_release=115, final_database="HGNC Symbol"),
+                  from_release=82, to_release=115, to_database="HGNC Symbol"),
          ]),
     dict(angle="attack", id="AT-8", title="the display-name term ranks a gene whose display name is the string in "
          "another letter case", calls=[
@@ -523,7 +526,7 @@ FINDINGS = [
          "ids", calls=[
              conv(MM, "ENSMUSG00000018925", dict(status="no_target", got=[]), "OTTMUSG00000000990 (the MGI Symbol label of MGI:3650286 at "
                   "52; MGI lists it as a withdrawn symbol of the gene)", "Ensembl's core database of release 52; MGI's "
-                  "list of withdrawn symbols", from_release=52, to_release=52, final_database="MGI Symbol"),
+                  "list of withdrawn symbols", from_release=52, to_release=52, to_database="MGI Symbol"),
              conv(MM, "OTTMUSG00000000990", dict(status="converted", got_base=["ENSMUSG00000018925"]), "ENSMUSG00000018925", "Ensembl's core database of release "
                   "52", from_release=52, to_release=52),
          ]),
@@ -800,10 +803,10 @@ class Session:
         else:
             kw = call["kwargs"]
             line = dict(qid=qid, id=call["id"], strategy=call["view"], from_release=kw.get("from_release"),
-                        to_release=kw.get("to_release"), final_database=kw.get("final_database"),
+                        to_release=kw.get("to_release"), final_database=kw.get("to_database"),
                         from_database=kw.get("from_database"))
         a = ad.ask(line)[0]
-        obs = dict(outcome=a.get("outcome"), status=a.get("status"), match=a.get("match"), got=list(a.get("got") or []),
+        obs = dict(outcome=a.get("outcome"), status=W.status(a.get("status")), match=a.get("match"), got=list(a.get("got") or []),
                    apart=list(a.get("apart") or []), error_type=a.get("error_type"), error=a.get("error"),
                    seconds=a.get("seconds"))
         if call["kind"] == "infer":

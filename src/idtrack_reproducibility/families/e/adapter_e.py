@@ -7,7 +7,9 @@ A line of family E is F0's line (docs/families/f0.md, "The query line") plus:
   other method of the API: `method`, `args`, `kwargs`).
 - `kwargs`: arguments of the call, each an *encoded value* (below); they replace the line's typed fields
   (`from_release`, `to_release`, `final_database`, `from_database`), so a release can be `"115"`, `115.0`, `True`,
-  NaN or a NumPy integer.
+  NaN or a NumPy integer. A published line names the arguments as the interface of its time did (`final_database`,
+  `allow_bridges`); they are passed in the names of the tree's interface (`words.arguments`: `to_database`,
+  `inference` on a tree of 0.2.0).
 - `id_codec`: F0's codecs (`str`, `json`, `bytes_hex`, `float_nan`) plus `enc` (`id` is the JSON of an encoded value).
 - `batch` (a list of encoded values) and `batch_container` (`list` default, `tuple`, `np_object`, `np_str`,
   `pd_series`, `pd_series_string`, `pd_index`, `pd_categorical`, `generator`, `set`, `str`: the batch argument as
@@ -17,7 +19,8 @@ A line of family E is F0's line (docs/families/f0.md, "The query line") plus:
   A batch of a `batch_ref` is converted once per set of arguments and its result kept for the lines that follow
   (the two latest batches; a set holds the lines of one list together), each such line's `flags.batch_cached` says so.
 - `generations`: the api generations the line is asked on (default both; a line whose argument only one generation
-  has names it). A line not asked is left out by `run_e.py` and counted in its log.
+  has names it). A line whose `call` the tree's interface removed (`words.REMOVED_CALLS`: `classify` on a tree of
+  0.2.0) is not asked on it either. A line not asked is left out by `run_e.py` and counted in its log.
 
 An *encoded value* is a JSON value (a string, number, boolean, null, list) or `{"$": codec, "v": value}` with codec
 `float` (`"nan"`, `"inf"`, `"-inf"` or a number), `np` (`[dtype, value]`: `np.int64(115)`, `np.float64(nan)`,
@@ -25,7 +28,9 @@ An *encoded value* is a JSON value (a string, number, boolean, null, list) or `{
 
 The answer row is F0's (`../adapter.py`). Added: `flags` (JSON) carries `digest` (sha256 of the canonical whole
 result: `to_dict()` from 71690ab on, the result dict on d4c2dda, both as `json.dumps(sort_keys=True)`; for a
-batch, of item `pos`; for `infer_source`, of the returned list), `status` of the item, `n_items`; the error classes
+batch, of item `pos`; for `infer_source`, of the returned list), `notes` (the codes of the result's notes; a stored
+answer of a tree before 0.2.0 holds its first reason as `reason`, read through `words.notes_of`), `status` of the
+item, `n_items`; the error classes
 of a d4c2dda error are tagged `d4c2dda:<class>` in `error_mro` beside the plain names (d4c2dda raises the built-in
 `TypeError` and `ValueError` where 71690ab raises its own classes that derive from them; an `expect_error` of
 `MissingValueError|d4c2dda:ValueError` is then strict on both trees); an item of a batch whose conversion raised
@@ -40,6 +45,7 @@ import os
 import sys
 import time
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.families import adapter as F0
 from idtrack_reproducibility.families import common as C
 
@@ -163,10 +169,18 @@ class AdapterE(F0.Adapter):
         return mro
 
     def _kwargs(self, line, keys=("from_release", "to_release", "final_database", "from_database")):
+        """The call's arguments: the line's typed fields, then its `kwargs` decoded, in the names of the tree's
+        interface (d4c2dda's and 0.1's names are the line's)."""
         kw = {k: line.get(k) for k in keys if line.get(k) is not None}
         for k, v in (line.get("kwargs") or {}).items():
             kw[k] = decode(v)
-        return kw
+        return W.arguments(kw, self.interface) if self.interface else kw
+
+    @staticmethod
+    def database_asked(line):
+        """The database the line asks into (its field, or its `kwargs` in either interface's name), encoded."""
+        kw = line.get("kwargs") or {}
+        return line.get("final_database") or kw.get("final_database") or kw.get("to_database")
 
     # ---------------- one line ----------------
 
@@ -186,9 +200,9 @@ class AdapterE(F0.Adapter):
 
     def _fill_convert(self, a, res, line, view):
         """Fill an answer row from one ConversionResult (71690ab on) for one view (F0's reading)."""
-        db = line.get("final_database") or (line.get("kwargs") or {}).get("final_database")
+        db = self.database_asked(line)
         got = list(res.targets(view))
-        if res.status in ("not_found", "unknown_version", "no_conversion", "error"):
+        if W.status(res.status) in ("not_found", "unknown_version", "unresolved", "error"):
             got = []
         # F0's reading (nothing for no_target or another database); a spelling of the database (E5) is the database
         if isinstance(db, str) and (res.no_target or (res.final_database is not None
@@ -196,11 +210,8 @@ class AdapterE(F0.Adapter):
             got = []
         a["got"] = sorted(set(str(x) for x in got))
         a["apart"] = sorted(str(x) for x in res.alternative_locus_genes)
-        a.update(status=res.status, match=res.match, graph_id=res.graph_id, tie=bool(res.tie),
-                 from_release=res.from_release, fallback=res.from_release_fallback, final_database=res.final_database)
-        a["flags"] = dict(no_corresponding=res.status in ("not_found", "unknown_version"),
-                          no_conversion=res.status == "no_conversion", no_target=bool(res.no_target),
-                          digest=digest(res.to_dict()), reason=res.reason)
+        self.fill(a, res)
+        a["flags"].update(digest=digest(res.to_dict()), notes=list(W.notes(res, self.interface)))
         if res.status == "error" and res.error is not None:
             a.update(outcome="error", error_type=res.error.type, error_mro=self._mro_of(res.error.type),
                      error=f"{res.error.type}: {res.error.message}"[:500])
@@ -417,6 +428,8 @@ class AdapterE(F0.Adapter):
         method = line["method"] if self.gen == "convert" else (line.get("method_d4c2dda") or line["method"])
         args = [decode(x) for x in (line.get("args") or [])]
         kw = {k: decode(v) for k, v in (line.get("kwargs") or {}).items()}
+        if self.interface:
+            kw = W.arguments(kw, self.interface)
         fn = getattr(self.api, method)
         res, fail, sec = self._call(lambda: fn(*args, **kw))
         out = []
@@ -435,7 +448,11 @@ class AdapterE(F0.Adapter):
         return out
 
 
-def asked_on(line, gen):
+def asked_on(line, gen, interface=None):
+    """Whether a line is asked on a tree of api generation `gen` and interface `interface` (`words.interface`): its
+    `generations` hold the generation, and its call is not one the interface removed."""
+    if interface == "0.2" and (line.get("call") or "convert") in W.REMOVED_CALLS:
+        return False
     g = line.get("generations")
     return not g or gen in g
 

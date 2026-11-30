@@ -10,18 +10,24 @@ Generations (`common.generation`):
   harness's own `score.targets_of` (nothing when `no_corresponding` / `no_conversion`; with a `final_database`,
   nothing when `no_target` or another database).
 - `convert` (71690ab and later): `API.load(graph)`, then one `API.convert` call; `result.targets(view)` for each
-  view, with the same reading (nothing for `not_found`, `unknown_version`, `no_conversion`; with a
-  `final_database`, nothing for `no_target` or another database).
+  view, with the same reading (nothing for `not_found`, `unknown_version`, `unresolved`; with a database, nothing for
+  `no_target` or another database). Its interface (`words.interface`) is `0.1` (71690ab to the release 0.1.3) or
+  `0.2` (IDTrack 0.2.0's): a line's database is passed as `final_database` or `to_database`, and the result's release
+  read, fallback, notes and status are read through `words` (`read_at`, `fallback`, `notes`, `status`).
 
-An answer (one per view; plain data, the runner's Parquet row): `qid`, `view`, `outcome` (`answer`, `timeout`,
-`error`), `got` (the ids, sorted), `apart` (copies reported apart; None when the tree has no such list), `status`
-(`converted`, `tie`, `no_target`, `no_conversion`, `not_found`, `unknown_version`; for d4c2dda derived from its
-flags), `match`, `tie`, `from_release` (used), `fallback`, `final_database` (of the result), `flags`
-(`no_corresponding`, `no_conversion`, `no_target` as d4c2dda names them), `error_type`, `error_mro` (class names,
-for the rule `expect_error`), `error` (message), `traceback`, `seconds` (of the call that gave this view), `calls`
-(calls made for the line), and with `explain` `path` (JSON: per candidate of the view `ensembl_gene`, `target_id`,
-`entry_gene`, `external_jump`, `edges` [source, target, kind, release], `edge_dbs` [`<database>@<assembly>`, ...]: the
-format the cause classifier reads, for both generations).
+An answer (one per view; plain data, the runner's Parquet row, record version 1): `qid`, `view`, `outcome` (`answer`,
+`timeout`, `error`), `got` (the ids, sorted), `apart` (copies reported apart; None when the tree has no such list),
+`status` (the subject's own word: `converted`, `tie`, `no_target`, `not_found`, `unknown_version`, and `unresolved`
+(0.2) or `no_conversion` (d4c2dda to 0.1.3), which `words.status` reads as one; for d4c2dda derived from its flags),
+`match`, `tie`, `from_release` (the release the identifier was read at: the result's `read_at`, `from_release` on
+trees before 0.2.0), `fallback` (read at another release than the one given), `final_database` (of the result),
+`flags` (the harness's judge reads these: `no_corresponding`, `no_conversion`, `no_target`, in d4c2dda's names, the
+reference whose dict the judge was written for; every generation fills them; `read_at` holds the text of a range of
+several releases where a result read one), `error_type`, `error_mro` (class names, for the rule `expect_error`),
+`error` (message), `traceback`, `seconds` (of the call that gave this view), `calls` (calls made for the line), and
+with `explain` `path` (JSON: per candidate of the view `ensembl_gene`, `target_id`, `entry_gene`, `external_jump`,
+`edges` [source, target, kind, release], `edge_dbs` [`<database>@<assembly>`, ...]: the format the cause classifier
+reads, for both generations).
 
 Budget: `timeout` seconds per call. d4c2dda: SIGALRM at `timeout` (the harness's limit); 71690ab on:
 `budget_seconds=timeout` and SIGALRM at `timeout + 30` as a backstop. A `SearchBudgetExceededError` is the outcome
@@ -50,6 +56,7 @@ import sys
 import time
 import traceback
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.families import common as C
 
 
@@ -126,6 +133,7 @@ class Adapter:
     def __init__(self, clone, graph, organism, release, workdir, timeout=30.0):
         self.clone, self.organism, self.release, self.timeout = os.path.abspath(clone), organism, release, timeout
         self.gen = C.generation(self.clone)
+        self.interface = W.interface(self.clone) if self.gen == "convert" else None
         sys.path.insert(0, self.clone)
         import idtrack  # noqa: E402
 
@@ -152,7 +160,7 @@ class Adapter:
         gc.collect()
         gc.freeze()  # a full collection over the loaded graph pauses for seconds; it would be counted as query time
         signal.signal(signal.SIGALRM, _alarm)
-        self.info = dict(generation=self.gen, idtrack_file=idtrack.__file__, pythonhashseed=os.environ.get("PYTHONHASHSEED"),
+        self.info = dict(generation=self.gen, interface=self.interface, idtrack_file=idtrack.__file__, pythonhashseed=os.environ.get("PYTHONHASHSEED"),
                          python=sys.version.split()[0], load_seconds=round(time.time() - t0, 1), graph=os.path.abspath(graph),
                          graph_real=os.path.realpath(graph), files_written_in_repo=sorted(set(os.listdir(repo)) - before),
                          content_digest=manifest.get("content_digest"), package_commit=manifest.get("package_commit"),
@@ -246,10 +254,21 @@ class Adapter:
             a["path"] = json.dumps(self._paths_d4c2dda(res.get("the_path") or []), default=str)
         return a
 
+    def fill(self, a, res):
+        """The answer row's fields read from a ConversionResult (71690ab on), in the record's columns (the ids apart)."""
+        a.update(status=res.status, match=res.match, graph_id=res.graph_id, tie=bool(res.tie),
+                 from_release=W.read_at(res, self.interface), fallback=W.fallback(res, self.interface),
+                 final_database=res.final_database)
+        a["flags"] = dict(no_corresponding=res.status in ("not_found", "unknown_version"),
+                          no_conversion=W.status(res.status) == "unresolved", no_target=bool(res.no_target))
+        rng = W.read_at_range(res, self.interface)
+        if rng is not None:
+            a["flags"]["read_at"] = rng
+
     def _ask_convert(self, line, views, explain):
         db = self.database(line.get("final_database"))
-        kw = dict(from_release=line.get("from_release"), to_release=line.get("to_release"),
-                  final_database=db, budget_seconds=self.timeout)
+        kw = W.arguments(dict(from_release=line.get("from_release"), to_release=line.get("to_release"),
+                              final_database=db, budget_seconds=self.timeout), self.interface)
         if explain:
             kw["explain"] = True
         if line.get("from_database") is not None:
@@ -265,16 +284,13 @@ class Adapter:
                 out.append(a)
                 continue
             got = list(res.targets(v))
-            if res.status in ("not_found", "unknown_version", "no_conversion"):
+            if W.status(res.status) in ("not_found", "unknown_version", "unresolved"):
                 got = []
             if db and (res.no_target or res.final_database not in (None, db)):
                 got = []
             a["got"] = sorted(set(str(x) for x in got))
             a["apart"] = sorted(str(x) for x in res.alternative_locus_genes)
-            a["flags"] = dict(no_corresponding=res.status in ("not_found", "unknown_version"),
-                              no_conversion=res.status == "no_conversion", no_target=bool(res.no_target))
-            a.update(status=res.status, match=res.match, graph_id=res.graph_id, tie=bool(res.tie), from_release=res.from_release,
-                     fallback=res.from_release_fallback, final_database=res.final_database)
+            self.fill(a, res)
             if explain:
                 a["path"] = json.dumps(self._paths_convert(res, v), default=str)
             out.append(a)
