@@ -1,0 +1,11 @@
+item	kind	codes
+eligibility	one	public_only,own_and_public,no_join,one_dataset,not_single_cell_rna,no_new_analysis,other
+cross_species	one	yes,no
+from	one	processed_deposit,reads,portal_object,own_data,not_stated
+match	list	symbol,gene_id,converted,recount,portal,orthologs,not_stated,other
+match_implied	one	symbol,gene_id,converted,recount,portal,orthologs,not_stated,other
+match_confidence	one	high,medium,low,cannot_tell
+code_match	one	symbol,gene_id,converted,recount,portal,orthologs,not_stated,other,not_read
+release_stated	one	all_inputs,some_inputs,output_only,assembly_only,none
+unshared	one	intersection,union_zero,reference_space,selected_features,not_applicable,not_stated,other
+loss_reported	one	count,qualitative,none
