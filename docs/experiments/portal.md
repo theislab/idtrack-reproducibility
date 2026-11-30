@@ -82,8 +82,8 @@ Run whole for human and mouse on IDTrack 0.1.3 and its released graphs.
 | step | what | command | writes | after | cores, memory, time limit | needs |
 |---|---|---|---|---|---|---|
 | fetch_curation | the portal's code, lists and gene references at their commits; issue 572 | `python -m idtrack_reproducibility.experiments.portal.fetch curation` | `derived/commits.tsv`, `raw/curation` |  | 1, 1 GB, 0.5 h | network |
-| fetch_census | the gene tables of four Census builds (their arrays, whole) | `python -m idtrack_reproducibility.experiments.portal.fetch census` | `raw/census` |  | 1, 1 GB, 0.5 h | network |
-| fetch_ensembl | Ensembl's GTFs of the pins (104, 110, 114) with their CHECKSUMS | `python -m idtrack_reproducibility.experiments.portal.fetch ensembl` | `raw/ensembl` |  | 1, 1 GB, 0.5 h | network |
+| fetch_census | the gene tables of four Census builds (their arrays, whole) | `python -m idtrack_reproducibility.experiments.portal.fetch census` | `raw/census` | `fetch_curation` | 1, 1 GB, 0.5 h | network |
+| fetch_ensembl | Ensembl's GTFs of the pins (104, 110, 114) with their CHECKSUMS | `python -m idtrack_reproducibility.experiments.portal.fetch ensembl` | `raw/ensembl` | `fetch_census` | 1, 1 GB, 0.5 h | network |
 | lists | the removed ids of both migrations, checked against the references' difference | `python -m idtrack_reproducibility.experiments.portal.lists` | `derived/lists.tsv`, `derived/lists_check.tsv` | `fetch_curation` | 1, 2 GB, 0.5 h |  |
 | truth | Ensembl's record in three tiers, the place, the portal's rule, the committees | `python -m idtrack_reproducibility.experiments.portal.truth --organisms {organism}` (per organism: homo_sapiens, mus_musculus) | `derived/truth_{organism}.tsv` | `lists`, `fetch_ensembl` | 1, 7 GB, 0.5 h |  |
 | census | the Census builds' genes, presence and datasets, read with TileDB-SOMA | `python -m idtrack_reproducibility.experiments.portal.census` | `derived/census_genes_*.tsv`, `derived/census_presence_*.tsv.gz`, `derived/census_datasets_*.tsv` | `fetch_census` | 1, 8 GB, 0.5 h | environment `exp_portal` |

@@ -1,6 +1,7 @@
 """The steps of the portal experiment, its headline tables and its sources (docs/reproduce.md; the spine,
 `experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
-time, at least half an hour (`measured` names the run)."""
+time, at least half an hour (`measured` names the run). The fetching steps write one store and its index, so they
+run one after another."""
 from idtrack_reproducibility.experiments.spine import Step
 
 ORGANISMS = ("homo_sapiens", "mus_musculus")
@@ -10,10 +11,10 @@ STEPS = [
          args=("curation",), writes=("derived/commits.tsv", "raw/curation"), fetches=True, memory_gb=1, hours=0.5,
          measured="the store's index: 18 files, 6.3 MB in under a minute, and GitHub's API at 30 requests an hour"),
     Step("fetch_census", ".fetch", "the gene tables of four Census builds (their arrays, whole)",
-         args=("census",), writes=("raw/census",), fetches=True, memory_gb=1, hours=0.5,
+         args=("census",), writes=("raw/census",), after=("fetch_curation",), fetches=True, memory_gb=1, hours=0.5,
          measured="the store's index: 364 requests, 109 MB in 4.8 minutes"),
     Step("fetch_ensembl", ".fetch", "Ensembl's GTFs of the pins (104, 110, 114) with their CHECKSUMS",
-         args=("ensembl",), writes=("raw/ensembl",), fetches=True, memory_gb=1, hours=0.5,
+         args=("ensembl",), writes=("raw/ensembl",), after=("fetch_census",), fetches=True, memory_gb=1, hours=0.5,
          measured="the store's index: 12 requests, 273 MB in under a minute"),
     Step("lists", ".lists", "the removed ids of both migrations, checked against the references' difference",
          writes=("derived/lists.tsv", "derived/lists_check.tsv"), after=("fetch_curation",), memory_gb=2, hours=0.5,
