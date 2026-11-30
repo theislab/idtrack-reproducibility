@@ -1,0 +1,169 @@
+"""Experiment `uc_gwas`: the splitting and kinds of reported strings, the place rule, NCBI's dated reading, the walk of
+the lower tiers of Ensembl's record, the enrichment test, the steps and the manifest, on invented data."""
+import collections
+import importlib
+import os
+import re
+
+import numpy as np
+import pytest
+from scipy.stats import hypergeom
+
+from idtrack_reproducibility.experiments.knowledge import names as N
+from idtrack_reproducibility.experiments.uc_gwas import enrich as E
+from idtrack_reproducibility.experiments.uc_gwas import routes as R
+from idtrack_reproducibility.experiments.uc_gwas import score as S
+from idtrack_reproducibility.experiments.uc_gwas import steps as ST
+from idtrack_reproducibility.experiments.uc_gwas import units as U
+
+HERE = os.path.dirname(os.path.abspath(U.__file__))
+
+
+def test_strings_split_and_drop_non_genes():
+    assert U.strings("TRIB1, RP11-136O12.2; LOC157273 x APOE, NR, intergenic, Intergenic, NA") == [
+        "TRIB1", "RP11-136O12.2", "LOC157273", "APOE"]
+    assert U.strings('"FTO"') == ["FTO"]
+    assert U.strings("") == []
+
+
+@pytest.mark.parametrize("s, kind", [
+    ("TRIB1", "approved"), ("trib1", "approved_case"), ("LOC157273", "loc"), ("RP11-136O12.2", "clone"),
+    ("CTD-2377D24.8", "clone"), ("XXbac-BPG308J9.3", "clone"), ("AC092422.1", "accession"), ("C2orf43", "orf"),
+    ("C2ORF43", "orf"), ("FLJ12345", "cdna"), ("KIAA0101", "cdna"), ("TRIB1-APOE", "readthrough"), ("MHC", "other")])
+def test_kind(s, kind):
+    approved = {"TRIB1": "HGNC:1", "APOE": "HGNC:2"}
+    upper = {k.upper(): {v} for k, v in approved.items()}
+    assert U.kind(s, approved, upper) == kind
+
+
+def test_fold_is_the_shared_rule():
+    import hashlib
+    for unit in ("29228018", "17463246"):
+        h = int(hashlib.sha256(("idtrack-fold-2026-11-30:" + unit).encode()).hexdigest()[:8], 16)
+        assert N.fold(unit) == ("sealed" if h % 2 else "open")
+
+
+@pytest.fixture
+def genes():
+    # chromosome 1: A holds 1,000-2,000; B 5,000-6,000; C 3,000,000-3,100,000; chromosome 2: D
+    return S.Genes({"A": ("1", 1000, 2000), "B": ("1", 5000, 6000), "C": ("1", 3_000_000, 3_100_000),
+                    "D": ("2", 100, 200)})
+
+
+def test_place_rule(genes):
+    pos = [("1", 1500)]
+    assert S.place(frozenset({"A"}), pos, genes) == ("on", 1)
+    assert S.place(frozenset({"B"}), [("1", 4500)], genes) == ("nearest", 1)  # 500 from B, 2,500 from A
+    assert S.place(frozenset({"A"}), [("1", 4500)], genes) == ("near", 1)
+    assert S.place(frozenset({"C"}), pos, genes) == ("far", 0)  # more than 1 Mb
+    assert S.place(frozenset({"D"}), pos, genes) == ("far", 0)  # another chromosome
+    assert S.place(frozenset({"A", "C"}), pos, genes) == ("tie", 1)
+    assert S.place(frozenset({"C", "D"}), pos, genes) == ("tie", 0)
+    assert S.place(frozenset(), pos, genes) == ("none", 0)
+    assert S.place(frozenset({"HGNC:9"}), pos, genes) == ("no_place", 0)
+    # several lead variants: the best of them counts
+    assert S.place(frozenset({"C"}), [("1", 1500), ("1", 3_050_000)], genes) == ("on", 1)
+
+
+def test_ncbi_outcome():
+    assert S.ncbi_outcome(frozenset({"E1"}), {"E1"}) == "right"
+    assert S.ncbi_outcome(frozenset({"E2"}), {"E1"}) == "wrong"
+    assert S.ncbi_outcome(frozenset({"E1", "E2"}), {"E1"}) == "tie"
+    assert S.ncbi_outcome(frozenset(), {"E1"}) == "none"
+    assert S.ncbi_outcome(frozenset({"E1"}), None) == "undecided"
+
+
+def test_ncbi_package_at_date():
+    nd = object.__new__(S.NcbiDated)
+    nd.pkg = ["2007-08-23", "2010-09-07", "2016-09-26"]
+    assert nd.package_at("2005-01-01") == "2007-08-23"  # before the first package: the first
+    assert nd.package_at("2010-09-07") == "2010-09-07"
+    assert nd.package_at("2015-06-30") == "2010-09-07"
+    assert nd.package_at("2026-01-01") == "2016-09-26"
+
+
+def test_ncbi_truth_reads_one_official_gene_only():
+    class Carry:
+        ncbi = type("X", (), {"carry": staticmethod(lambda g: (g, "current"))})()
+
+        @staticmethod
+        def to_ensembl(g):
+            return {f"ENSG_{g}"}
+
+    nd = object.__new__(S.NcbiDated)
+    nd.pkg = ["2008-01-01", "2012-01-01"]
+    nd.record = Carry()
+    nd.periods = {"X1": [("2008-01-01", "2008-01-01", "11"), ("2012-01-01", "2012-01-01", "12")],
+                  "X2": [("2008-01-01", "2012-01-01", "21"), ("2008-01-01", "2012-01-01", "22")]}
+    assert nd.truth("X1", "2009-05-01") == ({"ENSG_11"}, "current")
+    assert nd.truth("X1", "2013-05-01") == ({"ENSG_12"}, "current")
+    assert nd.truth("X2", "2009-05-01") == (None, "several")
+    assert nd.truth("NOPE", "2009-05-01") == (None, "not_official")
+
+
+def test_lower_tiers_follow_transcript_and_translation_events():
+    rec = object.__new__(R.Record)
+    rec.tr = type("T", (), {})()
+    rec.tr.order, rec.tr.eff = [1, 2, 3], {1: 70, 2: 80, 3: 90}
+    succ = {"transcript": collections.defaultdict(dict), "translation": collections.defaultdict(dict)}
+    succ["transcript"][1] = {"T0": {"T_old"}}  # before the release read: not crossed
+    succ["transcript"][2] = {"T1": {"T2"}, "T9": {None}}  # T1 renamed, T9 retired
+    succ["transcript"][3] = {"T2": {"T3"}}
+    succ["translation"][2] = {"P1": {"P2"}}
+    rec._tx = (succ, {"T3": "GENE_X", "T0": "GENE_Z"}, {"P2": "GENE_Y"})
+    assert rec._walk_ids({"T1"}, "transcript", 75) == {"GENE_X"}
+    assert rec._walk_ids({"T9"}, "transcript", 75) == set()
+    assert rec._walk_ids({"T0"}, "transcript", 75) == {"GENE_Z"}  # no event after 75: the id lives on
+    assert rec._walk_ids({"P1"}, "translation", 75) == {"GENE_Y"}
+    assert rec._walk_ids({"T1"}, "transcript", 85) == set()  # session 2 is not crossed from 85; T1 is no id of 115
+
+
+def test_ensembl_id_strings():
+    assert R.ENSG.match("ENSG00000240095.") is None  # a stray dot: not an id as written
+    assert R.ENSG.match("ENSG00000240095").group(1) == "ENSG00000240095"
+    assert R.ENSG.match("ENSG00000240095.4").group(1) == "ENSG00000240095"
+    assert R.ENSG.match("ENSA1") is None
+
+
+def test_benjamini_hochberg():
+    p = [0.01, 0.04, 0.03, 0.2]
+    # sorted 0.01, 0.03, 0.04, 0.2 -> 0.04, 0.0533, 0.0533, 0.2
+    assert np.allclose(E.bh(p), [0.04, 0.16 / 3, 0.16 / 3, 0.2])
+
+
+def test_enrichment_test_is_the_hypergeometric_tail():
+    lib = {"trait": ["A", "B", "C", "D"], "other": ["E", "F"]}
+    qs = {"q": ["A", "B", "C", "X"]}
+    universe = set("ABCDEFXYZW")
+    res = E.test(lib, qs, universe)
+    ov, p, q = res[("q", "trait")]
+    assert ov == 3
+    assert p == pytest.approx(hypergeom.sf(2, 10, 4, 4))
+    assert ("q", "other") not in res  # fewer than two genes shared
+
+
+def test_steps_are_ordered_and_importable():
+    names = [s["name"] for s in ST.STEPS]
+    assert len(names) == len(set(names))
+    seen = set()
+    keys = {"name", "module", "args", "writes", "after", "cores", "memory_gb", "hours", "fetches", "package", "organisms"}
+    for s in ST.STEPS:
+        assert set(s) == keys
+        assert set(s["after"]) <= seen
+        seen.add(s["name"])
+        importlib.import_module(s["module"])
+    assert [s["name"] for s in ST.STEPS if s["package"]] == ["answers", "control_answers"]
+    assert [s["name"] for s in ST.STEPS if s["fetches"]] == ["fetch"]
+
+
+def test_manifest_of_sources():
+    rows = open(os.path.join(HERE, "sources.tsv")).read().splitlines()
+    head = rows[0].split("\t")
+    assert head == ["name", "store", "address", "bytes", "sha256", "fetched", "refetch"]
+    from idtrack_reproducibility.experiments.uc_gwas import fetch as F
+    names = set()
+    for line in rows[1:]:
+        f = dict(zip(head, line.split("\t")))
+        assert re.fullmatch(r"[0-9a-f]{64}", f["sha256"]) and int(f["bytes"]) > 0 and f["address"].startswith("https://")
+        names.add(f["name"])
+    assert {n for n, _, _ in F.SOURCES} | {n for n, _ in F.IMPORTED} <= names

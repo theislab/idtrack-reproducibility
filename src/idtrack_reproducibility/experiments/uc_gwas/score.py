@@ -1,0 +1,383 @@
+"""Every route's answer to every unit, judged by truths IDTrack did not write, from the store alone.
+
+Usage: python -m idtrack_reproducibility.experiments.uc_gwas.score [--version 0.1.3]
+
+**The truths.**
+
+- *Place* (independent of every naming): the paper's own lead variants (GRCh38, from the catalogue) against the spans
+  of the genes of Ensembl 115's primary assembly. Three strengths, the strict first: `on` (the answered gene's span
+  holds a lead variant of the unit), `nearest` (on, or no gene of 115 lies closer to that variant: the nearest gene of
+  any biotype), `within_1mb` (within 1 Mb of one of them; the permissive truth of the earlier trial, under which a host
+  gene or a neighbour counts as right). A reported gene is the authors' choice of a gene at the locus, not always the
+  nearest: the share of approved symbols of today that each truth calls right (read exactly) is the ceiling it puts
+  on any route, printed beside the routes.
+- *NCBI's official symbol at the paper's date* (a second identifier the authors' community wrote): the GeneIDs whose
+  official symbol was the string in the newest of NCBI's dated annotation packages published on or before the date
+  (the first package for earlier dates; `authority_record` tables), carried to today by `gene_history`, to the
+  Ensembl genes of 115 that either NCBI's `gene2ensembl` or the committee's Ensembl column links to it (where the two
+  links differ, both count as right: the truth judges the GeneID, not one of its links). It judges only units whose
+  string was an official symbol of exactly one GeneID then (`undecided` otherwise), and it is not independent of the
+  routes that read NCBI's tables (`ncbi_today`, `loc_ncbi`, and `composite` where its step `loc_ncbi` answered):
+  those are marked.
+
+**One rule scores one answer** (a set of Ensembl genes of 115): `none` (empty); `no_place` (no answered gene has a span
+on the primary assembly of 115); `tie` (two or more genes: not a single answer; `tie_any_1mb` says whether one of them
+lies within 1 Mb); otherwise the single gene's place: `on`, `nearest`, `near` (within 1 Mb, not nearest), `far`.
+`right_on`, `right_nearest`, `right_1mb` are the cumulative shares. By NCBI's truth: `right`, `wrong`, `tie`, `none`,
+`undecided`.
+
+**Units, folds, intervals.** A unit is a reported string of one paper. IDTrack's routes are scored on the units that
+are not held out only (the open half of the fold, by paper, and the part of the catalogue added through 2020); the
+other routes on every unit and on the same open units (`subset` `open`), so that every comparison with IDTrack is
+paired on one set. Shares carry Wilson intervals over units; paired differences carry a bootstrap over papers (1,000
+resamples, seed 20261130). `chance` scores each route's answers given to the units in a shuffled order (the same seed):
+the share a truth calls right by chance.
+
+Writes `scores/<version>/lines.tsv.gz` (one row per unit: its columns, each route's answer, place and NCBI outcome),
+`rates.tsv`, `paired.tsv`, `years.tsv`, `chance.tsv`, `papers.tsv`, `tiers.tsv`.
+"""
+import argparse
+import bisect
+import collections
+import datetime
+import gzip
+import os
+
+import numpy as np
+import pandas as pd
+
+from idtrack_reproducibility.experiments.uc_gwas import answers as A
+from idtrack_reproducibility.experiments.uc_gwas import paths as P
+from idtrack_reproducibility.experiments.uc_gwas import routes as R
+from idtrack_reproducibility.harness.harness_lib import wilson
+
+MB = 1_000_000
+N_BOOT, SEED = 1000, 20261130
+IDTRACK = A.ROUTES
+OTHER = R.ROUTES
+ALL_ROUTES = OTHER + IDTRACK
+NCBI_DEPENDENT = ("ncbi_today", "loc_ncbi")
+PLACE = ("on", "nearest", "near", "far", "tie", "none", "no_place")
+COMPARE = [("idtrack_date", "composite"), ("idtrack_none", "composite"), ("idtrack_self", "composite"),
+           ("idtrack_date_recorded", "composite"), ("idtrack_date", "committee"), ("idtrack_date", "release_aware"),
+           ("idtrack_date", "archive_nearest"), ("idtrack_date", "composite_alive"), ("idtrack_date", "idtrack_date_recorded"),
+           ("idtrack_date", "idtrack_none"), ("composite", "committee")]
+
+
+class Genes:
+    """The spans of Ensembl 115's genes of the primary assembly, per chromosome, for distances and the nearest gene."""
+
+    def __init__(self, genes=None):
+        if genes is None:
+            from idtrack_reproducibility.harness import harness_lib as H
+            genes = {g: (r["seqname"], int(r["start"]), int(r["end"])) for g, r in
+                     H.gtf_genes(P.ORG, P.TARGET, "primary").items()}
+        self.span = genes
+        by = collections.defaultdict(list)
+        for g, (c, a, b) in genes.items():
+            by[c].append((a, b, g))
+        self.arr = {c: (np.array([x[0] for x in v]), np.array([x[1] for x in v])) for c, v in by.items()}
+        self._nearest = {}
+
+    def distance(self, g, c, p):
+        s = self.span.get(g)
+        if s is None or s[0] != c:
+            return None
+        return max(s[1] - p, p - s[2], 0)
+
+    def nearest(self, c, p):
+        """The distance of the nearest gene of 115 to a position (0 inside a gene)."""
+        k = (c, p)
+        if k not in self._nearest:
+            a = self.arr.get(c)
+            self._nearest[k] = None if a is None else int(np.maximum(np.maximum(a[0] - p, p - a[1]), 0).min())
+        return self._nearest[k]
+
+
+def positions(text):
+    out = []
+    for x in text.split("|"):
+        c, p = x.rsplit(":", 1)
+        out.append((c, int(p)))
+    return out
+
+
+def place(answer, pos, genes):
+    """(outcome, tie_any_1mb) of one answer at a unit's positions."""
+    if not answer:
+        return "none", 0
+    placed = [g for g in answer if g in genes.span]
+    if not placed:
+        return "no_place", 0
+    best = {}
+    for g in placed:
+        ds = [(genes.distance(g, c, p), genes.nearest(c, p)) for c, p in pos]
+        ds = [(d, n) for d, n in ds if d is not None]
+        if not ds:
+            best[g] = "far"
+        elif any(d == 0 for d, _ in ds):
+            best[g] = "on"
+        elif any(d <= n for d, n in ds):
+            best[g] = "nearest"
+        elif any(d <= MB for d, _ in ds):
+            best[g] = "near"
+        else:
+            best[g] = "far"
+    if len(answer) > 1:
+        return "tie", int(any(v != "far" for v in best.values()))
+    return best[placed[0]], int(best[placed[0]] != "far")
+
+
+class NcbiDated:
+    """NCBI's official symbols at a date: string -> GeneIDs, from the dated packages of the authority_record tables."""
+
+    def __init__(self, record):
+        self.pkg = sorted(line.split("\t")[0] for line in open(P.authority_tables("ncbi_packages_homo_sapiens.tsv"))
+                          .read().splitlines()[1:])
+        self.periods = collections.defaultdict(list)
+        with gzip.open(P.authority_tables("ncbi_symbols_homo_sapiens.tsv.gz"), "rt") as fh:
+            next(fh)
+            for line in fh:
+                f = line.rstrip("\n").split("\t")
+                if f[2] == "symbol":
+                    self.periods[f[0]].append((f[3], f[4], f[1]))
+        self.record = record
+
+    def package_at(self, date):
+        i = bisect.bisect_right(self.pkg, date)
+        return self.pkg[max(i - 1, 0)]
+
+    def truth(self, s, date):
+        """(Ensembl genes of 115 or None, how)."""
+        p = self.package_at(date or self.pkg[-1])
+        ids = {g for a, b, g in self.periods.get(s, ()) if a <= p <= b}
+        if len(ids) != 1:
+            return None, "not_official" if not ids else "several"
+        g, how = self.record.ncbi.carry(next(iter(ids)))
+        if not g:
+            return None, how
+        e = self.record.links(g)
+        return (e or None), (how if e else "no_ensembl")
+
+
+def ncbi_outcome(answer, truth):
+    if truth is None:
+        return "undecided"
+    if not answer:
+        return "none"
+    if len(answer) > 1:
+        return "tie"
+    return "right" if next(iter(answer)) in truth else "wrong"
+
+
+def _read(path):
+    return pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False)
+
+
+def answers_of(version):
+    """{route: {(string, release or ''): frozenset of genes}} and {route: {(string, release): how}}."""
+    ans, how = collections.defaultdict(dict), collections.defaultdict(dict)
+    r = _read(P.routes("answers.tsv.gz"))
+    for route, s, rel, a, h in zip(r["route"], r["string"], r["release"], r["answer"], r["how"]):
+        ans[route][(s, rel)] = frozenset(x for x in a.split("|") if x)
+        how[route][(s, rel)] = h
+    i = _read(P.answers(version, "answers.tsv.gz"))
+    for route, s, rel, best, st, br, m in zip(i["route"], i["string"], i["release"], i["best"], i["status"], i["bridges"],
+                                              i["match"]):
+        ans[route][(s, rel)] = frozenset(x for x in best.split("|") if x)
+        how[route][(s, rel)] = f"{st}:{m}:b{br}"
+    return ans, how
+
+
+def lines(version):
+    units = _read(P.tables("units.tsv.gz"))
+    genes = Genes()
+    at115 = set(genes.span)
+    com = R.Committee(at115 | _all115())
+    rec = R.NcbiRecord(com)
+    nd = NcbiDated(rec)
+    ans, how = answers_of(version)
+    self_rel = {}
+    sd = _read(P.answers(version, "self_dating.tsv.gz"))
+    for pm, rr in zip(sd["pmid"], sd["release_read"]):
+        self_rel[pm] = rr
+    rows = []
+    for u in units.itertuples(index=False):
+        pos = positions(u.positions)
+        truth, thow = nd.truth(u.string, u.date)
+        row = u._asdict()
+        row["ncbi_truth"] = "|".join(sorted(truth)) if truth else ""
+        row["ncbi_truth_how"] = thow
+        for route in ALL_ROUTES:
+            key = (u.string, "" if route in R.SYMBOL_ROUTES or route == "idtrack_none" else
+                   self_rel.get(u.pmid, "") if route == "idtrack_self" else u.release_at_date)
+            a = ans[route].get(key, frozenset())
+            pl, tie1 = place(a, pos, genes)
+            row[route] = "|".join(sorted(a))
+            row[f"{route}_how"] = how[route].get(key, "")
+            row[f"{route}_place"] = pl
+            row[f"{route}_tie_1mb"] = tie1
+            row[f"{route}_ncbi"] = ncbi_outcome(a, truth)
+        rows.append(row)
+    df = pd.DataFrame(rows)
+    os.makedirs(P.scores(version), exist_ok=True)
+    df.to_csv(P.scores(version, "lines.tsv.gz"), sep="\t", index=False)
+    return df
+
+
+def _all115():
+    from idtrack_reproducibility.harness import harness_lib as H
+    return set(H.gtf_genes(P.ORG, P.TARGET) or {})
+
+
+def flags(df, route):
+    pl = df[f"{route}_place"]
+    return dict(right_on=(pl == "on"), right_nearest=pl.isin(("on", "nearest")), right_1mb=pl.isin(("on", "nearest", "near")),
+                far=(pl == "far"), tie=(pl == "tie"), none=(pl == "none"), no_place=(pl == "no_place"),
+                ncbi_right=(df[f"{route}_ncbi"] == "right"), ncbi_wrong=(df[f"{route}_ncbi"] == "wrong"),
+                ncbi_judged=(df[f"{route}_ncbi"] != "undecided"))
+
+
+def subsets(df):
+    yield "all", df
+    yield "changed", df[df["changed"] == "1"]
+    yield "approved", df[df["changed"] == "0"]
+    for k, d in df[df["changed"] == "1"].groupby("kind"):
+        yield f"changed_kind_{k}", d
+
+
+def rate_rows(df, route, scope):
+    out = []
+    for name, d in subsets(df):
+        n = len(d)
+        f = flags(d, route)
+        rec = dict(route=route, scope=scope, subset=name, units=n, papers=d["pmid"].nunique())
+        for k in ("right_on", "right_nearest", "right_1mb", "far", "tie", "none", "no_place"):
+            c = int(f[k].sum())
+            lo, hi = wilson(c, n)
+            rec[k], rec[f"{k}_share"], rec[f"{k}_lo"], rec[f"{k}_hi"] = c, c / n if n else float("nan"), lo, hi
+        j = int(f["ncbi_judged"].sum())
+        for k in ("ncbi_right", "ncbi_wrong"):
+            c = int(f[k].sum())
+            lo, hi = wilson(c, j)
+            rec[k], rec[f"{k}_share"], rec[f"{k}_lo"], rec[f"{k}_hi"] = c, c / j if j else float("nan"), lo, hi
+        rec["ncbi_judged"] = j
+        rec["ncbi_independent"] = int(route not in NCBI_DEPENDENT and route not in ("composite", "composite_alive"))
+        out.append(rec)
+    return out
+
+
+def boot_diff(d, a, b, flag, seed=SEED, n=N_BOOT):
+    """The difference of a flag's share between routes a and b on the units d, with a bootstrap over papers."""
+    fa, fb = flags(d, a)[flag].to_numpy(int), flags(d, b)[flag].to_numpy(int)
+    papers, idx = np.unique(d["pmid"].to_numpy(), return_inverse=True)
+    sa, sb, cnt = (np.bincount(idx, weights=x, minlength=len(papers)) for x in (fa, fb, np.ones_like(fa)))
+    rng = np.random.default_rng(seed)
+    draws = []
+    for _ in range(n):
+        k = rng.integers(0, len(papers), len(papers))
+        draws.append((sa[k].sum() - sb[k].sum()) / cnt[k].sum())
+    return (fa.sum() - fb.sum()) / len(d), float(np.percentile(draws, 2.5)), float(np.percentile(draws, 97.5))
+
+
+def paired(df):
+    out = []
+    for name, d in subsets(df):
+        if not len(d):
+            continue
+        for a, b in COMPARE:
+            fa, fb = flags(d, a), flags(d, b)
+            rec = dict(a=a, b=b, subset=name, units=len(d), papers=d["pmid"].nunique())
+            for flag in ("right_1mb", "right_nearest", "right_on", "ncbi_right"):
+                rec[f"{flag}_both"] = int((fa[flag] & fb[flag]).sum())
+                rec[f"{flag}_a_only"] = int((fa[flag] & ~fb[flag]).sum())
+                rec[f"{flag}_b_only"] = int((~fa[flag] & fb[flag]).sum())
+                rec[f"{flag}_a_only_papers"] = d.loc[fa[flag] & ~fb[flag], "pmid"].nunique()
+                rec[f"{flag}_b_only_papers"] = d.loc[~fa[flag] & fb[flag], "pmid"].nunique()
+            for flag in ("right_1mb", "right_nearest"):
+                rec[f"{flag}_diff"], rec[f"{flag}_diff_lo"], rec[f"{flag}_diff_hi"] = boot_diff(d, a, b, flag)
+            # harm of a against b: a's single answer is far from the variant (or wrong by NCBI) where b was right or silent
+            rec["harm_far"] = int((fa["far"] & (fb["right_1mb"] | fb["none"])).sum())
+            rec["harm_ncbi"] = int((fa["ncbi_wrong"] & (fb["ncbi_right"] | flags(d, b)["none"])).sum())
+            rec["harm_far_b"] = int((fb["far"] & (fa["right_1mb"] | fa["none"])).sum())
+            rec["harm_ncbi_b"] = int((fb["ncbi_wrong"] & (fa["ncbi_right"] | fa["none"])).sum())
+            out.append(rec)
+    return out
+
+
+def years(df, routes):
+    out = []
+    d = df[df["changed"] == "1"]
+    for y, dy in d.groupby("year"):
+        for route in routes:
+            f = flags(dy, route)
+            for k in ("right_1mb", "right_nearest"):
+                c, n = int(f[k].sum()), len(dy)
+                lo, hi = wilson(c, n)
+                out.append(dict(year=y, route=route, truth=k, units=n, right=c, share=c / n, lo=lo, hi=hi))
+    return out
+
+
+def chance(df, routes, seed=SEED):
+    """Each route's answers given to the changed units in a shuffled order, placed by the same rule."""
+    genes = Genes()
+    d = df[df["changed"] == "1"]
+    pos = [positions(p) for p in d["positions"]]
+    rng = np.random.default_rng(seed)
+    out = []
+    for route in routes:
+        a = [frozenset(x for x in s.split("|") if x) for s in d[route]]
+        perm = rng.permutation(len(a))
+        res = collections.Counter(place(a[perm[i]], pos[i], genes)[0] for i in range(len(a)))
+        n = len(a)
+        out.append(dict(route=route, units=n, on=res["on"] / n, nearest=(res["on"] + res["nearest"]) / n,
+                        within_1mb=(res["on"] + res["nearest"] + res["near"]) / n))
+    return out
+
+
+def papers_table(df, routes):
+    out = []
+    for route in routes:
+        f = flags(df, route)["right_1mb"]
+        g = f.groupby(df["pmid"]).all()
+        out.append(dict(route=route, papers=len(g), every_unit_within_1mb=int(g.sum())))
+    return out
+
+
+def tiers(df):
+    out = []
+    for route in ("release_aware", "archive_nearest", "composite"):
+        c = collections.Counter(h.split(":", 1)[1] if route == "archive_nearest" and h.startswith("r") else h
+                                for h in df[f"{route}_how"])
+        for k, v in c.most_common():
+            out.append(dict(route=route, how=k, units=v))
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--version", default="0.1.3")
+    a = ap.parse_args(argv)
+    df = lines(a.version)
+    opn = df[df["held_out"] == "0"]
+    rows = []
+    for route in OTHER:
+        rows += rate_rows(df, route, "every_unit")
+        rows += rate_rows(df[df["part"] == "added_2021_on"], route, "added_2021_on")
+    for route in ALL_ROUTES:
+        rows += rate_rows(opn, route, "open")
+    out = P.scores(a.version)
+    pd.DataFrame(rows).to_csv(os.path.join(out, "rates.tsv"), sep="\t", index=False, float_format="%.6g")
+    pd.DataFrame(paired(opn)).to_csv(os.path.join(out, "paired.tsv"), sep="\t", index=False, float_format="%.6g")
+    pd.DataFrame(years(opn, ("exact", "committee", "release_aware", "composite", "idtrack_date", "idtrack_none",
+                             "idtrack_self"))).to_csv(os.path.join(out, "years.tsv"), sep="\t", index=False,
+                                                      float_format="%.6g")
+    pd.DataFrame(chance(opn, ("committee", "composite", "idtrack_date", "idtrack_none"))).to_csv(
+        os.path.join(out, "chance.tsv"), sep="\t", index=False, float_format="%.6g")
+    pd.DataFrame(papers_table(opn, ALL_ROUTES)).to_csv(os.path.join(out, "papers.tsv"), sep="\t", index=False)
+    pd.DataFrame(tiers(df)).to_csv(os.path.join(out, "tiers.tsv"), sep="\t", index=False)
+    print(len(df), "units;", len(opn), "open")
+
+
+if __name__ == "__main__":
+    main()

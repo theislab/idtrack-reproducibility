@@ -1,0 +1,63 @@
+"""Where the experiment reads and writes.
+
+- Read: the data root's `truth/homo_sapiens/` (HGNC's complete set, NCBI's gene_info, gene_history and gene2ensembl,
+  Ensembl's per-release gene and transcript tables and the history tables of 115), the `authority_record`
+  experiment's tables (NCBI's dated official symbols) and the `knowledge` experiment's store (the association
+  catalogue's file and HGNC's complete set of 2025-10-07, as that experiment fetched them; `knowledge.fetch`).
+- Written: the store, `$IDTRACK_UC_GWAS_STORE`, else `<data root>/experiments/uc_gwas/`: `raw/` (every file this
+  experiment fetched, as fetched, with `raw/index.tsv`), `tables/` (units, the variants' places), `routes/` (the
+  answers of the routes without IDTrack), `answers/<version>/` (IDTrack's), `scores/<version>/`.
+"""
+import os
+
+from idtrack_reproducibility import config as CFG
+
+ORG, TARGET = "homo_sapiens", 115
+CATALOGUE = "gwas-catalog-associations-full.zip"  # in the knowledge store's raw/
+HGNC_115 = "hgnc_complete_set_2025-10-07.txt"  # in the knowledge store's raw/: the committee's file closest after 115
+
+
+def root():
+    return CFG.get().root
+
+
+def truth(*parts):
+    return os.path.join(CFG.get().truth, ORG, *parts)
+
+
+def experiments(*parts):
+    return os.path.join(root(), "experiments", *parts)
+
+
+def knowledge_raw(*parts):
+    base = os.environ.get("IDTRACK_KNOWLEDGE_STORE") or experiments("knowledge")
+    return os.path.join(base, "raw", *parts)
+
+
+def authority_tables(*parts):
+    return experiments("authority_record", "tables", *parts)
+
+
+def store(*parts):
+    base = os.environ.get("IDTRACK_UC_GWAS_STORE") or experiments("uc_gwas")
+    return os.path.join(base, *parts)
+
+
+def raw(*parts):
+    return store("raw", *parts)
+
+
+def tables(*parts):
+    return store("tables", *parts)
+
+
+def routes(*parts):
+    return store("routes", *parts)
+
+
+def answers(version, *parts):
+    return store("answers", version, *parts)
+
+
+def scores(version, *parts):
+    return store("scores", version, *parts)

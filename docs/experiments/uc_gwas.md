@@ -1,0 +1,79 @@
+# Experiment `uc_gwas`: the genes that association studies reported, read at their date
+
+The association catalogue (the GWAS Catalog) keeps, for every association a paper published, the genes the authors reported at its lead variant (`REPORTED GENE(S)`). People take "the genes at the loci" from this column for gene-set analyses, for target prioritisation and for reviews, and a widely used enrichment tool serves a library of trait gene sets made from it. The authors wrote the names of their day: open-reading-frame names, NCBI's provisional `LOC` names, clone-based names of non-coding genes (`RP11-…`, `AC012345.1`), names of fused genes, Ensembl ids. This experiment measures, against truths IDTrack did not write, how many reported genes each route reads to the right gene of today, what the careful routes reach without IDTrack, what IDTrack adds to them and what it gets wrong, and whether reading the names right changes an enrichment analysis that uses the library made from the column.
+
+The code is `idtrack_reproducibility.experiments.uc_gwas`; its store is `<data root>/experiments/uc_gwas/` (or `$IDTRACK_UC_GWAS_STORE`): `raw/` (every file this experiment fetched, as fetched, with `raw/index.tsv`), `tables/`, `routes/`, `answers/<version>/`, `scores/<version>/`, `control/`. The catalogue's file (the file of 2026-11-19), HGNC's complete set of 2025-10-07 and MSigDB 2026.2 are the `knowledge` experiment's, read from its store (`knowledge.fetch` fetches them). The sources, with their checksums and whether each can be fetched again byte for byte, are listed in `src/idtrack_reproducibility/experiments/uc_gwas/sources.tsv`.
+
+## The units
+
+A unit is a reported string of one paper (`PUBMEDID`): the associations whose lead variant is one variant placed on GRCh38, their `REPORTED GENE(S)` split on `,`, `;` and ` x `, with `NR`, `NA` and `intergenic` dropped. A unit keeps every lead variant of the paper that reports the string, the paper's date (the release at the date is the latest Ensembl release published on or before it, 48 for earlier dates) and the kind of string (`approved` today, `loc`, `clone`, `accession`, `orf`, `cdna`, `readthrough`, `other`). `changed` marks the units whose string is no approved symbol of today: the units exact matching cannot read. In the file of 2026-11-19 the column is filled for associations added to the catalogue up to 2021; later additions carry mapped genes only.
+
+**The fold and the later part.** Every unit carries `fold` by its paper (`sealed` when `int(sha256("idtrack-fold-2026-11-30:" + <PubMed id>)[:8], 16)` is odd) and `part` by the date its associations were first added to the catalogue: `through_2020` (the catalogue as it stood at the end of 2020) or `added_2021_on` (what later releases added). A unit is held out when its fold is sealed or its part is the later one. IDTrack's answers are computed and stored for every unit; they are scored only on the units that are not held out until the package is frozen. The routes that read no IDTrack are scored on every unit, on the later part apart, and on the open units, where every comparison with IDTrack is paired.
+
+## The routes
+
+Each answer is a set of Ensembl genes of release 115 (several genes: a tie, not a single answer).
+
+| route | what it does |
+| --- | --- |
+| `exact` | the string as an approved symbol of the committee (HGNC) today |
+| `committee` | the committee's checker: approved, else the genes with it as previous symbol, else as alias. The two-line recipe of the experiments (by id, else by symbol after an updater) is this route here: the column holds no id |
+| `ncbi_today` | NCBI's gene table of today as an updater: official symbol, else synonym; GeneID to Ensembl by `gene2ensembl`, else the committee's Ensembl column |
+| `loc_ncbi` | `LOC<n>` read as NCBI GeneID n, carried by `gene_history` |
+| `ensembl_id` | a string that is an Ensembl gene id, walked through Ensembl's record from the release at the date (or the nearest release where it is a gene) |
+| `release_aware` | the string as a gene name of the primary assembly in Ensembl's gene table of the release at the paper's date, each gene walked to 115 through Ensembl's record in three tiers: the gene's own history (the benchmark's strict walk with living ids), else the history of its transcripts, else of its translations |
+| `release_prev` | the same with the table of the release before (one release off) |
+| `archive_nearest` | the same with the table nearest the date that holds the string as a gene name (the release found by hand, by looking in every archived table) |
+| `composite` | the careful recipe, each source for the names its maker wrote: `ensembl_id`, else `committee`, else `loc_ncbi`, else `release_aware`, else `archive_nearest` |
+| `composite_alive` | `committee`, else the newest archived table that holds the name, its genes kept where they are genes of 115, else `loc_ncbi` (the order of an earlier reading of these data) |
+| `idtrack_none` | IDTrack without a release |
+| `idtrack_date` | IDTrack given the release at the paper's date |
+| `idtrack_date_recorded` | the same with Ensembl's recorded history only (`allow_bridges=False`) |
+| `idtrack_self` | IDTrack dated by itself: the release `API.source_inference` finds for the paper's whole list of reported strings (the first origin of its band), the list read there |
+
+## The truths
+
+None is written by IDTrack.
+
+- **Place**, independent of every naming: the paper's own lead variants against the spans of the genes of Ensembl 115's primary assembly, in three strengths: `on` (the answered gene holds a lead variant), `nearest` (on, or no gene of 115 lies closer to that variant), `within_1mb`. The permissive truth counts a host gene or a neighbour as right; the strict ones do not, but they also call wrong a reported gene that the authors chose over a nearer one: the share of approved symbols of today that each truth calls right, read exactly, is printed as its ceiling. A chance floor gives each route's answers to the units in a shuffled order.
+- **NCBI's official symbol at the paper's date**: the GeneID whose official symbol the string was in the newest of NCBI's dated annotation packages on or before the date, carried to today and to Ensembl. It judges only units whose string was the official symbol of exactly one GeneID then, and it is not independent of the routes that read NCBI's tables (`ncbi_today`, `loc_ncbi`, the composite's step `loc_ncbi`).
+
+**One rule scores one answer**: `none`, `no_place` (no answered gene on the primary assembly of 115), `tie`, or the single gene's place (`on`, `nearest`, `near`, `far`: more than 1 Mb away or on another chromosome). By NCBI's truth: `right`, `wrong`, `tie`, `none`, `undecided`. **Harm** of a route against another: its single answer is far from the variant (or wrong by NCBI's truth) where the other was right or answered nothing.
+
+## Design fixed in advance
+
+- Units: (paper, reported string); natural cluster: the paper. Shares carry Wilson intervals over units; paired differences between two routes carry a bootstrap over papers (1,000 resamples, seed 20261130).
+- Headline: the paired difference `idtrack_date` minus `composite` on the changed open units, within 1 Mb and nearest, with the harm of each beside it; then every route on all open units; by year of publication; by kind of string.
+- Named cases by rules fixed before looking (`examples`): the strings that the most papers report among the units only IDTrack places on or nearest to the variant (the composite not within 1 Mb), the reverse, and the units where IDTrack's single answer is far while the composite is within 1 Mb; and one rule per fault class of the released package (the writer of a name, a dated reading that NCBI's truth calls wrong, a reading through a bridge or a synonym that lands away from the variant, a tie away from the variant).
+
+## The end-to-end demonstration (`enrich`)
+
+Enrichr's library `GWAS_Catalog_2019` holds one gene set per trait of the catalogue, its members the reported genes in upper case. A user asks it with a list of today's symbols, and a member that is no symbol of today is never hit. Each member is mapped to the catalogue's units of its trait (the trait's name and the member, letter case ignored); four versions of the library are asked with the same queries (MSigDB 2026.2's hallmark and Reactome sets, today's symbols) by the library's own test (one-sided Fisher's exact test, Benjamini-Hochberg over the traits of each query, q < 0.05, at least two genes shared): `published` (the members as written) and the members re-read by `committee`, `composite` and `idtrack_date`, each answer written as today's approved symbol of its gene. A member is re-read only where the route gives one gene for it, and only from units that are not held out; every other member stays as written in every version. The outcome is the (query, trait) pairs found, gained and lost against the published library and against the composite, each gained pair judged by the place of the re-read members it rests on.
+
+## The control (`control`)
+
+gnomAD v2.1.1's gene constraint (GRCh37; Ensembl 75's gene ids, symbols and canonical transcripts) joined to the genes of Ensembl 115, where an id route is expected to be safe. The truth is gnomAD's own: v4.1's constraint table assigns the v2 row's canonical transcript to a GRCh38 gene; a second check is the agreement of v2's and v4.1's LOEUF on each route's pairs. Routes: the symbol exact and by the committee's checker, the id where it is a gene of 115, the id walked through Ensembl's record in three tiers, the id else the symbol (the two-line recipe), IDTrack from the id and from the symbol (from release 75). The unit's fold is by its Ensembl 75 gene id.
+
+## How to run
+
+```
+python -m idtrack_reproducibility.experiments.knowledge.fetch --only gwas-catalog-associations-full.zip hgnc_complete_set_2025-10-07.txt msigdb.v2026.2.Hs.symbols.gmt
+python -m idtrack_reproducibility.experiments.uc_gwas.fetch
+python -m idtrack_reproducibility.experiments.uc_gwas.fetch --import-local <name> <file> <address> <time> <sha256>   # only for a file fetched before
+python -m idtrack_reproducibility.experiments.uc_gwas.units
+python -m idtrack_reproducibility.experiments.uc_gwas.routes
+python -m idtrack_reproducibility.experiments.uc_gwas.answers --graph <graph> --version <IDTrack version>   # in IDTrack's environment
+python -m idtrack_reproducibility.experiments.uc_gwas.score --version <IDTrack version>
+python -m idtrack_reproducibility.experiments.uc_gwas.examples --version <IDTrack version>
+python -m idtrack_reproducibility.experiments.uc_gwas.enrich --version <IDTrack version>
+python -m idtrack_reproducibility.experiments.uc_gwas.control routes
+python -m idtrack_reproducibility.experiments.uc_gwas.control answers --graph <graph> --version <IDTrack version>   # in IDTrack's environment
+python -m idtrack_reproducibility.experiments.uc_gwas.control score --version <IDTrack version>
+python -m idtrack_reproducibility.experiments.uc_gwas.report --version <IDTrack version>
+```
+
+`steps.STEPS` lists the same steps with what each reads and writes, its cores, memory and wall time. The gnomAD files are fetched from their addresses in `sources.tsv` (fixed release files) and taken into the store with `--import-local`. Only `answers`, `control answers` and the steps after them depend on IDTrack: a new version of the package remakes those alone. The two steps that load every archived gene table (`routes`, `control routes`) need about 6 GB of memory; every other step needs less than 4 GB and a few minutes on one core.
+
+## What is stored for good and what is rebuilt
+
+Stored for good (`raw/`): every fetched file and response, never overwritten. Rebuilt from them and from the data root: `tables/`, `routes/`, `control/`, `answers/`, `scores/`.
