@@ -91,12 +91,12 @@ def make_table(org, rel, files, force=False):
     return out
 
 
-def read_table(org, rel):
+def read_table(org, rel, built=True):
     """{transcript_id: row} of a release's transcript table, with the transcripts built from the GTF and the genome
-    where they exist (`genomic.py`)."""
+    where they exist (`genomic.py`; `built=False`: the release's files' transcripts only)."""
     out = {r["transcript_id"]: r for r in H.read_tsv(table_path(org, rel))}
-    built = table_path(org, rel)[: -len(".tsv.gz")] + ".built.tsv.gz"
-    if os.path.exists(built):
+    built = table_path(org, rel)[: -len(".tsv.gz")] + ".built.tsv.gz" if built else ""
+    if built and os.path.exists(built):
         for r in H.read_tsv(built):
             out.setdefault(r["transcript_id"], r)
     return out

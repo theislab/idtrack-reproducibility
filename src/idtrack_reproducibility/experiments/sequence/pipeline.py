@@ -286,8 +286,8 @@ def step_sequences(org, scope, force=False):
     for asm in sorted({a for v in want.values() for a in v}):
         files[asm] = open(os.path.join(scoped(org), f"queries_{asm}.fa.tmp"), "w")
     for rel, genes in sorted(by_rel.items()):
-        table = FA.read_table(org, rel)
-        have = {row["gene_id"] for row in table.values() if row["gene_id"] in genes}
+        # the genes the release's files hold no transcript of (the built table is not asked: it is what is made here)
+        have = {row["gene_id"] for row in FA.read_table(org, rel, built=False).values() if row["gene_id"] in genes}
         missing = genes - have
         sources = transcript_sources(org, rel)
         if missing and scope != "pilot":
@@ -295,7 +295,7 @@ def step_sequences(org, scope, force=False):
             _, fa, built, not_built = GN.make(org, rel, missing, gtf, genome_of(org, assembly_of(org, rel)), force=force)
             report["built"][rel], report["not_built"][rel] = len(built), len(not_built)
             sources = sources + [fa]
-            table = FA.read_table(org, rel)
+        table = FA.read_table(org, rel)
         for asm, fo in files.items():
             sel = {g for g in genes if asm in want[(rel, g)]}
             tx = [t for t, row in table.items() if row["gene_id"] in sel]
