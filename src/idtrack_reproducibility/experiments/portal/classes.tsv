@@ -1,0 +1,33 @@
+kind	class	definition
+record	same_id_present	the removed id is itself a gene of the new pin's Ensembl GTF (a check: the portal removes only ids its new reference lacks)
+record	merged_into_present	Ensembl's recorded events, walked from the old pin's release to the new pin's (strict walk, an id kept where it lives on both sides of a session), end at exactly one gene of the new pin, and that gene is already a gene of the old pin: the datasets hold it beside the removed id
+record	replaced	the walk ends at exactly one gene of the new pin, an id that the old pin does not hold
+record	split	the walk ends at two or more genes of the new pin
+record	successor_not_in_pin	the record names successors of the id, but none of them is a gene of the new pin
+record	tx_merged_into_present	the gene-level record names no gene of the new pin, but the transcript- or translation-level record does: the removed gene's transcript or protein ids, walked from the old pin's release to the new pin's, continue under exactly one gene of the new pin, a gene already present at the old pin
+record	tx_replaced	the same at the transcript or translation level, the one gene an id the old pin does not hold
+record	tx_split	the same at the transcript or translation level, two or more genes of the new pin
+record	no_successor_place_one	no recorded successor at any of the three levels (gene, transcript, translation); exactly one gene of the new pin holds at least half of the old model's exonic bases on its strand
+record	no_successor_place_several	no recorded successor at any level; two or more genes of the new pin share exonic bases with the old model on its strand, and not exactly one of them holds half of the old model
+record	no_successor_place_partial	no recorded successor at any level; one gene of the new pin shares exonic bases with the old model on its strand, below half of the old model
+record	no_successor_place_none	no recorded successor at any level; no gene of the new pin shares an exonic base with the old model on its strand (or the old model has no place)
+place	place_one	exactly one gene of the new pin holds at least half of the old model's exonic bases (merged exons, same sequence and strand)
+place	place_several	two or more genes of the new pin share exonic bases with the old model, and not exactly one of them holds half of it
+place	place_partial	one gene of the new pin shares exonic bases with the old model, below half of it
+place	place_none	no gene of the new pin shares an exonic base with the old model on its strand
+place	place_unknown	the old model is not in the old pin's GTF (no place to read)
+policy	portal	what the portal did: the curators' table's target for the renamed ids, nothing for the others
+policy	remove	nothing (the removal; the baseline that answers nothing)
+policy	two_file	the portal's rule as its issue states it: a gene of the new pin with exactly the same transcript ids, or the same sequence, start, end and strand, that the old pin does not hold; one such gene, else nothing
+policy	two_file_any	the same identity of transcript ids or of coordinates, without the condition that the gene be new; one such gene, else nothing
+policy	sum_recorded	the release-aware baseline: the list read at its own release (the old pin, stated by the portal), joined by gene id, and Ensembl's gene-level record walked to the new pin: the one recorded successor (classes merged_into_present and replaced), else nothing
+policy	sum_recorded_tiers	the same with the transcript- and translation-level record where the gene-level record names no gene (adds tx_merged_into_present and tx_replaced)
+policy	symbol_exact	the two-line recipe: by gene id (absent from the new pin, so nothing), then by exact symbol: the one gene of the new pin whose name is the removed id's name at the old pin, else nothing
+policy	idtrack_recorded	IDTrack's best answer from the old pin's release to the new pin's with recorded links only (allow_bridges=False); one gene, else nothing (a tie is counted apart)
+policy	idtrack_inferred	IDTrack's best answer with inferred links (allow_bridges=True, the default); one gene, else nothing (a tie is counted apart)
+judge	right_by_place	(every judgement by place is within one assembly, so not independent of place; the judge of inferred links is sequence, the complete run's) the answer is the one gene of the new pin at the old model's place (place_one)
+judge	other_gene_at_place	the place holds one gene (place_one) and the answer is another gene that shares exonic bases with the old model: a harm by place
+judge	elsewhere	the answer is a gene that shares no exonic base with the old model: a harm by place
+judge	lost	nothing is answered although the place holds one gene (place_one)
+judge	at_place_undecided	the place holds no one gene (several or partial) and the answer shares exonic bases with the old model, or nothing is answered there
+judge	none_right	nothing is answered and no gene of the new pin shares an exonic base with the old model

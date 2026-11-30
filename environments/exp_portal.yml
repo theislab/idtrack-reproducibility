@@ -1,0 +1,12 @@
+# The environment of the portal experiment's Census reader (experiments/portal/census.py): TileDB-SOMA reads the
+# Census builds' arrays from the experiment's store, never from the network. Every other step of the experiment runs
+# in the benchmark code's environment (repro.yml); IDTrack's answers run in the tree's environment.
+#   mamba env create -p <prefix> -f environments/exp_portal.yml
+name: idtrack-exp-portal
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - tiledbsoma==1.17.1
