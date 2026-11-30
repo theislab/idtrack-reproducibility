@@ -41,6 +41,10 @@ Each setting has its variable (`IDTRACK_REPRO_EXPERIMENT_GRAPHS`, `IDTRACK_REPRO
 | `repro` | `mamba env create -p <prefix> -f environments/repro.yml`, then `<prefix>/bin/python -m pip install --no-deps -e .` | every step not named below, and the jobs themselves |
 | `idtrack` | the same, then `<prefix>/bin/python -m pip install -e ".[idtrack]"` (IDTrack at the tag of this repository's version) | the steps that ask IDTrack; its version names their outputs |
 | `exp_portal` | `mamba env create -p <prefix> -f environments/exp_portal.yml` | the portal experiment's Census reader |
+| `exp_connected` | `mamba env create -p <prefix> -f environments/exp_connected.yml` | the connected experiment's sequence matches (DIAMOND) |
+| `exp_vocabularies` | `mamba env create -p <prefix> -f environments/exp_vocabularies.yml` | the vocabularies experiment's Census reader |
+| R (`[experiments] rscript`) | `mamba env create -p <prefix> -f environments/g_r.yml`; its `<prefix>/bin/Rscript` | the R steps: the symbol updaters (expression, knowledge), knowledge's exports (Seurat, genefu's data) |
+| `paper` | `mamba env create -p <prefix> -f environments/paper.yml`, then `pip install --no-deps -e .` | `idtrack-repro paper` (the paper's figures, numbers and tables) |
 
 **The benchmarks' truth.** Several experiments read Ensembl's tables of every release (the GTFs' gene and transcript tables, the history tables of the release-115 core database) and the authorities' current files from the data root's location `truth`, made by the benchmarks' fetch commands ([README](../README.md#commands): `fetch-gtf`, `fetch-tables`, and families B's and C's fetches) or taken from the deposited truth record ([data](data.md#publication)). A step names what it reads there (`reads`) and refuses to start without it.
 
@@ -348,3 +352,20 @@ An experiment is a package `src/idtrack_reproducibility/experiments/<name>/` who
 - `DISK_GB`: its store and derived files, as measured.
 
 Every step's module is run as `python -m <module> <args>` and writes only under its experiment's folder; steps that write one store (its index is appended to) wait for one another, since jobs on different machines must not append to one file at once; every output a later step reads is declared in `writes`, and every step whose output it reads is in `after`. Then `idtrack-repro experiments sources <name> --store <its store of record>` writes the manifest, `idtrack-repro experiments plan --write-docs` writes the tables into the documents (the experiment's document needs a section "Reproduce" with the marker lines of its table), and the tests (`tests/test_experiments_spine.py`) and `idtrack-repro check` pass.
+
+## The complete order
+
+What a reader who has only the repositories (this one and the manuscript's) does, in order:
+
+1. **Environments**: build those of [the table above](#storage-and-configuration) from the repository's files.
+2. **Configuration**: an `idtrack-repro.toml` with the data root, the `[experiments]` section (graphs, `idtrack_source`, `rscript`, the environments' Pythons) and the `[jobs]` runner, partition and quality of service ([Storage and configuration](#storage-and-configuration)).
+3. **The benchmarks' truth** in the data root's `truth/` (the benchmarks' fetch commands, or the deposited truth record): what the steps name in `reads`.
+4. **The stores**: `idtrack-repro experiments fetch`, which fetches every source into `<experiments>/<experiment>/raw/` and writes each `sources_check.tsv`; with `IDTRACK_REPRO_RAW_MIRROR` naming the deposited stores, a file the deposit holds is taken from it, and the sources [fetched again only from the stored responses](#fetched-files) need it.
+5. **The experiments**: `idtrack-repro experiments submit` (or `run`): every step as a job after the jobs it waits for, writing each experiment's tables under `<experiments>/<experiment>/` and a stamp per step; called again, it submits only what is not current. `idtrack-repro experiments stale` then lists nothing.
+6. **The published tables**: `idtrack-repro experiments publish`: each experiment's headline tables into `results/experiments/<experiment>/` with `results/experiments/provenance.tsv` ([Checking the paper's numbers](#checking-the-papers-numbers)); `idtrack-repro check` passes.
+7. **The paper**: `idtrack-repro paper all <manuscript>` (in the `paper` environment): the figures into `<manuscript>/figures/` (PDF and PNG) and the numbers and tables' rows into `<manuscript>/generated/` ([the paper's numbers, tables and figures](paper.md)), read from this repository's results and from the data root. It reads what the steps of 5 and 6 wrote, so it runs after them; it is no step of the plan, since it writes into the manuscript's folder, not the data root.
+8. **The manuscript**: `make PYTHON=<paper environment>/bin/python REPRO=<this checkout> DATA=<data root>` in the manuscript's folder: the figures and numbers again (as 7), the three PDFs and every check of the numbers against their files ([The one command](paper.md#the-one-command)).
+
+<!-- steps: cost (generated by `idtrack-repro experiments plan --markdown`; do not edit) -->
+The cost of 4 and 5: in all: 172 jobs; at most 124.8 core hours (the sum of the jobs' cores times their time limits); the longest chain of dependent jobs 10.1 hours of time limits; the largest job 20 GB of memory; 50.27 GB of disk (authority_record 6 GB, connected 1.2 GB, expression_twice 26.5 GB, knowledge 1.6 GB, portal 0.85 GB, rebuild 4.8 GB, survey 2 GB, tools 0.72 GB, uc_gwas 0.5 GB, uc_lncrna 1.4 GB, vocabularies 4.7 GB; IDTrack's graphs beside them); 36 jobs need the network, 68 read IDTrack's answers. Step 7, with the paper's figures and numbers of 2026-11-30 (two figures, one table), took 33 s and under 0.1 GB on 2 cores; step 8 adds the manuscript's three PDFs and its checks.
+<!-- end of steps -->

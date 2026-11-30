@@ -823,6 +823,11 @@ def totals(names=None):
                 package=sorted({u.id for u in us.values() if u.step.package}))
 
 
+# The cost of `idtrack-repro paper all` (step 7 of docs/reproduce.md, "The complete order"), as measured.
+PAPER_COST = ("Step 7, with the paper's figures and numbers of 2026-11-30 (two figures, one table), took 33 s and "
+              "under 0.1 GB on 2 cores; step 8 adds the manuscript's three PDFs and its checks.")
+
+
 def totals_markdown(names=None):
     t = totals(names)
     by = ", ".join(f"{e} {_num(g)} GB" for e, g in t["disk_by_experiment"].items() if g)
@@ -859,7 +864,9 @@ def doc_blocks():
     """{document: (experiments named, the table it must hold)}: docs/reproduce.md the whole table, and each
     experiment's document its own rows."""
     out = {os.path.join("docs", "reproduce.md"): ("all", markdown() + "\n\n" + totals_markdown()),
-           os.path.join("docs", "reproduce.md") + "#sources": ("sources", sources_markdown())}
+           os.path.join("docs", "reproduce.md") + "#sources": ("sources", sources_markdown()),
+           os.path.join("docs", "reproduce.md") + "#cost": ("cost", "The cost of 4 and 5: " + totals_markdown()[0].lower()
+                                                           + totals_markdown()[1:] + " " + PAPER_COST)}
     for n in experiment_names():
         out[os.path.join("docs", "experiments", f"{n}.md")] = (n, markdown([n], with_experiment=False))
     return out
