@@ -1,7 +1,7 @@
 """The truth by place for NCBI gene ids: the Ensembl genes of the last release where NCBI puts the gene.
 
 The NCBI gene's span is read from NCBI's ``gene2refseq`` (its genomic accession and coordinates on the reference
-assembly's primary sequences); the chromosome of each genomic accession is the one NCBI's ``gene_info`` gives most of
+assembly, on its chromosome sequences, ``NC_`` accessions); the chromosome of each genomic accession is the one NCBI's ``gene_info`` gives most of
 its genes (read from the data, not typed). The Ensembl genes of the last release on the primary assembly
 (``truth/<organism>/gtf/genes_115.tsv.gz``) on the same chromosome and strand whose span overlaps the NCBI span by at
 least ``[place] min_overlap_of_shorter`` of the shorter span are the genes by place. It is a second reading beside
@@ -39,7 +39,7 @@ def spans(organism, wanted):
         next(fh)
         for line in fh:
             f = line.rstrip("\n").split("\t")
-            if len(f) < 13 or not f[12].startswith(REFERENCE[organism]) or "Primary Assembly" not in f[12]:
+            if len(f) < 13 or not f[12].startswith(REFERENCE[organism]):
                 continue
             acc = f[7]
             if not acc.startswith("NC_") or f[9] == "-":

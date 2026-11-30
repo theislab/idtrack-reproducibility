@@ -169,6 +169,38 @@ def summarise(units, routes, organism, by=("family", "stratum")):
     return pd.DataFrame(rows)
 
 
+def second_readings(units, routes):
+    """The second truths, on the open half and the primary assembly: for an entry its maker declared gone (deleted,
+    removed) whose last sequence was read, the genes of that sequence (or none); for an NCBI gene id with a current
+    GeneID, the genes at its place (``place``). Each route's answer is scored against them by the one rule."""
+    o = units[(units.fold == "open") & (units.stratum == "main")]
+    rows = []
+    sets = []
+    d = o[(o.truth_kind == "none") & o.family.isin(C.PROTEIN_FAMILIES) & (o.sequence_match != "")]
+    sets.append(("sequence_of_declared_none", d, d.sequence_genes))
+    if "place_genes" in o.columns:
+        n = o[(o.family == "ncbi_gene") & (o.place_genes != "") & (o.truth_kind == "genes")]
+        sets.append(("place_of_ncbi_gene", n, n.place_genes))
+    for name, part, truth in sets:
+        for fam, sub in part.groupby("family"):
+            t = truth.loc[sub.index]
+            for route in routes:
+                cls = pd.Series([classify(a, "genes" if g else "none", g) for a, g in zip(sub[f"{route}_answer"], t)])
+                n_gene = int((t != "").sum())
+                row = dict(second_truth=name, family=fam, route=route, units=len(sub), truth_genes=n_gene,
+                           truth_none=len(sub) - n_gene)
+                for c in ("right", "tie_with_right", "other_gene", "wrongly_unanswered", "answered_truth_none"):
+                    row[c] = int((cls == c).sum())
+                row["right_share"] = row["right"] / n_gene if n_gene else float("nan")
+                lo, hi = wilson(row["right"], n_gene)
+                row["right_wilson"] = f"{lo:.4f}-{hi:.4f}"
+                row["other_gene_share"] = row["other_gene"] / n_gene if n_gene else float("nan")
+                row["answered_truth_none_share"] = (row["answered_truth_none"] / (len(sub) - n_gene)
+                                                    if len(sub) > n_gene else float("nan"))
+                rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     organism, version = argv[0], argv[1]
@@ -176,6 +208,11 @@ def main(argv=None):
     units = C.read_tsv(seqp)
     census = C.read_tsv(os.path.join(C.derived_dir("census"), f"{organism}.tsv.gz"))
     units = units.merge(census[["family", "identifier", "last_genes"]], on=["family", "identifier"], how="left")
+    placep = os.path.join(C.derived_dir("truth"), f"place_{organism}.tsv.gz")
+    if os.path.exists(placep):
+        place = C.read_tsv(placep)[["identifier", "place_genes", "ncbi_span"]]
+        place["family"] = "ncbi_gene"
+        units = units.merge(place, on=["family", "identifier"], how="left").fillna("")
     tk = [unit_truth(r) for r in units.itertuples()]
     units["truth_kind"] = [t[0] for t in tk]
     units["truth_genes"] = [t[1] for t in tk]
@@ -209,9 +246,14 @@ def main(argv=None):
     C.write_tsv(pd.DataFrame(long_rows, columns=["organism", "family", "identifier", "fold", "route", "answer_genes",
                                                  "class"]), os.path.join(sd, f"answers_{organism}_idtrack-{version}.tsv.gz"))
     # strata: an old version of a RefSeq accession whose accession (without version) the last release's table
-    # holds is apart (today's table reaches it once the version is dropped); the era of the last attachment
-    units["stratum"] = ["old_version_of_current_accession" if (f in C.REFSEQ_FAMILIES and t) else "main"
-                        for f, t in zip(units.family, units.today_table_answer)]
+    # holds is apart (today's table reaches it once the version is dropped); so is a unit whose true genes all lie on
+    # patches or haplotypes (headline numbers are on the primary assembly); the era of the last attachment
+    region = dict(zip(*(lambda g: (g.gene_id, g.region))(C.read_tsv(
+        C.truth_file(organism, "gtf", f"genes_{C.LAST_RELEASE}.tsv.gz"), usecols=["gene_id", "region"]))))
+    units["stratum"] = [
+        "old_version_of_current_accession" if (f in C.REFSEQ_FAMILIES and t) else
+        "truth_on_alternative_loci" if (g and all(region.get(x) == "patch" for x in C.split_set(g))) else "main"
+        for f, t, g in zip(units.family, units.today_table_answer, units.truth_genes)]
     units["era"] = [era(int(x)) for x in units.last_release]
     C.write_tsv(units, os.path.join(sd, f"units_{organism}_idtrack-{version}.tsv.gz"))
     summary = summarise(units[units.fold == "open"], list(routes), organism)
@@ -235,7 +277,10 @@ def main(argv=None):
         for m, ra, rg, sg in zip(cross.sequence_match, cross.record_answer, cross.record_genes, cross.sequence_genes)]
     crossing = cross.groupby(["family", "record_status", "seq_vs_record"]).size().rename("units").reset_index()
     C.write_tsv(crossing, os.path.join(sd, f"crossing_{organism}.tsv"))
+    second = second_readings(units, list(routes))
+    C.write_tsv(second, os.path.join(sd, f"second_reading_{organism}_idtrack-{version}.tsv"))
     pd.set_option("display.width", 250)
+    print(second.to_string(index=False))
     cols = ["family", "stratum", "route", "units", "undecided", "truth_genes", "right_share", "right_bootstrap",
             "other_gene_share", "other_gene_bootstrap", "tie_with_right", "wrongly_unanswered", "truth_none",
             "answered_truth_none_share"]
