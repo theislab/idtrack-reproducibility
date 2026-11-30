@@ -129,13 +129,14 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("step", choices=("fetch", "packets"))
     ap.add_argument("--day", default="2026-11-30")
+    ap.add_argument("--version", type=int, default=FR.VERSION, help="the frame's version (frame.VERSION)")
     ap.add_argument("--per-year", type=int, default=8)
     ap.add_argument("--from", dest="start", type=int, default=0)
     a = ap.parse_args(argv)
     rec = S.records_root()
-    with open(os.path.join(rec, f"order_{a.day}.json")) as fh:
+    with open(os.path.join(rec, f"order_{FR.tag(a.version)}{a.day}.json")) as fh:
         orders = json.load(fh)["orders"]
-    frame = {r["pmcid"]: r for r in SF.read_jsonl(os.path.join(rec, f"frame_{a.day}.jsonl"))}
+    frame = {r["pmcid"]: r for r in SF.read_jsonl(os.path.join(rec, f"frame_{FR.tag(a.version)}{a.day}.jsonl"))}
     if a.step == "fetch":
         f = S.Fetcher(log=print)
         for y in FR.YEARS:

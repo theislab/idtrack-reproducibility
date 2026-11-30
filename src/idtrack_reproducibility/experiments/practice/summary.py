@@ -75,11 +75,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--reader", default="r1")
     ap.add_argument("--day", default="2026-11-30")
+    ap.add_argument("--version", type=int, default=FR.VERSION, help="the frame's version (frame.VERSION)")
     a = ap.parse_args(argv)
     rec = S.records_root()
-    with open(os.path.join(rec, f"frame_{a.day}_counts.json")) as fh:
+    with open(os.path.join(rec, f"frame_{FR.tag(a.version)}{a.day}_counts.json")) as fh:
         counts = json.load(fh)["counts"]
-    with open(os.path.join(rec, f"order_{a.day}.json")) as fh:
+    with open(os.path.join(rec, f"order_{FR.tag(a.version)}{a.day}.json")) as fh:
         orders = json.load(fh)["orders"]
     readings = SF.read_jsonl(os.path.join(S.readings_root(), f"reader_{a.reader}.jsonl"))
     pos = {p: (int(y), i) for y, o in orders.items() for i, p in enumerate(o)}

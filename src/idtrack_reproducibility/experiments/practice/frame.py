@@ -30,40 +30,56 @@ PUBLIC = ('"publicly available"', '"public dataset"', '"public datasets"', '"pub
 JOINT = ("integration", "integrated", "integrate", "merged", "combined", '"meta-analysis"', '"reference mapping"',
          '"label transfer"', "atlas")
 FILTERS = 'OPEN_ACCESS:y AND IN_PMC:y AND PUB_TYPE:"research-article" AND NOT SRC:PPR'
+# Version 2 (docs/experiments/practice.md, "The frame"): the abstract itself announces the use of others' data, since
+# of the first articles read under version 1, the Methods' mention of a public source and of a joint analysis
+# selected mostly articles of one dataset (precision measured in the pilot).
+REUSE = ('"publicly available"', '"public datasets"', '"public dataset"', '"public data"', '"previously published"',
+         '"published datasets"', '"existing datasets"', '"Gene Expression Omnibus"', "GEO", "ArrayExpress",
+         "CELLxGENE", '"Human Cell Atlas"', "reanalysis", "re-analysis", "reanalyzed", "re-analyzed",
+         '"multiple datasets"', '"integrated analysis"', '"integrative analysis"', '"data integration"')
+VERSION = 2
 
 
 def _any(field, terms):
     return "(" + " OR ".join(f"{field}:{t}" for t in terms) + ")"
 
 
-def frame_query(years=None):
-    """The query of the frame: for one year (`years` an int), for a range (a pair) or for 2019 to 2026."""
+def frame_query(years=None, version=VERSION):
+    """The query of the frame (`version` 1 or 2): for one year (`years` an int), a range (a pair) or 2019 to 2026."""
     if years is None:
         years = (YEARS[0], YEARS[-1])
     yr = f"PUB_YEAR:{years}" if isinstance(years, int) else f"PUB_YEAR:[{years[0]} TO {years[1]}]"
-    return " AND ".join([_any("TITLE_ABS", SINGLE_CELL), _any("METHODS", PUBLIC), _any("METHODS", JOINT), FILTERS, yr])
+    parts = [_any("TITLE_ABS", SINGLE_CELL)]
+    if version >= 2:
+        parts.append(_any("TITLE_ABS", REUSE))
+    return " AND ".join(parts + [_any("METHODS", PUBLIC), _any("METHODS", JOINT), FILTERS, yr])
 
 
 QUERY = frame_query()
 
 
-def count(fetcher, day):
+def tag(version):
+    """The part of stored names that tells the query's version (version 1 has none)."""
+    return "" if version == 1 else f"v{version}_"
+
+
+def count(fetcher, day, version=VERSION):
     """The frame's size per year and in all: {year or 'all': hitCount} (one stored answer each)."""
     out = {}
     for y in (None,) + YEARS:
-        name = f"frame_{day}_count_{y or 'all'}"
-        r = fetcher.epmc_search(name, {"query": frame_query(y), "resultType": "idlist", "pageSize": 1})
+        name = f"frame_{tag(version)}{day}_count_{y or 'all'}"
+        r = fetcher.epmc_search(name, {"query": frame_query(y, version), "resultType": "idlist", "pageSize": 1})
         out[str(y or "all")] = json.loads(fetcher.store.read(r["endpoint"]))["hitCount"]
     return out
 
 
-def enumerate_frame(fetcher, day, year, log=print):
+def enumerate_frame(fetcher, day, year, log=print, version=VERSION):
     """Every article of one year of the frame: [{pmcid, pmid, doi, year, title, journal, pub_type}], from stored pages
     (Europe PMC's cursor; the page after the last repeats the cursor and is empty)."""
     cursor, page, rows = "*", 0, []
     while True:
-        name = f"frame_{day}_{year}_page_{page:03d}"
-        r = fetcher.epmc_search(name, {"query": frame_query(year), "resultType": "lite", "pageSize": PAGE,
+        name = f"frame_{tag(version)}{day}_{year}_page_{page:03d}"
+        r = fetcher.epmc_search(name, {"query": frame_query(year, version), "resultType": "lite", "pageSize": PAGE,
                                        "cursorMark": cursor})
         if r.get("http_status") != 200 or r.get("error"):
             raise RuntimeError(f"{name}: HTTP {r.get('http_status')} {r.get('error')}")
@@ -92,22 +108,25 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="the frame: count, enumerate, order")
     ap.add_argument("step", choices=("count", "enumerate"))
     ap.add_argument("--day", required=True, help="the day the frame is asked (yyyy-mm-dd), part of the stored names")
+    ap.add_argument("--version", type=int, default=VERSION, choices=(1, 2))
     a = ap.parse_args(argv)
+    t = tag(a.version)
     f = S.Fetcher(log=print)
     os.makedirs(S.records_root(), exist_ok=True)
     if a.step == "count":
-        c = count(f, a.day)
-        with open(os.path.join(S.records_root(), f"frame_{a.day}_counts.json"), "w") as fh:
-            json.dump(dict(query=QUERY, counts=c, day=a.day), fh, indent=1, sort_keys=True)
+        c = count(f, a.day, a.version)
+        with open(os.path.join(S.records_root(), f"frame_{t}{a.day}_counts.json"), "w") as fh:
+            json.dump(dict(query=frame_query(None, a.version), version=a.version, counts=c, day=a.day), fh, indent=1,
+                      sort_keys=True)
         print(json.dumps(c))
         return 0
     rows = []
     for y in YEARS:
-        rows += enumerate_frame(f, a.day, y)
-    SF.write_jsonl(os.path.join(S.records_root(), f"frame_{a.day}.jsonl"), rows)
+        rows += enumerate_frame(f, a.day, y, version=a.version)
+    SF.write_jsonl(os.path.join(S.records_root(), f"frame_{t}{a.day}.jsonl"), rows)
     orders = {str(y): order(rows, y) for y in YEARS}
-    with open(os.path.join(S.records_root(), f"order_{a.day}.json"), "w") as fh:
-        json.dump(dict(seed=SEED, orders=orders), fh)
+    with open(os.path.join(S.records_root(), f"order_{t}{a.day}.json"), "w") as fh:
+        json.dump(dict(seed=SEED, version=a.version, orders=orders), fh)
     print(len(rows), {y: len(v) for y, v in orders.items()})
     return 0
 
