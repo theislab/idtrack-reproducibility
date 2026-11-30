@@ -1,0 +1,71 @@
+tool	kind	claims	documented_use	source
+ensembl_rest	old_id	yes	POST archive/id: the id's latest version and its possible_replacement ids (one step); asked again for every replacement that is not current (the followed service, this experiment)	rest.ensembl.org/documentation/info/archive_id_post: "Retrieve the latest version for a set of identifiers"; ensembl-rest release/116 lib/EnsEMBL/REST/Controller/Archive.pm (possible_replacement from ArchiveStableId::get_all_successors)
+ensembl_rest	current_id	yes	POST archive/id: is_current	as above
+ensembl_rest	name_current	yes	GET xrefs/symbol/:species/:symbol?object_type=gene	rest.ensembl.org/documentation/info/xref_external: "a display name for a gene/transcript/translation, a synonym or an externally linked reference"
+ensembl_rest	name_earlier	no	none: the service answers at its one release	info/data {"releases":[116]}; no endpoint takes a release
+ensembl_rest	alias_current	yes	GET xrefs/symbol (synonyms)	as name_current
+ensembl_rest	external_current	yes	GET xrefs/symbol (an externally linked reference)	as name_current
+ensembl_rest	external_retired	no	none: cross-references of the current release only	as name_earlier
+ensembl_rest_lookup	name_current	yes	POST lookup/symbol/:species (display names only)	rest.ensembl.org/documentation/info/symbol_post
+biomart	current_id	yes	martservice query, filter ensembl_gene_id, at the archive of the release	biomaRt vignette "Accessing Ensembl annotation with biomaRt": archives "so you can maintain consistent annotation"
+biomart	name_current	yes	filter external_gene_name	as above
+biomart	name_at_earlier	yes	filter external_gene_name at the archive of the line's release (archives 105 to 116 answer); not carried to a later release	Ensembl archive list (jun2026 archive site): 105 to 116 and four older archives
+biomart	name_earlier	no	none: answers at one release; a name of an earlier release is not carried to a later one	Ensembl archive list (jun2026 archive site): 105 to 116 and four older archives
+biomart	alias_current	yes	filter external_synonym	BioMart's filter list of each archive (G's version calls)
+biomart	external_current	yes	filters entrezgene_id, refseq_*, uniprotswissprot, uniprotsptrembl	as above
+biomart	old_id	no	none: one release's tables, no history	Kinsella et al. 2011 (Database bar030): one mart per release, no history table
+biomart	external_retired	no	none	as old_id
+gprofiler	current_id	yes	POST api/convert/convert/ target ENSG	Kolberg et al. 2023 (NAR gkad347): "g:Convert can convert gene identifiers from one namespace to any other"
+gprofiler	name_current	yes	as current_id	as above
+gprofiler	name_at_earlier	yes	an archived instance at the line's release (e94 to e113)	biit.cs.ut.ee/gprofiler/page/archives
+gprofiler	name_earlier	no	none: answers at one release; a name of an earlier release is not carried to a later one	biit.cs.ut.ee/gprofiler/page/archives
+gprofiler	external_current	yes	numeric_ns ENTREZGENE_ACC; RefSeq and UniProt namespaces	as current_id
+gprofiler	alias_current	not stated	the documentation read does not say whether synonyms are a namespace	g:Profiler docs page (e114_eg62_p19)
+gprofiler	old_id	no	none	g:Profiler docs: "g:Convert is based on Ensembl database" of one release; an id absent is N/A
+mygene	current_id	yes	POST v3/query scopes ensembl.gene	docs.mygene.info query fields
+mygene	name_current	yes	scopes symbol	as above
+mygene	alias_current	yes	scopes symbol,alias (alias; prev_symbol for human)	as above: alias, prev_symbol "former official gene symbol (human, HGNC)"
+mygene	external_current	yes	scopes entrezgene, refseq, uniprot	as above
+mygene	external_retired	NCBI gene ids	scope retired: "Retired Entrez gene id, including those with replaced gene ids"	as above
+mygene	old_id	no	none: no field for retired Ensembl ids	as above (documented field list)
+hgnc	name_current	yes (human)	GET fetch/symbol	genenames.org/help/rest
+hgnc	alias_current	yes (human)	GET fetch/prev_symbol, then fetch/alias_symbol (the Multi-Symbol Checker's order)	genenames.org/help/multi-symbol-checker: "compares ... against all approved, previous, withdrawn, and alias symbols"
+hgnc	external_current	yes (human)	GET fetch/entrez_id, refseq_accession, uniprot_ids	genenames.org/help/rest
+uniprot	external_current	yes (UniProt accessions)	POST idmapping/run from UniProtKB_AC-ID to Ensembl	rest.uniprot.org/help/id_mapping
+uniprot	external_retired	not stated	the help pages read say nothing of secondary or deleted accessions	as above
+bridgedb	current_id	yes	POST <organism>/xrefsBatch/En	van Iersel et al. 2010 (BMC Bioinformatics 11:5)
+bridgedb	name_current	yes (human)	source H (HGNC symbols)	as above
+bridgedb	external_current	yes	sources L, Q, S	as above
+pyensembl	current_id	yes	Genome(...).gene_by_id at a pinned release	pyensembl README: "Pin the release you analyze"
+pyensembl	name_current	yes	gene_ids_of_gene_name	as above
+pyensembl	name_at_earlier	yes	the GTF of the line's release	as above
+pyensembl	name_earlier	no	none: answers at one release; a name of an earlier release is not carried to a later one	as above
+pyensembl	old_id	no	none: no mapping between releases	as above
+orgdb	name_current	yes	mapIds(keytype = SYMBOL, column = ENSEMBL)	org.Hs.eg.db manual (Bioconductor 3.24)
+orgdb	alias_current	yes	mapIds(keytype = ALIAS)	as above: "This mapping includes ALL gene symbols"
+orgdb	external_current	yes	mapIds(keytype = ENTREZID, REFSEQ, UNIPROT)	as above
+ensdb	current_id	yes	GeneIdFilter on the EnsDb of 113	Rainer et al. 2019 (Bioinformatics btz031)
+ensdb	name_current	yes	GeneNameFilter	as above
+ensdb	external_current	yes	EntrezFilter	as above
+seurat	alias_current	yes (human)	UpdateSymbolList (HGNC's alias_symbol and prev_symbol)	satijalab.org/seurat/reference/updatesymbollist: "Find current gene symbols based on old or alias symbols"
+seurat	name_current	yes (human)	UpdateSymbolList returns a current symbol as it is	as above
+gget	current_id	yes	gget info (Ensembl REST lookup at the current release)	Luebbert and Pachter 2023: "returning the latest information for each query"
+limma	name_current	yes	alias2SymbolTable	limma reference manual
+limma	alias_current	yes	alias2SymbolTable (the lowest Entrez id where several)	as above
+hgnchelper	name_current	yes	checkGeneSymbols	Oh et al. 2020 (F1000Research 9:1493)
+hgnchelper	alias_current	yes	checkGeneSymbols: "identifies known aliases and outdated gene symbols"	as above
+ncbi_files	name_current	yes	gene_info Symbol	NCBI Gene FTP README
+ncbi_files	alias_current	yes	gene_info Synonyms	as above
+ncbi_files	external_current	yes	gene2ensembl, gene2refseq	as above
+ncbi_files	external_retired	NCBI gene ids	gene_history: "GeneIDs that are no longer current"	as above
+converter	old_id	yes	the ID History Converter (IDmapper.pl): every stable_id_event row of the id	help id=560: "find what IDs they map to in the current release"; public-plugins release/116 tools_hive/conf/SiteDefs.pm IDMAPPER_SCRIPT
+converter	current_id	yes	as old_id	as above
+idtrack	old_id	yes	convert(id, from_release, to_release)	IDTrack's documentation
+idtrack	current_id	yes	as old_id	as above
+idtrack	name_current	yes	as old_id	as above
+idtrack	name_earlier	yes	as old_id with from_release	as above
+idtrack	alias_current	yes	as old_id	as above
+idtrack	external_current	yes	as old_id	as above
+idtrack	external_retired	yes	as old_id	as above
+ensembl_rest	name_at_earlier	no	none: the service answers at its one release	info/data {"releases":[116]}
+idtrack	name_at_earlier	yes	convert(name, from_release=R, to_release=R)	IDTrack's documentation
