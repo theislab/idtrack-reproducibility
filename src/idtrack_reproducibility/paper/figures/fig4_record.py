@@ -1,0 +1,170 @@
+"""Figure 4: Ensembl's identifier history, judged by sequence.
+
+- a, recorded links right by sequence against Ensembl's mapping score (`score`; awaited);
+- b, the record's second tier: transcript and translation events give a successor where the gene tier gives none
+  (`second_tier`);
+- c, where the record ends: identifiers without a recorded successor that have one gene by sequence (`ends`;
+  awaited);
+- d, three readings of one record on old gene ids (`readings`);
+- e, a release step rebuilt from two gene sets alone, on the release axis (`rebuilt`).
+
+Sources: the experiments `rebuild` and `tools` (docs/experiments); `sequence` is awaited.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from idtrack_reproducibility.paper import sources
+from idtrack_reproducibility.paper.figures import draw as D
+from idtrack_reproducibility.paper.figures import place, style
+from idtrack_reproducibility.paper.figures import panels
+from idtrack_reproducibility.paper.figures.panels import Route, Sources, framed, routes_panel
+
+__all__ = ["draw", "ends", "opening", "readings", "rebuilt", "score", "second_tier", "situations"]
+
+HEIGHT = 6.45
+LEFT = style.MARGIN
+OUTCOMES = "results/experiments/rebuild/products/{organism}/scores/outcomes.tsv"
+STEPS = "results/experiments/rebuild/products/homo_sapiens/scores/by_step.tsv"
+FOLLOWED = "results/experiments/tools/tables/followed.tsv"
+ORGANISMS = (("human", "homo_sapiens"), ("mouse", "mus_musculus"), ("pig", "sus_scrofa"))
+
+
+def score(fig, src: Sources, top: float, bottom: float, right: float) -> None:
+    y = D.heading(fig, "b", src.words(
+        "Ensembl’s mapping score separates:\nrecorded links scored 0.99 or more are\nright by sequence in "
+        "{fig4.score.high}"), LEFT, top,
+        "truth: by sequence, across a change of assembly;\na rate per identifier, never per link; five organisms")
+    framed(fig, LEFT + 0.42, bottom + 0.27, right - LEFT - 0.5, y - bottom - 0.37,
+           "recorded links judged by sequence\n(experiment sequence)", "Ensembl’s mapping score of the link",
+           "right by sequence")
+
+
+def second_tier(fig, src: Sources, top: float, bottom: float, left: float) -> None:
+    y = D.heading(fig, "c", src.words(
+        "a second tier that tools do not read: transcript\nand translation events give a successor to "
+        "{fig4.tier.human}\nof the human ids that the gene tier leaves without"), left, top,
+        "retired gene ids without a successor in the gene tier, within\none assembly; blue: an answer that rests "
+        "on Ensembl’s record")
+    ax = place(fig, left + 0.62, y - 0.66, style.WIDTH - left - 1.6, 0.44)
+    items = []
+    try:
+        for words, organism in ORGANISMS:
+            row = src.table(OUTCOMES.format(organism=organism), stratum="primary_within", rule="record_tier2")[0]
+            share = float(row["proposes"])
+            items.append(D.Row(words, None, share, parts=((share, "record"),), n=D.count(int(row["without_record"]))))
+    except sources.Awaited as e:
+        D.awaiting(ax, e.what)
+        return
+    D.rows(ax, items, limits=(0, 0.3), axis=False, label_width=42,
+           columns={"value": (22, "given a\nsuccessor"), "n": (58, "ids")})
+    D.note(fig, src.words("where both tiers answer, the second names a successor\nof the first in "
+                          "{fig4.tier.agree} of human ids"), left + 0.16, y - 0.74)
+
+
+def ends(fig, src: Sources, top: float, bottom: float, right: float) -> None:
+    y = D.heading(fig, "d", src.words(
+        "where the record ends: {fig4.ends.human} of human ids\nwith no recorded successor have exactly\none "
+        "gene by sequence"), LEFT, top,
+        "truth: by sequence; what an inferred link (green, dashed)\nand a rule on gene models name there, each "
+        "with its\nanswers on another gene (orange)")
+    framed(fig, LEFT + 1.1, bottom + 0.27, right - LEFT - 1.3, y - bottom - 0.37,
+           "ids without a recorded successor,\njudged by sequence (experiment sequence)",
+           "ids given the gene that sequence names")
+
+
+def readings(fig, src: Sources, top: float, bottom: float, left: float) -> None:
+    y = D.heading(fig, "e", src.words(
+        "three readings of one record agree: followed\nto its end, Ensembl’s own service is right\nfor "
+        "{fig4.readings.service} of old gene ids"), left, top,
+        src.words("truth: Ensembl’s record; {fig4.readings.lines} old human gene ids"))
+    routes = (Route("IDTrack, recorded links", "idtrack", {"route": "idtrack_0.1.3_recorded"}, False, bold=True),
+              Route("the record walked", "careful", {"route": "walk"}, False),
+              Route("Ensembl’s service, followed", "careful", {"route": "rest_followed"}, False,
+                    sub="until every answer is current"),
+              Route("Ensembl’s service, asked once", "usual", {"route": "rest_one"}, False),
+              Route("a table of merged releases", "usual", {"route": "geneslator"}, False))
+    routes_panel(fig, src, (left, bottom + 0.27, style.WIDTH - left - 0.05, y - bottom - 0.42), FOLLOWED, routes,
+                 awaited="the experiment tools",
+                 base={"organism": "homo_sapiens", "subset": "a1+astar", "half": "open"}, value="rate",
+                 harm="wrong_other", harm_of="lines", label_width=1.3, columns_width=0.78, decimals=1,
+                 limits=(0, 1), ticks=(0, 1), xlabel="old gene ids read right",
+                 columns={"value": (26, "right"), "harm": (54, "another\ngene")})
+
+
+def rebuilt(fig, src: Sources, top: float, bottom: float) -> None:
+    y = D.heading(fig, "f", src.words(
+        "after the last numbered release: a release step rebuilt from two gene sets alone finds "
+        "{fig4.rebuilt.found} of {fig4.rebuilt.recorded}\nrecorded successions of the last ten human steps"),
+        LEFT, top, "each bar: the retired gene ids of one step that have a recorded successor; solid: the "
+                   "succession found again\nfrom the two releases’ genes alone; open: not found")
+    ax = place(fig, 1.2, bottom + 0.27, style.WIDTH - 1.2 - 0.6, y - bottom - 0.36)
+    ax.set_ylim(0, 1.15)
+    ax.set_axis_off()
+    scale = D.ground(ax, 105, 115, y=0.0, organism=None, labels="all")
+    try:
+        steps = [r for r in src.table(STEPS) if 106 <= int(r["new_release"]) <= 115]
+    except sources.Awaited as e:
+        D.awaiting(ax, e.what, frame=False)
+        return
+    most = max(int(r["primary_ids_with_tier1"]) for r in steps)
+    for r in steps:
+        release, n, found = int(r["new_release"]), int(r["primary_ids_with_tier1"]), int(r["primary_ids_found"])
+        D.tally(ax, scale, 0.04, {release: found}, {release: n - found}, 1.0 / most, width=0.5)
+        ax.annotate(f"{found} of {n}" if n else "0", (scale.x(release), 0.04 + n / most), xytext=(0, 2),
+                    textcoords="offset points", ha="center", va="bottom", fontsize=style.SIZE["small"],
+                    color=style.SECONDARY, annotation_clip=False)
+    ax.annotate("the step into\nthe release", (scale.span[0], 0.0), xytext=(-6, -3), textcoords="offset points",
+                ha="right", va="top", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False,
+                linespacing=1.05)
+
+
+def opening(fig, src: Sources, top: float, bottom: float) -> None:
+    panels.opener(fig, "a", "Ensembl’s record has tiers, an end, and a judge that did not write it",
+                  "what an answer can rest on: each drawing returns where its kind of link is counted", top, bottom, (
+                      (lambda ax, x, y: D.glyph(ax, "replacement", x, y, size=6.0, width=26), "the gene tier",
+                       "a recorded successor,\nwith its mapping score"),
+                      (lambda ax, x, y: panels.strand(ax, x, y, ("read", "version", "replacement", "answer")),
+                       "the second tier", "events of transcripts\nand translations"),
+                      (lambda ax, x, y: D.glyph(ax, "retirement", x, y, size=6.0, width=26), "where the record ends",
+                       "no successor recorded\nin any tier"),
+                      (lambda ax, x, y: D.glyph(ax, "inferred", x, y, size=6.0, width=26), "an inferred link",
+                       "never called history;\njudged by sequence")))
+
+
+SITUATIONS = (("split", "the right copy among several\nrecorded successors"),
+              ("replacement", "the holder of a gene’s transcripts\nat the release asked"),
+              ("swap", "an id kept while its gene’s\ncontent moved to a new id"),
+              ("retirement", "an answer where\nthe record ends"))
+"""The four situations in which the next version's engine is designed to name the right gene where a route through
+the record names a set, another gene or nothing: each with the glyph it is drawn by."""
+
+
+def situations(fig, src: Sources, top: float, bottom: float) -> None:
+    """The second half of the figure, awaited: for each of the four situations, the share of identifiers given the
+    right gene by a route through the record and by the engine that reads every kind of evidence, on the sealed
+    half of a truth the engine does not read."""
+    y = D.heading(fig, "g", "where the record names a set, another gene or nothing: four situations, on data the "
+                            "engine never read", LEFT, top)
+    width = (style.WIDTH - LEFT - 0.05) / len(SITUATIONS)
+    for k, (kind, words) in enumerate(SITUATIONS):
+        left = LEFT + k * width
+        ax = framed(fig, left + 0.05, bottom + 0.05, width - 0.1, y - bottom - 0.36,
+                    "the engine of the next\nversion, sealed half")
+        D.glyph(ax, kind, 0.14, 1.3, size=5.0, width=18)
+        fig.text((left + 0.5) / style.WIDTH, (y - 0.04) / HEIGHT, words, fontsize=style.SIZE["note"], va="top",
+                 ha="left", color=style.INK, linespacing=1.12)
+
+
+def draw(repository: Path, data: Path | None = None):
+    """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
+    src = Sources(repository, data)
+    fig = style.figure(HEIGHT)
+    opening(fig, src, top=HEIGHT - 0.03, bottom=5.55)
+    score(fig, src, top=5.5, bottom=4.06, right=2.55)
+    second_tier(fig, src, top=5.5, bottom=4.06, left=2.68)
+    ends(fig, src, top=4.02, bottom=2.3, right=2.55)
+    readings(fig, src, top=4.02, bottom=2.3, left=2.68)
+    rebuilt(fig, src, top=2.26, bottom=1.1)
+    situations(fig, src, top=1.06, bottom=0.0)
+    return fig

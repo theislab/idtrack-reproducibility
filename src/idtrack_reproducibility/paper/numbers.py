@@ -11,10 +11,16 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
+from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.tables import Column, Table
 
-__all__ = ["G_BY_DISTANCE", "define", "registry", "tables"]
+__all__ = ["G_BY_DISTANCE", "SURVEY", "VOCABULARIES", "define", "figure_values", "registry", "tables"]
+
+SURVEY = "results/experiments/survey/records/summary.json"
+"""The survey's pilot: the tables of its 288 sampled series (docs/experiments/survey.md, "The pilot")."""
+VOCABULARIES = "results/experiments/vocabularies/derived/scores/"
+"""The lists that data are joined to, each dated (docs/experiments/vocabularies.md)."""
 
 G_BY_DISTANCE = "results/g/main/all/by_distance.tsv"
 """Family G's lines of families A and A* by their distance in releases to release 115, per subject and organism: n
@@ -43,10 +49,159 @@ def define(reg: V.Registry) -> None:
             note="the lines behind each point of the draft panel")
 
 
+def _published(reg: V.Registry, key: str, path: str, fmt: V.Format, *, keys: list | None = None,
+               column: str | None = None, where: dict | None = None, reduce: str | None = None,
+               note: str = "") -> None:
+    """Register a value of an experiment's table by its published path (`sources.locate`): read from the repository
+    where the table is published, else from its source in the data root; a table that is awaited registers
+    nothing, and the figures print `___` for its numbers."""
+    try:
+        root, file = sources.locate(path, reg.repository, reg.data)
+    except sources.Awaited:
+        return
+    if keys is not None:
+        reg.add(key, V.Source(file, keys, root), fmt, note)
+    else:
+        reg.tsv(key, file, fmt, column=column, where=where, reduce=reduce, root=root, note=note)
+
+
+def figure_values(reg: V.Registry) -> None:
+    """The numbers that the figures' titles and notes state (keys `fig<n>.*`), each from its experiment's table."""
+    # Figure 1: the survey's pilot and the lists that data are joined to
+    pub = lambda key, fmt, *keys, note="": _published(reg, key, SURVEY, fmt, keys=list(keys), note=note)  # noqa: E731
+    one = ("dating", "within_series", "disagreeing", 0)
+    pub("fig1.instance.older.low", V.count(), *one, "lists", 0, 1, note="the first release its ids fit, older list")
+    pub("fig1.instance.older.high", V.count(), *one, "lists", 0, 2, note="the last release its ids fit, older list")
+    pub("fig1.instance.newer.low", V.count(), *one, "lists", 2, 1, note="the first release its ids fit, newer list")
+    pub("fig1.instance.newer.high", V.count(), *one, "lists", 2, 2, note="the last release its ids fit, newer list")
+    case = ("validation", "disagreements", 0)
+    pub("fig1.dates.ids", V.count(), *case, "n", note="the gene ids of the list that states another release")
+    pub("fig1.dates.best", V.count(), *case, "best", note="the release at which every id of that list is found")
+    pub("fig1.dates.stated", V.count(), *case, "stated", 0, note="the release that deposit states")
+    pub("fig1.dates.at_stated", V.count(), *case, "count_at_stated", "97",
+        note="the ids of that list found at the release its deposit states")
+    pub("fig1.census.sampled", V.count(), "stated", "series", note="the series of the pilot's sample")
+    pub("fig1.census.universe", V.count(), "universe", "series", note="the series of the survey's universe")
+    pub("fig1.census.dated", V.count(), "dating", "age_months", "ids_one_per_series", "n",
+        note="the sampled series with a list of gene ids dated")
+    pub("fig1.census.age.median", V.count(), "dating", "age_months", "ids_one_per_series", "p50",
+        note="months from the list's release to the deposit, median over series")
+    pub("fig1.census.age.p90", V.count(), "dating", "age_months", "ids_one_per_series", "p90",
+        note="months from the list's release to the deposit, ninth decile over series")
+    pub("fig1.stated.series", V.count(), "stated", "stated", note="sampled series that state a release")
+    pub("fig1.stated.share", V.percent(0), "stated", "weighted_share_stated", "true",
+        note="the share of the universe that states a release, weighted by stratum")
+    pub("fig1.stated.assembly", V.count(), "stated", "with_assembly_only", note="series that state an assembly only")
+    pub("fig1.stated.checked", V.count(), "validation", "of", "ids",
+        note="lists of gene ids whose deposit states a release")
+    pub("fig1.stated.held", V.count(), "validation", "held", "ids",
+        note="of them, the lists whose dated range holds the stated release")
+    table = VOCABULARIES + "table.tsv"
+    _published(reg, "fig1.joined.lists", table, V.count(), column="list_id", reduce="count",
+               note="the lists that data are joined to")
+    _published(reg, "fig1.joined.dated", table, V.count(), column="list_id", where={"status": "read"},
+               reduce="count", note="of them, the lists read and dated")
+    _published(reg, "fig1.joined.oldest", table, V.number(1), column="years_from_115", where={"status": "read"},
+               reduce="max", note="years from the oldest list's release to release 115")
+    _published(reg, "fig1.dating.checked", VOCABULARIES + "validation.tsv", V.count(), column="n",
+               where={"statement": "any"}, note="lists whose makers state a release")
+    _published(reg, "fig1.dating.holds", VOCABULARIES + "validation.tsv", V.count(), column="holds",
+               where={"statement": "any"}, note="of them, the lists whose dated range holds the stated release")
+
+    def tsv(key: str, path: str, fmt: V.Format, column: str, note: str, reduce: str | None = None, **where) -> None:
+        _published(reg, key, path, fmt, column=column, where=where, reduce=reduce, note=note)
+
+    # Figure 2: recounted reads (the pilot's library, releases 93 and 115) and the symbol updaters
+    recount = "results/experiments/recount/truth/pbmc_1k_v3/genome_sjunion/exon50/93_115/scores.tsv"
+    tsv("fig2.within.exact_id", recount, V.percent(2), "right_share", "molecules on the right gene, exact gene id",
+        fold="open", route="exact_id")
+    tsv("fig2.within.symbol", recount, V.percent(2), "right_share", "molecules on the right gene, exact symbol",
+        fold="open", route="exact_symbol")
+    tsv("fig2.within.best", recount, V.percent(2), "right_share",
+        "molecules on the right gene, the best possible relabelling", fold="open", route="oracle")
+    tsv("fig2.within.molecules", recount, V.count(), "molecules", "the molecules scored", fold="open",
+        route="oracle")
+    tsv("fig2.symbol.lost", recount, V.count(), "detected_lost", "detected genes lost by exact symbol", fold="open",
+        route="exact_symbol")
+    tsv("fig2.symbol.detected", recount, V.count(), "detected_genes", "the detected genes", fold="open",
+        route="exact_symbol")
+    tsv("fig2.unseen.genes", recount, V.count(), "detected_misplaced",
+        "detected genes whose id was kept while their molecules moved", fold="open", route="exact_id")
+    census = {"collection": "census_hgnc", "fold": "both", "stratum_kind": "all", "stratum": "all"}
+    rates = "results/experiments/knowledge/scores/{label}/rates.tsv"
+    tsv("fig2.repair.today", rates, V.count(), "wrong", "approved symbols an updater turns into another gene's",
+        route="seurat_today", **census)
+    tsv("fig2.repair.symbols", rates, V.count(), "n", "the approved human symbols asked", route="seurat_today",
+        **census)
+    # Figure 3: names in papers
+    primers = "results/experiments/uc_lncrna/scores/{label}/headline.tsv"
+    by_primer = {"truth": "primer", "stratum": "all"}
+    tsv("fig3.primers.names", primers, V.count(), "n", "names judged by the primers papers print",
+        route="exact_115", **by_primer)
+    tsv("fig3.primers.today", primers, V.percent(0), "right_share", "names read right by Ensembl's current table",
+        route="exact_115", **by_primer)
+    tsv("fig3.primers.idtrack", primers, V.percent(0), "right_share", "names read right by IDTrack with no release",
+        route="idtrack_undated", **by_primer)
+    places = "results/experiments/uc_gwas/scores/{label}/rates.tsv"
+    changed = {"scope": "open", "subset": "changed"}
+    tsv("fig3.places.names", places, V.count(), "units", "reported names that no current table holds",
+        route="committee", **changed)
+    tsv("fig3.places.papers", places, V.count(), "papers", "the papers that report them", route="committee",
+        **changed)
+    for key, route in (("committee", "committee"), ("recipe", "composite"), ("idtrack", "idtrack_date")):
+        tsv(f"fig3.places.{key}", places, V.percent(1), "right_1mb_share",
+            f"names read as a gene at the place of the paper's lead variant, {route}", route=route, **changed)
+    signatures = "results/experiments/uc_lncrna/signatures/{label}/headline.tsv"
+    clone = {"stratum": ["clone", "cited|clone"]}
+    tsv("fig3.signatures.n", signatures, V.count(), "complete", "signatures with a clone-based name", "count",
+        route="exact_v36", **clone)
+    tsv("fig3.signatures.newest", signatures, V.count(), "complete",
+        "signatures computed whole by the newest archived table", "sum", route="newest", **clone)
+    tsv("fig3.signatures.idtrack", signatures, V.count(), "complete", "signatures computed whole by IDTrack", "sum",
+        route="idtrack_undated", **clone)
+    # Figure 4: Ensembl's record
+    outcomes = "results/experiments/rebuild/products/homo_sapiens/scores/outcomes.tsv"
+    tier = {"stratum": "primary_within", "rule": "record_tier2"}
+    tsv("fig4.tier.human", outcomes, V.percent(0), "proposes",
+        "human ids without a gene-tier successor that the second tier gives one", **tier)
+    tsv("fig4.tier.agree", outcomes, V.percent(1), "recorded_found",
+        "human ids for which the second tier names a successor of the first", **tier)
+    followed = "results/experiments/tools/tables/followed.tsv"
+    old = {"organism": "homo_sapiens", "subset": "a1+astar", "half": "open"}
+    tsv("fig4.readings.service", followed, V.percent(1), "rate",
+        "old human gene ids read right by Ensembl's service followed to the end", route="rest_followed", **old)
+    tsv("fig4.readings.lines", followed, V.count(), "lines", "the old human gene ids asked", route="rest_followed",
+        **old)
+    steps = "results/experiments/rebuild/products/homo_sapiens/scores/by_step.tsv"
+    last = {"new_release": [str(r) for r in range(106, 116)]}
+    tsv("fig4.rebuilt.found", steps, V.count(), "primary_ids_found",
+        "recorded successions of the last ten human steps found again from two gene sets", "sum", **last)
+    tsv("fig4.rebuilt.recorded", steps, V.count(), "primary_ids_with_tier1",
+        "recorded successions of the last ten human steps", "sum", **last)
+    # Figure 5: in use
+    migration = {"migration": "schema_7_0", "organism": "homo_sapiens", "region": "primary"}
+    classes = "results/experiments/portal/scored_{label}/classes.tsv"
+    tsv("fig5.portal.removed", classes, V.count(), "of", "human gene ids a portal's change of release removed",
+        half="both", record_class="merged_into_present", **migration)
+    tsv("fig5.portal.merged", classes, V.count(), "ids", "of them, merged by the record into a gene still present",
+        half="both", record_class="merged_into_present", **migration)
+    policies = "results/experiments/portal/scored_{label}/policies.tsv"
+    tsv("fig5.portal.walk", policies, V.count(), "right_by_place", "removed ids the record walked restores rightly",
+        half="open", policy="sum_recorded_tiers", **migration)
+    tsv("fig5.portal.judged", policies, V.count(), "ids", "the removed ids judged", half="open",
+        policy="sum_recorded_tiers", **migration)
+    tsv("fig5.counts.old", "results/experiments/vocabularies/derived/scores/inputs.tsv", V.span(V.percent(1)),
+        "restorable_counts_share", "counts of a 2016 dataset that a symbol-keyed vocabulary does not receive and "
+        "the record walked puts back, over four vocabularies", "range",
+        vocab=["scgpt_vocab", "scfoundation", "uce", "cellfm"], dataset="tenx_hg19_110", reference="walk",
+        half="both")
+
+
 def registry(repository: Path, data: Path | None = None) -> V.Registry:
     """The registry with every value of the paper read."""
     reg = V.Registry(Path(repository), Path(data) if data else None)
     define(reg)
+    figure_values(reg)
     return reg
 
 

@@ -1,5 +1,6 @@
 """The paper's machinery (docs/paper.md): the formats and directional rounding of its numbers, the registry and its
-refusals, the generated tables, and the style of its figures (sizes, faces, the palette's distances)."""
+refusals, the generated tables, where an experiment's table is read from, the style of its figures (sizes, faces,
+the palette's distances), the forms of a panel, and every figure drawn without its data."""
 import json
 
 import pytest
@@ -222,3 +223,107 @@ def test_every_glyph_draws():
         draw.knot(ax, kind, i, 1)
     with pytest.raises(ValueError):
         draw.knot(ax, "nothing", 0, 0)
+
+
+# ---- the sources of an experiment's tables -----------------------------------------------------------------------
+
+
+def test_a_published_table_is_read_from_the_repository_else_from_the_data_root(tmp_path):
+    from idtrack_reproducibility.paper import sources
+
+    repository, data = tmp_path / "repository", tmp_path / "data"
+    path = "results/experiments/portal/derived/lists_check.tsv"  # a path the experiment declares in its PUBLISH
+    with pytest.raises(sources.Awaited):
+        sources.locate(path, repository, data)
+    for base, rel, cell in ((data, "experiments/portal/derived", "data"), (repository, path.rsplit("/", 1)[0], "repo")):
+        (base / rel).mkdir(parents=True)
+        (base / rel / "lists_check.tsv").write_text(f"where\tn\n{cell}\t1\n{cell}\t2\n")
+        if base is data:
+            assert sources.locate(path, repository, data) == ("data", "experiments/portal/derived/lists_check.tsv")
+            assert sources.table(path, repository, data, n="2") == [{"where": "data", "n": "2"}]
+            with pytest.raises(sources.Awaited):  # without the data root an unpublished table is awaited
+                sources.locate(path, repository, None)
+    assert sources.locate(path, repository, data) == ("repository", path)
+    assert sources.table(path, repository, data, n=("1", "2"))[0]["where"] == "repo"
+    with pytest.raises(ValueError, match="does not declare"):
+        sources.locate("results/experiments/portal/derived/another.tsv", repository, data)
+    with pytest.raises(ValueError, match="not a published path"):
+        sources.locate("results/g/main/all/by_distance.tsv", repository, data)
+
+
+def test_a_label_and_an_undeclared_table():
+    from idtrack_reproducibility.paper import sources
+
+    assert sources.declared("portal", f"scored_{sources.LABELS['portal']}/classes.tsv") == "publish"
+    assert sources.declared("survey", "records/datings_mus_musculus.jsonl") == "undeclared"
+    assert sources.declared("survey", "records/readings.jsonl") is None
+    with pytest.raises(ValueError, match="no label"):
+        sources.locate("results/experiments/survey/{label}/x.tsv", ".", None)
+
+
+def test_a_filter_takes_any_of_several_values(repo):
+    reg = V.Registry(repo)
+    reg.tsv("x.two", "results/t.tsv", V.count(), column="n", where={"subject": ["s", "t"], "distance": "0-0"},
+            reduce="sum")
+    assert reg["x.two"].raw == 1173 + 1721 + 10 and reg["x.two"].source.path["where"]["subject"] == ["s", "t"]
+
+
+# ---- the forms of a panel ----------------------------------------------------------------------------------------
+
+
+def test_words_print_a_registered_number_and_a_blank_for_an_awaited_one(repo):
+    draw = pytest.importorskip("idtrack_reproducibility.paper.figures.draw")
+    reg = V.Registry(repo)
+    reg.tsv("x.one", "results/t.tsv", V.count(), column="n", where={"subject": "s", "organism": "pig",
+                                                                   "distance": "31+"})
+    assert draw.words("{x.one} of {x.awaited.n} lines", reg) == f"8,500 of {draw.BLANK} lines"
+    assert draw.words("no key {here}", reg) == "no key {here}"
+    assert draw.percent(0.9873, 2) == "98.73%" and draw.percent(0.9999) == "99%"
+
+
+def test_rows_draw_a_bar_its_harm_and_its_columns():
+    style = pytest.importorskip("idtrack_reproducibility.paper.figures.style")
+    draw = pytest.importorskip("idtrack_reproducibility.paper.figures.draw")
+    fig = style.figure(1.5)
+    ax = fig.add_axes((0.4, 0.2, 0.3, 0.7))
+    items = [draw.Row("the usual route", "usual", 0.4, 0.05, dated=False, reading="today", head="a group"),
+             draw.Row("IDTrack", "idtrack", 0.8, 0.1, low=0.7, high=0.9, dated=True, band=True, bold=True,
+                      parts=((0.6, "record"), (0.2, "inferred"))),
+             draw.Row("awaited", None, None, text="awaiting")]
+    ys = draw.rows(ax, items, limits=(0, 1), ticks=(0, 1))
+    assert len(ys) == 3 and ys[0] > ys[1] > ys[2]
+    harm = [p for p in ax.patches if p.get_facecolor()[:3] == pytest.approx(
+        tuple(int(style.HARM[i:i + 2], 16) / 255 for i in (1, 3, 5)))]
+    assert sorted(p.get_width() for p in harm) == pytest.approx([0.05, 0.1])  # under each bar, on the bar's scale
+    texts = {t.get_text() for t in ax.texts}
+    assert {"40%", "80%", "5%", "10%", "awaiting", "right", "another gene", "a group"} <= texts
+    zoomed = fig.add_axes((0.4, 0.05, 0.3, 0.1))
+    draw.rows(zoomed, items[:2], limits=(0.3, 1), zero=False)
+    with pytest.raises(ValueError):
+        draw.when(ax, "yesterday", 0, 0)
+    assert len(set(map(id, style.MARKS.values()))) == len(style.MARKS) and style.from_paper(style.BAND) >= 8
+
+
+def test_every_figure_draws_without_its_data(tmp_path):
+    """Without the data root every unpublished table is awaited: each figure still draws, at its size, with its
+    panels' frames, and nothing under the smallest type."""
+    pytest.importorskip("idtrack")
+    figures = pytest.importorskip("idtrack_reproducibility.paper.figures")
+    pymupdf = pytest.importorskip("pymupdf")
+    from idtrack_reproducibility.paper.cli import ROOT
+    from idtrack_reproducibility.paper.figures import style
+
+    assert [n for n, f in figures.FIGURES.items() if f.kind == "main"] == [
+        "fig1_date", "fig2_safe", "fig3_names", "fig4_record", "fig5_use"]
+    for name, entry in figures.FIGURES.items():
+        pdf = figures.render(name, tmp_path, ROOT, None)
+        page = pymupdf.open(pdf)[0]
+        assert page.rect.width / 72 == pytest.approx(style.WIDTH, abs=0.01)
+        assert page.rect.height / 72 <= style.HEIGHT[entry.kind] + 0.01
+        spans = [s for b in page.get_text("dict")["blocks"] for line in b.get("lines", []) for s in line["spans"]
+                 if s["text"].strip()]
+        assert min(s["size"] for s in spans) >= style.SMALLEST - 0.05
+        letters = [s["text"].strip() for s in spans if s["size"] >= 7.9 and len(s["text"].strip()) == 1]
+        assert letters == sorted(letters) and len(letters) >= 4
+        if entry.kind == "main":
+            assert any("awaiting" in s["text"] for s in spans)

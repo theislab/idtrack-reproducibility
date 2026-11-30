@@ -29,7 +29,11 @@ class Figure:
 
 
 FIGURES = {
-    "draft_distance": Figure("draft_distance", "main"),
+    "fig1_date": Figure("fig1_date", "main"),
+    "fig2_safe": Figure("fig2_safe", "main"),
+    "fig3_names": Figure("fig3_names", "main"),
+    "fig4_record": Figure("fig4_record", "main"),
+    "fig5_use": Figure("fig5_use", "main"),
     "sheet_vocabulary": Figure("sheet_vocabulary", "extended"),
 }
 """The figures, by name, in the paper's order within each kind."""
