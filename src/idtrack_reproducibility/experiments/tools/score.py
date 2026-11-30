@@ -143,7 +143,7 @@ def score_organism(organism, version, log=print):
     for route in ("inferred", "recorded"):
         ia = idtrack_answers(version, route, organism)
         if ia is None:
-            log(organism, f"no answers of idtrack {version} {route}")
+            log(organism, f"no answers of IDTrack {version} {route}")
             continue
         for q in lines:
             a = ia.get((q["qid"], view_of(q)))
