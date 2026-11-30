@@ -374,3 +374,26 @@ def test_a_member_of_a_compressed_tar_is_read_from_its_head(tmp_path):
                                   step=2048)
     assert data == b"F" * 10 and cost["member"] == "s/features.tsv.gz" and cost["problem"] is None
     assert 1 < cost["requests"] < len(tgz) // 2048 + 1  # stopped before the archive's end
+
+
+# ---------------------------------------------------------------------------------------------------------- census
+
+def test_the_census_order_is_seeded_and_range_holdings_take_one_per_place(data_root):
+    from idtrack_reproducibility.experiments.survey import census as CE
+    uni = [dict(accession=f"GSE{i}") for i in range(50)]
+    assert CE.order(uni) == CE.order(list(reversed(uni))) and CE.order(uni) != uni
+    files = [dict(kind="h5ad", where="GSM1", name="a.h5ad", bytes=1), dict(kind="h5", where="GSM1", name="b.h5", bytes=1),
+             dict(kind="bundle", where="GSM2", name="x_filtered_feature_bc_matrix.tar.gz", bytes=1),
+             dict(kind="bundle", where="GSM3", name="peaks.tar.gz", bytes=1),
+             dict(kind="h5", where="raw_tar", name="GPL1.h5", bytes=1)]
+    by = CE.range_holdings(files)
+    assert {w: f["name"] for w, f in by.items()} == {"GSM1": "b.h5", "GSM2": "x_filtered_feature_bc_matrix.tar.gz"}
+    sha = CE.put_content(dict(organism="homo_sapiens", ids=["ENSG00000000003"], symbols=["TSPAN6"],
+                              pairs=[["ENSG00000000003", "TSPAN6"]]))
+    assert CE.get_content(sha)["pairs"] == [["ENSG00000000003", "TSPAN6"]]
+    assert CE.put_content(CE.get_content(sha)) == sha  # one content, one file
+
+
+def test_the_reader_keeps_each_rows_id_and_symbol():
+    r = R.read_list(b"ENSG00000000003\tTSPAN6\nENSG00000000005\tTNMD\nENSG00000000003\tTSPAN6\n", "genes.tsv")
+    assert r["pairs"] == {"homo_sapiens": [["ENSG00000000003", "TSPAN6"], ["ENSG00000000005", "TNMD"]]}

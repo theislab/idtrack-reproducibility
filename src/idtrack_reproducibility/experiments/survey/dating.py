@@ -29,7 +29,8 @@ SCHEMA = [
     ("series", "the series' accession"),
     ("where", "`series`, or the sample's accession the list belongs to"),
     ("organism", "the list's main organism (from its Ensembl ids; for a list of symbols, the series' single organism)"),
-    ("content", "sha256 of the list's ids and symbols (lists of one content are dated once)"),
+    ("content", "sha256 of the list's content (the census's content file; else of its ids and symbols): lists of one "
+                "content are dated once"),
     ("graph", "the graph's file name"),
     ("idtrack", "the IDTrack version that dated it (`unknown` for a checkout on the path that is not installed)"),
     ("idtrack_commit", "the git commit of the IDTrack that dated it"),
@@ -86,14 +87,22 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--graph", action="append", default=[], help="organism=path (repeat)")
     ap.add_argument("--organisms", default=None, help="comma-separated: date only these organisms' lists")
+    ap.add_argument("--shard", default=None, help="i/n: date only the lists whose content falls in shard i of n")
     a = ap.parse_args(argv)
     graphs = dict(g.split("=", 1) for g in a.graph)
     only = set(a.organisms.split(",")) if a.organisms else None
+    shard = tuple(int(x) for x in a.shard.split("/")) if a.shard else None
     from idtrack import API
     from idtrack import _version
     code = dict(idtrack=_version.package_version(), idtrack_commit=_version.package_commit())
+    readings = []
     with open(a.readings) as fh:
-        readings = [json.loads(x) for x in fh if x.strip()]
+        for x in fh:
+            if x.strip():
+                try:
+                    readings.append(json.loads(x))
+                except json.JSONDecodeError:  # a line still being written by the census's reader
+                    pass
     done, by_content = set(), {}
     if os.path.exists(a.out):
         with open(a.out) as fh:
@@ -108,7 +117,13 @@ def main(argv=None):
             org = rd.get("organism")
             if rd["list"] in done or not org or org not in graphs or (only and org not in only):
                 continue
-            content = content_of(rd)
+            content = rd["content_file"] if "content_file" in rd else content_of(rd)
+            if shard and int(content[:8], 16) % shard[1] != shard[0]:
+                continue
+            if "content_file" in rd and (org, content) not in by_content:
+                # the census's readings name their content (census.put_content): read only when it is dated
+                from idtrack_reproducibility.experiments.survey import census as CE
+                rd = dict(rd, **{k: v for k, v in CE.get_content(content).items() if k in KINDS})
             row = dict(list=rd["list"], series=rd["series"], where=rd["where"], organism=org, content=content,
                        graph=os.path.basename(graphs[org]), **code)
             prev = by_content.get((org, content))

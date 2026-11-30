@@ -145,10 +145,10 @@ def size_of(fetcher, url, name, accession, block=BLOCK):
     return int(m.group(1)) if m else None
 
 
-def h5_genes(fetcher, url, name, accession, size):
+def h5_genes(fetcher, url, name, accession, size, block=BLOCK):
     """(ids, symbols, cost) of an HDF5 file's genes read by ranges (module docstring)."""
     import h5py
-    rf = RangeFile(fetcher, url, name, accession, size)
+    rf = RangeFile(fetcher, url, name, accession, size, block=block)
     ids = syms = None
     problem = None
     try:

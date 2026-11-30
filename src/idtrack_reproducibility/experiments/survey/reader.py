@@ -233,6 +233,11 @@ def read_list(data, name=""):
         out["main_organism"] = organism_key(main) if main and not main.startswith("unknown:") else None
     out.update(versioned=versioned, set_apart=dict(apart), set_apart_examples=dict(examples),
                genome_prefixes=dict(genome_prefixes.most_common(5)))
+    pairs = collections.defaultdict(dict)  # organism -> {(id, symbol): None}: the list's two columns, row by row
+    for sp, uid, sym in rows_species:
+        if sym and sp:
+            pairs[organism_key(sp)][(uid, sym)] = None
+    out["pairs"] = {k: [list(p) for p in v] for k, v in pairs.items()}
     out["ids"] = {k: list(dict.fromkeys(v)) for k, v in ids.items() if k}
     out["symbols"] = {(k or "_unknown"): list(dict.fromkeys(v)) for k, v in syms.items()}
     out["n_ids"] = sum(len(v) for v in out["ids"].values())

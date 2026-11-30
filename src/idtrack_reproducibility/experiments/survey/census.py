@@ -1,0 +1,289 @@
+"""The census: every series of the universe through the pilot's steps (docs/experiments/survey.md, "The census").
+
+Usage: python -m idtrack_reproducibility.experiments.survey.census <step> [--day <yyyy-mm-dd>] ...
+
+- `fetch`: the series of `records/universe_<day>.jsonl` in a seeded order (`order`: the sha256 of `SEED` and the
+  accession, so that the series done at any moment are a random sample of the universe), each in turn: its listing and
+  `filelist.txt`, the head of its SOFT file, and its lists: up to `LISTS_PER_SERIES` lists (one per sample) where the
+  series holds lists of their own; else up to as many HDF5 files or matrix bundles, each read by byte ranges
+  (`ranges.h5_genes`, `ranges.bundle_member`, blocks of `BLOCK` bytes). The first `EVERY_SAMPLE` series in the order
+  whose list can be reached have every sample's list fetched (at most `SAMPLE_CAP`, drawn by the seed where more), to
+  measure how the samples of a series agree. Appends one row per series to `records/census/series.jsonl` and one row
+  per list to `records/census/fetches.jsonl` (a list read by ranges is derived from the stored ranges into
+  `records/census/range_lists/`); a series in `series.jsonl` is done, so a run that stops is run again
+  and goes on. `--max-hours` ends a run cleanly before a job's wall time.
+- `read`: every fetched list not yet read (`reader.read_list`) -> `records/census/readings.jsonl` (one row per list
+  with its content's sha256), the content once per distinct content in `records/census/contents/` (the ids and
+  symbols to date and the (id, symbol) pairs of its rows: the two-column truth), and `records/census/lists.jsonl` (the
+  reading's counts and forms); appended.
+"""
+import argparse
+import hashlib
+import json
+import os
+import random
+import sys
+import time
+
+from idtrack_reproducibility.experiments.survey import frame as F
+from idtrack_reproducibility.experiments.survey import pilot as P
+from idtrack_reproducibility.experiments.survey import ranges as RG
+from idtrack_reproducibility.experiments.survey import reader as R
+from idtrack_reproducibility.experiments.survey import store as S
+
+SEED = 20261201
+LISTS_PER_SERIES = 3
+EVERY_SAMPLE = 1000
+SAMPLE_CAP = 200  # a series of more samples has this many drawn by the seed (the cap is recorded with the series)
+BLOCK = 1024 * 1024  # blocks of a range read: a request costs at least a second, a MiB a fraction of it
+BUNDLE_CAP = 4 * 1024 * 1024  # the head of a bundle read for its list, at most
+RANGE_KINDS = ("h5", "bundle", "h5ad", "loom")  # the order a series' range holdings are taken in
+
+
+def rec(name):
+    return os.path.join(S.records_root(), "census", name)
+
+
+def order(universe, seed=SEED):
+    return sorted(universe, key=lambda u: hashlib.sha256(f"{seed}:{u['accession']}".encode()).hexdigest())
+
+
+def append(path, row):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a") as fh:
+        fh.write(json.dumps(row, sort_keys=True, default=str) + "\n")
+
+
+def read_rows(path):
+    if not os.path.exists(path):
+        return []
+    out = []
+    with open(path) as fh:
+        for x in fh:
+            if x.strip():
+                try:
+                    out.append(json.loads(x))
+                except json.JSONDecodeError:  # a line cut by a run that was stopped while writing it
+                    pass
+    return out
+
+
+def url_of(acc, f):
+    return F.sample_url(f["where"], f["name"]) if f["where"] != "series" else F.series_url(acc) + f["name"]
+
+
+def owner_of(acc, f):
+    return f["where"] if f["where"] != "series" else acc
+
+
+def range_holdings(files):
+    """{place: the file to read by ranges}: per sample (or the series), the first kind of `RANGE_KINDS` it holds; a
+    bundle only when its name says it is a matrix folder (`matri`: 10x's `filtered_feature_bc_matrix`,
+    `gene_bc_matrices`); a member of a RAW.tar that no sample names is not reachable alone."""
+    by = {}
+    for kind in RANGE_KINDS:
+        for f in sorted(files, key=lambda f: f["name"]):
+            if f["kind"] != kind or f["where"] == "raw_tar":
+                continue
+            if kind == "bundle" and not (f["name"].lower().endswith((".tar.gz", ".tgz")) and "matri" in f["name"].lower()):
+                continue
+            by.setdefault(f["where"], f)
+    return by
+
+
+def pick(places, k, rng):
+    keys = sorted(places)
+    return keys if k is None or len(keys) <= k else sorted(rng.sample(keys, k))
+
+
+def read_by_range(fetcher, acc, f):
+    """The list read out of an HDF5 file or a bundle by byte ranges (the ranges lie in the store as fetched); the list
+    itself is derived from them and written to `records/census/range_lists/<owner>/<file>.list-...` (a TSV of id and
+    symbol for an HDF5 file; the member as it was for a bundle): (its name there or None, cost)."""
+    url, owner = url_of(acc, f), owner_of(acc, f)
+    if f["kind"] == "bundle":
+        data, cost = RG.bundle_member(fetcher, owner, url, f["name"], f["bytes"] or BUNDLE_CAP,
+                                      lambda m: F.file_kind(m) == "list", step=BLOCK, cap=BUNDLE_CAP)
+        if data is None:
+            return None, cost
+        name = f"{owner}/{f['name']}.list-{cost['member'].replace('/', '_')}"
+    else:
+        size = f["bytes"] if f["exact"] else RG.size_of(fetcher, url, f["name"], owner, block=BLOCK)
+        if not size:
+            return None, dict(requests=1, bytes=None, problem="no size")
+        ids, syms, cost = RG.h5_genes(fetcher, url, f["name"], owner, size, block=BLOCK)
+        if not ids and not syms:
+            return None, cost
+        n = max(len(ids or []), len(syms or []))
+        cols = [ids or [""] * n, syms or [""] * n]
+        data = "".join(f"{a}\t{b}\n" for a, b in zip(*cols)).encode()
+        name = f"{owner}/{f['name']}.list-genes.tsv"
+    path = os.path.join(rec("range_lists"), name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "wb") as fh:
+        fh.write(data)
+    os.replace(path + ".tmp", path)
+    return f"range_lists/{name}", cost
+
+
+def census_one(fetcher, u, every, log):
+    acc = u["accession"]
+    t0 = time.monotonic()
+    asked0 = fetcher.client.asked
+    files, status = F.series_files(fetcher, acc)
+    reach, kinds = F.holding(files)
+    whole = f"{acc}/{acc}_family.soft.gz"
+    if not fetcher.store.has(whole):
+        fetcher.get(F.series_url(acc, "soft/") + f"{acc}_family.soft.gz", P.soft_name(acc), acc,
+                    byte_range=(0, P.SOFT_HEAD - 1), ext="gz")
+    rng = random.Random(f"{SEED}:{acc}")
+    lists = F.list_files(files)
+    alone = {w: v[0] for w, v in lists.items()}
+    ranged = range_holdings(files) if not alone else {}
+    places = alone or ranged
+    k = (SAMPLE_CAP if every else LISTS_PER_SERIES)
+    chosen = pick(places, k, rng)
+    fetched = []
+    for w in chosen:
+        f = places[w]
+        if alone:
+            row = fetcher.get(url_of(acc, f), f"{owner_of(acc, f)}/{f['name']}", acc, ext="gz")
+            ok = row.get("http_status") == 200 and not row.get("error")
+            fetched.append(dict(series=acc, where=w, name=f["name"], kind=f["kind"], how="alone",
+                                stored=row.get("endpoint") if ok else None, status=row.get("http_status"),
+                                error=row.get("error"), bytes=row.get("bytes"), seconds=row.get("seconds")))
+        else:
+            name, cost = read_by_range(fetcher, acc, f)
+            fetched.append(dict(series=acc, where=w, name=f["name"], kind=f["kind"], how="range", stored=name,
+                                error=cost.get("problem"), bytes=cost.get("bytes"), requests=cost.get("requests"),
+                                size=f["bytes"]))
+    for row in fetched:
+        append(rec("fetches.jsonl"), row)
+    append(rec("series.jsonl"), dict(
+        accession=acc, pdat=u.get("pdat"), year=u.get("year"), organisms=u.get("organisms"), gdstype=u.get("gdstype"),
+        suppfile=u.get("suppfile"), n_samples=u.get("n_samples"), listing=status, reach=reach, kinds=kinds,
+        n_files=len(files), n_list_files=sum(1 for f in files if f["kind"] == "list"), n_alone_places=len(alone),
+        n_range_places=len(ranged), every_sample=every, capped=len(places) > k, lists_chosen=len(chosen),
+        lists_fetched=sum(1 for r in fetched if r["stored"]), requests=fetcher.client.asked - asked0,
+        seconds=round(time.monotonic() - t0, 1),
+        files_by_kind={kd: sum(1 for f in files if f["kind"] == kd) for kd in kinds},
+        bytes_by_kind={kd: sum(f["bytes"] or 0 for f in files if f["kind"] == kd) for kd in kinds}))
+    log(f"{acc} {reach} places={len(places)} chosen={len(chosen)} every={every} {status} "
+        f"{time.monotonic() - t0:.1f}s asked={fetcher.client.asked}")
+
+
+def step_fetch(fetcher, universe, max_hours=None, limit=None, log=print):
+    done = {r["accession"] for r in read_rows(rec("series.jsonl"))}
+    t0 = time.monotonic()
+    n = 0
+    reachable_seen = sum(1 for r in read_rows(rec("series.jsonl")) if r["reach"] in ("alone", "range"))
+    for u in order(universe):
+        if u["accession"] in done:
+            continue
+        if max_hours and time.monotonic() - t0 > max_hours * 3600:
+            log(f"stopping after {max_hours} h")
+            break
+        if limit is not None and n >= limit:
+            break
+        # every sample's list for the first EVERY_SAMPLE series of the order whose list can be reached: the series'
+        # reach is known only after its listing, so the choice is made in census_one from the running count
+        every = reachable_seen < EVERY_SAMPLE
+        census_one(fetcher, u, every, log)
+        last = read_last(rec("series.jsonl"))
+        if last["reach"] in ("alone", "range"):
+            reachable_seen += 1
+        n += 1
+    return n
+
+
+def read_last(path):
+    with open(path, "rb") as fh:
+        fh.seek(0, 2)
+        size = fh.tell()
+        fh.seek(max(0, size - 65536))
+        tail = fh.read().decode("utf-8", "replace").strip().splitlines()
+    return json.loads(tail[-1])
+
+
+def content_path(sha):
+    return os.path.join(rec("contents"), sha[:2], f"{sha}.json.gz")
+
+
+def put_content(doc):
+    """A list's identifiers, written once per content (`records/census/contents/<sha256[:2]>/<sha256>.json.gz`: the
+    organism, the ids, the symbols and the (id, symbol) pairs of its rows); its sha256."""
+    import gzip
+    raw = json.dumps(doc, sort_keys=True, separators=(",", ":")).encode()
+    sha = hashlib.sha256(raw).hexdigest()
+    path = content_path(sha)
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with gzip.open(path + f".{os.getpid()}.tmp", "wb") as fh:
+            fh.write(raw)
+        os.replace(path + f".{os.getpid()}.tmp", path)
+    return sha
+
+
+def get_content(sha):
+    import gzip
+    with gzip.open(content_path(sha), "rb") as fh:
+        return json.loads(fh.read())
+
+
+def step_read(store, universe):
+    orgs = {u["accession"]: u.get("organisms") or [] for u in universe}
+    done = {r["list"] for r in read_rows(rec("lists.jsonl"))}
+    n = 0
+    for fr in read_rows(rec("fetches.jsonl")):
+        name = fr.get("stored")
+        if not name or name in done:
+            continue
+        base = dict(list=name, series=fr["series"], where=fr["where"], name=fr["name"], how=fr["how"])
+        if fr["how"] == "range":
+            with open(os.path.join(rec(""), name), "rb") as fh:
+                data = fh.read()
+        elif store.has(name):
+            data = store.read(name)
+        else:
+            append(rec("lists.jsonl"), dict(base, problem="not in the store"))
+            done.add(name)
+            continue
+        t0 = time.monotonic()
+        rd = R.read_list(data, fr["name"])
+        rd["read_seconds"] = round(time.monotonic() - t0, 3)
+        so = orgs.get(fr["series"], [])
+        organism = rd.get("main_organism")
+        if not organism and rd.get("form") == "symbols" and len(so) == 1:
+            organism = R.organism_key(so[0])
+        ids = rd.get("ids", {}).get(organism, []) if organism else []
+        syms = rd.get("symbols", {}).get(organism if rd.get("form") == "ensembl" else "_unknown", []) if organism else []
+        pairs = rd.get("pairs", {}).get(organism, []) if organism else []
+        content = put_content(dict(organism=organism, ids=ids, symbols=syms, pairs=pairs))
+        append(rec("readings.jsonl"), dict(base, organism=organism, content_file=content, n_ids=len(ids),
+                                           n_symbols=len(syms), n_pairs=len(pairs)))
+        append(rec("lists.jsonl"), dict(base, organism=organism, **{k: v for k, v in rd.items()
+                                                                       if k not in ("ids", "symbols", "pairs", "name")},
+                                        n_ids_main=len(ids), n_symbols_main=len(syms), n_pairs_main=len(pairs)))
+        done.add(name)
+        n += 1
+    return n
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="survey.census", description=__doc__.split("\n\n")[0])
+    ap.add_argument("step", choices=["fetch", "read"])
+    ap.add_argument("--day", default="2026-11-30")
+    ap.add_argument("--max-hours", type=float, default=None)
+    ap.add_argument("--limit", type=int, default=None)
+    a = ap.parse_args(argv)
+    universe = F.read_jsonl(os.path.join(S.records_root(), f"universe_{a.day}.jsonl"))
+    if a.step == "fetch":
+        n = step_fetch(S.Fetcher(log=print), universe, a.max_hours, a.limit, log=lambda *x: print(*x, flush=True))
+        print(f"{n} series this run", flush=True)
+    elif a.step == "read":
+        print(step_read(S.Store(), universe), "lists read")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
