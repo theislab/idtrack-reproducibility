@@ -1,6 +1,7 @@
 """The paper's machinery (docs/paper.md): the formats and directional rounding of its numbers, the registry and its
 refusals, the generated tables, where an experiment's table is read from, the style of its figures (sizes, faces,
-the palette's distances), the forms of a panel, and every figure drawn without its data."""
+the palette's distances, the tints as grounds), the objects and the ribbons, the stored cases, the forms of a panel,
+and every figure drawn without its data."""
 import json
 
 import pytest
@@ -225,7 +226,7 @@ def test_every_glyph_draws():
         draw.knot(ax, "nothing", 0, 0)
 
 
-def test_the_editions_draw_and_a_shelf_places_its_volumes():
+def test_the_objects_draw_and_a_shelf_places_its_volumes():
     style = pytest.importorskip("idtrack_reproducibility.paper.figures.style")
     draw = pytest.importorskip("idtrack_reproducibility.paper.figures.draw")
     fig = style.figure(2.0)
@@ -234,50 +235,185 @@ def test_the_editions_draw_and_a_shelf_places_its_volumes():
     ax.set_ylim(0, 2.0)
     years = {r: 2014 + (r - 74) // 3 for r in range(74, 84)}
     assemblies = {r: "one" if r < 76 else "two" for r in range(74, 84)}
-    centre = draw.shelf(ax, 0.5, 4.5, 0.5, 74, 83, years, assemblies, raised={80: 0.07}, asked=83,
-                        labels={78: ("history", "external")})
+    centre = draw.shelf(ax, 0.5, 4.5, 0.5, 74, 83, years, assemblies, raised={80: 0.07}, asked=83)
     assert [centre[r] for r in range(74, 84)] == sorted(centre[r] for r in range(74, 84))
     # the plate of a change of assembly stands between the last volume of one assembly and the first of the next
     assert centre[75] < centre[-76] < centre[76]
     assert centre[76] - centre[75] > centre[75] - centre[74]
     draw.volume(ax, 0.1, 0.1, 0.1, 0.4, "74")
     draw.page(ax, 0.6, 1.0, 1.0, 0.8)
-    draw.stamp(ax, 1.0, 1.0, "edition 84")
+    draw.join(ax, 1.6, 2.0, [1.6, 1.5, 1.4, 1.3], ["right", "lost", "another", "another"], [None, None, 3, 2])
+    with pytest.raises(ValueError):
+        draw.join(ax, 1.6, 2.0, [1.6], ["perhaps"])
+    draw.stamp(ax, 1.0, 1.0, "release 84", "2016")
     gutter, top = draw.open_volume(ax, 2.0, 1.0, 1.6, 0.8)
     assert gutter == pytest.approx(2.8) and top < 1.8
     draw.entry(ax, 3.8, 1.0, 1.0, 0.8)
-    ends = draw.gene_model(ax, 0.5, 2.5, 0.3, (100, 300), 150, 250, [(150, 170), (220, 250)], "-")
+    ends = draw.gene_model(ax, 0.5, 2.5, 0.3, 150, 250, [(150, 170), (220, 250)], "-", (100, 300))
     assert ends == pytest.approx((1.0, 2.0))
-    assert draw.molecules(ax, 0.5, 0.2, 2500, 100, columns=10) > 0.2  # 25 strokes: three rows
+    beads, tall = draw.molecules(ax, 0.5, 0.2, 2500, 100, columns=10)
+    assert beads == 25 and tall > 0  # 25 beads: three rows
     for kind in draw.STATEMENTS:
-        draw.rests(ax, kind, 3.0, 0.3)
+        draw.statement(ax, kind, 3.0, 0.3)
+        draw.statement(ax, kind, 3.4, 0.3, size=0.62)
         draw.tie(ax, kind, 3.2, 4.0, 0.3)
     with pytest.raises(ValueError):
-        draw.rests(ax, "hearsay", 0, 0)
-    assert draw.fills(fig, 0.1, 1.9, (("record", "a"), ("inferred", "b"), ("harm", "c"))) < 1.9
-    assert style.from_paper(style.SPINES[0]) >= 6 and all(style.from_paper(t) >= 6 for t in style.TINTS.values())
+        draw.statement(ax, "hearsay", 0, 0)
+    for kind in draw.VERDICTS:
+        draw.verdict(ax, kind, 4.2, 0.3)
+    with pytest.raises(ValueError):
+        draw.verdict(ax, "maybe", 0, 0)
+    assert draw.fills(fig, 0.1, 1.9, (("record", "a"), ("inferred", "b"), ("none", "c"), ("harm", "d"))) < 1.9
+
+
+def test_a_history_is_a_ribbon_on_a_lane():
+    style = pytest.importorskip("idtrack_reproducibility.paper.figures.style")
+    draw = pytest.importorskip("idtrack_reproducibility.paper.figures.draw")
+    fig = style.figure(1.0)
+    ax = fig.add_axes((0, 0, 1, 1))
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 2)
+    draw.lane(ax, 0, 10, 1.5, joints=[3, 6], born=True, ended=True)
+    draw.ribbon(ax, [2, 6], [1.5, 1.5], "record", "lead")
+    draw.ribbon(ax, [2, 2], [1.5, 1.8], "inferred")
+    draw.bend(ax, 6, 1.5, 8, 0.5)
+    draw.hop(ax, 6, 0.5, 8, 1.0)
+    draw.answer(ax, 10, 1.5, "a gene", "its id", other="its record elsewhere")
+    draw.answer(ax, 10, 0.5, None)
+    draw.numeral(ax, 4, 1.5, 3)
+    draw.carried_key(ax, 0.2, 0.2, (("record", "a"), ("inferred", "b"), ("another", "c"), ("assembly", "d")),
+                     (0, 2, 2, 2))
+    rings = draw.dating_strip(ax, [1, 2, 3, 4, 5], [40, 3, 0, 0, 12], 1.2, 0.3, 40, 0.5, "none at 3–4")
+    assert rings == [3, 4]  # a ring where the release holds every identifier
+    with pytest.raises(ValueError):
+        draw.ribbon(ax, [0, 1], [0, 0], "hearsay")
+    # the record is a solid stroke of its hue; an inferred link is never one: its core is dashed
+    blue = tuple(int(style.HISTORY[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    green = tuple(int(style.EXTERNAL[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    strokes = [q for q in ax.patches if q.get_facecolor()[3] == 0]
+    solid = ("-", "solid")
+    assert any(q.get_edgecolor()[:3] == pytest.approx(blue) and q.get_linestyle() in solid for q in strokes)
+    cores = [q for q in strokes if q.get_edgecolor()[:3] == pytest.approx(green)]
+    assert cores and all(q.get_linestyle() not in solid for q in cores)
+    assert set(style.RESTS.values()) == set(style.HUES.values())
+    assert style.RIBBON["lane"] > style.RIBBON["lead"] > style.RIBBON["path"]
+
+
+def test_a_tint_is_a_ground_that_prints_and_is_never_alone(tmp_path):
+    """Every tint stands at the floor or more from white; a ground is drawn with what says the same; and in the
+    figures two neighbouring grounds of the blue and the green tint (as close as their hues under tritanopia) each
+    carry their words."""
+    pytest.importorskip("idtrack")
+    figures = pytest.importorskip("idtrack_reproducibility.paper.figures")
+    import importlib
+
+    from idtrack_reproducibility.paper.cli import ROOT
+    from idtrack_reproducibility.paper.figures import draw, style
+
+    assert all(style.from_paper(t) >= style.TINT_FLOOR for t in style.TINTS.values())
+    assert style.from_paper(style.LANE) >= style.TINT_FLOOR and style.from_paper(style.SPINES[0]) >= 6
+    assert style.ground("record") == style.TINTS["history"] and style.ground("inferred") == style.TINTS["external"]
+    with pytest.raises(ValueError):
+        style.ground("mauve")
+    fig = style.figure(1.0)
+    ax = fig.add_axes((0, 0, 1, 1))
+    with pytest.raises(ValueError, match="never alone"):
+        draw.tinted(ax, 0, 0, 1, 1, "record", "")
+    tints = {tuple(round(int(c[i:i + 2], 16) / 255, 4) for i in (1, 3, 5)): name for name, c in style.TINTS.items()
+             if name != "grey"}
+    seen = 0
+    for name, entry in figures.FIGURES.items():
+        module = importlib.import_module(f"idtrack_reproducibility.paper.figures.{entry.module}")
+        fig = module.draw(ROOT, None)
+        grounds = []
+        for ax in fig.axes:
+            for q in ax.patches:
+                colour = tuple(round(v, 4) for v in q.get_facecolor()[:3])
+                if colour in tints and q.get_facecolor()[3] == 1 and q.get_hatch() is None:
+                    gid = q.get_gid() or ""
+                    assert gid.startswith("ground:") and gid.split(":", 2)[2], f"{name}: a tint without its words"
+                    grounds.append((tints[colour], q.get_window_extent(), gid))
+        seen += len(grounds)
+        for kind, box, gid in grounds:  # a blue ground beside a green one: both say what they are, differently
+            for other, box2, gid2 in grounds:
+                if {kind, other} == {"history", "external"} and box.overlaps(box2.expanded(1.05, 1.05)):
+                    assert gid.split(":", 2)[2] != gid2.split(":", 2)[2]
+    assert seen > 10
 
 
 def test_the_stored_cases_hold_what_the_illustrations_draw():
-    cases = pytest.importorskip("idtrack_reproducibility.paper.cases").load()
-    assert cases is not None
-    page = cases["page"]
-    assert page["series"] == cases["page"]["series"] and len(page["rows"]) == 8
+    cases = pytest.importorskip("idtrack_reproducibility.paper.cases")
+    one = cases.load("fig1")
+    assert one is not None and cases.load("fig9") is None
+    assert set(one["made_with"]) == {"idtrack", "graph"} and len(one["made_with"]["graph"]["digest"]) == 64
+    page = one["page"]
+    assert len(page["rows"]) == page["window"]["rows"] == 8
     gene = [r for r in page["rows"] if r["gene"] == page["gene"]][0]
     assert gene["by_id"] == "right" and gene["by_name"] == "lost" and gene["older"]["name"] != gene["newer"]["name"]
     # a name that meets another gene names, in the other list, a gene of the page: the two rows cross
     crossed = {r["gene"]: r["name_goes_to"] for r in page["rows"] if r["by_name"] == "another"}
     assert crossed and all(crossed[other] == g for g, other in crossed.items())
-    thread = cases["threads"][page["gene"]]
+    thread = one["threads"][page["gene"]]
     assert [name for name, _, _ in thread["names"]] == [gene["older"]["name"], gene["newer"]["name"]]
-    assert cases["path"]["answer"] == [thread["versions"][-1][0]] == cases["undated"]["answer"]
-    for case in cases["loci"]["cases"]:
+    # each list dates itself: no identifier is missing at the releases it is dated to, and some at every other
+    for lst in page["lists"]:
+        zero = [int(r) for r, n in lst["not_found"].items() if n == 0]
+        assert zero == list(range(lst["low"], lst["high"] + 1)) and lst["read_at"] == lst["high"]
+    # the whole lists: the counts add up
+    whole = page["whole"]
+    assert whole["shared_ids"] + whole["older_without_partner"] == page["lists"][0]["rows"]
+    assert sum(whole["by_name"][k] for k in ("right", "lost", "another")) == page["lists"][0]["rows"]
+    assert sum(whole["read_by_id"].values()) == page["lists"][0]["rows"]
+    read = whole["without_partner_read"]
+    assert read["record"] + read["inferred"] + read["none"] <= read["rows"] == whole["older_without_partner"]
+    # the groups of lanes: one gene under two names; one name on two genes; an inferred link; an end
+    groups = {g["kind"]: g for g in one["groups"]}
+    two_names = groups["two_names"]["reads"]
+    assert len({r["gene"] for r in two_names}) == 1 and len({r["name"] for r in two_names}) == 2
+    assert len({tuple(r["answer"]) for r in two_names}) == 1
+    two_genes = groups["two_genes"]["reads"]
+    assert len({r["name"] for r in two_genes}) == 1 and len({tuple(r["answer"]) for r in two_genes}) == 2
+    assert any(s["reason"] == "bridge_far" for r in groups["by_name"]["reads"] for s in r["steps"])
+    assert all(r["status"] == "no_conversion" for r in groups["ends"]["reads"])
+    # a lane that the illustration chose is of the open half; the instance's own gene is listed where it is not
+    chosen = {r["gene"] for g in one["groups"][1:] for r in g["reads"]}
+    assert all(one["threads"][g]["fold"] == "open" for g in chosen)
+    assert set(one["sealed_shown"]) <= {page["gene"]}
+    # an identifier of another database, of the open half, attached at earlier releases only, read to a gene
+    cross = one["crossings"][0]
+    assert cross["fold"] == "open" and not cross["in_a_table_of_the_release_asked"]
+    assert cross["last_release"] < one["asked"] and cross["status"] == "converted"
+    assert [s["to"][:4] for s in cross["steps"] if s["reason"] == "entry"] == ["ENSP", "ENST", "ENSG"]
+    # the open record: the gene, a transcript and a protein of it, in Ensembl and in another database
+    levels = one["record"]["levels"]
+    assert [lv["level"] for lv in levels] == ["gene", "transcript", "protein"]
+    assert all(lv["ensembl"] and lv["ids"] for lv in levels)
+    for case in cases.load("fig2")["loci"]["cases"]:
         assert sum(g["molecules"] for g in case["goes_to"]) == case["molecules"]
         assert all(v["right"] + v["another_gene"] <= case["molecules"] for v in case["routes"].values())
-    st = cases["statements"]
+    st = cases.load("fig4")["statements"]
     assert st["old"].split(".")[0] == st["gene"] and st["keys"]["old"] == st["keys"]["new"]
-    # no machine path in what is stored
-    assert "/home/" not in str(cases) and all(not f.startswith("/") for f in page["read_from"])
+    # every file says what it was made with and where each part was read; no machine path in what is stored
+    for figure in cases.COLLECTORS:
+        stored = cases.load(figure)
+        assert stored["made_with"]["idtrack"] and "/home/" not in str(stored) and "/ictstr" not in str(stored)
+    assert all(not f.startswith("/") for f in page["read_from"])
+    with pytest.raises(ValueError, match="open half only"):
+        cases._open("sealed", "a gene")
+
+
+def test_the_numbers_inside_an_illustration_are_registered():
+    """The overview prints its counts from the registry, which reads them from the stored cases."""
+    numbers = pytest.importorskip("idtrack_reproducibility.paper.numbers")
+    cases = pytest.importorskip("idtrack_reproducibility.paper.cases")
+    from idtrack_reproducibility.paper.cli import ROOT
+
+    reg = numbers.registry(ROOT, None).values
+    whole = cases.load("fig1")["page"]["whole"]
+    assert reg["fig1.a.whole.by_id"].raw == whole["shared_ids"]
+    assert reg["fig1.a.whole.by_name"].raw == whole["by_name"]["right"]
+    assert reg["fig1.a.window.by_name"].raw == 3 and reg["fig1.a.window.rows"].raw == 8
+    assert reg["fig1.a.read.record"].raw + reg["fig1.a.read.inferred"].raw == reg["fig1.a.read.gene"].raw
 
 
 # ---- the sources of an experiment's tables -----------------------------------------------------------------------
@@ -326,12 +462,17 @@ def test_a_filter_takes_any_of_several_values(repo):
 # ---- the forms of a panel ----------------------------------------------------------------------------------------
 
 
-def test_words_print_a_registered_number_and_a_blank_for_an_awaited_one(repo):
+def test_words_print_a_registered_number_and_the_sentence_without_an_awaited_one(repo):
     draw = pytest.importorskip("idtrack_reproducibility.paper.figures.draw")
     reg = V.Registry(repo)
     reg.tsv("x.one", "results/t.tsv", V.count(), column="n", where={"subject": "s", "organism": "pig",
                                                                    "distance": "31+"})
-    assert draw.words("{x.one} of {x.awaited.n} lines", reg) == f"8,500 of {draw.BLANK} lines"
+    assert draw.words("{x.one} lines", reg) == "8,500 lines"
+    # a number whose table is awaited is never a blank: the title is its sentence without the number
+    assert draw.words("{x.one} of {x.awaited.n} lines", reg, bare="some of the lines") == "some of the lines"
+    assert draw.words("{x.one} of {x.awaited.n} lines", reg, bare="{x.one} lines") == "8,500 lines"
+    with pytest.raises(KeyError):
+        draw.words("{x.one} of {x.awaited.n} lines", reg)
     assert draw.words("no key {here}", reg) == "no key {here}"
     assert draw.percent(0.9873, 2) == "98.73%" and draw.percent(0.9999) == "99%"
 
@@ -342,14 +483,28 @@ def test_rows_draw_a_bar_its_harm_and_its_columns():
     fig = style.figure(1.5)
     ax = fig.add_axes((0.4, 0.2, 0.3, 0.7))
     items = [draw.Row("the usual route", "usual", 0.4, 0.05, dated=False, reading="today", head="a group"),
+             draw.Row("the record, walked", "careful", 0.7, 0.1, dated=True, rests="record",
+                      statements=("record", "content")),
              draw.Row("IDTrack", "idtrack", 0.8, 0.1, low=0.7, high=0.9, dated=True, band=True, bold=True,
                       parts=((0.6, "record"), (0.2, "inferred"))),
              draw.Row("awaited", None, None, text="awaiting")]
     ys = draw.rows(ax, items, limits=(0, 1), ticks=(0, 1))
-    assert len(ys) == 3 and ys[0] > ys[1] > ys[2]
+    assert len(ys) == 4 and ys[0] > ys[1] > ys[2] > ys[3]
+    # a bar's fill is what its answers rest on, whichever route gave them: the record's hue for both routes that
+    # walk it, a hatched part for the inferred link, the route's grey for a route that reads no history
+    rgb = lambda c: tuple(int(c[i:i + 2], 16) / 255 for i in (1, 3, 5))  # noqa: E731
+    bars = [q for q in ax.patches if hasattr(q, "get_height") and q.get_height() == pytest.approx(0.4)]
+    blue = sorted(q.get_width() for q in bars if q.get_facecolor()[:3] == pytest.approx(rgb(style.HISTORY)))
+    assert blue == pytest.approx([0.6, 0.7])
+    assert [q.get_width() for q in bars if q.get_hatch()] == pytest.approx([0.2])
+    assert [q.get_width() for q in bars if q.get_facecolor()[:3] == pytest.approx(rgb(style.MUTED))] == \
+        pytest.approx([0.4])
+    assert sum(q.get_facecolor()[:3] == pytest.approx(rgb(style.LANE)) for q in bars) == 3  # each bar on its track
+    with pytest.raises(ValueError):
+        draw.rows(fig.add_axes((0.8, 0.8, 0.1, 0.1)), [draw.Row("x", "usual", 0.5, rests="hearsay")])
     harm = [p for p in ax.patches if p.get_facecolor()[:3] == pytest.approx(
         tuple(int(style.HARM[i:i + 2], 16) / 255 for i in (1, 3, 5)))]
-    assert sorted(p.get_width() for p in harm) == pytest.approx([0.05, 0.1])  # under each bar, on the bar's scale
+    assert sorted(p.get_width() for p in harm) == pytest.approx([0.05, 0.1, 0.1])  # under each bar, on its scale
     texts = {t.get_text() for t in ax.texts}
     assert {"40%", "80%", "5%", "10%", "awaiting", "right", "another gene", "a group"} <= texts
     zoomed = fig.add_axes((0.4, 0.05, 0.3, 0.1))
@@ -382,3 +537,4 @@ def test_every_figure_draws_without_its_data(tmp_path):
         assert letters == sorted(letters) and len(letters) >= 4
         if entry.kind == "main":
             assert any("awaiting" in s["text"] for s in spans)
+        assert not any("___" in s["text"] for s in spans)  # a headline is never drawn with a blank
