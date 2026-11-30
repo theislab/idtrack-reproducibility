@@ -104,6 +104,8 @@ def summarize(route, df):
     row["genes_several_with_top"] = int(df["ambiguous_has_top"].sum())
     row["genes_with_another_gene"] = int((df["another_gene"] > 0).sum())
     row["genes_mostly_another_gene"] = int((df["another_gene"] > df["right"]).sum())
+    for k in ("right", "lost", "misplaced", "no_gene_at_b"):
+        row[f"verdict_{k}"] = int((df["gene_verdict"] == k).sum())
     if "cell_fraction" in df:
         d = df[df["cell_fraction"].fillna(0) >= DETECTED]
         row["detected_genes"] = int(len(d))

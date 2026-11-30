@@ -8,7 +8,8 @@ carry the molecule: `<serial>_<barcode index>_<molecular identifier code>`. A re
 
 - `r1` (v2 and later): per lane, read 1 holds the barcode then the molecular identifier, read 2 the cDNA;
 - `v1` (the vendor's first chemistry): per lane, the `RA` file interleaves the cDNA read and the molecular
-  identifier's read, and the index read `I2` holds the barcode;
+  identifier's read, and an index read holds the barcode (the index file whose reads are as long as a barcode: `I1`
+  in the vendor's 2016 libraries; the other holds the sample index);
 - `bam` (a library whose reads the vendor publishes only as its BAM): each primary record (aligned or not) gives the
   cDNA read as sequenced (a record on the reverse strand is turned back) and the vendor's raw barcode and molecular
   identifier with their qualities (tags `CR`, `CY`, `UR`, `UY`); the vendor's own correction (`CB`, `UB`) is not read.
@@ -27,8 +28,18 @@ from idtrack_reproducibility.experiments.recount import barcodes as BC
 _RC = bytes.maketrans(b"ACGTN", b"TGCAN")
 
 
-def members(tar_path, layout="r1"):
-    """The FASTQ members of the tar, per lane, in name order: (read 1, read 2) for `r1`, (RA, I2) for `v1`."""
+def _first_length(tar_path, member):
+    unz, tar = _stream(tar_path, member)
+    unz.stdout.readline()
+    n = len(unz.stdout.readline().rstrip(b"\n"))
+    unz.kill(), tar.kill()
+    return n
+
+
+def members(tar_path, layout="r1", cb_length=None):
+    """The FASTQ members of the tar, per lane, in name order: (read 1, read 2) for `r1`; for `v1` (RA, the index file
+    whose reads are as long as a barcode: `I1` in the vendor's 2016 libraries, the other index file holding the sample
+    index)."""
     with tarfile.open(tar_path) as t:
         names = sorted(m.name for m in t.getmembers() if m.isfile() and m.name.endswith(".fastq.gz"))
     if layout == "r1":
@@ -36,7 +47,12 @@ def members(tar_path, layout="r1"):
         pairs = [(n, re.sub(r"_R1_(\d+)\.fastq\.gz$", r"_R2_\1.fastq.gz", n)) for n in first]
     elif layout == "v1":
         first = [n for n in names if re.search(r"read-RA_", n)]
-        pairs = [(n, n.replace("read-RA_", "read-I2_")) for n in first]
+        pairs = []
+        for n in first:
+            cands = [n.replace("read-RA_", f"read-{i}_") for i in ("I1", "I2")]
+            cands = [c for c in cands if c in names]
+            fit = [c for c in cands if cb_length is None or _first_length(tar_path, c) == cb_length]
+            pairs.append((n, fit[0] if fit else (cands[0] if cands else n.replace("read-RA_", "read-I1_"))))
     else:
         raise SystemExit(f"no FASTQ layout {layout}")
     for a, b in pairs:
@@ -82,7 +98,7 @@ def records(path, layout, cb_length, umi_length):
             yield (tags[b"CR"].decode(), tags.get(b"CY", b"I" * len(tags[b"CR"])).decode(), tags[b"UR"], seq, qual)
         p.wait()
         return
-    for a, b in members(path, layout):
+    for a, b in members(path, layout, cb_length):
         ua, ta = _stream(path, a)
         ub, tb = _stream(path, b)
         if layout == "r1":
@@ -141,7 +157,7 @@ def prepare(path, barcode_list, out_fastq, summary_path, cb_length=16, umi_lengt
                    barcodes=len(corr.barcodes), every=every, cb_length=cb_length, umi_length=umi_length,
                    seconds=round(time.time() - t0, 1), **counts)
     if layout != "bam":
-        summary["members"] = members(path, layout)
+        summary["members"] = members(path, layout, cb_length)
     with open(summary_path, "w") as fh:
         json.dump(summary, fh, indent=1)
     return summary

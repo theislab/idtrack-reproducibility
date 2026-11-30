@@ -14,7 +14,10 @@
     names      --organism O --a 93 --b 115      the genes of a with the names a matrix holds (the updaters' input)
     routes     --organism O --a 93 --b 115      the routes' answers that need no other environment
     score      --library L --a 93 --b 115 --rule exon50   every route scored against the truth table
+    vendor     --library L                      the check against the vendor's files at the vendor's release
     cost       --library L                      the costs of counting again against converting, as one table
+    tables                                      the report's tables from the scores of every library and pair
+    manifest                                    the repository's manifest of the store (`fetched.tsv`)
 
 Each step writes only its own outputs, skips what is complete, and records its time, peak memory and bytes written in
 `<base>/logs/<step>_<what>.json`. IDTrack's answers (`idtrack_answers.py`) and the symbol updaters' (`updaters.R`) are
@@ -75,7 +78,8 @@ def _lib(name):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="idtrack-repro recount", description=__doc__.split("\n\n")[0])
     ap.add_argument("step", choices=["fetch", "barcodes", "index", "prepare", "align", "assign", "molecules",
-                                     "classes", "genes", "truth", "names", "routes", "score", "cost"])
+                                     "classes", "genes", "truth", "names", "routes", "score", "vendor", "cost",
+                                     "tables", "manifest"])
     ap.add_argument("--library")
     ap.add_argument("--organism")
     ap.add_argument("--assembly")
@@ -136,6 +140,14 @@ def main(argv=None):
     elif a.step == "score":
         _lib(a.library)
         ST.score(a.library, a.a, a.b, a.rule, a.every, a.tag)
+    elif a.step == "vendor":
+        _lib(a.library)
+        print(json.dumps(ST.vendor(a.library), default=str)[:2000])
+    elif a.step == "manifest":
+        print(ST.manifest())
+    elif a.step == "tables":
+        from idtrack_reproducibility.experiments.recount import tables as TB
+        print(TB.write())
     elif a.step == "cost":
         _lib(a.library)
         print(ST.cost(a.library))

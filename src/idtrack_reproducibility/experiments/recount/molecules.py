@@ -139,7 +139,7 @@ def key_range(lo, hi):
     return (ds.field("key") >= (lo << BC.UMI_BITS)) & (ds.field("key") < (hi << BC.UMI_BITS))
 
 
-def molecules(assign_parquet, out, drop=frozenset(), chunk_reads=CHUNK_READS):
+def molecules(assign_parquet, out, drop=frozenset(), chunk_reads=CHUNK_READS, cells=True):
     """The molecule table of a per-read table, computed per range of barcodes (a molecule's reads share its barcode,
     so each part is complete), the parts written in key order; and the cells of the alignment (`cells.tsv` beside the
     rules' folders) if they are not there yet."""
@@ -155,7 +155,7 @@ def molecules(assign_parquet, out, drop=frozenset(), chunk_reads=CHUNK_READS):
     writer.close()
     os.replace(out + ".part", out)
     cells_path = os.path.join(os.path.dirname(os.path.dirname(out)), "cells.tsv")
-    if not os.path.exists(cells_path):
+    if cells and not os.path.exists(cells_path):
         write_cells(np.concatenate(keys), cells_path)
     return out
 

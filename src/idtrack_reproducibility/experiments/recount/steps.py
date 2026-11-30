@@ -74,9 +74,18 @@ STEPS = [
          writes="truth/{library}/{rule}/{a}_{b}/scores.tsv", after=["truth", "routes", "idtrack"], cores=1,
          memory_gb=8, hours=0.03, fetches=False, package=False, organisms=ORGANISMS,
          over=["library", "pair", "molecule_rule"]),
+    dict(name="vendor", module=CLI, args="vendor --library {library}", writes="vendor/{library}.json",
+         after=["molecules"], cores=1, memory_gb=14, hours=0.1, fetches=False, package=False, organisms=ORGANISMS,
+         over=["library"]),
     dict(name="cost", module=CLI, args="cost --library {library}", writes="costs/{library}.tsv",
          after=["score"], cores=1, memory_gb=1, hours=0.01, fetches=False, package=False, organisms=ORGANISMS,
          over=["library"]),
+    dict(name="tables", module=CLI, args="tables", writes="tables/", after=["score", "vendor", "cost"], cores=1,
+         memory_gb=8, hours=0.2, fetches=False, package=False, organisms=ORGANISMS, over=[]),
+    dict(name="manifest", module=CLI, args="manifest",
+         writes="src/idtrack_reproducibility/experiments/recount/fetched.tsv (the repository's manifest of the store)",
+         after=["fetch_organism", "fetch_library", "barcodes"], cores=1, memory_gb=1, hours=0.3, fetches=False,
+         package=False, organisms=ORGANISMS, over=[]),
 ]
 
 

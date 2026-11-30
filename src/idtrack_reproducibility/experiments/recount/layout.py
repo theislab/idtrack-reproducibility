@@ -12,7 +12,9 @@
         genes/<assembly>/<release>.{genes,exons,tx}.parquet  the genes of a release's GTF
         routes/<organism>/<a>_<b>/<route>.tsv  each route's answer for every gene of release a at release b
         truth/<library>/<rule>/<a>_<b>/  the truth table, the classes and the scores of the routes
+        vendor/<library>.json      the check against the vendor's own files of the library
         costs/<library>.tsv        counting again against converting
+        tables/                    the report's tables, made from the scores (tables.py)
         logs/                      the steps' measurements (time, memory, bytes)
 
 The pilot's own alignments (`align/pbmc_1k_v3/genome`, `genome_sjunion`, the subsamples `genome_every30*`) and what

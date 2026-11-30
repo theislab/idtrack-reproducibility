@@ -325,6 +325,20 @@ def score(library, a, b, rule, every=1, tag=""):
     return SC.write(truth_dir(library, a, b, rule, every, tag), routes_dir(org, a, b), markers=markers(library))
 
 
+def vendor(library):
+    """The check against the vendor's own files of the library at the vendor's release (`vendor.py`)."""
+    from idtrack_reproducibility.experiments.recount import vendor as V
+    lib = S.LIBRARIES[library]
+    org, rel = lib["organism"], lib["vendor_release"]
+    bl, chem = barcode_list(library)
+    mi = [u for u in lib["vendor"] if "molecule_info" in u][0]
+    mx = [u for u in lib["vendor"] if "filtered_" in u][0]
+    g, _ = genes(org, S.assembly_of(org, rel), rel)
+    out = LY.path("vendor", f"{library}.json")
+    return V.check(assign_path(library, rel, "exon50"), bl, _raw(mi), _raw(mx), chem["cb_length"], chem["umi_length"],
+                   out, out.replace(".json", "_genes.tsv"), names=g.set_index("gene_id")["gene_name"])
+
+
 def cost(library):
     """`costs/<library>.tsv`: per step of the library (its alignments, each assignment pass, each molecule table, the
     shared indexes of its organism's assemblies) the wall seconds, the processor hours, the peak memory and the bytes
@@ -361,3 +375,26 @@ def cost(library):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     pd.DataFrame(rows).to_csv(out, sep="\t", index=False)
     return out
+
+
+MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetched.tsv")
+
+
+def manifest(path=MANIFEST):
+    """The repository's manifest of the store (`fetched.tsv`): every complete file of `raw/INDEX.tsv` with its address,
+    bytes, sha256, date, Ensembl's checksum verdict, and whether it can be fetched again byte for byte (a published
+    file of the vendor's or Ensembl's site) or only rebuilt (a barcode list read from the vendor's installed software).
+    `--check` style use: `store.Store().verify()` checks the store against its index."""
+    import pandas as pd
+    rows = {}
+    for r in STO.Store().rows():
+        if r["status"] == "complete":
+            rows[r["path"]] = r
+    out = []
+    for p_, r in sorted(rows.items()):
+        refetch = ("from the address, byte for byte" if r["url"].startswith("https://")
+                   else "from the vendor's installed counting software, as the address column says")
+        out.append(dict(path=p_, address=r["url"], bytes=int(r["bytes"]), sha256=r["sha256"], fetched=r["fetched_at"],
+                        check=r.get("check", ""), refetch=refetch))
+    pd.DataFrame(out).to_csv(path, sep="\t", index=False)
+    return path
