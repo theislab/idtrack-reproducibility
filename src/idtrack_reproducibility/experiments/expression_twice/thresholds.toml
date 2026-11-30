@@ -1,0 +1,75 @@
+# The design of the expression experiment, fixed before any expression value of the two tables was read
+# (docs/experiments/expression_twice.md, "The design fixed in advance"; its checksum is in that document).
+# The acceptance threshold itself is not a number written here: it is the rule below, applied to the hard null.
+
+[samples]
+# A sample is used when the two per-sample TPM tables hold it under the same sample id.
+rule = "same SAMPID in both per-sample TPM tables"
+# A sample's tissue is the later release's (it corrects tissue swaps of the earlier one).
+tissue = "SMTSD of the later release's sample attributes"
+# A tissue counts (for evaluability and for the tissue means) only with at least this many shared samples; the samples
+# of smaller tissues stay in the all-sample statistic and take their tissue's own mean in the within-tissue one.
+min_tissue_samples = 20
+
+[evaluable]
+# A gene of a table is evaluable when its TPM exceeds `tpm` in at least `share` of the shared samples of at least one
+# counted tissue.
+tpm = 1.0
+share = 0.2
+
+[similarity]
+transform = "log2(TPM + 1)"
+# s_all: Spearman correlation of the two genes across the shared samples.
+# s_within: Spearman correlation across the shared samples after each gene's tissue means are removed (each sample's
+# value minus its tissue's mean for that gene, each table's own tissue means).
+# Ties take their average rank.
+statistics = ["s_all", "s_within"]
+# A pair is accepted (the two rows carry one fingerprint) when s_within reaches the threshold.
+accept_on = "s_within"
+
+[null]
+# The hard null: pairs of two different genes that a matching by data could most easily confuse. For each evaluable
+# gene of the earlier table whose unversioned id is also in the later table (so that both genes are known to persist),
+# the later table's evaluable genes with another id that are
+#   - among its `neighbours` nearest genes on the same chromosome (distance between spans, overlap counted as 0), or
+#   - its paralogs in Ensembl Compara at the later release (homology types containing "paralog").
+neighbours = 10
+# The acceptance threshold: the `quantile` of s_within over the hard null pairs, so that `1 - quantile` of the hard
+# null is falsely accepted.
+quantile = 0.99
+# A random-pair null beside it: `random_pairs` pairs of an evaluable gene of the earlier table and an evaluable gene of
+# the later table with another unversioned id, drawn with `seed`.
+random_pairs = 200000
+seed = 20261130
+
+[control]
+# The positive control: evaluable genes of the earlier table whose unversioned id and version are both in the later
+# table and whose gene model, as the makers' gene-model files give it (the collapsed exons), is the same in both.
+# Its share below the threshold is the instrument's false-negative rate, reported by expression level and biotype.
+expression_bins = [1, 5, 20, 100]   # mean TPM over the shared samples: edges of the bins
+
+[truth]
+# The genes the truth is made for (each an evaluable gene of the earlier table):
+#   absent:         its unversioned id is not in the later table;
+#   renamed:        its unversioned id is in the later table under another symbol;
+#   new_version:    its unversioned id is in the later table under the same symbol and another version;
+#   unchanged:      the same unversioned id, version and symbol.
+# Its partners: every row of the later table (any gene with variance over the shared samples) whose s_within with it
+# reaches the threshold; the class is one, several or none.
+top = 10            # the best rows stored per gene, by s_within
+strata = ["absent", "renamed", "new_version", "unchanged"]
+
+[score]
+# A route's answer for a gene: the rows of the later table it names (none, one or several).
+#   right:      the gene has partners and every row named is a partner;
+#   partly:     the gene has partners and some, not all, rows named are partners;
+#   wrong:      the gene has partners and no row named is one (a gene put in another gene's row);
+#   lost:       the gene has partners and the route names no row;
+#   undecided:  the gene has no partner (the truth cannot decide; the route's answers on them are counted apart).
+# Harm: wrong answers of a gene for which the exact unversioned-id join was right or answered nothing.
+interval = "wilson"
+confidence = 0.95
+# Named cases, by rule: the `cases` most expressed genes (mean TPM over the shared samples, earlier table) that the
+# exact id join loses and that have exactly one partner; and the `cases` most expressed genes that the exact symbol
+# join puts in a row of another fingerprint while they have a partner.
+cases = 5
