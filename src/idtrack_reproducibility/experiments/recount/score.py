@@ -19,7 +19,8 @@ or several is dropped. IDTrack's routes (`IDTRACK_PREFIX`) are scored on the ope
 half with a 95 % interval from a bootstrap over genes. The ceiling (`oracle`) answers, for each gene of a, the gene of b that receives most of its
 molecules: no relabelling of a's matrix places more molecules right. Outputs in the truth folder: `scores.tsv` (one
 row per route: molecules in each fate, the shares, genes in each fate, genes the route answers with several genes and
-whether the right one is among them; per fold and part, `PARTS`), `kept_id_moved.tsv` (the class of ids kept while
+whether the right one is among them; per fold and part, `PARTS`; with a version label `scores_<label>.tsv`),
+`kept_id_moved.tsv` (the class of ids kept while
 their molecules moved, with every route's verdict), `markers.tsv` (the markers scored), `beyond_relabelling.tsv` (the genes only counting again repairs) and
 `genes_<route>.tsv` (per gene of a: its molecules in each fate, the answer,
 b's top gene and the class), the rows a reader looks at for the largest disagreements.
@@ -135,15 +136,19 @@ def part(df, name, markers=()):
     return df[df["a_gene"].isin(set(markers))]
 
 
-def write(truth_dir, routes_dir, markers=None):
+def write(truth_dir, routes_dir, markers=None, label=None):
+    """Score every route of a pair; with `label`, IDTrack's routes of that version only, and the tables that hold them
+    named by it (`scores_<label>.tsv`, `paired_<label>.tsv`, `kept_id_moved_<label>.tsv`)."""
+    sfx = f"_{label}" if label else ""
     t = pd.read_parquet(os.path.join(truth_dir, "table.parquet"))
     classes = pd.read_csv(os.path.join(truth_dir, "classes.tsv"), sep="\t", keep_default_na=False)
     classes["class"] = classes["class"].astype(str)
     routes = {}
     for p in sorted(glob.glob(os.path.join(routes_dir, "*.tsv"))):
         name = os.path.basename(p)[:-4]
-        if name != "a_genes":
-            routes[name] = read_answers(p)
+        if name == "a_genes" or (label and name.startswith(IDTRACK_PREFIX) and not name.endswith(f"_{label}")):
+            continue
+        routes[name] = read_answers(p)
     routes["oracle"] = oracle(t)
     rows, per_gene = [], {}
     for name, ans in routes.items():
@@ -161,10 +166,10 @@ def write(truth_dir, routes_dir, markers=None):
                 if len(y) or pt == "main":
                     rows.append(dict(fold=f, part=pt, **summarize(name, y)))
     out = pd.DataFrame(rows)
-    out.to_csv(os.path.join(truth_dir, "scores.tsv"), sep="\t", index=False)
-    paired({k: part(v, "main") for k, v in per_gene.items()}).to_csv(os.path.join(truth_dir, "paired.tsv"),
+    out.to_csv(os.path.join(truth_dir, f"scores{sfx}.tsv"), sep="\t", index=False)
+    paired({k: part(v, "main") for k, v in per_gene.items()}).to_csv(os.path.join(truth_dir, f"paired{sfx}.tsv"),
                                                                    sep="\t", index=False)
-    kept_moved(truth_dir, classes, per_gene)
+    kept_moved(truth_dir, classes, per_gene, t, sfx)
     if markers:
         pd.DataFrame([(g, ",".join(c)) for g, c in sorted(markers.items())], columns=["gene", "clusters"]).to_csv(
             os.path.join(truth_dir, "markers.tsv"), sep="\t", index=False)
@@ -206,7 +211,7 @@ def paired(per_gene, n_boot=2000, seed=20261130):
     return pd.DataFrame(rows)
 
 
-def kept_moved(truth_dir, classes, per_gene):
+def kept_moved(truth_dir, classes, per_gene, t=None, sfx=""):
     """`kept_id_moved.tsv`: every gene of the class (its id is listed at b, its molecules went to another id), with the
     molecules' evidence (its molecules, the successor's share, the share its own id keeps) and each route's answer
     and verdict (IDTrack's on the open half only), most counted first."""
@@ -216,11 +221,15 @@ def kept_moved(truth_dir, classes, per_gene):
     cols = [x for x in ("molecules", "cell_fraction", "top_gene", "top_share", "own_id_share", "a_biotype",
                         "top_biotype", "region", "fold") if x in c]
     out = c[cols].copy()
+    out["successor_molecules"] = (out["molecules"] * out["top_share"]).round().astype(int)
+    if t is not None:
+        own = t[t["a_gene"] == t["b"]].set_index("a_gene")["molecules"]
+        out["own_id_molecules"] = out.index.map(own).fillna(0).astype(int)
     for name, df in per_gene.items():
         d = df.set_index("a_gene").reindex(out.index)
         out[f"{name}_answer"] = d["answers"]
         out[f"{name}_verdict"] = d["gene_verdict"]
-    out.sort_values("molecules", ascending=False).to_csv(os.path.join(truth_dir, "kept_id_moved.tsv"), sep="\t")
+    out.sort_values("molecules", ascending=False).to_csv(os.path.join(truth_dir, f"kept_id_moved{sfx}.tsv"), sep="\t")
     return out
 
 

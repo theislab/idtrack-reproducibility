@@ -26,7 +26,7 @@ from idtrack_reproducibility import config as CFG
 
 
 def base():
-    return os.path.join(CFG.get().root, "experiments", "recount")
+    return os.path.join(CFG.get().experiments, "recount")
 
 
 def raw():

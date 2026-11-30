@@ -110,3 +110,16 @@ class Corrector:
         if total > 0 and weights[k] / total >= CONFIDENCE:
             return cands[k][1], "corrected"
         return -1, "none"
+
+
+def main(argv=None):
+    """Add every chemistry's barcode list from an installed copy of the vendor's counting software to the store."""
+    import argparse
+    from idtrack_reproducibility.experiments.recount import run as RN
+    ap = argparse.ArgumentParser(prog="python -m idtrack_reproducibility.experiments.recount.barcodes")
+    ap.add_argument("--cellranger", required=True, help="the vendor's installed counting software (its folder)")
+    RN.barcodes_from(ap.parse_args(argv).cellranger)
+
+
+if __name__ == "__main__":
+    main()

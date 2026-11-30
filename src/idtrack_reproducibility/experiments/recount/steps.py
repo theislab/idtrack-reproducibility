@@ -1,142 +1,146 @@
-"""The recount experiment's steps, declared in order: what each runs, writes, waits for and costs (`STEPS`).
+"""The steps of the recount experiment, its headline tables and its sources (docs/reproduce.md; the spine,
+`experiments/spine.py`). Each step's unit is one organism and runs every item of it (a library, an assembly, a
+release, a pair; `cli.items`), each item as its own process that records its own cost in `logs/`; an item whose
+outputs are there is skipped, and `--force` writes them again. Cores, memory and time limits: the measured peak of
+the step's largest item plus a quarter, and twice the measured time of all its items, at least half an hour
+(`measured` names the jobs; the costs per item are `costs/<library>.tsv`).
 
-    python -m idtrack_reproducibility.experiments.recount.steps [--step <name>] [--organism O] [--library L]
+The two fetches append to one index of the store (`raw/INDEX.tsv`), so they run one after another. The vendor's
+barcode lists are not fetched: they come with its installed counting software and are added to the store by hand
+(`barcodes.py`, a helper)."""
+from idtrack_reproducibility.experiments.spine import Step
 
-prints every concrete command of the run, one per line, in an order that respects `after` (each command of a step
-fans out over the libraries, assemblies, releases or pairs its `over` names). Every number of the experiment's report
-is made by one of these steps from the store; `run.py` holds the functions, `__main__.py` the command line.
-
-Each step: `name`; `module` (what runs it: the command line `idtrack_reproducibility.experiments.recount`, or a file
-run in another environment); `args` (its arguments, with `{library}`, `{assembly}`, `{organism}`, `{release}`, `{a}`,
-`{b}` filled per item of `over`); `writes` (under the experiment's area of the data root); `after` (the steps it waits
-for); `cores`, `memory_gb` (the measured peak of the pilot plus a quarter; for steps that scale with the reads, per
-the pilot's 66.6 million reads), `hours` (the pilot's wall time, per 66.6 million reads where it scales);
-`fetches` (whether it reads the network); `package` (whether it reads IDTrack); `organisms`; `over`.
-"""
-import argparse
-
-from idtrack_reproducibility.experiments.recount import sources as S
-
-CLI = "idtrack_reproducibility.experiments.recount"
-RULES = ("exon50", "genebody50", "antisense_genebody50")  # every release: the experiment's rule and the read classes
-MOLECULE_RULES = ("exon50", "genebody50")
 ORGANISMS = ("homo_sapiens", "mus_musculus")
+_TRUTH = ("truth/{organism}/exceptions", "truth/{organism}/gtf", "truth/{organism}/core", "truth/{organism}/chain")
+_CLI = ".cli"
+_ENV = "exp_recount"  # STAR, featureCounts, samtools, pigz and this package's Python (environments/exp_recount.yml)
 
 STEPS = [
-    dict(name="barcodes", module=CLI, args="barcodes --cellranger <installed counting software>",
-         writes="raw/vendor/barcodes/", after=[], cores=1, memory_gb=1, hours=0.01, fetches=False, package=False,
-         organisms=ORGANISMS, over=[]),
-    dict(name="fetch_organism", module=CLI, args="fetch --organism {organism}", writes="raw/ensembl/",
-         after=[], cores=1, memory_gb=1, hours=0.5, fetches=True, package=False, organisms=ORGANISMS,
-         over=["organism"]),
-    dict(name="fetch_library", module=CLI, args="fetch --library {library}", writes="raw/vendor/",
-         after=[], cores=1, memory_gb=1, hours=0.5, fetches=True, package=False, organisms=ORGANISMS,
-         over=["library"]),
-    dict(name="genes", module=CLI, args="genes --organism {organism} --release {release}", writes="genes/{assembly}/",
-         after=["fetch_organism"], cores=1, memory_gb=4, hours=0.03, fetches=False, package=False,
-         organisms=ORGANISMS, over=["organism", "release"]),
-    dict(name="index", module=CLI, args="index --assembly {assembly} --threads 16", writes="reference/{assembly}/",
-         after=["fetch_organism"], cores=16, memory_gb=38, hours=0.6, fetches=False, package=False,
-         organisms=ORGANISMS, over=["assembly"]),
-    dict(name="prepare", module=CLI, args="prepare --library {library} --threads 4", writes="reads/{library}/",
-         after=["fetch_library", "barcodes"], cores=6, memory_gb=2, hours=0.16, fetches=False, package=False,
-         organisms=ORGANISMS, over=["library"]),
-    dict(name="align", module=CLI, args="align --library {library} --assembly {assembly} --threads 8",
-         writes="align/{library}/{assembly}/", after=["index", "prepare", "genes"], cores=8, memory_gb=45,
-         hours=0.3, fetches=False, package=False, organisms=ORGANISMS, over=["library", "assembly"]),
-    dict(name="assign", module=CLI, args="assign --library {library} --release {release} --rule {rule} --threads 8",
-         writes="assign/{library}/{assembly}/{rule}/{release}.parquet", after=["align"], cores=8, memory_gb=5,
-         hours=0.04, fetches=False, package=False, organisms=ORGANISMS, over=["library", "release", "rule"]),
-    dict(name="classes", module=CLI, args="classes --library {library} --release {release}",
-         writes="assign/{library}/{assembly}/classes/{release}.parquet", after=["assign"], cores=1, memory_gb=6,
-         hours=0.02, fetches=False, package=False, organisms=ORGANISMS, over=["library", "release"]),
-    dict(name="molecules", module=CLI, args="molecules --library {library} --release {release} --rule {rule}",
-         writes="molecules/{library}/{assembly}/{rule}/{release}.parquet", after=["assign"], cores=1, memory_gb=12,
-         hours=0.03, fetches=False, package=False, organisms=ORGANISMS, over=["library", "release", "molecule_rule"]),
-    dict(name="names", module=CLI, args="names --organism {organism} --a {a} --b {b}",
-         writes="routes/{organism}/{a}_{b}/a_genes.tsv", after=["genes"], cores=1, memory_gb=2, hours=0.01,
-         fetches=False, package=False, organisms=ORGANISMS, over=["organism", "pair"]),
-    dict(name="updaters", module="updaters.R (environments/g_r.yml)",
-         args="Rscript updaters.R <routes>/{organism}/{a}_{b} {species}", writes="routes/{organism}/{a}_{b}/updaters/",
-         after=["names"], cores=1, memory_gb=2, hours=0.02, fetches=False, package=False, organisms=ORGANISMS,
-         over=["organism", "pair"]),
-    dict(name="routes", module=CLI, args="routes --organism {organism} --a {a} --b {b}",
-         writes="routes/{organism}/{a}_{b}/", after=["updaters"], cores=1, memory_gb=6, hours=0.08, fetches=False,
-         package=False, organisms=ORGANISMS, over=["organism", "pair"]),
-    dict(name="idtrack", module="idtrack_answers.py (a tree's environment, IDTrack on the path)",
-         args="python idtrack_answers.py <graph of {organism}> <routes>/{organism}/{a}_{b} {a} {b} <label>",
-         writes="routes/{organism}/{a}_{b}/idtrack*_<label>.tsv", after=["names"], cores=2, memory_gb=3, hours=0.05,
-         fetches=False, package=True, organisms=ORGANISMS, over=["organism", "pair"]),
-    dict(name="truth", module=CLI, args="truth --library {library} --a {a} --b {b} --rule {rule}",
-         writes="truth/{library}/{rule}/{a}_{b}/", after=["molecules"], cores=1, memory_gb=8, hours=0.02,
-         fetches=False, package=False, organisms=ORGANISMS, over=["library", "pair", "molecule_rule"]),
-    dict(name="score", module=CLI, args="score --library {library} --a {a} --b {b} --rule {rule}",
-         writes="truth/{library}/{rule}/{a}_{b}/scores.tsv", after=["truth", "routes", "idtrack"], cores=1,
-         memory_gb=8, hours=0.03, fetches=False, package=False, organisms=ORGANISMS,
-         over=["library", "pair", "molecule_rule"]),
-    dict(name="vendor", module=CLI, args="vendor --library {library}", writes="vendor/{library}.json",
-         after=["molecules"], cores=1, memory_gb=14, hours=0.1, fetches=False, package=False, organisms=ORGANISMS,
-         over=["library"]),
-    dict(name="cost", module=CLI, args="cost --library {library}", writes="costs/{library}.tsv",
-         after=["score"], cores=1, memory_gb=1, hours=0.01, fetches=False, package=False, organisms=ORGANISMS,
-         over=["library"]),
-    dict(name="tables", module=CLI, args="tables", writes="tables/", after=["score", "vendor", "cost"], cores=1,
-         memory_gb=8, hours=0.2, fetches=False, package=False, organisms=ORGANISMS, over=[]),
-    dict(name="manifest", module=CLI, args="manifest",
-         writes="src/idtrack_reproducibility/experiments/recount/fetched.tsv (the repository's manifest of the store)",
-         after=["fetch_organism", "fetch_library", "barcodes"], cores=1, memory_gb=1, hours=0.3, fetches=False,
-         package=False, organisms=ORGANISMS, over=[]),
+    Step("fetch_homo_sapiens", _CLI, env=_ENV, what="human's genomes (GRCh38, GRCh37) and GTFs, and its five libraries' reads and "
+                                     "vendor files", args=("fetch", "--organism", "{organism}"),
+         organisms=("homo_sapiens",), fetches=True, memory_gb=1, hours=2,
+         writes=("raw/ensembl/release-*/gtf/{organism}/*.gtf.gz", "raw/ensembl/release-*/fasta/{organism}/dna/*.fa.gz",
+                 "raw/vendor/*/pbmc_1k_v3/*", "raw/vendor/*/pbmc3k/*", "raw/vendor/*/pbmc_10k_v3/*",
+                 "raw/vendor/*/500_PBMC_3p_LT_Chromium_X/*", "raw/vendor/cell-arc/*/human_brain_3k/*"),
+         measured="the store's index: 114 GB in about 1 hour 15 minutes on one connection (2026-11-30)"),
+    Step("fetch_mus_musculus", _CLI, env=_ENV, what="mouse's genomes (GRCm38, GRCm39) and GTFs, and its two libraries' reads and "
+                                     "vendor files", args=("fetch", "--organism", "{organism}"),
+         organisms=("mus_musculus",), after=("fetch_homo_sapiens",), fetches=True, memory_gb=1, hours=1,
+         writes=("raw/ensembl/release-*/gtf/{organism}/*.gtf.gz", "raw/ensembl/release-*/fasta/{organism}/dna/*.fa.gz",
+                 "raw/vendor/*/neuron_1k_v3/*", "raw/vendor/*/heart_1k_v3/*"),
+         measured="the store's index: 15 GB in about 10 minutes (2026-11-30)"),
+    Step("genes", _CLI, env=_ENV, what="every release's genes (region, vendor filters), merged exons and transcripts",
+         args=("genes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force",
+         after=("fetch_homo_sapiens", "fetch_mus_musculus"), reads=("truth/{organism}/exceptions",),
+         writes=("genes/*/*.genes.parquet", "genes/*/*.exons.parquet", "genes/*/*.tx.parquet"), memory_gb=5, hours=0.5,
+         measured="job 44129448: both organisms' 20 releases in 13:46 minutes; 1.9 GB at most per release"),
+    Step("index", _CLI, env=_ENV, what="each assembly's aligner index, Y's pseudoautosomal copies masked by Ensembl's exceptions",
+         args=("index", "--organism", "{organism}", "--threads", "16"), organisms=ORGANISMS, force="--force",
+         after=("genes",), reads=("truth/{organism}/exceptions",), cores=16, memory_gb=38, hours=2,
+         writes=("reference/*/SAindex", "reference/*/done.json"),
+         measured="jobs 44129359, 44129360 (human: 33:00 and 18:06 minutes), 44129446, 44129447 (mouse: 21:39 and "
+                  "16:50 minutes); 30.0 GB at most"),
+    Step("prepare", _CLI, env=_ENV, what="each library's cDNA reads named by their corrected barcode and molecular identifier",
+         args=("prepare", "--organism", "{organism}", "--threads", "4"), organisms=ORGANISMS, force="--force",
+         after=("fetch_homo_sapiens", "fetch_mus_musculus"), cores=6, memory_gb=2, hours=8,
+         writes=("reads/*/cdna.fastq.gz", "reads/*/cdna.summary.json"),
+         measured="the library jobs' logs: pbmc_1k_v3 9:21 minutes and 0.66 GB, pbmc3k 33:43 minutes; the largest "
+                  "library (pbmc_10k_v3) about ten times pbmc_1k_v3"),
+    Step("align", _CLI, env=_ENV, what="each library's alignment to each assembly, guided by the union of its releases' introns",
+         args=("align", "--organism", "{organism}", "--threads", "8"), organisms=ORGANISMS, force="--force",
+         after=("index", "prepare", "genes"), cores=8, memory_gb=45, hours=12,
+         writes=("align/*/GRC*/Aligned.out.bam", "align/*/GRC*/Log.final.out"),
+         measured="the pilot's alignment of pbmc_1k_v3 guided by the introns of three releases: 15:45 minutes on 8 "
+                  "cores, 35.8 GB at most (job 44127769); the libraries' jobs (costs/<library>.tsv)"),
+    Step("assign", _CLI, env=_ENV, what="every aligned read's genes under every release by three rules (featureCounts)",
+         args=("assign", "--organism", "{organism}", "--threads", "8"), organisms=ORGANISMS, force="--force",
+         after=("align", "genes"), cores=8, memory_gb=5, hours=24,
+         writes=("assign/*/GRC*/exon50/*.parquet", "assign/*/GRC*/genebody50/*.parquet",
+                 "assign/*/GRC*/antisense_genebody50/*.parquet"),
+         measured="the pilot: 1.5 to 2.3 minutes and 3.8 GB at most per pass of pbmc_1k_v3 (jobs 44125769, "
+                  "44127315); per pass and library in costs/<library>.tsv"),
+    Step("classes", _CLI, env=_ENV, what="every aligned read's class under every release: exonic, intronic, antisense, intergenic",
+         args=("classes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("assign",),
+         memory_gb=8, hours=4, writes=("assign/*/GRC*/classes/*.parquet", "assign/*/GRC*/classes/*.json"),
+         measured="the pilot: under a minute per release of pbmc_1k_v3, 6 GB at most (job 44127315)"),
+    Step("molecules", _CLI, env=_ENV, what="every molecule's genes under every release (two rules), in ranges of barcodes; the cells",
+         args=("molecules", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("assign",),
+         memory_gb=12, hours=12, writes=("molecules/*/GRC*/exon50/*.parquet", "molecules/*/GRC*/genebody50/*.parquet",
+                                         "molecules/*/GRC*/cells.tsv"),
+         measured="the pilot: 62 to 93 seconds and 8.7 GB at most per release of pbmc_1k_v3 (66.6 million reads; a "
+                  "range of barcodes holds about 80 million reads)"),
+    Step("names", _CLI, env=_ENV, what="every pair's genes of the older release with the names a matrix holds",
+         args=("names", "--organism", "{organism}"), organisms=ORGANISMS, after=("genes",), memory_gb=2, hours=0.5,
+         writes=("routes/{organism}/*/a_genes.tsv",),
+         measured="jobs 44129475, 44129476: a few seconds per pair"),
+    Step("updaters", ".rtools", "the symbol updaters' answers of every pair (HGNChelper, limma)",
+         args=("--organism", "{organism}", "--rscript", "{rscript}"), organisms=ORGANISMS, force="--force",
+         after=("names",), memory_gb=2, hours=1, writes=("routes/{organism}/*/updaters/versions.tsv",),
+         measured="jobs 44129475, 44129476: under a minute per pair"),
+    Step("routes", _CLI, env=_ENV, what="every pair's routes from the GTFs, Ensembl's record on three tiers, chain files, HGNC's file",
+         args=("routes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force",
+         after=("updaters", "genes"), reads=_TRUTH + ("truth/homo_sapiens/hgnc",), memory_gb=6, hours=2,
+         writes=("routes/{organism}/*/exact_id.tsv", "routes/{organism}/*/release_aware_tiers.tsv",
+                 "routes/{organism}/*/overlap.tsv", "routes/{organism}/*/hybrid_limma.tsv"),
+         measured="jobs 44129475 (human, 24 pairs with IDTrack: 1:13:54) and 44129476 (mouse, 15 pairs: 39:52); "
+                  "45 to 51 seconds and 4.3 GB at most per human pair"),
+    Step("answers", ".idtrack_answers", "IDTrack's answers for every pair: recorded links, inferred links, symbols",
+         args=("--graph", "{graph}", "--routes", "{root}/routes", "--organism", "{organism}", "--label", "{label}"),
+         organisms=ORGANISMS, force="--force", after=("names",), package=True, env="idtrack", cores=2, memory_gb=3,
+         hours=2, writes=("routes/{organism}/*/idtrack_{label}.tsv", "routes/{organism}/*/idtrack_meta_{label}.json"),
+         measured="jobs 44129475, 44129476: 30 to 52 seconds per conversion of a release's gene list; 2.4 GB at most "
+                  "(the pilot's job 44125796)"),
+    Step("truth", _CLI, env=_ENV, what="every library's truth table of every pair and rule, across assemblies first",
+         args=("truth", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("molecules",),
+         memory_gb=8, hours=12, writes=("truth/*/exon50/*/table.parquet", "truth/*/genebody50/*/table.parquet"),
+         measured="the pilot: 25 to 35 seconds and 6.5 GB at most per pair of pbmc_1k_v3 (jobs 44127158, 44127769)"),
+    Step("score", _CLI, env=_ENV, what="every route scored against every truth table; the class of ids kept while molecules moved",
+         args=("score", "--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
+         after=("truth", "routes", "answers"), package=True, memory_gb=8, hours=12,
+         writes=("truth/*/exon50/*/scores_{label}.tsv", "truth/*/exon50/*/kept_id_moved_{label}.tsv"),
+         measured="the pilot: about a minute per pair of pbmc_1k_v3, 6 GB at most"),
+    Step("vendor", _CLI, env=_ENV, what="each library against the vendor's own per-molecule file and matrix at its release",
+         args=("vendor", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("molecules",),
+         memory_gb=14, hours=2, writes=("vendor/*.json",),
+         measured="the pilot: 2:06 minutes and 8.4 GB at most for pbmc_1k_v3 (job 44127319)"),
+    Step("cost", _CLI, env=_ENV, what="each library's cost of counting again beside the seconds of a conversion",
+         args=("cost", "--organism", "{organism}"), organisms=ORGANISMS, after=("score", "vendor"), memory_gb=1,
+         hours=0.5, writes=("costs/*.tsv",), measured="seconds"),
+    Step("tables", _CLI, env=_ENV, what="the report's tables of every library and pair",
+         args=("tables", "--label", "{label}"), after=("cost",), package=True, memory_gb=8, hours=1,
+         writes=("tables/{label}/routes.tsv", "tables/{label}/pairs.tsv", "tables/{label}/kept_id_moved_open.tsv",
+                 "tables/{label}/kept_id_moved_sealed.tsv", "tables/{label}/named.tsv", "tables/{label}/vendor.tsv",
+                 "tables/{label}/costs.tsv", "tables/{label}/report.md"),
+         measured="minutes (it reads the stored scores)"),
 ]
 
+PUBLISH = ("tables/{label}/routes.tsv", "tables/{label}/pairs.tsv", "tables/{label}/kept_id_moved_open.tsv",
+           "tables/{label}/kept_id_moved_sealed.tsv", "tables/{label}/named.tsv", "tables/{label}/vendor.tsv",
+           "tables/{label}/costs.tsv")
 
-def items(step, organism=None, library=None):
-    """The fills of a step's arguments, one per command."""
-    out = [dict()]
-    libs = [x for x, v in S.LIBRARIES.items() if (organism is None or v["organism"] == organism)
-            and (library is None or x == library)]
-    orgs = [o for o in ORGANISMS if organism is None or o == organism]
-    for key in step["over"]:
-        nxt = []
-        for f in out:
-            if key == "organism":
-                nxt += [dict(f, organism=o) for o in orgs]
-            elif key == "library":
-                nxt += [dict(f, library=x, organism=S.LIBRARIES[x]["organism"]) for x in libs]
-            elif key == "assembly":
-                os_ = [f["organism"]] if "organism" in f else orgs
-                nxt += [dict(f, assembly=a, organism=o) for o in os_ for a in S.assemblies(o)]
-            elif key == "release":
-                o = f["organism"]
-                rs = [r for a in S.assemblies(o) for r in S.RELEASES[(o, a)]]
-                nxt += [dict(f, release=r, assembly=S.assembly_of(o, r)) for r in rs]
-            elif key == "rule":
-                nxt += [dict(f, rule=r) for r in RULES]
-            elif key == "molecule_rule":
-                nxt += [dict(f, rule=r) for r in MOLECULE_RULES]
-            elif key == "pair":
-                nxt += [dict(f, a=a, b=b) for a, b in S.pairs(f["organism"])]
-        out = nxt
-    for f in out:
-        f["species"] = {"homo_sapiens": "Hs", "mus_musculus": "Mm"}.get(f.get("organism"), "")
-    return out
+ENVIRONMENTS = {"exp_recount": "environments/exp_recount.yml"}
 
+# Modules with a `__main__` that no step runs itself: {module: what runs it}.
+HELPERS = {"__main__": "the same command line as `cli` (`python -m idtrack_reproducibility.experiments.recount`)",
+           "barcodes": "by hand, once: the vendor's barcode lists from its installed counting software "
+                       "(`--cellranger <install>`) into the store",
+           "compare": "the pilot's comparison of tools on a part of a library (docs/experiments/recount.md, "
+                      "'Checks of the instrument')"}
 
-def commands(step, organism=None, library=None):
-    return [step["args"].format(**f) for f in items(step, organism, library)]
+# The store of record (raw/ 123 GB); alignments (kept) about 4 GB per library and assembly, molecule tables 0.1 GB
+# per release and rule; indexes 29 GB per assembly and per-read tables 0.6 GB per pass (rebuildable).
+DISK_GB = 450
 
+STORE_INDEX = ("INDEX.tsv",)
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(prog="python -m idtrack_reproducibility.experiments.recount.steps")
-    ap.add_argument("--step")
-    ap.add_argument("--organism")
-    ap.add_argument("--library")
-    a = ap.parse_args(argv)
-    for st in STEPS:
-        if a.step and st["name"] != a.step:
-            continue
-        for c in commands(st, a.organism, a.library):
-            print(f"{st['name']}\t{c}")
-
-
-if __name__ == "__main__":
-    main()
+# (pattern of a stored path, source, reproducible, why): the first that matches (experiments/sources.py).
+SOURCES = [
+    ("ensembl/release-*/CHECKSUMS", "Ensembl's FTP site: a folder's checksums", "exact", "an archived release"),
+    ("ensembl/*/CHECKSUMS", "Ensembl's FTP site: a folder's checksums", "exact", "an archived release"),
+    ("ensembl/*.gtf.gz", "Ensembl's FTP site: a release's GTF file", "exact", "an archived release"),
+    ("ensembl/*.fa.gz", "Ensembl's FTP site: a release's genome sequence", "exact", "an archived release"),
+    ("vendor/barcodes/*", "the vendor's barcode lists, from its installed counting software (Cell Ranger 9.0.1)",
+     "stored", "copied from an installed program, not fetched from an address"),
+    ("vendor/*", "the vendor's public datasets: reads, matrices, per-molecule files, analyses", "exact",
+     "published files of a dataset, not changed at their address"),
+]

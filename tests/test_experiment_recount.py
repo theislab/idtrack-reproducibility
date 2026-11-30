@@ -353,16 +353,16 @@ def test_pairs_and_assemblies():
     assert (102, 104) in S.pairs("mus_musculus")
 
 
-def test_steps_are_declared_in_order():
+def test_steps_are_declared_for_the_spine_and_the_items_fan_out():
+    from idtrack_reproducibility.experiments.recount import cli as CL
     from idtrack_reproducibility.experiments.recount import steps as STP
-    names = [s["name"] for s in STP.STEPS]
-    keys = {"name", "module", "args", "writes", "after", "cores", "memory_gb", "hours", "fetches", "package",
-            "organisms", "over"}
+    names = [s.name for s in STP.STEPS]
     for i, s in enumerate(STP.STEPS):
-        assert keys <= set(s)
-        assert all(a in names[:i] for a in s["after"]), s["name"]
-        STP.commands(s)
-    assert len(STP.commands(next(s for s in STP.STEPS if s["name"] == "align"))) == 14
+        assert all(x in names[:i] for x in s.after), s.name
+    assert len(CL.items("align", "homo_sapiens")) == 10 and len(CL.items("align", "mus_musculus")) == 4
+    tr = CL.items("truth", "homo_sapiens")
+    assert len(tr) == 5 * 2 * len(S.pairs("homo_sapiens"))
+    assert tr[0][tr[0].index("--a") + 1] == "75"  # the pairs across assemblies first
 
 
 def test_cross_assembly_join_marks_unaligned(tmp_path):
@@ -391,8 +391,10 @@ def test_kept_id_moved_class(tmp_path):
     routes = tmp_path / "r"
     routes.mkdir()
     RT.write("exact_id", {"G1": ["G1"]}, str(routes))
-    SC.write(out, str(routes))
-    km = pd.read_csv(os.path.join(out, "kept_id_moved.tsv"), sep="\t").set_index("a_gene")
+    SC.write(out, str(routes), label="v9")
+    assert os.path.exists(os.path.join(out, "scores_v9.tsv"))
+    km = pd.read_csv(os.path.join(out, "kept_id_moved_v9.tsv"), sep="\t").set_index("a_gene")
+    assert km.loc["G1", "successor_molecules"] == 25 and km.loc["G1", "own_id_molecules"] == 0
     assert km.loc["G1", "exact_id_verdict"] == "misplaced" and km.loc["G1", "oracle_verdict"] == "right"
 
 

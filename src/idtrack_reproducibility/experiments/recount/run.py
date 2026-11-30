@@ -190,11 +190,11 @@ def molecules(library, release, rule, every=1, tag=""):
     return MO.molecules(assign_path(library, release, rule, every, tag), out)
 
 
-def classes(library, release, every=1, tag=""):
+def classes(library, release, every=1, tag="", force=False):
     """`assign/<library>/<alignment>/classes/<release>.parquet` and its counts (`.json`): every read's class."""
     from idtrack_reproducibility.experiments.recount import assign as AS
     out = LY.path("assign", library, _name(library, release, every, tag), "classes", f"{release}.parquet")
-    if os.path.exists(out):
+    if os.path.exists(out) and not force:
         return out
     os.makedirs(os.path.dirname(out), exist_ok=True)
     counts = AS.read_classes(*(assign_path(library, release, r, every, tag) for r in
@@ -219,7 +219,7 @@ def par_intervals(organism, assembly):
     return out
 
 
-def genes(organism, assembly, release):
+def genes(organism, assembly, release, force=False):
     """The release's gene table (with `region`: `PAR` for a gene in a pseudoautosomal region, else `main`), merged
     exons and transcripts as Parquet (rebuildable from the store)."""
     import pandas as pd
@@ -229,6 +229,10 @@ def genes(organism, assembly, release):
     tx = LY.path("genes", assembly, f"{release}.tx.parquet")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     path = gtf_path(organism, assembly, release)
+    if force:
+        for x in (out, ex, tx):
+            if os.path.exists(x):
+                os.remove(x)
     if not os.path.exists(tx):
         G.transcripts(path).to_parquet(tx + ".part", index=False)
         os.replace(tx + ".part", tx)
@@ -282,13 +286,17 @@ def names(organism, a, b):
     return RT.write_names(ga, routes_dir(organism, a, b))
 
 
-def routes(organism, a, b):
+def routes(organism, a, b, force=False):
     """The routes of a pair that need only the GTFs and Ensembl's history (across assemblies, the gene-model overlap
     lifts a's exons by Ensembl's chain file of the truth store)."""
     from idtrack_reproducibility.experiments.recount import routes as RT
     asa, asb = S.assembly_of(organism, a), S.assembly_of(organism, b)
     ga, ea = genes(organism, asa, a)
     gb, eb = genes(organism, asb, b)
+    if force:
+        for x in ("ensembl_walk.tsv", "ensembl_walk_tiers.tsv"):
+            if os.path.exists(os.path.join(routes_dir(organism, a, b), x)):
+                os.remove(os.path.join(routes_dir(organism, a, b), x))
     chain = None
     if asa != asb:
         chain = os.path.join(CFG.get().truth, organism, "chain", S.CHAINS[(asa, asb)])
@@ -321,13 +329,14 @@ def markers(library, top=10):
     return out
 
 
-def score(library, a, b, rule, every=1, tag=""):
+def score(library, a, b, rule, every=1, tag="", label=None):
     from idtrack_reproducibility.experiments.recount import score as SC
     org = S.LIBRARIES[library]["organism"]
-    return SC.write(truth_dir(library, a, b, rule, every, tag), routes_dir(org, a, b), markers=markers(library))
+    return SC.write(truth_dir(library, a, b, rule, every, tag), routes_dir(org, a, b), markers=markers(library),
+                    label=label)
 
 
-def vendor(library):
+def vendor(library, force=False):
     """The check against the vendor's own files of the library at the vendor's release (`vendor.py`)."""
     from idtrack_reproducibility.experiments.recount import vendor as V
     lib = S.LIBRARIES[library]
@@ -337,6 +346,8 @@ def vendor(library):
     mx = [u for u in lib["vendor"] if "filtered_" in u][0]
     g, _ = genes(org, S.assembly_of(org, rel), rel)
     out = LY.path("vendor", f"{library}.json")
+    if force and os.path.exists(out.replace(".json", "_molecules.parquet")):
+        os.remove(out.replace(".json", "_molecules.parquet"))
     return V.check(assign_path(library, rel, "exon50"), bl, _raw(mi), _raw(mx), chem["cb_length"], chem["umi_length"],
                    out, out.replace(".json", "_genes.tsv"), names=g.set_index("gene_id")["gene_name"])
 
@@ -378,25 +389,3 @@ def cost(library):
     pd.DataFrame(rows).to_csv(out, sep="\t", index=False)
     return out
 
-
-MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetched.tsv")
-
-
-def manifest(path=MANIFEST):
-    """The repository's manifest of the store (`fetched.tsv`): every complete file of `raw/INDEX.tsv` with its address,
-    bytes, sha256, date, Ensembl's checksum verdict, and whether it can be fetched again byte for byte (a published
-    file of the vendor's or Ensembl's site) or only rebuilt (a barcode list read from the vendor's installed software).
-    `--check` style use: `store.Store().verify()` checks the store against its index."""
-    import pandas as pd
-    rows = {}
-    for r in STO.Store().rows():
-        if r["status"] == "complete":
-            rows[r["path"]] = r
-    out = []
-    for p_, r in sorted(rows.items()):
-        refetch = ("from the address, byte for byte" if r["url"].startswith("https://")
-                   else "from the vendor's installed counting software, as the address column says")
-        out.append(dict(path=p_, address=r["url"], bytes=int(r["bytes"]), sha256=r["sha256"], fetched=r["fetched_at"],
-                        check=r.get("check", ""), refetch=refetch))
-    pd.DataFrame(out).to_csv(path, sep="\t", index=False)
-    return path
