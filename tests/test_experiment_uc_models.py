@@ -184,3 +184,21 @@ def test_reach_pooled_over_models_with_paired_differences(tmp_path):
     assert float(paired["difference"]) == 0.2 and paired["models_ahead"] == "2"
     assert (paired["both_same_name"], paired["both_other_name"], paired["only_idtrack"], paired["only_route"]) == \
         ("6", "2", "2", "0")
+
+def test_the_steps_without_idtracks_answers_run_without_a_label(monkeypatch):
+    import pytest
+    from idtrack_reproducibility.experiments.uc_models import perturb as PT
+    from idtrack_reproducibility.experiments.uc_models import portal as PO
+    calls = []
+    monkeypatch.setattr(PO, "prepare", lambda L: calls.append("portal prepare"))
+    monkeypatch.setattr(PT, "prepare", lambda L: calls.append("perturb prepare"))
+    monkeypatch.setattr(PT, "lists", lambda L: calls.append("perturb lists"))
+    monkeypatch.setattr(PO.LY, "from_args", lambda a: None)
+    monkeypatch.setattr(PT.LY, "from_args", lambda a: None)
+    PO.main(["prepare"])
+    PT.main(["prepare"])
+    PT.main(["lists"])
+    assert calls == ["portal prepare", "perturb prepare", "perturb lists"]
+    for m in (PO, PT):
+        with pytest.raises(SystemExit):
+            m.main(["score"])

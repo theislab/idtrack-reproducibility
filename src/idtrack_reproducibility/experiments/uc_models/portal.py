@@ -247,8 +247,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", choices=["prepare", "score", "pooled"])
     LY.add_arguments(ap)
-    ap.add_argument("--label", required=True, help="IDTrack's version label of the answers read")
+    ap.add_argument("--label", help="IDTrack's version label of the answers read (score only)")
     a = ap.parse_args(argv)
+    if a.what == "score" and not a.label:
+        ap.error("score reads IDTrack's answers: --label is required")
     L = LY.from_args(a)
     {"prepare": lambda: prepare(L), "score": lambda: score(L, a.label), "pooled": lambda: pooled(L, a.label)}[a.what]()
 
