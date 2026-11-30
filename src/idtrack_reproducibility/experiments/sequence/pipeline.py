@@ -19,6 +19,7 @@ reads the products and the answers.
 """
 import collections
 import gzip
+import hashlib
 import json
 import os
 import time
@@ -45,13 +46,15 @@ SCOPES = {
     },
 }
 
-QUERY_COLUMNS = ["gene_id", "release", "targets", "roles", "region", "gene_version", "gene_biotype", "group", "lineage"]
-LINK_COLUMNS = ["x", "y", "L", "T", "session", "score", "x_lives", "y_at_T", "lineage"]
-CONTROL_COLUMNS = ["gene_id", "release", "target", "group", "neighbour", "random"]
-SEQUENCE_COLUMNS = ["gene_id", "release", "target", "roles", "region", "gene_biotype", "group", "n_transcripts",
+QUERY_COLUMNS = ["gene_id", "release", "targets", "roles", "region", "gene_version", "gene_biotype", "group", "lineage",
+                 "fold"]
+LINK_COLUMNS = ["x", "y", "L", "T", "session", "score", "x_lives", "y_at_T", "lineage", "fold"]
+CONTROL_COLUMNS = ["gene_id", "release", "target", "group", "fold", "neighbour", "tandem", "antisense", "random"]
+SEQUENCE_COLUMNS = ["gene_id", "release", "target", "roles", "region", "gene_biotype", "group", "lineage", "fold",
+                    "n_transcripts",
                     "n_aligned", "aligned_bases", "identity_min", "places", "class", "named", "hits", "multicopy",
-                    "n_equal", "equal_genes", "identical_genes", "self_at_target", "self_judgement"]
-PLACE_COLUMNS = ["gene_id", "release", "target", "place_class", "place_named", "place_hits", "mapped"]
+                    "n_equal", "copy_genes", "identical_genes", "self_at_target", "self_judgement"]
+PLACE_COLUMNS = ["gene_id", "release", "target", "lineage", "fold", "place_class", "place_named", "place_hits", "mapped"]
 
 
 def products(org):
@@ -116,6 +119,7 @@ def step_units(org, scope):
                 continue  # an event whose old id the GTF of L does not list has no transcripts to read
             add(k["x"], k["L"], k["T"], "link_source")
             k["lineage"] = lin.get(k["x"], k["x"])
+            k["fold"] = U.fold(k["lineage"])
             links.append(k)
     controls = []
     tm = P.models(org, TARGET)
@@ -123,18 +127,64 @@ def step_units(org, scope):
         for c in u.controls(L, CONTROLS_PER_GROUP, SEED, tm):
             add(c["gene"], L, TARGET, "control")
             controls.append(dict(gene_id=c["gene"], release=L, target=TARGET, group=c["group"],
-                                 neighbour=c["neighbour"], random=c["random"]))
+                                 fold=U.fold(lin.get(c["gene"], c["gene"])), neighbour=c["neighbour"],
+                                 tandem=c["tandem"], antisense=c["antisense"], random=c["random"]))
     rows = []
     for (g, L), r in sorted(q.items()):
         at = u.row(g, L)
         rows.append(dict(r, targets=";".join(map(str, sorted(r["targets"]))), roles=";".join(sorted(r["roles"])),
                          region=at.get("region", ""), gene_version=at.get("gene_version", ""),
                          gene_biotype=at.get("gene_biotype", ""), group=U.group(at.get("gene_biotype", "")),
-                         lineage=lin.get(g, g)))
+                         lineage=lin.get(g, g), fold=U.fold(lin.get(g, g))))
     _write(os.path.join(products(org), "queries.tsv.gz"), QUERY_COLUMNS, rows)
     _write(os.path.join(products(org), "links.tsv.gz"), LINK_COLUMNS, links)
     _write(os.path.join(products(org), "controls.tsv.gz"), CONTROL_COLUMNS, controls)
     print(f"{org}: {len(rows)} genes to align, {len(links)} links, {len(controls)} controls", flush=True)
+
+
+BIOMART = {115: "https://sep2025.archive.ensembl.org/biomart/martservice"}  # Ensembl's archive of release 115
+BIOMART_QUERY = ('<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE Query><Query virtualSchemaName="default" '
+                 'formatter="TSV" header="1" uniqueRows="1" datasetConfigVersion="0.6"><Dataset name="{ds}_gene_ensembl" '
+                 'interface="default"><Filter name="ensembl_gene_id" value="{ids}"/><Attribute name="ensembl_gene_id"/>'
+                 '<Attribute name="{ds}_paralog_ensembl_gene"/><Attribute name="{ds}_paralog_perc_id"/>'
+                 '<Attribute name="{ds}_paralog_perc_id_r1"/></Dataset></Query>')
+DATASET = {"homo_sapiens": "hsapiens", "sus_scrofa": "sscrofa", "mus_musculus": "mmusculus",
+           "macaca_mulatta": "mmulatta", "macaca_fascicularis": "mfascicularis"}
+
+
+def step_paralogs(org, scope, batch=None):
+    """The controls' paralogues by Ensembl's own homology (BioMart of the target release), fetched once into the
+    store in batches of gene ids; the nearest paralogue of a control is the one of highest identity (the smaller of
+    the two identities) that is a gene of the target's models (`products/<o>/paralogs.tsv.gz`)."""
+    import urllib.parse
+
+    ctl = H.read_tsv(os.path.join(products(org), "controls.tsv.gz"))
+    genes = sorted({c["gene_id"] for c in ctl})
+    # the archive refuses an address of more than about 8 kB: 400 ids of 15 characters, 200 of longer ones
+    batch = batch or (400 if max(map(len, genes)) <= 15 else 200)
+    ds = DATASET[org]
+    best = {}
+    tm = P.models(org, TARGET)
+    for i in range(0, len(genes), batch):
+        part = genes[i:i + batch]
+        q = BIOMART_QUERY.format(ds=ds, ids=",".join(part))
+        digest = hashlib.sha256(q.encode()).hexdigest()[:16]
+        f = S.fetch(BIOMART[TARGET] + "?query=" + urllib.parse.quote(q),
+                    path=f"biomart/release-{TARGET}/{org}/paralogs_{i // batch:03d}_{digest}.tsv")
+        with open(f) as fh:
+            head = fh.readline()
+            if not head.startswith("Gene stable ID"):
+                raise SystemExit(f"{f}: not a BioMart table ({head[:80]!r})")
+            for line in fh:
+                x = line.rstrip("\n").split("\t")
+                if len(x) < 4 or not x[1] or x[1] == x[0] or x[1] not in tm.genes:
+                    continue
+                ident = min(float(x[2] or 0), float(x[3] or 0))
+                if x[0] not in best or (-ident, x[1]) < (-best[x[0]][1], best[x[0]][0]):
+                    best[x[0]] = (x[1], ident)
+    rows = [dict(gene_id=g, paralog=best[g][0], identity=best[g][1]) for g in genes if g in best]
+    _write(os.path.join(products(org), "paralogs.tsv.gz"), ["gene_id", "paralog", "identity"], rows)
+    print(f"{org}: {len(rows)} of {len(genes)} controls with a paralogue", flush=True)
 
 
 def transcript_sources(org, rel):
@@ -235,17 +285,19 @@ def step_evaluate(org, scope):
             ev = I.gene_evidence(alns, targets[T], th, shas[T], tx_sha)
             self_at = g in targets[T].genes
             seq_rows.append(dict(gene_id=g, release=L, target=T, roles=r["roles"], region=r["region"],
-                                 gene_biotype=r["gene_biotype"], group=r["group"], n_transcripts=ev["n_transcripts"],
+                                 gene_biotype=r["gene_biotype"], group=r["group"], lineage=r["lineage"],
+                                 fold=r["fold"], n_transcripts=ev["n_transcripts"],
                                  n_aligned=ev["n_aligned"], aligned_bases=ev["aligned_bases"],
                                  identity_min=ev["identity"], places=ev["places"], **{"class": ev["cls"]},
                                  named=";".join(ev["named"]),
                                  hits=";".join(f"{k}:{v}" for k, v in list(ev["hits"].items())[:20]),
                                  multicopy=int(ev["multicopy"]), n_equal=ev["n_equal"],
-                                 equal_genes=";".join(ev["equal_genes"][:20]),
+                                 copy_genes=";".join(ev["copy_genes"][:50]),
                                  identical_genes=";".join(ev["identical"]), self_at_target=int(g in present[T]),
                                  self_judgement=I.judge_pair(ev, g, th) if self_at else ""))
             pl = places[T].of(g, L)
-            place_rows.append(dict(gene_id=g, release=L, target=T, place_class=pl["cls"],
+            place_rows.append(dict(gene_id=g, release=L, target=T, lineage=r["lineage"], fold=r["fold"],
+                                   place_class=pl["cls"],
                                    place_named=";".join(pl.get("expect") or []),
                                    place_hits=";".join(f"{k}:{v}" for k, v in list((pl.get("hits") or {}).items())[:20]),
                                    mapped=json.dumps(pl.get("mapped")) if pl.get("mapped") else ""))

@@ -88,12 +88,13 @@ def bsd_sum(path):
     return int(out[0]), int(out[1])
 
 
-def fetch(address, checksums=None, tries=4):
+def fetch(address, checksums=None, tries=4, path=None):
     """The local file of `address`, fetched once into the store (a stored file is returned as it is).
 
     `checksums`: {file name: (sum, blocks)} of the folder's `CHECKSUMS`; the file is checked against it and an
-    attempt whose sum differs is kept as failed."""
-    rel = path_of(address)
+    attempt whose sum differs is kept as failed. `path`: the store's path of an address that is not a file of
+    Ensembl's FTP (a query of a service), chosen by the caller and unique to the question asked."""
+    rel = path or path_of(address)
     dest = os.path.join(raw_dir(), rel)
     known = read_index()
     if rel in known:
@@ -110,7 +111,7 @@ def fetch(address, checksums=None, tries=4):
         part = dest + ".part"
         h, n = hashlib.sha256(), 0
         try:
-            req = urllib.request.Request(address, headers={"User-Agent": AGENT})
+            req = urllib.request.Request(address, headers={"User-Agent": AGENT})  # noqa: S310 (HTTPS only)
             with urllib.request.urlopen(req, timeout=900) as r, open(part, "wb") as fo:
                 while True:
                     b = r.read(1 << 20)
@@ -130,7 +131,7 @@ def fetch(address, checksums=None, tries=4):
             continue
         check = ""
         name = address.rsplit("/", 1)[1]
-        if checksums and name in checksums:
+        if checksums and name in checksums and not path:
             got = bsd_sum(part)
             if got != checksums[name]:
                 failed = f"{dest}.failed-{stamp.replace(':', '')}"

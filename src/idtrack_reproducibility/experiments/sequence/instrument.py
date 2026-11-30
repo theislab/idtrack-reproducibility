@@ -10,7 +10,9 @@ Pure functions on parsed alignments and gene models; the steps that read and wri
 - **A gene's evidence** (`gene_evidence`): the union of its aligned transcripts' primary blocks per sequence and strand
   (its aligned exonic bases), the exon bases each gene of the target shares with them on the strand (`hits`), the
   class (`classify`), the genes that hold equal copies, and, as the stricter tier, the genes of the target with a
-  transcript of identical sequence (by checksum).
+  transcript of identical sequence (by checksum). A multi-copy gene (at least `multicopy_share` of its aligned
+  transcripts have an equal copy) whose copies lie in more than one gene of the target is of class `copies`: no gene
+  is named, since which copy the aligner made primary is no evidence.
 - **The classes** (`classify`, the rules of family D1's place with the thresholds file's values): `one` (the only
   gene held, with at least `min_share` of the aligned bases), `dominant` (several held, one told by shares or by
   mutual shares), `below_share` (one gene held, with less), `several`, `none` (aligned, no gene there), and
@@ -170,7 +172,7 @@ def gene_evidence(tx_alignments, target, th, target_sha=None, tx_sha=None):
         per_place[(p["t"], p["strand"])].extend(blocks(p))
         if eq:
             n_equal += 1
-            for a in eq:
+            for a in [p] + eq:  # the gene each equal copy lies in, the primary's included
                 h = target.overlaps(a["t"], a["strand"], merge(blocks(a)))
                 if h:
                     equal_hits[max(h, key=lambda k: (h[k], k))] += 1
@@ -187,24 +189,30 @@ def gene_evidence(tx_alignments, target, th, target_sha=None, tx_sha=None):
         for tx in tx_alignments:
             identical |= set(target_sha.get(tx_sha.get(tx), ()))
     multicopy = n_aligned > 0 and n_equal / n_aligned >= th["gene"]["multicopy_share"]
+    copies = sorted(equal_hits)
+    if multicopy and len(copies) > 1 and cls in NAMED:
+        # the sequence cannot tell the copies apart: which copy the aligner made primary is no evidence
+        cls, named = "copies", []
     return dict(n_transcripts=len(tx_alignments), n_aligned=n_aligned, aligned_bases=total,
                 identity=round(min(idents), 4) if idents else "", places=";".join(sorted(places)),
                 cls=cls, named=named, hits=dict(sorted(hits.items(), key=lambda kv: (-kv[1], kv[0]))),
                 gene_bases=gene_bases, multicopy=multicopy, n_equal=n_equal,
-                equal_genes=sorted(equal_hits), identical=sorted(identical))
+                copy_genes=copies if multicopy else [], identical=sorted(identical))
 
 
 def judge_pair(ev, other, th):
     """How the instrument's answer for an old gene stands to one gene of the target (a recorded successor, an
     answer of a tool, a control's own gene or its neighbour):
 
-    `same` (the gene named), `part` (not named, but it holds at least `part_share` of the aligned bases or has at least
+    `same` (the gene named), `copy` (a multi-copy gene's transcripts align equally well to it), `part` (not named, but it holds at least `part_share` of the aligned bases or has at least
     that share of its own exon bases covered), `touch` (it holds some bases), `elsewhere`
     (aligned to genes, not to this one), `no_gene` (aligned, no gene there), `unaligned` (the instrument abstains)."""
     if ev["cls"] in ("unaligned", "no_sequence"):
         return ev["cls"]
     if other in ev["named"]:
         return "same"
+    if other in ev.get("copy_genes", ()):
+        return "copy"
     b = ev["hits"].get(other, 0)
     own = ev["gene_bases"].get(other) or 0
     ps = th["link"]["part_share"]

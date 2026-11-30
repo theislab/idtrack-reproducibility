@@ -2,7 +2,7 @@
 
     python -m idtrack_reproducibility.experiments.sequence <step> --organism <o> [--scope pilot] [--threads n]
 
-Steps, in order: `units`, `plan` (what would be fetched, with sizes), `fetch`, `sequences`, `align`, `evaluate`;
+Steps, in order: `units`, `paralogs` (the controls' paralogues from BioMart), `plan` (what would be fetched, with sizes), `fetch`, `sequences`, `align`, `evaluate`;
 then, in IDTrack's environment, `answers` (`--graph <file>`); then `score`. `projection` prints the size of the
 full fetch from Ensembl's listings for the organisms and releases given.
 """
@@ -10,7 +10,7 @@ import argparse
 
 from idtrack_reproducibility.experiments.sequence import pipeline as P
 
-STEPS = ["units", "plan", "fetch", "sequences", "align", "evaluate", "answers", "score", "projection"]
+STEPS = ["units", "paralogs", "plan", "fetch", "sequences", "align", "evaluate", "answers", "score", "projection"]
 
 
 def main(argv=None):
@@ -25,6 +25,8 @@ def main(argv=None):
     for org in a.organism:
         if a.step == "units":
             P.step_units(org, a.scope)
+        elif a.step == "paralogs":
+            P.step_paralogs(org, a.scope)
         elif a.step in ("plan", "fetch"):
             P.step_plan(org, a.scope, dry=a.step == "plan")
         elif a.step == "sequences":

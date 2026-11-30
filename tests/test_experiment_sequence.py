@@ -116,7 +116,7 @@ def test_part_and_touch(tmp_path):
 def test_multicopy(tmp_path):
     m = models({"A": ("+", [(1000, 1099)])}, tmp_path)
     ev = I.gene_evidence({"T1": [paf(), paf(t="2", tp="S")]}, m, TH)
-    assert ev["multicopy"] and ev["n_equal"] == 1
+    assert ev["multicopy"] and ev["n_equal"] == 1 and ev["copy_genes"] == ["A"]
 
 
 def test_groups():
@@ -173,3 +173,31 @@ def test_score_bins_and_correction():
     assert SC.score_bin("") == "unscored"
     assert SC.rogan_gladen(0.9, 0.95, 1.0) == pytest.approx(0.9474, abs=1e-4)
     assert SC.rogan_gladen(0.9, 0.5, 0.5) == ""
+
+
+def test_copies_in_two_genes_name_neither(tmp_path):
+    # the transcript aligns equally well to A (made primary) and to B: the sequence cannot tell them apart
+    m = models({"A": ("+", [(1000, 1099)]), "B": ("+", [(9000, 9099)])}, tmp_path)
+    ev = I.gene_evidence({"T1": [paf(), paf(tp="S", ts=8999)]}, m, TH)
+    assert ev["cls"] == "copies" and ev["named"] == [] and ev["copy_genes"] == ["A", "B"]
+    assert I.judge_pair(ev, "A", TH) == I.judge_pair(ev, "B", TH) == "copy"
+
+
+def test_fold_by_the_salted_hash():
+    assert U.fold("ENSSSCG00000000639") == "sealed"
+    assert U.fold("ENSG00000112096") == "open"
+
+
+def test_second_tier_follows_transcripts_to_another_gene():
+    class Truth:
+        rels = [1, 2]
+
+        def sessions_between(self, a, b):
+            return [7]
+
+    t = object.__new__(U.SecondTier)
+    t.T = Truth()
+    t.succ = {7: {"TX1": {"TX9"}, "P1": {"P1"}}}
+    t.tx = {1: {"TX1": "OLD", "P1": "OLD", "TX2": "OTHER"}, 2: {"TX9": "NEW", "P1": "NEW2"}}
+    assert t.successors("OLD", 1) == (2, {"NEW", "NEW2"})
+    assert t.successors("OTHER", 1) == (2, set())

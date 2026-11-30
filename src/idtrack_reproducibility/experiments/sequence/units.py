@@ -5,18 +5,39 @@ history tables of the release-115 core database, through the harness's `Truth`),
   there (`primary` or `patch`); its lineage (the ids Ensembl's events join to it, as one cluster).
 - **Recorded links**: every event of the history between two different ids, `x` at the release before the session
   takes effect (`L`) and `y` at the first release after it (`T`), with Ensembl's score.
+- **The record's second tier**: the transcripts and translations of a retired gene at `L` (the truth store's
+  transcript tables of the GTF) followed through the transcript- and translation-level events of the sessions
+  between `L` and the next release (the same history dump): the genes of the next release that hold an id Ensembl's
+  record carries them to are successors Ensembl itself states, though not at the gene level.
+- **Folds**: every unit belongs to the open or the sealed half by its lineage (`fold`).
 - **Controls**: genes whose id and version are listed both at `L` and at the target (the gene unchanged; where the
   GTF of `L` writes no versions: no event of a session crossed between them changes its version or joins it to
   another id), drawn per
   biotype group with a recorded seed; each paired with its nearest neighbour at the target (the gene of the target
-  whose span is closest to the control's without sharing an exon base with it, either strand) and with a random gene
-  of its biotype group at the target.
+  whose span is closest to the control's without sharing an exon base with it, either strand), with its tandem
+  neighbour (the nearest such gene on the same strand), with an antisense gene (a gene on the other strand whose
+  span overlaps the control's, the nearest if several), with a random gene of its biotype group at the target, and,
+  in a step of its own (`paralogs`), with its nearest paralogue by Ensembl's own homology (the paralogue of highest
+  identity in the release's BioMart).
 """
 import bisect
 import collections
+import gzip
+import hashlib
+import os
 import random
 
+from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.harness.make_queries import Truth
+
+FOLD_SALT = "idtrack-fold-2026-11-30:"
+
+
+def fold(unit):
+    """`open` or `sealed`: the half of the development data a unit belongs to (the unit of this experiment is a
+    lineage, named by its smallest gene id). IDTrack's accuracy is read on the open half only until the freeze; the
+    instrument's controls, which hold no answer of IDTrack, use both."""
+    return "sealed" if int(hashlib.sha256((FOLD_SALT + unit).encode()).hexdigest()[:8], 16) % 2 == 1 else "open"
 
 SMALL_RNA = {"miRNA", "snRNA", "snoRNA", "scaRNA", "misc_RNA", "rRNA", "rRNA_pseudogene", "Mt_tRNA", "Mt_rRNA",
              "ribozyme", "sRNA", "scRNA", "vault_RNA", "Y_RNA", "tRNA", "piRNA", "vaultRNA"}
@@ -144,13 +165,14 @@ class Units:
             for g in pick:
                 others = [x for x in by_group[grp] if x != g]
                 out.append(dict(gene=g, L=L, group=grp, neighbour=nearest(target_models, g),
-                                random=rng.choice(others) if others else ""))
+                                random=rng.choice(others) if others else "",
+                                tandem=nearest(target_models, g, strand="same"), antisense=antisense(target_models, g)))
         return out
 
 
-def nearest(models, gid):
-    """The gene of `models` whose span is closest to gid's on its sequence (either strand) and that shares no exon
-    base with it; '' if none."""
+def nearest(models, gid, strand=None):
+    """The gene of `models` whose span is closest to gid's on its sequence (either strand, or with `strand="same"` on
+    gid's strand) and that shares no exon base with it; '' if none."""
     g = models.genes[gid]
     if not hasattr(models, "_by_seq"):
         by = collections.defaultdict(list)
@@ -165,11 +187,24 @@ def nearest(models, gid):
         s, e, k = row[j]
         if k == gid:
             continue
-        if _shares(models.genes[k], g):
+        if _shares(models.genes[k], g) or (strand == "same" and models.genes[k]["strand"] != g["strand"]):
             continue
         d = max(0, max(s, g["start"]) - min(e, g["end"]))
         if best is None or (d, k) < best:
             best = (d, k)
+    return best[1] if best else ""
+
+
+def antisense(models, gid):
+    """The gene on the other strand whose span overlaps gid's span (the one sharing most of the span); '' if none."""
+    g = models.genes[gid]
+    other = "-" if g["strand"] == "+" else "+"
+    best = None
+    for k in models.spans(g["seq"], other, g["start"], g["end"]):
+        m = models.genes[k]
+        ov = min(m["end"], g["end"]) - max(m["start"], g["start"]) + 1
+        if best is None or (-ov, k) < best:
+            best = (-ov, k)
     return best[1] if best else ""
 
 
@@ -186,3 +221,49 @@ def _shares(a, b):
         else:
             j += 1
     return False
+
+
+class SecondTier:
+    """The transcript- and translation-level record of the release-115 history dump, for a retired gene's step
+    from its last release to the next."""
+
+    def __init__(self, org, truth):
+        self.org, self.T = org, truth
+        core, _, _ = H.core_tables(org, truth.T)
+        path = os.path.join(H.truth_dir(org), "core", core + ".stable_id_event.txt.gz")
+        self.succ = collections.defaultdict(lambda: collections.defaultdict(set))  # session -> old id -> new ids
+        with gzip.open(path, "rt") as fh:
+            for line in fh:
+                f = line.rstrip("\n").split("\t")
+                if f[5] not in ("transcript", "translation") or f[0] == "\\N" or f[2] == "\\N":
+                    continue
+                self.succ[int(f[4])][f[0]].add(f[2])
+        self.tx = {}
+
+    def tables(self, rel):
+        """({transcript or translation id: gene}) of a release's GTF."""
+        if rel not in self.tx:
+            m = {}
+            for r in H.gtf_tx(self.org, rel) or []:
+                m[r["transcript_id"]] = r["gene_id"]
+                if r.get("protein_id"):
+                    m[r["protein_id"]] = r["gene_id"]
+            self.tx[rel] = m
+        return self.tx[rel]
+
+    def successors(self, gid, L):
+        """(the next release, the genes there other than gid that hold an id Ensembl's transcript- or
+        translation-level events carry gid's transcripts or translations to)."""
+        later = [r for r in self.T.rels if r > L]
+        if not later:
+            return None, set()
+        nxt = later[0]
+        own = {k for k, g in self.tables(L).items() if g == gid}
+        ids = set(own)
+        for s in self.T.sessions_between(L, nxt):
+            step = set()
+            for x in ids:
+                step |= self.succ[s].get(x, set())
+            ids = step
+        at = self.tables(nxt)
+        return nxt, {at[x] for x in ids if x in at} - {gid}
