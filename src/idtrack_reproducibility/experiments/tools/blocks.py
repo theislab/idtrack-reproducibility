@@ -3,6 +3,10 @@ beside IDTrack and the empty answer on the same lines (no network; G's scored fo
 
 Usage: python -m idtrack_reproducibility.experiments.tools.blocks --organisms <o,...>
 
+Every line has its fold (`record.fold`) by its unit: an Ensembl gene id's lineage (`record.lineage_units`), any other
+string (a name, an external identifier) itself, as the line's unit names it. IDTrack's columns are computed on the open
+half only; the tools' and the empty answer's columns are given on the open half (beside IDTrack) and on both halves.
+
 For each subject's scored folder of G (form `best`, view `all`, the lines it posed and kept by the rule of equal
 truth, as G's `tool_task.tsv` counts them) each line gets its block and kind (`classes`), and whether the tool's
 documentation claims the kind (`documented_uses.tsv`). Writes `<experiments>/tools/tables/blocks.tsv` (organism x
@@ -16,6 +20,7 @@ import os
 
 from idtrack_reproducibility.experiments.tools import classes as K
 from idtrack_reproducibility.experiments.tools import common as E
+from idtrack_reproducibility.experiments.tools import record as RC
 
 COUNTED = ("right", "wrong", "error")
 
@@ -42,6 +47,9 @@ def organism_tables(organism, log=print):
     idt = GR.frame(sc[("idtrack", "stated")])
     idt = idt[idt.view == "all"]
     idt_o = dict(zip(idt.qid, idt.outcome))
+    from idtrack_reproducibility.families import lines as L
+    units = RC.lineage_units(gene_events=RC.events(organism, E.TARGET, "gene"))
+    fold = {q: RC.fold(units.get(L.unit_of(line), L.unit_of(line))) for q, line in lines.items()}
     places = HS.Places(organism)
     null_cache = {}
 
@@ -65,18 +73,23 @@ def organism_tables(organism, log=print):
         o["block"] = o.qid.map(lambda q: K.block(lines[q]))
         o["kind"] = o.qid.map(lambda q: K.kind(lines[q]))
         o["claimed"] = o.kind.map(lambda k: K.claims(subj, k))
-        for (blk, knd, cl), g in o.groupby(["block", "kind", "claimed"]):
-            r = dict(organism=organism, subject=subj, block=blk, kind=knd, claimed=bool(cl), **_counts(g.outcome))
-            it = _counts([idt_o.get(q, "missing") for q in g.qid])
-            nu = _counts([null(q) for q in g.qid])
-            r.update({f"idtrack_{k}": v for k, v in it.items() if k != "lines"})
-            r.update({f"nothing_{k}": v for k, v in nu.items() if k != "lines"})
-            rows.append(r)
+        o["fold"] = o.qid.map(fold)
+        for half, oo in (("open", o[o.fold == "open"]), ("both", o)):
+            for (blk, knd, cl), g in oo.groupby(["block", "kind", "claimed"]):
+                r = dict(organism=organism, subject=subj, half=half, block=blk, kind=knd, claimed=bool(cl),
+                         **_counts(g.outcome))
+                nu = _counts([null(q) for q in g.qid])
+                r.update({f"nothing_{k}": v for k, v in nu.items() if k != "lines"})
+                if half == "open":
+                    it = _counts([idt_o.get(q, "missing") for q in g.qid])
+                    r.update({f"idtrack_{k}": v for k, v in it.items() if k != "lines"})
+                rows.append(r)
         log(organism, subj, len(o), "kept lines")
     own = []
     idt["block"] = idt.qid.map(lambda q: K.block(lines[q]) if q in lines else None)
     idt["kind"] = idt.qid.map(lambda q: K.kind(lines[q]) if q in lines else None)
     idt["tier"] = idt.qid.map(lambda q: lines[q].get("tier") if q in lines else None)
+    idt = idt[idt.qid.map(lambda q: fold.get(q) == "open")]  # IDTrack on the open half only
     for (tier, blk, knd), g in idt[idt.block.notna()].groupby(["tier", "block", "kind"]):
         own.append(dict(organism=organism, tier=tier, block=blk, kind=knd, **_counts(g.outcome)))
     return pd.DataFrame(rows), pd.DataFrame(own)

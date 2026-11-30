@@ -46,8 +46,9 @@ def events(org, release, kind):
     return out
 
 
-def lineage_units(truth):
-    """{gene id: its lineage's unit} over every id the history or a GTF names (union-find on the gene events)."""
+def lineage_units(truth=None, gene_events=None):
+    """{gene id: its lineage's unit} over every id the history (or a GTF, with `truth`) names (union-find on the gene
+    events: a `Truth`'s, or the rows of `events(org, release, "gene")`)."""
     parent = {}
 
     def find(a):
@@ -56,14 +57,14 @@ def lineage_units(truth):
             a = parent[a]
         return a
 
-    for s in truth.succ:
-        for o, ns in truth.succ[s].items():
-            for n in ns:
-                if o and n and o != n:
-                    ra, rb = find(o), find(n)
-                    if ra != rb:
-                        parent[max(ra, rb)] = min(ra, rb)
-    ids = set(truth.present) | set(parent)
+    pairs = ((o, n) for s in truth.succ for o, ns in truth.succ[s].items() for n in ns) if gene_events is None else \
+        ((o, n) for o, n, _, _ in gene_events)
+    for o, n in pairs:
+        if o and n and o != n:
+            ra, rb = find(o), find(n)
+            if ra != rb:
+                parent[max(ra, rb)] = min(ra, rb)
+    ids = (set(truth.present) if truth is not None else set()) | set(parent)
     return {x: find(x) for x in ids}
 
 
