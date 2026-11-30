@@ -99,6 +99,7 @@ class Ctx:
         self.roster = {r["list_id"]: r for r in roster.read()}
         self.targets = A.vocab_targets(data)
         self._names = {}
+        self._id_tables = {}
         self.lists = {}
         path = os.path.join(data, "experiments", "vocabularies", "derived", "lists", "lists.tsv")
         with open(path) as fh:
@@ -108,6 +109,15 @@ class Ctx:
         if r not in self._names:
             self._names[r] = gtf_names(self.truth, r)
         return self._names[r]
+
+    def vocab_name(self, lid, V, gid):
+        """The name a gene id has in a symbol vocabulary's own id table, else in Ensembl's table of release V."""
+        table = A.VOCAB_ID_TABLE.get(lid)
+        if table:
+            if table not in self._id_tables:
+                self._id_tables[table] = {t["token"]: t["paired"] for t in self.tokens(table)}
+            return self._id_tables[table].get(gid, "")
+        return self.names(V)[0].get(gid, "")
 
     def tokens(self, lid):
         if lid not in self.lists:
@@ -133,7 +143,8 @@ class Ctx:
 
 def cause(ctx, a, b, at=()):
     """The cause of two tokens that reach one gene (design.toml, [doubled]); `at`: the vocabulary's release(s)."""
-    if (ctx.grch37_only(a) and ctx.primary_from_76(b)) or (ctx.grch37_only(b) and ctx.primary_from_76(a)):
+    if ((ctx.grch37_only(a) and ctx.ever_primary(a) and ctx.primary_from_76(b))
+            or (ctx.grch37_only(b) and ctx.ever_primary(b) and ctx.primary_from_76(a))):
         return "assembly"
     if not ctx.ever_primary(a) or not ctx.ever_primary(b):
         return "alt_copy"
@@ -200,6 +211,8 @@ def fates(ctx):
                         nm = id2n115.get(ans[0], "")
                         if nm == r["query"]:
                             c["same_symbol"] += 1
+                        elif not nm:
+                            c["unnamed_at_115"] += 1
                         elif holders:
                             c["symbol_now_another_gene"] += 1
                         else:
@@ -217,7 +230,7 @@ def fates(ctx):
             sym_present.append(dict(list_id=lid, n=len(toks), name_at_115=sum(1 for t in toks if t in n2),
                                     not_a_name_at_115=sum(1 for t in toks if t not in n2)))
     write_tsv(os.path.join(ctx.out, "fates.tsv"), rows, cols=["list_id", "route", "half", "kind", "n", "same_id",
-              "replaced", "several", "none", "same_symbol", "renamed", "symbol_now_another_gene",
+              "replaced", "several", "none", "same_symbol", "renamed", "unnamed_at_115", "symbol_now_another_gene",
               "genes_with_two_tokens"] + [f"two_tokens_{k}" for k in ORDER])
     write_tsv(os.path.join(ctx.out, "doubled_genes.tsv.gz"), pairs)
     write_tsv(os.path.join(ctx.out, "symbols_at_115.tsv"), sym_present)
@@ -233,7 +246,7 @@ def token_index(ctx, lid):
     return ids, syms
 
 
-def feed_from_answer(ctx, lid, answers_by_v, ids, syms):
+def feed_from_answer(ctx, lid, answers_by_v, ids, syms, tok_of):
     """The token(s) a route's answers feed, over the vocabulary's release(s): a set (empty: none or a tie)."""
     out = set()
     for V, (status, ans) in answers_by_v.items():
@@ -243,9 +256,9 @@ def feed_from_answer(ctx, lid, answers_by_v, ids, syms):
         if ids and g in ids:
             out.add(g)
         if syms:
-            nm = ctx.names(V)[0].get(g, "")
-            if nm in syms:
-                out.add(nm)
+            t = tok_of(ctx.vocab_name(lid, V, g))
+            if t:
+                out.add(t)
     return out
 
 
@@ -275,7 +288,8 @@ def coverage(ctx):
             counts[d] = {r["token"]: r for r in csv.DictReader(fh, delimiter="\t")}
     for R in design["coverage"]["releases"]:
         walk = read_answers(os.path.join(ctx.ans, f"coverage_walk_{R}.tsv.gz"))
-        idt = read_answers(os.path.join(ctx.ans, f"coverage_{R}_idtrack_0.1.3.tsv.gz"))
+        ip = os.path.join(ctx.ans, f"coverage_{R}_idtrack_0.1.3.tsv.gz")
+        idt = read_answers(ip) if os.path.exists(ip) else []
         ans = collections.defaultdict(dict)  # (route, query) -> {V: (status, [ids])}
         fold = {}
         for r in walk + idt:
@@ -289,10 +303,20 @@ def coverage(ctx):
                 columns[d] = [(t["token"], t["paired"]) for t in ctx.tokens(d)]
         for lid in A.COVERAGE_VOCABS:
             ids, syms = token_index(ctx, lid)
+            if OWN_RULE[lid] == "exact_id":  # the kind the model reads; tokens of another kind are never fed
+                syms = set()
+            else:
+                ids = set()
             vocab = ids | syms
             casefold = {}
             for s in sorted(syms):
                 casefold.setdefault(s.lower(), s)
+            if OWN_RULE[lid] == "casefold_symbol":
+                def tok_of(name, casefold=casefold):
+                    return casefold.get(name.lower()) if name else None
+            else:
+                def tok_of(name, syms=syms):
+                    return name if name in syms else None
             Vs = ctx.targets[lid]
             for dname, cols in columns.items():
                 feeds = {}
@@ -316,22 +340,26 @@ def coverage(ctx):
                             else:
                                 t = set()
                                 for V in Vs:
-                                    nm = ctx.names(V)[0].get(gid, "")
-                                    if nm in syms:
-                                        t.add(nm)
-                                if not t and sym in syms:
-                                    t = {sym}
+                                    x = tok_of(ctx.vocab_name(lid, V, gid))
+                                    if x:
+                                        t.add(x)
+                                if not t and tok_of(sym):
+                                    t = {tok_of(sym)}
                             f[gid] = t
                         else:
                             a = {V: ans.get((route, gid), {}).get(V, ("none", [])) for V in Vs}
-                            f[gid] = feed_from_answer(ctx, lid, a, ids, syms)
+                            f[gid] = feed_from_answer(ctx, lid, a, ids, syms, tok_of)
                     feeds[route] = f
                 for route, f in feeds.items():
                     for half in ("both", "open"):
-                        sel = [g for g, _ in cols if half == "both" or fold.get(g, A.fold_of(g)) == "open"]
+                        sel = [g for g, _ in cols if half == "both" or (fold.get(g) or A.fold_of(g)) == "open"]
                         reached = set().union(*(f[g] for g in sel)) if sel else set()
                         matched = sum(1 for g in sel if f[g])
-                        tok_cols = collections.Counter(t for g in sel for t in f[g])
+                        inv = collections.defaultdict(list)
+                        for g in sel:
+                            for t in f[g]:
+                                inv[t].append(g)
+                        tok_cols = {t: len(gs) for t, gs in inv.items()}
                         rows.append(dict(vocab=lid, dataset=dname, release=R, vocab_release="+".join(map(str, Vs)),
                                          route=route, half=half, columns=len(sel), columns_fed=matched,
                                          vocab_size=len(vocab), tokens_reached=len(reached),
@@ -340,10 +368,11 @@ def coverage(ctx):
                         if half == "both" or route.startswith("idtrack"):
                             for t, k in tok_cols.items():
                                 if k > 1:
-                                    src = [g for g in sel if t in f[g]]
+                                    src = inv[t]
                                     merged_rows.append(dict(vocab=lid, dataset=dname, route=route, half=half, token=t,
                                                             columns=" ".join(src),
                                                             small_rna_columns=sum(1 for g in src if ctx.is_small(g))))
+                print("coverage", R, lid, dname, flush=True)
                 if dname in counts:
                     inputs.extend(input_classes(ctx, lid, dname, cols, feeds, counts[dname], fold, vocab))
     write_tsv(os.path.join(ctx.out, "coverage.tsv"), rows)
@@ -361,7 +390,7 @@ def input_classes(ctx, lid, dname, cols, feeds, cnt, fold, vocab):
     for ref in ("walk", "idtrack_recorded", "idtrack_inferred"):
         X = feeds[ref]
         for half in (("both", "open") if ref == "walk" else ("open",)):
-            sel = [g for g, _ in cols if half == "both" or fold.get(g, A.fold_of(g)) == "open"]
+            sel = [g for g, _ in cols if half == "both" or (fold.get(g) or A.fold_of(g)) == "open"]
             measured = [g for g in sel if int(cnt[g]["counts"]) > 0]
             dropped = [g for g in measured if not own[g]]
             restorable = [g for g in dropped if X[g]]
@@ -414,6 +443,16 @@ def pick_dating(rows, lid):
     return big[0] if big else None
 
 
+def alt_copies(ctx, lid):
+    """Gene-id tokens never on the primary assembly (patch or haplotype genes), and how many of them carry, at their
+    last release, the name of another token of the list that is on the primary assembly (a copy beside its gene)."""
+    toks = [t["token"] for t in ctx.tokens(lid) if t["kind"] == "gene_id" and t["organism"] == "homo_sapiens"]
+    alt = [t for t in toks if ctx.P.gene_mask.get(t) and not ctx.ever_primary(t)]
+    alts = set(alt)
+    prim = {ctx.P.genes[t].name for t in toks if t in ctx.P.genes and t not in alts and ctx.P.genes[t].name}
+    return len(alt), sum(1 for t in alt if ctx.P.genes[t].name and ctx.P.genes[t].name in prim)
+
+
 def table_and_cards(ctx, fate_rows, pairs):
     path = os.path.join(ctx.data, "experiments", "vocabularies", "derived", "dating", "overlap.tsv")
     with open(path) as fh:
@@ -441,6 +480,9 @@ def table_and_cards(ctx, fate_rows, pairs):
                        never_coexist=d["never_coexist"], alt_only_ids=d["alt_only_ids"],
                        stated_in_range=d["stated_in_range"], releases_from_115=d["releases_from_115"],
                        years_from_115=d["years_from_115"], idtrack_band=it["band"] if it else "")
+        if row["status"] == "read" and ro["organism"].startswith("homo_sapiens"):
+            n_alt, n_alt_named = alt_copies(ctx, lid)
+            row.update(alt_copies_named_like_a_primary_token=n_alt_named)
         f = [r for r in fate_rows if r["list_id"] == lid and r["route"] == "walk" and r["half"] == "both"
              and r["kind"] == "gene_id"]
         if f:
@@ -459,7 +501,7 @@ def table_and_cards(ctx, fate_rows, pairs):
     write_tsv(os.path.join(ctx.out, "table.tsv"), table, cols=["list_id", "cls", "name", "key", "status", "sha256",
               "tokens", "stated", "stated_kind", "dated_kind", "dated_basis", "dated_range", "best_releases",
               "best_share", "fit", "dated", "tokens_of_no_release", "never_coexist", "alt_only_ids", "stated_in_range",
-              "releases_from_115", "years_from_115", "idtrack_band", "fate_same_id", "fate_replaced", "fate_several",
+              "releases_from_115", "years_from_115", "idtrack_band", "alt_copies_named_like_a_primary_token", "fate_same_id", "fate_replaced", "fate_several",
               "fate_none", "two_tokens_assembly", "two_tokens_alt_copy", "two_tokens_small_rna", "two_tokens_merged_later",
               "two_tokens_other",
               "statement_source"])

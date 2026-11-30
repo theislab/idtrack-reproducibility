@@ -108,9 +108,12 @@ def test_intervals():
 
 def test_feed_from_answer_ties_feed_nothing():
     class C:
-        def names(self, r):
-            return ({"ENSG1": "A", "ENSG2": "B"}, {})
+        def vocab_name(self, lid, V, g):
+            return {"ENSG1": "A", "ENSG2": "B"}.get(g, "")
     ids, syms = {"ENSG1"}, {"B"}
-    assert score.feed_from_answer(C(), "x", {104: ("one", ["ENSG1"])}, ids, set()) == {"ENSG1"}
-    assert score.feed_from_answer(C(), "x", {104: ("tie", ["ENSG1", "ENSG2"])}, ids, set()) == set()
-    assert score.feed_from_answer(C(), "x", {104: ("one", ["ENSG2"])}, set(), syms) == {"B"}
+
+    def tok(name):
+        return name if name in syms else None
+    assert score.feed_from_answer(C(), "x", {104: ("one", ["ENSG1"])}, ids, set(), tok) == {"ENSG1"}
+    assert score.feed_from_answer(C(), "x", {104: ("tie", ["ENSG1", "ENSG2"])}, ids, set(), tok) == set()
+    assert score.feed_from_answer(C(), "x", {104: ("one", ["ENSG2"])}, set(), syms, tok) == {"B"}

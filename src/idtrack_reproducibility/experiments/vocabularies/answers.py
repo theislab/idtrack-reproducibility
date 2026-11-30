@@ -42,6 +42,9 @@ FOLD_SALT = "idtrack-fold-2026-11-30:"
 VOCABS = ["gf_v1", "gf_v2", "scgpt_vocab", "scfoundation", "nicheformer", "tahoe_x1", "transcriptformer_sapiens", "uce",
           "cellfm", "hlca_scarches", "celltypist_immune_low", "gene2vec"]
 COVERAGE_VOCABS = [v for v in VOCABS if v != "gene2vec"]
+# A vocabulary that its maker ships with a table of gene ids and its symbols: the table gives each id's token and the
+# table's dating gives the vocabulary's release (the portal's names of unnamed genes are not in Ensembl's tables).
+VOCAB_ID_TABLE = {"scgpt_vocab": "scgpt_gene_info"}
 LIMIT = int(os.environ.get("VOCAB_ANSWERS_LIMIT", "0"))  # a test of the pipeline on the first ids only
 DATASETS = {"tenx_hg19_110": 75, "tenx_grch38_300": 93, "tenx_grch38_2020a": 98}
 
@@ -62,7 +65,8 @@ def vocab_targets(data):
     ros = {r["list_id"]: r for r in roster.read()}
     out = {}
     for lid in VOCABS:
-        mine = [r for r in rows if r["list_id"] == lid and r["organism"] == "homo_sapiens"
+        src = VOCAB_ID_TABLE.get(lid, lid)
+        mine = [r for r in rows if r["list_id"] == src and r["organism"] == "homo_sapiens"
                 and r["kind"] in ("gene_id", "symbol") and r["basis"] in ("all", "named")]
         mine.sort(key=lambda r: (r["basis"] != "named", -int(r["n"])))
         d = mine[0]

@@ -32,7 +32,8 @@ near_share = 0.995
 [doubled]
 # Two tokens are one gene when IDTrack converts both to the same gene at release 115: with recorded links only
 # (allow_bridges=False) and, apart, with inferred links. Each pair is given one cause, first that applies:
-#   assembly   one token is a gene id last seen at a GRCh37 release (<= 75) and the other is on a chromosome from 76 on
+#   assembly   one token is a gene id last seen at a GRCh37 release (<= 75), on its primary assembly, and the other is
+#              on the primary assembly from 76 on
 #   alt_copy   one token is a gene id that is never on a chromosome or scaffold at any release (patch or haplotype copy)
 #   small_rna  one token's biotype at its last release is a small RNA (miRNA, snoRNA, snRNA, misc_RNA, scaRNA)
 #              and the other's is not
