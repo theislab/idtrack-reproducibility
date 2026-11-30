@@ -1,0 +1,73 @@
+"""IDTrack's answers for the retired ids of the units: a step of its own, run in IDTrack's environment on a released
+graph, so that the alignments and the instrument never depend on the package's tree.
+
+Every retired id is asked from its last release to the target, twice: as IDTrack answers by default (bridges
+allowed) and with Ensembl's history alone (`allow_bridges=False`), with `explain=True`. One JSON line per (id,
+mode) in `products/<organism>/answers.jsonl.gz`: the status, the reasons, the tie, what decided, and per candidate the
+gene, whether it is best, its bridges, its score and the history steps of its path (Ensembl's score of each);
+`answers.json` records IDTrack's version, the graph file and its size.
+"""
+import gzip
+import json
+import os
+import subprocess
+import time
+
+from idtrack_reproducibility.experiments.sequence import pipeline as P
+from idtrack_reproducibility.harness import harness_lib as H
+
+TARGET = P.TARGET
+
+
+def _candidate(c, steps):
+    hist = [dict(source=s.source, target=s.target, old=s.old_release, new=s.new_release, weight=s.weight,
+                 splits=s.splits, merges=s.merges, places=s.places) for s in (steps[i] for i in c.path)
+            if s.kind == "history"]
+    kinds = [steps[i].kind for i in c.path]
+    return dict(gene=c.gene, target=c.target, best=c.best, bridges=c.bridges, bridge_gap=c.bridge_gap,
+                score=c.score, unscored=c.unscored_steps, history_steps=c.history_steps, own_version=c.own_version,
+                kinds=kinds, history=hist)
+
+
+def ask(api, gid, rel, bridges):
+    t0 = time.time()
+    try:
+        r = api.convert(gid, from_release=rel, to_release=TARGET, explain=True, allow_bridges=bridges)
+    except Exception as e:  # noqa: BLE001  (an error is an answer: recorded, never raised)
+        return dict(error=f"{type(e).__name__}: {e}", seconds=round(time.time() - t0, 4))
+    steps = r.path.steps if r.path is not None else ()
+    taken = [dict(source=b.source, target=b.target, places=b.places, through=[list(x) for x in b.through])
+             for b in (r.path.bridges if r.path is not None else ()) if b.taken]
+    return dict(status=r.status, reasons=list(r.reasons), tie=r.tie, decided_by=r.decided_by, graph_id=r.graph_id,
+                from_release=r.from_release, fallback=r.from_release_fallback,
+                candidates=[_candidate(c, steps) for c in r.candidates], bridges_taken=taken,
+                seconds=round(time.time() - t0, 4))
+
+
+def run(org, graph):
+    import idtrack
+
+    if not graph:
+        raise SystemExit("answers: --graph <IDTrack graph file of the organism>")
+    q = [r for r in H.read_tsv(os.path.join(P.products(org), "queries.tsv.gz")) if "retired" in r["roles"].split(";")]
+    t0 = time.time()
+    api = idtrack.API.load(graph)
+    load = time.time() - t0
+    out = os.path.join(P.products(org), "answers.jsonl.gz")
+    n = 0
+    with gzip.open(out + ".tmp", "wt") as fo:
+        for r in q:
+            for bridges in (True, False):
+                rec = dict(gene_id=r["gene_id"], release=int(r["release"]), bridges_allowed=bridges,
+                           **ask(api, r["gene_id"], int(r["release"]), bridges))
+                fo.write(json.dumps(rec) + "\n")
+                n += 1
+    os.replace(out + ".tmp", out)
+    src = os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__)))
+    commit = subprocess.run(["git", "-C", src, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    meta = dict(organism=org, idtrack=getattr(idtrack, "__version__", ""), idtrack_commit=commit,
+                graph=os.path.basename(graph), graph_bytes=os.path.getsize(graph), load_seconds=round(load, 2),
+                calls=n, seconds=round(time.time() - t0, 1), time=time.strftime("%Y-%m-%dT%H:%M:%S"))
+    with open(os.path.join(P.products(org), "answers.json"), "w") as fo:
+        json.dump(meta, fo, indent=1)
+    print(json.dumps(meta), flush=True)

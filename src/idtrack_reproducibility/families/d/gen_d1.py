@@ -71,8 +71,22 @@ from idtrack_reproducibility.harness import assembly_map as AM
 from idtrack_reproducibility.harness import harness_lib as H
 
 from idtrack_reproducibility import config as _CFG
-ROSETTA = _CFG.get().source("rosetta")  # the atlas project's checkout (its preparation configs)
-M02 = _CFG.get().source("rosetta_m02")  # its per-feature locus tables
+
+
+def rosetta_dir():
+    """The atlas project's checkout (its preparation configs), from the configuration when first needed."""
+    return _CFG.get().source("rosetta")
+
+
+def m02_dir():
+    """Its per-feature locus tables."""
+    return _CFG.get().source("rosetta_m02")
+
+
+def m16_dir():
+    return os.path.join(os.path.dirname(m02_dir()), "m16")
+
+
 ENSEMBL = re.compile(r"^ENS[A-Z]*G\d{11}$")
 MADE_UNIQUE = re.compile(r"^(.+)[.-]([1-9]\d*)$")
 MIN_SHARED = 1      # rosetta configs/preparation.toml [gene_mapping] locus_min_shared_bases
@@ -87,7 +101,7 @@ FAMILY = "d"
 def dataset_specs(organism=None):
     """One row per (dataset, source file) of rosetta's authors' matrices: species, the source's gene_ids config."""
     out = []
-    for p in sorted(glob.glob(os.path.join(ROSETTA, "stages/data_preparation/*/configs/prepare.toml"))):
+    for p in sorted(glob.glob(os.path.join(rosetta_dir(), "stages/data_preparation/*/configs/prepare.toml"))):
         with open(p, "rb") as fh:
             cfg = tomllib.load(fh)
         if cfg.get("path", {}).get("kind") != "author_matrix":
@@ -128,7 +142,7 @@ def features(organism):
     import pandas as pd
     groups = {}
     for spec in dataset_specs(organism):
-        t = pd.read_csv(os.path.join(M02, f"{spec['dataset']}.tsv.gz"), sep="\t", dtype=str, keep_default_na=False)
+        t = pd.read_csv(os.path.join(m02_dir(), f"{spec['dataset']}.tsv.gz"), sep="\t", dtype=str, keep_default_na=False)
         part = t[t["source"] == spec["file"]]
         if not len(part):
             raise SystemExit(f"{spec['dataset']}: m02 has no rows of source {spec['file']}")
@@ -158,9 +172,6 @@ def features(organism):
     return groups
 
 
-M16 = os.path.join(os.path.dirname(M02), "m16")
-
-
 def rosetta_current(organism):
     """{(dataset, kind, query, R): (targets, classes, which)}: rosetta's own mapping of the features by its current rule:
     the r3 run of the place step (`out/m16/<dataset>.tsv.gz`, the 18 matrices whose source shares the target's
@@ -171,9 +182,9 @@ def rosetta_current(organism):
         g = spec["gene_ids"]
         if g.get("mapping") != "idtrack":
             continue
-        m02 = pd.read_csv(os.path.join(M02, f"{spec['dataset']}.tsv.gz"), sep="\t", dtype=str, keep_default_na=False)
+        m02 = pd.read_csv(os.path.join(m02_dir(), f"{spec['dataset']}.tsv.gz"), sep="\t", dtype=str, keep_default_na=False)
         rel = dict(zip(m02["source"], m02["source_release"]))
-        p16 = os.path.join(M16, f"{spec['dataset']}.tsv.gz")
+        p16 = os.path.join(m16_dir(), f"{spec['dataset']}.tsv.gz")
         t, which = (pd.read_csv(p16, sep="\t", dtype=str, keep_default_na=False), "m16") if os.path.exists(p16) else (m02, "m02")
         part = t[t["source"] == spec["file"]]
         for a, rt, rc in zip(part["author_id"], part["target_id"], part["class"]):
@@ -196,10 +207,11 @@ def rosetta_current(organism):
 # ---------------------------------------------------------------------------------------------- the models
 
 class Models:
-    """Gene models of one release (truth/<o>/exons/<release>.tsv.gz, fetch_exons.py)."""
+    """Gene models of one release (truth/<o>/exons/<release>.tsv.gz, fetch_exons.py; or a table of that form at
+    `path`)."""
 
-    def __init__(self, org, rel):
-        p = os.path.join(H.truth_dir(org), "exons", f"{rel}.tsv.gz")
+    def __init__(self, org, rel, path=None):
+        p = path or os.path.join(H.truth_dir(org), "exons", f"{rel}.tsv.gz")
         if not os.path.exists(p):
             raise SystemExit(f"{p} missing: fetch_exons.py {org}:{rel}")
         self.genes, self.names, self.lower = {}, collections.defaultdict(list), collections.defaultdict(list)
@@ -497,7 +509,7 @@ def build(org, publish=None, dry=False, table=None):
         L.publish(FAMILY, org, publish, out, description="D1: the features of rosetta's authors' matrices, as rosetta asks them (source "
                   "release to 115), judged by the place of their model in the source release's GTF against the 115 GTF (gen_d1.py docstring)",
                   generator=os.path.abspath(__file__), sources=srcs,
-                  manifest_extra=dict(m02=M02, rosetta_commit=C.git_commit(ROSETTA)[0], min_shared=MIN_SHARED, min_share=MIN_SHARE,
+                  manifest_extra=dict(m02=m02_dir(), rosetta_commit=C.git_commit(rosetta_dir())[0], min_shared=MIN_SHARED, min_share=MIN_SHARE,
                                       dominance=DOMINANCE))
         print(f"{org}: published {publish}", flush=True)
     return out

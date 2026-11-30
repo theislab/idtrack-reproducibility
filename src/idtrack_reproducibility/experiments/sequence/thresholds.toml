@@ -1,0 +1,41 @@
+# The thresholds of the sequence instrument (docs/experiments/sequence.md), fixed before any full run. Every product
+# records the sha256 of this file; a change of any value is a new file and a new run.
+
+[aligner]
+# minimap2, splice-aware, for transcripts whose sequence is the genome's own (Ensembl's models): `splice:hq`, the
+# transcripts' strand taken as given (`-uf`), secondary alignments reported down to `secondary_ratio` of the
+# primary's score, at most `secondary_max` of them.
+# The preset's thresholds of a chain and of an alignment are lowered (`-s`, `-m`, `-n`) because Ensembl's small RNA
+# genes (60 to 80 bases: tRNAs of the mitochondrion, snoRNAs, miRNA precursors) give no alignment at all with the
+# preset's own, which are made for long reads; within the acceptance thresholds below they change nothing else.
+preset = "splice:hq"
+min_dp_score = 20
+min_chain_score = 15
+min_minimizers = 2
+secondary_ratio = 0.9
+secondary_max = 20
+
+[alignment]
+# A transcript is aligned where its primary alignment has at least `min_identity` (matching bases over aligned
+# columns, introns left out) over at least `min_query_cover` of its length.
+min_identity = 0.95
+min_query_cover = 0.8
+# A secondary alignment with at least `equal_score` of the primary's score, at a place that shares no base with the
+# primary, is an equal copy of the transcript elsewhere.
+equal_score = 0.99
+
+[gene]
+# The genes of the target release that the old gene's aligned exonic bases cover on the strand, classed with the
+# thresholds the real-input family publishes for places (family D1): a gene is held at `min_shared` bases; `one`:
+# the only gene held, with at least `min_share` of the aligned bases; `dominant`: one gene told among several by
+# shares (`min_share`, every other below it and below `dominance` of the first) or by mutual shares.
+min_shared = 1
+min_share = 0.5
+dominance = 0.5
+# The old gene is a multi-copy gene where at least this share of its aligned transcripts has an equal copy elsewhere.
+multicopy_share = 0.5
+
+[link]
+# A gene of the target that the instrument does not name but that holds at least `part_share` of the old gene's
+# aligned bases, or whose own exon bases are covered to at least `part_share`, took part of the old gene.
+part_share = 0.2

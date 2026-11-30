@@ -1,0 +1,175 @@
+"""The sequence experiment: the alignment's reading (PAF, CIGAR, acceptance, equal copies), the instrument's classes
+and pair verdicts, the biotype groups, the nearest neighbour of a control, the FASTA headers, the store's listing,
+the scoring's bins and correction; on invented alignments, models and files (no data root, no aligner)."""
+import gzip
+
+import pytest
+
+from idtrack_reproducibility.experiments.sequence import fasta as FA
+from idtrack_reproducibility.experiments.sequence import instrument as I
+from idtrack_reproducibility.experiments.sequence import score as SC
+from idtrack_reproducibility.experiments.sequence import store as S
+from idtrack_reproducibility.experiments.sequence import units as U
+from idtrack_reproducibility.families.d import gen_d1 as D1
+
+TH, SHA = I.thresholds()
+
+
+def paf(q="1:T1", qlen=100, qs=0, qe=100, strand="+", t="1", ts=999, te=None, match=100, cols=100, tp="P", score=100,
+        cigar="100M"):
+    te = te if te is not None else ts + sum(int(n) for n, op in _ops(cigar) if op in "MDN=X")
+    f = [q, qlen, qs, qe, strand, t, 10 ** 8, ts, te, match, cols, 60, f"tp:A:{tp}", f"AS:i:{score}", f"cg:Z:{cigar}"]
+    return I.parse_paf("\t".join(map(str, f)))
+
+
+def _ops(cigar):
+    import re
+    return re.findall(r"(\d+)([MIDN=X])", cigar)
+
+
+def models(genes, tmp_path, name="m.tsv.gz"):
+    """D1's gene models of invented genes: gene -> (strand, merged exons) on sequence 1."""
+    p = tmp_path / name
+    with gzip.open(p, "wt") as fo:
+        fo.write("\t".join(["gene_id", "gene_version", "gene_name", "gene_biotype", "seqname", "strand", "start", "end",
+                            "bases", "exons", "places"]) + "\n")
+        for g, (strand, ex) in genes.items():
+            fo.write("\t".join(map(str, [g, 1, g, "protein_coding", "1", strand, ex[0][0], ex[-1][1],
+                                         sum(e - s + 1 for s, e in ex), ",".join(f"{s}-{e}" for s, e in ex),
+                                         f"1:{strand}"])) + "\n")
+    return D1.Models("x", 1, path=str(p))
+
+
+def test_blocks_split_at_introns_and_keep_deletions():
+    a = paf(cigar="50M1000N20M2D28M", qlen=98, qe=98, match=98, cols=100)
+    assert I.blocks(a) == [(1000, 1049), (2050, 2099)]
+    assert I.identity(a) == pytest.approx(0.98)
+    assert I.query_cover(a) == 1.0
+
+
+def test_insertions_do_not_move_the_genome():
+    a = paf(cigar="40M5I40M", qlen=85, qe=85)
+    assert I.blocks(a) == [(1000, 1079)]
+
+
+def test_acceptance_needs_identity_and_cover():
+    assert I.accepted(paf(), TH)
+    assert not I.accepted(paf(match=90), TH)  # 0.90 identity
+    assert not I.accepted(paf(qlen=200), TH)  # half of the transcript
+
+
+def test_equal_copy_elsewhere_but_not_an_overlapping_secondary():
+    p = paf(score=100)
+    copy = paf(t="2", tp="S", score=100)
+    weaker = paf(t="3", tp="S", score=90)
+    overlapping = paf(tp="S", ts=1010, score=100)
+    prim, eq = I.transcript_alignment([p, copy, weaker, overlapping], TH)
+    assert prim is p
+    assert eq == [copy]
+
+
+def test_a_rejected_primary_makes_the_transcript_unaligned():
+    prim, eq = I.transcript_alignment([paf(match=50), paf(t="2", tp="S")], TH)
+    assert prim is None and eq == []
+
+
+@pytest.mark.parametrize("hits,total,gene_bases,want", [
+    ({}, 100, {}, ("none", [])),
+    ({"A": 80}, 100, {"A": 100}, ("one", ["A"])),
+    ({"A": 30}, 100, {"A": 30}, ("below_share", [])),
+    ({"A": 80, "B": 10}, 100, {"A": 100, "B": 500}, ("dominant", ["A"])),   # by shares
+    ({"A": 60, "B": 50}, 100, {"A": 1000, "B": 60}, ("several", [])),       # neither rule: the first shares half of 1000
+    ({"A": 60, "B": 50}, 100, {"A": 70, "B": 1000}, ("dominant", ["A"])),   # mutual: A holds half and is held by half
+    ({"A": 50, "B": 50}, 100, {"A": 50, "B": 50}, ("several", [])),
+    ({"A": 5}, 0, {}, ("unaligned", [])),
+])
+def test_classes(hits, total, gene_bases, want):
+    assert I.classify(hits, total, gene_bases, TH) == want
+
+
+def test_gene_evidence_and_pair_verdicts(tmp_path):
+    m = models({"NEW": ("+", [(1000, 1099)]), "NEIGH": ("+", [(5000, 5100)]), "MINUS": ("-", [(1000, 1099)])},
+               tmp_path)
+    ev = I.gene_evidence({"T1": [paf()], "T2": []}, m, TH, target_sha={"s1": {"NEW"}}, tx_sha={"T1": "s1"})
+    assert ev["cls"] == "one" and ev["named"] == ["NEW"]
+    assert ev["n_transcripts"] == 2 and ev["n_aligned"] == 1
+    assert ev["identical"] == ["NEW"]
+    assert "MINUS" not in ev["hits"]  # the other strand holds nothing
+    assert I.judge_pair(ev, "NEW", TH) == "same"
+    assert I.judge_pair(ev, "NEIGH", TH) == "elsewhere"
+    none = I.gene_evidence({"T1": [paf(ts=20000)]}, m, TH)
+    assert none["cls"] == "none" and I.judge_pair(none, "NEW", TH) == "no_gene"
+    gone = I.gene_evidence({"T1": []}, m, TH)
+    assert gone["cls"] == "unaligned" and I.judge_pair(gone, "NEW", TH) == "unaligned"
+    assert I.gene_evidence({}, m, TH)["cls"] == "no_sequence"
+
+
+def test_part_and_touch(tmp_path):
+    # the old gene's 100 aligned bases: A holds 70 (named), B 25 (a quarter: part), C 5 of its own 1,000 (touch)
+    m = models({"A": ("+", [(1000, 1069)]), "B": ("+", [(1070, 1094)]), "C": ("+", [(1095, 1099), (3000, 3994)])},
+               tmp_path)
+    ev = I.gene_evidence({"T1": [paf()]}, m, TH)
+    assert ev["cls"] == "dominant" and ev["named"] == ["A"]
+    assert [I.judge_pair(ev, g, TH) for g in ("A", "B", "C")] == ["same", "part", "touch"]
+
+
+def test_multicopy(tmp_path):
+    m = models({"A": ("+", [(1000, 1099)])}, tmp_path)
+    ev = I.gene_evidence({"T1": [paf(), paf(t="2", tp="S")]}, m, TH)
+    assert ev["multicopy"] and ev["n_equal"] == 1
+
+
+def test_groups():
+    assert U.group("protein_coding") == "protein_coding"
+    assert U.group("processed_pseudogene") == "pseudogene"
+    assert U.group("IG_V_pseudogene") == "ig_tr"
+    assert U.group("lincRNA") == U.group("lncRNA") == "lncrna"
+    assert U.group("miRNA") == U.group("Mt_tRNA") == "small_rna"
+    assert U.group("rRNA_pseudogene") == "small_rna"
+    assert U.group("TEC") == "other"
+
+
+def test_nearest_neighbour_shares_no_exon(tmp_path):
+    m = models({"G": ("+", [(1000, 1100)]), "IN": ("-", [(1050, 1060)]), "NEAR": ("-", [(1200, 1300)]),
+                "FAR": ("+", [(5000, 5100)])}, tmp_path)
+    assert U.nearest(m, "G") == "NEAR"  # IN shares exon bases on the other strand
+    assert U.nearest(m, "FAR") == "NEAR"
+
+
+def test_fasta_headers():
+    h = FA.parse_header("ENST00000456328.2 cdna chromosome:GRCh38:1:11869:14409:1 gene:ENSG00000290825.1 "
+                        "gene_biotype:lncRNA transcript_biotype:lncRNA gene_symbol:DDX11L2")
+    assert (h["transcript_id"], h["transcript_version"], h["gene_id"], h["gene_version"]) == \
+        ("ENST00000456328", "2", "ENSG00000290825", "1")
+    assert (h["seqname"], h["start"], h["strand"], h["gene_biotype"]) == ("1", "11869", "+", "lncRNA")
+    old = FA.parse_header("ENST00000415118 havana_ig_gene:known chromosome:GRCh37:14:22907539:22907546:-1 "
+                          "gene:ENSG00000223997 gene_biotype:TR_D_gene transcript_biotype:TR_D_gene")
+    assert (old["transcript_version"], old["gene_id"], old["strand"]) == ("", "ENSG00000223997", "-")
+
+
+def test_listing_of_the_ftp_table():
+    row = ('<tr><td valign="top"><img src="/icons/compressed.gif" alt="[   ]"></td><td><a href="X.cdna.all.fa.gz">'
+           'X.cdna.all.fa.gz</a></td><td align="right">2025-07-09 13:31  </td><td align="right">113M</td></tr>'
+           '<tr><td><a href="dna/">dna/</a></td><td align="right">2025-07-09 13:31  </td><td align="right">  - </td></tr>')
+    got = S.LISTING_ROW.findall(row)
+    assert got == [("X.cdna.all.fa.gz", "2025-07-09 13:31", "113M"), ("dna/", "2025-07-09 13:31", "-")]
+    assert S.path_of(S.HOST + "release-115/fasta/x/") == "release-115/fasta/x/index.html"
+
+
+def test_store_never_fetches_twice(tmp_path, monkeypatch):
+    monkeypatch.setattr(S, "raw_dir", lambda: str(tmp_path))
+    rel = "release-1/a.txt"
+    (tmp_path / "release-1").mkdir()
+    (tmp_path / rel).write_text("x")
+    with pytest.raises(SystemExit, match="not in the index"):
+        S.fetch(S.HOST + rel)
+    S._append(dict(address=S.HOST + rel, path=rel, status="ok"))
+    assert S.fetch(S.HOST + rel) == str(tmp_path / rel)
+
+
+def test_score_bins_and_correction():
+    assert SC.score_bin("0.3") == "[0,0.5)"
+    assert SC.score_bin("1") == "[0.99,1]"
+    assert SC.score_bin("") == "unscored"
+    assert SC.rogan_gladen(0.9, 0.95, 1.0) == pytest.approx(0.9474, abs=1e-4)
+    assert SC.rogan_gladen(0.9, 0.5, 0.5) == ""

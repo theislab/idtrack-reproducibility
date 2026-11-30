@@ -1,0 +1,16 @@
+# The environment of the sequence experiment (docs/experiments/sequence.md): this package's Python and the
+# splice-aware aligner minimap2, pinned.
+#   mamba env create -n idtrack_exp_sequence -f environments/exp_sequence.yml
+#   then run with this repository's src/ on PYTHONPATH (or pip install --no-deps -e . into it)
+name: idtrack_exp_sequence
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.13.18
+  - numpy=2.5.4
+  - pandas=3.1.1
+  - pyarrow=26.0.1
+  - pytest=9.2.0
+  - minimap2=2.31

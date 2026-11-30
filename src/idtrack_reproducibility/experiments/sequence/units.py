@@ -1,0 +1,188 @@
+"""The units of the sequence experiment, read from Ensembl's own files (the truth store's GTF gene tables and the
+history tables of the release-115 core database, through the harness's `Truth`), never from IDTrack.
+
+- **Retired ids**: every gene id whose last release listing it (`L`) is before the target, taken at `L`; its region
+  there (`primary` or `patch`); its lineage (the ids Ensembl's events join to it, as one cluster).
+- **Recorded links**: every event of the history between two different ids, `x` at the release before the session
+  takes effect (`L`) and `y` at the first release after it (`T`), with Ensembl's score.
+- **Controls**: genes whose id and version are listed both at `L` and at the target (the gene unchanged; where the
+  GTF of `L` writes no versions: no event of a session crossed between them changes its version or joins it to
+  another id), drawn per
+  biotype group with a recorded seed; each paired with its nearest neighbour at the target (the gene of the target
+  whose span is closest to the control's without sharing an exon base with it, either strand) and with a random gene
+  of its biotype group at the target.
+"""
+import bisect
+import collections
+import random
+
+from idtrack_reproducibility.harness.make_queries import Truth
+
+SMALL_RNA = {"miRNA", "snRNA", "snoRNA", "scaRNA", "misc_RNA", "rRNA", "rRNA_pseudogene", "Mt_tRNA", "Mt_rRNA",
+             "ribozyme", "sRNA", "scRNA", "vault_RNA", "Y_RNA", "tRNA", "piRNA", "vaultRNA"}
+LNC = {"lncRNA", "lincRNA", "antisense", "antisense_RNA", "sense_intronic", "sense_overlapping", "processed_transcript",
+       "3prime_overlapping_ncRNA", "3prime_overlapping_ncrna", "macro_lncRNA", "bidirectional_promoter_lncRNA",
+       "non_coding", "known_ncrna", "ncrna_host"}
+
+
+def group(biotype):
+    """The biotype group a rate is reported by: protein_coding, lncrna, pseudogene, small_rna, ig_tr, other.
+
+    By Ensembl's biotype names: IG and TR gene segments (`IG_*`, `TR_*`, their pseudogenes included) apart; then
+    every name with `pseudogene`; the small RNAs (`SMALL_RNA`, Ensembl's small non-coding biotypes of every release);
+    the long non-coding ones (`LNC`, their names over the releases); protein-coding genes."""
+    b = biotype or ""
+    if b.startswith(("IG_", "TR_")):
+        return "ig_tr"
+    if b in SMALL_RNA:
+        return "small_rna"
+    if "pseudogene" in b:
+        return "pseudogene"
+    if b in LNC:
+        return "lncrna"
+    if b == "protein_coding":
+        return "protein_coding"
+    return "other"
+
+
+class Units:
+    """The units of one organism up to a target release."""
+
+    def __init__(self, org, target=115):
+        self.org, self.target = org, target
+        self.T = Truth(org, target)
+        self.last = {g: max(rr) for g, rr in self.T.present.items()}
+
+    def row(self, gid, rel):
+        return self.T.genes[rel][gid]
+
+    def retired(self, lo, hi):
+        """[(gene id, L)] of the ids last listed at L in [lo, hi] (L before the target)."""
+        return sorted((g, L) for g, L in self.last.items() if lo <= L <= hi and L < self.target)
+
+    def links(self, lo, hi):
+        """[dict(x, y, L, T, session, score, x_lives)] of the events between two different ids whose session takes
+        effect between L in [lo, hi] and the release after it."""
+        out = []
+        scores = {}
+        _, ev, _ = self._events()
+        for o, ov, n, nv, s, sc in ev:
+            if o and n and o != n:
+                scores[(s, o, n)] = max(sc, scores.get((s, o, n), 0.0))
+        for s in self.T.order:
+            a, b = self.T.sides(s)
+            if a is None or b is None or not (lo <= a <= hi):
+                continue
+            for x, ys in self.T.succ[s].items():
+                for y in ys:
+                    if x and y and x != y:
+                        out.append(dict(x=x, y=y, L=a, T=b, session=s, score=scores.get((s, x, y), ""),
+                                        x_lives=b in self.T.present.get(x, ()),
+                                        x_at_L=a in self.T.present.get(x, ()), y_at_T=b in self.T.present.get(y, ())))
+        return out
+
+    def _events(self):
+        if not hasattr(self, "_ev"):
+            from idtrack_reproducibility.harness import harness_lib as H
+            self._ev = H.core_tables(self.org, self.target)
+        return self._ev
+
+    def lineages(self):
+        """{id: lineage key} where a lineage is a set of ids joined by Ensembl's events (the smallest id names it)."""
+        nb = collections.defaultdict(set)
+        for s in self.T.succ:
+            for x, ys in self.T.succ[s].items():
+                for y in ys:
+                    if x and y and x != y:
+                        nb[x].add(y)
+                        nb[y].add(x)
+        key = {}
+        for g in nb:
+            if g in key:
+                continue
+            comp, todo = {g}, [g]
+            while todo:
+                for y in nb[todo.pop()]:
+                    if y not in comp:
+                        comp.add(y)
+                        todo.append(y)
+            k = min(comp)
+            for y in comp:
+                key[y] = k
+        return key
+
+    def version_changed(self, L):
+        """The ids whose version Ensembl's events change, or that an event joins to another id, in a session crossed
+        between L and the target (for releases whose GTF writes no versions)."""
+        _, ev, _ = self._events()
+        crossed = set(self.T.sessions_between(L, self.target))
+        return {o for o, ov, n, nv, s, sc in ev if s in crossed and o and (n != o or nv != ov)}
+
+    def controls(self, L, per_group, seed, target_models, region="primary"):
+        """[dict(gene, L, group, neighbour, random)] of unchanged genes (same id and version at L and the target), at most
+        `per_group` per biotype group, drawn with `seed`; the negative partners are genes of the target's models."""
+        at_l, at_t = self.T.genes[L], self.T.genes[self.target]
+        changed = self.version_changed(L)
+        pool = collections.defaultdict(list)
+        for g, r in at_l.items():
+            t = at_t.get(g)
+            same = (t["gene_version"] == r["gene_version"]) if t and r["gene_version"] and t["gene_version"] else (
+                bool(t) and g not in changed)
+            if (same and r.get("region", "primary") == region
+                    and t.get("region", "primary") == region and g in target_models.genes):
+                pool[group(r["gene_biotype"])].append(g)
+        rng = random.Random(f"{self.org}:{L}:{seed}")
+        by_group = collections.defaultdict(list)
+        for g, m in target_models.genes.items():
+            by_group[group(m["biotype"])].append(g)
+        for v in by_group.values():
+            v.sort()
+        out = []
+        for grp in sorted(pool):
+            genes = sorted(pool[grp])
+            pick = sorted(rng.sample(genes, min(per_group, len(genes))))
+            for g in pick:
+                others = [x for x in by_group[grp] if x != g]
+                out.append(dict(gene=g, L=L, group=grp, neighbour=nearest(target_models, g),
+                                random=rng.choice(others) if others else ""))
+        return out
+
+
+def nearest(models, gid):
+    """The gene of `models` whose span is closest to gid's on its sequence (either strand) and that shares no exon
+    base with it; '' if none."""
+    g = models.genes[gid]
+    if not hasattr(models, "_by_seq"):
+        by = collections.defaultdict(list)
+        for k, m in models.genes.items():
+            by[m["seq"]].append((m["start"], m["end"], k))
+        models._by_seq = {s: sorted(v) for s, v in by.items()}
+    row = models._by_seq.get(g["seq"], [])
+    starts = [r[0] for r in row]
+    i = bisect.bisect_left(starts, g["start"])
+    best = None
+    for j in range(max(0, i - 60), min(len(row), i + 60)):
+        s, e, k = row[j]
+        if k == gid:
+            continue
+        if _shares(models.genes[k], g):
+            continue
+        d = max(0, max(s, g["start"]) - min(e, g["end"]))
+        if best is None or (d, k) < best:
+            best = (d, k)
+    return best[1] if best else ""
+
+
+def _shares(a, b):
+    if a["seq"] != b["seq"]:
+        return False
+    i = j = 0
+    ea, eb = a["exons"], b["exons"]
+    while i < len(ea) and j < len(eb):
+        if max(ea[i][0], eb[j][0]) <= min(ea[i][1], eb[j][1]):
+            return True
+        if ea[i][1] < eb[j][1]:
+            i += 1
+        else:
+            j += 1
+    return False
