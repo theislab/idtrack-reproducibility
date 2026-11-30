@@ -23,6 +23,20 @@ Text is never coloured: what a mark means is told by the mark beside its words. 
 (`TINTS`). Wherever several routes share an axis each has its own mark (`MARKS`), so that shade is never the only
 thing that tells two series apart.
 
+In a panel of data the hues say what an answer rests on, never which route gave it:
+
+- a route is told by its mark and its grey (`MARKS`, `ROUTE_GREY`): the usual route a diamond in the muted grey, a
+  careful route a square in the secondary grey, IDTrack a circle in ink; a truth is no route and has no bar: it is
+  named in the panel's note, and the best any route can reach is a hairline with its value (`draw.rows`, `ceiling`);
+- a mark is filled where the route reads the list at its date (a dated reading, a table of the list's own release, a
+  deposit that states its release) and open where it does not (today's table, a reading without a release, a deposit
+  that states none);
+- blue is the part of an answer that rests on Ensembl's record, green the part that rests on an inferred link or on
+  a name; a record is a solid stroke or fill, an inference a dashed stroke or a hatched fill;
+- orange (`HARM`) is an answer on another gene: drawn as a thin bar under a route's bar, on the bar's own scale,
+  with its value in a column of its own;
+- magenta marks a change of genome assembly, on the release axis and on whatever crosses it.
+
 The hues were checked for colour-vision deficiency by `cvd_distances` (the simulation of Machado, Oliveira and
 Fernandes 2009 at full severity, distances in OKLab x 100, the web app's own test `web/tests/palette.test.ts`: at
 least 8 between any two hues under protanopia and deuteranopia, at least 15 in full colour), with the muted grey of
@@ -53,10 +67,12 @@ import matplotlib as mpl
 mpl.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib import font_manager  # noqa: E402
+from matplotlib.path import Path as Outline  # noqa: E402
 
-__all__ = ["EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HEIGHT", "HISTORY", "HUES", "INK", "LETTER", "LINE", "MARKS",
-           "MUTED", "PAPER", "SECONDARY", "SIZE", "THREAD", "TINTS", "WIDTH", "cvd_distances", "face", "figure",
-           "letter", "quiet", "save", "tint", "use"]
+__all__ = ["BAND", "EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HARM", "HEIGHT", "HISTORY", "HUES", "INK", "LEAD",
+           "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "ROUTE_GREY", "SECONDARY", "SHEET", "SIZE", "THREAD",
+           "TINTS", "WIDTH", "cvd_distances", "face", "figure", "from_paper", "letter", "quiet", "save", "tint",
+           "use"]
 
 POINTS_PER_INCH = 72.27
 """TeX's points per inch: the class states its lengths in TeX points (pt), matplotlib in PostScript points (bp)."""
@@ -98,9 +114,23 @@ def tint(color: str, strength: float) -> str:
 TINTS = {name: tint(hue, 0.16) for name, hue in HUES.items()} | {"grey": tint(MUTED, 0.22)}
 """Light tints of the hues and of the muted grey, for areas (a band, a bar's ground)."""
 
-MARKS = {"idtrack": "o", "service": "s", "exact": "D", "chance": "^", "other": "v"}
-"""One mark per route where several share an axis: IDTrack a circle, an Ensembl service a square, exact matching a
-diamond, chance a triangle, any other route an inverted triangle."""
+HARM = EVENT
+"""An answer on another gene (harm): the orange of a name that passes to another gene."""
+BAND = tint(MUTED, 0.34)
+"""The grey of a band behind the rows a panel speaks of, and of an awaited panel's ground: dark enough to print
+(`from_paper`)."""
+
+SHEET = Outline([(-0.62, -1.0), (0.62, -1.0), (0.62, 1.0), (-0.62, 1.0), (-0.62, -1.0)], closed=True)
+"""The mark of a gene list (a deposit's, a resource's, a model's): a small upright sheet, the drawing of a list
+(`draw.sheet`) as a mark."""
+MARKS = {"idtrack": "o", "careful": "s", "usual": "D", "chance": "^", "other": "v", "list": SHEET}
+"""One mark per kind of route where several share an axis: IDTrack a circle, a careful route a square, the usual
+route a diamond, chance a triangle, any other route an inverted triangle; and the mark of a gene list, which is no
+route: an upright sheet."""
+ROUTE_GREY = {"idtrack": INK, "careful": SECONDARY, "usual": MUTED, "chance": MUTED, "other": MUTED,
+              "list": SECONDARY}
+"""The grey of each kind of route's bar and mark: IDTrack in ink, a careful route in the secondary grey, the usual
+route, chance and any other route in the muted grey; a gene list in the secondary grey."""
 SERIES_MARKS = ("o", "s", "D", "^", "v", "P", "X")
 """Marks for series of one kind (organisms, releases), in this order, so that no two series share a mark."""
 
@@ -111,6 +141,10 @@ LETTER = 8.0
 """A panel letter (bold, lower case)."""
 LINE = 0.5
 """Axes, ticks, rules (pt)."""
+MARGIN = 0.03
+"""The least distance (in) of any text from the sheet's edge, so that a cropped or converted file shaves none."""
+LEAD = {"title": 0.118, "label": 0.108, "tick": 0.1, "note": 0.094, "small": 0.088}
+"""The pitch of a line of type of each size (in): what a heading or a note of several lines advances by."""
 THREAD = {"context": 0.6, "focus": 0.9, "path": 1.6}
 """The three weights of an identifier's thread (pt): one of the context, one in focus, the path followed."""
 
@@ -286,6 +320,11 @@ def _simulate(rgb: tuple[float, float, float], vision: str) -> tuple[float, floa
     m = MACHADO[vision]
     out = [min(1.0, max(0.0, sum(row[k] * rgb[k] for k in range(3)))) for row in m]
     return out[0], out[1], out[2]
+
+
+def from_paper(color: str) -> float:
+    """The OKLab distance x 100 of a colour from the paper's white: a fill under 6 does not print."""
+    return 100 * math.dist(_oklab(_linear(color)), _oklab(_linear(PAPER)))
 
 
 def cvd_distances(colors: dict[str, str] | None = None) -> dict[str, dict[tuple[str, str], float]]:

@@ -256,9 +256,9 @@ REDUCE = (None, "min", "max", "sum", "mean", "count", "range")
 class Source:
     """Where a raw number lies: a file (relative to `root`, "repository" or "data") and a path inside it.
 
-    For a table (`.tsv`, `.csv`) the path is ``{"where": {column: value, ...}, "column": name or [names],
+    For a table (`.tsv`, `.csv`) the path is ``{"where": {column: value or [values], ...}, "column": name or [names],
     "reduce": None | "min" | "max" | "sum" | "mean" | "count" | "range", "divide_by": name}``: the rows whose
-    columns equal the values given (compared as text); without `reduce` exactly one row, and the value of its column
+    columns equal the values given (compared as text; a list: any of its values); without `reduce` exactly one row, and the value of its column
     (several columns: a list); with `reduce` the column's values over the rows reduced (`count` counts the rows,
     `range` gives [min, max]); with `divide_by` the sum of the column over the rows divided by the sum of that column.
     For a JSON file the path is a list of keys and indices.
@@ -301,13 +301,14 @@ def read_source(full: str | os.PathLike, path: Any) -> Any:
     if full.endswith((".tsv", ".csv")):
         if not isinstance(path, dict) or "column" not in path:
             raise ValueError(f"the path into a table names a column: {path!r}")
-        where = {k: str(v) for k, v in (path.get("where") or {}).items()}
+        where = {k: [str(x) for x in v] if isinstance(v, list) else [str(v)]
+                 for k, v in (path.get("where") or {}).items()}
         how = path.get("reduce")
         if how not in REDUCE:
             raise ValueError(f"no reduction {how!r}")
         with open(full, newline="", encoding="utf-8") as fh:
             rows = [r for r in csv.DictReader(fh, delimiter="\t" if full.endswith(".tsv") else ",")
-                    if all(r.get(k) == v for k, v in where.items())]
+                    if all(r.get(k) in v for k, v in where.items())]
         if not rows:
             raise ValueError(f"no row of {os.path.basename(full)} has {where}")
         columns = path["column"] if isinstance(path["column"], list) else [path["column"]]
@@ -391,7 +392,8 @@ class Registry:
     def tsv(self, key: str, file: str, fmt: Format, *, column: str | list[str], where: dict[str, Any] | None = None,
             reduce: str | None = None, divide_by: str | None = None, root: str = "repository", note: str = "") -> Value:
         """`add` for a table: the rows `where` holds, their `column` (`Source`)."""
-        path: dict[str, Any] = {"where": {k: str(v) for k, v in (where or {}).items()}, "column": column}
+        path: dict[str, Any] = {"where": {k: [str(x) for x in v] if isinstance(v, (list, tuple)) else str(v)
+                                          for k, v in (where or {}).items()}, "column": column}
         if reduce:
             path["reduce"] = reduce
         if divide_by:

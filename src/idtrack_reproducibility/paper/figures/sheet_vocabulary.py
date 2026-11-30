@@ -1,5 +1,6 @@
 """The reference sheet of the figures' language: every glyph, the release axis with a path drawn on it, the palette
-with its meanings, the marks, the weights of line and the sizes of type, on one sheet of the text width.
+with its meanings, the marks, the weights of line, the sizes of type and the forms a panel may take, on one sheet of
+the text width.
 
 The release axis is the human one of the releases it shows: the years under it are the months Ensembl published those
 releases (`idtrack.releases`) and its assemblies the ones IDTrack's organism table gives each release
@@ -9,12 +10,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from idtrack_reproducibility.paper.figures import blank, style
+from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as vocabulary
 
 __all__ = ["draw"]
 
-HEIGHT = 6.25
+HEIGHT = 6.69
 ORGANISM = "homo_sapiens"
 SHOWN = (*range(48, 57), *range(74, 83), *range(94, 98), *range(113, 116))
 """The releases the axis of panel b shows: four stretches, so that it breaks three times and crosses two changes of
@@ -42,9 +43,10 @@ ROLES = {
     "external": "an external identifier or name, and a link inferred through one",
     "handoff": "a change of genome assembly",
 }
-GREYS = (("ink", style.INK, "text, the path followed, exact matching"),
-         ("secondary", style.SECONDARY, "ticks, notes, a thread of the context, other tools"),
-         ("muted", style.MUTED, "chance, anything unlinked"), ("hairline", style.HAIRLINE, "the one reference line"))
+GREYS = (("ink", style.INK, "text, the path followed, IDTrack"),
+         ("secondary", style.SECONDARY, "ticks, notes, a thread of the context, a careful route"),
+         ("muted", style.MUTED, "the usual route, chance, anything unlinked"),
+         ("hairline", style.HAIRLINE, "the one reference line"))
 
 
 def _axis_context():
@@ -64,14 +66,14 @@ def _axis_context():
 
 
 def _heading(fig, letter: str, title: str, top: float) -> None:
-    style.letter(fig, letter, 0.0, top)
-    fig.text(0.17 / style.WIDTH, top / fig.get_figheight(), title, fontsize=style.SIZE["title"],
+    style.letter(fig, letter, style.MARGIN, top)
+    fig.text((0.17 + style.MARGIN) / style.WIDTH, top / fig.get_figheight(), title, fontsize=style.SIZE["title"],
              fontweight="bold", va="top", ha="left", color=style.INK)
 
 
 def _glyphs(fig, top: float) -> float:
     _heading(fig, "a", "one glyph for each thing that can happen to an identifier", top)
-    rows, row = 6, 0.235
+    rows, row = 6, 0.2
     height = rows * row
     ax = blank(fig, 0.0, top - 0.2 - height, style.WIDTH, height, xlim=(0, style.WIDTH), ylim=(0, height))
     column = style.WIDTH / 2
@@ -125,9 +127,9 @@ def _path(fig, top: float) -> float:
 
 def _palette(fig, top: float) -> float:
     _heading(fig, "c", "four hues, each with one meaning, on warm greys; text is never coloured", top)
-    height = 1.12
+    height = 1.0
     ax = blank(fig, 0.0, top - 0.2 - height, style.WIDTH, height, xlim=(0, style.WIDTH), ylim=(0, height))
-    row = 0.2
+    row = 0.182
     for i, (meaning, hue) in enumerate(style.HUES.items()):
         y = height - (i + 0.5) * row
         ax.add_patch(_rect(0.12, y - 0.07, 0.42, 0.14, style.TINTS[meaning]))
@@ -153,44 +155,90 @@ def _rect(x, y, w, h, color, edge=None):
                      zorder=1)
 
 
-def _marks(fig, top: float) -> None:
+def _marks(fig, top: float) -> float:
     face = style.face().removesuffix(" TT")
-    _heading(fig, "d", f"marks, lines and type, in one face ({face})", top)
-    height = 0.82
+    _heading(fig, "d", f"marks, lines and type, in one face ({face}); a filled mark reads a list at its date", top)
+    height = 0.8
     ax = blank(fig, 0.0, top - 0.2 - height, style.WIDTH, height, xlim=(0, style.WIDTH), ylim=(0, height))
-    words = {"idtrack": "IDTrack", "service": "an Ensembl service", "exact": "exact matching", "chance": "chance",
-             "other": "another tool"}
-    for i, (route, mark) in enumerate(style.MARKS.items()):
-        y = height - 0.08 - i * 0.15
-        ax.plot([0.2], [y], marker=mark, markersize=3.6, markerfacecolor=style.SECONDARY,
-                markeredgecolor=style.PAPER, markeredgewidth=0.4, linestyle="none")
-        ax.text(0.32, y, words[route], fontsize=style.SIZE["note"], va="center", ha="left", color=style.SECONDARY)
+    words = {"idtrack": "IDTrack", "careful": "a careful route", "usual": "the usual route", "chance": "chance",
+             "other": "another route", "list": "a gene list (no route)"}
+    for i, route in enumerate(style.MARKS):
+        y = height - 0.07 - i * 0.132
+        vocabulary.mark(ax, 0.16, y, route, True, 3.4)
+        vocabulary.mark(ax, 0.28, y, route, False, 3.4)
+        ax.text(0.38, y, words[route], fontsize=style.SIZE["note"], va="center", ha="left", color=style.SECONDARY)
     lines = (("a thread of the context", style.THREAD["context"], style.SECONDARY),
              ("a thread in focus", style.THREAD["focus"], style.INK),
              ("the path followed", style.THREAD["path"], style.INK), ("axes and ticks", style.LINE, style.SECONDARY))
     for i, (name, lw, color) in enumerate(lines):
-        y = height - 0.08 - i * 0.15
-        ax.plot([1.55, 1.95], [y, y], color=color, linewidth=lw, solid_capstyle="butt")
-        ax.text(2.05, y, f"{name}, {lw:g} pt", fontsize=style.SIZE["note"], va="center", ha="left",
+        y = height - 0.07 - i * 0.132
+        ax.plot([1.72, 2.1], [y, y], color=color, linewidth=lw, solid_capstyle="butt")
+        ax.text(2.18, y, f"{name}, {lw:g} pt", fontsize=style.SIZE["note"], va="center", ha="left",
                 color=style.SECONDARY)
-    samples = (("a panel letter", style.LETTER, "bold"), ("a panel's title", style.SIZE["title"], "bold"),
-               ("an axis's label", style.SIZE["label"], "normal"), ("a tick's label", style.SIZE["tick"], "normal"),
+    ax.text(1.72, height - 0.07 - 4.4 * 0.132, "filled: the route reads the list at its date;\nopen: it does not",
+            fontsize=style.SIZE["note"], va="center", ha="left", color=style.SECONDARY, linespacing=1.15)
+    samples = (("a panel letter", style.LETTER, "bold"), ("a panel’s title", style.SIZE["title"], "bold"),
+               ("an axis’s label", style.SIZE["label"], "normal"), ("a tick’s label", style.SIZE["tick"], "normal"),
                ("a note", style.SIZE["note"], "normal"), ("the smallest annotation", style.SIZE["small"], "normal"))
     for i, (name, size, weight) in enumerate(samples):
-        y = height - 0.08 - i * 0.132
-        ax.text(3.45, y, f"{name}, {size:g} pt", fontsize=size, fontweight=weight, va="center", ha="left",
+        y = height - 0.07 - i * 0.132
+        ax.text(3.6, y, f"{name}, {size:g} pt", fontsize=size, fontweight=weight, va="center", ha="left",
                 color=style.INK if weight == "bold" else style.SECONDARY)
+    return top - 0.2 - height
+
+
+def _forms(fig, top: float) -> None:
+    """The forms of a panel, each as a schematic without data: rows of routes with an answer on another gene under
+    each bar, the ground with a tally and a range, a series, and an awaited panel."""
+    _heading(fig, "e", "the forms of a panel (schematics, no data): rows, the ground, a series, an awaited panel",
+             top)
+    bottom, height = top - 1.0, 0.5
+    ax = place(fig, 1.62, bottom + 0.22, 0.5, height)
+    vocabulary.rows(ax, [
+        vocabulary.Row("the usual route", "usual", 0.35, 0.06, dated=False, reading="today"),
+        vocabulary.Row("a careful route", "careful", 0.8, 0.12, dated=True, reading="dated"),
+        vocabulary.Row("IDTrack", "idtrack", 0.78, 0.12, dated=False, reading="every", bold=True,
+                       parts=((0.6, "record"), (0.18, "inferred")))],
+        limits=(0, 1), ticks=(0, 1), label_width=92, columns={"value": (20, "right"), "harm": (44, "another\ngene")})
+    ax = place(fig, 2.95, bottom + 0.22, 0.95, height)
+    ax.set_ylim(-0.1, 2.2)
+    ax.set_axis_off()
+    scale = vocabulary.ground(ax, 100, 110, y=-0.1, organism=None, years=False, labels="none")
+    ax.add_patch(_rect(scale.x(106) + 0.5, 0.0, scale.span[1] - scale.x(106) - 0.5, 1.0, style.TINTS["grey"]))
+    vocabulary.tally(ax, scale, 0.0, {101: 1, 104: 2}, {102: 1, 104: 3, 105: 1}, 0.19)
+    vocabulary.span(ax, scale, 102, 106, 1.6, color=style.MUTED, weight=0.7)
+    vocabulary.mark(ax, scale.x(104), 1.6, "list", True, 3.0)
+    ax.annotate("a list: its range and its\nbest release; under it, a tally", (scale.span[0], 2.2), xytext=(0, 1),
+                textcoords="offset points", ha="left", va="bottom", fontsize=style.SIZE["small"],
+                color=style.SECONDARY, annotation_clip=False, linespacing=1.05)
+    ax = place(fig, 4.12, bottom + 0.22, 0.36, height)
+    vocabulary.series(ax, [0, 1, 2, 3], [0.7, 0.75, 0.72, 0.8], "idtrack", True, size=2.6)
+    vocabulary.series(ax, [0, 1, 2, 3], [0.6, 0.5, 0.42, 0.35], "usual", False, size=2.6)
+    ax.set_ylim(0, 1)
+    ax.set_xticks([])
+    ax.set_yticks([0, 1])
+    ax.set_yticklabels(["0%", "100%"])
+    style.quiet(ax)
+    ax = place(fig, 4.58, bottom + 0.22, 0.52, height)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    vocabulary.awaiting(ax, "its\ntable")
+    ax = blank(fig, 0.0, bottom + 0.22, 0.4, height, xlim=(0, 0.4), ylim=(0, height))
+    vocabulary.sheet(ax, 0.2, height - 0.2)
+    ax.text(0.2, height - 0.4, "a gene list", fontsize=style.SIZE["small"], ha="center", va="top",
+            color=style.SECONDARY)
 
 
 def draw(repository: Path, data: Path | None = None):
     """The sheet."""
     fig = style.figure(HEIGHT)
     title = blank(fig, 0.0, HEIGHT - 0.22, style.WIDTH, 0.2)
-    title.text(0.0, 1.0, "the figures' language: a release axis, a thread for each identifier, a glyph for each event",
+    title.text(style.MARGIN / style.WIDTH, 1.0, "the figures' language: a release axis, a thread for each identifier, a glyph for each event",
                fontsize=style.SIZE["title"], fontweight="bold", va="top", ha="left", color=style.INK)
-    top = HEIGHT - 0.36
-    top = _glyphs(fig, top) - 0.14
-    top = _path(fig, top) - 0.16
-    top = _palette(fig, top) - 0.12
-    _marks(fig, top)
+    top = HEIGHT - 0.3
+    top = _glyphs(fig, top) - 0.1
+    top = _path(fig, top) - 0.2
+    top = _palette(fig, top) - 0.02
+    top = _marks(fig, top) - 0.08
+    _forms(fig, top)
     return fig
