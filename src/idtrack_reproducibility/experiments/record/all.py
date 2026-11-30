@@ -32,6 +32,7 @@ def main(argv=None):
     ap.add_argument("--steps", default=",".join(STEPS))
     ap.add_argument("--answers", default="idtrack-0.1.3")
     ap.add_argument("--only", default="")
+    ap.add_argument("--shard", default="1/1", help="joins only: the i-th of n shards of the releases R1")
     a = ap.parse_args(argv)
     steps = a.steps.split(",")
     t0 = time.time()
@@ -54,10 +55,11 @@ def main(argv=None):
         elif s == "agree":
             AG.run(h, answers, log)
         elif s == "joins":
-            PA.run(h, studied, answers, log, only={int(x) for x in a.only.split(",") if x} or None)
+            PA.run(h, studied, answers, log, only={int(x) for x in a.only.split(",") if x} or None, shard=a.shard)
         times[s] = round(time.time() - t)
         log(f"step {s} done in {times[s]} s")
-    with open(os.path.join(HI.out_dir("record", a.organism), f"run_{'_'.join(steps)}.json"), "w") as fo:
+    tag = "_".join(steps) + ("" if a.shard == "1/1" else "_" + a.shard.replace("/", "of"))
+    with open(os.path.join(HI.out_dir("record", a.organism), f"run_{tag}.json"), "w") as fo:
         json.dump(dict(organism=a.organism, target=a.target, steps=times, seconds=round(time.time() - t0),
                        peak_rss_gb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6, 2),
                        tier2_events=dict(h.tier2().events) if hasattr(h, "_tier2") else None), fo, indent=1)

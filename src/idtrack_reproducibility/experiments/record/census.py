@@ -35,6 +35,16 @@ def holders(h):
     return out
 
 
+def timing(periods):
+    """(concurrent, handover): two of the lineages (or place clusters) held the name at one release; one of them
+    held it only after another had stopped holding it (the name passed from one gene to another)."""
+    held = collections.Counter(r for rr in periods.values() for r in rr)
+    conc = int(any(n > 1 for n in held.values()))
+    spans = sorted((min(rr), max(rr)) for rr in periods.values())
+    hand = int(any(b[0] > a[1] for i, a in enumerate(spans) for b in spans[i + 1:]))
+    return conc, hand
+
+
 def cut(text, n=1500):
     return text if len(text) <= n else text[:n] + " ..."
 
@@ -72,7 +82,7 @@ def place_clusters(h, comps):
                     break
             if joined:
                 parent[find(b)] = find(a)
-    return len({find(k) for k in keys}), undecided
+    return len({find(k) for k in keys}), undecided, {k: find(k) for k in keys}
 
 
 def run(h, log=print):
@@ -97,9 +107,18 @@ def run(h, log=print):
             continue
         comps = {c: [(x, min(rr)) for x, rr in xs] + [(x, max(rr)) for x, rr in xs if len(rr) > 1] for c, xs in by.items()}
         if k <= MAX_PLACE_PAIRS:
-            kp, undecided = place_clusters(h, comps)
+            kp, undecided, part = place_clusters(h, comps)
         else:
-            kp, undecided = "", 2  # not compared: more lineages than MAX_PLACE_PAIRS (family labels)
+            kp, undecided, part = "", 2, None  # not compared: more lineages than MAX_PLACE_PAIRS (family labels)
+        periods = {c: set().union(*(set(rr) for _, rr in xs)) for c, xs in by.items()}
+        conc, hand = timing(periods)
+        if part is not None:
+            pp = collections.defaultdict(set)
+            for c, root in part.items():
+                pp[root] |= periods[c]
+            conc_p, hand_p = timing(pp)
+        else:
+            conc_p, hand_p = "", ""
         dbs = sorted({h.display_db(r).get(x, "") or "-" for xs in by.values() for x, rr in xs for r in (min(rr), max(rr))})
         first = sorted(by.values(), key=lambda xs: min(min(rr) for _, rr in xs))
         desc = " | ".join(",".join(f"{x}[{span(rr)}]" for x, rr in sorted(xs, key=lambda t: min(t[1]))) for xs in first)
@@ -107,6 +126,7 @@ def run(h, log=print):
         census.append(dict(organism=h.org, symbol=s, name_class=HI.name_class(s), family_label=int(bool(set(dbs) & LABEL_DBS)),
                            lineages_by_record=k,
                            lineages_by_record_and_place=kp, place_undecided=int(undecided),
+                           concurrent=conc, handover=hand, concurrent_by_place=conc_p, handover_by_place=hand_p,
                            ids=sum(len(xs) for xs in by.values()), biotypes=",".join(bt), display_dbs=",".join(dbs),
                            first_release=min(min(rr) for xs in by.values() for _, rr in xs),
                            holders=desc))
@@ -177,7 +197,7 @@ def run(h, log=print):
 
 
 CENSUS_COLS = ["organism", "symbol", "name_class", "family_label", "lineages_by_record", "lineages_by_record_and_place",
-               "place_undecided", "ids", "biotypes", "display_dbs", "first_release", "holders"]
+               "place_undecided", "concurrent", "handover", "concurrent_by_place", "handover_by_place", "ids", "biotypes", "display_dbs", "first_release", "holders"]
 # A name Ensembl files under a database of RNA families (Rfam's family names, miRBase's) at a release where it named the
 # gene is a family label (Y_RNA, U6, Metazoa_SRP), not a gene's symbol: counted apart in the distributions.
 LABEL_DBS = {"RFAM", "miRBase"}

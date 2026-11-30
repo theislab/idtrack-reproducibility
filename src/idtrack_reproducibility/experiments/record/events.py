@@ -34,10 +34,11 @@ CONTRA_RULES = {
     "equal_scores_to_several": "an id mapped in one session to two or more other ids at identical scores, none to itself",
     "returned_after_retirement": "an id that the gene sets list again after a release that did not list it",
     "mito_nuclear_step": "a step between the mitochondrial genome and a nuclear sequence (rule no_mito_nuclear_step)",
-    "chromosome_changed_same_assembly": "an id on another chromosome at the next release of the same assembly",
-    "strand_changed_same_assembly": "an id on the other strand at the next release of the same assembly",
-    "moved_same_version": "an id.version whose sequence, strand or coordinates differ between two releases of one assembly",
-    "biotype_changed_same_version": "an id.version whose biotype differs between two releases (renames of biotypes included)",
+    "chromosome_changed_same_assembly": "a primary gene on another sequence at the next release of the same assembly",
+    "strand_changed_same_assembly": "a primary gene on the other strand at the next release of the same assembly",
+    "moved_same_version": "a primary id.version whose sequence, strand or coordinates differ at the next release of one assembly",
+    "biotype_changed_same_version": "an id.version whose biotype moves to another biotype group between two releases",
+    "biotype_renamed_same_version": "an id.version whose biotype changes within its group (lincRNA to lncRNA and the like)",
 }
 
 
@@ -175,7 +176,7 @@ def contradictions(h, ev):
         if h.assembly.get(p) != h.assembly.get(r):
             continue
         gp, g = h.genes[p], h.genes[r]
-        for x in set(gp) & set(g):
+        for x in h.primary[p] & h.primary[r]:  # the primary assembly on both sides (patch sequences are renamed)
             a, b = gp[x], g[x]
             if a["seqname"] != b["seqname"]:
                 found["chromosome_changed_same_assembly"].append((x, f"{p} {a['seqname']} -> {r} {b['seqname']}"))
@@ -185,7 +186,8 @@ def contradictions(h, ev):
                 if (a["seqname"], a["strand"], a["start"], a["end"]) != (b["seqname"], b["strand"], b["start"], b["end"]):
                     found["moved_same_version"].append((f"{x}.{a['gene_version']}", f"{p} -> {r}"))
                 if a["gene_biotype"] != b["gene_biotype"]:
-                    found["biotype_changed_same_version"].append(
+                    same_group = HI.biotype_group(a["gene_biotype"]) == HI.biotype_group(b["gene_biotype"])
+                    found["biotype_renamed_same_version" if same_group else "biotype_changed_same_version"].append(
                         (f"{x}.{a['gene_version']}", f"{p} {a['gene_biotype']} -> {r} {b['gene_biotype']}"))
     return found
 

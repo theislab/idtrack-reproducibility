@@ -199,7 +199,7 @@ def run(h, studied, log=print):
     fi = os.path.join(d, "fates_ids.tsv.gz")
     fs = os.path.join(d, "fates_symbols.tsv.gz")
     import gzip
-    oi, os_ = gzip.open(fi + ".tmp", "wt"), gzip.open(fs + ".tmp", "wt")
+    oi, os_ = gzip.open(fi + ".tmp", "wt", compresslevel=1), gzip.open(fs + ".tmp", "wt", compresslevel=1)
     oi.write("\t".join(ID_COLS) + "\n")
     os_.write("\t".join(SYM_COLS) + "\n")
     for R in h.rels:

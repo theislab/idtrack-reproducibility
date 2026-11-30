@@ -355,19 +355,23 @@ class Pairs:
         return out, region, fold
 
 
-def run(h, studied, answers_dir=None, log=print, only=None):
+def run(h, studied, answers_dir=None, log=print, only=None, shard="1/1"):
+    """All pairs (or those among `only`); with `shard` i/n, the pairs whose R1 is the i-th of every n releases, into
+    files named `<name>.part<i>of<n>.tsv.gz` (readers take every part)."""
     d = HI.out_dir("joins", h.org)
+    si, sn = (int(x) for x in shard.split("/"))
+    suffix = "" if sn == 1 else f".part{si}of{sn}"
     upd = UP.load(h.org)
     P = Pairs(h, studied, answers_dir, upd)
     upd_by_rel = {u: {r: P.updated(u, r) for r in h.rels} for u in UP.UPDATERS if upd and upd.get(u)}
     t0 = time.time()
-    names = ("pairs.tsv.gz", "lists_alone.tsv.gz", "lists_alone_symbols.tsv.gz", "lines.tsv.gz")
-    fp, fa, fs, fl = (gzip.open(os.path.join(d, n + ".tmp"), "wt") for n in names)
+    names = tuple(f"{n}{suffix}.tsv.gz" for n in ("pairs", "lists_alone", "lists_alone_symbols", "lines"))
+    fp, fa, fs, fl = (gzip.open(os.path.join(d, n + ".tmp"), "wt", compresslevel=1) for n in names)
     for f, cols in ((fp, PAIR_COLS), (fa, ALONE_COLS), (fs, ALONE_SYM_COLS), (fl, LINE_COLS)):
         f.write("\t".join(cols) + "\n")
     n_pairs = 0
-    for r1 in h.rels:
-        if r1 >= h.T or (only and r1 not in only):
+    for i, r1 in enumerate(h.rels):
+        if r1 >= h.T or (only and r1 not in only) or i % sn != si - 1:
             continue
         cont = P.conts(r1)
         info = P.info(r1, cont, upd_by_rel)
@@ -386,7 +390,7 @@ def run(h, studied, answers_dir=None, log=print, only=None):
         f.close()
     for name in names:
         os.replace(os.path.join(d, name + ".tmp"), os.path.join(d, name))
-    with open(os.path.join(d, "run.json"), "w") as fo:
+    with open(os.path.join(d, f"run{suffix}.json"), "w") as fo:
         json.dump(dict(organism=h.org, target=h.T, pairs=n_pairs, seconds=round(time.time() - t0),
                        answers=os.path.basename(os.path.dirname(answers_dir)) if answers_dir else None,
                        updaters=sorted(upd_by_rel)), fo, indent=1)
@@ -398,10 +402,11 @@ def main(argv=None):
     ap.add_argument("--target", type=int, default=HI.TARGET)
     ap.add_argument("--answers", default="idtrack-0.1.3")
     ap.add_argument("--only", default="", help="comma-separated releases: only pairs among them (a quick look)")
+    ap.add_argument("--shard", default="1/1")
     a = ap.parse_args(argv)
     h = HI.History(a.organism, a.target)
     ans = os.path.join(HI.out_dir("record", "answers", a.answers, a.organism)) if a.answers else None
-    run(h, HI.Studied(h), ans, only={int(x) for x in a.only.split(",") if x} or None)
+    run(h, HI.Studied(h), ans, only={int(x) for x in a.only.split(",") if x} or None, shard=a.shard)
 
 
 if __name__ == "__main__":
