@@ -32,10 +32,11 @@ STEPS = [
          hours=0.5, measured="the store's index: 4 files, 181 MB in 2 minutes"),
     Step("fetch_geo", ".fetch", "the public deposits with their authors' labels, by the rule of sources.py",
          args=("geo", "--universe", UNIVERSE_DAY), writes=("derived/geo/frame.tsv", "raw/ftp.ncbi.nlm.nih.gov"),
-         after=("fetch_gencode",), fetches=True, memory_gb=4, hours=6,
+         after=("fetch_gencode",), fetches=True, memory_gb=11.5, hours=6,
          reads=(f"experiments/survey/records/universe_{UNIVERSE_DAY}.jsonl",),
-         measured="the pilot's first pass: 299 candidates listed, 7 accepted, 1.6 GB, about 70 minutes at one request "
-                  "every 2 s; memory not measured apart (a metadata table is read whole)"),
+         measured="the pilot's first pass: 299 candidates listed, 7 accepted, 1.6 GB of files, about 70 minutes at "
+                  "one request every 2 s; memory from a run on the stored files (getrusage of the process and its "
+                  "children): 9.1 GiB, 108 s"),
     Step("models", ".models", "each model's features, cell types and weights, by the classifier's own loader",
          writes=("derived/models/models.tsv",), after=("fetch_models",), env="exp_uc_models", memory_gb=2, hours=0.5,
          measured=_LOGIN),
