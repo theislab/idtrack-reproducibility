@@ -214,7 +214,7 @@ def graph_only(task, units, lines):
     u = units.set_index(["table", "row"])[["id", "id_db", "id_kind", "id_status", "name"]]
     both = both.join(u, how="left").reset_index()
     keep = ["table", "row", "id", "id_db", "id_kind", "id_status", "name", "answer", "class", "near_flag",
-            "read_release", "decided_by", "bridges", "from_databases", "answer_co", "class_co", "via"]
+            "read_release", "decided_by", "bridges", "from_databases", "answer_co", "class_co", "via_co"]
     go = both[(both["answer"] != "") & (both["answer_co"] == "")][keep].assign(task=task)
     oc = both[(both["answer"] == "") & (both["answer_co"] != "")][keep].assign(task=task)
     return go, oc
