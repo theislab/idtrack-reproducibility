@@ -1,0 +1,26 @@
+# The environment of the recount experiment (docs/experiments/recount.md): the aligner (STAR), the per-read assignment
+# to genes under each release's GTF (featureCounts of Subread), samtools, parallel gzip, and the Python of this package
+# with h5py to read the vendor's matrix and per-molecule files. IDTrack's answers are made in another environment (a
+# tree's, `tree_71690ab.yml`) and the symbol updaters in family G's R environment (`g_r.yml`).
+#   mamba env create -p <prefix> -f environments/exp_recount.yml
+#   <prefix>/bin/python -m pip install --no-deps -e .
+name: idtrack-exp-recount
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.13.18
+  - numpy=2.5.4
+  - pandas=3.1.1
+  - pyarrow=26.0.1
+  - scipy=1.18.1
+  - h5py=3.16.0
+  - requests=2.34.2
+  - pyyaml=6.0.3
+  - pytest=9.2.0
+  - setuptools=80.9.0
+  - pip
+  - star=2.7.11b
+  - subread=2.1.1
+  - samtools=1.24
+  - pigz=2.8

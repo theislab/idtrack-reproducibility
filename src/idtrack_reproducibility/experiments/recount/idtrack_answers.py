@@ -1,0 +1,53 @@
+"""IDTrack's routes for the recount experiment, in IDTrack's own environment (docs/experiments/recount.md, "Routes").
+
+    python idtrack_answers.py <graph file> <routes folder> <release a> <release b>
+
+Reads `<routes folder>/a_genes.tsv` (gene id of release a, the name a matrix holds) and writes, in the same folder:
+
+- `idtrack_strict.tsv`: each id asked at release a for release b with `allow_bridges=False` (recorded links only);
+- `idtrack.tsv`: the same with inferred links (`allow_bridges=True`, the default);
+- `idtrack_symbol.tsv`: the name asked at release a (the default arguments otherwise);
+
+each with `a_gene`, `answers` (the best answer's target genes without version, `;`-joined), `status`, `all` (every
+candidate's target). It imports only IDTrack and the standard library, so that it runs in a tree's environment, and
+nothing of this package, so that the expensive tables never depend on IDTrack's tree.
+"""
+import csv
+import json
+import os
+import sys
+import time
+
+
+def main(graph, folder, a, b):
+    import idtrack
+    t0 = time.time()
+    api = idtrack.API.load(graph)
+    load_seconds = round(time.time() - t0, 1)
+    with open(os.path.join(folder, "a_genes.tsv")) as fh:
+        rows = list(csv.DictReader(fh, delimiter="\t"))
+    ids = [r["a_gene"] for r in rows]
+    names = [r["name"] for r in rows]
+    import subprocess
+    src = os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__)))
+    git = subprocess.run(["git", "-C", src, "describe", "--tags", "--always", "--dirty"], capture_output=True, text=True)
+    meta = dict(idtrack=getattr(idtrack, "__version__", ""), idtrack_source=git.stdout.strip() or None,
+                graph=os.path.basename(graph), graph_load_seconds=load_seconds, a=a, b=b, genes=len(ids))
+    for route, queries, bridges in (("idtrack_strict", ids, False), ("idtrack", ids, True),
+                                    ("idtrack_symbol", names, True)):
+        t0 = time.time()
+        res = api.convert_many(queries, from_release=a, to_release=b, allow_bridges=bridges)
+        with open(os.path.join(folder, f"{route}.tsv"), "w", newline="") as fh:
+            w = csv.writer(fh, delimiter="\t", lineterminator="\n")
+            w.writerow(["a_gene", "answers", "status", "all"])
+            for g, r in zip(ids, res):
+                best = sorted({x.split(".")[0] for x in r.targets("best")})
+                every = sorted({x.split(".")[0] for x in r.targets("all")})
+                w.writerow([g, ";".join(best), r.status, ";".join(every)])
+        meta[f"{route}_seconds"] = round(time.time() - t0, 1)
+    with open(os.path.join(folder, "idtrack_meta.json"), "w") as fh:
+        json.dump(meta, fh, indent=1)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]))

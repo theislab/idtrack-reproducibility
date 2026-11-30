@@ -1,0 +1,7 @@
+# The classes of the recount experiment's truth table (docs/experiments/recount.md, "Classes"). Fixed before any
+# full run; the sha256 of this file is written into every truth table's summary and into the document.
+[classes]
+min_molecules = 20      # a gene of the older release is judged when it has at least this many molecules in a library
+one_gene_share = 0.8    # one gene: at least this share of its molecules go to one gene of the newer release
+split_share = 0.2       # split: two or more genes of the newer release get at least this share each
+nowhere_share = 0.8     # nowhere: at least this share are assigned to no gene at the newer release

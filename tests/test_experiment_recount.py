@@ -1,0 +1,333 @@
+"""The recount experiment's code on small invented cases (no reads, no aligner, no network)."""
+import gzip
+import json
+import os
+
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+
+from idtrack_reproducibility.experiments.recount import assign as AS
+from idtrack_reproducibility.experiments.recount import barcodes as BC
+from idtrack_reproducibility.experiments.recount import gtf as G
+from idtrack_reproducibility.experiments.recount import molecules as MO
+from idtrack_reproducibility.experiments.recount import routes as RT
+from idtrack_reproducibility.experiments.recount import score as SC
+from idtrack_reproducibility.experiments.recount import sources as S
+from idtrack_reproducibility.experiments.recount import store as STO
+from idtrack_reproducibility.experiments.recount import truth as TR
+
+# ---------- barcodes ----------
+
+
+def test_umi_code_round_trip():
+    for u in ("AAAAAAAAAAAA", "ACGTACGTACGT", "TTTTTTTTTTTT"):
+        assert BC.umi_text(BC.umi_code(u), 12) == u
+    assert BC.umi_code("ACGNACGTACGT") == -1
+    key = BC.molecule_key([5], [BC.umi_code("ACGTACGTACGT")])
+    cb, umi = BC.split_key(key)
+    assert cb[0] == 5 and BC.umi_text(int(umi[0]), 12) == "ACGTACGTACGT"
+
+
+def test_barcode_correction_by_posterior():
+    c = BC.Corrector(["AAAA", "AAAC", "CCCC"])
+    for _ in range(99):
+        c.count("AAAA")
+    c.count("AAAC")
+    assert c.correct("AAAA", "IIII") == (0, "exact")
+    # one substitution from AAAA (and from AAAC): AAAA's prior (100) outweighs AAAC's (2)
+    assert c.correct("AAAG", "IIII") == (0, "corrected")
+    # equally likely candidates: neither reaches the confidence
+    c2 = BC.Corrector(["AAAA", "AAAC"])
+    assert c2.correct("AAAG", "IIII") == (-1, "none")
+    # no candidate one substitution away
+    assert c.correct("GGGG", "IIII") == (-1, "none")
+    # an N is a certain misread
+    assert c.correct("CCCN", "IIII") == (2, "corrected")
+
+
+# ---------- GTF ----------
+
+GTF = """#!genome-build test
+1\tx\tgene\t100\t400\t.\t+\t.\tgene_id "G1"; gene_version "2"; gene_name "A"; gene_biotype "protein_coding";
+1\tx\ttranscript\t100\t400\t.\t+\t.\tgene_id "G1"; transcript_id "T1"; gene_biotype "protein_coding"; transcript_biotype "protein_coding";
+1\tx\texon\t100\t200\t.\t+\t.\tgene_id "G1"; transcript_id "T1";
+1\tx\texon\t300\t400\t.\t+\t.\tgene_id "G1"; transcript_id "T1";
+1\tx\texon\t180\t250\t.\t+\t.\tgene_id "G1"; transcript_id "T2";
+1\tx\tgene\t1000\t1100\t.\t-\t.\tgene_id "G2"; gene_version "1"; gene_name "A"; gene_biotype "lincRNA";
+1\tx\ttranscript\t1000\t1100\t.\t-\t.\tgene_id "G2"; transcript_id "T3"; gene_biotype "lincRNA"; transcript_biotype "lincRNA";
+1\tx\texon\t1000\t1100\t.\t-\t.\tgene_id "G2"; transcript_id "T3";
+1\tx\tgene\t2000\t2100\t.\t+\t.\tgene_id "G3"; gene_version "1"; gene_biotype "snRNA";
+1\tx\ttranscript\t2000\t2100\t.\t+\t.\tgene_id "G3"; transcript_id "T4"; gene_biotype "snRNA"; transcript_biotype "snRNA";
+1\tx\texon\t2000\t2100\t.\t+\t.\tgene_id "G3"; transcript_id "T4";
+1\tx\tgene\t3000\t3100\t.\t+\t.\tgene_id "G4"; gene_version "1"; gene_name "RT"; gene_biotype "protein_coding";
+1\tx\ttranscript\t3000\t3100\t.\t+\t.\tgene_id "G4"; transcript_id "T5"; gene_biotype "protein_coding"; transcript_biotype "protein_coding"; tag "readthrough_transcript";
+1\tx\texon\t3000\t3100\t.\t+\t.\tgene_id "G4"; transcript_id "T5";
+"""
+
+
+@pytest.fixture
+def gtf_file(tmp_path):
+    p = tmp_path / "t.gtf.gz"
+    with gzip.open(p, "wt") as fh:
+        fh.write(GTF)
+    return str(p)
+
+
+def test_genes_and_exons(gtf_file):
+    g = G.genes(gtf_file)
+    assert list(g["gene_id"]) == ["G1", "G2", "G3", "G4"]
+    assert list(g["gene_name"]) == ["A", "A", "", "RT"]
+    e = G.exons(gtf_file)
+    g1 = e[e["gene_id"] == "G1"].sort_values("start")
+    assert list(zip(g1["start"], g1["end"])) == [(100, 250), (300, 400)]  # 100-200 and 180-250 merged
+
+
+def test_vendor_filters(gtf_file):
+    assert G.vendor_2018(gtf_file) == {"G1", "G2", "G4"}
+    # 2020: lincRNA counts as lncRNA before release 99; a readthrough transcript does not keep its gene
+    assert G.vendor_2020(gtf_file) == {"G1", "G2"}
+
+
+def test_make_unique():
+    assert G.make_unique(["AB", "BC", "AB", "AB", "", ""]) == ["AB", "BC", "AB-1", "AB-2", "", ""]
+    assert G.make_unique(["AB", "AB-1", "AB"]) == ["AB", "AB-1", "AB-2"]
+
+
+# ---------- assignment and molecules ----------
+
+
+def test_parse_core(tmp_path):
+    k = lambda cb, umi: (cb << BC.UMI_BITS) | umi  # noqa: E731
+    core = tmp_path / "x.bam.featureCounts"
+    core.write_text("0_3_7\tAssigned\t1\tG1\n1_3_7\tAssigned\t2\tG1,G2\n2_4_1\tUnassigned_NoFeatures\t-1\tNA\n")
+    out = str(tmp_path / "a.parquet")
+    assert AS.parse_core(str(core), out) == 3
+    t = pq.read_table(out).to_pandas()
+    assert list(t["serial"]) == [0, 1, 2]
+    assert list(t["key"]) == [k(3, 7), k(3, 7), k(4, 1)]
+    assert list(t["genes"].astype(object))[:2] == ["G1", "G1,G2"] and pd.isna(t["genes"].iloc[2])
+
+
+def test_assign_rules_are_stated():
+    for rule in AS.RULES:
+        cmd = AS.command("x.bam", "x.gtf", rule, "w", 2)
+        assert "-O" in cmd and cmd[cmd.index("-s") + 1] == ("2" if rule in AS.ANTISENSE else "1")
+    assert AS.RULES["exon50"][AS.RULES["exon50"].index("--fracOverlap") + 1] == "0.5"
+
+
+def test_read_classes(tmp_path):
+    def w(name, genes):
+        p = str(tmp_path / f"{name}.parquet")
+        pq.write_table(pa.table({"serial": pa.array(range(4), pa.int64()), "key": pa.array([1, 1, 2, 3], pa.int64()),
+                                 "genes": pa.array(genes, pa.string())}), p)
+        return p
+    out = str(tmp_path / "c.parquet")
+    counts = AS.read_classes(w("e", ["G1", None, None, None]), w("g", ["G1", "G1", None, None]),
+                             w("a", [None, None, "G2", None]), out)
+    assert counts == dict(exonic=1, intronic=1, antisense=1, intergenic=1)
+    assert list(pq.read_table(out).column("class").to_pylist()) == ["exonic", "intronic", "antisense", "intergenic"]
+
+
+def _reads(rows):
+    return pa.table({"key": pa.array([r[0] for r in rows], pa.int64()),
+                     "genes": pa.array([r[1] for r in rows], pa.string())})
+
+
+def test_molecule_rule():
+    t = MO.from_reads(_reads([
+        (1, "G1"), (1, "G1"), (1, "G2"), (1, None),  # one: G1 (2 votes over 1)
+        (2, "G1"), (2, "G2"),  # several: tie
+        (3, None), (3, None),  # none
+        (4, "G1,G2"), (4, "G1,G2"), (4, "G2,G3"),  # several: the set most multi-gene reads hold
+        (5, "G3"), (5, "G1,G3"),  # one: single-gene reads decide
+    ])).to_pandas().set_index("key")
+    assert t.loc[1, "status"] == "one" and t.loc[1, "genes"] == "G1" and t.loc[1, "n_support"] == 2
+    assert t.loc[1, "n_reads"] == 4
+    assert t.loc[2, "status"] == "several" and t.loc[2, "genes"] == "G1;G2"
+    assert t.loc[3, "status"] == "none" and t.loc[3, "genes"] == ""
+    assert t.loc[4, "status"] == "several" and t.loc[4, "genes"] == "G1;G2"
+    assert t.loc[5, "status"] == "one" and t.loc[5, "genes"] == "G3"
+
+
+def test_molecule_filter_removes_genes_only():
+    t = MO.from_reads(_reads([(1, "G1,G2"), (1, "G2"), (2, "G2")]), drop={"G2"}).to_pandas().set_index("key")
+    assert t.loc[1, "status"] == "one" and t.loc[1, "genes"] == "G1"
+    assert t.loc[2, "status"] == "none"
+
+
+def test_call_cells():
+    keys = BC.molecule_key(np.repeat([0, 1, 2], [1000, 900, 50]), np.arange(1950))
+    idx, n = MO.call_cells(keys, expected=2)
+    assert list(idx) == [0, 1]
+
+
+# ---------- truth, routes, scores ----------
+
+
+def _mol(path, rows):
+    pq.write_table(pa.table({"key": pa.array([r[0] for r in rows], pa.int64()),
+                             "status": [r[1] for r in rows], "genes": [r[2] for r in rows],
+                             "n_reads": pa.array([1] * len(rows), pa.int32()),
+                             "n_support": pa.array([1] * len(rows), pa.int32())}), path)
+
+
+@pytest.fixture
+def truth_case(tmp_path):
+    # gene X: 20 molecules to Y (renamed); gene S: 10 to S1, 10 to S2 (split); gene N: 20 to none; gene K: 18 kept,
+    # 2 to several; gene M: 11 to M, 6 none, 3 to Q (mixed)
+    a, b = [], []
+    k = 0
+
+    def add(ga, sb, gb, n):
+        nonlocal k
+        for _ in range(n):
+            a.append((k, "one", ga))
+            b.append((k, sb, gb))
+            k += 1
+    add("X", "one", "Y", 20)
+    add("S", "one", "S1", 10)
+    add("S", "one", "S2", 10)
+    add("N", "none", "", 20)
+    add("K", "one", "K", 18)
+    add("K", "several", "K;Z", 2)
+    add("M", "one", "M", 11)
+    add("M", "none", "", 6)
+    add("M", "one", "Q", 3)
+    a.append((k, "none", "")), b.append((k, "one", "W"))
+    pa_, pb = str(tmp_path / "a.parquet"), str(tmp_path / "b.parquet")
+    _mol(pa_, a)
+    _mol(pb, b)
+    out = str(tmp_path / "truth")
+    TR.write(pa_, pb, None, out)
+    return out
+
+
+def test_truth_classes(truth_case):
+    cl = pd.read_csv(os.path.join(truth_case, "classes.tsv"), sep="\t", keep_default_na=False).set_index("a_gene")
+    assert cl.loc["X", "class"] == "one_gene" and cl.loc["X", "top_gene"] == "Y"
+    assert cl.loc["S", "class"] == "split"
+    assert cl.loc["N", "class"] == "nowhere"
+    assert cl.loc["K", "class"] == "one_gene" and cl.loc["K", "top_gene"] == "K"
+    assert cl.loc["M", "class"] == "mixed"
+    s = json.load(open(os.path.join(truth_case, "summary.json")))
+    assert s["molecules_a_one"] == 100 and s["molecules_a_none"] == 1
+    assert s["fate_of_a_one"] == dict(kept_same_id=29, another_gene=43, several=2, none=26)
+    assert s["thresholds"]["min_molecules"] == 20 and len(s["thresholds_sha256"]) == 64
+
+
+def test_scores(truth_case, tmp_path):
+    routes = tmp_path / "routes"
+    routes.mkdir()
+    RT.write("exact_id", {"X": [], "S": [], "N": [], "K": ["K"], "M": ["M"]}, str(routes))
+    RT.write("renamer", {"X": ["Y"], "S": ["S1", "S2"], "N": ["N"], "K": ["K"], "M": ["Q"]}, str(routes))
+    allf = SC.write(truth_case, str(routes))
+    out = allf[allf["fold"] == "both"].set_index("route")
+    assert set(allf["fold"]) == {"open", "both"}
+    e = out.loc["exact_id"]
+    assert (e["right"], e["another_gene"], e["placed_no_gene"]) == (29, 3, 8)
+    assert (e["dropped_had_gene"], e["dropped_no_gene"]) == (40, 20)
+    r = out.loc["renamer"]
+    assert (r["right"], r["another_gene"]) == (20 + 18 + 3, 11)
+    assert r["genes_answered_several"] == 1 and r["genes_several_with_top"] == 1
+    o = out.loc["oracle"]
+    assert o["right"] == 20 + 10 + 18 + 11 and o["right"] >= r["right"]
+    beyond = pd.read_csv(os.path.join(truth_case, "beyond_relabelling.tsv"), sep="\t").set_index("a_gene")
+    assert beyond.loc["N", "beyond"] == 20 and beyond.loc["S", "beyond"] == 10 and "X" not in beyond.index
+
+
+def test_fold_is_the_salted_hash():
+    import hashlib
+    for g in ("ENSG00000000003", "ENSG00000141510", "X"):
+        h = int(hashlib.sha256(("idtrack-fold-2026-11-30:" + g).encode()).hexdigest()[:8], 16)
+        assert TR.fold(g) == ("sealed" if h % 2 else "open")
+    assert {TR.fold(f"ENSG{i:011d}") for i in range(20)} == {"open", "sealed"}
+
+
+def test_idtrack_routes_scored_on_the_open_half_only(truth_case, tmp_path):
+    routes = tmp_path / "r2"
+    routes.mkdir()
+    RT.write("idtrack", {g: [g] for g in "XSNKM"}, str(routes))
+    out = SC.write(truth_case, str(routes))
+    assert set(out.loc[out["route"] == "idtrack", "fold"]) == {"open"}
+    genes = pd.read_csv(os.path.join(truth_case, "genes_idtrack.tsv"), sep="\t")
+    assert set(genes["fold"]) <= {"open"}
+    assert len(genes) == sum(TR.fold(g) == "open" for g in "XSNKM")
+
+
+def test_routes_exact_and_overlap():
+    ga = pd.DataFrame(dict(gene_id=["G1", "G2", "G3"], gene_name=["A", "BX", ""], order=[0, 1, 2]))
+    gb = pd.DataFrame(dict(gene_id=["G1", "H2", "H3"], gene_name=["Z", "BX", "BX"], order=[0, 1, 2]))
+    assert RT.exact_id(ga, gb) == {"G1": ["G1"], "G2": [], "G3": []}
+    assert RT.exact_symbol(ga, gb) == {"G1": [], "G2": ["H2"], "G3": []}
+    assert RT.by_symbol({"G1": "Z", "G2": "BX-1;Q"}, gb) == {"G1": ["G1"], "G2": ["H3"]}
+    assert RT.hybrid(RT.exact_id(ga, gb), RT.exact_symbol(ga, gb)) == {"G1": ["G1"], "G2": ["H2"], "G3": []}
+    ea = pd.DataFrame(dict(gene_id=["G1", "G1", "G2"], seqname="1", strand=["+", "+", "-"],
+                           start=[100, 300, 1000], end=[200, 400, 1100]))
+    eb = pd.DataFrame(dict(gene_id=["P", "Q", "R"], seqname="1", strand=["+", "+", "+"],
+                           start=[150, 190, 1000], end=[350, 400, 1100]))
+    ov = RT.overlap(ea, eb)
+    assert ov["G1"] == ["Q"]  # P: 51 + 51 = 102 bases; Q: 11 + 101 = 112 bases
+    assert ov["G2"] == []  # R is on the other strand
+
+
+# ---------- sources and the store ----------
+
+
+def test_addresses():
+    assert S.gtf_url("homo_sapiens", "GRCh38", 93).endswith("release-93/gtf/homo_sapiens/Homo_sapiens.GRCh38.93.gtf.gz")
+    assert S.genome_url("homo_sapiens", "GRCh37", 75).endswith("Homo_sapiens.GRCh37.75.dna.primary_assembly.fa.gz")
+    assert S.genome_url("homo_sapiens", "GRCh38", 115).endswith("Homo_sapiens.GRCh38.dna.primary_assembly.fa.gz")
+    assert S.store_path(S.LIBRARIES["pbmc_1k_v3"]["reads"]) == "vendor/3.0.0/pbmc_1k_v3/pbmc_1k_v3_fastqs.tar"
+
+
+def test_bsd_sum(tmp_path):
+    p = tmp_path / "f"
+    p.write_bytes(b"hello\n")
+    assert STO.bsd_sum(str(p)) == (36979, 1)  # `sum -r` of the same bytes
+
+
+class _Resp:
+    def __init__(self, status, body, headers):
+        self.status_code, self.body, self.headers = status, body, headers
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def iter_content(self, n):
+        yield self.body
+
+
+class _Session:
+    def __init__(self, body):
+        self.body, self.asked = body, []
+
+    def get(self, url, headers=None, stream=True, timeout=None):
+        self.asked.append(headers.get("Range"))
+        if headers.get("Range"):
+            start = int(headers["Range"].split("=")[1].rstrip("-"))
+            return _Resp(206, self.body[start:], {"Content-Range": f"bytes {start}-/{len(self.body)}"})
+        return _Resp(200, self.body, {"Content-Length": str(len(self.body))})
+
+
+def test_store_fetches_once_and_continues_a_part(tmp_path, monkeypatch):
+    monkeypatch.setattr(STO, "PAUSE", 0.0)
+    st = STO.Store(str(tmp_path / "raw"))
+    url = S.VENDOR + "/x/y.h5"
+    part = tmp_path / "raw" / "vendor" / "x" / "y.h5.part"
+    part.parent.mkdir(parents=True)
+    part.write_bytes(b"abc")
+    sess = _Session(b"abcdefgh")
+    p = st.fetch(url, session=sess)
+    assert open(p, "rb").read() == b"abcdefgh" and sess.asked == ["bytes=3-"]
+    assert not part.exists()
+    st.fetch(url, session=sess)  # complete: not asked again
+    assert sess.asked == ["bytes=3-"]
+    assert st.verify() == []
+    rows = st.rows()
+    assert len(rows) == 1 and rows[0]["status"] == "complete" and rows[0]["bytes"] == "8"
