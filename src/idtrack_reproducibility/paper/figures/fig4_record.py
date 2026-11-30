@@ -199,7 +199,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
 
 SITUATIONS = ((("split",), "the right copy among\nseveral recorded\nsuccessors"),
               (("content",), "the holder of a gene’s\ntranscripts at the\nrelease asked"),
-              (("record", "content"), "an id kept while its\ngene’s content moved\nto a new id"),
+              (("record", "content"), "an id kept while\nits gene’s content\nmoved to a new id"),
               (("place", "keys"), "an answer where\nthe record ends"))
 """The four situations in which the next version's engine is designed to name the right gene where a route through
 the record names a set, another gene or nothing: each labelled by the drawings of the statements it turns on (the
@@ -219,12 +219,12 @@ def situations(fig, src: Sources, top: float, bottom: float) -> None:
                     "the engine of the next\nversion, sealed half")
         for i, one in enumerate(kind):
             at = ax.transData.inverted().transform(ax.transAxes.transform(
-                (0.13 + i * 0.3 / (width - 0.1), 1.0 + 0.2 / (y - bottom - 0.4))))
+                (0.11 + i * 0.25 / (width - 0.1), 1.0 + 0.2 / (y - bottom - 0.4))))
             if one in D.STATEMENTS:
-                D.statement(ax, one, *at, size=0.8)
+                D.statement(ax, one, *at, size=0.7)
             else:
                 D.glyph(ax, one, *at, size=5.0, width=18)
-        fig.text((left + 0.2 + 0.3 * len(kind)) / style.WIDTH, (y - 0.03) / HEIGHT, words,
+        fig.text((left + 0.11 + 0.26 * len(kind)) / style.WIDTH, (y - 0.03) / HEIGHT, words,
                  fontsize=style.SIZE["small"], va="top", ha="left", color=style.INK, linespacing=1.1)
 
 

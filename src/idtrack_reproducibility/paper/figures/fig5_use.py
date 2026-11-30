@@ -53,7 +53,7 @@ def portal(fig, src: Sources, top: float, bottom: float) -> None:
         items = route_rows(src, POLICIES, routes, base={**MIGRATION, "half": "open"}, value="right_by_place",
                            harm="other_gene_at_place", of="ids")
     except sources.Awaited:
-        framed(fig, box[0] + 1.75, box[1], box[2] - 1.75 - 0.9, box[3], "the experiment portal", how["xlabel"])
+        framed(fig, box[0] + 1.95, box[1], box[2] - 1.95 - 0.9, box[3], "the experiment portal", how["xlabel"])
         return
     # a bar's fill is what its answers rest on, whichever route gave them: the routes that walk Ensembl's record
     # in its hue, and IDTrack's bar composed of the part that recorded links alone restore and what its inferred
@@ -62,8 +62,8 @@ def portal(fig, src: Sources, top: float, bottom: float) -> None:
     whole.parts = ((recorded.value, "record"), (max(whole.value - recorded.value, 0.0), "inferred"))
     whole.sub = f"{recorded.text.split(' of ')[0]} by recorded links alone"
     del items[-2]
-    ax = place(fig, box[0] + 1.75, box[1], box[2] - 1.75 - 0.9, box[3])
-    D.rows(ax, items, label_width=1.75 * 72 - 2, **how)
+    ax = place(fig, box[0] + 1.95, box[1], box[2] - 1.95 - 0.9, box[3])
+    D.rows(ax, items, label_width=1.95 * 72 - 2, **how)
     D.fills(fig, 3.85, y - 0.62, (("record", "answers that rest on\nEnsembl’s record"),
                                   ("inferred", "on an inferred link"),
                                   ("none", "a route that reads no history"),
