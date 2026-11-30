@@ -15,14 +15,27 @@ from idtrack_reproducibility.experiments.crossmodal.legacy import fetch as F
 TASK = "legacy"
 
 
-def _cohort_tables():
+def _cohort_tables(units):
+    """Per cohort, the compatible genes of the rows it judges (kept as `|`-bounded text, read by membership) and its
+    expressed genes."""
+    judged = dict(zip(units["row"], units["judging_cohort"]))
     comp, expr = {}, {}
     for c in F.COHORTS:
-        t = C.read_tsv(C.tables(TASK, f"truth_{c}.tsv.gz"))
-        comp[c] = {r: C.split(x) for r, x in zip(t["row"], t["compatible"])}
+        t = C.read_tsv(C.tables(TASK, f"truth_{c}.tsv.gz"), usecols=["row", "compatible"])
+        comp.update({r: f"|{x}|" for r, x in zip(t["row"], t["compatible"]) if judged.get(r) == c})
         with open(C.tables(TASK, f"expressed_{c}.txt")) as fh:
             expr[c] = {x.strip() for x in fh if x.strip()}
     return comp, expr
+
+
+class _Text:
+    """Membership in a `|`-bounded list of gene ids."""
+
+    def __init__(self, text):
+        self.text = text
+
+    def __contains__(self, g):
+        return f"|{g}|" in self.text
 
 
 def classify(answer, best, compatible, expressed):
@@ -43,7 +56,7 @@ def classify(answer, best, compatible, expressed):
 
 
 def verdicts(units, lines):
-    comp, expr = _cohort_tables()
+    comp, expr = _cohort_tables(units)
     with open(C.tables(TASK, "targets.txt")) as fh:
         targets = {x.strip() for x in fh if x.strip()}
     u = units.set_index(["table", "row"])
@@ -54,5 +67,5 @@ def verdicts(units, lines):
             out.append("undecided")
             continue
         c = x["judging_cohort"]
-        out.append(classify(C.split(ans) & targets, x["truth"], comp[c].get(row, frozenset()), expr[c]))
+        out.append(classify(C.split(ans) & targets, x["truth"], _Text(comp.get(row, "||")), expr[c]))
     return pd.Series(out, index=lines.index)

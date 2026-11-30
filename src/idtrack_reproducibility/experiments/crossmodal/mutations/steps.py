@@ -17,6 +17,10 @@ STEPS = [
     Step("mutations_routes", ".mutations.routes", "the routes without IDTrack and the questions to IDTrack",
          writes=("routes/mutations.tsv.gz", "queries/mutations.tsv.gz"), after=("mutations_units",), reads=TRUTH,
          memory_gb=1, hours=0.5, measured="job idtrack_ms_crossmodal_mutations_units (with units): 0.45 GB, 44 s"),
+    Step("mutations_breakdown", ".mutations.breakdown", "the classes by what a row carries (an id, or a symbol only) "
+         "and by the study's year", args=("{label}",), writes=("scores/{label}/mutations/breakdown.tsv",),
+         after=("mutations_score", "mutations_units"), package=True, memory_gb=2, hours=0.5,
+         measured="the pilot on the login node: under 2 GB, seconds"),
 ]
 
 SOURCES = [
@@ -27,4 +31,4 @@ SOURCES = [
      "where its large-file store lacks the table)", "stored", "the hub's files are curated and replaced in place"),
 ]
 
-DISK_GB = 0.45
+DISK_GB = 0.35  # the store's 309 MB and the units

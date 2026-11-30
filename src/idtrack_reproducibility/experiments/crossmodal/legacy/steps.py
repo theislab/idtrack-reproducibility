@@ -7,7 +7,7 @@ from idtrack_reproducibility.experiments.spine import Step
 ORGANISMS = ("homo_sapiens",)
 TRUTH = ("truth/homo_sapiens/ncbi", "truth/homo_sapiens/hgnc", "truth/homo_sapiens/core_xref",
          "truth/homo_sapiens/gtf")
-_UNITS = "job idtrack_ms_crossmodal_legacy_units (units and routes): MEASURED"
+_UNITS = "job idtrack_ms_crossmodal_legacy_units 44138878 (units and routes together): 7.9 GB, 14.5 minutes"
 
 STEPS = [
     Step("legacy_fetch", ".legacy.fetch", "the cohorts' legacy matrices and the harmonized matrices `uc_lncrna` lacks",
@@ -17,14 +17,14 @@ STEPS = [
     Step("legacy_units", ".legacy.units", "the legacy rows and their truth by the data, cohort by cohort",
          writes=("tables/legacy/units.tsv.gz", "tables/legacy/instrument.tsv", "tables/legacy/targets.txt",
                  "tables/legacy/truth_*.tsv.gz", "tables/legacy/expressed_*.txt"),
-         after=("legacy_fetch", "uc_lncrna:imports"), reads=TRUTH, cores=4, memory_gb=8, hours=1, measured=_UNITS),
+         after=("legacy_fetch", "uc_lncrna:imports"), reads=TRUTH, memory_gb=10, hours=0.5, measured=_UNITS),
     Step("legacy_routes", ".legacy.routes", "the routes without IDTrack and the questions to IDTrack",
          writes=("routes/legacy.tsv.gz", "queries/legacy.tsv.gz"), after=("legacy_units", "uc_lncrna:imports"),
-         reads=TRUTH, memory_gb=8, hours=0.5, measured=_UNITS),
+         reads=TRUTH, memory_gb=10, hours=0.5, measured=_UNITS),
     Step("legacy_biotype", ".legacy.biotype", "the rows only IDTrack or only the coalesced route answers, by biotype",
          args=("{label}",), writes=("scores/{label}/legacy/graph_only_biotype.tsv",), after=("legacy_score",),
          package=True, reads=("truth/homo_sapiens/gtf",), memory_gb=1, hours=0.5,
-         measured="the pilot on the login node: under 1 GB, seconds"),
+         measured="job idtrack_ms_crossmodal_legacy_score 44139302 (with the score): under 3 GB, seconds"),
 ]
 
 SOURCES = [
@@ -35,4 +35,4 @@ SOURCES = [
     ("xena/*", "UCSC Xena's GDC hub", "stored", "the hub may rebuild a matrix at the same address"),
 ]
 
-DISK_GB = 0.6
+DISK_GB = 0.8  # the store's 131 MB and the per-cohort truths' 620 MB
