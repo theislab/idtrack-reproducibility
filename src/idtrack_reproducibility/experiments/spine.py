@@ -838,6 +838,10 @@ def sources_markdown(names=None):
             word = "exact" if repro == "exact" else "from the stored responses only"
             out.append(f"| {n} | {source} (`{pat}`) | {word} | {why} | {len(mine):,} | "
                        f"{sum(int(r['bytes']) for r in mine) / 1e6:,.1f} |")
+    ins = [(n, f, what) for n in (names or experiment_names()) for f, what in getattr(declaration(n), "INPUTS", {}).items()]
+    if ins:
+        out += ["", "Inputs read by hand from stored texts, committed with the code and made by no step (`INPUTS`):", ""]
+        out += [f"- {n}: `src/{PACKAGE}/experiments/{n}/{f}`: {what}" for n, f, what in ins]
     return "\n".join(out)
 
 
@@ -1044,6 +1048,10 @@ def check_declarations(problems):
     for n in experiment_names():
         if not os.path.exists(os.path.join(HERE, n, "steps.py")):
             problems.append(("experiments", n, f"no steps.py (src/{PACKAGE}/experiments/{n}/steps.py)"))
+            continue
+        for f in getattr(declaration(n), "INPUTS", {}):
+            if not os.path.exists(os.path.join(HERE, n, f)):
+                problems.append(("experiments", n, f"its input {f} (INPUTS) is not in the package"))
     try:
         units()
     except SystemExit as e:

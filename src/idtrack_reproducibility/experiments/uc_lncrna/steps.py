@@ -5,9 +5,9 @@ they run one after another. Every step but `answers` and the steps after it is i
 
 `imports` moves into the store the files that earlier studies fetched (Europe PMC's two searches, Ensembl 115's
 transcript sequences, the hub's gene map of GENCODE 36), with their first fetch's record; where those studies'
-folders are not at hand, the same files come from the mirror of the stores (the committed manifest `sources.tsv`
-holds their addresses and checksums; Ensembl's and the hub's files can be fetched again byte for byte, the search
-pages only from the stored copies).
+folders are not at hand, it fetches Ensembl's and the hub's files from their addresses (archived files, the same
+bytes again), and the search pages, a search's answer of its day, come only from the mirror of the stores (the
+committed manifest `fetched.tsv` holds their addresses and checksums).
 
 Two tables of this package are read by hand from stored texts and are inputs, not outputs: `methods_reading.tsv`
 (the second reading of the methods of the seeded sample that `readings export` writes) and `published.tsv` (the
@@ -89,6 +89,18 @@ STEPS = [
          after=("score", "signature_scores", "readings_agree"), package=True, memory_gb=1, hours=0.5,
          measured=f"{_PILOT}: 5 s"),
 ]
+
+# Tables of this package read by hand from stored texts: inputs of the steps, made by no step.
+INPUTS = {
+    "methods_reading.tsv": "the second reading of the methods of the seeded sample (`readings export` writes the texts); "
+                           "read by `readings agree`",
+    "published.tsv": "the published hazard ratio of each chosen signature, read from its paper; read by `report`",
+}
+
+ENVIRONMENTS = {}
+
+# The store of record and the derived tables, as measured (1.4 GB in all).
+DISK_GB = 1.4
 
 PUBLISH = ("scores/{label}/headline.tsv", "scores/{label}/rates.tsv", "signatures/{label}/headline.tsv")
 

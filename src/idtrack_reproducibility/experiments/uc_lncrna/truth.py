@@ -30,7 +30,7 @@ import collections
 import csv
 import sys
 
-from idtrack_reproducibility.experiments.uc_lncrna import fold as F
+from idtrack_reproducibility.experiments import fold as F
 from idtrack_reproducibility.experiments.uc_lncrna import names as N
 from idtrack_reproducibility.experiments.uc_lncrna import paths as P
 
@@ -129,7 +129,7 @@ def main(argv=None):
     for (u, n), q in sorted(qs.items()):
         p = papers[u]
         rel, how = st.get(u, (None, "none"))
-        row = dict(unit=u, name=n, kind=q["kind"], in_abstract=q["in_abstract"], fold=F.fold(u),
+        row = dict(unit=u, name=n, kind=q["kind"], in_abstract=q["in_abstract"], fold=F.fold_or_none(u),
                    published=p["first_published"], year=p["year"],
                    era_release=N.era_release(p["first_published"], dates) or "", stated_release=rel or "",
                    stated_how=how, primer_genes="", primer_class="", primer_pairs=0, primer_agree="",

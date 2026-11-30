@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import pytest
 
-from idtrack_reproducibility.experiments.uc_lncrna import fold as F
+from idtrack_reproducibility.experiments import fold as F
 from idtrack_reproducibility.experiments.uc_lncrna import fulltext as FT
 from idtrack_reproducibility.experiments.uc_lncrna import names as N
 from idtrack_reproducibility.experiments.uc_lncrna import papers as PA
@@ -21,8 +21,8 @@ def test_fold_is_the_salted_hash():
     import hashlib
     for u in ("PMID:24651478", "PMID:1", "PMID:35154072"):
         h = int(hashlib.sha256(("idtrack-fold-2026-11-30:" + u).encode()).hexdigest()[:8], 16)
-        assert F.fold(u) == ("sealed" if h % 2 else "open")
-    assert F.fold("") == "none"
+        assert F.fold_or_none(u) == ("sealed" if h % 2 else "open")
+    assert F.fold_or_none("") == "none"
 
 
 def test_names_in_reads_clone_and_accession_names_only_whole():

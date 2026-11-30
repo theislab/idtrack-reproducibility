@@ -20,7 +20,7 @@ import json
 import re
 import sys
 
-from idtrack_reproducibility.experiments.uc_lncrna import fold as F
+from idtrack_reproducibility.experiments import fold as F
 from idtrack_reproducibility.experiments.uc_lncrna import paths as P
 
 DASH = re.compile("[‐‑‒–—−]")
@@ -57,7 +57,7 @@ def main(argv=None):
                 continue
             papers[u] = dict(unit=u, pmid=r.get("pmid") or "", pmcid=r.get("pmcid") or "", year=r.get("pubYear") or "",
                              first_published=r.get("firstPublicationDate") or "", cited=r.get("citedByCount") or 0,
-                             open_access=r.get("isOpenAccess") or "N", fold=F.fold(u), n_names=len(found),
+                             open_access=r.get("isOpenAccess") or "N", fold=F.fold_or_none(u), n_names=len(found),
                              title=clean(r.get("title")).replace("\t", " ").strip())
             names += [dict(unit=u, name=n, kind=k) for n, k in sorted(found.items())]
     import pandas as pd
