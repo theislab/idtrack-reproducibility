@@ -8,32 +8,44 @@ without grids but one hairline reference, legends without frames. Every figure i
 paper includes) and a PNG of 300 dpi beside it (`save`).
 
 Colour. Four hues, the web app's four step colours (idtrack-web `web/src/styles/tokens.css`, light theme), each with
-one meaning, the same in the paper as in the web app, on warm greys for ink, secondary text, muted marks and
-hairlines:
+one meaning, on warm greys for ink, secondary text, muted marks and hairlines:
 
-- `HISTORY` (blue): a recorded link of an identifier's history, as Ensembl records it: a new version, a replacement
-  (the identifier carried to another one), a retirement;
-- `EVENT` (orange): a split or a merge (one identifier becomes several, or several one), and a name that passes to
-  another gene (the swap);
-- `EXTERNAL` (green): an external identifier or name, and a link inferred through one;
+- `HISTORY` (blue): Ensembl's record of an identifier's history: a new version, a replacement, a merge or a split as
+  recorded, a retirement; a stretch of a path that the record carries; the part of a bar whose answers rest on it;
+- `EVENT` (orange): another gene: where an identifier or a name meets another gene (the knot of a split or a merge,
+  a name that passes to another gene) and, in a panel of data, an answer on another gene (`HARM`);
+- `EXTERNAL` (green): an identifier of another database or a name, and a link through one. Solid, it marks the
+  identifier or the name itself (a square, a tag, a tint); where it carries an identifier from one gene id to
+  another (an inferred link) it is dashed or hatched, never a solid stroke or fill;
 - `HANDOFF` (magenta): a change of genome assembly;
-- the greys (`INK`, `SECONDARY`, `MUTED`, `HAIRLINE`): exact matching, other tools, chance and anything unlinked.
+- the greys (`INK`, `SECONDARY`, `MUTED`, `HAIRLINE`): text, routes that read no history (exact matching, today's
+  table, an updater), other tools, chance and anything unlinked.
 
-Text is never coloured: what a mark means is told by the mark beside its words. Areas take the light tints of the hues
-(`TINTS`), and a tint keeps its hue's meaning: it is the ground of the thing that the hue's event happened to. The
-volumes of a shelf take two greys that alternate with the years (`SPINES`). Wherever several routes share an axis
-each has its own mark (`MARKS`), so that shade is never the only thing that tells two series apart.
+Text is never coloured: what a mark means is told by the mark beside its words. Things are objects and histories
+are ribbons: a gene list is a page, a release a volume on the shelf, a date a stamp, an answer an open record; an
+identifier's history is a ribbon on a lane (`RIBBON`, `LANE`), in the hue of what carries it (`RESTS`). On a thread
+of the context hue stays at the knots; on the path followed the ribbon itself takes the hue (the web app keeps hue
+at the knots throughout: the paper differs in this).
+
+Tints are grounds (`ground`): an area takes the light tint of a hue as the ground of the thing that the hue's event
+happened to, at `TINT_FLOOR` or more from the paper's white (so that it prints), and never alone: a word or a mark
+on the ground says the same, because under tritanopia the blue and the green tint are as close as their hues
+(`draw.tinted` records what says it; tests/test_paper.py holds that two neighbouring grounds of these two tints each
+carry their words). The volumes of a shelf take two greys that alternate with the years (`SPINES`). Wherever several
+routes share an axis each has its own mark (`MARKS`), so that shade is never the only thing that tells two series
+apart.
 
 In a panel of data the hues say what an answer rests on, never which route gave it:
 
-- a route is told by its mark and its grey (`MARKS`, `ROUTE_GREY`): the usual route a diamond in the muted grey, a
-  careful route a square in the secondary grey, IDTrack a circle in ink; a truth is no route and has no bar: it is
-  named in the panel's note, and the best any route can reach is a hairline with its value (`draw.rows`, `ceiling`);
+- a route is told by its mark (`MARKS`) and its label: the usual route a diamond, a careful route a square, IDTrack
+  a circle and a bold row; a truth is no route and has no bar: it is named in the panel's note, and the best any
+  route can reach is a hairline with its value (`draw.rows`, `ceiling`);
 - a mark is filled where the route reads the list at its date (a dated reading, a table of the list's own release, a
   deposit that states its release) and open where it does not (today's table, a reading without a release, a deposit
   that states none);
-- blue is the part of an answer that rests on Ensembl's record, green the part that rests on an inferred link or on
-  a name; a record is a solid stroke or fill, an inference a dashed stroke or a hatched fill;
+- a bar lies on a pale track the length of its axis, and its fill is what its answers rest on, whichever route gave
+  them: blue for every route that walks Ensembl's record, hatched green for the part on an inferred link, the
+  route's grey (`ROUTE_GREY`) for a route that reads no history;
 - orange (`HARM`) is an answer on another gene: drawn as a thin bar under a route's bar, on the bar's own scale,
   with its value in a column of its own;
 - magenta marks a change of genome assembly, on the release axis and on whatever crosses it.
@@ -70,11 +82,10 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib import font_manager  # noqa: E402
 from matplotlib.path import Path as Outline  # noqa: E402
 
-__all__ = ["BAND", "EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HARM", "HEIGHT", "HISTORY", "HUES", "INK", "LEAD",
-           "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "ROUTE_GREY", "SECONDARY", "SHEET", "SIZE", "SPINES",
-           "THREAD",
-           "TINTS", "WIDTH", "cvd_distances", "face", "figure", "from_paper", "letter", "quiet", "save", "tint",
-           "use"]
+__all__ = ["BAND", "EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HARM", "HEIGHT", "HISTORY", "HUES", "INK", "LANE",
+           "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "RESTS", "RIBBON", "ROUTE_GREY",
+           "SECONDARY", "SHADOW", "SHEET", "SIZE", "SPINES", "THREAD", "TINTS", "TINT_FLOOR", "WIDTH",
+           "cvd_distances", "face", "figure", "from_paper", "ground", "letter", "quiet", "save", "tint", "use"]
 
 POINTS_PER_INCH = 72.27
 """TeX's points per inch: the class states its lengths in TeX points (pt), matplotlib in PostScript points (bp)."""
@@ -96,11 +107,11 @@ PAPER = "#ffffff"
 """The ground of every figure."""
 
 HISTORY = "#2f5fd0"
-"""Blue: a recorded link of an identifier's history (Ensembl's record: a new version, a replacement, a retirement)."""
+"""Blue: Ensembl's record of an identifier's history (a new version, a replacement, a merge, a retirement)."""
 EVENT = "#c34a00"
-"""Orange: a split or a merge, and a name that passes to another gene (the swap)."""
+"""Orange: another gene (where an identifier or a name meets another gene; an answer on another gene)."""
 EXTERNAL = "#00805d"
-"""Green: an external identifier or name, and a link inferred through one."""
+"""Green: an identifier of another database or a name, and a link through one (dashed or hatched, never solid)."""
 HANDOFF = "#c0399a"
 """Magenta: a change of genome assembly."""
 HUES = {"history": HISTORY, "event": EVENT, "external": EXTERNAL, "handoff": HANDOFF}
@@ -113,18 +124,31 @@ def tint(color: str, strength: float) -> str:
     return "#" + "".join(f"{round(255 - strength * (255 - c)):02x}" for c in rgb)
 
 
-TINTS = {name: tint(hue, 0.16) for name, hue in HUES.items()} | {"grey": tint(MUTED, 0.22)}
+TINTS = {name: tint(hue, 0.17) for name, hue in HUES.items()} | {"grey": tint(MUTED, 0.26)}
 """Light tints of the hues and of the muted grey, for areas (a band, a bar's ground)."""
 
 HARM = EVENT
-"""An answer on another gene (harm): the orange of a name that passes to another gene."""
+"""An answer on another gene (harm): the orange of another gene."""
 BAND = tint(MUTED, 0.34)
 """The grey of a band behind the rows a panel speaks of, and of an awaited panel's ground: dark enough to print
 (`from_paper`)."""
 
 SPINES = (tint(MUTED, 0.22), tint(MUTED, 0.46))
-"""The two greys of the volumes on a shelf (`draw.shelf`): the editions of one year share one, and the two
+"""The two greys of the volumes on a shelf (`draw.shelf`): the releases of one year share one, and the two
 alternate with the years, so that the years are seen without a second axis."""
+LANE = tint(MUTED, 0.3)
+"""The grey of a lane (a gene id through the releases, `draw.lane`) and of the track a bar lies on (`draw.rows`)."""
+SHADOW = tint(MUTED, 0.46)
+"""The grey of the shadow of a page, a card or an open record."""
+RIBBON = {"lane": 3.8, "path": 2.2, "lead": 3.2}
+"""The weights (pt) of a lane, of a path followed on it, and of the one path a picture leads with."""
+RESTS = {"record": HISTORY, "inferred": EXTERNAL, "assembly": HANDOFF, "another": EVENT}
+"""What a stretch of a path, a part of a bar or a row's ground rests on, to its hue: Ensembl's record; a link
+inferred through a name or another database's identifier (dashed or hatched); a change of genome assembly; another
+gene."""
+TINT_FLOOR = 8.0
+"""The least distance of a ground's tint from the paper's white (`from_paper`): under about 6 a fill does not
+print; grounds keep a margin over it."""
 
 SHEET = Outline([(-0.62, -1.0), (0.62, -1.0), (0.62, 1.0), (-0.62, 1.0), (-0.62, -1.0)], closed=True)
 """The mark of a gene list (a deposit's, a resource's, a model's): a small upright sheet, the drawing of a list
@@ -250,7 +274,7 @@ def use() -> None:
         "figure.facecolor": PAPER, "axes.facecolor": PAPER, "savefig.facecolor": PAPER, "axes.axisbelow": True,
         "mathtext.fontset": "custom", "mathtext.rm": family, "mathtext.it": f"{family}:italic",
         "mathtext.bf": f"{family}:bold", "mathtext.sf": family, "mathtext.default": "regular",
-        "pdf.compression": 6,
+        "pdf.compression": 6, "hatch.linewidth": 0.5,
     })
 
 
@@ -331,6 +355,20 @@ def _simulate(rgb: tuple[float, float, float], vision: str) -> tuple[float, floa
 def from_paper(color: str) -> float:
     """The OKLab distance x 100 of a colour from the paper's white: a fill under 6 does not print."""
     return 100 * math.dist(_oklab(_linear(color)), _oklab(_linear(PAPER)))
+
+
+def ground(meaning: str) -> str:
+    """The tint of a ground: the light tint of the hue of `meaning` (a key of `HUES`, of `RESTS`, or "grey"), which
+    stands at `TINT_FLOOR` or more from the paper's white. A ground keeps its hue's meaning and is never alone:
+    draw it with `draw.tinted`, which takes the word or mark that says the same."""
+    alias = {"record": "history", "inferred": "external", "assembly": "handoff", "another": "event", "harm": "event"}
+    name = alias.get(meaning, meaning)
+    if name not in TINTS:
+        raise ValueError(f"no ground {meaning!r} (one of {', '.join(TINTS)}, {', '.join(alias)})")
+    colour = TINTS[name]
+    if from_paper(colour) < TINT_FLOOR:
+        raise ValueError(f"the tint of {name} stands {from_paper(colour):.1f} from white, under {TINT_FLOOR}")
+    return colour
 
 
 def cvd_distances(colors: dict[str, str] | None = None) -> dict[str, dict[tuple[str, str], float]]:

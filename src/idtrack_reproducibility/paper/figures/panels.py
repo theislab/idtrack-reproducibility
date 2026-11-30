@@ -14,7 +14,8 @@ from idtrack_reproducibility.paper import numbers, sources
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import blank, place, style
 
-__all__ = ["Route", "Sources", "framed", "lists", "opener", "reads", "route_rows", "routes_panel", "strand"]
+__all__ = ["Route", "Sources", "framed", "lists", "median_interval", "opener", "reads", "route_rows",
+           "routes_panel", "strand", "wilson"]
 
 
 class Sources:
@@ -33,15 +34,18 @@ class Sources:
     def table(self, path: str, **where):
         return sources.table(path, self.repository, self.data, **where)
 
-    def words(self, template: str) -> str:
-        return D.words(template, self.values)
+    def words(self, template: str, bare: str | None = None) -> str:
+        """`template` with its numbers; `bare` (the sentence without them) where one is awaited (`draw.words`). A
+        number that is awaited and has no such sentence is an error where the data root is given."""
+        return D.words(template, self.values, bare, strict=self.data is not None)
 
 
 @dataclass
 class Route:
     """A route of a panel of rows: its words, its kind (`style.MARKS`), the row of the table that holds it (`where`:
     column to value, added to the panel's own filter) and how its row is drawn (`draw.Row`'s `dated`, `reading`,
-    `sub`, `head`, `band`, `bold`)."""
+    `sub`, `head`, `band`, `bold`, `rests`: what its answers rest on, the fill of its bar; `statements`: the kinds
+    of statement it reads, drawn before its label)."""
 
     label: str
     kind: str | None
@@ -53,6 +57,31 @@ class Route:
     band: bool = False
     bold: bool = False
     extra: Mapping[str, str] = field(default_factory=dict)
+    rests: str | None = None
+    statements: Sequence[str] = ()
+
+
+def wilson(k: float, n: float, z: float = 1.959964) -> tuple[float, float]:
+    """The Wilson interval (95 % by default) of a share of k in n: what a panel prints beside a rate that rests on
+    a small denominator, and draws as the bar's whisker."""
+    if n <= 0:
+        raise ValueError("no interval of a share in nothing")
+    p = k / n
+    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / (1 + z * z / n)
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def median_interval(values: Sequence[float], z: float = 1.959964) -> tuple[float, float]:
+    """A distribution-free interval (95 % by default) of a median, from the order statistics: the values at the
+    ranks n/2 -+ z*sqrt(n)/2 (the lower rounded down, the upper up)."""
+    import math
+
+    ordered = sorted(values)
+    n = len(ordered)
+    low = max(1, math.floor((n - z * math.sqrt(n)) / 2))
+    high = min(n, math.ceil(1 + (n + z * math.sqrt(n)) / 2))
+    return ordered[low - 1], ordered[high - 1]
 
 
 def _number(text: str) -> float | None:
@@ -86,7 +115,8 @@ def route_rows(src: Sources, path: str, routes: Sequence[Route], *, base: Mappin
             D.count(_number(row[n])) if n and row[n] else None, route.dated,
             text=f"{D.count(v)} of {D.count(total)}" if total and v is not None else None,
             harm_text=D.count(h) if harm_total and h is not None else None,
-            sub=route.sub, head=route.head, band=route.band, bold=route.bold, reading=route.reading))
+            sub=route.sub, head=route.head, band=route.band, bold=route.bold, reading=route.reading,
+            rests=route.rests, statements=route.statements))
     return out
 
 
