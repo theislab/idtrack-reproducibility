@@ -138,6 +138,17 @@ def test_read_classes(tmp_path):
                              w("a", [None, None, "G2", None], order=(3, 1, 0, 2)), out)
     assert counts == dict(exonic=1, intronic=1, antisense=1, intergenic=1)
     assert list(pq.read_table(out).column("class").to_pylist()) == ["exonic", "intronic", "antisense", "intergenic"]
+    # in ranges of barcodes: the same classes
+    def w2(name, genes):
+        p = str(tmp_path / f"{name}2.parquet")
+        keys = [BC.molecule_key([cb], [1])[0] for cb in (0, 1, 2, 3)]
+        pq.write_table(pa.table({"serial": pa.array([3, 2, 1, 0], pa.int64()), "key": pa.array(keys[::-1], pa.int64()),
+                                 "genes": pa.array(genes[::-1], pa.string())}), p)
+        return p
+    out2 = str(tmp_path / "c2.parquet")
+    counts2 = AS.read_classes(w2("e", ["G1", None, None, None]), w2("g", ["G1", "G1", None, None]),
+                              w2("a", [None, None, "G2", None]), out2, chunk_reads=1)
+    assert counts2 == counts
 
 
 def _reads(rows):

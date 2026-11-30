@@ -99,25 +99,37 @@ def assign(bam, gtf, rule, out, work, threads, strand="+"):
     return out
 
 
-def read_classes(exon50, genebody50, antisense, out):
-    """Per aligned read under one release: `serial`, `key`, `class` (`CLASSES`), from its three assignments (joined
-    by the read's serial number: featureCounts' threads write the reads in an order that differs between runs)."""
+def read_classes(exon50, genebody50, antisense, out, chunk_reads=None):
+    """Per aligned read under one release: `serial`, `key`, `class` (`CLASSES`), from its three assignments, joined
+    by the read's serial number (featureCounts' threads write the reads in an order that differs between runs), one
+    range of barcodes at a time (`molecules.chunks`), so that a large library is never held whole."""
     import numpy as np
-    cols = {}
-    for name, p in (("e", exon50), ("g", genebody50), ("a", antisense)):
-        x = pq.read_table(p, columns=["serial", "key", "genes"])
-        serial = x.column("serial").to_numpy()
-        order = np.argsort(serial, kind="stable")
-        cols[name] = (serial[order], x.column("key").to_numpy()[order],
-                      x.column("genes").is_valid().to_numpy(zero_copy_only=False)[order])
-    serial, key, _ = cols["e"]
-    for k in ("g", "a"):
-        if not np.array_equal(serial, cols[k][0]):
-            raise SystemExit("the three assignments do not hold the same reads")
-    has = {k: v[2] for k, v in cols.items()}
-    cls = np.where(has["e"], 0, np.where(has["g"], 1, np.where(has["a"], 2, 3))).astype(np.int8)
-    tab = pa.table({"serial": pa.array(serial), "key": pa.array(key),
-                    "class": pa.DictionaryArray.from_arrays(pa.array(cls), pa.array(list(CLASSES)))})
-    pq.write_table(tab, out + ".part", compression="zstd")
+    import pyarrow.dataset as ds
+    from idtrack_reproducibility.experiments.recount import molecules as MO
+    sets = {k: ds.dataset(p) for k, p in (("e", exon50), ("g", genebody50), ("a", antisense))}
+    counts = np.zeros(len(CLASSES), dtype=np.int64)
+    writer = None
+    for lo, hi in MO.chunks(sets["e"], chunk_reads or MO.CHUNK_READS):
+        cols = {}
+        for name, d in sets.items():
+            x = d.to_table(columns=["serial", "key", "genes"], filter=MO.key_range(lo, hi))
+            serial = x.column("serial").to_numpy()
+            order = np.argsort(serial, kind="stable")
+            cols[name] = (serial[order], x.column("key").to_numpy()[order],
+                          x.column("genes").is_valid().to_numpy(zero_copy_only=False)[order])
+        serial, key, _ = cols["e"]
+        for k in ("g", "a"):
+            if not np.array_equal(serial, cols[k][0]):
+                raise SystemExit("the three assignments do not hold the same reads")
+        has = {k: v[2] for k, v in cols.items()}
+        cls = np.where(has["e"], 0, np.where(has["g"], 1, np.where(has["a"], 2, 3))).astype(np.int8)
+        tab = pa.table({"serial": pa.array(serial), "key": pa.array(key),
+                        "class": pa.DictionaryArray.from_arrays(pa.array(cls), pa.array(list(CLASSES)))})
+        if writer is None:
+            writer = pq.ParquetWriter(out + ".part", tab.schema, compression="zstd")
+        writer.write_table(tab)
+        counts += np.bincount(cls, minlength=len(CLASSES))
+    if writer is not None:
+        writer.close()
     os.replace(out + ".part", out)
-    return {c: int((cls == i).sum()) for i, c in enumerate(CLASSES)}
+    return {c: int(counts[i]) for i, c in enumerate(CLASSES)}
