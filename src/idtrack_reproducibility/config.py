@@ -94,6 +94,11 @@ class Config:
         def where(value, rel_to):
             return os.path.normpath(os.path.join(rel_to, os.path.expanduser(value)))
 
+        def program(value):
+            # a program named by a path (it holds a separator) is read from this file's folder, like every other
+            # path; a bare name (`python`) is looked up on the PATH when it runs
+            return where(value, base) if value and os.sep in os.path.expanduser(value) else value
+
         env_root = os.environ.get("IDTRACK_REPRO_DATA_ROOT")
         self.root = where(env_root, os.getcwd()) if env_root else where(data.get("root", "data"), base)
         for loc in LOCATIONS:
@@ -110,7 +115,7 @@ class Config:
             self.trees[name] = dict(
                 name=name, commit=t.get("commit", ""),
                 source=where(t["source"], base) if t.get("source") else None,
-                python=t.get("python") or sys.executable,
+                python=program(t.get("python")) or sys.executable,
                 graphs={o: where(g, base) for o, g in (t.get("graphs") or {}).items()})
         jobs = raw.get("jobs", {})
         self.runner = os.environ.get("IDTRACK_REPRO_RUNNER") or jobs.get("runner", "local")
@@ -124,7 +129,7 @@ class Config:
         self.memory_gb = dict(MEMORY_GB, **jobs.get("memory_gb", {}))
         self.modest_memory_gb = dict(MODEST_MEMORY_GB, **jobs.get("modest_memory_gb", {}))
         self.modest_shards = dict(jobs.get("modest_shards", {}))  # part -> shards asked at once in a modest job
-        self.python = jobs.get("python") or sys.executable  # the Python of this package in jobs
+        self.python = program(jobs.get("python")) or sys.executable  # the Python of this package in jobs
         lim = jobs.get("limits", {})
         self.limits = dict(max_jobs=lim.get("max_jobs"), max_memory_gb=lim.get("max_memory_gb"),
                            names=str(lim.get("names", "")))

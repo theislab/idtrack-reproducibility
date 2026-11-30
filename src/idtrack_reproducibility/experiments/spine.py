@@ -315,10 +315,18 @@ def graphs_folder():
     return os.path.join(exp_root("idtrack"), "graphs")
 
 
+def _program(value):
+    """A program of `[experiments]` named by a path: read from the configuration's folder, as every path of it."""
+    return _from_config(value) if os.sep in os.path.expanduser(value) else value
+
+
 def python_of(env):
-    v = os.environ.get(f"IDTRACK_REPRO_PYTHON_{env.upper()}") or exp_settings().get("python", {}).get(env)
+    v = os.environ.get(f"IDTRACK_REPRO_PYTHON_{env.upper()}")
     if v:
         return v
+    v = exp_settings().get("python", {}).get(env)
+    if v:
+        return _program(v)
     if env in ("repro", "idtrack"):
         return CFG.get().python
     decl = [n for n in experiment_names() if env in getattr(declaration(n), "ENVIRONMENTS", {})]
@@ -432,7 +440,8 @@ def fill(text, unit, symbolic=False):
         if key == "idtrack_package":
             return idtrack_package()
         if key == "rscript":
-            return setting("rscript", "IDTRACK_REPRO_RSCRIPT", "an Rscript whose R has HGNChelper (environments/g_r.yml)")
+            v = setting("rscript", "IDTRACK_REPRO_RSCRIPT", "an Rscript whose R has HGNChelper (environments/g_r.yml)")
+            return v if os.environ.get("IDTRACK_REPRO_RSCRIPT") else _program(v)
         raise SystemExit(f"{unit.id}: unknown placeholder {{{key}}}")
 
     return re.sub(r"\{([a-z_]+(?::[a-z_]+)?)\}", one, text)

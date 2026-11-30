@@ -373,3 +373,26 @@ def test_the_command_group_is_wired():
     r = subprocess.run([sys.executable, "-m", "idtrack_reproducibility.cli", "experiments", "--help"],
                        capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=S.SRC))
     assert r.returncode == 0 and "plan" in r.stdout and "submit" in r.stdout and "stale" in r.stdout
+
+
+def test_programs_named_by_a_path_are_read_from_the_configurations_folder(tmp_path, monkeypatch):
+    cfg = tmp_path / "conf" / "idtrack-repro.toml"
+    cfg.parent.mkdir()
+    cfg.write_text('[experiments]\nrscript = "envs/r/bin/Rscript"\n[experiments.python]\nexp_portal = "envs/p/bin/python"\n'
+                   'idtrack = "python3"\n[jobs]\npython = "envs/repro/bin/python"\n'
+                   '[trees.t]\nsource = "t"\npython = "envs/t/bin/python"\n')
+    monkeypatch.setenv("IDTRACK_REPRO_CONFIG", str(cfg))
+    for k in list(os.environ):
+        if k.startswith("IDTRACK_REPRO_") and k != "IDTRACK_REPRO_CONFIG":
+            monkeypatch.delenv(k)
+    monkeypatch.chdir(tmp_path)
+    CFG.reset()
+    try:
+        here = str(cfg.parent)
+        assert CFG.get().python == os.path.join(here, "envs/repro/bin/python")
+        assert CFG.get().trees["t"]["python"] == os.path.join(here, "envs/t/bin/python")
+        assert S.python_of("exp_portal") == os.path.join(here, "envs/p/bin/python")
+        assert S.python_of("idtrack") == "python3"  # a bare name stays a name, found on the PATH
+        assert S.fill("{rscript}", None) == os.path.join(here, "envs/r/bin/Rscript")
+    finally:
+        CFG.reset()
