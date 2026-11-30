@@ -1,0 +1,18 @@
+# The deposits read by the trials on these tables (their choice, recorded as such; docs/experiments/crossmodal.md, `proteomes`): the archive's folder (year/month), the file of the deposit that holds its protein groups, and the folder of the store that holds what was read from it.
+deposit	organism	month	file	folder
+PXD000328	homo_sapiens	2013/09	MaxQuant_THP-1_Differentiation.zip	PXD000328
+PXD000386	homo_sapiens	2013/09	MaxQuantOutput.zip	PXD000386
+PXD000172	homo_sapiens	2013/09	HeLa_NE_AbsoluteQuantification_txt.zip	PXD000172
+PXD000932	homo_sapiens	2014/04	MaxQuant_Output.zip	PXD000932
+PXD000697	homo_sapiens	2015/03	PP1_Human_txt.zip	PXD000697
+PXD000776	homo_sapiens	2015/03	txt.zip	PXD000776
+PXD001810	homo_sapiens	2015/03	_proteins1_proteinGroups.txt	PXD001810
+PXD001863	homo_sapiens	2015/03	HEK_HeLa_MCF_MaxQuant_proteinID.zip	PXD001863
+PXD000528	homo_sapiens	2015/03	WP_Mix1_txt.zip	PXD000528
+PXD001549	homo_sapiens	2015/03	MaxQuant_output.zip	PXD001549
+PXD001660	homo_sapiens	2015/03	Cytosol_Control_48h_txt.zip	PXD001660
+PXD001085	homo_sapiens	2016/03	MaxQuant_output.zip	PXD001085
+PXD002252	homo_sapiens	2016/03	proteinGroups.txt	PXD002252
+PXD003664	homo_sapiens	2016/03	MaxQuant_Output_NUC_Cyto.zip	PXD003664
+PXD004452	homo_sapiens	2017/06	SearchResults.zip	PXD004452
+PXD001250	mus_musculus	2015/10	search_v3_CulturedCellTypes.zip	mouse/PXD001250

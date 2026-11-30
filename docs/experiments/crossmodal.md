@@ -86,15 +86,39 @@ A pooled knockout screen reports genes by its library's labels, written at the l
 
 ### `proteomes`: old protein tables
 
-(to be written with the task)
+**Inputs.** The protein-group tables (MaxQuant's `proteinGroups.txt`) of public deposits of the proteomics archive (PRIDE), read from the deposits' files by byte ranges (a zip's listing, then only its `proteinGroups.txt` and `parameters.txt`). Three sets: (1) the deposits that trials on these tables read (`proteomes/deposits_trials.tsv`): thirteen human deposits of 2013 to 2017, found by scanning one folder of the archive per year (2013/09, 2014/04, 2015/03, 2016/03, 2017/06) for deposits whose record names human and whose files hold MaxQuant's protein groups, and one mouse deposit of 2015; that was the trials' choice, not a rule fixed in advance, and it is kept as it was (two of the fifteen human deposits listed hold no table named `proteinGroups.txt` and add nothing); (2) **mouse, by a rule fixed before any of it was fetched**: from ProteomeXchange's list of datasets, the archive's deposits whose species is mouse alone, in the order of their accession numbers; for each year of publication (the year of the deposit's folder) from 2013 to 2019, the first deposit whose search output holds a MaxQuant `proteinGroups.txt` (alone or inside a zip) and whose lab head differs from every deposit already read; (3) **a third organism by the same rule**: the first two pig deposits of 2013 to 2019 by accession number, of two lab heads. At most 80 records are read per year and organism, and the scan of an organism ends after 50 records in a row published after 2019. The choice is written to `tables/proteomes/deposits.tsv`.
+
+**Units.** A protein group of a table (decoys and contaminants removed); its members are its majority protein ids in their order, its leading accession the first, its name the first gene name (else the `GN=` of its first FASTA header). The fold's unit is the leading accession as written; the cluster is the deposit; the form of the leading accession is a column (`id_kind`: plain, isoform, in a FASTA header, IPI, other), and the record status of its entry at UniProt (`id_status`: live, secondary, deleted, unknown).
+
+**Truth by sequence** (`proteomes/sequence.py`): the leading protein's own sequence (UniProt's current entry, its isoform, the primary entry of a secondary accession, or UniSave's last version of a deleted entry) identical to a translation of Ensembl 115, or aligned by DIAMOND at 95 % identity or more over 90 % or more of both lengths (best bit score, ties kept), names the gene(s) of the primary assembly. A sequence that no translation holds leaves the unit `undecided`, except a deleted entry's last version that no gene holds: its truth is `none` (UniProt removed it and no gene encodes it today). An accession without any sequence is `undecided`.
+
+**Routes** (`design.tsv`): `name_exact` (the first gene name as a gene name of 115; a name of several genes answers all of them) and `uniprot_today_first` (UniProt's current Ensembl cross-reference of the first accession as written: the trials' "UniProt now") are what people do; `uniprot_today` its fair version (any member, the isoform suffix removed and a header read, as UniProt's own service reads them). Sources: `uniprot_record` (UniProt's record: any member, a secondary accession to its primaries, then UniProt's Ensembl cross-reference), `ensembl_release` (any member through Ensembl 115's own UniProt cross-references), `uniprot_geneid` (any member through UniProt's NCBI gene id, then NCBI's gene2ensembl), `committee` (the name through the committee's checker); coalesced in that order. A route that reads members takes the first member in order that it answers. IDTrack is asked every member as written (the group's column split at `;`), the first member it answers being the group's answer; the labelled work-around reads every member with the suffix removed and a header read.
+
+**Stored**: `raw/proteomes/` (the frame, the records, the listings and tables read, Ensembl's and UniProt's files of pig, UniSave's responses), the trials' files taken in with their address, time and sha256. Read where they lie: the connected experiment's store (Ensembl 115's translations and UniProt's current entries of human and mouse, UniSave's responses it fetched).
 
 ### `network`: a protein network keyed by protein ids
 
-(to be written with the task)
+**Inputs, by a rule fixed before they were fetched.** The protein network STRING, every version its download site serves per organism (versions 11.0, 11.5, 12.0 and 12.5; the versions before 11.0 are served only as whole-database archives and are not read), for every organism the released graphs cover that the version holds (human, mouse, pig, rhesus macaque, crab-eating macaque; an organism a version does not list is said so): its proteins (`protein.info`), their sequences (`protein.sequences`), their aliases (`protein.aliases`) and their links (`protein.links`). Each version and organism is a table.
+
+**Units.** A protein of a table (its name `<taxon>.<protein id>`; every route reads the protein id with the taxon prefix removed, the network's documented composition). The fold's unit is the protein id; the cluster is the table.
+
+**Truth by sequence**: the network's own sequence of the protein, by the rule of `proteomes` against Ensembl 115's translations of the organism.
+
+**Routes**: `id_115` (the protein id as a translation of Ensembl 115, its gene) is what people do; sources `alias_gene` (the network's alias file: its Ensembl gene id for the protein, where a gene of 115), `committee` (the preferred name through the committee's checker), `name_exact`; coalesced in the order `id_115`, `alias_gene`, `committee`, `name_exact`.
+
+**Dating, checked by sequence** (`network.dating`): the release IDTrack finds for a table's own ids (`answers`), and the share of the table's proteins whose id is a translation of that release with the network's own sequence, beside the same share at release 115.
+
+**Edges** (`network.edges`): the links of score 700 or more, each kept by a route when both its proteins are answered (right when both are right by the truth); for IDTrack only the links whose two proteins are on the fold's open half.
 
 ### `pqtl`: a plasma platform's protein QTL labels
 
-(to be written with the task)
+**Input**: the protein QTL table of one study of a plasma affinity platform (Sun et al. 2018, Supplementary Table 4; the trials' file taken in), its rows an aptamer and a sentinel variant (GRCh37), its target written as a UniProt accession and as the platform's gene label of 2016 (the label part of the aptamer's name). One table, as tried: an honest row of the display, not a sample of platforms.
+
+**Units**: the rows whose aptamer has one target accession (the rows of several targets are counted apart). The fold's unit is the target's accession; with one table, the cluster is the unit and every interval is over rows.
+
+**Truth by sequence**: the accession's sequence (UniProt's record as in `proteomes`) by the rule of `proteomes`.
+
+**Routes**: `label_exact` (the label as a gene name of 115) is what people do; sources `uniprot_record`, `ensembl_release`, `committee` (the label); coalesced in that order. **Calls** (`pqtl.calls`): a row is cis when its variant lies within 1 Mb of the transcription start, on GRCh37 (Ensembl 75's gene table), of a gene the route names, else trans; per route, the calls kept, changed and lost against the truth's call (IDTrack's on the open half only).
 
 ### `antibodies`: antibody names
 
