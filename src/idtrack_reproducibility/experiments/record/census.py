@@ -145,6 +145,7 @@ def run(h, log=print):
     for x, ss in per_id.items():
         per_lin[L.find(x)] |= ss
         lin_ids[L.find(x)].add(x)
+    named_of = {k: {s for s in v if HI.name_class(s) == "named"} for k, v in per_lin.items()}
     spg = []
     for unit, table in (("gene_id", per_id), ("lineage", per_lin), ("lineage_named", named_of)):
         c = collections.Counter(len(v) for v in table.values())
@@ -156,7 +157,6 @@ def run(h, log=print):
                         key=lambda r: (-r["lineages_by_record"], r["symbol"]))[:25]:
             ext.append(dict(organism=h.org, kind="genes_per_symbol" + ("_family_label" if lab else ""), key=r["symbol"],
                             count=r["lineages_by_record"], detail=cut(r["holders"])))
-    named_of = {k: {s for s in v if HI.name_class(s) == "named"} for k, v in per_lin.items()}
     top = sorted(named_of, key=lambda k: (-len(named_of[k]), k))[:25]
     for k in top:
         names = []

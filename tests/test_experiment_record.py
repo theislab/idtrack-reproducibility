@@ -124,3 +124,16 @@ def test_haplotype_genes_of_the_main_file_are_not_primary(store):
     h = HI.History("sus_scrofa", 3)
     assert h.primary[3] == {B}
     assert h.region_class("ENSSSCG00000000008", 3) == "hap"
+
+
+def test_census_and_churn_write_their_tables(hist):
+    from idtrack_reproducibility.experiments.record import census as CE
+    from idtrack_reproducibility.experiments.record import churn as CH
+    CE.run(hist, log=lambda m: None)
+    CH.run(hist, HI.Studied(hist, pubs={}), log=lambda m: None)
+    d = HI.out_dir("record", "sus_scrofa")
+    for f in ("census_symbols.tsv.gz", "genes_per_symbol.tsv", "symbols_per_gene.tsv", "extremes.tsv",
+              "churn_genes.tsv.gz", "churn_strata.tsv"):
+        assert os.path.exists(os.path.join(d, f))
+    # one lineage joins A, B, C, D, B0 and F by recorded links: GA names one gene throughout
+    assert HI.fold_of(hist.lineages().find(F)) == hist.fold(A)
