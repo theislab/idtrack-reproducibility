@@ -234,3 +234,10 @@ def test_paired_difference_on_the_same_lines():
                  walk_verdict="same" if i % 2 else "no_answer") for i in range(10)]
     pa, pb, d, lo, hi = SC.paired_boot(rows, "idtrack", "walk", lambda o: o == "exact")
     assert (pa, pb, d) == (1.0, 0.5, 0.5) and lo <= 0.5 <= hi
+
+
+def test_fasta_header_ignores_the_description():
+    h = FA.parse_header("ENSMFAT00000000035.1 cdna chromosome:Macaca_fascicularis_5.0:18:76101:163441:1 "
+                        "gene:ENSMFAG00000040727.1 gene_biotype:protein_coding transcript_biotype:protein_coding "
+                        "gene_symbol:PARD6G description:par-6 family [Source:NCBI gene (formerly Entrezgene);Acc:1]")
+    assert (h["gene_id"], h["gene_version"], h["seqname"]) == ("ENSMFAG00000040727", "1", "18")

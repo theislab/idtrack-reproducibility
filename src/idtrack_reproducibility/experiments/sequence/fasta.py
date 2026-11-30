@@ -35,7 +35,11 @@ def parse_header(line):
                transcript_biotype="", seqname="", start="", end="", strand="")
     for w in f[1:]:
         k, _, v = w.partition(":")
-        if k == "gene":
+        if k == "description":
+            break  # the free text that follows may hold any word ("NCBI gene (formerly Entrezgene)")
+        if not v:
+            continue
+        if k == "gene" and not out["gene_id"]:
             out["gene_id"], out["gene_version"] = split_version(v)
         elif k in ("gene_biotype", "transcript_biotype"):
             out[k] = v
