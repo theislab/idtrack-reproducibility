@@ -28,6 +28,7 @@ import gzip
 import io
 import os
 import re
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENS_GENE = re.compile(r"^(ENS[A-Z]*?)G(\d{11})(?:\.(\d+))?$")
@@ -107,7 +108,7 @@ def read_list(data, name=""):
     out = dict(name=name, bytes=len(data), problem=None)
     try:
         text = unpack(data).decode("utf-8", "replace")
-    except (OSError, EOFError, ValueError) as e:
+    except (OSError, EOFError, ValueError, zlib.error) as e:
         out.update(problem=f"unreadable: {type(e).__name__}: {e}")
         return out
     rows, delim = rows_of(text)
