@@ -100,7 +100,7 @@ def test_every_fetching_experiment_has_its_manifest_classified():
         if not any(s.fetches for s in S.declaration(n).STEPS):
             continue
         rows = SO.read_manifest(n)
-        assert rows, f"{n}: no manifest experiments/{n}/sources.tsv"
+        assert rows, f"{n}: no manifest experiments/{n}/fetched.tsv"
         assert set(rows[0]) == set(SO.COLUMNS)
         for r in rows:
             assert r["source"] and r["reproducible"] in SO.REPRODUCIBLE, (n, r["path"])

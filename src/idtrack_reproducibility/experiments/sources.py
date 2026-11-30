@@ -1,7 +1,7 @@
 """The committed manifests of what the experiments fetched, the check of a store against its manifest, and the mirror
 of stored files (docs/reproduce.md, "Fetched files").
 
-**The manifest** of an experiment is `experiments/<name>/sources.tsv` (`.tsv.gz` above 5,000 rows), written by
+**The manifest** of an experiment is `experiments/<name>/fetched.tsv` (`.tsv.gz` above 5,000 rows), written by
 `idtrack-repro experiments sources <name>` from the experiment's store of record (`<experiments>/<name>/raw/`): one
 row per stored file (`COLUMNS`). A file a request stored is read from the store's index (`index.jsonl`, wherever it
 lies under `raw/`: the survey's and the portal's named stores, family G's stores of the committees' records): its
@@ -56,7 +56,7 @@ def raw_root(name):
 
 def manifest_path(name, existing=True):
     """The committed manifest of an experiment (the `.tsv.gz` where that one exists)."""
-    base = os.path.join(HERE, name, "sources.tsv")
+    base = os.path.join(HERE, name, "fetched.tsv")
     if existing and os.path.exists(base + ".gz"):
         return base + ".gz"
     return base
@@ -209,7 +209,7 @@ def read_manifest(name, path=None):
 
 
 def cmd_manifest(name, store=None, out=print):
-    """Write `experiments/<name>/sources.tsv` from a store (default the configured data root's)."""
+    """Write `experiments/<name>/fetched.tsv` from a store (default the configured data root's)."""
     folder = store or raw_root(name)
     if not os.path.isdir(folder):
         raise SystemExit(f"no store at {folder}")
@@ -234,7 +234,7 @@ def compare(name, folder=None, manifest=None):
     folder = folder or raw_root(name)
     manifest = manifest if manifest is not None else read_manifest(name)
     if manifest is None:
-        raise SystemExit(f"{name} has no manifest (experiments/{name}/sources.tsv)")
+        raise SystemExit(f"{name} has no manifest (experiments/{name}/fetched.tsv)")
     have, _ = store_rows(folder, rehash=False, names=index_names(name)) if os.path.isdir(folder) else ({}, [])
     status_of = _request_status(folder, index_names(name))
     out, seen = [], set()
@@ -396,7 +396,7 @@ def cmd_fetch(names, compare_only=False, out=print):
     status = 0
     for n in names:
         if read_manifest(n) is None:
-            out(f"{n}: no manifest (experiments/{n}/sources.tsv); nothing to check")
+            out(f"{n}: no manifest (experiments/{n}/fetched.tsv); nothing to check")
             continue
         if not compare_only:
             seed(n, out=out)

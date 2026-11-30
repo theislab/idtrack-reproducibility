@@ -39,7 +39,7 @@ Every run folder records what produced it: `run.json` (the record's version and 
 | `time` | when it was fetched, or made |
 | `rebuild` | `fetch: ...` (from its URL), `generate: ...` (a command of the package, deterministic), `run: ...` (answers of a tree: rerunning gives the same answers, other seconds), or `none: ...` where it cannot be rebuilt as it is (Ensembl REST's answers on the date fetched: a later fetch answers for a later release) |
 
-`idtrack-repro check` compares the manifests with the data root (sizes always, sha256 of files under 50 MB; `--data` every file). The experiments' stores have manifests of their own, committed beside each experiment's code (`src/idtrack_reproducibility/experiments/<experiment>/sources.tsv`, [fetched files](reproduce.md#fetched-files)), which `idtrack-repro experiments fetch` checks a store against.
+`idtrack-repro check` compares the manifests with the data root (sizes always, sha256 of files under 50 MB; `--data` every file). The experiments' stores have manifests of their own, committed beside each experiment's code (`src/idtrack_reproducibility/experiments/<experiment>/fetched.tsv`, [fetched files](reproduce.md#fetched-files)), which `idtrack-repro experiments fetch` checks a store against.
 
 The areas' sizes, summed from their manifests (`manifests/`; the family areas list the runs the results come from):
 

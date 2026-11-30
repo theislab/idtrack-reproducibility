@@ -518,7 +518,7 @@ def code_files(module):
     if len(parts) >= 3 and parts[1] == "experiments":
         d = os.path.join(SRC, *parts[:3])
         if os.path.isdir(d):
-            files |= {os.path.join(d, f) for f in os.listdir(d) if f.endswith(DATA_SUFFIXES) and f != "sources.tsv"}
+            files |= {os.path.join(d, f) for f in os.listdir(d) if f.endswith(DATA_SUFFIXES) and f not in ("fetched.tsv", "fetched.tsv.gz")}
     return sorted(files)
 
 
