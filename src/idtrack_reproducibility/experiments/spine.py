@@ -660,6 +660,11 @@ def run_unit(unit, us, force=False, log=print, memo=None):
     # the environment's own programs (DIAMOND, Rscript) first on the path, as activating it would put them
     env["PATH"] = os.path.dirname(os.path.abspath(cmd[0])) + os.pathsep + env.get("PATH", "")
     os.makedirs(exp_root(unit.experiment), exist_ok=True)
+    for w in unit.step.writes:  # the folders a step writes into are there before it runs
+        p = out_path(unit, w)
+        d = os.path.dirname(p.split("*")[0]) if "*" in p else os.path.dirname(p)
+        if d.startswith(experiments_root()):
+            os.makedirs(d, exist_ok=True)
     r = subprocess.run(cmd, env=env)
     if r.returncode:
         raise SystemExit(f"{unit.id} failed (exit {r.returncode})")
