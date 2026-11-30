@@ -169,9 +169,12 @@ class Tables:
     def has(self, gid, release):
         return bool(self.gene_mask.get(gid, 0) & self.bit(release))
 
-    def genes_named(self, name, release):
+    def genes_named(self, name, release, primary=False):
+        """The genes a release's table gives the name; with `primary`, those on the primary assembly only (Ensembl's
+        GTF of a release, as a reader downloads it, holds the chromosomes and scaffolds, not the patches and
+        haplotypes of its `chr_patch_hapl_scaff` file)."""
         b = self.bit(release)
-        return sorted(g for g, m in self.by_name.get(name, ()) if m & b)
+        return sorted(g for g, m in self.by_name.get(name, ()) if m & b and (not primary or self.primary.get(g, 0) & b))
 
     def name_of(self, gid, release):
         """The gene's name at a release ('' when the table names it not or lists it not)."""

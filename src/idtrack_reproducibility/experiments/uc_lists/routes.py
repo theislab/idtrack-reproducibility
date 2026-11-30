@@ -85,13 +85,14 @@ class Reader:
 
     def at(self, token, release):
         """The genes a token names in the annotation of a release (its id where it is one): GENCODE's GTF where the
-        store holds the one of that release, else Ensembl's table."""
+        store holds the one of that release, else Ensembl's table on the primary assembly (the GTF a reader downloads;
+        GENCODE's files hold the primary assembly too)."""
         if ENS.match(token):
             return {token} if self.T.has(token, release) else set()
         gc = self.T.gencode(release)
         if gc is not None:
             return set(gc.get(token, ()))
-        return set(self.T.genes_named(token, release))
+        return set(self.T.genes_named(token, release, primary=True))
 
     def carry(self, gid, release):
         """{genes at 115}: a gene listed at 115 stays itself; else Ensembl's gene-level record walked from `release`."""

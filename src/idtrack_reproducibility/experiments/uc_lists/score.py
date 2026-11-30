@@ -9,8 +9,9 @@ One rule scores one answer (a set of gene ids at 115) against the truth of the r
   `none` when it is empty;
 - truth `gene_record` or `subgene_record` (the gene was retired; Ensembl's record names successors): `right` when the
   answer is one gene among the successors, `wrong` when one gene outside them, `several`, `none` as above;
-- truth `none` (retired, the record names no successor): `right` when the answer is empty (`silent`), else
-  `unjudged` (an inferred answer no record supports or refutes);
+- truth `none` (retired, the record names no successor in either tier): not scored; counted apart (`record_none`) with
+  the rows each route answers anyway (`record_none_answered`): no truth of this experiment says whether such an answer
+  (by name, or across mouse's change of assembly where the record often names no successor) is right;
 - rows whose truth is `several`, `not_held` or `no_reference` are counted apart and never scored, and so are the rows
   whose token the list itself carries on more than one row (`repeated_in_list`: two genes of one name in the list's
   own reference; only their place in the list tells them apart, and every reading by name gives both rows one answer).
@@ -38,7 +39,7 @@ ROUTES = ["exact_115", "committee", "updater_115", "two_line", "table_right", "t
           "table_after", "table_hand"]
 IDT = ["idtrack_undated", "idtrack_selfdated", "idtrack_given", "idtrack_undated_recorded",
        "idtrack_selfdated_recorded", "idtrack_given_recorded"]
-SCORED = ("alive", "gene_record", "subgene_record", "none")
+SCORED = ("alive", "gene_record", "subgene_record")
 
 
 def wilson(k, n, z=1.959964):
@@ -119,6 +120,8 @@ def build(version):
             if t["truth_class"] not in SCORED:
                 for r in routes:
                     counts[r]["undecided_" + t["truth_class"]] += 1
+                    if t["truth_class"] == "none" and r in a and a[r]["answer"]:
+                        counts[r]["record_none_answered"] += 1
                 continue
             oc = {r: outcome(t["truth_class"], t["truth_115"], a[r]["answer"]) if r in a else "missing" for r in routes}
             at_issue = oc.get("exact_115") != "right"
@@ -151,7 +154,8 @@ def build(version):
                               at_issue_share=round(i["right"] / i["n"], 6) if i["n"] else "", at_issue_lo=ilo,
                               at_issue_hi=ihi,
                               undecided=sum(v for k, v in c.items() if k.startswith("undecided_")),
-                              repeated_in_list=c["undecided_repeated_in_list"]))
+                              repeated_in_list=c["undecided_repeated_in_list"], record_none=c["undecided_none"],
+                              record_none_answered=c["record_none_answered"]))
             per_unit[(d["input"], d["organism"], d["fold"], r)][unit].update(
                 {"n": c["n"], "right": c["right"], "wrong": c["wrong"], "harm": c["harm"], "in": i["n"],
                  "iright": i["right"]})
