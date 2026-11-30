@@ -723,10 +723,12 @@ def ranking(pr, org, link_rows, answer_rows, units):
                    top_status=top_status, gap=round(gap, 4), gap_bin=gap_bin(gap), name_status=name_status)
         a = ans.get((x, L))
         raw = A.get((x, L, True))
-        if a is not None and raw is not None:
+        if a is None or raw is None:
+            row.update(idtrack_status="not_asked", rule_status="not_asked")  # the old id lives on: not retired
+        else:
             g115 = a["seq_named"] if a["seq_class"] in ("one", "dominant") and ";" not in a["seq_named"] else ""
             best = set(a["idtrack_best"].split(";")) - {""}
-            cands = [c for c in raw.get("candidates", []) if not c.get("bridges")]
+            cands = raw.get("candidates", [])
             mine = ranked_best(cands, score_first=False)
             rule = ranked_best(cands, score_first=True)
             row.update(sequence_gene_115=g115, idtrack_best=";".join(sorted(best)), idtrack_tie=a.get("idtrack_tie"),
@@ -737,10 +739,21 @@ def ranking(pr, org, link_rows, answer_rows, units):
                        rule_best=";".join(sorted(rule)),
                        rule_status=("no_gene_at_115" if not g115 else "exact" if rule == {g115} else
                                     "in_tie" if g115 in rule else "other" if rule else "none"))
+            # what another evidence would tell among IDTrack's best: the gene at the old gene's place, a transcript of
+            # identical sequence (the evidence the instrument itself rests on, so a ceiling, not a rule to adopt)
+            pl = pr.place.get((x, L, T115))
+            pn = set(pl["place_named"].split(";")) - {""} if pl else set()
+            ident = set(a["identical"].split(";")) - {""}
+            row.update(place_status=("no_gene_at_115" if not g115 else "no_place" if not pn else
+                                     "place_is_gene" if pn == {g115} else "place_other"),
+                       identical_status=("no_gene_at_115" if not g115 else "identical_in_gene" if g115 in ident else
+                                         "identical_elsewhere" if ident else "no_identical"),
+                       candidates=len(cands))
         rows.append(row)
     cols = ["gene_id", "release", "T", "lineage", "change", "region", "successors", "sequence_gene", "top",
             "top_status", "gap", "gap_bin", "name_status", "sequence_gene_115", "idtrack_best", "idtrack_tie",
-            "idtrack_route", "decided_by", "idtrack_status", "recomputed_equals_idtrack", "rule_best", "rule_status"]
+            "idtrack_route", "decided_by", "idtrack_status", "recomputed_equals_idtrack", "rule_best", "rule_status",
+            "place_status", "identical_status", "candidates"]
     _write(os.path.join(P.results(org), "scores", "ranking.tsv"), cols, rows)
     summ = []
     for change in ("within", "across", "all"):
@@ -749,7 +762,8 @@ def ranking(pr, org, link_rows, answer_rows, units):
                    and r["region"] == "primary"]
             if not sub:
                 continue
-            for field in ("top_status", "name_status", "idtrack_status", "rule_status", "decided_by"):
+            for field in ("top_status", "name_status", "idtrack_status", "rule_status", "decided_by",
+                          "recomputed_equals_idtrack", "place_status", "identical_status"):
                 for val, n in sorted(collections.Counter(r.get(field, "") for r in sub).items()):
                     summ.append(dict(change=change, gap_bin=gb, field=field, value=val, n=n, of=len(sub)))
             both = collections.Counter((r.get("idtrack_status", ""), r.get("rule_status", "")) for r in sub)
@@ -760,6 +774,11 @@ def ranking(pr, org, link_rows, answer_rows, units):
                                        if r["top_status"] == "not_top")
             for (t, i), n in sorted(harm.items()):
                 summ.append(dict(change=change, gap_bin=gb, field="not_top_idtrack", value=i, n=n, of=len(sub)))
+            for f2 in ("top_status", "place_status", "name_status"):
+                cross = collections.Counter((r.get("idtrack_status", ""), r.get(f2, "")) for r in sub)
+                for (i, v), n in sorted(cross.items()):
+                    summ.append(dict(change=change, gap_bin=gb, field=f"idtrack_status x {f2}", value=f"{i} x {v}", n=n,
+                                     of=len(sub)))
     _write(os.path.join(P.results(org), "scores", "ranking_summary.tsv"),
            ["change", "gap_bin", "field", "value", "n", "of"], summ)
     return rows
@@ -776,4 +795,4 @@ def run(org):
     ranking(pr, org, link_rows, answer_rows, units)
     undetermined(pr, org)
     place_vs_sequence(pr, org)
-    print(f"{org}: scores written to {os.path.join(P.products(org), 'scores')}", flush=True)
+    print(f"{org}: scores written to {os.path.join(P.results(org), 'scores')}", flush=True)
