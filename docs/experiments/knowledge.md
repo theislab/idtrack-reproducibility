@@ -8,7 +8,7 @@ The code is `idtrack_reproducibility.experiments.knowledge`; its store is `<data
 
 - **The usual repair examined**: every approved human symbol of today through each updater (a census, no sampling); the toolkit's two shipped cell-cycle lists; the published signatures; dated lists.
 - **Marker databases and signatures at their date**: entries that do not resolve today, that resolve to another gene, and that a route restores, by route and by the year of the entry's publication.
-- **Gene sets over versions**: the same collection at an old version and at the current one.
+- **Gene sets over versions**: the sets of MSigDB 6.0 whose genes are the same in 2026.2 (their NCBI ids carried to today's genes are equal), so that only the names moved; per route, the sets read back intact, losing a member or gaining a wrong gene (`genesets`).
 - **The variant archive and the association catalogue**: submitted and reported gene symbols judged by the place of the variant.
 
 ## The truths
@@ -66,7 +66,9 @@ python -m idtrack_reproducibility.experiments.knowledge.answers --graph <graph> 
 python -m idtrack_reproducibility.experiments.knowledge.score --version <IDTrack version>
 python -m idtrack_reproducibility.experiments.knowledge.places score --version <IDTrack version>
 python -m idtrack_reproducibility.experiments.knowledge.signatures --version <IDTrack version>
+python -m idtrack_reproducibility.experiments.knowledge.genesets --version <IDTrack version>
 python -m idtrack_reproducibility.experiments.knowledge.checks --version <IDTrack version>
+python -m idtrack_reproducibility.experiments.knowledge.report --version <IDTrack version>
 ```
 
 The R steps need R with Seurat, HGNChelper, limma and org.Hs.eg.db (the tool comparison's R environment, `environments/g_r.yml`). Only `answers` and the four scoring steps depend on IDTrack; a new package version remakes those alone.
