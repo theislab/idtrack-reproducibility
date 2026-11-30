@@ -126,7 +126,7 @@ SOURCES = [
      "ClinVar: every variant with its place on GRCh37 and GRCh38 and its NCBI gene"),
     ("gwas_latest_listing.html", f"{GWAS}/", "listing of the GWAS Catalog's latest release"),
     ("gwas-catalog-associations-full.zip", f"{GWAS}/gwas-catalog-associations-full.zip",
-     "the GWAS Catalog's associations, every column (reported genes, the lead variant's place, dates)"),
+     "the GWAS Catalog's associations, every column (reported genes, each lead variant's place, dates)"),
 ]
 EXTRA = {}  # name -> (address, what): sources found from a listing, added by `add`
 

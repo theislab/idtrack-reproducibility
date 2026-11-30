@@ -15,7 +15,7 @@ of each collection, none of them IDTrack's:
    the symbol as an alias of that gene); one that names another gene was read at the entry's date.
 3. **Symbols that changed owner** (dated): the units dated before 2020-07-01 whose symbol the committee's file of
    2020-07-01 approves for one gene and today's for another: an identifier that names today's owner was filled from a
-   table later than the entry; one that names the owner of 2020 was not.
+   table later than the entry; one that names the symbol's gene of 2020 was not.
 4. **CellMarker's own normalisation** (`marker`, as the paper wrote it, against CellMarker's `symbol`): where the two
    differ, whether the NCBI id is the gene of CellMarker's `symbol` (filled from the normalised symbol) or not.
 
@@ -67,7 +67,7 @@ def main(argv=None):
                 to_now += int(t == x)
                 to_then += int(t == y)
         out.append(dict(collection=coll, check="symbol_changed_owner_after_2020-07 (entries before 2020-07)", n=moved, k=to_now,
-                        note=f"k: the identifier names today's owner; names the owner of 2020-07: {to_then}"))
+                        note=f"k: the identifier names the symbol's gene of today; names the symbol's gene of 2020-07: {to_then}"))
     # CellMarker's own normalisation
     seen, n_diff, same_as_symbol, same_as_marker = set(), 0, 0, 0
     for r in T.cellmarker_rows():

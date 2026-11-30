@@ -24,7 +24,7 @@ None is written by IDTrack.
 | PanglaoDB (2020-03-27) | a symbol | no identifier is written beside the symbol: the committee's reading of today (approved, previous, alias), marked as such | 2020-03-27 |
 | MSigDB 6.0 and 2026.2 (every collection) | a (symbol, NCBI id) pair of a set, read position by position from the version's two files | the NCBI id, carried as above | the version's files |
 | ClinVar | a submission (SCV) with a submitted gene symbol | the variant's place (GRCh38) against the answered gene's span at Ensembl 115 | the submission's `DateLastEvaluated` (the file carries no date of submission) |
-| GWAS Catalog | an association with one placed lead variant and one reported gene | the lead variant's place | the publication's date |
+| GWAS Catalog | an association with one placed lead variant and one reported gene | its lead variant's place | the publication's date |
 
 A truth that cannot decide (an NCBI id discontinued without successor, an NCBI gene without an HGNC entry) is a class of its own (`truth_open`), counted and shown with its share.
 
@@ -49,7 +49,7 @@ Every unit carries `fold`, `sealed` when `int(sha256("idtrack-fold-2026-11-30:" 
 - Units and clusters: a (symbol, second identifier) pair per collection version; intervals are Wilson's for shares and a bootstrap over symbols (1,000 resamples, seed 20261130) for the headline shares of harm and restoration.
 - An entry's date is its cited publication's (CellMarker: the paper's year, read as 30 June), else the collection version's; the release at a date is the latest human release published on or before it (Ensembl's archive index; for releases it does not list, the human GTF's date plus 31 days); dates before release 48 are read at 48.
 - PAM50 (`signatures`): genefu's `pam50.robust` on genefu's two cohorts (`nkis`, `vdxs`, 150 patients each), the data's genes labelled by today's approved symbol through their NCBI ids, the classifier held fixed (genefu's `intrinsic.cluster.predict` for this model: robust rescaling of each gene, Spearman correlation to each centroid, the largest), only the join of centroid symbols to data symbols varied; the truth is genefu's own join by NCBI id. Patients are the units; reported: patients reassigned (Wilson) and Cohen's kappa against the truth's calls.
-- ClinVar and the GWAS Catalog (`places`): a ClinVar gene is on place when its span overlaps the variant, near within 5 kb; a GWAS reported gene is wrong when on another chromosome or more than 5 Mb from the lead variant; variants inside two or more genes at 115 are a stratum of their own (`place_genes` 2: ambiguous by place).
+- ClinVar and the GWAS Catalog (`places`): a ClinVar gene is on place when its span overlaps the variant, near within 5 kb; a GWAS reported gene is wrong when on another chromosome or more than 5 Mb from its lead variant; variants inside two or more genes at 115 are a stratum of their own (`place_genes` 2: ambiguous by place).
 
 ## How to run
 
