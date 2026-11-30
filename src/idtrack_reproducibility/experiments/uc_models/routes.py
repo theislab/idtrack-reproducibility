@@ -12,8 +12,9 @@ Per list it writes `derived/dating/<list>.json` (the overlap dating of its symbo
 (`one`, `tie`, `none`). The routes:
 
 - `exact`: the line's symbol (a symbol vocabulary) or its gene id (an id vocabulary) is a token;
-- `updater`: the committee's updater (names.Updater) on the line's symbol and on every token; the line feeds the token
-  whose updated symbol equals its own, when one token has it;
+- `updater`: the committee's updater (names.Updater) on the line's symbol and on every token (a symbol the committee
+  does not know, a clone-based name, stays as it is); the line feeds its updated symbol where that is a token, else the
+  token whose updated symbol equals its own, when one token has it;
 - `release_stated`, `release_dated`, `release_off`: the release-aware baseline: the line is read in Ensembl's table of
   a release (the stated one; the overlap dating's best release; the dated release plus one, or minus one at the last
   release), its gene id is the line's own id or, without one, the ids that table names by its symbol; Ensembl's record
@@ -150,11 +151,10 @@ def run_list(L, list_id, walk, upd):
     if meta["target_kind"] == "symbol" and upd is not None:
         by_today = {}
         for t in targets:
-            u = upd(t) or t
-            by_today.setdefault(u, set()).add(t)
+            by_today.setdefault(upd(t) or t, set()).add(t)
         for i, (s, g) in enumerate(lines):
-            u = upd(s) if s else ""
-            toks = sorted(by_today.get(u, set())) if u else []
+            u = (upd(s) or s) if s else ""
+            toks = [u] if u in tset else sorted(by_today.get(u, set())) if u else []
             add(i, s, g, "updater", "", [], toks)
     # release-aware
     reads = {"release_stated": meta.get("release_stated"), "release_dated": d["dated_release"]}
@@ -190,7 +190,7 @@ def run_list(L, list_id, walk, upd):
     qp = L.derived("questions", f"{list_id}.tsv")
     if meta["fold"] == "open":
         given = meta.get("release_stated") or d["dated_release"]
-        with open(qp, "w") as fh:
+        with open(qp + ".tmp", "w") as fh:
             w = csv.DictWriter(fh, QUESTION_COLUMNS, delimiter="\t", lineterminator="\n")
             w.writeheader()
             for i, (s, g) in enumerate(lines):
@@ -201,6 +201,10 @@ def run_list(L, list_id, walk, upd):
                 if g:
                     w.writerow(dict(list_id=list_id, line=i, query=g, kind="gene_id", mode="given_id",
                                     from_release=given, to_release=V))
+        if os.path.exists(qp) and open(qp).read() == open(qp + ".tmp").read():
+            os.unlink(qp + ".tmp")  # the same questions: the stored file (and IDTrack's answers to it) stand
+        else:
+            os.replace(qp + ".tmp", qp)
     elif os.path.exists(qp):
         os.unlink(qp)
     return len(rows)

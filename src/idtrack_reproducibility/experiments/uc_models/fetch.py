@@ -139,7 +139,9 @@ def read_table(path):
     text = raw.decode("utf-8", "replace")
     head = text.split("\n", 1)[0]
     sep = "\t" if "\t" in head else ("," if "," in head else r"\s+")
-    return pd.read_csv(io.StringIO(text), sep=sep, engine="python" if sep == r"\s+" else "c", low_memory=False)
+    if sep == r"\s+":
+        return pd.read_csv(io.StringIO(text), sep=sep, engine="python")
+    return pd.read_csv(io.StringIO(text), sep=sep, low_memory=False)
 
 
 def label_column(df):

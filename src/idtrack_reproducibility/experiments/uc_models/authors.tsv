@@ -1,0 +1,26 @@
+unit	label	lineages
+GSE115978	Mal	
+GSE115978	T.CD8	T_CD8
+GSE115978	T.CD4	T_CD4
+GSE115978	B.cell	B;plasma
+GSE115978	T.cell	T_CD4;T_CD8;T_other
+GSE115978	Macrophage	macrophage;monocyte
+GSE115978	?	
+GSE115978	CAF	
+GSE115978	Endo.	
+GSE115978	NK	NK
+GSE115469	alpha-beta_T_Cells	T_CD4;T_CD8;T_other
+GSE115469	Inflammatory_Macrophage	macrophage;monocyte
+GSE115469	Non-inflammatory_Macrophage	macrophage;monocyte
+GSE115469	Plasma_Cells	plasma
+GSE115469	NK-like_Cells	NK;ILC
+GSE115469	gamma-delta_T_Cells_1	T_other
+GSE115469	gamma-delta_T_Cells_2	T_other
+GSE115469	Mature_B_Cells	B
+GSE115469	Erythroid_Cells	erythroid
+GSE162335	tcells	T_CD4;T_CD8;T_other
+GSE162335	bcells_gc_f	B
+GSE162335	bcells_plasma	plasma
+GSE162335	mcells_monomac	monocyte;macrophage;DC
+GSE162335	bcells_cycling	B
+GSE162335	mcells_mast	mast
