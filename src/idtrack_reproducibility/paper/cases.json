@@ -1,0 +1,1175 @@
+{
+ "assemblies": {
+  "100": "GRCh38",
+  "101": "GRCh38",
+  "102": "GRCh38",
+  "103": "GRCh38",
+  "104": "GRCh38",
+  "105": "GRCh38",
+  "106": "GRCh38",
+  "107": "GRCh38",
+  "108": "GRCh38",
+  "109": "GRCh38",
+  "110": "GRCh38",
+  "111": "GRCh38",
+  "112": "GRCh38",
+  "113": "GRCh38",
+  "114": "GRCh38",
+  "115": "GRCh38",
+  "74": "GRCh37",
+  "75": "GRCh37",
+  "76": "GRCh38",
+  "77": "GRCh38",
+  "78": "GRCh38",
+  "79": "GRCh38",
+  "80": "GRCh38",
+  "81": "GRCh38",
+  "82": "GRCh38",
+  "83": "GRCh38",
+  "84": "GRCh38",
+  "85": "GRCh38",
+  "86": "GRCh38",
+  "87": "GRCh38",
+  "88": "GRCh38",
+  "89": "GRCh38",
+  "90": "GRCh38",
+  "91": "GRCh38",
+  "92": "GRCh38",
+  "93": "GRCh38",
+  "94": "GRCh38",
+  "95": "GRCh38",
+  "96": "GRCh38",
+  "97": "GRCh38",
+  "98": "GRCh38",
+  "99": "GRCh38"
+ },
+ "entries": [
+  {
+   "gene": "ENSG00000204628.13",
+   "ids": {
+    "NCBI gene": [
+     "10399"
+    ],
+    "UniProt": [
+     "P63244"
+    ],
+    "symbol": [
+     "RACK1"
+    ]
+   },
+   "release": 115
+  },
+  {
+   "gene": "ENSG00000204628.11",
+   "ids": {
+    "NCBI gene": [
+     "10399"
+    ],
+    "UniProt": [
+     "P63244"
+    ],
+    "symbol": [
+     "GNB2L1"
+    ]
+   },
+   "release": 84
+  }
+ ],
+ "graph": {
+  "file": "graph_homo_sapiens_assembly38_min48_max115.npz",
+  "organism": "homo_sapiens",
+  "releases": [
+   48,
+   115
+  ]
+ },
+ "idtrack": "0.1.3",
+ "loci": {
+  "a": 93,
+  "assembly": "GRCh38",
+  "b": 115,
+  "cases": [
+   {
+    "a": {
+     "biotype": "protein_coding",
+     "end": 3063107,
+     "exons": [
+      [
+       3052910,
+       3056196
+      ],
+      [
+       3056312,
+       3056768
+      ],
+      [
+       3057440,
+       3057748
+      ],
+      [
+       3060952,
+       3061404
+      ],
+      [
+       3062174,
+       3062557
+      ],
+      [
+       3062700,
+       3063107
+      ]
+     ],
+     "gene": "ENSG00000104964",
+     "name": "AES",
+     "region": "19",
+     "start": 3052910,
+     "strand": "-",
+     "transcripts": 12,
+     "version": 14
+    },
+    "b": [
+     {
+      "biotype": "protein_coding",
+      "end": 3063107,
+      "exons": [
+       [
+        3052909,
+        3056196
+       ],
+       [
+        3056312,
+        3056768
+       ],
+       [
+        3057440,
+        3057748
+       ],
+       [
+        3060952,
+        3061404
+       ],
+       [
+        3062174,
+        3062495
+       ],
+       [
+        3062700,
+        3063107
+       ]
+      ],
+      "gene": "ENSG00000104964",
+      "name": "TLE5",
+      "region": "19",
+      "start": 3052909,
+      "strand": "-",
+      "transcripts": 20,
+      "version": 16
+     }
+    ],
+    "cell_fraction": 0.8430182133564614,
+    "gene": "ENSG00000104964",
+    "goes_to": [
+     {
+      "gene": "ENSG00000104964",
+      "molecules": 3897
+     }
+    ],
+    "kind": "renamed",
+    "molecules": 3897,
+    "routes": {
+     "exact_id": {
+      "another_gene": 0,
+      "answer": "ENSG00000104964",
+      "right": 3897,
+      "verdict": "right"
+     },
+     "exact_symbol": {
+      "another_gene": 0,
+      "answer": null,
+      "right": 0,
+      "verdict": "lost"
+     },
+     "idtrack": {
+      "another_gene": 0,
+      "answer": "ENSG00000104964",
+      "right": 3897,
+      "verdict": "right"
+     },
+     "overlap": {
+      "another_gene": 0,
+      "answer": "ENSG00000104964",
+      "right": 3897,
+      "verdict": "right"
+     }
+    },
+    "transcripts_held": {
+     "ENSG00000104964": 12
+    }
+   },
+   {
+    "a": {
+     "biotype": "protein_coding",
+     "end": 136993984,
+     "exons": [
+      [
+       136992418,
+       136993243
+      ],
+      [
+       136993343,
+       136993664
+      ],
+      [
+       136993766,
+       136993984
+      ]
+     ],
+     "gene": "ENSG00000148362",
+     "name": "PAXX",
+     "region": "9",
+     "start": 136992418,
+     "strand": "+",
+     "transcripts": 8,
+     "version": 10
+    },
+    "b": [
+     {
+      "biotype": "protein_coding",
+      "end": 136994074,
+      "exons": [
+       [
+        136992403,
+        136993243
+       ],
+       [
+        136993343,
+        136993664
+       ],
+       [
+        136993766,
+        136994074
+       ]
+      ],
+      "gene": "ENSG00000310560",
+      "name": "PAXX",
+      "region": "9",
+      "start": 136992403,
+      "strand": "+",
+      "transcripts": 16,
+      "version": 2
+     }
+    ],
+    "cell_fraction": 0.43104943625325237,
+    "gene": "ENSG00000148362",
+    "goes_to": [
+     {
+      "gene": "ENSG00000310560",
+      "molecules": 882
+     }
+    ],
+    "kind": "new_id",
+    "molecules": 882,
+    "routes": {
+     "exact_id": {
+      "another_gene": 0,
+      "answer": null,
+      "right": 0,
+      "verdict": "lost"
+     },
+     "exact_symbol": {
+      "another_gene": 0,
+      "answer": "ENSG00000310560",
+      "right": 882,
+      "verdict": "right"
+     },
+     "idtrack": {
+      "another_gene": 0,
+      "answer": "ENSG00000310560",
+      "right": 882,
+      "verdict": "right"
+     },
+     "overlap": {
+      "another_gene": 0,
+      "answer": "ENSG00000310560",
+      "right": 882,
+      "verdict": "right"
+     }
+    },
+    "transcripts_held": {
+     "ENSG00000310560": 8
+    }
+   },
+   {
+    "a": {
+     "biotype": "transcribed_unprocessed_pseudogene",
+     "end": 29797811,
+     "exons": [
+      [
+       29790954,
+       29790986
+      ],
+      [
+       29791707,
+       29791774
+      ],
+      [
+       29791906,
+       29792305
+      ],
+      [
+       29792437,
+       29793136
+      ],
+      [
+       29793351,
+       29797811
+      ]
+     ],
+     "gene": "ENSG00000181126",
+     "name": "HLA-V",
+     "region": "6",
+     "start": 29790954,
+     "strand": "+",
+     "transcripts": 4,
+     "version": 13
+    },
+    "b": [
+     {
+      "biotype": "transcribed_unprocessed_pseudogene",
+      "end": 29793136,
+      "exons": [
+       [
+        29792234,
+        29792305
+       ],
+       [
+        29792437,
+        29792706
+       ],
+       [
+        29792945,
+        29793136
+       ]
+      ],
+      "gene": "ENSG00000181126",
+      "name": "HLA-V",
+      "region": "6",
+      "start": 29792234,
+      "strand": "+",
+      "transcripts": 1,
+      "version": 14
+     },
+     {
+      "biotype": "lncRNA",
+      "end": 29805501,
+      "exons": [
+       [
+        29790954,
+        29790986
+       ],
+       [
+        29791353,
+        29791398
+       ],
+       [
+        29791707,
+        29791774
+       ],
+       [
+        29791906,
+        29792305
+       ],
+       [
+        29792437,
+        29793101
+       ],
+       [
+        29793351,
+        29797813
+       ],
+       [
+        29804989,
+        29805501
+       ]
+      ],
+      "gene": "ENSG00000290710",
+      "name": "HLA-V",
+      "region": "6",
+      "start": 29790954,
+      "strand": "+",
+      "transcripts": 10,
+      "version": 2
+     }
+    ],
+    "cell_fraction": 0.2220294882914137,
+    "gene": "ENSG00000181126",
+    "goes_to": [
+     {
+      "gene": "ENSG00000290710",
+      "molecules": 323
+     },
+     {
+      "gene": "several",
+      "molecules": 1
+     }
+    ],
+    "kind": "id_kept",
+    "molecules": 324,
+    "routes": {
+     "exact_id": {
+      "another_gene": 323,
+      "answer": "ENSG00000181126",
+      "right": 0,
+      "verdict": "misplaced"
+     },
+     "exact_symbol": {
+      "another_gene": 323,
+      "answer": "ENSG00000181126",
+      "right": 0,
+      "verdict": "misplaced"
+     },
+     "idtrack": {
+      "another_gene": 323,
+      "answer": "ENSG00000181126",
+      "right": 0,
+      "verdict": "misplaced"
+     },
+     "overlap": {
+      "another_gene": 0,
+      "answer": "ENSG00000290710",
+      "right": 323,
+      "verdict": "right"
+     }
+    },
+    "transcripts_held": {
+     "ENSG00000181126": 1,
+     "ENSG00000290710": 3
+    }
+   }
+  ],
+  "library": "pbmc_1k_v3",
+  "read_from": [
+   "experiments/recount/truth/pbmc_1k_v3/genome_sjunion/exon50/93_115/table.parquet",
+   "experiments/recount/truth/pbmc_1k_v3/genome_sjunion/exon50/93_115/classes.tsv",
+   "experiments/recount/truth/pbmc_1k_v3/genome_sjunion/exon50/93_115/genes_<route>.tsv",
+   "experiments/recount/genes/GRCh38/<release>.genes.parquet, .exons.parquet, .tx.parquet"
+  ]
+ },
+ "page": {
+  "gene": "ENSG00000204628",
+  "lists": [
+   {
+    "file": "experiments/survey/raw/GSM4134617/GSM4134617_CY155_blood-genes.tsv.gz",
+    "high": 84,
+    "low": 83,
+    "rows": 33694,
+    "sample": "GSM4134617"
+   },
+   {
+    "file": "experiments/survey/raw/GSM4134626/GSM4134626_CY129-2-Center-genes.tsv.gz",
+    "high": 93,
+    "low": 92,
+    "rows": 33538,
+    "sample": "GSM4134626"
+   }
+  ],
+  "organism": "homo_sapiens",
+  "read_from": [
+   "experiments/survey/records/summary.json: dating.within_series.disagreeing",
+   "experiments/survey/records/stated.jsonl",
+   "experiments/survey/raw/GSM4134617/GSM4134617_CY155_blood-genes.tsv.gz",
+   "experiments/survey/raw/GSM4134626/GSM4134626_CY129-2-Center-genes.tsv.gz"
+  ],
+  "rows": [
+   {
+    "by_id": "right",
+    "by_name": "right",
+    "gene": "ENSG00000146063",
+    "name_goes_to": null,
+    "newer": {
+     "line": 10165,
+     "name": "TRIM41"
+    },
+    "older": {
+     "line": 10169,
+     "name": "TRIM41"
+    }
+   },
+   {
+    "by_id": "right",
+    "by_name": "lost",
+    "gene": "ENSG00000247049",
+    "name_goes_to": null,
+    "newer": {
+     "line": 10166,
+     "name": "AC008443.2"
+    },
+    "older": {
+     "line": 10170,
+     "name": "CTC-338M12.7"
+    }
+   },
+   {
+    "by_id": "right",
+    "by_name": "lost",
+    "gene": "ENSG00000204628",
+    "name_goes_to": null,
+    "newer": {
+     "line": 10167,
+     "name": "RACK1"
+    },
+    "older": {
+     "line": 10171,
+     "name": "GNB2L1"
+    }
+   },
+   {
+    "by_id": "right",
+    "by_name": "right",
+    "gene": "ENSG00000183718",
+    "name_goes_to": null,
+    "newer": {
+     "line": 10168,
+     "name": "TRIM52"
+    },
+    "older": {
+     "line": 10172,
+     "name": "TRIM52"
+    }
+   },
+   {
+    "by_id": "right",
+    "by_name": "lost",
+    "gene": "ENSG00000248103",
+    "name_goes_to": null,
+    "newer": {
+     "line": 10169,
+     "name": "AC008443.3"
+    },
+    "older": {
+     "line": 10173,
+     "name": "CTC-338M12.9"
+    }
+   },
+   {
+    "by_id": "right",
+    "by_name": "another",
+    "gene": "ENSG00000238035",
+    "name_goes_to": "ENSG00000250765",
+    "newer": {
+     "line": 10170,
+     "name": "AC138035.1"
+    },
+    "older": {
+     "line": 10174,
+     "name": "AC138035.2"
+    }
+   },
+   {
+    "by_id": "right",
+    "by_name": "another",
+    "gene": "ENSG00000250765",
+    "name_goes_to": "ENSG00000238035",
+    "newer": {
+     "line": 10171,
+     "name": "AC138035.2"
+    },
+    "older": {
+     "line": 10175,
+     "name": "AC138035.1"
+    }
+   },
+   {
+    "by_id": "right",
+    "by_name": "right",
+    "gene": "ENSG00000230178",
+    "name_goes_to": null,
+    "newer": {
+     "line": 10172,
+     "name": "OR4F3"
+    },
+    "older": {
+     "line": 10176,
+     "name": "OR4F3"
+    }
+   }
+  ],
+  "series": "GSE139249",
+  "stated": {
+   "assemblies": [
+    "hg38"
+   ],
+   "releases": [],
+   "stated": false
+  },
+  "whole": {
+   "names_on_two_ids": 287,
+   "shared_ids": 32991,
+   "shared_ids_two_names": 11116
+  }
+ },
+ "passes": [
+  {
+   "from": "ENSG00000238035",
+   "name": "AC138035.2",
+   "read_at_newer": [
+    "ENSG00000250765.1"
+   ],
+   "read_at_older": [
+    "ENSG00000238035.8"
+   ],
+   "read_undated": [
+    "ENSG00000250765.1"
+   ],
+   "release": 89,
+   "to": "ENSG00000250765"
+  },
+  {
+   "from": "ENSG00000250765",
+   "name": "AC138035.1",
+   "read_at_newer": [
+    "ENSG00000238035.8"
+   ],
+   "read_at_older": [
+    "ENSG00000250765.1"
+   ],
+   "read_undated": [
+    "ENSG00000238035.8"
+   ],
+   "release": 89,
+   "to": "ENSG00000238035"
+  }
+ ],
+ "path": {
+  "answer": [
+   "ENSG00000204628.13"
+  ],
+  "asked": "GNB2L1",
+  "read_at": 84,
+  "status": "converted",
+  "steps": [
+   {
+    "databases": [
+     "HGNC Symbol",
+     "NCBI gene (formerly Entrezgene)",
+     "UniProtKB Gene Name",
+     "Vega gene"
+    ],
+    "from": "GNB2L1",
+    "kind": "entry",
+    "new_release": null,
+    "old_release": null,
+    "reason": "entry",
+    "score": null,
+    "to": "ENSG00000204628.11"
+   },
+   {
+    "databases": [],
+    "from": "ENSG00000204628.11",
+    "kind": "history",
+    "new_release": 98,
+    "old_release": 97,
+    "reason": "new_version",
+    "score": 0.98979,
+    "to": "ENSG00000204628.12"
+   },
+   {
+    "databases": [],
+    "from": "ENSG00000204628.12",
+    "kind": "history",
+    "new_release": 115,
+    "old_release": 114,
+    "reason": "new_version",
+    "score": 0.99,
+    "to": "ENSG00000204628.13"
+   }
+  ],
+  "to_release": 115
+ },
+ "place": {
+  "assembly": 38,
+  "end": 181248096,
+  "region": "5",
+  "start": 181236897,
+  "strand": -1
+ },
+ "read_from": [
+  "the graph, through IDTrack: API.convert (each id at each release; the paths, with explain), API.names_of, API.genes_named, API.gene_to_database, API.release_dates, API.describe"
+ ],
+ "shelf": [
+  74,
+  115
+ ],
+ "statements": {
+  "a": 93,
+  "answer": "ENSG00000291237.2",
+  "b": 115,
+  "content": {
+   "held_by": {
+    "ENSG00000291237": 14
+   },
+   "transcripts": 14
+  },
+  "gene": "ENSG00000112096",
+  "keys": {
+   "new": {
+    "NCBI gene": [
+     "6648"
+    ],
+    "UniProt": [
+     "P04179"
+    ],
+    "symbol": [
+     "SOD2"
+    ]
+   },
+   "old": {
+    "NCBI gene": [
+     "6648"
+    ],
+    "UniProt": [
+     "P04179"
+    ],
+    "symbol": [
+     "SOD2"
+    ]
+   }
+  },
+  "old": "ENSG00000112096.17",
+  "place": {
+   "bases_of_old": 76130,
+   "covered_by": {
+    "ENSG00000220305": 1185,
+    "ENSG00000251988": 126,
+    "ENSG00000291237": 76118
+   },
+   "new": {
+    "end": 159762529,
+    "gene": "ENSG00000291237",
+    "name": "SOD2",
+    "region": "6",
+    "start": 159669069,
+    "strand": "-"
+   },
+   "old": {
+    "end": 159745186,
+    "gene": "ENSG00000112096",
+    "name": "SOD2",
+    "region": "6",
+    "start": 159669057,
+    "strand": "-"
+   }
+  },
+  "read_from": [
+   "the graph, through IDTrack: API.convert without inferred links (the record), API.gene_to_database (the keys)",
+   "experiments/recount/genes/GRCh38/<release>.tx.parquet (the transcripts), .genes.parquet (the places)"
+  ],
+  "record": {
+   "steps": [
+    {
+     "databases": [
+      "base_ensembl_gene"
+     ],
+     "from": "ENSG00000112096",
+     "kind": "entry",
+     "new_release": null,
+     "old_release": null,
+     "reason": "entry",
+     "score": null,
+     "to": "ENSG00000112096.17"
+    },
+    {
+     "databases": [],
+     "from": "ENSG00000112096.17",
+     "kind": "history",
+     "new_release": 96,
+     "old_release": 95,
+     "reason": "new_version",
+     "score": 0.998601,
+     "to": "ENSG00000112096.18"
+    },
+    {
+     "databases": [],
+     "from": "ENSG00000112096.18",
+     "kind": "history",
+     "new_release": 101,
+     "old_release": 100,
+     "reason": "new_version",
+     "score": 0.976967,
+     "to": "ENSG00000112096.19"
+    },
+    {
+     "databases": [],
+     "from": "ENSG00000112096.19",
+     "kind": "history",
+     "new_release": 108,
+     "old_release": 107,
+     "reason": "replaced",
+     "score": 0.99,
+     "to": "ENSG00000291237.1"
+    },
+    {
+     "databases": [],
+     "from": "ENSG00000291237.1",
+     "kind": "history",
+     "new_release": 115,
+     "old_release": 114,
+     "reason": "new_version",
+     "score": 0.99,
+     "to": "ENSG00000291237.2"
+    }
+   ]
+  }
+ },
+ "threads": {
+  "ENSG00000204628": {
+   "gene": "ENSG00000204628",
+   "names": [
+    [
+     "GNB2L1",
+     74,
+     84
+    ],
+    [
+     "RACK1",
+     85,
+     115
+    ]
+   ],
+   "versions": [
+    [
+     "ENSG00000204628.7",
+     74,
+     75
+    ],
+    [
+     "ENSG00000204628.8",
+     76,
+     76
+    ],
+    [
+     "ENSG00000204628.9",
+     77,
+     78
+    ],
+    [
+     "ENSG00000204628.10",
+     79,
+     80
+    ],
+    [
+     "ENSG00000204628.11",
+     81,
+     97
+    ],
+    [
+     "ENSG00000204628.12",
+     98,
+     114
+    ],
+    [
+     "ENSG00000204628.13",
+     115,
+     115
+    ]
+   ]
+  },
+  "ENSG00000238035": {
+   "gene": "ENSG00000238035",
+   "names": [
+    [
+     "AC138035.2",
+     74,
+     88
+    ],
+    [
+     "AC138035.1",
+     89,
+     103
+    ],
+    [
+     null,
+     104,
+     115
+    ]
+   ],
+   "versions": [
+    [
+     "ENSG00000238035.4",
+     74,
+     75
+    ],
+    [
+     "ENSG00000238035.5",
+     76,
+     76
+    ],
+    [
+     "ENSG00000238035.6",
+     77,
+     78
+    ],
+    [
+     "ENSG00000238035.7",
+     79,
+     80
+    ],
+    [
+     "ENSG00000238035.8",
+     81,
+     115
+    ]
+   ]
+  },
+  "ENSG00000250765": {
+   "gene": "ENSG00000250765",
+   "names": [
+    [
+     "AC138035.1",
+     74,
+     88
+    ],
+    [
+     "AC138035.2",
+     89,
+     102
+    ],
+    [
+     "SEPTIN14P5",
+     103,
+     115
+    ]
+   ],
+   "versions": [
+    [
+     "ENSG00000250765.1",
+     74,
+     75
+    ],
+    [
+     "ENSG00000250765.2",
+     76,
+     76
+    ],
+    [
+     "ENSG00000250765.3",
+     77,
+     78
+    ],
+    [
+     "ENSG00000250765.4",
+     79,
+     80
+    ],
+    [
+     "ENSG00000250765.5",
+     81,
+     84
+    ],
+    [
+     "ENSG00000250765.6",
+     85,
+     107
+    ],
+    [
+     "ENSG00000250765.1",
+     108,
+     115
+    ]
+   ]
+  }
+ },
+ "undated": {
+  "answer": [
+   "ENSG00000204628.13"
+  ],
+  "asked": "GNB2L1",
+  "read_at": 115,
+  "status": "converted",
+  "steps": [
+   {
+    "databases": [
+     "HGNC Symbol"
+    ],
+    "from": "GNB2L1",
+    "kind": "entry",
+    "new_release": null,
+    "old_release": null,
+    "reason": "entry",
+    "score": null,
+    "to": "ENSG00000204628.13"
+   }
+  ],
+  "to_release": 115
+ },
+ "years": {
+  "100": [
+   2020,
+   4
+  ],
+  "101": [
+   2020,
+   8
+  ],
+  "102": [
+   2020,
+   11
+  ],
+  "103": [
+   2021,
+   2
+  ],
+  "104": [
+   2021,
+   5
+  ],
+  "105": [
+   2021,
+   12
+  ],
+  "106": [
+   2022,
+   4
+  ],
+  "107": [
+   2022,
+   7
+  ],
+  "108": [
+   2022,
+   10
+  ],
+  "109": [
+   2023,
+   2
+  ],
+  "110": [
+   2023,
+   7
+  ],
+  "111": [
+   2024,
+   1
+  ],
+  "112": [
+   2024,
+   5
+  ],
+  "113": [
+   2024,
+   10
+  ],
+  "114": [
+   2025,
+   5
+  ],
+  "115": [
+   2025,
+   9
+  ],
+  "74": [
+   2013,
+   12
+  ],
+  "75": [
+   2014,
+   2
+  ],
+  "76": [
+   2014,
+   8
+  ],
+  "77": [
+   2014,
+   10
+  ],
+  "78": [
+   2014,
+   12
+  ],
+  "79": [
+   2015,
+   3
+  ],
+  "80": [
+   2015,
+   5
+  ],
+  "81": [
+   2015,
+   7
+  ],
+  "82": [
+   2015,
+   9
+  ],
+  "83": [
+   2015,
+   12
+  ],
+  "84": [
+   2016,
+   3
+  ],
+  "85": [
+   2016,
+   7
+  ],
+  "86": [
+   2016,
+   10
+  ],
+  "87": [
+   2016,
+   12
+  ],
+  "88": [
+   2017,
+   3
+  ],
+  "89": [
+   2017,
+   5
+  ],
+  "90": [
+   2017,
+   8
+  ],
+  "91": [
+   2017,
+   12
+  ],
+  "92": [
+   2018,
+   4
+  ],
+  "93": [
+   2018,
+   7
+  ],
+  "94": [
+   2018,
+   10
+  ],
+  "95": [
+   2019,
+   1
+  ],
+  "96": [
+   2019,
+   4
+  ],
+  "97": [
+   2019,
+   7
+  ],
+  "98": [
+   2019,
+   9
+  ],
+  "99": [
+   2020,
+   1
+  ]
+ }
+}
