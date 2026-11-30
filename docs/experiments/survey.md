@@ -4,7 +4,7 @@ A gene list is written at one annotation release, and the release is rarely reco
 
 ## State
 
-Built and piloted on a seeded stratified sample of 288 series ([the pilot](#the-pilot)). The full survey (the census of the universe) has not been fetched.
+Built, piloted on a seeded stratified sample of 288 series ([the pilot](#the-pilot)), and run as a census of the universe of 2026-11-30 ([the census](#the-census)); the census's results are in `<experiments>/survey/records/census/analysis_<label>.json`.
 
 ## The frame
 
@@ -106,6 +106,42 @@ What the pilot found is in `<experiments>/survey/records/summary.json`, written 
 | reading by ranges | a member of a `RAW.tar`: 1 request, 218 kB; a list in an 80 MB `.tar.gz`: 1 request of 1 MiB; 10x `.h5` of 1.9 and 14.9 MB: 3 and 4 requests, 0.75 and 1.0 MiB; AnnData `.h5ad` of 335 MB and 1.19 GB: 8 requests, 2.0 MB each | `range_trials` |
 | dense tables | the heads of 151 tables: 47 hold genes as rows (the whole file is needed), none as columns, 104 neither | `table_heads` |
 | the full census, projected | the pilot's design (up to three lists a series): about 120,000 requests, 9.8 GB, 33 hours at the store's rates, 12 core hours of dating; every sample's list: about 163,000 requests, 20 GB, 45 hours, 32 core hours | `projection` |
+
+## The census
+
+`python -m idtrack_reproducibility.experiments.survey.census <step>` goes through every series of the universe in a seeded order (the sha256 of 20261201 and the accession), so that the series done at any moment are a random sample of the universe and a run that stops is a sample, not a bias. Per series: its listing and `filelist.txt`, the head of its SOFT file, and up to three lists, one per sample (drawn by the seed); where a series holds no list of its own, up to three HDF5 files or matrix bundles, one per sample, read by byte ranges (blocks of 1 MiB, at most 16 MiB of one HDF5 file: a file whose features are genomic bins is not a gene list; a bundle's head up to 4 MiB; a bundle is taken only when its name says it is a matrix folder). The first 1,000 series of the order whose list can be reached have every sample's list (at most 200, drawn by the seed), to measure how the samples of one series agree. Steps: `fetch` (the only one that asks a host), then, from the store alone, `read` (each distinct list's ids, symbols and (id, symbol) pairs stored once in `records/census/contents/`), `stated` (each series' statement and its dates: submission, last update, public), `fields` (the release fields an HDF5 file read by ranges carries itself: its attributes and 10x's `features/genome`) and `labels` (which series hold a matrix with their authors' cell labels: an `.h5ad`, or a table whose name says cell metadata beside a matrix).
+
+**The fold.** Every series is open or sealed by a salted hash of its accession (sealed when the first eight hexadecimal digits of the sha256 of `idtrack-fold-2026-11-30:<accession>` are odd). Everything that scores IDTrack's dating or answers (its validation against stated releases, the cost of a band, the reading by the year of deposit, the row-level check) is computed on the open half only; the instrument's own measures (the reach, the statements, the dating by overlap, the joins of two lists without a tool) on both.
+
+## The dating by overlap
+
+`survey.overlap` dates each distinct list with no graph and no IDTrack: its ids (and, apart, its symbols) are counted in the gene table of every release of the truth store (`<truth>/<organism>/gtf/genes_<release>.tsv.gz`, from Ensembl's GTF of each release, releases up to 115); the best release has the most (the earliest where tied), and the band is the releases that a one-sided sign test (level 0.05) does not find fewer than the best, the rule IDTrack's source inference states, applied to the tables. A list is **whole** when it holds at least 90 % of its best release's protein-coding genes on the primary assembly (a vendor's or a pipeline's list holds them all; a detected-genes filter or a list of variable genes drops many); dating is claimed for whole lists only, and partial lists and human lists of GRCh37 (best at 75 or before: Ensembl froze that gene set at 75) are reported as rows of their own. This dating is the basis of every distance, stratum and weight of the survey (a series' release, the age of its annotation, the releases in use, the strata of pairs, the coverage by reference); IDTrack's dating stands beside it as a sensitivity.
+
+**A series' release.** The band of a series (per organism) is the intersection of its whole lists' bands; a series whose bands do not meet is **mixed** (its samples were made with different references). **Age**: months from the month of the series' release (Ensembl's release dates) to the month of its first public date, and to its submission date; shares carry 95 % Wilson intervals, medians 95 % bootstrap intervals over series.
+
+## Other guessers
+
+`survey.guessers` runs, in the environment `environments/survey_guessers.yml`, the two published release guessers on the same lists: genevintage (R, CRAN 0.1.3: `detect_release(ids)`; its first row and the rows within its distance) and UCSC Cell Browser's `cbGenes guess` (1.2.22, human and mouse, on the ids and apart on the symbols; its signature files are downloaded by the tool itself into `<experiments>/survey/raw/_tools/cellbrowserData/`). A GENCODE answer is read as the Ensembl release of GENCODE's table.
+
+## What the band costs
+
+`survey.conversions` converts every distinct id and symbol of the dated lists, from each release of any band and each best release and without a release, to 115 (`API.convert_many`, one table per release). The analysis gives, per dated list, the share of its identifiers whose answer at 115 differs between the releases of its band (if none, the band costs a user nothing), by kind and length of list; and, learned on half the series and judged on the other, how often reading a list at the release most in use in its year of deposit gives the answer of its own dated release, against reading it today.
+
+## Two lists, no tool
+
+`survey.pairs` compares two distinct lists of one organism by their own two columns: the symbols present in both under different ids, split by whether the older list's id is in the newer under another symbol (a provable swap); and what a join by id, by symbol, and by id then symbol loses or joins wrongly; named genes and placeholders apart (a placeholder: an Ensembl id, a sequence accession with its version, a clone-based name, NCBI's `LOC`, MGI's `Gm`, a RIKEN clone name). The pairs: per organism, a seeded sample stratified by the distance between the lists' best releases by overlap (0, 1 to 4, 5 to 9, 10 to 19, 20 and more), and every pair among the shared reference lists (an id set found in at least three series). These joins score no route of IDTrack; each pair's counts are stored with its fold (`records/census/pairs_compared.jsonl`).
+
+## A second frame
+
+`survey.arrayexpress` takes ArrayExpress's studies of the type "RNA-seq of coding RNA from single cells" through BioStudies' search API (imports from GEO left out), their file listings, their IDF files (the protocols' text, read by the same patterns) and up to three gene lists each; read and dated as the census's lists, reported apart.
+
+## Bulk RNA sequencing
+
+`survey.bulk` draws a seeded sample of 2,000 GEO series of expression profiling by sequencing with a text or table supplementary file and none of the single-cell words; per series one count table (the smallest whose name says counts), fetched whole up to 30 MiB, else its head; its first column read and dated as a list. Its first 50 series are a pilot whose cost decides the rest.
+
+## One series, two references
+
+`survey.instance` chooses, among the census series whose whole lists date to two releases or more, the one with the most molecules recorded (the bytes of its samples' matrices), and of it the two samples of different releases with the most; it fetches their matrices and joins the two samples by symbol and by gene id: the 50 largest differences (molecules per million) and how many are one gene under two names (the gene's id carries another symbol in the other sample's list).
 
 ## Known limitations
 
