@@ -96,25 +96,37 @@ def split_gene(x):
     return (x, "")
 
 
+def _table_chunks(path, rows=2000):
+    """A dense table read in blocks of rows (genes), never whole: (cell names, [(gene names, values)])."""
+    opener = gzip.open if open(path, "rb").read(2) == b"\x1f\x8b" else open
+    with opener(path, "rt") as fh:
+        head = fh.readline()
+    sep = "\t" if "\t" in head else ("," if "," in head else " ")
+    reader = pd.read_csv(path, sep=sep, quotechar='"', chunksize=rows, low_memory=False)
+    for chunk in reader:
+        first = chunk.columns[0]
+        if not pd.api.types.is_numeric_dtype(chunk[first]):
+            chunk = chunk.set_index(first)
+        chunk = chunk.loc[:, [c for c in chunk.columns if pd.api.types.is_numeric_dtype(chunk[c])]]
+        yield [str(c) for c in chunk.columns], [str(g) for g in chunk.index], chunk.to_numpy(dtype=np.float32)
+
+
 def read_dense(paths):
-    """Dense tables of genes (rows) and cells (columns), each made sparse as it is read; several tables are joined by
-    gene (a gene absent from a table is zero there)."""
-    from idtrack_reproducibility.experiments.uc_models.fetch import read_table
+    """Dense tables of genes (rows) and cells (columns), read in blocks of genes and made sparse as they are read;
+    several tables are joined by gene (a gene absent from a table is zero there)."""
     parts, order, index = [], [], {}
     for p in paths:
-        df = read_table(p)
-        first = df.columns[0]
-        if not pd.api.types.is_numeric_dtype(df[first]):
-            df = df.set_index(first)
-        df = df.loc[:, [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c])]]
-        genes = [str(g) for g in df.index]
+        names, genes, blocks = None, [], []
+        for cols, g, v in _table_chunks(p):
+            names = cols
+            genes += g
+            blocks.append(sp.csr_matrix(v))
         for g in genes:
             if g not in index:
                 index[g] = len(order)
                 order.append(g)
-        M = sp.csr_matrix(df.to_numpy(dtype=np.float32).T)
-        parts.append((M, [index[g] for g in genes], [str(c) for c in df.columns]))
-        del df
+        M = sp.vstack(blocks).T.tocsr()
+        parts.append((M, [index[g] for g in genes], names))
     blocks, cells, sizes = [], [], []
     for M, cols, names in parts:
         P = sp.csr_matrix((np.ones(len(cols), dtype=np.float32), (np.arange(len(cols)), cols)),

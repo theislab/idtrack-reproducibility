@@ -32,7 +32,8 @@ from idtrack_reproducibility.experiments.uc_models import layout as LY
 from idtrack_reproducibility.experiments.uc_models import routes as RT
 from idtrack_reproducibility.experiments.uc_models import sources as S
 
-ROUTES = ["exact", "updater", "release_stated", "release_dated", "release_off", "two_line"]
+ROUTES = ["exact", "updater", "release_stated", "release_dated", "release_union", "release_latest", "release_off",
+          "two_line"]
 ID_ROUTES = ["idtrack_recorded:given", "idtrack_inferred:given", "idtrack_inferred:undated", "idtrack_inferred:self",
              "idtrack_inferred:given_id"]
 REST = "__rest_of_the_counts__"
@@ -84,6 +85,8 @@ def route_matrix(X, total, tokens):
 def classify(L, unit, model_name, label, seeds):
     import anndata as ad
     import celltypist
+    import scanpy as sc
+    sc.settings.n_jobs = len(os.sched_getaffinity(0))  # the processors this process may use, not the machine's
     from celltypist import models as CM
     from celltypist.classifier import Classifier
     lid = f"classify__{unit}__{model_name}"

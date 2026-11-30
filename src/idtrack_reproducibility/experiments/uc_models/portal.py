@@ -32,7 +32,7 @@ from idtrack_reproducibility.experiments.uc_models import routes as RT
 
 PIN = {"homo_sapiens": "cxg_pin_7.0_hs", "mus_musculus": "cxg_pin_7.0_mm"}
 PIN_RELEASE = 114
-ROUTES = ["updater", "release_dated", "release_off", "two_line"]
+ROUTES = ["updater", "release_dated", "release_union", "release_latest", "release_off", "two_line"]
 ID_ROUTES = [("idtrack_recorded", "given"), ("idtrack_inferred", "given"), ("idtrack_inferred", "undated"),
              ("idtrack_inferred", "self")]
 

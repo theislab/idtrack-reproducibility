@@ -137,3 +137,15 @@ def test_the_fixed_tables_cover_the_default_model():
     assert len(labels) == 98
     for acc in pops.accepted_labels:
         assert set(acc.split(";")) <= labels
+
+
+def test_dense_tables_are_read_in_blocks_and_joined_by_gene(tmp_path):
+    a = tmp_path / "a.txt.gz"
+    with gzip.open(a, "wt") as fh:  # R's write.table: the header without the row names' field, text in quotes
+        fh.write('"c1" "c2"\n"G1" 1 0\n"G2" 0 3\n')
+    b = tmp_path / "b.csv"
+    b.write_text('"",c3\nG2,5\nG3,7\n')
+    X, genes, cells, sizes = DE.read_dense([str(a), str(b)])
+    assert cells == ["c1", "c2", "c3"] and sizes == [2, 1]
+    assert [g for g, _ in genes] == ["G1", "G2", "G3"]
+    np.testing.assert_array_equal(X.toarray(), [[1, 0, 0], [0, 3, 0], [0, 5, 7]])

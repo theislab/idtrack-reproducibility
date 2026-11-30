@@ -35,6 +35,8 @@ Every route answers, for each line of a list (a gene of a deposit or a model: it
 | `release_stated` | the line read in Ensembl's gene table of the release the source states (its own id, else the ids that table names by its symbol), Ensembl's gene-level record walked from that release to the vocabulary's release (every successor kept), the token of the id there (the vocabulary's release's names; a model's own id table where it has one) | the source's release, and the archive table of both releases |
 | `release_dated` | the same at the release the overlap dating of the list gives (no graph): "the release found by hand" | to date the list against every release's table |
 | `release_off` | the same one release later than the dated release (one earlier at release 115) | (a release one off) |
+| `release_union` | for a list of two releases: each line read at the dated release, else at the other release of the best union of two releases (the overlap dating's) | to see that the list mixes two releases |
+| `release_latest` | every release's table: each line read at the latest release whose Ensembl table lists its id or names its symbol, then walked as above | every release's table (68 of them for human) |
 | `two_line` | by the line's gene id in the vocabulary release's table; where the line has no id or the table does not hold it, the updater's symbol | the vocabulary's release table |
 | `careful` (Geneformer) | the tokenizer's rule; where it gives no token, the symbol through the model's own dictionary of names, then its collapsing dictionary | the model's name dictionary |
 | `idtrack_recorded:given`, `idtrack_inferred:given` | IDTrack from the symbol, read at the stated release (else the dated one), to the vocabulary's release, recorded links only and with inferred links | the release (or its dating) |
@@ -59,6 +61,7 @@ python -m idtrack_reproducibility.experiments.uc_models.fetch imports --data <da
 python -m idtrack_reproducibility.experiments.uc_models.fetch models --data <data>
 python -m idtrack_reproducibility.experiments.uc_models.fetch tenx --data <data>
 python -m idtrack_reproducibility.experiments.uc_models.fetch usage --data <data>
+python -m idtrack_reproducibility.experiments.uc_models.fetch gencode --data <data>
 python -m idtrack_reproducibility.experiments.uc_models.fetch geo --data <data>
 python -m idtrack_reproducibility.experiments.uc_models.models --data <data>                      # exp_uc_models.yml
 python -m idtrack_reproducibility.experiments.uc_models.portal prepare --data <data>

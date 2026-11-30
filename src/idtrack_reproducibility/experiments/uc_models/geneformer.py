@@ -47,7 +47,8 @@ MEDIANS = HF + "gene_median_dictionary_gc104M.pkl"
 NAMES = HF + "gene_name_id_dict_gc104M.pkl"
 INPUT = 4094
 FIRST = 100
-ROUTES = ["own_rule", "careful", "exact", "release_stated", "release_dated", "two_line"]
+ROUTES = ["own_rule", "careful", "exact", "release_stated", "release_dated", "release_union", "release_latest",
+          "two_line"]
 ID_ROUTES = ["idtrack_recorded:given_id", "idtrack_inferred:given_id", "idtrack_inferred:given"]
 
 

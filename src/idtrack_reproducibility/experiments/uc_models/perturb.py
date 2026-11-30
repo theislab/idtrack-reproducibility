@@ -132,7 +132,8 @@ def score(L, label):
     tset = set(targets)
     R = PO.read_routes(L, lid)
     I = _idtrack(L, lid, label, meta, targets)
-    routes = ["exact", "updater", "release_dated", "release_off", "two_line"] + sorted({k[1] for k in I})
+    routes = ["exact", "updater", "release_dated", "release_union", "release_latest", "release_off",
+              "two_line"] + sorted({k[1] for k in I})
     tok = {}
     for i in range(len(lines)):
         for r in routes:

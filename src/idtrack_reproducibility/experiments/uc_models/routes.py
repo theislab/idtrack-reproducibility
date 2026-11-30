@@ -23,6 +23,10 @@ Per list it writes `derived/dating/<list>.json` (the overlap dating of its symbo
 A vocabulary that comes with its own table of gene ids and tokens (`<list>.idtable.tsv.gz`: scGPT's `gene_info.csv`)
 names an id by that table instead of the target release's names.
 
+- `release_union`: for a list of two releases, each line read at the dated release, else at the other release of the
+  best union of two releases (the overlap dating's `union2_pair`), then walked as above;
+- `release_latest`: every release's table: each line read at the latest release whose Ensembl table lists its id, or
+  names its symbol (the presence tables of the vocabularies experiment), then walked as above;
 - `two_line`: by the line's gene id in the target release's table (the id, or its name there); where the line has no id
   or the table does not hold it, the updater's symbol (the two-line recipe).
 
@@ -53,15 +57,17 @@ def write_list(L, meta, lines, targets):
     meta = dict(meta)
     meta["fold"] = LY.fold_of(meta["unit"])
     base = L.derived("lists", meta["list_id"])
-    with open(base + ".json", "w") as fh:
+    with open(base + ".json.tmp", "w") as fh:
         json.dump(meta, fh, indent=1, sort_keys=True)
-    with gzip.open(base + ".lines.tsv.gz", "wt") as fh:
+    with gzip.open(base + ".lines.tsv.gz.tmp", "wt") as fh:
         fh.write("line\tsymbol\tgene_id\n")
         for i, (s, g) in enumerate(lines):
             fh.write(f"{i}\t{s}\t{N.unversion(g) if g else ''}\n")
-    with gzip.open(base + ".targets.txt.gz", "wt") as fh:
+    with gzip.open(base + ".targets.txt.gz.tmp", "wt") as fh:
         for t in sorted(set(targets)):
             fh.write(t + "\n")
+    for ext in (".lines.tsv.gz", ".targets.txt.gz", ".json"):  # each file replaced whole
+        os.replace(base + ext + ".tmp", base + ext)
 
 
 def read_list(L, list_id):
@@ -169,6 +175,40 @@ def run_list(L, list_id, walk, upd):
             src = [g] if g and g in names_R else (sorted(by_name.get(s, ())) if s else [])
             ids = sorted({x for a in src for x in walk(a, R, V)}) if src else []
             add(i, s, g, route, R, ids, T(ids))
+    # a list of two releases: each line read at the dated release, else at the other release of the best union of two
+    src_d = (d.get("gene_id") or d.get("symbol") or {})
+    pair = [r for r in (src_d.get("union2_pair") or []) if r != d["dated_release"]]
+    if d["dated_release"] and pair:
+        R1, R2 = d["dated_release"], pair[0]
+        n1, n2 = N.names_at(L, org, R1), N.names_at(L, org, R2)
+        b1, b2 = N.ids_of_names(n1), N.ids_of_names(n2)
+        for i, (s, g) in enumerate(lines):
+            for R, nm, by in ((R1, n1, b1), (R2, n2, b2)):
+                src = [g] if g and g in nm else (sorted(by.get(s, ())) if s else [])
+                if src:
+                    break
+            ids = sorted({x for a in src for x in walk(a, R, V)}) if src else []
+            add(i, s, g, "release_union", R if src else "", ids, T(ids))
+    # every release's table: each line read at the latest release whose Ensembl table names it (or lists its id)
+    P = N.presence(L, org)
+    by_rel = {}
+    for i, (s, g) in enumerate(lines):
+        m = P.mask("gene_id", g) if g else 0
+        kind = "gene_id"
+        if not m and s:
+            m, kind = P.mask("symbol", s), "symbol"
+        R = P.first + m.bit_length() - 1 if m else None
+        by_rel.setdefault(R, []).append((i, s, g, kind))
+    for R, group in sorted(by_rel.items(), key=lambda x: (x[0] is None, x[0] or 0)):
+        if R is None:
+            for i, s, g, _ in group:
+                add(i, s, g, "release_latest", "", [], [])
+            continue
+        by = N.ids_of_names(N.names_at(L, org, R))
+        for i, s, g, kind in group:
+            src = [g] if kind == "gene_id" else sorted(by.get(s, ()))
+            ids = sorted({x for a in src for x in walk(a, R, V)}) if src else []
+            add(i, s, g, "release_latest", R, ids, T(ids))
     # two-line recipe
     names_V = N.names_at(L, org, V)
     for i, (s, g) in enumerate(lines):
