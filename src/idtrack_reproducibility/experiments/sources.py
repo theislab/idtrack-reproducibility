@@ -144,13 +144,18 @@ def _index_rows(ip):
     """{key in the index: the last row of it} of an index file: family G's and the named stores' `index.jsonl` by
     request id; a table of rows (the expression store's `INDEX.tsv`: `path`, `url`, `fetched_at`, status `complete`;
     the knowledge store's `index.tsv`: `name`, `address`, `time`, status `200`; the `SOURCES.tsv` of the rebuild and
-    connected stores: `path`, `address`, `time`, status `ok`) by its file, read as the same fields."""
+    connected stores: `path`, `address`, `time`, status `ok`; the vocabularies store's `index.tsv`: `list_id` and
+    `file`, statuses `200`, `206`, `imported`, `member`) by its file, read as the same fields; a row names a stored
+    file when its status is one of these and the file is there."""
     last = {}
     if ip.endswith(".tsv"):
         with open(ip, newline="") as fh:
             for r in csv.DictReader(fh, delimiter="\t"):
                 path = r.get("path") or r.get("name") or r.get("file") or ""
-                ok = r.get("status", r.get("http_status")) in ("complete", "200", "ok")
+                if r.get("list_id") and r.get("file"):  # the vocabularies store: one folder per list
+                    path = f"{r['list_id']}/{r['file']}"
+                ok = r.get("status", r.get("http_status")) in ("complete", "200", "206", "ok", "imported", "member") \
+                    and os.path.exists(os.path.join(os.path.dirname(ip), path))
                 last[path] = dict(file=path if ok else "", url=r.get("url") or r.get("address"),
                                   asked_at=r.get("fetched_at") or r.get("time") or r.get("asked_at"),
                                   http_status=200 if ok else r.get("status"),

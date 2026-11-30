@@ -1,0 +1,172 @@
+"""The steps of the vocabularies experiment, its headline tables and its sources (docs/reproduce.md; the spine,
+`experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
+time, at least half an hour (`measured` names the run).
+
+The three steps that fetch (`fetch`, `fetch_partial`, `census`) append to one index of the store (`raw/index.tsv`),
+so they run one after another; the index itself is no declared output, since each of them grows it after the one
+before has ended (their outputs are the lists' files, never changed once stored). `lists` reads every list the three
+stored, so it waits for all of them.
+
+The modules take the data root (`--data`, `{data}`) and the truth folder (`--truth`, `{truth}`) and write under
+`<data root>/experiments/vocabularies/`: the experiment's folder of the spine only while the configuration keeps the
+location `experiments` at its default place (docs/data.md, "Layout")."""
+from idtrack_reproducibility.experiments.spine import Step
+
+ORGANISMS = ("homo_sapiens", "mus_musculus")
+DATA = "{data}"  # the data root: the modules write `<data>/experiments/vocabularies/...` (the default location)
+TRUTH = "{truth}"
+COVERAGE = (75, 84, 93, 98, 104, 110, 115)  # design.toml, [coverage] releases
+DATASETS = ("tenx_hg19_110", "tenx_grch38_300", "tenx_grch38_2020a")  # datasets.DATASETS
+# The lists whose tokens IDTrack's answers and the scoring read (answers.VOCABS, the tables beside them, the vendor
+# lists): each must be stored for those steps to read it.
+SCORED = ("gf_v1", "gf_v2", "gf_v2_dict", "scgpt_vocab", "scgpt_gene_info", "scfoundation", "nicheformer", "tahoe_x1",
+          "uce", "cellfm", "hlca_scarches", "celltypist_immune_low", "gene2vec") + DATASETS
+_BY_HAND = "run by hand in the pilot"
+
+STEPS = [
+    Step("fetch", ".fetch", "every list of the roster with an https address, once, kept as fetched; "
+                            "TranscriptFormer's archive streamed up to its first 1 GB",
+         args=("--data", DATA),
+         writes=tuple(f"raw/{x}/*" for x in SCORED) + ("raw/transcriptformer_sapiens/tf_sapiens.tar.gz.head_*",),
+         fetches=True, memory_gb=2, hours=0.5,
+         measured=f"{_BY_HAND}: its log 6:42 minutes (the store's index: 40 requests, 0.54 GB and the archive's first "
+                  "1.0 GB, streamed in 4:50 minutes); memory not measured apart (bodies are streamed in 1 MiB chunks)"),
+    Step("fetch_partial", ".fetch", "the rest of TranscriptFormer's archive by a byte range, the two parts joined, its "
+                                    "small members read",
+         args=("--data", DATA, "--continue-partial", "transcriptformer_sapiens"),
+         writes=("raw/transcriptformer_sapiens/tf_sapiens.tar.gz.rest_from_*",
+                 "raw/transcriptformer_sapiens/tf_sapiens__vocabs__homo_sapiens_gene.h5",
+                 "derived/archives/transcriptformer_sapiens/tf_sapiens.tar.gz"),
+         after=("fetch",), fetches=True, memory_gb=2, hours=0.5,
+         measured=f"{_BY_HAND}: its log 9:30 minutes (0.82 GB by one range in 9:02, the 1.8 GB archive joined); "
+                  "memory not measured apart (the parts are copied and read as streams)"),
+    Step("census", ".census", "the gene tables of three long-term Census builds, read with TileDB-SOMA",
+         args=("--data", DATA),
+         writes=("raw/census_lts_2023-12-15/var.tsv", "raw/census_lts_2025-01-30/var.tsv",
+                 "raw/census_lts_2025-11-08/var.tsv"),
+         after=("fetch_partial",), fetches=True, env="exp_vocabularies", memory_gb=4, hours=0.5,
+         measured=f"{_BY_HAND}: the store's index and the tables' times, 17 s from the first reading asked to the last "
+                  "table written; memory not measured apart"),
+    Step("lists", ".lists", "every stored list read into its tokens, by kind, with the sha256 of the file read",
+         args=("--data", DATA),
+         writes=("derived/lists/lists.tsv",) + tuple(f"derived/lists/{x}.tsv.gz" for x in SCORED),
+         after=("fetch", "fetch_partial", "census"), memory_gb=8, hours=0.5,
+         measured=f"{_BY_HAND}: the last run's first and last tables written 42 s apart (no log, its start "
+                  "unknown); memory not measured apart"),
+    Step("profiles", ".profiles", "every gene id, symbol, versioned id and protein id with the releases that list it",
+         args=("--truth", TRUTH, "--data", DATA, "--organism", "{organism}"), organisms=ORGANISMS,
+         writes=("derived/presence/{organism}/genes.tsv.gz", "derived/presence/{organism}/names.tsv.gz",
+                 "derived/presence/{organism}/vids.tsv.gz", "derived/presence/{organism}/proteins.tsv.gz",
+                 "derived/presence/{organism}/meta.json"),
+         memory_gb=8, hours=0.5, reads=("truth/{organism}/gtf",),
+         measured=f"{_BY_HAND}: its logs, human 2:47 minutes, mouse 2:22; memory not measured apart"),
+    Step("date", ".date", "every list dated by the overlap of its tokens with each release's gene table",
+         args=("--data", DATA, "--release-dates", "{idtrack_source}/docs/release_dates.csv"),
+         writes=("derived/dating/overlap.tsv", "derived/dating/profiles.tsv.gz", "derived/dating/design_used.json"),
+         after=("lists", "profiles"), memory_gb=8, hours=0.5,
+         measured=f"{_BY_HAND}: its logs, 1:54, 2:58 and 2:08 minutes (three runs); memory not measured apart"),
+    Step("datasets", ".datasets", "per-gene counts, detection and top-100 ranks of the three vendor datasets",
+         args=("--data", DATA), writes=tuple(f"derived/datasets/{x}.tsv.gz" for x in DATASETS),
+         after=("fetch",), memory_gb=4, hours=0.5,
+         measured=f"{_BY_HAND}: its three tables written within 3 s (no log, its start unknown); memory not "
+                  "measured apart"),
+    Step("answers_walk", ".answers", "Ensembl's record walked: the vocabularies' tokens to 115, the datasets' ids to "
+                                     "each vocabulary's release",
+         args=("walk", "--data", DATA),
+         writes=("derived/answers/fate_walk.tsv.gz",) + tuple(f"derived/answers/coverage_walk_{r}.tsv.gz"
+                                                              for r in COVERAGE),
+         after=("lists", "profiles", "date"), memory_gb=6, hours=0.5,
+         reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core"),
+         measured="the pilot's job 44127189: 1:47 minutes, 4,124,568 KiB (4.2 GB) at most"),
+    Step("answers_idtrack", ".answers", "IDTrack's answers, recorded links only and inferred: the fates, the coverage, "
+                                        "its own dating of every list",
+         args=("idtrack", "--data", DATA, "--graph", "{graph:homo_sapiens}", "--workers", "6"),
+         writes=("derived/answers/fate_idtrack_{label}.tsv.gz", "derived/answers/dating_idtrack_{label}.tsv")
+         + tuple(f"derived/answers/coverage_{r}_idtrack_{{label}}.tsv.gz" for r in COVERAGE),
+         after=("lists", "profiles", "date"), package=True, env="idtrack", cores=6, memory_gb=20, hours=1,
+         measured="the pilot's job 44127246, six workers: 27:37 minutes, 15,385,328 KiB (15.8 GB) at most"),
+    Step("score", ".score", "the table of lists, the validation, the cards, fates, doubled genes, the portal's "
+                            "releases, coverage and the inputs a dataset feeds each model",
+         args=("--data", DATA, "--truth", TRUTH, "--label", "{label}"),
+         writes=("derived/scores/table.tsv", "derived/scores/validation.tsv", "derived/scores/fates.tsv",
+                 "derived/scores/doubled_genes.tsv.gz", "derived/scores/symbols_at_115.tsv",
+                 "derived/scores/portal_releases.tsv", "derived/scores/coverage.tsv", "derived/scores/inputs.tsv",
+                 "derived/scores/merged_tokens.tsv.gz", "derived/scores/cards/*.json"),
+         after=("lists", "profiles", "date", "datasets", "answers_walk", "answers_idtrack"), package=True,
+         memory_gb=8, hours=0.5, reads=("truth/homo_sapiens/gtf",),
+         measured="the pilot's scoring jobs 44127786, 44127975, 44128137: 7:38, 6:32 and 6:33 minutes, "
+                  "5,914,608 KiB (6.1 GB) at most"),
+]
+
+# Every module with a `__main__` is a step.
+HELPERS = {}
+
+# The headline tables: copied into results/experiments/vocabularies/ by `idtrack-repro experiments publish`.
+PUBLISH = ["derived/scores/table.tsv", "derived/scores/validation.tsv", "derived/scores/fates.tsv",
+           "derived/scores/coverage.tsv", "derived/scores/inputs.tsv", "derived/scores/portal_releases.tsv",
+           "derived/scores/symbols_at_115.tsv", "derived/dating/overlap.tsv"]
+
+# `census` reads TileDB-SOMA arrays; `lists` reads one R data file (azimuth_homologs) with the Rscript the variable
+# IDTRACK_EXP_RSCRIPT names (else `Rscript` on the path): the R of environments/g_r.yml.
+ENVIRONMENTS = {"exp_vocabularies": "environments/exp_vocabularies.yml"}
+
+# The store of record (raw/ 2.65 GB), the derived tables (2.01 GB, of which the joined archive of TranscriptFormer
+# 1.82 GB) and the probes (0.6 MB), as measured.
+DISK_GB = 4.7
+
+# (pattern of a stored path, source, reproducible, why): the first that matches (experiments/sources.py).
+SOURCES = [
+    ("*.failed_*", "responses that were not a 200, kept under their own name", "stored", "a failure of one day"),
+    ("transcriptformer_sapiens/*", "TranscriptFormer's weights archive on its bucket, in two byte ranges, and the "
+     "members read from it", "stored",
+     "an object at an unversioned address, which can be replaced; the head ends where its stream was cut"),
+    ("census_lts_*/var.tsv", "the portal's long-term Census builds: three columns of each gene table, read with "
+     "TileDB-SOMA", "exact",
+     "a long-term build is not changed, and the step writes the table from its array in a pinned environment "
+     "(the array's own bytes are not kept)"),
+    ("support_*/*", "GENCODE's page of releases and CellTypist's listing of models, imported from an earlier fetch",
+     "stored", "a page and a listing of a service, revised under one address"),
+    ("gf_*/*", "Hugging Face: Geneformer's dictionaries (main branch)", "stored", "a branch's file changes"),
+    ("scgpt_vocab_mirror/*", "Hugging Face: a mirror of scGPT's vocabulary (main branch)", "stored",
+     "a branch's file changes"),
+    ("nicheformer/*", "Hugging Face: Nicheformer's vocabulary (main branch)", "stored", "a branch's file changes"),
+    ("nicheformer_model_h5ad/*", "Hugging Face: Nicheformer's gene table (main branch)", "stored",
+     "a branch's file changes"),
+    ("tahoe_x1/*", "Hugging Face: Tahoe-x1's vocabulary (main branch)", "stored", "a branch's file changes"),
+    ("scgpt_gene_info/*", "GitHub: a file attached to scGPT's repository under its id", "exact",
+     "an attachment is kept under its own id and not replaced"),
+    ("scgpt_vocab/*", "GitHub: scGPT's repository (main branch)", "stored", "a branch's file changes"),
+    ("scfoundation/*", "GitHub: scFoundation's repository (main branch)", "stored", "a branch's file changes"),
+    ("hlca_scarches/*", "GitHub: the lung atlas's mapping repository (main branch)", "stored",
+     "a branch's file changes"),
+    ("cellfm/*", "GitHub: CellFM's repository (main branch)", "stored", "a branch's file changes"),
+    ("gene2vec/*", "GitHub: Gene2vec's repository (master branch)", "stored", "a branch's file changes"),
+    ("cxg_pin_*/*", "GitHub: the portal's curation repository at release tags", "exact", "files at a release tag"),
+    ("uce/*", "figshare: UCE's gene table by its file id", "exact", "a file id names fixed bytes (a new version "
+     "takes a new id)"),
+    ("azimuth_homologs/*", "Azimuth's reference server: its table of homologs", "stored",
+     "a current file at one address"),
+    ("celltypist_immune_low/*", "CellTypist's model store: Immune_All_Low", "stored",
+     "a model file at one address, with no statement that it is never replaced"),
+    ("tenx_*/*", "10x Genomics: published sample datasets and the Flex probe set under versioned paths", "exact",
+     "published files under versioned paths"),
+    ("gtex_*/*", "GTEx's public bucket: the median TPM tables of v8, v10 and v11", "exact",
+     "a release's file under its release folder"),
+    ("recount3_*/*", "recount3: the gene annotations G026 and G029", "exact", "an annotation release's file"),
+    ("gdc_v22/*", "the GDC's data file of gene information by its id", "exact", "a file id names fixed bytes"),
+    ("gnomad_*/*", "gnomAD's constraint tables of 2.1.1 and 4.1", "exact", "a release's file under its release folder"),
+    ("hpa_v26/*", "the Human Protein Atlas: its current version", "stored", "the current site follows each version"),
+    ("hpa_*/*", "the Human Protein Atlas: the archived versions 19 and 23", "exact", "an archived version's site"),
+    ("string_*/*", "STRING's protein information of 11.5 and 12.5", "exact", "a version's download"),
+    ("reactome/*", "Reactome's current Ensembl2Reactome table", "stored", "the current release, replaced at the same "
+     "address"),
+    ("omim/*", "OMIM's mim2gene, imported from an earlier fetch", "stored", "a current file, updated at the same "
+     "address"),
+    ("lincs_l1000/*", "NCBI GEO: the gene information of series GSE92742", "stored",
+     "a series' files can be added or replaced"),
+    ("msigdb_*/*", "MSigDB's files of a release", "exact", "a release's files under its own folder"),
+    ("panglaodb/*", "PanglaoDB's markers of 27 March 2020", "exact", "a file under a dated name"),
+    ("mgi_ensembl/*", "MGI's report of Ensembl gene ids", "stored", "a current report, made again at the same address"),
+    ("allen_wmb/*", "the Allen Brain Cell Atlas's bucket: the gene table of WMB-10X of 2023-12-15", "exact",
+     "a file under a dated release folder"),
+]

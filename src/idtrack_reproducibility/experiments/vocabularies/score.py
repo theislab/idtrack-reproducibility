@@ -1,7 +1,7 @@
 """Score the vocabularies experiment from the store: the table of lists, the cards, fates, doubled genes, coverage and
 what a dataset feeds each model.
 
-    python -m idtrack_reproducibility.experiments.vocabularies.score --data <data root> --truth <truth dir>
+    python -m idtrack_reproducibility.experiments.vocabularies.score --data <data root> --truth <truth dir> --label <version>
 
 Reads only stored files (the lists, the dating, the per-line answers of `answers.py`, the datasets' counts, the GTF
 tables of the truth store for the names of a release) and writes `<data>/experiments/vocabularies/derived/scores/`.
@@ -15,7 +15,7 @@ Routes of the coverage (per-line in `answers.py`, joined here):
 - `walk`: the release-aware baseline: the dataset read at its own release, joined by gene id after Ensembl's
   gene-level record walked from that release to the vocabulary's (every successor kept; several are a tie, no single
   token);
-- `idtrack_recorded`, `idtrack_inferred`: IDTrack 0.1.3 from the dataset's release to the vocabulary's.
+- `idtrack_recorded`, `idtrack_inferred`: IDTrack (the version `--label` names) from the dataset's release to the vocabulary's.
 
 A route feeds a column to a token when its answer is one gene whose id (a gene-id vocabulary) or whose name at the
 vocabulary's release (a symbol vocabulary) is a token. The three classes of input, by the model's own rule against a
@@ -91,8 +91,8 @@ def write_tsv(path, rows, cols=None):
 
 
 class Ctx:
-    def __init__(self, data, truth):
-        self.data, self.truth = data, truth
+    def __init__(self, data, truth, label):
+        self.data, self.truth, self.label = data, truth, label
         self.out = os.path.join(data, "experiments", "vocabularies", "derived", "scores")
         os.makedirs(self.out, exist_ok=True)
         self.ans = os.path.join(data, "experiments", "vocabularies", "derived", "answers")
@@ -161,7 +161,7 @@ ORDER = ["assembly", "alt_copy", "small_rna", "merged_later", "other"]
 
 def fates(ctx):
     walk = read_answers(os.path.join(ctx.ans, "fate_walk.tsv.gz"))
-    idt = read_answers(os.path.join(ctx.ans, "fate_idtrack_0.1.3.tsv.gz"))
+    idt = read_answers(os.path.join(ctx.ans, f"fate_idtrack_{ctx.label}.tsv.gz"))
     rows, doubled_rows, pairs = [], [], []
     by = collections.defaultdict(list)
     for r in walk + idt:
@@ -289,7 +289,7 @@ def coverage(ctx):
             counts[d] = {r["token"]: r for r in csv.DictReader(fh, delimiter="\t")}
     for R in design["coverage"]["releases"]:
         walk = read_answers(os.path.join(ctx.ans, f"coverage_walk_{R}.tsv.gz"))
-        ip = os.path.join(ctx.ans, f"coverage_{R}_idtrack_0.1.3.tsv.gz")
+        ip = os.path.join(ctx.ans, f"coverage_{R}_idtrack_{ctx.label}.tsv.gz")
         idt = read_answers(ip) if os.path.exists(ip) else []
         ans = collections.defaultdict(dict)  # (route, query) -> {V: (status, [ids])}
         fold = {}
@@ -465,7 +465,7 @@ def table_and_cards(ctx, fate_rows, pairs):
     with open(path) as fh:
         ov = list(csv.DictReader(fh, delimiter="\t"))
     idt = {}
-    p = os.path.join(ctx.ans, "dating_idtrack_0.1.3.tsv")
+    p = os.path.join(ctx.ans, f"dating_idtrack_{ctx.label}.tsv")
     if os.path.exists(p):
         with open(p) as fh:
             for r in csv.DictReader(fh, delimiter="\t"):
@@ -552,8 +552,9 @@ def main(argv=None):
     ap.add_argument("--data", required=True)
     ap.add_argument("--truth", required=True)
     ap.add_argument("--skip-coverage", action="store_true")
+    ap.add_argument("--label", required=True, help="IDTrack's version whose answers are scored (e.g. 0.1.3)")
     a = ap.parse_args(argv)
-    ctx = Ctx(a.data, a.truth)
+    ctx = Ctx(a.data, a.truth, a.label)
     portal(ctx)
     fate_rows, pairs = fates(ctx)
     table_and_cards(ctx, fate_rows, pairs)

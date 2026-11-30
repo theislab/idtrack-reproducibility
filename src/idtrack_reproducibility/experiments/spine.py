@@ -79,7 +79,8 @@ class Step:
     - `name`: unique in its experiment; `module`: what runs (`python -m <module> <args>`), a leading `.` relative to the
       experiment's package; `args`: its arguments, with the placeholders `{organism}`, `{label}` (IDTrack's version
       label), `{graph}` (the graph of the unit's organism), `{graph:<organism>}`, `{root}` (the experiment's folder in
-      the data root), `{experiments}` (the data root's experiments location);
+      the data root), `{experiments}` (the data root's experiments location), `{data}` (the data root), `{truth}`
+      (the truth location);
     - `writes`: what it writes, paths under the experiment's folder (placeholders allowed; a pattern with `*` stands for
       the files it matches, at least one);
     - `after`: the steps it waits for, `<step>` of this experiment or `<experiment>:<step>`;
@@ -416,6 +417,10 @@ def fill(text, unit, symbolic=False):
             return experiments_root()
         if key == "graphs":
             return graphs_folder()
+        if key == "data":
+            return CFG.get().root
+        if key == "truth":
+            return CFG.get().truth
         if key == "idtrack_python":
             return python_of("idtrack")
         if key in ("idtrack_source", "idtrack_path"):
