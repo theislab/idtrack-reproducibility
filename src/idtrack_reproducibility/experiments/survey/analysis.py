@@ -97,7 +97,8 @@ def overlap_datings(frame="census"):
         row = dict(list=r["list"], series=r["series"], where=r["where"], organism=r["organism"], content=r["content_file"])
         for kind in ("ids", "symbols"):
             if o.get(f"{kind}_best") is not None:
-                row.update({f"{kind}_{k}": o[f"{kind}_{k}"] for k in ("n", "counts", "best", "band", "found_any")})
+                row.update({f"{kind}_{k}": o.get(f"{kind}_{k}") for k in ("n", "counts", "best", "band", "found_any",
+                                                                          "coding_share")})
                 row[f"{kind}_band_lo"], row[f"{kind}_band_hi"] = o[f"{kind}_band"][0], o[f"{kind}_band"][-1]
                 row[f"{kind}_band_n"] = len(o[f"{kind}_band"])
         out.append(row)
@@ -166,6 +167,74 @@ def series_releases(dated):
         out[key] = dict(band=sorted(inter), release=release, mixed=not inter, lists=len(xs),
                         bests=sorted(bests), contents=len({d["content"] for d, _, _ in xs}))
     return out
+
+
+WHOLE = 0.9
+
+
+def whole(d):
+    """A whole list: it holds at least `WHOLE` of the protein-coding genes (primary assembly) of its best release, by
+    its ids, else by its symbols (survey.overlap). Dating is claimed for whole lists only."""
+    c = d.get("ids_coding_share") if d.get("ids_best") is not None else d.get("symbols_coding_share")
+    return c is not None and c >= WHOLE
+
+
+def grch37_frozen(d):
+    """A human list of the older assembly: its ids' best release by overlap is 75 or earlier."""
+    return d["organism"] == "homo_sapiens" and d.get("ids_best") is not None and d["ids_best"] <= 75
+
+
+def part_partial(ov, stated_by):
+    """The lists dating does not claim (partial or filtered lists; GRCh37 lists), each a row of its own: how many, their
+    sizes, the widths of their bands, and how their dating meets a stated release."""
+    out = {}
+    for name, keep in (("whole", lambda d: whole(d) and not grch37_frozen(d)),
+                       ("partial_or_filtered", lambda d: not whole(d)),
+                       ("grch37_after_freeze", lambda d: whole(d) and grch37_frozen(d))):
+        xs = [d for d in ov if keep(d)]
+        widths = [len(list_band(d)[0]) for d in xs if list_band(d)[0]]
+        sizes = [d.get("ids_n") or d.get("symbols_n") or 0 for d in xs]
+        v = part_validation(xs, stated_by)
+        out[name] = dict(lists=len(xs), series=len({d["series"] for d in xs}), size=median_ci(sizes),
+                         width=median_ci(widths), width_counts=dict(sorted(collections.Counter(widths).items())),
+                         validation=dict(scored=v["scored"], lists_held=v["lists_held"], series_all_held=v["series_all_held"]))
+    return out
+
+
+def figure_table(srel, series_by, stated_by, rdates, key_of, key_series, srel_idt):
+    """One row per dated series (whole lists, by overlap) for the first figure's panel c: its first public date, its
+    release and band, IDTrack's release beside it, the reference its lists are (a key shared by at least `SHARED`
+    series: a packaged reference; named by its deposits' statements where they name one), its age, its fold."""
+    rows_ = []
+    for (acc, org), r in sorted(srel.items()):
+        s = series_by.get(acc) or {}
+        rel = r["release"]
+        if not s.get("pdat"):
+            continue
+        keys = key_of.get((acc, org), [])
+        shared = [k for k in keys if len(key_series.get(k, ())) >= PA.SHARED]
+        st = stated_by.get(acc) or {}
+        vend = sorted({e["text"] for rl in (st.get("releases") or {}).values() for ev in rl.values() for e in ev
+                       if e["pattern"] in REFERENCE_PATTERNS})
+        age = (month_of(s["pdat"]) - (rdates[rel][0] * 12 + rdates[rel][1] - 1)) if rel in rdates else None
+        rows_.append(dict(series=acc, organism=org, pdat=s["pdat"], release=rel, band_lo=r["band"][0] if r["band"] else None,
+                          band_hi=r["band"][-1] if r["band"] else None, mixed=r["mixed"],
+                          release_idtrack=(srel_idt.get((acc, org)) or {}).get("release"),
+                          reference="packaged" if shared else "other", reference_key=(shared or keys or [None])[0],
+                          named=";".join(vend)[:80], age_months=age, fold=fold(acc)))
+    path = CE.rec("figure1_series.tsv")
+    cols = list(rows_[0]) if rows_ else []
+    with open(path + ".tmp", "w") as fh:
+        fh.write("\t".join(cols) + "\n")
+        for r in rows_:
+            fh.write("\t".join("" if r[c] is None else str(r[c]) for c in cols) + "\n")
+    os.replace(path + ".tmp", path)
+    pk = [r for r in rows_ if r["reference"] == "packaged"]
+    return dict(series=len(rows_), packaged=wilson(len(pk), len(rows_)),
+                packaged_keys=len({r["reference_key"] for r in pk}),
+                age_packaged=median_ci([r["age_months"] for r in pk if r["age_months"] is not None]),
+                age_other=median_ci([r["age_months"] for r in rows_ if r["reference"] == "other" and r["age_months"] is not None]),
+                path=path)
 
 
 def month_of(iso):
@@ -402,12 +471,15 @@ def idset_key(d):
 def part_coverage(dated, srel, stated_by):
     key_series = collections.defaultdict(set)
     key_info = {}
+    key_of = collections.defaultdict(list)
     for d in dated:
         band, best = list_band(d)
         if not band:
             continue
         k = idset_key(d)
         key_series[k].add(d["series"])
+        if k not in key_of[(d["series"], d["organism"])]:
+            key_of[(d["series"], d["organism"])].append(k)
         info = key_info.setdefault(k, dict(organism=d["organism"], best=best, n=d.get("ids_n") or d.get("symbols_n"),
                                            texts=collections.Counter()))
         st = stated_by.get(d["series"]) or {}
@@ -439,7 +511,7 @@ def part_coverage(dated, srel, stated_by):
                         new_series=g, cumulative_share=round(c / n, 4), statements=i["texts"].most_common(3)))
     return dict(dated_series=n, distinct_lists=len(key_series), keys_for_50pct=keys_for(0.5), keys_for_80pct=keys_for(0.8),
                 keys_for_90pct=keys_for(0.9), top=top,
-                shared_lists=sum(1 for v in key_series.values() if len(v) >= PA.SHARED)), key_series
+                shared_lists=sum(1 for v in key_series.values() if len(v) >= PA.SHARED)), key_series, key_of
 
 
 # ------------------------------------------------------------------------------------------------------------ (a), (3)
@@ -785,15 +857,17 @@ def main(argv=None):
     series = list(series_by.values())
     stated_by = last_by(rows("stated.jsonl"), "accession")
     lists = list(last_by(rows("lists.jsonl"), "list").values())
-    idt = [d for d in datings(a.label) if d["series"] in series_by]
-    ov = [d for d in overlap_datings() if d["series"] in series_by]
+    ov_all = [d for d in overlap_datings() if d["series"] in series_by]
+    ov = [d for d in ov_all if whole(d) and not grch37_frozen(d)]  # dating is claimed for whole lists only
+    whole_lists = {d["list"] for d in ov}
+    idt = [d for d in datings(a.label) if d["series"] in series_by and d["list"] in whole_lists]
     idt_open = [d for d in idt if not sealed(d["series"])]
     pdat = {acc: s["pdat"] for acc, s in series_by.items() if s.get("pdat")}
     with open(a.release_dates) as fh:
         rdates = {r["release"]: (r["year"], r["month"]) for r in json.load(fh)["releases"]}
     srel = series_releases(ov)  # the primary dating: by overlap, no graph
     srel_idt = series_releases(idt)
-    out = dict(label=a.label, series=len(series), lists=len(lists), dated_by_overlap=len(ov),
+    out = dict(label=a.label, series=len(series), lists=len(lists), dated_by_overlap=len(ov_all), whole_lists=len(ov),
                dated_by_idtrack=len(idt), contents_by_overlap=len({d["content"] for d in ov}),
                dated_series=len({k[0] for k in srel}), lists_fetched=sum(1 for _ in rows("fetches.jsonl")),
                fold_rule="sealed when int(sha256('idtrack-fold-2026-11-30:' + series)[:8], 16) is odd")
@@ -815,9 +889,13 @@ def main(argv=None):
     if want("mixtures"):
         out["mixtures"] = part_mixtures(srel, series_by)
         out["mixtures_idtrack"] = part_mixtures(srel_idt, series_by)
-    key_series = {}
-    if want("coverage") or want("pairs"):
-        out["coverage"], key_series = part_coverage(ov, srel, stated_by)
+    key_series, key_of = {}, {}
+    if want("coverage") or want("pairs") or want("figure"):
+        out["coverage"], key_series, key_of = part_coverage(ov, srel, stated_by)
+    if want("figure"):
+        out["figure1"] = figure_table(srel, series_by, stated_by, rdates, key_of, key_series, srel_idt)
+    if want("partial"):
+        out["partial"] = part_partial(ov_all, stated_by)
     if want("band_cost"):
         out["band_cost_idtrack_open"] = part_band_cost(idt_open, a.label)
     if want("year_reading"):

@@ -39,7 +39,10 @@ SCHEMA = [("content", "the content's sha256 (census.put_content)"), ("organism",
           ("{kind}_counts", "{release: distinct values found in that release's table}"),
           ("{kind}_best", "the release with most (the earliest where tied, as IDTrack ranks)"),
           ("{kind}_band", "the releases not significantly fewer than the best (sorted)"),
-          ("{kind}_found_any", "distinct values found in some release's table")]
+          ("{kind}_found_any", "distinct values found in some release's table"),
+          ("{kind}_coding_share", "the share of the best release's protein-coding genes (primary assembly) the list holds: "
+                                  "a list is whole when it holds at least `WHOLE` of them")]
+WHOLE = 0.9  # a vendor's or a pipeline's whole list holds every protein-coding gene; a filter drops many
 
 
 def tables(organism):
@@ -48,13 +51,26 @@ def tables(organism):
     rels = sorted(int(f[6:-7]) for f in os.listdir(folder) if f.startswith("genes_") and f.endswith(".tsv.gz")
                   and int(f[6:-7]) <= MAX_RELEASE)
     ids, names = collections.defaultdict(int), collections.defaultdict(int)
+    pc_ids, pc_names = collections.defaultdict(int), collections.defaultdict(int)
     for i, r in enumerate(rels):
         with gzip.open(os.path.join(folder, f"genes_{r}.tsv.gz"), "rt") as fh:
             for row in csv.DictReader(fh, delimiter="\t"):
                 ids[row["gene_id"]] |= 1 << i
+                coding = row.get("gene_biotype") == "protein_coding" and row.get("region", "primary") == "primary"
+                if coding:
+                    pc_ids[row["gene_id"]] |= 1 << i
                 if row.get("gene_name"):
                     names[row["gene_name"]] |= 1 << i
-    return rels, dict(ids), dict(names)
+                    if coding:
+                        pc_names[row["gene_name"]] |= 1 << i
+    return rels, dict(ids), dict(names), dict(pc_ids), dict(pc_names)
+
+
+def coding_share(values, pc_masks, i):
+    """The share of the protein-coding genes (primary assembly) of release i that the list holds."""
+    total = sum(1 for m in pc_masks.values() if (m >> i) & 1)
+    found = sum(1 for v in set(values) if (pc_masks.get(v, 0) >> i) & 1)
+    return round(found / total, 4) if total else None
 
 
 def significantly_fewer(fewer, more):
@@ -93,15 +109,16 @@ def run(frame="census", log=print):
         if r.get("organism") in ORGANISMS and (r["content_file"], r["organism"]) not in done:
             todo[r["organism"]].add(r["content_file"])
     for org, shas in todo.items():
-        rels, ids, names = tables(org)
+        rels, ids, names, pc_ids, pc_names = tables(org)
         log(f"{org}: {len(rels)} releases, {len(shas)} contents")
         for sha in sorted(shas):
             doc = CE.get_content(sha)
             row = dict(content=sha, organism=org, releases=rels)
-            for kind, masks in (("ids", ids), ("symbols", names)):
+            for kind, masks, pcm in (("ids", ids, pc_ids), ("symbols", names, pc_names)):
                 d = date(doc.get(kind) or [], masks, len(rels))
                 if d is None:
                     continue
+                row[f"{kind}_coding_share"] = coding_share(doc.get(kind) or [], pcm, d["best"])
                 row.update({f"{kind}_n": d["n"], f"{kind}_counts": {str(rels[i]): int(c) for i, c in enumerate(d["counts"])},
                             f"{kind}_best": rels[d["best"]], f"{kind}_band": [rels[i] for i in d["band"]],
                             f"{kind}_found_any": d["found_any"]})
