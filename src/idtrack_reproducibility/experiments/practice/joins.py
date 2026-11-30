@@ -27,9 +27,14 @@ import os
 import re
 
 
-def join(lists, key, same_gene):
-    """Exact matching of `lists` (each a list of {id, symbol}) by `key` ("symbol" or "id"); counts of the join."""
-    firsts, dups = [], []
+def join(lists, key, same_gene, in_release=None):
+    """Exact matching of `lists` (each a list of {id, symbol}) by `key` ("symbol" or "id"); counts of the join.
+
+    `in_release(key, i)`, where given, tells whether `key` is a gene's identifier at the release list `i` was dated to
+    (True, False, or None where it cannot tell): a gene lost from one list because another list lacks its key is then
+    counted as absent from that list's release (the release's doing) or present there and left out of the list (the
+    depositor's filter or detection)."""
+    firsts, dups, dup_keys = [], [], set()
     for rows in lists:
         seen, d = {}, 0
         for r in rows:
@@ -38,6 +43,7 @@ def join(lists, key, same_gene):
                 continue
             if k in seen:
                 d += 1
+                dup_keys.add(k)
                 continue
             seen[k] = r
         firsts.append(seen)
@@ -47,8 +53,19 @@ def join(lists, key, same_gene):
         shared &= set(f)
     out = dict(key=key, n_lists=len(lists), per_list=[len(f) for f in firsts], joined=len(shared),
                lost_per_list=[len(set(f) - shared) for f in firsts], union=len(set().union(*firsts)),
-               duplicate_keys=dups, swapped=0, same_gene_other_id=0, undecided=0, renamed_in_join=0,
-               swapped_examples=[], undecided_examples=[])
+               duplicate_keys=dups, swapped=0, swapped_duplicate_key=0, same_gene_other_id=0, undecided=0,
+               renamed_in_join=0, swapped_examples=[], undecided_examples=[])
+    if in_release is not None:
+        why = []
+        for i, f in enumerate(firsts):
+            c = collections.Counter()
+            for k in set(f) - shared:
+                missing = [j for j, g in enumerate(firsts) if j != i and k not in g]
+                v = [in_release(k, j) for j in missing]
+                c["absent_from_release" if any(x is False for x in v) else
+                  "in_release_not_in_list" if all(x is True for x in v) else "cannot_tell"] += 1
+            why.append(dict(c))
+        out["lost_why_per_list"] = why
     for k in sorted(shared):
         rows = [f[k] for f in firsts]
         if key == "symbol":
@@ -58,6 +75,7 @@ def join(lists, key, same_gene):
             verdicts = [same_gene(a, b) for i, a in enumerate(ids) for b in ids[i + 1:]]
             if any(v is False for v in verdicts):
                 out["swapped"] += 1
+                out["swapped_duplicate_key"] += k in dup_keys
                 if len(out["swapped_examples"]) < 20:
                     out["swapped_examples"].append((k, ids))
             elif all(v is True for v in verdicts):
@@ -71,6 +89,36 @@ def join(lists, key, same_gene):
             if len(syms) > 1:
                 out["renamed_in_join"] += 1
     return out
+
+
+class ReleaseSets:
+    """The gene ids and names of one organism at each release, from Ensembl's gene tables (read when first asked)."""
+
+    def __init__(self, truth_dir, organism):
+        self.dir = os.path.join(truth_dir, organism, "gtf")
+        self.sets = {}
+
+    def at(self, release):
+        if release not in self.sets:
+            p = os.path.join(self.dir, f"genes_{release}.tsv.gz")
+            ids, names = set(), set()
+            if os.path.exists(p):
+                with gzip.open(p, "rt") as fh:
+                    head = fh.readline().rstrip("\n").split("\t")
+                    ix = {h: i for i, h in enumerate(head)}
+                    for line in fh:
+                        c = line.rstrip("\n").split("\t")
+                        ids.add(c[ix["gene_id"]])
+                        if c[ix["gene_name"]]:
+                            names.add(c[ix["gene_name"]])
+            self.sets[release] = (ids, names) if ids else None
+        return self.sets[release]
+
+    def has(self, key, release):
+        s = self.at(release) if release else None
+        if s is None:
+            return None
+        return key in s[0] or key in s[1]
 
 
 class Places:

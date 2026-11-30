@@ -271,7 +271,7 @@ def step_join(readings, index_dir):
     lists = {r["series"]: r for r in SF.read_jsonl(os.path.join(rec, "input_pairs.jsonl"))}
     dp = os.path.join(rec, "input_datings.jsonl")
     datings = {r["series"]: r for r in SF.read_jsonl(dp)} if os.path.exists(dp) else {}
-    places = {}
+    places, rsets = {}, {}
     out = []
     for r in readings:
         if C.base(r["eligibility"]) not in C.ELIGIBLE:
@@ -283,7 +283,8 @@ def step_join(readings, index_dir):
         have = [a for a in accs if a in lists and lists[a]["n"]]
         by_org = collections.defaultdict(list)
         for a in have:
-            by_org[lists[a]["organism"]].append(a)
+            if lists[a]["organism"]:  # a list of symbols whose organism no article names cannot be placed
+                by_org[lists[a]["organism"]].append(a)
         row = dict(pmcid=r["pmcid"], match=r.get("match"), n_datasets=r.get("n_datasets"), gse=accs,
                    with_list=have, dated={a: dict(ids_best=datings.get(a, {}).get("ids_best"),
                                                   ids_band=datings.get(a, {}).get("ids_band"),
@@ -295,13 +296,16 @@ def step_join(readings, index_dir):
             if org not in places:
                 places[org] = J.Places(CFG.get().truth, index_dir, org)
             ls = [lists[a]["pairs"] for a in group]
-            row["by_symbol"] = J.join(ls, "symbol", places[org].same_gene)
+            if org not in rsets:
+                rsets[org] = J.ReleaseSets(CFG.get().truth, org)
+            rel = [datings.get(a, {}).get("ids_best") or datings.get(a, {}).get("symbols_best") for a in group]
+            inrel = (lambda k, j, rel=rel, rs=rsets[org]: rs.has(k, rel[j]))
+            row["by_symbol"] = J.join(ls, "symbol", places[org].same_gene, inrel)
             if all(any(p["id"] for p in x) for x in ls):
-                row["by_id"] = J.join(ls, "id", places[org].same_gene)
+                row["by_id"] = J.join(ls, "id", places[org].same_gene, inrel)
             row["lists_without_ids"] = sum(1 for x in ls if not any(p["id"] for p in x))
-            bests = [datings.get(a, {}).get("ids_best") for a in group]
-            row["releases"] = bests
-            row["distance"] = (max(b for b in bests if b) - min(b for b in bests if b)) if all(bests) else None
+            row["releases"] = rel
+            row["distance"] = (max(rel) - min(rel)) if all(rel) else None
         out.append(row)
     SF.write_jsonl(os.path.join(rec, "joins.jsonl"), out)
     return out

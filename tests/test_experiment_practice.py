@@ -191,3 +191,27 @@ def test_wilson_interval_holds_the_share():
     lo, hi = SM.wilson(3, 10)
     assert lo < 0.3 < hi and 0 <= lo and hi <= 1
     assert SM.wilson(0, 0) == (None, None)
+
+
+def test_a_loss_is_told_apart_by_the_other_lists_release():
+    a = lst([("ENSG1", "A"), ("ENSG2", "OLD"), ("ENSG3", "C")])
+    b = lst([("ENSG1", "A"), ("ENSG2", "NEW")])
+    names = {1: {"A", "NEW", "C"}}  # list 1's release names C (filtered from the list) but not OLD (renamed)
+    out = J.join([a, b], key="symbol", same_gene=lambda x, y: False, in_release=lambda k, j: k in names.get(j, set()))
+    assert out["lost_why_per_list"][0] == {"absent_from_release": 1, "in_release_not_in_list": 1}
+
+
+def test_a_swap_on_a_symbol_written_twice_is_counted_apart():
+    a = lst([("ENSG1", "A"), ("ENSG5", "A")])
+    b = lst([("ENSG5", "A")])
+    out = J.join([a, b], key="symbol", same_gene=lambda x, y: False)
+    assert out["swapped"] == 1 and out["swapped_duplicate_key"] == 1 and out["duplicate_keys"] == [1, 0]
+
+
+def test_a_tables_genes_are_read_from_rows_or_from_the_header():
+    import gzip as gz
+    from idtrack_reproducibility.experiments.practice import inputs as I
+    rows = gz.compress(b"gene\tc1\tc2\nTP53\t1\t0\nGAPDH\t0\t3\n")
+    assert I.first_columns(rows).decode().split("\n")[1:3] == ["TP53", "GAPDH"]
+    cols = b"cell,TP53,GAPDH\nAAACCTGAGAAACCAT-1,1,0\nAAACCTGAGAAACCGC-1,0,2\n"
+    assert I.first_columns(cols).decode().split("\n")[1:3] == ["TP53", "GAPDH"]
