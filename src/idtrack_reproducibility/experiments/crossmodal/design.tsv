@@ -18,8 +18,8 @@ mutations	ensembl_release	source		the NCBI gene id through Ensembl 115's own cro
 mutations	committee	source		the symbol through the committee's checker
 mutations	coalesced	coalesced	ncbi_record>ensembl_release>committee>symbol_exact	the first of these that names a gene
 mutations	coalesced_ensembl_first	coalesced_other	ensembl_release>ncbi_record>committee>symbol_exact	the other order
-mutations	idtrack	idtrack		IDTrack from the NCBI gene id column, undated
-mutations	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the table's own gene ids
+mutations	idtrack	idtrack		IDTrack from the table's identifier column: the NCBI gene id where the row carries one, else the symbol (a table that left the id out is a table of symbols), undated
+mutations	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the study's own list
 mutations	idtrack_recorded	idtrack_recorded		undated, recorded links only
 mutations	idtrack_name	idtrack_extra		IDTrack from the symbol column, undated
 arrays	symbol_exact	usual		the platform annotation's gene symbol as a gene name of release 115 (the archive's own annotation joined by symbol)
