@@ -1,0 +1,94 @@
+# Truth by expression: the same samples counted at two releases
+
+When the makers of an expression compendium quantify the same RNA samples twice, against two annotation releases years apart, the data say which gene of the old table is which gene of the new one: a gene's expression across thousands of samples is a fingerprint, and the row of the new table that carries the same fingerprint is the same gene, whatever its identifier or symbol. No identifier table writes this truth. The experiment (`idtrack_reproducibility.experiments.expression_twice`) builds it for GTEx, which published its per-sample tables against GENCODE 26 (Ensembl 88; release v8) and GENCODE 39 (Ensembl 105; release v10), and scores the routes by which people join the two tables against it.
+
+## State
+
+Built and run whole on GTEx v8 against v10 with IDTrack 0.1.3 ([the pilot](#the-pilot)); IDTrack's answers are scored on the open half of the genes only. The second resource named in the design (recount3's GTEx tables at GENCODE 26 and 29) is not fetched.
+
+## Data
+
+| release | Ensembl | gene models | per-sample TPM | samples | genes |
+| --- | --- | --- | --- | --- | --- |
+| v8 | 88 (GENCODE 26) | `gencode.v26.GRCh38.genes.gtf` (the makers' collapsed models) | `GTEx_Analysis_2017-06-05_v8_RNASeQCv1.1.9_gene_tpm.gct.gz` | 17,382 | 56,200 |
+| v10 | 105 (GENCODE 39) | `gencode.v39.GRCh38.genes.gtf` | `GTEx_Analysis_v10_RNASeQCv2.4.2_gene_tpm.gct.gz` | 19,616 | 59,033 |
+
+All files come from GTEx's public bucket (`https://storage.googleapis.com/adult-gtex/`: `bulk-gex/<release>/rna-seq/`, `annotations/<release>/metadata-files/`, `references/<release>/reference-tables/`), with the per-tissue median tables, the sample attributes and the list of samples whose tissue v10 corrected (`sources.py` names every address). The hard null's paralogs come from Ensembl Compara's homologies of human genes at release 105 (`https://ftp.ensembl.org/pub/release-105/tsv/ensembl-compara/homologies/homo_sapiens/`, protein-coding and non-coding gene trees). The two releases also differ in their quantifier (RNA-SeQC 1.1.9 and 2.4.2), which touches every gene alike: the counts of the two tables are never compared as if only the annotation had changed; only the agreement of a gene's profile across samples is used.
+
+## The store
+
+Every file lies in the data root's area `<experiments>/expression_twice/raw/` as fetched, under its host and path (a listing under its query), with one row per fetch in `raw/INDEX.tsv` (path, address, time, status, bytes, sha256, the server's size, Last-Modified and ETag, error). A file is fetched once; a large file comes in byte ranges and resumes from its `.part`; nothing in the store is removed or overwritten (`store.py`). `fetch --verify` checks every stored file of the bucket against the MD5 that the bucket's stored listing gives.
+
+## Steps
+
+| step | reads | writes (in `<experiments>/expression_twice/`) | depends on IDTrack |
+| --- | --- | --- | --- |
+| `fetch` | the addresses of `sources.py` | `raw/` | no |
+| `prepare` | the store | `prepared/`: the shared samples, each release's genes (id, version, symbol, biotype, span, a digest of the collapsed exons, mean TPM, evaluable), log2(TPM + 1) of the shared samples | no |
+| `fingerprints` | `prepared/`, the homologies | `fingerprints/`: each gene's ranks, the positive control, the hard and random nulls, the threshold, every evaluable gene's best rows of the later table | no |
+| `routes --tables`, `routes --record` | `prepared/`; the truth store's history and gene tables | `routes/<route>.tsv` | no |
+| `routes --idtrack` | `prepared/`, a graph | `routes/idtrack-<version>/<route>.tsv` | yes |
+| `score [--idtrack <version>]` | all of the above | `score/` | its IDTrack part |
+
+Each step is `python -m idtrack_reproducibility.experiments.expression_twice.<step>`; IDTrack's answers are made by `idtrack_answers.py` in IDTrack's own environment (it imports nothing of this package). When IDTrack changes, only `routes --idtrack` and `score --idtrack` are made again. The updater runs in R with HGNChelper (`hgnchelper.R`, the environment of family G's R tools, `environments/g_r.yml`).
+
+## The design fixed in advance
+
+`thresholds.toml` (sha256 `4c77bec83fa0a14bde008a3db98ee09cd16bbbf4d6b2baf2843b69bde2fc5b72`) fixes the design. It was first written before any expression value was read; the kinds of the hard null, the deciles and the fold were added before any similarity of two genes was computed.
+
+- **Samples**: those under the same sample id in both per-sample tables; a sample's tissue is v10's (it corrects tissue swaps of v8). A tissue counts with at least 20 shared samples.
+- **Evaluable gene**: TPM above 1 in at least a fifth of the shared samples of one counted tissue (each table's own).
+- **Similarity**: Spearman correlation across the shared samples of log2(TPM + 1) (`s_all`), and the same after each gene's tissue means are removed (`s_within`). A pair of rows is *accepted*, the two rows carrying one fingerprint, when `s_within` reaches the threshold. Removing the tissue means is what separates genes that share a tissue pattern: what is left is each sample's own deviation, which the two quantifications of the same reads share for the same gene.
+- **The hard null** sets the threshold: for every evaluable gene of v8 whose id is also in v10, the evaluable genes of v10 with another id that are its paralogs (Compara 105), its antisense genes (overlapping on the other strand), its tandem neighbours (the nearest non-overlapping gene on its strand on each side), genes overlapping it on its strand, and its ten nearest genes. The threshold is the 99th percentile of `s_within` over all of them (1 % false acceptance); the false acceptance is reported per kind and per decile, with a random-pair null (200,000 pairs) beside it.
+- **The positive control**: evaluable genes of v8 whose id and version are in v10 with the same collapsed exons. Its share below the threshold is the instrument's false-negative rate, by expression decile and biotype.
+- **Strata** of the evaluable genes of v8: `absent` (its id is not in v10), `renamed` (its id is in v10 under another symbol), `new_version` (same id and symbol, another version), `unchanged`.
+- **Partners** of a gene: every row of v10 whose `s_within` with it reaches the threshold; the truth of a gene is one, several or no partner.
+- **The fold**: a gene of v8 (its unversioned id) is sealed when the first eight hexadecimal digits of SHA-256 of `idtrack-fold-2026-11-30:<id>` are odd. IDTrack's answers are scored on the open half only until the package is frozen; the instrument's controls and the routes that use no answer of IDTrack, on both halves.
+- **Deciles**: of the mean TPM over the shared samples of v8's evaluable genes.
+
+## Routes
+
+| route | how a v8 row is joined to v10 |
+| --- | --- |
+| `vid` | the gene id as both tables write it, with its version |
+| `id` | the gene id without its version |
+| `sym` | the symbol (`Description`) |
+| `upd` | both tables' symbols after HGNChelper's `checkGeneSymbols` (its bundled map), joined |
+| `recipe` | the two-line recipe: by gene id; where the id is absent from v10, by symbol after the updater |
+| `walk` | the release-aware baseline: the table read at its own release (88), joined by gene id, and Ensembl's gene record walked to 105 (`harness.make_queries.Truth.walk_fwd`, strict, with ids that live on and ids that come back) |
+| `walk_tiers` | `walk`, and where it reaches no gene at 105, the gene's transcripts and translations at 88 walked through Ensembl's transcript and translation record to 105, and the genes that hold them there |
+| `idtrack_strict` | IDTrack, the id as written asked from 88 to 105 with recorded links only (`allow_bridges=False`) |
+| `idtrack` | the same with inferred links |
+| `nothing` | no answer (the baseline that cannot be gamed by silence) |
+
+GENCODE writes the copy on Y of a pseudo-autosomal gene as a row of its own (`_PAR_Y`); a route's answer for such a row names the row on Y. These rows are a region of their own in every table.
+
+## Scoring
+
+One rule scores one answer of any route (no row, one or several) against a truth of one, several or no partner: *right* (every row named is a partner), *partly* (some are), *wrong* (none is: the gene is put in another gene's row), *lost* (no row named); where the gene has no partner the answer is *undecided* (answered or silent) and counted apart. *Harm* is a wrong answer for a gene that the gene-id join had right or did not answer. Shares of decided genes carry Wilson intervals; routes are compared pairwise on the same genes (the open half), with a bootstrap over genes (each gene its own cluster: the units are genes of one table, and a lineage of ids joins two of them only where a split or a merge is recorded). Every route's answer for every evaluable gene is stored (`score/answers.tsv`), so that any comparison can be made again from it.
+
+`score/` holds the truth (`truth.tsv`), the instrument's check (`instrument.tsv`), the answers, the rates (`rates.tsv`, per route, fold, stratum and decile), the paired differences (`paired.tsv`), Ensembl's mapping score of each recorded event against the similarity of its two genes (`mapping_score.tsv`) and the named cases (`cases.tsv`: the most expressed genes that the id join loses and that have exactly one partner; the most expressed genes that the symbol join puts in a row of another fingerprint).
+
+## What this truth can and cannot decide
+
+It decides only genes expressed in the shared samples (a fifth of a tissue's samples above 1 TPM), and only between rows that both tables quantify. It cannot separate two genes whose reads are the same reads (a gene and a read-through or overlapping model built from its exons): their profiles agree as a gene agrees with itself, and such genes have several partners. A gene whose model changed so much that the two quantifications count different reads may fall below the threshold and have no partner: the truth then says nothing, and the gene is undecided, not wrong. A gene absent from the later table's annotation has no row to be found; the truth calls it "none", which a route that answers with another row turns into a wrong answer.
+
+## The pilot
+
+Run whole on GTEx v8 against v10 with IDTrack 0.1.3, the graph of human at 115, on 30 November 2026.
+
+- **Samples and genes**: 16,498 samples are in both tables (94.9 % of v8's 17,382), 16,448 of them in the 49 tissues with at least 20; 35,394 of v8's 56,200 genes are evaluable (642 absent from v10, 10,913 renamed, 18,622 with a new version, 5,217 unchanged).
+- **The instrument**: the threshold is `s_within` 0.702. The positive control (12,313 genes) falls below it for 87 (0.71 %, Wilson 0.57 to 0.87 %; median `s_within` 0.9986). The hard null (614,640 pairs) is accepted at 1.00 % by construction: paralogs 1.67 %, antisense genes 1.74 %, tandem neighbours 0.93 %, same-strand overlaps 2.86 %, other neighbours 0.63 %; random pairs 0.05 %. False acceptance rises with expression (all kinds 0.01 % in the lowest decile, 2.5 % in the highest; paralogs 4.3 % there) while the control's false negatives do not (0.3 to 1.4 % in every decile).
+- **A fault of the fixed design**: one threshold over all expression levels lets genes of the upper deciles share residual structure with many other genes at 0.70 to 0.84, so that 8,017 evaluable genes have "several" partners although their own row is far the best (median 0.999 against 0.77 for the second). The routes' classes barely move under a rule that also asks a partner to lie within 0.05 of the gene's best row (it leaves 60 genes with several partners); the complete run should fix such a rule, or a threshold per decile, in advance.
+- **Cost**: fetching 4.4 GB, minutes; `prepare` 12 minutes on 2 cores at 3.2 GB; `fingerprints` 24 minutes on 8 cores at 11.1 GB; the routes 1.5 minutes at 3.9 GB (IDTrack's two routes 36 s for 56,200 ids); `score` 9 minutes at 5.2 GB: about 4 core hours. Rebuildable intermediates: 7.2 GB (`prepared/`) and 15 GB (`fingerprints/`).
+
+## Running it
+
+    python -m idtrack_reproducibility.experiments.expression_twice.fetch            # about 4.4 GB
+    python -m idtrack_reproducibility.experiments.expression_twice.fetch --verify
+    python -m idtrack_reproducibility.experiments.expression_twice.prepare          # 12 minutes, 3.2 GB
+    python -m idtrack_reproducibility.experiments.expression_twice.fingerprints     # as a job: 8 cores
+    python -m idtrack_reproducibility.experiments.expression_twice.routes --tables --rscript <Rscript with HGNChelper>
+    python -m idtrack_reproducibility.experiments.expression_twice.routes --record --idtrack \
+        --graph <graph of human, 115> --idtrack-python <Python of IDTrack> --idtrack-path <IDTrack checkout>
+    python -m idtrack_reproducibility.experiments.expression_twice.score --idtrack 0.1.3
