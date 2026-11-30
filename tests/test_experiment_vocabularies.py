@@ -118,3 +118,38 @@ def test_feed_from_answer_ties_feed_nothing():
     assert score.feed_from_answer(C(), "x", {104: ("one", ["ENSG1"])}, ids, set(), tok) == {"ENSG1"}
     assert score.feed_from_answer(C(), "x", {104: ("tie", ["ENSG1", "ENSG2"])}, ids, set(), tok) == set()
     assert score.feed_from_answer(C(), "x", {104: ("one", ["ENSG2"])}, set(), syms, tok) == {"B"}
+
+
+def test_continuing_a_partial_archive_asks_nothing_when_the_rest_is_stored(tmp_path):
+    import gzip as GZ
+    import os
+    import io
+    import tarfile as TF
+    from idtrack_reproducibility.experiments.vocabularies import fetch as VF
+    buf = io.BytesIO()
+    with TF.open(fileobj=buf, mode="w:gz") as tar:
+        for name, body in (("m/config.json", b"{}"), ("m/vocabs/genes.txt", b"A\nB\n")):
+            info = TF.TarInfo(name)
+            info.size = len(body)
+            tar.addfile(info, io.BytesIO(body))
+    whole = buf.getvalue()
+    assert GZ.decompress(whole)
+    head, rest = whole[:40], whole[40:]
+    store = VF.Store(str(tmp_path))
+    os.makedirs(os.path.join(store.folder, "tf"))
+    open(os.path.join(store.folder, "tf", "a.tar.gz.head_40"), "wb").write(head)
+    open(os.path.join(store.folder, "tf", "a.tar.gz.rest_from_40"), "wb").write(rest)
+    store.add(list_id="tf", address="https://example.org/a.tar.gz", asked="GET, streamed", status="partial",
+              bytes=40, file="a.tar.gz.head_40")
+    store.add(list_id="tf", address="https://example.org/a.tar.gz", asked="GET Range bytes=40-", status="206",
+              bytes=len(rest), file="a.tar.gz.rest_from_40")
+
+    class NoNetwork:
+        def get(self, *a, **k):
+            raise AssertionError("asked the network for a stored part")
+
+    assert VF.continue_partial(NoNetwork(), store, "tf") == 206
+    joined = os.path.join(str(tmp_path), "experiments", "vocabularies", "derived", "archives", "tf", "a.tar.gz")
+    assert open(joined, "rb").read() == whole
+    assert os.path.exists(os.path.join(store.folder, "tf", "m__vocabs__genes.txt"))
+    assert sum(r["asked"].startswith("GET Range") for r in store.rows()) == 1

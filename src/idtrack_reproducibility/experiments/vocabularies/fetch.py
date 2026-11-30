@@ -170,23 +170,30 @@ def fetch_archive_head(session, store, list_id, address):
 
 def continue_partial(session, store, list_id):
     """Ask for the bytes after a stored partial response (an HTTP range), keep them as their own response, then join
-    the two into the whole archive (derived: rebuildable from the two stored parts) and read its small members."""
+    the two into the whole archive (derived: rebuildable from the two stored parts) and read its small members. Where
+    the store holds the rest already, nothing is asked: the archive is joined from the stored parts."""
     rows = [r for r in store.rows() if r["list_id"] == list_id and r["status"] == "partial"]
     head = rows[-1]
     start = int(head["bytes"])
     t = now()
-    r = session.get(head["address"], headers={"Range": f"bytes={start}-"}, timeout=(30, 600), stream=True)
-    name = f"{file_name(head['address'])}.rest_from_{start}"
-    dest = store.target(list_id, name if r.status_code == 206 else f"{name}.failed_{r.status_code}")
-    with open(dest, "wb") as fh:
-        for block in r.iter_content(1 << 20):
-            fh.write(block)
-    store.add(list_id=list_id, address=head["address"], asked=f"GET Range bytes={start}-", time=t,
-              bytes=os.path.getsize(dest), sha256=sha256_of(dest), last_modified=r.headers.get("Last-Modified", ""),
-              status=r.status_code, file=os.path.basename(dest))
-    if r.status_code != 206:
-        return r.status_code
     folder = os.path.join(store.folder, list_id)
+    asked = f"GET Range bytes={start}-"
+    kept = [r for r in store.rows() if r["list_id"] == list_id and r["asked"] == asked and r["status"] == "206"
+            and os.path.exists(os.path.join(folder, r["file"]))]
+    if kept:  # the rest is stored: asked once, never again; the archive is joined from the stored parts
+        dest = os.path.join(folder, kept[-1]["file"])
+    else:
+        r = session.get(head["address"], headers={"Range": f"bytes={start}-"}, timeout=(30, 600), stream=True)
+        name = f"{file_name(head['address'])}.rest_from_{start}"
+        dest = store.target(list_id, name if r.status_code == 206 else f"{name}.failed_{r.status_code}")
+        with open(dest, "wb") as fh:
+            for block in r.iter_content(1 << 20):
+                fh.write(block)
+        store.add(list_id=list_id, address=head["address"], asked=asked, time=t, bytes=os.path.getsize(dest),
+                  sha256=sha256_of(dest), last_modified=r.headers.get("Last-Modified", ""), status=r.status_code,
+                  file=os.path.basename(dest))
+        if r.status_code != 206:
+            return r.status_code
     whole = os.path.join(os.path.dirname(store.folder), "derived", "archives", list_id, file_name(head["address"]))
     os.makedirs(os.path.dirname(whole), exist_ok=True)
     with open(whole + ".tmp", "wb") as out:
