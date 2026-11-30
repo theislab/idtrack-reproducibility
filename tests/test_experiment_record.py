@@ -62,6 +62,7 @@ def test_name_classes():
     assert HI.name_class("NP_071745.1") == "placeholder" and HI.name_class("Q8N507_HUMAN") == "placeholder"
     assert HI.name_class("AC016722.4.1") == "placeholder" and HI.name_class("AB019438.1-6") == "placeholder"
     assert HI.name_class("CTB-51A17.1.1") == "placeholder" and HI.name_class("SNORD94.1") == "named"
+    assert HI.name_class("MGI:1914127") == "placeholder"
     assert HI.name_class("H2AC11") == "named" and HI.name_class("Y_RNA") == "named"
     assert HI.name_class("MIR96") == "named" and HI.name_class("C3orf23") == "named"
     assert HI.name_class("") == "unnamed" and HI.name_class("ENSG00000141510") == "unnamed"

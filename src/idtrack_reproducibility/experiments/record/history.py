@@ -42,6 +42,7 @@ PLACEHOLDER_PATTERNS = (
     ("clone", re.compile(r"^[A-Za-z0-9]+-[A-Za-z0-9]+(\.\d+)+$")),  # a clone and a serial: RP11-34P13.7, CTB-51A17.1.1
     ("refseq", re.compile(r"^[NXYAW][MRPC]_\d+(\.\d+)?$")),         # a RefSeq accession: NP_071745.1
     ("uniprot_entry_name", re.compile(r"^[A-Z0-9]{1,11}_(HUMAN|MOUSE|PIG|MACMU|MACFA)$")),  # Q8N507_HUMAN
+    ("authority_accession", re.compile(r"^[A-Z]+:\d+$")),           # a committee's accession: MGI:1914127, HGNC:7481
     ("ncbi_loc", re.compile(r"^LOC\d+$")),                         # NCBI's interim name of a gene id: LOC100287102
     ("gene_model", re.compile(r"^Gm\d+$")),                        # MGI's name for a gene model: Gm12345
     ("riken", re.compile(r"^[0-9A-Z]+Rik\d*$")),                   # a RIKEN cDNA clone: 1700001C19Rik

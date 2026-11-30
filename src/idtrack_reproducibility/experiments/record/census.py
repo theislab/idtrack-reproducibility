@@ -146,24 +146,26 @@ def run(h, log=print):
         per_lin[L.find(x)] |= ss
         lin_ids[L.find(x)].add(x)
     spg = []
-    for unit, table in (("gene_id", per_id), ("lineage", per_lin)):
+    for unit, table in (("gene_id", per_id), ("lineage", per_lin), ("lineage_named", named_of)):
         c = collections.Counter(len(v) for v in table.values())
         spg += [dict(organism=h.org, unit=unit, symbols=k, genes=c[k]) for k in sorted(c)]
     FA._write(os.path.join(d, "symbols_per_gene.tsv"), spg, ["organism", "unit", "symbols", "genes"])
     ext = []
     for lab in (0, 1):
-        for r in sorted((r for r in census if r["family_label"] == lab),
+        for r in sorted((r for r in census if r["family_label"] == lab and (lab or r["name_class"] == "named")),
                         key=lambda r: (-r["lineages_by_record"], r["symbol"]))[:25]:
             ext.append(dict(organism=h.org, kind="genes_per_symbol" + ("_family_label" if lab else ""), key=r["symbol"],
                             count=r["lineages_by_record"], detail=cut(r["holders"])))
-    top = sorted(per_lin, key=lambda k: (-len(per_lin[k]), k))[:25]
+    named_of = {k: {s for s in v if HI.name_class(s) == "named"} for k, v in per_lin.items()}
+    top = sorted(named_of, key=lambda k: (-len(named_of[k]), k))[:25]
     for k in top:
         names = []
         for x in sorted(lin_ids[k]):
             for s in sorted(per_id[x], key=lambda s: min(hold[s][x])):
-                names.append(f"{s}[{span(hold[s][x])}]")
-        ext.append(dict(organism=h.org, kind="symbols_per_lineage", key=",".join(sorted(lin_ids[k])[:5]),
-                        count=len(per_lin[k]), detail=cut("; ".join(names))))
+                if s in named_of[k]:
+                    names.append(f"{s}[{span(hold[s][x])}]")
+        ext.append(dict(organism=h.org, kind="named_symbols_per_lineage", key=",".join(sorted(lin_ids[k])[:5]),
+                        count=len(named_of[k]), detail=cut("; ".join(names))))
     FA._write(os.path.join(d, "extremes.tsv"), ext, ["organism", "kind", "key", "count", "detail"])
     shared = []
     for r in h.rels:
