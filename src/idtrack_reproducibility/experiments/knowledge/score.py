@@ -10,7 +10,8 @@ after Ensembl 115, so that the column names 115's genes (today's file names some
 after 115 cannot be read at 115 by any route that reads Ensembl. Against the
 unit's truth (one HGNC id), the outcome is `right` (the set is the truth), `tie_right` (several, the truth among
 them), `wrong` (one or several, the truth not among them), `none` (no gene), `undecided` (the truth cannot be carried
-to today; for a route answering Ensembl ids also when the truth has no Ensembl id in the committee's file).
+to today; for a route answering Ensembl ids also when the truth has no Ensembl id in the committee's file, or one that
+is no gene of Ensembl 115).
 `restored`: the route is right where exact matching is not. `harm`: the route is wrong where exact matching was right
 or answered nothing.
 
@@ -111,7 +112,10 @@ def hgnc_115():
 
 
 def lines(version):
+    from idtrack_reproducibility.harness import harness_lib as H
+
     hg, h115 = N.Hgnc(), hgnc_115()
+    at115 = set(H.gtf_genes("homo_sapiens", 115) or {})
     pubs = N.publications()
     e = _read(P.tables("entries.tsv.gz"))
     sym = symbol_answers(hg)
@@ -124,6 +128,8 @@ def lines(version):
     for u in e.itertuples(index=False):
         truth = u.truth or None
         truth_ens = h115.ensembl.get(truth) if truth else None
+        if truth_ens not in at115:
+            truth_ens = None  # the committee's Ensembl id of the gene is no gene of 115: Ensembl routes cannot be judged
         cls = N.classify(u.symbol, truth, hg)
         other = hg.synonym_of_other(u.symbol)
         k = pubs.get(hg.entrez.get(truth)) if truth else None

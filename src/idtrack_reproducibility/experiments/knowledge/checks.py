@@ -13,7 +13,10 @@ of each collection, none of them IDTrack's:
    the symbol today is later than the entry's date): at the entry's date the symbol was not that gene's approved
    symbol. An identifier that names that gene anyway was read with a table later than the entry (or the source used
    the symbol as an alias of that gene); one that names another gene was read at the entry's date.
-3. **CellMarker's own normalisation** (`marker`, as the paper wrote it, against CellMarker's `symbol`): where the two
+3. **Symbols that changed owner** (dated): the units dated before 2020-07-01 whose symbol the committee's file of
+   2020-07-01 approves for one gene and today's for another: an identifier that names today's owner was filled from a
+   table later than the entry; one that names the owner of 2020 was not.
+4. **CellMarker's own normalisation** (`marker`, as the paper wrote it, against CellMarker's `symbol`): where the two
    differ, whether the NCBI id is the gene of CellMarker's `symbol` (filled from the normalised symbol) or not.
 
 And for CellMarker, the rule "only where two sources agree": the units whose UniProt accession leads (through the
@@ -35,6 +38,7 @@ def main(argv=None):
     ap.add_argument("--version", default="0.1.3")
     v = ap.parse_args(argv).version
     hg, nc = N.Hgnc(), N.Ncbi()
+    h20 = N.Hgnc(P.raw("hgnc_complete_set_2020-07-01.txt"))
     d = pd.read_csv(P.scores(v, "lines.tsv.gz"), sep="\t", dtype=str, keep_default_na=False)
     d = d[~d["collection"].isin(["census_hgnc"])]
     out = []
@@ -53,6 +57,17 @@ def main(argv=None):
                 late_same += int(t == x)
         out.append(dict(collection=coll, check="symbol_given_to_its_gene_after_the_entry_date", n=late, k=late_same,
                         note="k: the identifier names the gene that holds the symbol today"))
+        moved, to_now, to_then = 0, 0, 0
+        for s_, t, dt in zip(g["symbol"], g["truth"], g["date"]):
+            if not dt or dt[:10] >= "2020-07-01":
+                continue
+            y, x = h20.approved.get(s_), hg.approved.get(s_)
+            if y and x and y != x:
+                moved += 1
+                to_now += int(t == x)
+                to_then += int(t == y)
+        out.append(dict(collection=coll, check="symbol_changed_owner_after_2020-07 (entries before 2020-07)", n=moved, k=to_now,
+                        note=f"k: the identifier names today's owner; names the owner of 2020-07: {to_then}"))
     # CellMarker's own normalisation
     seen, n_diff, same_as_symbol, same_as_marker = set(), 0, 0, 0
     for r in T.cellmarker_rows():

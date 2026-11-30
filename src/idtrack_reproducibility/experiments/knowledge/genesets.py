@@ -8,7 +8,8 @@ carried. For these sets the knowledge is held fixed, and what a route loses or a
 the 6.0 symbols are read (each member's answer in `scores/<version>/lines.tsv.gz`, collection `msigdb_6.0`) and the set
 of genes obtained is compared with the 2026.2 set: the set is `kept` (equal), loses members (an answer of none, a tie,
 or a wrong gene), or `gains a wrong gene`. IDTrack's routes on the open half of the fold: members of the sealed half
-are removed from both sides first (a set with no open member is left out).
+are removed from both sides first (a set with no open member is left out); every route is also scored so, on the
+open members, for a paired comparison.
 
 Writes `scores/<version>/genesets.tsv` (per route: sets, kept, with a member lost, with a wrong gene, members lost,
 members wrong) and `scores/<version>/genesets_sets.tsv` (per set and route).
@@ -45,21 +46,22 @@ def main(argv=None):
             if {h for _, _, h in m} == {h for _, _, h in new[s]}:
                 fixed[s] = m
     ln = pd.read_csv(P.scores(v, "lines.tsv.gz"), sep="\t", dtype=str, keep_default_na=False)
-    ln = ln[ln["collection"] == "msigdb_6.0"].set_index(["symbol", "second"])
+    ln = ln[ln["collection"] == "msigdb_6.0"]
     routes = [r for r in S.ROUTES if r != "committee"]
+    outs = {r: dict(zip(zip(ln["symbol"], ln["second"]), ln[f"{r}_out"])) for r in routes}
     per_set, summary = [], []
-    for route in routes:
+    for route, half in [(r, "both") for r in routes if r not in S.IDTRACK] + [(r, "open") for r in routes]:
         tot = collections.Counter()
         for s, m in fixed.items():
             members = [(sym, e, h) for sym, e, h in m]
-            if route in S.IDTRACK:
+            if half == "open":
                 members = [x for x in members if N.fold(x[2]) == "open"]
                 if not members:
                     continue
             truth = {h for _, _, h in members}
             got, lost, wrong = set(), 0, 0
             for sym, e, h in members:
-                o = ln.at[(sym, f"NCBI:{e}"), f"{route}_out"]
+                o = outs[route][(sym, f"NCBI:{e}")]
                 if o == "right":
                     got.add(h)
                 else:
@@ -73,8 +75,8 @@ def main(argv=None):
             tot["members"] += len(truth)
             tot["members_not_right"] += lost
             tot["members_wrong"] += wrong
-            per_set.append(dict(set=s, route=route, members=len(truth), not_right=lost, wrong=wrong, kept=kept))
-        summary.append(dict(route=route, fold="open" if route in S.IDTRACK else "both", **tot))
+            per_set.append(dict(set=s, route=route, members_half=half, members=len(truth), not_right=lost, wrong=wrong, kept=kept))
+        summary.append(dict(route=route, members_half=half, **tot))
     sm = pd.DataFrame(summary)
     sm["kept_share"] = sm["kept"] / sm["sets"]
     sm.to_csv(P.scores(v, "genesets.tsv"), sep="\t", index=False, float_format="%.6g")
