@@ -110,3 +110,16 @@ def test_symbol_fates_apart(hist):
 def test_out_dir_under_root(data_root):
     p = HI.out_dir("record", "x")
     assert os.path.isdir(p) and p.startswith(str(data_root))
+
+
+def test_haplotype_genes_of_the_main_file_are_not_primary(store):
+    rows = [(B, 2, "GC", "protein_coding", "1", 1000, 1250, "+", "primary"),
+            ("ENSSSCG00000000008", 1, "GH", "protein_coding", "CHR_TEST", 1, 50, "+", "primary")]
+    write_gz(str(store / "gtf" / "genes_3.tsv.gz"), GENE_COLS, rows)
+    os.makedirs(store / "exceptions", exist_ok=True)
+    with open(store / "exceptions" / "3.tsv", "w") as fo:
+        fo.write("seqname\tstart\tend\ttype\tref_seqname\tref_start\tref_end\tori\tseq_length\tref_length\tfrom_release\n")
+        fo.write("CHR_TEST\t1\t100\tHAP\t1\t1\t100\t1\t100\t1000\t3\n")
+    h = HI.History("sus_scrofa", 3)
+    assert h.primary[3] == {B}
+    assert h.region_class("ENSSSCG00000000008", 3) == "hap"

@@ -166,7 +166,10 @@ class History:
         self.rels = self.tr.rels
         self.genes = self.tr.genes
         self.assembly = self.tr.assembly
-        self.primary = {r: {x for x, g in self.genes[r].items() if g["region"] == "primary"} for r in self.rels}
+        # The primary assembly: the genes of the GTF's main file, without those on a sequence that Ensembl's assembly
+        # exceptions of the release name as a haplotype or patch (the main GTFs of human 76 to 81 hold such genes).
+        self.primary = {r: {x for x, g in self.genes[r].items() if g["region"] == "primary"
+                            and g["seqname"] not in self.exceptions(r)["types"]} for r in self.rels}
         self.dates = release_dates(org, self.tr.sessions)
         self._mapper = None
         self._places = {}
@@ -228,7 +231,7 @@ class History:
         `patch_fix`, `patch_novel`), else `nonprimary_other`."""
         g = self.genes[r][gid]
         ex = self.exceptions(r)
-        if g["region"] == "primary":
+        if g["region"] == "primary" and g["seqname"] not in ex["types"]:
             for seq, a, b in ex["par"]:
                 if g["seqname"] == seq and int(g["start"]) <= b and int(g["end"]) >= a:
                     return "par_y" if seq == "Y" else "par_x"
@@ -274,7 +277,7 @@ class History:
         verdict: `gene_there`, `no_gene_there`, or `undecided` (no chain between the two assemblies, or the place is
         not mapped through it)."""
         g = self.genes[a].get(gid)
-        if g is None or g["region"] != "primary":
+        if g is None or gid not in self.primary[a]:
             return "undecided", []  # a copy on a patch or haplotype is not projected here
         pa, pb = self.assembly.get(a, ""), self.assembly.get(b, "")
         place = dict(assembly=pa, seqname=g["seqname"], start=int(g["start"]), end=int(g["end"]), strand=g["strand"])

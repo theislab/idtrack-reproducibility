@@ -4,7 +4,7 @@ For every pair of releases R1 < R2 of one organism: how many genes of R1's gene 
 
 ## The lists
 
-A release's list is the genes of its GTF on the primary assembly (`all`), written as the gene id without version and the gene's name; or the same restricted by the **vendor filter** (`vendor`): the biotypes the single-cell vendor's reference tool keeps (`history.VENDOR_KEEP`: protein-coding, the long non-coding biotypes of each era, IG and TR genes and their segment pseudogenes). The vendor's 2024 references also drop readthrough genes by a transcript tag that the gene tables do not carry; that part of the filter is not applied.
+A release's list is the genes of its GTF on the primary assembly (`all`; the primary assembly as [record](record.md) defines it), written as the gene id without version and the gene's name; or the same restricted by the **vendor filter** (`vendor`): the biotypes the single-cell vendor's reference tool keeps (`history.VENDOR_KEEP`: protein-coding, the long non-coding biotypes of each era, IG and TR genes and their segment pseudogenes). The vendor's 2024 references also drop readthrough genes by a transcript tag that the gene tables do not carry; that part of the filter is not applied.
 
 ## The truth
 
