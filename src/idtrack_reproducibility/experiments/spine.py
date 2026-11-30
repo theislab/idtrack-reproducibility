@@ -158,10 +158,12 @@ class _IdtrackDeclaration:
     def steps(organisms):
         return [Step("graph", f"{PACKAGE}.experiments.graph", what="IDTrack's graph of the organism at Ensembl 115",
                      args=("--organism", "{organism}", "--folder", "{graphs}", "--snapshot", str(SNAPSHOT)),
-                     writes=("{graphs}/graph_{organism}_*_max115.npz",), cores=1, memory_gb=6, hours=3,
+                     writes=("{graphs}/graph_{organism}_*_max115.npz",), cores=1, memory_gb=8.2, hours=5.7,
                      fetches=True, package=True, organisms=tuple(organisms), env="idtrack",
-                     measured="cold builds of the reference graphs (docs/data.md): human 1:56 h and 4.2 GiB at most, "
-                              "mouse 37 min, pig, rhesus and cynomolgus under 16 min; a graph on disk loads in seconds")]
+                     measured="the builds of IDTrack 0.1.3 at its release, from stored tables (the scheduler's elapsed "
+                              "time and peak): human 2:50 h and 6.5 GiB, mouse 1:22 h and 3.9 GiB, pig and rhesus "
+                              "25 min and 1.6 GiB at most; downloading the tables adds to the time; a graph on disk "
+                              "loads in seconds")]
 
 
 def graph_organisms(steps):
