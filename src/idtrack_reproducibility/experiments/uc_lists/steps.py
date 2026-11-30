@@ -75,9 +75,9 @@ ENVIRONMENTS = {}
 
 HELPERS = {}
 
-# The store (raw/ 1.6 GB: the GENCODE files 0.9 GB, the matrices and the imported files) and the derived tables (0.6
-# GB), as measured.
-DISK_GB = 2.2
+# The store (raw/ 1.4 GB: GENCODE's files, the vendor's and GEO's matrices, the imported files) and the derived tables
+# (0.35 GB), as measured.
+DISK_GB = 1.8
 
 # (pattern of a stored path, source, reproducible, why): the first that matches (experiments/sources.py).
 SOURCES = [
