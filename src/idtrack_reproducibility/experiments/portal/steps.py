@@ -26,8 +26,9 @@ STEPS = [
          measured="human 1:46 minutes, 5.2 GB at most; mouse 1:21, 4.2 GB (the rehearsal's jobs)"),
     Step("census", ".census", "the Census builds' genes, presence and datasets, read with TileDB-SOMA",
          writes=("derived/census_genes_*.tsv", "derived/census_presence_*.tsv.gz", "derived/census_datasets_*.tsv"),
-         after=("fetch_census",), env="exp_portal", memory_gb=6, hours=0.5,
-         measured="6:08 minutes, 4.8 GB at most (the rehearsal's job)"),
+         after=("fetch_census",), env="exp_portal", memory_gb=8, hours=0.5,
+         measured="6:08 minutes and 4.8 GB at most in one job of the rehearsal; another ran out of memory at 6 GB, "
+                  "6.3 GB its last sample"),
     Step("answers", ".answers", "IDTrack's answers for every removed id, recorded links only and inferred",
          args=("--graph", "homo_sapiens={graph:homo_sapiens}", "--graph", "mus_musculus={graph:mus_musculus}"),
          writes=("derived/answers_{label}_homo_sapiens.tsv", "derived/answers_{label}_mus_musculus.tsv"),
