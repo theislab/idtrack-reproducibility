@@ -128,6 +128,10 @@ def wilson(k, n, z=1.96):
     return dict(k=k, n=n, share=round(p, 4), lo=round(c - h, 4), hi=round(c + h, 4))
 
 
+def years(m):
+    return dict(m, **{f"{k}_years": round(m[k] / 12, 2) for k in ("median", "lo", "hi") if m.get(k) is not None})
+
+
 def median_ci(values, seed=SEED, b=2000):
     v = sorted(values)
     if not v:
@@ -369,7 +373,9 @@ def part_age(srel, series_by, stated_by, rdates, readmonths):
         rows_.append(dict(series=acc, organism=org, year=int(s["pdat"][:4]), release=rel, age=age, age_submitted=age_sub,
                           embargo_months=embargo, at_vendor_release=rel in vend.get(org, set()),
                           newest_vendor_release=newest_rel, at_newest_vendor=rel == newest_rel, mixed=r["mixed"]))
-    out = dict(all=median_ci([x["age"] for x in rows_]),
+    out = dict(all=years(median_ci([x["age"] for x in rows_])),
+               all_open=years(median_ci([x["age"] for x in rows_ if not sealed(x["series"])])),
+               all_sealed=years(median_ci([x["age"] for x in rows_ if sealed(x["series"])])),
                to_submission=median_ci([x["age_submitted"] for x in rows_ if x["age_submitted"] is not None]),
                without_embargo_over_12_months=median_ci([x["age"] for x in rows_ if x["embargo_months"] is not None
                                                          and x["embargo_months"] <= 12]),
@@ -888,6 +894,122 @@ def part_guessers(ov, idt, stated_by):
     return out
 
 
+def halves(keyed, test):
+    """{all, open, sealed}: wilson(k, n) over the units `keyed` ({series accession: value}) for which `test(value)`."""
+    out = {}
+    for name, keep in (("all", lambda a: True), ("open", lambda a: not sealed(a)), ("sealed", lambda a: sealed(a))):
+        xs = [v for a, v in keyed.items() if keep(a)]
+        out[name] = wilson(sum(1 for v in xs if test(v)), len(xs))
+    return out
+
+
+def list_form(l):
+    """ids_and_symbols, ids_only, symbols_only, another_catalog (NCBI, RefSeq, FlyBase, WormBase), unread."""
+    f = l.get("form") or ""
+    if f == "ensembl":
+        return "ids_and_symbols" if l.get("symbol_column") is not None else "ids_only"
+    if f == "symbols":
+        return "symbols_only"
+    if f.startswith("other:"):
+        return "another_catalog"
+    return "unread"
+
+
+def part_front(series_by, stated_by, lists, ov_all, ov, srel, key_series, key_of, rdates):
+    """The numbers the first page asks of the census (each with its denominator, its interval, the halves apart)."""
+    out = {}
+    # 1. series whose samples date to more than one release, and how far apart
+    multi = {acc: r for (acc, org), r in srel.items() if r["lists"] >= 2}
+    out["mixed_series"] = dict(halves=halves(multi, lambda r: r["mixed"]),
+                               every_sample=halves({a: r for a, r in multi.items() if (series_by.get(a) or {}).get("every_sample")},
+                                                   lambda r: r["mixed"]),
+                               releases_apart=dict(sorted(collections.Counter(max(r["bests"]) - min(r["bests"])
+                                                                              for r in multi.values() if r["mixed"]).items())))
+    # 2. forms of the lists, per series (a series with lists of two forms counts under each)
+    forms_by = collections.defaultdict(set)
+    for l in lists:
+        if not l.get("problem"):
+            forms_by[l["series"]].add(list_form(l))
+    out["forms_by_series"] = {f: halves(dict(forms_by), lambda v, f=f: f in v)
+                              for f in ("ids_and_symbols", "ids_only", "symbols_only", "another_catalog", "unread")}
+    out["forms_lists"] = dict(collections.Counter(list_form(l) for l in lists if not l.get("problem")))
+    # 3 and 6. whose date it is; the assembly
+    st = {a: s for a, s in stated_by.items() if a in series_by and s.get("stated") is not None}
+    out["statements"] = dict(states_release=halves(st, lambda s: classify_statement(s) == "states_release"),
+                             names_reference=halves(st, lambda s: classify_statement(s) == "names_reference"),
+                             assembly_only=halves(st, lambda s: classify_statement(s) == "neither" and bool(s.get("assemblies"))),
+                             names_an_assembly=halves(st, lambda s: bool(s.get("assemblies"))),
+                             nothing=halves(st, lambda s: classify_statement(s) == "neither" and not s.get("assemblies")))
+    names = {}
+    for k, ser in key_series.items():
+        if len(ser) >= PA.SHARED:
+            txt = collections.Counter(e["text"] for a in ser for rl in ((stated_by.get(a) or {}).get("releases") or {}).values()
+                                      for ev in rl.values() for e in ev[:1] if e["pattern"] in REFERENCE_PATTERNS)
+            d = next(d for d in ov if d["series"] in ser and idset_key(d) == k)
+            names[k] = dict(series=len(ser), organism=d["organism"], release=list_band(d)[1],
+                            genes=d.get("ids_n") or d.get("symbols_n"), named_by_deposits=txt.most_common(3))
+    dated_series = {a for (a, o) in srel}
+    packaged = {a for a in dated_series if any(len(key_series.get(k, ())) >= PA.SHARED for o in ("homo_sapiens", "mus_musculus",
+                "sus_scrofa", "macaca_mulatta", "macaca_fascicularis") for k in key_of.get((a, o), []))}
+    out["packaged_references"] = dict(series=halves({a: a in packaged for a in dated_series}, bool), keys=len(names),
+                                      top=sorted(names.values(), key=lambda x: -x["series"])[:25])
+    # 4. widths, the blind check with its widths, the arbiter, the lists not dated
+    out["widths_all_lists"] = dict(sorted(collections.Counter(len(list_band(d)[0]) for d in ov_all if list_band(d)[0]).items()))
+    scored = []
+    for d in ov:
+        stx = stated_by.get(d["series"]) or {}
+        rel = stated_releases_of(stx, d["organism"]) if stx.get("stated") else {}
+        band, best = list_band(d)
+        for r, ev in rel.items():
+            r = int(r)
+            if r > MAX_RELEASE or not band:
+                continue
+            g37 = any(GRCH37.search(e["text"]) for e in ev)
+            scored.append(dict(series=d["series"], list=d["list"], key=idset_key(d), stated=r, held=r in band or (g37 and 75 in band),
+                               width=len(band), best=best))
+    lh = {}
+    for name, keep in (("all", lambda a: True), ("open", lambda a: not sealed(a)), ("sealed", lambda a: sealed(a))):
+        xs = [c for c in scored if keep(c["series"])]
+        lh[name] = dict(lists_held=wilson(sum(1 for c in xs if c["held"]), len(xs)),
+                        width_of_hits=dict(sorted(collections.Counter(c["width"] for c in xs if c["held"]).items())),
+                        width_of_misses=dict(sorted(collections.Counter(c["width"] for c in xs if not c["held"]).items())),
+                        series=len({c["series"] for c in xs}),
+                        series_contradicted=wilson(len({c["series"] for c in xs if not c["held"]}), len({c["series"] for c in xs})))
+    out["blind_check"] = lh
+    # the arbiter: a contradicted list whose id set is a packaged reference that other deposits name as a vendor's package
+    miss = [c for c in scored if not c["held"]]
+    arb = 0
+    for c in miss:
+        n = names.get(c["key"])
+        if n and n["named_by_deposits"]:
+            arb += 1
+    out["arbiter"] = dict(contradicted_lists=len(miss), contradicted_series=len({c["series"] for c in miss}),
+                          with_a_packaged_reference=sum(1 for c in miss if c["key"] in names),
+                          with_a_vendor_named_reference=arb,
+                          rule="a contradicted list is arbitrated when its id set is a packaged reference (found in at least "
+                               f"{PA.SHARED} series) that deposits name as a 10x package: the reference itself, id for id, "
+                               "says which release the list is")
+    dated_lists = {d["list"] for d in ov_all}
+    why = collections.Counter()
+    for l in lists:
+        if l["list"] in dated_lists:
+            continue
+        if l.get("problem"):
+            why["unreadable"] += 1
+        elif list_form(l) == "another_catalog":
+            why[f"another_catalog:{l.get('form')}"] += 1
+        elif not l.get("organism"):
+            why["no_organism"] += 1
+        elif l["organism"] not in ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis"):
+            why["organism_without_tables"] += 1
+        else:
+            why["nothing_found_in_any_release"] += 1
+    out["not_dated"] = dict(lists=sum(why.values()), of=len(lists), why=dict(why.most_common()),
+                            partial=sum(1 for d in ov_all if not whole(d) and not grch37_frozen(d)),
+                            grch37=sum(1 for d in ov_all if grch37_frozen(d)))
+    return out
+
+
 def part_classes(lists):
     """The features that are not Ensembl genes of the list's organism, as a table of classes (never on the release
     axis): per class the lists that hold any and the rows; and the lists whose form is not Ensembl's."""
@@ -998,6 +1120,10 @@ def main(argv=None):
         out["pairs"] = part_pairs(ov, key_series)
     if want("flags"):
         out["flags_open"] = part_flags(idt_open, series_releases(idt_open), {k: v for k, v in pdat.items() if not sealed(k)}, a.label)
+    if want("front"):
+        if not key_series:
+            _, key_series, key_of = part_coverage(ov, srel, stated_by)
+        out["front"] = part_front(series_by, stated_by, lists, ov_all, ov, srel, key_series, key_of, rdates)
     if want("guessers"):
         out["guessers"] = part_guessers(ov, idt, stated_by)
     if want("classes"):

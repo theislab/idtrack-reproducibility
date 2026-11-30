@@ -131,13 +131,22 @@ def compare():
         ia, ib = a["ids_of"].get(k, set()), b["ids_of"].get(k, set())
         renamed = [i for i in ia if i in b["sym_of"] and b["sym_of"][i] != k] + \
                   [i for i in ib if i in a["sym_of"] and a["sym_of"][i] != k]
+        ids = ia | ib
+        ida = sum(1e6 * a["by_id"].get(i, 0) / a["total"] for i in ids)
+        idb = sum(1e6 * b["by_id"].get(i, 0) / b["total"] for i in ids)
+        # joined by gene id, the same genes: a difference remains when it is at least half the difference by symbol
+        remains = abs(ida - idb) >= 0.5 * abs(pa - pb)
         sym_top.append(dict(symbol=k, molecules=[ca, cb], per_million=[pa, pb], ids=[sorted(ia), sorted(ib)],
+                            by_id_per_million=[round(ida, 1), round(idb, 1)], remains_by_id=remains,
                             one_gene_two_names=bool(renamed), other_names=sorted({a["sym_of"].get(i) or b["sym_of"].get(i)
                                                                                for i in renamed})))
     id_top = [dict(id=k, molecules=[ca, cb], per_million=[pa, pb], symbols=[a["sym_of"].get(k), b["sym_of"].get(k)])
               for d, k, ca, cb, pa, pb in diffs("by_id")]
     out = dict(series=inst["series"], samples=[(s["sample"], s["release"], s["total"]) for s in sides],
-               by_symbol=dict(top=sym_top, one_gene_two_names=sum(1 for x in sym_top if x["one_gene_two_names"])),
+               by_symbol=dict(top=sym_top, one_gene_two_names=sum(1 for x in sym_top if x["one_gene_two_names"]),
+                              remain_by_id=sum(1 for x in sym_top if x["remains_by_id"]),
+                              remain_rule="joined by gene id over the same ids, the difference is at least half the "
+                                          "difference by symbol"),
                by_id=dict(top=id_top), fold=AN.fold(inst["series"]))
     with open(CE.rec("instance_compare.json"), "w") as fh:
         json.dump(out, fh, indent=1)
