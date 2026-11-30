@@ -60,6 +60,8 @@ COMMANDS = {
                 "the record: its export (one Parquet per part, organism and subject, with schema.json and index.tsv)"),
     "manifest": ("idtrack_reproducibility.manifests", "the data manifests of manifests/areas.toml"),
     "check": ("idtrack_reproducibility.check", "the repository's checks (CI runs them; run before every push)"),
+    # the paper
+    "paper": ("idtrack_reproducibility.paper.cli", "the paper's figures, numbers and tables from the stored results"),
 }
 
 

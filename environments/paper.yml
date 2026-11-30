@@ -1,0 +1,31 @@
+# The environment of the paper's machinery (docs/paper.md): the numbers, tables and figures of `idtrack-repro paper`,
+# and the manuscript's checks of its built PDFs (PyMuPDF). IDTrack itself is installed for its own tables: the months
+# Ensembl published its releases (idtrack.releases) and the organisms' assemblies and short names
+# (idtrack.organisms), which the figures' release axes and labels read.
+#   mamba env create -n idtrack_paper -f environments/paper.yml
+# The repository runs from its checkout (PYTHONPATH=<checkout>/src), as the manuscript's Makefile runs it.
+name: idtrack_paper
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13.18
+  - numpy=2.5.4
+  - pandas=3.1.1
+  - pyarrow=26.0.1
+  - scipy=1.18.1
+  - requests=2.34.2
+  - urllib3=2.8.0
+  - pyyaml=6.0.3
+  - pytest=9.2.0
+  - setuptools=80.9.0
+  - matplotlib-base=3.11.2
+  - pillow=13.0.0
+  - fonttools=4.69.1
+  - pymupdf=2.1
+  - pip=26.2.2
+  - pip:
+      - h5py==3.16.0
+      - networkx==3.7
+      - PyMySQL==1.2.4
+      - tqdm==4.70.1
+      - idtrack==0.1.3

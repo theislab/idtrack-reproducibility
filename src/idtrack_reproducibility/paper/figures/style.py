@@ -1,0 +1,299 @@
+"""The one look of the paper's figures: sizes, type, lines and the meaning of each colour (docs/paper.md, "Figures").
+
+Sizes. A figure is drawn at the size it is printed: as wide as the journal's text (`WIDTH`, the class's 372 pt
+`\\textwidth`) or narrower, at most `HEIGHT["main"]` tall in the main text and `HEIGHT["extended"]` in the Extended
+Data, so that its legend fits on its page. Type is set from 5.2 to 7 pt in one sans-serif face (`face()`), embedded as
+TrueType text (`pdf.fonttype` 42); panel letters are 8 pt bold lower case; axes 0.5 pt, without top or right spines,
+without grids but one hairline reference, legends without frames. Every figure is written as a vector PDF (what the
+paper includes) and a PNG of 300 dpi beside it (`save`).
+
+Colour. Four hues, the web app's four step colours (idtrack-web `web/src/styles/tokens.css`, light theme), each with
+one meaning, the same in the paper as in the web app, on warm greys for ink, secondary text, muted marks and
+hairlines:
+
+- `HISTORY` (blue): a recorded link of an identifier's history, as Ensembl records it: a new version, a replacement
+  (the identifier carried to another one), a retirement;
+- `EVENT` (orange): a split or a merge (one identifier becomes several, or several one), and a name that passes to
+  another gene (the swap);
+- `EXTERNAL` (green): an external identifier or name, and a link inferred through one;
+- `HANDOFF` (magenta): a change of genome assembly;
+- the greys (`INK`, `SECONDARY`, `MUTED`, `HAIRLINE`): exact matching, other tools, chance and anything unlinked.
+
+Text is never coloured: what a mark means is told by the mark beside its words. Areas take the light tints of the hues
+(`TINTS`). Wherever several routes share an axis each has its own mark (`MARKS`), so that shade is never the only
+thing that tells two series apart.
+
+The hues were checked for colour-vision deficiency by `cvd_distances` (the simulation of Machado, Oliveira and
+Fernandes 2009 at full severity, distances in OKLab x 100, the web app's own test `web/tests/palette.test.ts`: at
+least 8 between any two hues under protanopia and deuteranopia, at least 15 in full colour), with the muted grey of
+the marks as a fifth colour. The closest pairs (computed by `cvd_distances`; tests/test_paper.py holds the
+thresholds):
+
+- full colour vision: the hues 18.9 apart or more (orange and magenta), the muted grey 17.7 from the nearest hue
+  (green);
+- protanopia: the hues 9.0 or more (blue and magenta), the grey 10.5 (green);
+- deuteranopia: the hues 8.2 or more (green and magenta), the grey 11.2 (magenta);
+- tritanopia, which the web app's test does not hold: two pairs fall under 8, blue and green (4.6) and orange and
+  magenta (5.0); every other pair of hues is 27 or more apart, the grey 16.8 from the nearest hue (green). A reader
+  with tritanopia tells these apart by their glyphs, not by their hues: a recorded link is a tick and an external
+  identifier an open square; a split or a merge a disc and a change of assembly an open diamond.
+
+The muted grey stands at 3:1 against white (3.01) and 8 or more from every hue under protanopia and
+deuteranopia.
+"""
+from __future__ import annotations
+
+import itertools
+import math
+import os
+from pathlib import Path
+
+import matplotlib as mpl
+
+mpl.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib import font_manager  # noqa: E402
+
+__all__ = ["EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HEIGHT", "HISTORY", "HUES", "INK", "LETTER", "LINE", "MARKS",
+           "MUTED", "PAPER", "SECONDARY", "SIZE", "THREAD", "TINTS", "WIDTH", "cvd_distances", "face", "figure",
+           "letter", "quiet", "save", "tint", "use"]
+
+POINTS_PER_INCH = 72.27
+"""TeX's points per inch: the class states its lengths in TeX points (pt), matplotlib in PostScript points (bp)."""
+WIDTH = 372.0 / POINTS_PER_INCH
+"""The text width of the journal's class (`\\textwidth` = 372 pt, measured in the built class), in inches: 5.147."""
+HEIGHT = {"main": 6.45, "extended": 6.69, "supplementary": 7.0}
+"""The tallest a figure may be drawn (inches), so that its legend fits on its page."""
+
+# the greys: warm, from ink to hairline
+INK = "#1e1c19"
+"""Text, axes' labels, the thread followed, exact matching."""
+SECONDARY = "#57534d"
+"""Tick labels, notes, a thread of the context, other tools."""
+MUTED = "#9a948b"
+"""Muted marks: chance, an unlinked thing, a series of the background."""
+HAIRLINE = "#d8d4cc"
+"""The one reference line of an axis, breaks of the release axis."""
+PAPER = "#ffffff"
+"""The ground of every figure."""
+
+HISTORY = "#2f5fd0"
+"""Blue: a recorded link of an identifier's history (Ensembl's record: a new version, a replacement, a retirement)."""
+EVENT = "#c34a00"
+"""Orange: a split or a merge, and a name that passes to another gene (the swap)."""
+EXTERNAL = "#00805d"
+"""Green: an external identifier or name, and a link inferred through one."""
+HANDOFF = "#c0399a"
+"""Magenta: a change of genome assembly."""
+HUES = {"history": HISTORY, "event": EVENT, "external": EXTERNAL, "handoff": HANDOFF}
+"""The four hues by their meaning."""
+
+
+def tint(color: str, strength: float) -> str:
+    """`color` mixed with white: `strength` 1 is the colour, 0 white."""
+    rgb = [int(color[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(255 - strength * (255 - c)):02x}" for c in rgb)
+
+
+TINTS = {name: tint(hue, 0.16) for name, hue in HUES.items()} | {"grey": tint(MUTED, 0.22)}
+"""Light tints of the hues and of the muted grey, for areas (a band, a bar's ground)."""
+
+MARKS = {"idtrack": "o", "service": "s", "exact": "D", "chance": "^", "other": "v"}
+"""One mark per route where several share an axis: IDTrack a circle, an Ensembl service a square, exact matching a
+diamond, chance a triangle, any other route an inverted triangle."""
+SERIES_MARKS = ("o", "s", "D", "^", "v", "P", "X")
+"""Marks for series of one kind (organisms, releases), in this order, so that no two series share a mark."""
+
+SIZE = {"title": 7.0, "label": 6.5, "tick": 6.0, "note": 5.6, "small": 5.2}
+"""Type sizes (pt): a panel's title, axes' labels and direct labels, tick labels, notes, the smallest annotations."""
+SMALLEST = min(SIZE.values())
+LETTER = 8.0
+"""A panel letter (bold, lower case)."""
+LINE = 0.5
+"""Axes, ticks, rules (pt)."""
+THREAD = {"context": 0.6, "focus": 0.9, "path": 1.6}
+"""The three weights of an identifier's thread (pt): one of the context, one in focus, the path followed."""
+
+FACES = ("Nimbus Sans", "Helvetica", "Arial", "Liberation Sans", "DejaVu Sans")
+"""The sans-serif faces, in the order the first installed one is taken."""
+_STYLES = (("normal", 400), ("normal", 700), ("italic", 400), ("italic", 700))
+
+
+def _truetype(path: str) -> bool:
+    with open(path, "rb") as fh:
+        return fh.read(4) in (b"\x00\x01\x00\x00", b"true")
+
+
+def _to_truetype(src: str, folder: Path, family: str) -> Path:
+    """A TrueType copy of an OpenType font with CFF outlines (the cubic curves made quadratic to within a thousandth
+    of the em), under a family name of its own, so that matplotlib embeds it as Type 42 text."""
+    from fontTools.pens.cu2quPen import Cu2QuPen
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    from fontTools.ttLib import TTFont, newTable
+
+    dst = folder / (Path(src).stem + ".ttf")
+    if dst.exists() and dst.stat().st_mtime >= os.stat(src).st_mtime:
+        return dst
+    font = TTFont(src)
+    order = font.getGlyphOrder()
+    glyphs = font.getGlyphSet()
+    glyf = newTable("glyf")
+    glyf.glyphOrder, glyf.glyphs = order, {}
+    error = font["head"].unitsPerEm / 1000
+    for name in order:
+        pen = TTGlyphPen(glyphs)
+        glyphs[name].draw(Cu2QuPen(pen, error, reverse_direction=True))
+        glyf[name] = pen.glyph()
+    font["loca"], font["glyf"] = newTable("loca"), glyf
+    maxp = newTable("maxp")
+    maxp.tableVersion = 0x00010000
+    for attr in ("maxZones", "maxTwilightPoints", "maxStorage", "maxFunctionDefs", "maxInstructionDefs",
+                 "maxStackElements", "maxSizeOfInstructions", "maxComponentElements"):
+        setattr(maxp, attr, 1 if attr == "maxZones" else 0)
+    font["maxp"] = maxp
+    post = font["post"]
+    post.formatType, post.extraNames, post.mapping, post.glyphOrder = 2.0, [], {}, order
+    for table in ("CFF ", "VORG"):
+        if table in font:
+            del font[table]
+    font["head"].glyphDataFormat = 0
+    for record in font["name"].names:
+        if record.nameID in (1, 4, 16):
+            record.string = record.toUnicode().replace(family, f"{family} TT")
+    font.sfntVersion = "\x00\x01\x00\x00"
+    folder.mkdir(parents=True, exist_ok=True)
+    font.save(dst)
+    return dst
+
+
+_FACE: list[str] = []
+
+
+def face() -> str:
+    """The face the figures are set in: the first of `FACES` installed. A face installed only as OpenType with CFF
+    outlines is converted once to TrueType into matplotlib's cache folder (named `<face> TT` there), since a CFF font
+    embedded as Type 42 makes a broken PDF."""
+    if _FACE:
+        return _FACE[0]
+    for family in FACES:
+        files = [f for f in font_manager.fontManager.ttflist if f.name == family]
+        if not files:
+            continue
+        if any(_truetype(f.fname) for f in files if f.style == "normal" and f.weight in (400, "normal")):
+            _FACE.append(family)
+            return family
+        folder = Path(mpl.get_cachedir()) / "idtrack-paper-fonts"
+        for f in files:
+            if not _truetype(f.fname) and Path(f.fname).suffix.lower() == ".otf":
+                font_manager.fontManager.addfont(str(_to_truetype(f.fname, folder, family)))
+        _FACE.append(f"{family} TT")
+        return _FACE[0]
+    raise RuntimeError(f"none of the faces {FACES} is installed")
+
+
+def use() -> None:
+    """Set matplotlib's defaults for the paper's figures."""
+    family = face()
+    mpl.rcParams.update({
+        "font.family": "sans-serif", "font.sans-serif": [family], "font.size": SIZE["label"],
+        "axes.titlesize": SIZE["title"], "axes.labelsize": SIZE["label"], "xtick.labelsize": SIZE["tick"],
+        "ytick.labelsize": SIZE["tick"], "legend.fontsize": SIZE["tick"], "axes.linewidth": LINE,
+        "xtick.major.width": LINE, "ytick.major.width": LINE, "xtick.minor.width": LINE, "ytick.minor.width": LINE,
+        "xtick.major.size": 2.2, "ytick.major.size": 2.2, "xtick.major.pad": 2, "ytick.major.pad": 2,
+        "axes.labelpad": 2.5, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": SECONDARY,
+        "axes.labelcolor": INK, "xtick.color": SECONDARY, "ytick.color": SECONDARY, "text.color": INK,
+        "xtick.labelcolor": SECONDARY, "ytick.labelcolor": SECONDARY, "axes.titlecolor": INK,
+        "axes.titleweight": "bold", "axes.titlelocation": "left", "axes.titlepad": 4, "axes.grid": False,
+        "lines.linewidth": THREAD["focus"], "lines.markersize": 3.2, "lines.solid_capstyle": "round",
+        "patch.linewidth": 0.0, "legend.frameon": False, "legend.handlelength": 1.2, "legend.handletextpad": 0.5,
+        "figure.dpi": 150, "savefig.dpi": 300, "pdf.fonttype": 42, "ps.fonttype": 42, "svg.fonttype": "none",
+        "figure.facecolor": PAPER, "axes.facecolor": PAPER, "savefig.facecolor": PAPER, "axes.axisbelow": True,
+        "mathtext.fontset": "custom", "mathtext.rm": family, "mathtext.it": f"{family}:italic",
+        "mathtext.bf": f"{family}:bold", "mathtext.sf": family, "mathtext.default": "regular",
+        "pdf.compression": 6,
+    })
+
+
+def figure(height: float, width: float = WIDTH):
+    """A figure of the text width, `height` inches tall, in the paper's style."""
+    use()
+    return plt.figure(figsize=(width, height))
+
+
+def letter(fig, text: str, x: float, y: float) -> None:
+    """A panel letter (8 pt bold, lower case) with its top left corner at (`x`, `y`) inches from the figure's lower
+    left corner."""
+    fig.text(x / fig.get_figwidth(), y / fig.get_figheight(), text.lower(), fontsize=LETTER, fontweight="bold",
+             va="top", ha="left", color=INK)
+
+
+def quiet(ax, reference: float | None = None, axis: str = "y") -> None:
+    """An axis as the paper draws it: the left and bottom spines, short ticks, and at most one hairline reference
+    (at `reference` on `axis`)."""
+    ax.tick_params(length=2.2, width=LINE)
+    if reference is not None:
+        (ax.axhline if axis == "y" else ax.axvline)(reference, color=HAIRLINE, linewidth=LINE, zorder=0)
+
+
+def save(fig, name: str, folder: str | os.PathLike, kind: str = "main") -> Path:
+    """Write the figure as `<name>.pdf` and `<name>.png` (300 dpi) into `folder`; refuse one wider than the text or
+    taller than its kind allows (`HEIGHT`)."""
+    w, h = fig.get_size_inches()
+    if w > WIDTH + 1e-6 or h > HEIGHT[kind] + 1e-6:
+        raise ValueError(f"{name}: {w:.3f} x {h:.3f} in is larger than a {kind} figure may be "
+                         f"({WIDTH:.3f} x {HEIGHT[kind]:.2f} in)")
+    out = Path(folder)
+    out.mkdir(parents=True, exist_ok=True)
+    meta = {"Creator": None, "Producer": None, "CreationDate": None}
+    fig.savefig(out / f"{name}.pdf", metadata=meta)
+    fig.savefig(out / f"{name}.png", dpi=300, metadata={"Software": None})
+    plt.close(fig)
+    return out / f"{name}.pdf"
+
+
+# ---- colour-vision deficiency -----------------------------------------------------------------------------------
+
+MACHADO = {
+    "protanopia": ((0.152286, 1.052583, -0.204868), (0.114503, 0.786281, 0.099216), (-0.003882, -0.048116, 1.051998)),
+    "deuteranopia": ((0.367322, 0.860646, -0.227968), (0.280085, 0.672501, 0.047413),
+                     (-0.011820, 0.042940, 0.968881)),
+    "tritanopia": ((1.255528, -0.076749, -0.178779), (-0.078411, 0.930809, 0.147602), (0.004733, 0.691367, 0.303900)),
+}
+"""The matrices of Machado, Oliveira and Fernandes (2009) at full severity, on linear RGB."""
+
+
+def _linear(hex_color: str) -> tuple[float, float, float]:
+    out = []
+    for i in (1, 3, 5):
+        c = int(hex_color[i:i + 2], 16) / 255
+        out.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
+    return out[0], out[1], out[2]
+
+
+def _oklab(rgb: tuple[float, float, float]) -> tuple[float, float, float]:
+    r, g, b = rgb
+    l_ = math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+    m_ = math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+    s_ = math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+    return (0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_,
+            1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_,
+            0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_)
+
+
+def _simulate(rgb: tuple[float, float, float], vision: str) -> tuple[float, float, float]:
+    if vision == "normal":
+        return rgb
+    m = MACHADO[vision]
+    out = [min(1.0, max(0.0, sum(row[k] * rgb[k] for k in range(3)))) for row in m]
+    return out[0], out[1], out[2]
+
+
+def cvd_distances(colors: dict[str, str] | None = None) -> dict[str, dict[tuple[str, str], float]]:
+    """For each vision (normal and the three of `MACHADO`), the OKLab distance x 100 of every pair of `colors`
+    (default: the four hues and the muted grey)."""
+    colors = colors or (HUES | {"muted": MUTED})
+    out: dict[str, dict[tuple[str, str], float]] = {}
+    for vision in ("normal", *MACHADO):
+        lab = {n: _oklab(_simulate(_linear(c), vision)) for n, c in colors.items()}
+        out[vision] = {(a, b): 100 * math.dist(lab[a], lab[b]) for a, b in itertools.combinations(colors, 2)}
+    return out

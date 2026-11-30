@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/theislab/idtrack-reproducibility/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/theislab/idtrack-reproducibility/actions/workflows/tests.yml) [![version](https://img.shields.io/github/v/tag/theislab/idtrack-reproducibility?label=version&sort=semver)](https://github.com/theislab/idtrack-reproducibility/tags) [![IDTrack on PyPI](https://img.shields.io/pypi/v/idtrack.svg?label=idtrack)](https://pypi.org/project/idtrack/) [![IDTrack's documentation](https://img.shields.io/readthedocs/idtrack/stable.svg?label=idtrack%20docs)](https://idtrack.readthedocs.io/en/stable/)
 
-Reproducibility material for [IDTrack](https://github.com/theislab/idtrack): the benchmarks that measure its accuracy, robustness and speed against independent truth, and the results a manuscript cites. Every expected answer is read from Ensembl's own files, never from IDTrack; the authorities' own files (HGNC, MGI, VGNC, NCBI, UniProt, ...) are kept beside that truth to measure where they differ from Ensembl, never to judge an answer. The repository will grow with other material for the manuscript.
+Reproducibility material for [IDTrack](https://github.com/theislab/idtrack): the benchmarks that measure its accuracy, robustness and speed against independent truth, and the results a manuscript cites. Every expected answer is read from Ensembl's own files, never from IDTrack; the authorities' own files (HGNC, MGI, VGNC, NCBI, UniProt, ...) are kept beside that truth to measure where they differ from Ensembl, never to judge an answer. The code that makes the manuscript's numbers, tables and figures from these results lives here too ([docs/paper.md](docs/paper.md)).
 
 ## What is here
 
@@ -41,14 +41,14 @@ The design of the whole programme (principles, needs, coverage, the parts of F n
 
 | path | what |
 | --- | --- |
-| `src/idtrack_reproducibility/` | the package: `config.py` (locations), `jobs.py` (runners), `cli.py` (the commands), `harness/`, `families/` (the common machinery and one package per family), `corpus/`, `hunts/`, `graphs/` (a tree's graphs), `experiments/` (the experiments: one package each), `modest.py` (the modest set), `iterate.py` (an iteration: one plan of jobs per tree), `results.py`, `records.py` (the record's columns, loader and export), `rescore.py` (scoring again), `manifests.py`, `check.py` |
-| `docs/` | the methods of each benchmark, the rules, the data, the record, an iteration, how to add a benchmark |
+| `src/idtrack_reproducibility/` | the package: `config.py` (locations), `jobs.py` (runners), `cli.py` (the commands), `harness/`, `families/` (the common machinery and one package per family), `corpus/`, `hunts/`, `graphs/` (a tree's graphs), `experiments/` (the experiments: one package each), `modest.py` (the modest set), `iterate.py` (an iteration: one plan of jobs per tree), `results.py`, `records.py` (the record's columns, loader and export), `rescore.py` (scoring again), `manifests.py`, `check.py`, `paper/` (the manuscript's numbers, tables and figures) |
+| `docs/` | the methods of each benchmark, the rules, the data, the record, an iteration, how to add a benchmark, the paper's numbers and figures |
 | `results/` | the current results: tables per benchmark, tree and organism, `index.tsv` (one row per family, stratum, organism and tree) and `provenance.tsv` (what generated each file, from which source) |
 | `results.toml` | the registry of the scored runs whose tables are the results |
 | `manifests/` | one manifest per area of the data root (path, size, sha256, source, time, how to rebuild) and `areas.toml` |
 | `hunts/` | the weakness hunts' findings tables |
 | `tests/` | unit tests on small invented cases (no data needed) |
-| `environments/` | the environment of the package (`repro.yml`) and of the trees the results were made with (`tree_<tree>.yml`) |
+| `environments/` | the environment of the package (`repro.yml`), of the trees the results were made with (`tree_<tree>.yml`), of family G's tools (`g_*.yml`) and of the paper's machinery (`paper.yml`) |
 | `idtrack-repro.example.toml` | the configuration, commented |
 
 The data (truth files, query sets, answers, scored runs, graphs) are not in git: they live in a data root whose layout and manifests are described in [docs/data.md](docs/data.md).
@@ -60,7 +60,7 @@ mamba env create -p <prefix> -f environments/repro.yml     # Python 3.13 with nu
 <prefix>/bin/python -m pip install --no-deps -e .
 ```
 
-or `python -m pip install -e ".[test]"` in any Python 3.12 or newer. The command `idtrack-repro` (or `python -m idtrack_reproducibility.cli`) runs every step.
+or `python -m pip install -e ".[test]"` in any Python 3.12 or newer. The command `idtrack-repro` (or `python -m idtrack_reproducibility.cli`) runs every step. The paper's machinery has its own environment, `environments/paper.yml` (matplotlib, fontTools, PyMuPDF and IDTrack's tables; [docs/paper.md](docs/paper.md#environment)), or the `paper` extra.
 
 This repository carries IDTrack's version: IDTrack, its web app ([idtrack-web](https://github.com/theislab/idtrack-web)) and this repository carry one version number, and each release of IDTrack tags all three `v<version>`; version 0.1.3 of this repository is IDTrack's tag `v0.1.3`, which its `idtrack` extra installs.
 
@@ -112,6 +112,7 @@ One TOML file and environment variables; nothing is a path of a particular machi
 | data manifests | `idtrack-repro manifest <area>` or `--all` |
 | the modest set | `idtrack-repro modest build` once; `idtrack-repro modest run --tree <tree> --out <folder>` (one job per organism); `idtrack-repro modest compare <reference> <tree>` ([docs/modest.md](docs/modest.md)) |
 | an iteration of a tree, in one command | `idtrack-repro iterate <tree> [--dry]`: graph-build, graph-judge against the previous iteration, the modest set (or the families' panels), its comparisons with the previous iteration and the reference, the corpus, one report (`<iterations>/<tree>/iterate_report.md`), as one resumable plan of jobs; called again, it continues; `--complete` records a complete run ([docs/iterate.md](docs/iterate.md)) |
+| the paper's figures, numbers and tables | `idtrack-repro paper all <manuscript>` (or `paper figures --to <folder>`, `paper values --to <manuscript>`, `paper check <manuscript>`); the manuscript's `make` runs them, builds the PDFs and checks them ([docs/paper.md](docs/paper.md)) |
 | checks | `idtrack-repro check` |
 
 Each benchmark's document says how to reproduce it from an empty data root ("Reproducing from scratch"): [harness](docs/harness.md), [F0](docs/families/f0.md#reproducing-from-scratch), [A*](docs/families/astar.md#reproducing-from-scratch), [A](docs/families/a.md#reproducing-from-scratch), [B](docs/families/b.md#reproducing-from-scratch), [C](docs/families/c.md#reproducing-from-scratch), [D](docs/families/d.md#reproducing-from-scratch), [E](docs/families/e.md#reproducing-from-scratch), [F](docs/families/f.md#reproducing-from-scratch), [H](docs/families/h.md#reproducing-from-scratch), [the corpus](docs/corpus.md), [the hunts](docs/hunts.md#reproducing).

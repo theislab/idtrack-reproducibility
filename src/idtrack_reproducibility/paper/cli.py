@@ -1,0 +1,93 @@
+"""`idtrack-repro paper`: the paper's figures, numbers and tables from the stored results (docs/paper.md).
+
+    idtrack-repro paper figures [--only <name>] --to <folder>    the figures, as PDF and PNG, into <folder>
+    idtrack-repro paper values --to <manuscript>                 the numbers and tables into <manuscript>/generated/
+    idtrack-repro paper all <manuscript>                         both: figures into <manuscript>/figures/
+    idtrack-repro paper check <manuscript>                       the written numbers and tables against their files
+
+A number or a table read from the data root needs it: `--data <root>`, or the configuration's `[data] root`
+(README, "Configuration") where that folder exists.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+from idtrack_reproducibility.paper import numbers, tables
+from idtrack_reproducibility.paper import values as V
+
+ROOT = Path(__file__).resolve().parents[3]
+"""This repository."""
+
+
+def _data(given: str | None) -> Path | None:
+    if given:
+        return Path(given)
+    from idtrack_reproducibility import config as CFG
+
+    root = Path(CFG.get().root)
+    return root if root.is_dir() else None
+
+
+def figures(folder: Path, only: list[str] | None, data: Path | None) -> list[Path]:
+    from idtrack_reproducibility.paper.figures import FIGURES, render
+
+    names = only or list(FIGURES)
+    return [render(name, folder, ROOT, data) for name in names]
+
+
+def write_values(manuscript: Path, data: Path | None) -> list[Path]:
+    generated = manuscript / "generated"
+    reg = numbers.registry(ROOT, data)
+    written = list(reg.write(generated))
+    index = {}
+    for table, records in numbers.tables(ROOT, data):
+        index[table.name] = table.write(records, generated, reg.base(table.source.root))
+        written.append(generated / f"{table.name}.tex")
+    written.append(tables.write_index(index, generated))
+    return written
+
+
+def check(manuscript: Path, data: Path | None) -> list[str]:
+    generated = manuscript / "generated"
+    problems = V.check(generated / "values.json", ROOT, data)
+    problems += tables.check_index(generated / "tables.json", ROOT, data)
+    return problems
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="idtrack-repro paper", description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="what", required=True)
+    f = sub.add_parser("figures", help="draw the figures")
+    f.add_argument("--only", action="append", help="a figure's name (repeatable); default every figure")
+    f.add_argument("--to", required=True, type=Path, help="the folder the PDFs and PNGs are written into")
+    v = sub.add_parser("values", help="write the numbers and tables")
+    v.add_argument("--to", required=True, type=Path, help="the manuscript's folder (writes its generated/)")
+    a = sub.add_parser("all", help="figures, numbers and tables into a manuscript's folder")
+    a.add_argument("manuscript", type=Path)
+    c = sub.add_parser("check", help="compare the written numbers and tables with their files")
+    c.add_argument("manuscript", type=Path)
+    for p in (f, v, a, c):
+        p.add_argument("--data", default=None, help="the data root (default: the configuration's, where it exists)")
+    args = ap.parse_args(argv)
+    data = _data(args.data)
+    if args.what in ("figures", "all"):
+        folder = args.to if args.what == "figures" else args.manuscript / "figures"
+        for path in figures(folder, getattr(args, "only", None), data):
+            print(f"figure\t{os.path.relpath(path)}")
+    if args.what in ("values", "all"):
+        for path in write_values(args.to if args.what == "values" else args.manuscript, data):
+            print(f"generated\t{os.path.relpath(path)}")
+    if args.what == "check":
+        problems = check(args.manuscript, data)
+        for p in problems:
+            print(p)
+        print(f"{len(problems)} problems", file=sys.stderr)
+        return 1 if problems else 0
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
