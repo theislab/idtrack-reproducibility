@@ -3,9 +3,9 @@
 time, at least half an hour (`measured` names the run). The steps that fetch append to one store's index
 (`raw/SOURCES.tsv`), so they run one after another, one organism at a time; the computing steps of the pilot ran in
 one interactive allocation, timed by their logs, with every step under 5 GB (docs/experiments/connected.md and the
-pilot's report). Two inputs are made by no step: `derived/truth/delac_tr_hits.txt` (the census's UniProt
-accessions looked up in UniProt's list of deleted TrEMBL entries) and the CCLE, DepMap and GEO files of `raw/`
-(fetched outside the steps); the steps that read them name them in `reads` and do not start without them."""
+pilot's report). `deleted` looks the census's UniProt accessions up in UniProt's list of deleted TrEMBL entries once
+for both organisms (`truth` reads it); `fetch_support` fetches the CCLE, DepMap and GEO files that the steps of the
+pairs and `kinds` read, last in the chain of the store's fetches."""
 from idtrack_reproducibility.experiments.spine import Step
 
 ORGANISMS = ("homo_sapiens", "mus_musculus")
@@ -35,11 +35,16 @@ STEPS = [
          args=("{organism}", "{graph}", "--controls"), organisms=ORGANISMS,
          writes=("derived/answers/controls_{organism}_idtrack-{label}.tsv.gz",), after=("census",), package=True,
          env="idtrack", memory_gb=7, hours=0.5, measured=f"146 s human, 88 s mouse (the pilot's logs); {_PEAK}"),
+    Step("deleted", ".deleted", "the census's UniProt accessions looked up in UniProt's list of deleted TrEMBL entries",
+         writes=("derived/truth/uniprot_all_ids.txt", "derived/truth/delac_tr_hits.txt"), after=("census",),
+         memory_gb=1, hours=0.5, reads=("truth/_shared/uniprot/delac_tr.txt.gz",),
+         measured="under a minute on the login node (both organisms' censuses, the 1.3 GB list read once); "
+                  "memory not measured apart"),
     Step("truth", ".truth", "the record truth: UniProt's secondary and deleted lists, NCBI's history, RefSeq 238",
          args=("{organism}",), organisms=ORGANISMS, writes=("derived/truth/record_{organism}.tsv.gz",),
-         after=("census",), memory_gb=7, hours=0.5,
+         after=("census", "deleted"), memory_gb=7, hours=0.5,
          reads=("truth/_shared/uniprot", "truth/{organism}/uniprot", "truth/{organism}/ncbi",
-                "truth/{organism}/refseq", "experiments/connected/derived/truth/delac_tr_hits.txt"),
+                "truth/{organism}/refseq"),
          measured=f"about a minute per organism (the pilot's report); {_PEAK}"),
     Step("fetch_uniprot_homo_sapiens", ".sequence", "UniProt's current human entries; UniSave for a sample",
          args=("fetch_uniprot", "homo_sapiens"),
@@ -99,6 +104,13 @@ STEPS = [
          writes=("raw/uniprot/idmapping", "derived/services/uniprot_idmapping_mus_musculus.tsv.gz"),
          after=("truth", "services_homo_sapiens"), fetches=True, memory_gb=7, hours=0.5,
          measured=f"16 requests in 1.2 minutes by the store's index; {_PEAK}"),
+    Step("fetch_support", ".fetch", "the CCLE proteomics table, DepMap 24Q4's model, RNA and guide tables, the "
+                                     "portal's listing, figshare's records, GEO's annotation of GPL570",
+         args=("support",), writes=("raw/ccle/depmap_24q4/OmicsExpressionProteinCodingGenesTPMLogp1.csv",
+                                    "raw/ccle/gygi/protein_quant_current_normalized.csv.gz",
+                                    "raw/geo/GPL570/GPL570.annot.gz"),
+         after=("services_mus_musculus",), fetches=True, memory_gb=1, hours=0.5,
+         measured="the pilot's fetches of these nine files (the store's index); memory not measured apart"),
     Step("annotators", ".annotators", "where NCBI's and Ensembl's tables between gene ids differ, judged by place",
          args=("{organism}",), organisms=("homo_sapiens",), writes=("derived/annotators/{organism}.tsv.gz",),
          memory_gb=7, hours=0.5,
@@ -106,14 +118,15 @@ STEPS = [
          measured=f"about 2 minutes (the pilot's report); {_PEAK}"),
     Step("pairs_answers", ".pairs", "IDTrack's answers for the CCLE proteomics accessions and DepMap's gene ids",
          args=("answers", "{graph:homo_sapiens}"), writes=("derived/pairs/idtrack_{label}.tsv.gz",), package=True,
-         reads=("experiments/connected/raw/ccle",),
+         after=("fetch_support",),
          env="idtrack", memory_gb=7, hours=0.5,
          measured=f"the three steps of the pairs under 5 minutes (the pilot's report); {_PEAK}"),
     Step("pairs_paralogues", ".pairs", "each CCLE protein's closest paralogue among Ensembl 115's genes (DIAMOND)",
          args=("paralogues",),
          writes=("derived/pairs/paralogues.tsv.gz", "derived/pairs/diamond/proteins.fa",
                  "derived/pairs/diamond/hits.tsv"),
-         after=("fetch", "fetch_uniprot_homo_sapiens", "match"), cores=8, env="exp_connected", memory_gb=7,
+         after=("fetch", "fetch_uniprot_homo_sapiens", "match", "fetch_support"), cores=8, env="exp_connected",
+         memory_gb=7,
          hours=0.5, measured=f"the three steps of the pairs under 5 minutes (the pilot's report); {_PEAK}"),
     Step("pairs_support", ".pairs", "the protein-RNA support of each route's pairs: agreed, paralogue null, bounds",
          args=("support", "{label}"),
@@ -124,7 +137,7 @@ STEPS = [
          measured=f"the three steps of the pairs under 5 minutes (the pilot's report); {_PEAK}"),
     Step("kinds", ".kinds", "the identifier strings of six public tables, classed by scheme and looked up in the graph",
          args=("{graph:homo_sapiens}",), writes=("derived/kinds/kinds.tsv", "derived/kinds/strings_*.tsv.gz"),
-         reads=("experiments/connected/raw/ccle", "experiments/connected/raw/geo"),
+         after=("fetch_support",),
          package=True, env="idtrack", memory_gb=7, hours=0.5,
          measured=f"under a minute (its log written 42 s after its last table was fetched); {_PEAK}"),
 ]

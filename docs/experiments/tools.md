@@ -47,6 +47,7 @@ The web converter runs Ensembl's `IDmapper.pl` (public-plugins, `tools_hive/conf
 
 ```
 python -m idtrack_reproducibility.experiments.tools.follow --organisms homo_sapiens,mus_musculus,sus_scrofa
+python -m idtrack_reproducibility.experiments.tools.geneslator --organisms homo_sapiens,mus_musculus,sus_scrofa
 python -m idtrack_reproducibility.experiments.tools.idtrack_routes --organism <o> --clone <IDTrack checkout> --graph <graph>
 python -m idtrack_reproducibility.experiments.tools.score --organisms homo_sapiens,mus_musculus,sus_scrofa
 python -m idtrack_reproducibility.experiments.tools.blocks --organisms homo_sapiens,mus_musculus,sus_scrofa
@@ -54,7 +55,7 @@ python -m idtrack_reproducibility.experiments.tools.equivalence
 python -m idtrack_reproducibility.experiments.tools.repeat
 ```
 
-`follow` is the only step that opens a connection (and only for ids neither store has asked); Geneslator's databases are fetched once into the store with their index. `idtrack_routes` holds a graph (a job of a few GB); `score` and `blocks` read the stores and the truth store only.
+`follow` and `geneslator` open connections (`follow` only for ids neither store has asked); `geneslator` fetches Geneslator's databases once into the store with their index. `idtrack_routes` holds a graph (a job of a few GB); `score` and `blocks` read the stores and the truth store only.
 
 ## What is stored
 
@@ -75,14 +76,15 @@ The files fixed in advance: `documented_uses.tsv` and `classes.py` (their sha256
 | step | what | command | writes | after | cores, memory, time limit | needs |
 |---|---|---|---|---|---|---|
 | follow | Ensembl REST's archive/id followed to the end of every chain | `python -m idtrack_reproducibility.experiments.tools.follow` | `raw/ensembl_rest/116/homo_sapiens/index.jsonl`, `raw/ensembl_rest/116/mus_musculus/index.jsonl`, `raw/ensembl_rest/116/sus_scrofa/index.jsonl` |  | 1, 2 GB, 0.5 h | network |
+| geneslator | Geneslator's databases of the record 2026.11 (its list and three organisms) | `python -m idtrack_reproducibility.experiments.tools.geneslator` | `raw/geneslator/2026.11/org.Hsapiens.db.sqlite`, `raw/geneslator/2026.11/org.Mmusculus.db.sqlite`, `raw/geneslator/2026.11/org.Sscrofa.db.sqlite`, `raw/geneslator/2026.11/databases.json` |  | 1, 1 GB, 0.5 h | network |
 | idtrack_routes | IDTrack's answers to the id lines, recorded links only and inferred | `python -m idtrack_reproducibility.experiments.tools.idtrack_routes --organism {organism} --clone {idtrack_source} --graph {graph}` (per organism: homo_sapiens, mus_musculus, sus_scrofa) | `runs/idtrack_{label}_inferred/{organism}/answers/shard_0_of_1.0.parquet`, `runs/idtrack_{label}_recorded/{organism}/answers/shard_0_of_1.0.parquet` |  | 1, 4 GB, 0.5 h | IDTrack |
-| score | every route on the same lines, scored by the common scorer; the experiment's tables | `python -m idtrack_reproducibility.experiments.tools.score --idtrack-version {label}` | `tables/followed.tsv`, `tables/followed_by_distance.tsv`, `tables/followed_by_successor.tsv`, `tables/followed_by_region.tsv`, `tables/followed_by_tier.tsv`, `tables/paired.tsv`, `tables/readings.tsv`, `tables/tiers.tsv`, `tables/adds.tsv`, `tables/requests.tsv`, `tables/left_out.tsv`, `tables/checks.json` | `follow`, `idtrack_routes` | 1, 9 GB, 0.5 h | IDTrack |
+| score | every route on the same lines, scored by the common scorer; the experiment's tables | `python -m idtrack_reproducibility.experiments.tools.score --idtrack-version {label}` | `tables/followed.tsv`, `tables/followed_by_distance.tsv`, `tables/followed_by_successor.tsv`, `tables/followed_by_region.tsv`, `tables/followed_by_tier.tsv`, `tables/paired.tsv`, `tables/readings.tsv`, `tables/tiers.tsv`, `tables/adds.tsv`, `tables/requests.tsv`, `tables/left_out.tsv`, `tables/checks.json` | `follow`, `idtrack_routes`, `geneslator` | 1, 9 GB, 0.5 h | IDTrack |
 | blocks | every tool of family G by kind of question and block | `python -m idtrack_reproducibility.experiments.tools.blocks` | `tables/blocks.tsv`, `tables/blocks_idtrack.tsv` | `follow` | 1, 4 GB, 1 h |  |
 | equivalence | the service's records against the query its code runs on the stored dump | `python -m idtrack_reproducibility.experiments.tools.equivalence` | `tables/equivalence.tsv` | `follow` | 1, 4 GB, 0.5 h |  |
 | repeat | the cost of a repeat of the stored requests and the seeded tenth | `python -m idtrack_reproducibility.experiments.tools.repeat` | `tables/repeat_cost.tsv`, `tables/repeat_cost_hosts.tsv`, `repeat/sample_v1.tsv` | `follow` | 1, 2 GB, 0.5 h |  |
 <!-- end of steps -->
 
-`follow` asks Ensembl REST only for the ids neither store holds; Geneslator's databases are not fetched by a step (the deposited store holds them, `raw/geneslator/2026.11/`, read by `score`), and `idtrack_routes` reads a checkout of IDTrack (`[experiments] idtrack_source`). The stored tables of the pilot (`<experiments>/tools/tables/followed.tsv`, subset `all`, open half), to compare with a new run:
+`follow` asks Ensembl REST only for the ids neither store holds; `geneslator` fetches Geneslator's databases of its versioned record (`raw/geneslator/2026.11/`, read by `score`); `idtrack_routes` reads a checkout of IDTrack (`[experiments] idtrack_source`). The stored tables of the pilot (`<experiments>/tools/tables/followed.tsv`, subset `all`, open half), to compare with a new run:
 
 | organism | lines | right: the service followed | asked once | the record walked | IDTrack, recorded links | IDTrack, inferred links |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

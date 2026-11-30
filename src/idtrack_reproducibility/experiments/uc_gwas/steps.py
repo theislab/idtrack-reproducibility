@@ -5,8 +5,8 @@ Each step's memory is the measured peak plus a quarter, rounded up, and its time
 loads every archived gene table, about 6 GB and three minutes; every other step under 4 GB and a few minutes on one
 core (the pilot). The association catalogue and HGNC's complete set of 2025-10-07 are read in the knowledge
 experiment's store (`knowledge:fetch`), NCBI's dated official symbols in the committees' records experiment's tables
-(`authority_record:bioc`). The gnomAD files are taken into the store with `fetch --import-local` from the addresses
-`sources.tsv` lists (fixed release files); no step fetches them, and `control_routes` names them in `reads`.
+(`authority_record:bioc`). `fetch` also fetches gnomAD's two constraint files from their addresses (versioned release
+files) where the store does not hold them.
 """
 from idtrack_reproducibility.experiments.spine import Step
 
@@ -14,8 +14,8 @@ _PILOT = "the pilot (docs/experiments/uc_gwas.md, \"How to run\"): under 4 GB an
 TRUTH = ("truth/homo_sapiens/hgnc", "truth/homo_sapiens/ncbi", "truth/homo_sapiens/gtf", "truth/homo_sapiens/core")
 
 STEPS = [
-    Step("fetch", ".fetch", "Enrichr's libraries, Europe PMC's records and the other files of `sources.tsv`",
-         writes=("raw",), fetches=True, memory_gb=2, hours=0.5, measured=_PILOT),
+    Step("fetch", ".fetch", "Enrichr's libraries, Europe PMC's records, gnomAD's constraint files (`sources.tsv`)",
+         writes=("raw/gnomad.v2.1.1.lof_metrics.by_gene.txt.bgz", "raw/gnomad.v4.1.constraint_metrics.tsv"), fetches=True, memory_gb=2, hours=0.5, measured=_PILOT),
     Step("units", ".units", "the reported genes of the catalogue's associations, one unit per study and gene",
          writes=("tables/units.tsv.gz", "tables/papers.tsv.gz", "tables/units_counts.tsv"), after=("knowledge:fetch",),
          memory_gb=2, hours=0.5, reads=TRUTH, measured=_PILOT),
@@ -40,9 +40,7 @@ STEPS = [
          args=("--version", "{label}"), writes=("scores/{label}/enrich",), after=("score", "fetch", "knowledge:fetch"),
          package=True, memory_gb=4, hours=0.5, measured=_PILOT),
     Step("control_routes", ".control", "the control: gnomAD's constraint tables joined across their two releases",
-         args=("routes",), writes=("control/rows.tsv.gz",), after=("fetch",), memory_gb=4, hours=0.5,
-         reads=("experiments/uc_gwas/raw/gnomad.v2.1.1.lof_metrics.by_gene.txt.bgz",
-                "experiments/uc_gwas/raw/gnomad.v4.1.constraint_metrics.tsv"), measured=_PILOT),
+         args=("routes",), writes=("control/rows.tsv.gz",), after=("fetch",), memory_gb=4, hours=0.5, measured=_PILOT),
     Step("control_answers", ".control", "IDTrack's answers for the control's rows",
          args=("answers", "--graph", "{graph:homo_sapiens}", "--version", "{label}"),
          writes=("answers/{label}/control.tsv.gz",), after=("control_routes",), package=True, env="idtrack",

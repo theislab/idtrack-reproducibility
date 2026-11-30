@@ -55,8 +55,7 @@ Every unit carries `fold`, `sealed` when `int(sha256("idtrack-fold-2026-11-30:" 
 
 ```
 python -m idtrack_reproducibility.experiments.knowledge.fetch
-Rscript src/idtrack_reproducibility/experiments/knowledge/seurat_cc.R <store>/tables/seurat_cc.tsv
-Rscript src/idtrack_reproducibility/experiments/knowledge/genefu_export.R <genefu/data of the stored tarball> <store>/tables/genefu
+python -m idtrack_reproducibility.experiments.knowledge.exports --rscript <Rscript>   # seurat_cc.R and genefu_export.R
 python -m idtrack_reproducibility.experiments.knowledge.tables
 python -m idtrack_reproducibility.experiments.knowledge.places build
 python -m idtrack_reproducibility.experiments.knowledge.updaters run --rscript <Rscript>
@@ -85,7 +84,8 @@ Stored for good (`raw/`): every fetched file and response, never overwritten. Re
 | step | what | command | writes | after | cores, memory, time limit | needs |
 |---|---|---|---|---|---|---|
 | fetch | the cell-cycle objects and records, the casebook, HGNC's dated sets, genefu, MSigDB, gene2pubmed, ClinVar, the GWAS Catalog, Ensembl's FTP listings | `python -m idtrack_reproducibility.experiments.knowledge.fetch` | `raw/hgnc_complete_set_2020-07-01.txt`, `raw/hgnc_complete_set_2025-10-07.txt`, `raw/msigdb.v*.gmt`, `raw/gene2pubmed.gz`, `raw/clinvar_submission_summary.txt.gz`, `raw/clinvar_variant_summary.txt.gz`, `raw/gwas-catalog-associations-full.zip`, `raw/genefu_2.46.0.tar.gz`, `raw/ensembl_ftp_release-*_gtf_homo_sapiens.html` |  | 1, 1 GB, 0.5 h | network |
-| tables | the entries of every collection with the truth each writes beside the symbol | `python -m idtrack_reproducibility.experiments.knowledge.tables` | `tables/entries.tsv.gz`, `tables/memberships.tsv.gz`, `tables/msigdb_6.0_sets_left_out.txt`, `tables/msigdb_2026.2.Hs_sets_left_out.txt` | `fetch` | 1, 3 GB, 0.5 h |  |
+| exports | the toolkit's shipped cell-cycle lists and genefu's signatures and cohorts, by R | `python -m idtrack_reproducibility.experiments.knowledge.exports --rscript {rscript}` | `tables/seurat_cc.tsv`, `tables/seurat_cc.tsv.meta`, `tables/genefu/pam50_centroids.tsv` | `fetch` | 1, 2 GB, 0.5 h |  |
+| tables | the entries of every collection with the truth each writes beside the symbol | `python -m idtrack_reproducibility.experiments.knowledge.tables` | `tables/entries.tsv.gz`, `tables/memberships.tsv.gz`, `tables/msigdb_6.0_sets_left_out.txt`, `tables/msigdb_2026.2.Hs_sets_left_out.txt` | `fetch`, `exports` | 1, 3 GB, 0.5 h |  |
 | places | ClinVar's submitted symbols and the GWAS Catalog's reported genes with their places | `python -m idtrack_reproducibility.experiments.knowledge.places build` | `tables/places_entries.tsv.gz`, `tables/places_counts.tsv` | `fetch` | 1, 2 GB, 0.5 h |  |
 | updaters | the symbol updaters' answers: HGNChelper, limma, the toolkit's two rules | `python -m idtrack_reproducibility.experiments.knowledge.updaters run --rscript {rscript}` | `updaters/symbols.txt`, `updaters/r_tools.tsv.gz`, `updaters/r_tools.tsv.meta`, `updaters/org_hs_alias.tsv.gz`, `updaters/org_hs_symbol.tsv.gz`, `updaters/seurat_rules.tsv.gz` | `tables`, `places` | 1, 1 GB, 0.5 h |  |
 | rest_check | the toolkit's rule against HGNC's REST service: every symbol it changes, 300 not | `python -m idtrack_reproducibility.experiments.knowledge.updaters check` | `updaters/seurat_rest_check.tsv`, `raw/hgnc_rest/prev_symbol/*.json` | `fetch` | 1, 1 GB, 0.5 h | network |
@@ -99,4 +99,4 @@ Stored for good (`raw/`): every fetched file and response, never overwritten. Re
 | report | the red rows of every list, the markers that name another gene, the updaters' census | `python -m idtrack_reproducibility.experiments.knowledge.report --version {label}` | `scores/{label}/tables/red_rows_*.tsv`, `scores/{label}/tables/markers_another_gene.tsv`, `scores/{label}/tables/census_changed_by_updaters.tsv` | `score` | 1, 1 GB, 0.5 h | IDTrack |
 <!-- end of steps -->
 
-`{rscript}` is the Rscript of `environments/g_r.yml` (HGNChelper, limma, org.Hs.eg.db, Seurat). Two exports with R are made by no step: `tables/seurat_cc.tsv` (`seurat_cc.R`) and `tables/genefu/` (`genefu_export.R`, on genefu's stored tarball extracted into `tables/genefu_extract/`), as [How to run](#how-to-run) says; `tables` names them in `reads` and does not start without them. The headline tables (`PUBLISH` in `steps.py`) are those to compare with a new run.
+`{rscript}` is the Rscript of `environments/g_r.yml` (HGNChelper, limma, org.Hs.eg.db, Seurat). `exports` makes the two tables R exports: `tables/seurat_cc.tsv` (`seurat_cc.R`) and `tables/genefu/` (`genefu_export.R`, on genefu's stored tarball extracted into `tables/genefu_extract/`). The headline tables (`PUBLISH` in `steps.py`) are those to compare with a new run.

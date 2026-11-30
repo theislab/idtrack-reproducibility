@@ -16,7 +16,8 @@ next run. Nothing in `raw/` is overwritten or removed.
 
 `--import-local` takes a file fetched earlier by another step of the work into the store (copied, its sha256 checked
 against the one recorded when it was fetched), with the address and time of that fetch: the file is then never
-fetched again.
+fetched again. A file of `IMPORTED` that the store does not hold is fetched from its address (gnomAD's versioned
+release files: the same bytes again).
 
 Politeness: a generic client name and no contact address; one connection at a time; a pause of `PAUSE` seconds
 between two requests to one host.
@@ -179,9 +180,9 @@ def main(argv=None):
             print(("stored " if n in done else "missing") + f"\t{n}\t{u}")
         return
     bad = [n for n, u, w in todo if get(n, u, w)["status"] != "200"]
-    missing = [n for n, _ in IMPORTED if n not in done]
-    if missing:
-        print("not in the store (fetch them from their address with --import-local after a download):", missing)
+    if not a.only:  # the release files taken in before, fetched from their addresses where the store lacks them
+        bad += [n for n, u in IMPORTED if n not in done
+                and get(n, u, "gnomAD's constraint table of a release, from its address")["status"] != "200"]
     if bad:
         sys.exit(f"not fetched: {bad}")
 

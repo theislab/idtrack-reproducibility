@@ -5,11 +5,9 @@ store (`raw/index.tsv`), so they run one after another. The symbol updaters, the
 answers read the questions of both entries tables (`tables`, `places`) and leave out a table that is not there, so
 they wait for both.
 
-Before `tables` runs, two tables of the store are exported by hand with R (docs/experiments/knowledge.md, "How to
-run"): `tables/seurat_cc.tsv` (`seurat_cc.R`, from the installed Seurat of `environments/g_r.yml`) and
-`tables/genefu/` (`genefu_export.R`, from genefu's stored tarball extracted into `tables/genefu_extract/`); `tables`
-and `signatures` read them. No module runs them, so no step makes them: `tables` names them in `reads` and does not
-start without them."""
+`exports` writes the two tables of the store that R exports (`exports.py`): `tables/seurat_cc.tsv` (`seurat_cc.R`,
+from the Seurat of `environments/g_r.yml`, the R of `{rscript}`) and `tables/genefu/` (`genefu_export.R`, from
+genefu's stored tarball extracted into `tables/genefu_extract/`); `tables` and `signatures` read them."""
 from idtrack_reproducibility.experiments.spine import Step
 
 _PILOT = "the pilot's run on the dated tables (one job)"
@@ -25,12 +23,16 @@ STEPS = [
          fetches=True, memory_gb=1, hours=0.5,
          measured="the store's index: 46 files, 1.36 GB, the largest pass (1.33 GB) in under 2 minutes; memory not "
                   "measured apart (bodies are streamed in 1 MiB chunks)"),
+    Step("exports", ".exports", "the toolkit's shipped cell-cycle lists and genefu's signatures and cohorts, by R",
+         args=("--rscript", "{rscript}"), writes=("tables/seurat_cc.tsv", "tables/seurat_cc.tsv.meta",
+                                                  "tables/genefu/pam50_centroids.tsv"),
+         after=("fetch",), memory_gb=2, hours=0.5, force="--force",
+         measured="37 s in all (a run on the store's tarball, 2026-11-30); memory not measured apart"),
     Step("tables", ".tables", "the entries of every collection with the truth each writes beside the symbol",
          writes=("tables/entries.tsv.gz", "tables/memberships.tsv.gz", "tables/msigdb_6.0_sets_left_out.txt",
                  "tables/msigdb_2026.2.Hs_sets_left_out.txt"),
-         after=("fetch",), memory_gb=3, hours=0.5,
-         reads=("experiments/knowledge/tables/seurat_cc.tsv", "experiments/knowledge/tables/genefu",
-                "truth/homo_sapiens/hgnc", "truth/homo_sapiens/ncbi", "families/d/inputs/ensembl_releases.tsv",
+         after=("fetch", "exports"), memory_gb=3, hours=0.5,
+         reads=("truth/homo_sapiens/hgnc", "truth/homo_sapiens/ncbi", "families/d/inputs/ensembl_releases.tsv",
                 "families/d/inputs/ensembl_gtf_dates.tsv", "families/d/inputs/cellmarker",
                 "families/d/inputs/panglaodb"),
          measured=f"{_PILOT}: 84 s, 1.7 GB at most"),
