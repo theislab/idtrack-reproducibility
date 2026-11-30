@@ -16,13 +16,13 @@ Rows whose symbol is written twice in one list (a symbol on several ids of one r
 (`truth/<organism>/gtf/genes_<release>.tsv.gz`), never IDTrack: two ids that are both listed as genes at one release
 are two genes; two ids never listed together whose last place before one and first place after the other lie on one
 assembly are one gene when their spans overlap on the strand, two genes when they do not; otherwise the pair cannot
-be decided (`undecided`). The assembly that serves a release is read from Ensembl's index of the release's databases
-(the released package's `ensembl_https_index_<organism>_assembly-<n>.json`): the newest assembly that lists it.
+be decided (`undecided`). The assembly of a release is the one its GTF is named by, read from the addresses the truth's
+record of sources holds (`truth/<organism>/SOURCES.tsv`: `.../release-<R>/gtf/<organism>/<Name>.<assembly>.<R>.gtf.gz`).
+Only releases up to `last_release` are read (the releases after the package's last are held out).
 """
 import collections
 import glob
 import gzip
-import json
 import os
 import re
 
@@ -91,14 +91,31 @@ def join(lists, key, same_gene, in_release=None):
     return out
 
 
+GTF_URL = re.compile(r"release-(\d+)/gtf/\w+/[A-Za-z_]+\.(.+?)\.\1\.gtf\.gz")
+
+
+def assemblies(truth_dir, organism):
+    """{release: assembly name} from the truth's record of sources (module docstring)."""
+    out = {}
+    with open(os.path.join(truth_dir, organism, "SOURCES.tsv")) as fh:
+        for line in fh:
+            m = GTF_URL.search(line)
+            if m:
+                out[int(m.group(1))] = m.group(2)
+    return out
+
+
 class ReleaseSets:
     """The gene ids and names of one organism at each release, from Ensembl's gene tables (read when first asked)."""
 
-    def __init__(self, truth_dir, organism):
+    def __init__(self, truth_dir, organism, last_release):
         self.dir = os.path.join(truth_dir, organism, "gtf")
+        self.last = last_release
         self.sets = {}
 
     def at(self, release):
+        if release > self.last:
+            return None
         if release not in self.sets:
             p = os.path.join(self.dir, f"genes_{release}.tsv.gz")
             ids, names = set(), set()
@@ -124,19 +141,13 @@ class ReleaseSets:
 class Places:
     """Ensembl's gene tables of one organism, read for the ids asked (module docstring, "the truth")."""
 
-    def __init__(self, truth_dir, index_dir, organism):
+    def __init__(self, truth_dir, organism, last_release):
         self.files = {}
         for p in glob.glob(os.path.join(truth_dir, organism, "gtf", "genes_*.tsv.gz")):
             m = re.search(r"genes_(\d+)\.tsv\.gz$", p)
-            if m:
+            if m and int(m.group(1)) <= last_release:
                 self.files[int(m.group(1))] = p
-        self.assembly = {}
-        for p in sorted(glob.glob(os.path.join(index_dir, f"ensembl_https_index_{organism}_assembly-*.json"))):
-            n = int(re.search(r"assembly-(\d+)\.json$", p).group(1))
-            with open(p) as fh:
-                for r in json.load(fh)["releases"]:
-                    if r not in self.assembly or n > self.assembly[r]:
-                        self.assembly[r] = n
+        self.assembly = assemblies(truth_dir, organism)
         self.seen = collections.defaultdict(dict)  # id -> {release: (seqname, start, end, strand)}
 
     def load(self, ids):

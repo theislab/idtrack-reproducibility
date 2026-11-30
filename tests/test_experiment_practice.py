@@ -215,3 +215,26 @@ def test_a_tables_genes_are_read_from_rows_or_from_the_header():
     assert I.first_columns(rows).decode().split("\n")[1:3] == ["TP53", "GAPDH"]
     cols = b"cell,TP53,GAPDH\nAAACCTGAGAAACCAT-1,1,0\nAAACCTGAGAAACCGC-1,0,2\n"
     assert I.first_columns(cols).decode().split("\n")[1:3] == ["TP53", "GAPDH"]
+
+
+def test_a_years_sample_stops_at_its_fifth_eligible_article():
+    rs = [dict(pmcid=f"P{i}", eligibility="public_only" if i % 2 else "one_dataset") for i in range(14)]
+    pos = {r["pmcid"]: (2020, i) for i, r in enumerate(rs)}
+    keep, beyond = SM.sample_of(rs, pos, 5)
+    assert [r["pmcid"] for r in keep] == [f"P{i}" for i in range(10)]
+    assert [r["pmcid"] for r in beyond] == ["P10", "P11", "P12", "P13"]
+
+
+def test_the_examples_rule_takes_the_first_in_the_order_of_reading():
+    a = good_reading(pmcid="PA", match=["recount"], release_stated="all_inputs", match_quote="first")
+    b = good_reading(pmcid="PB", match=["recount"], release_stated="all_inputs", match_quote="second")
+    ex = SM.examples([b, a], {"PA": (2019, 3), "PB": (2020, 0)})
+    assert ex[0]["pmcid"] == "PA" and ex[0]["quote"] == "first"
+
+
+def test_the_package_readings_pass_the_codebook():
+    for path in (S.READINGS, S.READINGS_V1):
+        with open(path) as fh:
+            for line in fh:
+                r = json.loads(line)
+                assert C.faults(r) == [], (r["pmcid"], C.faults(r))

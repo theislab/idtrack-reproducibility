@@ -1,10 +1,11 @@
 """The inputs of the coded articles: their GEO series' gene lists, read and dated with the survey's machinery, and each
 article's rule applied to them (docs/experiments/practice.md, "What the rule did").
 
-    python -m idtrack_reproducibility.experiments.practice.inputs fetch --reader r1 [--survey-raw <survey's raw/>]
-    python -m idtrack_reproducibility.experiments.practice.inputs read --reader r1
+    python -m idtrack_reproducibility.experiments.practice.inputs fetch [--survey-raw <survey's raw/>]
+    python -m idtrack_reproducibility.experiments.practice.inputs read
     (survey.dating on records/input_readings.jsonl, in the IDTrack tree's environment)
-    python -m idtrack_reproducibility.experiments.practice.inputs join --reader r1
+    python -m idtrack_reproducibility.experiments.practice.inputs join --label <label> --last-release <R>
+        --datings <records/<label>/input_datings_<organism>.jsonl> ...
 
 - `fetch`: for every GEO series (`GSE`) an eligible article joined, the series' holdings (`survey.frame.series_files`)
   and one gene list: the series' own list where it has one, else the list of its first sample by accession that has
@@ -14,7 +15,7 @@ article's rule applied to them (docs/experiments/practice.md, "What the rule did
 - `read`: each list's rows as (id, symbol) pairs (`pairs_of`, with the columns `survey.reader.read_list` finds), and
   `records/input_readings.jsonl` in the form `survey.dating` reads (ids and symbols of the main organism).
 - `join`: per article with two or more lists of one organism, `joins.join` by symbol and by gene id, with the truth of
-  `joins.Places`, and the dated releases of each input (`records/input_datings.jsonl`). Writes `records/joins.jsonl`.
+  `joins.Places`, and the dated releases of each input. Writes `records/<label>/joins.jsonl`.
 """
 import argparse
 import collections
@@ -266,13 +267,19 @@ def step_read(survey_raw, readings=()):
     return len(out)
 
 
-def step_join(readings, index_dir):
+def step_join(readings, datings_paths, out_dir, last_release):
+    """`joins.jsonl` in `out_dir`: per eligible article, its inputs' dated releases and its lists joined by symbol and by
+    gene id (module docstring), with the article's fold (`experiments.fold`, the unit an article's PMCID)."""
+    from idtrack_reproducibility.experiments import fold as FO
     rec = S.records_root()
     lists = {r["series"]: r for r in SF.read_jsonl(os.path.join(rec, "input_pairs.jsonl"))}
-    dp = os.path.join(rec, "input_datings.jsonl")
-    datings = {r["series"]: r for r in SF.read_jsonl(dp)} if os.path.exists(dp) else {}
+    datings = {}
+    for dp in datings_paths:
+        if os.path.exists(dp):
+            datings.update({r["series"]: r for r in SF.read_jsonl(dp)})
     places, rsets = {}, {}
     out = []
+    truth = CFG.get().truth
     for r in readings:
         if C.base(r["eligibility"]) not in C.ELIGIBLE:
             continue
@@ -285,48 +292,62 @@ def step_join(readings, index_dir):
         for a in have:
             if lists[a]["organism"]:  # a list of symbols whose organism no article names cannot be placed
                 by_org[lists[a]["organism"]].append(a)
-        row = dict(pmcid=r["pmcid"], match=r.get("match"), n_datasets=r.get("n_datasets"), gse=accs,
-                   with_list=have, dated={a: dict(ids_best=datings.get(a, {}).get("ids_best"),
-                                                  ids_band=datings.get(a, {}).get("ids_band"),
-                                                  symbols_best=datings.get(a, {}).get("symbols_best"))
-                                          for a in have})
+        row = dict(pmcid=r["pmcid"], fold=FO.fold(r["pmcid"]), match=r.get("match"), n_datasets=r.get("n_datasets"),
+                   gse=accs, with_list=have,
+                   dated={a: dict(ids_best=datings.get(a, {}).get("ids_best"),
+                                  ids_band=datings.get(a, {}).get("ids_band"),
+                                  symbols_best=datings.get(a, {}).get("symbols_best")) for a in have})
         org, group = max(by_org.items(), key=lambda kv: len(kv[1])) if by_org else (None, [])
         row.update(organism=org, joined_series=group)
-        if len(group) >= 2:
+        if "recount" in [C.base(m) for m in r.get("match") or []]:
+            row["not_joined"] = "recount: the article counted the reads again, so the deposits' lists are not its inputs"
+        elif len(group) >= 2 and not all(datings.get(a, {}).get("ids_best") or datings.get(a, {}).get("symbols_best")
+                                         for a in group):
+            row["not_joined"] = "a list whose identifiers IDTrack dates at no release (not Ensembl's ids or names)"
+        elif len(group) >= 2:
             if org not in places:
-                places[org] = J.Places(CFG.get().truth, index_dir, org)
+                places[org] = J.Places(truth, org, last_release)
+                rsets[org] = J.ReleaseSets(truth, org, last_release)
+                # every id of every list of this organism, read from the gene tables in one pass
+                places[org].load({p["id"] for x in lists.values() if x["organism"] == org
+                                  for p in x["pairs"] if p["id"]})
             ls = [lists[a]["pairs"] for a in group]
-            if org not in rsets:
-                rsets[org] = J.ReleaseSets(CFG.get().truth, org)
             rel = [datings.get(a, {}).get("ids_best") or datings.get(a, {}).get("symbols_best") for a in group]
             inrel = (lambda k, j, rel=rel, rs=rsets[org]: rs.has(k, rel[j]))
-            row["by_symbol"] = J.join(ls, "symbol", places[org].same_gene, inrel)
+            # a key is joined only where every list writes it (a list of ids alone cannot be joined by symbol)
+            if all(any(p["symbol"] for p in x) for x in ls):
+                row["by_symbol"] = J.join(ls, "symbol", places[org].same_gene, inrel)
             if all(any(p["id"] for p in x) for x in ls):
                 row["by_id"] = J.join(ls, "id", places[org].same_gene, inrel)
             row["lists_without_ids"] = sum(1 for x in ls if not any(p["id"] for p in x))
+            row["lists_without_symbols"] = sum(1 for x in ls if not any(p["symbol"] for p in x))
             row["releases"] = rel
             row["distance"] = (max(rel) - min(rel)) if all(rel) else None
         out.append(row)
-    SF.write_jsonl(os.path.join(rec, "joins.jsonl"), out)
+    os.makedirs(out_dir, exist_ok=True)
+    SF.write_jsonl(os.path.join(out_dir, "joins.jsonl"), out)
     return out
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("step", choices=("fetch", "read", "join"))
-    ap.add_argument("--reader", default="r1")
-    ap.add_argument("--survey-raw", default=os.environ.get("SURVEY_RAW"))
-    ap.add_argument("--index-dir", default=os.environ.get("IDTRACK_INDEX_DIR"),
-                    help="the folder of Ensembl's release indices (ensembl_https_index_<organism>_assembly-<n>.json)")
+    ap.add_argument("--readings", default=S.READINGS, help="the first reading (a table of this package)")
+    ap.add_argument("--survey-raw", default=None, help="the survey's store, read first where it holds a file")
+    ap.add_argument("--datings", action="append", default=[], help="survey.dating's output on input_readings.jsonl")
+    ap.add_argument("--label", default=None, help="IDTrack's version label (join): records/<label>/joins.jsonl")
+    ap.add_argument("--last-release", type=int, default=None, help="join: the last release read (held out after)")
     a = ap.parse_args(argv)
-    readings = SF.read_jsonl(os.path.join(S.readings_root(), f"reader_{a.reader}.jsonl"))
+    readings = SF.read_jsonl(a.readings)
     if a.step == "fetch":
         rows = step_fetch(readings, a.survey_raw)
         print(len(rows), "series")
     elif a.step == "read":
         print(step_read(a.survey_raw, readings), "lists read")
     else:
-        rows = step_join(readings, a.index_dir)
+        if not a.label or a.last_release is None:
+            raise SystemExit("join needs --label and --last-release")
+        rows = step_join(readings, a.datings, os.path.join(S.records_root(), a.label), a.last_release)
         print(sum(1 for r in rows if "by_symbol" in r), "articles joined of", len(rows))
     return 0
 

@@ -56,9 +56,10 @@ def records_root():
     return os.path.join(area(), "records")
 
 
-def readings_root():
-    """The readers' codings: made by people, not rebuilt from the store, so kept beside it."""
-    return os.path.join(area(), "readings")
+HERE = os.path.dirname(os.path.abspath(__file__))
+# The readers' codings: tables read by hand from the stored texts, inputs of the steps kept in this package.
+READINGS = os.path.join(HERE, "reader_r1.jsonl")  # the first reading of the frame's second version
+READINGS_V1 = os.path.join(HERE, "reader_r1_frame_v1.jsonl")  # the articles read under the frame's first version
 
 
 class Store(SS.Store):

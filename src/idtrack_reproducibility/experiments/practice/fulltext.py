@@ -1,10 +1,12 @@
 """The full texts and the reading packets (docs/experiments/practice.md, "The reading").
 
     python -m idtrack_reproducibility.experiments.practice.fulltext fetch --day <day> --per-year <n> [--from <k>]
+    python -m idtrack_reproducibility.experiments.practice.fulltext fetch --from-readings
     python -m idtrack_reproducibility.experiments.practice.fulltext packets
 
 `fetch` asks Europe PMC for the full text (JATS XML) of the first `n` articles of each year's order of reading
-(`frame.order`), from position `k`; an article already stored is not asked again. `packets` cuts every stored text into
+(`frame.order`), from position `k` (how the reading advances), or, with `--from-readings`, of every article the
+readings name (how the store is made again); an article already stored is not asked again. `packets` cuts every stored text into
 its sections (`sections`) and writes, per article, `records/packets/<PMCID>.md` (the title, the abstract, the data and
 code availability, every section whose heading names methods, data or analysis, and, from the other sections, the
 sentences that `MARK` matches) and `records/packets.jsonl` (the accessions and code addresses found, the words of the
@@ -133,11 +135,20 @@ def main(argv=None):
     ap.add_argument("--per-year", type=int, default=8)
     ap.add_argument("--from", dest="start", type=int, default=0)
     ap.add_argument("--years", default=None, help="comma-separated years (default: every year of the frame)")
+    ap.add_argument("--from-readings", action="store_true",
+                    help="fetch: every article the readings name (this package's two reading tables), not a head")
     a = ap.parse_args(argv)
     rec = S.records_root()
     with open(os.path.join(rec, f"order_{FR.tag(a.version)}{a.day}.json")) as fh:
         orders = json.load(fh)["orders"]
     frame = {r["pmcid"]: r for r in SF.read_jsonl(os.path.join(rec, f"frame_{FR.tag(a.version)}{a.day}.jsonl"))}
+    if a.step == "fetch" and a.from_readings:
+        f = S.Fetcher(log=print)
+        for path in (S.READINGS, S.READINGS_V1):
+            for r in SF.read_jsonl(path):
+                got = f.fulltext(r["pmcid"])
+                print(r["pmcid"], got.get("http_status"), got.get("bytes"), got.get("error") or "", flush=True)
+        return 0
     if a.step == "fetch":
         f = S.Fetcher(log=print)
         years = [int(y) for y in a.years.split(",")] if a.years else FR.YEARS

@@ -1,16 +1,19 @@
 """The tables of the reading (docs/experiments/practice.md, "The pilot").
 
-    python -m idtrack_reproducibility.experiments.practice.summary --reader r1
+    python -m idtrack_reproducibility.experiments.practice.summary --day <day> [--readings <table>]
 
-From the frame's counts, the order of reading, one reader's codings and the joins of the inputs, it writes
-`records/summary_<reader>.json` and `records/coded_<reader>.tsv` (one row per eligible article, with the quotes):
+From the frame's counts, the order of reading and the first reading (a table of this package), it writes
+`records/summary_r1.json` and `records/coded_r1.tsv` (one row per article read, with the quotes):
 
 - the frame and the reading: articles read per year, eligible and not (by reason), the proxy's precision;
 - per item of the codebook, the distribution of codes among eligible articles: counts with Wilson intervals of the
   sample's share, and the share of the frame weighted by year (an article of a year whose frame holds N articles of which
   n eligible were read stands for N / n; eligibility is assumed to be of the same rate in the unread part of the year);
 - the minutes per article; what could not be told and how often;
-- the joins of the inputs (`records/joins.jsonl`), where they exist.
+- the frame's first version: its articles read and their eligibility (its precision);
+- the readings' faults against the codebook (`codes.faults`: none expected);
+- ten quoted examples, chosen by the rule of `EXAMPLES` (the first article of the sample in the order of reading that
+  shows each practice).
 """
 import argparse
 import collections
@@ -90,9 +93,41 @@ def sample_of(readings, pos, per_year):
     return keep, beyond
 
 
+EXAMPLES = [  # (practice, test of a reading, the field quoted): the rule of the ten quoted examples, fixed here
+    ("counted again from reads on one named annotation",
+     lambda r: "recount" in values(r, "match") and C.base(r["release_stated"]) == "all_inputs", "match_quote"),
+    ("counted again, only an assembly named",
+     lambda r: "recount" in values(r, "match") and C.base(r["release_stated"]) == "assembly_only", "release_quote"),
+    ("two species matched through an ortholog table", lambda r: "orthologs" in values(r, "match"), "match_quote"),
+    ("joined by name, stated", lambda r: "symbol" in values(r, "match"), "match_quote"),
+    ("a deposit's symbols mapped to gene ids through another reference's table, seen in the code",
+     lambda r: C.base(r.get("code_match", "")) == "converted", "code_quote"),
+    ("joined by a tool's default on row names, implied", lambda r: C.base(r.get("match_implied", "")) == "symbol",
+     "match_implied_why"),
+    ("the intersection, its size reported",
+     lambda r: C.base(r["unshared"]) == "intersection" and C.base(r["loss_reported"]) == "count", "loss_quote"),
+    ("a release stated for some inputs only", lambda r: C.base(r["release_stated"]) == "some_inputs", "release_quote"),
+    ("a union filled with zeros", lambda r: C.base(r["unshared"]) == "union_zero", "unshared_quote"),
+    ("nothing said: deposits joined by an integration tool",
+     lambda r: values(r, "match") == ["not_stated"] and C.base(r["release_stated"]) == "none"
+     and C.base(r["unshared"]) == "not_stated", "eligibility_quote"),
+]
+
+
+def examples(eligible, pos):
+    out = []
+    for name, test, field in EXAMPLES:
+        hits = sorted((r for r in eligible if test(r)), key=lambda r: pos[r["pmcid"]])
+        r = hits[0] if hits else None
+        out.append(dict(practice=name, pmcid=r["pmcid"] if r else None, year=pos[r["pmcid"]][0] if r else None,
+                        quote=(r.get(field) or "") if r else None, field=field))
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--reader", default="r1")
+    ap.add_argument("--readings", default=S.READINGS, help="the first reading (a table of this package)")
+    ap.add_argument("--readings-v1", default=S.READINGS_V1, help="the articles read under the frame's first version")
     ap.add_argument("--per-year", type=int, default=FR.PILOT_PER_YEAR)
     ap.add_argument("--day", default="2026-11-30")
     ap.add_argument("--version", type=int, default=FR.VERSION, help="the frame's version (frame.VERSION)")
@@ -102,7 +137,9 @@ def main(argv=None):
         counts = json.load(fh)["counts"]
     with open(os.path.join(rec, f"order_{FR.tag(a.version)}{a.day}.json")) as fh:
         orders = json.load(fh)["orders"]
-    every = SF.read_jsonl(os.path.join(S.readings_root(), f"reader_{a.reader}.jsonl"))
+    every = SF.read_jsonl(a.readings)
+    faults = {r["pmcid"]: C.faults(r) for r in every}
+    faults = {k: v for k, v in faults.items() if v}
     pos = {p: (int(y), i) for y, o in orders.items() for i, p in enumerate(o)}
     readings, beyond = sample_of(every, pos, a.per_year)
     year_of = {r["pmcid"]: pos[r["pmcid"]][0] for r in readings}
@@ -114,7 +151,13 @@ def main(argv=None):
     for r in eligible:
         y = year_of[r["pmcid"]]
         weights[r["pmcid"]] = counts[str(y)] * (per_year[y] / read_year[y]) / per_year[y]
-    out = dict(reader=a.reader, frame=counts, day=a.day, codebook_sha256=C.codebook_sha256())
+    v1 = SF.read_jsonl(a.readings_v1)
+    v1_eligible = sum(1 for r in v1 if C.base(r["eligibility"]) in C.ELIGIBLE)
+    out = dict(reader="r1", frame=counts, day=a.day, version=a.version, codebook_sha256=C.codebook_sha256(),
+               faults=faults, frame_v1=dict(read=len(v1), precision=share(v1_eligible, len(v1)),
+                                            not_eligible=dict(collections.Counter(
+                                                C.base(r["eligibility"]) for r in v1
+                                                if C.base(r["eligibility"]) not in C.ELIGIBLE))))
     gaps = {}
     for y in FR.YEARS:
         got = sorted(pos[r["pmcid"]][1] for r in readings if pos[r["pmcid"]][0] == y)
@@ -154,16 +197,23 @@ def main(argv=None):
     items["match_with_implied_and_code"] = dict(collections.Counter(x for m in eff for x in m))
     ct = collections.Counter(str(i) for r in eligible for i in r.get("cannot_tell") or [])
     items["cannot_tell"] = {k: share(v, len(eligible)) for k, v in ct.most_common()}
+    # Item 1d: what the papers say of the release of what they joined (unit: an eligible article)
+    rel = collections.Counter(C.base(r["release_stated"]) for r in eligible)
+    n = len(eligible)
+    hm = [r for r in eligible if set(r.get("organisms") or []) & {"human", "mouse"}]
+    items["release_human_mouse"] = {k: share(v, len(hm)) for k, v in
+                                    collections.Counter(C.base(r["release_stated"]) for r in hm).items()}
+    items["states_a_release_for_any_input"] = share(rel["all_inputs"] + rel["some_inputs"] + rel["output_only"], n)
+    items["states_a_release_for_every_input"] = share(rel["all_inputs"], n)
+    items["matching_rule_stated"] = share(sum(1 for r in eligible if set(values(r, "match")) - {"not_stated"}), n)
     out["items"] = items
-    jp = os.path.join(rec, "joins.jsonl")
-    if os.path.exists(jp):
-        out["joins"] = SF.read_jsonl(jp)
-    with open(os.path.join(rec, f"summary_{a.reader}.json"), "w") as fh:
+    out["examples"] = examples(eligible, pos)
+    with open(os.path.join(rec, "summary_r1.json"), "w") as fh:
         json.dump(out, fh, indent=1, sort_keys=True, default=str)
     cols = ["year", "pmcid", "eligibility", "organisms", "n_datasets", "match", "match_confidence", "match_quote",
             "match_implied", "code_match", "release_stated", "releases", "release_quote", "unshared", "unshared_quote",
             "updater", "loss_reported", "loss_numbers", "cannot_tell", "minutes"]
-    with open(os.path.join(rec, f"coded_{a.reader}.tsv"), "w", newline="") as fh:
+    with open(os.path.join(rec, "coded_r1.tsv"), "w", newline="") as fh:
         w = csv.writer(fh, delimiter="\t")
         w.writerow(cols)
         for r in sorted(readings, key=lambda r: pos[r["pmcid"]]):
