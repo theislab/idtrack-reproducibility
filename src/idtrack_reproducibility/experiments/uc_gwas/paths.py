@@ -4,9 +4,10 @@
   Ensembl's per-release gene and transcript tables and the history tables of 115), the `authority_record`
   experiment's tables (NCBI's dated official symbols) and the `knowledge` experiment's store (the association
   catalogue's file and HGNC's complete set of 2025-10-07, as that experiment fetched them; `knowledge.fetch`).
-- Written: the store, `$IDTRACK_UC_GWAS_STORE`, else `<data root>/experiments/uc_gwas/`: `raw/` (every file this
-  experiment fetched, as fetched, with `raw/index.tsv`), `tables/` (units, the variants' places), `routes/` (the
-  answers of the routes without IDTrack), `answers/<version>/` (IDTrack's), `scores/<version>/`.
+- Written: the store, `$IDTRACK_UC_GWAS_STORE`, else the configuration's `experiments` location's `uc_gwas/`:
+  `raw/` (every file this experiment fetched, as fetched, with `raw/index.tsv`), `tables/` (units, the variants'
+  places), `routes/` (the answers of the routes without IDTrack), `answers/<version>/` (IDTrack's),
+  `scores/<version>/`.
 """
 import os
 
@@ -26,7 +27,7 @@ def truth(*parts):
 
 
 def experiments(*parts):
-    return os.path.join(root(), "experiments", *parts)
+    return os.path.join(CFG.get().experiments, *parts)
 
 
 def knowledge_raw(*parts):

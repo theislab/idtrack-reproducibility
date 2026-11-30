@@ -173,3 +173,20 @@ def test_manifest_of_sources():
         assert re.fullmatch(r"[0-9a-f]{64}", f["sha256"]) and int(f["bytes"]) > 0 and f["address"].startswith("https://")
         names.add(f["name"])
     assert {n for n, _, _ in F.SOURCES} | {n for n, _ in F.IMPORTED} <= names
+
+
+def test_the_experiment_reads_and_writes_the_configured_experiments_location(tmp_path, monkeypatch):
+    from idtrack_reproducibility import config as CFG
+    from idtrack_reproducibility.experiments.uc_gwas import paths as UP
+    cfg = tmp_path / "idtrack-repro.toml"
+    cfg.write_text(f'[data]\nroot = "{tmp_path / "data"}"\nexperiments = "{tmp_path / "elsewhere"}"\n')
+    monkeypatch.setenv("IDTRACK_REPRO_CONFIG", str(cfg))
+    for k in ("IDTRACK_UC_GWAS_STORE", "IDTRACK_KNOWLEDGE_STORE", "IDTRACK_REPRO_EXPERIMENTS", "IDTRACK_REPRO_DATA_ROOT"):
+        monkeypatch.delenv(k, raising=False)
+    CFG.reset()
+    try:
+        assert UP.store("tables") == str(tmp_path / "elsewhere" / "uc_gwas" / "tables")
+        assert UP.knowledge_raw("x") == str(tmp_path / "elsewhere" / "knowledge" / "raw" / "x")
+        assert UP.authority_tables("t") == str(tmp_path / "elsewhere" / "authority_record" / "tables" / "t")
+    finally:
+        CFG.reset()
