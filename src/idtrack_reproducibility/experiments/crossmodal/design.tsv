@@ -47,11 +47,11 @@ guides	idtrack_name	idtrack_extra		IDTrack from the label, undated (where the li
 chromatin	symbol_exact	usual		the annotation's symbol as a gene name of the RNA's reference (the tool's documented join by name)
 chromatin	ncbi_record	source		the annotation's NCBI gene id through NCBI's own record, cut to the RNA's genes
 chromatin	ensembl_release	source		the annotation's NCBI gene id through Ensembl's own cross-references of the RNA's release
-chromatin	committee	source		the symbol through the committee's checker, cut to the RNA's genes
+chromatin	committee	source		the symbol through the committee's checker (HGNC; MGI for mouse), cut to the RNA's genes
 chromatin	coalesced	coalesced	ncbi_record>ensembl_release>committee>symbol_exact	the first of these that names a gene
 chromatin	coalesced_ensembl_first	coalesced_other	ensembl_release>ncbi_record>committee>symbol_exact	the other order
 chromatin	coalesced_name_first	coalesced_other	symbol_exact>ncbi_record>ensembl_release>committee	the name first (the tool's own key), then the id
-chromatin	place	ceiling		the annotation's own coordinates against the RNA's reference genes
+chromatin	place	ceiling		the annotation's own coordinates against the RNA's reference genes (the truth's own instrument: right wherever the truth decides)
 chromatin	idtrack	idtrack		IDTrack from the annotation's NCBI gene id column, to the RNA's release, undated
 chromatin	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the annotation's own gene ids
 chromatin	idtrack_recorded	idtrack_recorded		undated, recorded links only
@@ -89,7 +89,7 @@ pqtl	idtrack	idtrack		IDTrack from the UniProt accession column, undated
 pqtl	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the platform's own accessions
 pqtl	idtrack_recorded	idtrack_recorded		undated, recorded links only
 pqtl	idtrack_name	idtrack_extra		IDTrack from the gene label, undated
-antibodies	name_exact	usual		the antibody's name as a gene name of the RNA's reference
+antibodies	name_exact	usual		the antibody's name as a gene name of release 115
 antibodies	committee	source		the name through the committee's checker (approved, else one previous symbol, else one alias)
 antibodies	ncbi_synonym	source		the name through NCBI's gene table: official symbol, else the one gene with it as a synonym, then gene2ensembl
 antibodies	coalesced	coalesced	committee>ncbi_synonym>name_exact	the first of these that names a gene

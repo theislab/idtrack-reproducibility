@@ -1,19 +1,37 @@
-"""The steps of the task `antibodies` (gathered by `crossmodal/steps.py`)."""
+"""The steps of the task `antibodies` (gathered by `crossmodal/steps.py`).
+
+Measured on the pilot's runs (2026-12-01): `fetch` takes the trial's files in (seconds), `units` 6 s and `routes` under
+a minute on the login node; `check` as the job named.
+"""
 from idtrack_reproducibility.experiments.spine import Step
 
-ORGANISMS = ('homo_sapiens',)
-_TODO = "not yet measured"
+ORGANISMS = ("homo_sapiens",)
+TRUTH = ("truth/homo_sapiens/gtf", "truth/homo_sapiens/ncbi", "truth/homo_sapiens/hgnc", "truth/homo_sapiens/uniprot")
+_LOGIN = "the pilot's run on the login node (2026-12-01): under a minute and 2 GB"
 
 STEPS = [
-    Step("antibodies_fetch", ".antibodies.fetch", "the task's inputs, once, into raw/antibodies/", writes=("raw/antibodies/index.tsv",),
-         fetches=True, memory_gb=2, hours=1, measured=_TODO),
-    Step("antibodies_units", ".antibodies.units", "the task's units and their truth", writes=("tables/antibodies/units.tsv.gz",),
-         after=("antibodies_fetch",), memory_gb=4, hours=1, measured=_TODO),
+    Step("antibodies_fetch", ".antibodies.fetch", "the panel's table, feature lists, metadata, the leading parts of "
+         "its count matrices; UniProt's CD list",
+         writes=("raw/antibodies/index.tsv", "raw/antibodies/hao2021/GSE164378_Antibody_HTO_info.xlsx",
+                 "raw/antibodies/uniprot/cdlist.txt"), fetches=True, memory_gb=1, hours=0.5, measured=_LOGIN),
+    Step("antibodies_units", ".antibodies.units", "the antibodies, the authors' genes checked against the curated "
+         "CD lists", writes=("tables/antibodies/units.tsv.gz",), after=("antibodies_fetch",), memory_gb=3,
+         hours=0.5, reads=TRUTH, measured=_LOGIN),
+    Step("antibodies_check", ".antibodies.check", "the instrument: each tag against its truth gene's RNA in the same "
+         "cells", writes=("tables/antibodies/check.tsv", "tables/antibodies/check_summary.tsv"),
+         after=("antibodies_units",), memory_gb=2, hours=0.5, reads=("truth/homo_sapiens/gtf",),
+         measured="job idtrack_ms_crossmodal_antibodies_check (not yet measured)"),
     Step("antibodies_routes", ".antibodies.routes", "the routes without IDTrack and the questions to IDTrack",
-         writes=("routes/antibodies.tsv.gz", "queries/antibodies.tsv.gz"), after=("antibodies_units",), memory_gb=4, hours=1,
-         measured=_TODO),
+         writes=("routes/antibodies.tsv.gz", "queries/antibodies.tsv.gz"), after=("antibodies_units",), memory_gb=3,
+         hours=0.5, reads=TRUTH, measured=_LOGIN),
 ]
 
-SOURCES = []
+SOURCES = [
+    ("hao2021/*.first*MB", "the leading bytes of the study's count matrices (a byte range of GEO's file)", "exact",
+     "a byte range of an archived supplementary file"),
+    ("hao2021/*", "the study's supplementary files in GEO (GSE164378)", "exact", "archived supplementary files"),
+    ("uniprot/cdlist.txt", "UniProt's list of CD designations (current release)", "stored",
+     "the current release's file is replaced at the same address"),
+]
 
-DISK_GB = 0
+DISK_GB = 0.2
