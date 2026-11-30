@@ -16,6 +16,10 @@ New data are joined to frozen resources, mapped onto reference atlases, scored a
 
 The dating's truth is each maker's statement, tabulated in the roster before dating. The fates and the classes of input are given by Ensembl's record walked (no IDTrack) on every identifier, and by IDTrack's answers on the open half of the fold only: an identifier string is sealed when `int(sha256("idtrack-fold-2026-11-30:" + identifier)[:8], 16) % 2 == 1`; every per-line table carries its `fold`. What is judged by IDTrack's own reading is IDTrack's reading, not a truth outside it.
 
+## The fixed files
+
+`roster.tsv` (sha256 `4faf3393310708fa2428e983d43e590cabe779068fc092eb74d68b30cbac85e3`) and `design.toml` (sha256 `5c9484a611c47ddafcb0a5a06bc7822f80fd365b287c50321c3ac677dadfd641`) are the experiment's fixed inputs. Two changes were made to `design.toml` after the first dating, and are part of the version above: the basis `named` for symbols (`[symbols]`), and the condition that the GRCh37 token of the cause `assembly` lies on GRCh37's primary assembly (without it, haplotype copies of GRCh37 were counted as two ids of one gene).
+
 ## How to run
 
 The steps read the store and write derived tables beside it; only `fetch` and `census` use the network. `<data>` is the experiment's data root, `<truth>` the truth folder of the benchmarks' data root (read only).

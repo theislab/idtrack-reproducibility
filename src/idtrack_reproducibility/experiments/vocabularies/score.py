@@ -402,6 +402,9 @@ def input_classes(ctx, lid, dname, cols, feeds, cnt, fold, vocab):
             false_zero = sorted(t for t in x_tokens if t not in own_tokens)
             other = [g for g in measured if own[g] and X[g] and not (own[g] & X[g])]
 
+            tot = sum(int(cnt[g]["counts"]) for g in sel) or 1  # the half's own counts and rank positions
+            top_all = sum(int(cnt[g]["top100"]) for g in sel) or 1
+
             def share(gs):
                 return round(sum(int(cnt[g]["counts"]) for g in gs) / tot, 6)
 
@@ -409,13 +412,16 @@ def input_classes(ctx, lid, dname, cols, feeds, cnt, fold, vocab):
                 return sum(1 for g in gs if float(cnt[g]["detected"]) >= 0.1)
 
             def top(gs):
-                return round(sum(int(cnt[g]["top100"]) for g in gs) / (100 * cells), 6)
+                return round(sum(int(cnt[g]["top100"]) for g in gs) / top_all, 6)
 
             fz_cols = [x_tokens[t] for t in false_zero]
             out.append(dict(vocab=lid, dataset=dname, reference=ref, half=half, zero_fill=lid in ZERO_FILL,
                             measured_columns=len(measured), dropped=len(dropped), dropped_counts_share=share(dropped),
                             dropped_common=common(dropped), dropped_top100_share=top(dropped),
                             dropped_restorable_by_ref=len(restorable), restorable_counts_share=share(restorable),
+                            restorable_common=common(restorable),
+                            top_restorable=" ".join(f"{cnt[g]['symbol']}->{'/'.join(sorted(X[g]))}:{cnt[g]['counts']}" for g in
+                                                    sorted(restorable, key=lambda g: -int(cnt[g]["counts"]))[:8]),
                             false_zero_tokens=len(false_zero), false_zero_counts_share=share(fz_cols),
                             false_zero_common=common(fz_cols),
                             other_gene_columns=len(other), other_gene_counts_share=share(other),
