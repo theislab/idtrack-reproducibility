@@ -1,0 +1,168 @@
+"""The store of what the crossmodal experiment fetches: kept for good, fetched once, indexed per task.
+
+Every file or service answer is fetched over HTTPS into `raw/<task>/<path>`, one connection per host, a pause between
+two requests to a host (`PAUSE`), a generic client name and no contact address. Each task's index
+`raw/<task>/index.tsv` gets one appended row per attempt (`COLUMNS`): the path, the address, what was asked (the
+parameters or a byte range), the time, the bytes, the sha256, the server's Last-Modified and the status (`ok`;
+`imported` for a file fetched before by the trials of these tasks, taken in with its address and time and its sha256
+checked; or `failed: <why>`). A path with a row `ok` or `imported` is never fetched again or overwritten; a failed or
+partial answer is kept under its own name (`<path>.failed-<time>`), so nothing fetched is ever removed.
+
+    python -m idtrack_reproducibility.experiments.crossmodal.store import <task> <path> <file> <address> <time> <sha256>
+"""
+import datetime
+import hashlib
+import json
+import os
+import shutil
+import sys
+import time
+import urllib.parse
+
+from idtrack_reproducibility.experiments.crossmodal import common as C
+
+AGENT = "gene-id-benchmark-client/1.0"  # a generic client name, no contact address
+PAUSE = {"rest.uniprot.org": 1.0, "eutils.ncbi.nlm.nih.gov": 0.5, "www.ebi.ac.uk": 1.0, "ftp.pride.ebi.ac.uk": 1.0}
+DEFAULT_PAUSE = 1.0
+TIMEOUT = (30, 900)
+COLUMNS = ["path", "address", "asked", "time", "bytes", "sha256", "last_modified", "status"]
+STORED = ("ok", "imported")
+_last, _sessions = {}, {}
+
+
+def index_path(task):
+    return C.raw(task, "index.tsv")
+
+
+def read_index(task):
+    """{path: row} of the files a task's store holds (the last good row per path)."""
+    p = index_path(task)
+    out = {}
+    if not os.path.exists(p):
+        return out
+    with open(p) as fh:
+        head = fh.readline().rstrip("\n").split("\t")
+        for line in fh:
+            row = dict(zip(head, line.rstrip("\n").split("\t")))
+            if row.get("status") in STORED:
+                out[row["path"]] = row
+    return out
+
+
+def _append(task, row):
+    p = C.ensure_dir(index_path(task))
+    new = not os.path.exists(p)
+    with open(p, "a") as fo:
+        if new:
+            fo.write("\t".join(COLUMNS) + "\n")
+        fo.write("\t".join(str(row.get(c, "")).replace("\t", " ").replace("\n", " ") for c in COLUMNS) + "\n")
+
+
+def _session(host):
+    import requests
+    from requests.adapters import HTTPAdapter
+
+    s = _sessions.get(host)
+    if s is None:
+        s = requests.Session()
+        s.mount("https://", HTTPAdapter(pool_connections=1, pool_maxsize=1, pool_block=True))
+        s.headers["User-Agent"] = AGENT
+        _sessions[host] = s
+    return s
+
+
+def _wait(host):
+    pause = PAUSE.get(host, DEFAULT_PAUSE)
+    gap = time.monotonic() - _last.get(host, 0.0)
+    if gap < pause:
+        time.sleep(pause - gap)
+    _last[host] = time.monotonic()
+
+
+def now():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def stored(task, path):
+    """The local file of a stored path, or None."""
+    return C.raw(task, path) if path in read_index(task) else None
+
+
+def fetch(task, url, path, *, method="GET", params=None, data=None, headers=None, retries=4, index=None):
+    """Fetch `url` into `raw/<task>/<path>` unless the index holds it; return the local file (None on failure).
+    A byte range (`headers={"Range": ...}`) is recorded in `asked`, and its 206 answer is a stored file."""
+    index = read_index(task) if index is None else index
+    local = C.raw(task, path)
+    if path in index:
+        return local
+    host = urllib.parse.urlparse(url).hostname
+    asked = {k: v for k, v in (("params", params), ("data", data), ("headers", headers)) if v}
+    asked = json.dumps(asked, sort_keys=True) if asked else ""
+    C.ensure_dir(local)
+    tmp = local + ".part"
+    for attempt in range(retries):
+        _wait(host)
+        when = now()
+        h, size = hashlib.sha256(), 0
+        try:
+            r = _session(host).request(method, url, params=params, data=data, headers=headers, stream=True,
+                                       timeout=TIMEOUT)
+            with open(tmp, "wb") as fo:
+                for chunk in r.iter_content(1 << 20):
+                    fo.write(chunk)
+                    h.update(chunk)
+                    size += len(chunk)
+            good = r.status_code == 200 or (r.status_code == 206 and headers and "Range" in headers)
+            status = "ok" if good else f"failed: HTTP {r.status_code}"
+            last_mod = r.headers.get("Last-Modified", "")
+        except Exception as exc:  # noqa: BLE001 - every failure is recorded and the partial answer kept
+            status, last_mod = f"failed: {type(exc).__name__}: {exc}"[:300], ""
+        row = dict(address=url, asked=asked, path=path, time=when, bytes=size, sha256=h.hexdigest(),
+                   last_modified=last_mod, status=status)
+        if status == "ok":
+            os.replace(tmp, local)
+            _append(task, row)
+            index[path] = row
+            return local
+        if os.path.exists(tmp):
+            kept = f"{local}.failed-{when.replace(':', '')}"
+            os.replace(tmp, kept)
+            row["path"] = os.path.relpath(kept, C.raw(task))
+        _append(task, row)
+        retryable = status.startswith(("failed: HTTP 5", "failed: HTTP 429")) or "Error" in status
+        if not retryable:
+            return None
+        time.sleep(30 * (attempt + 1))
+    return None
+
+
+def import_local(task, path, source, address, when, digest):
+    """Take a file fetched before (by the trials of these tasks) into the store: copied, its sha256 checked against
+    the one recorded when it was fetched, with the address and time of that fetch; never fetched again."""
+    index = read_index(task)
+    if path in index:
+        return C.raw(task, path)
+    got = sha256(source)
+    if digest and got != digest:
+        raise ValueError(f"{source}: sha256 {got} differs from the recorded {digest}")
+    local = C.ensure_dir(C.raw(task, path))
+    shutil.copyfile(source, local + ".part")
+    os.replace(local + ".part", local)
+    _append(task, dict(path=path, address=address, asked="", time=when, bytes=os.path.getsize(local), sha256=got,
+                       last_modified="", status="imported"))
+    return local
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 8 and sys.argv[1] == "import":
+        print(import_local(*sys.argv[2:8]))
+    else:
+        sys.exit(__doc__)
