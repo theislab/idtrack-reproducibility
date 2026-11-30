@@ -9,7 +9,8 @@ from idtrack_reproducibility.experiments.spine import Step
 ORGANISMS = ("homo_sapiens", "mus_musculus")
 _TRUTH = tuple(f"truth/{o}/{p}" for o in ORGANISMS for p in ("gtf", "ncbi", "core_xref")) + (
     "truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi")
-_MATCH = "jobs idtrack_ms_crossmodal_guides_match_<organism> (to be measured)"
+_MATCH = ("jobs idtrack_ms_crossmodal_guides_match_<organism> 44139052 (human: 12 min, 3.72 GB) and 44139053 "
+          "(mouse: 3 min, 1.82 GB)")
 
 STEPS = [
     Step("guides_fetch", ".guides.fetch", "the literature counts of the rule, the libraries' pages and files",
@@ -18,13 +19,13 @@ STEPS = [
     Step("guides_match", ".guides.match", "each library's guides matched exactly against Ensembl 115's transcripts",
          args=("{organism}",), writes=("tables/guides/guides_*.tsv.gz", "tables/guides/hits_*.tsv.gz"),
          after=("guides_fetch", "arrays_fetch", "connected:fetch_support"), organisms=ORGANISMS, force="--force",
-         memory_gb=16, hours=3, measured=_MATCH),
+         memory_gb=5, hours=0.5, measured=_MATCH),
     Step("guides_units", ".guides.units", "the libraries' gene labels and their truth by the guides' sequences",
-         writes=("tables/guides/units.tsv.gz", "tables/guides/kinds.tsv"), after=("guides_match",), memory_gb=8,
-         hours=0.5, reads=_TRUTH, measured="to be measured"),
+         writes=("tables/guides/units.tsv.gz", "tables/guides/kinds.tsv"), after=("guides_match",), memory_gb=2,
+         hours=0.5, reads=_TRUTH, measured="the login node, 2026-12-01: 22 s, 0.99 GB"),
     Step("guides_routes", ".guides.routes", "the routes without IDTrack and the questions to IDTrack",
-         writes=("routes/guides.tsv.gz", "queries/guides.tsv.gz"), after=("guides_units",), memory_gb=8, hours=0.5,
-         reads=_TRUTH, measured="to be measured"),
+         writes=("routes/guides.tsv.gz", "queries/guides.tsv.gz"), after=("guides_units",), memory_gb=2, hours=0.5,
+         reads=_TRUTH, measured="the login node, 2026-12-01: 26 s, 1.08 GB"),
 ]
 
 # (pattern under raw/guides/, source, reproducible, why): the first that matches

@@ -4,8 +4,8 @@ Usage:
     python -m idtrack_reproducibility.experiments.crossmodal.arrays.match <organism> [--force]
 
 The probes of each platform (`tables/arrays/probes_<GPL>.tsv.gz`, read by `fetch`) are matched; the exact hits of
-every probe are written to `tables/arrays/hits_<GPL>.tsv.gz` (probe, strand, transcript, gene, gene biotype, primary). A platform whose hits
-exist is skipped unless `--force`.
+every probe are written to `tables/arrays/hits_<GPL>.tsv.gz` (probe, strand, transcript, gene, gene biotype,
+primary). A platform whose hits exist is skipped unless `--force`.
 """
 import argparse
 import os

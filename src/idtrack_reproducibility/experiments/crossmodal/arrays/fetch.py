@@ -15,8 +15,9 @@ column `SEQUENCE` of DNA in GEO's own platform table; and whose sequences are ke
 **Files.** The platform lists and the PACKAGES file; per chosen platform GEO's annotation file (`<GPL>.annot.gz`:
 the gene symbol and NCBI gene id of every probe set, of the file's date) and the probe sequences (the probe package's
 source tarball, or GEO's platform table); Ensembl 115's cDNA and ncRNA FASTA files of each organism with their
-CHECKSUMS (checked). The probes of every platform the rule reads are written to `tables/arrays/probes_<GPL>.tsv.gz`. Files fetched before by the trials of this task are taken in with their address, time and sha256
-(`IMPORTED`; the trials' folder is `$IDTRACK_CROSSMODAL_TRIALS`, else the address is fetched).
+CHECKSUMS (checked). The probes of every platform the rule reads are written to
+`tables/arrays/probes_<GPL>.tsv.gz`. Files fetched before by the trials of this task are taken in with their address,
+time and sha256 (`IMPORTED`; the trials' folder is `$IDTRACK_CROSSMODAL_TRIALS`, else the address is fetched).
 """
 import argparse
 import glob
@@ -261,7 +262,8 @@ def choose(organism, fetch=False, rscript=None):
         share = keyed_share(gpl, C.read_tsv(pf))
         if share < MIN_KEYED:
             skipped.append(dict(gpl=gpl, title=title, samples=samples,
-                                why=f"its probe sequences are keyed by other probe sets ({share:.3f} of the platform's)"))
+                                why=f"its probe sequences are keyed by other probe sets "
+                                    f"({share:.3f} of the platform's)"))
             continue
         chosen.append(dict(d, keyed=round(share, 4)))
     return chosen, skipped

@@ -31,8 +31,8 @@ def read(lib):
         d = _read(C.other_store(*F.AVANA[:1], "raw", F.AVANA[1]))
         d = d[d["Gene"] != ""]
         m = d["Gene"].str.extract(r"^(.*) \((\d+)\)$")
-        out = pd.DataFrame({"guide": d["sgRNA"] + "#" + d["Gene"], "symbol": m[0].fillna(d["Gene"]), "gene_id": m[1].fillna(""),
-                            "refseq": "", "sequence": d["sgRNA"]})
+        out = pd.DataFrame({"guide": d["sgRNA"] + "#" + d["Gene"], "symbol": m[0].fillna(d["Gene"]),
+                            "gene_id": m[1].fillna(""), "refseq": "", "sequence": d["sgRNA"]})
     elif lib in ("brunello", "brie"):
         d = pd.concat([_read(S.stored(TASK, p)) for p in F.library_files(lib)], ignore_index=True)
         d = d[(d["Target Gene ID"] != "") & ~d["Target Gene Symbol"].str.startswith("Non-Targeting")]

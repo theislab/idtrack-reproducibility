@@ -38,7 +38,8 @@ def platform_units(c, ncbi, near, biotype):
               for s, g in zip(a["Gene symbol"], a["Gene ID"])]
     kinds = [dict(task=TASK, table=gpl, what="probe_set_id_kind", value=k, count=v)
              for k, v in collections.Counter(C.kind(x) for x in a["ID"]).items()]
-    kinds += [dict(task=TASK, table=gpl, what="label", value=k, count=v) for k, v in collections.Counter(labels).items()]
+    kinds += [dict(task=TASK, table=gpl, what="label", value=k, count=v)
+              for k, v in collections.Counter(labels).items()]
     kinds += [dict(task=TASK, table=gpl, what=f"truth_{lab}", value=truth[i][2], count=1)
               for i, lab in zip(a["ID"], labels)]
     kinds += [dict(task=TASK, table=gpl, what="orientation", value=strand, count=1)]

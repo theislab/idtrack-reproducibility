@@ -10,22 +10,23 @@ ORGANISMS = ("homo_sapiens", "mus_musculus")
 _TRUTH = tuple(f"truth/{o}/{p}" for o in ORGANISMS for p in ("gtf", "ncbi", "core_xref")) + (
     "truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi")
 _FETCH = "the login node, 2026-12-01: 75 s with the R export of the probe packages; under 2 GB"
-_MATCH = "jobs idtrack_ms_crossmodal_arrays_match_<organism> (to be measured)"
+_MATCH = ("jobs idtrack_ms_crossmodal_arrays_match_<organism> 44139039 (human: 9 min, 4.06 GB) and 44139040 "
+          "(mouse: 4 min, 2.74 GB)")
 
 STEPS = [
     Step("arrays_fetch", ".arrays.fetch", "GEO's platform records, the platforms chosen by the rule, their annotation "
          "files and probe sequences, Ensembl 115's transcripts", args=("--rscript", "{rscript}"),
-         writes=("raw/arrays/index.tsv", "tables/arrays/probes_*.tsv.gz"), fetches=True, memory_gb=4, hours=1,
+         writes=("raw/arrays/index.tsv", "tables/arrays/probes_*.tsv.gz"), fetches=True, memory_gb=4, hours=0.5,
          measured=_FETCH),
     Step("arrays_match", ".arrays.match", "each platform's probes matched exactly against Ensembl 115's transcripts",
          args=("{organism}",), writes=("tables/arrays/hits_*.tsv.gz",), after=("arrays_fetch",),
-         organisms=ORGANISMS, force="--force", memory_gb=16, hours=3, measured=_MATCH),
+         organisms=ORGANISMS, force="--force", memory_gb=6, hours=0.5, measured=_MATCH),
     Step("arrays_units", ".arrays.units", "the probe sets with one gene id, and their truth by the probes' sequences",
-         writes=("tables/arrays/units.tsv.gz", "tables/arrays/kinds.tsv"), after=("arrays_match",), memory_gb=8,
-         hours=0.5, reads=_TRUTH, measured="to be measured"),
+         writes=("tables/arrays/units.tsv.gz", "tables/arrays/kinds.tsv"), after=("arrays_match",), memory_gb=3,
+         hours=0.5, reads=_TRUTH, measured="the login node, 2026-12-01: 43 s, 2.26 GB"),
     Step("arrays_routes", ".arrays.routes", "the routes without IDTrack and the questions to IDTrack",
-         writes=("routes/arrays.tsv.gz", "queries/arrays.tsv.gz"), after=("arrays_units",), memory_gb=8, hours=0.5,
-         reads=_TRUTH, measured="to be measured"),
+         writes=("routes/arrays.tsv.gz", "queries/arrays.tsv.gz"), after=("arrays_units",), memory_gb=2, hours=0.5,
+         reads=_TRUTH, measured="the login node, 2026-12-01: 32 s, 1.12 GB"),
 ]
 
 # (pattern under raw/arrays/, source, reproducible, why): the first that matches
