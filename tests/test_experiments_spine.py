@@ -1,0 +1,325 @@
+"""The spine of the experiments (experiments/spine.py, sources.py, fold.py): the declarations, the plan, the stamps,
+a run, a dry submission, the stale list, the manifests, the check of a store and the mirror, on small invented cases
+(no data root needed)."""
+import gzip
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+
+import pytest
+
+from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sources as SO
+from idtrack_reproducibility.experiments import spine as S
+
+
+MAIN = re.compile(r"^if __name__ == .__main__.:", re.M)
+
+
+@pytest.fixture
+def root(tmp_path, monkeypatch):
+    cfg = tmp_path / "idtrack-repro.toml"
+    cfg.write_text(f'[data]\nroot = "{tmp_path / "data"}"\n[experiments]\nlabel = "9.9.9"\n'
+                   f'graphs = "{tmp_path / "graphs"}"\n[jobs]\nname_prefix = "t_"\n')
+    monkeypatch.setenv("IDTRACK_REPRO_CONFIG", str(cfg))
+    for k in list(os.environ):
+        if k.startswith("IDTRACK_REPRO_") and k != "IDTRACK_REPRO_CONFIG":
+            monkeypatch.delenv(k)
+    CFG.reset()
+    yield tmp_path
+    CFG.reset()
+
+
+# --- the declarations of the package --------------------------------------------------------------------------
+
+
+def test_every_experiment_declares_its_steps():
+    names = S.experiment_names()
+    assert {"survey", "portal", "authority_record", "tools", "expression_twice"} <= set(names)
+    for n in names:
+        assert os.path.exists(os.path.join(S.HERE, n, "steps.py")), n
+        d = S.declaration(n)
+        assert d.STEPS and all(isinstance(s, S.Step) for s in d.STEPS), n
+        assert len({s.name for s in d.STEPS}) == len(d.STEPS), f"{n}: two steps of one name"
+        for s in d.STEPS:
+            assert s.cores >= 1 and s.memory_gb > 0 and s.hours > 0, (n, s.name)
+            assert s.measured, f"{n}:{s.name} says not where its limits come from"
+            assert s.env in S.ENVIRONMENTS or s.env in getattr(d, "ENVIRONMENTS", {}), (n, s.name, s.env)
+            for w in s.writes:
+                assert not os.path.isabs(w) or w.startswith("{"), (n, s.name, w)
+
+
+def test_every_declared_module_exists_and_every_main_is_declared():
+    us = S.units()
+    declared = {u.module for u in us.values()}
+    for m in declared:
+        p = S.module_file(m)
+        assert p, f"{m}: no such module of the package"
+        assert MAIN.search(open(p).read()), f"{m} has no __main__"
+    for n in S.experiment_names():
+        helpers = set(getattr(S.declaration(n), "HELPERS", {}))
+        d = os.path.join(S.HERE, n)
+        for f in sorted(os.listdir(d)):
+            if f.endswith(".py") and MAIN.search(open(os.path.join(d, f)).read()):
+                m = f"{S.PACKAGE}.experiments.{n}.{f[:-3]}"
+                assert m in declared or f[:-3] in helpers, f"{m} has a __main__ but no step runs it"
+
+
+def test_the_graph_has_no_cycle_and_every_after_names_a_step():
+    us = S.units()
+    order = list(us)
+    for i, u in us.items():
+        for d in u.after:
+            assert d in us and order.index(d) < order.index(i), (i, d)
+    for n in S.experiment_names():
+        names = {s.name for s in S.declaration(n).STEPS}
+        for s in S.declaration(n).STEPS:
+            for a in s.after:
+                if ":" not in a:
+                    assert a in names, (n, s.name, a)
+
+
+def test_a_package_step_waits_for_its_graphs():
+    us = S.units()
+    for i, u in us.items():
+        args = " ".join(u.step.args)
+        if "{graph}" in args or "{graph:" in args:
+            assert any(d.startswith("idtrack:graph:") for d in u.after), i
+
+
+def test_the_documents_tables_are_the_declarations():
+    assert S.doc_differences() == []
+
+
+def test_every_fetching_experiment_has_its_manifest_classified():
+    for n in S.experiment_names():
+        if not any(s.fetches for s in S.declaration(n).STEPS):
+            continue
+        rows = SO.read_manifest(n)
+        assert rows, f"{n}: no manifest experiments/{n}/sources.tsv"
+        assert set(rows[0]) == set(SO.COLUMNS)
+        for r in rows:
+            assert r["source"] and r["reproducible"] in SO.REPRODUCIBLE, (n, r["path"])
+            assert len(r["sha256"]) == 64 and int(r["bytes"]) >= 0
+
+
+def test_the_fold_is_unchanged():
+    # the values of the four definitions the experiments had before they shared one module
+    units = ([f"ENSG{i:011d}" for i in range(2000)] + [f"HGNC:{i}" for i in range(500)]
+             + [f"MGI:{i}" for i in range(500)] + ["NCBIGene:7157", "ENSMUSG00000100257"])
+    s = "".join("s" if FO.fold(u) == "sealed" else "o" for u in units)
+    assert hashlib.sha256(s.encode()).hexdigest() == "4e826c70caf054cc3414f1e3642320098b403c67d4f890b829073bf3edf49ae9"
+    assert s.count("s") == 1489
+    assert FO.fold_or_none("") == "none"
+
+
+def test_the_expression_design_names_the_shared_salt():
+    import tomllib
+    with open(os.path.join(S.HERE, "expression_twice", "thresholds.toml"), "rb") as fh:
+        assert tomllib.load(fh)["fold"]["salt"] == FO.SALT
+
+
+# --- the machinery on an invented experiment ------------------------------------------------------------------
+
+
+class _Decl:
+    PUBLISH = ["out/b.tsv"]
+    SOURCES = [("files/*", "a host", "exact", "fixed files"), ("*", "the rest", "stored", "")]
+    ENVIRONMENTS = {}
+    DISK_GB = 0.1
+
+
+def _fixture(tmp_path, monkeypatch, steps):
+    """An experiment `demo` whose steps run `fixture_steps.<module>` (written into tmp_path)."""
+    pkg = tmp_path / "mods" / "fixture_steps"
+    pkg.mkdir(parents=True)
+    (pkg / "__init__.py").write_text("")
+    (pkg / "write.py").write_text(
+        "import os, sys\n"
+        "out = sys.argv[1]\n"
+        "os.makedirs(os.path.dirname(out), exist_ok=True)\n"
+        "open(out, 'w').write(' '.join(sys.argv[2:]) + '\\n')\n"
+        "if __name__ == '__main__':\n    pass\n")
+    decl = type("D", (_Decl,), {"STEPS": steps})
+    monkeypatch.setattr(S, "experiment_names", lambda: ["demo"])
+    real = S.declaration
+    monkeypatch.setattr(S, "declaration", lambda n: decl if n == "demo" else real(n))
+    env = S._env_for
+
+    def env_for(e):
+        out = env(e)
+        out["PYTHONPATH"] = str(tmp_path / "mods") + os.pathsep + out["PYTHONPATH"]
+        return out
+
+    monkeypatch.setattr(S, "_env_for", env_for)
+    return decl
+
+
+def _steps():
+    return [
+        S.Step("a", "fixture_steps.write", "first", args=("{root}/out/a_{organism}.tsv", "{organism}"),
+               writes=("out/a_{organism}.tsv",), organisms=("pig", "cow"), measured="test"),
+        S.Step("b", "fixture_steps.write", "second", args=("{root}/out/b.tsv", "{label}"), writes=("out/b.tsv",),
+               after=("a",), package=True, measured="test", cores=2, memory_gb=3, hours=0.5),
+    ]
+
+
+def test_plan_orders_units_and_counts_limits(root, monkeypatch):
+    _fixture(root, monkeypatch, _steps())
+    us = S.units()
+    assert list(us) == ["demo:a:pig", "demo:a:cow", "demo:b"]
+    assert us["demo:b"].after == ["demo:a:pig", "demo:a:cow"]
+    t = S.totals()
+    assert t["units"] == 3 and t["core_hours"] == 1 + 1 + 1.0 and t["wall_hours"] == 1.5
+    lines = []
+    assert S.cmd_plan([], as_json=True, out=lines.append) == 0
+    plan = json.loads(lines[0])
+    assert [r["unit"] for r in plan["steps"]] == list(us) and plan["steps"][2]["package"] is True
+    md = S.markdown(["demo"], with_experiment=False)
+    assert md.splitlines()[0].startswith("| step | what | command |") and "`out/b.tsv`" in md
+
+
+def test_a_cycle_is_refused(root, monkeypatch):
+    steps = [S.Step("a", "fixture_steps.write", after=("b",), measured="t"),
+             S.Step("b", "fixture_steps.write", after=("a",), measured="t")]
+    _fixture(root, monkeypatch, steps)
+    with pytest.raises(SystemExit, match="cycle"):
+        S.units()
+
+
+def test_run_stamps_skips_and_finds_stale(root, monkeypatch):
+    _fixture(root, monkeypatch, _steps())
+    assert S.cmd_run([]) == 0
+    out = root / "data" / "experiments" / "demo"
+    assert (out / "out" / "b.tsv").read_text() == "9.9.9\n"
+    assert sorted(os.listdir(out / ".stamps")) == ["demo__a__cow.json", "demo__a__pig.json", "demo__b.json"]
+    us = S.units()
+    assert {i: S.status(u, us)[0] for i, u in us.items()} == {i: "current" for i in us}
+    lines = []
+    S.cmd_stale([], out=lines.append)
+    assert lines == ["# 0 of 3 units stale, unstamped or incomplete"]
+    # a unit whose declared arguments change is stale, and so is every unit that waits for it
+    steps = _steps()
+    steps[0] = S.Step("a", "fixture_steps.write", "first", args=("{root}/out/a_{organism}.tsv", "x"),
+                      writes=("out/a_{organism}.tsv",), organisms=("pig", "cow"), measured="test")
+    _fixture(root / "again", monkeypatch, steps)
+    us = S.units()
+    st = {i: S.status(u, us) for i, u in us.items()}
+    assert st["demo:a:pig"] == ("stale", "changed: args") and st["demo:b"][0] == "stale"
+    assert "after (demo:a:pig, demo:a:cow)" in st["demo:b"][1]
+    # an output changed after it was made
+    _fixture(root / "third", monkeypatch, _steps())
+    (out / "out" / "b.tsv").write_text("edited by hand\n")
+    us = S.units()
+    assert S.status(us["demo:b"], us) == ("stale", "demo/out/b.tsv changed after it was made")
+    # an output without a stamp
+    os.remove(out / ".stamps" / "demo__b.json")
+    assert S.status(us["demo:b"], us)[0] == "unstamped"
+
+
+def test_submit_dry_prints_a_chain(root, monkeypatch):
+    _fixture(root, monkeypatch, _steps())
+    lines = []
+    assert S.cmd_submit([], dry=True, out=lines.append) == 0
+    sb = [x for x in lines if x.startswith("sbatch")]
+    assert len(sb) == 3 and lines[-1] == "# 3 jobs (dry: nothing submitted)"
+    assert "--job-name=t_exp_demo_a_pig" in sb[0] and "--dependency" not in sb[0]
+    assert "--dependency=afterok:dry_1:dry_2" in sb[2] and "-c 2" in sb[2] and "--mem 3G" in sb[2]
+    assert "experiments run demo:b --only" in sb[2] and "-t 00:30:00" in sb[2]
+
+
+def test_publish_copies_the_headline_tables_with_provenance(root, monkeypatch):
+    _fixture(root, monkeypatch, _steps())
+    monkeypatch.setattr(S, "ROOT", str(root / "repo"))
+    S.cmd_run([])
+    assert S.cmd_publish(["demo"], out=lambda *a: None) == 0
+    pub = root / "repo" / "results" / "experiments"
+    assert (pub / "demo" / "out" / "b.tsv").read_text() == "9.9.9\n"
+    rows = (pub / "provenance.tsv").read_text().splitlines()
+    head = rows[0].split("\t")
+    r = dict(zip(head, rows[1].split("\t")))
+    assert r["unit"] == "demo:b" and r["source"] == "experiments/demo/out/b.tsv" and r["idtrack"] == "9.9.9"
+    problems = []
+    S.check_published(problems)
+    assert problems == []
+    (pub / "demo" / "out" / "b.tsv").write_text("edited\n")
+    S.check_published(problems)
+    assert problems and "edited after it was published" in problems[0][2]
+
+
+# --- manifests, the check of a store, the mirror --------------------------------------------------------------
+
+
+def _store(folder, files, unindexed=()):
+    """A named store: `files` {name: bytes} each with its request's row in index.jsonl."""
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "index.jsonl"), "a") as fh:
+        for name, body in files.items():
+            p = os.path.join(folder, name)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            open(p, "wb").write(body)
+            rid = hashlib.sha256(name.encode()).hexdigest()[:32]
+            fh.write(json.dumps(dict(request_id=rid, url=f"https://example.org/{name}", params={}, endpoint=name,
+                                     file=name, bytes=len(body), sha256=hashlib.sha256(body).hexdigest(),
+                                     asked_at="2026-11-30T10:00:00+00:00", http_status=200, error=None)) + "\n")
+    for name, body in dict(unindexed).items():
+        open(os.path.join(folder, name), "wb").write(body)
+
+
+def test_manifest_check_classes_and_mirror(root, monkeypatch):
+    _fixture(root, monkeypatch, _steps())
+    monkeypatch.setattr(SO, "HERE", str(root / "repo_experiments"))
+    os.makedirs(root / "repo_experiments" / "demo")
+    record = root / "record" / "demo" / "raw"
+    _store(str(record), {"files/a.txt": b"alpha", "files/b.txt": b"beta", "files/c.txt": b"gamma"},
+           unindexed={"COPIED.txt": b"kept by hand"})
+    assert SO.cmd_manifest("demo", str(record), out=lambda *a: None) == 0
+    rows = SO.read_manifest("demo")
+    assert {r["path"]: (r["source"], r["reproducible"]) for r in rows} == {
+        "files/a.txt": ("a host", "exact"), "files/b.txt": ("a host", "exact"), "files/c.txt": ("a host", "exact"),
+        "COPIED.txt": ("the rest", "stored")}
+    # a store fetched again: a the same, b changed at the source, c not fetched, d new
+    local = root / "data" / "experiments" / "demo" / "raw"
+    _store(str(local), {"files/a.txt": b"alpha", "files/b.txt": b"beta, revised", "files/d.txt": b"delta"})
+    got = {r["path"]: c for c, _, r in SO.compare("demo")}
+    assert got == {"files/a.txt": "same", "files/b.txt": "changed", "files/c.txt": "gone", "COPIED.txt": "gone",
+                   "files/d.txt": "new"}
+    # the mirror holds what the store lacks: c and the copy are taken from it, with c's index row
+    counts = SO.seed("demo", base=str(root / "record"), out=lambda *a: None)
+    assert counts == dict(taken=2, absent=0, differs=0, exists=0)
+    got = {r["path"]: c for c, _, r in SO.compare("demo")}
+    assert got["files/c.txt"] == "same" and got["COPIED.txt"] == "same"
+    rows = [json.loads(x) for x in open(local / "index.jsonl")]
+    assert rows[-1]["file"] == "files/c.txt" and rows[-1]["asked_at"] == "2026-11-30T10:00:00+00:00"
+    # a mirror's file whose bytes differ from the manifest is not taken
+    (local / "files" / "c.txt").unlink()
+    open(record / "files" / "c.txt", "wb").write(b"tampered")
+    (local / "index.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows[:-1]))
+    assert SO.seed("demo", base=str(root / "record"), out=lambda *a: None)["differs"] == 1
+
+
+def test_manifest_reads_a_tsv_index(root, monkeypatch):
+    _fixture(root, monkeypatch, _steps())
+    monkeypatch.setattr(SO, "HERE", str(root / "repo_experiments"))
+    os.makedirs(root / "repo_experiments" / "demo")
+    record = root / "record" / "demo" / "raw"
+    os.makedirs(record / "files")
+    open(record / "files" / "x.gz", "wb").write(gzip.compress(b"x", mtime=0))
+    sha = hashlib.sha256(open(record / "files" / "x.gz", "rb").read()).hexdigest()
+    (record / "INDEX.tsv").write_text("path\turl\tfetched_at\tstatus\tbytes\tsha256\terror\n"
+                                      f"files/x.gz\thttps://example.org/x.gz\t2026-11-30T10:00:00+00:00\tcomplete\t"
+                                      f"{os.path.getsize(record / 'files' / 'x.gz')}\t{sha}\t\n"
+                                      "files/y.gz\thttps://example.org/y.gz\t2026-11-30T10:00:01+00:00\thttp_404\t\t\t\n")
+    assert SO.cmd_manifest("demo", str(record), out=lambda *a: None) == 0
+    rows = SO.read_manifest("demo")
+    assert [(r["path"], r["index"], r["sha256"] == sha) for r in rows] == [("files/x.gz", "INDEX.tsv", True)]
+
+
+def test_the_command_group_is_wired():
+    r = subprocess.run([sys.executable, "-m", "idtrack_reproducibility.cli", "experiments", "--help"],
+                       capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=S.SRC))
+    assert r.returncode == 0 and "plan" in r.stdout and "submit" in r.stdout and "stale" in r.stdout

@@ -48,6 +48,9 @@ PUBLISH = ["score/instrument.tsv", "score/mapping_score.tsv", "score/idtrack-{la
 
 ENVIRONMENTS = {}
 
+# Modules with a `__main__` that no step runs itself: {module: what runs it}.
+HELPERS = {"idtrack_answers": "routes --idtrack runs it with IDTrack's Python (it imports nothing of this package)"}
+
 # The store (raw/ 4.2 GB), prepared/ 7.2 GB and fingerprints/ 15 GB (both rebuildable), routes and score, as measured.
 DISK_GB = 26.5
 
