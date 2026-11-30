@@ -210,7 +210,7 @@ def graph_only(task, units, lines):
     op = lines[lines["fold"] == "open"]
     i = op[op["route"] == "idtrack"].set_index(["table", "row"])
     c = op[op["route"] == co[0]].set_index(["table", "row"])
-    both = i.join(c[["answer", "class", "via"]], rsuffix="_co", how="inner")
+    both = i.join(c[["answer", "class", "via"]], suffixes=("", "_co"), how="inner")
     u = units.set_index(["table", "row"])[["id", "id_db", "id_kind", "id_status", "name"]]
     both = both.join(u, how="left").reset_index()
     keep = ["table", "row", "id", "id_db", "id_kind", "id_status", "name", "answer", "class", "near_flag",

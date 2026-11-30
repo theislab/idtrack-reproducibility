@@ -68,8 +68,9 @@ def task_block(task, t):
     if len(p):
         lines += ["", "paired (open; IDTrack minus the other, points of the share; [cluster bootstrap] [unit bootstrap])"]
         for _, x in p.iterrows():
+            reading = x["idtrack"]
             lines.append(
-                f"{x['idtrack']} - {x['other']}: n {x['units']}; right {x['right_idtrack']} vs {x['right_other']} "
+                f"{reading} - {x['other']}: n {x['units']}; right {x['right_idtrack']} vs {x['right_other']} "
                 f"= {pct(x['right_diff'])} [{pct(x['right_diff_low_cluster'])}, {pct(x['right_diff_high_cluster'])}]"
                 f" [{pct(x['right_diff_low_unit'])}, {pct(x['right_diff_high_unit'])}]; another "
                 f"{x['another_idtrack']} vs {x['another_other']} = {pct(x['another_diff'])} "
