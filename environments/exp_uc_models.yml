@@ -1,0 +1,24 @@
+# The environment of the uc_models experiment's classifier steps: CellTypist as released, with its majority voting
+# (scanpy's neighbourhood graph and Leiden clustering), run on the stored deposits
+# (idtrack_reproducibility.experiments.uc_models.classify). Every other step runs in the benchmark code's environment
+# (repro.yml); IDTrack's answers run in the tree's environment.
+#   mamba env create -p <prefix> -f environments/exp_uc_models.yml
+name: idtrack-exp-uc-models
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13.18
+  - pip
+  - pip:
+      - celltypist==1.7.1
+      - scanpy==1.13.0
+      - anndata==0.13.4
+      - scikit-learn==1.9.1
+      - leidenalg==0.12.0
+      - igraph==1.0.0
+      - numpy==2.5.4
+      - pandas==3.1.1
+      - scipy==1.18.1
+      - h5py==3.16.0
+      - pyarrow==26.0.1
+      - requests==2.34.2

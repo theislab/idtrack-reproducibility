@@ -1,0 +1,11 @@
+unit	lineage	accepted_labels
+b_cells	B	Age-associated B cells;B cells;Follicular B cells;Memory B cells;Naive B cells;Transitional B cells
+cd14_monocytes	monocyte	Classical monocytes;Monocytes;MNP;Mono-mac
+cd34	progenitor	HSC/MPP;CMP;GMP;MEMP;ELP;Early lymphoid/T lymphoid;Megakaryocyte-erythroid-mast cell progenitor;Neutrophil-myeloid progenitor
+cd4_t_helper	T_CD4	Tcm/Naive helper T cells;Tem/Effector helper T cells;Tem/Effector helper T cells PD1+;Follicular helper T cells;Type 1 helper T cells;Type 17 helper T cells;Memory CD4+ cytotoxic T cells;Regulatory T cells;Treg(diff)
+cd56_nk	NK	CD16+ NK cells;CD16- NK cells;NK cells;Transitional NK
+cytotoxic_t	T_CD8	Tcm/Naive cytotoxic T cells;Tem/Temra cytotoxic T cells;Tem/Trm cytotoxic T cells;Trm cytotoxic T cells;CD8a/a
+memory_t	T_CD4	Tcm/Naive helper T cells;Tem/Effector helper T cells;Tem/Effector helper T cells PD1+;Follicular helper T cells;Type 1 helper T cells;Type 17 helper T cells;Memory CD4+ cytotoxic T cells;Regulatory T cells;Treg(diff)
+naive_cytotoxic	T_CD8	Tcm/Naive cytotoxic T cells
+naive_t	T_CD4	Tcm/Naive helper T cells
+regulatory_t	T_CD4	Regulatory T cells;Treg(diff)

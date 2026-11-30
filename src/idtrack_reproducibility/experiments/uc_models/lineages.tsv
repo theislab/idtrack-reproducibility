@@ -1,0 +1,99 @@
+label	lineage
+Age-associated B cells	B
+Alveolar macrophages	macrophage
+B cells	B
+CD16+ NK cells	NK
+CD16- NK cells	NK
+CD8a/a	T_CD8
+CD8a/b(entry)	T_other
+CMP	progenitor
+CRTAM+ gamma-delta T cells	T_other
+Classical monocytes	monocyte
+Cycling B cells	B
+Cycling DCs	DC
+Cycling NK cells	NK
+Cycling T cells	T_other
+Cycling gamma-delta T cells	T_other
+Cycling monocytes	monocyte
+DC	DC
+DC precursor	DC
+DC1	DC
+DC2	DC
+DC3	DC
+Double-negative thymocytes	T_other
+Double-positive thymocytes	T_other
+ELP	progenitor
+ETP	progenitor
+Early MK	megakaryocyte
+Early erythroid	erythroid
+Early lymphoid/T lymphoid	progenitor
+Endothelial cells	non_immune
+Epithelial cells	non_immune
+Erythrocytes	erythroid
+Erythrophagocytic macrophages	macrophage
+Fibroblasts	non_immune
+Follicular B cells	B
+Follicular helper T cells	T_CD4
+GMP	progenitor
+Germinal center B cells	B
+Granulocytes	granulocyte
+HSC/MPP	progenitor
+Hofbauer cells	macrophage
+ILC	ILC
+ILC precursor	ILC
+ILC1	ILC
+ILC2	ILC
+ILC3	ILC
+Intermediate macrophages	macrophage
+Intestinal macrophages	macrophage
+Kidney-resident macrophages	macrophage
+Kupffer cells	macrophage
+Large pre-B cells	B
+Late erythroid	erythroid
+MAIT cells	T_other
+MEMP	progenitor
+MNP	monocyte
+Macrophages	macrophage
+Mast cells	mast
+Megakaryocyte precursor	megakaryocyte
+Megakaryocyte-erythroid-mast cell progenitor	progenitor
+Megakaryocytes/platelets	megakaryocyte
+Memory B cells	B
+Memory CD4+ cytotoxic T cells	T_CD4
+Mid erythroid	erythroid
+Migratory DCs	DC
+Mono-mac	monocyte
+Monocyte precursor	monocyte
+Monocytes	monocyte
+Myelocytes	granulocyte
+NK cells	NK
+NKT cells	T_other
+Naive B cells	B
+Neutrophil-myeloid progenitor	progenitor
+Neutrophils	granulocyte
+Non-classical monocytes	monocyte
+Plasma cells	plasma
+Plasmablasts	plasma
+Pre-pro-B cells	B
+Pro-B cells	B
+Proliferative germinal center B cells	B
+Promyelocytes	granulocyte
+Regulatory T cells	T_CD4
+Small pre-B cells	B
+T(agonist)	T_other
+Tcm/Naive cytotoxic T cells	T_CD8
+Tcm/Naive helper T cells	T_CD4
+Tem/Effector helper T cells	T_CD4
+Tem/Effector helper T cells PD1+	T_CD4
+Tem/Temra cytotoxic T cells	T_CD8
+Tem/Trm cytotoxic T cells	T_CD8
+Transitional B cells	B
+Transitional DC	DC
+Transitional NK	NK
+Treg(diff)	T_CD4
+Trm cytotoxic T cells	T_CD8
+Type 1 helper T cells	T_CD4
+Type 17 helper T cells	T_CD4
+gamma-delta T cells	T_other
+pDC	pDC
+pDC precursor	pDC
