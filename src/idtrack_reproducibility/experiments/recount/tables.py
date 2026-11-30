@@ -73,7 +73,7 @@ def write(out=None, label=None):
         for rule in ("exon50", "genebody50"):
             for a, b in S.pairs(org):
                 td = RN.truth_dir(lib, a, b, rule)
-                if not os.path.exists(os.path.join(td, f"scores{sfx}.tsv")):
+                if not all(os.path.exists(os.path.join(td, f)) for f in (f"scores{sfx}.tsv", f"paired{sfx}.tsv")):
                     continue
                 cross = S.assembly_of(org, a) != S.assembly_of(org, b)
                 key = dict(library=lib, rule=rule, a=a, b=b, across_assemblies=cross)
