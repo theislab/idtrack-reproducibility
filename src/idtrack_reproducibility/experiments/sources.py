@@ -391,7 +391,8 @@ def _mirror_index(base, rel):
 
 
 def cmd_fetch(names, compare_only=False, out=print):
-    """Seed from the mirror, run every fetching step of the experiments, then check each store against its manifest."""
+    """Seed from the mirror, run every fetching step of the experiments (with the steps they wait for, run here), then
+    check each store against its manifest."""
     from idtrack_reproducibility.experiments import spine
     status = 0
     for n in names:
@@ -401,8 +402,8 @@ def cmd_fetch(names, compare_only=False, out=print):
         if not compare_only:
             seed(n, out=out)
             fetchers = [i for i, u in spine.select([n]).items() if u.step.fetches and u.experiment == n]
-            if fetchers:
-                spine.cmd_run(fetchers, only=True)
+            if fetchers:  # with the steps they wait for (a list to fetch can be a step's output)
+                spine.cmd_run(fetchers)
         res = compare(n)
         write_check(n, res, out=out)
         if any(c in ("changed", "gone") for c, _, _ in res):
