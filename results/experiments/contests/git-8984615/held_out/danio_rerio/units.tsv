@@ -9,7 +9,7 @@ content_as_separator	content_alone	chain	61	20
 content_as_separator	content_alone	none	45	0
 nearest_place_as_separator	nearest_place	chain	1461	430
 content_and_place_differ	differ	chain	90	27
-top_score	unique_top_score	chain	345	40
+top_score	unique_top_score	chain	498	131
 top_score	unique_top_score	none	220	0
 identical_place	place_where_record_silent	chain	418	102
 record_one_successor	record_one_gene	chain	482	80

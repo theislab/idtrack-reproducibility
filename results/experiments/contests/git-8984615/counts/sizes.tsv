@@ -23,10 +23,10 @@ content_and_place_differ	differ	homo_sapiens	listed	chain	4
 content_and_place_differ	differ	homo_sapiens	listed	same	5
 content_and_place_differ	differ	homo_sapiens	retired	chain	10
 content_and_place_differ	differ	homo_sapiens	retired	same	3
-top_score	unique_top_score	homo_sapiens	listed	chain	20
-top_score	unique_top_score	homo_sapiens	listed	same	15
-top_score	unique_top_score	homo_sapiens	retired	chain	96
-top_score	unique_top_score	homo_sapiens	retired	same	26
+top_score	unique_top_score	homo_sapiens	listed	chain	130
+top_score	unique_top_score	homo_sapiens	listed	same	92
+top_score	unique_top_score	homo_sapiens	retired	chain	283
+top_score	unique_top_score	homo_sapiens	retired	same	55
 identical_place	place_where_record_silent	homo_sapiens	listed	chain	133
 identical_place	place_where_record_silent	homo_sapiens	listed	same	190
 identical_place	place_where_record_silent	homo_sapiens	retired	chain	4260
@@ -54,9 +54,9 @@ nearest_place_as_separator	nearest_place	mus_musculus	retired	chain	2373
 nearest_place_as_separator	nearest_place	mus_musculus	retired	same	16
 content_and_place_differ	differ	mus_musculus	listed	chain	378
 content_and_place_differ	differ	mus_musculus	retired	chain	221
-top_score	unique_top_score	mus_musculus	listed	chain	38
-top_score	unique_top_score	mus_musculus	retired	chain	69
-top_score	unique_top_score	mus_musculus	retired	same	4
+top_score	unique_top_score	mus_musculus	listed	chain	171
+top_score	unique_top_score	mus_musculus	retired	chain	228
+top_score	unique_top_score	mus_musculus	retired	same	20
 identical_place	place_where_record_silent	mus_musculus	listed	chain	8127
 identical_place	place_where_record_silent	mus_musculus	retired	chain	2829
 identical_place	place_where_record_silent	mus_musculus	retired	same	1
@@ -87,7 +87,7 @@ content_as_separator	content_alone	sus_scrofa	retired	same	44
 nearest_place_as_separator	nearest_place	sus_scrofa	retired	same	1309
 content_and_place_differ	differ	sus_scrofa	retired	same	66
 top_score	unique_top_score	sus_scrofa	retired	none	78
-top_score	unique_top_score	sus_scrofa	retired	same	88
+top_score	unique_top_score	sus_scrofa	retired	same	215
 identical_place	place_where_record_silent	sus_scrofa	retired	same	216
 record_one_successor	record_one_gene	sus_scrofa	retired	none	1036
 record_one_successor	record_one_gene	sus_scrofa	retired	same	163
