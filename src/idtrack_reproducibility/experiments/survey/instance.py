@@ -153,10 +153,181 @@ def compare():
     return out
 
 
+def stored(sample, name):
+    """A file of a sample from the store (the survey's, else another experiment's copy of NCBI's file server under
+    `<experiments>/<experiment>/raw/ftp.ncbi.nlm.nih.gov/...`): its bytes, or None."""
+    st = S.Store()
+    if st.has(f"{sample}/{name}"):
+        return st.read(f"{sample}/{name}")
+    base = os.path.dirname(os.path.dirname(S.raw_root()))  # <experiments>
+    rel = f"ftp.ncbi.nlm.nih.gov/geo/samples/{F.range_folder(sample)}/{sample}/suppl/{name}"
+    for exp in sorted(os.listdir(base)):
+        p = os.path.join(base, exp, "raw", rel)
+        if os.path.exists(p):
+            with open(p, "rb") as fh:
+                return fh.read()
+    return None
+
+
+def rows_of(data):
+    text = R.unpack(data).decode()
+    return [(r[0].split(".")[0], r[1] if len(r) > 1 else r[0]) for r in (x.split("\t") for x in text.splitlines() if x.strip())]
+
+
+def opening(series, samples, graph=None, organism="homo_sapiens", top=TOP):
+    """The instance's table for one series and two samples [(sample, list file, matrix file)], from stored files only:
+    each name's molecules in both (a join by name that keeps every row: a name absent from a sample counts 0 there);
+    the `top` largest differences by the absolute difference of molecules per million; one gene under two names among
+    them (judged by the rows' own gene ids); what remains joined by gene id; the whole lists joined by name and by id;
+    and, with a graph, the two lists read by IDTrack from their names alone (ids removed, no release given, each list
+    dated by itself: `uc_lists`' route `idtrack_selfdated`), judged by the rows' own gene ids, IDTrack's accuracy on
+    the rows whose gene id is of the open half (`experiments.fold`)."""
+    from idtrack_reproducibility.experiments import fold as FO
+    side = []
+    for sample, lst, mtx in samples:
+        feats = rows_of(stored(sample, lst))
+        counts = molecules(stored(sample, mtx))
+        by_name, ids_of, name_of, by_id = collections.Counter(), collections.defaultdict(set), {}, collections.Counter()
+        for k, (i, n) in enumerate(feats, 1):
+            by_name[n] += counts.get(k, 0)
+            by_id[i] += counts.get(k, 0)
+            ids_of[n].add(i)
+            name_of[i] = n
+        side.append(dict(sample=sample, feats=feats, total=sum(counts.values()), by_name=by_name, by_id=by_id,
+                         ids_of=ids_of, name_of=name_of))
+    a, b = side
+    pm = lambda x, k, key: 1e6 * x[key].get(k, 0) / x["total"]  # noqa: E731
+    names = set(a["by_name"]) | set(b["by_name"])
+    ranked = sorted(names, key=lambda n: (-abs(pm(a, n, "by_name") - pm(b, n, "by_name")), n))[:top]
+    rows_top = []
+    for n in ranked:
+        ia, ib = a["ids_of"].get(n, set()), b["ids_of"].get(n, set())
+        other = sorted({b["name_of"][i] for i in ia if i in b["name_of"] and b["name_of"][i] != n} |
+                       {a["name_of"][i] for i in ib if i in a["name_of"] and a["name_of"][i] != n})
+        ids = ia | ib
+        da, db = pm(a, n, "by_name"), pm(b, n, "by_name")
+        ida, idb = sum(pm(a, i, "by_id") for i in ids), sum(pm(b, i, "by_id") for i in ids)
+        rows_top.append(dict(name=n, molecules=[a["by_name"].get(n, 0), b["by_name"].get(n, 0)],
+                             per_million=[round(da, 1), round(db, 1)], ids=[sorted(ia), sorted(ib)],
+                             one_gene_two_names=bool(other), other_names=other,
+                             by_id_per_million=[round(ida, 1), round(idb, 1)],
+                             remains_by_id=abs(ida - idb) >= 0.5 * abs(da - db),
+                             folds=sorted({FO.fold(i) for i in ids})))
+    # the whole lists
+    whole = {}
+    for x, y, tag in ((a, b, "a_to_b"), (b, a, "b_to_a")):
+        c = collections.Counter()
+        for i, n in x["feats"]:
+            f = FO.fold(i)
+            if n in y["ids_of"]:
+                key = "meet_same_gene" if i in y["ids_of"][n] else "meet_on_another_genes_row"
+            else:
+                key = "no_partner"
+            c[f"by_name:{key}"] += 1
+            c[f"by_name:{key}:{f}"] += 1
+            k2 = "meet" if i in y["name_of"] else "no_partner"
+            c[f"by_id:{k2}"] += 1
+            c[f"by_id:{k2}:{f}"] += 1
+        whole[tag] = dict(sorted(c.items()))
+    out = dict(series=series, series_fold=AN.fold(series), samples=[(x["sample"], len(x["feats"]), x["total"]) for x in side],
+               measure="absolute difference of molecules per million, a join by name that keeps every row (a name "
+                       "absent from a sample counts 0 there)", top=rows_top,
+               one_gene_two_names=sum(1 for r in rows_top if r["one_gene_two_names"]),
+               remain_by_id=sum(1 for r in rows_top if r["remains_by_id"]),
+               remain_rule="joined by gene id over the same ids, the difference is at least half the difference by name",
+               whole_lists=whole)
+    out["dating_by_overlap"] = overlap_of(side, organism)
+    if graph:
+        out["idtrack_names_only"] = names_only(side, graph, FO, rows_top)
+    path = CE.rec(f"instance_{series}.json")
+    with open(path, "w") as fh:
+        json.dump(out, fh, indent=1, default=sorted)
+    return out
+
+
+def overlap_of(side, organism):
+    """Each list dated as every other census list is (survey.overlap: its ids and names against every release's table)."""
+    from idtrack_reproducibility.experiments.survey import overlap as OV
+    rels, ids, names, pc_ids, pc_names = OV.tables(organism)
+    out = []
+    for x in side:
+        row = dict(sample=x["sample"])
+        for kind, vals, masks, pcm in (("ids", [i for i, _ in x["feats"]], ids, pc_ids),
+                                       ("names", [n for _, n in x["feats"]], names, pc_names)):
+            d = OV.date(vals, masks, len(rels))
+            row[kind] = dict(best=rels[d["best"]], band=[rels[i] for i in d["band"]], n=d["n"],
+                             count_best=int(d["counts"][d["best"]]), coding_share=OV.coding_share(vals, pcm, d["best"]))
+        out.append(row)
+    return out
+
+
+def names_only(side, graph, FO, rows_top):
+    """IDTrack 0.1.3 on the names alone of each list (no ids, no release): `source_inference` on the distinct names,
+    the band's first release, then `convert_many` to 115 (final database `base_ensembl_gene`, inferred links allowed),
+    as `uc_lists`' route `idtrack_selfdated`."""
+    from idtrack import API
+    api = API.load(graph)
+    ans = []
+    for x in side:
+        names = list(dict.fromkeys(n for _, n in x["feats"]))
+        si = api.source_inference(names, mode="release")
+        rel = int(sorted(si.band)[0])
+        res = api.convert_many(names, from_release=rel, to_release=115, final_database="base_ensembl_gene")
+        by = {}
+        for q, r in zip(names, res):
+            by[q] = frozenset(t.split(".")[0] for t in r.targets()) if r.status != "error" else frozenset()
+        ans.append(dict(band=sorted(int(o) for o in si.band), read_at=rel, by=by))
+    a, b = side
+    c = collections.Counter()
+    # rows of A against rows of B, by IDTrack's answers; right when the two rows' own gene ids are the same
+    b_by_answer = collections.defaultdict(set)
+    for i, n in b["feats"]:
+        for g in ans[1]["by"].get(n, ()):
+            b_by_answer[g].add(i)
+    for i, n in a["feats"]:
+        f = FO.fold(i)
+        got = ans[0]["by"].get(n, frozenset())
+        partners = set().union(*(b_by_answer[g] for g in got)) if got else set()
+        if not got:
+            key = "no_answer"
+        elif not partners:
+            key = "no_partner"
+        elif i in partners and len(got) == 1:
+            key = "meet_same_gene"
+        elif i in partners:
+            key = "meet_same_gene_among_several"
+        else:
+            key = "meet_on_another_genes_row"
+        if key != "no_answer" and not partners and i in b["name_of"]:
+            key = "no_partner_though_the_gene_is_there"
+        c[f"{key}"] += 1
+        c[f"{key}:{f}"] += 1
+    pairs = [r for r in rows_top if r["one_gene_two_names"]]
+    read_as_one = 0
+    for r in pairs:
+        n = r["name"]
+        ga = ans[0]["by"].get(n) or frozenset().union(*(ans[0]["by"].get(o, frozenset()) for o in r["other_names"]))
+        gb = ans[1]["by"].get(n) or frozenset().union(*(ans[1]["by"].get(o, frozenset()) for o in r["other_names"]))
+        read_as_one += int(bool(ga) and ga == gb)
+    open_rows = {k.split(":")[0]: v for k, v in c.items() if k.endswith(":open")}
+    return dict(dating=[dict(band=x["band"], read_at=x["read_at"]) for x in ans], rows_a_to_b=dict(sorted(c.items())),
+                open_half=open_rows, pairs_one_gene_two_names=len(pairs), pairs_read_as_one_gene=read_as_one,
+                rule="a row of the first list meets the rows of the second whose names IDTrack reads to a gene it reads "
+                     "the first row's name to; right when those rows carry the first row's own gene id")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("step", choices=["choose", "fetch", "compare"])
+    ap.add_argument("step", choices=["choose", "fetch", "compare", "opening"])
+    ap.add_argument("--series")
+    ap.add_argument("--sample", action="append", default=[], help="sample:list file:matrix file (twice)")
+    ap.add_argument("--graph", default=None)
+    ap.add_argument("--organism", default="homo_sapiens")
     a = ap.parse_args(argv)
+    if a.step == "opening":
+        out = opening(a.series, [tuple(x.split(":")) for x in a.sample], a.graph, a.organism)
+        print(json.dumps({k: v for k, v in out.items() if k != "top"}, default=sorted)[:4000])
+        return 0
     print(json.dumps({"choose": choose, "fetch": fetch, "compare": compare}[a.step](), default=str)[:3000])
     return 0
 

@@ -13,6 +13,8 @@ Definitions (each number of the output says its n and its unit):
   earliest where tied), or, mixed, the most common best of its lists.
 - **Age** on the day of deposit: months from the month of the series' release (Ensembl's release dates) to the month
   of its first public date; also to its submission date (the SOFT file's `!Series_submission_date`).
+- **Weights**: none: the census takes the universe in a seeded random order, so the series done at any moment are an
+  equal-probability sample of it and every series weighs the same.
 - **Intervals**: a share's 95 % Wilson interval (the census taken as a draw of the process that makes deposits); a
   median's 95 % percentile interval from 2,000 bootstrap resamples of series (seed `SEED`).
 - **States a release** (a pattern that reads a release: Ensembl, GENCODE, a GTF's or an FTP address's release, an
@@ -380,7 +382,10 @@ def part_age(srel, series_by, stated_by, rdates, readmonths):
                without_embargo_over_12_months=median_ci([x["age"] for x in rows_ if x["embargo_months"] is not None
                                                          and x["embargo_months"] <= 12]),
                embargo_over_12_months=wilson(sum(1 for x in rows_ if (x["embargo_months"] or 0) > 12), len(rows_)))
-    out["by_year"] = {y: median_ci([x["age"] for x in rows_ if x["year"] == y]) for y in sorted({x["year"] for x in rows_})}
+    out["by_year"] = {y: years(median_ci([x["age"] for x in rows_ if x["year"] == y])) for y in sorted({x["year"] for x in rows_})}
+    out["to_submission_by_year"] = {y: years(median_ci([x["age_submitted"] for x in rows_ if x["year"] == y
+                                                        and x["age_submitted"] is not None]))
+                                    for y in sorted({x["year"] for x in rows_})}
     out["by_organism"] = {o: median_ci([x["age"] for x in rows_ if x["organism"] == o])
                           for o in sorted({x["organism"] for x in rows_})}
     out["by_release"] = {r: median_ci([x["age"] for x in rows_ if x["release"] == r])
@@ -933,6 +938,8 @@ def part_front(series_by, stated_by, lists, ov_all, ov, srel, key_series, key_of
     out["forms_by_series"] = {f: halves(dict(forms_by), lambda v, f=f: f in v)
                               for f in ("ids_and_symbols", "ids_only", "symbols_only", "another_catalog", "unread")}
     out["forms_lists"] = dict(collections.Counter(list_form(l) for l in lists if not l.get("problem")))
+    out["no_gene_ids"] = halves(dict(forms_by), lambda v: not v & {"ids_and_symbols", "ids_only"})
+    out["no_means_to_know_the_release"] = None  # filled below from the statements
     # 3 and 6. whose date it is; the assembly
     st = {a: s for a, s in stated_by.items() if a in series_by and s.get("stated") is not None}
     out["statements"] = dict(states_release=halves(st, lambda s: classify_statement(s) == "states_release"),
@@ -940,6 +947,7 @@ def part_front(series_by, stated_by, lists, ov_all, ov, srel, key_series, key_of
                              assembly_only=halves(st, lambda s: classify_statement(s) == "neither" and bool(s.get("assemblies"))),
                              names_an_assembly=halves(st, lambda s: bool(s.get("assemblies"))),
                              nothing=halves(st, lambda s: classify_statement(s) == "neither" and not s.get("assemblies")))
+    out["no_means_to_know_the_release"] = halves(st, lambda s: classify_statement(s) == "neither")
     names = {}
     for k, ser in key_series.items():
         if len(ser) >= PA.SHARED:
