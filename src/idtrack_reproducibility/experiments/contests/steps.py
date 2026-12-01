@@ -23,8 +23,10 @@ STEPS = [
                "--expression", EXPRESSION, "--idtrack-path", "{idtrack_path}"),
          writes=(REFERENCE + ".tsv.gz", REFERENCE + "_listed.tsv", REFERENCE + "_forks.tsv", REFERENCE + "_census.json"),
          after=("expression_twice:score",), reads=("experiments/recount/truth",), organisms=ORGANISMS,
-         package=True, env="idtrack", force="--force", cores=1, memory_gb=12, hours=4,
-         measured="not yet measured: the limits of the first jobs"),
+         package=True, env="idtrack", force="--force", cores=1, memory_gb=4.2, hours=1.6,
+         measured="human 47:37 and 3.3 GB at most, mouse 31:50 and 2.3 GB, pig 5:24 and 1.1 GB, rhesus 5:49 and 1.1 GB, "
+                  "cynomolgus 2:13 and 0.6 GB (idtrack_ms_wp11_exp_contests_reference_<organism>, jobs 44142612 to "
+                  "44142616)"),
     Step("counts", ".counts", "where each statement can speak, the sizes of the contests, the contested, the forks",
          args=("--label", "{label}") + _EVERY,
          writes=tuple(f"{{label}}/counts/{c}.tsv" for c in COUNTS), after=("reference",), package=True,
