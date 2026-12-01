@@ -495,3 +495,27 @@ def test_scheme_readings_come_from_the_measured_schemes_alone():
     assert SC.readings("XY12", schemes) == []  # a scheme resting on one identifier reads nothing
     assert SC.readings("LOCUS", schemes) == [] and SC.form("NM_000546.6") == "NM_#"
     assert SC.scheme_class("LOC1", schemes)[0] == "EntrezGene"
+
+
+def test_a_contest_asking_a_forbidden_cell_computes_nothing_in_it(tmp_path):
+    """Identical place within one assembly judged by sequence: every unit is dropped as a forbidden cell."""
+    opened, _ = _units(40)
+    seq = TR.Table("sequence", {(u, 3, 9): TR.Truth("one", "P", u) for u in opened}, collections.Counter())
+    reference = {"org": []}
+    for u in opened:
+        x = _reference_unit(u, [], [])
+        x["votes"], x["place"] = {}, ["P"]
+        reference["org"].append(x)
+    spec = dict(CT.CONTESTS["identical_place_where_record_silent"], truths={"same": {"same": ("sequence",)}},
+                no_bar=(), agreement={})
+    out, listed = CT.run_contest("t", spec, reference, {("sequence", "org"): seq}, "cmd", "commit", "label")
+    cell = next(r for r in out if r["truth"] == "sequence")
+    assert cell["dropped_forbidden_cell"] == 40 and cell["judged"] == 0 and not listed
+
+
+def test_one_unit_per_gene_at_its_earliest_release_read():
+    t = TR.Table("molecules", {("G", 5, 9): TR.Truth("one", "X", "G"), ("G", 7, 9): TR.Truth("one", "X", "G")},
+                 collections.Counter())
+    members = [(_reference_unit("G", ["B"], ["C"], read=r, kind="listed"), "C", ["B"], ()) for r in (3, 7, 5)]
+    (kept,) = CT._dedupe_earliest(members, t)
+    assert kept[0]["read"] == 5
