@@ -28,6 +28,7 @@ HOSTS = {
     "www.informatics.jax.org": 1.0,    # MGI's reports
     "ftp.ncbi.nlm.nih.gov": 1.0,       # NCBI Gene's files
     "bioconductor.org": 1.0,           # Bioconductor's annotation packages (NCBI Gene's table at each release)
+    "zfin.org": 2.0,                   # the zebrafish committee's downloads
 }
 SOURCES_COLUMNS = ["url", "what", "asked_at", "bytes", "sha256", "last_modified", "http_status", "file", "error"]
 

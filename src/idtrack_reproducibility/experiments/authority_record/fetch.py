@@ -12,6 +12,9 @@ Usage: python -m idtrack_reproducibility.experiments.authority_record.fetch [lis
   archive's README;
 - `vgnc`: VGNC's gene sets of the organisms the truth store lacks (pig), as listed;
 - `mgi`: the index page of MGI's reports (what MGI publishes; the reports themselves are in the truth store);
+- `zfin`: the zebrafish committee's current files, for the organism held out for every rule of place: its gene records
+  paired with Ensembl's genes (`ensembl_1_to_1.txt`: ZFIN stores only the one-to-one associations) and its former
+  identifiers with the current ones they were merged into (`zdb_history.txt`);
 - `bioc`: the dated source of names before HGNC's archive begins (and the only dated one for mouse, whose committee
   keeps no archive): NCBI keeps no dated copies of its gene table (`gene/DATA/ARCHIVE/` holds `gene2sts`,
   `gene2unigene`, `gene2vega` only), but Bioconductor has packaged NCBI Gene's table of each organism at every one of
@@ -45,6 +48,7 @@ BIOC_RELEASES = ["2.0", "2.1", "2.2", "2.3", "2.4", "2.5", "2.6", "2.7", "2.8", 
                  "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22"]
 BIOC_PACKAGES = ("org.Hs.eg.db", "org.Mm.eg.db")
 MGI_INDEX = "https://www.informatics.jax.org/downloads/reports/index.html"
+ZFIN = ("https://zfin.org/downloads/ensembl_1_to_1.txt", "https://zfin.org/downloads/zdb_history.txt")
 
 
 def list_url(prefix, token=None):
@@ -139,6 +143,18 @@ def mgi(polite, dry=False, log=print):
         log(f"mgi: index {row.get('bytes')} bytes {row.get('error') or ''}")
 
 
+def zfin(polite, dry=False, log=print):
+    """ZFIN's current files: each asked once, added to the store, never over a stored file."""
+    if dry:
+        log(f"zfin: {ZFIN}")
+        return ZFIN
+    st = S.store("zfin")
+    for url in ZFIN:
+        row = S.download(st, url, "ZFIN " + url.rsplit("/", 1)[-1], polite)
+        log(f"zfin: {url} {row.get('bytes')} bytes {row.get('error') or ''}")
+    return ZFIN
+
+
 def bioc_versions(packages_text):
     """{package: version} of the org packages a `PACKAGES` index lists."""
     out, cur = {}, None
@@ -191,6 +207,8 @@ def main(argv=None):
             bioc(polite, a.dry)
         elif step == "mgi":
             mgi(polite, a.dry)
+        elif step == "zfin":
+            zfin(polite, a.dry)
         else:
             raise SystemExit(f"unknown step {step}")
 
