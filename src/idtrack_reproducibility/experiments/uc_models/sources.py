@@ -218,6 +218,7 @@ def model_name(row):
 SCGPT_INSTRUCTIONS = [
     "https://raw.githubusercontent.com/bowang-lab/scGPT/main/README.md",
     "https://raw.githubusercontent.com/bowang-lab/scGPT/main/pyproject.toml",
+    "https://raw.githubusercontent.com/bowang-lab/scGPT/main/poetry.lock",
     "https://pypi.org/pypi/scgpt/json",
     "https://pypi.org/pypi/cell-gears/json",
 ]
