@@ -16,7 +16,10 @@ UNIVERSE_DAY = "2026-11-30"  # the survey's universe of GEO series the deposits 
 FT_CORES = 8
 FT_PREPARE_GB, FT_PREPARE_H, FT_PREPARE_MEASURED = 9.3, 0.5, ("idtrack_ms_gpu_models_exp_uc_models_finetune_prepare "
                                                    "(44149973): 7:14 minutes, 7.4 GiB at most")
-FT_TRAIN_GB, FT_TRAIN_H, FT_TRAIN_MEASURED = 48, 4, "not yet measured"
+FT_TRAIN_GB, FT_TRAIN_H, FT_TRAIN_MEASURED = 15, 4.5, (
+    "the pilot (idtrack_ms_gpu_models_pilot, 44150719; `finetune pilot --epochs 2` on one A100 80GB, quality of service "
+    "gpu_priority): 455 s per epoch, 181 s for the test evaluation, about 610 s of loading; a run of 15 epochs about 2.1 "
+    "hours; 16.4 GB of GPU memory and 12.0 GiB of host memory at most")
 FT_EVAL_GB, FT_EVAL_H, FT_EVAL_MEASURED = 16, 1, "not yet measured"
 
 STEPS = [
