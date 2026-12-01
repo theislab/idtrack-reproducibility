@@ -4,6 +4,7 @@ graph layer and nothing else, so the tests need no IDTrack; it holds what today'
 transcripts whose id changes, the records of other databases) so that the code for both is tested before the graphs
 that fill them exist."""
 import collections
+import dataclasses
 import gzip
 import hashlib
 import os
@@ -316,11 +317,11 @@ def test_a_forbidden_cell_cannot_be_computed(truth, statement, relation, how):
         MX.judge(truth, statement, relation, how)
 
 
-def test_place_through_a_chain_by_sequence_is_said_and_alone_is_agreement_only():
-    assert MX.judge("sequence", "place", "chain", "selecting") == MX.SAME_NOTION
+def test_place_through_a_chain_by_sequence_is_agreement_only():
     with pytest.raises(MX.ForbiddenCell):
-        MX.judge("sequence", "place", "chain", "alone")
-    assert MX.judge("sequence", "place", "chain", "alone", use=MX.AGREEMENT) == MX.AGREEMENT
+        MX.judge("sequence", "place", "chain")
+    assert MX.judge("sequence", "place", "chain", use=MX.AGREEMENT) == MX.AGREEMENT
+    assert MX.judge("committees", "place", "chain") == MX.ACCURACY
     for t in MX.TRUTHS:
         assert MX.judge(t, "record") == MX.ACCURACY and MX.judge(t, "content") == MX.ACCURACY
     assert MX.judge("committees", "place", "same") == MX.ACCURACY
@@ -374,36 +375,42 @@ def _units(n):
 def _reference_unit(gene, record, content, read=3, target=9, relation="same", own=False, kind="retired"):
     u = CT.Unit(gene_id=gene, read=read, target=target, relation=relation, own_listed=own, set=kind,
                 record=record, content=content, candidates=[], place=[], keys=[], first_reach=[],
-                votes={g: 2 for g in content}, nearest={}, top=("one_gene", None))
+                votes={g: 2 for g in content}, nearest={}, top=("one_gene", None), place_compared="1")
     return u
+
+
+def _sequence_table(tmp_path, opened, sealed=(), gene="C", name="sequence.tsv.gz"):
+    header = ["gene_id", "release", "target", "roles", "region", "lineage", "fold", "class", "named"]
+    rows = [dict(gene_id=u, release=3, target=9, roles="retired", region="primary", lineage=u, fold="open",
+                 **{"class": "one"}, named=gene) for u in opened]
+    rows += [dict(gene_id=u, release=3, target=9, roles="retired", region="primary", lineage=u, fold="sealed",
+                  **{"class": "INVALID"}, named="SEALED_GENE") for u in sealed]
+    path = os.path.join(tmp_path, name)
+    _write(path, header, rows)
+    return TR.sequence(path, 9)
+
+
+def _run(name, reference, tables, lineages=None):
+    return CT.run_contest(CT.BY_NAME[name], reference, tables, lineages or {}, "cmd", "commit", "label")
 
 
 def test_a_sealed_unit_cannot_reach_a_contest(tmp_path):
     """Sealed rows of a truth are never read beyond their unit and never reach a contest's table or its listing."""
     opened, sealed = _units(40)
-    header = ["gene_id", "release", "target", "roles", "region", "lineage", "fold", "class", "named"]
-    rows = [dict(gene_id=u, release=3, target=9, roles="retired", region="primary", lineage=u, fold="open",
-                 class_="one", named="C") for u in opened]
-    rows += [dict(gene_id=u, release=3, target=9, roles="retired", region="primary", lineage=u, fold="sealed",
-                  class_="INVALID", named="SEALED_GENE") for u in sealed]
-    for r in rows:
-        r["class"] = r.pop("class_")
-    path = os.path.join(tmp_path, "sequence.tsv.gz")
-    _write(path, header, rows)
-    table = TR.sequence(path, 9)
+    table = _sequence_table(tmp_path, opened, sealed)
     assert set(k[0] for k in table.rows) == set(opened) and table.sealed == {(u, 3, 9) for u in sealed}
     assert all(t.gene != "SEALED_GENE" for t in table.rows.values())
     assert table.counts["sealed"] == 40 and table.counts["open"] == 40
     reference = {"org": [_reference_unit(u, ["B"], ["C"]) for u in opened + sealed]}
-    spec = dict(CT.CONTESTS["content_against_record"])
-    out, listed = CT.run_contest("content_against_record", spec, reference, {("sequence", "org"): table},
-                                 "cmd", "commit", "label")
-    cell = next(r for r in out if r["truth"] == "sequence" and r["cls"] == "id_retired")
-    assert cell["dropped_sealed"] == 40 and cell["judged"] == 40 and cell["challenger_right"] == 40
+    out, listed = _run("content_against_retired_record", reference, {("sequence", "org"): table})
+    cell = next(r for r in out["same"] if r["truth"] == "sequence")
+    assert cell["dropped_sealed"] == 40 and cell["judged"] == 40 and cell["right"] == 40
+    assert cell["record_lacks_truth"] == 40 and cell["lineages"] == 40 and cell["lineage_low"] == 1.0
     assert not {r["gene_id"] for r in listed} & set(sealed) and len(listed) == CT.LISTED
     assert "SEALED_GENE" not in repr(out) + repr(listed)
-    total = next(r for r in out if r["organism"] == "all" and r["cls"] == "id_retired")
-    assert total["outcome_0.90"] == "decides" and total["outcome_0.95"] == "tie"
+    total = next(r for r in out["same"] if r["organism"] == "all")
+    assert total["outcome_0.90"] == "decides" and total["outcome_0.95"] == "tie" and total["word"] == "content"
+    assert total["kind"] == CT.CHALLENGER
 
 
 def test_a_stored_fold_that_says_sealed_is_obeyed(tmp_path):
@@ -416,43 +423,98 @@ def test_a_stored_fold_that_says_sealed_is_obeyed(tmp_path):
     assert not t.rows and t.counts["fold_disagrees"] == 1
 
 
+def test_the_named_duplicate_is_the_rule_and_the_wider_one_is_printed_beside(tmp_path):
+    opened, _ = _units(3)
+    header = ["gene_id", "fold", "last_release", "retired", "reference_at_last", "committee", "d_id", "a_id"] + [
+        f"{x}_{c}" for x in "da" for c in ("status", "gene", "gene_alive", "coexist", "coexist_named")]
+    base = dict(last_release=3, retired=1, reference_at_last=1, committee="HGNC", d_id="", a_status="approved",
+                a_gene="X.1", a_gene_alive=1, fold="open")
+    rows = [dict(base, gene_id="G1", a_id=opened[0], a_coexist=1, a_coexist_named=1),
+            dict(base, gene_id="G2", a_id=opened[1], a_coexist=1, a_coexist_named=0),
+            dict(base, gene_id="G3", a_id=opened[2], a_coexist=0, a_coexist_named=0)]
+    path = os.path.join(tmp_path, "ensembl_ids_org.tsv.gz")
+    _write(path, header, rows)
+    named, wider = TR.committees(path, 9, "named"), TR.committees(path, 9, "any")
+    assert set(k[0] for k in named.rows) == {"G2", "G3"} and set(k[0] for k in wider.rows) == {"G3"}
+    assert named.get(("G3", 3, 9)).gene == "X" and TR.committee_database(path) == "HGNC"
+
+
 # --- the contests' classes ---------------------------------------------------------------------------------------
 
 
 def test_classes_of_the_contests():
-    u = _reference_unit("G1", ["B"], ["C"], own=True)
-    assert CT.content_against_record(u)[:3] == ("id_listed", "C", ["B"])
-    assert CT.content_against_record(_reference_unit("G1", ["B"], ["C"], relation="chain")) is None
+    u = _reference_unit("G1", ["G1"], ["C"], own=True)
+    assert CT.first_exception(u)[:3] == ("id_listed", "C", ["G1"])
+    assert CT.content_against_retired_record(u) is None
     fork = _reference_unit("G2", ["B", "C"], [])
+    fork["votes"] = {}
     fork["nearest"] = {"B": "identical", "C": "overlap"}
-    assert CT.separation_among_successors(fork)[:3] == ("by_nearest_place", "B", ["B", "C"])
+    assert CT.nearest_place_as_separator(fork)[:3] == ("nearest_place", "B", ["B", "C"])
+    assert CT.content_as_separator(fork) is None
     fork["votes"] = {"C": 3, "B": 1}
-    assert CT.separation_among_successors(fork)[:3] == ("content_and_place_differ", "C", ["B"])
+    assert CT.content_and_place_differ(fork)[:3] == ("differ", "C", ["B"])
+    assert CT.content_as_separator(fork)[:2] == ("as_worded", "C")  # as the rule words it, whatever place says
+    assert CT.nearest_place_as_separator(fork)[:2] == ("nearest_place", "B")
+    fork["nearest"] = {}
+    assert CT.content_as_separator(fork)[:2] == ("content_alone", "C")
     tie = _reference_unit("G3", ["B", "C"], [])
-    tie["votes"], tie["top"] = {}, ("top", "C")
-    assert CT.top_score_of_a_fork(tie)[:2] == ("unique_top_score", "C")
+    tie["votes"], tie["top"] = {"C": 4}, ("top", "C")
+    assert CT.top_score(tie)[:2] == ("unique_top_score", "C")  # content no longer separates
     silent = _reference_unit("G4", [], [], relation="chain")
     silent["votes"], silent["place"] = {}, ["P"]
-    assert CT.identical_place_where_record_silent(silent)[:2] == ("chain", "P")
+    assert CT.identical_place(silent)[:2] == ("place_where_record_silent", "P")
     first = _reference_unit("G5", [], ["N"])
     first["first_reach"] = ["H"]
-    assert CT.holder_at_target_against_first_holder(first)[:3] == ("retired", "H", ["N"])
+    assert CT.first_holder(first)[:3] == ("retired", "H", ["N"])
     d2 = _reference_unit("G6", ["B"], ["C"])
     d2["keys"] = ["C"]
-    assert CT.content_and_second_origin_against_record(d2)[:2] == ("with_keys", "C")
+    assert CT.second_origin(d2)[:2] == ("with_keys", "C")
+    assert CT.record_one_successor(d2)[:2] == ("record_one_gene", "B")
 
 
-def test_a_contest_under_thirty_units_keeps_its_default(tmp_path):
-    opened, _ = _units(10)
-    path = os.path.join(tmp_path, "s.tsv.gz")
-    _write(path, ["gene_id", "release", "target", "roles", "region", "lineage", "fold", "class", "named"],
-           [dict(gene_id=u, release=3, target=9, roles="retired", region="primary", lineage=u, fold="open",
-                 **{"class": "one"}, named="C") for u in opened])
-    reference = {"org": [_reference_unit(u, ["B"], ["C"]) for u in opened]}
-    out, _ = CT.run_contest("content_against_record", CT.CONTESTS["content_against_record"], reference,
-                            {("sequence", "org"): TR.sequence(path, 9)}, "cmd", "commit", "label")
-    total = next(r for r in out if r["organism"] == "all" and r["cls"] == "id_retired")
-    assert total["outcome_0.90"] == "not_run" and total["judged"] == 10
+def test_every_outcome_is_by_relation_and_a_cell_needs_its_own_thirty_units(tmp_path):
+    opened, _ = _units(50)
+    table = _sequence_table(tmp_path, opened)
+    reference = {"org": [_reference_unit(u, ["B"], ["C"], relation="chain" if i < 40 else "same")
+                         for i, u in enumerate(opened)]}
+    out, _ = _run("content_against_retired_record", reference, {("sequence", "org"): table})
+    assert set(out) == set(CT.RELATIONS)
+    same = next(r for r in out["same"] if r["organism"] == "all")
+    assert same["judged"] == 10 and same["outcome_0.90"] == "not_run" and same["word"] == "record"
+    chain = next(r for r in out["chain"] if r["organism"] == "all")
+    assert chain["word"] == "record"  # the rule is bound to one assembly: no bar carries it across
+
+
+def test_a_rule_in_force_is_measured_and_printed_held_to_the_bar(tmp_path):
+    opened, _ = _units(40)
+    table = _sequence_table(tmp_path, opened)
+    reference = {"org": []}
+    for u in opened:
+        x = _reference_unit(u, ["B", "C"], [])
+        x["votes"], x["nearest"] = {"C": 2}, {}
+        reference["org"].append(x)
+    out, _ = _run("content_as_separator", reference, {("sequence", "org"): table})
+    total = next(r for r in out["same"] if r["organism"] == "all")
+    assert total["kind"] == CT.RULE and total["word"] == "no" and total["as_challenger_0.90"] == "decides"
+    assert total["cls"] == "content_alone"
+
+
+def test_place_through_a_chain_is_judged_by_the_committees_and_the_sequence_agrees(tmp_path):
+    opened, _ = _units(40)
+    seq = _sequence_table(tmp_path, opened, gene="P")
+    com = TR.Table("committees", {(u, 3, 9): TR.Truth("one", "P", u) for u in opened}, collections.Counter())
+    reference = {"org": []}
+    for u in opened:
+        x = _reference_unit(u, [], [], relation="chain")
+        x["votes"], x["place"] = {}, ["P"]
+        reference["org"].append(x)
+    out, _ = _run("identical_place", reference, {("sequence", "org"): seq, ("committees", "org"): com})
+    rows = {r["truth"]: r for r in out["chain"] if r["organism"] == "org"}
+    assert rows["sequence"]["use"] == MX.LABELS[MX.AGREEMENT] and "cell_0.90" not in rows["sequence"]
+    assert rows["committees"]["use"] == MX.LABELS[MX.ACCURACY]
+    total = next(r for r in out["chain"] if r["organism"] == "all")
+    assert total["word"] == "yes" and total["as_challenger_0.90"] == "decides"
+    assert next(r for r in out["none"] if r["organism"] == "all")["word"] == "cannot speak"
 
 
 def test_keys_against_shared_identifiers_reads_the_open_half_only(tmp_path):
@@ -506,26 +568,59 @@ def test_a_contest_asking_a_forbidden_cell_computes_nothing_in_it(tmp_path):
         x = _reference_unit(u, [], [])
         x["votes"], x["place"] = {}, ["P"]
         reference["org"].append(x)
-    spec = dict(CT.CONTESTS["identical_place_where_record_silent"], truths={"same": {"same": ("sequence",)}},
-                no_bar=(), agreement={})
-    out, listed = CT.run_contest("t", spec, reference, {("sequence", "org"): seq}, "cmd", "commit", "label")
-    cell = next(r for r in out if r["truth"] == "sequence")
+    spec = dataclasses.replace(CT.BY_NAME["identical_place"], truths={"same": ("sequence",)}, no_bar=())
+    out, listed = CT.run_contest(spec, reference, {("sequence", "org"): seq}, {}, "cmd", "commit", "label")
+    cell = next(r for r in out["same"] if r["truth"] == "sequence")
     assert cell["dropped_forbidden_cell"] == 40 and cell["judged"] == 0 and not listed
-    spec = dict(spec, truths={"same": {"chain": ("committees",)}})
-    tables = {("committees", "org"): TR.Table("committees", dict(seq.rows), collections.Counter())}
-    out, _ = CT.run_contest("t", spec, reference, tables, "cmd", "commit", "label")
-    cell = next(r for r in out if r["truth"] == "committees")
-    assert cell["dropped_judged_by_another_truth"] == 40 and cell["dropped_forbidden_cell"] == 0
 
 
 def test_one_unit_per_gene_at_its_earliest_release_read():
     t = TR.Table("molecules", {("G", 5, 9): TR.Truth("one", "X", "G"), ("G", 7, 9): TR.Truth("one", "X", "G")},
                  collections.Counter())
     members = [(_reference_unit("G", ["B"], ["C"], read=r, kind="listed"), "C", ["B"], ()) for r in (3, 7, 5)]
-    (kept,) = CT._dedupe_earliest(members, t)
+    (kept,) = CT.dedupe_earliest(members, t)
     assert kept[0]["read"] == 5
 
 
 def test_a_contest_not_run_says_why_even_without_a_unit():
-    out, listed = CT.run_contest("scheme_rules", CT.CONTESTS["scheme_rules"], {"org": []}, {}, "cmd", "c", "l")
-    assert listed == [] and any(r["organism"] == "all" and r["note"].startswith("not run") for r in out)
+    out, listed = _run("scheme_rules", {"org": []}, {})
+    assert listed == [] and all(any(r["organism"] == "all" and r["note"].startswith("not run") for r in rows)
+                                for rows in out.values())
+
+
+def test_the_lineage_interval_widens_where_units_cluster():
+    lo1, _ = BAR.lineage_interval([(f"L{i}", i % 10 != 0) for i in range(100)])
+    lo2, _ = BAR.lineage_interval([(f"L{i // 10}", i < 90) for i in range(100)])
+    assert lo2 < lo1 and BAR.lineage_interval([]) != BAR.lineage_interval([("a", 1)])
+
+
+# --- the tables --------------------------------------------------------------------------------------------------
+
+
+def test_the_tables_from_made_up_units(tmp_path):
+    from idtrack_reproducibility.experiments.contests import tables as TB
+
+    opened, _ = _units(6)
+    com = TR.Table("committees", {(u, 3, 9): TR.Truth("one", "B", u) for u in opened}, collections.Counter())
+    reference = {"org": []}
+    for i, u in enumerate(opened):
+        x = _reference_unit(u, ["B", "C"], [], relation="chain")
+        x["votes"], x["nearest"], x["top"] = {}, {"B": "identical"}, ("top", "C" if i < 4 else "B")
+        reference["org"].append(x)
+    (paired,) = TB.right_copy_paired(reference, {("committees", "org"): com})
+    assert (paired["place_exact"], paired["score_exact"], paired["place_exact_score_not"],
+            paired["score_exact_place_not"], paired["record_set_expected_right"]) == (6, 2, 4, 0, 3.0)
+    one = {"org": [_reference_unit(u, ["B"], ["B"] if i % 2 else ["X"], relation="chain") for i, u in enumerate(opened)]}
+    rows = TB.record_one_successor(one, {("committees", "org"): com})
+    by = {r["content"]: (r["judged"], r["record_right"]) for r in rows}
+    assert by == {"the record's gene": (3, 3), "another gene": (3, 3)}
+    speaks = {r["first_speaks"]: r for r in TB.first_speaks(reference, {("committees", "org"): com})}
+    assert speaks["record_several"]["committees_right"] == 3.0
+    # the detector: two listed ids, one whose molecules moved to the gene content names, one that stayed
+    mol = TR.Table("molecules", {("G1", 3, 9): TR.Truth("one", "N", "G1"), ("G2", 3, 9): TR.Truth("one", "G2", "G2")},
+                   collections.Counter())
+    listed = {"org": [_reference_unit("G1", ["G1"], ["N"], own=True, kind="listed"),
+                      _reference_unit("G2", ["G2"], ["G2"], own=True, kind="listed")]}
+    det = {r["statements"]: r for r in TB.first_exception_detector(listed, {("molecules", "org"): mol})}
+    assert det["flagged"]["moved_to_the_gene_content_names"] == 1 and det["not_flagged"]["stayed"] == 1
+    assert TB.flag_class(_reference_unit("G3", ["G3"], ["G3", "N"], own=True)) == "equal_votes"

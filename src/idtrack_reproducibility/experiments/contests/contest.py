@@ -1,22 +1,26 @@
-"""Step `contests`: the contests, each judged on the open half of each truth by the one bar (docs/experiments/contests.md).
+"""Step `contests`: the rules in force measured and the challengers judged by the one bar, on the open half of each
+truth, per relation of the assemblies (docs/experiments/contests.md).
 
     python -m idtrack_reproducibility.experiments.contests.contest --label <label> --organism <o> [--organism ...]
         --sequence <sequence products folder> --committees <committees tables folder>
-        --molecules <recount truth folder> --expression <expression truth table>
+        --molecules <recount truth folder> --expression <expression truth table> [--truth <truth store>] [--sizes-only]
 
 Reads the reference's rows (`<experiments>/contests/<label>/reference/<organism>.tsv.gz`) and the truths, through
 `truths.py` alone (the fold applied there, before any row is joined to a unit); asks `matrix.judge` before a truth
 judges a statement; writes under `<experiments>/contests/<label>/`:
 
-- `outcomes/<contest>.tsv`: per class of the contest, per organism and truth, the units, what was dropped and why,
-  the judged discordant units, the challenger right with its Wilson interval, and the outcome at each bar; a row
-  `all` per class with the outcome over every organism, the default, the command and the commits;
-- `sizes.tsv`: the table of the statements against sequence that sizes the others (the first contest);
-- `listed/<contest>.tsv`: ten judged units per class, chosen by a seeded hash of the unit, with both sides and the truth;
-- `matrix.tsv`: which truth may judge which statement.
+- `outcomes/<contest>_<relation>.tsv`, one per contest and relation of the assemblies (`same`, one assembly; `chain`,
+  through Ensembl's chain; `none`, a change with no chain): per class, organism and truth the units, what was dropped
+  and why, the judged units, the side's share right with Wilson's interval and an interval by lineage, the units
+  whose record does not hold the truth's gene; then a row `all` per class with the kind of row (a rule in force,
+  measured; a challenger at the bar), the word the engine copies, the outcome of the bar, the judges, the command and
+  the commit;
+- `listed/<contest>.tsv`: ten judged units per class, chosen by a seeded hash of the unit;
+- `sizes.tsv`, `matrix.tsv`, `truths.tsv`, and the tables of `tables.py`.
 """
 import argparse
 import csv
+import dataclasses
 import gzip
 import hashlib
 import os
@@ -31,6 +35,9 @@ from idtrack_reproducibility.experiments.contests import truths as TR
 SEED = "contests-2026-12-01"  # the seed of the listed units: the ten smallest hashes of `SEED:organism:unit`
 LISTED = 10
 MODULE = "idtrack_reproducibility.experiments.contests.contest"
+RELATIONS = ("same", "chain", "none")
+RULE, CHALLENGER = "rule in force, measured", "challenger at the bar"
+WIDER = "committees_any_duplicate"  # printed beside the committees wherever they judge
 
 
 # --- the reference's rows ----------------------------------------------------------------------------------------
@@ -73,17 +80,19 @@ def read_reference(path):
     return units
 
 
-# --- rule B: separation among the genes the record names ---------------------------------------------------------
+# --- rule B's steps among the genes the record names --------------------------------------------------------------
 
 
-def separate_by_content(u, among):
+def content_selects(u, among):
+    """The one gene of `among` with the most votes of content, or None."""
     v = {g: u["votes"].get(g, 0) for g in among}
     top = max(v.values(), default=0)
     hit = [g for g, n in v.items() if n == top and top > 0]
     return hit[0] if len(hit) == 1 else None
 
 
-def separate_by_place(u, among):
+def place_selects(u, among):
+    """The one gene of `among` in the nearest class of place (identical; half; overlap), or None."""
     for k in ("identical", "half", "overlap"):
         hit = [g for g in among if u["nearest"].get(g) == k]
         if hit:
@@ -91,69 +100,98 @@ def separate_by_place(u, among):
     return None
 
 
-def separate_by_keys(u, among):
+def keys_select(u, among):
     hit = [g for g in among if g in set(u["keys"])]
     return hit[0] if len(hit) == 1 else None
 
 
-# --- the classes of each contest: (class, challenger gene, default genes, statements judged) ----------------------
+# --- the classes: each returns None (not in the class) or (class, the side judged, the other side, statements) ----
 #
-# A class function takes a unit and returns None (not in the class) or (class name, challenger, default, sides), where
-# `sides` lists the (statement, how) of the two sides for the matrix; `how` for place: `selecting` or `alone`.
+# The side judged is the challenger's gene for a challenger, the rule's answer for a rule in force; `statements` lists
+# the statements the matrix must allow the truth to judge (place through a chain needs no `how`).
 
 
-def content_against_record(u):
-    """Content against the gene record within one assembly: the record names one gene, content names one other."""
-    if u["relation"] != "same" or len(u["record"]) != 1 or len(u["content"]) != 1 or u["content"] == u["record"]:
+def first_exception(u):
+    """An id listed at the release read and at the target: the record names the id, content names one other gene."""
+    if not u["own_listed"] or len(u["record"]) != 1 or len(u["content"]) != 1 or u["content"] == u["record"]:
         return None
-    cls = "id_listed" if u["own_listed"] else "id_retired"
-    return cls, u["content"][0], u["record"], (("content", None), ("record", None))
+    return "id_listed", u["content"][0], u["record"], ("content", "record")
 
 
-def holder_at_target_against_first_holder(u):
-    """A retired id whose first holder after its last release, walked by its record, reaches one gene of the target
-    and the holder at the target (content) names one other."""
+def content_against_retired_record(u):
+    """An id the target no longer lists: the record names one gene, content names one other."""
+    if u["own_listed"] or len(u["record"]) != 1 or len(u["content"]) != 1 or u["content"] == u["record"]:
+        return None
+    return "id_retired", u["content"][0], u["record"], ("content", "record")
+
+
+def first_holder(u):
+    """A retired id whose first holder after its last release, walked by its record, reaches one gene and the holder
+    at the target (content) names one other. The challenger: the first holder."""
     if u["set"] != "retired" or len(u["first_reach"]) != 1 or len(u["content"]) != 1 or u["first_reach"] == u["content"]:
         return None
-    return "retired", u["first_reach"][0], u["content"], (("content", None), ("content", None))
+    return "retired", u["first_reach"][0], u["content"], ("content",)
 
 
-def separation_among_successors(u):
-    """The record names several genes: separated by content, by nearest place, and where the two differ."""
+def content_as_separator(u):
+    """Rule B's step of content, as the rule words it: the record names several genes and content names exactly one of
+    them (`as_worded`); apart, the units where the nearest place selects none (`content_alone`)."""
     if u["set"] != "retired" or len(u["record"]) < 2:
         return None
-    among = u["record"]
-    c, p = separate_by_content(u, among), separate_by_place(u, among)
-    if c and p and c != p:
-        return "content_and_place_differ", c, [p], (("content", None), ("place", "selecting"))
-    if c:
-        return "by_content", c, among, (("content", None), ("record", None))
-    if p:
-        return "by_nearest_place", p, among, (("place", "selecting"), ("record", None))
-    return None
+    c = content_selects(u, u["record"])
+    if not c:
+        return None
+    return ("as_worded" if place_selects(u, u["record"]) else "content_alone"), c, u["record"], ("content", "record")
 
 
-def top_score_of_a_fork(u):
-    """The record names several genes that nothing separates; the unique highest score inside one fork."""
+def nearest_place_as_separator(u):
+    """The record names several genes and the nearest place selects exactly one of them, whatever content says."""
     if u["set"] != "retired" or len(u["record"]) < 2:
         return None
-    among = u["record"]
-    if separate_by_content(u, among) or separate_by_place(u, among) or separate_by_keys(u, among):
+    p = place_selects(u, u["record"])
+    if not p:
+        return None
+    return "nearest_place", p, u["record"], ("place", "record")
+
+
+def content_and_place_differ(u):
+    """Content and the nearest place each select one of the record's genes and they differ. Challenger: content."""
+    if u["set"] != "retired" or len(u["record"]) < 2:
+        return None
+    c, p = content_selects(u, u["record"]), place_selects(u, u["record"])
+    if not (c and p and c != p):
+        return None
+    return "differ", c, [p], ("content", "place")
+
+
+def top_score(u):
+    """The record names several genes that neither the nearest place nor keys separates, reached through one fork
+    whose highest score is unique. Challenger: Ensembl's score."""
+    if u["set"] != "retired" or len(u["record"]) < 2:
+        return None
+    if place_selects(u, u["record"]) or keys_select(u, u["record"]):
         return None
     status, gene = u["top"]
     if status != "top":
         return None
-    return "unique_top_score", gene, among, (("record", None), ("record", None))
+    return "unique_top_score", gene, u["record"], ("record",)
 
 
-def identical_place_where_record_silent(u):
-    """Record and content name no gene of the target; the gene at the identical place names one."""
+def identical_place(u):
+    """Record and content name no gene of the target; the identical place names one."""
     if u["record"] or u["content"] or len(u["place"]) != 1 or u["own_listed"]:
         return None
-    return u["relation"], u["place"][0], [], (("place", "alone"),)
+    return "place_where_record_silent", u["place"][0], [], ("place",)
 
 
-def content_and_second_origin_against_record(u):
+def record_one_successor(u):
+    """A retired id whose record names one gene: rule A's answer."""
+    if u["set"] != "retired" or len(u["record"]) != 1:
+        return None
+    return "record_one_gene", u["record"][0], [], ("record",)
+
+
+def second_origin(u):
     """The record names one gene; content and a second origin (identical place or keys) name one other."""
     if len(u["record"]) != 1 or len(u["content"]) != 1 or u["content"] == u["record"]:
         return None
@@ -161,66 +199,266 @@ def content_and_second_origin_against_record(u):
     second = [k for k in ("place", "keys") if u[k] == [c]]
     if not second:
         return None
-    return "with_" + "_and_".join(second), c, u["record"], (("content", None), ("record", None))
+    return "with_" + "_and_".join(second), c, u["record"], ("content", "record")
 
 
-def keys_where_record_and_content_silent(u):
-    """Record and content silent; keys name one gene (the comparator, the released link through a shared identifier,
-    is read from stored answers when the contest is run)."""
+def keys_where_silent(u):
     if u["record"] or u["content"] or len(u["keys"]) != 1:
         return None
-    return u["relation"], u["keys"][0], [], (("keys", "other"),)
+    return "keys", u["keys"][0], [], ("keys",)
 
 
-# --- the contests: what each compares, its truths per relation, its default ---------------------------------------
+def no_unit(u):
+    return None
 
-CONTESTS = {
-    "content_against_record": dict(
-        what="content against the gene record, one assembly (the id listed; the id retired)",
-        cls=content_against_record, challenger="content", default="the record stands, contested",
-        truths={"id_listed": {"same": ("molecules", "expression")},
-                "id_retired": {"same": ("sequence", "molecules", "expression")}},
-        sets={"molecules": "listed", "expression": "listed", "sequence": "retired"}, run=True),
-    "holder_at_target_against_first_holder": dict(
-        what="the holder at the target against the first holder (the challenger)",
-        cls=holder_at_target_against_first_holder, challenger="first holder", default="the holder at the target",
-        truths={"retired": {r: ("sequence", "committees") for r in ("same", "chain", "none")}},
-        sets={"sequence": "retired", "committees": "retired"}, run=True),
-    "separation_among_successors": dict(
-        what="separation among recorded successors: by content, by nearest place, and where the two differ",
-        cls=separation_among_successors, challenger="the separating kind (content where the two differ)",
-        default="a tie of the record's genes (where the two differ: a tie of the two)",
-        truths={c: {"chain": ("sequence",), "none": ("sequence",), "same": ("committees",)}
-                for c in ("by_content", "by_nearest_place", "content_and_place_differ")},
-        sets={"sequence": "retired", "committees": "retired"}, run=True),
-    "top_score_of_a_fork": dict(
-        what="the unique top score of a fork where nothing separates (Ensembl's score as the challenger)",
-        cls=top_score_of_a_fork, challenger="the unique top score", default="a tie of the record's genes",
-        truths={"unique_top_score": {r: ("sequence",) for r in ("same", "chain", "none")}},
-        sets={"sequence": "retired"}, run=True),
-    "identical_place_where_record_silent": dict(
-        what="identical place where the record and the content are silent",
-        cls=identical_place_where_record_silent, challenger="identical place", default="decides",
-        truths={"same": {"same": ("committees", "expression")},
-                "chain": {"chain": ("committees", "molecules", "expression")}},
-        agreement={"chain": ("sequence",)}, no_bar=("same",),
-        sets={"committees": "retired", "molecules": "listed", "expression": "listed", "sequence": "retired"}, run=True),
-    "content_and_second_origin_against_record": dict(
-        what="content and a second origin against the record", cls=content_and_second_origin_against_record,
-        challenger="content with a second origin", default="the record stands, contested",
-        truths={}, sets={}, run=False, waits="the second origin of keys: graph format 7"),
-    "keys_against_shared_identifiers": dict(
-        what="keys at the target against the released links through a shared identifier, record and content silent",
-        cls=keys_where_record_and_content_silent, challenger="keys",
-        default="the shared identifiers stay one release as a labelled last kind",
-        truths={}, sets={}, run=False, waits="the keys: graph format 7 (`shared_identifiers` runs it then)"),
-    "scheme_rules": dict(
-        what="a string read as the identifier its form embeds, by the schemes the graph measures",
-        cls=lambda u: None, challenger="the scheme's reading", default="read",
-        truths={}, sets={}, run=False,
-        waits="the schemes of graph format 7's record and the readings that read them (`schemes.py`); its judge is "
-              "the association catalogue's lead variants"),
-}
+
+# --- the contests ------------------------------------------------------------------------------------------------
+
+_BOTH = ("sequence", "committees")
+_PLACE_SAME = ("committees", "expression")
+_PLACE_CHAIN = ("committees", "molecules", "expression")
+
+
+@dataclasses.dataclass
+class Contest:
+    name: str
+    what: str
+    kind: str  # RULE or CHALLENGER
+    cls: object
+    truths: dict  # {relation: truths judging accuracy}
+    words: dict  # {relation: a word, or {bar outcome: word} for a challenger}
+    side: str  # what is judged: the challenger, or the rule's answer
+    default: str
+    sets: dict = dataclasses.field(default_factory=dict)  # {truth: the set of units it judges}
+    agreement: dict = dataclasses.field(default_factory=dict)  # {relation: truths printed as agreement}
+    no_bar: tuple = ()  # relations reported without a bar
+    as_challenger: bool = False  # a rule in force also printed held to the bar as a challenger
+    run: bool = True
+    waits: str = ""
+
+
+def _bar_words(decides, tie, default):
+    return {"decides": decides, "tie": tie, "default": default, "not_run": default}
+
+
+_RETIRED = dict(sequence="retired", committees="retired", molecules="listed", expression="listed")
+CONTESTS = [
+    Contest("first_exception", "content against the gene record, the id listed: an id still listed at the target "
+            "whose transcripts of the release read are mostly another gene's", CHALLENGER, first_exception,
+            {"same": ("molecules", "expression"), "chain": ("molecules",)},
+            {"same": _bar_words("holder", "tie", "record"), "chain": "record", "none": "record"},
+            "the gene that holds the transcripts", "the record stands, contested", sets=dict(_RETIRED)),
+    Contest("content_against_retired_record", "content against the gene record, the id retired", CHALLENGER,
+            content_against_retired_record, {"same": ("sequence", "molecules", "expression")},
+            {"same": _bar_words("content", "tie", "record"), "chain": "record", "none": "record"},
+            "the gene content names", "the record stands, contested", sets=dict(_RETIRED)),
+    Contest("first_holder", "the holder at the target against the first holder", CHALLENGER, first_holder,
+            {r: _BOTH for r in RELATIONS}, {r: _bar_words("first", "tie", "target") for r in RELATIONS},
+            "the first holder, walked by its record", "the holder at the target", sets=dict(_RETIRED)),
+    Contest("content_as_separator", "separation among recorded successors by content", RULE, content_as_separator,
+            {r: _BOTH for r in RELATIONS}, {r: "no" for r in RELATIONS}, "content's gene",
+            "a tie of the record's genes", sets=dict(_RETIRED), as_challenger=True),
+    Contest("nearest_place_as_separator", "separation among recorded successors by the nearest place", RULE,
+            nearest_place_as_separator, {"same": ("committees",), "chain": ("committees", "molecules")},
+            {"same": "yes", "chain": "yes", "none": "cannot speak"}, "the gene at the nearest place",
+            "a tie of the record's genes", sets=dict(_RETIRED), agreement={"chain": ("sequence",)}, as_challenger=True),
+    Contest("content_and_place_differ", "content and the nearest place each select a recorded successor and differ",
+            CHALLENGER, content_and_place_differ, {"same": ("committees",), "chain": ("committees",)},
+            {"same": _bar_words("content", "tie", "tie"), "chain": _bar_words("content", "tie", "tie"),
+             "none": "cannot arise"}, "content's gene (the place's gene is the other side)",
+            "a tie of the two, the place's gene first", sets=dict(_RETIRED), agreement={"chain": ("sequence",)}),
+    Contest("top_score", "the unique top score of a fork where nothing separates", CHALLENGER, top_score,
+            {r: _BOTH for r in RELATIONS}, {r: _bar_words("score", "tie", "no") for r in RELATIONS},
+            "Ensembl's unique top score", "a tie of the record's genes", sets=dict(_RETIRED)),
+    Contest("identical_place", "identical place where the record and the content are silent", RULE, identical_place,
+            {"same": _PLACE_SAME, "chain": _PLACE_CHAIN}, {"same": "yes", "chain": "yes", "none": "cannot speak"},
+            "the gene at the identical place", "no answer", sets=dict(_RETIRED), agreement={"chain": ("sequence",)},
+            no_bar=("same",), as_challenger=True),
+    Contest("record_one_successor", "the record's one successor (rule A)", RULE, record_one_successor,
+            {r: _BOTH for r in RELATIONS}, {r: "record" for r in RELATIONS}, "the record's gene", "",
+            sets=dict(_RETIRED)),
+    Contest("second_origin_against_record", "content and a second origin against the record", CHALLENGER,
+            second_origin, {}, {r: "record" for r in RELATIONS}, "content's gene", "the record stands, contested",
+            run=False, waits="the second origin of keys: graph format 7"),
+    Contest("keys_against_shared_identifiers", "keys at the target against the released links through a shared "
+            "identifier, record and content silent", CHALLENGER, keys_where_silent, {},
+            {r: "shared_identifiers_stay" for r in RELATIONS}, "keys",
+            "the shared identifiers stay one release as a labelled last kind", run=False,
+            waits="the keys: graph format 7 (`keys_against_shared_identifiers` runs it then)"),
+    Contest("scheme_rules", "a string read as the identifier its form embeds, by the schemes the graph measures",
+            CHALLENGER, no_unit, {}, {r: "read" for r in RELATIONS}, "the scheme's reading", "read", run=False,
+            waits="the schemes of graph format 7's record and the readings that read them (`schemes.py`); its judge "
+                  "is the association catalogue's lead variants"),
+]
+BY_NAME = {c.name: c for c in CONTESTS}
+
+
+# --- judging -----------------------------------------------------------------------------------------------------
+
+
+def evaluate(members, truth, judge_cell, lineage):
+    """Judge class members [(unit, side, other)] against one truth (open rows only): counts, the judged rows, and
+    [(lineage, right)] for the interval by lineage."""
+    c, judged, clusters = Counter(), [], []
+    for u, side, other in members:
+        c["units"] += 1
+        reason = judge_cell(u)
+        if reason:
+            c[reason] += 1
+            continue
+        if u.key in truth.sealed:
+            c["dropped_sealed"] += 1
+            continue
+        t = truth.get(u.key)
+        if t is None:
+            c["dropped_no_truth"] += 1
+            continue
+        if t.kind == "several":
+            c["dropped_truth_several"] += 1
+            continue
+        if t.kind == "none":
+            c["dropped_truth_none"] += 1
+            continue
+        c["judged"] += 1
+        right = t.gene == side
+        c["right"] += int(right)
+        c["other_right_expected"] += BAR.score(other, t.gene)[0]
+        c["neither"] += int(not right and t.gene not in other)
+        c["record_lacks_truth"] += int(t.gene not in u["record"])
+        judged.append((u, side, other, t))
+        clusters.append((lineage.get(u["gene_id"], u["gene_id"]), right))
+    return c, judged, clusters
+
+
+def dedupe_earliest(members, truth):
+    """One unit per gene id: the earliest release read among the class members the truth holds a row for (sealed rows
+    counted as held), else the earliest release read."""
+    best = {}
+    for m in members:
+        u = m[0]
+        held = u.key in truth.rows or u.key in truth.sealed
+        rank = (not held, u["read"])
+        if u["gene_id"] not in best or rank < best[u["gene_id"]][0]:
+            best[u["gene_id"]] = (rank, m)
+    return [m for _, m in best.values()]
+
+
+def commit_of(path):
+    try:
+        head = subprocess.run(["git", "-C", path, "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True)
+        dirty = subprocess.run(["git", "-C", path, "status", "--porcelain", "--", "src"], capture_output=True, text=True)
+        return head.stdout.strip() + ("+changes" if dirty.stdout.strip() else "") if head.returncode == 0 else "unknown"
+    except OSError:
+        return "unknown"
+
+
+DROPS = ("dropped_forbidden_cell", "dropped_judged_by_another_truth", "dropped_sealed", "dropped_no_truth",
+         "dropped_truth_several", "dropped_truth_none")
+
+
+def _word(spec, relation, outcome):
+    w = spec.words.get(relation, "")
+    return w.get(outcome, "") if isinstance(w, dict) else w
+
+
+def run_contest(spec, reference, tables, lineages, command, commit, label):
+    """{relation: rows of its outcome file} and the listed units of one contest."""
+    members = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))  # relation -> class -> organism -> [...]
+    for org, units in reference.items():
+        for u in units:
+            found = spec.cls(u)
+            if found:
+                cls, side, other, statements = found
+                members[u["relation"]][cls][org].append((u, side, other, statements))
+    out, listed = {}, []
+    for rel in RELATIONS:
+        rows = []
+        classes = sorted(members[rel]) or ["-"]
+        for cls in classes:
+            cells, cells_wide = [], []
+            accuracy = spec.truths.get(rel, ())
+            agreement = spec.agreement.get(rel, ())
+            names = list(accuracy) + [t for t in agreement if t not in accuracy]
+            if "committees" in accuracy:
+                names.append(WIDER)
+            for org in sorted(reference):
+                ms = members[rel][cls].get(org, [])
+                if not spec.run or not names:
+                    rows.append(dict(contest=spec.name, relation=rel, cls=cls, organism=org, truth="", units=len(ms),
+                                     note=("not run: " + spec.waits) if not spec.run else "no truth judges this relation"))
+                    continue
+                for tname in names:
+                    table = tables.get((tname, org))
+                    if table is None or (not table.rows and not table.sealed):
+                        continue
+                    base = "committees" if tname == WIDER else tname
+                    use = MX.AGREEMENT if tname in agreement and tname not in accuracy else MX.ACCURACY
+                    pool = [m for m in ms if m[0]["set"] == spec.sets.get(base, "retired")]
+
+                    def cell(u, statements=None, base=base, use=use, by={id(m[0]): m[3] for m in pool}):
+                        for st in by[id(u)]:
+                            how = "other" if st == "keys" else None
+                            if MX.allowed(base, st, u["relation"] if st == "place" else None, how, use) is None:
+                                return "dropped_forbidden_cell"
+                        return None
+
+                    if base in ("molecules", "expression"):
+                        pool = dedupe_earliest(pool, table)
+                    c, judged, clusters = evaluate([m[:3] for m in pool], table, cell, lineages.get(org, {}))
+                    n, right = c["judged"], c["right"]
+                    lo, hi = BAR.wilson(right, n)
+                    blo, bhi = BAR.lineage_interval(clusters, seed=f"{spec.name}:{rel}:{cls}:{org}:{tname}")
+                    row = dict(contest=spec.name, relation=rel, cls=cls, organism=org, truth=tname, use=MX.LABELS[use],
+                               units=len(pool), **{k: c[k] for k in DROPS}, judged=n, right=right,
+                               other_right=round(c["other_right_expected"], 2), neither=c["neither"],
+                               record_lacks_truth=c["record_lacks_truth"], share=round(right / n, 4) if n else "",
+                               low=round(lo, 4) if n else "", high=round(hi, 4) if n else "",
+                               lineage_low=round(blo, 4) if n else "", lineage_high=round(bhi, 4) if n else "",
+                               lineages=len({x for x, _ in clusters}))
+                    barred = use == MX.ACCURACY and rel not in spec.no_bar and tname != WIDER
+                    if barred and (spec.kind == CHALLENGER or spec.as_challenger):
+                        for b in BAR.BARS:
+                            row[f"cell_{b:.2f}"] = BAR.outcome([(right, n)], bar=b)
+                        cells.append((right, n))
+                    elif tname == WIDER:
+                        row["note"] = "printed beside: the wider rule for duplicates"
+                    elif use == MX.AGREEMENT:
+                        row["note"] = "agreement of two alignments, never accuracy"
+                    elif rel in spec.no_bar:
+                        row["note"] = "reported without a bar"
+                    rows.append(row)
+                    if tname != WIDER:
+                        for u, side, other, t in judged:
+                            h = hashlib.sha256(f"{SEED}:{org}:{u['gene_id']}:{u['read']}:{u['target']}".encode()).hexdigest()
+                            listed.append(((rel, cls), (h, tname), dict(
+                                contest=spec.name, relation=rel, cls=cls, organism=org, truth=tname, use=MX.LABELS[use],
+                                gene_id=u["gene_id"], read=u["read"], target=u["target"], side=side,
+                                other=";".join(other), truth_gene=t.gene, truth_detail=t.detail,
+                                record=";".join(u["record"]), content=";".join(u["content"]),
+                                votes=";".join(f"{g}:{k}" for g, k in sorted(u["votes"].items())),
+                                place=";".join(u["place"]))))
+            total = dict(contest=spec.name, relation=rel, cls=cls, organism="all", truth="all", kind=spec.kind,
+                         judged=sum(n for _, n in cells), right=sum(r for r, _ in cells),
+                         cells_with_30=sum(1 for _, n in cells if n >= BAR.MIN_UNITS))
+            if spec.run and (spec.kind == CHALLENGER or spec.as_challenger) and rel not in spec.no_bar:
+                prefix = "outcome" if spec.kind == CHALLENGER else "as_challenger"
+                for b in BAR.BARS:
+                    total[f"{prefix}_{b:.2f}"] = BAR.outcome(cells, bar=b) if cells else "not_run"
+            outcome = total.get("outcome_0.90", "not_run")
+            total.update(word=_word(spec, rel, outcome), judges=";".join(spec.truths.get(rel, ())),
+                         agreement=";".join(spec.agreement.get(rel, ())), side=spec.side, default=spec.default,
+                         command=command, commit=commit, label=label)
+            if not spec.run:
+                total["note"] = "not run: " + spec.waits
+            elif spec.kind == RULE:
+                total["note"] = "a rule in force: its word is the reading of the shares measured above"
+            rows.append(total)
+        out[rel] = rows
+    chosen = []
+    for key in sorted({k for k, _, _ in listed}):
+        hs = sorted(((h, r) for k, h, r in listed if k == key), key=lambda x: x[0])
+        chosen += [r for _, r in hs[:LISTED]]
+    return out, chosen
 
 
 # --- keys against the released links through a shared identifier: its own rule ----------------------------------
@@ -248,14 +486,14 @@ def released_shared_identifier_answers(path, keys):
 
 
 def keys_against_shared_identifiers(reference, sequence_tables, released):
-    """Where record and content are silent, keys against the released links through a shared identifier, by sequence:
-    right, another gene and none for each (an answer of several genes by the one scoring rule). The links are deleted
-    when, in every organism with at least `bar.MIN_UNITS` judged units, keys give at least nine tenths of their right
-    answers and no more wrong ones. `released`: {organism: {(gene id, release): genes}}."""
+    """Where record and content are silent, keys against the released links through a shared identifier, by sequence,
+    per organism and relation: right, another gene and none for each (an answer of several genes by the one scoring
+    rule). The links are deleted when, in every cell with at least `bar.MIN_UNITS` judged units, keys give at least
+    nine tenths of their right answers and no more wrong ones. `released`: {organism: {(gene id, release): genes}}."""
     rows, verdicts = [], []
     for org, units in sorted(reference.items()):
         table = sequence_tables.get(org)
-        c = Counter()
+        cs = defaultdict(Counter)
         for u in units:
             if u["set"] != "retired" or u["record"] or u["content"]:
                 continue
@@ -265,171 +503,23 @@ def keys_against_shared_identifiers(reference, sequence_tables, released):
             if t is None or t.kind != "one":
                 continue
             MX.judge("sequence", "keys", how="other")
+            c = cs[u["relation"]]
             c["judged"] += 1
             for side, genes in (("keys", u["keys"]), ("shared", released.get(org, {}).get((u["gene_id"], u["read"]), []))):
                 right, wrong, none = BAR.score(genes, t.gene)
                 c[f"{side}_right"] += right
                 c[f"{side}_another_gene"] += wrong
                 c[f"{side}_none"] += none
-        row = dict(organism=org, **{k: round(v, 2) for k, v in c.items()})
-        if c["judged"] >= BAR.MIN_UNITS:
-            ok = c["keys_right"] >= 0.9 * c["shared_right"] and c["keys_another_gene"] <= c["shared_another_gene"]
-            row["verdict"] = "keys_suffice" if ok else "shared_identifiers_stay"
-            verdicts.append(ok)
-        rows.append(row)
+        for rel, c in sorted(cs.items()):
+            row = dict(organism=org, relation=rel, **{k: round(v, 2) for k, v in c.items()})
+            if c["judged"] >= BAR.MIN_UNITS:
+                ok = c["keys_right"] >= 0.9 * c["shared_right"] and c["keys_another_gene"] <= c["shared_another_gene"]
+                row["verdict"] = "keys_suffice" if ok else "shared_identifiers_stay"
+                verdicts.append(ok)
+            rows.append(row)
     outcome = ("not_run" if not verdicts else
                "delete_shared_identifiers" if all(verdicts) else "keep_shared_identifiers_one_release")
     return rows, outcome
-
-
-def evaluate(units, truth, judge_cell):
-    """Judge class members against one truth (open rows only): counts, and the judged rows."""
-    c, judged = Counter(), []
-    for u, challenger, default in units:
-        c["units"] += 1
-        reason = judge_cell(u)
-        if reason:
-            c[reason] += 1
-            continue
-        if u.key in truth.sealed:
-            c["dropped_sealed"] += 1
-            continue
-        t = truth.get(u.key)
-        if t is None:
-            c["dropped_no_truth"] += 1
-            continue
-        if t.kind == "several":
-            c["dropped_truth_several"] += 1
-            continue
-        if t.kind == "none":
-            c["dropped_truth_none"] += 1
-            continue
-        c["judged"] += 1
-        right_c = t.gene == challenger
-        right_d = BAR.score(default, t.gene)[0]
-        c["challenger_right"] += int(right_c)
-        c["default_right_expected"] += right_d
-        c["neither"] += int(not right_c and t.gene not in default)
-        judged.append((u, challenger, default, t))
-    return c, judged
-
-
-def _dedupe_earliest(members, truth):
-    """One unit per gene id: the earliest release read among the class members the truth holds a row for (sealed rows
-    counted as held), else the earliest release read."""
-    best = {}
-    for m in members:
-        u = m[0]
-        held = u.key in truth.rows or u.key in truth.sealed
-        g = u["gene_id"]
-        rank = (not held, u["read"])
-        if g not in best or rank < best[g][0]:
-            best[g] = (rank, m)
-    return [m for _, m in best.values()]
-
-
-def commit_of(path):
-    try:
-        head = subprocess.run(["git", "-C", path, "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True)
-        dirty = subprocess.run(["git", "-C", path, "status", "--porcelain", "--", "src"], capture_output=True, text=True)
-        return head.stdout.strip() + ("+changes" if dirty.stdout.strip() else "") if head.returncode == 0 else "unknown"
-    except OSError:
-        return "unknown"
-
-
-def run_contest(name, spec, reference, tables, command, commit, label):
-    """Rows of the outcome table and the listed units of one contest."""
-    rows, listed = [], []
-    members = defaultdict(lambda: defaultdict(list))  # cls -> organism -> [(unit, challenger, default, sides)]
-    for org, units in reference.items():
-        for u in units:
-            found = spec["cls"](u)
-            if found:
-                cls, ch, de, sides = found
-                members[cls][org].append((u, ch, de, sides))
-    classes = sorted(set(members) | set(spec["truths"])) or ["all"]  # a contest with no unit today still says so
-    for cls in classes:
-        cells = []
-        relations = spec["truths"].get(cls, {})
-        agreement = spec.get("agreement", {}).get(cls, ())
-        for org in sorted(reference):
-            ms = members[cls].get(org, [])
-            size = dict(all=len(ms), retired=sum(1 for m in ms if m[0]["set"] == "retired"),
-                        listed=sum(1 for m in ms if m[0]["set"] == "listed"))
-            truth_names = sorted({t for ts in relations.values() for t in ts} | set(agreement))
-            if not spec["run"] or not truth_names:
-                rows.append(dict(contest=name, cls=cls, organism=org, truth="", use="", units=size["all"],
-                                 units_retired=size["retired"], units_listed=size["listed"],
-                                 note="not run: " + spec.get("waits", "no truth for this class")))
-                continue
-            for tname in truth_names:
-                use = MX.AGREEMENT if tname in agreement else MX.ACCURACY
-                table = tables.get((tname, org))
-                if table is None:
-                    continue
-                pool = [m for m in ms if m[0]["set"] == spec["sets"][tname]]
-
-                def cell_allowed(u, sides=None, tname=tname, use=use, m_sides={id(m[0]): m[3] for m in pool}):
-                    allowed_here = tname in relations.get(u["relation"], ()) or (
-                        use == MX.AGREEMENT and u["relation"] == cls)
-                    for st, how in m_sides[id(u)]:
-                        if MX.allowed(tname, st, u["relation"] if st == "place" else None, how, use) is None:
-                            return "dropped_forbidden_cell"
-                    if not allowed_here:
-                        return "dropped_judged_by_another_truth"
-                    return None
-
-                if tname in ("molecules", "expression"):
-                    pool = _dedupe_earliest(pool, table)
-                c, judged = evaluate([(m[0], m[1], m[2]) for m in pool], table, cell_allowed)
-                n, right = c["judged"], c["challenger_right"]
-                lo, hi = BAR.wilson(right, n)
-                row = dict(contest=name, cls=cls, organism=org, truth=tname, use=MX.LABELS[use], units=len(pool),
-                           units_retired=sum(1 for m in pool if m[0]["set"] == "retired"),
-                           units_listed=sum(1 for m in pool if m[0]["set"] == "listed"),
-                           **{k: c[k] for k in ("dropped_forbidden_cell", "dropped_judged_by_another_truth",
-                                                 "dropped_sealed", "dropped_no_truth",
-                                                 "dropped_truth_several", "dropped_truth_none")},
-                           judged=n, challenger_right=right, default_right=round(c["default_right_expected"], 2),
-                           neither=c["neither"], share=round(right / n, 4) if n else "",
-                           low=round(lo, 4) if n else "", high=round(hi, 4) if n else "")
-                if use == MX.ACCURACY and cls not in spec.get("no_bar", ()):
-                    for b in BAR.BARS:
-                        row[f"cell_{b:.2f}"] = BAR.outcome([(right, n)], bar=b)
-                    cells.append((right, n))
-                else:
-                    row["note"] = "agreement, never accuracy" if use == MX.AGREEMENT else "reported without a bar"
-                rows.append(row)
-                for u, ch, de, t in judged:
-                    h = hashlib.sha256(f"{SEED}:{org}:{u['gene_id']}:{u['read']}:{u['target']}".encode()).hexdigest()
-                    listed.append((cls, h, dict(contest=name, cls=cls, organism=org, truth=tname, gene_id=u["gene_id"],
-                                                read=u["read"], target=u["target"], relation=u["relation"],
-                                                challenger=ch, default=";".join(de), truth_gene=t.gene,
-                                                truth_detail=t.detail, record=";".join(u["record"]),
-                                                content=";".join(u["content"]), votes=";".join(
-                                                    f"{g}:{k}" for g, k in sorted(u["votes"].items())),
-                                                place=";".join(u["place"]))))
-        if spec["run"] and cls not in spec.get("no_bar", ()) and relations:
-            total = dict(contest=name, cls=cls, organism="all", truth="all", use="accuracy",
-                         judged=sum(n for _, n in cells), challenger_right=sum(r for r, _ in cells),
-                         cells_with_30=sum(1 for _, n in cells if n >= BAR.MIN_UNITS))
-            for b in BAR.BARS:
-                total[f"outcome_{b:.2f}"] = BAR.outcome(cells, bar=b)
-            total.update(default=spec["default"], challenger=spec["challenger"], command=command, commit=commit,
-                         label=label)
-            if total["outcome_0.90"] == "not_run":
-                total["note"] = "no cell reaches 30 judged discordant units: the default is kept"
-            rows.append(total)
-        elif not spec["run"]:
-            rows.append(dict(contest=name, cls=cls, organism="all", truth="all", default=spec["default"],
-                             challenger=spec["challenger"], note="not run: " + spec.get("waits", ""),
-                             command=command, commit=commit, label=label,
-                             units=sum(len(v) for v in members[cls].values())))
-    chosen = []
-    for cls in sorted({c for c, _, _ in listed}):
-        hs = sorted(((h, r) for c, h, r in listed if c == cls), key=lambda x: (x[0], x[1]["truth"]))
-        chosen += [r for _, r in hs[:LISTED]]
-    return rows, chosen
 
 
 # --- the sizing table: every statement against sequence ----------------------------------------------------------
@@ -467,12 +557,10 @@ def sizes(reference, tables):
             if t.kind != "one":
                 continue
             for k, g in singles.items():
-                how = "alone"  # in this table place names a gene: through a chain, agreement only
-                rel = u["relation"] if k == "place" else None
                 if k == "place" and u["relation"] == "none":
                     continue
-                cell = MX.allowed("sequence", k, rel, how if k == "place" else ("other" if k == "keys" else None),
-                                  MX.AGREEMENT)
+                rel = u["relation"] if k == "place" else None
+                cell = MX.allowed("sequence", k, rel, "other" if k == "keys" else None, MX.AGREEMENT)
                 if cell is None:
                     c[f"{k}_not_judged_forbidden"] += 1
                     continue
@@ -508,30 +596,40 @@ def load_truths(organisms, reference, sequence, committees, molecules, expressio
         (b,) = targets or {None}
         mine = TR.belongs_to(genes)
         tables[("sequence", org)] = TR.sequence(os.path.join(sequence, org, "sequence.tsv.gz"), b, TR.Regions(org))
-        tables[("committees", org)] = TR.committees(os.path.join(committees, f"ensembl_ids_{org}.tsv.gz"), b)
+        path = os.path.join(committees, f"ensembl_ids_{org}.tsv.gz")
+        tables[("committees", org)] = TR.committees(path, b, "named")
+        tables[(WIDER, org)] = TR.committees(path, b, "any")
         tables[("molecules", org)] = TR.molecules(molecules, b, mine)
         old, new = EXS.RELEASES[EXS.OLD]["ensembl"], EXS.RELEASES[EXS.NEW]["ensembl"]
         tables[("expression", org)] = TR.expression(expression, old, new, mine)
     return tables
 
 
-def run(label, organisms, sequence, committees, molecules, expression, released="", sizes_only=False):
+def run(label, organisms, sequence, committees, molecules, expression, released="", sizes_only=False,
+        truth_store=""):
+    from idtrack_reproducibility.experiments.contests import tables as TB
+
     base = os.path.join(CFG.get().experiments, "contests", label)
     reference = {o: read_reference(os.path.join(base, "reference", f"{o}.tsv.gz")) for o in organisms}
     tables = load_truths(organisms, reference, sequence, committees, molecules, expression)
+    lineages = {o: TR.lineages(os.path.join(sequence, o, "queries.tsv.gz")) for o in organisms}
     write_tsv(os.path.join(base, "truths.tsv"),
               [dict(truth=t, organism=o, rows=len(tb.rows), **tb.counts) for (t, o), tb in sorted(tables.items())])
-    command = f"python -m {MODULE} --label {label} " + " ".join(f"--organism {o}" for o in organisms)
+    command = (f"python -m {MODULE} --label {label} " + " ".join(f"--organism {o}" for o in organisms)
+               + " --sequence <sequence products> --committees <committees tables> --molecules <recount truth> "
+                 "--expression <expression truth> --truth <truth store>")
     commit = commit_of(os.path.dirname(os.path.abspath(__file__)))
     write_tsv(os.path.join(base, "sizes.tsv"), sizes(reference, tables))
     write_tsv(os.path.join(base, "matrix.tsv"), MX.table())
     if sizes_only:
         return
-    for name, spec in CONTESTS.items():
-        rows, chosen = run_contest(name, spec, reference, tables, command, commit, label)
-        write_tsv(os.path.join(base, "outcomes", f"{name}.tsv"), rows)
-        write_tsv(os.path.join(base, "listed", f"{name}.tsv"), chosen)
-        print(name, [(r["cls"], r.get("outcome_0.90", r.get("note", ""))) for r in rows if r["organism"] == "all"])
+    for spec in CONTESTS:
+        per_relation, chosen = run_contest(spec, reference, tables, lineages, command, commit, label)
+        for rel, rows in per_relation.items():
+            write_tsv(os.path.join(base, "outcomes", f"{spec.name}_{rel}.tsv"), rows)
+            print(spec.name, rel, [(r["cls"], r["word"]) for r in rows if r["organism"] == "all"])
+        write_tsv(os.path.join(base, "listed", f"{spec.name}.tsv"), chosen)
+    TB.write_all(base, reference, tables, lineages, committees, truth_store or CFG.get().truth)
     if released and any(u["keys"] for units in reference.values() for u in units):
         answers = {}
         for org in organisms:
@@ -542,7 +640,7 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
         rows, outcome = keys_against_shared_identifiers(reference, {o: tables[("sequence", o)] for o in organisms},
                                                         answers)
         rows.append(dict(organism="all", outcome=outcome, command=command, commit=commit, label=label))
-        write_tsv(os.path.join(base, "outcomes", "keys_against_shared_identifiers.tsv"), rows)
+        write_tsv(os.path.join(base, "outcomes", "keys_against_shared_identifiers_by_sequence.tsv"), rows)
 
 
 def main(argv=None):
@@ -553,12 +651,14 @@ def main(argv=None):
     ap.add_argument("--committees", required=True, help="the committees experiment's tables")
     ap.add_argument("--molecules", required=True, help="the recount experiment's truth folder")
     ap.add_argument("--expression", required=True, help="the expression experiment's truth table")
+    ap.add_argument("--truth", default="", help="the truth store (Ensembl's cross-references, NCBI's pairing); "
+                                                "default the configured one")
     ap.add_argument("--released", default="", help="the label of the released package's stored answers in the "
                                                    "sequence experiment, for the contest of keys (run once keys exist)")
     ap.add_argument("--sizes-only", action="store_true", help="write the sizes table, the truths' counts and the "
                                                                  "matrix, and run no contest (to read the sizes first)")
     a = ap.parse_args(argv)
-    run(a.label, a.organism, a.sequence, a.committees, a.molecules, a.expression, a.released, a.sizes_only)
+    run(a.label, a.organism, a.sequence, a.committees, a.molecules, a.expression, a.released, a.sizes_only, a.truth)
 
 
 if __name__ == "__main__":

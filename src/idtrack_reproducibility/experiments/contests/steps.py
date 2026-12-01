@@ -11,9 +11,13 @@ ORGANISMS = ("homo_sapiens", "mus_musculus", "macaca_fascicularis", "macaca_mula
 REFERENCE = "{label}/reference/{organism}"
 MOLECULES = "{experiments}/recount/truth"
 EXPRESSION = "{experiments}/expression_twice/score/truth.tsv"
-CONTESTS = ("content_against_record", "holder_at_target_against_first_holder", "separation_among_successors",
-            "top_score_of_a_fork", "identical_place_where_record_silent", "content_and_second_origin_against_record",
-            "keys_against_shared_identifiers", "scheme_rules")
+CONTESTS = ("first_exception", "content_against_retired_record", "first_holder", "content_as_separator",
+            "nearest_place_as_separator", "content_and_place_differ", "top_score", "identical_place",
+            "record_one_successor", "second_origin_against_record", "keys_against_shared_identifiers", "scheme_rules")
+RELATIONS = ("same", "chain", "none")
+TABLES = ("right_copy_paired", "first_exception_detector", "first_exception_authorities", "record_one_successor",
+          "first_speaks")
+_OUTCOMES = tuple(f"{{label}}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS)
 COUNTS = ("speaks", "patterns", "sizes", "listed", "forks")
 _EVERY = tuple(x for o in ORGANISMS for x in ("--organism", o))
 
@@ -34,17 +38,19 @@ STEPS = [
     Step("contests", ".contest", "the contests on the open half of each truth, judged by the one bar",
          args=("--label", "{label}") + _EVERY + (
              "--sequence", "{experiments}/sequence/products/full", "--committees",
-             "{experiments}/authority_record/tables", "--molecules", MOLECULES, "--expression", EXPRESSION),
-         writes=("{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv")
-         + tuple(f"{{label}}/outcomes/{c}.tsv" for c in CONTESTS) + tuple(f"{{label}}/listed/{c}.tsv" for c in CONTESTS),
+             "{experiments}/authority_record/tables", "--molecules", MOLECULES, "--expression", EXPRESSION,
+             "--truth", "{truth}"),
+         writes=("{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv") + _OUTCOMES
+         + tuple(f"{{label}}/listed/{c}.tsv" for c in CONTESTS) + tuple(f"{{label}}/tables/{t}.tsv" for t in TABLES),
          after=("reference", "sequence:evaluate", "authority_record:ensembl_ids", "expression_twice:score"),
-         reads=("experiments/recount/truth",) + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions")),
+         reads=("experiments/recount/truth",) + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions"))
+         + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("core_xref", "ncbi")),
          package=True, cores=1, memory_gb=8, hours=0.5,
          measured="1:31 and 4.0 GB at most in a process of its own (jobs 44143230 and 44143266); run by the spine in a job of 5 GB it ran out of memory (job 44143309)"),
 ]
 
-PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"]
-           + [f"{{label}}/outcomes/{c}.tsv" for c in CONTESTS] + [f"{{label}}/listed/{c}.tsv" for c in CONTESTS]
+PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"] + list(_OUTCOMES)
+           + [f"{{label}}/listed/{c}.tsv" for c in CONTESTS] + [f"{{label}}/tables/{t}.tsv" for t in TABLES]
            + [f"{{label}}/counts/{c}.tsv" for c in COUNTS])
 
 ENVIRONMENTS = {}

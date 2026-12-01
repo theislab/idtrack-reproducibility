@@ -10,6 +10,9 @@ run (`not_run`); its size is printed. The outcome is printed at each of `BARS`; 
 **The scoring rule** (one rule for every route): an answer of `k` genes scores `1/k` right where the truth's one gene
 is among them, else 0, and `1 - right` on another gene; no gene scores as none. It is the expectation of naming one of
 the `k` genes at random, so naming one of them and answering "several" score alike in expectation.
+
+**Intervals.** Wilson's for every share; beside it a bootstrap over lineages (`lineage_interval`), because units of
+one lineage (ids joined by Ensembl's events) are not independent. The bar reads Wilson's lower bound.
 """
 import math
 
@@ -52,3 +55,33 @@ def score(answer, truth):
         return 0.0, 0.0, 1.0
     right = (1.0 / len(answer)) if truth in answer else 0.0
     return right, 1.0 - right, 0.0
+
+
+BOOT_REPLICATES = 1000
+
+
+def lineage_interval(units, replicates=BOOT_REPLICATES, seed="lineages"):
+    """The 95 % interval of a share by a bootstrap over lineages: `units` is [(lineage, right)], `right` 0 or 1;
+    lineages are drawn with replacement, each with all its units; the 2.5th and 97.5th percentiles of the share over
+    `replicates` draws, seeded by `seed` (a string). (nan, nan) for no unit."""
+    import hashlib
+    import random
+
+    by = {}
+    for lineage, right in units:
+        n, r = by.get(lineage, (0, 0))
+        by[lineage] = (n + 1, r + int(right))
+    if not by:
+        return float("nan"), float("nan")
+    groups = list(by.values())
+    rng = random.Random(int(hashlib.sha256(seed.encode()).hexdigest()[:16], 16))
+    shares = []
+    for _ in range(replicates):
+        n = r = 0
+        for _ in groups:
+            gn, gr = groups[rng.randrange(len(groups))]
+            n += gn
+            r += gr
+        shares.append(r / n)
+    shares.sort()
+    return shares[int(0.025 * replicates)], shares[min(replicates - 1, int(0.975 * replicates))]

@@ -141,13 +141,22 @@ def sequence(path, target, region=None):
 # --- the committees: the committee's gene today of the record the retired id carried (experiment `authority_record`)
 
 
-def committees(path, target):
+DUPLICATES = ("named", "any")  # the committees' truth document's rule for a coexisting duplicate; a wider one beside it
+
+
+def committees(path, target, duplicates="named"):
     """The committee's gene of the target for each retired gene id at its last release: reading `d` (the committee's
-    own dated files) where it names a record, else `a` (Ensembl's attachment of the record); a coexisting duplicate
-    (the committee's gene was listed beside the retired id) has no truth."""
+    own dated files) where it names a record, else `a` (Ensembl's attachment of the record). A coexisting duplicate
+    has no truth (two Ensembl genes for one committee gene, one of them retired, so that "no successor" is right): by
+    the truth document's rule (`named`) the committee's gene was listed at the retired id's last release and Ensembl
+    displayed the same committee identifier on it then; by the wider rule (`any`), printed beside it, the committee's
+    gene was listed then."""
+    if duplicates not in DUPLICATES:
+        raise ValueError(f"duplicates must be one of {DUPLICATES}")
+    name = "committees" if duplicates == "named" else "committees_any_duplicate"
     rows, counts, sealed = {}, Counter(), set()
     if not os.path.exists(path):
-        return Table("committees", rows, counts)
+        return Table(name, rows, counts)
     for r in _rows(path):
         if r["retired"] != "1":
             continue
@@ -163,7 +172,8 @@ def committees(path, target):
                 sealed.add(key)
             continue
         status, gene, alive = r[f"{reading}_status"], r[f"{reading}_gene"], r[f"{reading}_gene_alive"] == "1"
-        if r[f"{reading}_coexist"] == "1":
+        duplicate = r[f"{reading}_coexist"] == "1" and (duplicates == "any" or r[f"{reading}_coexist_named"] == "1")
+        if duplicate:
             counts["coexisting_duplicate"] += 1
         elif status == "withdrawn":
             rows[key] = Truth("none", "", unit, f"{reading}:withdrawn")
@@ -173,7 +183,41 @@ def committees(path, target):
             rows[key] = Truth("none", "", unit, f"{reading}:dead_id")
         else:
             rows[key] = Truth("one", stable(gene), unit, f"{reading}:{status}")
-    return Table("committees", rows, counts, sealed)
+    return Table(name, rows, counts, sealed)
+
+
+def committee_database(path):
+    """The database name of the committee whose records the table holds (its `committee` column; no truth is read)."""
+    if not os.path.exists(path):
+        return ""
+    found = Counter(r["committee"] for r in _rows(path) if r.get("committee"))
+    return found.most_common(1)[0][0] if found else ""
+
+
+def committee_dated_living(path):
+    """{gene id: the gene the committee's own dated files pair the record with today} for gene ids the target still
+    lists, open half by the committee identifier. Printed beside the first exception; it judges nothing."""
+    out = {}
+    if not os.path.exists(path):
+        return out
+    counts = Counter()
+    for r in _rows(path):
+        if r["retired"] != "0" or not r["d_id"]:
+            continue
+        if _open(r["d_id"], r.get("fold", ""), counts) != "open":
+            continue
+        out[r["gene_id"]] = stable(r["d_gene"]) if r["d_gene"] else ""
+    return out
+
+
+def lineages(path):
+    """{gene id: its lineage} (the smallest gene id of the ids Ensembl's events join to it) from the sequence
+    experiment's units (`queries.tsv.gz`; no truth column is read); a gene absent there is its own lineage."""
+    out = {}
+    if os.path.exists(path):
+        for r in _rows(path):
+            out.setdefault(r["gene_id"], r["lineage"])
+    return out
 
 
 # --- molecules: the same reads counted under two releases (experiment `recount`) ------------------------------------
