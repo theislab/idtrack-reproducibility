@@ -314,17 +314,17 @@ def evaluate(units, truth, judge_cell):
 
 
 def _dedupe_earliest(members, truth):
-    """One unit per gene id: the earliest release read among the class members the truth holds a row for."""
+    """One unit per gene id: the earliest release read among the class members the truth holds a row for (sealed rows
+    counted as held), else the earliest release read."""
     best = {}
     for m in members:
         u = m[0]
-        if u.key not in truth.rows and u.key not in truth.sealed:
-            continue
+        held = u.key in truth.rows or u.key in truth.sealed
         g = u["gene_id"]
-        if g not in best or u["read"] < best[g][0]["read"]:
-            best[g] = m
-    rest = [m for m in members if m[0].key not in truth.rows and m[0].key not in truth.sealed]
-    return list(best.values()) + rest
+        rank = (not held, u["read"])
+        if g not in best or rank < best[g][0]:
+            best[g] = (rank, m)
+    return [m for _, m in best.values()]
 
 
 def commit_of(path):
@@ -465,7 +465,7 @@ def sizes(reference, tables):
             if t.kind != "one":
                 continue
             for k, g in singles.items():
-                how = "alone" if k == "place" and not singles.get("record") and not singles.get("content") else "selecting"
+                how = "alone"  # in this table place names a gene: through a chain, agreement only
                 rel = u["relation"] if k == "place" else None
                 if k == "place" and u["relation"] == "none":
                     continue
