@@ -75,9 +75,43 @@ SEQUENCE_SEVERAL = ("copies", "several", "below_share")
 SEQUENCE_ABSTAINS = ("unaligned", "no_sequence")
 
 
-def sequence(path, target):
-    """The sequence experiment's verdict on each retired gene id at its last release, at the target; primary assembly
-    only (on a haplotype or a patch the transcripts land on the reference copy)."""
+class Regions:
+    """Where a gene lay at a release, by the sequence experiment's rule: `patch` (the GTF of patches),
+    `haplotype_or_patch` (a sequence Ensembl's assembly exceptions of that release list as a haplotype or a patch),
+    `par` (within a pseudoautosomal exception), else `primary`; from Ensembl's gene tables and exceptions in the truth
+    store, never from a verdict."""
+
+    def __init__(self, organism):
+        self.organism, self._genes, self._exc = organism, {}, {}
+
+    def __call__(self, gene, release):
+        from idtrack_reproducibility.harness import harness_lib as H
+
+        if release not in self._genes:
+            self._genes[release] = H.gtf_genes(self.organism, release) or {}
+            p = os.path.join(H.truth_dir(self.organism), "exceptions", f"{release}.tsv")
+            self._exc[release] = H.read_tsv(p) if os.path.exists(p) else []
+        row = self._genes[release].get(gene)
+        if row is None:
+            return ""
+        if row.get("region") == "patch":
+            return "patch"
+        seq, start, end = row["seqname"], int(row["start"]), int(row["end"])
+        for e in self._exc[release]:
+            if e["seqname"] != seq:
+                continue
+            t = e["type"].upper()
+            if t.startswith(("HAP", "PATCH")):
+                return "haplotype_or_patch"
+            if t == "PAR" and int(e["start"]) <= start and end <= int(e["end"]):
+                return "par"
+        return "primary"
+
+
+def sequence(path, target, region=None):
+    """The sequence experiment's verdict on each retired gene id at its last release, at the target; the primary
+    assembly only (on a haplotype or a patch the transcripts land on the reference copy): by `region(gene, release)`
+    where given (`Regions`), else by the table's own column."""
     rows, counts, sealed = {}, Counter(), set()
     for r in _rows(path):
         if "retired" not in r["roles"].split(";") or int(r["target"]) != target:
@@ -88,8 +122,9 @@ def sequence(path, target):
             if half == "sealed":
                 sealed.add(key)
             continue
-        if r["region"] != "primary":
-            counts["not_primary"] += 1
+        where = region(r["gene_id"], int(r["release"])) if region else r["region"]
+        if where != "primary":
+            counts[f"region_{where or 'unknown'}"] += 1
             continue
         cls = r["class"]
         if cls in SEQUENCE_ONE:
@@ -115,6 +150,9 @@ def committees(path, target):
         return Table("committees", rows, counts)
     for r in _rows(path):
         if r["retired"] != "1":
+            continue
+        if r["reference_at_last"] != "1":
+            counts["not_on_the_reference"] += 1
             continue
         reading = "d" if r["d_id"] else "a"
         unit = r[f"{reading}_id"]

@@ -36,7 +36,7 @@ STEPS = [
          writes=("{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv")
          + tuple(f"{{label}}/outcomes/{c}.tsv" for c in CONTESTS) + tuple(f"{{label}}/listed/{c}.tsv" for c in CONTESTS),
          after=("reference", "sequence:evaluate", "authority_record:ensembl_ids", "expression_twice:score"),
-         reads=("experiments/recount/truth",), package=True, cores=1, memory_gb=8, hours=1,
+         reads=("experiments/recount/truth",) + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions")), package=True, cores=1, memory_gb=8, hours=1,
          measured="not yet measured: the limits of the first jobs"),
 ]
 

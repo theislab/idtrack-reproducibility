@@ -505,7 +505,7 @@ def load_truths(organisms, reference, sequence, committees, molecules, expressio
         targets = {u["target"] for u in reference[org] if u["set"] == "retired"}
         (b,) = targets or {None}
         mine = TR.belongs_to(genes)
-        tables[("sequence", org)] = TR.sequence(os.path.join(sequence, org, "sequence.tsv.gz"), b)
+        tables[("sequence", org)] = TR.sequence(os.path.join(sequence, org, "sequence.tsv.gz"), b, TR.Regions(org))
         tables[("committees", org)] = TR.committees(os.path.join(committees, f"ensembl_ids_{org}.tsv.gz"), b)
         tables[("molecules", org)] = TR.molecules(molecules, b, mine)
         old, new = EXS.RELEASES[EXS.OLD]["ensembl"], EXS.RELEASES[EXS.NEW]["ensembl"]
@@ -513,7 +513,7 @@ def load_truths(organisms, reference, sequence, committees, molecules, expressio
     return tables
 
 
-def run(label, organisms, sequence, committees, molecules, expression, released=""):
+def run(label, organisms, sequence, committees, molecules, expression, released="", sizes_only=False):
     base = os.path.join(CFG.get().experiments, "contests", label)
     reference = {o: read_reference(os.path.join(base, "reference", f"{o}.tsv.gz")) for o in organisms}
     tables = load_truths(organisms, reference, sequence, committees, molecules, expression)
@@ -523,6 +523,8 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
     commit = commit_of(os.path.dirname(os.path.abspath(__file__)))
     write_tsv(os.path.join(base, "sizes.tsv"), sizes(reference, tables))
     write_tsv(os.path.join(base, "matrix.tsv"), MX.table())
+    if sizes_only:
+        return
     for name, spec in CONTESTS.items():
         rows, chosen = run_contest(name, spec, reference, tables, command, commit, label)
         write_tsv(os.path.join(base, "outcomes", f"{name}.tsv"), rows)
@@ -551,8 +553,10 @@ def main(argv=None):
     ap.add_argument("--expression", required=True, help="the expression experiment's truth table")
     ap.add_argument("--released", default="", help="the label of the released package's stored answers in the "
                                                    "sequence experiment, for the contest of keys (run once keys exist)")
+    ap.add_argument("--sizes-only", action="store_true", help="write the sizes table, the truths' counts and the "
+                                                                 "matrix, and run no contest (to read the sizes first)")
     a = ap.parse_args(argv)
-    run(a.label, a.organism, a.sequence, a.committees, a.molecules, a.expression, a.released)
+    run(a.label, a.organism, a.sequence, a.committees, a.molecules, a.expression, a.released, a.sizes_only)
 
 
 if __name__ == "__main__":
