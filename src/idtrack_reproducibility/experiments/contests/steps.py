@@ -1,0 +1,55 @@
+"""The steps of the contests experiment, its published tables and its sources (docs/reproduce.md; the spine,
+`experiments/spine.py`). It fetches nothing: it reads IDTrack's graphs through the graph layer of the tree in the
+`idtrack` environment, and the truths other experiments stored. Cores, memory and time limits: the measured peak plus a
+quarter, and twice the measured time, at least half an hour (`measured` names the jobs).
+
+The recount experiment's truth tables are read where they lie (`reads`): that experiment is not yet declared for the
+spine, so no step of it can be waited for."""
+from idtrack_reproducibility.experiments.spine import Step
+
+ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis")
+REFERENCE = "{label}/reference/{organism}"
+MOLECULES = "{experiments}/recount/truth"
+EXPRESSION = "{experiments}/expression_twice/score/truth.tsv"
+CONTESTS = ("content_against_record", "holder_at_target_against_first_holder", "separation_among_successors",
+            "top_score_of_a_fork", "identical_place_where_record_silent", "content_and_second_origin_against_record",
+            "keys_against_shared_identifiers")
+COUNTS = ("speaks", "patterns", "sizes", "listed", "forks")
+_EVERY = tuple(x for o in ORGANISMS for x in ("--organism", o))
+
+STEPS = [
+    Step("reference", ".reference", "the four statements of every unit, from the graph's look-ups; the sizes per release",
+         args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}", "--molecules", MOLECULES,
+               "--expression", EXPRESSION),
+         writes=(REFERENCE + ".tsv.gz", REFERENCE + "_listed.tsv", REFERENCE + "_forks.tsv", REFERENCE + "_census.json"),
+         after=("expression_twice:score",), reads=("experiments/recount/truth",), organisms=ORGANISMS,
+         package=True, env="idtrack", force="--force", cores=1, memory_gb=12, hours=4,
+         measured="not yet measured: the limits of the first jobs"),
+    Step("counts", ".counts", "where each statement can speak, the sizes of the contests, the contested, the forks",
+         args=("--label", "{label}") + _EVERY,
+         writes=tuple(f"{{label}}/counts/{c}.tsv" for c in COUNTS), after=("reference",), package=True,
+         cores=1, memory_gb=8, hours=1, measured="not yet measured: the limits of the first jobs"),
+    Step("contests", ".contest", "the contests on the open half of each truth, judged by the one bar",
+         args=("--label", "{label}") + _EVERY + (
+             "--sequence", "{experiments}/sequence/products/full", "--committees",
+             "{experiments}/authority_record/tables", "--molecules", MOLECULES, "--expression", EXPRESSION),
+         writes=("{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv")
+         + tuple(f"{{label}}/outcomes/{c}.tsv" for c in CONTESTS) + tuple(f"{{label}}/listed/{c}.tsv" for c in CONTESTS),
+         after=("reference", "sequence:evaluate", "authority_record:ensembl_ids", "expression_twice:score"),
+         reads=("experiments/recount/truth",), package=True, cores=1, memory_gb=8, hours=1,
+         measured="not yet measured: the limits of the first jobs"),
+]
+
+PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"]
+           + [f"{{label}}/outcomes/{c}.tsv" for c in CONTESTS] + [f"{{label}}/listed/{c}.tsv" for c in CONTESTS]
+           + [f"{{label}}/counts/{c}.tsv" for c in COUNTS])
+
+ENVIRONMENTS = {}
+
+HELPERS = {}
+
+# Nothing is fetched: no store.
+SOURCES = []
+
+# The reference's tables and the contests' (measured on the first complete run).
+DISK_GB = 0.2
