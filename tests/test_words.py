@@ -18,6 +18,9 @@ class Range:
     def __str__(self):
         return str(self.first) if self.release is not None else f"{self.first}-{self.last}"
 
+    def __iter__(self):
+        return iter(range(self.first, self.last + 1))
+
 
 class Cand:
     def __init__(self, gene, target=None, best=True):
@@ -35,6 +38,7 @@ class Result02:
         self.read_at, self.read_at_fallback, self._notes = read_at, fallback, tuple(notes)
         self.final_database, self.no_target, self.alternative_locus_genes = final_database, no_target, ()
         self.path, self.error = None, None
+        self.from_databases, self.decided_by, self.other_readings = (), None, ()
         if record is not None:
             self.record_answer = record
 
@@ -277,3 +281,67 @@ def test_a_corpus_comparison_leaves_out_what_a_tree_states_nothing_of(tmp_path):
     assert "not compared: external_jump" in CMP.text(rep)
     run(tmp_path / "c.jsonl.gz", {}, 2)
     assert CMP.compare(str(tmp_path / "a.jsonl.gz"), str(tmp_path / "c.jsonl.gz"))["groups"]
+
+
+class Inference:
+    """0.1's `source_inference` result: origins in the order of their counts."""
+    band, margin, identifiers, not_found, counts = (88, 87), 12, 900, 100, [(88, 900), (87, 880)]
+
+
+class ListDateFake:
+    def __init__(self, rng):
+        self.range, self.margin, self.found, self.distinct, self.assembly, self.datable = rng, 5, 950, 1000, "GRCh38", True
+
+    def to_dict(self):
+        return {"range": str(self.range)}
+
+
+class ApiInference:
+    def source_inference(self, strings, mode="release"):
+        assert mode == "release"
+        if not strings:
+            raise type("UnknownIdentifierError", (Exception,), {})("nothing counts")
+        return Inference()
+
+
+class ApiDating:
+    def __init__(self, rng=None):
+        self.rng = rng
+
+    def date_list(self, strings):
+        return ListDateFake(self.rng)
+
+
+def test_a_list_is_dated_alike_on_either_interface():
+    """`words.date`: source inference read at the first origin of its band; the dating read at its range, the band its
+    releases, no counts per release; None where nothing counts. Fails if the range is cut to one release."""
+    d = W.date(ApiInference(), ["A"])
+    assert (d["read"], d["band"], d["margin"], d["found"], d["not_found"]) == (88, [88, 87], 12, 900, 100)
+    assert d["counts"] == [(88, 900), (87, 880)] and W.date(ApiInference(), []) is None
+    d = W.date(ApiDating(Range(74, 75)), ["A"])
+    assert str(d["read"]) == "74-75" and d["band"] == [74, 75] and d["counts"] is None and d["not_found"] == 50
+    assert W.date(ApiDating(None), ["A"]) is None
+    assert sorted([Range(80), None, Range(74, 75)], key=W.first_release)[0].first == 74
+    assert sorted([90, None, 74], key=W.first_release) == [74, 90, None]
+
+
+def test_a_list_dated_by_date_list_is_read_as_source_inference_is():
+    """Family E's `date_list` call (the hunts' IN-7 on a tree without source inference): mode `release` the range's
+    releases, mode `assembly` its assembly."""
+    ad = AE.AdapterE.__new__(AE.AdapterE)
+    ad.gen, ad.timeout, ad.budget_error, ad.api = "convert", 30.0, type("Budget", (Exception,), {}), ApiDating(Range(74, 75))
+    line = dict(qid="h", id="names", call="date_list", batch=["A", "B"], kwargs=dict(mode="release"), strategy="best")
+    a = ad.ask(line)[0]
+    assert (a["got"], a["status"], a["flags"]["range"]) == (["74", "75"], "dated", "74-75")
+    assert ad.ask(dict(line, kwargs=dict(mode="assembly")))[0]["got"] == ["GRCh38"]
+    ad.api = ApiDating(None)
+    assert ad.ask(line)[0]["got"] == []
+
+
+def test_the_crossmodal_answers_read_either_interface():
+    from idtrack_reproducibility.experiments.crossmodal import answers as CA
+    old = Result01(from_release=98, fallback=True, reasons=("renamed",))
+    new_ = Result02(read_at=Range(98), fallback=True, notes=("renamed",))
+    a, b = CA.answer_fields(new_, "0.2"), CA.answer_fields(old, "0.1")
+    assert a == b and (a["read_release"], a["fallback"], a["notes"]) == (98, 1, "renamed")
+    assert a["bridges"] == 0  # the invented candidates of both carry a count of 0

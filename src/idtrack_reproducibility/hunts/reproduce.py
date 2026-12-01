@@ -19,7 +19,8 @@ answer the truth expects with the truth's source, and the answer the hunt record
   `d4c2dda`), read as a conversion;
 - `infer`: source inference on a list read from the truth store (the gene names of Ensembl's GTF of a release, one
   per gene of the primary assembly, as the hunt read them), `infer_identifier_source` on `d4c2dda`, `infer_source`
-  on `71690ab`;
+  from `71690ab` on, and on a tree without it (IDTrack 0.2.0's dating) `date_list`, read in the same form: the
+  releases of the list's range (mode `release`) or its assembly (mode `assembly`), family E's adapter's `date_list`;
 - `truth`: a fact of the truth store the finding rests on (a gene present or absent in Ensembl's GTF or in the core
   database's gene table of a release); no graph.
 
@@ -793,9 +794,10 @@ class Session:
             return truth_fact(call)
         ad = self.adapter(call["organism"])
         qid = f"hunt|{finding['angle']}|{finding['id']}|{i}"
-        if call["kind"] == "infer":
+        if call["kind"] == "infer":  # source inference, or the dating where the tree has no source inference
             names = gtf_names(call["organism"], call["release"])
-            line = dict(qid=qid, id=f"names of GTF {call['release']}", call="infer_source", batch=names,
+            asked = "date_list" if "infer_source" in W.removed_calls(self.tree["source"]) else "infer_source"
+            line = dict(qid=qid, id=f"names of GTF {call['release']}", call=asked, batch=names,
                         kwargs=dict(mode=call["mode"]), strategy="best")
         elif call["kind"] == "convert_many":
             line = dict(qid=qid, id=call["id"], call="convert_many", batch=call["items"], pos=call["pos"],

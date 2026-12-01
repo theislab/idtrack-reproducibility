@@ -243,10 +243,12 @@ def run_idtrack(data, graph, workers, force=False):
             if not items or not row["organism"].startswith("homo_sapiens"):
                 continue
             try:
-                si = _API.source_inference(items, mode="release")
-                drows.append(dict(list_id=row["list_id"], kind=kind, n=len(items), band=" ".join(map(str, si.band)),
-                                  margin=si.margin, found=si.identifiers, not_found=si.not_found,
-                                  top=" ".join(f"{o}:{c}" for o, c in si.counts[:5])))
+                d = W.date(_API, items)
+                if d is None:
+                    raise LookupError("no item counts at any release")
+                drows.append(dict(list_id=row["list_id"], kind=kind, n=len(items), band=" ".join(map(str, d["band"])),
+                                  margin=d["margin"], found=d["found"], not_found=d["not_found"],
+                                  top=" ".join(f"{o}:{c}" for o, c in (d["counts"] or ())[:5])))
             except Exception as e:
                 drows.append(dict(list_id=row["list_id"], kind=kind, n=len(items), band="", margin="", found="",
                                   not_found="", top=f"error {e!r}"[:200]))

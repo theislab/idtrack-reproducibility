@@ -14,8 +14,9 @@ The routes (`ROUTES`):
   release;
 - `idtrack_recorded`: the same with inferred links off (`inference=False`; `allow_bridges=False` before IDTrack
   0.2.0): recorded links only;
-- `idtrack_self_dated`: the paper's names dated by IDTrack itself (`source_inference(names, mode="release")`, the
-  first release of its band), then `convert(name, from_release=<that release>)`;
+- `idtrack_self_dated`: the paper's names dated by IDTrack itself (`words.date`: the first release of
+  `source_inference`'s band, or the range of `date_list` on a tree without source inference), then
+  `convert(name, from_release=<that release or range>)`;
 - `idtrack_given`: `convert(name, from_release=<the stated release>)` where the paper states one (else not asked);
 - `idtrack_era`: `convert(name, from_release=<the era release>)` (a sensitivity: the release rule of the archive-file
   route `era`).
@@ -52,11 +53,10 @@ def row_of(u, n, route, release, res, seconds, of):
 
 
 def dated(api, names):
-    try:
-        inf = api.source_inference(sorted(names), mode="release")
-    except Exception:  # noqa: BLE001  (no name counts at any release: undated)
-        return None
-    return int(inf.band[0]) if inf.band else None
+    """Where the paper's names are dated (`words.date`: a release, or a range on a tree without source inference), or
+    None where no name counts."""
+    d = W.date(api, sorted(names))
+    return None if d is None else d["read"]
 
 
 def main(argv=None):

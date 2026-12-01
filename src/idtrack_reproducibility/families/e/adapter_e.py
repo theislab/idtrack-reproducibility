@@ -3,7 +3,8 @@
 A line of family E is F0's line (docs/families/f0.md, "The query line") plus:
 
 - `call`: `convert` (default; F0's reading of the answer), `convert_many` (a batch; the item `pos` is scored, or the
-  call as a whole when `pos` is None), `infer_source`, `classify` (a batch converted, then classified), `api` (any
+  call as a whole when `pos` is None), `infer_source`, `date_list` (a list dated, read as source inference is: the
+  releases of its range, or its assembly with `mode: assembly`), `classify` (a batch converted, then classified), `api` (any
   other method of the API: `method`, `args`, `kwargs`).
 - `kwargs`: arguments of the call, each an *encoded value* (below); they replace the line's typed fields
   (`from_release`, `to_release`, `final_database`, `from_database`), so a release can be `"115"`, `115.0`, `True`,
@@ -401,6 +402,29 @@ class AdapterE(F0.Adapter):
                 a["status"] = "inferred"
                 # `order`: the origins as the call returned them (the first is the best origin, every tree's docs)
                 a["flags"] = dict(digest=digest(res), n=len(res), order=[canonical(x) for x in res])
+            out.append(a)
+        return out
+
+    def _ask_date_list(self, line, views, explain):
+        """A list dated by `date_list` (a tree without source inference), read as source inference is: mode `release`
+        (the default) the releases of the range, mode `assembly` the range's assembly; nothing where it has none."""
+        mode = (line.get("kwargs") or {}).get("mode", "release")
+        batch = self._batch(line)
+        res, fail, sec = self._call(lambda: self.api.date_list(batch))
+        out = []
+        for v in views:
+            a = self._blank(line, v)
+            a["seconds"] = round(sec, 6)
+            if fail:
+                a.update(self._fail_tag(fail))
+            else:
+                if mode == "assembly":
+                    a["got"] = [str(res.assembly)] if res.assembly is not None else []
+                else:
+                    a["got"] = [str(r) for r in res.range] if res.range is not None else []
+                a["status"] = "dated"
+                a["flags"] = dict(digest=digest(res.to_dict()), range=None if res.range is None else str(res.range),
+                                  assembly=res.assembly, margin=res.margin, datable=res.datable)
             out.append(a)
         return out
 

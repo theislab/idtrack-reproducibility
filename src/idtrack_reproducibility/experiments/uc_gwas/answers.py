@@ -10,8 +10,8 @@ Four readings of every reported string, each one call of `API.convert_many` to t
 - `idtrack_date_recorded`: the same with inferred links off (`inference=False`; `allow_bridges=False` before IDTrack
   0.2.0): Ensembl's recorded history only;
 - `idtrack_self`: the release IDTrack finds for the paper's whole list of reported strings
-  (`API.source_inference(strings, mode="release")`, the first origin of its band), the list read there (IDTrack dated
-  by itself). A paper's list whose strings count at no release is read without a release.
+  (`words.date`: the first origin of `source_inference`'s band, or the range of `date_list` on a tree without source
+  inference), the list read there (IDTrack dated by itself). A paper's list whose strings count at no release is read without a release.
 
 Every result is stored, the sealed half's too (they are scored only when the package is frozen). Writes
 `answers/<version>/answers.tsv.gz` (route, string, release, status, best: the best view's Ensembl gene ids without
@@ -58,10 +58,6 @@ def _papers():
             yield d
 
 
-def _origin_release(origin):
-    return int(origin[-1]) if isinstance(origin, (list, tuple)) else int(origin)
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--graph", required=True)
@@ -69,7 +65,6 @@ def main(argv=None):
     a = ap.parse_args(argv)
     import idtrack
     from idtrack import API
-    from idtrack.errors import UnknownIdentifierError
 
     version = a.version or getattr(idtrack, "__version__", "unknown")
     t0 = time.time()
@@ -100,18 +95,14 @@ def main(argv=None):
         t = time.time()
         dating, by_self = [], {}
         for p in papers:
-            try:
-                inf = api.source_inference(p["strings"], mode="release")
-                band = [_origin_release(o) for o in inf.band]
-                rel, margin = band[0], inf.margin
-            except UnknownIdentifierError:
-                band, rel, margin = [], None, ""
+            d = W.date(api, p["strings"])
+            band, rel, margin = ([], None, "") if d is None else (d["band"], d["read"], d["margin"])
             dating.append((p["pmid"], p["release_at_date"], "|".join(map(str, band)), margin, "" if rel is None else rel))
             for s in p["strings"]:
                 by_self.setdefault(rel, set()).add(s)
         secs["self_dating"] = round(time.time() - t, 1)
         t = time.time()
-        for rel, syms in sorted(by_self.items(), key=lambda kv: (kv[0] is None, kv[0] or 0)):
+        for rel, syms in sorted(by_self.items(), key=lambda kv: W.first_release(kv[0])):
             syms = sorted(syms)
             for r_, s in zip(api.convert_many(syms, from_release=rel), syms):
                 fh.write("\t".join(map(str, row("idtrack_self", s, rel, r_, of))) + "\n")

@@ -218,3 +218,35 @@ def most_bridges(candidates, steps=None):
     if any(n is None for n in counts):
         return None
     return max(counts, default=None)
+
+
+def date(api, strings):
+    """A list dated by its identifiers, in one form for either interface, or None where nothing of it counts:
+    `{"read": the release or range the list is read at, "band": the releases (ints, ascending on 0.2, the origins'
+    order on 0.1), "margin", "found", "not_found", "counts": [(release, count), ...] or None, "assembly"}`.
+
+    A tree with source inference (0.1 and 0.2.0 before the dating): `source_inference(strings, mode="release")`, read
+    at the first origin of its band. A tree without it: `date_list(strings)`, read at its range (`from_release=<range>`:
+    a tie where the answers differ within it), the band the range's releases; the counts per release are not stated
+    there."""
+    if hasattr(type(api), "source_inference"):
+        try:
+            inf = api.source_inference(strings, mode="release")
+        except Exception as e:  # noqa: BLE001  nothing of the list counts at any origin
+            if type(e).__name__ == "UnknownIdentifierError":
+                return None
+            raise
+        band = [int(o[-1]) if isinstance(o, (list, tuple)) else int(o) for o in inf.band]
+        nf = inf.not_found if isinstance(inf.not_found, int) else len(inf.not_found)
+        return dict(read=band[0] if band else None, band=band, margin=inf.margin, found=inf.identifiers, not_found=nf,
+                    counts=[(o, int(c)) for o, c in inf.counts], assembly=None)
+    d = api.date_list(strings)
+    if d.range is None:
+        return None
+    return dict(read=d.range, band=list(d.range), margin=d.margin, found=d.found, not_found=d.distinct - d.found,
+                counts=None, assembly=d.assembly)
+
+
+def first_release(x):
+    """A release or range (or None) as a sort key: None last, else its first release."""
+    return (x is None, 0 if x is None else getattr(x, "first", x))
