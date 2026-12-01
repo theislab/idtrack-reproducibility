@@ -60,11 +60,16 @@ Jobs (`runner` is `slurm` or `local`; IDTRACK_REPRO_RUNNER):
     max_memory_gb = 300            # the memory they ask at once
     names = ""                     # count only the jobs whose names start so (default: every job of the user)
 
-The module imports no `idtrack` and runs on Python 3.11 too (the Python of an older tree imports it).
+The module imports no `idtrack` and runs on Python 3.11 too (the Python of an older tree imports it), and on Python
+3.10 with the package `tomli` (the environment of a model whose own pins stop at 3.10 imports it).
 """
 import os
 import sys
-import tomllib
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10: the same parser, as the package it entered the standard library from
+    import tomli as tomllib
 
 ORGANISMS = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
 LOCATIONS = ["truth", "harness", "families", "corpus", "hunts", "performance", "graphs", "cache", "modest", "iterations",
