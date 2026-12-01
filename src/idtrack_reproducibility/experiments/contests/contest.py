@@ -425,7 +425,7 @@ def run_contest(name, spec, reference, tables, command, commit, label):
                              units=sum(len(v) for v in members[cls].values())))
     chosen = []
     for cls in sorted({c for c, _, _ in listed}):
-        hs = sorted((h, r) for c, h, r in listed if c == cls)
+        hs = sorted(((h, r) for c, h, r in listed if c == cls), key=lambda x: (x[0], x[1]["truth"]))
         chosen += [r for _, r in hs[:LISTED]]
     return rows, chosen
 
