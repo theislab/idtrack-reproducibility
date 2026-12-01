@@ -40,8 +40,9 @@ STEPS = [
          + tuple(f"{{label}}/outcomes/{c}.tsv" for c in CONTESTS) + tuple(f"{{label}}/listed/{c}.tsv" for c in CONTESTS),
          after=("reference", "sequence:evaluate", "authority_record:ensembl_ids", "expression_twice:score"),
          reads=("experiments/recount/truth",) + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions")),
-         package=True, cores=1, memory_gb=5, hours=0.5,
-         measured="1:31 and 4.0 GB at most (idtrack_ms_wp11_contests, jobs 44143230 and 44143266)"),
+         package=True, cores=1, memory_gb=8, hours=0.5,
+         measured="1:31 and 4.0 GB at most in a process of its own (idtrack_ms_wp11_contests, jobs 44143230 and "
+                  "44143266); run by the spine in a job of 5 GB it ran out of memory (job 44143309)"),
 ]
 
 PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"]
