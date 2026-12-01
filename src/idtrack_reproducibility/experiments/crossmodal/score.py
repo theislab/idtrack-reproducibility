@@ -262,8 +262,9 @@ def denominator(task, units, lines):
         for col in ("id", "name"):
             s = d[["table", "row", col]].copy()
             s = s[s[col] != ""]
+            # a name column holds names: a symbol shaped like an accession (a UniProt-like string) is a name there
             s["kind"] = [C.kind(x) for x in s[col]] if col == "id" else \
-                [("name" if C.kind(x) == "name" else C.kind(x)) for x in s[col]]
+                [("empty" if C.kind(x) == "empty" else "name") for x in s[col]]
             distinct = s.drop_duplicates(col)
             tot = len(distinct)
             for k, g in distinct.groupby("kind"):
