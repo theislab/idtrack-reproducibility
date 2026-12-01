@@ -3,13 +3,12 @@
     python -m idtrack_reproducibility.experiments.crossmodal.pqtl.units
 
 Reads Supplementary Table 4 of the study (`pqtl/xlsx.py`): one row per protein QTL (`Locus ID`), its aptamer
-(`SOMAmer ID`, whose label part, the text before its three numeric fields with `.` read as `-`, is the platform's gene
-label), its target accessions; a row is a locus and an aptamer (`<Locus ID>:<SOMAmer ID>`) (`UniProt`), its sentinel variant's place on GRCh37 and the study's own call. Writes
-`tables/pqtl/rows.tsv.gz` (every row, with `targets`: the number of target accessions) and
-`tables/pqtl/units.tsv.gz`: the rows of one target accession (`common.UNIT_COLUMNS`; the fold's unit the accession,
-the cluster the row: one table, so every interval is over rows), the truth by the accession's sequence
-(`proteomes/sequence.py`).
-"""
+(`SOMAmer ID`, whose label part, the text before its three numeric fields with `.` read as `-`, is the platform's
+gene label), its target accessions; a row is a locus and an aptamer (`<Locus ID>:<SOMAmer ID>`) (`UniProt`), its
+sentinel variant's place on GRCh37 and the study's own call. Writes `tables/pqtl/rows.tsv.gz` (every row, with
+`targets`: the number of target accessions) and `tables/pqtl/units.tsv.gz`: the rows of one target accession
+(`common.UNIT_COLUMNS`; the fold's unit the accession, the cluster the row: one table, so every interval is over
+rows), the truth by the accession's sequence (`proteomes/sequence.py`)."""
 import re
 
 import pandas as pd

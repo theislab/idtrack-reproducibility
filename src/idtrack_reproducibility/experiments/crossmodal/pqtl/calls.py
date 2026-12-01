@@ -5,8 +5,8 @@
 A row is `cis` when its sentinel variant lies within 1 Mb of the transcription start, on GRCh37 (Ensembl 75's gene
 table), of a gene the route answers, else `trans`; `no_gene` where the route answers none, `no_place` where none of
 its genes is a gene of 75. Per route (the scored lines of `scores/<label>/pqtl/lines.tsv.gz`; IDTrack's on the open
-half only; every other route on all rows and on the open half), against the truth's call: the same call, another call, no call. Writes `scores/<label>/pqtl/calls.tsv`.
-"""
+half only; every other route on all rows and on the open half), against the truth's call: the same call, another
+call, no call. Writes `scores/<label>/pqtl/calls.tsv`."""
 import sys
 
 import pandas as pd
@@ -63,10 +63,10 @@ def _count(lines, half, truth, rows, places):
             got = call(C.split(a), rows.loc[r, "chrom"], int(float(rows.loc[r, "pos"])), places)
             c["same" if got == truth[r] else "no_call" if got in ("no_gene", "no_place") else "other"] += 1
         cis = sum(1 for r in d["row"] if truth.get(r) == "cis")
-        lost_cis = sum(1 for r, a in zip(d["row"], d["answer"]) if truth.get(r) == "cis" and
-                       call(C.split(a), rows.loc[r, "chrom"], int(float(rows.loc[r, "pos"])), places) != "cis")
-        out.append(dict(route=route, role=role, half=half, rows=n, same=c["same"], other=c["other"], no_call=c["no_call"],
-                        cis_by_truth=cis, cis_not_called=lost_cis))
+        lost_cis = sum(1 for r, a in zip(d["row"], d["answer"]) if truth.get(r) == "cis"
+                       and call(C.split(a), rows.loc[r, "chrom"], int(float(rows.loc[r, "pos"])), places) != "cis")
+        out.append(dict(route=route, role=role, half=half, rows=n, same=c["same"], other=c["other"],
+                        no_call=c["no_call"], cis_by_truth=cis, cis_not_called=lost_cis))
     return out
 
 

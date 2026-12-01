@@ -10,9 +10,10 @@ from idtrack_reproducibility.experiments.crossmodal.proteomes import sequence as
 
 def test_read_groups_drops_decoys_and_contaminants(tmp_path):
     p = tmp_path / "proteinGroups.txt"
-    pd.DataFrame({"Protein IDs": ["A;B", "C", "D", "E"], "Majority protein IDs": ["P12345-2;Q67890", "REV__X1",
-                                                                                  "CON__P02768", "sp|P11111|N_HUMAN"],
-                  "Gene names": ["GENE1;GENE2", "", "ALB", ""], "Fasta headers": ["", "", "", "sp|P11111|N_HUMAN GN=NAME1"],
+    pd.DataFrame({"Protein IDs": ["A;B", "C", "D", "E"],
+                  "Majority protein IDs": ["P12345-2;Q67890", "REV__X1", "CON__P02768", "sp|P11111|N_HUMAN"],
+                  "Gene names": ["GENE1;GENE2", "", "ALB", ""],
+                  "Fasta headers": ["", "", "", "sp|P11111|N_HUMAN GN=NAME1"],
                   "Reverse": ["", "+", "", ""], "Potential contaminant": ["", "", "+", ""]}).to_csv(p, sep="\t",
                                                                                                     index=False)
     rows = G.read_groups(str(p))

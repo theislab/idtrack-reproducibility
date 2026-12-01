@@ -4,20 +4,19 @@
 
 1. **The frame**: ProteomeXchange's list of every dataset (`frame/proxi_datasets_compact.json`: accession, title,
    repository, species, lab head, ...), asked once.
-2. **The deposits, by the rule of the document**: the deposits of the trials (`deposits_trials.tsv`, their
-   choice, recorded as such: thirteen human deposits and one mouse deposit); for mouse, per year of publication from `FIRST_YEAR` to `LAST_YEAR`, the first deposit
-   of the archive (PRIDE) by accession number whose species is mouse alone, whose search output holds a MaxQuant
-   protein-group table (`proteinGroups.txt`, alone or inside a zip) and whose lab head differs from every deposit
-   chosen before (the trials' among them; names compared without titles and punctuation, `lab_key`); for pig, the first `PIG_DEPOSITS` such deposits of those years by
-   accession, of different lab heads. The scan of an organism ends when every year is filled, or after `SCAN_AFTER`
-   records in a row published after `LAST_YEAR`.
-   Each candidate's ProteomeXchange record (`px/<accession>.xml`) gives its folder (the year of publication) and its
-   files; a zip is read by byte ranges (its listing, then only `proteinGroups.txt` and `parameters.txt`), never
-   downloaded whole. At most `SCAN_PER_YEAR` records are read per year and organism. The choice is written to
-   `tables/proteomes/deposits.tsv`.
+2. **The deposits, by the rule of the document**: the deposits of the trials (`deposits_trials.tsv`, their choice,
+   recorded as such: thirteen human deposits and one mouse deposit); for mouse, per year of publication from
+   `FIRST_YEAR` to `LAST_YEAR`, the first deposit of the archive (PRIDE) by accession number whose species is mouse
+   alone, whose search output holds a MaxQuant protein-group table (`proteinGroups.txt`, alone or inside a zip) and
+   whose lab head differs from every deposit chosen before (the trials' among them; names compared without titles
+   and punctuation, `lab_key`); for pig, the first `PIG_DEPOSITS` such deposits of those years by accession, of
+   different lab heads. The scan of an organism ends when every year is filled, or after `SCAN_AFTER` records in a
+   row published after `LAST_YEAR`. Each candidate's ProteomeXchange record (`px/<accession>.xml`) gives its folder
+   (the year of publication) and its files; a zip is read by byte ranges (its listing, then only `proteinGroups.txt`
+   and `parameters.txt`), never downloaded whole. At most `SCAN_PER_YEAR` records are read per year and organism.
+   The choice is written to `tables/proteomes/deposits.tsv`.
 3. **The truth's inputs** of the organisms beyond human and mouse (Ensembl 115's translations, UniProt's current
-   entries) and UniSave's versions of every leading accession UniProt deleted that no stored response holds.
-"""
+   entries) and UniSave's versions of every leading accession UniProt deleted that no stored response holds."""
 import io
 import json
 import os

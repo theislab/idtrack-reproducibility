@@ -13,20 +13,25 @@ UNIPROT = ("truth/_shared/uniprot", "truth/homo_sapiens/uniprot", "truth/mus_mus
 GENES = ("truth/homo_sapiens/gtf", "truth/mus_musculus/gtf", "truth/sus_scrofa/gtf")
 
 STEPS = [
-    Step("proteomes_fetch", ".proteomes.fetch", "ProteomeXchange's list of datasets; the deposits by the rule (their "
-         "records, listings and protein-group tables by byte ranges); pig's translations and UniProt entries; UniSave's "
-         "last versions of deleted leading entries", writes=("raw/proteomes/index.tsv", "tables/proteomes/deposits.tsv"),
-         after=CONNECTED, fetches=True, reads=UNIPROT + GENES, memory_gb=6, hours=2, measured="not yet measured"),
+    Step("proteomes_fetch", ".proteomes.fetch", "ProteomeXchange's list of datasets; the deposits by the rule "
+         "(their records, listings and protein-group tables by byte ranges); pig's translations and UniProt "
+         "entries; UniSave's last versions of deleted leading entries",
+         writes=("raw/proteomes/index.tsv", "tables/proteomes/deposits.tsv"),
+         after=CONNECTED, fetches=True, reads=UNIPROT + GENES, memory_gb=1, hours=1,
+         measured="job idtrack_ms_crossmodal_proteomes_fetch: 19 min (the scan, 9 deposits, 404 UniSave "
+         "entries), 0.7 GB"),
     Step("proteomes_units", ".proteomes.units", "the protein groups of every table and their truth by the leading "
          "protein's sequence (DIAMOND)", args=("--threads", "8"), writes=("tables/proteomes/units.tsv.gz",),
-         after=("proteomes_fetch",) + CONNECTED, cores=8, env="exp_connected", reads=UNIPROT + GENES, memory_gb=8,
-         hours=1, measured="not yet measured"),
-    Step("proteomes_routes", ".proteomes.routes", "the routes without IDTrack (any member) and the questions to IDTrack",
+         after=("proteomes_fetch",) + CONNECTED, cores=8, env="exp_connected", reads=UNIPROT + GENES, memory_gb=3,
+         hours=0.5, measured="job idtrack_ms_crossmodal_proteomes_units (with routes): 1.7 GB, 13 min"),
+    Step("proteomes_routes", ".proteomes.routes", "the routes without IDTrack (any member) and the questions to "
+         "IDTrack",
          writes=("routes/proteomes.tsv.gz", "queries/proteomes.tsv.gz"), after=("proteomes_units",),
          reads=UNIPROT + GENES + ("truth/homo_sapiens/core_xref", "truth/mus_musculus/core_xref",
                                   "truth/sus_scrofa/core_xref", "truth/homo_sapiens/ncbi", "truth/mus_musculus/ncbi",
                                   "truth/sus_scrofa/ncbi", "truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi",
-                                  "truth/sus_scrofa/vgnc"), memory_gb=8, hours=1, measured="not yet measured"),
+                                  "truth/sus_scrofa/vgnc"), memory_gb=3, hours=0.5,
+         measured="job idtrack_ms_crossmodal_proteomes_units (with units): 1.7 GB, 13 min"),
 ]
 
 ENVIRONMENTS = {"exp_connected": "environments/exp_connected.yml"}
