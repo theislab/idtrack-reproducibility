@@ -7,8 +7,9 @@ root, `<data>/experiments/<experiment>/<path>`, and only there: the path must be
 `PUBLISH` (`experiments/<experiment>/steps.py`) or one of `UNDECLARED` below. Publication therefore changes no code
 of the paper: the same path is read from the repository from then on.
 
-`{label}` in a path stands for the label of IDTrack's version that the experiment's tables carry (`LABELS`): the one
-place that changes when an experiment is run again on another version.
+`{label}` in a path stands for the label of IDTrack's version that the experiment's tables carry: once the experiment
+is published, the one its rows of `results/experiments/provenance.tsv` name (column `idtrack`); before that, the label
+of its stored tables in the data root (`LABELS`).
 
 A table that is neither published nor in the data root is awaited (`Awaited`): a figure draws the panel's frame with
 the note "awaiting: <what>", and a number of it is not registered.
@@ -24,7 +25,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-__all__ = ["Awaited", "LABELS", "PREFIX", "UNDECLARED", "declared", "jsonl", "locate", "read_json", "table"]
+__all__ = ["Awaited", "LABELS", "PREFIX", "UNDECLARED", "declared", "jsonl", "locate", "published_label", "read_json",
+           "table"]
 
 PREFIX = "results/experiments/"
 """Where published tables lie in the repository."""
@@ -38,7 +40,8 @@ LABELS = {
     "uc_gwas": "0.1.3",
     "uc_lncrna": "0.1.3",
 }
-"""The label of IDTrack's version in each experiment's stored paths, as the paper reads them."""
+"""The label of IDTrack's version in each experiment's stored paths in the data root, read where the experiment is
+not published yet (a published experiment's label is its provenance's)."""
 
 UNDECLARED = {
     "survey/records/datings_*.jsonl": "each dated list with its identifiers found per release (the profile of a "
@@ -61,16 +64,33 @@ class Awaited(LookupError):
         self.what = what
 
 
-def _split(path: str) -> tuple[str, str]:
+def published_label(experiment: str, repository: str | Path | None) -> str | None:
+    """The label of IDTrack's version that the experiment's published tables carry (`provenance.tsv`, column
+    `idtrack`), or None where none of its tables is published with one."""
+    if repository is None:
+        return None
+    p = Path(repository) / PREFIX / "provenance.tsv"
+    if not p.is_file():
+        return None
+    with open(p, encoding="utf-8", newline="") as fh:
+        labels = {r["idtrack"] for r in csv.DictReader(fh, delimiter="\t") if r["experiment"] == experiment
+                  and r.get("idtrack")}
+    if len(labels) > 1:
+        raise ValueError(f"{experiment}'s published tables carry several labels of IDTrack: {sorted(labels)}")
+    return labels.pop() if labels else None
+
+
+def _split(path: str, repository: str | Path | None = None) -> tuple[str, str]:
     if not path.startswith(PREFIX):
         raise ValueError(f"{path!r} is not a published path ({PREFIX}<experiment>/<path>)")
     experiment, _, rel = path[len(PREFIX):].partition("/")
     if not experiment or not rel:
         raise ValueError(f"{path!r} names no table of an experiment")
     if "{label}" in rel:
-        if experiment not in LABELS:
+        label = published_label(experiment, repository) or LABELS.get(experiment)
+        if not label:
             raise ValueError(f"{path!r}: no label is set for the experiment {experiment} (sources.LABELS)")
-        rel = rel.replace("{label}", LABELS[experiment])
+        rel = rel.replace("{label}", label)
     return experiment, rel
 
 
@@ -101,7 +121,7 @@ def declared(experiment: str, rel: str) -> str | None:
 def locate(path: str, repository: str | Path, data: str | Path | None = None) -> tuple[str, str]:
     """The root ("repository" or "data") and the file, relative to it, of the published path `path`: the repository's
     own file where it is published, else its source in the data root. Raises `Awaited` where neither holds it."""
-    experiment, rel = _split(path)
+    experiment, rel = _split(path, repository)
     if (Path(repository) / PREFIX / experiment / rel).is_file():
         return "repository", f"{PREFIX}{experiment}/{rel}"
     how = declared(experiment, rel)

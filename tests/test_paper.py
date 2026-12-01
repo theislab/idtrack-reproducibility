@@ -633,3 +633,18 @@ def test_every_figure_draws_without_its_data(tmp_path):
         if entry.kind == "main":
             assert any("awaiting" in s["text"] for s in spans)
         assert not any("___" in s["text"] for s in spans)  # a headline is never drawn with a blank
+
+
+def test_a_published_experiment_is_read_at_the_label_its_provenance_names(tmp_path):
+    """A run on an installed IDTrack labels its tables by the version (`0.1.3`), a run on a checkout by the commit:
+    the paper reads a published experiment at the label its rows of provenance.tsv carry, not at the stored one."""
+    from idtrack_reproducibility.paper import sources
+    folder = tmp_path / "results" / "experiments" / "portal" / "scored_9.9.9"
+    folder.mkdir(parents=True)
+    (folder / "classes.tsv").write_text("a\n1\n")
+    (tmp_path / "results" / "experiments" / "provenance.tsv").write_text(
+        "file\tsha256\texperiment\tunit\tsource\tsource_sha256\tstamp\tmade\tidtrack\n"
+        "results/experiments/portal/scored_9.9.9/classes.tsv\tx\tportal\tportal:score\ts\tx\tx\tt\t9.9.9\n")
+    assert sources.locate("results/experiments/portal/scored_{label}/classes.tsv", tmp_path) == (
+        "repository", "results/experiments/portal/scored_9.9.9/classes.tsv")
+    assert sources.published_label("connected", tmp_path) is None  # not published: the stored label applies
