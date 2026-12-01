@@ -136,3 +136,20 @@ def test_census_and_churn_write_their_tables(hist):
               "churn_genes.tsv.gz", "churn_strata.tsv"):
         assert os.path.exists(os.path.join(d, f))
     assert hist.lineages().find(F) == A  # one lineage joins A, B, C, D, B0 and F by recorded links
+
+
+def test_contradictions_list_their_examples_in_the_order_of_the_ids(hist):
+    """The examples of a class are the first ids in order, whatever the order of a set of ids in this process."""
+    from idtrack_reproducibility.experiments.record import events as EV
+    p, r = hist.rels[0], hist.rels[1]
+    assert hist.assembly.get(p) == hist.assembly.get(r)
+    ids = [f"ENSSSCG0000000{9000 + i}" for i in range(40)]
+    for x in ids:
+        row = dict(seqname="1", strand="+", start=1, end=2, gene_version="1", gene_biotype="protein_coding")
+        hist.genes[p][x] = dict(row)
+        hist.genes[r][x] = dict(row, seqname="2")
+        hist.primary[p].add(x)
+        hist.primary[r].add(x)
+    found = EV.contradictions(hist, [])
+    got = [x for x, _ in found["chromosome_changed_same_assembly"]]
+    assert got == sorted(got) and set(ids) <= set(got)

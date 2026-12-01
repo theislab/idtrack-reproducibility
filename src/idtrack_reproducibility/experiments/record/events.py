@@ -176,7 +176,7 @@ def contradictions(h, ev):
         if h.assembly.get(p) != h.assembly.get(r):
             continue
         gp, g = h.genes[p], h.genes[r]
-        for x in h.primary[p] & h.primary[r]:  # the primary assembly on both sides (patch sequences are renamed)
+        for x in sorted(h.primary[p] & h.primary[r]):  # the primary assembly on both sides (patch sequences are renamed)
             a, b = gp[x], g[x]
             if a["seqname"] != b["seqname"]:
                 found["chromosome_changed_same_assembly"].append((x, f"{p} {a['seqname']} -> {r} {b['seqname']}"))
