@@ -30,6 +30,7 @@ from idtrack_reproducibility.experiments.survey import stated as ST
 from idtrack_reproducibility.experiments.survey import store as S
 
 CB_ORG = {"homo_sapiens": "human", "mus_musculus": "mouse"}
+BATCH = 40
 GV_SCRIPT = r"""
 suppressMessages(library(genevintage))
 args <- commandArgs(trailingOnly = TRUE)
@@ -64,7 +65,8 @@ def cb_guess(path, organism):
 
 
 def run(shard=None, organisms=None, log=print):
-    done = {(r["content"], r["organism"]) for r in CE.read_rows(CE.rec("guessers.jsonl"))}
+    # done: a content whose genevintage answer (or error) is recorded; a row without it (a run cut short) is asked again
+    done = {(r["content"], r["organism"]) for r in CE.read_rows(CE.rec("guessers.jsonl")) if "genevintage" in r}
     todo = {}
     for r in CE.read_rows(CE.rec("readings.jsonl")):
         org, sha = r.get("organism"), r.get("content_file")
@@ -86,23 +88,24 @@ def run(shard=None, organisms=None, log=print):
                     with open(p, "w") as fh:
                         fh.write("\n".join(vals) + "\n")
                     files[(sha, org, kind)] = p
-        # genevintage on every list's ids at once
-        lst = os.path.join(tmp, "lists.txt")
-        with open(lst, "w") as fh:
-            fh.write("\n".join(p for (sha, org, kind), p in files.items() if kind == "ids") + "\n")
+        # genevintage on the lists' ids, BATCH lists to one R process (a process's memory grows with the lists it read)
         gv = {}
-        if any(k[2] == "ids" for k in files):
-            script = os.path.join(tmp, "gv.R")
-            with open(script, "w") as fh:
-                fh.write(GV_SCRIPT)
-            outp = os.path.join(tmp, "gv.json")
+        idfiles = [p for (sha, org, kind), p in files.items() if kind == "ids"]
+        script = os.path.join(tmp, "gv.R")
+        with open(script, "w") as fh:
+            fh.write(GV_SCRIPT)
+        for j in range(0, len(idfiles), BATCH):
+            lst = os.path.join(tmp, f"lists_{j}.txt")
+            with open(lst, "w") as fh:
+                fh.write("\n".join(idfiles[j:j + BATCH]) + "\n")
+            outp = os.path.join(tmp, f"gv_{j}.json")
             subprocess.run(["Rscript", script, lst, outp], check=True, timeout=36000)
             with open(outp) as fh:
-                gv = json.load(fh)
+                gv.update(json.load(fh))
         for (sha, org) in todo:
             row = dict(content=sha, organism=org)
             p = files.get((sha, org, "ids"))
-            g = gv.get(p) if p else None
+            g = gv.get(p) if p else dict(error="no ids")
             if g:
                 if "error" in g:
                     row["genevintage"] = dict(error=g["error"])
