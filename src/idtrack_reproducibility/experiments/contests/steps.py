@@ -12,7 +12,7 @@ REFERENCE = "{label}/reference/{organism}"
 MOLECULES = "{experiments}/recount/truth"
 EXPRESSION = "{experiments}/expression_twice/score/truth.tsv"
 CONTESTS = ("first_exception", "content_against_retired_record", "first_holder", "content_as_separator",
-            "nearest_place_as_separator", "content_and_place_differ", "keys_as_separator", "top_score", "identical_place",
+            "nearest_place_as_separator", "content_and_place_differ", "keys_as_separator", "top_score", "identical_place", "content_where_record_silent",
             "record_one_successor", "second_origin_against_record", "keys_against_shared_identifiers", "scheme_rules")
 RELATIONS = ("same", "chain", "none")
 TABLES = ("right_copy_paired", "first_exception_detector", "first_exception_authorities", "record_one_successor",

@@ -265,7 +265,7 @@ def test_identical_place_through_the_chain_and_silence_without_one(graph):
     st = S.Statements(graph)
     p = st.place(["A.1"], 3, 9)
     assert p.genes == ["B"] and p.compared  # G lies there on the other strand; C only overlaps
-    assert st.nearest(["A.1"], 3, 9, ["B", "C", "G"]) == {"B": "identical", "C": "half", "G": None}
+    assert st.nearest(["A.1"], 3, 9, ["B", "C", "G"]) == {"B": "identical", "C": "half", "G": "apart"}
     unchained = FakeGraph(chained=False)
     unchained.genes, unchained.own_places, unchained.carried = graph.genes, graph.own_places, graph.carried
     p = S.Statements(unchained).place(["A.1"], 3, 9)
@@ -701,3 +701,20 @@ def test_the_nearest_place_is_withdrawn_and_keys_wait_as_a_challenger(tmp_path):
     keyed["keys"] = ["C"]
     assert CT.keys_as_separator(keyed)[:2] == ("keys", "C") and not CT.BY_NAME["keys_as_separator"].run
     assert all(w == "tie" for w in CT.BY_NAME["content_and_place_differ"].words.values())
+
+
+def test_content_where_the_record_is_silent_by_the_place_of_its_gene_and_the_line_on_apart(tmp_path):
+    opened, _ = _units(40)
+    com = TR.Table("committees", {(u, 3, 9): TR.Truth("one", "W", u) for u in opened}, collections.Counter())
+    reference = {"org": []}
+    for u in opened:
+        x = _reference_unit(u, [], ["C"])
+        x["nearest"] = {"C": "apart"}
+        reference["org"].append(x)
+    out, _ = _run("content_where_record_silent", reference, {("committees", "org"): com})
+    cell = next(r for r in out["same"] if r["truth"] == "committees" and r["organism"] == "org")
+    assert cell["cls"] == "apart" and cell["line"] == "fails" and cell["statement_could_not_name"] == 40
+    total = total_of(out["same"], "apart")
+    assert total["word"] == "no" and total["kind"] == CT.RULE
+    x = _reference_unit("G", [], ["C"])
+    assert CT.content_where_record_silent(x)[0] == "not_comparable"

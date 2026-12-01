@@ -201,6 +201,20 @@ def identical_place(u):
     return "place_where_record_silent", u["place"][0], [], ("place",)
 
 
+def content_where_record_silent(u):
+    """The record names no gene and content names one: by the class of place of content's gene against the gene read
+    (`identical`, `half`, `overlap`; `apart`, places compared and no shared base; `not_comparable`)."""
+    if u["record"] or len(u["content"]) != 1:
+        return None
+    c = u["content"][0]
+    return (u["nearest"].get(c) or "not_comparable"), c, [], ("content",)
+
+
+def content_could_name(u):
+    """The genes content could name: every gene that holds one of the gene's transcripts at the target."""
+    return set(u["votes"]) | set(u["candidates"])
+
+
 def record_one_successor(u):
     """A retired id whose record names one gene: rule A's answer."""
     if u["set"] != "retired" or len(u["record"]) != 1:
@@ -252,6 +266,8 @@ class Contest:
     as_challenger: bool = False  # a rule in force also printed held to the bar as a challenger
     run: bool = True
     waits: str = ""
+    line_class: str = ""  # a class judged by the line written beforehand (`line_verdict`) in every cell of 30 units
+    could_name: object = None  # the genes the statement could name: units whose truth's gene is not among them counted
 
 
 def _bar_words(decides, tie, default):
@@ -296,6 +312,11 @@ CONTESTS = [
             {"same": _PLACE_SAME, "chain": _PLACE_CHAIN}, {"same": "yes", "chain": "yes", "none": "cannot speak"},
             "the gene at the identical place", "no answer", sets=dict(_RETIRED), agreement={"chain": ("sequence",)},
             no_bar=("same",), as_challenger=True),
+    Contest("content_where_record_silent", "content where the record is silent, by the class of place of content's gene "
+            "against the gene read", RULE, content_where_record_silent,
+            {r: ("committees", "molecules") for r in RELATIONS}, {r: "yes" for r in RELATIONS}, "content's gene",
+            "the statements below content (identical place, then keys), or no answer", sets=dict(_RETIRED),
+            agreement={r: ("sequence",) for r in RELATIONS}, line_class="apart", could_name=content_could_name),
     Contest("record_one_successor", "the record's one successor (rule A)", RULE, record_one_successor,
             {r: _BOTH for r in RELATIONS}, {r: "record" for r in RELATIONS}, "the record's gene", "",
             sets=dict(_RETIRED)),
@@ -318,7 +339,7 @@ BY_NAME = {c.name: c for c in CONTESTS}
 # --- judging -----------------------------------------------------------------------------------------------------
 
 
-def evaluate(members, truth, judge_cell, lineage):
+def evaluate(members, truth, judge_cell, lineage, could_name=None):
     """Judge class members [(unit, side, other)] against one truth (open rows only): counts, the judged rows, and
     [(lineage, right)] for the interval by lineage."""
     c, judged, clusters = Counter(), [], []
@@ -347,6 +368,8 @@ def evaluate(members, truth, judge_cell, lineage):
         c["other_right_expected"] += BAR.score(other, t.gene)[0]
         c["neither"] += int(not right and t.gene not in other)
         c["record_lacks_truth"] += int(bool(u["record"]) and t.gene not in u["record"])
+        if could_name is not None:
+            c["statement_could_not_name"] += int(t.gene not in could_name(u))
         judged.append((u, side, other, t))
         clusters.append((lineage.get(u["gene_id"], u["gene_id"]), right))
     return c, judged, clusters
@@ -425,14 +448,17 @@ def run_contest(spec, reference, tables, lineages, command, commit, label):
 
                     if base in ("molecules", "expression"):
                         pool = dedupe_earliest(pool, table)
-                    c, judged, clusters = evaluate([m[:3] for m in pool], table, cell, lineages.get(org, {}))
+                    c, judged, clusters = evaluate([m[:3] for m in pool], table, cell, lineages.get(org, {}),
+                                               spec.could_name)
                     n, right = c["judged"], c["right"]
                     lo, hi = BAR.wilson(right, n)
                     blo, bhi = BAR.lineage_interval(clusters, seed=f"{spec.name}:{rel}:{cls}:{org}:{tname}")
                     row = dict(contest=spec.name, relation=rel, cls=cls, organism=org, truth=tname, use=MX.LABELS[use],
                                units=len(pool), **{k: c[k] for k in DROPS}, judged=n, right=right,
                                other_right=round(c["other_right_expected"], 2), neither=c["neither"],
-                               record_lacks_truth=c["record_lacks_truth"], share=round(right / n, 4) if n else "",
+                               record_lacks_truth=c["record_lacks_truth"],
+                               **({"statement_could_not_name": c["statement_could_not_name"]} if spec.could_name else {}),
+                               share=round(right / n, 4) if n else "",
                                low=round(lo, 4) if n else "", high=round(hi, 4) if n else "",
                                lineage_low=round(blo, 4) if n else "", lineage_high=round(bhi, 4) if n else "",
                                lineages=len({x for x, _ in clusters}))
@@ -481,6 +507,20 @@ def run_contest(spec, reference, tables, lineages, command, commit, label):
                 total["note"] = "a measurement: no statement separates the record's genes, so the answer is their tie"
             rows.append(total)
         out[rel] = rows
+    if spec.line_class:
+        verdicts = []
+        for rows in out.values():
+            for r in rows:
+                if (r.get("cls") == spec.line_class and r.get("organism") != "all" and r.get("use") == MX.LABELS[MX.ACCURACY]
+                        and r.get("truth") != WIDER and r.get("judged", 0) >= BAR.MIN_UNITS):
+                    r["line"] = line_verdict(r["right"], r["judged"])
+                    verdicts.append(r["line"])
+        word = "no" if "fails" in verdicts else "yes"
+        for rows in out.values():
+            for r in rows:
+                if r.get("organism") == "all" and r.get("cls") == spec.line_class:
+                    r["word"] = word
+                    r["line"] = ";".join(sorted(set(verdicts))) or "no cell of 30 judged units"
     chosen = []
     for key in sorted({k for k, _, _ in listed}):
         hs = sorted(((h, r) for k, h, r in listed if k == key), key=lambda x: x[0])

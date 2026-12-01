@@ -216,17 +216,25 @@ class Statements:
             genes.update(stable(x) for x in self.g.genes_at_place(*row, b))
         return Place(sorted(genes), bool(rows))
 
+    def _assemblies(self, version, release):
+        """The assemblies on which a gene version has a place at a release, its own or carried by Ensembl's mapping."""
+        return {p.assembly for p in tuple(self.g.places(version)) + tuple(self.g.carried_places(version))
+                if release in p.releases}
+
     def nearest(self, versions, a, b, candidates):
-        """{candidate stable id: nearest class of place against the gene read, or None} for genes of b."""
+        """{candidate stable id: nearest class of place against the gene read} for genes of b: `identical`, `half`,
+        `overlap`; `apart` where the places are compared on one assembly (own or carried) and share no base on one
+        strand; None where nothing compares them."""
         out = {}
         for c in candidates:
-            best = None
+            best, compared = None, False
             for w in self.listed(c, b):
                 for v in versions:
                     k = self.g.place_class(w, b, v, a)
                     if k in PLACE_ORDER and (best is None or PLACE_ORDER.index(k) < PLACE_ORDER.index(best)):
                         best = k
-            out[c] = best
+                    compared = compared or bool(self._assemblies(w, b) & self._assemblies(v, a))
+            out[c] = best or ("apart" if compared else None)
         return out
 
     # --- keys ----------------------------------------------------------------------------------------------------

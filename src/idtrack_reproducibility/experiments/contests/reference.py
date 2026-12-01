@@ -69,7 +69,7 @@ def unit_row(st, kind, gene_id, versions, a, b, first=False):
     rec, con = R.ids(), C.ids()
     top = S.top_score(R)
     nearest = {}
-    if len(rec) > 1 or (rec and con and rec != con):
+    if len(rec) > 1 or (rec and con and rec != con) or (not rec and con):
         nearest = st.nearest(versions, a, b, sorted(set(rec) | set(con) | set(C.candidates)))
     fh = st.first_holder(versions, a, b) if first and C.votes else None
     return dict(set=kind, gene_id=gene_id, read=a, target=b, relation=st.relation(a, b), versions=_join(versions),
