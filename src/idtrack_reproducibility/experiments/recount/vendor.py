@@ -68,10 +68,12 @@ def vendor_molecules(path, gene_ids, cb_length, umi_length):
             cells = np.isin(bi, f["barcode_info/pass_filter"][:, 0])
             return pd.DataFrame({"barcode": bars[bi], "umi": f["umi"][:].astype(np.int64), "gene": feats[fi],
                                  "cell": cells})
-        codes = f["barcode"][:]
+        gene = f["gene"][:]
+        keep = gene < len(gene_ids)  # the first format's gene index past the gene list: a molecule of no gene
+        codes = f["barcode"][:][keep]
         uniq, inv = np.unique(codes, return_inverse=True)
-        return pd.DataFrame({"barcode": _decode2(uniq, cb_length)[inv], "umi": f["umi"][:].astype(np.int64),
-                             "gene": np.asarray(gene_ids)[f["gene"][:]], "cell": None})
+        return pd.DataFrame({"barcode": _decode2(uniq, cb_length)[inv], "umi": f["umi"][:][keep].astype(np.int64),
+                             "gene": np.asarray(gene_ids)[gene[keep]], "cell": None})
 
 
 def check(assign_parquet, barcode_list, molecule_info, matrix, cb_length, umi_length, out_json, out_tsv,
