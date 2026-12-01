@@ -44,34 +44,34 @@ STEPS = [
          args=("prepare", "--organism", "{organism}", "--threads", "4"), organisms=ORGANISMS, force="--force",
          after=("fetch_homo_sapiens", "fetch_mus_musculus"), cores=6, memory_gb=2, hours=8,
          writes=("reads/*/cdna.fastq.gz", "reads/*/cdna.summary.json"),
-         measured="the library jobs' logs: pbmc_1k_v3 9:21 minutes and 0.66 GB, pbmc3k 33:43 minutes; the largest "
-                  "library (pbmc_10k_v3) about ten times pbmc_1k_v3"),
+         measured=("the libraries' jobs: human 9 to 95 minutes per library, 3:50 hours in all (pbmc_10k_v3 94:30, "
+                  "human_brain_3k from its BAM 81:52), 0.7 GB at most; mouse 11 and 13 minutes (costs/<library>.tsv)")),
     Step("align", _CLI, env=_ENV, what="each library's alignment to each assembly, guided by the union of its releases' introns",
          args=("align", "--organism", "{organism}", "--threads", "8"), organisms=ORGANISMS, force="--force",
-         after=("index", "prepare", "genes"), cores=8, memory_gb=45, hours=12,
+         after=("index", "prepare", "genes"), cores=8, memory_gb=48, hours=16,
          writes=("align/*/GRC*/Aligned.out.bam", "align/*/GRC*/Log.final.out"),
-         measured="the pilot's alignment of pbmc_1k_v3 guided by the introns of three releases: 15:45 minutes on 8 "
-                  "cores, 35.8 GB at most (job 44127769); the libraries' jobs (costs/<library>.tsv)"),
+         measured=("the libraries' jobs: human 7:32 hours in all for ten alignments (pbmc_10k_v3 3:42 hours on two "
+                  "assemblies), mouse 58 minutes for four; 37.8 GB at most (costs/<library>.tsv)")),
     Step("assign", _CLI, env=_ENV, what="every aligned read's genes under every release by three rules (featureCounts)",
          args=("assign", "--organism", "{organism}", "--threads", "8"), organisms=ORGANISMS, force="--force",
-         after=("align", "genes"), cores=8, memory_gb=5, hours=24,
+         after=("align", "genes"), cores=8, memory_gb=5, hours=40,
          writes=("assign/*/GRC*/exon50/*.parquet", "assign/*/GRC*/genebody50/*.parquet",
                  "assign/*/GRC*/antisense_genebody50/*.parquet"),
-         measured="the pilot: 1.5 to 2.3 minutes and 3.8 GB at most per pass of pbmc_1k_v3 (jobs 44125769, "
-                  "44127315); pbmc_10k_v3 about 13 to 18 minutes per pass (job 44138442); per pass and library in "
-                  "costs/<library>.tsv. A release's passes and molecule tables depend only on the alignment: run them "
-                  "as one job per release side by side (`cli assign --library L --release R`, then `molecules`), the "
-                  "largest library's eleven releases in eight jobs of about 1.5 hours instead of one of twelve"),
+         measured=("the libraries' jobs: human 19:45 hours in all (pbmc_10k_v3 17.6 minutes per pass, 36 passes), mouse "
+                  "1:24 hours; 3.8 GB at most (costs/<library>.tsv). A release's passes and molecule tables depend only "
+                  "on the alignment: run them as one job per release side by side (`cli assign --library L --release R`, "
+                  "then `molecules`), the largest library's eleven releases in eight jobs of about 1.5 hours instead of one "
+                  "of twelve")),
     Step("classes", _CLI, env=_ENV, what="every aligned read's class under every release: exonic, intronic, antisense, intergenic",
          args=("classes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("assign",),
          memory_gb=8, hours=4, writes=("assign/*/GRC*/classes/*.parquet", "assign/*/GRC*/classes/*.json"),
          measured="the pilot: under a minute per release of pbmc_1k_v3, 6 GB at most (job 44127315)"),
     Step("molecules", _CLI, env=_ENV, what="every molecule's genes under every release (two rules), in ranges of barcodes; the cells",
          args=("molecules", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("assign",),
-         memory_gb=12, hours=12, writes=("molecules/*/GRC*/exon50/*.parquet", "molecules/*/GRC*/genebody50/*.parquet",
+         memory_gb=19, hours=20, writes=("molecules/*/GRC*/exon50/*.parquet", "molecules/*/GRC*/genebody50/*.parquet",
                                          "molecules/*/GRC*/cells.tsv"),
-         measured="the pilot: 62 to 93 seconds and 8.7 GB at most per release of pbmc_1k_v3 (66.6 million reads; a "
-                  "range of barcodes holds about 80 million reads); like `assign`, one job per release after it"),
+         measured=("the libraries' jobs: human about 10 hours in all (pbmc_10k_v3 16.4 minutes per table), mouse about "
+                  "an hour; 15.1 GB at most (costs/<library>.tsv); like `assign`, one job per release after it")),
     Step("names", _CLI, env=_ENV, what="every pair's genes of the older release with the names a matrix holds",
          args=("names", "--organism", "{organism}"), organisms=ORGANISMS, after=("genes",), memory_gb=2, hours=0.5,
          writes=("routes/{organism}/*/a_genes.tsv",),
@@ -95,13 +95,14 @@ STEPS = [
                   "(the pilot's job 44125796)"),
     Step("truth", _CLI, env=_ENV, what="every library's truth table of every pair and rule, across assemblies first",
          args=("truth", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("molecules",),
-         memory_gb=8, hours=12, writes=("truth/*/exon50/*/table.parquet", "truth/*/genebody50/*/table.parquet"),
-         measured="the pilot: 25 to 35 seconds and 6.5 GB at most per pair of pbmc_1k_v3 (jobs 44127158, 44127769)"),
+         memory_gb=16, hours=12, writes=("truth/*/exon50/*/table.parquet", "truth/*/genebody50/*/table.parquet"),
+         measured=("the truths jobs (truth and score of every pair and rule): pbmc_10k_v3 5:40 hours, human_brain_3k "
+                  "2:26, pbmc3k 1:03; 12.5 GB at most (jobs 44138444, 44129949, 44129559)")),
     Step("score", _CLI, env=_ENV, what="every route scored against every truth table; the class of ids kept while molecules moved",
          args=("score", "--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
-         after=("truth", "routes", "answers"), package=True, memory_gb=8, hours=12,
+         after=("truth", "routes", "answers"), package=True, memory_gb=16, hours=12,
          writes=("truth/*/exon50/*/scores_{label}.tsv", "truth/*/exon50/*/kept_id_moved_{label}.tsv"),
-         measured="the pilot: about a minute per pair of pbmc_1k_v3, 6 GB at most"),
+         measured="the same truths jobs as `truth` (each pair's score after its truth table)"),
     Step("retired", ".retired", "retired ids where the record ends, judged by molecules across the change of assembly",
          args=("--organism", "{organism}", "--label", "{label}", "--answers",
                "{experiments}/sequence/products/full/{organism}/scores_{label}/answers.tsv"),
@@ -111,8 +112,9 @@ STEPS = [
          measured="seconds (it reads the stored truth tables)"),
     Step("vendor", _CLI, env=_ENV, what="each library against the vendor's own per-molecule file and matrix at its release",
          args=("vendor", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("molecules",),
-         memory_gb=14, hours=2, writes=("vendor/*.json",),
-         measured="the pilot: 2:06 minutes and 8.4 GB at most for pbmc_1k_v3 (job 44127319)"),
+         memory_gb=66, hours=2, writes=("vendor/*.json",),
+         measured=("jobs 44161853 (pbmc_10k_v3: 7:24 minutes, 52.6 GB at most), 44142567 (human_brain_3k: 11.4 GB), "
+                  "44135488 (neuron_1k_v3: 8.5 GB)")),
     Step("cost", _CLI, env=_ENV, what="each library's cost of counting again beside the seconds of a conversion",
          args=("cost", "--organism", "{organism}"), organisms=ORGANISMS, after=("score", "vendor"), memory_gb=1,
          hours=0.5, writes=("costs/*.tsv",), measured="seconds"),
