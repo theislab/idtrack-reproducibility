@@ -58,7 +58,10 @@ STEPS = [
          writes=("assign/*/GRC*/exon50/*.parquet", "assign/*/GRC*/genebody50/*.parquet",
                  "assign/*/GRC*/antisense_genebody50/*.parquet"),
          measured="the pilot: 1.5 to 2.3 minutes and 3.8 GB at most per pass of pbmc_1k_v3 (jobs 44125769, "
-                  "44127315); per pass and library in costs/<library>.tsv"),
+                  "44127315); pbmc_10k_v3 about 13 to 18 minutes per pass (job 44138442); per pass and library in "
+                  "costs/<library>.tsv. A release's passes and molecule tables depend only on the alignment: run them "
+                  "as one job per release side by side (`cli assign --library L --release R`, then `molecules`), the "
+                  "largest library's eleven releases in eight jobs of about 1.5 hours instead of one of twelve"),
     Step("classes", _CLI, env=_ENV, what="every aligned read's class under every release: exonic, intronic, antisense, intergenic",
          args=("classes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("assign",),
          memory_gb=8, hours=4, writes=("assign/*/GRC*/classes/*.parquet", "assign/*/GRC*/classes/*.json"),
@@ -68,7 +71,7 @@ STEPS = [
          memory_gb=12, hours=12, writes=("molecules/*/GRC*/exon50/*.parquet", "molecules/*/GRC*/genebody50/*.parquet",
                                          "molecules/*/GRC*/cells.tsv"),
          measured="the pilot: 62 to 93 seconds and 8.7 GB at most per release of pbmc_1k_v3 (66.6 million reads; a "
-                  "range of barcodes holds about 80 million reads)"),
+                  "range of barcodes holds about 80 million reads); like `assign`, one job per release after it"),
     Step("names", _CLI, env=_ENV, what="every pair's genes of the older release with the names a matrix holds",
          args=("names", "--organism", "{organism}"), organisms=ORGANISMS, after=("genes",), memory_gb=2, hours=0.5,
          writes=("routes/{organism}/*/a_genes.tsv",),
