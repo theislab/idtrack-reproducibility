@@ -6,16 +6,16 @@
 Reads the reference's tables (`<experiments>/contests/<label>/reference/`) and writes `<experiments>/contests/<label>/
 counts/`:
 
-- `speaks.tsv` (C1): per organism and relation of assemblies (the assembly serving the id's last release against the
+- `speaks.tsv`: per organism and relation of assemblies (the assembly serving the id's last release against the
   one serving the target), the retired ids, and for each statement the ids it speaks for (names a gene) and names one
   gene; beside them the graph layer's own census of where each can speak (an upper bound: an event that leaves the id
   counts there even where the walk reaches no gene of the target);
-- `patterns.tsv` (C1): the same ids by the pattern of the four statements, each silent (`0`) or speaking (`1`), with
+- `patterns.tsv`: the same ids by the pattern of the four statements, each silent (`0`) or speaking (`1`), with
   the census's count of the pattern;
-- `sizes.tsv` (C2): per contest, class, organism, set of units and relation, the units of the class;
-- `listed.tsv` (C2, C3): per organism and release read, the ids it lists read to the snapshot: the record-against-
+- `sizes.tsv`: per contest, class, organism, set of units and relation, the units of the class;
+- `listed.tsv`: per organism and release read, the ids it lists read to the snapshot: the record-against-
   content classes, and the living, unchanged ids a lower statement would mark contested, by statement;
-- `forks.tsv` (C5): per organism, level (gene, transcript, translation) and relation of the step, the events' groups
+- `forks.tsv`: per organism, level (gene, transcript, translation) and relation of the step, the events' groups
   of one old stable id at one release step: how many, how many name more than one new id, the largest.
 """
 import argparse
