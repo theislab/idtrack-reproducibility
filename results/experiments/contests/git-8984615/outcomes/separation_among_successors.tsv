@@ -1,0 +1,34 @@
+contest	cls	organism	truth	use	units	units_retired	units_listed	dropped_forbidden_cell	dropped_judged_by_another_truth	dropped_sealed	dropped_no_truth	dropped_truth_several	dropped_truth_none	judged	challenger_right	default_right	neither	share	low	high	cell_0.85	cell_0.90	cell_0.95	cells_with_30	outcome_0.85	outcome_0.90	outcome_0.95	default	challenger	command	commit	label
+separation_among_successors	by_content	homo_sapiens	committees	accuracy	195	195	0	0	158	17	7	0	0	13	13	4.48	0	1.0	0.7719	1.0	not_run	not_run	not_run									
+separation_among_successors	by_content	homo_sapiens	sequence	accuracy	195	195	0	0	37	80	28	8	1	41	38	14.57	3	0.9268	0.8057	0.9748	tie	tie	tie									
+separation_among_successors	by_content	macaca_fascicularis	committees	accuracy	285	285	0	0	285	0	0	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	by_content	macaca_fascicularis	sequence	accuracy	285	285	0	0	0	152	2	14	4	113	74	38.01	5	0.6549	0.5634	0.7361	tie	tie	tie									
+separation_among_successors	by_content	macaca_mulatta	committees	accuracy	395	395	0	0	395	0	0	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	by_content	macaca_mulatta	sequence	accuracy	395	395	0	0	0	210	1	14	8	162	95	48.72	11	0.5864	0.5094	0.6594	tie	tie	tie									
+separation_among_successors	by_content	mus_musculus	committees	accuracy	755	755	0	0	742	0	11	0	0	2	2	1.0	0	1.0	0.3424	1.0	not_run	not_run	not_run									
+separation_among_successors	by_content	mus_musculus	sequence	accuracy	755	755	0	0	13	377	0	57	2	306	302	108.71	4	0.9869	0.9669	0.9949	decides	decides	decides									
+separation_among_successors	by_content	sus_scrofa	committees	accuracy	886	886	0	0	211	0	675	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	by_content	sus_scrofa	sequence	accuracy	886	886	0	0	675	111	0	7	2	91	52	29.42	7	0.5714	0.4689	0.6682	default	default	default									
+separation_among_successors	by_content	all	all	accuracy										728	576									5	default	default	default	a tie of the record's genes (where the two differ: a tie of the two)	the separating kind (content where the two differ)	python -m idtrack_reproducibility.experiments.contests.contest --label git-8984615 --organism homo_sapiens --organism mus_musculus --organism macaca_fascicularis --organism macaca_mulatta --organism sus_scrofa	9273448	git-8984615
+separation_among_successors	by_nearest_place	homo_sapiens	committees	accuracy	214	214	0	0	205	4	5	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	by_nearest_place	homo_sapiens	sequence	accuracy	214	214	0	9	0	95	0	38	0	72	71	15.3	1	0.9861	0.9254	0.9975	decides	decides	tie									
+separation_among_successors	by_nearest_place	macaca_fascicularis	committees	accuracy	0	0	0	0	0	0	0	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	by_nearest_place	macaca_fascicularis	sequence	accuracy	0	0	0	0	0	0	0	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	by_nearest_place	macaca_mulatta	committees	accuracy	0	0	0	0	0	0	0	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	by_nearest_place	macaca_mulatta	sequence	accuracy	0	0	0	0	0	0	0	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	by_nearest_place	mus_musculus	committees	accuracy	1439	1439	0	0	1436	0	3	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	by_nearest_place	mus_musculus	sequence	accuracy	1439	1439	0	3	0	500	0	454	4	478	478	80.52	0	1.0	0.992	1.0	decides	decides	decides									
+separation_among_successors	by_nearest_place	sus_scrofa	committees	accuracy	612	612	0	0	0	0	612	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	by_nearest_place	sus_scrofa	sequence	accuracy	612	612	0	612	0	0	0	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	by_nearest_place	all	all	accuracy										550	549									2	decides	decides	tie	a tie of the record's genes (where the two differ: a tie of the two)	the separating kind (content where the two differ)	python -m idtrack_reproducibility.experiments.contests.contest --label git-8984615 --organism homo_sapiens --organism mus_musculus --organism macaca_fascicularis --organism macaca_mulatta --organism sus_scrofa	9273448	git-8984615
+separation_among_successors	content_and_place_differ	homo_sapiens	committees	accuracy	13	13	0	0	10	0	1	0	0	2	0	2.0	0	0.0	0.0	0.6576	not_run	not_run	not_run									
+separation_among_successors	content_and_place_differ	homo_sapiens	sequence	accuracy	13	13	0	3	0	6	0	0	0	4	1	3.0	0	0.25	0.0456	0.6994	not_run	not_run	not_run									
+separation_among_successors	content_and_place_differ	macaca_fascicularis	committees	accuracy	0	0	0	0	0	0	0	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	content_and_place_differ	macaca_fascicularis	sequence	accuracy	0	0	0	0	0	0	0	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	content_and_place_differ	macaca_mulatta	committees	accuracy	0	0	0	0	0	0	0	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	content_and_place_differ	macaca_mulatta	sequence	accuracy	0	0	0	0	0	0	0	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	content_and_place_differ	mus_musculus	committees	accuracy	221	221	0	0	221	0	0	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	content_and_place_differ	mus_musculus	sequence	accuracy	221	221	0	0	0	93	0	43	0	85	0	85.0	0	0.0	0.0	0.0432	default	default	default									
+separation_among_successors	content_and_place_differ	sus_scrofa	committees	accuracy	66	66	0	0	0	0	66	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	content_and_place_differ	sus_scrofa	sequence	accuracy	66	66	0	66	0	0	0	0	0	0	0	0	0				not_run	not_run	not_run									
+separation_among_successors	content_and_place_differ	all	all	accuracy										91	1									1	default	default	default	a tie of the record's genes (where the two differ: a tie of the two)	the separating kind (content where the two differ)	python -m idtrack_reproducibility.experiments.contests.contest --label git-8984615 --organism homo_sapiens --organism mus_musculus --organism macaca_fascicularis --organism macaca_mulatta --organism sus_scrofa	9273448	git-8984615

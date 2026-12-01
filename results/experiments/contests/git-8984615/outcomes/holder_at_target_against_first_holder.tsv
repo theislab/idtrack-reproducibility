@@ -1,0 +1,12 @@
+contest	cls	organism	truth	use	units	units_retired	units_listed	dropped_forbidden_cell	dropped_judged_by_another_truth	dropped_sealed	dropped_no_truth	dropped_truth_several	dropped_truth_none	judged	challenger_right	default_right	neither	share	low	high	cell_0.85	cell_0.90	cell_0.95	cells_with_30	outcome_0.85	outcome_0.90	outcome_0.95	default	challenger	command	commit	label
+holder_at_target_against_first_holder	retired	homo_sapiens	committees	accuracy	789	789	0	0	0	278	259	0	1	251	3	241.0	7	0.012	0.0041	0.0345	default	default	default									
+holder_at_target_against_first_holder	retired	homo_sapiens	sequence	accuracy	789	789	0	0	0	391	7	73	5	313	11	291.0	11	0.0351	0.0197	0.0618	default	default	default									
+holder_at_target_against_first_holder	retired	macaca_fascicularis	committees	accuracy	0	0	0	0	0	0	0	0	0	0	0	0	0				not_run	not_run	not_run									
+holder_at_target_against_first_holder	retired	macaca_fascicularis	sequence	accuracy	0	0	0	0	0	0	0	0	0	0	0	0	0				not_run	not_run	not_run									
+holder_at_target_against_first_holder	retired	macaca_mulatta	committees	accuracy	71	71	0	0	0	0	71	0	0	0	0	0	0				not_run	not_run	not_run									
+holder_at_target_against_first_holder	retired	macaca_mulatta	sequence	accuracy	71	71	0	0	0	35	0	3	4	29	5	18.0	6	0.1724	0.076	0.3455	not_run	not_run	not_run									
+holder_at_target_against_first_holder	retired	mus_musculus	committees	accuracy	138	138	0	0	0	64	41	0	0	33	3	27.0	3	0.0909	0.0314	0.2357	default	default	default									
+holder_at_target_against_first_holder	retired	mus_musculus	sequence	accuracy	138	138	0	0	0	64	0	9	0	65	12	48.0	5	0.1846	0.1089	0.2955	default	default	default									
+holder_at_target_against_first_holder	retired	sus_scrofa	committees	accuracy	233	233	0	0	0	0	233	0	0	0	0	0	0				not_run	not_run	not_run									
+holder_at_target_against_first_holder	retired	sus_scrofa	sequence	accuracy	233	233	0	0	0	112	0	23	4	94	16	74.0	4	0.1702	0.1076	0.2587	default	default	default									
+holder_at_target_against_first_holder	retired	all	all	accuracy										785	50									5	default	default	default	the holder at the target	first holder	python -m idtrack_reproducibility.experiments.contests.contest --label git-8984615 --organism homo_sapiens --organism mus_musculus --organism macaca_fascicularis --organism macaca_mulatta --organism sus_scrofa	9273448	git-8984615
