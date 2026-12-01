@@ -22,10 +22,12 @@ STEPS = [
     Step("network_dating", ".network.dating", "the release IDTrack finds for each table, checked sequence for "
          "sequence against that release's translations", args=("{label}",),
          writes=("scores/{label}/network/dating.tsv",), after=("answers", "network_units"), fetches=True,
-         package=True, memory_gb=4, hours=0.5, measured="not yet measured"),
+         package=True, memory_gb=6, hours=0.5,
+         measured="job idtrack_ms_crossmodal_network_score (score, dating and edges in one job): 4.5 GB, 10 min"),
     Step("network_edges", ".network.edges", "the links of score 700 or more kept by each route",
          args=("{label}",), writes=("scores/{label}/network/edges.tsv",), after=("network_score",), package=True,
-         memory_gb=8, hours=1, measured="not yet measured"),
+         memory_gb=6, hours=0.5,
+         measured="job idtrack_ms_crossmodal_network_score (score, dating and edges in one job): 4.5 GB, 10 min"),
 ]
 
 ENVIRONMENTS = {"exp_connected": "environments/exp_connected.yml"}
