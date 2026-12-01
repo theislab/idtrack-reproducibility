@@ -70,12 +70,21 @@ STEPS = [
     Step("summary", ".summary", "the tables of Ensembl's record judged by sequence, across the organisms",
          args=FULL + ALL + ("--label", "{label}", "--pubmed", "{experiments}/record/raw/gene2pubmed.gz"),
          writes=("products/full/summary_{label}/item4_a_calibration.tsv", "products/full/summary_{label}/item4_b_tiers.tsv",
-                 "products/full/summary_{label}/item4_c_record_ends.tsv"),
+                 "products/full/summary_{label}/item4_c_record_ends.tsv",
+                 "products/full/summary_{label}/item4_c_precision.tsv",
+                 "products/full/summary_{label}/item4_c_kinds.tsv", "products/full/summary_{label}/item4_counts.tsv",
+                 "products/full/summary_{label}/item4_check_single_high_parts.tsv"),
          after=("score", "record:fetch"), package=True, memory_gb=1, hours=0.5,
-         measured="0:51 minutes and 0.2 GB at most with the named cases (idtrack_ms_sequence_summary2)"),
+         reads=tuple(f"truth/{o}/gtf" for o in ORGANISMS),
+         measured="1:22 minutes and 0.21 GB at most with the named cases and the tables of precision, counts, kinds and "
+                  "the single successor's parts (idtrack_ms_values1_seqsummary)"),
 ]
 
-PUBLISH = ["products/full/summary_{label}/item4_check_single_high.tsv", "products/full/summary_{label}/item4_c_chain.tsv",
+PUBLISH = ["products/full/summary_{label}/item4_check_single_high.tsv",
+           "products/full/summary_{label}/item4_check_single_high_parts.tsv",
+           "products/full/summary_{label}/item4_counts.tsv",
+           "products/full/summary_{label}/item4_c_precision.tsv", "products/full/summary_{label}/item4_c_kinds.tsv",
+           "products/full/summary_{label}/item4_c_chain.tsv",
            "products/full/summary_{label}/item4_cases.tsv", "products/full/summary_{label}/item4_a_calibration.tsv", "products/full/summary_{label}/item4_b_tiers.tsv",
            "products/full/summary_{label}/item4_c_record_ends.tsv", "products/full/summary_{label}/item4_c_biotypes.tsv",
            "products/full/summary_{label}/item4_controls.tsv", "products/full/summary_{label}/item4_ranking.tsv"]

@@ -2,6 +2,7 @@
 
     python -m idtrack_reproducibility.experiments.uc_models.portal prepare
     python -m idtrack_reproducibility.experiments.uc_models.portal score --label <v>
+    python -m idtrack_reproducibility.experiments.uc_models.portal pooled --label <v>
 
 A dataset downloaded from the portal names its genes by the portal's pinned gene table (schema 7.0: GENCODE 48,
 Ensembl 114); the classifier matches its model's features to the dataset's names exactly. `prepare` writes one list per
@@ -14,6 +15,10 @@ as the target. `score` reads the routes and IDTrack's answers and writes:
 - `tables/portal_features.tsv.gz`: every absent feature with its class, weight and each route's token;
 - `tables/portal_cell_types.tsv.gz`: per model and cell type, the share of the cell type's absolute weight on absent
   features and how many of its 50 largest positive coefficients are on absent features.
+
+`pooled` reads those tables and writes each route's reach pooled over the open models with intervals over models,
+and IDTrack's routes against every other route on the same models (`tables/portal_pooled.tsv`,
+`tables/portal_paired.tsv`; `pooled`).
 
 Classes of an absent feature, the first that applies: `clone` (a clone- or accession-based name), `renamed` (the
 committee's updater gives another symbol that the pin holds), `named_once` (a gene name in some release's Ensembl
@@ -156,6 +161,73 @@ def score(L, label):
     _write(L.derived("tables", label, "portal_cell_types.tsv.gz"), crows)
 
 
+SEED = 20261130
+N_BOOT = 2000
+
+
+def _reach(cells, idx):
+    """The share of the absent features reached, summed over the models `idx` (rows of [absent, reached])."""
+    s = cells[idx].sum(axis=0)
+    return s[1] / s[0] if s[0] else float("nan")
+
+
+def pooled(L, label, boot=N_BOOT):
+    """Each route's reach of the absent features, pooled over the open models, with intervals (the model is the unit
+    of independence: a bootstrap over models, `boot` draws, seed `SEED`), from `tables/portal_models.tsv` and
+    `tables/portal_features.tsv.gz`. A route reaches a feature when it gives one name of the pin; whether that name is
+    the gene the model meant is not judged.
+
+    - `tables/portal_pooled.tsv`: per organism and route: the open models, their absent features, those reached and
+      the share (summed over models) with its 95 % interval; the largest model's share of the absent features.
+    - `tables/portal_paired.tsv`: per organism, each of IDTrack's routes against each other route on the same models:
+      the difference in share reached with its 95 % interval (the same draws of models for both), the models where
+      IDTrack's route reaches more, fewer and as many; and over the absent features, those both reach with the same
+      name and with another name, and those only one of the two reaches."""
+    models = [r for r in csv.DictReader(open(L.derived("tables", label, "portal_models.tsv")), delimiter="\t")
+              if r["fold"] == "open"]
+    with gzip.open(L.derived("tables", label, "portal_features.tsv.gz"), "rt") as fh:
+        feats = [r for r in csv.DictReader(fh, delimiter="\t") if r["fold"] == "open"]
+    routes = ROUTES + [f"{a}:{b}" for a, b in ID_ROUTES]
+    ours = [f"{a}:{b}" for a, b in ID_ROUTES]
+    rows, prows = [], []
+    for org in sorted({m["organism"] for m in models}):
+        mm = [m for m in models if m["organism"] == org]
+        names = {m["model"] for m in mm}
+        ff = [f for f in feats if f["model"] in names]
+        absent = np.array([int(m["absent"]) for m in mm], dtype=float)
+        reached = {r: np.array([int(m[f"reached_{r}"] or 0) for m in mm], dtype=float) for r in routes}
+        rng = np.random.default_rng(SEED)
+        draws = rng.integers(0, len(mm), size=(boot, len(mm))) if len(mm) > 1 else np.zeros((0, len(mm)), int)
+        for r in routes:
+            cells = np.stack([absent, reached[r]], axis=1)
+            est = [_reach(cells, ix) for ix in draws]
+            lo, hi = (np.nanpercentile(est, [2.5, 97.5]) if len(est) else (float("nan"), float("nan")))
+            rows.append(dict(organism=org, route=r, models=len(mm), absent=int(absent.sum()),
+                             reached=int(reached[r].sum()), share=round(float(reached[r].sum() / absent.sum()), 4),
+                             lower=round(float(lo), 4), upper=round(float(hi), 4),
+                             largest_model_share=round(float(absent.max() / absent.sum()), 4)))
+        one = lambda t: bool(t) and len(t.split()) == 1  # noqa: E731  (a route reaches a feature with one name)
+        for a in ours:
+            for b in routes:
+                if b == a:
+                    continue
+                d = (reached[a] - reached[b]).sum() / absent.sum()
+                est = [((reached[a][ix] - reached[b][ix]).sum() / absent[ix].sum()) for ix in draws if absent[ix].sum()]
+                lo, hi = (np.percentile(est, [2.5, 97.5]) if est else (float("nan"), float("nan")))
+                both = [f for f in ff if one(f[a]) and one(f[b])]
+                prows.append(dict(organism=org, idtrack=a, route=b, models=len(mm), absent=int(absent.sum()),
+                                  difference=round(float(d), 4), lower=round(float(lo), 4), upper=round(float(hi), 4),
+                                  models_ahead=int((reached[a] > reached[b]).sum()),
+                                  models_behind=int((reached[a] < reached[b]).sum()),
+                                  models_level=int((reached[a] == reached[b]).sum()),
+                                  both_same_name=sum(f[a] == f[b] for f in both),
+                                  both_other_name=sum(f[a] != f[b] for f in both),
+                                  only_idtrack=sum(one(f[a]) and not one(f[b]) for f in ff),
+                                  only_route=sum(one(f[b]) and not one(f[a]) for f in ff)))
+    _write(L.derived("tables", label, "portal_pooled.tsv"), rows)
+    _write(L.derived("tables", label, "portal_paired.tsv"), prows)
+
+
 def _write(path, rows):
     if not rows:
         return
@@ -173,12 +245,12 @@ def _write(path, rows):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", choices=["prepare", "score"])
+    ap.add_argument("what", choices=["prepare", "score", "pooled"])
     LY.add_arguments(ap)
     ap.add_argument("--label", required=True, help="IDTrack's version label of the answers read")
     a = ap.parse_args(argv)
     L = LY.from_args(a)
-    prepare(L) if a.what == "prepare" else score(L, a.label)
+    {"prepare": lambda: prepare(L), "score": lambda: score(L, a.label), "pooled": lambda: pooled(L, a.label)}[a.what]()
 
 
 if __name__ == "__main__":

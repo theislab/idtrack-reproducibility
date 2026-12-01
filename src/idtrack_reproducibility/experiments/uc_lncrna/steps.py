@@ -85,9 +85,10 @@ STEPS = [
          measured=f"{_PILOT}: 1 s"),
     Step("report", ".report", "the headline tables of the experiment",
          args=("--label", "{label}"), writes=("scores/{label}/headline.tsv", "scores/{label}/cases.tsv",
+                                             "scores/{label}/dated.tsv", "scores/{label}/dated_crossed.tsv",
                                              "signatures/{label}/headline.tsv"),
          after=("score", "signature_scores", "readings_agree"), package=True, memory_gb=1, hours=0.5,
-         measured=f"{_PILOT}: 5 s"),
+         measured="5 s with the dated readings (idtrack_ms_values1_lncreport)"),
 ]
 
 # Tables of this package read by hand from stored texts: inputs of the steps, made by no step.
@@ -102,7 +103,8 @@ ENVIRONMENTS = {}
 # The store of record and the derived tables, as measured (1.4 GB in all).
 DISK_GB = 1.4
 
-PUBLISH = ("scores/{label}/headline.tsv", "scores/{label}/rates.tsv", "signatures/{label}/headline.tsv")
+PUBLISH = ("scores/{label}/headline.tsv", "scores/{label}/rates.tsv", "scores/{label}/dated.tsv",
+           "scores/{label}/dated_crossed.tsv", "signatures/{label}/headline.tsv")
 
 SOURCES = [
     ("epmc/search/*", "Europe PMC's search service (two queries, cursor pages)", "stored",

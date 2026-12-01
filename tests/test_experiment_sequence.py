@@ -254,3 +254,64 @@ def test_region_from_the_assembly_exceptions(monkeypatch):
                    dict(seqname="Y", type="PAR", start="50", end="300")]}
     assert [pr.region(g, 1) for g in ("HAP", "PARY", "REF", "PATCH", "NONE")] == \
         ["haplotype_or_patch", "par", "primary", "patch", ""]
+
+
+def test_what_the_old_model_was():
+    from idtrack_reproducibility.experiments.sequence import summary as SU
+
+    share = TH["gene"]["min_share"]
+    assert SU.kind_of("G", {"G"}, 10, 1000, share) == "identical_transcript"  # identical comes first
+    assert SU.kind_of("G", {"H"}, 100, 1000, share) == "within_larger_gene"
+    assert SU.kind_of("G", set(), 600, 1000, share) == "like_extent"
+    with pytest.raises(ValueError):
+        SU.kind_of("G", set(), 600, 0, share)
+
+
+def test_where_a_successor_lies_from_the_aligned_place():
+    from idtrack_reproducibility.experiments.sequence import summary as SU
+
+    places = SU._places("1:+:1000-2000;2:-:50-60")
+    assert places == [("1", 1000, 2000), ("2", 50, 60)]
+    gene = lambda s, a, b: dict(seqname=s, start=str(a), end=str(b))  # noqa: E731
+    assert SU.distance_class(gene("1", 1500, 3000), places) == "overlap"
+    assert SU.distance_class(gene("1", 52_000, 53_000), places) == "within_100kb"
+    assert SU.distance_class(gene("2", 900_000, 900_100), places) == "within_1mb"
+    assert SU.distance_class(gene("1", 5_000_000, 5_000_100), places) == "farther"
+    assert SU.distance_class(gene("X", 1, 2), places) == "other_sequence"
+    assert SU.distance_class(None, places) == "no_place" and SU.distance_class(gene("1", 1, 2), []) == "no_place"
+    assert [SU.seq_part(c) for c in ("one", "dominant", "copies", "none", "several", "below_share", "unaligned")] == \
+        ["named", "named", "copies", "none", "unclear", "unclear", "abstains"]
+
+
+def _line(i, seq_class="one", fold="open", route="inferred", n=1, verdict="same", place_n=1, place_verdict="same",
+          record="none", change="across"):
+    return dict(gene_id=f"G{i}", release="75", lineage=f"L{i}", fold=fold, change=change, region="primary",
+                record=record, seq_class=seq_class, seq_named="" if seq_class == "none" else f"N{i}",
+                idtrack_route=route if n else "none", idtrack_n=str(n), idtrack_verdict=verdict if n else "no_answer",
+                place_rule_n=str(place_n), place_rule_verdict=place_verdict if place_n else "no_answer",
+                walk_n="0", tier2_n="0", symbol_n="0", history_n="0")
+
+
+def test_precision_where_the_record_ends(monkeypatch):
+    from idtrack_reproducibility.experiments.sequence import summary as SU
+
+    rows = ([_line(i) for i in range(6)] + [_line(6, n=2), _line(7, verdict="part"), _line(8, verdict="elsewhere"),
+                                           _line(9, n=0), _line(10, fold="sealed", verdict="elsewhere")]
+            + [_line(20 + i, seq_class="none", n=0, place_n=0) for i in range(3)]
+            + [_line(30, seq_class="none", verdict="no_gene", place_n=0)]
+            + [_line(40, record="gene")])
+    monkeypatch.setattr(SU, "_read", lambda org, label, name: [dict(r) for r in rows])
+    out = {r["scope"]: r for r in SU.precision("x", "v")}["all"]
+    # the open half's ten lines with one gene: nine answered by an inferred link, one silent
+    assert (out["one_gene_open"], out["idtrack_answers_inferred"], out["idtrack_silent_one_gene"]) == (10, 9, 1)
+    assert (out["idtrack_exact"], out["idtrack_includes"], out["idtrack_part"], out["idtrack_other_gene"]) == (6, 1, 1, 1)
+    assert out["idtrack_exact_share"] == round(6 / 9, 4)
+    # where the sequence finds no gene, IDTrack answers one of four
+    assert (out["idtrack_silent"], out["idtrack_silent_of"]) == (3, 4)
+    # the rule on gene models over both halves: eleven answers, all the gene
+    assert (out["place_answers_both"], out["place_exact_both"]) == (11, 11)
+    counts = SU.counts("x", "v")[0]
+    assert (counts["retired_primary"], counts["record_gene"], counts["record_none"], counts["record_none_one_gene"]) == \
+        (16, 1, 15, 11)
+    assert (counts["record_none_one_gene_open"], counts["idtrack_inferred_exact_open"],
+            counts["idtrack_inferred_includes_open"]) == (10, 6, 1)

@@ -1,4 +1,5 @@
 """The uc_models experiment's pieces on small invented cases (no data needed)."""
+import csv
 import gzip
 import os
 
@@ -149,3 +150,37 @@ def test_dense_tables_are_read_in_blocks_and_joined_by_gene(tmp_path):
     assert cells == ["c1", "c2", "c3"] and sizes == [2, 1]
     assert [g for g, _ in genes] == ["G1", "G2", "G3"]
     np.testing.assert_array_equal(X.toarray(), [[1, 0, 0], [0, 3, 0], [0, 5, 7]])
+
+
+def test_reach_pooled_over_models_with_paired_differences(tmp_path):
+    from idtrack_reproducibility.experiments.uc_models import portal as PO
+
+    L = LY.Layout(experiments=str(tmp_path), truth=str(tmp_path))
+    routes = PO.ROUTES + [f"{a}:{b}" for a, b in PO.ID_ROUTES]
+    models, feats = [], []
+    for m, absent in (("M1", 4), ("M2", 6), ("S", 5)):
+        row = dict(model=m, organism="homo_sapiens", fold="sealed" if m == "S" else "open", absent=absent)
+        for r in routes:
+            row[f"reached_{r}"] = {"release_latest": absent - 1, "idtrack_inferred:given": absent}.get(r, 0)
+        models.append(row)
+        for i in range(absent):
+            f = dict(model=m, fold=row["fold"], feature=f"{m}f{i}")
+            for r in routes:
+                f[r] = ""
+            f["idtrack_inferred:given"] = f"N{i}"
+            f["release_latest"] = "" if i == 0 else ("OTHER" if i == 1 else f"N{i}")
+            feats.append(f)
+    PO._write(L.derived("tables", "v", "portal_models.tsv"), models)
+    PO._write(L.derived("tables", "v", "portal_features.tsv.gz"), feats)
+    PO.pooled(L, "v", boot=200)
+    with open(L.derived("tables", "v", "portal_pooled.tsv")) as fh:
+        pooled = {r["route"]: r for r in csv.DictReader(fh, delimiter="\t")}
+    p = pooled["idtrack_inferred:given"]
+    assert (p["models"], p["absent"], p["reached"], p["share"]) == ("2", "10", "10", "1.0")  # the sealed model apart
+    assert pooled["release_latest"]["share"] == "0.8"
+    with open(L.derived("tables", "v", "portal_paired.tsv")) as fh:
+        paired = [r for r in csv.DictReader(fh, delimiter="\t")
+                  if r["idtrack"] == "idtrack_inferred:given" and r["route"] == "release_latest"][0]
+    assert float(paired["difference"]) == 0.2 and paired["models_ahead"] == "2"
+    assert (paired["both_same_name"], paired["both_other_name"], paired["only_idtrack"], paired["only_route"]) == \
+        ("6", "2", "2", "0")

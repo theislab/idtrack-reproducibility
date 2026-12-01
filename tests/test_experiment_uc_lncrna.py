@@ -136,3 +136,43 @@ def test_cox_score_test_equals_logrank_without_ties():
     assert cx["lo"] < cx["hr"] < cx["hi"]
     # a covariate that does not differ between groups gives a hazard ratio of one
     assert SU.cox1(t, e, np.zeros(60) + 1)["hr"] == pytest.approx(1.0)
+
+
+def test_the_subset_defined_after_the_cases_is_named_by_the_latest_reading():
+    from idtrack_reproducibility.experiments.uc_lncrna import report as RP
+
+    readings = "OLD@55-88 ; MID@57-57 ; NEW@89-103"
+    assert RP.latest_swap("NEW", "OLD", readings)
+    assert not RP.latest_swap("OLD", "OLD", readings)  # the answer is the truth
+    assert not RP.latest_swap("NEW", "ELSE", readings)  # the truth is none of the name's readings
+    assert not RP.latest_swap("NEW", "NEW", readings) and not RP.latest_swap("NEW", "OLD", "")
+
+
+def test_dated_against_undated_on_a_class_fixed_by_the_tables(tmp_path, monkeypatch):
+    from idtrack_reproducibility.experiments.uc_lncrna import report as RP
+
+    monkeypatch.setenv("IDTRACK_UC_LNCRNA_STORE", str(tmp_path))
+    lines = []
+    cases = [  # (paper, name, reused, undated, self-dated)
+        ("P1", "A", 1, "right", "wrong"), ("P1", "B", 1, "wrong", "right"), ("P2", "C", 1, "right", "none"),
+        ("P3", "D", 0, "right", "right"), ("P4", "E", 0, "none", "none")]
+    for u, n, reused, a, b in cases:
+        for route, o in (("idtrack_undated", a), ("idtrack_self_dated", b), ("newest", "right")):
+            ans = {"right": "T", "wrong": "NEW", "none": ""}[o]
+            lines.append(dict(unit=u, name=n, kind="clone", truth="primer", truth_genes="T", route=route, answer=ans,
+                              outcome=o, reused=reused, stated=0, region="primary"))
+    T.write_to(str(tmp_path / "scores" / "v" / "lines.tsv"), lines)
+    T.write_to(str(tmp_path / "routes" / "readings.tsv"),
+               [dict(name="B", n_readings=2, readings="T@55-88 ; NEW@89-103"),
+                dict(name="A", n_readings=2, readings="T@55-103 ; NEW@57-57")])
+    RP.dated("v")
+    rows = {r["lines"]: r for r in T.read_tsv_path(str(tmp_path / "scores" / "v" / "dated.tsv"))}
+    assert set(rows) == {"all", "reused", "stable", "post_hoc_latest"}
+    r = rows["reused"]
+    assert (r["questions"], r["papers"], r["undated_right"], r["dated_right"], r["dated_none"]) == \
+        ("3", "2", "2", "1", "1")
+    assert float(r["diff_right"]) == round(-1 / 3, 4) and float(r["diff_none"]) == round(1 / 3, 4)
+    assert rows["post_hoc_latest"]["questions"] == "1" and rows["stable"]["diff_right"] == "0.0"
+    crossed = T.read_tsv_path(str(tmp_path / "scores" / "v" / "dated_crossed.tsv"))
+    assert {(c["undated"], c["self_dated"], c["questions"]) for c in crossed if c["lines"] == "reused"} == \
+        {("right", "wrong", "1"), ("wrong", "right", "1"), ("right", "none", "1")}

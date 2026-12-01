@@ -88,6 +88,12 @@ STEPS = [
          writes=("derived/tables/{label}/portal_models.tsv", "derived/tables/{label}/portal_features.tsv.gz",
                  "derived/tables/{label}/portal_cell_types.tsv.gz"), after=("idtrack_answers",), package=True,
          memory_gb=3, hours=0.5, measured=_LOGIN),
+    Step("score_portal_pooled", ".portal", "each route's reach pooled over the open models, with intervals over models; "
+                                           "IDTrack against every other route on the same models",
+         args=("pooled", "--label", "{label}"),
+         writes=("derived/tables/{label}/portal_pooled.tsv", "derived/tables/{label}/portal_paired.tsv"),
+         after=("score_portal",), package=True, memory_gb=1, hours=0.5,
+         measured="15 s, under 0.1 GB (idtrack_ms_values1_modelspooled)"),
     Step("score_perturb", ".perturb", "the tutorial's input, targets and scored pairs by route",
          args=("score", "--label", "{label}"),
          writes=("derived/tables/{label}/perturb_routes.tsv", "derived/tables/{label}/perturb_genes.tsv.gz",
@@ -100,7 +106,8 @@ STEPS = [
          memory_gb=6, hours=1, measured="the pilot, on the login node: about 6 minutes; memory not measured apart"),
 ]
 
-PUBLISH = ["derived/tables/{label}/portal_models.tsv", "derived/tables/{label}/perturb_routes.tsv",
+PUBLISH = ["derived/tables/{label}/portal_models.tsv", "derived/tables/{label}/portal_pooled.tsv",
+           "derived/tables/{label}/portal_paired.tsv", "derived/tables/{label}/perturb_routes.tsv",
            "derived/tables/{label}/perturb_targets.tsv", "derived/tables/{label}/classify_routes.tsv",
            "derived/tables/{label}/classify_pooled.tsv", "derived/tables/{label}/classify_controls.tsv",
            "derived/tables/{label}/tokens_routes.tsv", "derived/tables/{label}/tokens_named.tsv"]
