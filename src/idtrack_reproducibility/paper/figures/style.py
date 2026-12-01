@@ -140,8 +140,9 @@ LANE = tint(MUTED, 0.3)
 """The grey of a lane (a gene id through the releases, `draw.lane`) and of the track a bar lies on (`draw.rows`)."""
 SHADOW = tint(MUTED, 0.46)
 """The grey of the shadow of a page, a card or an open record."""
-RIBBON = {"lane": 3.8, "path": 2.2, "lead": 3.2}
-"""The weights (pt) of a lane, of a path followed on it, and of the one path a picture leads with."""
+RIBBON = {"lane": 3.4, "path": 3.4, "lead": 4.6}
+"""The weights (pt) of a lane, of a path followed on it, and of the one path a picture leads with: a ribbon covers
+its lane's bed, so that its hue stands against the paper and not against the bed's grey."""
 RESTS = {"record": HISTORY, "inferred": EXTERNAL, "assembly": HANDOFF, "another": EVENT}
 """What a stretch of a path, a part of a bar or a row's ground rests on, to its hue: Ensembl's record; a link
 inferred through a name or another database's identifier (dashed or hatched); a change of genome assembly; another

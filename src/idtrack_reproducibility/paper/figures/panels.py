@@ -14,8 +14,8 @@ from idtrack_reproducibility.paper import numbers, sources
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import blank, place, style
 
-__all__ = ["Route", "Sources", "framed", "lists", "median_interval", "opener", "reads", "route_rows",
-           "routes_panel", "strand", "wilson"]
+__all__ = ["Columns", "Route", "Sources", "base_id", "follow", "framed", "lane_of", "lists", "median_interval",
+           "multiples", "opener", "reads", "route_rows", "routes_panel", "strand", "wilson"]
 
 
 class Sources:
@@ -194,3 +194,126 @@ def strand(ax, x: float, y: float, kinds=("read", "version", "merge", "answer"),
     ax.plot([x - width / 2, x + width / 2], [y, y], color=style.INK, linewidth=style.THREAD["focus"], zorder=2)
     for k, kind in enumerate(kinds):
         D.knot(ax, kind, x - width / 2 + k * width / (len(kinds) - 1), y, size=4.6)
+
+
+# ---- a reading that follows the lanes ----------------------------------------------------------------------------
+#
+# The stored cases of an illustration (`paper.cases`) hold, for each gene id followed, its versions and names by
+# release (a thread: `versions` and `names`, each a list of [value, first release, last release]) and, for each row
+# read, the path IDTrack gave (a reading: `gene`, `by`, `read_at`, `to_release`, `status`, `steps`, each step with
+# its `reason`, `from`, `to` and releases). These functions draw them on the releases of a shelf.
+
+
+def base_id(node: str) -> str:
+    """An Ensembl identifier without its version; any other identifier as it is."""
+    return node.rsplit(".", 1)[0] if node.startswith("ENS") else node
+
+
+class Columns:
+    """Where the releases of a shelf stand (`draw.shelf`'s return): `columns(release)` is the centre of a
+    release's volume, `half` half a volume's pitch, `plates` the plate before a release where the genome assembly
+    changes, `end(release)` the right edge of a release's volume."""
+
+    def __init__(self, centre: Mapping[int, float]) -> None:
+        self.centre = dict(centre)
+        self.half = self.centre[0] / 2
+        self.plates = {-k: v for k, v in self.centre.items() if k < 0}
+
+    def __call__(self, release: float) -> float:
+        return self.centre[int(release)]
+
+    def step(self, release: int) -> float:
+        """Where a step that takes effect at `release` stands: between the volume before it and its own."""
+        return (self(release - 1) + self(release)) / 2 if release - 1 in self.centre else self(release) - self.half
+
+    def end(self, release: int) -> float:
+        return self(release) + self.half
+
+
+def lane_of(ax, at: Columns, thread: Mapping, y: float, first: int, last: int) -> None:
+    """A gene id's lane on the shelf's releases at height `y` (`draw.lane`), from the first release the id is
+    listed at to its last, cut where it takes a new version, round where it is born or ends within the shelf."""
+    runs = thread["versions"]
+    a, b = runs[0][1], runs[-1][2]
+    joints = [at.step(start) for _, start, _ in runs[1:] if start not in at.plates]
+    D.lane(ax, at(a) - at.half, at.end(b), y, joints=joints, born=a > first, ended=b < last)
+
+
+def follow(ax, at: Columns, read: Mapping, lanes: Mapping[str, float], *, lead: bool = False,
+           drawn: set | None = None, last: int | None = None) -> str | None:
+    """One row read at its list's release and followed to the release asked, drawn on the lanes (`lanes`: gene id
+    to height): the ring where the list reads the lane; for a row read by its name (or by another database's
+    identifier) the green entry onto the gene's lane; the ribbon of Ensembl's record with a tick at each new
+    version; the passage into another lane where the record carries the id there, with the knot of a merge or a
+    replacement; the hop of an inferred link between two lanes; and nothing beyond the id's last release where
+    the record has no successor (the caller draws the end and the answer). `lead`: the path the picture leads
+    with. `drawn` is shared by the readings of one picture, so that two rows that run together are drawn once.
+    Returns the gene id the reading ends on, or None where there is no gene to answer with."""
+    drawn = drawn if drawn is not None else set()
+    weight = "lead" if lead else "path"
+    gene, x = read["gene"], at(read["read_at"])
+    asked = at.end(last if last is not None else read["to_release"])
+
+    def along(g: str, a: float, b: float) -> None:
+        covered = any(k[0] == g and k[1] <= a + 1e-6 and k[2] >= b - 1e-6 for k in drawn)
+        if b > a and not covered:
+            drawn.add((g, round(a, 3), round(b, 3)))
+            D.ribbon(ax, [a, b], [lanes[g]] * 2, "record", weight, z=4)
+
+    if read["by"] != "id":  # a name or another database's identifier, read at one release: its green entry
+        y = lanes[gene]
+        up = 0.08 if lead else 0.066
+        D.ribbon(ax, [x, x], [y + 0.012, y + up], "inferred", "lane", z=5)
+        D.knot(ax, "inferred", x, y + up, size=4.4, z=8)
+    D.knot(ax, "read", x, lanes[gene], size=6.8 if lead else 6.0, z=9)
+    if read["status"] != "converted":
+        return None
+    for step in read["steps"]:
+        reason = step["reason"]
+        if reason == "new_version":
+            D.knot(ax, "version", at.step(step["new_release"]), lanes[gene], size=8.0 if lead else 6.6, z=6)
+        elif reason in ("merge", "replaced", "split") and base_id(step["to"]) != gene:
+            to, edge = base_id(step["to"]), at.step(step["new_release"])
+            along(gene, x, edge - 2.2 * at.half)
+            D.bend(ax, edge - 2.2 * at.half, lanes[gene], edge + at.half, lanes[to], "record", weight, z=4.2)
+            D.knot(ax, "merge" if reason == "merge" else "replacement", edge + at.half, lanes[to], size=6.6, z=7)
+            gene, x = to, edge + at.half
+        elif reason == "bridge_far":  # the far end of an inferred link: from the gene left to the gene met
+            to, here = base_id(step["to"]), at(step["release"])
+            along(gene, x, here - 2.6 * at.half)
+            D.hop(ax, here - 2.6 * at.half, lanes[gene], here - 0.2 * at.half, lanes[to], weight)
+            gene, x = to, here - 0.2 * at.half
+    along(gene, x, asked)
+    return gene
+
+
+# ---- small multiples on one release axis ---------------------------------------------------------------------------
+
+
+def multiples(fig, left: float, bottom: float, width: float, heights: Sequence[float], first: int, last: int, *,
+              gap: float = 0.05, ylims: Sequence[tuple[float, float]] | None = None, organism: str | None = None,
+              labels: str = "fives", years: bool = True, marked: Mapping[int, str] | None = None):
+    """Small multiples on one shared release axis: one blank axis for each of `heights` (inches, the first at the
+    top), stacked from `bottom` with `gap` between them, all on the releases `first` to `last` in the same
+    columns. The lowest stands on the shelf strip with its releases and years (`draw.ground`; `organism`,
+    `marked` as there); the others stand on a hairline, so that the strip is drawn once. `ylims` sets each axis's
+    y limits (default 0 to 1); a panel's base is its lower limit. Returns the axes, top first, and the scale."""
+    ylims = list(ylims or [(0.0, 1.0)] * len(heights))
+    axes, scale = [], None
+    y = bottom + sum(heights) + gap * (len(heights) - 1)
+    for k, tall in enumerate(heights):
+        y -= tall
+        ax = place(fig, left, y, width, tall)
+        ax.set_ylim(*ylims[k])
+        ax.set_axis_off()
+        if k == len(heights) - 1:
+            scale = D.ground(ax, first, last, y=ylims[k][0], organism=organism, labels=labels, years=years,
+                             marked=marked)
+        else:
+            shown = D.Releases(list(range(first, last + 1)))
+            ax.set_xlim(*shown.span)
+            ax.plot(shown.span, [ylims[k][0]] * 2, color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
+        axes.append(ax)
+        y -= gap
+    return axes, scale
+

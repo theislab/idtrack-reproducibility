@@ -74,7 +74,8 @@ from matplotlib.transforms import Affine2D, ScaledTranslation
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import style
 
-__all__ = ["GLYPHS", "KNOT", "Releases", "Row", "STATEMENTS", "VERDICTS", "answer", "apart", "assembly_change",
+__all__ = ["GLYPHS", "KNOT", "NOT_JUDGED", "Pair", "Releases", "Row", "STATEMENTS", "UNITS", "VERDICTS", "answer",
+           "apart", "assembly_change", "listing", "paired", "slope", "units", "verdicts",
            "awaiting", "bend", "carried_key", "dating_strip", "direct_labels", "entry", "fills", "gene_model",
            "glyph", "ground", "heading", "hop", "inferred", "ink", "join", "knot", "lane", "mark", "merge",
            "molecules", "note", "numeral", "open_volume", "page", "percent", "pile", "release_axis",
@@ -878,11 +879,11 @@ def rows(ax, items: Sequence[Row], *, limits: tuple[float, float] = (0.0, 1.0), 
         for kind_ in reversed(r.statements):
             statement(ax, kind_, lo, yc, size=0.62, dx=at - 8.5)
             at -= 17.0
-        ly = yc + (0.2 if r.sub else 0.0)
+        ly = yc + (0.22 if r.sub else 0.0)
         ax.annotate(r.label, (lo, ly), xytext=(at, 0), textcoords="offset points", ha="right", va="center",
                     fontsize=style.SIZE["label"], color=style.INK, fontweight=weight, annotation_clip=False)
         if r.sub:
-            ax.annotate(r.sub, (lo, yc - 0.24), xytext=(at, 0), textcoords="offset points", ha="right", va="center",
+            ax.annotate(r.sub, (lo, yc - 0.28), xytext=(at, 0), textcoords="offset points", ha="right", va="center",
                         fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
         # the bar or the mark
         if r.value is not None:
@@ -1351,29 +1352,33 @@ def carried_key(ax, x: float, y: float, items: Sequence[tuple[str, str]], gaps: 
                 linespacing=1.05)
 
 
-def dating_strip(ax, xs: Sequence[float], values: Sequence[float], top: float, height: float, most: float,
-                 width: float, words: str | None = None, ring: float = 4.0) -> list[float]:
-    """A list dating itself, hung under a rule at height `top`: at each column of `xs` a bar downwards whose
-    length is the logarithm of the list's identifiers that the release does not hold (`values`; `height` for
-    `most`), `width` wide; where a release holds them all an open ring stands in place of a bar. `words` (how many
-    identifiers the list has, and the releases that hold them all) are written in the gap, right of the rings.
-    The scale is logarithmic because the bars beside the gap are a hundredth of the tallest: a strip's label says
-    so. Returns the columns of the rings."""
+def dating_strip(ax, xs: Sequence[float], values: Sequence[float], base: float, height: float, most: float,
+                 width: float, least: float | None = None, ring: float = 4.4) -> list[float]:
+    """A list dating itself, standing on a rule at height `base`: at each column of `xs` a bar whose height is the
+    logarithm of the list's identifiers that the release does not hold (`values`): `height` for `most`, and the
+    shortest bar for `least` (default: the smallest count that is not zero), so that the profile is a valley and
+    not a comb. Where a release holds every identifier no bar stands: the gap is the list's date, on a grey ground
+    the height of the strip, with an open ring on the rule for each such release. The scale is logarithmic
+    because the bars beside the gap are a hundredth of the tallest; a strip's label says so. Returns the columns
+    of the rings."""
     import math
 
-    rings = []
-    ax.plot([xs[0] - width, xs[-1] + width], [top, top], color=style.HAIRLINE, linewidth=0.4, zorder=1)
+    some = [v for v in values if v]
+    floor = math.log10(least if least else min(some)) - 0.35 if some else 0.0
+    top = math.log10(most) - floor if some else 1.0
+    rings = [x for x, v in zip(xs, values) if not v]
+    pitch = (xs[-1] - xs[0]) / (len(xs) - 1) if len(xs) > 1 else width
+    if rings:
+        ax.add_patch(Rectangle((min(rings) - pitch / 2, base), max(rings) - min(rings) + pitch, height,
+                               facecolor=style.BAND, edgecolor="none", zorder=1))
+    ax.plot([xs[0] - pitch / 2, xs[-1] + pitch / 2], [base, base], color=style.SECONDARY, linewidth=0.4, zorder=3)
     for x, v in zip(xs, values):
         if v:
-            tall = height * math.log10(1 + v) / math.log10(1 + most)
-            ax.add_patch(Rectangle((x - width / 2, top - tall), width, tall, facecolor=style.MUTED,
-                                   edgecolor="none", zorder=2))
+            tall = height * max(math.log10(v) - floor, 0.08 * top) / top
+            ax.add_patch(Rectangle((x - width / 2, base), width, tall, facecolor=style.MUTED, edgecolor="none",
+                                   zorder=2))
         else:
-            rings.append(x)
-            knot(ax, "read", x, top - 0.36 * ring / 72 - 0.006, size=ring, z=4)
-    if words and rings:
-        ax.text(max(rings) + 1.1 * width, top - height * 0.5, words, fontsize=style.SIZE["tick"], color=style.INK,
-                ha="left", va="center", zorder=5, bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.8})
+            knot(ax, "read", x, base + 0.42 * ring / 72, size=ring, z=4)
     return rings
 
 
@@ -1560,3 +1565,280 @@ def fills(fig, left: float, top: float, items: Sequence[tuple[str, str]], pitch:
         _text(fig, left + 0.22, y, words, style.SIZE["note"], color=style.SECONDARY)
         y -= style.LEAD["note"] * lines + 0.025
     return y
+
+
+# ---- further forms: a page's rows, a labelled verdict matrix, a unit chart, paired rows on a log axis, a slope -----
+
+
+def listing(ax, x: float, y: float, width: float, head: str, sub: str | None, rows: Sequence[tuple[str, str]], *,
+            pitch: float = 0.069, top: float = 0.17, foot: float = 0.045, split: float = 0.63,
+            grounds: Mapping[int, tuple[str, str]] | None = None, framed: Sequence[int] = (),
+            bold: Sequence[int] = (), z: float = 3) -> list[float]:
+    """A gene list as a page with its rows written on it, its lower left corner at (x, y) (inches): `head` in bold
+    and `sub` in grey over a rule, then each of `rows` (identifier, name) on a line `pitch` apart, the identifier
+    in grey and the name `split` inches from the page's edge (in ink and bold for the rows of `bold`). `grounds`
+    gives a row its ground (row to (meaning, the words on the picture that say the same): `tinted`), `framed` a
+    frame in ink (the row a picture leads with). Returns the rows' heights, for a join beside the page
+    (`join`)."""
+    height = top + len(rows) * pitch + foot
+    page(ax, x, y, width, height, z=z)
+    ax.text(x + 0.045, y + height - 0.025, head, fontsize=style.SIZE["tick"], fontweight="bold", va="top",
+            ha="left", color=style.INK, zorder=z + 2)
+    if sub:
+        ax.text(x + 0.045, y + height - 0.1, sub, fontsize=style.SIZE["small"], va="top", ha="left",
+                color=style.SECONDARY, zorder=z + 2)
+    ax.plot([x + 0.04, x + width - 0.04], [y + height - top + 0.008] * 2, color=style.HAIRLINE,
+            linewidth=style.LINE, zorder=z + 2)
+    ys = [y + height - top - (k + 0.5) * pitch for k in range(len(rows))]
+    for k, (identifier, name) in enumerate(rows):
+        if grounds and k in grounds:
+            tinted(ax, x + 0.012, ys[k] - pitch / 2, width - 0.024, pitch, grounds[k][0], grounds[k][1], z=z + 1)
+        if k in framed:
+            ax.add_patch(Rectangle((x + 0.012, ys[k] - pitch / 2), width - 0.024, pitch, facecolor="none",
+                                   edgecolor=style.INK, linewidth=0.8, zorder=z + 3))
+        strong = k in bold
+        ax.text(x + 0.045, ys[k], identifier, fontsize=style.SIZE["small"], va="center_baseline", ha="left",
+                color=style.SECONDARY, zorder=z + 2)
+        ax.text(x + split, ys[k], name, fontsize=style.SIZE["small"], va="center_baseline", ha="left",
+                color=style.INK if strong else style.SECONDARY, zorder=z + 2,
+                fontweight="bold" if strong else "normal")
+    return ys
+
+
+NOT_JUDGED = "not judged"
+"""What a cell, a column or a count says where nothing judged it: never an empty cell that reads as zero."""
+
+
+def verdicts(ax, x: float, y: float, cases: Sequence[str], routes: Sequence[tuple[str, str | None, bool | None]],
+             cells: Sequence[Sequence[str | None]], *, dx: float = 1.0, dy: float = 0.11,
+             counts: Sequence[Sequence[str | None]] | None = None, size: float = 4.8, key: bool = True) -> None:
+    """A labelled verdict matrix on a blank axis in inches: routes by cases, one verdict each. The first column's
+    marks stand at `x`, each further column `dx` right; the head of each column (`cases`) stands over it at `y`;
+    each of `routes` (its words, its kind of route or None, whether it reads the list at its date) is a row `dy`
+    under the one before, its label right of nothing and left of `x` with its route mark; `cells[row][column]` is
+    the verdict (`VERDICTS`), drawn by `verdict`, with `counts[row][column]` beside it; a cell that is None was
+    not judged and says so. With `key` the three verdicts are named once, right of the last column."""
+    for c, words in enumerate(cases):
+        ax.text(x + c * dx - 0.04, y, words, fontsize=style.SIZE["tick"], fontweight="bold", ha="left",
+                va="center", color=style.INK)
+    for r, (label, kind, dated) in enumerate(routes):
+        yy = y - (r + 1) * dy - 0.02
+        ax.plot([x - 0.06, x + (len(cases) - 1) * dx + 0.7], [yy - dy / 2] * 2, color=style.HAIRLINE,
+                linewidth=0.4, zorder=1)
+        at = x - 0.1
+        if kind:
+            mark(ax, x - 0.12, yy, kind, dated, 3.0)
+            at = x - 0.19
+        ax.text(at, yy, label, fontsize=style.SIZE["tick"], ha="right", va="center", color=style.INK,
+                fontweight="bold" if kind == "idtrack" else "normal")
+        for c in range(len(cases)):
+            cell = cells[r][c]
+            if cell is None:
+                ax.text(x + c * dx - 0.04, yy, NOT_JUDGED, fontsize=style.SIZE["small"], ha="left", va="center",
+                        color=style.SECONDARY)
+                continue
+            verdict(ax, cell, x + c * dx, yy, size=size)
+            if counts and counts[r][c]:
+                ax.text(x + c * dx + 0.09, yy, counts[r][c], fontsize=style.SIZE["small"], ha="left",
+                        va="center", color=style.INK)
+    if key:
+        kx = x + (len(cases) - 1) * dx + 0.82
+        for k, (kind_, words) in enumerate(VERDICTS.items()):
+            yy = y - (k + 1) * dy - 0.02
+            verdict(ax, kind_, kx, yy, size=size)
+            ax.text(kx + 0.09, yy, words, fontsize=style.SIZE["small"], ha="left", va="center",
+                    color=style.SECONDARY)
+
+
+UNITS = ("ink", "record", "inferred", "another", "assembly", "grey", "light", "open")
+"""How a unit of a unit chart is drawn: in ink (the subset a panel counts), in the hue of what an answer rests on
+(`record`; `inferred`: an open mark in the external hue, never a solid one; `another`: on another gene;
+`assembly`), in one of two greys (the rest), or open (a unit that fails what the others hold)."""
+
+
+def units(ax, x: float, y: float, groups: Sequence[tuple[int, str, str]], *, columns: int = 36,
+          pitch: float = 0.046, size: float = 0.033, sheet: bool = False, key: str | None = "right",
+          key_pitch: float = 0.1) -> tuple[float, float]:
+    """A unit chart on a blank axis in inches: one mark per unit (a series, a list, an identifier; up to a few
+    hundred), laid row by row from the top left corner (x, y), `columns` to a row, `pitch` apart. `groups` are
+    (count, how, words) in the order drawn: the subset a panel counts first, in ink or in the hue of what its
+    answers rest on, the rest in the two greys (`UNITS`). With `sheet` each unit is the upright mark of a gene
+    list, else a square. Each group is named once with its count (`key`: "right" of the chart, "under" it, or
+    None), so that a share of a small denominator is seen as countable things. Returns the chart's right edge and
+    its foot."""
+    fills = {"ink": (style.INK, style.INK), "record": (style.HISTORY, style.HISTORY),
+             "inferred": (style.PAPER, style.EXTERNAL), "another": (style.EVENT, style.EVENT),
+             "assembly": (style.HANDOFF, style.HANDOFF), "grey": (style.MUTED, style.MUTED),
+             "light": (style.SPINES[1], style.SPINES[1]), "open": (style.PAPER, style.SECONDARY)}
+    w = size * (0.62 if sheet else 1.0)
+
+    def unit(px: float, py: float, how: str) -> None:
+        face, edge = fills[how]
+        ax.add_patch(Rectangle((px - w / 2, py - size / 2), w, size, facecolor=face, edgecolor=edge,
+                               linewidth=0.5 if face == style.PAPER else 0.0, zorder=3))
+
+    k = 0
+    for count, how, _ in groups:
+        if how not in fills:
+            raise ValueError(f"no unit {how!r} (one of {', '.join(UNITS)})")
+        for _ in range(count):
+            row, col = divmod(k, columns)
+            unit(x + (col + 0.5) * pitch, y - (row + 0.5) * pitch, how)
+            k += 1
+    total_rows = (k - 1) // columns + 1 if k else 0
+    right, foot = x + min(k, columns) * pitch, y - total_rows * pitch
+    if key:
+        for i, (count, how, words) in enumerate(groups):
+            kx, ky = (right + 0.1, y - (i + 0.5) * key_pitch) if key == "right" else \
+                (x + 0.02, foot - (i + 0.6) * key_pitch)
+            unit(kx, ky, how)
+            label = ax.text(kx + 0.06, ky, count_text(count), fontsize=style.SIZE["tick"], fontweight="bold",
+                            ha="left", va="center", color=style.INK)
+            wide = label.get_window_extent(ax.figure.canvas.get_renderer()).width / ax.figure.dpi
+            ax.text(kx + 0.06 + wide + 0.035, ky, words, fontsize=style.SIZE["tick"], ha="left", va="center",
+                    color=style.INK)
+    return right, foot
+
+
+def count_text(n: float) -> str:
+    """A whole number as the registry prints a count."""
+    return count(n)
+
+
+@dataclass
+class Pair:
+    """One row of `paired`: one task in its own unit.
+
+    `label` its words; `unit` what is counted (rows, genes, names: written at the right); `usual` and `idtrack`
+    the two values on the panel's axis (a share lost, a share not read: what people do, and IDTrack), with
+    `usual_text` and `idtrack_text` the counts as printed; `between` a value for existing sources read in turn
+    (a small tick on the line); `harm` IDTrack's answers on another gene, as printed (None: not judged);
+    `case` a small inline case under the label, (what was written, what it is today): an old name, an arrow,
+    today's name with its id."""
+
+    label: str
+    unit: str
+    usual: float | None
+    idtrack: float | None
+    usual_text: str = ""
+    idtrack_text: str = ""
+    between: float | None = None
+    harm: str | None = None
+    case: tuple[str, str] | None = None
+
+
+def paired(ax, items: Sequence[Pair], *, limits: tuple[float, float], ticks: Sequence[float],
+           xlabel: str | None = None, label_width: float = 110.0, as_percent: bool = True,
+           columns: Mapping[str, tuple[float, str]] | None = None, show_harm: bool = False) -> list[float]:
+    """Paired rows on a logarithmic axis: per row one task in its own unit, what people do (the open grey diamond)
+    and IDTrack (the ink dot) joined by a line, an optional small tick for existing sources read in turn; right of
+    the axis the row's unit, the two counts and, in bold, the factor between them. The axis is logarithmic because
+    the tasks' values span orders of magnitude and the point of a row is a ratio; its ticks (`ticks`, within
+    `limits`) are labelled with plain numbers. A value that was not judged is not drawn and says so; a value of
+    zero stands at the axis's left end beyond a break. With `show_harm` a column gives IDTrack's answers on
+    another gene, an orange mark under its dot where there are any. Returns the rows' heights."""
+    n = len(items)
+    ax.set_xscale("log")
+    ax.set_xlim(*limits)
+    ax.set_ylim(0, n)
+    ax.spines["left"].set_visible(False)
+    ax.tick_params(axis="y", left=False, labelleft=False)
+    ax.set_xticks(list(ticks))
+    ax.set_xticklabels([(percent(t, 0) if t >= 0.01 else percent(t, 2 if t < 0.001 else 1)) if as_percent
+                        else f"{t:g}" for t in ticks])
+    ax.minorticks_off()
+    if xlabel:
+        ax.set_xlabel(xlabel)
+    style.quiet(ax)
+    default = {"unit": (8.0, ""), "usual": (62.0, "what people do"), "idtrack": (96.0, "IDTrack"),
+               "factor": (124.0, "factor"), "harm": (158.0, "another\ngene")}
+    cols = {**default, **(columns or {})}
+    lo, hi = limits
+    ys = []
+    for k, item in enumerate(items):
+        yc = n - k - 0.5
+        ys.append(yc)
+        ax.plot([lo, hi], [yc, yc], color=style.HAIRLINE, linewidth=0.4, zorder=1)
+        ly = yc + (0.22 if item.case else 0.0)
+        ax.annotate(item.label, (lo, ly), xytext=(-6, 0), textcoords="offset points", ha="right", va="center",
+                    fontsize=style.SIZE["label"], color=style.INK, annotation_clip=False)
+        if item.case:
+            ax.annotate(f"{item.case[0]}  →  {item.case[1]}", (lo, yc - 0.28), xytext=(-6, 0),
+                        textcoords="offset points", ha="right", va="center", fontsize=style.SIZE["small"],
+                        color=style.SECONDARY, annotation_clip=False)
+
+        def place(v: float | None) -> float | None:
+            if v is None:
+                return None
+            return lo if v <= 0 else min(max(v, lo), hi)
+
+        a, b = place(item.usual), place(item.idtrack)
+        if a is not None and b is not None:
+            ax.plot([a, b], [yc, yc], color=style.SECONDARY, linewidth=style.THREAD["focus"], zorder=2,
+                    solid_capstyle="butt")
+        if item.between is not None:
+            t = _points(ax, place(item.between), yc)
+            _line(ax, [0, 0], [-2.6, 2.6], t, style.SECONDARY, 0.9, z=3)
+        if a is not None:
+            mark(ax, a, yc, "usual", False, 4.2)
+        if b is not None:
+            mark(ax, b, yc, "idtrack", True, 4.0)
+            if show_harm and item.harm not in (None, "0"):
+                ax.add_patch(Rectangle((-1.5, -6.3), 3.0, 2.2, transform=_points(ax, b, yc), facecolor=style.HARM,
+                                       edgecolor="none", zorder=3, clip_on=False))
+        for v in (item.usual, item.idtrack):
+            if v is not None and v <= 0:
+                _break_mark(ax, lo * 1.12, yc, style.SECONDARY)
+        factor = ""
+        if item.usual and item.idtrack and item.idtrack > 0:
+            ratio = item.usual / item.idtrack
+            factor = "×" + (f"{ratio:,.0f}" if ratio >= 10 else f"{ratio:.1f}")
+        texts = (("unit", item.unit, style.SECONDARY, "left", "normal"),
+                 ("usual", item.usual_text if item.usual is not None else NOT_JUDGED, style.INK, "right",
+                  "normal"),
+                 ("idtrack", item.idtrack_text if item.idtrack is not None else NOT_JUDGED, style.INK, "right",
+                  "normal"),
+                 ("factor", factor, style.INK, "right", "bold"))
+        if show_harm:
+            texts += (("harm", item.harm if item.harm is not None else NOT_JUDGED,
+                       style.INK if item.harm is not None else style.SECONDARY, "right", "normal"),)
+        for name, text, colour, ha, weight in texts:
+            if text:
+                small = text == NOT_JUDGED
+                ax.annotate(text, (hi, yc), xytext=(cols[name][0], 0), textcoords="offset points", ha=ha,
+                            va="center", fontsize=style.SIZE["small" if small else "tick"],
+                            color=style.SECONDARY if small else colour, fontweight=weight, annotation_clip=False)
+    for name in ("usual", "idtrack", "factor") + (("harm",) if show_harm else ()):
+        ax.annotate(cols[name][1], (hi, n), xytext=(cols[name][0], 2.5), textcoords="offset points", ha="right",
+                    va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False,
+                    linespacing=1.0)
+    return ys
+
+
+def slope(ax, items: Sequence[tuple[str, float, float]], *, heads: tuple[str, str],
+          kinds: tuple[str, str] = ("usual", "idtrack"), dated: tuple[bool | None, bool | None] = (False, True),
+          lead: Sequence[int] = (), as_percent: bool = True, decimals: int = 0) -> None:
+    """A paired slope: the same things (lists, datasets) read by two routes. Each of `items` (its words, its value
+    under the first route, its value under the second) is a line from the first route's column to the second's,
+    with each route's mark at its end (`kinds`, `dated`: filled where the route reads the list at its date); the
+    routes are named over their columns (`heads`); the items of `lead` are in ink and labelled with their values,
+    the others in the muted grey. The y axis starts where the caller sets it and is drawn."""
+    ax.set_xlim(-0.35, 1.35)
+    ax.set_xticks([0, 1])
+    ax.set_xticklabels(list(heads), fontsize=style.SIZE["small"])
+    ax.tick_params(axis="x", length=0)
+    ax.spines["bottom"].set_visible(False)
+    style.quiet(ax)
+    fmt = (lambda v: percent(v, decimals)) if as_percent else (lambda v: f"{v:g}")
+    for k, (label, a, b) in enumerate(items):
+        strong = k in lead
+        colour = style.INK if strong else style.MUTED
+        ax.plot([0, 1], [a, b], color=colour, linewidth=style.THREAD["focus" if strong else "context"],
+                zorder=3 if strong else 2, solid_capstyle="round")
+        mark(ax, 0, a, kinds[0], dated[0], 3.2, color=colour)
+        mark(ax, 1, b, kinds[1], dated[1], 3.2, color=colour)
+        if strong:
+            ax.annotate(f"{label} {fmt(a)}", (0, a), xytext=(-5, 0), textcoords="offset points", ha="right",
+                        va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
+            ax.annotate(fmt(b), (1, b), xytext=(5, 0), textcoords="offset points", ha="left", va="center",
+                        fontsize=style.SIZE["small"], color=style.INK, fontweight="bold", annotation_clip=False)
