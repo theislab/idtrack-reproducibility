@@ -5,7 +5,9 @@ call of the API on both generations; imported, never copied). D1's lines are pla
 Usage:
   run_d.py --organism <o> --clone <clone> --graph <graph file> --out <run folder>/<organism> --sets d2_v1 [--shard i/n]
   run_d.py ... --submit <n> [--tag <tag>]     n shard jobs (the configured runner), named <name_prefix>d_<tag>_s<i>of<n>
-Score with F0's scorer (`../scorer.py --family d ...`). A resubmission asks only what has no answer.
+Score with F0's scorer (`../scorer.py --family d ...`). A resubmission asks only what has no answer. A line whose
+call the tree's API no longer has (`infer_source` on the trees of IDTrack 0.2.0 that removed it: `words.removed_calls`)
+is not asked, as family E's are not, and is counted in `<out>/answers/skipped_<i>_of_<n>.json`.
 """
 import argparse
 import json
@@ -16,6 +18,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FAM = os.path.dirname(HERE)
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.families import lines as L
 from idtrack_reproducibility.families import runner as R
@@ -28,9 +31,15 @@ def run(a):
     i, n = (int(x) for x in a.shard.split("/"))
     mine, shas, _ = L.load(FAMILY, a.organism, a.sets, a.strata, None, shard=(i, n), limit=a.limit)
     os.makedirs(os.path.join(a.out, "answers"), exist_ok=True)
+    gen, removed = C.generation(a.clone), W.removed_calls(a.clone)
+    skipped = [q["qid"] for q in mine if not adapter_e.asked_on(q, gen, removed)]
+    mine = [q for q in mine if adapter_e.asked_on(q, gen, removed)]
+    json.dump(dict(generation=gen, removed_calls=sorted(removed), n=len(skipped), qids=skipped[:2000]),
+              open(os.path.join(a.out, "answers", f"skipped_{i}_of_{n}.json"), "w"))
     a.family = FAMILY
     todo, prefix = R.to_ask(a, mine, i, n)
-    sys.stderr.write(f"shard {i}/{n}: {len(mine)} lines, {len(todo)} to ask\n")
+    sys.stderr.write(f"shard {i}/{n}: {len(mine)} lines ({len(skipped)} not asked: a call the tree removed), "
+                     f"{len(todo)} to ask\n")
     if not todo:
         return
     ad = adapter_e.AdapterE(a.clone, a.graph, a.organism, a.release, a.out, timeout=a.timeout)

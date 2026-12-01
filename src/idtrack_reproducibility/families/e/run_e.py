@@ -5,7 +5,7 @@ Usage (as `../runner.py`; the tree's Python is chosen by `common.python_for`):
            [--shard i/n] [--limit N] [--timeout 30]
   run_e.py ... --submit <n>      n shard jobs, then exit (score with score_e.py once they are done)
 
-Lines whose `generations` leave out the tree's api generation, or whose call the tree's interface removed
+Lines whose `generations` leave out the tree's api generation, or whose call the tree's API removed
 (`adapter_e.asked_on`), are not asked (counted in the log and in `<out>/answers/skipped_<i>_of_<n>.json`).
 """
 import argparse
@@ -29,11 +29,12 @@ def run(a):
     mine, shas, excluded = L.load(FAMILY, a.organism, a.sets, a.strata, None, shard=(i, n), limit=a.limit)
     gen = C.generation(a.clone)
     interface = W.interface(a.clone) if gen == "convert" else None
+    removed = W.removed_calls(a.clone)
     from idtrack_reproducibility.families.e import adapter_e
-    skipped = [q["qid"] for q in mine if not adapter_e.asked_on(q, gen, interface)]
-    mine = [q for q in mine if adapter_e.asked_on(q, gen, interface)]
+    skipped = [q["qid"] for q in mine if not adapter_e.asked_on(q, gen, removed)]
+    mine = [q for q in mine if adapter_e.asked_on(q, gen, removed)]
     os.makedirs(os.path.join(a.out, "answers"), exist_ok=True)
-    json.dump(dict(generation=gen, interface=interface, n=len(skipped), qids=skipped[:2000]),
+    json.dump(dict(generation=gen, interface=interface, removed_calls=sorted(removed), n=len(skipped), qids=skipped[:2000]),
               open(os.path.join(a.out, "answers", f"skipped_{i}_of_{n}.json"), "w"))
     a.family = FAMILY
     todo, prefix = R.to_ask(a, mine, i, n)

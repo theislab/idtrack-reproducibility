@@ -23,8 +23,10 @@ STATUS = {"no_conversion": "unresolved", "unconverted_no_conversion": "unconvert
 # The arguments of `convert`, `convert_many` and the harmonizer: 0.1's name -> 0.2's.
 ARGUMENTS = {"final_database": "to_database", "allow_bridges": "inference"}
 
-# The calls of the 0.1 interface that 0.2 removed (a line that asks one is not asked on a tree of 0.2).
-REMOVED_CALLS = {"classify": "API.classify (0.2.0: ConversionTable.summary())"}
+# The calls of the 0.1 interface that 0.2.0 removes, by a line's `call`: the API's method, and what replaces it. A line
+# that asks one is not asked on a tree whose API no longer has the method (`removed_calls`).
+REMOVED_CALLS = {"classify": ("classify", "ConversionTable.summary()"),
+                 "infer_source": ("infer_source", "API.date_list(): a list dated from its identifiers")}
 
 INTERFACES = ("0.1", "0.2")
 
@@ -79,6 +81,18 @@ def in_0_1_words(x):
     if isinstance(x, str):
         return words.get(x, x)
     return x
+
+
+def removed_calls(clone):
+    """The calls of `REMOVED_CALLS` whose method the checkout's API no longer defines (`def <method>(` in
+    `idtrack/api.py`); a checkout without `idtrack/api.py` (d4c2dda) removes none of them. Reads the source; imports
+    nothing."""
+    path = os.path.join(clone, "idtrack", "api.py")
+    if not os.path.exists(path):
+        return frozenset()
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    return frozenset(call for call, (method, _) in REMOVED_CALLS.items() if f"def {method}(" not in text)
 
 
 def interface(clone):

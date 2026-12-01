@@ -179,10 +179,23 @@ def test_the_families_are_asked_as_the_annotation_where_the_engine_takes_a_write
     assert ad._kwargs(dict(call="convert", kwargs={"written_by": "authority"}))["written_by"] == "authority"
 
 
-def test_a_removed_call_is_not_asked_on_a_0_2_tree():
-    assert not AE.asked_on(dict(call="classify"), "convert", "0.2")
-    assert AE.asked_on(dict(call="classify"), "convert", "0.1") and AE.asked_on(dict(call="convert"), "convert", "0.2")
-    assert not AE.asked_on(dict(call="convert", generations=["d4c2dda"]), "convert", "0.2")
+def test_a_call_the_tree_removed_is_not_asked(tmp_path):
+    """`removed_calls` reads the checkout: a call of `REMOVED_CALLS` whose method its API no longer defines. Fails if
+    a line of a call the tree still has is left out (infer_source before the dating lands), or one it lost is asked."""
+    (tmp_path / "idtrack").mkdir()
+    api = tmp_path / "idtrack" / "api.py"
+    api.write_text("class API:\n    def convert(self):\n        pass\n    def infer_source(self, x):\n        pass\n")
+    assert W.removed_calls(str(tmp_path)) == {"classify"}
+    api.write_text("class API:\n    def convert(self):\n        pass\n    def date_list(self, x):\n        pass\n")
+    assert W.removed_calls(str(tmp_path)) == {"classify", "infer_source"}
+    api.write_text("class API:\n    def classify(self):\n        pass\n    def infer_source(self):\n        pass\n")
+    assert W.removed_calls(str(tmp_path)) == frozenset()
+    assert W.removed_calls(str(tmp_path / "nothing")) == frozenset()
+    removed = W.removed_calls(str(tmp_path))
+    assert AE.asked_on(dict(call="classify"), "convert", removed)
+    assert not AE.asked_on(dict(call="infer_source"), "convert", {"classify", "infer_source"})
+    assert AE.asked_on(dict(call="convert"), "convert", {"classify", "infer_source"})
+    assert not AE.asked_on(dict(call="convert", generations=["d4c2dda"]), "convert")
 
 
 def test_the_record_s_answer_is_written_beside_the_answer_and_derived_into_a_run_of_its_own(tmp_path):

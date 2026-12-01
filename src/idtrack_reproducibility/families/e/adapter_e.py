@@ -19,8 +19,8 @@ A line of family E is F0's line (docs/families/f0.md, "The query line") plus:
   A batch of a `batch_ref` is converted once per set of arguments and its result kept for the lines that follow
   (the two latest batches; a set holds the lines of one list together), each such line's `flags.batch_cached` says so.
 - `generations`: the api generations the line is asked on (default both; a line whose argument only one generation
-  has names it). A line whose `call` the tree's interface removed (`words.REMOVED_CALLS`: `classify` on a tree of
-  0.2.0) is not asked on it either. A line not asked is left out by `run_e.py` and counted in its log.
+  has names it). A line whose `call` the tree's API no longer has (`words.removed_calls`: `classify` and
+  `infer_source` on the trees of 0.2.0 that removed them) is not asked on it either. A line not asked is left out by `run_e.py` and counted in its log.
 
 An *encoded value* is a JSON value (a string, number, boolean, null, list) or `{"$": codec, "v": value}` with codec
 `float` (`"nan"`, `"inf"`, `"-inf"` or a number), `np` (`[dtype, value]`: `np.int64(115)`, `np.float64(nan)`,
@@ -453,10 +453,10 @@ class AdapterE(F0.Adapter):
         return out
 
 
-def asked_on(line, gen, interface=None):
-    """Whether a line is asked on a tree of api generation `gen` and interface `interface` (`words.interface`): its
-    `generations` hold the generation, and its call is not one the interface removed."""
-    if interface == "0.2" and (line.get("call") or "convert") in W.REMOVED_CALLS:
+def asked_on(line, gen, removed=frozenset()):
+    """Whether a line is asked on a tree of api generation `gen` whose API removed the calls `removed`
+    (`words.removed_calls`): its `generations` hold the generation, and its call is not a removed one."""
+    if (line.get("call") or "convert") in removed:
         return False
     g = line.get("generations")
     return not g or gen in g
