@@ -58,3 +58,7 @@ SOURCES = [
 ]
 
 DISK_GB = 0.65
+
+# the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
+PUBLISH = [f"scores/{{label}}/chromatin/{f}" for f in (
+    "outcome_routes.tsv", "outcome_differences.tsv", "outcome_controls.tsv", "outcome_features.tsv", "ncbi_unpaired.tsv")]

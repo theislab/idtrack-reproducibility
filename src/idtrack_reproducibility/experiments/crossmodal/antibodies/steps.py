@@ -35,3 +35,6 @@ SOURCES = [
 ]
 
 DISK_GB = 0.2
+
+# the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
+PUBLISH = ["tables/antibodies/check_summary.tsv"]

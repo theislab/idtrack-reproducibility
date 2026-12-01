@@ -32,3 +32,6 @@ SOURCES = [
 ]
 
 DISK_GB = 0.35  # the store's 309 MB and the units
+
+# the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
+PUBLISH = ["tables/mutations/studies.tsv", "scores/{label}/mutations/breakdown.tsv"]

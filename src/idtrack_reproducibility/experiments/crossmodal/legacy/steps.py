@@ -36,3 +36,6 @@ SOURCES = [
 ]
 
 DISK_GB = 0.8  # the store's 131 MB and the per-cohort truths' 620 MB
+
+# the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
+PUBLISH = ["tables/legacy/instrument.tsv", "scores/{label}/legacy/graph_only_biotype.tsv"]

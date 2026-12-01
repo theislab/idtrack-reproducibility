@@ -45,3 +45,6 @@ SOURCES = [
 ]
 
 DISK_GB = 0.6
+
+# the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
+PUBLISH = ["tables/arrays/kinds.tsv"]
