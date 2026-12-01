@@ -153,6 +153,13 @@ def figure_values(reg: V.Registry) -> None:
         join = (*whole, "without_partner_asked_at_the_newer_release")
         case("join.meet", "rows without a partner by gene id that meet a row of the newer list when read at their "
              "list's release", *join, "meet")
+        judged = (*whole, "read_and_asked_at_the_newer_release")
+        case("join.own", "rows read at their list's release that arrive on their own gene id in the newer list",
+             *judged, "on_the_own_id")
+        case("join.another", "rows read at their list's release that arrive on another row of the newer list",
+             *judged, "on_another_row")
+        case("join.not_judged", "rows that meet a row of the newer list and are not judged: the newer list does "
+             "not hold their gene id", *judged, "not_judged_meet")
         case("kind.inferred", "rows of the older list read on an inferred link", *whole, "read_by_id", "inferred")
         case("kind.another_id", "rows of the older list that the record carries to another gene id", *whole,
              "read_by_id", "another_id")

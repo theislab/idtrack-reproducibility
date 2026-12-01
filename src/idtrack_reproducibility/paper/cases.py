@@ -308,6 +308,21 @@ def _fig1(api, data: Path) -> dict[str, Any]:
         "to_a_gene_the_newer_list_does_not_hold": sum(kind_there[g] not in ("none", "undecided") for g in orphans)
         - len(met),
         "none": sum(kind_there[g] in ("none", "undecided") for g in orphans)}
+    # every row of the older list read at its list's release and asked at the newer list's, judged by the rows' own
+    # gene ids: where the newer list holds the row's own id, that id is the right row; where it does not, these two
+    # lists hold no truth for the row (not judged)
+    asked_newer = {g: (there[g] if g in there else _path(api, g, lists[0]["read_at"], lists[1]["read_at"]))
+                   for g in readings}
+    own = [g for g in readings if g in newer_ids]
+    on_own = [g for g in own if any(_base(x) == g for x in asked_newer[g]["answer"])]
+    on_another = [g for g in own if g not in on_own and any(_base(x) in newer_ids for x in asked_newer[g]["answer"])]
+    inferred_own = sum(_kind(asked_newer[g], g) == "inferred" for g in on_own)
+    whole["read_and_asked_at_the_newer_release"] = {
+        "rows": len(readings), "asked_at": lists[1]["read_at"],
+        "own_id_in_the_newer_list": len(own), "on_the_own_id": len(on_own), "on_another_row": len(on_another),
+        "on_the_own_id_by_an_inferred_link": inferred_own,
+        "own_id_and_no_row": len(own) - len(on_own) - len(on_another),
+        "not_judged_meet": len(met), "not_judged": len(orphans)}
     whole["read_meets"] = {"rows": len(meets), "on_an_inferred_link": sum(kinds[g] == "inferred" for g in meets),
                            "on_the_record": sum(kinds[g] != "inferred" for g in meets)}
 

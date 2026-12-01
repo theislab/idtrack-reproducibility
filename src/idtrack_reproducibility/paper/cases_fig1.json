@@ -893,6 +893,17 @@
    "names_on_two_ids": 287,
    "newer_without_partner": 547,
    "older_without_partner": 703,
+   "read_and_asked_at_the_newer_release": {
+    "asked_at": 93,
+    "not_judged": 703,
+    "not_judged_meet": 179,
+    "on_another_row": 0,
+    "on_the_own_id": 32991,
+    "on_the_own_id_by_an_inferred_link": 0,
+    "own_id_and_no_row": 0,
+    "own_id_in_the_newer_list": 32991,
+    "rows": 33694
+   },
    "read_by_id": {
     "another_id": 729,
     "inferred": 461,
