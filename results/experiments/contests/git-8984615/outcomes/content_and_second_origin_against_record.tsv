@@ -1,7 +1,0 @@
-contest	cls	organism	truth	use	units	units_retired	units_listed	note	default	challenger	command	commit	label
-content_and_second_origin_against_record	with_place	homo_sapiens			809	1	808	not run: the second origin of keys: graph format 7					
-content_and_second_origin_against_record	with_place	macaca_fascicularis			0	0	0	not run: the second origin of keys: graph format 7					
-content_and_second_origin_against_record	with_place	macaca_mulatta			0	0	0	not run: the second origin of keys: graph format 7					
-content_and_second_origin_against_record	with_place	mus_musculus			251	10	241	not run: the second origin of keys: graph format 7					
-content_and_second_origin_against_record	with_place	sus_scrofa			0	0	0	not run: the second origin of keys: graph format 7					
-content_and_second_origin_against_record	with_place	all	all		1060			not run: the second origin of keys: graph format 7	the record stands, contested	content with a second origin	python -m idtrack_reproducibility.experiments.contests.contest --label git-8984615 --organism homo_sapiens --organism mus_musculus --organism macaca_fascicularis --organism macaca_mulatta --organism sus_scrofa	9273448	git-8984615

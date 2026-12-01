@@ -1,0 +1,69 @@
+organism	relation	place	content	truth	ids_both_halves	judged	record_right	share	low	high
+homo_sapiens	chain	another gene	silent	sequence	5	4	0	0.0	0.0	0.4899
+homo_sapiens	chain	another gene	the record's gene	sequence	1	1	0	0.0	0.0	0.7935
+homo_sapiens	chain	no gene	another gene	committees	13	4	0	0.0	0.0	0.4899
+homo_sapiens	chain	no gene	another gene	sequence	13	4	0	0.0	0.0	0.4899
+homo_sapiens	chain	no gene	silent	committees	110	16	11	0.6875	0.444	0.8584
+homo_sapiens	chain	no gene	silent	sequence	110	36	30	0.8333	0.6811	0.9213
+homo_sapiens	chain	no gene	the record's gene	committees	31	12	11	0.9167	0.6461	0.9851
+homo_sapiens	chain	no gene	the record's gene	sequence	31	13	13	1.0	0.7719	1.0
+homo_sapiens	chain	no gene	with others	committees	5	2	2	1.0	0.3424	1.0
+homo_sapiens	chain	no gene	with others	sequence	5	2	1	0.5	0.0945	0.9055
+homo_sapiens	chain	not comparable	silent	committees	1960	4	3	0.75	0.3006	0.9544
+homo_sapiens	chain	not comparable	silent	sequence	1960	17	11	0.6471	0.413	0.8269
+homo_sapiens	chain	not comparable	the record's gene	sequence	49	1	0	0.0	0.0	0.7935
+homo_sapiens	chain	the record's gene	silent	committees	10	4	4	1.0	0.5101	1.0
+homo_sapiens	chain	the record's gene	silent	sequence	10	4	4	1.0	0.5101	1.0
+homo_sapiens	chain	the record's gene	the record's gene	committees	7	1	1	1.0	0.2065	1.0
+homo_sapiens	chain	the record's gene	the record's gene	sequence	7	2	2	1.0	0.3424	1.0
+homo_sapiens	chain	the record's gene	with others	sequence	1	1	1	1.0	0.2065	1.0
+homo_sapiens	same	no gene	another gene	committees	6	1	1	1.0	0.2065	1.0
+homo_sapiens	same	no gene	silent	committees	93	10	10	1.0	0.7225	1.0
+homo_sapiens	same	no gene	silent	sequence	93	20	20	1.0	0.8389	1.0
+homo_sapiens	same	no gene	the record's gene	committees	1112	47	47	1.0	0.9244	1.0
+homo_sapiens	same	no gene	the record's gene	sequence	1112	480	477	0.9938	0.9818	0.9979
+homo_sapiens	same	the record's gene	silent	sequence	4	1	1	1.0	0.2065	1.0
+homo_sapiens	same	the record's gene	the record's gene	committees	10	2	2	1.0	0.3424	1.0
+homo_sapiens	same	the record's gene	the record's gene	sequence	10	8	8	1.0	0.6756	1.0
+macaca_fascicularis	none	not comparable	another gene	sequence	12	5	2	0.4	0.1176	0.7693
+macaca_fascicularis	none	not comparable	silent	sequence	81	13	8	0.6154	0.3552	0.8229
+macaca_fascicularis	none	not comparable	the record's gene	sequence	20	8	7	0.875	0.5291	0.9776
+macaca_mulatta	none	not comparable	another gene	sequence	32	17	8	0.4706	0.2617	0.6904
+macaca_mulatta	none	not comparable	silent	sequence	205	50	29	0.58	0.4423	0.7062
+macaca_mulatta	none	not comparable	the record's gene	sequence	42	25	19	0.76	0.5657	0.885
+macaca_mulatta	none	not comparable	with others	sequence	2	1	0	0.0	0.0	0.7935
+mus_musculus	chain	another gene	another gene	committees	11	6	0	0.0	0.0	0.3903
+mus_musculus	chain	another gene	another gene	sequence	11	5	0	0.0	0.0	0.4345
+mus_musculus	chain	another gene	silent	committees	124	5	1	0.2	0.0362	0.6245
+mus_musculus	chain	another gene	silent	sequence	124	49	0	0.0	0.0	0.0727
+mus_musculus	chain	another gene	the record's gene	sequence	4	1	0	0.0	0.0	0.7935
+mus_musculus	chain	no gene	another gene	committees	52	18	3	0.1667	0.0584	0.3922
+mus_musculus	chain	no gene	another gene	sequence	52	28	6	0.2143	0.1021	0.3954
+mus_musculus	chain	no gene	silent	committees	152	44	16	0.3636	0.2378	0.5113
+mus_musculus	chain	no gene	silent	sequence	152	50	37	0.74	0.6045	0.8413
+mus_musculus	chain	no gene	the record's gene	committees	57	23	21	0.913	0.732	0.9758
+mus_musculus	chain	no gene	the record's gene	sequence	57	26	25	0.9615	0.8111	0.9932
+mus_musculus	chain	not comparable	silent	committees	55	4	0	0.0	0.0	0.4899
+mus_musculus	chain	not comparable	silent	sequence	55	7	0	0.0	0.0	0.3543
+mus_musculus	chain	not comparable	the record's gene	committees	2	1	1	1.0	0.2065	1.0
+mus_musculus	chain	not comparable	the record's gene	sequence	2	1	1	1.0	0.2065	1.0
+mus_musculus	chain	the record's gene	silent	committees	49	23	22	0.9565	0.7901	0.9923
+mus_musculus	chain	the record's gene	silent	sequence	49	23	23	1.0	0.8569	1.0
+mus_musculus	chain	the record's gene	the record's gene	committees	57	8	8	1.0	0.6756	1.0
+mus_musculus	chain	the record's gene	the record's gene	sequence	57	30	30	1.0	0.8865	1.0
+mus_musculus	same	no gene	another gene	sequence	1	1	0	0.0	0.0	0.7935
+mus_musculus	same	no gene	silent	sequence	3	1	1	1.0	0.2065	1.0
+mus_musculus	same	no gene	the record's gene	committees	441	3	3	1.0	0.4385	1.0
+mus_musculus	same	no gene	the record's gene	sequence	441	222	222	1.0	0.983	1.0
+mus_musculus	same	the record's gene	the record's gene	sequence	1	1	1	1.0	0.2065	1.0
+sus_scrofa	none	not comparable	another gene	sequence	52	25	17	0.68	0.4841	0.8279
+sus_scrofa	none	not comparable	silent	sequence	841	401	365	0.9102	0.8782	0.9344
+sus_scrofa	none	not comparable	the record's gene	sequence	141	68	61	0.8971	0.8024	0.9492
+sus_scrofa	none	not comparable	with others	sequence	2	2	2	1.0	0.3424	1.0
+sus_scrofa	same	another gene	another gene	sequence	1	1	0	0.0	0.0	0.7935
+sus_scrofa	same	another gene	silent	sequence	4	3	0	0.0	0.0	0.5615
+sus_scrofa	same	another gene	the record's gene	sequence	2	1	0	0.0	0.0	0.7935
+sus_scrofa	same	no gene	another gene	sequence	18	9	0	0.0	0.0	0.2991
+sus_scrofa	same	no gene	silent	sequence	104	31	14	0.4516	0.2916	0.6223
+sus_scrofa	same	no gene	the record's gene	sequence	21	12	11	0.9167	0.6461	0.9851
+sus_scrofa	same	the record's gene	the record's gene	sequence	9	6	6	1.0	0.6097	1.0

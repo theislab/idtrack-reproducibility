@@ -1,7 +1,0 @@
-contest	cls	organism	truth	use	units	units_retired	units_listed	dropped_forbidden_cell	dropped_judged_by_another_truth	dropped_sealed	dropped_no_truth	dropped_truth_several	dropped_truth_none	judged	challenger_right	default_right	neither	share	low	high	cell_0.85	cell_0.90	cell_0.95	cells_with_30	outcome_0.85	outcome_0.90	outcome_0.95	default	challenger	command	commit	label
-top_score_of_a_fork	unique_top_score	homo_sapiens	sequence	accuracy	106	106	0	0	0	62	18	3	4	19	0	0.25	18	0.0	0.0	0.1682	not_run	not_run	not_run									
-top_score_of_a_fork	unique_top_score	macaca_fascicularis	sequence	accuracy	94	94	0	0	0	23	7	4	22	38	15	8.56	11	0.3947	0.256	0.5528	default	default	default									
-top_score_of_a_fork	unique_top_score	macaca_mulatta	sequence	accuracy	92	92	0	0	0	48	0	9	8	27	13	6.41	8	0.4815	0.3074	0.6601	not_run	not_run	not_run									
-top_score_of_a_fork	unique_top_score	mus_musculus	sequence	accuracy	63	63	0	0	0	19	0	11	3	30	0	0.0	30	0.0	0.0	0.1135	default	default	default									
-top_score_of_a_fork	unique_top_score	sus_scrofa	sequence	accuracy	106	106	0	0	0	41	0	3	38	24	9	3.77	14	0.375	0.2116	0.5729	not_run	not_run	not_run									
-top_score_of_a_fork	unique_top_score	all	all	accuracy										138	37									2	default	default	default	a tie of the record's genes	the unique top score	python -m idtrack_reproducibility.experiments.contests.contest --label git-8984615 --organism homo_sapiens --organism mus_musculus --organism macaca_fascicularis --organism macaca_mulatta --organism sus_scrofa	9273448	git-8984615
