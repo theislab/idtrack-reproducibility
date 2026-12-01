@@ -192,7 +192,7 @@ def main(argv=None):
                                                        "identifiers")
     ap.add_argument("--snapshot", type=int, required=True, help="the last release read; later ones are not opened")
     a = ap.parse_args(argv)
-    tables = a.tables or os.path.join(os.path.dirname(os.path.abspath(a.graph)), "idtrack_tables")
+    tables = a.tables or os.path.join(os.path.dirname(os.path.realpath(a.graph)), "idtrack_tables")
     run(a.organism, tables, a.committee, a.snapshot)
 
 

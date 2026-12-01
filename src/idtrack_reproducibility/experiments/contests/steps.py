@@ -59,15 +59,15 @@ STEPS += [
          writes=tuple(f"{{label}}/reference/{HELD_OUT}{x}" for x in (".tsv.gz", "_listed.tsv", "_forks.tsv",
                                                                      "_census.json")),
          after=("expression_twice:score",), reads=("experiments/recount/truth",), package=True, env="idtrack",
-         force="--force", cores=1, memory_gb=8, hours=3, measured="not yet measured: the limits of the first job"),
+         force="--force", cores=1, memory_gb=2, hours=0.5, measured="8:17 and 1.5 GB at most (job 44147582)"),
     Step("held_out", ".contest", "the rules of place on the organism held out, judged once by its committee against "
                                  "the line written beforehand",
          args=("--label", "{label}", "--organism", HELD_OUT, "--committees", "{experiments}/authority_record/tables",
                "--held-out"),
          writes=(f"{_HO}/units.tsv", f"{_HO}/truths.tsv", f"{_HO}/line.tsv")
          + tuple(f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS),
-         after=("reference_held_out", "authority_record:held_out"), package=True, cores=1, memory_gb=8, hours=0.5,
-         measured="not yet measured: the limits of the first job"),
+         after=("reference_held_out", "authority_record:held_out"), package=True, cores=1, memory_gb=2, hours=0.5,
+         measured="10 seconds (job 44147724)"),
 ]
 
 PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"] + list(_OUTCOMES)
