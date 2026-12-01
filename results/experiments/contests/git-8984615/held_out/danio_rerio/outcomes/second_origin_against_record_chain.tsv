@@ -1,0 +1,3 @@
+contest	relation	cls	organism	truth	units	note	kind	judged	right	cells_with_30	word	judges	agreement	side	default	command	commit	label
+second_origin_against_record	chain	with_place	danio_rerio		2	not run: the second origin of keys: graph format 7												
+second_origin_against_record	chain	with_place	all	all		not run: the second origin of keys: graph format 7	challenger at the bar	0	0	0	record			content's gene	the record stands, contested	python -m idtrack_reproducibility.experiments.contests.contest --label git-8984615 --organism danio_rerio --committees <committees tables> --held-out	40d6c94	git-8984615
