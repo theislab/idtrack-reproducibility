@@ -630,3 +630,55 @@ def test_the_tables_from_made_up_units(tmp_path):
     det = {r["statements"]: r for r in TB.first_exception_detector(listed, {("molecules", "org"): mol})}
     assert det["flagged"]["moved_to_the_gene_content_names"] == 1 and det["not_flagged"]["stayed"] == 1
     assert TB.flag_class(_reference_unit("G3", ["G3"], ["G3", "N"], own=True)) == "equal_votes"
+
+
+# --- an organism held out ----------------------------------------------------------------------------------------
+
+
+def test_the_held_out_line():
+    assert CT.line_verdict(29, 29).startswith("under 30")
+    assert CT.line_verdict(40, 40) == "holds at the bar"
+    assert CT.line_verdict(20, 40) == "fails"
+    assert CT.line_verdict(37, 40) == "measured, short of the bar"
+
+
+def test_a_held_out_organism_judges_both_halves_once(tmp_path):
+    opened, sealed = _units(2)
+    header = ["gene_id", "fold", "last_release", "retired", "reference_at_last", "committee", "d_id", "a_id"] + [
+        f"{x}_{c}" for x in "da" for c in ("status", "gene", "gene_alive", "coexist", "coexist_named")]
+    base = dict(last_release=3, retired=1, reference_at_last=1, committee="ZFIN_ID", d_id="", a_status="approved",
+                a_gene="X", a_gene_alive=1, a_coexist=0, a_coexist_named=0)
+    rows = [dict(base, gene_id=f"G{i}", a_id=u, fold=FO.fold(u)) for i, u in enumerate(opened + sealed)]
+    path = os.path.join(tmp_path, "ensembl_ids_org.tsv.gz")
+    _write(path, header, rows)
+    assert len(TR.committees(path, 9).rows) == 2 and len(TR.committees(path, 9, held_out=True).rows) == 4
+    halves = sorted(t.detail.rsplit(":", 1)[1] for t in TR.committees(path, 9, held_out=True).rows.values())
+    assert halves == ["open", "open", "sealed", "sealed"]
+
+
+def test_the_committee_s_merges_are_followed_and_a_deletion_is_withdrawn():
+    from idtrack_reproducibility.experiments.authority_record import held_out as HO
+
+    pairs, history = {"Z3": "E3"}, {"Z1": "Z2", "Z2": "Z3", "Z4": ""}
+    assert HO.follow("Z1", history, pairs) == ("Z3", "merged")
+    assert HO.follow("Z3", history, pairs) == ("Z3", "approved")
+    assert HO.follow("Z4", history, pairs) == ("", "withdrawn")
+    assert HO.follow("Z5", history, pairs) == ("Z5", "absent")
+
+
+def test_ensembl_s_stored_tables_are_read_without_the_package(tmp_path):
+    import json
+
+    import h5py
+    import numpy as np
+
+    from idtrack_reproducibility.experiments.authority_record import held_out as HO
+
+    path = os.path.join(tmp_path, "t.h5")
+    with h5py.File(path, "w") as f:
+        f.attrs["columns"], f.attrs["tags"] = json.dumps(["gene_id", "stable_id"]), json.dumps(["int64", "text"])
+        f["c0"] = np.array([1, 2])
+        blob = "AB".encode()
+        f["c1.blob"], f["c1.offsets"], f["c1.codes"] = np.frombuffer(blob, np.uint8), np.array([0, 1, 2]), np.array([1, 0])
+    t = HO.read_stored_table(path)
+    assert t["gene_id"].tolist() == [1, 2] and t["stable_id"].tolist() == ["B", "A"]

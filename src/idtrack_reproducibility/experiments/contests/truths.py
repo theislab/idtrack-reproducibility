@@ -105,6 +105,8 @@ def sequence(path, target, region=None):
     assembly only (on a haplotype or a patch the transcripts land on the reference copy): by `region(gene, release)`
     where given (`Regions`), else by the table's own column."""
     rows, counts, sealed = {}, Counter(), set()
+    if not os.path.exists(path):
+        return Table("sequence", rows, counts)
     for r in _rows(path):
         if "retired" not in r["roles"].split(";") or int(r["target"]) != target:
             continue
@@ -136,13 +138,14 @@ def sequence(path, target, region=None):
 DUPLICATES = ("named", "any")  # the committees' truth document's rule for a coexisting duplicate; a wider one beside it
 
 
-def committees(path, target, duplicates="named"):
+def committees(path, target, duplicates="named", held_out=False):
     """The committee's gene of the target for each retired gene id at its last release: reading `d` (the committee's
     own dated files) where it names a record, else `a` (Ensembl's attachment of the record). A coexisting duplicate
     has no truth (two Ensembl genes for one committee gene, one of them retired, so that "no successor" is right): by
     the truth document's rule (`named`) the committee's gene was listed at the retired id's last release and Ensembl
     displayed the same committee identifier on it then; by the wider rule (`any`), printed beside it, the committee's
-    gene was listed then."""
+    gene was listed then. For an organism held out of development (`held_out`) every unit is a test unit, judged once:
+    both halves are read, and each row's half is kept in `detail`."""
     if duplicates not in DUPLICATES:
         raise ValueError(f"duplicates must be one of {DUPLICATES}")
     name = "committees" if duplicates == "named" else "committees_any_duplicate"
@@ -159,22 +162,23 @@ def committees(path, target, duplicates="named"):
         unit = r[f"{reading}_id"]
         key = (r["gene_id"], int(r["last_release"]), target)
         half = _open(unit, r.get("fold", ""), counts)
-        if half != "open":
+        if half == "none" or (half == "sealed" and not held_out):
             if half == "sealed":
                 sealed.add(key)
             continue
+        mark = f":{half}" if held_out else ""
         status, gene, alive = r[f"{reading}_status"], r[f"{reading}_gene"], r[f"{reading}_gene_alive"] == "1"
         duplicate = r[f"{reading}_coexist"] == "1" and (duplicates == "any" or r[f"{reading}_coexist_named"] == "1")
         if duplicate:
             counts["coexisting_duplicate"] += 1
         elif status == "withdrawn":
-            rows[key] = Truth("none", "", unit, f"{reading}:withdrawn")
+            rows[key] = Truth("none", "", unit, f"{reading}:withdrawn{mark}")
         elif not gene:
             counts[f"no_gene_{status or 'absent'}"] += 1
         elif not alive:
-            rows[key] = Truth("none", "", unit, f"{reading}:dead_id")
+            rows[key] = Truth("none", "", unit, f"{reading}:dead_id{mark}")
         else:
-            rows[key] = Truth("one", stable(gene), unit, f"{reading}:{status}")
+            rows[key] = Truth("one", stable(gene), unit, f"{reading}:{status}{mark}")
     return Table(name, rows, counts, sealed)
 
 

@@ -648,21 +648,116 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
         write_tsv(os.path.join(base, "outcomes", "keys_against_shared_identifiers_by_sequence.tsv"), rows)
 
 
+# --- an organism held out of development: the rules of place judged once, against a line written beforehand ------
+
+PLACE_RULES = (("nearest_place_as_separator", "nearest_place", "side"), ("identical_place", "place_where_record_silent",
+               "side"), ("content_and_place_differ", "differ", "other"))
+LINE = 0.90  # holds where the lower bound reaches it; fails where the upper bound is below it
+
+
+def line_verdict(right, n, line=LINE, min_units=BAR.MIN_UNITS):
+    """The held-out line: `holds at the bar`, `fails`, `measured, short of the bar`, or `under 30 units` (no
+    conclusion)."""
+    if n < min_units:
+        return f"under {min_units} units: no conclusion"
+    lo, hi = BAR.wilson(right, n)
+    return "holds at the bar" if lo >= line else "fails" if hi < line else "measured, short of the bar"
+
+
+def _committee_units(path):
+    """{(gene id, last release)} of the retired ids on the reference assembly that carried a committee record at
+    their last release (identity columns only: no verdict is read)."""
+    out = set()
+    if os.path.exists(path):
+        with gzip.open(path, "rt", newline="") as f:
+            for r in csv.DictReader(f, delimiter="\t"):
+                if r["retired"] == "1" and r["reference_at_last"] == "1" and (r["d_id"] or r["a_id"]):
+                    out.add((r["gene_id"], int(r["last_release"])))
+    return out
+
+
+def held_out(label, organism, committees, units_only=False):
+    """The contests on an organism held out of development: every unit judged once (both halves), the committees the
+    one judge; `held_out/<organism>/units.tsv` first (the units of each rule and relation, and those that carried a
+    committee record, before any is judged), then the outcome files and `line.tsv`: per rule of place and relation,
+    the share right with its interval and the line written before (`line_verdict`)."""
+    base = os.path.join(CFG.get().experiments, "contests", label)
+    out = os.path.join(base, "held_out", organism)
+    units = read_reference(os.path.join(base, "reference", f"{organism}.tsv.gz"))
+    path = os.path.join(committees, f"ensembl_ids_{organism}.tsv.gz")
+    named = _committee_units(path)
+    sizes = []
+    for spec in CONTESTS:
+        c = Counter()
+        for u in units:
+            found = spec.cls(u)
+            for x in (found if isinstance(found, list) else [found] if found else []):
+                c[(x[0], u["relation"], "units")] += 1
+                c[(x[0], u["relation"], "with_committee_record")] += int((u["gene_id"], u["read"]) in named
+                                                                        and u["set"] == "retired")
+        for (cls, rel, what), n in sorted(c.items()):
+            if what == "units":
+                sizes.append(dict(contest=spec.name, cls=cls, relation=rel, units=n,
+                                  with_committee_record=c[(cls, rel, "with_committee_record")]))
+    write_tsv(os.path.join(out, "units.tsv"), sizes)
+    if units_only:
+        return
+    b = max(u["target"] for u in units if u["set"] == "retired")
+    tables = {("committees", organism): TR.committees(path, b, "named", held_out=True),
+              (WIDER, organism): TR.committees(path, b, "any", held_out=True)}
+    write_tsv(os.path.join(out, "truths.tsv"),
+              [dict(truth=t, organism=o, rows=len(tb.rows), **tb.counts) for (t, o), tb in sorted(tables.items())])
+    command = f"python -m {MODULE} --label {label} --organism {organism} --committees <committees tables> --held-out"
+    commit = commit_of(os.path.dirname(os.path.abspath(__file__)))
+    reference = {organism: units}
+    lines = []
+    for spec in CONTESTS:
+        per_relation, chosen = run_contest(spec, reference, tables, {}, command, commit, label)
+        for rel, rows in per_relation.items():
+            write_tsv(os.path.join(out, "outcomes", f"{spec.name}_{rel}.tsv"), rows)
+            for name, cls, which in PLACE_RULES:
+                if spec.name != name:
+                    continue
+                for r in rows:
+                    if r.get("truth") != "committees" or r.get("cls") != cls or r.get("organism") != organism:
+                        continue
+                    n = r["judged"]
+                    right = r["right"] if which == "side" else int(round(r["other_right"]))
+                    lo, hi = BAR.wilson(right, n)
+                    lines.append(dict(rule=name, relation=rel, judge="committees", judged=n, right=right,
+                                      share=round(right / n, 4) if n else "", low=round(lo, 4) if n else "",
+                                      high=round(hi, 4) if n else "", line=LINE, verdict=line_verdict(right, n),
+                                      side="the place's gene" if which == "other" else spec.side,
+                                      record_lacks_truth=r["record_lacks_truth"], command=command, commit=commit,
+                                      label=label))
+        write_tsv(os.path.join(out, "listed", f"{spec.name}.tsv"), chosen)
+    write_tsv(os.path.join(out, "line.tsv"), lines)
+    for x in lines:
+        print(x["rule"], x["relation"], f"{x['right']}/{x['judged']}", x["verdict"])
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--label", required=True)
     ap.add_argument("--organism", action="append", required=True)
-    ap.add_argument("--sequence", required=True, help="the sequence experiment's products of the scope full")
+    ap.add_argument("--sequence", default="", help="the sequence experiment's products of the scope full")
     ap.add_argument("--committees", required=True, help="the committees experiment's tables")
-    ap.add_argument("--molecules", required=True, help="the recount experiment's truth folder")
-    ap.add_argument("--expression", required=True, help="the expression experiment's truth table")
+    ap.add_argument("--molecules", default="", help="the recount experiment's truth folder")
+    ap.add_argument("--expression", default="", help="the expression experiment's truth table")
     ap.add_argument("--truth", default="", help="the truth store (Ensembl's cross-references, NCBI's pairing); "
                                                 "default the configured one")
     ap.add_argument("--released", default="", help="the label of the released package's stored answers in the "
                                                    "sequence experiment, for the contest of keys (run once keys exist)")
     ap.add_argument("--sizes-only", action="store_true", help="write the sizes table, the truths' counts and the "
                                                                  "matrix, and run no contest (to read the sizes first)")
+    ap.add_argument("--held-out", action="store_true", help="an organism held out of development: the committees "
+                                                             "judge every unit once, against the line written before")
+    ap.add_argument("--units-only", action="store_true", help="with --held-out: write the units of each rule and stop")
     a = ap.parse_args(argv)
+    if a.held_out:
+        for o in a.organism:
+            held_out(a.label, o, a.committees, a.units_only)
+        return
     run(a.label, a.organism, a.sequence, a.committees, a.molecules, a.expression, a.released, a.sizes_only, a.truth)
 
 
