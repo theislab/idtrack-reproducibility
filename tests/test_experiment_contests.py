@@ -390,6 +390,10 @@ def _sequence_table(tmp_path, opened, sealed=(), gene="C", name="sequence.tsv.gz
     return TR.sequence(path, 9)
 
 
+def total_of(rows, cls=None):
+    return next(r for r in rows if r["organism"] == "all" and (cls is None or r["cls"] == cls))
+
+
 def _run(name, reference, tables, lineages=None):
     return CT.run_contest(CT.BY_NAME[name], reference, tables, lineages or {}, "cmd", "commit", "label")
 
@@ -406,6 +410,7 @@ def test_a_sealed_unit_cannot_reach_a_contest(tmp_path):
     cell = next(r for r in out["same"] if r["truth"] == "sequence")
     assert cell["dropped_sealed"] == 40 and cell["judged"] == 40 and cell["right"] == 40
     assert cell["record_lacks_truth"] == 40 and cell["lineages"] == 40 and cell["lineage_low"] == 1.0
+    assert total_of(out["same"])["judged"] == 40
     assert not {r["gene_id"] for r in listed} & set(sealed) and len(listed) == CT.LISTED
     assert "SEALED_GENE" not in repr(out) + repr(listed)
     total = next(r for r in out["same"] if r["organism"] == "all")
@@ -453,10 +458,10 @@ def test_classes_of_the_contests():
     assert CT.content_as_separator(fork) is None
     fork["votes"] = {"C": 3, "B": 1}
     assert CT.content_and_place_differ(fork)[:3] == ("differ", "C", ["B"])
-    assert CT.content_as_separator(fork)[:2] == ("as_worded", "C")  # as the rule words it, whatever place says
+    assert [x[:2] for x in CT.content_as_separator(fork)] == [("as_worded", "C")]  # whatever place says
     assert CT.nearest_place_as_separator(fork)[:2] == ("nearest_place", "B")
     fork["nearest"] = {}
-    assert CT.content_as_separator(fork)[:2] == ("content_alone", "C")
+    assert [x[:2] for x in CT.content_as_separator(fork)] == [("as_worded", "C"), ("content_alone", "C")]
     tie = _reference_unit("G3", ["B", "C"], [])
     tie["votes"], tie["top"] = {"C": 4}, ("top", "C")
     assert CT.top_score(tie)[:2] == ("unique_top_score", "C")  # content no longer separates
@@ -494,9 +499,10 @@ def test_a_rule_in_force_is_measured_and_printed_held_to_the_bar(tmp_path):
         x["votes"], x["nearest"] = {"C": 2}, {}
         reference["org"].append(x)
     out, _ = _run("content_as_separator", reference, {("sequence", "org"): table})
-    total = next(r for r in out["same"] if r["organism"] == "all")
+    totals = {r["cls"]: r for r in out["same"] if r["organism"] == "all"}
+    assert set(totals) == {"as_worded", "content_alone"} and totals["as_worded"]["judged"] == 40
+    total = totals["as_worded"]
     assert total["kind"] == CT.RULE and total["word"] == "no" and total["as_challenger_0.90"] == "decides"
-    assert total["cls"] == "content_alone"
 
 
 def test_place_through_a_chain_is_judged_by_the_committees_and_the_sequence_agrees(tmp_path):

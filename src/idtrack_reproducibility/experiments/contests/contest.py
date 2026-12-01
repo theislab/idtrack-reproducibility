@@ -135,13 +135,17 @@ def first_holder(u):
 
 def content_as_separator(u):
     """Rule B's step of content, as the rule words it: the record names several genes and content names exactly one of
-    them (`as_worded`); apart, the units where the nearest place selects none (`content_alone`)."""
+    them, whatever the nearest place says (`as_worded`); and, a class of its own beside it, those of them where the
+    nearest place selects none (`content_alone`). A unit can be in both."""
     if u["set"] != "retired" or len(u["record"]) < 2:
         return None
     c = content_selects(u, u["record"])
     if not c:
         return None
-    return ("as_worded" if place_selects(u, u["record"]) else "content_alone"), c, u["record"], ("content", "record")
+    found = [("as_worded", c, u["record"], ("content", "record"))]
+    if not place_selects(u, u["record"]):
+        found.append(("content_alone", c, u["record"], ("content", "record")))
+    return found
 
 
 def nearest_place_as_separator(u):
@@ -324,7 +328,7 @@ def evaluate(members, truth, judge_cell, lineage):
         c["right"] += int(right)
         c["other_right_expected"] += BAR.score(other, t.gene)[0]
         c["neither"] += int(not right and t.gene not in other)
-        c["record_lacks_truth"] += int(t.gene not in u["record"])
+        c["record_lacks_truth"] += int(bool(u["record"]) and t.gene not in u["record"])
         judged.append((u, side, other, t))
         clusters.append((lineage.get(u["gene_id"], u["gene_id"]), right))
     return c, judged, clusters
@@ -367,15 +371,14 @@ def run_contest(spec, reference, tables, lineages, command, commit, label):
     for org, units in reference.items():
         for u in units:
             found = spec.cls(u)
-            if found:
-                cls, side, other, statements = found
+            for cls, side, other, statements in (found if isinstance(found, list) else [found] if found else []):
                 members[u["relation"]][cls][org].append((u, side, other, statements))
     out, listed = {}, []
     for rel in RELATIONS:
         rows = []
         classes = sorted(members[rel]) or ["-"]
         for cls in classes:
-            cells, cells_wide = [], []
+            cells, measured = [], []
             accuracy = spec.truths.get(rel, ())
             agreement = spec.agreement.get(rel, ())
             names = list(accuracy) + [t for t in agreement if t not in accuracy]
@@ -416,6 +419,8 @@ def run_contest(spec, reference, tables, lineages, command, commit, label):
                                lineage_low=round(blo, 4) if n else "", lineage_high=round(bhi, 4) if n else "",
                                lineages=len({x for x, _ in clusters}))
                     barred = use == MX.ACCURACY and rel not in spec.no_bar and tname != WIDER
+                    if use == MX.ACCURACY and tname != WIDER:
+                        measured.append((right, n))
                     if barred and (spec.kind == CHALLENGER or spec.as_challenger):
                         for b in BAR.BARS:
                             row[f"cell_{b:.2f}"] = BAR.outcome([(right, n)], bar=b)
@@ -438,8 +443,8 @@ def run_contest(spec, reference, tables, lineages, command, commit, label):
                                 votes=";".join(f"{g}:{k}" for g, k in sorted(u["votes"].items())),
                                 place=";".join(u["place"]))))
             total = dict(contest=spec.name, relation=rel, cls=cls, organism="all", truth="all", kind=spec.kind,
-                         judged=sum(n for _, n in cells), right=sum(r for r, _ in cells),
-                         cells_with_30=sum(1 for _, n in cells if n >= BAR.MIN_UNITS))
+                         judged=sum(n for _, n in measured), right=sum(r for r, _ in measured),
+                         cells_with_30=sum(1 for _, n in measured if n >= BAR.MIN_UNITS))
             if spec.run and (spec.kind == CHALLENGER or spec.as_challenger) and rel not in spec.no_bar:
                 prefix = "outcome" if spec.kind == CHALLENGER else "as_challenger"
                 for b in BAR.BARS:

@@ -180,12 +180,12 @@ def first_exception_authorities(reference, committees_folder, truth_store):
             cls = flag_class(u)
             if cls not in ("flagged", "equal_votes"):
                 continue
-            k = (u["relation"], u["gene_id"])
+            k = (u["relation"], cls, u["gene_id"])  # each class counts its genes at their earliest release in it
             if k not in first or u["read"] < first[k]["read"]:
                 first[k] = u
         xrefs = {}
         c = Counter()
-        for (rel, g), u in sorted(first.items()):
+        for (rel, _cls, g), u in sorted(first.items()):
             others = [x for x in u["content"] if x != g]
             h = others[0] if others else ""
             if g in dated:
