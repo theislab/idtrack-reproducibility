@@ -17,6 +17,7 @@ import collections
 import gzip
 import io
 import json
+import math
 import os
 import sys
 
@@ -174,6 +175,30 @@ def rows_of(data):
     return [(r[0].split(".")[0], r[1] if len(r) > 1 else r[0]) for r in (x.split("\t") for x in text.splitlines() if x.strip())]
 
 
+MIN_MOLECULES = 50
+
+
+def top_rows(a, b, ranked, pm, FO):
+    """The rows of the largest differences: each name's molecules, its ids in each sample, whether it is one gene under
+    two names (an id it carries in one sample carries another name in the other), and whether the difference remains
+    when the same genes are joined by id (at least half the difference by name)."""
+    rows_top = []
+    for n in ranked:
+        ia, ib = a["ids_of"].get(n, set()), b["ids_of"].get(n, set())
+        other = sorted({b["name_of"][i] for i in ia if i in b["name_of"] and b["name_of"][i] != n} |
+                       {a["name_of"][i] for i in ib if i in a["name_of"] and a["name_of"][i] != n})
+        ids = ia | ib
+        da, db = pm(a, n, "by_name"), pm(b, n, "by_name")
+        ida, idb = sum(pm(a, i, "by_id") for i in ids), sum(pm(b, i, "by_id") for i in ids)
+        rows_top.append(dict(name=n, molecules=[a["by_name"].get(n, 0), b["by_name"].get(n, 0)],
+                             per_million=[round(da, 1), round(db, 1)], ids=[sorted(ia), sorted(ib)],
+                             one_gene_two_names=bool(other), other_names=other,
+                             by_id_per_million=[round(ida, 1), round(idb, 1)],
+                             remains_by_id=abs(ida - idb) >= 0.5 * abs(da - db),
+                             folds=sorted({FO.fold(i) for i in ids})))
+    return rows_top
+
+
 def opening(series, samples, graph=None, organism="homo_sapiens", top=TOP):
     """The instance's table for one series and two samples [(sample, list file, matrix file)], from stored files only:
     each name's molecules in both (a join by name that keeps every row: a name absent from a sample counts 0 there);
@@ -181,8 +206,8 @@ def opening(series, samples, graph=None, organism="homo_sapiens", top=TOP):
     them (judged by the rows' own gene ids); what remains joined by gene id; the whole lists joined by name and by id;
     and, with a graph, the two lists read by IDTrack from their names alone (ids removed, no release given, each list
     dated by itself: `uc_lists`' route `idtrack_selfdated`), judged by the rows' own gene ids, IDTrack's accuracy on
-    the rows whose gene id is of the open half (`experiments.fold`)."""
-    from idtrack_reproducibility.experiments import fold as FO
+    the rows whose gene id is of the open half (`analysis.fold` of the gene id)."""
+    FO = AN  # the fold of the development data (analysis.fold: the salted hash every experiment uses)
     side = []
     for sample, lst, mtx in samples:
         feats = rows_of(stored(sample, lst))
@@ -198,21 +223,22 @@ def opening(series, samples, graph=None, organism="homo_sapiens", top=TOP):
     a, b = side
     pm = lambda x, k, key: 1e6 * x[key].get(k, 0) / x["total"]  # noqa: E731
     names = set(a["by_name"]) | set(b["by_name"])
-    ranked = sorted(names, key=lambda n: (-abs(pm(a, n, "by_name") - pm(b, n, "by_name")), n))[:top]
-    rows_top = []
-    for n in ranked:
-        ia, ib = a["ids_of"].get(n, set()), b["ids_of"].get(n, set())
-        other = sorted({b["name_of"][i] for i in ia if i in b["name_of"] and b["name_of"][i] != n} |
-                       {a["name_of"][i] for i in ib if i in a["name_of"] and a["name_of"][i] != n})
-        ids = ia | ib
-        da, db = pm(a, n, "by_name"), pm(b, n, "by_name")
-        ida, idb = sum(pm(a, i, "by_id") for i in ids), sum(pm(b, i, "by_id") for i in ids)
-        rows_top.append(dict(name=n, molecules=[a["by_name"].get(n, 0), b["by_name"].get(n, 0)],
-                             per_million=[round(da, 1), round(db, 1)], ids=[sorted(ia), sorted(ib)],
-                             one_gene_two_names=bool(other), other_names=other,
-                             by_id_per_million=[round(ida, 1), round(idb, 1)],
-                             remains_by_id=abs(ida - idb) >= 0.5 * abs(da - db),
-                             folds=sorted({FO.fold(i) for i in ids})))
+    # two measures of a difference, each over the join by name that keeps every row: the absolute difference of
+    # molecules per million (dominated by the most expressed genes), and the absolute log2 ratio of molecules per
+    # million with a pseudocount of 1 among names with at least MIN_MOLECULES molecules in one sample (dominated by
+    # names present in one sample and absent from the other)
+    def lfc(n):
+        return abs(math.log2((pm(a, n, "by_name") + 1) / (pm(b, n, "by_name") + 1)))
+    measures = {
+        "per_million_difference": sorted(names, key=lambda n: (-abs(pm(a, n, "by_name") - pm(b, n, "by_name")), n))[:top],
+        "log2_ratio": sorted((n for n in names if max(a["by_name"].get(n, 0), b["by_name"].get(n, 0)) >= MIN_MOLECULES),
+                             key=lambda n: (-lfc(n), n))[:top]}
+    tops = {}
+    for mname, ranked in measures.items():
+        tops[mname] = top_rows(a, b, ranked, pm, FO)
+    rows_top = tops["per_million_difference"]
+    out_measures = {m: dict(top=t, one_gene_two_names=sum(1 for r in t if r["one_gene_two_names"]),
+                            remain_by_id=sum(1 for r in t if r["remains_by_id"])) for m, t in tops.items()}
     # the whole lists
     whole = {}
     for x, y, tag in ((a, b, "a_to_b"), (b, a, "b_to_a")):
@@ -230,15 +256,13 @@ def opening(series, samples, graph=None, organism="homo_sapiens", top=TOP):
             c[f"by_id:{k2}:{f}"] += 1
         whole[tag] = dict(sorted(c.items()))
     out = dict(series=series, series_fold=AN.fold(series), samples=[(x["sample"], len(x["feats"]), x["total"]) for x in side],
-               measure="absolute difference of molecules per million, a join by name that keeps every row (a name "
-                       "absent from a sample counts 0 there)", top=rows_top,
-               one_gene_two_names=sum(1 for r in rows_top if r["one_gene_two_names"]),
-               remain_by_id=sum(1 for r in rows_top if r["remains_by_id"]),
+               join="by name, keeping every row: a name absent from a sample counts 0 there",
+               measures=out_measures, min_molecules_for_log2_ratio=MIN_MOLECULES,
                remain_rule="joined by gene id over the same ids, the difference is at least half the difference by name",
                whole_lists=whole)
     out["dating_by_overlap"] = overlap_of(side, organism)
     if graph:
-        out["idtrack_names_only"] = names_only(side, graph, FO, rows_top)
+        out["idtrack_names_only"] = names_only(side, graph, FO, list(tops.values()))
     path = CE.rec(f"instance_{series}.json")
     with open(path, "w") as fh:
         json.dump(out, fh, indent=1, default=sorted)
@@ -302,7 +326,7 @@ def names_only(side, graph, FO, rows_top):
             key = "no_partner_though_the_gene_is_there"
         c[f"{key}"] += 1
         c[f"{key}:{f}"] += 1
-    pairs = [r for r in rows_top if r["one_gene_two_names"]]
+    pairs = list({r["name"]: r for t in rows_top for r in t if r["one_gene_two_names"]}.values())
     read_as_one = 0
     for r in pairs:
         n = r["name"]
@@ -312,6 +336,7 @@ def names_only(side, graph, FO, rows_top):
     open_rows = {k.split(":")[0]: v for k, v in c.items() if k.endswith(":open")}
     return dict(dating=[dict(band=x["band"], read_at=x["read_at"]) for x in ans], rows_a_to_b=dict(sorted(c.items())),
                 open_half=open_rows, pairs_one_gene_two_names=len(pairs), pairs_read_as_one_gene=read_as_one,
+                pairs_read=[dict(name=r["name"], other_names=r["other_names"], folds=r["folds"]) for r in pairs],
                 rule="a row of the first list meets the rows of the second whose names IDTrack reads to a gene it reads "
                      "the first row's name to; right when those rows carry the first row's own gene id")
 
