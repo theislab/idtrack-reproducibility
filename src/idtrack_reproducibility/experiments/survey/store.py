@@ -42,6 +42,8 @@ HOSTS = {
     "ebi_ftp": K.Host("ebi_ftp", 1.0, "EMBL-EBI's FTP server over HTTPS: no rate documented"),
 }
 OK_STATUS = (200, 206)
+REFUSED = (403, 429)  # a refusal the client stores as an answer (429 it waits out itself first): the fetcher pauses
+REFUSAL_PAUSE = 60
 FINAL_STATUS = (404,)  # the server's answer that the file is not there: recorded, not asked again
 
 
@@ -189,8 +191,12 @@ class Fetcher:
         if byte_range is not None:
             a, b = byte_range
             headers, salt = {"Range": f"bytes={a}-{b}"}, f"range={a}-{b}"
-        return self.client.fetch(self.store, "GET", url, params=params, qids=[accession], endpoint=name, ext=ext,
-                                 headers=headers, salt=salt)
+        row = self.client.fetch(self.store, "GET", url, params=params, qids=[accession], endpoint=name, ext=ext,
+                                headers=headers, salt=salt)
+        if row.get("http_status") in REFUSED:
+            # a refusal (never read back from the store: it is not a final answer, so it was asked now): pause
+            self.client.sleep(REFUSAL_PAUSE)
+        return row
 
     def eutils(self, what, name, params):
         p = dict(params, tool=TOOL)

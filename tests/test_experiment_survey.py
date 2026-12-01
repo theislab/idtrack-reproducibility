@@ -476,3 +476,12 @@ def test_the_census_streams_are_disjoint_and_cover_the_universe():
     parts = [{a for a in accs if CE.part_of(a, 3) == i} for i in range(3)]
     assert set().union(*parts) == set(accs) and sum(len(p) for p in parts) == len(accs)
     assert all(800 < len(p) < 1200 for p in parts)
+
+
+def test_a_refusal_pauses_the_fetcher(tmp_path):
+    slept = []
+    sess = Sess({URL: Resp(403, b"no")})
+    client = K.Client(session_factory=lambda: sess, sleep=slept.append, hosts=S.HOSTS, group_of=S.group_of)
+    f = S.Fetcher(store=S.Store(str(tmp_path / "raw")), client=client)
+    r = f.get(URL, "GSE1000/x", "GSE1000")
+    assert r["http_status"] == 403 and S.REFUSAL_PAUSE in slept
