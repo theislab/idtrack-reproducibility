@@ -52,7 +52,7 @@ def test_design_fixes_every_coalesced_order_and_the_readings():
         for route, role in roles.items():
             if role in ("coalesced", "coalesced_other"):
                 order = C.order(task, route)
-                assert len(order) >= 2 and all(o in roles and roles[o] in ("source", "usual") for o in order)
+                assert len(order) >= 2 and all(o in roles and roles[o] in ("source", "usual", "own_key") for o in order)
 
 
 def test_wilson():
@@ -140,3 +140,12 @@ def test_steps_declare_every_task_and_the_shared_steps():
         assert s.measured
     for pat, _src, rep, _why in ST.SOURCES:
         assert rep in ("exact", "stored") and pat.split("/")[0] in T.TASKS
+
+
+def test_several_genes_are_scored_by_expectation_for_every_route():
+    lines = pd.DataFrame({"class": ["right", "tie", "tie", "another", "none", "answered_none"],
+                          "answer": ["G1", "G1|G2", "G1|G2|G3", "G9", "", "G9"],
+                          "truth": ["G1", "G1", "G1", "G1", "G1", ""]})
+    rx, ax = S.expectation(lines)
+    assert rx == pytest.approx([1, 0.5, 1 / 3, 0, 0, 0])
+    assert ax == pytest.approx([0, 0.5, 2 / 3, 1, 0, 1])

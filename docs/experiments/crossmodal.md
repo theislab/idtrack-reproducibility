@@ -6,7 +6,8 @@ The code is `idtrack_reproducibility.experiments.crossmodal`; its store is `<dat
 
 ## The rules that hold for every task
 
-1. **The coalesced route is a scored route everywhere**: per row, the first source that names a gene, in the order fixed in `design.tsv` before anything was scored: the identifier before the name; the identifier's own authority before Ensembl's table of the target's release; then the committee's table on the name; then the name itself. The other order (Ensembl's table first) is scored beside it. A route that reads no identifier (sequence, place) is the ceiling.
+1. **The coalesced route is a scored route everywhere**: per row, the first source that names a gene, in the order fixed in `design.tsv` before anything was scored: the identifier before the name; the identifier's own authority before Ensembl's table of the target's release; then the committee's table on the name; then the name itself. The other order (Ensembl's table first) is scored beside it. A route that reads no identifier and needs the table's sequences or coordinates (sequence, place) is the ceiling, named as another operation.
+1. **The route that reads the row's own key is a scored route** (role `own_key`), not a ceiling, wherever an existing resource publishes a table keyed by that key and mapping it to genes of the target release: for the arrays, Ensembl's own mapping of the platform's probe sets at the target release; for the protein network, its own alias file and its current version. Each task's section says what such a table is for its rows, or that none is published.
 2. **What people do** is run as documented. Where an earlier reading of these tables inflated it (the first accession of a protein group only; isoform accessions read as written by a table keyed by entry), the fair version is scored beside it (any member of a group; the suffix removed for the table routes, as their own services do).
 3. **IDTrack is called as a user calls it**: the released version, the row's identifier column in one call of `API.convert_many` over the table's column (the column's database named where the table names it), undated; the same at the release IDTrack finds for the table's own list (`API.source_inference`); the same with recorded links only (`allow_bridges=False`). A work-around a user could make today (an isoform suffix removed) is a labelled further reading, never the headline.
 4. **The fold**: each unit belongs to the open or the sealed half by the shared module (`experiments/fold.py`): the unit is the identifier string, or the row's key where a row carries several identifiers (each task says which). IDTrack's answers are stored for every unit; their classes are computed and read on the open half only (on a sealed unit the class is `sealed`); the routes without IDTrack are scored on every unit and on the open half apart; the instruments' own checks use both halves.
@@ -14,9 +15,31 @@ The code is `idtrack_reproducibility.experiments.crossmodal`; its store is `<dat
 6. **The graph's own contribution** is a table of its own: the open rows only IDTrack answers (no source of the coalesced route does), each with its class, the release it was read at and its identifier's record status; and the rows only the coalesced route answers. Per database: of the identifiers their database replaced, withdrew or deleted, how many IDTrack answers and how many of those are right.
 7. **No named gene, accession or release in code**; named cases are chosen by the rules of `score.cases`.
 
+## The default call, the same in every task
+
+Written before any score, and the same in every task (`design.tsv`, role `idtrack`): IDTrack 0.1.3 as released, `API.convert_many` over the table's whole identifier column in one call, and
+
+| setting | the default |
+| --- | --- |
+| the column given | the row's identifier column (an NCBI gene id, an accession, a protein id); where a row has an identifier and a name, the identifier; where the table or the row carries no identifier, the name |
+| the identifier's database | named only where the column holds bare numbers (NCBI gene ids, `from_database="EntrezGene"`), since a number names no database; otherwise not given |
+| the release | none given by the user (`from_release` not set) |
+| the list dated by itself | no |
+| inferred links | as the package's default has them (`allow_bridges=True`) |
+| a row with several strings (a protein group) | every member in the table's order; the first member IDTrack answers is the row's answer |
+| the target | the release of the table the rows are joined to (`to_release`) |
+
+Every other way of calling is a labelled further row, never the headline: the list dated by itself (`idtrack_dated`), recorded links only (`idtrack_recorded`), the name column beside the identifier column (`idtrack_name`), a suffix removed or a header read by hand (`idtrack_workaround`).
+
+**The target of each task** (the genes an answer must name): `legacy`, the re-quantified matrix's genes (GENCODE v36, Ensembl 102); `chromatin`, the RNA reference's genes (GENCODE v32 and vM23, Ensembl 98); every other task, the genes of Ensembl 115, the current release, the only target for which a result is said of "today's genes".
+
 ## The one rule that scores one answer
 
 An answer is a set of genes of the task's target release. Against a unit's truth (`common.verdict`): `none` (unanswered), `right` (every answered gene is a truth gene), `tie` (several genes answered, one of them a truth gene), `another` (otherwise; `near` when every answered gene lies at the truth's place). Where the truth names no gene (`none`): `rightly_none` or `answered_none`. A unit whose truth does not decide is `undecided`, counted and shown with its share, never left out. A task whose truth is the data (`legacy`) has its own classes (`judge`), stated in its section.
+
+**One rule for an answer of several genes, for every route alike** (`score.expectation`): such an answer is scored by the expected outcome of taking one of its genes at random: a tie of k genes of which m are truth genes counts m/k right and (k − m)/k on another gene. So a route that names one of two genes and a route that answers both are held to the same expectation. The rates and the paired differences carry the counts by class (`right`, `tie`, `another`) and the expected ones (`right_expected`, `another_expected`) side by side; the headline is the expected one.
+
+**The count on another gene stands beside every gain**: each task's table prints, for every route, its count on another gene, the usual route's own count beside IDTrack's; for the protein network, whose answers on another gene outnumber its lost ones, the unit of the headline is the network's link kept on the right gene (`network.edges`: kept on the right gene, on another gene, lost).
 
 ## The tasks
 
@@ -34,6 +57,8 @@ An answer is a set of genes of the task's target release. Against a unit's truth
 
 **Stored**: `raw/legacy/` the legacy archives with their md5 files and the harmonized matrix of TGCT; `tables/legacy/` the units, the per-cohort data truth (`truth_<cohort>.tsv.gz`: best row, its correlation, the second best, the genes of correlation at least 0.3), the expressed genes per cohort, the instrument's check.
 
+**The row's own key and the readers of the old table.** The re-quantified matrix's own gene column is its GENCODE v36 gene ids and names; the legacy row's key (a symbol and an NCBI gene id of the legacy pipeline) meets it only through the name, which is the usual route `symbol_exact`; no published table maps the legacy keys to the re-quantified matrix's genes. Readers of the old table: a literature search of Europe PMC for the legacy pipeline's name with the atlas's (`"Firehose" AND TCGA`) found 3,553 articles on 2026-11-30 (the earlier trial's stored response, not this experiment's store); a count of articles, not of analyses that used the legacy matrix.
+
 ### `mutations`: the cancer genomics portal's mutation tables
 
 **Inputs, by a rule fixed before any was fetched.** The public studies of the cancer genomics portal (cBioPortal), listed by its study service (the list kept as fetched); a study's year is the first year its citation names. For every year from 2008 to 2024 that holds a study, the study of one cancer type (its type not `mixed`) with the most sequenced samples; its mutation table (`data_mutations.txt` of the portal's data hub) is fetched whole. The hub keeps large tables in a large-file store; where that store no longer holds a study's table (the hub serves its pointer, which is kept as served), the next study of the year by the same order is taken (at most ten asked per year). This second clause was added when the first fetch found eight of the sixteen first choices unserved, before any route was scored; the sixteen studies used are listed in `tables/mutations/studies.tsv`. Many of the hub's tables carry no NCBI gene id (the id `0`) in some or all rows: such rows are rows of symbols, and are counted so in the denominator. Each row carries a Hugo symbol, an NCBI gene id and the variant's place on the study's reference genome (GRCh37 for every study the rule picked whose genome the list states `hg19`; a GRCh38 study is read on 38 directly). The hub's files are the studies' tables as the portal keeps them: some were re-annotated by the portal's curators after the study's date, and the IDTrack dating of each table's own ids is printed beside its year.
@@ -48,6 +73,8 @@ Beside the task's tables, `scores/<version>/mutations/breakdown.tsv` gives every
 
 **Stored**: `raw/mutations/` the study list and each chosen study's mutation table as fetched; `tables/mutations/` the chosen studies (`studies.tsv`) and the units with their places and truths.
 
+**The row's own key and the readers of the old table.** The row's key is its symbol and NCBI gene id; the portal publishes no current re-annotation of a study's rows, so the routes of the identifier are those of `design.tsv`. The tables read are themselves the derived public results that carry only the old identifiers: 16 studies (`tables/mutations/studies.tsv`, with the sequenced samples the portal lists for each).
+
 ### `arrays`: expression arrays' gene labels
 
 An expression array is joined to genes by the labels of its annotation: the public archive (GEO) distributes, for each platform, an annotation file with a gene symbol and an NCBI gene id per probe set, of the file's date. Its users join those labels to today's genes; the probes' own sequences say which gene a probe set measures.
@@ -58,6 +85,8 @@ An expression array is joined to genes by the labels of its annotation: the publ
 
 **Routes** (`design.tsv`): the label's symbol as a gene name of Ensembl 115 (the archive's annotation joined by symbol: what its users do); NCBI's record on the gene id; Ensembl 115's own NCBI gene cross-references; the committee's checker (HGNC; MGI for mouse) on the symbol; the coalesced route in both orders; IDTrack from the gene id column (the column named `EntrezGene`), undated, dated by the platform's own gene ids, recorded links only, and from the symbol. The ceiling `probe_sequence` is re-annotation by the probes' own sequences: it is the truth's own instrument, so it is right wherever the truth decides, by construction, and it is another operation (it needs the probes, not the label).
 
+**The row's own key.** The row's key is the probe-set id, and Ensembl maps the probe sets of three of the four platforms to its genes at release 115 by its own alignment of the probes, served by BioMart (`arrays.probesets`, the attribute of each platform in `arrays/ensembl_arrays.tsv`): the route `ensembl_probeset` (role `own_key`), a published table keyed by the row's own key, scored beside the others. Of release 115's list of BioMart attributes, none names the HumanHT-12 V4.0 beadchip, so that platform has no such route. The route by the probes' own sequences stays the ceiling, another operation. **Readers of the old table**: the archive lists 177,699 samples on the first human platform, 105,930 on the second, 59,178 and 17,157 on the two mouse platforms (GEO's platform records, E-utilities esummary, fetched 2026-12-01: `raw/arrays/geo/esummary_*`), each sample's processed table keyed by the platform's probe sets.
+
 ### `guides`: guide libraries
 
 A pooled knockout screen reports genes by its library's labels, written at the library's design; its results are joined by those labels to today's genes, to dependency maps and expression tables. The guides' own spacer sequences say which gene each label cuts.
@@ -67,6 +96,8 @@ A pooled knockout screen reports genes by its library's labels, written at the l
 **Units and truth.** A unit is a library's gene label (the NCBI gene id where the library carries one, else the symbol; non-targeting and control guides left out). The truth is the guides' own 20-mers matched exactly (either strand: a guide may cut either strand) against Ensembl 115's cDNA and ncRNA transcripts on the primary assembly; a label's gene is the gene that at least half of the label's guides lie in; one such gene decides the label; several (paralogues, overlapping genes) or none (a guide in no transcript) leave it undecided, counted with its share. Genes overlapping the truth gene's span are `near`. The fold's unit is the label's gene id where present, else the label; the cluster is the library. microRNA labels of GeCKOv2 are units like any other label.
 
 **Routes** (`design.tsv`): the label (the symbol) as a gene name of Ensembl 115; NCBI's record and Ensembl 115's own cross-references on the gene id where the library carries one; the committee's checker on the symbol; the coalesced route in both orders; IDTrack from the library's identifier column (the gene id where it has one, else the label), undated, dated by the library's own list, recorded links only, and from the symbol where the library also has an id column. The ceiling `guide_sequence` is re-annotation by the guides' own sequences, right wherever the truth decides, by construction.
+
+**The row's own key.** A guide library's row is a guide with its gene label; the makers' own re-annotation of a library is its own route where it is published: for the dependency map's library (Avana), the label read here is already the map's re-annotation of 2024; for GeCKOv2, Brunello and Brie no re-annotation by their makers is in the store, and whether one is published is to be read at the makers' sources before the complete run. The route by the guides' own sequences stays the ceiling. **Readers**: Europe PMC finds 4,238 articles for the GeCKO libraries and 1,065 for Brunello and Brie (`raw/guides/epmc/*.json`, fetched 2026-11-30); a count of articles naming the libraries.
 
 ### `chromatin`: a chromatin tool's gene annotation joined to RNA
 
@@ -84,6 +115,8 @@ A pooled knockout screen reports genes by its library's labels, written at the l
 
 **Stored**: `raw/chromatin/` (the annotation files at their commit, GitHub's answer naming the commit, the human file fetched before from the default branch with its own record, the 10x files); rebuilt: the annotation tables, units, routes, gene scores, answers, scores.
 
+**The row's own key.** The annotation's own gene id is read through Ensembl's table of the RNA's release (`ensembl_release`) and NCBI's record (`ncbi_record`), both scored; the tool's documented key is the name (`symbol_exact`).
+
 ### `proteomes`: old protein tables
 
 **Inputs.** The protein-group tables (MaxQuant's `proteinGroups.txt`) of public deposits of the proteomics archive (PRIDE), read from the deposits' files by byte ranges (a zip's listing, then only its `proteinGroups.txt` and `parameters.txt`). Three sets: (1) the deposits that trials on these tables read (`proteomes/deposits_trials.tsv`): thirteen human deposits of 2013 to 2017, found by scanning one folder of the archive per year (2013/09, 2014/04, 2015/03, 2016/03, 2017/06) for deposits whose record names human and whose files hold MaxQuant's protein groups, and one mouse deposit of 2015; that was the trials' choice, not a rule fixed in advance, and it is kept as it was (two of the fifteen human deposits listed hold no table named `proteinGroups.txt` and add nothing); (2) **mouse, by a rule fixed before any of it was fetched**: from ProteomeXchange's list of datasets, the archive's deposits whose species is mouse alone, in the order of their accession numbers; for each year of publication (the year of the deposit's folder) from 2013 to 2019, the first deposit whose search output holds a MaxQuant `proteinGroups.txt` (alone or inside a zip) and whose lab head differs from every deposit already read (names compared without titles and punctuation); (3) **a third organism by the same rule**: the first two pig deposits of 2013 to 2019 by accession number, of two lab heads. At most 80 records are read per year and organism, and the scan of an organism ends after 50 records in a row published after 2019. The choice is written to `tables/proteomes/deposits.tsv`. The rule chose, for mouse, PXD000168 (2013), PXD000511 (2014), PXD000772 (2015), PXD000512 (2016), PXD001639 (2017), PXD003306 (2018) and PXD003263 (2019), and for pig PXD002918 (2016) and PXD004082 (2018). Three of the seven mouse deposits (2013, 2014 and 2016) were searched against the retired protein index (IPI): no route reads their accessions and no sequence of them is held, so their groups are counted in the denominator and their truth is `undecided`.
@@ -95,6 +128,8 @@ A pooled knockout screen reports genes by its library's labels, written at the l
 **Routes** (`design.tsv`): `name_exact` (the first gene name as a gene name of 115; a name of several genes answers all of them) and `uniprot_today_first` (UniProt's current Ensembl cross-reference of the first accession as written: the trials' "UniProt now") are what people do; `uniprot_today` its fair version (any member, the isoform suffix removed and a header read, as UniProt's own service reads them). Sources: `uniprot_record` (UniProt's record: any member, a secondary accession to its primaries, then UniProt's Ensembl cross-reference), `ensembl_release` (any member through Ensembl 115's own UniProt cross-references), `uniprot_geneid` (any member through UniProt's NCBI gene id, then NCBI's gene2ensembl), `committee` (the name through the committee's checker); coalesced in that order. A route that reads members takes the first member in order that it answers. IDTrack is asked every member as written (the group's column split at `;`), the first member it answers being the group's answer; the labelled work-around reads every member with the suffix removed and a header read.
 
 **Stored**: `raw/proteomes/` (the frame, the records, the listings and tables read, Ensembl's and UniProt's files of pig, UniSave's responses), the trials' files taken in with their address, time and sha256. Read where they lie: the connected experiment's store (Ensembl 115's translations and UniProt's current entries of human and mouse, UniSave's responses it fetched).
+
+**The row's own key.** The row's key is its accessions, read through UniProt's own record (`uniprot_record`), scored as a source.
 
 ### `network`: a protein network keyed by protein ids
 
@@ -110,6 +145,8 @@ A pooled knockout screen reports genes by its library's labels, written at the l
 
 **Edges** (`network.edges`): the links of score 700 or more, each kept by a route when both its proteins are answered (right when both are right by the truth); for IDTrack only the links whose two proteins are on the fold's open half.
 
+**The row's own key.** The row's key is the network's protein id. Two published tables map it, both scored with the role `own_key`: the network's own alias file of the table's version (`alias_gene`), and its newest version (`current_version`: the current proteins that carry the old id as their own or as an alias, then their genes). **The headline unit** is the link kept on the right gene (`network.edges`), since answers on another gene outnumber lost ones.
+
 ### `pqtl`: a plasma platform's protein QTL labels
 
 **Input**: the protein QTL table of one study of a plasma affinity platform (Sun et al. 2018, Supplementary Table 4; the trials' file taken in), its rows an aptamer and a sentinel variant (GRCh37), its target written as a UniProt accession and as the platform's gene label of 2016 (the label part of the aptamer's name). One table, as tried: an honest row of the display, not a sample of platforms.
@@ -119,6 +156,8 @@ A pooled knockout screen reports genes by its library's labels, written at the l
 **Truth by sequence**: the accession's sequence (UniProt's record as in `proteomes`) by the rule of `proteomes`.
 
 **Routes**: `label_exact` (the label as a gene name of 115) is what people do; sources `uniprot_record`, `ensembl_release`, `committee` (the label); coalesced in that order. **Calls** (`pqtl.calls`): a row is cis when its variant lies within 1 Mb of the transcription start, on GRCh37 (Ensembl 75's gene table), of a gene the route names, else trans; per route, the calls kept, changed and lost against the truth's call (IDTrack's on the open half only).
+
+**The row's own key.** The platform's target accession, read through UniProt's own record (`uniprot_record`).
 
 ### `antibodies`: antibody names
 
@@ -130,9 +169,15 @@ A pooled knockout screen reports genes by its library's labels, written at the l
 
 **Routes** (`design.tsv`): `name_exact` (a gene name of 115), `committee` (the committee's checker; letter case ignored where the name as written finds none, as the committee's own checker matches), `ncbi_synonym` (NCBI's gene table: the one gene with the name as official symbol, else as a synonym; then `gene2ensembl`), the coalesced routes in both orders. IDTrack reads the name, undated, and with recorded links only. Routes made outside the experiment (R packages' alias tables, a web service) are not scored.
 
+**The row's own key.** An antibody's name is its only key; no published table maps the panel's names to genes beside the authors' own column, which is the truth.
+
 ### Tried and not built
 
 The ligand and receptor resources (interactions lost by an exact symbol join are noise-sized, and the truth there is the resources' own committee identifiers, which is the careful route itself) and a second chromatin tool's vignette (its annotation's own gene id column solves the join) were tried on these data types and are not tasks.
+
+## Across tasks: what comes back, countable before joining
+
+Per table (`scores/<version>/panel.tsv`): the share of units that the target release's own Ensembl table does not attach (the row's identifier through Ensembl's cross-references of the target release, or the row's name as a gene name of that release where the row has no identifier: the routes marked `target` in `design.tsv`; every unit, no IDTrack involved: it can be counted before any join), and, on the open units the truth decides, the share that the usual route does not read right and the default call reads right, with each one's count on another gene. The panel plots the second against the first, one mark per table with its date as the label.
 
 ## Across tasks: the denominator
 
@@ -144,7 +189,7 @@ Trials on these tables with IDTrack 0.1.3 counted both halves of every table and
 
 ## The design fixed in advance
 
-- `design.tsv` (sha256 in "Reproduce"): every task's routes, their roles and the order of each coalesced route.
+- `design.tsv` (sha256 in "Reproduce"): every task's routes, their roles and the order of each coalesced route. The orders, the default call and the truths were fixed before any route was scored. Three things were added after a first scoring of the open half, each a route or a rule that applies to every route alike and changes no order: the routes that read the row's own key (`own_key`), the rule for an answer of several genes by expectation, and the panel's two columns; the first scoring's tables are kept beside the new ones in the pilot's records.
 - Units, truths and their thresholds: each task's section.
 - Intervals: Wilson for shares; bootstrap over the task's clusters and over units (1,000 draws, seed 20261130) for paired differences.
 - Named cases (`score.cases`), per task, among the open units the truth decides: IDTrack right where the coalesced route is on another gene; IDTrack right where the coalesced route answers nothing; the coalesced route right where IDTrack is not; IDTrack on another gene where the coalesced route is right; in each the identifier that the most rows of the task carry, ties by the string.

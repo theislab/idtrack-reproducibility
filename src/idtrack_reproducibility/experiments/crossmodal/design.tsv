@@ -1,98 +1,101 @@
 # The routes of every task, fixed before any route was scored (docs/experiments/crossmodal.md, "The design fixed in advance"; its sha256 is in the document).
-# role: usual (what people do, as documented), usual_fair (the same made fair where the trials inflated it), source (one existing source alone), coalesced (per row, the first source of `order` that names a gene), coalesced_other (the other order), ceiling (a route that reads no identifier: the table's own sequence or place; it is the truth's own instrument, so it is right wherever the truth decides), `idtrack` (IDTrack 0.1.3 called as a user calls it: the row's identifier column, undated), `idtrack_dated` (the same read at the release IDTrack finds for the table's own list), `idtrack_recorded` (undated, recorded links only), `idtrack_extra` (a labelled further reading: the name column, or a work-around a user could make today).
+# role: usual (what people do, as documented), own_key (a published table keyed by the row's own key that maps it to genes of the target release: scored beside the others, not a ceiling), usual_fair (the same made fair where the trials inflated it), source (one existing source alone), coalesced (per row, the first source of `order` that names a gene), coalesced_other (the other order), ceiling (a route that reads no identifier: the table's own sequence or place; it is the truth's own instrument, so it is right wherever the truth decides), `idtrack` (IDTrack 0.1.3 called as a user calls it: the row's identifier column, undated), `idtrack_dated` (the same read at the release IDTrack finds for the table's own list), `idtrack_recorded` (undated, recorded links only), `idtrack_extra` (a labelled further reading: the name column, or a work-around a user could make today).
+# target: the route that reads the target release's own Ensembl table by the row's identifier (`id`) or by its name (`name`): a unit that neither attaches (its identifier where it has one, else its name) counts as not attached by the target's own table (`panel.tsv`).
 # The coalesced order of every task: the identifier before the name; the identifier's own authority before Ensembl's table of the target's release; then the committee's table on the name; then the name itself. The other order puts Ensembl's table first.
-task	route	role	order	what
-legacy	symbol_exact	usual		the row's symbol as a gene name of the harmonized matrix's release (a join by symbol)
-legacy	ncbi_record	source		the NCBI gene id through NCBI's own record: gene_history to the current id, then gene2ensembl
-legacy	ensembl_release	source		the NCBI gene id through Ensembl's own cross-references of the target release
-legacy	committee	source		the symbol through the committee's checker (HGNC: approved, else one previous symbol, else one alias)
-legacy	coalesced	coalesced	ncbi_record>ensembl_release>committee>symbol_exact	the first of these that names a gene
-legacy	coalesced_ensembl_first	coalesced_other	ensembl_release>ncbi_record>committee>symbol_exact	the other order
-legacy	idtrack	idtrack		IDTrack from the NCBI gene id column (from_database EntrezGene), to the target release, undated
-legacy	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the table's own gene ids
-legacy	idtrack_recorded	idtrack_recorded		undated, recorded links only
-legacy	idtrack_name	idtrack_extra		IDTrack from the symbol column, undated
-mutations	symbol_exact	usual		the row's symbol as a gene name of release 115
-mutations	ncbi_record	source		the NCBI gene id through NCBI's own record
-mutations	ensembl_release	source		the NCBI gene id through Ensembl 115's own cross-references
-mutations	committee	source		the symbol through the committee's checker
-mutations	coalesced	coalesced	ncbi_record>ensembl_release>committee>symbol_exact	the first of these that names a gene
-mutations	coalesced_ensembl_first	coalesced_other	ensembl_release>ncbi_record>committee>symbol_exact	the other order
-mutations	idtrack	idtrack		IDTrack from the table's identifier column: the NCBI gene id where the row carries one, else the symbol (a table that left the id out is a table of symbols), undated
-mutations	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the study's own list
-mutations	idtrack_recorded	idtrack_recorded		undated, recorded links only
-mutations	idtrack_name	idtrack_extra		IDTrack from the symbol column, undated
-arrays	symbol_exact	usual		the platform annotation's gene symbol as a gene name of release 115 (the archive's own annotation joined by symbol)
-arrays	ncbi_record	source		the annotation's NCBI gene id through NCBI's own record
-arrays	ensembl_release	source		the annotation's NCBI gene id through Ensembl 115's own cross-references
-arrays	committee	source		the annotation's symbol through the committee's checker
-arrays	coalesced	coalesced	ncbi_record>ensembl_release>committee>symbol_exact	the first of these that names a gene
-arrays	coalesced_ensembl_first	coalesced_other	ensembl_release>ncbi_record>committee>symbol_exact	the other order
-arrays	probe_sequence	ceiling		re-annotation by the probes' own sequences (another operation: it needs the probes, not the label)
-arrays	idtrack	idtrack		IDTrack from the annotation's NCBI gene id column, undated
-arrays	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the platform's own gene ids
-arrays	idtrack_recorded	idtrack_recorded		undated, recorded links only
-arrays	idtrack_name	idtrack_extra		IDTrack from the symbol column, undated
-guides	symbol_exact	usual		the library's gene label as a gene name of release 115
-guides	ncbi_record	source		the library's NCBI gene id (where it has one) through NCBI's own record
-guides	ensembl_release	source		the library's NCBI gene id through Ensembl 115's own cross-references
-guides	committee	source		the label through the committee's checker
-guides	coalesced	coalesced	ncbi_record>ensembl_release>committee>symbol_exact	the first of these that names a gene
-guides	coalesced_ensembl_first	coalesced_other	ensembl_release>ncbi_record>committee>symbol_exact	the other order
-guides	guide_sequence	ceiling		re-annotation by the guides' own sequences
-guides	idtrack	idtrack		IDTrack from the library's identifier column (the NCBI gene id where the library has one, else the label), undated
-guides	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the library's own list
-guides	idtrack_recorded	idtrack_recorded		undated, recorded links only
-guides	idtrack_name	idtrack_extra		IDTrack from the label, undated (where the library also has an id column)
-chromatin	symbol_exact	usual		the annotation's symbol as a gene name of the RNA's reference (the tool's documented join by name)
-chromatin	ncbi_record	source		the annotation's NCBI gene id through NCBI's own record, cut to the RNA's genes
-chromatin	ensembl_release	source		the annotation's NCBI gene id through Ensembl's own cross-references of the RNA's release
-chromatin	committee	source		the symbol through the committee's checker (HGNC; MGI for mouse), cut to the RNA's genes
-chromatin	coalesced	coalesced	ncbi_record>ensembl_release>committee>symbol_exact	the first of these that names a gene
-chromatin	coalesced_ensembl_first	coalesced_other	ensembl_release>ncbi_record>committee>symbol_exact	the other order
-chromatin	coalesced_name_first	coalesced_other	symbol_exact>ncbi_record>ensembl_release>committee	the name first (the tool's own key), then the id
-chromatin	place	ceiling		the annotation's own coordinates against the RNA's reference genes (the truth's own instrument: right wherever the truth decides)
-chromatin	idtrack	idtrack		IDTrack from the annotation's NCBI gene id column, to the RNA's release, undated
-chromatin	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the annotation's own gene ids
-chromatin	idtrack_recorded	idtrack_recorded		undated, recorded links only
-chromatin	idtrack_name	idtrack_extra		IDTrack from the symbol column, undated
-proteomes	name_exact	usual		the group's first gene name as a gene name of release 115
-proteomes	uniprot_today_first	usual		UniProt's current Ensembl cross-reference of the group's first accession as written (the trials' "UniProt now")
-proteomes	uniprot_today	usual_fair		UniProt's current Ensembl cross-reference of any member of the group, the isoform suffix removed as UniProt's own service does
-proteomes	uniprot_record	source		UniProt's own record: any member, the suffix removed, a header read, a secondary accession to its primary, then UniProt's Ensembl cross-reference
-proteomes	ensembl_release	source		any member through Ensembl 115's own UniProt cross-references (Swiss-Prot and TrEMBL)
-proteomes	uniprot_geneid	source		any member through UniProt's NCBI gene id, then NCBI's gene2ensembl
-proteomes	committee	source		the group's gene names through the committee's checker
-proteomes	coalesced	coalesced	uniprot_record>ensembl_release>uniprot_geneid>committee>name_exact	the first of these that names a gene
-proteomes	coalesced_ensembl_first	coalesced_other	ensembl_release>uniprot_record>uniprot_geneid>committee>name_exact	the other order
-proteomes	idtrack	idtrack		IDTrack from the group's accessions as written, the first member it answers, undated
-proteomes	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the table's own accessions
-proteomes	idtrack_recorded	idtrack_recorded		undated, recorded links only
-proteomes	idtrack_workaround	idtrack_extra		the same with the isoform suffix removed and a header read by hand (a work-around a user could make today)
-proteomes	idtrack_name	idtrack_extra		IDTrack from the group's first gene name, undated
-network	id_115	usual		the network's Ensembl protein id (taxon prefix removed) as a translation of release 115
-network	alias_gene	source		the network's own alias file: its Ensembl gene id for the protein, where a gene of 115
-network	committee	source		the network's preferred name through the committee's checker
-network	name_exact	source		the network's preferred name as a gene name of release 115
-network	coalesced	coalesced	id_115>alias_gene>committee>name_exact	the first of these that names a gene
-network	coalesced_alias_first	coalesced_other	alias_gene>id_115>committee>name_exact	the other order
-network	idtrack	idtrack		IDTrack from the protein id (taxon prefix removed, as for every route), undated
-network	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the network's own ids
-network	idtrack_recorded	idtrack_recorded		undated, recorded links only
-pqtl	label_exact	usual		the platform's gene label as a gene name of release 115
-pqtl	uniprot_record	source		the target's UniProt accession through UniProt's own record
-pqtl	ensembl_release	source		the accession through Ensembl 115's own UniProt cross-references
-pqtl	committee	source		the label through the committee's checker
-pqtl	coalesced	coalesced	uniprot_record>ensembl_release>committee>label_exact	the first of these that names a gene
-pqtl	coalesced_ensembl_first	coalesced_other	ensembl_release>uniprot_record>committee>label_exact	the other order
-pqtl	idtrack	idtrack		IDTrack from the UniProt accession column, undated
-pqtl	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the platform's own accessions
-pqtl	idtrack_recorded	idtrack_recorded		undated, recorded links only
-pqtl	idtrack_name	idtrack_extra		IDTrack from the gene label, undated
-antibodies	name_exact	usual		the antibody's name as a gene name of release 115
-antibodies	committee	source		the name through the committee's checker (approved, else one previous symbol, else one alias)
-antibodies	ncbi_synonym	source		the name through NCBI's gene table: official symbol, else the one gene with it as a synonym, then gene2ensembl
-antibodies	coalesced	coalesced	committee>ncbi_synonym>name_exact	the first of these that names a gene
-antibodies	coalesced_ncbi_first	coalesced_other	ncbi_synonym>committee>name_exact	the other order
-antibodies	idtrack	idtrack		IDTrack from the antibody's name, undated
-antibodies	idtrack_recorded	idtrack_recorded		undated, recorded links only
+task	route	role	order	what	target
+legacy	symbol_exact	usual		the row's symbol as a gene name of the harmonized matrix's release (a join by symbol)	name
+legacy	ncbi_record	source		the NCBI gene id through NCBI's own record: gene_history to the current id, then gene2ensembl	
+legacy	ensembl_release	source		the NCBI gene id through Ensembl's own cross-references of the target release	id
+legacy	committee	source		the symbol through the committee's checker (HGNC: approved, else one previous symbol, else one alias)	
+legacy	coalesced	coalesced	ncbi_record>ensembl_release>committee>symbol_exact	the first of these that names a gene	
+legacy	coalesced_ensembl_first	coalesced_other	ensembl_release>ncbi_record>committee>symbol_exact	the other order	
+legacy	idtrack	idtrack		IDTrack from the NCBI gene id column (from_database EntrezGene), to the target release, undated	
+legacy	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the table's own gene ids	
+legacy	idtrack_recorded	idtrack_recorded		undated, recorded links only	
+legacy	idtrack_name	idtrack_extra		IDTrack from the symbol column, undated	
+mutations	symbol_exact	usual		the row's symbol as a gene name of release 115	name
+mutations	ncbi_record	source		the NCBI gene id through NCBI's own record	
+mutations	ensembl_release	source		the NCBI gene id through Ensembl 115's own cross-references	id
+mutations	committee	source		the symbol through the committee's checker	
+mutations	coalesced	coalesced	ncbi_record>ensembl_release>committee>symbol_exact	the first of these that names a gene	
+mutations	coalesced_ensembl_first	coalesced_other	ensembl_release>ncbi_record>committee>symbol_exact	the other order	
+mutations	idtrack	idtrack		IDTrack from the table's identifier column: the NCBI gene id where the row carries one, else the symbol (a table that left the id out is a table of symbols), undated	
+mutations	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the study's own list	
+mutations	idtrack_recorded	idtrack_recorded		undated, recorded links only	
+mutations	idtrack_name	idtrack_extra		IDTrack from the symbol column, undated	
+arrays	symbol_exact	usual		the platform annotation's gene symbol as a gene name of release 115 (the archive's own annotation joined by symbol)	name
+arrays	ncbi_record	source		the annotation's NCBI gene id through NCBI's own record	
+arrays	ensembl_release	source		the annotation's NCBI gene id through Ensembl 115's own cross-references	id
+arrays	committee	source		the annotation's symbol through the committee's checker	
+arrays	coalesced	coalesced	ncbi_record>ensembl_release>committee>symbol_exact	the first of these that names a gene	
+arrays	coalesced_ensembl_first	coalesced_other	ensembl_release>ncbi_record>committee>symbol_exact	the other order	
+arrays	probe_sequence	ceiling		re-annotation by the probes' own sequences (another operation: it needs the probes, not the label)	
+arrays	ensembl_probeset	own_key		the probe set's own key through Ensembl's mapping of the platform's probe sets to its genes at release 115 (BioMart), where Ensembl maps the platform	
+arrays	idtrack	idtrack		IDTrack from the annotation's NCBI gene id column, undated	
+arrays	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the platform's own gene ids	
+arrays	idtrack_recorded	idtrack_recorded		undated, recorded links only	
+arrays	idtrack_name	idtrack_extra		IDTrack from the symbol column, undated	
+guides	symbol_exact	usual		the library's gene label as a gene name of release 115	name
+guides	ncbi_record	source		the library's NCBI gene id (where it has one) through NCBI's own record	
+guides	ensembl_release	source		the library's NCBI gene id through Ensembl 115's own cross-references	id
+guides	committee	source		the label through the committee's checker	
+guides	coalesced	coalesced	ncbi_record>ensembl_release>committee>symbol_exact	the first of these that names a gene	
+guides	coalesced_ensembl_first	coalesced_other	ensembl_release>ncbi_record>committee>symbol_exact	the other order	
+guides	guide_sequence	ceiling		re-annotation by the guides' own sequences	
+guides	idtrack	idtrack		IDTrack from the library's identifier column (the NCBI gene id where the library has one, else the label), undated	
+guides	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the library's own list	
+guides	idtrack_recorded	idtrack_recorded		undated, recorded links only	
+guides	idtrack_name	idtrack_extra		IDTrack from the label, undated (where the library also has an id column)	
+chromatin	symbol_exact	usual		the annotation's symbol as a gene name of the RNA's reference (the tool's documented join by name)	name
+chromatin	ncbi_record	source		the annotation's NCBI gene id through NCBI's own record, cut to the RNA's genes	
+chromatin	ensembl_release	source		the annotation's NCBI gene id through Ensembl's own cross-references of the RNA's release	id
+chromatin	committee	source		the symbol through the committee's checker (HGNC; MGI for mouse), cut to the RNA's genes	
+chromatin	coalesced	coalesced	ncbi_record>ensembl_release>committee>symbol_exact	the first of these that names a gene	
+chromatin	coalesced_ensembl_first	coalesced_other	ensembl_release>ncbi_record>committee>symbol_exact	the other order	
+chromatin	coalesced_name_first	coalesced_other	symbol_exact>ncbi_record>ensembl_release>committee	the name first (the tool's own key), then the id	
+chromatin	place	ceiling		the annotation's own coordinates against the RNA's reference genes (the truth's own instrument: right wherever the truth decides)	
+chromatin	idtrack	idtrack		IDTrack from the annotation's NCBI gene id column, to the RNA's release, undated	
+chromatin	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the annotation's own gene ids	
+chromatin	idtrack_recorded	idtrack_recorded		undated, recorded links only	
+chromatin	idtrack_name	idtrack_extra		IDTrack from the symbol column, undated	
+proteomes	name_exact	usual		the group's first gene name as a gene name of release 115	name
+proteomes	uniprot_today_first	usual		UniProt's current Ensembl cross-reference of the group's first accession as written (the trials' "UniProt now")	
+proteomes	uniprot_today	usual_fair		UniProt's current Ensembl cross-reference of any member of the group, the isoform suffix removed as UniProt's own service does	
+proteomes	uniprot_record	source		UniProt's own record: any member, the suffix removed, a header read, a secondary accession to its primary, then UniProt's Ensembl cross-reference	
+proteomes	ensembl_release	source		any member through Ensembl 115's own UniProt cross-references (Swiss-Prot and TrEMBL)	id
+proteomes	uniprot_geneid	source		any member through UniProt's NCBI gene id, then NCBI's gene2ensembl	
+proteomes	committee	source		the group's gene names through the committee's checker	
+proteomes	coalesced	coalesced	uniprot_record>ensembl_release>uniprot_geneid>committee>name_exact	the first of these that names a gene	
+proteomes	coalesced_ensembl_first	coalesced_other	ensembl_release>uniprot_record>uniprot_geneid>committee>name_exact	the other order	
+proteomes	idtrack	idtrack		IDTrack from the group's accessions as written, the first member it answers, undated	
+proteomes	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the table's own accessions	
+proteomes	idtrack_recorded	idtrack_recorded		undated, recorded links only	
+proteomes	idtrack_workaround	idtrack_extra		the same with the isoform suffix removed and a header read by hand (a work-around a user could make today)	
+proteomes	idtrack_name	idtrack_extra		IDTrack from the group's first gene name, undated	
+network	id_115	usual		the network's Ensembl protein id (taxon prefix removed) as a translation of release 115	id
+network	alias_gene	own_key		the network's own alias file: its Ensembl gene id for the protein, where a gene of 115	
+network	committee	source		the network's preferred name through the committee's checker	
+network	name_exact	source		the network's preferred name as a gene name of release 115	name
+network	coalesced	coalesced	id_115>alias_gene>committee>name_exact	the first of these that names a gene	
+network	coalesced_alias_first	coalesced_other	alias_gene>id_115>committee>name_exact	the other order	
+network	current_version	own_key		the protein id through the network's current version: the current proteins that carry it as their id or alias, then their Ensembl genes in the current alias file, else their ids as translations of release 115	
+network	idtrack	idtrack		IDTrack from the protein id (taxon prefix removed, as for every route), undated	
+network	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the network's own ids	
+network	idtrack_recorded	idtrack_recorded		undated, recorded links only	
+pqtl	label_exact	usual		the platform's gene label as a gene name of release 115	name
+pqtl	uniprot_record	source		the target's UniProt accession through UniProt's own record	
+pqtl	ensembl_release	source		the accession through Ensembl 115's own UniProt cross-references	id
+pqtl	committee	source		the label through the committee's checker	
+pqtl	coalesced	coalesced	uniprot_record>ensembl_release>committee>label_exact	the first of these that names a gene	
+pqtl	coalesced_ensembl_first	coalesced_other	ensembl_release>uniprot_record>committee>label_exact	the other order	
+pqtl	idtrack	idtrack		IDTrack from the UniProt accession column, undated	
+pqtl	idtrack_dated	idtrack_dated		the same at the release IDTrack finds for the platform's own accessions	
+pqtl	idtrack_recorded	idtrack_recorded		undated, recorded links only	
+pqtl	idtrack_name	idtrack_extra		IDTrack from the gene label, undated	
+antibodies	name_exact	usual		the antibody's name as a gene name of release 115	name
+antibodies	committee	source		the name through the committee's checker (approved, else one previous symbol, else one alias)	
+antibodies	ncbi_synonym	source		the name through NCBI's gene table: official symbol, else the one gene with it as a synonym, then gene2ensembl	
+antibodies	coalesced	coalesced	committee>ncbi_synonym>name_exact	the first of these that names a gene	
+antibodies	coalesced_ncbi_first	coalesced_other	ncbi_synonym>committee>name_exact	the other order	
+antibodies	idtrack	idtrack		IDTrack from the antibody's name, undated	
+antibodies	idtrack_recorded	idtrack_recorded		undated, recorded links only	

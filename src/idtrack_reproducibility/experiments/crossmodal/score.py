@@ -29,7 +29,13 @@ open half apart. Writes into `scores/<label>/<task>/` (`report` gathers every ta
   where the truth names no gene;
 - `denominator.tsv`: per task, table and column, the distinct identifier strings by kind (`common.kind`), whether the
   package reads the kind, and the share IDTrack answers on the open half;
-- `cases.tsv`: the named cases by the rules of the document.
+- `cases.tsv`: the named cases by the rules of the document;
+- `panel.tsv`: per table, the share of units the target release's own table does not attach (countable before any
+  join) beside the share the usual route does not read right and the default call reads right (`panel`).
+
+**One rule for an answer of several genes** (`expectation`), for every route alike: the expected outcome of taking one
+of its genes at random (a tie of k genes holding m truth genes counts m/k right and (k - m)/k on another gene). The
+counts by class are printed beside it; the rates and paired differences carry both (`right` and `right_expected`).
 """
 import importlib
 import os
@@ -43,7 +49,7 @@ from idtrack_reproducibility.experiments.crossmodal import common as C
 SEED = 20261130
 DRAWS = 1000
 IDT_ROLES = ("idtrack", "idtrack_dated", "idtrack_recorded", "idtrack_extra")
-COMPARE = ("coalesced", "coalesced_other", "usual", "usual_fair")
+COMPARE = ("coalesced", "coalesced_other", "usual", "usual_fair", "own_key")
 
 
 def load_answers(label, task, organisms):
@@ -96,7 +102,29 @@ def lines_of(task, label):
     lines.loc[sealed, ["class", "answer", "read_release", "decided_by", "bridges", "status"]] = \
         ["sealed", "", "", "", "", ""]
     lines.loc[sealed, "near_flag"] = 0
+    lines["right_x"], lines["another_x"] = expectation(lines)
     return units, lines
+
+
+def expectation(lines):
+    """The one rule for an answer of several genes, for every route alike: the expected outcome of taking one of the
+    answered genes at random. A tie of k genes of which m are truth genes counts m/k right and (k - m)/k on another
+    gene; a single right answer 1 and 0; an answer on another gene (or where the truth names no gene) 0 and 1;
+    anything else 0 and 0."""
+    rx, ax = [], []
+    for c, a, t in zip(lines["class"], lines["answer"], lines["truth"]):
+        if c == "right":
+            rx.append(1.0), ax.append(0.0)
+        elif c in ("another", "answered_none"):
+            rx.append(0.0), ax.append(1.0)
+        elif c == "tie":
+            a = C.split(a)
+            m = len(a & C.split(t)) or 1
+            k = max(len(a), m)
+            rx.append(m / k), ax.append((k - m) / k)
+        else:
+            rx.append(0.0), ax.append(0.0)
+    return rx, ax
 
 
 def _judge(task):
@@ -121,6 +149,14 @@ def rate_row(task, table, route, role, half, per, sub):
              another_near=int(sub.loc[sub["class"] == "another", "near_flag"].astype(int).sum()))
     for k in JUDGED:
         d[k] = int(c.get(k, 0))
+    judged = sub[sub["class"].isin(JUDGED)]
+    rx = float(judged["right_x"].sum()) if "right_x" in judged else float(right)
+    ax = float(judged["another_x"].sum()) if "another_x" in judged else float(another)
+    d["right_expected"], d["another_expected"] = rx, ax
+    d["right_expected_share"] = rx / n if n else np.nan
+    d["right_expected_low"], d["right_expected_high"] = C.wilson(rx, n)
+    d["another_expected_share"] = ax / n if n else np.nan
+    d["another_expected_low"], d["another_expected_high"] = C.wilson(ax, n)
     return d
 
 
@@ -131,6 +167,9 @@ def per_unit(sub):
     g["o"] = g["class"].map(order)
     g = g.sort_values(["unit", "n", "o"], ascending=[True, False, True]).drop_duplicates("unit")
     g["near_flag"] = 0
+    if "right_x" in sub:
+        x = sub.groupby(["unit", "class"])[["right_x", "another_x"]].mean()
+        g = g.join(x, on=["unit", "class"])
     return g
 
 
@@ -170,10 +209,14 @@ def paired(task, lines):
     op = lines[(lines["fold"] == "open")]
     wide = op.pivot_table(index=["table", "row", "cluster", "unit"], columns="route", values="class",
                           aggfunc="first").reset_index()
+    ex = {v: op.pivot_table(index=["table", "row", "cluster", "unit"], columns="route", values=v,
+                            aggfunc="first").reset_index() for v in ("right_x", "another_x")}
     roles = C.roles(task)
     idts = [r for r, ro in roles.items() if ro in ("idtrack", "idtrack_dated", "idtrack_recorded", "idtrack_extra")]
     others = [r for r, ro in roles.items() if ro in COMPARE]
     for table_key, w in [("all", wide)] + list(wide.groupby("table")):
+        exw = {v: (e if table_key == "all" else e[e["table"] == table_key]).set_index(["table", "row"])
+               for v, e in ex.items()}
         for a in idts:
             for b in others:
                 if a not in w.columns or b not in w.columns:
@@ -182,10 +225,15 @@ def paired(task, lines):
                 if x.empty:
                     continue
                 d = dict(task=task, table=table_key, idtrack=a, other=b, other_role=roles[b], units=len(x))
+                rows_ix = pd.MultiIndex.from_frame(x[["table", "row"]])
                 for name, ka in (("right", ("right",)), ("another", ("another", "answered_none")),
-                                 ("none", ("none",))):
-                    ia, ib = x[a].isin(ka).astype(int), x[b].isin(ka).astype(int)
-                    d[f"{name}_idtrack"], d[f"{name}_other"] = int(ia.sum()), int(ib.sum())
+                                 ("none", ("none",)), ("right_expected", None), ("another_expected", None)):
+                    if ka is None:  # the one rule for several genes (`expectation`), the same for both routes
+                        e = exw[name.replace("_expected", "_x")].reindex(rows_ix)
+                        ia, ib = e[a].astype(float).fillna(0.0), e[b].astype(float).fillna(0.0)
+                    else:
+                        ia, ib = x[a].isin(ka).astype(int), x[b].isin(ka).astype(int)
+                    d[f"{name}_idtrack"], d[f"{name}_other"] = round(float(ia.sum()), 2), round(float(ib.sum()), 2)
                     d[f"{name}_diff"] = (ia.sum() - ib.sum()) / len(x)
                     for per, key in (("cluster", "cluster"), ("unit", "unit")):
                         sums = pd.DataFrame({"a": ia.values, "b": ib.values, "n": 1, "k": x[key].values}) \
@@ -318,6 +366,47 @@ def cases(task, units, lines):
     return out
 
 
+def panel(task, units, lines):
+    """Per table, the two columns of the panel "what comes back can be counted before joining": the share of units
+    the target release's own Ensembl table does not attach (by the row's identifier where it has one, else by its
+    name: the routes marked `target` in `design.tsv`; every unit, no IDTrack involved), and, on the open units the
+    truth decides, the share the usual route does not read right and the default call (`idtrack`) reads right, with
+    each one's count on another gene beside it."""
+    d = C.design()
+    d = d[d["task"] == task]
+    tid = d.loc[d["target"] == "id", "route"].tolist()
+    tname = d.loc[d["target"] == "name", "route"].tolist()
+    usual = d.loc[d["role"] == "usual", "route"].tolist()
+    ans = lines.pivot_table(index=["table", "row"], columns="route", values="answer", aggfunc="first")
+    cls = lines.pivot_table(index=["table", "row"], columns="route", values="class", aggfunc="first")
+    u = units.set_index(["table", "row"])
+    has_id = u["id"].map(lambda x: C.kind(x) not in ("empty", "name"))
+    rows = []
+    for table_key in ["all"] + sorted(set(units["table"])):
+        idx = u.index if table_key == "all" else u.index[u.index.get_level_values(0) == table_key]
+        a = ans.reindex(idx)
+        att_id = a[tid[0]].fillna("") != "" if tid else pd.Series(False, index=idx)
+        att_name = a[tname[0]].fillna("") != "" if tname else pd.Series(False, index=idx)
+        attached = (has_id.reindex(idx) & att_id) | (~has_id.reindex(idx) & att_name)
+        c = cls.reindex(idx)
+        op = (u.loc[idx, "fold"] == "open") & c.get("idtrack", pd.Series("", index=idx)).isin(JUDGED)
+        for us in usual:
+            co = c.loc[op]
+            n = len(co)
+            not_right = int((co[us] != "right").sum())
+            back = int(((co[us] != "right") & (co["idtrack"] == "right")).sum())
+            rows.append(dict(task=task, table=table_key, usual=us, units=len(idx), not_attached=int((~attached).sum()),
+                             not_attached_share=float((~attached).mean()) if len(idx) else np.nan, open_judged=n,
+                             usual_not_right=not_right, usual_another=int(co[us].isin(("another",
+                                                                                         "answered_none")).sum()),
+                             read_back=back, read_back_share=back / n if n else np.nan,
+                             idtrack_another=int(co["idtrack"].isin(("another", "answered_none")).sum()),
+                             target_release=";".join(sorted(set(units.loc[units["table"].eq(table_key) |
+                                                                           (table_key == "all"),
+                                                                           "target_release"])))))
+    return rows
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 2:
@@ -325,7 +414,9 @@ def main(argv=None):
     label, task = argv
     units, lines = lines_of(task, label)
     o = lambda name: C.scores(label, task, name)  # noqa: E731
-    C.write_tsv(lines[["table", "row", "unit", "fold", "route", "role", "answer", "class", "near_flag", "via",
+    C.write_tsv(pd.DataFrame(panel(task, units, lines)), o("panel.tsv"))
+    C.write_tsv(lines[["table", "row", "unit", "fold", "route", "role", "answer", "class", "right_x", "another_x",
+                       "near_flag", "via",
                        "read_release", "status", "decided_by", "bridges"]], o("lines.tsv.gz"))
     C.write_tsv(pd.DataFrame(rates(task, lines)), o("rates.tsv"))
     C.write_tsv(pd.DataFrame(paired(task, lines)), o("paired.tsv"))

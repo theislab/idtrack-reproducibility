@@ -35,14 +35,15 @@ STEPS = [
          "scores from the fragments, the RNA per group",
          writes=("tables/chromatin/outcome_scores.npz", "tables/chromatin/outcome_rna.npz",
                  "tables/chromatin/outcome_meta.json"),
-         after=("chromatin_fetch", "chromatin_export"), memory_gb=2, hours=0.5,
-         measured="job idtrack_ms_crossmodal_chromatin_gene_scores 44139066: 59 s, 1.49 GB"),
+         after=("chromatin_fetch", "chromatin_export"), memory_gb=4, hours=0.5,
+         measured="job idtrack_ms_crossmodal_chromatin_gene_scores 44139066: 59 s, 1.49 GB; the spine's run of the "
+         "same step (44139947) ran out of 2 GB, so twice that"),
     Step("chromatin_outcome", ".chromatin.outcome", "the outcome by route with its controls; the genes NCBI pairs "
          "with nothing", args=("{label}",),
          writes=tuple(f"scores/{{label}}/chromatin/{f}" for f in (
              "outcome_routes.tsv", "outcome_differences.tsv", "outcome_controls.tsv", "outcome_features.tsv",
              "ncbi_unpaired.tsv")),
-         after=("chromatin_gene_scores", "chromatin_score", "chromatin_units"), package=True, memory_gb=1, hours=0.5,
+         after=("chromatin_gene_scores", "chromatin_score", "chromatin_units"), package=True, memory_gb=2, hours=0.5,
          reads=("truth/homo_sapiens/gtf",), measured="the pilot's run on the login node (2026-12-01): 30 s, 0.75 GB"),
 ]
 

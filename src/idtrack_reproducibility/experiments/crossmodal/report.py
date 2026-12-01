@@ -20,8 +20,9 @@ import pandas as pd
 from idtrack_reproducibility.experiments.crossmodal import common as C
 from idtrack_reproducibility.experiments.crossmodal import tasks as T
 
-TABLES = ("rates.tsv", "paired.tsv", "graph_only_summary.tsv", "withdrawn.tsv", "denominator.tsv", "cases.tsv")
-ROLE_ORDER = ("usual", "usual_fair", "source", "coalesced", "coalesced_other", "ceiling", "idtrack", "idtrack_dated",
+TABLES = ("rates.tsv", "paired.tsv", "graph_only_summary.tsv", "withdrawn.tsv", "denominator.tsv", "cases.tsv",
+          "panel.tsv")
+ROLE_ORDER = ("usual", "usual_fair", "own_key", "source", "coalesced", "coalesced_other", "ceiling", "idtrack", "idtrack_dated",
               "idtrack_recorded", "idtrack_extra")
 
 
@@ -57,12 +58,14 @@ def task_block(task, t):
         return lines + ["(no units)", ""]
     r["o"] = r["role"].map({k: i for i, k in enumerate(ROLE_ORDER)})
     r = r.sort_values(["o", "route"])
-    lines.append("route\trole\tunits\tright\ttie\tanother(near)\tnone\tright %\t[95%]\tanother %\t[95%]")
+    lines.append("route\trole\tunits\tright\ttie\tanother(near)\tnone\tright %\t[95%]\tanother %\t[95%]\t"
+                 "right %, several genes by expectation\tanother %, by expectation")
     for _, x in r.iterrows():
         lines.append(f"{x['route']}\t{x['role']}\t{x['units']}\t{x['right']}\t{x['tie']}\t"
                      f"{int(x['another']) + int(x['answered_none'])}({x['another_near']})\t{x['none']}\t"
                      f"{pct(x['right_share'])}\t[{pct(x['right_low'])}, {pct(x['right_high'])}]\t"
-                     f"{pct(x['another_share'])}\t[{pct(x['another_low'])}, {pct(x['another_high'])}]")
+                     f"{pct(x['another_share'])}\t[{pct(x['another_low'])}, {pct(x['another_high'])}]\t"
+                     f"{pct(x['right_expected_share'])}\t{pct(x['another_expected_share'])}")
     p = t["paired.tsv"]
     p = p[(p["task"] == task) & (p["table"] == "all") & p["other_role"].isin(("coalesced", "coalesced_other"))]
     if len(p):
@@ -106,6 +109,17 @@ def main(argv=None):
     out = [f"# The crossmodal experiment, IDTrack {label}: the open half", ""]
     for task in T.TASKS:
         out += task_block(task, t)
+    pn = t["panel.tsv"]
+    if len(pn):
+        out += ["## What comes back, countable before joining (per table)", "",
+                "task\ttable\ttarget release\tusual route\tunits\tnot attached by the target's own table %\t"
+                "open judged\tusual not right\tusual on another gene\tread back by the default call %\t"
+                "default call on another gene"]
+        for _, x in pn.iterrows():
+            out.append(f"{x['task']}\t{x['table']}\t{x['target_release']}\t{x['usual']}\t{x['units']}\t"
+                       f"{pct(x['not_attached_share'])}\t{x['open_judged']}\t{x['usual_not_right']}\t"
+                       f"{x['usual_another']}\t{pct(x['read_back_share'])}\t{x['idtrack_another']}")
+        out.append("")
     d = t["denominator.tsv"]
     if len(d):
         d = d[(d["table"] == "all") & (d["column"] == "id")]

@@ -25,7 +25,7 @@ STEPS = [s for p in _PARTS for s in p.STEPS] + [
          "the graph's own contribution, withdrawn identifiers, denominator and named cases", args=("{label}", t),
          writes=tuple(f"scores/{{label}}/{t}/{f}" for f in (
              "lines.tsv.gz", "rates.tsv", "paired.tsv", "graph_only.tsv", "coalesced_only.tsv",
-             "graph_only_summary.tsv", "withdrawn.tsv", "denominator.tsv", "cases.tsv")),
+             "graph_only_summary.tsv", "withdrawn.tsv", "denominator.tsv", "cases.tsv", "panel.tsv")),
          after=("answers", f"{t}_routes", f"{t}_units"), package=True, memory_gb=6, hours=0.5,
          measured="the pilot's runs of 2026-12-01 (job idtrack_ms_crossmodal_network_score 44139547, the largest: 10 min, "
          "4.5 GB; the others under 5 min and 3 GB)")
@@ -34,14 +34,15 @@ STEPS = [s for p in _PARTS for s in p.STEPS] + [
     Step("report", ".report", "the tables a reader sees, per task and across tasks", args=("{label}",),
          writes=("scores/{label}/summary.txt", "scores/{label}/rates.tsv", "scores/{label}/paired.tsv",
                  "scores/{label}/graph_only_summary.tsv", "scores/{label}/withdrawn.tsv",
-                 "scores/{label}/denominator.tsv", "scores/{label}/cases.tsv", "scores/{label}/dating.tsv"),
+                 "scores/{label}/denominator.tsv", "scores/{label}/cases.tsv", "scores/{label}/dating.tsv",
+                 "scores/{label}/panel.tsv"),
          after=tuple(f"{t}_score" for t in T.TASKS), package=True, memory_gb=2, hours=0.5,
          measured="not yet measured"),
 ]
 
 PUBLISH = ["scores/{label}/summary.txt", "scores/{label}/rates.tsv", "scores/{label}/paired.tsv",
            "scores/{label}/graph_only_summary.tsv", "scores/{label}/withdrawn.tsv", "scores/{label}/denominator.tsv",
-           "scores/{label}/cases.tsv", "scores/{label}/dating.tsv"] + [
+           "scores/{label}/cases.tsv", "scores/{label}/dating.tsv", "scores/{label}/panel.tsv"] + [
     x for p in _PARTS for x in getattr(p, "PUBLISH", [])]
 
 # modules with a `__main__` that no step runs: the store's import of a file fetched before, and the proteomes'

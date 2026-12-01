@@ -24,13 +24,20 @@ STEPS = [
     Step("arrays_units", ".arrays.units", "the probe sets with one gene id, and their truth by the probes' sequences",
          writes=("tables/arrays/units.tsv.gz", "tables/arrays/kinds.tsv"), after=("arrays_match",), memory_gb=3,
          hours=0.5, reads=_TRUTH, measured="the login node, 2026-12-01: 43 s, 2.26 GB"),
+    Step("arrays_probesets", ".arrays.probesets", "Ensembl's mapping of each platform's probe sets to its genes at "
+         "release 115 (BioMart), where Ensembl maps the platform: the route that reads the row's own key",
+         writes=("tables/arrays/ensembl_probesets.tsv.gz", "tables/arrays/ensembl_probesets_platforms.tsv"),
+         after=("arrays_units",), fetches=True, reads=("truth/homo_sapiens/gtf", "truth/mus_musculus/gtf"),
+         memory_gb=2, hours=0.5, measured="the login node, 2026-12-01: about a minute, under 1 GB"),
     Step("arrays_routes", ".arrays.routes", "the routes without IDTrack and the questions to IDTrack",
-         writes=("routes/arrays.tsv.gz", "queries/arrays.tsv.gz"), after=("arrays_units",), memory_gb=2, hours=0.5,
+         writes=("routes/arrays.tsv.gz", "queries/arrays.tsv.gz"), after=("arrays_units", "arrays_probesets"), memory_gb=2, hours=0.5,
          reads=_TRUTH, measured="the login node, 2026-12-01: 32 s, 1.12 GB"),
 ]
 
 # (pattern under raw/arrays/, source, reproducible, why): the first that matches
 SOURCES = [
+    ("ensembl_probesets/*", "Ensembl's BioMart of release 115 (its archive site): the gene id and a platform's probe-set "
+     "attribute", "exact", "an archived release's mapping"),
     ("geo/platforms_*.csv", "GEO's platform browser: a challenge page returned instead of a table, kept", "stored",
      "a refusal of one day"),
     ("geo/esearch_*", "GEO's platform records (E-utilities esearch)", "stored", "the archive grows"),

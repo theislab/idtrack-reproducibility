@@ -4,7 +4,10 @@
 
 Every route answers genes of Ensembl 115's primary assembly (`design.tsv`): `id_115` (the protein id, without its
 version, as a translation of 115), `alias_gene` (every alias of the protein in the network's alias file that is an
-Ensembl gene id of 115), `committee` and `name_exact` (the preferred name); the coalesced routes. Writes
+Ensembl gene id of 115), `committee` and `name_exact` (the preferred name); the coalesced routes; and
+`current_version` (the network's newest version of the organism that the store holds: its proteins that carry the
+protein id as their own id or as an alias, then those proteins' Ensembl gene ids in that version's alias file, else
+their own ids as translations of 115). Writes
 `routes/network.tsv.gz` and `queries/network.tsv.gz` (the protein id: `idtrack`, `idtrack_dated`, `idtrack_recorded`).
 """
 import re
@@ -33,6 +36,40 @@ def alias_genes(v, org, prim):
     return out
 
 
+def current_maps(v, org):
+    """({protein id or alias: current proteins}, the current version's own proteins) of a version's alias file: every
+    alias string of a current protein (the network's own record of its earlier ids and other databases' names)."""
+    by, own = {}, set()
+    with C.open_text(C.raw(TASK, F.path(v, org, "aliases"))) as fh:
+        for line in fh:
+            if line.startswith("#"):
+                continue
+            f = line.rstrip("\n").split("\t")
+            if len(f) < 2:
+                continue
+            p = f[0].split(".", 1)[1]
+            own.add(p)
+            by.setdefault(f[1].split(".")[0], set()).add(p)
+    for p in own:
+        by.setdefault(p, set()).add(p)
+    return by, own
+
+
+def current_version(rows, v, org, prim, trans):
+    by, _ = current_maps(v, org)
+    genes = alias_genes(v, org, prim)
+    out = []
+    for p in rows:
+        cur = by.get(C.base(p), set()) | by.get(p, set())
+        g = set()
+        for q in cur:
+            g |= genes.get(q, set())
+        if not g:
+            g = {trans.tr[C.base(q)][0] for q in cur if C.base(q) in trans.tr} & prim
+        out.append(frozenset(g))
+    return out
+
+
 def main(argv=None):
     u = C.read_tsv(C.tables(TASK, "units.tsv.gz"))
     routes, queries = [], []
@@ -41,6 +78,7 @@ def main(argv=None):
         trans = SQ.Translations(SQ.translations_file(TASK, org), org)
         names = C.ensembl_names(org, C.TARGET)
         com = C.Committee(org)
+        newest = max(set(uo["version"]), key=lambda x: tuple(int(n) for n in x.split(".")))
         for (table, v), d in uo.groupby(["table", "version"]):
             al = alias_genes(v, org, prim)
             src = {"id_115": [frozenset([trans.tr[C.base(p)][0]]) & prim if C.base(p) in trans.tr else frozenset()
@@ -50,6 +88,8 @@ def main(argv=None):
                    "name_exact": [frozenset(names.get(n, ())) & prim for n in d["name"]]}
             for r, ans in src.items():
                 routes.append(C.route_rows(TASK, table, d["row"], r, ans))
+            routes.append(C.route_rows(TASK, table, d["row"], "current_version",
+                                       current_version(d["row"], newest, org, prim, trans)))
             for route in ("coalesced", "coalesced_alias_first"):
                 ans, via = C.coalesce(src, C.order(TASK, route))
                 routes.append(C.route_rows(TASK, table, d["row"], route, ans, via))
