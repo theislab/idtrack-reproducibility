@@ -7,7 +7,7 @@ The recount experiment's truth tables are read where they lie (`reads`): that ex
 spine, so no step of it can be waited for."""
 from idtrack_reproducibility.experiments.spine import Step
 
-ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis")
+ORGANISMS = ("homo_sapiens", "mus_musculus", "macaca_fascicularis", "macaca_mulatta", "sus_scrofa")
 REFERENCE = "{label}/reference/{organism}"
 MOLECULES = "{experiments}/recount/truth"
 EXPRESSION = "{experiments}/expression_twice/score/truth.tsv"
