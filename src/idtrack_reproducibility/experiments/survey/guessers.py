@@ -56,8 +56,17 @@ def to_ensembl(organism, source, release):
     return ST.GENCODE.get((organism, key))
 
 
+CB_MEMORY = 3 * 1024 ** 3  # cbGenes reads a list it takes for NCBI Gene ids against a 164 MB table of all of them
+
+
+def _limit():
+    import resource
+    resource.setrlimit(resource.RLIMIT_AS, (CB_MEMORY, CB_MEMORY))
+
+
 def cb_guess(path, organism):
-    r = subprocess.run(["cbGenes", "guess", path, CB_ORG[organism]], capture_output=True, text=True, timeout=600)
+    r = subprocess.run(["cbGenes", "guess", path, CB_ORG[organism]], capture_output=True, text=True, timeout=600,
+                       preexec_fn=_limit)
     m = re.search(r"Best \S+ Gencode release\s+gencode-(\S+)", r.stdout)
     if not m:
         return dict(error=(r.stderr or r.stdout)[-300:])
