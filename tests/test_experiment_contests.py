@@ -682,3 +682,22 @@ def test_ensembl_s_stored_tables_are_read_without_the_package(tmp_path):
         f["c1.blob"], f["c1.offsets"], f["c1.codes"] = np.frombuffer(blob, np.uint8), np.array([0, 1, 2]), np.array([1, 0])
     t = HO.read_stored_table(path)
     assert t["gene_id"].tolist() == [1, 2] and t["stable_id"].tolist() == ["B", "A"]
+
+
+def test_the_nearest_place_is_withdrawn_and_keys_wait_as_a_challenger(tmp_path):
+    opened, _ = _units(40)
+    com = TR.Table("committees", {(u, 3, 9): TR.Truth("one", "B", u) for u in opened}, collections.Counter())
+    reference = {"org": []}
+    for u in opened:
+        x = _reference_unit(u, ["B", "C"], [], relation="chain")
+        x["votes"], x["nearest"] = {}, {"B": "identical"}
+        reference["org"].append(x)
+    out, _ = _run("nearest_place_as_separator", reference, {("committees", "org"): com})
+    for rel in CT.RELATIONS:
+        total = total_of(out[rel])
+        assert total["word"] == "no" and total["kind"] == CT.WITHDRAWN
+    assert total_of(out["chain"])["as_challenger_0.90"] == "decides"  # the measurement stays printed
+    keyed = _reference_unit("G", ["B", "C"], [])
+    keyed["keys"] = ["C"]
+    assert CT.keys_as_separator(keyed)[:2] == ("keys", "C") and not CT.BY_NAME["keys_as_separator"].run
+    assert all(w == "tie" for w in CT.BY_NAME["content_and_place_differ"].words.values())

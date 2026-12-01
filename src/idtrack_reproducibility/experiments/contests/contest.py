@@ -37,6 +37,8 @@ LISTED = 10
 MODULE = "idtrack_reproducibility.experiments.contests.contest"
 RELATIONS = ("same", "chain", "none")
 RULE, CHALLENGER = "rule in force, measured", "challenger at the bar"
+WITHDRAWN = "rule fixed beforehand, measured, withdrawn: it fails on the organism held out against a line written first"
+MEASUREMENT = "a measurement: it decides nothing"
 WIDER = "committees_any_duplicate"  # printed beside the committees wherever they judge
 
 
@@ -169,16 +171,27 @@ def content_and_place_differ(u):
 
 
 def top_score(u):
-    """The record names several genes that neither the nearest place nor keys separates, reached through one fork
-    whose highest score is unique. Challenger: Ensembl's score."""
+    """The record names several genes that keys do not separate (no other statement separates), reached through one
+    fork whose highest score is unique. Challenger: Ensembl's score."""
     if len(u["record"]) < 2:
         return None
-    if place_selects(u, u["record"]) or keys_select(u, u["record"]):
+    if keys_select(u, u["record"]):
         return None
     status, gene = u["top"]
     if status != "top":
         return None
     return "unique_top_score", gene, u["record"], ("record",)
+
+
+def keys_as_separator(u):
+    """The record names several genes and keys (the records of other databases that were the gene's own) name exactly
+    one of them. Challenger: keys."""
+    if len(u["record"]) < 2:
+        return None
+    k = keys_select(u, u["record"])
+    if not k:
+        return None
+    return "keys", k, u["record"], ("keys", "record")
 
 
 def identical_place(u):
@@ -262,15 +275,20 @@ CONTESTS = [
     Contest("content_as_separator", "separation among recorded successors by content", RULE, content_as_separator,
             {r: _BOTH for r in RELATIONS}, {r: "no" for r in RELATIONS}, "content's gene",
             "a tie of the record's genes", sets=dict(_RETIRED), as_challenger=True),
-    Contest("nearest_place_as_separator", "separation among recorded successors by the nearest place", RULE,
+    Contest("nearest_place_as_separator", "separation among recorded successors by the nearest place", WITHDRAWN,
             nearest_place_as_separator, {"same": ("committees",), "chain": ("committees", "molecules")},
-            {"same": "yes", "chain": "yes", "none": "cannot speak"}, "the gene at the nearest place",
+            {"same": "no", "chain": "no", "none": "no"}, "the gene at the nearest place",
             "a tie of the record's genes", sets=dict(_RETIRED), agreement={"chain": ("sequence",)}, as_challenger=True),
     Contest("content_and_place_differ", "content and the nearest place each select a recorded successor and differ",
-            CHALLENGER, content_and_place_differ, {"same": ("committees",), "chain": ("committees",)},
-            {"same": _bar_words("content", "tie", "tie"), "chain": _bar_words("content", "tie", "tie"),
-             "none": "cannot arise"}, "content's gene (the place's gene is the other side)",
-            "a tie of the two, the place's gene first", sets=dict(_RETIRED), agreement={"chain": ("sequence",)}),
+            MEASUREMENT, content_and_place_differ, {"same": ("committees",), "chain": ("committees",)},
+            {"same": "tie", "chain": "tie", "none": "tie"}, "content's gene (the place's gene is the other side)",
+            "a tie of the record's genes: no statement separates", sets=dict(_RETIRED),
+            agreement={"chain": ("sequence",)}),
+    Contest("keys_as_separator", "separation among recorded successors by keys", CHALLENGER, keys_as_separator,
+            {}, {r: "no" for r in RELATIONS}, "the gene keys name", "a tie of the record's genes", run=False,
+            waits="the keys: graph format 7. Its judges, where the matrix allows them: keys through NCBI's or a protein "
+                  "entry's record by the committees, sequence and molecules; keys through a committee's record by "
+                  "sequence and molecules, never by the committees"),
     Contest("top_score", "the unique top score of a fork where nothing separates", CHALLENGER, top_score,
             {r: _BOTH for r in RELATIONS}, {r: _bar_words("score", "tie", "no") for r in RELATIONS},
             "Ensembl's unique top score", "a tie of the record's genes", sets=dict(_RETIRED)),
@@ -457,6 +475,10 @@ def run_contest(spec, reference, tables, lineages, command, commit, label):
                 total["note"] = "not run: " + spec.waits
             elif spec.kind == RULE:
                 total["note"] = "a rule in force: its word is the reading of the shares measured above"
+            elif spec.kind == WITHDRAWN:
+                total["note"] = "withdrawn: the organism held out fails the line written before it was judged"
+            elif spec.kind == MEASUREMENT:
+                total["note"] = "a measurement: no statement separates the record's genes, so the answer is their tie"
             rows.append(total)
         out[rel] = rows
     chosen = []
