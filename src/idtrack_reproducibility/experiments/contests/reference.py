@@ -32,7 +32,7 @@ from collections import Counter
 
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments.contests import statements as S
-from idtrack_reproducibility.experiments.contests import truths as TR
+from idtrack_reproducibility.experiments.contests import pairs as TR
 
 COLUMNS = ["set", "gene_id", "read", "target", "relation", "versions", "own_listed", "record", "record_forked", "top",
            "content", "votes", "transcripts", "how", "candidates", "place", "place_compared", "keys", "nearest",

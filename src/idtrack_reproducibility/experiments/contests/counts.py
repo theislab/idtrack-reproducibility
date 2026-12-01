@@ -76,14 +76,14 @@ def run(label, organisms):
             for p in sorted(set(pat.get(rel, {})) | set(cen["patterns"])):
                 patterns.append(dict(organism=org, relation=rel, pattern=p, retired=pat.get(rel, Counter())[p],
                                      census=cen["patterns"].get(p, 0)))
-        for name, spec in CT.CONTESTS.items():
+        for spec in CT.CONTESTS:
             c = Counter()
             for u in units:
-                found = spec["cls"](u)
-                if found:
-                    c[(found[0], u["set"], u["relation"])] += 1
+                found = spec.cls(u)
+                for x in (found if isinstance(found, list) else [found] if found else []):
+                    c[(x[0], u["set"], u["relation"])] += 1
             for (cls, kind, rel), n in sorted(c.items()):
-                sizes.append(dict(contest=name, cls=cls, organism=org, set=kind, relation=rel, units=n))
+                sizes.append(dict(contest=spec.name, cls=cls, organism=org, set=kind, relation=rel, units=n))
         listed += _read(os.path.join(ref, f"{org}_listed.tsv"))
         f = Counter()
         big = defaultdict(int)

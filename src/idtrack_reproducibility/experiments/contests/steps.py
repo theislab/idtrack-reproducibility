@@ -46,7 +46,8 @@ STEPS = [
          reads=("experiments/recount/truth",) + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions"))
          + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("core_xref", "ncbi")),
          package=True, cores=1, memory_gb=8, hours=0.5,
-         measured="1:31 and 4.0 GB at most in a process of its own (jobs 44143230 and 44143266); run by the spine in a job of 5 GB it ran out of memory (job 44143309)"),
+         measured="2:45 and 3.4 GB at most in a process of its own (job 44145933); run by the spine in a job of 5 GB "
+                  "an earlier version ran out of memory (job 44143309)"),
 ]
 
 PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"] + list(_OUTCOMES)
