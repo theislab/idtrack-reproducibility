@@ -105,10 +105,13 @@ STEPS = [
          measured="the same truths jobs as `truth` (each pair's score after its truth table)"),
     Step("retired", ".retired", "retired ids where the record ends, judged by molecules across the change of assembly",
          args=("--organism", "{organism}", "--label", "{label}", "--answers",
-               "{experiments}/sequence/products/full/{organism}/scores_{label}/answers.tsv"),
+               "{experiments}/sequence/products/full/{organism}/scores_{label}/answers.tsv", "--place",
+               "{experiments}/sequence/products/full/{organism}/place.tsv.gz"),
          organisms=ORGANISMS, env=_ENV, after=("score", "sequence:score"), package=True, memory_gb=4, hours=0.5,
          reads=("experiments/sequence/products/full/{organism}",),
-         writes=("retired/{label}/{organism}_units.tsv", "retired/{label}/{organism}_summary.tsv"),
+         writes=("retired/{label}/{organism}_units_open.tsv", "retired/{label}/{organism}_summary_open.tsv",
+                 "retired/{label}/{organism}_by_place_class_open.tsv", "retired/{label}/{organism}_units_sealed.tsv",
+                 "retired/{label}/{organism}_summary_sealed.tsv", "retired/{label}/{organism}_by_place_class_sealed.tsv"),
          measured="seconds (it reads the stored truth tables)"),
     Step("vendor", _CLI, env=_ENV, what="each library against the vendor's own per-molecule file and matrix at its release",
          args=("vendor", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("molecules",),
@@ -126,7 +129,8 @@ STEPS = [
          measured="minutes (it reads the stored scores)"),
 ]
 
-PUBLISH = ("retired/{label}/homo_sapiens_summary.tsv", "retired/{label}/mus_musculus_summary.tsv",
+PUBLISH = ("retired/{label}/homo_sapiens_summary_open.tsv", "retired/{label}/mus_musculus_summary_open.tsv",
+           "retired/{label}/homo_sapiens_by_place_class_open.tsv", "retired/{label}/mus_musculus_by_place_class_open.tsv",
            "tables/{label}/routes.tsv", "tables/{label}/pairs.tsv", "tables/{label}/kept_id_moved_open.tsv",
            "tables/{label}/kept_id_moved_sealed.tsv", "tables/{label}/named.tsv", "tables/{label}/vendor.tsv",
            "tables/{label}/costs.tsv")
