@@ -253,7 +253,7 @@ def test_a_translation_stands_only_for_a_transcript_that_cannot_be_carried():
     g.part("T7.1", "E.1", EARLY).part("T7.1", "X.1", LATE).part("P7.1", "E.1", EARLY, via="T7.1")
     g.part("P7.1", "F.1", LATE, via="T6.1")
     c = S.Statements(g).content(["E.1"], 2, 9)
-    # T5 is not carried: its translation stands for it (F); T7 is kept under X: its translation is not counted
+    # T5.1 is not carried: its translation stands for it (F); T7.1 is kept under X: its translation is not counted
     assert c.votes == {"F": 1, "X": 1} and c.how["kept_translation"] == 1 and c.transcripts == 2
 
 

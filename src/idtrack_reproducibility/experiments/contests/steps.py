@@ -25,13 +25,12 @@ STEPS = [
          after=("expression_twice:score",), reads=("experiments/recount/truth",), organisms=ORGANISMS,
          package=True, env="idtrack", force="--force", cores=1, memory_gb=4.2, hours=1.6,
          measured="human 47:37 and 3.3 GB at most, mouse 31:50 and 2.3 GB, pig 5:24 and 1.1 GB, rhesus 5:49 and 1.1 GB, "
-                  "cynomolgus 2:13 and 0.6 GB (idtrack_ms_wp11_exp_contests_reference_<organism>, jobs 44142612 to "
-                  "44142616)"),
+                  "cynomolgus 2:13 and 0.6 GB (jobs 44142612 to 44142616)"),
     Step("counts", ".counts", "where each statement can speak, the sizes of the contests, the contested, the forks",
          args=("--label", "{label}") + _EVERY,
          writes=tuple(f"{{label}}/counts/{c}.tsv" for c in COUNTS), after=("reference",), package=True,
          cores=1, memory_gb=5.6, hours=0.5,
-         measured="with the sizes table, 2:23 and 4.4 GB at most (idtrack_ms_wp11_sizes, job 44143135)"),
+         measured="with the sizes table, 2:23 and 4.4 GB at most (job 44143135)"),
     Step("contests", ".contest", "the contests on the open half of each truth, judged by the one bar",
          args=("--label", "{label}") + _EVERY + (
              "--sequence", "{experiments}/sequence/products/full", "--committees",
@@ -41,8 +40,7 @@ STEPS = [
          after=("reference", "sequence:evaluate", "authority_record:ensembl_ids", "expression_twice:score"),
          reads=("experiments/recount/truth",) + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions")),
          package=True, cores=1, memory_gb=8, hours=0.5,
-         measured="1:31 and 4.0 GB at most in a process of its own (idtrack_ms_wp11_contests, jobs 44143230 and "
-                  "44143266); run by the spine in a job of 5 GB it ran out of memory (job 44143309)"),
+         measured="1:31 and 4.0 GB at most in a process of its own (jobs 44143230 and 44143266); run by the spine in a job of 5 GB it ran out of memory (job 44143309)"),
 ]
 
 PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"]
