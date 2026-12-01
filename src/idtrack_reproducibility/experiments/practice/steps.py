@@ -12,6 +12,7 @@ from idtrack_reproducibility.experiments.spine import Step
 DAY = "2026-11-30"  # the day of the frame's snapshot that the pilot read (`frame --day`)
 DATED = ("homo_sapiens", "mus_musculus")  # the organisms whose input lists are dated
 _PILOT = "the pilot's run (login node, 2026-11-30)"
+_SECOND = "the second reading's comparison (login node, 2026-12-01)"
 
 STEPS = [
     Step("frame_v1_count", ".frame", "the frame's first version: its size per year (Europe PMC's search)",
@@ -62,6 +63,14 @@ STEPS = [
     Step("summary", ".summary", "the reading's tables: eligibility, every item's codes with intervals, examples",
          args=("--day", DAY, "--version", "2"), writes=("records/summary_r1.json", "records/coded_r1.tsv"),
          after=("frame", "frame_v1"), memory_gb=1, hours=0.5, measured=f"{_PILOT}: 2 s, 0.02 GB"),
+    Step("agreement", ".agreement",
+         "the two readings compared item by item, the third reading, the headline three ways",
+         args=("--day", DAY, "--version", "2"),
+         writes=("records/agreement.json", "records/agreement_disagreements.tsv"),
+         after=("frame",), memory_gb=1, hours=0.5, measured=f"{_SECOND}: 1.4 s, 0.02 GB"),
+    Step("frame_sharper", ".sharper", "a sharper frame tried on the articles read: what it keeps, drops and would cost",
+         writes=("records/frame_sharper.json",), after=("agreement", "fulltext_fetch"), memory_gb=1, hours=0.5,
+         measured=f"{_SECOND}: 2 s, 0.03 GB"),
     Step("report", ".report", "the headline table and each joined article's losses and swaps",
          args=("--label", "{label}"), writes=("records/{label}/headline.tsv", "records/{label}/joins_summary.json"),
          after=("summary", "join"), package=True, memory_gb=1, hours=0.5,
@@ -74,6 +83,9 @@ INPUTS = {
                        "--from-readings`, `inputs` and `summary`",
     "reader_r1_frame_v1.jsonl": "the articles read under the frame's first version; read by `fulltext fetch "
                                 "--from-readings` and `summary`",
+    "reader_r2.jsonl": "the second reading of the same articles, blind to the first; read by `agreement` and `sharper`",
+    "third_reading.jsonl": "the third reading of every disagreement of the two readings; read by `agreement` and "
+                           "`sharper`",
 }
 
 ENVIRONMENTS = {}
@@ -86,7 +98,8 @@ HELPERS = {
 # The store of record (raw/: 0.43 GB of GEO files, 46 MB of full texts and searches) and the records, as measured.
 DISK_GB = 0.6
 
-PUBLISH = ("records/{label}/headline.tsv", "records/summary_r1.json", "records/coded_r1.tsv")
+PUBLISH = ("records/{label}/headline.tsv", "records/summary_r1.json", "records/coded_r1.tsv", "records/agreement.json",
+           "records/frame_sharper.json")
 
 SOURCES = [
     ("epmc/search/*", "Europe PMC's search service (counts and cursor pages)", "stored",

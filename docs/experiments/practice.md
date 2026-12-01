@@ -4,7 +4,7 @@ An analysis that joins single-cell datasets written at different annotation rele
 
 ## State
 
-Built and piloted: 36 eligible articles of 134 read once, on the frame's second version ([the pilot](#the-pilot)). The second reading and the full reading (about 300 eligible articles, each read twice) have not been made.
+Built and piloted: 134 articles of the frame's second version (and 4 read beside them) read twice, by two readers blind to each other's codes, with every disagreement read a third time ([the pilot](#the-pilot), [two readings](#two-readings)). The full reading (about 300 eligible articles, each read twice) has not been made.
 
 ## The frame
 
@@ -28,7 +28,7 @@ The codebook (`practice/codebook.md`) is the whole instruction a reader receives
 | `practice/codebook.md` | `d32dd4186a29591e818c2bc20ae5befb084628828ea19c098803caef402f465a` |
 | `practice/codes.tsv` | `f75a8c193ed5c90a4c7c1b2981933e1c826a4213edf72992d0b588baa6e4ebe5` |
 
-**Two independent readings** of every article, by readers who do not see each other's codes, are the full design: agreement per item by Cohen's kappa, disagreements resolved by a third reading and counted. The codebook is written for a reader who has only it and the stored full texts.
+**Two independent readings** of every article, by readers who do not see each other's codes, are the full design: agreement per item by Cohen's kappa, disagreements resolved by a third reading and counted ([two readings](#two-readings)). The codebook is written for a reader who has only it and the stored full texts.
 
 ## The store
 
@@ -93,6 +93,47 @@ Run on 2026-11-30, one reading (r1), IDTrack 0.1.3 (`ac7fd58`, label `git-ac7fd5
 
 A dash: a list does not write that kind of identifier. A list is one file of a series (its own, or its first sample's), dated by IDTrack; "absent from another list's release" is read from Ensembl's gene tables, never from IDTrack. These joins are the articles' inputs as deposited, not necessarily the matrices they used; only PMC10685511's rule (a join on the features files' names, implied by the tool) and PMC6345028's (a lookup in another reference's table, read in the code) are known.
 
+## Two readings
+
+The pilot's 138 articles were read a second time (r2, `practice/reader_r2.jsonl`) with the same codebook (sha256 above) and the same stored full texts, by a reader who saw neither the first reading nor its report. The second reader read every Methods subsection, the availability statements and the legends that list datasets in full (the reading packets' methods and availability sections, with the legends and tables taken from the JATS text), opened the linked code where item 2b asks it (11 articles), wrote the choices the codebook left open before or while reading (`practice/reader_r2_decisions.md`, each with the article that raised it), and sealed the file before the first reading was opened (sha256 `c9aa3244e552b90c106a28ef2995041e89fe396d9d95e7bb43bb5b2735a30d5c`). The package table is that file with two changes made after the seal and no code changed but these: four codes `other` written out as `other: <words>`, which `codes check` asks for, and, in the notes and two quotes, the references to the decisions pointed at `reader_r2_decisions.md` and the remarks on how each article's minutes were measured and on where a fetched file was kept left out. The second reading's minutes per article are the measured time of the part of the order an article was read in, shared among that part's articles; they are not comparable with the first reading's minutes, and the cost below rests on the first reading's.
+
+**Agreement** (`records/agreement.json`, keys under `items`; kappa with a percentile bootstrap interval over the articles, 2,000 resamples). Unit: an article read (n = 138) for eligibility, an article both readers find eligible (n = 34) for the items.
+
+| item | agree | Cohen's kappa (95 % interval) |
+| --- | --- | --- |
+| eligible or not | 129 of 138 (93 %) | 0.84 (0.73 to 0.94) |
+| eligibility code (seven codes) | 108 of 138 (78 %) | 0.69 (0.59 to 0.78) |
+| a matching rule stated or not | 33 of 34 (97 %) | 0.92 (0.72 to 1) |
+| the matching rule (the set of `match` codes) | 32 of 34 (94 %) | 0.86 (0.64 to 1) |
+| the rule where it can be told (with a tool's default and the code) | 26 of 34 (76 %) | 0.60 (0.36 to 0.81) |
+| the release stated | 29 of 34 (85 %) | 0.74 (0.53 to 0.94) |
+| genes not shared | 21 of 34 (62 %) | 0.52 (0.34 to 0.70) |
+| the loss reported | 30 of 34 (88 %) | 0.60 (0.18 to 0.91) |
+| an updater or conversion service named | 32 of 34 (94 %) | 0.72 (0 to 1) |
+| where the datasets came from (the set of `from` codes) | 22 of 34 (65 %) | 0.59 (0.40 to 0.76) |
+
+The readers agree on what the headline rests on (whether a rule is stated, which release is stated) and disagree most on what the codebook leaves to judgement: whether a tool's documented behaviour codes the genes not shared, which highly variable genes count as the join's features, and where a dataset "downloaded from GEO" came from. The rule where it can be told differs mostly because the second reader opened linked code the first did not (4 articles).
+
+**The third reading** (`practice/third_reading.jsonl`; `records/agreement_disagreements.tsv` holds every disagreement with both quotes and the decision). Each of the 77 disagreements (30 of eligibility, 47 of the items) was read again with both quotes and decided by the codebook: the first reader's code stands in 19, the second's in 57, neither in 1; the codebook does not decide 40 of them, and for each of these the table proposes the codebook's amended wording. The third reading was made by the second reader, so its verdicts lean to its own codes (57 of 76 that took a side); the headline below does not depend on them.
+
+**The headline three ways** (`records/agreement.json`, `headline.sample`; unit: an eligible article of the sample of 134; Wilson intervals at 95 %).
+
+| | first reading | second reading | after the third reading |
+| --- | --- | --- | --- |
+| eligible articles | 36 | 39 | 37 |
+| no matching rule stated | 27 (75 %, 59 to 86) | 30 (77 %, 62 to 87) | 28 (76 %, 60 to 87) |
+| no rule even with a tool's default and the linked code | 24 (67 %, 50 to 80) | 24 (62 %, 46 to 75) | 22 (59 %, 43 to 74) |
+| a release stated for every input | 2 (6 %, 2 to 18) | 2 (5 %, 1 to 17) | 2 (5 %, 2 to 18) |
+| the same among articles joining human or mouse data | 0 of 33 (0 to 10 %) | 0 of 35 (0 to 10 %) | 0 of 33 (0 to 10 %) |
+| a release stated for any input or the article's own processing | 7 (19 %, 10 to 35) | 6 (15 %, 7 to 30) | 6 (16 %, 8 to 31) |
+| nothing of release or assembly | 22 (61 %, 45 to 75) | 25 (64 %, 48 to 77) | 23 (62 %, 46 to 76) |
+| joined by symbol, where the rule can be told | 2 of 12 (17 %, 5 to 45) | 8 of 15 (53 %, 30 to 75) | 7 of 15 (47 %, 25 to 70) |
+| the loss reported with a number | 4 (11 %, 4 to 25) | 8 (21 %, 11 to 36) | 8 (22 %, 11 to 37) |
+
+The two releases stated for every input are of Arabidopsis and Drosophila data. The pilot's "rule not stated in 28" counts an article that states one rule and leaves another join unstated (`headline.*.not_stated_for_some_join`: 28, 31 and 29). Over every article read (138, `headline.every_article_read`) the shares move by at most one article.
+
+**A sharper frame** (`records/frame_sharper.json`). On the 138 articles read, with eligibility after the third reading (38 eligible), the condition that the Methods name an integration tool (`sharper.TOOLS`) keeps 30 of the 38 eligible articles (79 %, 64 to 89) and drops 71 of the 100 others (71 %); adding that the article holds an archive accession keeps the same 30 and drops 75 (75 %, 66 to 82), a precision of 30 of 55 (55 %, 42 to 67) against 28 % for the frame as read; requiring a GEO accession instead keeps 27 (71 %) and drops 77. The eligible articles each frame drops state no rule about as often as those it keeps (7 of 8 against 22 of 30 for the tool and accession), so the frame does not favour silent articles; it loses articles whose inputs were counted again from reads or reached through dbGaP or a portal. At the first reader's pace (a median of 4 minutes per eligible article and 2 per other), 300 eligible articles cost about 550 articles and 28 hours per reader under the tool and accession frame, against about 1,090 articles and 46 hours under the frame as read; reading whole Methods sections, as the second reading did, takes two to three times that (`full_methods_factor`). The conditions are applied to the stored texts; Europe PMC's own `METHODS` field and its mined accessions may select differently, and the frame's size per year under the new conditions has not been asked.
+
 ## Reproduce
 
 `idtrack-repro experiments submit practice` makes every step below ([Reproducing the paper](../reproduce.md)); its steps:
@@ -111,10 +152,12 @@ A dash: a list does not write that kind of identifier. A list is one file of a s
 | dating | each input list dated by IDTrack | `python -m idtrack_reproducibility.experiments.survey.dating --readings {root}/records/input_readings.jsonl --out {root}/records/{label}/input_datings_{organism}.jsonl --graph {organism}={graph} --organisms {organism}` (per organism: homo_sapiens, mus_musculus) | `records/{label}/input_datings_{organism}.jsonl` | `inputs_read` | 1, 4 GB, 0.5 h | IDTrack |
 | join | each article's lists joined by symbol and by gene id, losses and swaps by Ensembl's tables | `python -m idtrack_reproducibility.experiments.practice.inputs join --label {label} --last-release 115 --datings {root}/records/{label}/input_datings_homo_sapiens.jsonl --datings {root}/records/{label}/input_datings_mus_musculus.jsonl` | `records/{label}/joins.jsonl` | `dating` | 1, 7 GB, 0.5 h | IDTrack |
 | summary | the reading's tables: eligibility, every item's codes with intervals, examples | `python -m idtrack_reproducibility.experiments.practice.summary --day 2026-11-30 --version 2` | `records/summary_r1.json`, `records/coded_r1.tsv` | `frame`, `frame_v1` | 1, 1 GB, 0.5 h |  |
+| agreement | the two readings compared item by item, the third reading, the headline three ways | `python -m idtrack_reproducibility.experiments.practice.agreement --day 2026-11-30 --version 2` | `records/agreement.json`, `records/agreement_disagreements.tsv` | `frame` | 1, 1 GB, 0.5 h |  |
+| frame_sharper | a sharper frame tried on the articles read: what it keeps, drops and would cost | `python -m idtrack_reproducibility.experiments.practice.sharper` | `records/frame_sharper.json` | `agreement`, `fulltext_fetch` | 1, 1 GB, 0.5 h |  |
 | report | the headline table and each joined article's losses and swaps | `python -m idtrack_reproducibility.experiments.practice.report --label {label}` | `records/{label}/headline.tsv`, `records/{label}/joins_summary.json` | `summary`, `join` | 1, 1 GB, 0.5 h | IDTrack |
 <!-- end of steps -->
 
-Two tables of the package are inputs read by hand from the stored texts, made by no step: `reader_r1.jsonl` (the first reading of the frame's second version) and `reader_r1_frame_v1.jsonl` (the articles read under the first version). Europe PMC's search pages and full texts are answers of their day: they come from the deposited store (`IDTRACK_REPRO_RAW_MIRROR`). The headline tables (`PUBLISH` in `steps.py`) are those to compare with a new run.
+Four tables of the package are inputs read by hand from the stored texts, made by no step: `reader_r1.jsonl` (the first reading of the frame's second version), `reader_r1_frame_v1.jsonl` (the articles read under the first version), `reader_r2.jsonl` (the second reading, blind to the first) and `third_reading.jsonl` (the third reading of their disagreements). Europe PMC's search pages and full texts are answers of their day: they come from the deposited store (`IDTRACK_REPRO_RAW_MIRROR`). The headline tables (`PUBLISH` in `steps.py`) are those to compare with a new run.
 
 ## Known limitations
 
@@ -122,6 +165,7 @@ Two tables of the package are inputs read by hand from the stored texts, made by
 - Open access only: articles of journals without an open licence are not in the frame.
 - Only GEO series' lists are reached as inputs; data from portals, ArrayExpress, or reads counted again are coded but not joined.
 - The frame's precision is low (27 % in the second version; 4 of 26 in 2025 and 3 of 26 in 2026): 38 eligible articles a year read from these orders means about 1,100 articles read, 2019 giving at most 4 (its stratum holds 14).
-- The pilot's coding is one reading; its agreement with a second has not been measured.
+- The third reading of the pilot's disagreements was made by one of the two readers; the decisions that move a headline number are those on the eligibility of nine articles, one stated rule, three releases, four losses and eight rules told from the code, and the shares of the matching rule not stated and of the releases stated are within three articles of each other by either reader alone.
+- The codebook leaves 40 of the 77 disagreements undecided; `third_reading.jsonl` proposes the amended wording for each, which a full reading would adopt as the codebook's next version.
 - A list is one file per series; an article may have used other files of the series (a full matrix, another sample).
 - The dating of an input is the dating of one list (the series' own, or its first sample's); samples of one series at two releases are not seen.

@@ -4,10 +4,12 @@ import json
 
 import pytest
 
+from idtrack_reproducibility.experiments.practice import agreement as AG
 from idtrack_reproducibility.experiments.practice import codes as C
 from idtrack_reproducibility.experiments.practice import frame as FR
 from idtrack_reproducibility.experiments.practice import fulltext as FT
 from idtrack_reproducibility.experiments.practice import joins as J
+from idtrack_reproducibility.experiments.practice import sharper as SH
 from idtrack_reproducibility.experiments.practice import store as S
 from idtrack_reproducibility.experiments.practice import summary as SM
 from idtrack_reproducibility.families.g import client as K
@@ -233,8 +235,92 @@ def test_the_examples_rule_takes_the_first_in_the_order_of_reading():
 
 
 def test_the_package_readings_pass_the_codebook():
-    for path in (S.READINGS, S.READINGS_V1):
+    for path in (S.READINGS, S.READINGS_V1, AG.SECOND):
         with open(path) as fh:
             for line in fh:
                 r = json.loads(line)
                 assert C.faults(r) == [], (r["pmcid"], C.faults(r))
+
+
+# ---------------------------------------------------------------------------------------------------------- agreement
+
+def test_kappa_is_one_for_identical_codes_and_zero_at_chance():
+    assert AG.kappa([("a", "a"), ("b", "b"), ("a", "a")]) == 1
+    assert AG.kappa([("a", "a"), ("a", "b"), ("b", "a"), ("b", "b")]) == 0
+    assert AG.kappa([("a", "a"), ("a", "a")]) is None  # one code only: chance agreement is total
+    d = AG.agreement([("a", "a"), ("b", "b"), ("a", "b"), ("b", "b")], boot=200)
+    assert d["agree"]["k"] == 3 and d["kappa"] == 0.5 and d["kappa_lo"] <= 0.5 <= d["kappa_hi"]
+
+
+def test_the_rule_where_it_can_be_told_reads_the_code_then_the_tools_default():
+    r = good_reading(match=["not_stated"], code_match="symbol", match_implied="gene_id")
+    assert AG.told(r) == ("symbol",)
+    assert AG.told(good_reading(match=["not_stated"], match_implied="gene_id")) == ("gene_id",)
+    assert AG.told(good_reading(match=["recount", "not_stated"], code_match="not_read")) == ("not_stated", "recount")
+
+
+def test_disagreements_are_eligibility_over_all_and_items_over_the_eligible_of_both():
+    a = {"P1": good_reading(pmcid="P1"), "P2": good_reading(pmcid="P2", eligibility="one_dataset")}
+    b = {"P1": good_reading(pmcid="P1", release_stated="assembly_only"),
+         "P2": good_reading(pmcid="P2", eligibility="no_join")}
+    assert AG.disagreements(a, b, ["P1"]) == [("P2", "eligibility"), ("P1", "release_stated")]
+
+
+def test_the_reading_after_the_third_takes_the_decision_or_the_agreed_code():
+    a = {"P1": good_reading(pmcid="P1"), "P2": good_reading(pmcid="P2", eligibility="one_dataset"),
+         "P3": good_reading(pmcid="P3", eligibility="no_join")}
+    b = {"P1": good_reading(pmcid="P1", release_stated="assembly_only", unshared="not_stated"),
+         "P2": good_reading(pmcid="P2", match=["recount"]),
+         "P3": good_reading(pmcid="P3", eligibility="one_dataset")}
+    third = {("P1", "release_stated"): dict(decision="r2"), ("P1", "unshared"): dict(decision="r1"),
+             ("P2", "eligibility"): dict(decision="r2"),
+             ("P3", "eligibility"): dict(decision="neither", value="not_single_cell_rna")}
+    after = AG.decided(a, b, third)
+    assert after["P1"]["release_stated"] == "assembly_only" and after["P1"]["unshared"] == "intersection"
+    assert after["P2"]["match"] == ["recount"]  # eligible by the second reader only: its codes
+    assert after["P3"] == dict(pmcid="P3", eligibility="not_single_cell_rna")
+    with pytest.raises(ValueError):
+        AG.decided(a, b, {})
+
+
+def test_the_headline_counts_eligible_articles_of_the_sample_only():
+    rs = {"P1": good_reading(pmcid="P1", match=["not_stated"], release_stated="none"),
+          "P2": good_reading(pmcid="P2", match=["recount"], release_stated="all_inputs", loss_reported="count"),
+          "P3": good_reading(pmcid="P3", eligibility="one_dataset"),
+          "P4": good_reading(pmcid="P4", match=["not_stated"])}
+    h = AG.headline(rs, ["P1", "P2", "P3"])
+    assert h["eligible"] == 2 and h["not_stated"]["k"] == 1 and h["release_every_input"]["k"] == 1
+    assert h["release_every_input_human_mouse"]["n"] == 2 and h["loss_with_a_number"]["k"] == 1
+    assert h["symbol_where_told"] == SM.share(0, 1)
+
+
+def test_the_package_third_reading_decides_exactly_the_disagreements():
+    first = {r["pmcid"]: r for r in map(json.loads, open(S.READINGS))}
+    second = {r["pmcid"]: r for r in map(json.loads, open(AG.SECOND))}
+    third = {(r["pmcid"], r["item"]): r for r in map(json.loads, open(AG.THIRD))}
+    both = [p for p in first if AG.eligible(first[p]) and AG.eligible(second[p])]
+    assert set(AG.disagreements(first, second, both)) == set(third)
+    for d in third.values():
+        assert d["decision"] in ("r1", "r2", "neither") and d["sure"] in ("high", "medium", "low")
+        assert d["codebook_decides"] in ("yes", "no") and d["why"]
+        assert d["codebook_decides"] == "yes" or d.get("amend")
+    AG.decided(first, second, third)
+
+
+# ---------------------------------------------------------------------------------------------------------- sharper
+
+def test_the_sharper_frame_reads_tools_in_methods_and_accessions_anywhere():
+    xml = (b"<article><front><article-meta><title-group><article-title>T</article-title></title-group></article-meta>"
+           b"</front><body><sec><title>Methods</title><p>Datasets were integrated with Harmony.</p></sec>"
+           b"<sec><title>Results</title><p>See GSE123456.</p></sec></body></article>")
+    assert SH.conditions(xml) == (True, True, True)
+    xml2 = xml.replace(b"Harmony", b"care").replace(b"GSE123456", b"E-MTAB-1234")
+    assert SH.conditions(xml2) == (False, False, True)
+    rows = [dict(pmcid="A", eligible=True, not_stated=True, tool=True, geo=True),
+            dict(pmcid="B", eligible=True, not_stated=False, tool=False, geo=True),
+            dict(pmcid="C", eligible=False, not_stated=False, tool=False, geo=True)]
+    m = SH.measure(rows, ("tool",))
+    assert m["kept"] == 1 and m["eligible_kept"]["k"] == 1 and m["others_dropped"]["k"] == 1
+    assert m["dropped_eligible"] == ["B"] and m["precision"]["share"] == 1
+    c = SH.cost(0.5, 4, 2)
+    assert c["100"]["articles"] == 200 and c["100"]["hours_per_reader_at_pilot_pace"] == round((400 + 200) / 60, 1)
