@@ -26,3 +26,6 @@ DISK_GB = 0.01
 SOURCES = [
     ("papers/*", "the study's article page and supplementary tables", "exact", "a published supplement"),
 ]
+
+# the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
+PUBLISH = ["scores/{label}/pqtl/calls.tsv"]

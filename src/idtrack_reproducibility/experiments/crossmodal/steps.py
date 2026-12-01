@@ -26,9 +26,9 @@ STEPS = [s for p in _PARTS for s in p.STEPS] + [
          writes=tuple(f"scores/{{label}}/{t}/{f}" for f in (
              "lines.tsv.gz", "rates.tsv", "paired.tsv", "graph_only.tsv", "coalesced_only.tsv",
              "graph_only_summary.tsv", "withdrawn.tsv", "denominator.tsv", "cases.tsv")),
-         after=("answers", f"{t}_routes", f"{t}_units"), package=True, memory_gb=4, hours=0.5,
-         measured="the pilot's runs of 2026-12-01 (job idtrack_ms_crossmodal_legacy_score 44139302, the largest: 97 s, "
-         "2.7 GB; the others under 2 min and 2 GB)")
+         after=("answers", f"{t}_routes", f"{t}_units"), package=True, memory_gb=6, hours=0.5,
+         measured="the pilot's runs of 2026-12-01 (job idtrack_ms_crossmodal_network_score 44139547, the largest: 10 min, "
+         "4.5 GB; the others under 5 min and 3 GB)")
     for t in T.TASKS
 ] + [
     Step("report", ".report", "the tables a reader sees, per task and across tasks", args=("{label}",),
@@ -43,6 +43,11 @@ PUBLISH = ["scores/{label}/summary.txt", "scores/{label}/rates.tsv", "scores/{la
            "scores/{label}/graph_only_summary.tsv", "scores/{label}/withdrawn.tsv", "scores/{label}/denominator.tsv",
            "scores/{label}/cases.tsv", "scores/{label}/dating.tsv"] + [
     x for p in _PARTS for x in getattr(p, "PUBLISH", [])]
+
+# modules with a `__main__` that no step runs: the store's import of a file fetched before, and the proteomes'
+# import of the trials' fetched files with their recorded addresses, times and checksums
+HELPERS = {"store": "by hand: a file fetched before taken into the store (`store import`)",
+           "proteomes.trials": "by hand, once: the earlier trials' fetched files of the protein tasks taken into the store"}
 
 ENVIRONMENTS = {k: v for p in _PARTS for k, v in getattr(p, "ENVIRONMENTS", {}).items()}
 

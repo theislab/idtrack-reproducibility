@@ -40,3 +40,6 @@ SOURCES = [
     ("ensembl/*", "Ensembl's translations of a release and their CHECKSUMS", "exact", "an archived release"),
     ("*.failed-*", "a response that was not a 200, kept", "stored", "a failure of one day"),
 ]
+
+# the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
+PUBLISH = ["scores/{label}/network/dating.tsv", "scores/{label}/network/edges.tsv"]
