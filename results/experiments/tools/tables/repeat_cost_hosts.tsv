@@ -1,0 +1,8 @@
+host	wall_hours
+bridgedb	0.2
+ensembl_biomart	0.33
+ensembl_rest	25.51
+gprofiler	0.18
+hgnc	4.74
+mygene	0.18
+uniprot	0.25

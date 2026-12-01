@@ -1,0 +1,7 @@
+migration	organism	listed	renamed	removed	reference_difference	listed_not_in_difference	difference_not_listed	old_reference	new_reference
+schema_5_0	homo_sapiens	147	11	136	147	0	0	60664	62754
+schema_5_0	mus_musculus	135	0	135	135	0	0	55416	56941
+schema_7_0	homo_sapiens	1237	3	1234	1237	0	0	62754	78894
+schema_7_0	mus_musculus	549	1	548	549	0	0	56941	78317
+schema_7_0	drosophila_melanogaster	42	10	32					
+schema_7_0	rattus_norvegicus	7306	0	7306					

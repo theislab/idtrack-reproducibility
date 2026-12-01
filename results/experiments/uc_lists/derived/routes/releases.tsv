@@ -1,0 +1,69 @@
+content	organism	series	fold	r_star	annotation_right	band	before	after	hand	hand_count	count_at_r_star	deposit_date	t2_source
+0ed87405088e0ee4c23b2325ded7fdff51b7b210b7bad74a97b412c6a70ff0ab	homo_sapiens	GSE309239	open	110	gencode	110	109	111	110	25619	25619	2025-12-18	hgnc_2025-12-05_before
+1d2144b6fee7e9147b454d002474aef36574597047c9c098369871d5484d1358	homo_sapiens	GSE216999	open		ensembl				95	20173		2024-02-29	hgnc_2024-02-01_before
+1f4f565f3342d32daf6c3e70370486f4953f461433e447d2f55f42cec0cdac3e	homo_sapiens	GSE274778	sealed	108	ensembl	108	107	109	108	14003	14003	2024-11-06	hgnc_2024-10-01_before
+361a1f80d537992e240f0a666766123b3ee11c043308b0e790ff5b8fea13f006	homo_sapiens	GSE313791	open	113	gencode	113	112	114	113	26527	26527	2025-12-25	hgnc_2025-12-05_before
+58fbe084b752bacfeeb64ab48158ab75e5cf25a3c9d9347037f10aca7b6000cc	homo_sapiens	GSE313791	open	113	gencode	113	112	114	113	27072	27072	2025-12-25	hgnc_2025-12-05_before
+86a0363f746a713151d02a9b9b4a97219c4278043f567d68fed56dee921b468e	homo_sapiens	GSE251912 GSE298194	sealed	98	gencode	98	97	99	98	24194	24194	2024-01-15	hgnc_2024-01-01_before
+8844cb25259b739c35c5c32cd07e5e52b0a4088cce0d5ff1f40268d7cb8b7e98	homo_sapiens	GSE313894	sealed	98	gencode	98	97	99	98	24194	24194	2025-12-17	hgnc_2025-12-05_before
+b1c42f436eac4bdc8180c2498890e970740453db46166d7581bc480625db091d	homo_sapiens	GSE313791	open	113	gencode	113	112	114	113	26498	26498	2025-12-25	hgnc_2025-12-05_before
+b2e54c05d529e31249957d790d430e95019dc6e4d8038a19bb22823de0459ff6	homo_sapiens	GSE313791	open	113	gencode	113	112	114	113	26920	26920	2025-12-25	hgnc_2025-12-05_before
+b90eee020221e331552b18dc833d53a7e6843686177262df6dcca051451310ad	homo_sapiens	GSE320434	sealed		ensembl				98	21942		2026-11-11	hgnc_2026-10-06_before
+c716191b4867ac3b8ed5551556ff366f8b4be02184f0a9027a8254f1e2a75c77	homo_sapiens	GSE313791	open	113	gencode	113	112	114	113	27170	27170	2025-12-25	hgnc_2025-12-05_before
+c935389d8e15d4861e21c4c6e589c918369e756abe8af040ec8d9303be4a8f9a	homo_sapiens	GSE313791	open	113	gencode	113	112	114	113	26401	26401	2025-12-25	hgnc_2025-12-05_before
+cdd1045b6b8ee26baa4645195bec815e554a182206c1bc2c08c8ef62995b2437	homo_sapiens	GSE220974	open	98	gencode	98	97	99	98	18056	18056	2024-03-14	hgnc_2024-03-01_before
+cdf07d5c0d709c48ef61c5455e9777cfa58d60d18d14a3e02c2c49447b7651ad	homo_sapiens	GSE135893	sealed	84	ensembl	84	83	85	84	22614	22614	2019-09-05	hgnc_2020-07-01_after
+db38a8fe83a4606bbdf1857f02aa5336829788927dc14401c7b09f93c32562c1	homo_sapiens	GSE221493	sealed		ensembl				98	24383		2024-07-22	hgnc_2024-07-02_before
+8778dd78085086be6dcafa8334f95f7cf76b25526e8ef2b63186db5127a1492c	homo_sapiens	pbmc3k_whole	open	75	ensembl	75	74	76	75	21223	21223		hgnc_current
+13e5561ba2c896f2cfba87740b410f03ce6531d04531e4a55dff7e97afbb17a7	homo_sapiens	pbmc3k_detected	open	75	ensembl	75	74	76	75	12445	12445		hgnc_current
+b54fecedc2e27ef20b78c65fa34690246710c8ef56de5aabb2dd73a6aaaa9c71	homo_sapiens	pbmc3k_variable	open	75	ensembl	74 75	73	76	75	1992	1992		hgnc_current
+dc6d6cb7e9cc18f6ce327daf4590211ff5fa0fea9a98f57e061eebee7e167d52	homo_sapiens	pbmc3k_random	open	75	ensembl	75	74	76	75	1311	1311		hgnc_current
+920b9e836ae82aeabe5b95932ac8a7795c6f03decff45381749e1e3cdad1f1fa	homo_sapiens	pbmc4k_whole	open	84	ensembl	84	83	85	84	22614	22614		hgnc_current
+36f07870734c89a03d1e9de9220d7516169409452aad62789ecbff288c4cd3f0	homo_sapiens	pbmc4k_detected	open	84	ensembl	84	83	85	84	14421	14421		hgnc_current
+90f9d1f5b861c5c26a1a30f941fe6e7d993f9d9a2d09bdd93820d3abcdb139ba	homo_sapiens	pbmc4k_variable	open	84	ensembl	84	83	85	84	1992	1992		hgnc_current
+4282dd9cba6ed362da66dcbd48083d62d4d257a5fba4ac0f8a97efaf4802b54d	homo_sapiens	pbmc4k_random	open	84	ensembl	84	83	85	84	1359	1359		hgnc_current
+25e7f409a7b4b7da99c7368e5b357d353618791c5b2eaa1fc7074b2979af9f21	homo_sapiens	pbmc_1k_v3_whole	sealed	93	ensembl	93	92	94	93	23494	23494		hgnc_current
+361becbf7cde6b565ff0387c0f64f0e4cffb2fbddc36b2fa32956ec709c4f54c	homo_sapiens	pbmc_1k_v3_detected	sealed	93	ensembl	93	92	94	93	13646	13646		hgnc_current
+41bd01b26a401aff955e4f0a3dee1afa5e287ca4e7d194a6ca2043202f86ef18	homo_sapiens	pbmc_1k_v3_variable	sealed	93	ensembl	93	92	94	93	1991	1991		hgnc_current
+bf450229f69bb9c6f0269b5bad644e6aa0cc8ad46c8c83355b80fcb1ff3e388d	homo_sapiens	pbmc_1k_v3_random	sealed	93	ensembl	93	92	94	93	1415	1415		hgnc_current
+dd4b9d9c307903088f3f9b5231a5f72e5a79d8a02ecb3557bb6b9434597dfda2	homo_sapiens	pbmc500_whole	sealed	98	gencode	98	97	99	98	24194	24194		hgnc_current
+30673c9686d3e44ebab6efecb7a61ce6ba372b21d0d249e80020dfce2d61bcd3	homo_sapiens	pbmc500_detected	sealed	98	gencode	98	97	99	98	13495	13495		hgnc_current
+0f1621b7779474910ef8f9dd6b0b71e1c49c79c7acd0d362e93a9bf7de1d3859	homo_sapiens	pbmc500_variable	sealed	98	gencode	98	97	99	98	1991	1991		hgnc_current
+d0dbb2e5fbbaa31cd4f1a0b8f744f7e5e9f1c75d31dc795b1a511af59630f85d	homo_sapiens	pbmc500_random	sealed	98	gencode	98	97	99	98	1340	1340		hgnc_current
+1315a849ef794ab6d5792a55c20f8e501ebe884de89ec45d5ae107a965242a06	homo_sapiens	lincs_l1000_gene_info	sealed		ensembl				84	12299			hgnc_current
+00651ff34803574ef9e511071be5aadea6552e4a069c7e2a8077883ecb474db0	mus_musculus	GSE275123	open	81	ensembl	81	80	82	81	14365	14365	2024-08-30	mgi_current
+1202fa6569e35391530bd029864336ea60bbd77a0a38c19dcadc4936daddf687	mus_musculus	GSE293436	open	98	gencode	98	97	99	98	25634	25634	2025-06-18	mgi_current
+1211669ba4ec9c51d6926e9e9f94364acc771f8aa0916459fde3003e428d79fa	mus_musculus	GSE165003	sealed	84	ensembl	84	83	85	84	22560	22560	2021-08-04	mgi_current
+12bc0dab2d5b5730fd47b4de5a9d06a57938652484bf79415e9cc264b60eaea6	mus_musculus	GSE295427	sealed	114	gencode	114	113	115	113	26613	26608	2026-03-17	mgi_current
+24694e1cb41bddb93f96952a895a88def6f983e883d3af6123349bfb7c0a261f	mus_musculus	GSE276735	open	98	gencode	98	97	99	98	21717	21717	2024-11-27	mgi_current
+25c1118db1aede4cbab49f45975edcb17a02a5efbcd5624ae56751c454b3a088	mus_musculus	GSE330985 GSE347935	open	100	gencode	100 101 102	99	103	102	55115	55115	2026-05-19	mgi_current
+26df0f9164ef912ed48772af6fb9972c9777f98e6e61310b0e57671d3168c36d	mus_musculus	GSE279254	sealed	98	gencode	98	97	99	98	27530	27530	2025-01-17	mgi_current
+3704e19e60073043cdb54960e2fce436cd79a1b6ecba456e90847a474852fcef	mus_musculus	GSE211701	open	93	ensembl	93	92	94	93	30606	30606	2022-10-16	mgi_current
+4252e778910f5fe1520fa8f816b70839a6da489ba6c65f95b412e38be886ffa4	mus_musculus	GSE293436	open	98	gencode	98	97	99	98	25603	25603	2025-06-18	mgi_current
+50295a85e8ada7ad6882b2ef4b6dcef7861bf858d0cd73125d1aa24db706ed8c	mus_musculus	GSE152285	sealed		ensembl				90	18945		2022-01-23	mgi_current
+5a80a23b9d078b76349928fc7b2c2bf1f50439897e1309ecfa56ee18b80dc262	mus_musculus	GSE300978	open		ensembl				108	26557		2025-07-14	mgi_current
+693fae1e7ba47e48bc858a932e43db577db0d0e135da61d8234eb155bb5021da	mus_musculus	GSE202783	open		ensembl				98	16695		2022-12-20	mgi_current
+6998e5630cb10b7bf35a711af126a3c96a7f8379d3e6249e17d9f81bc7cb7820	mus_musculus	GSE293436	open	98	gencode	98	97	99	98	25184	25184	2025-06-18	mgi_current
+6a0f79788f0ffa4afe7b737d5ddb95a5222dc70fca0f0f0fa1c827fac4045734	mus_musculus	GSE278332	open		ensembl				103	52369		2025-05-16	mgi_current
+6d71a3f124ded95f314249de2f1e3cacf4e5b969a2c9d374e215481d812641f8	mus_musculus	GSE293436	open	98	gencode	98	97	99	98	25147	25147	2025-06-18	mgi_current
+6f809c4e86bc2443d02d6f75b165a1d2b3101d9fcd5b71f7330f99b8e3a8c1c2	mus_musculus	GSE195887	open	92	ensembl	92	91	93	92	17842	17842	2023-08-09	mgi_current
+70e69f4b133e4399344fbb46393050164dc411dab499304ebadc6317e7f97ab7	mus_musculus	GSE293436	open	98	gencode	98	97	99	98	25005	25005	2025-06-18	mgi_current
+73cbf2abbf7d13b82e6ef47f10ae2bb5c0ed6196614a8d00d96e764113144b35	mus_musculus	GSE300978	open		ensembl				108	26060		2025-07-14	mgi_current
+88c994ffdda66e155539a1e397124351e13454b77f792fb3fb674a3a032bc89a	mus_musculus	GSE293436	open	98	gencode	98	97	99	98	25033	25033	2025-06-18	mgi_current
+8fea77369500b9faaf365908e3ba61fc259cffa2f6dae3069b69d72cf47319be	mus_musculus	GSE295427	sealed	114	gencode	114	113	115	113	26878	26873	2026-03-17	mgi_current
+aa0af926f6673db4cf8c810b7ab71e3c96f7a40ae7262213b24002f6ec2c5853	mus_musculus	GSE293436	open	98	gencode	98	97	99	98	25569	25569	2025-06-18	mgi_current
+b409c222d0bac70ca60bb89999b094365de91b0ed160cb432215eda96a06e048	mus_musculus	GSE299884	sealed	98	gencode	98	97	99	98	20442	20442	2026-08-17	mgi_current
+c26453e82ded61fe8eec849b90d414d202be2772f7c015286a39b84b0d2a7ba9	mus_musculus	GSE180964	open		ensembl				98	29433		2021-07-29	mgi_current
+c7c2b914d6fc15cd66e0c5a1ee4c89295b3d87cd41cd8e3d3fab7ea56c3f8e37	mus_musculus	GSE295427	sealed	114	gencode	114	113	115	113	27097	27092	2026-03-17	mgi_current
+d889cb910aa013048a3af0be090fd5beb76161298996d9ab7763aad4dc8abbdd	mus_musculus	GSE300978	open		ensembl				108	25391		2025-07-14	mgi_current
+d9fdd4cece9ce773a26a8ea196afbbbff5a8b9245f269eaf70f678eeae1e643b	mus_musculus	GSE227088	sealed	100	gencode	100 101 102	99	103	102	23701	23701	2023-03-12	mgi_current
+e694f24f5b9c0f6114f8f7626d8f33201daf0c82d0245db55961689b0a92281c	mus_musculus	GSE293436	open	98	gencode	98	97	99	98	25368	25368	2025-06-18	mgi_current
+f31369b12e92ba31c211440b55d3e601581462dbadd7915a4e0d7a2063896bd8	mus_musculus	GSE163837	open	84	ensembl	84	83	85	84	28216	28216	2023-06-05	mgi_current
+403776a42aec61b6c9524010877f0ac66ff94d3d127c1f15b991e8ea57e5fe99	mus_musculus	neurons_900_whole	sealed	84	ensembl	84	83	85	84	27524	27524		mgi_current
+088754031e4b08751b007a7b9ce83a6f5c45f19aadb7e33b6bc7c7863a77cee0	mus_musculus	neurons_900_detected	sealed	84	ensembl	84	83	85	84	14105	14105		mgi_current
+840bbb1906131a958a13def0081dbf63c2e0b86dc2ed60d3ec86df1ba17fb364	mus_musculus	neurons_900_variable	sealed	84	ensembl	84	83	85	84	2000	2000		mgi_current
+f023d788373cedeb62a17d171fa503ed208f8bf60b9e862fa76bce2a0e213651	mus_musculus	neurons_900_random	sealed	84	ensembl	84	83	85	84	1971	1971		mgi_current
+1e6ec151727b84d16f2db100c7fca97fe136e5bccb630fa89cd1beee0da765e2	mus_musculus	heart_1k_v3_whole	open	93	ensembl	93	92	94	93	30606	30606		mgi_current
+51ba944c3ed43b75fc2d8410b4aa7073606f556399e7256a72fba973b3d9c503	mus_musculus	heart_1k_v3_detected	open	93	ensembl	93	92	94	93	16554	16554		mgi_current
+f8b5964989d050e0107d0371ccaca116f5bab3bea99759db736ec26d9dc69ec7	mus_musculus	heart_1k_v3_variable	open	93	ensembl	93	92	94	93	1998	1998		mgi_current
+55e0c9f07ef627cf353451172faff7ed3845632e69f3c33114a42aaa86777b7c	mus_musculus	heart_1k_v3_random	open	93	ensembl	93	92	94	93	1967	1967		mgi_current

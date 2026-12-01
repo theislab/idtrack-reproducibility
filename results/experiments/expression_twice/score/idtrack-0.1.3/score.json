@@ -1,0 +1,39 @@
+{
+ "threshold": 0.70216965675354,
+ "rows_old": 56200,
+ "evaluable_old": 35394,
+ "folds": {
+  "open": 17782,
+  "sealed": 17612
+ },
+ "strata": {
+  "absent": {
+   "rows": 941,
+   "evaluable": 642,
+   "one": 134,
+   "several": 28,
+   "none": 480
+  },
+  "renamed": {
+   "rows": 19518,
+   "evaluable": 10913,
+   "one": 9535,
+   "several": 742,
+   "none": 636
+  },
+  "new_version": {
+   "rows": 19431,
+   "evaluable": 18622,
+   "one": 11621,
+   "several": 6702,
+   "none": 299
+  },
+  "unchanged": {
+   "rows": 16310,
+   "evaluable": 5217,
+   "one": 4577,
+   "several": 545,
+   "none": 95
+  }
+ }
+}

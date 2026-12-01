@@ -1,0 +1,36 @@
+collection	check	n	k	note	share
+cc_genes_2016	agrees_with_committee_today	97	97		1
+cc_genes_2016	symbol_given_to_its_gene_after_the_entry_date	0	0	k: the identifier names the gene that holds the symbol today	
+cc_genes_2016	symbol_changed_owner_after_2020-07 (entries before 2020-07)	0	0	k: the identifier names the symbol's gene of today; names the symbol's gene of 2020-07: 0	
+cc_genes_updated_2019	agrees_with_committee_today	97	94		0.969072
+cc_genes_updated_2019	symbol_given_to_its_gene_after_the_entry_date	0	0	k: the identifier names the gene that holds the symbol today	
+cc_genes_updated_2019	symbol_changed_owner_after_2020-07 (entries before 2020-07)	0	0	k: the identifier names the symbol's gene of today; names the symbol's gene of 2020-07: 0	
+cellmarker2	agrees_with_committee_today	144130	143683		0.996899
+cellmarker2	symbol_given_to_its_gene_after_the_entry_date	33	33	k: the identifier names the gene that holds the symbol today	1
+cellmarker2	symbol_changed_owner_after_2020-07 (entries before 2020-07)	0	0	k: the identifier names the symbol's gene of today; names the symbol's gene of 2020-07: 0	
+msigdb_2026.2.Hs	agrees_with_committee_today	41768	41768		1
+msigdb_2026.2.Hs	symbol_given_to_its_gene_after_the_entry_date	0	0	k: the identifier names the gene that holds the symbol today	
+msigdb_2026.2.Hs	symbol_changed_owner_after_2020-07 (entries before 2020-07)	0	0	k: the identifier names the symbol's gene of today; names the symbol's gene of 2020-07: 0	
+msigdb_6.0	agrees_with_committee_today	25347	25297		0.998027
+msigdb_6.0	symbol_given_to_its_gene_after_the_entry_date	26	26	k: the identifier names the gene that holds the symbol today	1
+msigdb_6.0	symbol_changed_owner_after_2020-07 (entries before 2020-07)	0	0	k: the identifier names the symbol's gene of today; names the symbol's gene of 2020-07: 0	
+panglaodb	agrees_with_committee_today	4341	4341		1
+panglaodb	symbol_given_to_its_gene_after_the_entry_date	0	0	k: the identifier names the gene that holds the symbol today	
+panglaodb	symbol_changed_owner_after_2020-07 (entries before 2020-07)	0	0	k: the identifier names the symbol's gene of today; names the symbol's gene of 2020-07: 0	
+signature_gene70	agrees_with_committee_today	52	52		1
+signature_gene70	symbol_given_to_its_gene_after_the_entry_date	2	2	k: the identifier names the gene that holds the symbol today	1
+signature_gene70	symbol_changed_owner_after_2020-07 (entries before 2020-07)	0	0	k: the identifier names the symbol's gene of today; names the symbol's gene of 2020-07: 0	
+signature_oncotypedx	agrees_with_committee_today	21	21		1
+signature_oncotypedx	symbol_given_to_its_gene_after_the_entry_date	1	1	k: the identifier names the gene that holds the symbol today	1
+signature_oncotypedx	symbol_changed_owner_after_2020-07 (entries before 2020-07)	0	0	k: the identifier names the symbol's gene of today; names the symbol's gene of 2020-07: 0	
+signature_pam50	agrees_with_committee_today	50	50		1
+signature_pam50	symbol_given_to_its_gene_after_the_entry_date	0	0	k: the identifier names the gene that holds the symbol today	
+signature_pam50	symbol_changed_owner_after_2020-07 (entries before 2020-07)	0	0	k: the identifier names the symbol's gene of today; names the symbol's gene of 2020-07: 0	
+cellmarker2	marker_differs_from_symbol: id is the gene of CellMarker's symbol	3271	2974		0.909202
+cellmarker2	marker_differs_from_symbol: id is the gene the marker names today	3271	1		0.000305717
+cellmarker2	two_sources_agree (NCBI id and UniProt), class another_gene	29	14	dropped by the rule: 15 (no UniProt: 14)	0.482759
+cellmarker2	two_sources_agree (NCBI id and UniProt), class current	134292	114366	dropped by the rule: 19926 (no UniProt: 19735)	0.851622
+cellmarker2	two_sources_agree (NCBI id and UniProt), class renamed_other	125	86	dropped by the rule: 39 (no UniProt: 6)	0.688
+cellmarker2	two_sources_agree (NCBI id and UniProt), class renamed_shared	355	347	dropped by the rule: 8 (no UniProt: 8)	0.977465
+cellmarker2	two_sources_agree (NCBI id and UniProt), class renamed_unique	9329	7309	dropped by the rule: 2020 (no UniProt: 1999)	0.783471
+cellmarker2	two_sources_agree (NCBI id and UniProt), class renamed_unrecorded	353	246	dropped by the rule: 107 (no UniProt: 107)	0.696884

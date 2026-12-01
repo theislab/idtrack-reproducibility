@@ -1,0 +1,10 @@
+tool	host	requests	seconds_measured	interval	wall_hours	gb	sample_requests
+biomart	ensembl_biomart	710	493.0	1.0	0.33	0.003	82
+bridgedb	bridgedb	692	42.7	1.0	0.2	0.024	70
+ensembl_rest	ensembl_rest	106665	73903.1	0.13333333333333333	24.48	0.051	10666
+gget	ensembl_rest	38	3720.0	0.13333333333333333	1.03	0.015	5
+gprofiler	gprofiler	364	288.6	1.0	0.18	0.068	36
+hgnc	hgnc	33442	1640.4	0.2	2.31	0.012	3344
+mygene	mygene	324	321.9	1.0	0.18	0.032	39
+seurat	hgnc	1	8764.6	0.2	2.43	0.0	1
+uniprot	uniprot	808	95.3	1.0	0.25	0.004	88

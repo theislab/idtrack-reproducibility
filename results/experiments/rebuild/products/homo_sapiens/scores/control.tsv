@@ -1,0 +1,37 @@
+rule	same_model	assembly_change	genes	self_linked	rate	wilson	boot	with_others	others_mean
+a_coordinates	False	False	3172	1053	0.332	[0.3158, 0.3485]	[0.2421, 0.4277]	31	0.0098
+a_coordinates	False	True	2986	0	0.0	[0.0, 0.0013]		0	0.0
+a_coordinates	True	False	83828	83828	1.0	[1.0, 1.0]	[1.0, 1.0]	18	0.0002
+a_coordinates	True	True	14	0	0.0	[0.0, 0.2153]		0	0.0
+b_one_transcript	False	False	3172	2521	0.7948	[0.7804, 0.8085]	[0.6237, 0.9108]	87	0.0284
+b_one_transcript	False	True	2986	0	0.0	[0.0, 0.0013]		0	0.0
+b_one_transcript	True	False	83828	83828	1.0	[1.0, 1.0]	[1.0, 1.0]	28	0.0003
+b_one_transcript	True	True	14	0	0.0	[0.0, 0.2153]		0	0.0
+b_transcript_ids	False	False	3172	1361	0.4291	[0.4119, 0.4464]	[0.1909, 0.6669]	1	0.0003
+b_transcript_ids	False	True	2986	0	0.0	[0.0, 0.0013]		0	0.0
+b_transcript_ids	True	False	83828	83814	0.9998	[0.9997, 0.9999]	[0.9997, 1.0]	0	0.0
+b_transcript_ids	True	True	14	0	0.0	[0.0, 0.2153]		0	0.0
+b_transcript_set	False	False	3172	0	0.0	[0.0, 0.0012]	[0.0, 0.0]	0	0.0
+b_transcript_set	False	True	2986	0	0.0	[0.0, 0.0013]		0	0.0
+b_transcript_set	True	False	83828	83828	1.0	[1.0, 1.0]	[1.0, 1.0]	17	0.0002
+b_transcript_set	True	True	14	0	0.0	[0.0, 0.2153]		0	0.0
+c_overlap_1to1	False	False	3172	2508	0.7907	[0.7762, 0.8045]	[0.6099, 0.9123]	49	0.0154
+c_overlap_1to1	False	True	2986	2835	0.9494	[0.941, 0.9567]		2	0.0007
+c_overlap_1to1	True	False	83828	82356	0.9824	[0.9815, 0.9833]	[0.9796, 0.9846]	0	0.0
+c_overlap_1to1	True	True	14	14	1.0	[0.7847, 1.0]		0	0.0
+d_overlap_nm	False	False	3172	2898	0.9136	[0.9033, 0.9229]	[0.7282, 0.9988]	297	0.1154
+d_overlap_nm	False	True	2986	2978	0.9973	[0.9947, 0.9986]		153	0.0687
+d_overlap_nm	True	False	83828	83828	1.0	[1.0, 1.0]	[1.0, 1.0]	5697	0.0797
+d_overlap_nm	True	True	14	14	1.0	[0.7847, 1.0]		0	0.0
+e_ensembl_published	False	False	3172	2821	0.8893	[0.878, 0.8998]	[0.6911, 0.9816]	233	0.0933
+e_ensembl_published	False	True	2986	2946	0.9866	[0.9818, 0.9901]		79	0.0452
+e_ensembl_published	True	False	83828	83828	1.0	[1.0, 1.0]	[1.0, 1.0]	3098	0.0525
+e_ensembl_published	True	True	14	14	1.0	[0.7847, 1.0]		0	0.0
+portal	False	False	3172	0	0.0	[0.0, 0.0012]	[0.0, 0.0]	31	0.0098
+portal	False	True	2986	0	0.0	[0.0, 0.0013]		0	0.0
+portal	True	False	83828	0	0.0	[0.0, 0.0]	[0.0, 0.0]	1	0.0
+portal	True	True	14	0	0.0	[0.0, 0.2153]		0	0.0
+span	False	False	3172	2898	0.9136	[0.9033, 0.9229]	[0.7088, 0.9988]	981	0.5457
+span	False	True	2986	2978	0.9973	[0.9947, 0.9986]		841	0.4099
+span	True	False	83828	83828	1.0	[1.0, 1.0]	[1.0, 1.0]	24905	0.4234
+span	True	True	14	14	1.0	[0.7847, 1.0]		2	0.1429

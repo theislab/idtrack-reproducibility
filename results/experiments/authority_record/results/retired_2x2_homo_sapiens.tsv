@@ -1,0 +1,85 @@
+organism	reading	reference	committee	record	n
+homo_sapiens	d	1	alive	gene	21
+homo_sapiens	d	1	alive	transcript	14
+homo_sapiens	d	1	alive	none	16
+homo_sapiens	d	1	alive, merged record	gene	101
+homo_sapiens	d	1	alive, merged record	transcript	8
+homo_sapiens	d	1	alive, merged record	none	4
+homo_sapiens	d	1	committee_withdrawn	gene	1
+homo_sapiens	d	1	committee_withdrawn	transcript	1
+homo_sapiens	d	1	committee_withdrawn	none	5
+homo_sapiens	d	1	committee_merged	gene	1
+homo_sapiens	d	1	committee_merged	transcript	0
+homo_sapiens	d	1	committee_merged	none	0
+homo_sapiens	d	1	committee_absent	gene	0
+homo_sapiens	d	1	committee_absent	transcript	0
+homo_sapiens	d	1	committee_absent	none	0
+homo_sapiens	d	1	committee_no_ensembl	gene	5
+homo_sapiens	d	1	committee_no_ensembl	transcript	10
+homo_sapiens	d	1	committee_no_ensembl	none	20
+homo_sapiens	d	1	committee_dead_id	gene	37
+homo_sapiens	d	1	committee_dead_id	transcript	22
+homo_sapiens	d	1	committee_dead_id	none	27
+homo_sapiens	d	0	alive	gene	1
+homo_sapiens	d	0	alive	transcript	0
+homo_sapiens	d	0	alive	none	0
+homo_sapiens	d	0	alive, merged record	gene	0
+homo_sapiens	d	0	alive, merged record	transcript	0
+homo_sapiens	d	0	alive, merged record	none	0
+homo_sapiens	d	0	committee_withdrawn	gene	0
+homo_sapiens	d	0	committee_withdrawn	transcript	0
+homo_sapiens	d	0	committee_withdrawn	none	0
+homo_sapiens	d	0	committee_merged	gene	0
+homo_sapiens	d	0	committee_merged	transcript	0
+homo_sapiens	d	0	committee_merged	none	0
+homo_sapiens	d	0	committee_absent	gene	0
+homo_sapiens	d	0	committee_absent	transcript	0
+homo_sapiens	d	0	committee_absent	none	0
+homo_sapiens	d	0	committee_no_ensembl	gene	0
+homo_sapiens	d	0	committee_no_ensembl	transcript	0
+homo_sapiens	d	0	committee_no_ensembl	none	0
+homo_sapiens	d	0	committee_dead_id	gene	0
+homo_sapiens	d	0	committee_dead_id	transcript	0
+homo_sapiens	d	0	committee_dead_id	none	0
+homo_sapiens	a	1	alive	gene	434
+homo_sapiens	a	1	alive	transcript	900
+homo_sapiens	a	1	alive	none	2096
+homo_sapiens	a	1	alive, merged record	gene	109
+homo_sapiens	a	1	alive, merged record	transcript	64
+homo_sapiens	a	1	alive, merged record	none	119
+homo_sapiens	a	1	committee_withdrawn	gene	10
+homo_sapiens	a	1	committee_withdrawn	transcript	25
+homo_sapiens	a	1	committee_withdrawn	none	380
+homo_sapiens	a	1	committee_merged	gene	1
+homo_sapiens	a	1	committee_merged	transcript	1
+homo_sapiens	a	1	committee_merged	none	5
+homo_sapiens	a	1	committee_absent	gene	1
+homo_sapiens	a	1	committee_absent	transcript	6
+homo_sapiens	a	1	committee_absent	none	13
+homo_sapiens	a	1	committee_no_ensembl	gene	8
+homo_sapiens	a	1	committee_no_ensembl	transcript	45
+homo_sapiens	a	1	committee_no_ensembl	none	281
+homo_sapiens	a	1	committee_dead_id	gene	33
+homo_sapiens	a	1	committee_dead_id	transcript	21
+homo_sapiens	a	1	committee_dead_id	none	32
+homo_sapiens	a	0	alive	gene	1518
+homo_sapiens	a	0	alive	transcript	52
+homo_sapiens	a	0	alive	none	1274
+homo_sapiens	a	0	alive, merged record	gene	18
+homo_sapiens	a	0	alive, merged record	transcript	3
+homo_sapiens	a	0	alive, merged record	none	5
+homo_sapiens	a	0	committee_withdrawn	gene	1
+homo_sapiens	a	0	committee_withdrawn	transcript	2
+homo_sapiens	a	0	committee_withdrawn	none	13
+homo_sapiens	a	0	committee_merged	gene	0
+homo_sapiens	a	0	committee_merged	transcript	1
+homo_sapiens	a	0	committee_merged	none	0
+homo_sapiens	a	0	committee_absent	gene	0
+homo_sapiens	a	0	committee_absent	transcript	0
+homo_sapiens	a	0	committee_absent	none	0
+homo_sapiens	a	0	committee_no_ensembl	gene	2
+homo_sapiens	a	0	committee_no_ensembl	transcript	0
+homo_sapiens	a	0	committee_no_ensembl	none	21
+homo_sapiens	a	0	committee_dead_id	gene	0
+homo_sapiens	a	0	committee_dead_id	transcript	0
+homo_sapiens	a	0	committee_dead_id	none	0

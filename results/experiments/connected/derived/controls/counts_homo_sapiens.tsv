@@ -1,0 +1,11 @@
+family	mode	identical	table_genes_on_alternative_loci	total
+ncbi_gene	inferred	13123	1122	14245
+ncbi_gene	recorded	13123	1122	14245
+refseq_protein	inferred	31573	1854	33427
+refseq_protein	recorded	31573	1854	33427
+refseq_protein_predicted	inferred	44890	286	45176
+refseq_protein_predicted	recorded	44890	286	45176
+uniprot_reviewed	inferred	8999	654	9653
+uniprot_reviewed	recorded	8999	654	9653
+uniprot_unreviewed	inferred	31661	1331	32992
+uniprot_unreviewed	recorded	31661	1331	32992

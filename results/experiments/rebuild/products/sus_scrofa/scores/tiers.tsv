@@ -1,0 +1,15 @@
+session	old_release	new_release	assembly_change	seq_kind	fold	none	tier1	tier2_only
+4	89	90	True	chromosome	open	2328	781	625
+4	89	90	True	chromosome	sealed	2380	684	633
+4	89	90	True	scaffold	open	799	0	187
+4	89	90	True	scaffold	sealed	767	0	177
+5	97	98	False	chromosome	open	1666	279	214
+5	97	98	False	chromosome	sealed	1678	164	187
+5	97	98	False	scaffold	open	199	67	27
+5	97	98	False	scaffold	sealed	219	64	17
+7	106	107	False	chromosome	open	3202	433	74
+7	106	107	False	chromosome	sealed	3167	480	70
+7	106	107	False	scaffold	open	193	67	12
+7	106	107	False	scaffold	sealed	185	101	11
+8	112	113	False	chromosome	open	13	1	0
+8	112	113	False	chromosome	sealed	10	0	1

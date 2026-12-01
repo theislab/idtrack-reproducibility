@@ -1,0 +1,19 @@
+rule	same_model	assembly_change	genes	self_linked	rate	wilson	boot	with_others	others_mean
+a_coordinates	False	False	4760	276	0.058	[0.0517, 0.065]	[0.0387, 0.1964]	2	0.0004
+a_coordinates	True	False	7240	7240	1.0	[0.9995, 1.0]	[1.0, 1.0]	5	0.0007
+b_one_transcript	False	False	4760	874	0.1836	[0.1729, 0.1949]	[0.0656, 0.3303]	10	0.0021
+b_one_transcript	True	False	7240	7240	1.0	[0.9995, 1.0]	[1.0, 1.0]	1	0.0001
+b_transcript_ids	False	False	4760	2077	0.4363	[0.4223, 0.4505]	[0.4006, 0.4815]	0	0.0
+b_transcript_ids	True	False	7240	7240	1.0	[0.9995, 1.0]	[1.0, 1.0]	0	0.0
+b_transcript_set	False	False	4760	0	0.0	[0.0, 0.0008]	[0.0, 0.0]	0	0.0
+b_transcript_set	True	False	7240	7240	1.0	[0.9995, 1.0]	[1.0, 1.0]	0	0.0
+c_overlap_1to1	False	False	4760	3690	0.7752	[0.7631, 0.7868]	[0.7211, 0.8425]	14	0.0029
+c_overlap_1to1	True	False	7240	7196	0.9939	[0.9919, 0.9955]	[0.9853, 0.9961]	0	0.0
+d_overlap_nm	False	False	4760	4660	0.979	[0.9745, 0.9827]	[0.9643, 0.9818]	229	0.0519
+d_overlap_nm	True	False	7240	7240	1.0	[0.9995, 1.0]	[1.0, 1.0]	131	0.0184
+e_ensembl_published	False	False	4760	4378	0.9197	[0.9117, 0.9271]	[0.8929, 0.9486]	166	0.0368
+e_ensembl_published	True	False	7240	7240	1.0	[0.9995, 1.0]	[1.0, 1.0]	80	0.0116
+portal	False	False	4760	0	0.0	[0.0, 0.0008]	[0.0, 0.0]	1	0.0002
+portal	True	False	7240	0	0.0	[0.0, 0.0005]	[0.0, 0.0]	0	0.0
+span	False	False	4760	4713	0.9901	[0.9869, 0.9926]	[0.9821, 0.9939]	812	0.2244
+span	True	False	7240	7240	1.0	[0.9995, 1.0]	[1.0, 1.0]	983	0.1584

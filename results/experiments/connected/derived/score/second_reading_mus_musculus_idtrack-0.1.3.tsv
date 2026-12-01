@@ -1,0 +1,21 @@
+second_truth	family	route	units	truth_genes	truth_none	right	tie_with_right	other_gene	wrongly_unanswered	answered_truth_none	right_share	right_wilson	other_gene_share	answered_truth_none_share
+sequence_of_declared_none	refseq_protein	idtrack_recorded	453	346	107	298	9	17	22	95	0.861271676300578	0.8209-0.8937	0.049132947976878616	0.8878504672897196
+sequence_of_declared_none	refseq_protein	idtrack_inferred	453	346	107	308	9	18	11	106	0.8901734104046243	0.8528-0.9189	0.05202312138728324	0.9906542056074766
+sequence_of_declared_none	refseq_protein	today_table	453	346	107	0	0	0	346	0	0.0	0.0000-0.0110	0.0	0.0
+sequence_of_declared_none	refseq_protein	release_walk	453	346	107	297	14	16	19	95	0.8583815028901735	0.8177-0.8912	0.046242774566473986	0.8878504672897196
+sequence_of_declared_none	refseq_protein_predicted	idtrack_recorded	479	382	97	345	3	25	9	89	0.9031413612565445	0.8693-0.9289	0.06544502617801047	0.9175257731958762
+sequence_of_declared_none	refseq_protein_predicted	idtrack_inferred	479	382	97	349	3	28	2	93	0.9136125654450262	0.8812-0.9378	0.07329842931937172	0.9587628865979382
+sequence_of_declared_none	refseq_protein_predicted	today_table	479	382	97	0	0	0	382	0	0.0	0.0000-0.0100	0.0	0.0
+sequence_of_declared_none	refseq_protein_predicted	release_walk	479	382	97	345	5	25	7	90	0.9031413612565445	0.8693-0.9289	0.06544502617801047	0.9278350515463918
+sequence_of_declared_none	uniprot_reviewed	idtrack_recorded	6	1	5	1	0	0	0	3	1.0	0.2065-1.0000	0.0	0.6
+sequence_of_declared_none	uniprot_reviewed	idtrack_inferred	6	1	5	1	0	0	0	5	1.0	0.2065-1.0000	0.0	1.0
+sequence_of_declared_none	uniprot_reviewed	today_table	6	1	5	0	0	0	1	0	0.0	0.0000-0.7935	0.0	0.0
+sequence_of_declared_none	uniprot_reviewed	release_walk	6	1	5	1	0	0	0	3	1.0	0.2065-1.0000	0.0	0.6
+sequence_of_declared_none	uniprot_unreviewed	idtrack_recorded	507	384	123	341	2	24	17	100	0.8880208333333334	0.8526-0.9158	0.0625	0.8130081300813008
+sequence_of_declared_none	uniprot_unreviewed	idtrack_inferred	507	384	123	351	2	29	2	109	0.9140625	0.8818-0.9382	0.07552083333333333	0.8861788617886179
+sequence_of_declared_none	uniprot_unreviewed	today_table	507	384	123	0	0	0	384	0	0.0	0.0000-0.0099	0.0	0.0
+sequence_of_declared_none	uniprot_unreviewed	release_walk	507	384	123	340	6	25	13	100	0.8854166666666666	0.8497-0.9135	0.06510416666666667	0.8130081300813008
+place_of_ncbi_gene	ncbi_gene	idtrack_recorded	1066	1066	0	593	47	314	112	0	0.5562851782363978	0.5263-0.5859	0.2945590994371482	
+place_of_ncbi_gene	ncbi_gene	idtrack_inferred	1066	1066	0	649	53	340	24	0	0.6088180112570356	0.5792-0.6377	0.31894934333958724	
+place_of_ncbi_gene	ncbi_gene	today_table	1066	1066	0	0	0	0	1066	0	0.0	-0.0000-0.0036	0.0	
+place_of_ncbi_gene	ncbi_gene	release_walk	1066	1066	0	592	75	292	107	0	0.5553470919324578	0.5254-0.5849	0.27392120075046905	

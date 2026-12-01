@@ -1,0 +1,69 @@
+input	content	series	organism	fold	rows	band	r_star	hand	hand_in_band	hand_off	idtrack_first	idtrack_band_width	idtrack_margin	idtrack_in_band	idtrack_band_holds
+deposit	0ed87405088e0ee4c23b2325ded7fdff51b7b210b7bad74a97b412c6a70ff0ab	GSE309239	homo_sapiens	open	38606	110	110	110	1	0	110	1	26	1	1
+deposit	1d2144b6fee7e9147b454d002474aef36574597047c9c098369871d5484d1358	GSE216999	homo_sapiens	open	32972			95			89	1	3489		
+deposit	1f4f565f3342d32daf6c3e70370486f4953f461433e447d2f55f42cec0cdac3e	GSE274778	homo_sapiens	sealed	16874	108	108	108	1	0					
+deposit	361a1f80d537992e240f0a666766123b3ee11c043308b0e790ff5b8fea13f006	GSE313791	homo_sapiens	open	47750	113	113	113	1	0	113	1	27	1	1
+deposit	58fbe084b752bacfeeb64ab48158ab75e5cf25a3c9d9347037f10aca7b6000cc	GSE313791	homo_sapiens	open	48799	113	113	113	1	0	113	1	30	1	1
+deposit	86a0363f746a713151d02a9b9b4a97219c4278043f567d68fed56dee921b468e	GSE251912 GSE298194	homo_sapiens	sealed	36601	98	98	98	1	0					
+deposit	8844cb25259b739c35c5c32cd07e5e52b0a4088cce0d5ff1f40268d7cb8b7e98	GSE313894	homo_sapiens	sealed	36602	98	98	98	1	0					
+deposit	b1c42f436eac4bdc8180c2498890e970740453db46166d7581bc480625db091d	GSE313791	homo_sapiens	open	47257	113	113	113	1	0	113	1	31	1	1
+deposit	b2e54c05d529e31249957d790d430e95019dc6e4d8038a19bb22823de0459ff6	GSE313791	homo_sapiens	open	48487	113	113	113	1	0	113	1	29	1	1
+deposit	b90eee020221e331552b18dc833d53a7e6843686177262df6dcca051451310ad	GSE320434	homo_sapiens	sealed	31661			98							
+deposit	c716191b4867ac3b8ed5551556ff366f8b4be02184f0a9027a8254f1e2a75c77	GSE313791	homo_sapiens	open	49226	113	113	113	1	0	113	1	31	1	1
+deposit	c935389d8e15d4861e21c4c6e589c918369e756abe8af040ec8d9303be4a8f9a	GSE313791	homo_sapiens	open	47100	113	113	113	1	0	113	1	28	1	1
+deposit	cdd1045b6b8ee26baa4645195bec815e554a182206c1bc2c08c8ef62995b2437	GSE220974	homo_sapiens	open	23760	98	98	98	1	0	98	1	105	1	1
+deposit	cdf07d5c0d709c48ef61c5455e9777cfa58d60d18d14a3e02c2c49447b7651ad	GSE135893	homo_sapiens	sealed	33694	84	84	84	1	0					
+deposit	db38a8fe83a4606bbdf1857f02aa5336829788927dc14401c7b09f93c32562c1	GSE221493	homo_sapiens	sealed	49632			98							
+vendor_whole	8778dd78085086be6dcafa8334f95f7cf76b25526e8ef2b63186db5127a1492c	pbmc3k_whole	homo_sapiens	open	32738	75	75	75	1	0	75	1	155	1	1
+vendor_detected	13e5561ba2c896f2cfba87740b410f03ce6531d04531e4a55dff7e97afbb17a7	pbmc3k_detected	homo_sapiens	open	13714	75	75	75	1	0	75	1	38	1	1
+vendor_variable	b54fecedc2e27ef20b78c65fa34690246710c8ef56de5aabb2dd73a6aaaa9c71	pbmc3k_variable	homo_sapiens	open	2000	74 75	75	75	1	0	74	14	6	1	1
+vendor_random	dc6d6cb7e9cc18f6ce327daf4590211ff5fa0fea9a98f57e061eebee7e167d52	pbmc3k_random	homo_sapiens	open	2000	75	75	75	1	0	75	1	6	1	1
+vendor_whole	920b9e836ae82aeabe5b95932ac8a7795c6f03decff45381749e1e3cdad1f1fa	pbmc4k_whole	homo_sapiens	open	33694	84	84	84	1	0	84	1	35	1	1
+vendor_detected	36f07870734c89a03d1e9de9220d7516169409452aad62789ecbff288c4cd3f0	pbmc4k_detected	homo_sapiens	open	16655	84	84	84	1	0	84	1	17	1	1
+vendor_variable	90f9d1f5b861c5c26a1a30f941fe6e7d993f9d9a2d09bdd93820d3abcdb139ba	pbmc4k_variable	homo_sapiens	open	2000	84	84	84	1	0	84	6	6	1	1
+vendor_random	4282dd9cba6ed362da66dcbd48083d62d4d257a5fba4ac0f8a97efaf4802b54d	pbmc4k_random	homo_sapiens	open	2000	84	84	84	1	0	84	2	7	1	1
+vendor_whole	25e7f409a7b4b7da99c7368e5b357d353618791c5b2eaa1fc7074b2979af9f21	pbmc_1k_v3_whole	homo_sapiens	sealed	33538	93	93	93	1	0					
+vendor_detected	361becbf7cde6b565ff0387c0f64f0e4cffb2fbddc36b2fa32956ec709c4f54c	pbmc_1k_v3_detected	homo_sapiens	sealed	15247	93	93	93	1	0					
+vendor_variable	41bd01b26a401aff955e4f0a3dee1afa5e287ca4e7d194a6ca2043202f86ef18	pbmc_1k_v3_variable	homo_sapiens	sealed	2000	93	93	93	1	0					
+vendor_random	bf450229f69bb9c6f0269b5bad644e6aa0cc8ad46c8c83355b80fcb1ff3e388d	pbmc_1k_v3_random	homo_sapiens	sealed	2000	93	93	93	1	0					
+vendor_whole	dd4b9d9c307903088f3f9b5231a5f72e5a79d8a02ecb3557bb6b9434597dfda2	pbmc500_whole	homo_sapiens	sealed	36601	98	98	98	1	0					
+vendor_detected	30673c9686d3e44ebab6efecb7a61ce6ba372b21d0d249e80020dfce2d61bcd3	pbmc500_detected	homo_sapiens	sealed	15451	98	98	98	1	0					
+vendor_variable	0f1621b7779474910ef8f9dd6b0b71e1c49c79c7acd0d362e93a9bf7de1d3859	pbmc500_variable	homo_sapiens	sealed	2000	98	98	98	1	0					
+vendor_random	d0dbb2e5fbbaa31cd4f1a0b8f744f7e5e9f1c75d31dc795b1a511af59630f85d	pbmc500_random	homo_sapiens	sealed	2000	98	98	98	1	0					
+published	1315a849ef794ab6d5792a55c20f8e501ebe884de89ec45d5ae107a965242a06	lincs_l1000_gene_info	homo_sapiens	sealed	12328			84							
+deposit	00651ff34803574ef9e511071be5aadea6552e4a069c7e2a8077883ecb474db0	GSE275123	mus_musculus	open	14493	81	81	81	1	0	81	1	9	1	1
+deposit	1202fa6569e35391530bd029864336ea60bbd77a0a38c19dcadc4936daddf687	GSE293436	mus_musculus	open	25683	98	98	98	1	0	98	1	52	1	1
+deposit	1211669ba4ec9c51d6926e9e9f94364acc771f8aa0916459fde3003e428d79fa	GSE165003	mus_musculus	sealed	22806	84	84	84	1	0					
+deposit	12bc0dab2d5b5730fd47b4de5a9d06a57938652484bf79415e9cc264b60eaea6	GSE295427	mus_musculus	sealed	39375	114	114	113	0	1					
+deposit	24694e1cb41bddb93f96952a895a88def6f983e883d3af6123349bfb7c0a261f	GSE276735	mus_musculus	open	21756	98	98	98	1	0	98	1	30	1	1
+deposit	25c1118db1aede4cbab49f45975edcb17a02a5efbcd5624ae56751c454b3a088	GSE330985 GSE347935	mus_musculus	open	55494	100 101 102	102	102	1	0	100	3	101	1	1
+deposit	26df0f9164ef912ed48772af6fb9972c9777f98e6e61310b0e57671d3168c36d	GSE279254	mus_musculus	sealed	27583	98	98	98	1	0					
+deposit	3704e19e60073043cdb54960e2fce436cd79a1b6ecba456e90847a474852fcef	GSE211701	mus_musculus	open	31053	93	93	93	1	0	93	1	254	1	1
+deposit	4252e778910f5fe1520fa8f816b70839a6da489ba6c65f95b412e38be886ffa4	GSE293436	mus_musculus	open	25643	98	98	98	1	0	98	1	50	1	1
+deposit	50295a85e8ada7ad6882b2ef4b6dcef7861bf858d0cd73125d1aa24db706ed8c	GSE152285	mus_musculus	sealed	20088			90							
+deposit	5a80a23b9d078b76349928fc7b2c2bf1f50439897e1309ecfa56ee18b80dc262	GSE300978	mus_musculus	open	27783			108			108	1	55		
+deposit	693fae1e7ba47e48bc858a932e43db577db0d0e135da61d8234eb155bb5021da	GSE202783	mus_musculus	open	16869			98			98	1	31		
+deposit	6998e5630cb10b7bf35a711af126a3c96a7f8379d3e6249e17d9f81bc7cb7820	GSE293436	mus_musculus	open	25224	98	98	98	1	0	98	1	49	1	1
+deposit	6a0f79788f0ffa4afe7b737d5ddb95a5222dc70fca0f0f0fa1c827fac4045734	GSE278332	mus_musculus	open	53699			103			103	1	1270		
+deposit	6d71a3f124ded95f314249de2f1e3cacf4e5b969a2c9d374e215481d812641f8	GSE293436	mus_musculus	open	25191	98	98	98	1	0	98	1	51	1	1
+deposit	6f809c4e86bc2443d02d6f75b165a1d2b3101d9fcd5b71f7330f99b8e3a8c1c2	GSE195887	mus_musculus	open	17996	92	92	92	1	0	92	1	86	1	1
+deposit	70e69f4b133e4399344fbb46393050164dc411dab499304ebadc6317e7f97ab7	GSE293436	mus_musculus	open	25049	98	98	98	1	0	98	1	49	1	1
+deposit	73cbf2abbf7d13b82e6ef47f10ae2bb5c0ed6196614a8d00d96e764113144b35	GSE300978	mus_musculus	open	27251			108			108	1	53		
+deposit	88c994ffdda66e155539a1e397124351e13454b77f792fb3fb674a3a032bc89a	GSE293436	mus_musculus	open	25077	98	98	98	1	0	98	1	48	1	1
+deposit	8fea77369500b9faaf365908e3ba61fc259cffa2f6dae3069b69d72cf47319be	GSE295427	mus_musculus	sealed	39817	114	114	113	0	1					
+deposit	aa0af926f6673db4cf8c810b7ab71e3c96f7a40ae7262213b24002f6ec2c5853	GSE293436	mus_musculus	open	25614	98	98	98	1	0	98	1	50	1	1
+deposit	b409c222d0bac70ca60bb89999b094365de91b0ed160cb432215eda96a06e048	GSE299884	mus_musculus	sealed	20483	98	98	98	1	0					
+deposit	c26453e82ded61fe8eec849b90d414d202be2772f7c015286a39b84b0d2a7ba9	GSE180964	mus_musculus	open	32285			98			98	1	78		
+deposit	c7c2b914d6fc15cd66e0c5a1ee4c89295b3d87cd41cd8e3d3fab7ea56c3f8e37	GSE295427	mus_musculus	sealed	40665	114	114	113	0	1					
+deposit	d889cb910aa013048a3af0be090fd5beb76161298996d9ab7763aad4dc8abbdd	GSE300978	mus_musculus	open	26518			108			108	1	52		
+deposit	d9fdd4cece9ce773a26a8ea196afbbbff5a8b9245f269eaf70f678eeae1e643b	GSE227088	mus_musculus	sealed	23747	100 101 102	102	102	1	0					
+deposit	e694f24f5b9c0f6114f8f7626d8f33201daf0c82d0245db55961689b0a92281c	GSE293436	mus_musculus	open	25412	98	98	98	1	0	98	1	49	1	1
+deposit	f31369b12e92ba31c211440b55d3e601581462dbadd7915a4e0d7a2063896bd8	GSE163837	mus_musculus	open	28692	84	84	84	1	0	84	1	50	1	1
+vendor_whole	403776a42aec61b6c9524010877f0ac66ff94d3d127c1f15b991e8ea57e5fe99	neurons_900_whole	mus_musculus	sealed	27998	84	84	84	1	0					
+vendor_detected	088754031e4b08751b007a7b9ce83a6f5c45f19aadb7e33b6bc7c7863a77cee0	neurons_900_detected	mus_musculus	sealed	14146	84	84	84	1	0					
+vendor_variable	840bbb1906131a958a13def0081dbf63c2e0b86dc2ed60d3ec86df1ba17fb364	neurons_900_variable	mus_musculus	sealed	2000	84	84	84	1	0					
+vendor_random	f023d788373cedeb62a17d171fa503ed208f8bf60b9e862fa76bce2a0e213651	neurons_900_random	mus_musculus	sealed	2000	84	84	84	1	0					
+vendor_whole	1e6ec151727b84d16f2db100c7fca97fe136e5bccb630fa89cd1beee0da765e2	heart_1k_v3_whole	mus_musculus	open	31053	93	93	93	1	0	93	1	254	1	1
+vendor_detected	51ba944c3ed43b75fc2d8410b4aa7073606f556399e7256a72fba973b3d9c503	heart_1k_v3_detected	mus_musculus	open	16621	93	93	93	1	0	93	1	78	1	1
+vendor_variable	f8b5964989d050e0107d0371ccaca116f5bab3bea99759db736ec26d9dc69ec7	heart_1k_v3_variable	mus_musculus	open	2000	93	93	93	1	0	92	5	6	0	1
+vendor_random	55e0c9f07ef627cf353451172faff7ed3845632e69f3c33114a42aaa86777b7c	heart_1k_v3_random	mus_musculus	open	2000	93	93	93	1	0	93	1	18	1	1

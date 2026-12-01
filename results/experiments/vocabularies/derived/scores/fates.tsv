@@ -1,0 +1,53 @@
+list_id	route	half	kind	n	same_id	replaced	several	none	same_symbol	renamed	unnamed_at_115	symbol_now_another_gene	genes_with_two_tokens	two_tokens_assembly	two_tokens_alt_copy	two_tokens_small_rna	two_tokens_merged_later	two_tokens_other
+cellfm	idtrack_inferred	open	gene_id	0	0	0	0	0					0	0	0	0	0	0
+cellfm	idtrack_inferred	open	symbol	12121			8	2	12008	99	3	1						
+cellfm	idtrack_recorded	open	gene_id	0	0	0	0	0					0	0	0	0	0	0
+cellfm	idtrack_recorded	open	symbol	12121			8	4	12008	98	2	1						
+celltypist_immune_low	idtrack_inferred	open	gene_id	0	0	0	0	0					0	0	0	0	0	0
+celltypist_immune_low	idtrack_inferred	open	symbol	3334			4	9	3051	132	137	1						
+celltypist_immune_low	idtrack_recorded	open	gene_id	0	0	0	0	0					0	0	0	0	0	0
+celltypist_immune_low	idtrack_recorded	open	symbol	3334			4	13	3051	129	136	1						
+gene2vec	idtrack_inferred	open	gene_id	0	0	0	0	0					0	0	0	0	0	0
+gene2vec	idtrack_inferred	open	symbol	12131			50	494	9416	1562	603	6						
+gene2vec	idtrack_recorded	open	gene_id	0	0	0	0	0					0	0	0	0	0	0
+gene2vec	idtrack_recorded	open	symbol	12131			49	554	9410	1519	596	3						
+gf_v1	idtrack_inferred	open	gene_id	12796	11224	643	3	926					289	65	171	16	31	6
+gf_v1	idtrack_recorded	open	gene_id	12796	11224	349	3	1220					168	14	145	0	7	2
+gf_v1	walk	both	gene_id	25405	22296	692	64	2353					647	25	609	0	12	1
+gf_v1	walk	open	gene_id	12796	11224	323	29	1220					160	10	144	0	4	2
+gf_v2	idtrack_inferred	open	gene_id	10181	10179	2	0	0					0	0	0	0	0	0
+gf_v2	idtrack_recorded	open	gene_id	10181	10179	2	0	0					0	0	0	0	0	0
+gf_v2	walk	both	gene_id	20271	20262	8	0	1					3	0	0	0	3	0
+gf_v2	walk	open	gene_id	10181	10179	2	0	0					0	0	0	0	0	0
+hlca_scarches	idtrack_inferred	open	gene_id	1014	1010	4	0	0					0	0	0	0	0	0
+hlca_scarches	idtrack_recorded	open	gene_id	1014	1010	2	0	2					0	0	0	0	0	0
+hlca_scarches	walk	both	gene_id	2000	1992	3	0	5					1	0	0	0	1	0
+hlca_scarches	walk	open	gene_id	1014	1010	2	0	2					0	0	0	0	0	0
+nicheformer	idtrack_inferred	open	gene_id	10094	10059	29	0	6					0	0	0	0	0	0
+nicheformer	idtrack_inferred	open	symbol	73				73										
+nicheformer	idtrack_recorded	open	gene_id	10094	10059	25	0	10					0	0	0	0	0	0
+nicheformer	idtrack_recorded	open	symbol	73				73										
+nicheformer	walk	both	gene_id	20119	20057	39	6	17					4	0	0	0	4	0
+nicheformer	walk	open	gene_id	10094	10059	23	2	10					0	0	0	0	0	0
+scfoundation	idtrack_inferred	open	gene_id	0	0	0	0	0					0	0	0	0	0	0
+scfoundation	idtrack_inferred	open	symbol	9646			5	19	9518	103	1							
+scfoundation	idtrack_recorded	open	gene_id	0	0	0	0	0					0	0	0	0	0	0
+scfoundation	idtrack_recorded	open	symbol	9646			5	20	9518	102	1							
+scgpt_vocab	idtrack_inferred	open	gene_id	0	0	0	0	0					0	0	0	0	0	0
+scgpt_vocab	idtrack_inferred	open	symbol	30140			2	2199	19341	1633	6957	8						
+scgpt_vocab	idtrack_recorded	open	gene_id	0	0	0	0	0					0	0	0	0	0	0
+scgpt_vocab	idtrack_recorded	open	symbol	30140			1	2239	19339	1615	6938	8						
+scgpt_vocab	walk	both	gene_id	1	0	0	0	1					0	0	0	0	0	0
+scgpt_vocab	walk	open	gene_id	0	0	0	0	0					0	0	0	0	0	0
+tahoe_x1	idtrack_inferred	open	gene_id	31382	30787	532	0	63					255	0	0	0	255	0
+tahoe_x1	idtrack_recorded	open	gene_id	31382	30787	516	0	79					249	0	0	0	249	0
+tahoe_x1	walk	both	gene_id	62710	61455	1085	0	170					859	0	0	0	859	0
+tahoe_x1	walk	open	gene_id	31382	30787	516	0	79					249	0	0	0	249	0
+transcriptformer_sapiens	idtrack_inferred	open	gene_id	11985	11979	4	0	2					2	0	1	0	1	0
+transcriptformer_sapiens	idtrack_recorded	open	gene_id	11985	11979	3	0	3					1	0	0	0	1	0
+transcriptformer_sapiens	walk	both	gene_id	23823	23810	8	0	5					3	0	0	0	2	1
+transcriptformer_sapiens	walk	open	gene_id	11985	11979	3	0	3					1	0	0	0	1	0
+uce	idtrack_inferred	open	gene_id	0	0	0	0	0					0	0	0	0	0	0
+uce	idtrack_inferred	open	symbol	9930			11	4	9661	246	7	1						
+uce	idtrack_recorded	open	gene_id	0	0	0	0	0					0	0	0	0	0	0
+uce	idtrack_recorded	open	symbol	9930			11	4	9661	246	7	1						
