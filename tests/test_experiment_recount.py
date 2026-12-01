@@ -369,7 +369,7 @@ def test_steps_are_declared_for_the_spine_and_the_items_fan_out():
     from idtrack_reproducibility.experiments.recount import steps as STP
     names = [s.name for s in STP.STEPS]
     for i, s in enumerate(STP.STEPS):
-        assert all(x in names[:i] for x in s.after), s.name
+        assert all(x in names[:i] for x in s.after if ":" not in x), s.name
     assert len(CL.items("align", "homo_sapiens")) == 10 and len(CL.items("align", "mus_musculus")) == 4
     tr = CL.items("truth", "homo_sapiens")
     assert len(tr) == 5 * 2 * len(S.pairs("homo_sapiens"))
@@ -486,3 +486,19 @@ def test_prepare_reads_the_first_chemistry(tmp_path):
     assert s["kept"] == 1 and s["umi_with_n"] == 1
     lines = gzip.open(out, "rt").read().splitlines()
     assert lines[0] == f"@0_0_{BC.umi_code('AAAACCCCGG')}" and lines[1] == "ACGTACGTAC"
+
+
+def test_retired_shares_and_summary():
+    from idtrack_reproducibility.experiments.recount import retired as RE
+    t = pd.DataFrame(dict(b=["P", "Q", "none", "several"], molecules=[10, 5, 3, 2]))
+    assert RE.share(t, ["P"]) == 10 and RE.share(t, []) == 0
+    u = pd.DataFrame([dict(library="L", gene_id="G1", fold="open", molecules=20, judged=True, in_sequence_table=True,
+                           record="none", to_place=10, to_sequence=10, to_recorded=0, to_no_gene=3, to_several=2,
+                           to_idtrack=5),
+                      dict(library="L", gene_id="G2", fold="sealed", molecules=4, judged=False, in_sequence_table=True,
+                           record="gene", to_place=0, to_sequence=0, to_recorded=4, to_no_gene=0, to_several=0,
+                           to_idtrack=None)])
+    s = RE.summary(u).set_index("group")
+    assert s.loc["record_ends", "units_judged"] == 1 and s.loc["record_ends", "share_place"] == 0.5
+    assert s.loc["record_ends", "share_idtrack_open"] == 0.25
+    assert s.loc["recorded_successor", "units_with_molecules"] == 1 and s.loc["recorded_successor", "units_judged"] == 0

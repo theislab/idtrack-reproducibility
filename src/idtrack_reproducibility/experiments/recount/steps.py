@@ -99,6 +99,13 @@ STEPS = [
          after=("truth", "routes", "answers"), package=True, memory_gb=8, hours=12,
          writes=("truth/*/exon50/*/scores_{label}.tsv", "truth/*/exon50/*/kept_id_moved_{label}.tsv"),
          measured="the pilot: about a minute per pair of pbmc_1k_v3, 6 GB at most"),
+    Step("retired", ".retired", "retired ids where the record ends, judged by molecules across the change of assembly",
+         args=("--organism", "{organism}", "--label", "{label}", "--answers",
+               "{experiments}/sequence/products/full/{organism}/scores_{label}/answers.tsv"),
+         organisms=ORGANISMS, env=_ENV, after=("score", "sequence:score"), package=True, memory_gb=4, hours=0.5,
+         reads=("experiments/sequence/products/full/{organism}",),
+         writes=("retired/{label}/{organism}_units.tsv", "retired/{label}/{organism}_summary.tsv"),
+         measured="seconds (it reads the stored truth tables)"),
     Step("vendor", _CLI, env=_ENV, what="each library against the vendor's own per-molecule file and matrix at its release",
          args=("vendor", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("molecules",),
          memory_gb=14, hours=2, writes=("vendor/*.json",),
@@ -114,7 +121,8 @@ STEPS = [
          measured="minutes (it reads the stored scores)"),
 ]
 
-PUBLISH = ("tables/{label}/routes.tsv", "tables/{label}/pairs.tsv", "tables/{label}/kept_id_moved_open.tsv",
+PUBLISH = ("retired/{label}/homo_sapiens_summary.tsv", "retired/{label}/mus_musculus_summary.tsv",
+           "tables/{label}/routes.tsv", "tables/{label}/pairs.tsv", "tables/{label}/kept_id_moved_open.tsv",
            "tables/{label}/kept_id_moved_sealed.tsv", "tables/{label}/named.tsv", "tables/{label}/vendor.tsv",
            "tables/{label}/costs.tsv")
 
