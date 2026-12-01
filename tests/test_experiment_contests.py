@@ -524,3 +524,8 @@ def test_one_unit_per_gene_at_its_earliest_release_read():
     members = [(_reference_unit("G", ["B"], ["C"], read=r, kind="listed"), "C", ["B"], ()) for r in (3, 7, 5)]
     (kept,) = CT._dedupe_earliest(members, t)
     assert kept[0]["read"] == 5
+
+
+def test_a_contest_not_run_says_why_even_without_a_unit():
+    out, listed = CT.run_contest("scheme_rules", CT.CONTESTS["scheme_rules"], {"org": []}, {}, "cmd", "c", "l")
+    assert listed == [] and any(r["organism"] == "all" and r["note"].startswith("not run") for r in out)

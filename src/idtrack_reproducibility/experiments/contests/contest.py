@@ -347,7 +347,7 @@ def run_contest(name, spec, reference, tables, command, commit, label):
             if found:
                 cls, ch, de, sides = found
                 members[cls][org].append((u, ch, de, sides))
-    classes = sorted(set(members) | set(spec["truths"]))
+    classes = sorted(set(members) | set(spec["truths"])) or ["all"]  # a contest with no unit today still says so
     for cls in classes:
         cells = []
         relations = spec["truths"].get(cls, {})
