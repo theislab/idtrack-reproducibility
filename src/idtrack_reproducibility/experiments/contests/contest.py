@@ -287,8 +287,9 @@ def evaluate(units, truth, judge_cell):
     c, judged = Counter(), []
     for u, challenger, default in units:
         c["units"] += 1
-        if not judge_cell(u):
-            c["dropped_forbidden_cell"] += 1
+        reason = judge_cell(u)
+        if reason:
+            c[reason] += 1
             continue
         if u.key in truth.sealed:
             c["dropped_sealed"] += 1
@@ -371,12 +372,12 @@ def run_contest(name, spec, reference, tables, command, commit, label):
                 def cell_allowed(u, sides=None, tname=tname, use=use, m_sides={id(m[0]): m[3] for m in pool}):
                     allowed_here = tname in relations.get(u["relation"], ()) or (
                         use == MX.AGREEMENT and u["relation"] == cls)
-                    if not allowed_here:
-                        return False
                     for st, how in m_sides[id(u)]:
                         if MX.allowed(tname, st, u["relation"] if st == "place" else None, how, use) is None:
-                            return False
-                    return True
+                            return "dropped_forbidden_cell"
+                    if not allowed_here:
+                        return "dropped_judged_by_another_truth"
+                    return None
 
                 if tname in ("molecules", "expression"):
                     pool = _dedupe_earliest(pool, table)
@@ -386,7 +387,8 @@ def run_contest(name, spec, reference, tables, command, commit, label):
                 row = dict(contest=name, cls=cls, organism=org, truth=tname, use=MX.LABELS[use], units=len(pool),
                            units_retired=sum(1 for m in pool if m[0]["set"] == "retired"),
                            units_listed=sum(1 for m in pool if m[0]["set"] == "listed"),
-                           **{k: c[k] for k in ("dropped_forbidden_cell", "dropped_sealed", "dropped_no_truth",
+                           **{k: c[k] for k in ("dropped_forbidden_cell", "dropped_judged_by_another_truth",
+                                                 "dropped_sealed", "dropped_no_truth",
                                                  "dropped_truth_several", "dropped_truth_none")},
                            judged=n, challenger_right=right, default_right=round(c["default_right_expected"], 2),
                            neither=c["neither"], share=round(right / n, 4) if n else "",

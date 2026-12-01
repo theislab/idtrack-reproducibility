@@ -511,6 +511,11 @@ def test_a_contest_asking_a_forbidden_cell_computes_nothing_in_it(tmp_path):
     out, listed = CT.run_contest("t", spec, reference, {("sequence", "org"): seq}, "cmd", "commit", "label")
     cell = next(r for r in out if r["truth"] == "sequence")
     assert cell["dropped_forbidden_cell"] == 40 and cell["judged"] == 0 and not listed
+    spec = dict(spec, truths={"same": {"chain": ("committees",)}})
+    tables = {("committees", "org"): TR.Table("committees", dict(seq.rows), collections.Counter())}
+    out, _ = CT.run_contest("t", spec, reference, tables, "cmd", "commit", "label")
+    cell = next(r for r in out if r["truth"] == "committees")
+    assert cell["dropped_judged_by_another_truth"] == 40 and cell["dropped_forbidden_cell"] == 0
 
 
 def test_one_unit_per_gene_at_its_earliest_release_read():
