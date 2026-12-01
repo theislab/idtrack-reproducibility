@@ -30,7 +30,8 @@ STEPS = [
     Step("counts", ".counts", "where each statement can speak, the sizes of the contests, the contested, the forks",
          args=("--label", "{label}") + _EVERY,
          writes=tuple(f"{{label}}/counts/{c}.tsv" for c in COUNTS), after=("reference",), package=True,
-         cores=1, memory_gb=8, hours=1, measured="not yet measured: the limits of the first jobs"),
+         cores=1, memory_gb=5.6, hours=0.5,
+         measured="with the sizes table, 2:23 and 4.4 GB at most (idtrack_ms_wp11_sizes, job 44143135)"),
     Step("contests", ".contest", "the contests on the open half of each truth, judged by the one bar",
          args=("--label", "{label}") + _EVERY + (
              "--sequence", "{experiments}/sequence/products/full", "--committees",
@@ -38,8 +39,9 @@ STEPS = [
          writes=("{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv")
          + tuple(f"{{label}}/outcomes/{c}.tsv" for c in CONTESTS) + tuple(f"{{label}}/listed/{c}.tsv" for c in CONTESTS),
          after=("reference", "sequence:evaluate", "authority_record:ensembl_ids", "expression_twice:score"),
-         reads=("experiments/recount/truth",) + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions")), package=True, cores=1, memory_gb=8, hours=1,
-         measured="not yet measured: the limits of the first jobs"),
+         reads=("experiments/recount/truth",) + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions")),
+         package=True, cores=1, memory_gb=5, hours=0.5,
+         measured="1:31 and 4.0 GB at most (idtrack_ms_wp11_contests, jobs 44143230 and 44143266)"),
 ]
 
 PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"]
