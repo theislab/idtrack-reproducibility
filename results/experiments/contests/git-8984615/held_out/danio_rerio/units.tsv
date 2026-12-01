@@ -12,6 +12,12 @@ content_and_place_differ	differ	chain	90	27
 top_score	unique_top_score	chain	498	131
 top_score	unique_top_score	none	220	0
 identical_place	place_where_record_silent	chain	418	102
+content_where_record_silent	apart	chain	108	31
+content_where_record_silent	half	chain	110	81
+content_where_record_silent	identical	chain	36	33
+content_where_record_silent	not_comparable	chain	142	64
+content_where_record_silent	not_comparable	none	426	0
+content_where_record_silent	overlap	chain	249	162
 record_one_successor	record_one_gene	chain	482	80
 record_one_successor	record_one_gene	none	517	0
 second_origin_against_record	with_place	chain	2	2
