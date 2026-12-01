@@ -90,12 +90,12 @@ def units(library, organism, label, answers, threshold):
 
 def summary(u):
     out = []
-    groups = {"record_ends": u["record"] == "none",
-              "recorded_successor": u["record"].isin(["gene", "transcript_or_translation"]),
-              "not_in_sequence_table": ~u["in_sequence_table"]}
+    groups = {"record_ends": lambda x: x["record"] == "none",
+              "recorded_successor": lambda x: x["record"].isin(["gene", "transcript_or_translation"]),
+              "not_in_sequence_table": lambda x: ~x["in_sequence_table"].astype(bool)}
     for lib, x in u.groupby("library"):
         for name, m in groups.items():
-            y = x[m.reindex(x.index)]
+            y = x[m(x)]
             j = y[y["judged"]]
             mol = j["molecules"].sum()
             row = dict(library=lib, group=name, units_with_molecules=int(len(y)), units_judged=int(len(j)),
@@ -127,7 +127,8 @@ def main(argv=None):
     libs = [x for x, v in S.LIBRARIES.items() if v["organism"] == a.organism]
     old = last_old_release(a.organism)
     u = pd.concat([units(x, a.organism, a.label, answers, a.threshold) for x in libs
-                   if os.path.exists(os.path.join(RN.truth_dir(x, old, S.TARGET, "exon50"), "table.parquet"))])
+                   if os.path.exists(os.path.join(RN.truth_dir(x, old, S.TARGET, "exon50"), "table.parquet"))],
+                  ignore_index=True)
     out = LY.path("retired", a.label)
     os.makedirs(out, exist_ok=True)
     u.to_csv(os.path.join(out, f"{a.organism}_units.tsv"), sep="\t", index=False)
