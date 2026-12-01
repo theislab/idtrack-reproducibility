@@ -521,10 +521,10 @@ A source that is a live service or a growing archive (a query service's answer o
 | uc_models | NCBI GEO's listings and files of the candidate series (`ftp.ncbi.nlm.nih.gov/geo/*`) | from the stored responses only | a series' files can be added or replaced | 861 | 1,679.3 |
 | uc_models | Hugging Face's model record (downloads) (`huggingface.co/api/*`) | from the stored responses only | a count of a day | 1 | 0.0 |
 | uc_models | Geneformer's dictionaries and tokenizer on the repository's main branch (`huggingface.co/*`) | from the stored responses only | a branch's file can be replaced | 4 | 4.1 |
-| uc_models | scGPT's perturbation tutorial, README and package settings on its main branch (`raw.githubusercontent.com/*`) | from the stored responses only | a branch's file can be replaced | 0 | 0.0 |
-| uc_models | the Google Drive folder page of scGPT's pretrained whole-human model (`drive.google.com/*`) | from the stored responses only | a page of one day | 0 | 0.0 |
-| uc_models | scGPT's pretrained whole-human model in its makers' Google Drive folder (`drive.usercontent.google.com/*`) | from the stored responses only | a shared folder's file can be replaced under the same id | 0 | 0.0 |
-| uc_models | PyPI's records of scgpt and cell-gears (their releases and dates) (`pypi.org/*`) | from the stored responses only | a record that grows | 0 | 0.0 |
+| uc_models | scGPT's perturbation tutorial, README and package settings on its main branch (`raw.githubusercontent.com/*`) | from the stored responses only | a branch's file can be replaced | 3 | 0.2 |
+| uc_models | the Google Drive folder page of scGPT's pretrained whole-human model (`drive.google.com/*`) | from the stored responses only | a page of one day | 1 | 0.3 |
+| uc_models | scGPT's pretrained whole-human model in its makers' Google Drive folder (`drive.usercontent.google.com/*`) | from the stored responses only | a shared folder's file can be replaced under the same id | 3 | 206.7 |
+| uc_models | PyPI's records of scgpt and cell-gears (their releases and dates) (`pypi.org/*`) | from the stored responses only | a record that grows | 2 | 0.0 |
 | uc_models | PyPI's download counts (`pypistats.org/*`) | from the stored responses only | a count of a day | 3 | 0.0 |
 | uc_models | Europe PMC's article counts (`www.ebi.ac.uk/*`) | from the stored responses only | the literature grows | 4 | 0.0 |
 | vocabularies | responses that were not a 200, kept under their own name (`*.failed_*`) | from the stored responses only | a failure of one day | 1 | 0.0 |

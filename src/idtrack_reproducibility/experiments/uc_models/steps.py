@@ -156,8 +156,10 @@ HELPERS = {"fetch": "`fetch imports --from <table>` imports local copies of earl
            "finetune": "`finetune pilot --label <v> --epochs <n>` runs the arm `exact`, seed 1, for a few epochs on a "
                        "GPU, to measure the cost of the fine-tuning steps before they are submitted"}
 
-# The store of record (raw/ 2.3 GB) and the derived files (deposits 1.0 GB, labels, routes, tables), as measured.
-DISK_GB = 3.6
+# The store of record (raw/ 2.5 GB) and the derived files (deposits 1.0 GB, labels, routes, tables; the fine-tuning's
+# GEARS folder 3.5 GB, its six runs' predictions and best models about 3 GB, and a checkpoint of 0.4 GB per run while
+# it runs), as measured.
+DISK_GB = 10.5
 
 # (pattern of a stored path, source, reproducible, why): the first that matches (experiments/sources.py).
 SOURCES = [

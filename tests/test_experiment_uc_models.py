@@ -297,3 +297,22 @@ def test_drive_folder_page_names_the_model_files(tmp_path):
                     '<div data-id="DDD444" data-tooltip="other.txt Unknown"></div>')
     assert S.drive_files(str(page)) == {"best_model.pt": "AAA111", "args.json": "BBB222", "vocab.json": "CCC333"}
     assert S.drive_path("AAA111", "best_model.pt") == "drive.usercontent.google.com/download/AAA111/best_model.pt"
+
+
+def test_the_fine_tuning_steps_ask_for_one_gpu_each(monkeypatch, tmp_path):
+    from idtrack_reproducibility.experiments import spine as SP
+    from idtrack_reproducibility.experiments.uc_models import steps as ST_
+    gpu = [s for s in ST_.STEPS if s.gpus]
+    assert sorted(s.name for s in gpu) == sorted(f"finetune_{arm}_{seed}" for arm in ("exact", "read")
+                                                 for seed in (1, 2, 3))
+    assert all(s.gpus == 1 and s.env == "exp_uc_models_gpu" for s in gpu)
+    u = SP.Unit("uc_models", gpu[0])
+    monkeypatch.setenv("IDTRACK_REPRO_GPU_PARTITION", "a_gpu_partition")
+    monkeypatch.setenv("IDTRACK_REPRO_GPU_QOS", "a_gpu_qos")
+    line = SP.sbatch_line(u, [], str(tmp_path))
+    assert "-p" in line and line[line.index("-p") + 1] == "a_gpu_partition"
+    assert line[line.index("--qos") + 1] == "a_gpu_qos" and "--gres=gpu:1" in line
+    monkeypatch.delenv("IDTRACK_REPRO_GPU_PARTITION")
+    assert SP.GPU_UNSET in SP.sbatch_line(u, [], str(tmp_path))  # a step with no partition named is refused
+    cpu = SP.Unit("uc_models", [s for s in ST_.STEPS if s.name == "finetune_arms"][0])
+    assert "--gres=gpu:1" not in SP.sbatch_line(cpu, [], str(tmp_path))
