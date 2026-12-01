@@ -161,7 +161,10 @@ def census_one(fetcher, u, every, log):
                                 stored=row.get("endpoint") if ok else None, status=row.get("http_status"),
                                 error=row.get("error"), bytes=row.get("bytes"), seconds=row.get("seconds")))
         else:
-            name, cost = read_by_range(fetcher, acc, f)
+            try:
+                name, cost = read_by_range(fetcher, acc, f)
+            except Exception as e:  # noqa: BLE001  (a file the reading by ranges cannot read never stops the census)
+                name, cost = None, dict(problem=f"{type(e).__name__}: {e}"[:200])
             fetched.append(dict(series=acc, where=w, name=f["name"], kind=f["kind"], how="range", stored=name,
                                 error=cost.get("problem"), bytes=cost.get("bytes"), requests=cost.get("requests"),
                                 size=f["bytes"]))

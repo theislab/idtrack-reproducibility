@@ -80,7 +80,10 @@ def bundle_member(fetcher, accession, url, name, size, is_wanted, step=1024 * 10
         except zlib.error as e:
             return None, dict(requests=requests, bytes=fetched, member=member, problem=f"inflate: {e}")
         while len(stream) >= off + 512:
-            mname, msize = tar_header(stream[off:off + 512])
+            try:
+                mname, msize = tar_header(stream[off:off + 512])
+            except ValueError:  # a compressed file that is not a tar (its header's size field is not octal)
+                return None, dict(requests=requests, bytes=fetched, member=None, problem="not a tar archive")
             if not mname:
                 return None, dict(requests=requests, bytes=fetched, member=None, problem="end of the archive")
             if is_wanted(mname):

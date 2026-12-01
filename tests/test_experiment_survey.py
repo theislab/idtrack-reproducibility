@@ -459,3 +459,12 @@ def test_a_range_file_stops_at_its_limit(tmp_path):
     assert rf.read(1500) == blob[:1500]
     with pytest.raises(OSError):
         rf.read(2000)
+
+
+def test_a_compressed_file_that_is_not_a_tar_is_recorded(tmp_path):
+    blob = gzip.compress(bytes(range(256)) * 8)
+    url = S.FTP + "samples/GSM5nnn/GSM5000/suppl/GSM5000_x.tar.gz"
+    f, _ = fetcher_with(tmp_path, {url: lambda u, rng: Resp(206, blob[int(rng.split("=")[1].split("-")[0]):
+                                                                        int(rng.split("-")[-1]) + 1])})
+    data, cost = RG.bundle_member(f, "GSM5000", url, "GSM5000_x.tar.gz", len(blob), lambda m: True, step=4096)
+    assert data is None and cost["problem"] == "not a tar archive"
