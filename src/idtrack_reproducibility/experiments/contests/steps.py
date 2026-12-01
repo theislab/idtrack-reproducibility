@@ -20,7 +20,7 @@ _EVERY = tuple(x for o in ORGANISMS for x in ("--organism", o))
 STEPS = [
     Step("reference", ".reference", "the four statements of every unit, from the graph's look-ups; the sizes per release",
          args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}", "--molecules", MOLECULES,
-               "--expression", EXPRESSION),
+               "--expression", EXPRESSION, "--idtrack-path", "{idtrack_path}"),
          writes=(REFERENCE + ".tsv.gz", REFERENCE + "_listed.tsv", REFERENCE + "_forks.tsv", REFERENCE + "_census.json"),
          after=("expression_twice:score",), reads=("experiments/recount/truth",), organisms=ORGANISMS,
          package=True, env="idtrack", force="--force", cores=1, memory_gb=12, hours=4,

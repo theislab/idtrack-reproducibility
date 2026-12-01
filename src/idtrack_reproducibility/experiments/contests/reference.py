@@ -2,7 +2,7 @@
 (docs/experiments/contests.md, "The units"); no truth and no answer of IDTrack is read.
 
     python -m idtrack_reproducibility.experiments.contests.reference --organism <o> --graph <graph file> --label <label>
-        --molecules <recount truth folder> --expression <expression truth table> [--force]
+        --molecules <recount truth folder> --expression <expression truth table> [--idtrack-path <checkout>] [--force]
 
 Writes under `<experiments>/contests/<label>/reference/`:
 
@@ -26,6 +26,7 @@ import gzip
 import json
 import os
 import resource
+import sys
 import time
 from collections import Counter
 
@@ -226,8 +227,11 @@ def main(argv=None):
     ap.add_argument("--label", required=True)
     ap.add_argument("--molecules", required=True, help="the recount experiment's truth folder")
     ap.add_argument("--expression", required=True, help="the expression experiment's truth table")
+    ap.add_argument("--idtrack-path", default="", help="a checkout of IDTrack to read first (empty: the installed one)")
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args(argv)
+    if a.idtrack_path:
+        sys.path.insert(0, a.idtrack_path)
     run(a.organism, a.graph, a.label, a.molecules, a.expression, a.force)
 
 
