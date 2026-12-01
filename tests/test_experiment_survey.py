@@ -468,3 +468,11 @@ def test_a_compressed_file_that_is_not_a_tar_is_recorded(tmp_path):
                                                                         int(rng.split("-")[-1]) + 1])})
     data, cost = RG.bundle_member(f, "GSM5000", url, "GSM5000_x.tar.gz", len(blob), lambda m: True, step=4096)
     assert data is None and cost["problem"] == "not a tar archive"
+
+
+def test_the_census_streams_are_disjoint_and_cover_the_universe():
+    from idtrack_reproducibility.experiments.survey import census as CE
+    accs = [f"GSE{i}" for i in range(3000)]
+    parts = [{a for a in accs if CE.part_of(a, 3) == i} for i in range(3)]
+    assert set().union(*parts) == set(accs) and sum(len(p) for p in parts) == len(accs)
+    assert all(800 < len(p) < 1200 for p in parts)

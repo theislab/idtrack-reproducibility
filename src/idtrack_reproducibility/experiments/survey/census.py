@@ -11,7 +11,9 @@ Usage: python -m idtrack_reproducibility.experiments.survey.census <step> [--day
   measure how the samples of a series agree. Appends one row per series to `records/census/series.jsonl` and one row
   per list to `records/census/fetches.jsonl` (a list read by ranges is derived from the stored ranges into
   `records/census/range_lists/`); a series in `series.jsonl` is done, so a run that stops is run again
-  and goes on. `--max-hours` ends a run cleanly before a job's wall time.
+  and goes on. `--max-hours` ends a run cleanly before a job's wall time. `--part i/n` runs one of n disjoint streams
+  (`part_of`: a hash of the accession), each one request at a time at `--per-second`, so that n streams together stay
+  under NCBI's three requests a second for clients without a key.
 - `read`: every fetched list not yet read (`reader.read_list`) -> `records/census/readings.jsonl` (one row per list
   with its content's sha256), the content once per distinct content in `records/census/contents/` (the ids and
   symbols to date and the (id, symbol) pairs of its rows: the two-column truth), and `records/census/lists.jsonl` (the
@@ -183,8 +185,15 @@ def census_one(fetcher, u, every, log):
         f"{time.monotonic() - t0:.1f}s asked={fetcher.client.asked}")
 
 
-def step_fetch(fetcher, universe, max_hours=None, limit=None, log=print):
+def part_of(accession, n):
+    """The stream a series belongs to when the census runs as `n` disjoint streams (a hash of its accession)."""
+    return int(hashlib.sha256(f"part:{accession}".encode()).hexdigest()[:8], 16) % n
+
+
+def step_fetch(fetcher, universe, max_hours=None, limit=None, log=print, part=None):
     done = {r["accession"] for r in read_rows(rec("series.jsonl"))}
+    if part:
+        universe = [u for u in universe if part_of(u["accession"], part[1]) == part[0]]
     t0 = time.monotonic()
     n = 0
     reachable_seen = sum(1 for r in read_rows(rec("series.jsonl")) if r["reach"] in ("alone", "range"))
@@ -409,10 +418,17 @@ def main(argv=None):
     ap.add_argument("--day", default="2026-11-30")
     ap.add_argument("--max-hours", type=float, default=None)
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--part", default=None, help="i/n: fetch only the series of stream i of n (disjoint streams)")
+    ap.add_argument("--per-second", type=float, default=None,
+                    help="requests a second to NCBI's file server for this stream (default: the store's rate)")
     a = ap.parse_args(argv)
     universe = F.read_jsonl(os.path.join(S.records_root(), f"universe_{a.day}.jsonl"))
     if a.step == "fetch":
-        n = step_fetch(S.Fetcher(log=print), universe, a.max_hours, a.limit, log=lambda *x: print(*x, flush=True))
+        fetcher = S.Fetcher(log=print)
+        if a.per_second:
+            fetcher.client.hosts = dict(S.HOSTS, ncbi_ftp=S.K.Host("ncbi_ftp", a.per_second, "a stream of the census"))
+        n = step_fetch(fetcher, universe, a.max_hours, a.limit, log=lambda *x: print(*x, flush=True),
+                       part=tuple(int(x) for x in a.part.split("/")) if a.part else None)
         print(f"{n} series this run", flush=True)
     elif a.step == "read":
         print(step_read(S.Store(), universe), "lists read")
