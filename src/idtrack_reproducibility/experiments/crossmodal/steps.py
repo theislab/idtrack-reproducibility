@@ -13,6 +13,10 @@ from idtrack_reproducibility.experiments.spine import Step
 _PARTS = [importlib.import_module(f"idtrack_reproducibility.experiments.crossmodal.{t}.steps") for t in T.TASKS]
 _ORGANISMS = tuple(sorted({o for p in _PARTS for o in p.ORGANISMS}))
 _ROUTES = tuple(f"{t}_routes" for t in T.TASKS)
+# the scoring of the legacy task reads its judge's per-cohort truths (the compatible genes of every row, as text): the
+# spine's run (job 44140558) was killed at 6 GB, the task's own measured run peaked at 2.7 GB with the earlier
+# scoring; 16 GB until a run measures it
+_SCORE_GB = {"legacy": 16}
 
 STEPS = [s for p in _PARTS for s in p.STEPS] + [
     Step("answers", ".answers", "IDTrack's answers to every task's questions: undated, dated by the table, recorded "
@@ -26,7 +30,7 @@ STEPS = [s for p in _PARTS for s in p.STEPS] + [
          writes=tuple(f"scores/{{label}}/{t}/{f}" for f in (
              "lines.tsv.gz", "rates.tsv", "paired.tsv", "graph_only.tsv", "coalesced_only.tsv",
              "graph_only_summary.tsv", "withdrawn.tsv", "denominator.tsv", "cases.tsv", "panel.tsv")),
-         after=("answers", f"{t}_routes", f"{t}_units"), package=True, memory_gb=6, hours=0.5,
+         after=("answers", f"{t}_routes", f"{t}_units"), package=True, memory_gb=_SCORE_GB.get(t, 6), hours=0.5,
          measured="the pilot's runs of 2026-12-01 (job idtrack_ms_crossmodal_network_score 44139547, the largest: 10 min, "
          "4.5 GB; the others under 5 min and 3 GB)")
     for t in T.TASKS
