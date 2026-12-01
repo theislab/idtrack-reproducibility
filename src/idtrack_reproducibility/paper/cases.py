@@ -28,6 +28,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from idtrack_reproducibility import words as W
+
 __all__ = ["COLLECTORS", "FIG1", "FIG2", "FIG4", "SHELF", "collect", "file", "load", "write"]
 
 SHELF = (74, 115)
@@ -241,7 +243,8 @@ def _thread(api, gene: str) -> dict[str, Any]:
 
 
 def _path(api, identifier: str, a: int, b: int, bridges: bool = True, **how: Any) -> dict[str, Any]:
-    result = api.convert(identifier, from_release=a, to_release=b, explain=True, allow_bridges=bridges, **how)
+    result = api.convert(identifier, from_release=a, to_release=b, explain=True,
+                         **W.arguments(dict(inference=bridges), W.interface_of(api)), **how)
     steps = [{"kind": s.kind, "reason": s.reason, "from": s.source, "to": s.target, "old_release": s.old_release,
               "new_release": s.new_release, "release": getattr(s, "release", None), "score": s.weight,
               "databases": list(s.databases)}
@@ -253,10 +256,10 @@ def _path(api, identifier: str, a: int, b: int, bridges: bool = True, **how: Any
 def _kind(path: dict[str, Any], gene: str) -> str:
     """What a reading of a gene id passes on its way: `none` (no gene to answer with), `undecided` (several, none preferred), `inferred` (an inferred
     link), `another_id` (Ensembl's record carries it to another gene id), `version` (new versions only), `same`."""
-    reasons = [s["reason"] for s in path["steps"]]
+    reasons = [W.step_reason(s["reason"]) for s in path["steps"]]  # a stored case keeps its tree's words
     if path["status"] != "converted":
-        return "none" if path["status"] == "no_conversion" else "undecided"
-    if any(r.startswith("bridge") for r in reasons):
+        return "none" if W.status(path["status"]) == "unresolved" else "undecided"
+    if any(r in W.STEP_REASONS.values() for r in reasons):
         return "inferred"
     if any(_base(x) != gene for x in path["answer"]):
         return "another_id"

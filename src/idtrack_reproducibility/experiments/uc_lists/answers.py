@@ -13,9 +13,9 @@ routes, each a call of `API.convert_many` to release 115 and `final_database="ba
 - `idtrack_given`: `from_release` r*, the reference's release (what a reader who knew the release would give).
 
 Only deposits of the open half are asked (the sealed half is kept unseen: no answer of IDTrack is made for it).
-Each with inferred links allowed (the default) and, apart, with recorded links only (`allow_bridges=False`, route
+Each with inferred links allowed (the default) and, apart, with recorded links only (inferred links off (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0), route
 names ending `_recorded`). Writes `derived/answers/idtrack_<label>/<content>.tsv.gz` (row, token, route,
-release_read, answer, status, detail: IDTrack's status, reason and the rule that decided) and
+release_read, answer, status, detail: IDTrack's status, its first note's code and what decided) and
 `derived/answers/idtrack_<label>/dating/<content>.tsv` (per deposit: the band, margin, counts at the top five
 releases).
 A deposit whose file exists is not asked again (a rerun continues).
@@ -23,6 +23,7 @@ A deposit whose file exists is not asked again (a rerun continues).
 import argparse
 import os
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.uc_lists import design as D
 
 
@@ -60,13 +61,14 @@ def run(organism, graph, label, only=None, force=False):
             if route != "idtrack_undated" and fr is None:
                 continue
             for bridges, suffix in ((True, ""), (False, "_recorded")):
-                res = api.convert_many(distinct, from_release=fr, to_release=115, final_database="base_ensembl_gene",
-                                       allow_bridges=bridges)
+                of = W.interface_of(api)
+                res = api.convert_many(distinct, from_release=fr, to_release=115,
+                                       **W.arguments(dict(final_database="base_ensembl_gene", inference=bridges), of))
                 by = {}
                 for q, r in zip(distinct, res):
                     tg = sorted({t.split(".")[0] for t in r.targets()}) if r.status != "error" else []
                     by[q] = (" ".join(tg), "one" if len(tg) == 1 else ("several" if tg else "none"),
-                             f"{r.status}:{r.reason or ''}:{getattr(r, 'decided_by', '') or ''}")
+                             f"{r.status}:{(W.notes(r, of) or ('',))[0]}:{getattr(r, 'decided_by', '') or ''}")
                 for tr in trows:
                     a, s, det = by[tr["token"]]
                     rows.append(dict(row=tr["row"], token=tr["token"], route=route + suffix, release_read=fr or "",

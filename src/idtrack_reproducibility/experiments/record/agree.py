@@ -4,7 +4,7 @@ every release to the target (docs/experiments/record.md, "The tables against IDT
 Usage: python -m idtrack_reproducibility.experiments.record.agree --organism <o> --label <IDTrack's version label>
 
 Per line: the gene-level record's continuation (history.History.walk), the transcript-level record's where the first is
-empty (history.TierTwo), IDTrack's best answer with recorded links only (`allow_bridges=False`) and with inferred links.
+empty (history.TierTwo), IDTrack's best answer with recorded links only (inferred links off (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0)) and with inferred links.
 Classes of the recorded-links answer against the gene-level record: `agree`, `idtrack_more` (a superset), `idtrack_fewer`
 (a subset, not empty), `differ` (other genes), `idtrack_none` (record has genes, IDTrack none), `record_none` (IDTrack
 has genes, the record none). Rates are summed on the open half of the fold only (experiments/fold.py, by the lineage: history.History.fold); every line keeps its

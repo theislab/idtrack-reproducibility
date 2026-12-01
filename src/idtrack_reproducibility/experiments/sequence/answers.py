@@ -2,8 +2,8 @@
 graph, so that the alignments and the instrument never depend on the package's tree.
 
 Every retired id is asked from its last release to the target, twice: as IDTrack answers by default (bridges
-allowed) and with Ensembl's history alone (`allow_bridges=False`), with `explain=True`. One JSON line per (id,
-mode) in `products/<scope>/<organism>/answers_<label>.jsonl.gz` (the label: IDTrack's version): the status, the reasons, the tie, what decided, and per candidate the
+allowed) and with Ensembl's history alone (inferred links off (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0), with `explain=True`. One JSON line per (id,
+mode) in `products/<scope>/<organism>/answers_<label>.jsonl.gz` (the label: IDTrack's version): the status, the codes of the notes (`reasons`), the tie, what decided, and per candidate the
 gene, whether it is best, every field the ranking compares (`idtrack.results.CRITERIA`) and the history steps of
 its path (Ensembl's score of each), and the bridges taken with the identifiers they went through;
 `answers_<label>.json` records IDTrack's version, the graph file and its size.
@@ -14,6 +14,7 @@ import os
 import subprocess
 import time
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.sequence import pipeline as P
 from idtrack_reproducibility.harness import harness_lib as H
 
@@ -25,7 +26,8 @@ def _candidate(c, steps):
                  splits=s.splits, merges=s.merges, places=s.places) for s in (steps[i] for i in c.path)
             if s.kind == "history"]
     kinds = [steps[i].kind for i in c.path]
-    return dict(gene=c.gene, target=c.target, best=c.best, bridges=c.bridges, bridge_gap=c.bridge_gap,
+    # from 4ed8ba9 on the result has no `bridges` (counted here from the path) and no `bridge_gap` (None)
+    return dict(gene=c.gene, target=c.target, best=c.best, bridges=W.bridges_of(c, steps), bridge_gap=W.bridge_gap_of(c),
                 score=c.score, unscored=c.unscored_steps, history_steps=c.history_steps, own_version=c.own_version,
                 final_confidence=c.final_confidence, display_name=c.display_name, display_rank=c.display_rank,
                 entry_support=c.entry_support, same_as_query=c.same_as_query,
@@ -35,14 +37,15 @@ def _candidate(c, steps):
 def ask(api, gid, rel, bridges):
     t0 = time.time()
     try:
-        r = api.convert(gid, from_release=rel, to_release=TARGET, explain=True, allow_bridges=bridges)
+        of = W.interface_of(api)
+        r = api.convert(gid, from_release=rel, to_release=TARGET, explain=True, **W.arguments(dict(inference=bridges), of))
     except Exception as e:  # noqa: BLE001  (an error is an answer: recorded, never raised)
         return dict(error=f"{type(e).__name__}: {e}", seconds=round(time.time() - t0, 4))
     steps = r.path.steps if r.path is not None else ()
     taken = [dict(source=b.source, target=b.target, places=b.places, through=[list(x) for x in b.through])
-             for b in (r.path.bridges if r.path is not None else ()) if b.taken]
-    return dict(status=r.status, reasons=list(r.reasons), tie=r.tie, decided_by=r.decided_by, graph_id=r.graph_id,
-                from_release=r.from_release, fallback=r.from_release_fallback,
+             for b in W.shared_identifier_checks(r.path) if b.taken]
+    return dict(status=r.status, reasons=list(W.notes(r, of)), tie=r.tie, decided_by=r.decided_by, graph_id=r.graph_id,
+                from_release=W.read_at(r, of), fallback=W.fallback(r, of),
                 candidates=[_candidate(c, steps) for c in r.candidates], bridges_taken=taken,
                 seconds=round(time.time() - t0, 4))
 

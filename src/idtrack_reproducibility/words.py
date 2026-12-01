@@ -34,6 +34,9 @@ INTERFACES = ("0.1", "0.2")
 SHARED_IDENTIFIER_STEPS = ("bridge_near", "bridge_far", "shared_identifier")
 SHARED_OUT = "shared_identifier_out"
 
+# A step's reason: 0.1's and 8413d5a's word -> 4ed8ba9's (the side that leaves a gene, the side that enters another).
+STEP_REASONS = {"bridge_near": "shared_identifier_out", "bridge_far": "shared_identifier_in"}
+
 # What a comparison of a tree from 4ed8ba9 on with stored answers never compares, and why: the result no longer has
 # the field, or its word means another thing there (`decided_by` was a ranking criterion; from 4ed8ba9 on it is the
 # kind of statement that decided, `None` until the engine states it).
@@ -55,6 +58,11 @@ VERIFY_TABLES = {"0.1": "--repository", "0.2": "--tables"}
 def status(word):
     """A status in today's word (a stored status of 0.1 mapped; any other word, None included, as it is)."""
     return STATUS.get(word, word)
+
+
+def step_reason(word):
+    """A step's reason in today's word (a stored `bridge_near` or `bridge_far` mapped; any other as it is)."""
+    return STEP_REASONS.get(word, word)
 
 
 def in_0_1_words(x):

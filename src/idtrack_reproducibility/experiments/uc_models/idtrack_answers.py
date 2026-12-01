@@ -3,12 +3,12 @@
     python -m idtrack_reproducibility.experiments.uc_models.idtrack_answers --graph <graph> [--label <v>]
 
 Runs in IDTrack's environment with the package on the path. Each question is asked twice, with recorded links only
-(`allow_bridges=False`, route `idtrack_recorded`) and with inferred links (`idtrack_inferred`). The mode `self` reads
+(inferred links off (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0), route `idtrack_recorded`) and with inferred links (`idtrack_inferred`). The mode `self` reads
 the list at the release IDTrack's own dating gives (`source_inference(symbols, mode="release")`, the latest release of
 its band), stored in `derived/answers/<label>/<list>.dating.json`; `undated` asks without a release.
 
 Writes `derived/answers/<label>/<list>.tsv.gz` (`COLUMNS`): the question, the route, the gene ids at the target release
-(unversioned, sorted), IDTrack's status and reason. A list whose file exists is not asked again.
+(unversioned, sorted), IDTrack's status and the codes of its notes. A list whose file exists is not asked again.
 """
 import argparse
 import csv
@@ -18,9 +18,10 @@ import json
 import os
 import time
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.uc_models import layout as LY
 
-COLUMNS = ["list_id", "line", "query", "kind", "mode", "from_release", "to_release", "route", "ids", "status", "reason"]
+COLUMNS = ["list_id", "line", "query", "kind", "mode", "from_release", "to_release", "route", "ids", "status", "notes"]
 
 
 def label_of():
@@ -63,12 +64,13 @@ def answer_list(api, L, qpath, label, force=False):
     for (fr, to), group in groups.items():
         queries = [q["query"] for q in group]
         for route, bridges in (("idtrack_recorded", False), ("idtrack_inferred", True)):
-            res = api.convert_many(queries, from_release=fr, to_release=to, allow_bridges=bridges)
+            of = W.interface_of(api)
+            res = api.convert_many(queries, from_release=fr, to_release=to, **W.arguments(dict(inference=bridges), of))
             for q, r in zip(group, res):
                 ids = sorted({t.split(".")[0] for t in r.targets()}) if r.status != "error" else []
                 rows.append(dict(list_id=list_id, line=q["line"], query=q["query"], kind=q["kind"], mode=q["mode"],
                                  from_release="" if fr is None else fr, to_release=to, route=route, ids=" ".join(ids),
-                                 status=r.status, reason=r.reason or ""))
+                                 status=r.status, notes=",".join(W.notes(r, of))))
     with gzip.open(out + ".tmp", "wt") as fh:
         w = csv.DictWriter(fh, COLUMNS, delimiter="\t", lineterminator="\n")
         w.writeheader()

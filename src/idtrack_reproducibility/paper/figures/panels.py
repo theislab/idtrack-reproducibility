@@ -10,6 +10,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.paper import numbers, sources
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import blank, place, style
@@ -269,7 +270,7 @@ def follow(ax, at: Columns, read: Mapping, lanes: Mapping[str, float], *, lead: 
     if read["status"] != "converted":
         return None
     for step in read["steps"]:
-        reason = step["reason"]
+        reason = W.step_reason(step["reason"])  # a stored case keeps its tree's words
         if reason == "new_version":
             D.knot(ax, "version", at.step(step["new_release"]), lanes[gene], size=8.0 if lead else 6.6, z=6)
         elif reason in ("merge", "replaced", "split") and base_id(step["to"]) != gene:
@@ -278,7 +279,7 @@ def follow(ax, at: Columns, read: Mapping, lanes: Mapping[str, float], *, lead: 
             D.bend(ax, edge - 2.2 * at.half, lanes[gene], edge + at.half, lanes[to], "record", weight, z=4.2)
             D.knot(ax, "merge" if reason == "merge" else "replacement", edge + at.half, lanes[to], size=6.6, z=7)
             gene, x = to, edge + at.half
-        elif reason == "bridge_far":  # the far end of an inferred link: from the gene left to the gene met
+        elif reason == "shared_identifier_in":  # the far end of an inferred link: from the gene left to the gene met
             to, here = base_id(step["to"]), at(step["release"])
             along(gene, x, here - 2.6 * at.half)
             D.hop(ax, here - 2.6 * at.half, lanes[gene], here - 0.2 * at.half, lanes[to], weight)

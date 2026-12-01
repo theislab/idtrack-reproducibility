@@ -6,7 +6,7 @@ Usage: python -m idtrack_reproducibility.experiments.record.answers --organism <
 
 `grid`: every source release to the target release 115, both modes, and every source release before each release of
 `JOIN_TARGETS` to it, with inferred links (`bridges`). The ids are the GTF's (region primary) without version, read at
-their release (`from_release=R`), as a list of a release is written. `recorded` is `allow_bridges=False` (recorded
+their release (`from_release=R`), as a list of a release is written. `recorded` is inferred links off (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0: recorded
 links only); `bridges` the default (inferred links allowed).
 
 Writes `experiments/record/answers/<label>/<organism>/R<R>_T<T>_<mode>.tsv.gz` (one row per id: the status, the
@@ -20,6 +20,7 @@ import os
 import subprocess
 import time
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.record import history as HI
 from idtrack_reproducibility.harness import harness_lib as H
 
@@ -53,13 +54,15 @@ def version_of():
 def answer(api, org, R, T, mode):
     ids = sorted(H.gtf_genes(org, R, "primary"))
     t0 = time.time()
-    res = api.convert_many(ids, from_release=R, to_release=T, allow_bridges=(mode == "bridges"))
+    of = W.interface_of(api)
+    res = api.convert_many(ids, from_release=R, to_release=T, **W.arguments(dict(inference=(mode == "bridges")), of))
     rows = []
     for x, r in zip(ids, res):
         best = r.view("best") if r.status in ("converted", "tie") else ()
         genes = sorted({c.target.split(".")[0] for c in best})
-        rows.append((x, r.status, r.from_release if r.from_release is not None else "", int(r.from_release_fallback),
-                     ";".join(genes), int(r.tie), min((c.bridges for c in best), default=""),
+        links = [W.bridges_of(c) for c in best]  # None from 4ed8ba9 on: the result states no count (waits for the engine)
+        rows.append((x, r.status, "" if W.read_at(r, of) is None else W.read_at(r, of), int(W.fallback(r, of)),
+                     ";".join(genes), int(r.tie), "" if None in links else min(links, default=""),
                      min((c.history_steps for c in best), default="")))
     return rows, time.time() - t0
 

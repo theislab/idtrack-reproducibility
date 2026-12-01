@@ -7,6 +7,7 @@ import re
 
 import pytest
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.paper import tables as T
 from idtrack_reproducibility.paper import values as V
 
@@ -466,8 +467,8 @@ def test_the_stored_cases_hold_what_the_illustrations_draw():
     assert len({tuple(r["answer"]) for r in two_names}) == 1
     two_genes = groups["two_genes"]["reads"]
     assert len({r["name"] for r in two_genes}) == 1 and len({tuple(r["answer"]) for r in two_genes}) == 2
-    assert any(s["reason"] == "bridge_far" for r in groups["by_name"]["reads"] for s in r["steps"])
-    assert all(r["status"] == "no_conversion" for r in groups["ends"]["reads"])
+    assert any(W.step_reason(s["reason"]) == "shared_identifier_in" for r in groups["by_name"]["reads"] for s in r["steps"])
+    assert all(W.status(r["status"]) == "unresolved" for r in groups["ends"]["reads"])
     # a lane that the illustration chose is of the open half; the instance's own gene is listed where it is not
     chosen = {r["gene"] for g in one["groups"][1:] for r in g["reads"]}
     assert all(one["threads"][g]["fold"] == "open" for g in chosen)

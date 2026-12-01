@@ -27,6 +27,7 @@ from pathlib import Path
 
 from matplotlib.patches import Rectangle
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.paper import cases as C
 from idtrack_reproducibility.paper import numbers, sources
 from idtrack_reproducibility.paper.figures import blank, place, style
@@ -608,7 +609,7 @@ def illustration(ax, c: dict, values) -> float:
             D._arrow_head(ax, D._points(ax, b_[0] + 0.014, b_[1] - 0.008), 0, 0, angle, style.EVENT, 4.2, 7)
             _event_words(ax, "passes to another gene", x - 0.1, lanes[other], ha="right")
         if grp["kind"] == "by_name":
-            step = [s for s in grp["reads"][0]["steps"] if s["reason"] == "bridge_far"][0]
+            step = [s for s in grp["reads"][0]["steps"] if W.step_reason(s["reason"]) == "shared_identifier_in"][0]
             _event_words(ax, "an inferred link through the name", at(step["release"]) - 3.4 * at.half,
                          lanes[grp["lanes"][1]], ha="right")
         if k == 0:
