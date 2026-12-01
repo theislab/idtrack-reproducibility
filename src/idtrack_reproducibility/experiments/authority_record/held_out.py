@@ -3,10 +3,11 @@ for human and mouse by reading `a` (Ensembl's attachment): the committee identif
 cross-reference at the last release that had one, up to the id's last release, followed to the committee's gene today
 in the committee's own current file.
 
-    python -m idtrack_reproducibility.experiments.authority_record.held_out --organism <o> --tables <folder>
-        --committee <database name> --snapshot <release>
+    python -m idtrack_reproducibility.experiments.authority_record.held_out --organism <o> --graph <graph file>
+        --committee <database name> --snapshot <release> [--tables <folder>]
 
-`--tables` is a folder of Ensembl's core tables of every release as IDTrack stores them (`<organism>_assembly-*/
+`--tables` (default: the folder `idtrack_tables` beside the graph, where IDTrack's build keeps them) is a folder of
+Ensembl's core tables of every release as IDTrack stores them (`<organism>_assembly-*/
 ens<R>_mysql_<table>__cols=<columns>.h5`; the format is read here, without IDTrack); only releases up to the snapshot
 are opened. The committee's files are the experiment's store (`raw/zfin/`, step `fetch zfin`): its gene records paired
 with Ensembl's genes, one to one, and its former identifiers with the current ones they were merged into (a former
@@ -185,12 +186,14 @@ def run(organism, tables, committee, snapshot):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--organism", required=True)
-    ap.add_argument("--tables", required=True, help="Ensembl's core tables of every release as IDTrack stores them")
+    ap.add_argument("--graph", default="", help="the organism's graph: its build keeps the tables beside it")
+    ap.add_argument("--tables", default="", help="Ensembl's core tables of every release as IDTrack stores them")
     ap.add_argument("--committee", required=True, help="the database name under which Ensembl files the committee's "
                                                        "identifiers")
     ap.add_argument("--snapshot", type=int, required=True, help="the last release read; later ones are not opened")
     a = ap.parse_args(argv)
-    run(a.organism, a.tables, a.committee, a.snapshot)
+    tables = a.tables or os.path.join(os.path.dirname(os.path.abspath(a.graph)), "idtrack_tables")
+    run(a.organism, tables, a.committee, a.snapshot)
 
 
 if __name__ == "__main__":

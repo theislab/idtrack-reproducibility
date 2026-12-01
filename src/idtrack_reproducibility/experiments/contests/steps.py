@@ -50,9 +50,30 @@ STEPS = [
                   "an earlier version ran out of memory (job 44143309)"),
 ]
 
+HELD_OUT = "danio_rerio"  # held out of development for every rule of place: judged once by its committee
+_HO = f"{{label}}/held_out/{HELD_OUT}"
+STEPS += [
+    Step("reference_held_out", ".reference", "the four statements of every unit of the organism held out (zebrafish)",
+         args=("--organism", HELD_OUT, "--graph", f"{{graph:{HELD_OUT}}}", "--label", "{label}", "--molecules",
+               MOLECULES, "--expression", EXPRESSION, "--idtrack-path", "{idtrack_path}"),
+         writes=tuple(f"{{label}}/reference/{HELD_OUT}{x}" for x in (".tsv.gz", "_listed.tsv", "_forks.tsv",
+                                                                     "_census.json")),
+         after=("expression_twice:score",), reads=("experiments/recount/truth",), package=True, env="idtrack",
+         force="--force", cores=1, memory_gb=8, hours=3, measured="not yet measured: the limits of the first job"),
+    Step("held_out", ".contest", "the rules of place on the organism held out, judged once by its committee against "
+                                 "the line written beforehand",
+         args=("--label", "{label}", "--organism", HELD_OUT, "--committees", "{experiments}/authority_record/tables",
+               "--held-out"),
+         writes=(f"{_HO}/units.tsv", f"{_HO}/truths.tsv", f"{_HO}/line.tsv")
+         + tuple(f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS),
+         after=("reference_held_out", "authority_record:held_out"), package=True, cores=1, memory_gb=8, hours=0.5,
+         measured="not yet measured: the limits of the first job"),
+]
+
 PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"] + list(_OUTCOMES)
            + [f"{{label}}/listed/{c}.tsv" for c in CONTESTS] + [f"{{label}}/tables/{t}.tsv" for t in TABLES]
-           + [f"{{label}}/counts/{c}.tsv" for c in COUNTS])
+           + [f"{{label}}/counts/{c}.tsv" for c in COUNTS]
+           + [f"{_HO}/units.tsv", f"{_HO}/line.tsv"] + [f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS])
 
 ENVIRONMENTS = {}
 
