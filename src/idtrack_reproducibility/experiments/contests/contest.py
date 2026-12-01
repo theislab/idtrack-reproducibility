@@ -137,7 +137,7 @@ def content_as_separator(u):
     """Rule B's step of content, as the rule words it: the record names several genes and content names exactly one of
     them, whatever the nearest place says (`as_worded`); and, a class of its own beside it, those of them where the
     nearest place selects none (`content_alone`). A unit can be in both."""
-    if u["set"] != "retired" or len(u["record"]) < 2:
+    if len(u["record"]) < 2:
         return None
     c = content_selects(u, u["record"])
     if not c:
@@ -150,7 +150,7 @@ def content_as_separator(u):
 
 def nearest_place_as_separator(u):
     """The record names several genes and the nearest place selects exactly one of them, whatever content says."""
-    if u["set"] != "retired" or len(u["record"]) < 2:
+    if len(u["record"]) < 2:
         return None
     p = place_selects(u, u["record"])
     if not p:
@@ -160,7 +160,7 @@ def nearest_place_as_separator(u):
 
 def content_and_place_differ(u):
     """Content and the nearest place each select one of the record's genes and they differ. Challenger: content."""
-    if u["set"] != "retired" or len(u["record"]) < 2:
+    if len(u["record"]) < 2:
         return None
     c, p = content_selects(u, u["record"]), place_selects(u, u["record"])
     if not (c and p and c != p):
@@ -171,7 +171,7 @@ def content_and_place_differ(u):
 def top_score(u):
     """The record names several genes that neither the nearest place nor keys separates, reached through one fork
     whose highest score is unique. Challenger: Ensembl's score."""
-    if u["set"] != "retired" or len(u["record"]) < 2:
+    if len(u["record"]) < 2:
         return None
     if place_selects(u, u["record"]) or keys_select(u, u["record"]):
         return None
