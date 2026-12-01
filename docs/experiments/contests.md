@@ -149,6 +149,16 @@ The words the engine copies, per relation (one assembly; through a chain; no cha
 
 **Where each statement first speaks once the record ends** (`tables/first_speaks.tsv`): through a chain the identical place names one gene first for 4,260 human and 2,829 mouse ids and content for 1,777 and 1,046; content is right for 187 of 222 and 156 of 197 by the committees and for 544 of 620 and 393 of 443 by sequence; within the human assembly for 171 of 177 by the committees. With no chain content is right for 449 of 505 (pig), 413 of 487 (rhesus) and 224 of 269 (cynomolgus) by sequence.
 
+**The organism held out: zebrafish** (`held_out/danio_rerio/`; judged once by ZFIN's records, reading `a`, both halves). Every retired zebrafish id was last listed on an earlier assembly: 17,128 through a chain (Zv9 or GRCz10 to GRCz11) and 16,925 with no chain; none on one assembly. Before any unit was judged (`units.tsv`), through a chain: the nearest place selects one recorded successor for 1,461 ids, 430 of which carried a ZFIN record at their last release; the identical place speaks where record and content are silent for 418, 102 with a record; content and the nearest place differ for 90, 27 with a record. Against the line (`line.tsv`):
+
+| rule (through a chain) | judged | right | share (Wilson 95 %) | the line |
+| --- | --- | --- | --- | --- |
+| the nearest place separating recorded successors | 403 | 294 | 73.0 % (68.4 to 77.1) | **fails** |
+| the identical place where record and content are silent | 82 | 80 | 97.6 % (91.5 to 99.3) | **holds at the bar** |
+| content against the nearest place where they differ (the place's gene) | 24 | 13 | 54.2 % (35.1 to 72.1) | under 30 units: no conclusion (content's gene: 9) |
+
+The nearest place's misses are units where ZFIN pairs the old id's record with another of the recorded successors than the one at the old place, 31 of them where the record does not hold ZFIN's gene at all; most lie in families of tandem copies (records of more than three genes: 158 right of 244). The share is 152 of 211 on the open half and 142 of 192 on the sealed half; an interval by a bootstrap over the units' shared record sets is 62.8 to 83.8 %. ZFIN pairs its genes with Ensembl's by cDNAs matching Ensembl's gene models and by curation (the committees' experiment), so in this organism the judge of place is of the notion of sequence, not of the chain.
+
 **What waits.** Content with a second origin, keys against the shared identifiers and the scheme rules wait for the keys and schemes of graph format 7; so does content carried by the events of transcripts whose id changes. Molecules across a change of assembly judge 17 units of the identical place and 11 of the nearest place today.
 
 ## Reproduce
