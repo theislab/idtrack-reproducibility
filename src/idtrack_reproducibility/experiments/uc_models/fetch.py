@@ -7,6 +7,7 @@
     python -m idtrack_reproducibility.experiments.uc_models.fetch usage
     python -m idtrack_reproducibility.experiments.uc_models.fetch gencode
     python -m idtrack_reproducibility.experiments.uc_models.fetch geo --universe <day>
+    python -m idtrack_reproducibility.experiments.uc_models.fetch scgpt
 
 `imports --from` reads a TSV (columns `url`, `file`: a local copy of an earlier fetch of that address) and imports each
 address of `sources.IMPORTS` it names; an address the store holds is not imported again. `imported` fetches every
@@ -16,6 +17,10 @@ address of `sources.IMPORTS` the store does not hold (what a store without those
 the RAW archive's file list), and a candidate is accepted or set aside with its reason (`derived/geo/frame.tsv`);
 the metadata tables of a candidate are fetched first and read for a label column, then its matrices. Both halves of the
 fold are fetched; nothing reads the sealed half's files.
+
+`scgpt` fetches what the fine-tuning arms need beside the stored screen: scGPT's README and package record and GEARS's
+(`sources.SCGPT_INSTRUCTIONS`), the Google Drive folder of the pretrained model the tutorial loads, and the three files
+that folder page lists (`sources.drive_files`: the model's weights, its settings and its vocabulary).
 """
 import argparse
 import csv
@@ -99,6 +104,20 @@ def usage(L):
             print(what, s.fetch(url, S.path_of(url), note=what), flush=True)
         except ST.FetchFailed as e:
             print("FAILED", what, e, flush=True)
+
+
+def scgpt(L):
+    s = _store(L)
+    for url in S.SCGPT_INSTRUCTIONS:
+        print(s.fetch(url, S.path_of(url), note="scGPT's instructions and package records"), flush=True)
+    page = s.fetch(S.SCGPT_HUMAN_FOLDER, S.path_of(S.SCGPT_HUMAN_FOLDER), note="the pretrained model's folder")
+    files = S.drive_files(page)
+    missing = [n for n in S.SCGPT_HUMAN_FILES if n not in files]
+    if missing:
+        raise SystemExit(f"the folder page lists no {', '.join(missing)}: {page}")
+    for name in S.SCGPT_HUMAN_FILES:
+        print(s.fetch(S.drive_url(files[name]), S.drive_path(files[name], name),
+                      note=f"scGPT's pretrained whole-human model: {name}"), flush=True)
 
 
 # ------------------------------------------------------------------------------------------------------------- GEO
@@ -238,7 +257,7 @@ def geo(L, universe):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", choices=["imports", "imported", "models", "tenx", "usage", "geo", "gencode"])
+    ap.add_argument("what", choices=["imports", "imported", "models", "tenx", "usage", "geo", "gencode", "scgpt"])
     LY.add_arguments(ap)
     ap.add_argument("--from", dest="table")
     ap.add_argument("--universe", help="the day of the survey's universe of series (its records' file name)")
@@ -250,7 +269,8 @@ def main(argv=None):
         if a.what == "geo":
             geo(L, a.universe)
         else:
-            {"imported": imported, "models": models, "tenx": tenx, "usage": usage, "gencode": gencode}[a.what](L)
+            {"imported": imported, "models": models, "tenx": tenx, "usage": usage, "gencode": gencode,
+             "scgpt": scgpt}[a.what](L)
 
 
 if __name__ == "__main__":

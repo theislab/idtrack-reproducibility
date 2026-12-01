@@ -85,6 +85,7 @@ class Step:
       the files it matches, at least one);
     - `after`: the steps it waits for, `<step>` of this experiment or `<experiment>:<step>`;
     - `cores`, `memory_gb`, `hours`: its job's cores, memory and time limit, from measured runs (`measured` says which);
+      `gpus`: the GPUs its job needs (submitted to `[experiments] gpu_partition` with `gpu_qos` and `gpu_extra`);
     - `fetches`: it asks the network; `package`: it reads IDTrack's answers (it is made again when the package changes;
       its outputs carry `{label}`); `organisms`: it runs once per organism; `env`: its environment;
     - `reads`: inputs from outside the experiments, `<location>/<path>` of the data root (`truth/homo_sapiens/core`),
@@ -104,6 +105,7 @@ class Step:
     cores: int = 1
     memory_gb: float = 4
     hours: float = 1
+    gpus: int = 0
     fetches: bool = False
     package: bool = False
     organisms: tuple = ()
@@ -713,6 +715,9 @@ def _hours(h):
     return f"{m // 60:02d}:{m % 60:02d}:00"
 
 
+GPU_UNSET = "<gpu_partition>"  # a GPU step's partition where the configuration names none (a dry plan shows it)
+
+
 def sbatch_line(unit, after_ids, log_dir):
     """The `sbatch` command of one unit: the job runs `idtrack-repro experiments run <unit> --only` with this package's
     Python, which runs the step in its own environment and writes its stamp."""
@@ -721,11 +726,17 @@ def sbatch_line(unit, after_ids, log_dir):
     exports = " ".join(f"{k}={shlex.quote(v)}" for k, v in sorted(e.items()))
     name = f"{cfg.name_prefix}exp_{unit.id.replace(':', '_')}"
     s = unit.step
-    cmd = ["sbatch", "--parsable", "-p", cfg.slurm["partition"]]
-    if cfg.slurm["qos"]:
-        cmd += ["--qos", cfg.slurm["qos"]]
+    if s.gpus:
+        part = os.environ.get("IDTRACK_REPRO_GPU_PARTITION") or exp_settings().get("gpu_partition") or GPU_UNSET
+        qos = os.environ.get("IDTRACK_REPRO_GPU_QOS") or exp_settings().get("gpu_qos", "")
+        extra = [f"--gres=gpu:{s.gpus}"] + list(exp_settings().get("gpu_extra", []))
+    else:
+        part, qos, extra = cfg.slurm["partition"], cfg.slurm["qos"], cfg.slurm["extra"]
+    cmd = ["sbatch", "--parsable", "-p", part]
+    if qos:
+        cmd += ["--qos", qos]
     cmd += ["-c", str(s.cores), "--mem", f"{max(1, int(-(-s.memory_gb // 1)))}G", "-t", _hours(s.hours),
-            f"--job-name={name}", f"--output={log_dir}/%x_%j.out"] + cfg.slurm["extra"]
+            f"--job-name={name}", f"--output={log_dir}/%x_%j.out"] + extra
     if after_ids:
         cmd.append(f"--dependency=afterok:{':'.join(after_ids)}")
         cmd.append("--kill-on-invalid-dep=yes")
@@ -751,6 +762,9 @@ def cmd_submit(targets, only=False, force=False, dry=False, out=print):
             ids[i] = f"dry_{n}"
             out(shlex.join(line))
             continue
+        if GPU_UNSET in line:
+            raise SystemExit(f"{i} needs a GPU: name its partition in [experiments] gpu_partition (or the variable "
+                             "IDTRACK_REPRO_GPU_PARTITION), with gpu_qos and gpu_extra where the cluster asks for them")
         os.makedirs(log_dir, exist_ok=True)
         r = subprocess.run(line, capture_output=True, text=True)
         if r.returncode:
@@ -772,8 +786,8 @@ def plan_rows(targets=None):
         rows.append(dict(unit=i, experiment=u.experiment, step=s.name, organism=u.organism or "",
                          what=s.what, command=shlex.join(command(u, symbolic=True)),
                          writes=[fill(w, u, symbolic=True) for w in s.writes], after=list(u.after),
-                         cores=s.cores, memory_gb=s.memory_gb, hours=s.hours, fetches=s.fetches, package=s.package,
-                         env=s.env, reads=list(s.reads), measured=s.measured))
+                         cores=s.cores, memory_gb=s.memory_gb, hours=s.hours, gpus=s.gpus, fetches=s.fetches,
+                         package=s.package, env=s.env, reads=list(s.reads), measured=s.measured))
     return rows
 
 
@@ -789,7 +803,7 @@ def step_rows(names=None):
             rows.append(dict(experiment=exp, step=s.name, what=s.what, command=cmd, organisms=orgs,
                              writes=[fill(w, u, symbolic=True) for w in s.writes],
                              after=list(s.after), cores=s.cores, memory_gb=s.memory_gb, hours=s.hours,
-                             fetches=s.fetches, package=s.package, env=s.env))
+                             gpus=s.gpus, fetches=s.fetches, package=s.package, env=s.env))
     return rows
 
 
@@ -805,7 +819,8 @@ def markdown(names=None, with_experiment=True):
     for r in step_rows(names):
         if names and r["experiment"] == "idtrack" and "idtrack" not in names:
             continue
-        needs = ", ".join(x for x, y in (("network", r["fetches"]), ("IDTrack", r["package"])) if y)
+        needs = ", ".join(x for x, y in (("network", r["fetches"]), ("IDTrack", r["package"]),
+                                         (f"{r['gpus']} GPU", r["gpus"])) if y)
         if r["env"] not in ("repro", "idtrack"):
             needs = ", ".join(filter(None, [needs, f"environment `{r['env']}`"]))
         cmd = f"`{r['command']}`" + (f" (per organism: {r['organisms']})" if r["organisms"] else "")
@@ -822,12 +837,13 @@ def totals(names=None):
     experiments declare (DISK_GB: their stores and derived files as measured)."""
     us = select(names) if names else units()
     core_h = sum(u.step.cores * u.step.hours for u in us.values())
+    gpu_h = sum(u.step.gpus * u.step.hours for u in us.values())
     longest = {}
     for i, u in us.items():
         longest[i] = u.step.hours + max((longest[d] for d in u.after if d in longest), default=0)
     exps = sorted({u.experiment for u in us.values()})
     disk = {e: getattr(declaration(e), "DISK_GB", 0.0) for e in exps}
-    return dict(units=len(us), core_hours=round(core_h, 1), wall_hours=round(max(longest.values(), default=0), 1),
+    return dict(units=len(us), core_hours=round(core_h, 1), gpu_hours=round(gpu_h, 1), wall_hours=round(max(longest.values(), default=0), 1),
                 largest_memory_gb=max((u.step.memory_gb for u in us.values()), default=0),
                 disk_gb=round(sum(disk.values()), 2), disk_by_experiment=disk,
                 network=sorted({u.id for u in us.values() if u.step.fetches}),
@@ -842,8 +858,9 @@ PAPER_COST = ("Step 7, with the paper's figures and numbers of 2026-11-30 (two f
 def totals_markdown(names=None):
     t = totals(names)
     by = ", ".join(f"{e} {_num(g)} GB" for e, g in t["disk_by_experiment"].items() if g)
+    gpu = f" and {_num(t['gpu_hours'])} GPU hours" if t["gpu_hours"] else ""
     return (f"In all: {t['units']} jobs; at most {_num(t['core_hours'])} core hours (the sum of the jobs' cores times "
-            f"their time limits); the longest chain of dependent jobs {_num(t['wall_hours'])} hours of time limits; the "
+            f"their time limits){gpu}; the longest chain of dependent jobs {_num(t['wall_hours'])} hours of time limits; the "
             f"largest job {_num(t['largest_memory_gb'])} GB of memory; {_num(t['disk_gb'])} GB of disk ({by}; IDTrack's "
             f"graphs beside them); {len(t['network'])} jobs need the network, {len(t['package'])} read IDTrack's answers.")
 
@@ -924,13 +941,13 @@ def cmd_plan(targets, as_json=False, as_markdown=False, write_docs=False, out=pr
         return 0
     w = max(len(r["unit"]) for r in rows)
     for r in rows:
-        flags = "".join(c for c, y in (("N", r["fetches"]), ("P", r["package"])) if y) or "-"
-        out(f"{r['unit'].ljust(w)}  {r['cores']:>2} {_num(r['memory_gb']):>4}G {_num(r['hours']):>5}h  {flags:<2}  "
+        flags = "".join(c for c, y in (("N", r["fetches"]), ("P", r["package"]), ("G", r["gpus"])) if y) or "-"
+        out(f"{r['unit'].ljust(w)}  {r['cores']:>2} {_num(r['memory_gb']):>4}G {_num(r['hours']):>5}h  {flags:<3}  "
             f"{r['command']}")
     t = totals(sorted({x.split(":")[0] for x in targets}) if targets else None)
     out(f"# {t['units']} units; {t['core_hours']} core hours at most (the sum of the limits), the longest chain "
         f"{t['wall_hours']} h of limits; largest job {_num(t['largest_memory_gb'])} GB; disk {t['disk_gb']} GB; "
-        f"N: needs the network, P: reads IDTrack's answers")
+        f"N: needs the network, P: reads IDTrack's answers, G: needs a GPU")
     return 0
 
 

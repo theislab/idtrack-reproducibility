@@ -212,3 +212,32 @@ def registry(layout):
 def model_name(row):
     """A model's name: the registry's file name without its extension (the fold's unit)."""
     return row["filename"].rsplit(".", 1)[0]
+
+# The fine-tuning arms (finetune.py): scGPT's instructions and package records, and the pretrained model its
+# perturbation tutorial loads (`../save/scGPT_human`: the model the README calls whole-human, in its Google Drive folder).
+SCGPT_INSTRUCTIONS = [
+    "https://raw.githubusercontent.com/bowang-lab/scGPT/main/README.md",
+    "https://raw.githubusercontent.com/bowang-lab/scGPT/main/pyproject.toml",
+    "https://pypi.org/pypi/scgpt/json",
+    "https://pypi.org/pypi/cell-gears/json",
+]
+SCGPT_HUMAN_FOLDER = "https://drive.google.com/drive/folders/1oWh_-ZRdhtoGQ2Fw24HP41FgLoomVo-y"
+SCGPT_HUMAN_FILES = ("best_model.pt", "args.json", "vocab.json")
+
+
+def drive_files(page):
+    """{file name: Google Drive file id} of the files `SCGPT_HUMAN_FILES` a stored folder page lists."""
+    text = open(page, encoding="utf-8", errors="replace").read()
+    out = {}
+    for fid, name in re.findall(r'data-id="([A-Za-z0-9_-]+)"[^>]*?data-tooltip="([^"]+?) [A-Z][a-z]', text):
+        if name in SCGPT_HUMAN_FILES:
+            out.setdefault(name, fid)
+    return out
+
+
+def drive_url(fid):
+    return f"https://drive.usercontent.google.com/download?id={fid}&export=download&confirm=t"
+
+
+def drive_path(fid, name):
+    return f"drive.usercontent.google.com/download/{fid}/{name}"

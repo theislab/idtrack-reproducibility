@@ -202,3 +202,98 @@ def test_the_steps_without_idtracks_answers_run_without_a_label(monkeypatch):
     for m in (PO, PT):
         with pytest.raises(SystemExit):
             m.main(["score"])
+
+
+# --- the fine-tuning arms (arms.py, evaluation.py): no GPU and no model needed
+
+
+def _gene(line, sym, ex, rd, truth="", expr="1"):
+    from idtrack_reproducibility.experiments.uc_models import arms as AR
+    return {"line": str(line), "gene_id": f"G{line}", "symbol": sym, "expression": expr, "truth": truth, "exact": ex,
+            AR.READ_ROUTE: rd}
+
+
+def test_arms_differ_only_where_idtrack_reads_one_token():
+    from idtrack_reproducibility.experiments.uc_models import arms as AR
+    genes = [_gene(0, "AARS", "", "AARS1", "AARS1"),  # padded by exact, read: restored
+             _gene(1, "TP53", "TP53", "TP53", "TP53"),  # the same in both
+             _gene(2, "NBPF10", "NBPF10", "NBPF8 NBPF9"),  # a tie: the tutorial's token stays
+             _gene(3, "TIMM23", "TIMM23", ""),  # IDTrack reaches none: the tutorial's token stays
+             _gene(4, "C2orf27A", "C2orf27A", "NBEAP2", "NBEAP2"),  # read as another token
+             _gene(5, "XYZ", "", "", "", "3"),  # padded in both
+             _gene(6, "AARS1", "AARS1", "AARS1", "AARS1")]  # two genes read as one token: both feed it
+    conds = [{"condition": "AARS+ctrl", "targets": "AARS", "cells": "10"},
+             {"condition": "TIMM23+ctrl", "targets": "TIMM23", "cells": "5"},
+             {"condition": "ctrl", "targets": "", "cells": "50"}]
+    rows = AR.build(genes, conds)
+    assert [r["exact"] for r in rows] == ["", "TP53", "NBPF10", "TIMM23", "C2orf27A", "", "AARS1"]
+    assert [r["read"] for r in rows] == ["AARS1", "TP53", "NBPF10", "TIMM23", "NBEAP2", "", "AARS1"]
+    assert [r["read_from"] for r in rows] == ["idtrack", "idtrack", "tutorial", "tutorial", "idtrack", "tutorial",
+                                              "idtrack"]
+    assert [r["target"] for r in rows] == ["yes", "no", "no", "yes", "no", "no", "no"]
+    inp = {r["arm"]: r for r in AR.inputs(rows)}
+    assert (inp["exact"]["fed"], inp["exact"]["padded"], inp["read"]["fed"], inp["read"]["padded"]) == (5, 2, 6, 1)
+    assert inp["exact"]["targets_padded"] == 1 and inp["exact"]["padded_targets"] == "AARS"
+    assert inp["exact"]["perturbed_cells_target_padded"] == 10
+    assert inp["read"]["targets_padded"] == 0 and inp["read"]["perturbed_cells_target_padded"] == 0
+    assert inp["read"]["tokens_fed_by_two_or_more"] == 1 and inp["exact"]["tokens_fed_by_two_or_more"] == 0
+    assert inp["read"]["differs_from_exact"] == 2 and inp["exact"]["differs_from_exact"] == 0
+    assert inp["exact"]["expression_share_fed"] == round(5 / 9, 5)
+    t = {r["target"]: r for r in AR.targets_table(rows)}
+    assert (t["AARS"]["padded_exact"], t["AARS"]["padded_read"], t["TIMM23"]["padded_read"]) == ("yes", "no", "no")
+    splits = [{"seed": "1", "set": "test", "target": "AARS"}, {"seed": "1", "set": "train", "target": "TIMM23"},
+              {"seed": "2", "set": "test", "target": "TIMM23"}]
+    sp_ = {r["seed"]: r for r in AR.splits_table(rows, splits)}
+    assert sp_["1"]["test_conditions_target_padded_exact"] == 1 and sp_["2"]["test_conditions_target_padded_exact"] == 0
+
+
+def _cond(arm, seed, cond, value, padded_exact="yes", padded_read="no"):
+    from idtrack_reproducibility.experiments.uc_models import evaluation as EV
+    return dict(arm=arm, seed=str(seed), condition=cond, target=cond.split("+")[0], cells="1",
+                padded_exact=padded_exact, padded_read=padded_read, **{m: value for m in EV.METRICS})
+
+
+def test_endpoint_is_the_paired_difference_by_seed_and_condition():
+    from idtrack_reproducibility.experiments.uc_models import evaluation as EV
+    rows = []
+    # seed 1: two padded conditions, read better by 0.2 and 0.0; seed 2: one, better by 0.1; one fed condition each
+    for seed, cond, e, r in ((1, "A+ctrl", 0.5, 0.7), (1, "B+ctrl", 0.6, 0.6), (2, "A+ctrl", 0.4, 0.5)):
+        rows += [_cond("exact", seed, cond, e), _cond("read", seed, cond, r)]
+    for seed in (1, 2):
+        rows += [_cond("exact", seed, "C+ctrl", 0.9, "no", "no"), _cond("read", seed, "C+ctrl", 0.9, "no", "no")]
+    ep = EV.endpoint(rows, [1, 2])
+    get = {(r["set"], r["metric"], str(r["seed"])): r for r in ep}
+    a1 = get[("padded_exact", EV.HEADLINE, "1")]
+    assert (a1["conditions"], a1["exact"], a1["read"], a1["difference"]) == (2, 0.55, 0.65, 0.1)
+    assert (a1["read_higher"], a1["read_lower"]) == (1, 0)
+    m = get[("padded_exact", EV.HEADLINE, "mean_of_seeds")]
+    assert m["difference"] == 0.1 and m["low"] == 0.1 and m["high"] == 0.1  # both seeds differ by 0.1: no spread
+    p = get[("padded_exact", EV.HEADLINE, "pooled_conditions")]
+    assert p["conditions"] == 3 and p["targets"] == 2 and p["difference"] == 0.1
+    assert p["low"] <= 0.1 <= p["high"] and p["low"] >= 0.0 and p["high"] <= 0.15
+    assert get[("fed_both", EV.HEADLINE, "mean_of_seeds")]["difference"] == 0.0
+    assert get[("all", EV.HEADLINE, "1")]["conditions"] == 3
+    t = {r["target"]: r for r in EV.targets(rows)}
+    assert sorted(t) == ["A", "B"] and t["A"]["seeds"] == "1 2"
+    assert t["A"][f"{EV.HEADLINE}_difference"] == 0.15
+
+
+def test_endpoint_interval_over_seeds_is_students_t():
+    from idtrack_reproducibility.experiments.uc_models import evaluation as EV
+    rows = []
+    for seed, d in ((1, 0.1), (2, 0.2), (3, 0.3)):
+        rows += [_cond("exact", seed, "A+ctrl", 0.5), _cond("read", seed, "A+ctrl", 0.5 + d)]
+    m = [r for r in EV.endpoint(rows, [1, 2, 3]) if r["set"] == "padded_exact" and r["metric"] == EV.HEADLINE
+         and r["seed"] == "mean_of_seeds"][0]
+    h = 4.302653 * 0.1 / 3 ** 0.5
+    assert m["difference"] == 0.2 and abs(m["low"] - (0.2 - h)) < 1e-6 and abs(m["high"] - (0.2 + h)) < 1e-6
+
+
+def test_drive_folder_page_names_the_model_files(tmp_path):
+    page = tmp_path / "folder"
+    page.write_text('<div data-id="AAA111" jsname="x" data-tooltip="best_model.pt Compressed archive"></div>'
+                    '<div data-id="BBB222" data-tooltip="args.json Unknown"></div>'
+                    '<div data-id="CCC333" data-tooltip="vocab.json Unknown"></div>'
+                    '<div data-id="DDD444" data-tooltip="other.txt Unknown"></div>')
+    assert S.drive_files(str(page)) == {"best_model.pt": "AAA111", "args.json": "BBB222", "vocab.json": "CCC333"}
+    assert S.drive_path("AAA111", "best_model.pt") == "drive.usercontent.google.com/download/AAA111/best_model.pt"

@@ -12,6 +12,11 @@ _LOGIN = "the pilot, on the login node: under 2 GB and a few minutes; not measur
 _V = "experiments/vocabularies"
 TRUTH = ("truth/homo_sapiens/gtf", "truth/homo_sapiens/core", "truth/mus_musculus/gtf", "truth/mus_musculus/core")
 UNIVERSE_DAY = "2026-11-30"  # the survey's universe of GEO series the deposits are chosen from (sources.py)
+# The fine-tuning steps' limits, from the pilot and the runs (finetune.py; docs/experiments/uc_models.md).
+FT_CORES = 8
+FT_PREPARE_GB, FT_PREPARE_H, FT_PREPARE_MEASURED = 16, 1, "not yet measured"
+FT_TRAIN_GB, FT_TRAIN_H, FT_TRAIN_MEASURED = 48, 4, "not yet measured"
+FT_EVAL_GB, FT_EVAL_H, FT_EVAL_MEASURED = 16, 1, "not yet measured"
 
 STEPS = [
     Step("fetch_imported", ".fetch", "the addresses an earlier fetch held (the screen, GEARS's and Geneformer's files, "
@@ -37,6 +42,10 @@ STEPS = [
          measured="the pilot's first pass: 299 candidates listed, 7 accepted, 1.6 GB of files, about 70 minutes at "
                   "one request every 2 s; memory from a run on the stored files (getrusage of the process and its "
                   "children): 9.1 GiB, 108 s"),
+    Step("fetch_scgpt", ".fetch", "scGPT's README and package records, and the pretrained model its perturbation "
+         "tutorial loads (the whole-human model's weights, settings and vocabulary)", args=("scgpt",),
+         writes=("raw/drive.usercontent.google.com",), after=("fetch_geo",), fetches=True, memory_gb=1, hours=0.5,
+         measured="on the login node: 9 requests, 207 MB in 3 minutes"),
     Step("models", ".models", "each model's features, cell types and weights, by the classifier's own loader",
          writes=("derived/models/models.tsv",), after=("fetch_models",), env="exp_uc_models", memory_gb=2, hours=0.5,
          measured=_LOGIN),
@@ -100,6 +109,29 @@ STEPS = [
          writes=("derived/tables/{label}/perturb_routes.tsv", "derived/tables/{label}/perturb_genes.tsv.gz",
                  "derived/tables/{label}/perturb_targets.tsv"), after=("idtrack_answers",), package=True,
          memory_gb=2, hours=0.5, measured=_LOGIN),
+    Step("finetune_prepare", ".finetune", "GEARS's data folder from the store, its cell graphs with the tutorial's "
+         "seed, and the splits of the three seeds by GEARS's splitter", args=("prepare",),
+         writes=("derived/finetune/splits.tsv",), after=("fetch_imported",), env="exp_uc_models_gpu",
+         memory_gb=FT_PREPARE_GB, hours=FT_PREPARE_H, measured=FT_PREPARE_MEASURED),
+    Step("finetune_arms", ".arms", "the two arms' inputs: which genes get a token as the tutorial matches them and "
+         "as IDTrack reads them", args=("--label", "{label}"),
+         writes=("derived/finetune/{label}/arms.tsv", "derived/tables/{label}/finetune_inputs.tsv",
+                 "derived/tables/{label}/finetune_inputs_targets.tsv", "derived/tables/{label}/finetune_splits.tsv"),
+         after=("score_perturb", "finetune_prepare"), package=True, memory_gb=1, hours=0.5, measured=_LOGIN),
+    *[Step(f"finetune_{arm}_{seed}", ".finetune", f"the tutorial's fine-tuning and test evaluation in the arm `{arm}`, "
+           f"seed {seed}", args=("train", "--label", "{label}", "--arm", arm, "--seed", str(seed)),
+           writes=(f"derived/finetune/{{label}}/runs/{arm}_s{seed}/test.npz",
+                   f"derived/finetune/{{label}}/runs/{arm}_s{seed}/done.json"),
+           after=("finetune_arms", "fetch_scgpt"), package=True, env="exp_uc_models_gpu", gpus=1, cores=FT_CORES,
+           memory_gb=FT_TRAIN_GB, hours=FT_TRAIN_H, measured=FT_TRAIN_MEASURED)
+      for arm in ("exact", "read") for seed in (1, 2, 3)],
+    Step("finetune_evaluate", ".finetune", "the tutorial's metrics per test condition and the endpoint fixed in "
+         "advance: the arms' paired difference on the conditions whose target exact matching pads",
+         args=("evaluate", "--label", "{label}"),
+         writes=("derived/tables/{label}/finetune_conditions.tsv", "derived/tables/{label}/finetune_endpoint.tsv",
+                 "derived/tables/{label}/finetune_targets.tsv", "derived/tables/{label}/finetune_runs.tsv"),
+         after=tuple(f"finetune_{arm}_{seed}" for arm in ("exact", "read") for seed in (1, 2, 3)), package=True,
+         env="exp_uc_models_gpu", memory_gb=FT_EVAL_GB, hours=FT_EVAL_H, measured=FT_EVAL_MEASURED),
     Step("score_tokens", ".geneformer", "Geneformer V2's input by route; IDTrack's tokens against the careful route's",
          args=("--label", "{label}"),
          writes=("derived/tables/{label}/tokens_routes.tsv", "derived/tables/{label}/tokens_lines.tsv.gz",
@@ -111,12 +143,18 @@ PUBLISH = ["derived/tables/{label}/portal_models.tsv", "derived/tables/{label}/p
            "derived/tables/{label}/portal_paired.tsv", "derived/tables/{label}/perturb_routes.tsv",
            "derived/tables/{label}/perturb_targets.tsv", "derived/tables/{label}/classify_routes.tsv",
            "derived/tables/{label}/classify_pooled.tsv", "derived/tables/{label}/classify_controls.tsv",
-           "derived/tables/{label}/tokens_routes.tsv", "derived/tables/{label}/tokens_named.tsv"]
+           "derived/tables/{label}/tokens_routes.tsv", "derived/tables/{label}/tokens_named.tsv",
+           "derived/tables/{label}/finetune_inputs.tsv", "derived/tables/{label}/finetune_inputs_targets.tsv",
+           "derived/tables/{label}/finetune_splits.tsv", "derived/tables/{label}/finetune_endpoint.tsv",
+           "derived/tables/{label}/finetune_targets.tsv", "derived/tables/{label}/finetune_runs.tsv"]
 
-ENVIRONMENTS = {"exp_uc_models": "environments/exp_uc_models.yml"}
+ENVIRONMENTS = {"exp_uc_models": "environments/exp_uc_models.yml",
+                "exp_uc_models_gpu": "environments/exp_uc_models_gpu.yml"}
 
 HELPERS = {"fetch": "`fetch imports --from <table>` imports local copies of earlier fetches of the addresses "
-                    "`sources.IMPORTS` names (by hand; `fetch_imported` fetches what no copy was given for)"}
+                    "`sources.IMPORTS` names (by hand; `fetch_imported` fetches what no copy was given for)",
+           "finetune": "`finetune pilot --label <v> --epochs <n>` runs the arm `exact`, seed 1, for a few epochs on a "
+                       "GPU, to measure the cost of the fine-tuning steps before they are submitted"}
 
 # The store of record (raw/ 2.3 GB) and the derived files (deposits 1.0 GB, labels, routes, tables), as measured.
 DISK_GB = 3.6
@@ -134,8 +172,14 @@ SOURCES = [
     ("huggingface.co/api/*", "Hugging Face's model record (downloads)", "stored", "a count of a day"),
     ("huggingface.co/*", "Geneformer's dictionaries and tokenizer on the repository's main branch", "stored",
      "a branch's file can be replaced"),
-    ("raw.githubusercontent.com/*", "scGPT's perturbation tutorial on its main branch", "stored",
-     "a branch's file can be replaced"),
+    ("raw.githubusercontent.com/*", "scGPT's perturbation tutorial, README and package settings on its main branch",
+     "stored", "a branch's file can be replaced"),
+    ("drive.google.com/*", "the Google Drive folder page of scGPT's pretrained whole-human model", "stored",
+     "a page of one day"),
+    ("drive.usercontent.google.com/*", "scGPT's pretrained whole-human model in its makers' Google Drive folder",
+     "stored", "a shared folder's file can be replaced under the same id"),
+    ("pypi.org/*", "PyPI's records of scgpt and cell-gears (their releases and dates)", "stored",
+     "a record that grows"),
     ("pypistats.org/*", "PyPI's download counts", "stored", "a count of a day"),
     ("www.ebi.ac.uk/*", "Europe PMC's article counts", "stored", "the literature grows"),
 ]
