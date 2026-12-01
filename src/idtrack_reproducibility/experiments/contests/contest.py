@@ -213,8 +213,73 @@ CONTESTS = {
         what="keys at the target against the released links through a shared identifier, record and content silent",
         cls=keys_where_record_and_content_silent, challenger="keys",
         default="the shared identifiers stay one release as a labelled last kind",
-        truths={}, sets={}, run=False, waits="the keys: graph format 7"),
+        truths={}, sets={}, run=False, waits="the keys: graph format 7 (`shared_identifiers` runs it then)"),
+    "scheme_rules": dict(
+        what="a string read as the identifier its form embeds, by the schemes the graph measures",
+        cls=lambda u: None, challenger="the scheme's reading", default="read",
+        truths={}, sets={}, run=False,
+        waits="the schemes of graph format 7's record and the readings that read them (`schemes.py`); its judge is "
+              "the association catalogue's lead variants"),
 }
+
+
+# --- keys against the released links through a shared identifier: its own rule ----------------------------------
+
+SHARED_STEP_KINDS = ("bridge_near", "bridge_far", "shared_identifier")
+
+
+def released_shared_identifier_answers(path, keys):
+    """{(gene id, release): genes} of the released package's best answers that pass through a shared identifier, read
+    from the sequence experiment's stored answers (`answers_<label>.jsonl.gz`, inferred links allowed) for the keys
+    given only (the open half's: a line of another key is skipped before its answer is used)."""
+    import json
+
+    out = {}
+    with gzip.open(path, "rt") as f:
+        for line in f:
+            r = json.loads(line)
+            k = (r["gene_id"], int(r["release"]))
+            if k not in keys or not r.get("bridges_allowed"):
+                continue
+            best = [c for c in r.get("candidates", ()) if c.get("best")]
+            if best and any(kind in SHARED_STEP_KINDS for c in best for kind in c.get("kinds", ())):
+                out[k] = sorted({c["gene"].rsplit(".", 1)[0] for c in best})
+    return out
+
+
+def keys_against_shared_identifiers(reference, sequence_tables, released):
+    """Where record and content are silent, keys against the released links through a shared identifier, by sequence:
+    right, another gene and none for each (an answer of several genes by the one scoring rule). The links are deleted
+    when, in every organism with at least `bar.MIN_UNITS` judged units, keys give at least nine tenths of their right
+    answers and no more wrong ones. `released`: {organism: {(gene id, release): genes}}."""
+    rows, verdicts = [], []
+    for org, units in sorted(reference.items()):
+        table = sequence_tables.get(org)
+        c = Counter()
+        for u in units:
+            if u["set"] != "retired" or u["record"] or u["content"]:
+                continue
+            if table is None or u.key in table.sealed:
+                continue
+            t = table.get(u.key)
+            if t is None or t.kind != "one":
+                continue
+            MX.judge("sequence", "keys", how="other")
+            c["judged"] += 1
+            for side, genes in (("keys", u["keys"]), ("shared", released.get(org, {}).get((u["gene_id"], u["read"]), []))):
+                right, wrong, none = BAR.score(genes, t.gene)
+                c[f"{side}_right"] += right
+                c[f"{side}_another_gene"] += wrong
+                c[f"{side}_none"] += none
+        row = dict(organism=org, **{k: round(v, 2) for k, v in c.items()})
+        if c["judged"] >= BAR.MIN_UNITS:
+            ok = c["keys_right"] >= 0.9 * c["shared_right"] and c["keys_another_gene"] <= c["shared_another_gene"]
+            row["verdict"] = "keys_suffice" if ok else "shared_identifiers_stay"
+            verdicts.append(ok)
+        rows.append(row)
+    outcome = ("not_run" if not verdicts else
+               "delete_shared_identifiers" if all(verdicts) else "keep_shared_identifiers_one_release")
+    return rows, outcome
 
 
 def evaluate(units, truth, judge_cell):
@@ -448,7 +513,7 @@ def load_truths(organisms, reference, sequence, committees, molecules, expressio
     return tables
 
 
-def run(label, organisms, sequence, committees, molecules, expression):
+def run(label, organisms, sequence, committees, molecules, expression, released=""):
     base = os.path.join(CFG.get().experiments, "contests", label)
     reference = {o: read_reference(os.path.join(base, "reference", f"{o}.tsv.gz")) for o in organisms}
     tables = load_truths(organisms, reference, sequence, committees, molecules, expression)
@@ -463,6 +528,17 @@ def run(label, organisms, sequence, committees, molecules, expression):
         write_tsv(os.path.join(base, "outcomes", f"{name}.tsv"), rows)
         write_tsv(os.path.join(base, "listed", f"{name}.tsv"), chosen)
         print(name, [(r["cls"], r.get("outcome_0.90", r.get("note", ""))) for r in rows if r["organism"] == "all"])
+    if released and any(u["keys"] for units in reference.values() for u in units):
+        answers = {}
+        for org in organisms:
+            path = os.path.join(sequence, org, f"answers_{released}.jsonl.gz")
+            seq = tables[("sequence", org)]
+            if os.path.exists(path):
+                answers[org] = released_shared_identifier_answers(path, {k[:2] for k in seq.rows})
+        rows, outcome = keys_against_shared_identifiers(reference, {o: tables[("sequence", o)] for o in organisms},
+                                                        answers)
+        rows.append(dict(organism="all", outcome=outcome, command=command, commit=commit, label=label))
+        write_tsv(os.path.join(base, "outcomes", "keys_against_shared_identifiers.tsv"), rows)
 
 
 def main(argv=None):
@@ -473,8 +549,10 @@ def main(argv=None):
     ap.add_argument("--committees", required=True, help="the committees experiment's tables")
     ap.add_argument("--molecules", required=True, help="the recount experiment's truth folder")
     ap.add_argument("--expression", required=True, help="the expression experiment's truth table")
+    ap.add_argument("--released", default="", help="the label of the released package's stored answers in the "
+                                                   "sequence experiment, for the contest of keys (run once keys exist)")
     a = ap.parse_args(argv)
-    run(a.label, a.organism, a.sequence, a.committees, a.molecules, a.expression)
+    run(a.label, a.organism, a.sequence, a.committees, a.molecules, a.expression, a.released)
 
 
 if __name__ == "__main__":

@@ -453,3 +453,45 @@ def test_a_contest_under_thirty_units_keeps_its_default(tmp_path):
                             {("sequence", "org"): TR.sequence(path, 9)}, "cmd", "commit", "label")
     total = next(r for r in out if r["organism"] == "all" and r["cls"] == "id_retired")
     assert total["outcome_0.90"] == "not_run" and total["judged"] == 10
+
+
+def test_keys_against_shared_identifiers_reads_the_open_half_only(tmp_path):
+    """The released answers are read for the open keys only; keys suffice where they give nine tenths of the right
+    answers and no more wrong ones."""
+    import json
+
+    opened, sealed = _units(40)
+    path = os.path.join(tmp_path, "answers.jsonl.gz")
+    with gzip.open(path, "wt") as f:
+        for u in opened + sealed:
+            rec = dict(gene_id=u, release=3, bridges_allowed=True,
+                       candidates=[dict(gene="C.1", best=True, kinds=["entry", "shared_identifier", "final"])])
+            f.write(json.dumps(rec) + "\n")
+    found = CT.released_shared_identifier_answers(path, {(u, 3) for u in opened})
+    assert set(k[0] for k in found) == set(opened) and found[(opened[0], 3)] == ["C"]
+    seq = TR.Table("sequence", {(u, 3, 9): TR.Truth("one", "C", u) for u in opened}, collections.Counter(),
+                   {(u, 3, 9) for u in sealed})
+    reference = {"org": []}
+    for u in opened + sealed:
+        x = _reference_unit(u, [], [])
+        x["votes"], x["keys"] = {}, ["C"]
+        reference["org"].append(x)
+    rows, outcome = CT.keys_against_shared_identifiers(reference, {"org": seq}, {"org": found})
+    assert rows[0]["judged"] == 40 and rows[0]["keys_right"] == 40 and outcome == "delete_shared_identifiers"
+    for x in reference["org"]:
+        x["keys"] = ["B"]
+    assert CT.keys_against_shared_identifiers(reference, {"org": seq}, {"org": found})[1] == \
+        "keep_shared_identifiers_one_release"
+
+
+def test_scheme_readings_come_from_the_measured_schemes_alone():
+    from idtrack_reproducibility.experiments.contests import schemes as SC
+
+    schemes = {"NCBI_label": {"embeds": [dict(form="LOC#", prefix="LOC", suffix="", database="EntrezGene", rows=51)]},
+               "Isoform": {"embeds": [dict(form="", prefix="", suffix="-#", database="Uniprot", rows=15)]},
+               "One": {"embeds": [dict(form="XY#", prefix="XY", suffix="", database="Z", rows=1)]}}
+    assert SC.readings("LOC100128288", schemes) == [("EntrezGene", "100128288", "NCBI_label", 51)]
+    assert SC.readings("P04637-2", schemes) == [("Uniprot", "P04637", "Isoform", 15)]
+    assert SC.readings("XY12", schemes) == []  # a scheme resting on one identifier reads nothing
+    assert SC.readings("LOCUS", schemes) == [] and SC.form("NM_000546.6") == "NM_#"
+    assert SC.scheme_class("LOC1", schemes)[0] == "EntrezGene"

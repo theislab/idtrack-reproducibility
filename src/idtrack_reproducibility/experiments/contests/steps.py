@@ -13,7 +13,7 @@ MOLECULES = "{experiments}/recount/truth"
 EXPRESSION = "{experiments}/expression_twice/score/truth.tsv"
 CONTESTS = ("content_against_record", "holder_at_target_against_first_holder", "separation_among_successors",
             "top_score_of_a_fork", "identical_place_where_record_silent", "content_and_second_origin_against_record",
-            "keys_against_shared_identifiers")
+            "keys_against_shared_identifiers", "scheme_rules")
 COUNTS = ("speaks", "patterns", "sizes", "listed", "forks")
 _EVERY = tuple(x for o in ORGANISMS for x in ("--organism", o))
 
