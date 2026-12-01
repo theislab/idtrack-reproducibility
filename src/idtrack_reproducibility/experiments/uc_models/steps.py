@@ -14,7 +14,8 @@ TRUTH = ("truth/homo_sapiens/gtf", "truth/homo_sapiens/core", "truth/mus_musculu
 UNIVERSE_DAY = "2026-11-30"  # the survey's universe of GEO series the deposits are chosen from (sources.py)
 # The fine-tuning steps' limits, from the pilot and the runs (finetune.py; docs/experiments/uc_models.md).
 FT_CORES = 8
-FT_PREPARE_GB, FT_PREPARE_H, FT_PREPARE_MEASURED = 16, 1, "not yet measured"
+FT_PREPARE_GB, FT_PREPARE_H, FT_PREPARE_MEASURED = 9.3, 0.5, ("idtrack_ms_gpu_models_exp_uc_models_finetune_prepare "
+                                                   "(44149973): 7:14 minutes, 7.4 GiB at most")
 FT_TRAIN_GB, FT_TRAIN_H, FT_TRAIN_MEASURED = 48, 4, "not yet measured"
 FT_EVAL_GB, FT_EVAL_H, FT_EVAL_MEASURED = 16, 1, "not yet measured"
 
