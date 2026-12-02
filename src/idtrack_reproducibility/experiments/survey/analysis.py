@@ -1067,6 +1067,35 @@ def part_frame2(label):
                 dated_series=len(srel), releases=dict(collections.Counter(r["release"] for r in srel.values()).most_common()))
 
 
+def part_bulk(rdates):
+    """The bulk RNA-seq stratum, apart: its sample's reach, forms, statements, and its whole lists dated by overlap:
+    the releases and the age (to the first public date) of its series."""
+    rec = lambda n: os.path.join(S.records_root(), "bulk", n)  # noqa: E731
+    ser = {r["accession"]: r for r in CE.read_rows(rec("series.jsonl"))}
+    lists = CE.read_rows(rec("lists.jsonl"))
+    st = {r["accession"]: r for r in CE.read_rows(rec("stated.jsonl"))}
+    ov = [d for d in overlap_datings("bulk") if d["series"] in ser]
+    wl = [d for d in ov if whole(d) and not grch37_frozen(d)]
+    srel = series_releases(wl)
+    ages = []
+    for (acc, org), r in srel.items():
+        p = (ser.get(acc) or {}).get("pdat")
+        if p and r["release"] in rdates:
+            y, m = rdates[r["release"]]
+            ages.append(month_of(p) - (y * 12 + m - 1))
+    return dict(series=len(ser), with_count_table=wilson(sum(1 for s in ser.values() if s.get("tables")), len(ser)),
+                fetched=sum(1 for s in ser.values() if s.get("fetched")),
+                forms=dict(collections.Counter(l.get("form") for l in lists).most_common()),
+                dated_lists=len(ov), whole_lists=len(wl), dated_series=len(srel),
+                states_release=wilson(sum(1 for s in st.values() if classify_statement(s) == "states_release"), len(st)),
+                names_reference=wilson(sum(1 for s in st.values() if classify_statement(s) == "names_reference"), len(st)),
+                age=years(median_ci(ages)),
+                releases=dict(sorted(collections.Counter(r["release"] for r in srel.values()).items())),
+                age_by_year={y: years(median_ci([month_of(ser[a]["pdat"]) - (rdates[r["release"]][0] * 12 + rdates[r["release"]][1] - 1)
+                                                for (a, o), r in srel.items() if ser[a].get("pdat", "")[:4] == y and r["release"] in rdates]))
+                             for y in sorted({ser[a]["pdat"][:4] for (a, o) in srel if ser[a].get("pdat")})})
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--label", default="idtrack-0.1.3")
@@ -1140,6 +1169,8 @@ def main(argv=None):
         out["labels"] = part_labels(series)
     if want("fields"):
         out["file_fields"] = part_fields()
+    if want("bulk"):
+        out["bulk"] = part_bulk(rdates)
     if want("frame2"):
         out["arrayexpress"] = part_frame2(a.label)
     if want("export"):

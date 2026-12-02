@@ -128,7 +128,7 @@ def run(frame="census", log=print):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--frame", default="census", choices=["census", "arrayexpress"])
+    ap.add_argument("--frame", default="census", choices=["census", "arrayexpress", "bulk"])
     a = ap.parse_args(argv)
     print(run(a.frame), "contents dated by overlap")
     return 0

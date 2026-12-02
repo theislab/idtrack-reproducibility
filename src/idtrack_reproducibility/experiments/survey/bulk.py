@@ -126,6 +126,17 @@ def read(store, universe):
         CE.append(rec("lists.jsonl"), dict(base, organism=org, form=rd.get("form"), n_ids_main=len(ids),
                                            n_symbols_main=len(syms), problem=rd.get("problem"), rows=rd.get("rows")))
         done.add(name)
+    # each series' statement and dates, from the head of its SOFT file (as the census reads them)
+    from idtrack_reproducibility.experiments.survey import stated as ST
+    seen = {r["accession"] for r in CE.read_rows(rec("stated.jsonl"))}
+    for u in universe:
+        acc = u["accession"]
+        name = P.soft_name(acc)
+        if acc in seen or not store.has(name):
+            continue
+        data = store.read(name)
+        orgs = [R.organism_key(o) for o in u.get("organisms") or []]
+        CE.append(rec("stated.jsonl"), dict(accession=acc, dates=ST.soft_dates(data), **ST.statement(data, orgs)))
 
 
 def main(argv=None):
