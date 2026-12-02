@@ -294,6 +294,211 @@ def first_speaks(reference, tables):
     return rows
 
 
+def libraries_judged_before(path):
+    """{organism: libraries} that a published truths table of an earlier run read (its `library_pairs_<library>`
+    columns): the libraries of a measurement made before."""
+    out = {}
+    if path and os.path.exists(path):
+        with open(path, newline="") as f:
+            for r in csv.DictReader(f, delimiter="\t"):
+                if r["truth"] == "molecules":
+                    out[r["organism"]] = {k[len("library_pairs_"):] for k, v in r.items()
+                                          if k.startswith("library_pairs_") and v not in ("", "0")}
+    return out
+
+
+def holds_more_than_half(u, gene):
+    """Whether `gene` holds more than half of the id's transcripts of the release read."""
+    return u["votes"].get(gene, 0) * 2 > int(u["transcripts"] or 0)
+
+
+WORDINGS = ("strictly_more_than_the_id", "more_than_half")
+
+
+def first_exception_fresh(reference, tables, before, organisms, lineages=None):
+    """The first exception on fresh genes, both wordings declared beforehand: (i) the record names the id itself and
+    one other gene holds strictly more of its transcripts of the release read than the id does (content names that
+    gene); (ii) the record names the id itself and one other gene holds more than half of them. Units: ids listed at
+    the release read and at the target whose gene no library of the earlier measurement judged (`before`:
+    {organism: {(gene id, read, target)} that those libraries held, open or sealed}), one per gene at the earliest
+    release read at which a library judges it in the class; judged by the molecules of every library. Returns (cells,
+    units): per wording, relation and organism the judged units, the holder right with Wilson's interval and the
+    interval by lineage, and the bar's outcome; per wording and relation the outcome over the cells; every judged
+    unit."""
+    lineages = lineages or {}
+    cells, units = [], []
+    for org in organisms:
+        t = tables.get(("molecules", org))
+        if t is None:
+            continue
+        old_genes = {k[0] for k in before.get(org, set())}
+        for wording in WORDINGS:
+            best = {}
+            for u in reference.get(org, ()):
+                if u["set"] != "listed" or not u["own_listed"] or u["record"] != [u["gene_id"]]:
+                    continue
+                if wording == WORDINGS[0]:
+                    holder = u["content"][0] if len(u["content"]) == 1 and u["content"] != [u["gene_id"]] else None
+                else:
+                    hit = [g for g in u["votes"] if g != u["gene_id"] and holds_more_than_half(u, g)]
+                    holder = hit[0] if len(hit) == 1 else None
+                if not holder or u["gene_id"] in old_genes:
+                    continue
+                if u.key not in t.rows and u.key not in t.sealed:
+                    continue
+                g = (u["relation"], u["gene_id"])
+                if g not in best or u["read"] < best[g][0]["read"]:
+                    best[g] = (u, holder)
+            for rel in CT.RELATIONS:
+                c, clusters = Counter(), []
+                for (r_, g), (u, holder) in sorted(best.items()):
+                    if r_ != rel:
+                        continue
+                    c["units"] += 1
+                    if u.key in t.sealed:
+                        c["sealed"] += 1
+                        continue
+                    x = t.get(u.key)
+                    if x is None or x.kind != "one":
+                        c["truth_not_one_gene"] += 1
+                        continue
+                    c["judged"] += 1
+                    right = x.gene == holder
+                    c["holder_right"] += int(right)
+                    c["id_right"] += int(x.gene == g)
+                    clusters.append((lineages.get(org, {}).get(g, g), right))
+                    units.append(dict(organism=org, relation=rel, wording=wording, gene_id=g, read=u["read"],
+                                      target=u["target"], holder=holder, holder_transcripts=u["votes"].get(holder, 0),
+                                      id_transcripts=u["votes"].get(g, 0), transcripts=u["transcripts"],
+                                      truth_gene=x.gene, truth_detail=x.detail, holder_right=int(right)))
+                if not c["units"]:
+                    continue
+                n, r = c["judged"], c["holder_right"]
+                lo, hi = BAR.wilson(r, n)
+                blo, bhi = BAR.lineage_interval(clusters, seed=f"first_exception_fresh:{wording}:{rel}:{org}")
+                row = dict(organism=org, relation=rel, wording=wording, truth="molecules", units=c["units"],
+                           sealed=c["sealed"], truth_not_one_gene=c["truth_not_one_gene"], judged=n, holder_right=r,
+                           id_right=c["id_right"], neither=n - r - c["id_right"],
+                           share=round(r / n, 4) if n else "", low=round(lo, 4) if n else "",
+                           high=round(hi, 4) if n else "", lineage_low=round(blo, 4) if n else "",
+                           lineage_high=round(bhi, 4) if n else "", lineages=len({x for x, _ in clusters}))
+                for b in BAR.BARS:
+                    row[f"cell_{b:.2f}"] = BAR.outcome([(r, n)], bar=b)
+                cells.append(row)
+    for rel in CT.RELATIONS:
+        for wording in WORDINGS:
+            cs = [(x["holder_right"], x["judged"]) for x in cells
+                  if x["organism"] != "all" and x["wording"] == wording and x["relation"] == rel]
+            out = {b: BAR.outcome(cs, bar=b) if cs else "not_run" for b in BAR.BARS}
+            cells.append(dict(organism="all", relation=rel, wording=wording, truth="molecules",
+                              judged=sum(n for _, n in cs), holder_right=sum(r for r, _ in cs),
+                              cells_with_30=sum(1 for _, n in cs if n >= BAR.MIN_UNITS),
+                              **{f"outcome_{b:.2f}": out[b] for b in BAR.BARS},
+                              word="holder" if out[0.90] == "decides" else "tie",
+                              note="for a count matrix only: whether the tie becomes the gene that holds the "
+                                   "transcripts; a list of genes keeps the tie"))
+    return cells, units
+
+
+def _share_row(right, n, clusters, seed):
+    lo, hi = BAR.wilson(right, n)
+    blo, bhi = BAR.lineage_interval(clusters, seed=seed)
+    return dict(share=round(right / n, 4) if n else "", low=round(lo, 4) if n else "", high=round(hi, 4) if n else "",
+                lineage_low=round(blo, 4) if n else "", lineage_high=round(bhi, 4) if n else "")
+
+
+def place_where_record_ends_by_molecules(reference, retired_units, tables=None, lineages=None):
+    """The identical place where the record ends, judged by molecules. Units: the recount's retired units of the open
+    half (`retired_units`: {organism: rows of its units file}) that hold enough molecules to be judged and whose record
+    ends (no recorded successor). The engine's rule speaks where record and content are silent at the release read and
+    one gene of the target lies at the identical place through the chain; against the molecules' top gene of the
+    library (the gene of the target that receives most of the unit's single-gene molecules). Beside it, for the same
+    units, the recount's place (the old model's exons carried by the chain overlapping one gene of the target by exon
+    bases on the strand, or dominated by one). Reach (the rule speaks) and rightness (its gene is the top gene) apart.
+    Through a chain the molecules may judge place; within one assembly the matrix forbids it and only reach is
+    printed. One line per library; then the distinct genes of every library (the libraries share genes, so their
+    counts are not added), judged by the contests' molecules truth (one gene where every library that judges the gene
+    agrees). Returns (rows, units)."""
+    tables, lineages = tables or {}, lineages or {}
+    rows, units = [], []
+    for org, recs in sorted(retired_units.items()):
+        ref = {u.key: u for u in reference.get(org, ()) if u["set"] == "listed"}
+        lin = lineages.get(org, {})
+        per, clusters, distinct = defaultdict(Counter), defaultdict(list), {}
+        for r in recs:
+            if r.get("fold") != "open" or r.get("judged") != "True" or r.get("record") != "none":
+                continue
+            key = (r["gene_id"], int(r["a"]), int(r["b"]))
+            u = ref.get(key)
+            rel = u["relation"] if u else "not_in_reference"
+            c = per[(r["library"], rel)]
+            c["units"] += 1
+            if u is None:
+                continue
+            speaks = not u["record"] and not u["content"] and len(u["place"]) == 1
+            judge = MX.allowed("molecules", "place", rel) is not None
+            top = TR.stable(r["top_gene"]) if r["top_gene"] else ""
+            wide = [TR.stable(g) for g in r["place_gene"].split(";") if g]
+            wide_one = wide[0] if len(wide) == 1 else ""
+            c["recount_place_names"] += int(bool(wide_one))
+            c["recount_place_top"] += int(bool(wide_one) and wide_one == top)
+            if speaks:
+                c["rule_speaks"] += 1
+                c["rule_top"] += int(u["place"][0] == top)
+                c["recount_place_names_where_rule_speaks"] += int(bool(wide_one))
+                c["recount_place_top_where_rule_speaks"] += int(bool(wide_one) and wide_one == top)
+                c["recount_place_same_gene_as_rule"] += int(wide_one == u["place"][0])
+                clusters[(r["library"], rel)].append((lin.get(u["gene_id"], u["gene_id"]), u["place"][0] == top))
+            distinct.setdefault((rel, u["gene_id"]), (u, speaks, wide_one))
+            units.append(dict(organism=org, library=r["library"], gene_id=u["gene_id"], read=key[1], target=key[2],
+                              relation=rel, molecules=r["molecules"], rule_speaks=int(speaks),
+                              rule_gene=u["place"][0] if speaks else "", top_gene=top, recount_place_gene=wide_one,
+                              judged_by_matrix=int(judge)))
+        for (lib, rel), c in sorted(per.items()):
+            judge = rel in CT.RELATIONS and MX.allowed("molecules", "place", rel) is not None
+            row = dict(organism=org, library=lib, relation=rel, units=c["units"], rule_speaks=c["rule_speaks"],
+                       rule_top=c["rule_top"] if judge else "")
+            row.update(_share_row(c["rule_top"], c["rule_speaks"], clusters[(lib, rel)],
+                                  f"place_where_record_ends:{org}:{lib}:{rel}") if judge else {})
+            row.update({k: c[k] for k in ("recount_place_names", "recount_place_top",
+                                          "recount_place_names_where_rule_speaks",
+                                          "recount_place_top_where_rule_speaks", "recount_place_same_gene_as_rule")})
+            row["note"] = ("judged: place through a chain" if judge else
+                           "within one assembly the molecules may not judge place: reach only")
+            rows.append(row)
+        t = tables.get(("molecules", org))
+        for rel in sorted({k[0] for k in distinct}):
+            c, cl = Counter(), []
+            judge = rel in CT.RELATIONS and MX.allowed("molecules", "place", rel) is not None
+            for (r_, g), (u, speaks, wide_one) in sorted(distinct.items()):
+                if r_ != rel:
+                    continue
+                c["units"] += 1
+                c["rule_speaks"] += int(speaks)
+                c["recount_place_names"] += int(bool(wide_one))
+                x = None if t is None or u.key in t.sealed else t.get(u.key)
+                if x is None or x.kind != "one":
+                    c["truth_not_one_gene"] += 1
+                    continue
+                c["judged"] += 1
+                c["recount_place_right"] += int(wide_one == x.gene)
+                if speaks:
+                    c["rule_judged"] += 1
+                    c["rule_right"] += int(u["place"][0] == x.gene)
+                    cl.append((lin.get(g, g), u["place"][0] == x.gene))
+            row = dict(organism=org, library="distinct genes of every library (the contests' molecules truth)",
+                       relation=rel, units=c["units"], rule_speaks=c["rule_speaks"],
+                       truth_not_one_gene=c["truth_not_one_gene"], judged=c["judged"],
+                       rule_judged=c["rule_judged"], rule_right=c["rule_right"] if judge else "")
+            row.update(_share_row(c["rule_right"], c["rule_judged"], cl, f"place_where_record_ends:{org}:all:{rel}")
+                       if judge else {})
+            row.update(recount_place_names=c["recount_place_names"], recount_place_right=c["recount_place_right"],
+                       note="judged: place through a chain" if judge else
+                       "within one assembly the molecules may not judge place: reach only")
+            rows.append(row)
+    return rows, units
+
+
 NAMES = ("right_copy_paired", "first_exception_detector", "first_exception_authorities", "record_one_successor",
          "first_speaks")
 

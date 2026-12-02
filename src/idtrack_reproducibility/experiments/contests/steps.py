@@ -12,12 +12,20 @@ REFERENCE = "{label}/reference/{organism}"
 MOLECULES = "{experiments}/recount/truth"
 EXPRESSION = "{experiments}/expression_twice/score/truth.tsv"
 CONTESTS = ("first_exception", "content_against_retired_record", "first_holder", "content_as_separator",
-            "nearest_place_as_separator", "content_and_place_differ", "keys_as_separator", "top_score", "identical_place", "content_where_record_silent",
-            "record_one_successor", "second_origin_against_record", "keys_against_shared_identifiers", "scheme_rules")
+            "nearest_place_as_separator", "content_and_place_differ", "keys_as_separator", "top_score",
+            "identical_place", "content_where_record_silent", "record_one_successor", "second_origin_against_record",
+            "place_and_keys_against_record", "keys_against_shared_identifiers", "scheme_rules")
 RELATIONS = ("same", "chain", "none")
 TABLES = ("right_copy_paired", "first_exception_detector", "first_exception_authorities", "record_one_successor",
           "first_speaks")
-_OUTCOMES = tuple(f"{{label}}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS)
+_OUTCOMES = tuple(f"{{label}}/outcomes/{c}_{r}.tsv" for c in CONTESTS + ("first_exception_fresh",) for r in RELATIONS) + (
+    "{label}/outcomes/keys_against_shared_identifiers_by_sequence.tsv",)
+_UNITS = tuple(f"{{label}}/units/{c}.tsv" for c in CONTESTS + ("first_exception_fresh",
+                                                               "place_where_record_ends_by_molecules"))
+_OWN_TABLES = ("place_where_record_ends_by_molecules",)
+JUDGED_BEFORE = "{experiments}/contests/git-8984615/truths.tsv"  # the run of 2026-12-01: its molecules' libraries
+RETIRED = "{experiments}/recount/retired/v0.1.3"
+RELEASED = "git-ac7fd58"  # the sequence experiment's stored answers of the released package (0.1.3)
 COUNTS = ("speaks", "patterns", "sizes", "listed", "forks")
 _EVERY = tuple(x for o in ORGANISMS for x in ("--organism", o))
 
@@ -39,11 +47,13 @@ STEPS = [
          args=("--label", "{label}") + _EVERY + (
              "--sequence", "{experiments}/sequence/products/full", "--committees",
              "{experiments}/authority_record/tables", "--molecules", MOLECULES, "--expression", EXPRESSION,
-             "--truth", "{truth}"),
-         writes=("{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv") + _OUTCOMES
-         + tuple(f"{{label}}/listed/{c}.tsv" for c in CONTESTS) + tuple(f"{{label}}/tables/{t}.tsv" for t in TABLES),
+             "--truth", "{truth}", "--judged-before", JUDGED_BEFORE, "--retired", RETIRED, "--released", RELEASED),
+         writes=("{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv") + _OUTCOMES + _UNITS
+         + tuple(f"{{label}}/listed/{c}.tsv" for c in CONTESTS)
+         + tuple(f"{{label}}/tables/{t}.tsv" for t in TABLES + _OWN_TABLES),
          after=("reference", "sequence:evaluate", "authority_record:ensembl_ids", "expression_twice:score"),
-         reads=("experiments/recount/truth",) + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions"))
+         reads=("experiments/recount/truth", "experiments/recount/retired", "experiments/contests/git-8984615")
+         + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions"))
          + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("core_xref", "ncbi")),
          package=True, cores=1, memory_gb=8, hours=0.5,
          measured="2:45 and 3.4 GB at most in a process of its own (job 44145933); run by the spine in a job of 5 GB "
@@ -70,8 +80,8 @@ STEPS += [
          measured="10 seconds (job 44147724)"),
 ]
 
-PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"] + list(_OUTCOMES)
-           + [f"{{label}}/listed/{c}.tsv" for c in CONTESTS] + [f"{{label}}/tables/{t}.tsv" for t in TABLES]
+PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"] + list(_OUTCOMES) + list(_UNITS)
+           + [f"{{label}}/listed/{c}.tsv" for c in CONTESTS] + [f"{{label}}/tables/{t}.tsv" for t in TABLES + _OWN_TABLES]
            + [f"{{label}}/counts/{c}.tsv" for c in COUNTS]
            + [f"{_HO}/units.tsv", f"{_HO}/line.tsv"] + [f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS])
 

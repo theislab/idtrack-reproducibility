@@ -218,14 +218,17 @@ def lineages(path):
 
 # --- molecules: the same reads counted under two releases (experiment `recount`) ------------------------------------
 
-def molecules(folder, target, belongs):
+def molecules(folder, target, belongs, libraries_only=None):
     """Per (gene id of release a, a, target): where its molecules go, the libraries pooled. A library is the
     organism's where its judged genes are the organism's (`belongs(gene ids)`). The truth names one gene where every
     library that judges the gene (at least the experiment's least molecules) classes it `one_gene` with one top gene;
     `split` and `mixed` in any library make it `several`; `nowhere` in every one, `none`. Genes of the
-    pseudoautosomal regions are left out (the experiment reports them apart)."""
+    pseudoautosomal regions are left out (the experiment reports them apart). `libraries_only`: read these libraries
+    alone (the ones a measurement of an earlier date judged with)."""
     pooled, counts, libraries, sealed = {}, Counter(), Counter(), set()
     for (lib, a), path in molecule_pairs(folder, target).items():
+        if libraries_only is not None and lib not in libraries_only:
+            continue
         rows = list(_rows(path))
         if not rows or not belongs([r["a_gene"] for r in rows]):
             continue

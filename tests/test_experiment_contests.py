@@ -699,8 +699,98 @@ def test_the_nearest_place_is_withdrawn_and_keys_wait_as_a_challenger(tmp_path):
     assert total_of(out["chain"])["as_challenger_0.90"] == "decides"  # the measurement stays printed
     keyed = _reference_unit("G", ["B", "C"], [])
     keyed["keys"] = ["C"]
-    assert CT.keys_as_separator(keyed)[:2] == ("keys", "C") and not CT.BY_NAME["keys_as_separator"].run
+    assert CT.keys_as_separator(keyed)[:2] == ("keys", "C") and CT.BY_NAME["keys_as_separator"].run
     assert all(w == "tie" for w in CT.BY_NAME["content_and_place_differ"].words.values())
+
+
+def test_keys_through_a_committee_s_record_are_never_judged_by_the_committees(tmp_path):
+    opened, _ = _units(40)
+    com = TR.Table("committees", {(u, 3, 9): TR.Truth("one", "C", u) for u in opened}, collections.Counter())
+    for database, judged in (("CommitteeDB", 0), ("NCBI", 40)):
+        reference = {"org": []}
+        for u in opened:
+            x = _reference_unit(u, ["B", "C"], [])
+            x["keys"], x["keys_by"] = ["C"], {"C": {database}}
+            reference["org"].append(x)
+        out, _ = CT.run_contest(CT.BY_NAME["keys_as_separator"], reference, {("committees", "org"): com}, {}, "cmd",
+                                "commit", "label", {"org": "CommitteeDB"})
+        row = next(r for r in out["same"] if r["organism"] == "org" and r["truth"] == "committees")
+        assert row["judged"] == judged and row["dropped_forbidden_cell"] == 40 - judged
+    assert total_of(out["same"])["outcome_0.90"] == "decides"
+
+
+def test_the_second_and_third_exceptions_are_read_from_the_statements():
+    u = _reference_unit("G", ["R"], ["C"])
+    u["place"] = ["C"]
+    assert CT.second_origin(u)[:2] == ("with_place", "C")
+    u["keys"] = ["C"]
+    assert CT.second_origin(u)[0] == "with_place_and_keys" and CT.place_and_keys(u) is None  # content speaks
+    v = _reference_unit("G", ["R"], [])
+    v["place"], v["keys"] = ["P"], ["P"]
+    assert CT.place_and_keys(v)[:3] == ("place_and_keys", "P", ["R"])
+    v["keys"] = ["Q"]
+    assert CT.place_and_keys(v) is None and CT.second_origin(v) is None
+
+
+def _fresh_reference(genes, holder_votes, transcripts=4, relation="same"):
+    out = []
+    for g in genes:
+        u = _reference_unit(g, [g], ["H"], kind="listed", own=True, relation=relation)
+        u["votes"], u["transcripts"] = {g: transcripts - holder_votes, "H": holder_votes}, transcripts
+        out.append(u)
+    return out
+
+
+def test_the_first_exception_on_fresh_genes_by_both_wordings():
+    from idtrack_reproducibility.experiments.contests import tables as TB
+
+    opened, sealed = _units(50)
+    reference = {"org": _fresh_reference(opened[:45] + sealed[:3], 3) + _fresh_reference(opened[45:], 2)}
+    # 45 ids: H holds 3 of 4 (both wordings); 5 ids: H holds 2 of 4 and the id 2 (neither wording: no unique top)
+    for u in reference["org"][48:]:
+        u["content"] = []
+    rows = {(u, 3, 9): TR.Truth("one", "H", u) for u in opened}
+    t = TR.Table("molecules", rows, collections.Counter(), {(u, 3, 9) for u in sealed[:3]})
+    before = {"org": {(opened[0], 1, 9)}}  # judged by a library of the earlier measurement: not fresh
+    cells, units = TB.first_exception_fresh(reference, {("molecules", "org"): t}, before, ["org"])
+    for wording in TB.WORDINGS:
+        row = next(r for r in cells if r["organism"] == "org" and r["wording"] == wording)
+        assert (row["units"], row["sealed"], row["judged"], row["holder_right"]) == (47, 3, 44, 44)
+        total = next(r for r in cells if r["organism"] == "all" and r["wording"] == wording and r["relation"] == "same")
+        assert total["outcome_0.90"] == "decides" and total["word"] == "holder"
+    assert opened[0] not in {x["gene_id"] for x in units}
+    # (ii) alone: H holds exactly half -> not more than half; (i) holds where H holds more than the id
+    reference = {"org": _fresh_reference(opened[:40], 2, transcripts=4)}
+    for u in reference["org"]:
+        u["votes"]["X"], u["votes"][u["gene_id"]] = 0, 1
+    cells, _ = TB.first_exception_fresh(reference, {("molecules", "org"): t}, {}, ["org"])
+    got = {r["wording"]: r.get("units") for r in cells if r["organism"] == "org"}
+    assert got == {"strictly_more_than_the_id": 40}
+
+
+def test_the_identical_place_where_the_record_ends_judged_by_molecules_through_a_chain_only():
+    from idtrack_reproducibility.experiments.contests import tables as TB
+
+    opened, _ = _units(4)
+    reference = {"org": []}
+    for i, g in enumerate(opened):
+        u = _reference_unit(g, [], [], kind="listed", relation="chain" if i < 3 else "same")
+        u["place"] = ["P"] if i != 2 else []
+        reference["org"].append(u)
+    recs = [dict(library=lib, a="3", b="9", gene_id=g, fold="open", judged="True", record="none",
+                 top_gene="P" if g != opened[1] else "Q", place_gene="P;Q" if g == opened[0] else "P", molecules="50")
+            for lib in ("L1", "L2") for g in opened]
+    recs.append(dict(library="L1", a="3", b="9", gene_id=opened[0], fold="open", judged="False", record="none",
+                     top_gene="P", place_gene="P", molecules="5"))
+    t = TR.Table("molecules", {(g, 3, 9): TR.Truth("one", "P", g) for g in opened}, collections.Counter())
+    rows, units = TB.place_where_record_ends_by_molecules(reference, {"org": recs}, {("molecules", "org"): t})
+    l1 = {r["relation"]: r for r in rows if r["library"] == "L1"}
+    assert (l1["chain"]["units"], l1["chain"]["rule_speaks"], l1["chain"]["rule_top"]) == (3, 2, 1)
+    assert l1["chain"]["recount_place_names"] == 2 and l1["chain"]["recount_place_top"] == 1
+    assert l1["same"]["rule_speaks"] == 1 and l1["same"]["rule_top"] == ""  # within one assembly: reach only
+    distinct = {r["relation"]: r for r in rows if r["library"].startswith("distinct")}
+    assert distinct["chain"]["units"] == 3 and distinct["chain"]["rule_right"] == 2  # not 2 libraries added
+    assert len(units) == 8
 
 
 def test_content_where_the_record_is_silent_by_the_place_of_its_gene_and_the_line_on_apart(tmp_path):

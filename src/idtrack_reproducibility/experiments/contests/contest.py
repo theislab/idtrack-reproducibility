@@ -232,7 +232,15 @@ def second_origin(u):
     second = [k for k in ("place", "keys") if u[k] == [c]]
     if not second:
         return None
-    return "with_" + "_and_".join(second), c, u["record"], ("content", "record")
+    return "with_" + "_and_".join(second), c, u["record"], ("content", "record") + tuple(second)
+
+
+def place_and_keys(u):
+    """The record names one gene, content is silent, and the identical place and keys name together one other."""
+    if len(u["record"]) != 1 or u["content"] or len(u["place"]) != 1 or u["keys"] != u["place"] \
+            or u["place"] == u["record"]:
+        return None
+    return "place_and_keys", u["place"][0], u["record"], ("place", "keys", "record")
 
 
 def keys_where_silent(u):
@@ -303,10 +311,9 @@ CONTESTS = [
             "a tie of the record's genes: no statement separates", sets=dict(_RETIRED),
             agreement={"chain": ("sequence",)}),
     Contest("keys_as_separator", "separation among recorded successors by keys", CHALLENGER, keys_as_separator,
-            {}, {r: "no" for r in RELATIONS}, "the gene keys name", "a tie of the record's genes", run=False,
-            waits="the keys: graph format 7. Its judges, where the matrix allows them: keys through NCBI's or a protein "
-                  "entry's record by the committees, sequence and molecules; keys through a committee's record by "
-                  "sequence and molecules, never by the committees"),
+            {r: ("sequence", "committees", "molecules") for r in RELATIONS},
+            {r: _bar_words("keys", "tie", "no") for r in RELATIONS}, "the gene keys name",
+            "a tie of the record's genes", sets=dict(_RETIRED)),
     Contest("top_score", "the unique top score of a fork where nothing separates", CHALLENGER, top_score,
             {r: _BOTH for r in RELATIONS}, {r: _bar_words("score", "tie", "no") for r in RELATIONS},
             "Ensembl's unique top score", "a tie of the record's genes", sets=dict(_RETIRED)),
@@ -322,9 +329,14 @@ CONTESTS = [
     Contest("record_one_successor", "the record's one successor (rule A)", RULE, record_one_successor,
             {r: _BOTH for r in RELATIONS}, {r: "record" for r in RELATIONS}, "the record's gene", "",
             sets=dict(_RETIRED)),
-    Contest("second_origin_against_record", "content and a second origin against the record", CHALLENGER,
-            second_origin, {}, {r: "record" for r in RELATIONS}, "content's gene", "the record stands, contested",
-            run=False, waits="the second origin of keys: graph format 7"),
+    Contest("second_origin_against_record", "content and a second origin (identical place or keys) against the record",
+            CHALLENGER, second_origin, {r: ("sequence", "committees", "molecules") for r in RELATIONS},
+            {r: _bar_words("content", "tie", "record") for r in RELATIONS}, "content's gene",
+            "the record stands, contested", sets=dict(_RETIRED)),
+    Contest("place_and_keys_against_record", "identical place and keys together against the record, content silent",
+            CHALLENGER, place_and_keys, {r: ("sequence", "committees", "molecules") for r in RELATIONS},
+            {r: _bar_words("place and keys", "tie", "record") for r in RELATIONS}, "the gene place and keys name",
+            "the record stands; the gene at the old place listed", sets=dict(_RETIRED)),
     Contest("keys_against_shared_identifiers", "keys at the target against the released links through a shared "
             "identifier, record and content silent", CHALLENGER, keys_where_silent, {},
             {r: "shared_identifiers_stay" for r in RELATIONS}, "keys",
@@ -532,6 +544,8 @@ def run_contest(spec, reference, tables, lineages, command, commit, label, commi
     for key in sorted({k for k, _, _ in listed}):
         hs = sorted(((h, r) for k, h, r in listed if k == key), key=lambda x: x[0])
         chosen += [r for _, r in hs[:LISTED]]
+    run_contest.units = [r for _, _, r in sorted(listed, key=lambda x: (x[0], x[2]["organism"], x[2]["truth"],
+                                                                         x[2]["gene_id"], x[2]["read"]))]
     return out, chosen
 
 
@@ -679,8 +693,23 @@ def load_truths(organisms, reference, sequence, committees, molecules, expressio
     return tables
 
 
+def _old_keys(path, organisms, reference, molecules):
+    """{organism: keys of the molecules' rows (open or sealed) of the libraries an earlier run judged with}."""
+    from idtrack_reproducibility.experiments.contests import tables as TB
+
+    libs = TB.libraries_judged_before(path)
+    out = {}
+    for o in organisms:
+        if not libs.get(o):
+            continue
+        b = max(u["target"] for u in reference[o] if u["set"] == "retired")
+        t = TR.molecules(molecules, b, TR.belongs_to({u["gene_id"] for u in reference[o]}), libraries_only=libs[o])
+        out[o] = set(t.rows) | set(t.sealed)
+    return out
+
+
 def run(label, organisms, sequence, committees, molecules, expression, released="", sizes_only=False,
-        truth_store=""):
+        truth_store="", judged_before="", retired=""):
     from idtrack_reproducibility.experiments.contests import tables as TB
 
     base = os.path.join(CFG.get().experiments, "contests", label)
@@ -704,6 +733,28 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
             write_tsv(os.path.join(base, "outcomes", f"{spec.name}_{rel}.tsv"), rows)
             print(spec.name, rel, [(r["cls"], r["word"]) for r in rows if r["organism"] == "all"])
         write_tsv(os.path.join(base, "listed", f"{spec.name}.tsv"), chosen)
+        write_tsv(os.path.join(base, "units", f"{spec.name}.tsv"), run_contest.units)
+    if judged_before:
+        cells, units = TB.first_exception_fresh(reference, tables, _old_keys(judged_before, organisms, reference,
+                                                                           molecules), organisms, lineages)
+        for r in cells:
+            r.update(command=command + " --judged-before <the earlier run's truths table>", commit=commit, label=label)
+        for rel in RELATIONS:
+            write_tsv(os.path.join(base, "outcomes", f"first_exception_fresh_{rel}.tsv"),
+                      [r for r in cells if r["relation"] == rel])
+        write_tsv(os.path.join(base, "units", "first_exception_fresh.tsv"), units)
+    if retired:
+        recs = {}
+        for o in organisms:
+            path = os.path.join(retired, f"{o}_units_open.tsv")
+            if os.path.exists(path):
+                with open(path, newline="") as f:
+                    recs[o] = list(csv.DictReader(f, delimiter="\t"))
+        rows, units = TB.place_where_record_ends_by_molecules(reference, recs, tables, lineages)
+        for r in rows:
+            r.update(command=command + " --retired <the recount's retired units>", commit=commit, label=label)
+        write_tsv(os.path.join(base, "tables", "place_where_record_ends_by_molecules.tsv"), rows)
+        write_tsv(os.path.join(base, "units", "place_where_record_ends_by_molecules.tsv"), units)
     TB.write_all(base, reference, tables, lineages, committees, truth_store or CFG.get().truth)
     if released and any(u["keys"] for units in reference.values() for u in units):
         answers = {}
@@ -722,6 +773,7 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
 
 PLACE_RULES = (("nearest_place_as_separator", "nearest_place", "side"), ("identical_place", "place_where_record_silent",
                "side"), ("content_and_place_differ", "differ", "other"))
+NOT_HELD_OUT = ("keys_as_separator", "second_origin_against_record", "place_and_keys_against_record")
 LINE = 0.90  # holds where the lower bound reaches it; fails where the upper bound is below it
 
 
@@ -782,6 +834,9 @@ def held_out(label, organism, committees, units_only=False):
     reference = {organism: units}
     lines = []
     for spec in CONTESTS:
+        if spec.name in NOT_HELD_OUT:
+            spec = dataclasses.replace(spec, run=False, waits="not judged on an organism held out: it is judged "
+                                                               "once, for the contests declared for it")
         per_relation, chosen = run_contest(spec, reference, tables, {}, command, commit, label,
                                            {organism: TR.committee_database(path)})
         for rel, rows in per_relation.items():
@@ -819,6 +874,10 @@ def main(argv=None):
                                                 "default the configured one")
     ap.add_argument("--released", default="", help="the label of the released package's stored answers in the "
                                                    "sequence experiment, for the contest of keys (run once keys exist)")
+    ap.add_argument("--judged-before", default="", help="the published truths table of an earlier run: the first "
+                                                        "exception is judged again on genes its libraries never judged")
+    ap.add_argument("--retired", default="", help="the recount experiment's retired units of the open half: the "
+                                                  "identical place where the record ends judged by molecules")
     ap.add_argument("--sizes-only", action="store_true", help="write the sizes table, the truths' counts and the "
                                                                  "matrix, and run no contest (to read the sizes first)")
     ap.add_argument("--held-out", action="store_true", help="an organism held out of development: the committees "
@@ -829,7 +888,8 @@ def main(argv=None):
         for o in a.organism:
             held_out(a.label, o, a.committees, a.units_only)
         return
-    run(a.label, a.organism, a.sequence, a.committees, a.molecules, a.expression, a.released, a.sizes_only, a.truth)
+    run(a.label, a.organism, a.sequence, a.committees, a.molecules, a.expression, a.released, a.sizes_only, a.truth,
+        a.judged_before, a.retired)
 
 
 if __name__ == "__main__":
