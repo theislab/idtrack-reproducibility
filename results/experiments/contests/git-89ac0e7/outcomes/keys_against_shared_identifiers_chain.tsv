@@ -1,0 +1,7 @@
+contest	relation	cls	organism	truth	units	note	kind	judged	right	cells_with_30	word	judges	agreement	side	default	command	commit	label
+keys_against_shared_identifiers	chain	keys	homo_sapiens		15760	not run: the keys: graph format 7 (`keys_against_shared_identifiers` runs it then)												
+keys_against_shared_identifiers	chain	keys	macaca_fascicularis		0	not run: the keys: graph format 7 (`keys_against_shared_identifiers` runs it then)												
+keys_against_shared_identifiers	chain	keys	macaca_mulatta		0	not run: the keys: graph format 7 (`keys_against_shared_identifiers` runs it then)												
+keys_against_shared_identifiers	chain	keys	mus_musculus		5881	not run: the keys: graph format 7 (`keys_against_shared_identifiers` runs it then)												
+keys_against_shared_identifiers	chain	keys	sus_scrofa		0	not run: the keys: graph format 7 (`keys_against_shared_identifiers` runs it then)												
+keys_against_shared_identifiers	chain	keys	all	all		not run: the keys: graph format 7 (`keys_against_shared_identifiers` runs it then)	challenger at the bar	0	0	0	shared_identifiers_stay			keys	the shared identifiers stay one release as a labelled last kind	python -m idtrack_reproducibility.experiments.contests.contest --label git-89ac0e7 --organism homo_sapiens --organism mus_musculus --organism macaca_fascicularis --organism macaca_mulatta --organism sus_scrofa --sequence <sequence products> --committees <committees tables> --molecules <recount truth> --expression <expression truth> --truth <truth store>	d140ab7	git-89ac0e7

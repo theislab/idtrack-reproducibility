@@ -1,0 +1,85 @@
+organism	relation	statements	committee_dated_reading	ncbi_own_pairing	genes
+homo_sapiens	chain	equal_votes	no dated reading (or sealed)	NCBI gene shared with another gene then	39
+homo_sapiens	chain	equal_votes	no dated reading (or sealed)	another gene	2
+homo_sapiens	chain	equal_votes	no dated reading (or sealed)	both	3
+homo_sapiens	chain	equal_votes	no dated reading (or sealed)	content's gene	67
+homo_sapiens	chain	equal_votes	no dated reading (or sealed)	no Ensembl gene	29
+homo_sapiens	chain	equal_votes	no dated reading (or sealed)	no NCBI gene at the release read	192
+homo_sapiens	chain	equal_votes	no dated reading (or sealed)	the id itself	12
+homo_sapiens	chain	equal_votes	the id itself	NCBI gene shared with another gene then	16
+homo_sapiens	chain	equal_votes	the id itself	another gene	1
+homo_sapiens	chain	equal_votes	the id itself	content's gene	43
+homo_sapiens	chain	equal_votes	the id itself	no Ensembl gene	19
+homo_sapiens	chain	equal_votes	the id itself	no NCBI gene at the release read	105
+homo_sapiens	chain	equal_votes	the id itself	the id itself	14
+homo_sapiens	chain	flagged	content's gene	content's gene	3
+homo_sapiens	chain	flagged	content's gene	no NCBI gene at the release read	1
+homo_sapiens	chain	flagged	no Ensembl gene	no Ensembl gene	1
+homo_sapiens	chain	flagged	no dated reading (or sealed)	NCBI gene shared with another gene then	40
+homo_sapiens	chain	flagged	no dated reading (or sealed)	another gene	5
+homo_sapiens	chain	flagged	no dated reading (or sealed)	both	1
+homo_sapiens	chain	flagged	no dated reading (or sealed)	content's gene	123
+homo_sapiens	chain	flagged	no dated reading (or sealed)	no Ensembl gene	51
+homo_sapiens	chain	flagged	no dated reading (or sealed)	no NCBI gene at the release read	156
+homo_sapiens	chain	flagged	no dated reading (or sealed)	the id itself	19
+homo_sapiens	chain	flagged	the id itself	NCBI gene shared with another gene then	20
+homo_sapiens	chain	flagged	the id itself	another gene	2
+homo_sapiens	chain	flagged	the id itself	both	1
+homo_sapiens	chain	flagged	the id itself	content's gene	100
+homo_sapiens	chain	flagged	the id itself	no Ensembl gene	22
+homo_sapiens	chain	flagged	the id itself	no NCBI gene at the release read	94
+homo_sapiens	chain	flagged	the id itself	the id itself	11
+homo_sapiens	same	equal_votes	content's gene	no NCBI gene at the release read	2
+homo_sapiens	same	equal_votes	no dated reading (or sealed)	NCBI gene shared with another gene then	74
+homo_sapiens	same	equal_votes	no dated reading (or sealed)	another gene	1
+homo_sapiens	same	equal_votes	no dated reading (or sealed)	both	1
+homo_sapiens	same	equal_votes	no dated reading (or sealed)	content's gene	82
+homo_sapiens	same	equal_votes	no dated reading (or sealed)	no Ensembl gene	37
+homo_sapiens	same	equal_votes	no dated reading (or sealed)	no NCBI gene at the release read	384
+homo_sapiens	same	equal_votes	no dated reading (or sealed)	the id itself	20
+homo_sapiens	same	equal_votes	the id itself	NCBI gene shared with another gene then	10
+homo_sapiens	same	equal_votes	the id itself	another gene	1
+homo_sapiens	same	equal_votes	the id itself	content's gene	53
+homo_sapiens	same	equal_votes	the id itself	no Ensembl gene	20
+homo_sapiens	same	equal_votes	the id itself	no NCBI gene at the release read	183
+homo_sapiens	same	equal_votes	the id itself	the id itself	9
+homo_sapiens	same	flagged	content's gene	content's gene	3
+homo_sapiens	same	flagged	content's gene	no NCBI gene at the release read	1
+homo_sapiens	same	flagged	no Ensembl gene	no Ensembl gene	1
+homo_sapiens	same	flagged	no dated reading (or sealed)	NCBI gene shared with another gene then	66
+homo_sapiens	same	flagged	no dated reading (or sealed)	another gene	5
+homo_sapiens	same	flagged	no dated reading (or sealed)	content's gene	145
+homo_sapiens	same	flagged	no dated reading (or sealed)	no Ensembl gene	56
+homo_sapiens	same	flagged	no dated reading (or sealed)	no NCBI gene at the release read	256
+homo_sapiens	same	flagged	no dated reading (or sealed)	the id itself	23
+homo_sapiens	same	flagged	the id itself	NCBI gene shared with another gene then	14
+homo_sapiens	same	flagged	the id itself	another gene	3
+homo_sapiens	same	flagged	the id itself	content's gene	124
+homo_sapiens	same	flagged	the id itself	no Ensembl gene	32
+homo_sapiens	same	flagged	the id itself	no NCBI gene at the release read	125
+homo_sapiens	same	flagged	the id itself	the id itself	8
+mus_musculus	chain	equal_votes	no dated reading (or sealed)	NCBI gene shared with another gene then	2
+mus_musculus	chain	equal_votes	no dated reading (or sealed)	both	4
+mus_musculus	chain	equal_votes	no dated reading (or sealed)	content's gene	8
+mus_musculus	chain	equal_votes	no dated reading (or sealed)	no Ensembl gene	1
+mus_musculus	chain	equal_votes	no dated reading (or sealed)	no NCBI gene at the release read	330
+mus_musculus	chain	equal_votes	no dated reading (or sealed)	the id itself	32
+mus_musculus	chain	flagged	no dated reading (or sealed)	another gene	3
+mus_musculus	chain	flagged	no dated reading (or sealed)	both	2
+mus_musculus	chain	flagged	no dated reading (or sealed)	content's gene	24
+mus_musculus	chain	flagged	no dated reading (or sealed)	no Ensembl gene	2
+mus_musculus	chain	flagged	no dated reading (or sealed)	no NCBI gene at the release read	180
+mus_musculus	chain	flagged	no dated reading (or sealed)	the id itself	18
+mus_musculus	same	equal_votes	no dated reading (or sealed)	NCBI gene shared with another gene then	3
+mus_musculus	same	equal_votes	no dated reading (or sealed)	another gene	1
+mus_musculus	same	equal_votes	no dated reading (or sealed)	both	3
+mus_musculus	same	equal_votes	no dated reading (or sealed)	content's gene	77
+mus_musculus	same	equal_votes	no dated reading (or sealed)	no Ensembl gene	12
+mus_musculus	same	equal_votes	no dated reading (or sealed)	no NCBI gene at the release read	232
+mus_musculus	same	equal_votes	no dated reading (or sealed)	the id itself	11
+mus_musculus	same	flagged	no dated reading (or sealed)	NCBI gene shared with another gene then	5
+mus_musculus	same	flagged	no dated reading (or sealed)	both	2
+mus_musculus	same	flagged	no dated reading (or sealed)	content's gene	60
+mus_musculus	same	flagged	no dated reading (or sealed)	no Ensembl gene	7
+mus_musculus	same	flagged	no dated reading (or sealed)	no NCBI gene at the release read	106
+mus_musculus	same	flagged	no dated reading (or sealed)	the id itself	1

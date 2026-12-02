@@ -1,0 +1,13 @@
+contest	relation	cls	organism	truth	use	units	dropped_forbidden_cell	dropped_judged_by_another_truth	dropped_sealed	dropped_no_truth	dropped_truth_several	dropped_truth_none	judged	right	other_right	neither	record_lacks_truth	share	low	high	lineage_low	lineage_high	lineages	cell_0.85	cell_0.90	cell_0.95	note	kind	cells_with_30	outcome_0.85	outcome_0.90	outcome_0.95	word	judges	agreement	side	default	command	commit	label
+second_origin_against_record	none	with_keys	homo_sapiens	sequence	accuracy	0	0	0	0	0	0	0	0	0	0	0	0						0	not_run	not_run	not_run														
+second_origin_against_record	none	with_keys	homo_sapiens	committees	accuracy	0	0	0	0	0	0	0	0	0	0	0	0						0	not_run	not_run	not_run														
+second_origin_against_record	none	with_keys	homo_sapiens	molecules	accuracy	0	0	0	0	0	0	0	0	0	0	0	0						0	not_run	not_run	not_run														
+second_origin_against_record	none	with_keys	homo_sapiens	committees_any_duplicate	accuracy	0	0	0	0	0	0	0	0	0	0	0	0						0				printed beside: the wider rule for duplicates													
+second_origin_against_record	none	with_keys	macaca_fascicularis	sequence	accuracy	3	0	0	1	0	0	0	2	2	0.0	0	2	1.0	0.3424	1.0	1.0	1.0	2	not_run	not_run	not_run														
+second_origin_against_record	none	with_keys	macaca_mulatta	sequence	accuracy	2	0	0	1	0	0	1	0	0	0	0	0						0	not_run	not_run	not_run														
+second_origin_against_record	none	with_keys	mus_musculus	sequence	accuracy	0	0	0	0	0	0	0	0	0	0	0	0						0	not_run	not_run	not_run														
+second_origin_against_record	none	with_keys	mus_musculus	committees	accuracy	0	0	0	0	0	0	0	0	0	0	0	0						0	not_run	not_run	not_run														
+second_origin_against_record	none	with_keys	mus_musculus	molecules	accuracy	0	0	0	0	0	0	0	0	0	0	0	0						0	not_run	not_run	not_run														
+second_origin_against_record	none	with_keys	mus_musculus	committees_any_duplicate	accuracy	0	0	0	0	0	0	0	0	0	0	0	0						0				printed beside: the wider rule for duplicates													
+second_origin_against_record	none	with_keys	sus_scrofa	sequence	accuracy	5	0	0	0	0	0	1	4	1	2.0	1	2	0.25	0.0456	0.6994	0.0	0.75	4	not_run	not_run	not_run														
+second_origin_against_record	none	with_keys	all	all									6	3														challenger at the bar	0	not_run	not_run	not_run	record	sequence;committees;molecules		content's gene	the record stands, contested	python -m idtrack_reproducibility.experiments.contests.contest --label git-89ac0e7 --organism homo_sapiens --organism mus_musculus --organism macaca_fascicularis --organism macaca_mulatta --organism sus_scrofa --sequence <sequence products> --committees <committees tables> --molecules <recount truth> --expression <expression truth> --truth <truth store>	d140ab7	git-89ac0e7

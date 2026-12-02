@@ -1,0 +1,21 @@
+contest	relation	cls	organism	truth	use	gene_id	read	target	side	other	truth_gene	truth_detail	record	content	votes	place
+identical_place	chain	place_where_record_silent	homo_sapiens	committees	accuracy	ENSG00000220966	54	115	ENSG00000227693		ENSG00000227693	a:approved				ENSG00000227693
+identical_place	chain	place_where_record_silent	homo_sapiens	sequence	agreement between two alignments, never accuracy	ENSG00000220966	54	115	ENSG00000227693		ENSG00000227693	one				ENSG00000227693
+identical_place	chain	place_where_record_silent	homo_sapiens	sequence	agreement between two alignments, never accuracy	ENSG00000218449	54	115	ENSG00000249798		ENSG00000249798	one				ENSG00000249798
+identical_place	chain	place_where_record_silent	homo_sapiens	committees	accuracy	ENSG00000188144	54	115	ENSG00000250833		ENSG00000250833	a:approved				ENSG00000250833
+identical_place	chain	place_where_record_silent	homo_sapiens	sequence	agreement between two alignments, never accuracy	ENSG00000216473	54	115	ENSG00000231762		ENSG00000231762	one				ENSG00000231762
+identical_place	chain	place_where_record_silent	homo_sapiens	committees	accuracy	ENSG00000220866	54	115	ENSG00000231261		ENSG00000231261	a:approved				ENSG00000231261
+identical_place	chain	place_where_record_silent	homo_sapiens	sequence	agreement between two alignments, never accuracy	ENSG00000220866	54	115	ENSG00000231261		ENSG00000231261	one				ENSG00000231261
+identical_place	chain	place_where_record_silent	homo_sapiens	sequence	agreement between two alignments, never accuracy	ENSG00000216226	54	115	ENSG00000239670		ENSG00000239670	dominant				ENSG00000239670
+identical_place	chain	place_where_record_silent	homo_sapiens	sequence	agreement between two alignments, never accuracy	ENSG00000219560	54	115	ENSG00000237868		ENSG00000237868	one				ENSG00000237868
+identical_place	chain	place_where_record_silent	homo_sapiens	sequence	agreement between two alignments, never accuracy	ENSG00000220179	54	115	ENSG00000226388		ENSG00000226388	one				ENSG00000226388
+identical_place	same	place_where_record_silent	homo_sapiens	expression	accuracy	ENSG00000202248	88	105	ENSG00000285626		ENSG00000285626	one				ENSG00000285626
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	ENSG00000196936	84	115	ENSG00000279263		ENSG00000279263	a:approved				ENSG00000279263
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	ENSG00000280777	80	115	ENSG00000283122		ENSG00000283122	a:approved				ENSG00000283122
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	ENSG00000266382	84	115	ENSG00000284092		ENSG00000284092	a:approved				ENSG00000284092
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	ENSG00000208038	84	115	ENSG00000283998		ENSG00000283998	a:approved				ENSG00000283998
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	ENSG00000224710	93	115	ENSG00000285937		ENSG00000285937	a:approved				ENSG00000285937
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	ENSG00000221182	78	115	ENSG00000283551		ENSG00000283551	a:approved				ENSG00000283551
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	ENSG00000241737	93	115	ENSG00000285765		ENSG00000285765	a:approved				ENSG00000285765
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	ENSG00000252793	78	115	ENSG00000280646		ENSG00000280646	a:approved				ENSG00000280646
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	ENSG00000215365	93	115	ENSG00000285687		ENSG00000285687	a:approved				ENSG00000285687

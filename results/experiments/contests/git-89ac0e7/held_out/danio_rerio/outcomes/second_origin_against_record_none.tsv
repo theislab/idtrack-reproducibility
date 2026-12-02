@@ -1,0 +1,3 @@
+contest	relation	cls	organism	truth	units	note	kind	judged	right	cells_with_30	word	judges	agreement	side	default	command	commit	label
+second_origin_against_record	none	with_keys	danio_rerio		3	not run: not judged on an organism held out: it is judged once, for the contests declared for it												
+second_origin_against_record	none	with_keys	all	all		not run: not judged on an organism held out: it is judged once, for the contests declared for it	challenger at the bar	0	0	0	record	sequence;committees;molecules		content's gene	the record stands, contested	python -m idtrack_reproducibility.experiments.contests.contest --label git-89ac0e7 --organism danio_rerio --committees <committees tables> --held-out	d140ab7	git-89ac0e7

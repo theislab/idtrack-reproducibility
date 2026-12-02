@@ -1,0 +1,16 @@
+organism	relation	retired	census_retired	record_speaks	record_one_gene	record_share	census_record	content_speaks	content_one_gene	content_share	census_content	place_speaks	place_one_gene	place_share	census_place	keys_speaks	keys_one_gene	keys_share	census_keys	none_speaks	place_not_comparable
+homo_sapiens	chain	32453	32453	2922	2195	0.09	3830	4235	4146	0.1305	5428	4593	4593	0.1415	4593	19607	16004	0.6042	5621	11331	6418
+homo_sapiens	none	0	0	0	0		0	0	0		0	0	0		0	0	0		0	0	0
+homo_sapiens	same	7101	7101	1307	1227	0.1841	1332	2410	2403	0.3394	2458	433	433	0.061	433	3777	3373	0.5319	1452	2021	0
+mus_musculus	chain	14162	14162	3155	564	0.2228	3491	2535	2515	0.179	4356	5178	5178	0.3656	5178	7378	5601	0.521	5575	3967	1561
+mus_musculus	none	0	0	0	0		0	0	0		0	0	0		0	0	0		0	0	0
+mus_musculus	same	1170	1170	466	446	0.3983	466	467	467	0.3991	474	2	2	0.0017	2	482	462	0.412	155	671	0
+macaca_fascicularis	chain	0	0	0	0		0	0	0		0	0	0		0	0	0		0	0	0
+macaca_fascicularis	none	9469	9469	986	113	0.1041	986	1258	1234	0.1329	1807	0	0	0.0	0	3731	1629	0.394	3182	5544	9469
+macaca_fascicularis	same	0	0	0	0		0	0	0		0	0	0		0	0	0		0	0	0
+macaca_mulatta	chain	0	0	0	0		0	0	0		0	0	0		0	0	0		0	0	0
+macaca_mulatta	none	24140	24140	1899	281	0.0787	2250	2193	2147	0.0908	3464	0	0	0.0	0	6478	4316	0.2684	5092	16649	24140
+macaca_mulatta	same	0	0	0	0		0	0	0		0	0	0		0	0	0		0	0	0
+sus_scrofa	chain	0	0	0	0		0	0	0		0	0	0		0	0	0		0	0	0
+sus_scrofa	none	15050	15050	2775	1036	0.1844	3516	2363	2352	0.157	4244	0	0	0.0	0	7785	5299	0.5173	5861	6773	15050
+sus_scrofa	same	12801	12801	1650	163	0.1289	1656	1433	1414	0.1119	2090	1116	1116	0.0872	1116	2796	1837	0.2184	2495	9710	0

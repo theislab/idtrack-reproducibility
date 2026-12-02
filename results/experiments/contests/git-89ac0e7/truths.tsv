@@ -1,0 +1,26 @@
+truth	organism	rows	sealed	open	not_on_the_reference	coexisting_duplicate	fold_disagrees	no_gene_approved	no_gene_absent	no_gene_merged	not_evaluable	too_few_molecules	region_PAR	library_pairs_500_PBMC_3p_LT_Chromium_X	library_pairs_human_brain_3k	library_pairs_pbmc3k	library_pairs_pbmc_10k_v3	library_pairs_pbmc_1k_v3	library_pairs_heart_1k_v3	library_pairs_neuron_1k_v3	region_haplotype_or_patch	abstains_unaligned	abstains_no_sequence	region_patch	region_par
+committees	homo_sapiens	1858	2323	2268	2910	231	18	174	1	4															
+committees	macaca_fascicularis	0																							
+committees	macaca_mulatta	0																							
+committees	mus_musculus	2185	5089	4949	694	322		426	37	1979															
+committees	sus_scrofa	0																							
+committees_any_duplicate	homo_sapiens	1457	2323	2268	2910	632	18	174	1	4															
+committees_any_duplicate	macaca_fascicularis	0																							
+committees_any_duplicate	macaca_mulatta	0																							
+committees_any_duplicate	mus_musculus	2062	5089	4949	694	445		426	37	1979															
+committees_any_duplicate	sus_scrofa	0																							
+expression	homo_sapiens	17782	28034	28166			27				10384														
+expression	macaca_fascicularis	0																							
+expression	macaca_mulatta	0																							
+expression	mus_musculus	0																							
+expression	sus_scrofa	0																							
+molecules	homo_sapiens	128324	767861	771729								375034	467	11	11	11	11	11							
+molecules	macaca_fascicularis	0																							
+molecules	macaca_mulatta	0																							
+molecules	mus_musculus	59434	175743	176832								74195							7	7					
+molecules	sus_scrofa	0																							
+sequence	homo_sapiens	16430	19950	19586																	2458	336	8	352	2
+sequence	macaca_fascicularis	4192	4697	4772																		580			
+sequence	macaca_mulatta	11394	12124	12016																		622			
+sequence	mus_musculus	7404	7296	8036																	29	182		421	
+sequence	sus_scrofa	13502	13795	14056																		554			
