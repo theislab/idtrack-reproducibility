@@ -215,7 +215,7 @@ def write_local(ga, ea, gb, eb, a, b, organism, out, walk=True, tx_a=None, tx_b=
     write("hybrid_exact_symbol", hybrid(ids, syms), out)
     if chain:
         from idtrack_reproducibility.experiments.recount import lift as LF
-        ea = LF.lift_exons(ea, LF.Chain(chain))
+        ea = LF.lift_exons(ea, chain)
     write("overlap", overlap(ea, eb), out)
     if organism == "homo_sapiens":
         sym = by_symbol(seurat(names), gb)

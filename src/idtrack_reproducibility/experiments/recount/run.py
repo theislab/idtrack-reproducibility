@@ -286,6 +286,33 @@ def names(organism, a, b):
     return RT.write_names(ga, routes_dir(organism, a, b))
 
 
+def sequence_digests(organism, assembly):
+    """{sequence: (length, SHA-256 of its bases)} of the assembly's stored genome, kept in `genes/<assembly>/sequences.tsv`
+    (rebuildable from the store)."""
+    from idtrack_reproducibility.experiments.recount import lift as LF
+    out = LY.path("genes", assembly, "sequences.tsv")
+    if not os.path.exists(out):
+        d = LF.sequence_digests(_raw(S.genome_url(organism, assembly, S.GENOME_RELEASE[(organism, assembly)])))
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        tmp = f"{out}.{os.getpid()}.part"
+        with open(tmp, "w") as fh:
+            fh.write("sequence\tlength\tsha256\n")
+            for k, (n, h) in d.items():
+                fh.write(f"{k}\t{n}\t{h}\n")
+        os.replace(tmp, out)
+    with open(out) as fh:
+        fh.readline()
+        return {k: (int(n), h) for k, n, h in (line.rstrip("\n").split("\t") for line in fh)}
+
+
+def carried(organism, asa, asb):
+    """The sequences of `asa` that its chain file to `asb` holds no chain for and that `asb` holds with identical
+    bases: the gene-model overlap carries their exons unchanged (`lift.py`)."""
+    from idtrack_reproducibility.experiments.recount import lift as LF
+    path = os.path.join(CFG.get().truth, organism, "chain", S.CHAINS[(asa, asb)])
+    return LF.carried(path, sequence_digests(organism, asa), sequence_digests(organism, asb))
+
+
 def routes(organism, a, b, force=False):
     """The routes of a pair that need only the GTFs and Ensembl's history (across assemblies, the gene-model overlap
     lifts a's exons by Ensembl's chain file of the truth store)."""
@@ -299,7 +326,9 @@ def routes(organism, a, b, force=False):
                 os.remove(os.path.join(routes_dir(organism, a, b), x))
     chain = None
     if asa != asb:
-        chain = os.path.join(CFG.get().truth, organism, "chain", S.CHAINS[(asa, asb)])
+        from idtrack_reproducibility.experiments.recount import lift as LF
+        path = os.path.join(CFG.get().truth, organism, "chain", S.CHAINS[(asa, asb)])
+        chain = LF.Chain(path, carry=carried(organism, asa, asb))
     return RT.write_local(ga, ea, gb, eb, a, b, organism, routes_dir(organism, a, b),
                           tx_a=transcripts(organism, asa, a), tx_b=transcripts(organism, asb, b), chain=chain)
 

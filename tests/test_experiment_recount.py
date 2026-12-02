@@ -436,6 +436,27 @@ def test_chain_lift(tmp_path):
     assert c.lift("2", 1, 10, "+") == [("2", 991, 1000, "-")]
 
 
+def test_chainless_identical_sequence_carried(tmp_path):
+    from idtrack_reproducibility.experiments.recount import lift as LF
+    p = tmp_path / "c.chain"
+    p.write_text("chain 1000 1 1000 + 100 200 1 5000 + 1100 1200 1\n100\n")
+    a, b = tmp_path / "a.fa", tmp_path / "b.fa"
+    a.write_text(">1 chromosome\n" + "A" * 1000 + "\n>same\nACGT\nacgt\n>differs\nACGTACGT\n>only_a\nAC\n")
+    b.write_text(">1\n" + "C" * 5000 + "\n>same scaffold\nACGTACGT\n>differs\nACGTACGA\n")
+    da, db = LF.sequence_digests(str(a)), LF.sequence_digests(str(b))
+    assert da["same"] == db["same"] and da["differs"][0] == db["differs"][0] and da["differs"] != db["differs"]
+    carry = LF.carried(str(p), da, db)
+    assert carry == ["same"]  # a chain's sequence is never carried; a differing or missing one is not
+    c = LF.Chain(str(p), carry=carry)
+    assert c.lift("same", 2, 5, "-") == [("same", 2, 5, "-")]
+    assert c.lift("differs", 2, 5, "+") == [] and c.lift("only_a", 1, 2, "+") == []
+    assert c.lift("1", 151, 160, "+") == [("1", 1151, 1160, "+")]
+    assert c.lift("1", 250, 260, "+") == []  # outside the chain's blocks: dropped, as before
+    ex = pd.DataFrame({"gene_id": ["g", "h"], "seqname": ["same", "differs"], "strand": ["+", "+"], "start": [1, 1],
+                       "end": [4, 4]})
+    assert LF.lift_exons(ex, c).values.tolist() == [["g", "same", "+", 1, 4]]
+
+
 def test_par_mask(tmp_path):
     from idtrack_reproducibility.experiments.recount import align as AL
     ex = tmp_path / "115.tsv"

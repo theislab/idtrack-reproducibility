@@ -84,9 +84,10 @@ STEPS = [
          args=("routes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force",
          after=("updaters", "genes"), reads=_TRUTH + ("truth/homo_sapiens/hgnc",), memory_gb=6, hours=2,
          writes=("routes/{organism}/*/exact_id.tsv", "routes/{organism}/*/release_aware_tiers.tsv",
-                 "routes/{organism}/*/overlap.tsv", "routes/{organism}/*/hybrid_limma.tsv"),
+                 "routes/{organism}/*/overlap.tsv", "routes/{organism}/*/hybrid_limma.tsv", "genes/*/sequences.tsv"),
          measured="jobs 44129475 (human, 24 pairs with IDTrack: 1:13:54) and 44129476 (mouse, 15 pairs: 39:52); "
-                  "45 to 51 seconds and 4.3 GB at most per human pair"),
+                  "45 to 51 seconds and 4.3 GB at most per human pair; the four genomes' sequence checksums, once: "
+                  "3:22 (job 44163177)"),
     Step("answers", ".idtrack_answers", "IDTrack's answers for every pair: recorded links, inferred links, symbols",
          args=("--graph", "{graph}", "--routes", "{root}/routes", "--organism", "{organism}", "--label", "{label}"),
          organisms=ORGANISMS, force="--force", after=("names",), package=True, env="idtrack", cores=2, memory_gb=3,
