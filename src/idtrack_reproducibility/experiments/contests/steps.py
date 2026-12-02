@@ -22,7 +22,7 @@ _OUTCOMES = tuple(f"{{label}}/outcomes/{c}_{r}.tsv" for c in CONTESTS + ("first_
     "{label}/outcomes/keys_against_shared_identifiers_by_sequence.tsv",)
 _UNITS = tuple(f"{{label}}/units/{c}.tsv" for c in CONTESTS + ("first_exception_fresh",
                                                                "place_where_record_ends_by_molecules"))
-_OWN_TABLES = ("place_where_record_ends_by_molecules",)
+_OWN_TABLES = ("place_where_record_ends_by_molecules", "keys_by_database", "key_continuity")
 JUDGED_BEFORE = "{experiments}/contests/git-8984615/truths.tsv"  # the run of 2026-12-01: its molecules' libraries
 RETIRED = "{experiments}/recount/retired/v0.1.3"
 SCHEME_UNITS = "{experiments}/uc_gwas/tables/units.tsv.gz"
@@ -45,6 +45,12 @@ STEPS = [
                SCHEME_UNITS, "--idtrack-path", "{idtrack_path}"),
          writes=("{label}/schemes/homo_sapiens.tsv",), after=("uc_gwas:units",), package=True, env="idtrack",
          cores=1, memory_gb=2, hours=0.5, measured="18 seconds (job 44166246)"),
+    Step("key_continuity", ".keys_continuity", "what a key is, from the graph alone: per database of keys, how its "
+                                               "accessions pass between genes, and two properties of its rows",
+         args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}", "--idtrack-path",
+               "{idtrack_path}"),
+         writes=("{label}/keys/{organism}.tsv",), organisms=ORGANISMS, package=True, env="idtrack",
+         cores=1, memory_gb=24, hours=4, measured="not yet measured"),
     Step("counts", ".counts", "where each statement can speak, the sizes of the contests, the contested, the forks",
          args=("--label", "{label}") + _EVERY,
          writes=tuple(f"{{label}}/counts/{c}.tsv" for c in COUNTS), after=("reference",), package=True,
@@ -60,7 +66,7 @@ STEPS = [
          writes=("{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv") + _OUTCOMES + _UNITS
          + tuple(f"{{label}}/listed/{c}.tsv" for c in CONTESTS)
          + tuple(f"{{label}}/tables/{t}.tsv" for t in TABLES + _OWN_TABLES),
-         after=("reference", "scheme_readings", "held_out", "sequence:evaluate", "authority_record:ensembl_ids",
+         after=("reference", "scheme_readings", "held_out", "key_continuity", "sequence:evaluate", "authority_record:ensembl_ids",
                 "expression_twice:score", "uc_gwas:units"),
          reads=("experiments/recount/truth", "experiments/recount/retired", "experiments/contests/git-8984615")
          + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions"))

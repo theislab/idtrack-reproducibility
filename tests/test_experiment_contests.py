@@ -864,3 +864,28 @@ def test_keys_on_the_organism_held_out_hold_only_where_every_relation_of_thirty_
     out, _ = CT.run_contest(spec, reference, {("committees", "org"): com}, {}, "cmd", "commit", "label", {})
     total = total_of(out["same"])
     assert total["word"] == "no" and total["as_challenger_0.90"] == "decides" and total["kind"] == CT.NOT_SHOWN
+
+
+def test_a_key_passes_where_one_id_leaves_it_and_another_takes_it_at_the_next_release():
+    from idtrack_reproducibility.experiments.contests import keys_continuity as KC
+
+    bit = lambda *rs: sum(1 << r for r in rs)  # noqa: E731
+    found = KC.steps({"A": bit(1, 2), "B": bit(3), "C": bit(1, 2, 3)}, [1, 2, 3])
+    assert found == [(2, 3, ["A"], {"B"})]  # C holds it throughout: no pass
+    assert KC.steps({"A": bit(1)}, [1, 2]) == [] and KC.steps({"A": bit(1), "B": bit(1)}, [1, 2]) == []
+    assert KC.shared_own([bit(1, 2), bit(2)]) and not KC.shared_own([bit(1), bit(2)])
+
+
+def test_each_database_is_judged_as_a_key_where_the_matrix_allows():
+    from idtrack_reproducibility.experiments.contests import tables as TB
+
+    opened, _ = _units(40)
+    com = TR.Table("committees", {(u, 3, 9): TR.Truth("one", "K", u) for u in opened}, collections.Counter())
+    reference = {"org": []}
+    for i, u in enumerate(opened):
+        x = _reference_unit(u, [], [])
+        x["keys"], x["keys_by"] = ["K"], {"K": {"CommitteeDB", "NCBI"} if i < 5 else {"NCBI"}}
+        reference["org"].append(x)
+    rows = TB.keys_by_database(reference, {("committees", "org"): com}, {"org": "CommitteeDB"})
+    (row,) = rows  # the committee's own record is never judged by the committees; NCBI's where it is not there
+    assert (row["database"], row["judged"], row["alone_judged"]) == ("NCBI", 35, 35)

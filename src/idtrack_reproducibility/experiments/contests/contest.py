@@ -760,6 +760,7 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
     committee_db = {o: TR.committee_database(os.path.join(committees, f"ensembl_ids_{o}.tsv.gz")) for o in organisms}
     readings = _readings(base, organisms) if schemes else None
     held = _held_out_verdicts(base)
+    separator_units = []
     first_run = dict(tables)
     if judged_before:  # the first exception keeps the libraries it was first judged with; fresh genes are judged apart
         libs = TB.libraries_judged_before(judged_before)
@@ -786,6 +787,11 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
             print(spec.name, rel, [(r["cls"], r["word"]) for r in rows if r["organism"] == "all"])
         write_tsv(os.path.join(base, "listed", f"{spec.name}.tsv"), chosen)
         write_tsv(os.path.join(base, "units", f"{spec.name}.tsv"), run_contest.units)
+        if spec.name == KEYS_RULE:
+            separator_units = run_contest.units
+    write_tsv(os.path.join(base, "tables", "keys_by_database.tsv"),
+              TB.keys_by_database(reference, tables, committee_db, separator_units))
+    write_tsv(os.path.join(base, "tables", "key_continuity.tsv"), TB.key_continuity(base, organisms))
     if judged_before:
         cells, units = TB.first_exception_fresh(reference, tables, _old_keys(judged_before, organisms, reference,
                                                                            molecules), organisms, lineages)

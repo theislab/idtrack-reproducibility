@@ -571,6 +571,73 @@ def scheme_rules(readings, units_path, genes=None):
     return rows, units
 
 
+def keys_by_database(reference, tables, committee_db=None, separator_units=()):
+    """Each database's rightness as a key, where a truth may judge it (open half), per organism, relation, truth and
+    database: (1) keys speaking first (record, content and the identical place silent, keys naming one gene), over the
+    units whose gene that database's record names (`alone`: the units it alone names it for), rows with at least
+    `bar.MIN_UNITS` judged units; (2) keys as a separator of recorded successors, the units the contest judged
+    (`separator_units`, its units file's rows), every database. The committees never judge a unit whose gene the
+    committee's own record names (the matrix)."""
+    c = defaultdict(Counter)
+    for org, units in sorted(reference.items()):
+        committee = (committee_db or {}).get(org, "")
+        for u in units:
+            if u["set"] != "retired" or u["record"] or u["content"] or u["place"] or len(u["keys"]) != 1:
+                continue
+            g = u["keys"][0]
+            dbs = set(u.get("keys_by", {}).get(g, ()))
+            for tname in ("sequence", "committees"):
+                if tname == "committees" and committee in dbs:
+                    continue
+                t = _truth(tables, tname, org, u)
+                if t is None:
+                    continue
+                for d in dbs:
+                    k = c[("keys_first", org, u["relation"], tname, d)]
+                    k["judged"] += 1
+                    k["right"] += int(t.gene == g)
+                    if len(dbs) == 1:
+                        k["alone_judged"] += 1
+                        k["alone_right"] += int(t.gene == g)
+    by = {(o, u["gene_id"], u["read"], u["target"]): u for o, us in reference.items() for u in us}
+    for r in separator_units:
+        if r["truth"] not in ("sequence", "committees", "molecules"):
+            continue
+        u = by.get((r["organism"], r["gene_id"], int(r["read"]), int(r["target"])))
+        if u is None:
+            continue
+        dbs = set(u.get("keys_by", {}).get(r["side"], ()))
+        for d in dbs:
+            k = c[("keys_as_separator", r["organism"], r["relation"], r["truth"], d)]
+            k["judged"] += 1
+            k["right"] += int(r["side"] == r["truth_gene"])
+            if len(dbs) == 1:
+                k["alone_judged"] += 1
+                k["alone_right"] += int(r["side"] == r["truth_gene"])
+    rows = []
+    for (what, org, rel, tname, d), k in sorted(c.items()):
+        n = k["judged"]
+        if what == "keys_first" and n < BAR.MIN_UNITS:
+            continue
+        lo, hi = BAR.wilson(k["right"], n)
+        rows.append(dict(statement=what, organism=org, relation=rel, truth=tname, database=d, judged=n,
+                         right=k["right"], share=round(k["right"] / n, 4) if n else "",
+                         low=round(lo, 4) if n else "", high=round(hi, 4) if n else "",
+                         alone_judged=k["alone_judged"], alone_right=k["alone_right"]))
+    return rows
+
+
+def key_continuity(base, organisms):
+    """The rows of the step `key_continuity` of every organism that has them, as one table."""
+    rows = []
+    for o in organisms:
+        path = os.path.join(base, "keys", f"{o}.tsv")
+        if os.path.exists(path):
+            with open(path, newline="") as f:
+                rows += list(csv.DictReader(f, delimiter="\t"))
+    return rows
+
+
 NAMES = ("right_copy_paired", "first_exception_detector", "first_exception_authorities", "record_one_successor",
          "first_speaks")
 
