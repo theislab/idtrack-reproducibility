@@ -53,8 +53,8 @@ def choose():
     for b, d in per:
         by_rel[d["ids_best"]].append((b, d))
     tops = sorted(((max(v, key=lambda x: x[0]), r) for r, v in by_rel.items()), key=lambda x: -x[0][0])[:2]
-    pick = [dict(sample=d["where"], list=d["list"], release=r, barcode_bytes=b, content=d["content"]) for (b, d), r in tops]
-    out = dict(series=acc, organism=org, barcode_bytes=total, candidates=[(c[1], c[2], c[0]) for c in cands[:10]],
+    pick = [dict(sample=d["where"], list=d["list"], release=r, matrix_bytes=b, content=d["content"]) for (b, d), r in tops]
+    out = dict(series=acc, organism=org, matrix_bytes=total, candidates=[(c[1], c[2], c[0]) for c in cands[:10]],
                samples=pick, rule="the series with most matrix bytes (molecules recorded) among those whose whole lists date to two releases "
                                   "or more; its two samples of different releases with most matrix bytes")
     with open(CE.rec("instance.json"), "w") as fh:
@@ -350,7 +350,17 @@ def main(argv=None):
     ap.add_argument("--organism", default="homo_sapiens")
     a = ap.parse_args(argv)
     if a.step == "opening":
-        out = opening(a.series, [tuple(x.split(":")) for x in a.sample], a.graph, a.organism)
+        if a.series:
+            series, samples, organism = a.series, [tuple(x.split(":")) for x in a.sample], a.organism
+        else:  # the instance the rule chose (`choose`)
+            with open(CE.rec("instance.json")) as fh:
+                inst = json.load(fh)
+            series, organism, samples = inst["series"], inst["organism"], []
+            for s_ in inst["samples"]:
+                fs = sample_files(series, s_["sample"])
+                samples.append((s_["sample"], [f["name"] for f in fs if f["kind"] == "list"][0],
+                                [f["name"] for f in fs if f["kind"] == "mtx"][0]))
+        out = opening(series, samples, a.graph, organism)
         print(json.dumps({k: v for k, v in out.items() if k != "top"}, default=sorted)[:4000])
         return 0
     print(json.dumps({"choose": choose, "fetch": fetch, "compare": compare}[a.step](), default=str)[:3000])
