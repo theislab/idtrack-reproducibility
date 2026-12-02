@@ -241,20 +241,25 @@ class Statements:
 
     def keys(self, versions, a, b):
         """The genes of b holding as their own the records that were the gene's own at a."""
-        genes = set()
+        return sorted(self.keys_by_database(versions, a, b))
+
+    def keys_by_database(self, versions, a, b):
+        """{gene of b: the databases of the records that name it} for the keys statement."""
+        genes = {}
         for v in versions:
             for key in self.g.keys_of(v, a, own=True):
                 held = self.g.holders_of_key(key, b, own=True)
                 if held:
-                    genes.update(stable(h.gene) for h in held)
-                    continue
-                at = sorted(self.g.key_releases(key, own=True), key=lambda r: (abs(r - b), abs(r - a)))
-                if not at:
-                    continue
-                r = at[0]
-                holders = sorted({h.gene for h in self.g.holders_of_key(key, r, own=True)})
-                genes.update(self.record(holders, r, b).ids())
-        return sorted(genes)
+                    named = {stable(h.gene) for h in held}
+                else:
+                    at = sorted(self.g.key_releases(key, own=True), key=lambda r: (abs(r - b), abs(r - a)))
+                    if not at:
+                        continue
+                    holders = sorted({h.gene for h in self.g.holders_of_key(key, at[0], own=True)})
+                    named = set(self.record(holders, at[0], b).ids())
+                for g in named:
+                    genes.setdefault(g, set()).add(key.database)
+        return genes
 
     # --- the step-wise reading of content: the first holder ------------------------------------------------------
 

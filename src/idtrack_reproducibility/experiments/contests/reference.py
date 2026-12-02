@@ -35,7 +35,7 @@ from idtrack_reproducibility.experiments.contests import statements as S
 from idtrack_reproducibility.experiments.contests import pairs as TR
 
 COLUMNS = ["set", "gene_id", "read", "target", "relation", "versions", "own_listed", "record", "record_forked", "top",
-           "content", "votes", "transcripts", "how", "candidates", "place", "place_compared", "keys", "nearest",
+           "content", "votes", "transcripts", "how", "candidates", "place", "place_compared", "keys", "keys_by", "nearest",
            "first_holder", "first_release", "first_reach"]
 
 
@@ -65,7 +65,8 @@ def unit_row(st, kind, gene_id, versions, a, b, first=False):
     R = st.record(versions, a, b)
     C = st.content(versions, a, b)
     P = st.place(versions, a, b)
-    K = st.keys(versions, a, b)
+    KB = st.keys_by_database(versions, a, b)
+    K = sorted(KB)
     rec, con = R.ids(), C.ids()
     top = S.top_score(R)
     nearest = {}
@@ -78,6 +79,7 @@ def unit_row(st, kind, gene_id, versions, a, b, first=False):
                 votes=_join(f"{g}:{n}" for g, n in sorted(C.votes.items())), transcripts=C.transcripts,
                 how=_join(f"{k}:{n}" for k, n in sorted(C.how.items())), candidates=_join(sorted(C.candidates)),
                 place=_join(P.genes), place_compared=int(P.compared), keys=_join(K),
+                keys_by=_join(f"{g}:{'|'.join(sorted(d))}" for g, d in sorted(KB.items())),
                 nearest=_join(f"{g}:{k or ''}" for g, k in sorted(nearest.items())),
                 first_holder=fh[0] if fh else "", first_release=fh[1] if fh else "", first_reach=_join(fh[2]) if fh else "")
 

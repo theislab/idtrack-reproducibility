@@ -76,6 +76,8 @@ def read_reference(path):
                 u[k] = _split(r[k])
             u["votes"] = _pairs(r["votes"], int)
             u["nearest"] = _pairs(r["nearest"])
+            u["keys_by"] = {x.partition(":")[0]: set(x.partition(":")[2].split("|")) - {""}
+                            for x in _split(r.get("keys_by", ""))}
             status, _, gene = r["top"].partition(":")
             u["top"] = (status, gene or None)
             units.append(u)
@@ -345,7 +347,7 @@ def evaluate(members, truth, judge_cell, lineage, could_name=None):
     c, judged, clusters = Counter(), [], []
     for u, side, other in members:
         c["units"] += 1
-        reason = judge_cell(u)
+        reason = judge_cell(u, side)
         if reason:
             c[reason] += 1
             continue
@@ -406,7 +408,7 @@ def _word(spec, relation, outcome):
     return w.get(outcome, "") if isinstance(w, dict) else w
 
 
-def run_contest(spec, reference, tables, lineages, command, commit, label):
+def run_contest(spec, reference, tables, lineages, command, commit, label, committee_db=None):
     """{relation: rows of its outcome file} and the listed units of one contest."""
     members = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))  # relation -> class -> organism -> [...]
     for org, units in reference.items():
@@ -439,9 +441,14 @@ def run_contest(spec, reference, tables, lineages, command, commit, label):
                     use = MX.AGREEMENT if tname in agreement and tname not in accuracy else MX.ACCURACY
                     pool = [m for m in ms if m[0]["set"] == spec.sets.get(base, "retired")]
 
-                    def cell(u, statements=None, base=base, use=use, by={id(m[0]): m[3] for m in pool}):
+                    committee = (committee_db or {}).get(org, "")
+
+                    def cell(u, side, base=base, use=use, by={id(m[0]): m[3] for m in pool}, committee=committee):
                         for st in by[id(u)]:
-                            how = "other" if st == "keys" else None
+                            how = None
+                            if st == "keys":  # keys through a committee's record where it names the side's gene
+                                how = "committee" if committee and committee in u.get("keys_by", {}).get(side, ()) \
+                                    else "other"
                             if MX.allowed(base, st, u["relation"] if st == "place" else None, how, use) is None:
                                 return "dropped_forbidden_cell"
                         return None
@@ -690,8 +697,9 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
     write_tsv(os.path.join(base, "matrix.tsv"), MX.table())
     if sizes_only:
         return
+    committee_db = {o: TR.committee_database(os.path.join(committees, f"ensembl_ids_{o}.tsv.gz")) for o in organisms}
     for spec in CONTESTS:
-        per_relation, chosen = run_contest(spec, reference, tables, lineages, command, commit, label)
+        per_relation, chosen = run_contest(spec, reference, tables, lineages, command, commit, label, committee_db)
         for rel, rows in per_relation.items():
             write_tsv(os.path.join(base, "outcomes", f"{spec.name}_{rel}.tsv"), rows)
             print(spec.name, rel, [(r["cls"], r["word"]) for r in rows if r["organism"] == "all"])
@@ -774,7 +782,8 @@ def held_out(label, organism, committees, units_only=False):
     reference = {organism: units}
     lines = []
     for spec in CONTESTS:
-        per_relation, chosen = run_contest(spec, reference, tables, {}, command, commit, label)
+        per_relation, chosen = run_contest(spec, reference, tables, {}, command, commit, label,
+                                           {organism: TR.committee_database(path)})
         for rel, rows in per_relation.items():
             write_tsv(os.path.join(out, "outcomes", f"{spec.name}_{rel}.tsv"), rows)
             for name, cls, which in PLACE_RULES:
