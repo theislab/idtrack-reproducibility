@@ -565,6 +565,29 @@ def part_coverage(dated, srel, stated_by):
 
 # ------------------------------------------------------------------------------------------------------------ (a), (3)
 
+class Tables:
+    """The conversion tables of one organism, read on demand and a few at a time (each holds every string)."""
+
+    def __init__(self, label, organism, releases, keep=24):
+        self.label, self.organism, self.releases, self.keep = label, organism, set(releases), keep
+        self.cache = collections.OrderedDict()
+
+    def __contains__(self, r):
+        return r in self.releases
+
+    def get(self, r, default=None):
+        return self[r] if r in self.releases else default
+
+    def __getitem__(self, r):
+        from idtrack_reproducibility.experiments.survey import conversions as CV
+        if r not in self.cache:
+            if len(self.cache) >= self.keep:
+                self.cache.popitem(last=False)
+            self.cache[r] = CV.load_table(self.label, self.organism, r)
+        self.cache.move_to_end(r)
+        return self.cache[r]
+
+
 def tables(label, organism):
     from idtrack_reproducibility.experiments.survey import conversions as CV
     f = CV.folder(label, organism)
@@ -572,12 +595,9 @@ def tables(label, organism):
         return None
     with open(os.path.join(f, "plan.json")) as fh:
         pl = json.load(fh)
-    out = {}
-    for r in pl["releases"]:
-        t = CV.load_table(label, organism, r)
-        if t is not None:
-            out[r if r == "none" else int(r)] = t
-    return out
+    rels = [r if r == "none" else int(r) for r in pl["releases"]
+            if os.path.exists(os.path.join(f, f"{r}.json.gz"))]
+    return Tables(label, organism, rels)
 
 
 def length_bin(n):
@@ -596,7 +616,7 @@ def part_band_cost(dated, label):
         if not tab:
             continue
         done = set()
-        for d in ds:
+        for d in sorted(ds, key=lambda d: (list_band(d)[1] or 0, d["content"])):
             if d["content"] in done:
                 continue
             done.add(d["content"])
@@ -640,7 +660,7 @@ def part_year_reading(dated, srel, pdat, label):
         tab = tables(label, org)
         if not tab or "none" not in tab:
             continue
-        for d in ds:
+        for d in sorted(ds, key=lambda d: (list_band(d)[1] or 0, d["content"])):
             y = pdat[d["series"]][:4]
             dst = dist.get((org, y))
             band, best = list_band(d)
@@ -1176,6 +1196,10 @@ def main(argv=None):
     if want("export"):
         out["pairs_tables"] = export_pairs(ov)
     path = CE.rec(f"analysis_{a.label}.json")
+    if parts is not None and os.path.exists(path):  # a run of some parts updates the others' file
+        with open(path) as fh:
+            old = json.load(fh)
+        out = dict(old, **out)
     with open(path + ".tmp", "w") as fh:
         json.dump(out, fh, indent=1, sort_keys=True, default=str)
     os.replace(path + ".tmp", path)
