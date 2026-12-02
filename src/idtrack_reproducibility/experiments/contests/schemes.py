@@ -24,9 +24,11 @@ def _suffix_pattern(suffix):
     return re.compile("(" + re.escape(suffix).replace(r"\#", "[0-9]+").replace("#", "[0-9]+") + ")$")
 
 
-def readings(string, schemes):
+def readings(string, schemes, known=None):
     """Every (database, accession, scheme's database, rows) that a string reads as by a measured embedded scheme; an
-    entry that rests on one identifier reads nothing."""
+    entry that rests on one identifier reads nothing. A prefix reads the rest of a string of the scheme's form; a
+    suffix reads what precedes it only where that is an accession of the embedded database that the graph holds
+    (`known(database, accession)`): an accession with a suffix, not any string that ends like one."""
     out = []
     for db, scheme in sorted(schemes.items()):
         for e in scheme.get("embeds", ()):
@@ -37,12 +39,13 @@ def readings(string, schemes):
                 out.append((e["database"], string[len(prefix):], db, int(e["rows"])))
             elif suffix and not prefix:
                 m = _suffix_pattern(suffix).search(string)
-                if m and m.start() > 0:
+                if m and m.start() > 0 and (known is None or known(e["database"], string[:m.start()])):
                     out.append((e["database"], string[:m.start()], db, int(e["rows"])))
     return sorted(set(out))
 
 
-def scheme_class(string, schemes):
-    """The unit is in the contest where the string reads as exactly one embedded identifier."""
-    found = readings(string, schemes)
-    return found[0] if len(found) == 1 else None
+def scheme_class(string, schemes, known=None):
+    """The unit is in the contest where the string reads as exactly one embedded identifier (one database and
+    accession, by however many of the graph's schemes); the first scheme that reads it is named."""
+    found = readings(string, schemes, known)
+    return found[0] if len({(d, a) for d, a, _, _ in found}) == 1 else None

@@ -563,6 +563,12 @@ def test_scheme_readings_come_from_the_measured_schemes_alone():
     assert SC.readings("XY12", schemes) == []  # a scheme resting on one identifier reads nothing
     assert SC.readings("LOCUS", schemes) == [] and SC.form("NM_000546.6") == "NM_#"
     assert SC.scheme_class("LOC1", schemes)[0] == "EntrezGene"
+    held = {("Uniprot", "P04637")}
+    assert SC.readings("NKX2-3", schemes, lambda d, a: (d, a) in held) == []  # no accession before the suffix
+    assert SC.readings("P04637-2", schemes, lambda d, a: (d, a) in held)[0][:2] == ("Uniprot", "P04637")
+    twice = dict(schemes, Synonym={"embeds": [dict(form="LOC#", prefix="LOC", suffix="", database="EntrezGene",
+                                                   rows=3)]})
+    assert SC.scheme_class("LOC100128288", twice)[:2] == ("EntrezGene", "100128288")  # one identifier, two schemes
 
 
 def test_a_contest_asking_a_forbidden_cell_computes_nothing_in_it(tmp_path):

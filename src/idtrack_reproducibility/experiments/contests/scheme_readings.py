@@ -10,7 +10,8 @@ catalogue through 2020): the readings of the others are never computed. The stri
 (`release_at_date`, at least the graph's first release). Nothing is judged here; the step `contests` judges the
 readings by the paper's own lead variants. Writes `<label>/schemes/<organism>.tsv`: per unit its paper, string, release
 read, relation of the assemblies, the reading (database, accession, the scheme's database and the identifiers it rests
-on), and the genes named (`;`-joined, empty where the graph holds no record of that identifier).
+on), and the genes named (`;`-joined, empty where the graph holds no record of that identifier). A suffix is read only
+off an accession the graph holds (`schemes.readings`).
 """
 import argparse
 import csv
@@ -39,12 +40,16 @@ def run(organism, graph_file, label, units):
     record = graph.record
     schemes = record.identifier_schemes if record is not None else {}
     first = min(graph.releases)
+
+    def known(database, accession):
+        return bool(graph.key_releases(RecordKey(database, accession)))
+
     rows = []
     with gzip.open(units, "rt", newline="") as f:
         for u in csv.DictReader(f, delimiter="\t"):
             if u["held_out"] != "0":
                 continue
-            found = SC.scheme_class(u["string"], schemes)
+            found = SC.scheme_class(u["string"], schemes, known)
             if not found:
                 continue
             database, accession, scheme, n = found
