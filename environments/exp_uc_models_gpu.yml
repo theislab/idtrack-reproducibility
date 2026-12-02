@@ -1,0 +1,180 @@
+# The environment of the uc_models experiment's GPU steps: scGPT's perturbation tutorial fine-tuned and evaluated on
+# the screen of Adamson et al. 2016 as GEARS distributes it (idtrack_reproducibility.experiments.uc_models.finetune).
+# scGPT 0.2.4 is the release that holds the tutorial's own interface (`scgpt.utils.compute_perturbation_metrics`,
+# which 0.2.1 lacks), with GEARS 0.0.2 (cell-gears; scGPT pins cell-gears<0.0.3) on Python 3.10, the last Python its
+# repository's lock file allows. That lock file (fetched into the experiment's store) cannot be installed as written:
+# its jaxlib 0.3.10 is no longer distributed and its h5py 3.1.0 has no build for Python 3.10; jax, flax and
+# scvi-tools are declared by scGPT but never imported on the tutorial's path. Every package is pinned here at the
+# version pip resolves for scGPT 0.2.4's own requirements, with PyTorch 2.3.0 (the last release torchtext, which
+# scGPT's vocabulary imports, was built for; its CUDA 12.1 wheels run on the cluster's A100 and H100 GPUs) and NumPy
+# before 2.0, which PyTorch 2.3.0 was built against, with the releases of pyarrow, numba, llvmlite, h5py and
+# matplotlib built for it; IPython, which scGPT imports without declaring it; and tomli, which the benchmark code's
+# configuration reads TOML with on Python 3.10. flash-attn is not installed (docs/experiments/uc_models.md, "The
+# fine-tuning arms").
+#   mamba env create -p <prefix> -f environments/exp_uc_models_gpu.yml
+name: idtrack-exp-uc-models-gpu
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10.14
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu121
+      - Deprecated==1.3.1
+      - Jinja2==3.1.6
+      - MarkupSafe==3.0.4
+      - PyYAML==6.0.4
+      - Pygments==2.21.0
+      - absl-py==2.5.1
+      - aiofiles==25.1.0
+      - aiohappyeyeballs==2.7.1
+      - aiohttp==3.14.5
+      - aiosignal==1.4.0
+      - anndata==0.10.7
+      - anyio==4.16.0
+      - array-api-compat==1.16.0
+      - asttokens==3.0.2
+      - async-timeout==5.0.1
+      - attrs==26.1.0
+      - cached-property==2.0.1
+      - cell-gears==0.0.2
+      - certifi==2026.11.20
+      - charset-normalizer==3.5.3
+      - chex==0.1.90
+      - click==8.5.1
+      - cloudpickle==3.1.3
+      - contourpy==1.3.2
+      - cycler==0.12.1
+      - datasets==2.21.0
+      - dcor==0.7
+      - decorator==5.3.2
+      - dill==0.3.8
+      - docrep==0.3.2
+      - et_xmlfile==2.0.0
+      - etils==1.13.0
+      - exceptiongroup==1.3.2
+      - executing==2.3.0
+      - filelock==4.1.0
+      - flax==0.10.7
+      - fonttools==4.65.0
+      - formulaic==1.2.2
+      - frozenlist==1.8.0
+      - fsspec==2024.6.1
+      - h11==0.16.0
+      - h5py==3.11.0
+      - hf-xet==1.8.0
+      - httpcore2==2.14.0
+      - httpx2==2.14.0
+      - huggingface_hub==2.5.0
+      - humanize==4.16.0
+      - idna==3.20
+      - igraph==1.0.0
+      - importlib_resources==7.1.0
+      - interface_meta==2.0.1
+      - ipython==8.25.0
+      - jax==0.6.1
+      - jaxlib==0.6.1
+      - jedi==0.20.1
+      - joblib==1.6.0
+      - kiwisolver==1.5.1
+      - leidenalg==0.12.0
+      - lightning-utilities==0.15.3
+      - llvmlite==0.43.0
+      - markdown-it-py==4.3.0
+      - matplotlib==3.9.0
+      - matplotlib-inline==0.2.2
+      - mdurl==0.1.2
+      - ml_collections==1.1.0
+      - ml_dtypes==0.5.4
+      - mpmath==1.3.0
+      - msgpack==1.2.4
+      - mudata==0.2.3
+      - multidict==7.1.0
+      - multipledispatch==1.0.0
+      - multiprocess==0.70.16
+      - narwhals==2.30.0
+      - natsort==8.4.0
+      - nest-asyncio==1.6.0
+      - networkx==3.4.2
+      - numba==0.60.0
+      - numpy==1.26.4
+      - numpyro==0.19.0
+      - nvidia-cublas-cu12==12.1.3.1
+      - nvidia-cuda-cupti-cu12==12.1.105
+      - nvidia-cuda-nvrtc-cu12==12.1.105
+      - nvidia-cuda-runtime-cu12==12.1.105
+      - nvidia-cudnn-cu12==8.9.2.26
+      - nvidia-cufft-cu12==11.0.2.54
+      - nvidia-curand-cu12==10.3.2.106
+      - nvidia-cusolver-cu12==11.4.5.107
+      - nvidia-cusparse-cu12==12.1.0.106
+      - nvidia-nccl-cu12==2.20.5
+      - nvidia-nvjitlink-cu12==12.9.86
+      - nvidia-nvtx-cu12==12.1.105
+      - openpyxl==3.1.5
+      - opt_einsum==3.4.0
+      - optax==0.2.9
+      - orbax==0.1.7
+      - orbax-checkpoint==0.11.39
+      - packaging==26.4
+      - pandas==2.0.3
+      - parso==0.8.7
+      - patsy==1.0.3
+      - pexpect==4.9.0
+      - pillow==12.3.0
+      - prompt_toolkit==3.0.53
+      - propcache==0.5.4
+      - protobuf==7.36.2
+      - psutil==7.2.2
+      - ptyprocess==0.7.0
+      - pure_eval==0.2.4
+      - pyarrow==16.1.0
+      - pydot==4.0.1
+      - pynndescent==0.7.0
+      - pyparsing==3.3.3
+      - pyro-api==0.1.2
+      - pyro-ppl==1.9.2
+      - python-dateutil==3.0.0
+      - pytorch-lightning==1.9.5
+      - pytz==2026.6
+      - requests==2.32.3
+      - rich==15.0.0
+      - scanpy==1.9.8
+      - scgpt==0.2.4
+      - scib==1.1.7
+      - scikit-learn==1.3.2
+      - scikit-misc==0.5.3
+      - scipy==1.11.4
+      - scvi-tools==0.20.3
+      - seaborn==0.13.2
+      - session_info==1.0.1
+      - simplejson==4.3.0
+      - six==1.17.0
+      - stack-data==0.6.3
+      - statsmodels==0.15.0
+      - stdlib-list==0.12.0
+      - sympy==1.14.0
+      - tensorstore==0.1.78
+      - texttable==1.7.4
+      - threadpoolctl==3.8.0
+      - tomli==2.0.1
+      - toolz==1.2.0
+      - torch==2.3.0+cu121
+      - torch_geometric==2.5.3
+      - torchmetrics==1.9.0
+      - torchtext==0.18.0
+      - tqdm==4.70.1
+      - traitlets==5.16.1
+      - treescope==0.1.11
+      - triton==2.3.0
+      - truststore==0.10.5
+      - typing_extensions==4.16.0
+      - tzdata==2026.6
+      - umap-learn==0.5.7
+      - urllib3==2.8.0
+      - uvloop==0.23.0
+      - wcwidth==0.9.5
+      - wrapt==2.5.2
+      - xxhash==4.1.0
+      - yarl==1.25.1
+      - zipp==4.1.2
