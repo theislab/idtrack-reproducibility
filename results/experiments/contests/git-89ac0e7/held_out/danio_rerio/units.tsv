@@ -1,29 +1,29 @@
-contest	cls	relation	units	with_committee_record
-content_against_retired_record	id_retired	chain	48	23
-content_against_retired_record	id_retired	none	45	0
-first_holder	retired	chain	54	22
-first_holder	retired	none	97	0
-content_as_separator	as_worded	chain	535	283
-content_as_separator	as_worded	none	115	0
-content_as_separator	content_alone	chain	103	20
-content_as_separator	content_alone	none	115	0
-nearest_place_as_separator	nearest_place	chain	1461	430
-content_and_place_differ	differ	chain	93	27
-keys_as_separator	keys	chain	281	175
-keys_as_separator	keys	none	56	0
-top_score	unique_top_score	chain	464	103
-top_score	unique_top_score	none	203	0
-identical_place	place_where_record_silent	chain	418	102
-content_where_record_silent	apart	chain	111	31
-content_where_record_silent	half	chain	110	81
-content_where_record_silent	identical	chain	35	32
-content_where_record_silent	not_comparable	chain	143	64
-content_where_record_silent	not_comparable	none	475	0
-content_where_record_silent	overlap	chain	248	161
-record_one_successor	record_one_gene	chain	482	80
-record_one_successor	record_one_gene	none	517	0
-second_origin_against_record	with_keys	chain	11	11
-second_origin_against_record	with_keys	none	3	0
-second_origin_against_record	with_place	chain	2	2
-keys_against_shared_identifiers	keys	chain	5928	3206
-keys_against_shared_identifiers	keys	none	1817	0
+contest	cls	relation	units	with_committee_record	keys_through_committee_record	keys_through_committee_record_only
+content_against_retired_record	id_retired	chain	48	23	0	0
+content_against_retired_record	id_retired	none	45	0	0	0
+first_holder	retired	chain	54	22	0	0
+first_holder	retired	none	97	0	0	0
+content_as_separator	as_worded	chain	535	283	0	0
+content_as_separator	as_worded	none	115	0	0	0
+content_as_separator	content_alone	chain	103	20	0	0
+content_as_separator	content_alone	none	115	0	0	0
+nearest_place_as_separator	nearest_place	chain	1461	430	0	0
+content_and_place_differ	differ	chain	93	27	0	0
+keys_as_separator	keys	chain	281	175	103	4
+keys_as_separator	keys	none	56	0	19	0
+top_score	unique_top_score	chain	464	103	0	0
+top_score	unique_top_score	none	203	0	0	0
+identical_place	place_where_record_silent	chain	418	102	0	0
+content_where_record_silent	apart	chain	111	31	0	0
+content_where_record_silent	half	chain	110	81	0	0
+content_where_record_silent	identical	chain	35	32	0	0
+content_where_record_silent	not_comparable	chain	143	64	0	0
+content_where_record_silent	not_comparable	none	475	0	0	0
+content_where_record_silent	overlap	chain	248	161	0	0
+record_one_successor	record_one_gene	chain	482	80	0	0
+record_one_successor	record_one_gene	none	517	0	0	0
+second_origin_against_record	with_keys	chain	11	11	11	0
+second_origin_against_record	with_keys	none	3	0	2	0
+second_origin_against_record	with_place	chain	2	2	0	0
+keys_against_shared_identifiers	keys	chain	5928	3206	3338	562
+keys_against_shared_identifiers	keys	none	1817	0	550	49
