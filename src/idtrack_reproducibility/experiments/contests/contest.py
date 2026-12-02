@@ -39,6 +39,8 @@ RELATIONS = ("same", "chain", "none")
 RULE, CHALLENGER = "rule in force, measured", "challenger at the bar"
 WITHDRAWN = "rule fixed beforehand, measured, withdrawn: it fails on the organism held out against a line written first"
 MEASUREMENT = "a measurement: it decides nothing"
+NOT_SHOWN = ("challenger that passed on the open organisms and was not shown to hold on the organism held out against "
+             "a line written first")
 WIDER = "committees_any_duplicate"  # printed beside the committees wherever they judge
 
 
@@ -522,6 +524,10 @@ def run_contest(spec, reference, tables, lineages, command, commit, label, commi
                 total["note"] = "a rule in force: its word is the reading of the shares measured above"
             elif spec.kind == WITHDRAWN:
                 total["note"] = "withdrawn: the organism held out fails the line written before it was judged"
+            elif spec.kind == NOT_SHOWN:
+                total["note"] = ("not shown to hold on the organism held out against the line written before it was "
+                                 "judged: it does not separate in any relation; the open organisms' cells are printed "
+                                 "as measured")
             elif spec.kind == MEASUREMENT:
                 total["note"] = "a measurement: no statement separates the record's genes, so the answer is their tie"
             rows.append(total)
@@ -693,6 +699,20 @@ def load_truths(organisms, reference, sequence, committees, molecules, expressio
     return tables
 
 
+def _held_out_verdicts(base):
+    """{rule: verdict over every relation} of the organisms held out (`held_out/<organism>/line.tsv`), where judged."""
+    out = {}
+    root = os.path.join(base, "held_out")
+    for o in sorted(os.listdir(root)) if os.path.isdir(root) else ():
+        path = os.path.join(root, o, "line.tsv")
+        if os.path.exists(path):
+            with open(path, newline="") as f:
+                for r in csv.DictReader(f, delimiter="\t"):
+                    if r["relation"] == "every relation":
+                        out[r["rule"]] = r["verdict"] if out.get(r["rule"]) in (None, "holds") else out[r["rule"]]
+    return out
+
+
 def _readings(base, organisms):
     """The rows of the step `scheme_readings` of every organism that has them."""
     out = []
@@ -739,6 +759,7 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
         return
     committee_db = {o: TR.committee_database(os.path.join(committees, f"ensembl_ids_{o}.tsv.gz")) for o in organisms}
     readings = _readings(base, organisms) if schemes else None
+    held = _held_out_verdicts(base)
     first_run = dict(tables)
     if judged_before:  # the first exception keeps the libraries it was first judged with; fresh genes are judged apart
         libs = TB.libraries_judged_before(judged_before)
@@ -749,6 +770,8 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
     for spec in CONTESTS:
         if spec.name == "scheme_rules" and readings is not None:
             continue
+        if spec.name == KEYS_RULE and held.get(KEYS_RULE) == "does not hold":
+            spec = dataclasses.replace(spec, kind=NOT_SHOWN, words={r: "no" for r in RELATIONS}, as_challenger=True)
         per_relation, chosen = run_contest(spec, reference, first_run if spec.name == "first_exception" else tables,
                                            lineages, command, commit, label, committee_db)
         if spec.name == "first_exception" and judged_before:
@@ -812,9 +835,11 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
 
 # --- an organism held out of development: the rules of place judged once, against a line written beforehand ------
 
-PLACE_RULES = (("nearest_place_as_separator", "nearest_place", "side"), ("identical_place", "place_where_record_silent",
-               "side"), ("content_and_place_differ", "differ", "other"))
-NOT_HELD_OUT = ("keys_as_separator", "second_origin_against_record", "place_and_keys_against_record")
+HELD_OUT_RULES = (("nearest_place_as_separator", "nearest_place", "side"),
+                  ("identical_place", "place_where_record_silent", "side"), ("content_and_place_differ", "differ", "other"),
+                  ("keys_as_separator", "keys", "side"))
+NOT_HELD_OUT = ("second_origin_against_record", "place_and_keys_against_record")
+KEYS_RULE = "keys_as_separator"  # judged on the organism held out against its own line (`organism_line`)
 LINE = 0.90  # holds where the lower bound reaches it; fails where the upper bound is below it
 
 
@@ -825,6 +850,17 @@ def line_verdict(right, n, line=LINE, min_units=BAR.MIN_UNITS):
         return f"under {min_units} units: no conclusion"
     lo, hi = BAR.wilson(right, n)
     return "holds at the bar" if lo >= line else "fails" if hi < line else "measured, short of the bar"
+
+
+def organism_line(lines, rule=KEYS_RULE, min_units=BAR.MIN_UNITS):
+    """The line of a rule over the relations of the organism held out, written before it was judged: the rule holds
+    only where at least one relation has `min_units` judged units and every relation with that many holds at the bar
+    (each relation a cell of its own; a relation with fewer judged units is printed and judges nothing). Every other
+    case, a relation that fails or is short of the bar, or no relation with enough units, is `does not hold`."""
+    cells = [x for x in lines if x["rule"] == rule and x["relation"] in RELATIONS]
+    full = [x for x in cells if x["judged"] >= min_units]
+    holds = bool(full) and all(x["verdict"] == "holds at the bar" for x in full)
+    return "holds" if holds else "does not hold"
 
 
 def _committee_units(path):
@@ -849,6 +885,7 @@ def held_out(label, organism, committees, units_only=False):
     units = read_reference(os.path.join(base, "reference", f"{organism}.tsv.gz"))
     path = os.path.join(committees, f"ensembl_ids_{organism}.tsv.gz")
     named = _committee_units(path)
+    committee = TR.committee_database(path)
     sizes = []
     for spec in CONTESTS:
         c = Counter()
@@ -858,10 +895,18 @@ def held_out(label, organism, committees, units_only=False):
                 c[(x[0], u["relation"], "units")] += 1
                 c[(x[0], u["relation"], "with_committee_record")] += int((u["gene_id"], u["read"]) in named
                                                                         and u["set"] == "retired")
+                if "keys" in x[3]:
+                    through = bool(committee) and committee in u.get("keys_by", {}).get(x[1], ())
+                    c[(x[0], u["relation"], "keys_through_committee_record")] += int(through)
+                    c[(x[0], u["relation"], "keys_through_committee_record_only")] += int(
+                        through and set(u.get("keys_by", {}).get(x[1], ())) == {committee})
         for (cls, rel, what), n in sorted(c.items()):
             if what == "units":
                 sizes.append(dict(contest=spec.name, cls=cls, relation=rel, units=n,
-                                  with_committee_record=c[(cls, rel, "with_committee_record")]))
+                                  with_committee_record=c[(cls, rel, "with_committee_record")],
+                                  keys_through_committee_record=c[(cls, rel, "keys_through_committee_record")],
+                                  keys_through_committee_record_only=c[
+                                      (cls, rel, "keys_through_committee_record_only")]))
     write_tsv(os.path.join(out, "units.tsv"), sizes)
     if units_only:
         return
@@ -879,10 +924,10 @@ def held_out(label, organism, committees, units_only=False):
             spec = dataclasses.replace(spec, run=False, waits="not judged on an organism held out: it is judged "
                                                                "once, for the contests declared for it")
         per_relation, chosen = run_contest(spec, reference, tables, {}, command, commit, label,
-                                           {organism: TR.committee_database(path)})
+                                           {organism: committee})
         for rel, rows in per_relation.items():
             write_tsv(os.path.join(out, "outcomes", f"{spec.name}_{rel}.tsv"), rows)
-            for name, cls, which in PLACE_RULES:
+            for name, cls, which in HELD_OUT_RULES:
                 if spec.name != name:
                     continue
                 for r in rows:
@@ -895,9 +940,16 @@ def held_out(label, organism, committees, units_only=False):
                                       share=round(right / n, 4) if n else "", low=round(lo, 4) if n else "",
                                       high=round(hi, 4) if n else "", line=LINE, verdict=line_verdict(right, n),
                                       side="the place's gene" if which == "other" else spec.side,
-                                      record_lacks_truth=r["record_lacks_truth"], command=command, commit=commit,
-                                      label=label))
+                                      record_lacks_truth=r["record_lacks_truth"],
+                                      dropped_forbidden_cell=r["dropped_forbidden_cell"], command=command,
+                                      commit=commit, label=label))
         write_tsv(os.path.join(out, "listed", f"{spec.name}.tsv"), chosen)
+        write_tsv(os.path.join(out, "units", f"{spec.name}.tsv"), run_contest.units)
+    lines.append(dict(rule=KEYS_RULE, relation="every relation", judge="committees",
+                      judged=sum(x["judged"] for x in lines if x["rule"] == KEYS_RULE),
+                      right=sum(x["right"] for x in lines if x["rule"] == KEYS_RULE), line=LINE,
+                      verdict=organism_line(lines), side=BY_NAME[KEYS_RULE].side, command=command, commit=commit,
+                      label=label))
     write_tsv(os.path.join(out, "line.tsv"), lines)
     for x in lines:
         print(x["rule"], x["relation"], f"{x['right']}/{x['judged']}", x["verdict"])

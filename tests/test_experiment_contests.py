@@ -842,3 +842,25 @@ def test_the_scheme_rules_are_judged_by_the_lead_variants_of_the_units_not_held_
     assert (row["units"], row["judged"], row["names_none"]) == (40, 38, 2)
     assert (row["right_on"], row["right_nearest"], row["right_within_1mb"]) == (30, 30, 35)
     assert row["word"] == "read" and "SEALED" not in {u["pmid"] for u in units}
+
+
+def test_keys_on_the_organism_held_out_hold_only_where_every_relation_of_thirty_holds():
+    def line(rel, right, n):
+        return dict(rule=CT.KEYS_RULE, relation=rel, judged=n, right=right, verdict=CT.line_verdict(right, n))
+
+    assert CT.organism_line([line("chain", 50, 50), line("none", 3, 10)]) == "holds"
+    assert CT.organism_line([line("chain", 50, 50), line("none", 27, 30)]) == "does not hold"  # short of the bar
+    assert CT.organism_line([line("chain", 20, 20)]) == "does not hold"  # under 30 judged units
+    assert CT.organism_line([]) == "does not hold"
+    spec = dataclasses.replace(CT.BY_NAME[CT.KEYS_RULE], kind=CT.NOT_SHOWN, words={r: "no" for r in CT.RELATIONS},
+                               as_challenger=True)
+    opened, _ = _units(40)
+    com = TR.Table("committees", {(u, 3, 9): TR.Truth("one", "C", u) for u in opened}, collections.Counter())
+    reference = {"org": []}
+    for u in opened:
+        x = _reference_unit(u, ["B", "C"], [])
+        x["keys"], x["keys_by"] = ["C"], {"C": {"NCBI"}}
+        reference["org"].append(x)
+    out, _ = CT.run_contest(spec, reference, {("committees", "org"): com}, {}, "cmd", "commit", "label", {})
+    total = total_of(out["same"])
+    assert total["word"] == "no" and total["as_challenger_0.90"] == "decides" and total["kind"] == CT.NOT_SHOWN

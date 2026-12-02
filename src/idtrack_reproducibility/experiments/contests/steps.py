@@ -60,7 +60,7 @@ STEPS = [
          writes=("{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv") + _OUTCOMES + _UNITS
          + tuple(f"{{label}}/listed/{c}.tsv" for c in CONTESTS)
          + tuple(f"{{label}}/tables/{t}.tsv" for t in TABLES + _OWN_TABLES),
-         after=("reference", "scheme_readings", "sequence:evaluate", "authority_record:ensembl_ids",
+         after=("reference", "scheme_readings", "held_out", "sequence:evaluate", "authority_record:ensembl_ids",
                 "expression_twice:score", "uc_gwas:units"),
          reads=("experiments/recount/truth", "experiments/recount/retired", "experiments/contests/git-8984615")
          + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions"))
@@ -86,7 +86,8 @@ STEPS += [
          args=("--label", "{label}", "--organism", HELD_OUT, "--committees", "{experiments}/authority_record/tables",
                "--held-out"),
          writes=(f"{_HO}/units.tsv", f"{_HO}/truths.tsv", f"{_HO}/line.tsv")
-         + tuple(f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS),
+         + tuple(f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS)
+         + tuple(f"{_HO}/units/{c}.tsv" for c in CONTESTS),
          after=("reference_held_out", "authority_record:held_out"), package=True, cores=1, memory_gb=2, hours=0.5,
          measured="27 seconds (job 44166332)"),
 ]
@@ -94,7 +95,7 @@ STEPS += [
 PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"] + list(_OUTCOMES) + list(_UNITS)
            + [f"{{label}}/listed/{c}.tsv" for c in CONTESTS] + [f"{{label}}/tables/{t}.tsv" for t in TABLES + _OWN_TABLES]
            + [f"{{label}}/counts/{c}.tsv" for c in COUNTS]
-           + [f"{_HO}/units.tsv", f"{_HO}/line.tsv"] + [f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS])
+           + [f"{_HO}/units.tsv", f"{_HO}/line.tsv", f"{_HO}/units/keys_as_separator.tsv"] + [f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS])
 
 ENVIRONMENTS = {}
 
