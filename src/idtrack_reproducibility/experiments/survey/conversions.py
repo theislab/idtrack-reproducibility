@@ -5,7 +5,7 @@ Usage:
     python -m idtrack_reproducibility.experiments.survey.conversions run --label idtrack-0.1.3 --organism <o>
         --graph <graph.npz> [--shard i/n]            (in the IDTrack tree's environment, its checkout on the path)
 
-- `plan` (no IDTrack): per organism, every distinct id and symbol of the dated lists (`strings.json.gz`) and the
+- `plan` (no IDTrack): per organism, every distinct id and symbol of the dated whole lists (`strings.json.gz`) and the
   releases to read them at: every release of any list's band, every release that is any list's best, and `none`
   (read as IDTrack reads a string without a release: at the snapshot release, or the latest at which it is active):
   `<records>/census/conversions/<label>/<organism>/plan.json`.
@@ -113,7 +113,10 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.step == "plan":
         from idtrack_reproducibility.experiments.survey import analysis as AN
-        print(plan(a.label, AN.datings(a.label), AN.content))
+        # whole lists only (the dating's claim; a partial list or a list of other features would add millions of strings)
+        keep = {d["list"] for d in AN.overlap_datings() if AN.whole(d) and not AN.grch37_frozen(d)}
+        print({o: (n, len(r)) for o, (n, r) in plan(a.label, [d for d in AN.datings(a.label) if d["list"] in keep],
+                                                     AN.content).items()})
     else:
         run(a.label, a.organism, a.graph, tuple(int(x) for x in a.shard.split("/")) if a.shard else None)
     return 0
