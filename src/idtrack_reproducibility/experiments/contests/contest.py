@@ -796,7 +796,7 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
             r.update(command=command + " --retired <the recount's retired units>", commit=commit, label=label)
         write_tsv(os.path.join(base, "tables", "place_where_record_ends_by_molecules.tsv"), rows)
         write_tsv(os.path.join(base, "units", "place_where_record_ends_by_molecules.tsv"), units)
-    TB.write_all(base, reference, tables, lineages, committees, truth_store or CFG.get().truth)
+    TB.write_all(base, reference, tables, lineages, committees, truth_store or CFG.get().truth, committee_db)
     if released and any(u["keys"] for units in reference.values() for u in units):
         answers = {}
         for org in organisms:

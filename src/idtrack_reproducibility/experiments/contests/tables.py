@@ -39,8 +39,8 @@ def _truth(tables, name, org, u):
     return x if x is not None and x.kind == "one" else None
 
 
-def _use(truth, statement, relation):
-    cell = MX.allowed(truth, statement, relation if statement == "place" else None, None, MX.AGREEMENT)
+def _use(truth, statement, relation, how=None):
+    cell = MX.allowed(truth, statement, relation if statement == "place" else None, how, MX.AGREEMENT)
     return "forbidden" if cell is None else cell
 
 
@@ -253,9 +253,13 @@ def record_one_successor(reference, tables):
     return rows
 
 
-def first_speaks(reference, tables):
+def first_speaks(reference, tables, committee_db=None):
+    """Every retired id at the first statement of the order that names a gene for it (record, content, place, keys),
+    both halves, with its share right by sequence and the committees where the matrix allows (keys through the
+    committee's own record, `committee_db`: {organism: database}, never by the committees)."""
     rows = []
     for org, units in sorted(reference.items()):
+        committee = (committee_db or {}).get(org, "")
         c = defaultdict(Counter)
         for u in units:
             if u["set"] != "retired":
@@ -266,6 +270,8 @@ def first_speaks(reference, tables):
                 rung, genes = ("content_one_gene" if len(u["content"]) == 1 else "content_several"), u["content"]
             elif u["place"]:
                 rung, genes = ("place_one_gene" if len(u["place"]) == 1 else "place_several"), u["place"]
+            elif u["keys"]:
+                rung, genes = ("keys_one_gene" if len(u["keys"]) == 1 else "keys_several"), u["keys"]
             else:
                 rung, genes = "none", []
             k = c[(u["relation"], rung)]
@@ -275,7 +281,11 @@ def first_speaks(reference, tables):
                 t = _truth(tables, tname, org, u)
                 if t is None or not genes:
                     continue
-                use = _use(tname, statement, u["relation"])
+                how = None
+                if statement == "keys":
+                    how = "committee" if committee and any(committee in u.get("keys_by", {}).get(g, ())
+                                                           for g in genes) else "other"
+                use = _use(tname, statement, u["relation"], how)
                 if use == "forbidden":
                     k[f"{tname}_forbidden"] += 1
                     continue
@@ -565,11 +575,11 @@ NAMES = ("right_copy_paired", "first_exception_detector", "first_exception_autho
          "first_speaks")
 
 
-def write_all(base, reference, tables, lineages, committees_folder, truth_store):
+def write_all(base, reference, tables, lineages, committees_folder, truth_store, committee_db=None):
     out = os.path.join(base, "tables")
     CT.write_tsv(os.path.join(out, "right_copy_paired.tsv"), right_copy_paired(reference, tables))
     CT.write_tsv(os.path.join(out, "first_exception_detector.tsv"), first_exception_detector(reference, tables))
     CT.write_tsv(os.path.join(out, "first_exception_authorities.tsv"),
                  first_exception_authorities(reference, committees_folder, truth_store))
     CT.write_tsv(os.path.join(out, "record_one_successor.tsv"), record_one_successor(reference, tables))
-    CT.write_tsv(os.path.join(out, "first_speaks.tsv"), first_speaks(reference, tables))
+    CT.write_tsv(os.path.join(out, "first_speaks.tsv"), first_speaks(reference, tables, committee_db))

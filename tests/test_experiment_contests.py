@@ -628,6 +628,13 @@ def test_the_tables_from_made_up_units(tmp_path):
     assert by == {"the record's gene": (3, 3), "another gene": (3, 3)}
     speaks = {r["first_speaks"]: r for r in TB.first_speaks(reference, {("committees", "org"): com})}
     assert speaks["record_several"]["committees_right"] == 3.0
+    keyed = {"org": []}
+    for i, u in enumerate(opened):
+        x = _reference_unit(u, [], [])
+        x["keys"], x["keys_by"] = ["B"], {"B": {"CommitteeDB" if i < 2 else "NCBI"}}
+        keyed["org"].append(x)
+    (row,) = TB.first_speaks(keyed, {("committees", "org"): com}, {"org": "CommitteeDB"})
+    assert row["first_speaks"] == "keys_one_gene" and (row["committees_judged"], row["committees_right"]) == (4, 4.0)
     # the detector: two listed ids, one whose molecules moved to the gene content names, one that stayed
     mol = TR.Table("molecules", {("G1", 3, 9): TR.Truth("one", "N", "G1"), ("G2", 3, 9): TR.Truth("one", "G2", "G2")},
                    collections.Counter())
