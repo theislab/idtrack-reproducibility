@@ -1047,14 +1047,25 @@ def part_front(series_by, stated_by, lists, ov_all, ov, srel, key_series, key_of
     out["blind_check"] = lh
     # the arbiter: a contradicted list whose id set is a packaged reference that other deposits name as a vendor's package
     miss = [c for c in scored if not c["held"]]
-    arb = 0
+    arb = agrees = 0
+    org_of = {d["list"]: d["organism"] for d in ov}
     for c in miss:
         n = names.get(c["key"])
         if n and n["named_by_deposits"]:
             arb += 1
+            # the release the reference's own name gives (the vendor's table), read from its most common naming
+            org = org_of.get(c["list"])
+            rs = set()
+            for name_, groups, _hit in ST.matches(n["named_by_deposits"][0][0]):
+                r = ST.releases_of(name_, groups, [org]).get(org)
+                rs.update(r if isinstance(r, list) else ([r] if r else []))
+            band = [d for d in ov if d["list"] == c["list"]]
+            b = list_band(band[0])[0] if band else []
+            agrees += int(any(x in b for x in rs))
     out["arbiter"] = dict(contradicted_lists=len(miss), contradicted_series=len({c["series"] for c in miss}),
                           with_a_packaged_reference=sum(1 for c in miss if c["key"] in names),
                           with_a_vendor_named_reference=arb,
+                          arbiter_agrees_with_the_dating=agrees,
                           rule="a contradicted list is arbitrated when its id set is a packaged reference (found in at least "
                                f"{PA.SHARED} series) that deposits name as a 10x package: the reference itself, id for id, "
                                "says which release the list is")
