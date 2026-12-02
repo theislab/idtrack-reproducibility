@@ -248,18 +248,22 @@ class Statements:
         genes = {}
         for v in versions:
             for key in self.g.keys_of(v, a, own=True):
-                held = self.g.holders_of_key(key, b, own=True)
-                if held:
-                    named = {stable(h.gene) for h in held}
-                else:
-                    at = sorted(self.g.key_releases(key, own=True), key=lambda r: (abs(r - b), abs(r - a)))
-                    if not at:
-                        continue
-                    holders = sorted({h.gene for h in self.g.holders_of_key(key, at[0], own=True)})
-                    named = set(self.record(holders, at[0], b).ids())
-                for g in named:
+                for g in self.genes_of_key(key, a, b):
                     genes.setdefault(g, set()).add(key.database)
         return genes
+
+    def genes_of_key(self, key, a, b):
+        """The genes of b that a record of another database names: those that hold it as their own at b; where none
+        does, the genes that hold it as their own at the release nearest to b that attaches it (then nearest to a),
+        walked by their record to b."""
+        held = self.g.holders_of_key(key, b, own=True)
+        if held:
+            return {stable(h.gene) for h in held}
+        at = sorted(self.g.key_releases(key, own=True), key=lambda r: (abs(r - b), abs(r - a)))
+        if not at:
+            return set()
+        holders = sorted({h.gene for h in self.g.holders_of_key(key, at[0], own=True)})
+        return set(self.record(holders, at[0], b).ids())
 
     # --- the step-wise reading of content: the first holder ------------------------------------------------------
 

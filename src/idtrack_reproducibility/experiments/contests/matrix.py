@@ -12,7 +12,7 @@ accuracy; the committees judge those rules. A cell that is forbidden cannot be c
 
 The cells (docs/experiments/contests.md, "Which truth may judge which statement"):
 
-| statement | sequence | molecules | committees | expression | primers |
+| statement | sequence | molecules | committees | expression | primers, lead variant |
 | --- | --- | --- | --- | --- | --- |
 | record, content | accuracy | accuracy | accuracy | accuracy | accuracy |
 | place, one assembly | forbidden | forbidden | accuracy | accuracy | accuracy |
@@ -22,14 +22,15 @@ The cells (docs/experiments/contests.md, "Which truth may judge which statement"
 | an authority's own record | accuracy | accuracy | dated archives only | accuracy | accuracy |
 """
 
-TRUTHS = ("sequence", "molecules", "committees", "committees_archive", "expression", "primers")
+TRUTHS = ("sequence", "molecules", "committees", "committees_archive", "expression", "primers", "lead_variant")
 # Rows: (statement, how) -> {truth: use}. A truth absent from a row is forbidden for it.
 ACCURACY, AGREEMENT = "accuracy", "agreement"
 _ALL = {t: ACCURACY for t in TRUTHS}
 CELLS = {
     ("record", None): dict(_ALL),
     ("content", None): dict(_ALL),
-    ("place", "same"): {t: ACCURACY for t in ("committees", "committees_archive", "expression", "primers")},
+    ("place", "same"): {t: ACCURACY for t in ("committees", "committees_archive", "expression", "primers",
+                                              "lead_variant")},
     ("place", "chain"): dict(_ALL, sequence=AGREEMENT),
     ("keys", "committee"): {t: ACCURACY for t in TRUTHS if t not in ("committees", "committees_archive")},
     ("keys", "other"): dict(_ALL),

@@ -808,3 +808,24 @@ def test_content_where_the_record_is_silent_by_the_place_of_its_gene_and_the_lin
     assert total["word"] == "no" and total["kind"] == CT.RULE
     x = _reference_unit("G", [], ["C"])
     assert CT.content_where_record_silent(x)[0] == "not_comparable"
+
+
+def test_the_scheme_rules_are_judged_by_the_lead_variants_of_the_units_not_held_out(tmp_path):
+    from idtrack_reproducibility.experiments.contests import tables as TB
+    from idtrack_reproducibility.experiments.uc_gwas import score as GS
+
+    genes = GS.Genes({"ON": ("1", 100, 200), "NEAR": ("1", 600, 700), "FAR": ("2", 10, 20)})
+    path = os.path.join(tmp_path, "units.tsv.gz")
+    header = ["pmid", "string", "positions", "held_out"]
+    rows = [dict(pmid=f"P{i}", string=f"LOC{i}", positions="1:150|1:300", held_out="0") for i in range(40)]
+    rows.append(dict(pmid="SEALED", string="LOC99", positions="1:150", held_out="1"))
+    _write(path, header, rows)
+    readings = [dict(pmid=f"P{i}", string=f"LOC{i}", relation="same", scheme="NCBI_label", database="EntrezGene",
+                     genes="ON" if i < 30 else "NEAR" if i < 35 else "FAR" if i < 38 else "") for i in range(40)]
+    readings.append(dict(pmid="SEALED", string="LOC99", relation="same", scheme="NCBI_label", database="EntrezGene",
+                         genes="ON"))
+    out, units = TB.scheme_rules(readings, path, genes)
+    row = next(r for r in out if r["cls"] == "every reading")
+    assert (row["units"], row["judged"], row["names_none"]) == (40, 38, 2)
+    assert (row["right_on"], row["right_nearest"], row["right_within_1mb"]) == (30, 30, 35)
+    assert row["word"] == "read" and "SEALED" not in {u["pmid"] for u in units}

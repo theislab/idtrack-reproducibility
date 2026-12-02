@@ -344,8 +344,8 @@ CONTESTS = [
             waits="the keys: graph format 7 (`keys_against_shared_identifiers` runs it then)"),
     Contest("scheme_rules", "a string read as the identifier its form embeds, by the schemes the graph measures",
             CHALLENGER, no_unit, {}, {r: "read" for r in RELATIONS}, "the scheme's reading", "read", run=False,
-            waits="the schemes of graph format 7's record and the readings that read them (`schemes.py`); its judge "
-                  "is the association catalogue's lead variants"),
+            waits="its units are the association catalogue's strings, not the reference's gene ids: run with "
+                  "`--schemes` (the step `scheme_readings` reads them; the papers' lead variants judge them)"),
 ]
 BY_NAME = {c.name: c for c in CONTESTS}
 
@@ -693,6 +693,17 @@ def load_truths(organisms, reference, sequence, committees, molecules, expressio
     return tables
 
 
+def _readings(base, organisms):
+    """The rows of the step `scheme_readings` of every organism that has them."""
+    out = []
+    for o in organisms:
+        path = os.path.join(base, "schemes", f"{o}.tsv")
+        if os.path.exists(path):
+            with open(path, newline="") as f:
+                out += [dict(r, organism=o) for r in csv.DictReader(f, delimiter="\t")]
+    return out
+
+
 def _old_keys(path, organisms, reference, molecules):
     """{organism: keys of the molecules' rows (open or sealed) of the libraries an earlier run judged with}."""
     from idtrack_reproducibility.experiments.contests import tables as TB
@@ -709,7 +720,7 @@ def _old_keys(path, organisms, reference, molecules):
 
 
 def run(label, organisms, sequence, committees, molecules, expression, released="", sizes_only=False,
-        truth_store="", judged_before="", retired=""):
+        truth_store="", judged_before="", retired="", schemes=""):
     from idtrack_reproducibility.experiments.contests import tables as TB
 
     base = os.path.join(CFG.get().experiments, "contests", label)
@@ -727,7 +738,10 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
     if sizes_only:
         return
     committee_db = {o: TR.committee_database(os.path.join(committees, f"ensembl_ids_{o}.tsv.gz")) for o in organisms}
+    readings = _readings(base, organisms) if schemes else None
     for spec in CONTESTS:
+        if spec.name == "scheme_rules" and readings is not None:
+            continue
         per_relation, chosen = run_contest(spec, reference, tables, lineages, command, commit, label, committee_db)
         for rel, rows in per_relation.items():
             write_tsv(os.path.join(base, "outcomes", f"{spec.name}_{rel}.tsv"), rows)
@@ -743,6 +757,18 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
             write_tsv(os.path.join(base, "outcomes", f"first_exception_fresh_{rel}.tsv"),
                       [r for r in cells if r["relation"] == rel])
         write_tsv(os.path.join(base, "units", "first_exception_fresh.tsv"), units)
+    if readings is not None:
+        rows, units = TB.scheme_rules(readings, schemes)
+        spec = BY_NAME["scheme_rules"]
+        for rel in RELATIONS:
+            mine = [dict(contest=spec.name, **r, kind=spec.kind, side=spec.side, default=spec.default,
+                         command=command + " --schemes <the association experiment's units>", commit=commit,
+                         label=label) for r in rows if r["relation"] == rel]
+            write_tsv(os.path.join(base, "outcomes", f"scheme_rules_{rel}.tsv"), mine or [dict(
+                contest=spec.name, relation=rel, units=0, word="read", note="no unit: no string read at a release of "
+                                                                            "this relation to the target")])
+        write_tsv(os.path.join(base, "listed", "scheme_rules.tsv"), [])
+        write_tsv(os.path.join(base, "units", "scheme_rules.tsv"), units)
     if retired:
         recs = {}
         for o in organisms:
@@ -878,6 +904,8 @@ def main(argv=None):
                                                         "exception is judged again on genes its libraries never judged")
     ap.add_argument("--retired", default="", help="the recount experiment's retired units of the open half: the "
                                                   "identical place where the record ends judged by molecules")
+    ap.add_argument("--schemes", default="", help="the association experiment's units: the scheme rules' readings "
+                                                  "(step `scheme_readings`) judged by the papers' lead variants")
     ap.add_argument("--sizes-only", action="store_true", help="write the sizes table, the truths' counts and the "
                                                                  "matrix, and run no contest (to read the sizes first)")
     ap.add_argument("--held-out", action="store_true", help="an organism held out of development: the committees "
@@ -889,7 +917,7 @@ def main(argv=None):
             held_out(a.label, o, a.committees, a.units_only)
         return
     run(a.label, a.organism, a.sequence, a.committees, a.molecules, a.expression, a.released, a.sizes_only, a.truth,
-        a.judged_before, a.retired)
+        a.judged_before, a.retired, a.schemes)
 
 
 if __name__ == "__main__":

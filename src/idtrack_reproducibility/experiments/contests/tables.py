@@ -499,6 +499,61 @@ def place_where_record_ends_by_molecules(reference, retired_units, tables=None, 
     return rows, units
 
 
+def scheme_rules(readings, units_path, genes=None):
+    """The scheme rules judged by the paper's own lead variants (the association experiment's truth of place, its
+    `score.place`): per relation and reading (the scheme's database and the database it embeds), the units read, those
+    whose reading names one gene, several, or none, and of those naming one gene the shares whose gene holds a lead
+    variant (`on`), is on or nearest to one (`nearest`) or lies within 1 Mb of one (`within_1mb`), each with Wilson's
+    interval and a bootstrap over papers, and the bar's outcome at each. The units are the association experiment's
+    that it does not hold out (`readings` holds no other). Returns (rows, units)."""
+    from idtrack_reproducibility.experiments.uc_gwas import score as GS
+
+    MX.judge("lead_variant", "keys", how="other")
+    MX.judge("lead_variant", "keys", how="committee")
+    genes = genes or GS.Genes()
+    pos = {}
+    with gzip.open(units_path, "rt", newline="") as f:
+        for u in csv.DictReader(f, delimiter="\t"):
+            if u["held_out"] == "0":
+                pos[(u["pmid"], u["string"])] = GS.positions(u["positions"])
+    strengths = (("on", ("on",)), ("nearest", ("on", "nearest")), ("within_1mb", ("on", "nearest", "near")))
+    per, units = defaultdict(list), []
+    for r in readings:
+        p = pos.get((r["pmid"], r["string"]))
+        if p is None:
+            continue
+        answer = [g for g in r["genes"].split(";") if g]
+        outcome, _ = GS.place(answer, p, genes)
+        x = dict(r, outcome=outcome)
+        units.append(x)
+        for cls in (f"{r['scheme']}:{r['database']}", "every reading"):
+            per[(r["relation"], cls)].append(x)
+    rows = []
+    for (rel, cls), xs in sorted(per.items()):
+        one = [x for x in xs if x["outcome"] not in ("none", "tie", "no_place")]
+        row = dict(relation=rel, cls=cls, truth="lead_variant", units=len(xs), papers=len({x["pmid"] for x in xs}),
+                   names_one_gene=len(one) + sum(1 for x in xs if x["outcome"] == "no_place"),
+                   names_several=sum(1 for x in xs if x["outcome"] == "tie"),
+                   names_none=sum(1 for x in xs if x["outcome"] == "none"),
+                   no_place=sum(1 for x in xs if x["outcome"] == "no_place"), judged=len(one))
+        for name, ok in strengths:
+            right = sum(1 for x in one if x["outcome"] in ok)
+            lo, hi = BAR.wilson(right, len(one))
+            blo, bhi = BAR.lineage_interval([(x["pmid"], x["outcome"] in ok) for x in one],
+                                            seed=f"scheme_rules:{rel}:{cls}:{name}")
+            row.update({f"right_{name}": right, f"share_{name}": round(right / len(one), 4) if one else "",
+                        f"low_{name}": round(lo, 4) if one else "", f"high_{name}": round(hi, 4) if one else "",
+                        f"paper_low_{name}": round(blo, 4) if one else "",
+                        f"paper_high_{name}": round(bhi, 4) if one else ""})
+            for b in BAR.BARS:
+                row[f"cell_{name}_{b:.2f}"] = BAR.outcome([(right, len(one))], bar=b)
+        row.update(word="read", note="the scheme rules are read; their share is printed at each strength of the "
+                                     "truth of place (a reported gene is the authors' choice at the locus, not "
+                                     "always the nearest)")
+        rows.append(row)
+    return rows, units
+
+
 NAMES = ("right_copy_paired", "first_exception_detector", "first_exception_authorities", "record_one_successor",
          "first_speaks")
 

@@ -25,6 +25,7 @@ _UNITS = tuple(f"{{label}}/units/{c}.tsv" for c in CONTESTS + ("first_exception_
 _OWN_TABLES = ("place_where_record_ends_by_molecules",)
 JUDGED_BEFORE = "{experiments}/contests/git-8984615/truths.tsv"  # the run of 2026-12-01: its molecules' libraries
 RETIRED = "{experiments}/recount/retired/v0.1.3"
+SCHEME_UNITS = "{experiments}/uc_gwas/tables/units.tsv.gz"
 RELEASED = "git-ac7fd58"  # the sequence experiment's stored answers of the released package (0.1.3)
 COUNTS = ("speaks", "patterns", "sizes", "listed", "forks")
 _EVERY = tuple(x for o in ORGANISMS for x in ("--organism", o))
@@ -38,6 +39,12 @@ STEPS = [
          package=True, env="idtrack", force="--force", cores=1, memory_gb=10, hours=4,
          measured="human 47:37 and 3.3 GB at most, mouse 31:50 and 2.3 GB, pig 5:24 and 1.1 GB, rhesus 5:49 and 1.1 GB, "
                   "cynomolgus 2:13 and 0.6 GB (jobs 44142612 to 44142616)"),
+    Step("scheme_readings", ".scheme_readings", "the association catalogue's strings that read as one identifier their "
+                                                "form embeds, by the schemes the graph measures, and the genes it names",
+         args=("--organism", "homo_sapiens", "--graph", "{graph:homo_sapiens}", "--label", "{label}", "--units",
+               SCHEME_UNITS, "--idtrack-path", "{idtrack_path}"),
+         writes=("{label}/schemes/homo_sapiens.tsv",), after=("uc_gwas:units",), package=True, env="idtrack",
+         cores=1, memory_gb=4, hours=0.5, measured="not yet measured"),
     Step("counts", ".counts", "where each statement can speak, the sizes of the contests, the contested, the forks",
          args=("--label", "{label}") + _EVERY,
          writes=tuple(f"{{label}}/counts/{c}.tsv" for c in COUNTS), after=("reference",), package=True,
@@ -47,11 +54,13 @@ STEPS = [
          args=("--label", "{label}") + _EVERY + (
              "--sequence", "{experiments}/sequence/products/full", "--committees",
              "{experiments}/authority_record/tables", "--molecules", MOLECULES, "--expression", EXPRESSION,
-             "--truth", "{truth}", "--judged-before", JUDGED_BEFORE, "--retired", RETIRED, "--released", RELEASED),
+             "--truth", "{truth}", "--judged-before", JUDGED_BEFORE, "--retired", RETIRED, "--released", RELEASED,
+             "--schemes", SCHEME_UNITS),
          writes=("{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv") + _OUTCOMES + _UNITS
          + tuple(f"{{label}}/listed/{c}.tsv" for c in CONTESTS)
          + tuple(f"{{label}}/tables/{t}.tsv" for t in TABLES + _OWN_TABLES),
-         after=("reference", "sequence:evaluate", "authority_record:ensembl_ids", "expression_twice:score"),
+         after=("reference", "scheme_readings", "sequence:evaluate", "authority_record:ensembl_ids",
+                "expression_twice:score", "uc_gwas:units"),
          reads=("experiments/recount/truth", "experiments/recount/retired", "experiments/contests/git-8984615")
          + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions"))
          + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("core_xref", "ncbi")),
