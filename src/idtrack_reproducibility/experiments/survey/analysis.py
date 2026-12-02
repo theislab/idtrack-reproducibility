@@ -565,39 +565,64 @@ def part_coverage(dated, srel, stated_by):
 
 # ------------------------------------------------------------------------------------------------------------ (a), (3)
 
-class Tables:
-    """The conversion tables of one organism, read on demand and a few at a time (each holds every string)."""
+class Codes:
+    """The conversion tables of one organism, each read once: per release an array of answer codes aligned with the
+    organism's strings (`conversions.plan`), the answers interned across releases, so that every comparison of two
+    releases on a list is a comparison of two arrays."""
 
-    def __init__(self, label, organism, releases, keep=24):
-        self.label, self.organism, self.releases, self.keep = label, organism, set(releases), keep
-        self.cache = collections.OrderedDict()
+    def __init__(self, label, organism, log=print):
+        import numpy as np
+        from idtrack_reproducibility.experiments.survey import conversions as CV
+        f = CV.folder(label, organism)
+        with open(os.path.join(f, "plan.json")) as fh:
+            pl = json.load(fh)
+        with gzip.open(os.path.join(f, "strings.json.gz"), "rt") as fh:
+            self.strings = json.load(fh)
+        self.index = {v: k for k, v in enumerate(self.strings)}
+        self.answers, codes, self.cols = [], {}, {}
+        for r in pl["releases"]:
+            t = CV.load_table(label, organism, r)
+            if t is None:
+                continue
+            col = np.empty(len(self.strings), dtype=np.int32)
+            for k, v in enumerate(self.strings):
+                a = t.get(v)
+                c = codes.get(a)
+                if c is None:
+                    c = codes[a] = len(self.answers)
+                    self.answers.append(a)
+                col[k] = c
+            self.cols[r if r == "none" else int(r)] = col
+            del t
+        log(f"{organism}: {len(self.cols)} releases of {len(self.strings)} strings read once")
 
     def __contains__(self, r):
-        return r in self.releases
+        return r in self.cols
 
-    def get(self, r, default=None):
-        return self[r] if r in self.releases else default
+    def idx(self, values):
+        import numpy as np
+        return np.array([self.index[v] for v in values if v in self.index], dtype=np.int64)
 
-    def __getitem__(self, r):
-        from idtrack_reproducibility.experiments.survey import conversions as CV
-        if r not in self.cache:
-            if len(self.cache) >= self.keep:
-                self.cache.popitem(last=False)
-            self.cache[r] = CV.load_table(self.label, self.organism, r)
-        self.cache.move_to_end(r)
-        return self.cache[r]
+    def col(self, r):
+        return self.cols[r]
+
+    def answer(self, r, i):
+        return self.answers[self.cols[r][i]]
+
+
+_CODES = {}
 
 
 def tables(label, organism):
+    """The organism's `Codes` (read once per process), or None without a plan."""
     from idtrack_reproducibility.experiments.survey import conversions as CV
-    f = CV.folder(label, organism)
-    if not os.path.exists(os.path.join(f, "plan.json")):
+    if not os.path.exists(os.path.join(CV.folder(label, organism), "plan.json")):
         return None
-    with open(os.path.join(f, "plan.json")) as fh:
-        pl = json.load(fh)
-    rels = [r if r == "none" else int(r) for r in pl["releases"]
-            if os.path.exists(os.path.join(f, f"{r}.json.gz"))]
-    return Tables(label, organism, rels)
+    key = (label, organism)
+    if key not in _CODES:
+        _CODES.clear()  # one organism's codes at a time
+        _CODES[key] = Codes(label, organism)
+    return _CODES[key]
 
 
 def length_bin(n):
@@ -607,6 +632,7 @@ def length_bin(n):
 
 
 def part_band_cost(dated, label):
+    import numpy as np
     rows_ = []
     by_org = collections.defaultdict(list)
     for d in dated:
@@ -631,8 +657,15 @@ def part_band_cost(dated, label):
                     continue
                 if len(band) < len(d[f"{kind}_band"]):
                     continue
-                diff = sum(1 for v in vals if len({tab[r].get(v) for r in band}) > 1)
-                rows_.append(dict(organism=org, kind=kind, width=len(band), n=len(vals), share=diff / len(vals)))
+                ix = tab.idx(vals)
+                if not len(ix):
+                    continue
+                first = tab.col(band[0])[ix]
+                differs = np.zeros(len(ix), dtype=bool)
+                for r in band[1:]:
+                    differs |= tab.col(r)[ix] != first
+                rows_.append(dict(organism=org, kind=kind, width=len(band), n=len(ix), share=float(differs.mean())))
+        print(f"band_cost: {org} done", flush=True)
     out = {}
     for kind in ("ids", "symbols"):
         rs = [r for r in rows_ if r["kind"] == kind]
@@ -660,27 +693,34 @@ def part_year_reading(dated, srel, pdat, label):
         tab = tables(label, org)
         if not tab or "none" not in tab:
             continue
+        memo = {}  # (content, year): the result of a list's content read in a year (lists of one content are many)
         for d in sorted(ds, key=lambda d: (list_band(d)[1] or 0, d["content"])):
             y = pdat[d["series"]][:4]
             dst = dist.get((org, y))
             band, best = list_band(d)
             if not dst or best not in tab:
                 continue
-            mode = max(dst.items(), key=lambda rc: (rc[1], -rc[0]))[0]
-            doc = content(d["content"])
-            for kind in ("ids", "symbols"):
-                vals = doc.get(kind) or []
-                if not vals:
-                    continue
-                truth = tab[best]
+            key = (d["content"], y, best)
+            if key not in memo:
+                mode = max(dst.items(), key=lambda rc: (rc[1], -rc[0]))[0]
+                doc = content(d["content"])
+                res = {}
+                for kind in ("ids", "symbols"):
+                    ix = tab.idx(doc.get(kind) or [])
+                    if not len(ix):
+                        continue
+                    truth = tab.col(best)[ix]
 
-                def agree(r):
-                    t = tab.get(r)
-                    return None if t is None else sum(1 for v in vals if t.get(v) == truth.get(v)) / len(vals)
-                tot = sum(c for r, c in dst.items() if r in tab)
-                expected = sum(c * agree(r) for r, c in dst.items() if r in tab) / tot if tot else None
-                out[kind].append(dict(year_mode=agree(mode), year_expected=expected, today=agree("none"),
-                                      mode_is_best=mode == best))
+                    def agree(r):
+                        return float((tab.col(r)[ix] == truth).mean()) if r in tab else None
+                    tot = sum(c for r, c in dst.items() if r in tab)
+                    expected = sum(c * agree(r) for r, c in dst.items() if r in tab) / tot if tot else None
+                    res[kind] = dict(year_mode=agree(mode), year_expected=expected, today=agree("none"),
+                                     mode_is_best=mode == best)
+                memo[key] = res
+            for kind, r_ in memo[key].items():
+                out[kind].append(r_)
+        print(f"year_reading: {org} done", flush=True)
     res = {}
     for kind, rs in out.items():
         res[kind] = dict(lists=len(rs), year_mode=median_ci([r["year_mode"] for r in rs if r["year_mode"] is not None]),
@@ -817,12 +857,12 @@ def part_flags(dated, srel, pdat, label):
             best = d.get("ids_best")
             if best not in tab:
                 continue
-            t = tab[best]
             doc = content(sha)
             ids_in = set(doc.get("ids") or [])
             f = 0
             for i, s in doc.get("pairs") or []:
-                ai, as_ = t.get(i), t.get(s)
+                ai = tab.answer(best, tab.index[i]) if i in tab.index else None
+                as_ = tab.answer(best, tab.index[s]) if s in tab.index else None
                 if not ai or not as_ or ai.split("#")[0] == "" or as_.split("#")[0] == "":
                     continue
                 gi, gs = set(ai.split("#")[0].split("|")), set(as_.split("#")[0].split("|"))
@@ -832,6 +872,7 @@ def part_flags(dated, srel, pdat, label):
                     right_rows += int(bool(others & {x for x in ids_in if x != i}))
             fired_rows += f
             lists_fired += int(f > 0)
+    print("flags: done", flush=True)
     out["row_id_symbol_disagree"] = dict(lists=n_lists, lists_fired=wilson(lists_fired, n_lists), rows_fired=fired_rows,
                                          rows_right=wilson(right_rows, fired_rows))
     return out
