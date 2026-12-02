@@ -14,8 +14,11 @@ statement's sister, `statements.Statements.place`). Counted twice: over the hold
 never pass, the passes, and those joined by history, by place, by either.
 
 **Two properties, counted.** The share of the database's accessions held as their own by genes of more than one stable
-id at one release (`own_shared_share`), and the share of its rows of a label and an accession whose accession is its
-label (`label_is_accession_share`; a synonym's label read without its prefix).
+id at one release (`own_shared_share`), and whether its accessions are their own labels. The graph keeps a row of a
+label and its record only where the label is another node than the accession (a row whose label and accession are one
+node names no record apart from its label and gives no row), so the second is read as its complement: the share of the
+database's accessions that a row pairs with a label of another node (`another_label_share`); where it is near 0, the
+accessions repeat their labels (or carry none).
 
 Writes `<label>/keys/<organism>.tsv`.
 """
@@ -31,8 +34,7 @@ from idtrack_reproducibility.experiments.contests import statements as S
 
 COLUMNS = ("organism", "database", "holders", "accessions", "accessions_passing", "never_pass_share", "passes",
            "passes_joined_by_history", "passes_joined_by_place", "passes_joined", "joined_share",
-           "own_shared_accessions", "own_shared_share", "label_rows", "label_is_accession_rows",
-           "label_is_accession_share")
+           "own_shared_accessions", "own_shared_share", "accessions_with_another_label", "another_label_share")
 
 
 def out_path(label, organism):
@@ -95,7 +97,6 @@ class Joins:
 
 def run(organism, graph_file, label):
     import numpy as np
-    from idtrack import ids
     from idtrack.graph.graph import TheGraph
     from idtrack.graph.store import _words_to_masks
 
@@ -119,8 +120,11 @@ def run(organism, graph_file, label):
     keys, dbs, genes = kh.key.tolist(), kh.db.tolist(), kh.gene.tolist()
     c = defaultdict(Counter)
 
-    def close(group, db):
+    labelled = set(zip(kl.key.tolist(), kl.db.tolist()))
+
+    def close(group, db, key):
         name = databases[db]
+        c[(name, "all")]["accessions_with_another_label"] += int((key, db) in labelled)
         for kind in ("own", "all"):
             holders = {s: m for s, m in group[kind].items() if m}
             if not holders:
@@ -145,26 +149,20 @@ def run(organism, graph_file, label):
         kd = (keys[j], dbs[j])
         if kd != current:
             if current is not None:
-                close(group, current[1])
+                close(group, current[1], current[0])
             current, group = kd, {"own": defaultdict(int), "all": defaultdict(int)}
         s = stable_of[genes[j]]
         group["all"][s] |= all_masks[j]
         group["own"][s] |= own_masks[j]
     if current is not None:
-        close(group, current[1])
+        close(group, current[1], current[0])
     print(f"passes counted in {time.time() - t0:.0f} s", flush=True)
 
-    labels = Counter()
-    for lb, kn, db in zip(kl.label.tolist(), kl.key.tolist(), kl.db.tolist()):
-        name = databases[db]
-        labels[(name, "rows")] += 1
-        labels[(name, "same")] += int(names[lb].removeprefix(ids.SYNONYM_PREFIX) == names[kn])
-
     rows = []
-    for name in sorted({n for n, _ in c} | {n for n, _ in labels}):
+    for name in sorted({n for n, _ in c}):
         own_acc = c[(name, "own")]["accessions"]
         shared = c[(name, "own")]["own_shared_accessions"]
-        lr, ls = labels[(name, "rows")], labels[(name, "same")]
+        all_acc, other = c[(name, "all")]["accessions"], c[(name, "all")]["accessions_with_another_label"]
         for kind in ("own", "all"):
             k = c[(name, kind)]
             n, p = k["accessions"], k["passes"]
@@ -175,8 +173,8 @@ def run(organism, graph_file, label):
                 passes_joined_by_history=k["passes_joined_by_history"],
                 passes_joined_by_place=k["passes_joined_by_place"], passes_joined=k["passes_joined"],
                 joined_share=round(k["passes_joined"] / p, 4) if p else "", own_shared_accessions=shared,
-                own_shared_share=round(shared / own_acc, 4) if own_acc else "", label_rows=lr,
-                label_is_accession_rows=ls, label_is_accession_share=round(ls / lr, 4) if lr else ""))
+                own_shared_share=round(shared / own_acc, 4) if own_acc else "", accessions_with_another_label=other,
+                another_label_share=round(other / all_acc, 4) if all_acc else ""))
     path = out_path(label, organism)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".part", "w", newline="") as f:
