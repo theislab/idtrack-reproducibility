@@ -19,8 +19,11 @@ FT_PREPARE_GB, FT_PREPARE_H, FT_PREPARE_MEASURED = 9.3, 0.5, ("idtrack_ms_gpu_mo
 FT_TRAIN_GB, FT_TRAIN_H, FT_TRAIN_MEASURED = 15, 4.5, (
     "the pilot (idtrack_ms_gpu_models_pilot, 44150719; `finetune pilot --epochs 2` on one A100 80GB, quality of service "
     "gpu_priority): 455 s per epoch, 181 s for the test evaluation, about 610 s of loading; a run of 15 epochs about 2.1 "
-    "hours; 16.4 GB of GPU memory and 12.0 GiB of host memory at most")
-FT_EVAL_GB, FT_EVAL_H, FT_EVAL_MEASURED = 16, 1, "not yet measured"
+    "hours; 16.4 GB of GPU memory and 12.0 GiB of host memory at most. The six runs (idtrack_ms_gpu_models_<arm>_<seed>, "
+    "44153189 to 44153194, one attempt each, A100 80GB): 2:08:19 to 2:11:57 each, 15 epochs, 17.0 GB of GPU memory at "
+    "most; exact_1, read_1 and exact_2 on quality of service gpu_priority, read_2, exact_3 and read_3 on gpu_normal")
+FT_EVAL_GB, FT_EVAL_H, FT_EVAL_MEASURED = 13, 0.5, ("idtrack_ms_gpu_models_exp_uc_models_finetune_evaluate (44165307): "
+                                             "6:33 minutes, 10.4 GiB at most")
 
 STEPS = [
     Step("fetch_imported", ".fetch", "the addresses an earlier fetch held (the screen, GEARS's and Geneformer's files, "
