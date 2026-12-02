@@ -485,3 +485,11 @@ def test_a_refusal_pauses_the_fetcher(tmp_path):
     f = S.Fetcher(store=S.Store(str(tmp_path / "raw")), client=client)
     r = f.get(URL, "GSE1000/x", "GSE1000")
     assert r["http_status"] == 403 and S.REFUSAL_PAUSE in slept
+
+
+def test_a_name_made_unique_is_not_a_swap():
+    from idtrack_reproducibility.experiments.survey import pairs as PA
+    a = [("G1", "POLR2J3"), ("G2", "POLR2J3")]
+    b = [("G1", "POLR2J3"), ("G2", "POLR2J3.1")]
+    c, _ = PA.compare(a, b)
+    assert c.get("symbol_two_ids_swap_named", 0) == 0 and c["symbol_two_ids_other_named"] == 1

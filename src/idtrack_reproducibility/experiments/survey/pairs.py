@@ -6,8 +6,9 @@ release of its ids; the dating orders the pair and stratifies the sample, nothin
 newer B:
 
 - **one symbol, two ids**: the symbols present in both lists whose ids differ (as sets: a symbol written on two rows
-  has two ids); a **provable swap** when an id A gives that symbol is present in B under another symbol: the same id,
-  in both lists, carries different symbols, so a join by symbol puts one gene's rows on another;
+  has two ids); a **provable swap** when an id A gives that symbol is present in B under another symbol (not the same
+  symbol made unique by a tool, `GENE.1`): the same id, in both lists, carries different symbols, so a join by symbol
+  puts one gene's rows on another;
 - **what a join loses**: a join by id (A's rows whose id is not in B), by symbol (A's rows whose symbol is not in B;
   and A's rows joined to a row of B of another id: wrong), by id then symbol (by id, then the rows left by symbol: those
   joined to another id, and those left over); each split by whether the row's symbol is named or a placeholder, and the
@@ -47,6 +48,15 @@ def maps(pairs):
     return by_sym, by_id
 
 
+UNIQUE = re.compile(r"^(.+)[.-]\d{1,2}$")
+
+
+def unique_variant(name, of):
+    """`name` is `of` made unique by a tool (`of.1`, `of-1`): one list's own disambiguation, not another gene's name."""
+    m = UNIQUE.match(name)
+    return bool(m) and m.group(1) == of
+
+
 def compare(a_pairs, b_pairs):
     """The counts of one pair of lists (module docstring); A is the older."""
     a_sym, a_id = maps(a_pairs)
@@ -55,7 +65,8 @@ def compare(a_pairs, b_pairs):
     examples = collections.defaultdict(list)
     for s in set(a_sym) & set(b_sym):
         if a_sym[s] != b_sym[s]:
-            swap = any(i in b_id and s not in b_id[i] for i in a_sym[s])
+            swap = any(i in b_id and s not in b_id[i] and not any(unique_variant(t, s) for t in b_id[i])
+                       for i in a_sym[s])
             key = f"symbol_two_ids_{'swap' if swap else 'other'}_{'placeholder' if placeholder(s) else 'named'}"
             out[key] += 1
             if len(examples[key]) < 5:
@@ -71,7 +82,7 @@ def compare(a_pairs, b_pairs):
         if s not in b_sym:
             out[f"by_symbol_lost_{kind}"] += 1
         elif i not in b_sym[s]:
-            swap = i in b_id and s not in b_id[i]
+            swap = i in b_id and s not in b_id[i] and not any(unique_variant(t, s) for t in b_id[i])
             out[f"by_symbol_wrong_{'swap' if swap else 'other'}_{kind}"] += 1
         # by id, then symbol
         if i not in b_id:
