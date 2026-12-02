@@ -36,20 +36,21 @@ STEPS = [
                "--expression", EXPRESSION, "--idtrack-path", "{idtrack_path}"),
          writes=(REFERENCE + ".tsv.gz", REFERENCE + "_listed.tsv", REFERENCE + "_forks.tsv", REFERENCE + "_census.json"),
          after=("expression_twice:score",), reads=("experiments/recount/truth",), organisms=ORGANISMS,
-         package=True, env="idtrack", force="--force", cores=1, memory_gb=10, hours=4,
-         measured="human 47:37 and 3.3 GB at most, mouse 31:50 and 2.3 GB, pig 5:24 and 1.1 GB, rhesus 5:49 and 1.1 GB, "
-                  "cynomolgus 2:13 and 0.6 GB (jobs 44142612 to 44142616)"),
+         package=True, env="idtrack", force="--force", cores=1, memory_gb=5, hours=2.5,
+         measured="on graphs of format 7: human 1:03:15 and 3.4 GB at most, mouse 43:53 and 2.6 GB, rhesus 25:49 and "
+                  "1.2 GB, pig 11:28 and 1.2 GB, cynomolgus 11:24 and 0.6 GB (jobs 44166096 to 44166100)"),
     Step("scheme_readings", ".scheme_readings", "the association catalogue's strings that read as one identifier their "
                                                 "form embeds, by the schemes the graph measures, and the genes it names",
          args=("--organism", "homo_sapiens", "--graph", "{graph:homo_sapiens}", "--label", "{label}", "--units",
                SCHEME_UNITS, "--idtrack-path", "{idtrack_path}"),
          writes=("{label}/schemes/homo_sapiens.tsv",), after=("uc_gwas:units",), package=True, env="idtrack",
-         cores=1, memory_gb=4, hours=0.5, measured="not yet measured"),
+         cores=1, memory_gb=2, hours=0.5, measured="18 seconds (job 44166246)"),
     Step("counts", ".counts", "where each statement can speak, the sizes of the contests, the contested, the forks",
          args=("--label", "{label}") + _EVERY,
          writes=tuple(f"{{label}}/counts/{c}.tsv" for c in COUNTS), after=("reference",), package=True,
-         cores=1, memory_gb=5.6, hours=0.5,
-         measured="with the sizes table, 2:23 and 4.4 GB at most (job 44143135)"),
+         cores=1, memory_gb=8, hours=0.5,
+         measured="on graphs of format 7, 1:17 and 4.4 GB at most (job 44166734); a job of 5.6 GB ran out of memory "
+                  "(job 44166729)"),
     Step("contests", ".contest", "the contests on the open half of each truth, judged by the one bar",
          args=("--label", "{label}") + _EVERY + (
              "--sequence", "{experiments}/sequence/products/full", "--committees",
@@ -64,9 +65,9 @@ STEPS = [
          reads=("experiments/recount/truth", "experiments/recount/retired", "experiments/contests/git-8984615")
          + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions"))
          + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("core_xref", "ncbi")),
-         package=True, cores=1, memory_gb=8, hours=0.5,
-         measured="2:45 and 3.4 GB at most in a process of its own (job 44145933); run by the spine in a job of 5 GB "
-                  "an earlier version ran out of memory (job 44143309)"),
+         package=True, cores=1, memory_gb=16, hours=0.5,
+         measured="on graphs of format 7, 5:05 and 10.2 GB at most (job 44166735); a job of 8 GB ran out of memory "
+                  "(job 44166730)"),
 ]
 
 HELD_OUT = "danio_rerio"  # held out of development for every rule of place: judged once by its committee
@@ -78,7 +79,8 @@ STEPS += [
          writes=tuple(f"{{label}}/reference/{HELD_OUT}{x}" for x in (".tsv.gz", "_listed.tsv", "_forks.tsv",
                                                                      "_census.json")),
          after=("expression_twice:score",), reads=("experiments/recount/truth",), package=True, env="idtrack",
-         force="--force", cores=1, memory_gb=2, hours=0.5, measured="8:17 and 1.5 GB at most (job 44147582)"),
+         force="--force", cores=1, memory_gb=2.5, hours=0.75,
+         measured="on the graph of format 7, 21:16 and 1.7 GB at most (job 44166101)"),
     Step("held_out", ".contest", "the rules of place on the organism held out, judged once by its committee against "
                                  "the line written beforehand",
          args=("--label", "{label}", "--organism", HELD_OUT, "--committees", "{experiments}/authority_record/tables",
@@ -86,7 +88,7 @@ STEPS += [
          writes=(f"{_HO}/units.tsv", f"{_HO}/truths.tsv", f"{_HO}/line.tsv")
          + tuple(f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS),
          after=("reference_held_out", "authority_record:held_out"), package=True, cores=1, memory_gb=2, hours=0.5,
-         measured="10 seconds (job 44147724)"),
+         measured="27 seconds (job 44166332)"),
 ]
 
 PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"] + list(_OUTCOMES) + list(_UNITS)

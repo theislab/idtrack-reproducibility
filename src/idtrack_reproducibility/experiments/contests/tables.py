@@ -416,7 +416,9 @@ def place_where_record_ends_by_molecules(reference, retired_units, tables=None, 
     units, the recount's place (the old model's exons carried by the chain overlapping one gene of the target by exon
     bases on the strand, or dominated by one). Reach (the rule speaks) and rightness (its gene is the top gene) apart.
     Through a chain the molecules may judge place; within one assembly the matrix forbids it and only reach is
-    printed. One line per library; then the distinct genes of every library (the libraries share genes, so their
+    printed. Beside the reach, where the units go instead: the record names a gene at the release read (the
+    recount's record is read at the id's last release), content speaks first, or no one gene lies at the identical
+    place. One line per library; then the distinct genes of every library (the libraries share genes, so their
     counts are not added), judged by the contests' molecules truth (one gene where every library that judges the gene
     agrees). Returns (rows, units)."""
     tables, lineages = tables or {}, lineages or {}
@@ -436,6 +438,9 @@ def place_where_record_ends_by_molecules(reference, retired_units, tables=None, 
             if u is None:
                 continue
             speaks = not u["record"] and not u["content"] and len(u["place"]) == 1
+            c["record_speaks"] += int(bool(u["record"]))
+            c["content_speaks_first"] += int(not u["record"] and bool(u["content"]))
+            c["nothing_speaks_by_place"] += int(not u["record"] and not u["content"] and len(u["place"]) != 1)
             judge = MX.allowed("molecules", "place", rel) is not None
             top = TR.stable(r["top_gene"]) if r["top_gene"] else ""
             wide = [TR.stable(g) for g in r["place_gene"].split(";") if g]
@@ -456,7 +461,9 @@ def place_where_record_ends_by_molecules(reference, retired_units, tables=None, 
                               judged_by_matrix=int(judge)))
         for (lib, rel), c in sorted(per.items()):
             judge = rel in CT.RELATIONS and MX.allowed("molecules", "place", rel) is not None
-            row = dict(organism=org, library=lib, relation=rel, units=c["units"], rule_speaks=c["rule_speaks"],
+            row = dict(organism=org, library=lib, relation=rel, units=c["units"], record_speaks=c["record_speaks"],
+                       content_speaks_first=c["content_speaks_first"],
+                       nothing_speaks_by_place=c["nothing_speaks_by_place"], rule_speaks=c["rule_speaks"],
                        rule_top=c["rule_top"] if judge else "")
             row.update(_share_row(c["rule_top"], c["rule_speaks"], clusters[(lib, rel)],
                                   f"place_where_record_ends:{org}:{lib}:{rel}") if judge else {})

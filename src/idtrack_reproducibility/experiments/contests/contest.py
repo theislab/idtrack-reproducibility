@@ -739,10 +739,25 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
         return
     committee_db = {o: TR.committee_database(os.path.join(committees, f"ensembl_ids_{o}.tsv.gz")) for o in organisms}
     readings = _readings(base, organisms) if schemes else None
+    first_run = dict(tables)
+    if judged_before:  # the first exception keeps the libraries it was first judged with; fresh genes are judged apart
+        libs = TB.libraries_judged_before(judged_before)
+        for o in organisms:
+            first_run[("molecules", o)] = TR.molecules(molecules, max(
+                u["target"] for u in reference[o] if u["set"] == "retired"), TR.belongs_to(
+                {u["gene_id"] for u in reference[o]}), libraries_only=libs.get(o, set()))
     for spec in CONTESTS:
         if spec.name == "scheme_rules" and readings is not None:
             continue
-        per_relation, chosen = run_contest(spec, reference, tables, lineages, command, commit, label, committee_db)
+        per_relation, chosen = run_contest(spec, reference, first_run if spec.name == "first_exception" else tables,
+                                           lineages, command, commit, label, committee_db)
+        if spec.name == "first_exception" and judged_before:
+            for rows in per_relation.values():
+                for r in rows:
+                    if r["organism"] == "all":
+                        r["note"] = ("judged by the libraries of its first run; the genes no library of that run "
+                                     "judged decide, by the bar on their own, whether the tie becomes the gene that "
+                                     "holds the transcripts (`first_exception_fresh_<relation>.tsv`)")
         for rel, rows in per_relation.items():
             write_tsv(os.path.join(base, "outcomes", f"{spec.name}_{rel}.tsv"), rows)
             print(spec.name, rel, [(r["cls"], r["word"]) for r in rows if r["organism"] == "all"])
