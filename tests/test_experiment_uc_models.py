@@ -249,7 +249,7 @@ def test_arms_differ_only_where_idtrack_reads_one_token():
 
 def _cond(arm, seed, cond, value, padded_exact="yes", padded_read="no"):
     from idtrack_reproducibility.experiments.uc_models import evaluation as EV
-    return dict(arm=arm, seed=str(seed), condition=cond, target=cond.split("+")[0], cells="1",
+    return dict(arm=arm, seed=seed, condition=cond, target=cond.split("+")[0], cells="1",
                 padded_exact=padded_exact, padded_read=padded_read, **{m: value for m in EV.METRICS})
 
 

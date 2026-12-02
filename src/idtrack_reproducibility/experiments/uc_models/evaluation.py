@@ -133,7 +133,7 @@ def targets(rows):
     out = []
     for t in sorted({r["target"] for r in rows if r["padded_exact"] == "yes"}):
         rs = [r for r in rows if r["target"] == t]
-        row = dict(target=t, seeds=" ".join(sorted({r["seed"] for r in rs}, key=int)), cells=rs[0]["cells"])
+        row = dict(target=t, seeds=" ".join(sorted({str(r["seed"]) for r in rs}, key=int)), cells=rs[0]["cells"])
         for metric in METRICS:
             e = _mean([float(r[metric]) for r in rs if r["arm"] == "exact"])
             d = _mean([float(r[metric]) for r in rs if r["arm"] == "read"])
