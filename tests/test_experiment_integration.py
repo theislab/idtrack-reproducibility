@@ -103,7 +103,7 @@ def test_join_cells_whole_name_and_by_group():
 
 
 def test_make_unique():
-    assert RO.make_unique(["A", "B", "A", "A", "A-1"]) == ["A", "B", "A-2", "A-3", "A-1"]
+    assert RO.make_unique(["ab", "cd", "ab", "ab", "ab-1"]) == ["ab", "cd", "ab-2", "ab-3", "ab-1"]
 
 
 def test_one_of():
