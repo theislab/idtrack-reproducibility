@@ -6,7 +6,13 @@ An atlas built from public datasets must first bring datasets of one tissue, dep
 
 Every choice is in `design.toml` and the patterns of tissues in `tissues.tsv` (both in `idtrack_reproducibility.experiments.integration`), with these checksums:
 
-<!-- design checksums: filled from frame/choice.json -->
+| file | sha256 |
+| --- | --- |
+| `design.toml` | `5889bf1fd3afaec70b51ad5c68277734195ebefb524c938942c6706a2675addc` |
+| `tissues.tsv` | `766612ec0f0d01bcbdaa8081e4ccf7d7aab8af50f738a075ca0d40f58bce0960` |
+| `classes.tsv` | `b55fff32b7b9cac45935ad2947c5794afcb502b2bda5e8f9075a6741fd083916` |
+
+The frame was first chosen under the design's first version (sha256 `9ca505a1...`); its sections `[frame]` and `[choice]` have not changed since, and the frame made again under the present version is the same file for file (`frame/series.tsv`, `tissues.tsv`, `order.tsv`).
 
 - The frame, the reading of a tissue, the rule of choice, the reading rules of a deposit, the bound on cells, the truth, the routes, the highly variable genes, the marker resource and the downstream pipeline with its endpoint were written before any tally of the frame was made.
 - Before any matrix was fetched, the rule for a label column was widened to the column names of the field's common tools (Seurat's and Azimuth's `predicted.celltype.l1`, a level suffix), and the reading rules of counts, gene ids and the join of a cell table to a matrix's barcodes were written out; the flavour of highly variable genes was set to scanpy's default (`seurat`), which needs no further package.
@@ -67,12 +73,12 @@ Defined before it was run (`design.toml`, `[downstream]`), with one pipeline of 
 | step | what | command | writes | after | cores, memory, time limit | needs |
 |---|---|---|---|---|---|---|
 | frame | the census's labelled human series, each one's tissue, the tissue and the order of trial | `python -m idtrack_reproducibility.experiments.integration.frame` | `frame/series.tsv`, `frame/tissues.tsv`, `frame/order.tsv`, `frame/choice.json` | `survey:census_overlap`, `survey:census_labels`, `survey:census_stated` | 1, 2 GB, 0.5 h |  |
-| fetch | the chosen series' matrices and cell tables from GEO, accepted or refused in order | `python -m idtrack_reproducibility.experiments.integration.fetch` | `derived/accept/trials.tsv`, `raw/INDEX.tsv` | `frame` | 1, 8 GB, 4 h | network, environment `exp_integration` |
-| datasets | each dataset's features, labelled cells, seeded subsample and dating by overlap | `python -m idtrack_reproducibility.experiments.integration.datasets` | `derived/datasets/datasets.tsv`, `derived/datasets/*/counts.npz` | `fetch` | 1, 40 GB, 2 h | environment `exp_integration` |
-| rows | the truth by Ensembl's record and the routes without IDTrack, per row | `python -m idtrack_reproducibility.experiments.integration.rows` | `derived/rows/summary.json`, `derived/rows/*.tsv.gz` | `datasets`, `joins:updaters` | 1, 12 GB, 1 h |  |
-| answers | IDTrack's harmonizer in one call over every dataset | `python -m idtrack_reproducibility.experiments.integration.answers --graph {graph:homo_sapiens} --label {label}` | `derived/answers/idtrack_{label}/meta.json`, `derived/answers/idtrack_{label}/*.tsv.gz` | `datasets` | 1, 8 GB, 1 h | IDTrack |
-| hvg | the highly variable genes of the truth's feature space | `python -m idtrack_reproducibility.experiments.integration.hvg` | `derived/hvg.tsv` | `rows` | 1, 8 GB, 0.5 h | environment `exp_integration` |
-| space | the feature space by route as datasets are added; pairs; what is among the lost | `python -m idtrack_reproducibility.experiments.integration.space --label {label} --markers {experiments}/vocabularies/raw/panglaodb/PanglaoDB_markers_27_Mar_2020.tsv.gz` | `scored_{label}/space.tsv`, `scored_{label}/pairs.tsv`, `scored_{label}/lost.tsv`, `scored_{label}/summary.json` | `rows`, `answers`, `hvg`, `vocabularies:fetch` | 1, 4 GB, 0.5 h | IDTrack |
+| fetch | the chosen series' matrices and cell tables from GEO, accepted or refused in order | `python -m idtrack_reproducibility.experiments.integration.fetch` | `derived/accept/trials.tsv`, `raw/INDEX.tsv` | `frame` | 1, 2 GB, 2 h | network, environment `exp_integration` |
+| datasets | each dataset's features, labelled cells, seeded subsample and dating by overlap | `python -m idtrack_reproducibility.experiments.integration.datasets` | `derived/datasets/datasets.tsv`, `derived/datasets/*/counts.npz` | `fetch` | 1, 2 GB, 0.5 h | environment `exp_integration` |
+| rows | the truth by Ensembl's record and the routes without IDTrack, per row | `python -m idtrack_reproducibility.experiments.integration.rows` | `derived/rows/summary.json`, `derived/rows/*.tsv.gz` | `datasets`, `joins:updaters` | 1, 6 GB, 0.5 h |  |
+| answers | IDTrack's harmonizer in one call over every dataset | `python -m idtrack_reproducibility.experiments.integration.answers --graph {graph:homo_sapiens} --label {label}` | `derived/answers/idtrack_{label}/meta.json`, `derived/answers/idtrack_{label}/*.tsv.gz` | `datasets` | 1, 5 GB, 1 h | IDTrack |
+| hvg | the highly variable genes of the truth's feature space | `python -m idtrack_reproducibility.experiments.integration.hvg` | `derived/hvg.tsv` | `rows` | 1, 2 GB, 0.5 h | environment `exp_integration` |
+| space | the feature space by route as datasets are added; pairs; what is among the lost | `python -m idtrack_reproducibility.experiments.integration.space --label {label} --markers {experiments}/vocabularies/raw/panglaodb/PanglaoDB_markers_27_Mar_2020.tsv.gz` | `scored_{label}/space.tsv`, `scored_{label}/pairs.tsv`, `scored_{label}/lost.tsv`, `scored_{label}/summary.json` | `rows`, `answers`, `hvg`, `vocabularies:fetch` | 1, 2 GB, 1 h | IDTrack |
 | downstream | the held-out labels predicted in three feature spaces, three seeds | `python -m idtrack_reproducibility.experiments.integration.downstream --label {label}` | `scored_{label}/downstream.tsv`, `scored_{label}/downstream_summary.json` | `rows`, `answers` | 4, 16 GB, 6 h | IDTrack, environment `exp_integration` |
 <!-- end of steps -->
 
