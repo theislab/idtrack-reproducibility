@@ -113,7 +113,7 @@ def test_one_of():
 def ds(acc, rows):
     full = []
     for r in rows:
-        full.append(dict(dict(truth="one", molecules=1.0, idtrack="-", hybrid="-", release_aware="-"), **r))
+        full.append(dict(dict(truth="one", tier="gene", molecules=1.0, idtrack="-", hybrid="-", release_aware="-"), **r))
     return SP.Dataset(acc, full, 100)
 
 
@@ -133,3 +133,12 @@ def test_space_several_is_undecided():
     b = ds("B", [dict(name="X", id="G1", truth="several", gene="G1;G9")])
     out = {r["route"]: r for r in SP.step([a, b], {}, {100: 0})}
     assert out["id"]["undecided"] == 1 and out["id"]["truth_shared"] == 0
+
+
+def test_space_undecided_rows_do_not_undo_a_right_key():
+    a = ds("A", [dict(name="X", id="G1", gene="G1", idtrack="G1")])
+    b = ds("B", [dict(name="X", id="G1", gene="G1", idtrack="G1"),
+                 dict(name="Q", id="G7", truth="none", gene="", idtrack="G1")])
+    out = {r["route"]: r for r in SP.step([a, b], {}, {100: 0})}
+    assert out["idtrack"]["right"] == 1 and out["idtrack"]["right_with_undecided_rows"] == 1
+    assert out["idtrack"]["lost"] == 0
