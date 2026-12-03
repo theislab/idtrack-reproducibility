@@ -18,7 +18,10 @@ read as today's through `status`.
 import os
 
 # A result's status, and the harmonizer's status of a feature: 0.1's word -> 0.2's.
-STATUS = {"no_conversion": "unresolved", "unconverted_no_conversion": "unconverted_unresolved"}
+STATUS = {"no_conversion": "unresolved", "unconverted_no_conversion": "unconverted_unresolved",
+          # the harmonizer's words for a feature whose conversion is a tie, up to its rename: the conversion's status
+          # `unconverted_ambiguous`, the feature table's `ambiguous`
+          "unconverted_ambiguous": "unconverted_tie", "ambiguous": "tie"}
 
 # The arguments of `convert`, `convert_many` and the harmonizer: 0.1's name -> 0.2's.
 ARGUMENTS = {"final_database": "to_database", "allow_bridges": "inference"}

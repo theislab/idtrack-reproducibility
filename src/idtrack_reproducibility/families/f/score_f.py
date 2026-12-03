@@ -49,6 +49,7 @@ import os
 import subprocess
 import sys
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.families import lines as L
 from idtrack_reproducibility.families import report as R
@@ -176,6 +177,14 @@ class Inputs:
         return out
 
 
+HARMONIZER_UNS = "idtrack"  # the harmonizer's own record of how an object was made (`uns["idtrack"]`, IDTrack 0.2.0 on)
+
+
+def own_uns(uns):
+    """An output's `uns` without the harmonizer's own record of how it was made: what the inputs' `uns` must give."""
+    return {k: v for k, v in (uns or {}).items() if k != HARMONIZER_UNS}
+
+
 def status_class(st):
     st = str(st)
     if st.startswith("merged"):
@@ -235,7 +244,7 @@ def score_config(a, cfg, ck, inputs, lines_by_q, man, counts_rows):
                 if g is None:
                     ck.add("plan_feature", cfg, merge, d, False, dict(missing=o["name"]))
                     continue
-                same = (g["query_ids"] == ";".join(o["members"]) and g["status"] == o["status"] and
+                same = (g["query_ids"] == ";".join(o["members"]) and W.status(g["status"]) == W.status(o["status"]) and
                         (g["gene"] or None) == o["gene"])
                 ck.add("plan_feature", cfg, merge, d, same, dict(name=o["name"], expected=o, got=g))
                 ck.add("plan_values_x", cfg, merge, d, g["x_digest"] == inp.sum_digest(o["members"]), dict(name=o["name"]))
@@ -254,7 +263,8 @@ def score_config(a, cfg, ck, inputs, lines_by_q, man, counts_rows):
                    dict(got=meta["obs_dtypes"], input=a.input_check[d].get("obs_dtypes")))
             ck.add("plan_obsm", cfg, merge, d, meta["obsm"] == inp.obsm, dict(got=meta["obsm"], input=inp.obsm))
             ck.add("plan_obsp", cfg, merge, d, meta["obsp"] == inp.obsp, dict(got=meta["obsp"], input=inp.obsp))
-            ck.add("plan_uns", cfg, merge, d, meta["uns"] == inp.uns, dict(got=meta["uns"], input=inp.uns))
+            got_uns = own_uns(meta["uns"])
+            ck.add("plan_uns", cfg, merge, d, got_uns == inp.uns, dict(got=got_uns, input=inp.uns))
             ck.add("plan_layers", cfg, merge, d, meta["layers"] == [LAYER], dict(got=meta["layers"]))
             summed = any(len(o["members"]) > 1 for o in exp)
             if summed:
@@ -396,7 +406,8 @@ def score_config(a, cfg, ck, inputs, lines_by_q, man, counts_rows):
                    and meta["obsp_off_block_nnz"] == 0, dict(off_block=meta["obsp_off_block_nnz"]))
             ck.add("unify_layers", cfg, merge, feats, meta["layers"] == [LAYER], dict(got=meta["layers"]))
             want_uns = T.uns_kept([inputs[d].uns for d in handles])
-            ck.add("unify_uns", cfg, merge, feats, meta["uns"] == want_uns, dict(got=meta["uns"], expected=want_uns))
+            got_uns = own_uns(meta["uns"])
+            ck.add("unify_uns", cfg, merge, feats, got_uns == want_uns, dict(got=got_uns, expected=want_uns))
             # the merge of the decided features: every output that matched the truth in a dataset is in the union, and
             # in the intersection where it matched in every dataset
             # (under the name the merge gives it from every dataset's outputs: `renamed`, the documented renaming)

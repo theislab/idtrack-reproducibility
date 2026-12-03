@@ -94,6 +94,8 @@ def test_a_stored_status_of_0_1_reads_as_today_s_word():
     """Fails if a stored `no_conversion` (trees up to 0.1.3) is not read as 0.2.0's `unresolved`, or another word moves."""
     assert W.status("no_conversion") == "unresolved"
     assert W.status("unconverted_no_conversion") == "unconverted_unresolved"
+    assert W.status("unconverted_ambiguous") == "unconverted_tie" and W.status("ambiguous") == "tie"
+    assert W.status("unconverted_tie") == "unconverted_tie"
     for word in ("unresolved", "converted", "tie", "no_target", "not_found", "unknown_version", "error", None):
         assert W.status(word) == word
 

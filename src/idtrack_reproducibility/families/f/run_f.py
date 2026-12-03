@@ -101,15 +101,22 @@ def describe_dataset_output(adata, final_db):
     xd = h5ad.column_digests(adata.X)
     ud = h5ad.column_digests(adata.layers[LAYER]) if LAYER in adata.layers else [""] * adata.n_vars
     v = adata.var
-    inputs = [c for c in v.columns if c not in (final_db, f"{final_db}_alternatives", "Query ID", "matching_ensembl_gene",
-                                                  "idtrack_status", "idtrack_reason")]
-    header = ["name", "query_ids", "status", "gene", "final_id", "reason", "x_digest", "u_digest"] + [f"var:{c}" for c in inputs]
+    own = (final_db, f"{final_db}_alternatives", "Query ID", "matching_ensembl_gene", "idtrack_status", "idtrack_reason")
+    # the conversion's columns that the harmonizer records beside its own (`idtrack_read_at`, `idtrack_route`, ...: from
+    # IDTrack 0.2.0 on): read apart from the input's columns, as `conv:<column>`
+    conv = [c for c in v.columns if c.startswith("idtrack_") and c not in own]
+    inputs = [c for c in v.columns if c not in own and c not in conv]
+    header = ["name", "query_ids", "status", "gene", "final_id", "reason", "x_digest", "u_digest"] + \
+        [f"var:{c}" for c in inputs] + [f"conv:{c}" for c in conv]
     rows = []
     for j, name in enumerate(adata.var_names):
         rows.append([name, text(v["Query ID"].iloc[j]), text(v["idtrack_status"].iloc[j]),
                      text(v["matching_ensembl_gene"].iloc[j]), text(v[final_db].iloc[j]), text(v["idtrack_reason"].iloc[j]),
-                     xd[j], ud[j]] + [text(v[c].iloc[j]) for c in inputs])
+                     xd[j], ud[j]] + [text(v[c].iloc[j]) for c in inputs] + [text(v[c].iloc[j]) for c in conv])
     return header, rows
+
+
+MEASURED = "idtrack_measured"  # the merged object's varm of where each feature was measured (IDTrack 0.2.0 on)
 
 
 def describe_merged(m, handles, n_cells):
@@ -120,6 +127,11 @@ def describe_merged(m, handles, n_cells):
 
     from idtrack_reproducibility.families.f import h5ad
     v = m.var
+    if "intersection" not in v.columns and MEASURED in m.varm:
+        # from IDTrack 0.2.0 on the merged object says where each feature was measured (features by datasets) in place
+        # of the column `intersection`: a feature measured in every dataset is in the intersection
+        v = v.copy()
+        v["intersection"] = np.asarray(m.varm[MEASURED]).astype(bool).all(axis=1).astype(int)  # 1 and 0, as before
     handle_col = m.obs["handle_anndata"].astype(str).to_numpy()
     rows_of = {h: np.where(handle_col == h)[0] for h in handles}
     feat_cols = [c for c in v.columns if not any(c.endswith(f"_{h}") for h in handles)]
@@ -271,7 +283,7 @@ def main():
                     st = row["status"]
                     best = sorted({c.gene for c in m.view("best")})
                     got = [row["ensembl_gene"]] if st in ("converted", "converted_no_final_id") else \
-                        (best if st == "ambiguous" else [])
+                        (best if W.status(st) == "tie" else [])
                     outcome, et, emro, err = "answer", None, None, None
                     if st == "error":
                         et = m.error.type if m.error is not None else None

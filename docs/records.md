@@ -130,6 +130,7 @@ IDTrack 0.2.0 renamed words of its interface; the benchmarks' code speaks 0.2.0'
 | --- | --- | --- |
 | status `no_conversion` | `unresolved` | an answer's and the record's `status` (`records.load`, `load_hunts`, an export), family H's timed calls, the hunts' observed answers, the known-limitations maps (`status:`, `read_elsewhere`) |
 | the harmonizer's `unconverted_no_conversion` | `unconverted_unresolved` | the same |
+| the harmonizer's `unconverted_ambiguous` and, in its feature table, `ambiguous` (renamed after 0.2.0's engine) | `unconverted_tie`, `tie` | the same, and family F's runs and scoring |
 | a line's argument `final_database`, `allow_bridges` (family E's `kwargs`) | `to_database`, `inference` | the adapter, when it asks a tree of 0.2.0 (`words.arguments`; a tree of 0.1 is asked in its own names) |
 | an answer's first reason, `flags.reason` (family E) | its first note code | `words.notes_of` |
 
