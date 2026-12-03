@@ -25,7 +25,7 @@ STEPS = [
     Step("answers", ".answers", "IDTrack's answers for every unit and the self-dating of each paper's genes",
          args=("--graph", "{graph:homo_sapiens}", "--version", "{label}"),
          writes=("answers/{label}/answers.tsv.gz", "answers/{label}/self_dating.tsv.gz", "answers/{label}/manifest.json"),
-         after=("units",), package=True, env="idtrack", memory_gb=4, hours=0.5, measured=_PILOT),
+         after=("units",), package=True, env="idtrack", memory_gb=4, hours=3, measured=_PILOT),
     Step("score", ".score", "every route's outcome per unit, the rates, paired differences, years, tiers",
          args=("--version", "{label}"),
          writes=("scores/{label}/lines.tsv.gz", "scores/{label}/rates.tsv", "scores/{label}/paired.tsv",
