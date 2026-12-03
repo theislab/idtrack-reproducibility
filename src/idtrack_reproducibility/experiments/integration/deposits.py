@@ -14,9 +14,10 @@ ID_HINT = re.compile(r"(?i)id|ensembl")
 
 
 def text(values):
-    """Values as strings, a missing value (pandas' NaN or None, which `astype(str)` keeps as such) as ""."""
+    """Values as strings, white space collapsed to single spaces (a label written over two lines is one label), a
+    missing value (pandas' NaN or None, which `astype(str)` keeps as such) as ""."""
     import pandas as pd
-    return ["" if v is None or (not isinstance(v, str) and pd.isna(v)) else str(v) for v in values]
+    return ["" if v is None or (not isinstance(v, str) and pd.isna(v)) else " ".join(str(v).split()) for v in values]
 
 
 def numeric(values):

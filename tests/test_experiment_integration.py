@@ -146,4 +146,4 @@ def test_space_undecided_rows_do_not_undo_a_right_key():
 
 def test_missing_labels_are_empty():
     import pandas as pd
-    assert DP.text(pd.Series(["T", None, float("nan")], dtype=object)) == ["T", "", ""]
+    assert DP.text(pd.Series(["T", None, float("nan"), "mono/\nDC"], dtype=object)) == ["T", "", "", "mono/ DC"]
