@@ -128,9 +128,9 @@ PUBLISH = ["records/summary.json", "records/census/analysis_idtrack-{label}.json
 
 ENVIRONMENTS = {"survey_guessers": "environments/survey_guessers.yml"}
 
-# The store of record (raw/: 48.1 GB by its index) and the records (about 6 GB: contents, datings, conversions), as
-# measured after the census.
-DISK_GB = 55.0
+# The store of record (raw/: 48.1 GB by its index) and the records (21 GB by `du`: contents, datings, conversions,
+# range lists), as measured after the census.
+DISK_GB = 70.0
 
 SOURCES = [
     ("_eutils/*", "NCBI's query service (E-utilities)", "stored", "the answer of a day: GEO grows"),
