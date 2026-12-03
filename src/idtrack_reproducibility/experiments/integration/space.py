@@ -4,8 +4,11 @@
 Usage: python -m idtrack_reproducibility.experiments.integration.space --label <IDTrack's version>
            [--orders 20] [--markers <PanglaoDB's markers file>]
 
-Routes: `name`, `id`, `hybrid`, `release_aware` (step `rows`) and `idtrack` (step `answers`: a row of status
-`converted` or `converted_no_final_id` is its gene; `ambiguous` several; anything else no key). For datasets 1..k of
+Routes: `name`, `id`, `hybrid`, `release_aware` (step `rows`) and `idtrack`, `idtrack_names`,
+`idtrack_names_undated` (steps `answers`, `answers_names`, `answers_names_undated`: a row of status `converted` or
+`converted_no_final_id` is its gene; `ambiguous` several; anything else no key). The declared endpoint of the names
+arm (`ENDPOINT`): per pair of datasets, one route's named protein-coding genes lost and keys joining two genes minus
+another's, the mean over pairs with the bootstrap over datasets (`summary.json`, `paired`). For datasets 1..k of
 an order, a route's shared features are the keys every dataset holds; a key's rows (one or more per dataset) are
 `right` when every row's truth is one gene and it is the same gene (and, for a route whose key is a gene of the
 target, that gene), `wrong` when two rows' truths are different genes (a row joined to another gene),
@@ -19,7 +22,8 @@ Pairs: every pair of datasets, each route's counts. At all datasets: every gene 
 whether it is a cell-type marker (PanglaoDB's human markers of blood and the immune system, read by their names at the
 target release) and among the highly variable genes of the truth's space (step `hvg`).
 
-Writes `<experiments>/integration/scored_<label>/`: `space.tsv`, `pairs.tsv`, `lost.tsv`, `summary.json`.
+Writes `<experiments>/integration/scored_<label>/`: `space.tsv`, `pairs.tsv`, `lost.tsv`, `wrong_keys.tsv` (every key
+that joins two genes at all datasets, with the record's tiers of its rows), `summary.json`.
 """
 import argparse
 import collections
