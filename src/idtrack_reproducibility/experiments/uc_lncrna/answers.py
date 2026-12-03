@@ -91,7 +91,8 @@ def main(argv=None):
                                 match="", read_at="", inferred="", other_readings="", seconds=""))
                 continue
             s = time.time()
-            res = api.convert(n, from_release=int(rel) if rel else None, to_release=args.target, **W.arguments(kw, of))
+            at = (int(rel) if isinstance(rel, (str, int)) else rel) if rel else None  # a range the dating gives, as it is
+            res = api.convert(n, from_release=at, to_release=args.target, **W.arguments(kw, of))
             out.append(row_of(u, n, route, rel, res, time.time() - s, of))
     path = args.out or P.answers(args.label, "answers.tsv")
     with open(P.ensure(path), "w", newline="") as fh:
@@ -103,7 +104,7 @@ def main(argv=None):
         json.dump(dict(idtrack_version=getattr(idtrack, "__version__", "?"), label=args.label, graph=args.graph,
                        graph_bytes=os.path.getsize(args.graph), target=args.target, load_seconds=round(load, 1),
                        answer_seconds=round(time.time() - t1, 1), questions=len(qs),
-                       self_dated={u: r for u, r in sorted(self_rel.items())}), fh, indent=1)
+                       self_dated={u: r for u, r in sorted(self_rel.items())}), fh, indent=1, default=str)
     print(len(out), "answers in", round(time.time() - t1, 1), "s")
 
 
