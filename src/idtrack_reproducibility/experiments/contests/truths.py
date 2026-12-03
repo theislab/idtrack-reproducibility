@@ -224,10 +224,15 @@ def molecules(folder, target, belongs, libraries_only=None):
     library that judges the gene (at least the experiment's least molecules) classes it `one_gene` with one top gene;
     `split` and `mixed` in any library make it `several`; `nowhere` in every one, `none`. Genes of the
     pseudoautosomal regions are left out (the experiment reports them apart). `libraries_only`: read these libraries
-    alone (the ones a measurement of an earlier date judged with)."""
+    alone (the ones a measurement of an earlier date judged with); without it, every library but those the recount
+    counts for the first exception's fresh test (`recount.sources.FRESH_ORDER`), which are that test's alone."""
+    from idtrack_reproducibility.experiments.recount.sources import FRESH_ORDER
+
     pooled, counts, libraries, sealed = {}, Counter(), Counter(), set()
     for (lib, a), path in molecule_pairs(folder, target).items():
         if libraries_only is not None and lib not in libraries_only:
+            continue
+        if libraries_only is None and lib in FRESH_ORDER:
             continue
         rows = list(_rows(path))
         if not rows or not belongs([r["a_gene"] for r in rows]):
