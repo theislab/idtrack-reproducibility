@@ -135,9 +135,9 @@ def frame_series(design):
     return [r for r in out if twice[r["series"]] == 1]
 
 
-def holdings(acc):
+def holdings(acc, store):
     """The bytes of the series' files by kind, from the census's stored listings (no request)."""
-    off = CE.Offline(S.Store())
+    off = CE.Offline(store)
     try:
         files, _ = SF.series_files(off, acc)
     except OSError:
@@ -223,7 +223,7 @@ def main(argv=None):
             r["tissue"], r["tissue_why"] = series_tissue(sample_fields(store.read(name)), patterns, design["frame"])
         else:
             r["tissue"], r["tissue_why"] = "unread", "no SOFT head in the store"
-        kinds, _ = holdings(acc)
+        kinds, _ = holdings(acc, store)
         r["bytes_h5ad"] = kinds.get("h5ad", 0)
         r["bytes_matrix"] = sum(kinds.get(k, 0) for k in ("mtx", "h5", "bundle", "list", "barcodes", "table"))
     write_tsv(L.frame("series.tsv"), rows)
