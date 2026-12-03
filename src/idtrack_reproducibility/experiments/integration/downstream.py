@@ -38,7 +38,7 @@ ROUTES = ("name", "idtrack", "id")
 
 def classes():
     with open(L.CLASSES) as fh:
-        return [(r["class"], re.compile(r["pattern"], re.I)) for r in csv.DictReader(fh, delimiter="\t")]
+        return [(r["class"], re.compile(r["pattern"])) for r in csv.DictReader(fh, delimiter="\t")]
 
 
 def class_of(label, pats):

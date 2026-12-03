@@ -1,10 +1,10 @@
 class	pattern	why
-other	T ?/ ?NK|NK ?/ ?T	a label of two lineages at once is no class
-DC	\bDCs?\b|dendritic|\b[cpm]DC|mregDC|Mo-DC	dendritic cells, classical, plasmacytoid and monocyte-derived (before plasma cells: plasmacytoid)
-plasma	plasmablast|plasma[ _-]?cells?|\bASC\b	antibody-secreting cells
+other	T ?/ ?NK|NK ?/ ?T|[Mm]ono ?/ ?DC|DC ?/ ?[Mm]ono	a label of two lineages at once is no class
+DC	\bDCs?\b|[Dd]endritic|\b[cpm]DC|mregDC|Mo-DC	dendritic cells, classical, plasmacytoid and monocyte-derived (before plasma cells: plasmacytoid)
+plasma	[Pp]lasmablast|[Pp]lasma[ _-]?cells?|\bASC\b	antibody-secreting cells
 B	(^|[\s_:+-])B($|[\s_:,])|^B(nav|mem)|\bTrB\b|\bB[ _-]?cells?	B cells, naive, memory, transitional
 T	\bCD4(?![0-9])|\bCD8(?![0-9])|(^|[^A-Za-z])T($|[^A-Za-z])|\bT[ _-]?cells?|Treg|MAIT|\bT(CM|EM|EX|TM|PEX|EMRA|fh)\b|\bTh[0-9]|γδ|Vδ|CTL|Effector Memory|Central Memory|Naive T	T cells of every kind, NKT cells among them
-NK	\bNK\b|\bNK[ _-]|Natural Killer|CD56	natural killer cells
+NK	\bNK\b|\bNK[ _-]|[Nn]atural [Kk]iller|CD56	natural killer cells
 monocyte	[Mm]ono|^MM\b|[Mm]acrophage	monocytes and the mononuclear myeloid cells labelled MM
 platelet	[Pp]latelet|[Mm]egakaryo|^mega$|\bMGK\b|\bMK\b	platelets and megakaryocytes
 erythroid	[Ee]rythro|\bRBC\b	erythroid cells
