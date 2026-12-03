@@ -325,6 +325,113 @@ def holds_more_than_half(u, gene):
 WORDINGS = ("strictly_more_than_the_id", "more_than_half")
 
 
+def fresh_class(units, table, old_genes, wording):
+    """{(relation, gene id): (unit, holder)} of the first exception's class by one wording, among the genes not in
+    `old_genes` that the molecules table holds (open or sealed), each gene at the earliest release read it holds."""
+    best = {}
+    for u in units:
+        if u["set"] != "listed" or not u["own_listed"] or u["record"] != [u["gene_id"]]:
+            continue
+        if wording == WORDINGS[0]:
+            holder = u["content"][0] if len(u["content"]) == 1 and u["content"] != [u["gene_id"]] else None
+        else:
+            hit = [g for g in u["votes"] if g != u["gene_id"] and holds_more_than_half(u, g)]
+            holder = hit[0] if len(hit) == 1 else None
+        if not holder or u["gene_id"] in old_genes:
+            continue
+        if u.key not in table.rows and u.key not in table.sealed:
+            continue
+        g = (u["relation"], u["gene_id"])
+        if g not in best or u["read"] < best[g][0]["read"]:
+            best[g] = (u, holder)
+    return best
+
+
+FRESH_ENOUGH = 35  # the judged fresh units of wording (i) within one assembly at which the continued test is judged
+FRESH_MOST = 4  # the further libraries after which it is judged in any case
+
+
+def fresh_continued(units, molecules, target, belongs, before, order, judge=False, lineages=None):
+    """The first exception's fresh test continued over the libraries `order` (the first the library already judged,
+    then the further ones in the order they are counted; only those whose truth exists). A gene is fresh where no
+    library counted before it judges it (`before`: the first run's libraries); each fresh unit is judged by the
+    molecules of the libraries counted up to the one that made it fresh. Returns (counts, cells, judged units):
+    `counts`, per library in order, the fresh units and how many are judged, by wording and relation, with no verdict,
+    and whether the test is judged there (`judged_here`: the first library after which the judged units of wording
+    (i) within one assembly number at least `FRESH_ENOUGH`, or the `FRESH_MOST`-th further library); `cells` and the
+    judged units only where `judge` is given and the test is judged at the last library of `order` (else empty)."""
+    counted, pools, counts, stop = list(before), [], [], None
+    keep = defaultdict(dict)  # wording -> {(relation, gene): (unit, holder, library)}
+    tables = {}
+    for i, lib in enumerate(order):
+        old = TR.molecules(molecules, target, belongs, libraries_only=set(counted))
+        old_genes = {k[0] for k in set(old.rows) | old.sealed}
+        counted.append(lib)
+        t = TR.molecules(molecules, target, belongs, libraries_only=set(counted))
+        tables[lib] = t
+        for wording in WORDINGS:
+            for g, (u, holder) in fresh_class(units, t, old_genes, wording).items():
+                keep[wording].setdefault(g, (u, holder, lib))
+        row = dict(library=lib, position=i)
+        for wording in WORDINGS:
+            for rel in CT.RELATIONS:
+                xs = [(u, lb) for (r_, _), (u, _h, lb) in keep[wording].items() if r_ == rel]
+                n = sum(1 for u, lb in xs if u.key not in tables[lb].sealed and tables[lb].get(u.key) is not None
+                        and tables[lb].get(u.key).kind == "one")
+                row[f"{wording}_{rel}_units"] = len(xs)
+                row[f"{wording}_{rel}_judged"] = n
+        further = i  # the first library of `order` is the one already judged; the further ones follow it
+        here = stop is None and (row[f"{WORDINGS[0]}_same_judged"] >= FRESH_ENOUGH or further >= FRESH_MOST)
+        row["judged_here"] = int(here)
+        if here:
+            stop = lib
+        counts.append(row)
+    cells, judged = [], []
+    if judge and stop is not None and stop == order[-1]:
+        lineages = lineages or {}
+        for wording in WORDINGS:
+            for rel in CT.RELATIONS:
+                c, clusters = Counter(), []
+                for (r_, g), (u, holder, lib) in sorted(keep[wording].items()):
+                    if r_ != rel:
+                        continue
+                    t = tables[lib]
+                    c["units"] += 1
+                    if u.key in t.sealed:
+                        c["sealed"] += 1
+                        continue
+                    x = t.get(u.key)
+                    if x is None or x.kind != "one":
+                        c["truth_not_one_gene"] += 1
+                        continue
+                    c["judged"] += 1
+                    right = x.gene == holder
+                    c["holder_right"] += int(right)
+                    c["id_right"] += int(x.gene == g)
+                    clusters.append((lineages.get(g, g), right))
+                    judged.append(dict(relation=rel, wording=wording, library=lib, gene_id=g, read=u["read"],
+                                       target=u["target"], holder=holder, truth_gene=x.gene, truth_detail=x.detail,
+                                       holder_right=int(right)))
+                if not c["units"]:
+                    continue
+                n, r = c["judged"], c["holder_right"]
+                lo, hi = BAR.wilson(r, n)
+                blo, bhi = BAR.lineage_interval(clusters, seed=f"first_exception_fresh_continued:{wording}:{rel}")
+                row = dict(relation=rel, wording=wording, judged_at=stop, units=c["units"], sealed=c["sealed"],
+                           truth_not_one_gene=c["truth_not_one_gene"], judged=n, holder_right=r,
+                           id_right=c["id_right"], share=round(r / n, 4) if n else "",
+                           low=round(lo, 4) if n else "", high=round(hi, 4) if n else "",
+                           lineage_low=round(blo, 4) if n else "", lineage_high=round(bhi, 4) if n else "")
+                for b in BAR.BARS:
+                    row[f"outcome_{b:.2f}"] = BAR.outcome([(r, n)], bar=b)
+                decisive = wording == WORDINGS[0] and rel == "same"
+                row["word"] = ("holder" if row["outcome_0.90"] == "decides" else "tie") if decisive else ""
+                row["note"] = ("the test: for a count matrix, whether the gene that holds the transcripts decides; a "
+                               "single identifier keeps the tie" if decisive else "printed beside the test")
+                cells.append(row)
+    return counts, cells, judged
+
+
 def first_exception_fresh(reference, tables, before, organisms, lineages=None):
     """The first exception on fresh genes, both wordings declared beforehand: (i) the record names the id itself and
     one other gene holds strictly more of its transcripts of the release read than the id does (content names that
@@ -343,22 +450,7 @@ def first_exception_fresh(reference, tables, before, organisms, lineages=None):
             continue
         old_genes = {k[0] for k in before.get(org, set())}
         for wording in WORDINGS:
-            best = {}
-            for u in reference.get(org, ()):
-                if u["set"] != "listed" or not u["own_listed"] or u["record"] != [u["gene_id"]]:
-                    continue
-                if wording == WORDINGS[0]:
-                    holder = u["content"][0] if len(u["content"]) == 1 and u["content"] != [u["gene_id"]] else None
-                else:
-                    hit = [g for g in u["votes"] if g != u["gene_id"] and holds_more_than_half(u, g)]
-                    holder = hit[0] if len(hit) == 1 else None
-                if not holder or u["gene_id"] in old_genes:
-                    continue
-                if u.key not in t.rows and u.key not in t.sealed:
-                    continue
-                g = (u["relation"], u["gene_id"])
-                if g not in best or u["read"] < best[g][0]["read"]:
-                    best[g] = (u, holder)
+            best = fresh_class(reference.get(org, ()), t, old_genes, wording)
             for rel in CT.RELATIONS:
                 c, clusters = Counter(), []
                 for (r_, g), (u, holder) in sorted(best.items()):

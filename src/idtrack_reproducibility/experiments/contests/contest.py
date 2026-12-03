@@ -699,6 +699,43 @@ def load_truths(organisms, reference, sequence, committees, molecules, expressio
     return tables
 
 
+def fresh_continued(label, organism, molecules, judged_before, judge=False):
+    """The first exception's fresh test continued (`tables.fresh_continued`): the counts after each library always;
+    the cells and the judged units only with `judge`, where the libraries counted end at the one the test is judged
+    at. The order: the library the test was first run with, then the recount's further libraries
+    (`recount.sources.FRESH_ORDER`) whose truth exists."""
+    from idtrack_reproducibility.experiments.contests import tables as TB
+    from idtrack_reproducibility.experiments.recount import sources as RS
+
+    base = os.path.join(CFG.get().experiments, "contests", label)
+    units = read_reference(os.path.join(base, "reference", f"{organism}.tsv.gz"))
+    target = max(u["target"] for u in units if u["set"] == "retired")
+    before = TB.libraries_judged_before(judged_before).get(organism, set())
+    have = {lib for lib, _ in TR.molecule_pairs(molecules, target)}
+    first = sorted(x for x in have if x not in before and x not in RS.FRESH_ORDER
+                   and RS.LIBRARIES.get(x, {}).get("organism") == organism)
+    order = first + [x for x in RS.FRESH_ORDER if x in have]
+    belongs = TR.belongs_to({u["gene_id"] for u in units})
+    lineages = TR.lineages(os.path.join(CFG.get().experiments, "sequence", "products", "full", organism,
+                                        "queries.tsv.gz"))
+    counts, cells, judged = TB.fresh_continued(units, molecules, target, belongs, sorted(before), order, judge,
+                                               lineages)
+    command = (f"python -m {MODULE} --label {label} --organism {organism} --molecules <recount truth> "
+               f"--judged-before <the first run's truths table> --fresh-continued" + (" --judge" if judge else ""))
+    commit = commit_of(os.path.dirname(os.path.abspath(__file__)))
+    for r in counts + cells:
+        r.update(organism=organism, command=command, commit=commit, label=label)
+    write_tsv(os.path.join(base, "outcomes", "first_exception_fresh_continued_counts.tsv"), counts)
+    for r in counts:
+        print(r["library"], "fresh judged, wording (i), one assembly:", r[f"{TB.WORDINGS[0]}_same_judged"],
+              "judged here" if r["judged_here"] else "")
+    if judge:
+        if not cells:
+            raise SystemExit("not judged: the libraries counted do not end at the one the test is judged at")
+        write_tsv(os.path.join(base, "outcomes", "first_exception_fresh_continued.tsv"), cells)
+        write_tsv(os.path.join(base, "units", "first_exception_fresh_continued.tsv"), judged)
+
+
 def _held_out_verdicts(base):
     """{rule: verdict over every relation} of the organisms held out (`held_out/<organism>/line.tsv`), where judged."""
     out = {}
@@ -979,12 +1016,19 @@ def main(argv=None):
                                                   "identical place where the record ends judged by molecules")
     ap.add_argument("--schemes", default="", help="the association experiment's units: the scheme rules' readings "
                                                   "(step `scheme_readings`) judged by the papers' lead variants")
+    ap.add_argument("--fresh-continued", action="store_true", help="the first exception's fresh test continued over "
+                                                                    "the recount's further libraries: counts only")
+    ap.add_argument("--judge", action="store_true", help="with --fresh-continued: judge it (once, where it stops)")
     ap.add_argument("--sizes-only", action="store_true", help="write the sizes table, the truths' counts and the "
                                                                  "matrix, and run no contest (to read the sizes first)")
     ap.add_argument("--held-out", action="store_true", help="an organism held out of development: the committees "
                                                              "judge every unit once, against the line written before")
     ap.add_argument("--units-only", action="store_true", help="with --held-out: write the units of each rule and stop")
     a = ap.parse_args(argv)
+    if a.fresh_continued:
+        for o in a.organism:
+            fresh_continued(a.label, o, a.molecules, a.judged_before, a.judge)
+        return
     if a.held_out:
         for o in a.organism:
             held_out(a.label, o, a.committees, a.units_only)
