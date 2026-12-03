@@ -39,8 +39,8 @@ STEPS = [
     Step("downstream", ".downstream", "the held-out labels predicted in three feature spaces, three seeds",
          args=("--label", "{label}"),
          writes=("scored_{label}/downstream.tsv", "scored_{label}/downstream_summary.json"),
-         after=("rows", "answers"), package=True, env="exp_integration", cores=4, memory_gb=16, hours=6,
-         measured="the pilot's jobs (idtrack_ms_integration_downstream)"),
+         after=("rows", "answers"), package=True, env="exp_integration", cores=4, memory_gb=8, hours=7,
+         measured="idtrack_ms_integration_downstream: 3:13 hours on 4 cores, 6.2 GB at most (108 runs)"),
 ]
 
 # The headline tables: copied into results/experiments/integration/ by `idtrack-repro experiments publish`.
@@ -50,8 +50,9 @@ PUBLISH = ["frame/tissues.tsv", "frame/order.tsv", "derived/accept/trials.tsv", 
 
 ENVIRONMENTS = {"exp_integration": "environments/exp_integration.yml"}
 
-# The store (raw/) and the derived tables, as measured.
-DISK_GB = 20
+# The store (raw/ 25.6 GB: the twelve accepted series' files and those of the 21 refused that were fetched before
+# their refusal) and the derived tables (under 1 GB), as measured.
+DISK_GB = 27
 
 # (pattern of a stored path, source, reproducible, why): the first that matches (experiments/sources.py).
 SOURCES = [
