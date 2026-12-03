@@ -1,0 +1,123 @@
+"""The integration experiment's rules on small invented cases (no data needed)."""
+import gzip
+
+from idtrack_reproducibility.experiments.integration import deposits as DP
+from idtrack_reproducibility.experiments.integration import frame as FR
+from idtrack_reproducibility.experiments.integration import layout as L
+from idtrack_reproducibility.experiments.integration import rows as RO
+from idtrack_reproducibility.experiments.integration import space as SP
+
+
+def soft(*samples):
+    lines = ["^SERIES = GSE1", "!Series_title = x"]
+    for gsm, fields in samples:
+        lines.append(f"^SAMPLE = {gsm}")
+        lines += [f"{k} = {v}" for k, v in fields]
+    return gzip.compress("\n".join(lines).encode())
+
+
+def test_design_and_patterns_load():
+    d = L.design()
+    assert d["choice"]["n_series"] == 12 and d["dataset"]["cells"] == 5000
+    names = [t for t, _ in FR.tissue_patterns()]
+    assert "blood" in names and "bone_marrow" in names and len(names) == len(set(names))
+
+
+def test_tissue_by_characteristic_then_source():
+    d, pats = L.design()["frame"], FR.tissue_patterns()
+    s = FR.sample_fields(soft(("GSM1", [("!Sample_characteristics_ch1", "tissue: Peripheral blood"),
+                                        ("!Sample_source_name_ch1", "PBMC")]),
+                              ("GSM2", [("!Sample_source_name_ch1", "PBMCs")])))
+    assert FR.series_tissue(s, pats, d)[0] == "blood"
+
+
+def test_tissue_several_and_in_vitro():
+    d, pats = L.design()["frame"], FR.tissue_patterns()
+    two = FR.sample_fields(soft(("GSM1", [("!Sample_characteristics_ch1", "tissue: lung")]),
+                                ("GSM2", [("!Sample_characteristics_ch1", "tissue: blood")])))
+    assert FR.series_tissue(two, pats, d)[0] == "several"
+    vitro = FR.sample_fields(soft(("GSM1", [("!Sample_characteristics_ch1", "tissue: kidney organoid")])))
+    assert FR.series_tissue(vitro, pats, d)[0] == "in_vitro"
+    line = FR.sample_fields(soft(("GSM1", [("!Sample_characteristics_ch1", "cell line: K562"),
+                                           ("!Sample_characteristics_ch1", "tissue: blood")])))
+    assert FR.series_tissue(line, pats, d)[0] == "in_vitro"
+
+
+def test_bone_marrow_is_not_bone():
+    d, pats = L.design()["frame"], FR.tissue_patterns()
+    s = FR.sample_fields(soft(("GSM1", [("!Sample_characteristics_ch1", "tissue: bone marrow")])))
+    assert FR.series_tissue(s, pats, d)[0] == "bone_marrow"
+
+
+def test_order_of_trial_spreads_releases_first():
+    rows = [dict(series=f"GSE{i}", release=r) for i, r in enumerate([80, 80, 90, 90, 90, 100])]
+    o = FR.order_of_trial(rows, dict(n_series=12, seed=1))
+    assert [x["release"] for x in o[:3]] == [80, 90, 100]
+    assert [x["release"] for x in o[3:]] == [80, 90, 90]
+    assert sorted(x["series"] for x in o) == sorted(r["series"] for r in rows)
+
+
+def test_order_of_trial_more_releases_than_slots():
+    rows = [dict(series=f"GSE{r}", release=r) for r in range(70, 100)]
+    o = FR.order_of_trial(rows, dict(n_series=4, seed=1))
+    assert [x["release"] for x in o[:4]] == [70, 80, 89, 99]
+
+
+def test_label_column_rule():
+    d = L.design()["dataset"]
+    vals = {"seurat_clusters": {"0", "1", "2"}, "predicted.celltype.l1": {"CD4 T", "B", "NK"},
+            "cell_type": {"T"}, "orig.ident": {"a", "b"}}
+    assert DP.label_column(list(vals), vals.get, d) == "predicted.celltype.l1"
+    assert DP.label_column(["seurat_clusters"], vals.get, d) is None
+
+
+def test_gene_columns():
+    ids = ["ENSG00000141510", "ENSG00000012048"]
+    got = DP.gene_columns(["TP53", "BRCA1"], {"gene_ids": ids})
+    assert got[0] == ids and got[1] == ["TP53", "BRCA1"]
+    got = DP.gene_columns(ids, {"feature_name": ["TP53", "BRCA1"]})
+    assert got[1] == ["TP53", "BRCA1"]
+    assert DP.gene_columns(["TP53", "BRCA1"], {})[0] is None
+
+
+def test_join_cells_whole_name_and_by_group():
+    bcs = ["AAAACCCCGGGGTTTT-1", "CCCCGGGGTTTTAAAA-1", "GGGGTTTTAAAACCCC-1"]
+    hit, how, n = DP.join_cells(bcs[:2], ["T", "B"], bcs)
+    assert how == "whole name" and hit == {0: "T", 1: "B"}
+    names = ["s1_AAAACCCCGGGGTTTT", "s1_CCCCGGGGTTTTAAAA", "s2_AAAACCCCGGGGTTTT", "s2_GGGGTTTTAAAACCCC",
+             "s2_CCCCGGGGTTTTAAAA"]
+    hit, how, n = DP.join_cells(names, ["T", "B", "NK", "Mono", "DC"], bcs)
+    assert "s2_" in how and hit == {0: "NK", 1: "DC", 2: "Mono"}
+
+
+def test_make_unique():
+    assert RO.make_unique(["A", "B", "A", "A", "A-1"]) == ["A", "B", "A-2", "A-3", "A-1"]
+
+
+def test_one_of():
+    assert RO.one_of([]) == "-" and RO.one_of(["x"]) == "x" and RO.one_of(["x", "y"]) == "several"
+
+
+def ds(acc, rows):
+    full = []
+    for r in rows:
+        full.append(dict(dict(truth="one", molecules=1.0, idtrack="-", hybrid="-", release_aware="-"), **r))
+    return SP.Dataset(acc, full, 100)
+
+
+def test_space_right_wrong_lost():
+    a = ds("A", [dict(name="X", id="G1", gene="G1"), dict(name="Y", id="G2", gene="G2"),
+                 dict(name="Z", id="G3", gene="G3")])
+    b = ds("B", [dict(name="X", id="G1", gene="G1"), dict(name="Y", id="G4", gene="G4"),
+                 dict(name="W", id="G3", gene="G3")])
+    out = {r["route"]: r for r in SP.step([a, b], {}, {100: 0})}
+    assert out["name"]["right"] == 1 and out["name"]["wrong"] == 1 and out["name"]["lost"] == 1
+    assert out["id"]["right"] == 2 and out["id"]["wrong"] == 0 and out["id"]["lost"] == 0
+    assert out["id"]["truth_shared"] == 2
+
+
+def test_space_several_is_undecided():
+    a = ds("A", [dict(name="X", id="G1", gene="G1")])
+    b = ds("B", [dict(name="X", id="G1", truth="several", gene="G1;G9")])
+    out = {r["route"]: r for r in SP.step([a, b], {}, {100: 0})}
+    assert out["id"]["undecided"] == 1 and out["id"]["truth_shared"] == 0

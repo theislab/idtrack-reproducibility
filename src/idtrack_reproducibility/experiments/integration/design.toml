@@ -41,9 +41,14 @@ seed = 20261203
 # gene ids beside symbols, tried by size), else the matrix of one sample (10x's matrix folder or .h5) joined to the
 # series' cell table: of the samples whose matrix the series holds, the one whose barcodes the table labels most
 # often. A label column is chosen by its name (`label_column`, the first matching in the table's column order, the
-# column with at least 2 and at most `max_labels` distinct values); a series without one is refused.
+# column with at least 2 and at most `max_labels` distinct values, not all of them numbers); a series without one
+# is refused. Counts: the first of the layer `counts`, `raw`, `X` whose values are whole numbers. Gene ids: the var
+# column (or index) of which at least half the values are human Ensembl gene ids; symbols: the index where it is not
+# the ids, else the first column named like a symbol or a name. A cell table's cells are joined to a matrix's
+# barcodes by the whole name, else by the 16-letter barcode within the group of rows that share the rest of the name;
+# a barcode the group holds twice is left out.
 max_file_gb = 25
-label_column = '(?i)^(cell[ _.]?types?|celltypes?|cell[ _.]?type[ _.]?(annotation|label|major|main|level[ _.]?1|l1|broad|coarse)|annotation|annotations|cell[ _.]?annotation|cell[ _.]?label|labels?|major[ _.]?cell[ _.]?types?|broad[ _.]?cell[ _.]?types?|cluster[ _.]?names?|identity|cell[ _.]?identity|predicted[ _.]?celltype|celltype[ _.]?l1|cell[ _.]?class)$'
+label_column = '(?i)^(predicted[ _.])?(cell[ _.]?types?|cell[ _.]?annotations?|annotations?|cell[ _.]?labels?|labels?|cell[ _.]?identity|identity|cluster[ _.]?names?|cluster[ _.]?annotations?|cell[ _.]?class(es)?|major[ _.]?cell[ _.]?types?|broad[ _.]?cell[ _.]?types?)([ _.]?(l1|l2|level[ _.]?[12]|major|main|broad|coarse|fine|minor|final|manual))?$'
 max_labels = 60
 min_cells = 500
 # The bound on cells: a seeded subsample of `cells` labelled cells (seed above) where a dataset holds more.
@@ -57,13 +62,14 @@ target = 115
 # Cell-type markers: the authors' own marker tables where every chosen series deposits one; else the published
 # marker resource the knowledge experiment stores (PanglaoDB's table), human genes of the cell types whose name
 # matches a class of `classes.tsv` of this tissue.
-# Highly variable genes: on the truth's feature space, the pooled counts of every chosen dataset, scanpy's
-# `highly_variable_genes(flavor="seurat_v3", n_top_genes=2000, batch_key="dataset")`.
+# Highly variable genes: on the truth's feature space, every chosen dataset's subsample pooled, normalised to 10,000
+# per cell and log1p, scanpy's `highly_variable_genes(flavor="seurat", n_top_genes=2000, batch_key="dataset")`
+# (scanpy's default flavour; it needs no further package).
 n_hvg = 2000
 
 [downstream]
 # One pipeline, CPU only, the field's common practice (scanpy): counts per cell normalised to 10,000 and log1p;
-# `n_hvg` highly variable genes (seurat_v3 on counts, batch_key dataset) chosen on the training datasets; scaled
+# `n_hvg` highly variable genes (flavor seurat, batch_key dataset) chosen on the training datasets' cells; scaled
 # (max 10); `n_pcs` principal components; Harmony (harmonypy) over the dataset; a k-nearest-neighbour classifier
 # (`k`, Euclidean, on the Harmony embedding) from the training datasets' cells to the held-out dataset's cells.
 # Every dataset is held out once; three seeds (the subsample of training cells and the PCA's solver). The labels are

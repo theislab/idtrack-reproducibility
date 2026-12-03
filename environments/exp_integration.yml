@@ -1,0 +1,23 @@
+# The environment of the integration experiment's steps that read matrices and run the downstream pipeline: scanpy
+# (normalisation, variable genes, principal components), harmonypy (Harmony over datasets), scikit-learn (the
+# nearest-neighbour classifier), openpyxl (cell tables deposited as spreadsheets)
+# (idtrack_reproducibility.experiments.integration). IDTrack's harmonizer runs in the tree's environment.
+#   mamba env create -p <prefix> -f environments/exp_integration.yml
+name: idtrack-exp-integration
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13.18
+  - pip
+  - pip:
+      - scanpy==1.13.0
+      - anndata==0.13.4
+      - harmonypy==0.0.10
+      - scikit-learn==1.9.1
+      - numpy==2.5.4
+      - pandas==3.1.1
+      - scipy==1.18.1
+      - h5py==3.16.0
+      - pyarrow==26.0.1
+      - openpyxl==3.1.5
+      - requests==2.34.2

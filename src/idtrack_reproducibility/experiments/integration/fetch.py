@@ -1,0 +1,207 @@
+"""The fetch: the chosen series' matrices and cell labels from GEO, in the order of trial, each series accepted or
+refused by the reading rules of design.toml (`[dataset]`; docs/experiments/integration.md, "The fetch").
+
+Usage: python -m idtrack_reproducibility.experiments.integration.fetch [--limit <series to accept>]
+
+Per series, from the census's stored listing (no request for it): an `.h5ad` of the series, smallest first, else its
+cell tables and the matrix of the place (a sample, or the series) whose barcodes the tables label most often. Files
+are fetched into `<experiments>/integration/raw/<accession>/<file name>` by the streaming store of the uc_models
+experiment (`uc_models.store`: one connection, a pause between requests, a generic client name, an index `INDEX.tsv`
+that is only appended to, a file never fetched twice or overwritten, a failed response kept under its own name). What
+the survey's store holds already is not fetched again. A series is refused with its reason, and the next series of
+the same release (else the next of the order) takes its slot. Writes `derived/accept/<accession>.json` per series
+tried and `derived/accept/trials.tsv`.
+"""
+import argparse
+import collections
+import csv
+import json
+import os
+
+from idtrack_reproducibility.experiments.integration import deposits as DP
+from idtrack_reproducibility.experiments.integration import layout as L
+from idtrack_reproducibility.experiments.survey import census as CE
+from idtrack_reproducibility.experiments.survey import frame as SF
+from idtrack_reproducibility.experiments.survey import store as S
+from idtrack_reproducibility.experiments.uc_models import store as US
+
+GB = 1 << 30
+TABLE_CAP = 600 << 20  # a cell table larger than this is not read (none of the frame's labelled series needs one)
+MATRIX_KINDS = ("mtx", "h5")
+
+
+def accept_path(acc):
+    return L.derived("accept", f"{acc}.json")
+
+
+class Fetch:
+    def __init__(self, design):
+        self.design = design["dataset"]
+        self.store = US.Store(L.raw())
+        self.survey = S.Store()
+        self.off = CE.Offline(self.survey)
+        self.log = print
+
+    def get(self, acc, f):
+        """The local path of a file of the series (the survey's stored copy where it holds the whole file)."""
+        surv = f"{acc}/{f['name']}" if f["where"] == "series" else f"{f['where']}/{f['name']}"
+        if self.survey.has(surv):
+            return self.survey.path(self.survey.by_name[surv]["file"])
+        return self.store.fetch(f["url"], path=f"{acc}/{f['name']}")
+
+    # ---------------------------------------------------------------------------------------- one series
+    def try_h5ad(self, acc, files):
+        cap = self.design["max_file_gb"] * GB
+        h5ads = sorted((f for f in files if f["kind"] == "h5ad" and (f["bytes"] or 0) <= cap), key=lambda f: f["bytes"] or 0)
+        tried = []
+        for f in h5ads:
+            path = self.get(acc, f)
+            o = DP.h5ad_outline(path, self.design)
+            tried.append(dict(file=f["name"], **{k: o.get(k) for k in ("problem", "label_column", "counts", "genes", "n_obs")}))
+            if not o.get("problem"):
+                return dict(kind="h5ad", files=[os.path.relpath(path, L.root())], h5ad=f["name"], tried=tried, **o), None
+        return None, tried
+
+    def try_tables(self, acc, files, label_names):
+        tables = sorted((f for f in files if f["name"] in label_names and (f["bytes"] or 0) <= TABLE_CAP),
+                        key=lambda f: f["bytes"] or 0)
+        read = []
+        for f in tables:
+            try:
+                path = self.get(acc, f)
+                df = DP.read_table(path)
+            except Exception as e:  # a table the reader cannot parse is refused with its error
+                read.append(dict(file=f["name"], problem=f"unread: {type(e).__name__}: {str(e)[:120]}"))
+                continue
+            lab = DP.label_column(list(df.columns), lambda c: set(df[c].astype(str).unique()), self.design)
+            if lab is None:
+                read.append(dict(file=f["name"], problem="no label column", columns=[str(c) for c in df.columns][:40]))
+                continue
+            names, name_col = DP.cell_names(df)
+            read.append(dict(file=f["name"], label_column=str(lab), name_column=str(name_col), rows=len(df),
+                             path=os.path.relpath(path, L.root()), names=names, labels=list(df[lab].astype(str))))
+        good = [t for t in read if "label_column" in t]
+        if not good:
+            return None, [{k: v for k, v in t.items() if k not in ("names", "labels")} for t in read] or \
+                [dict(problem="no cell table in the listing")]
+        places = collections.defaultdict(list)
+        for f in files:
+            places[f["where"]].append(f)
+        scored = []
+        for where, fs in sorted(places.items()):
+            mtx = [f for f in fs if f["kind"] == "mtx"]
+            h5 = [f for f in fs if f["kind"] == "h5"]
+            bc = [f for f in fs if f["kind"] == "barcodes"]
+            feat = [f for f in fs if f["kind"] == "list"]
+            for m in mtx:
+                stem = m["name"].rsplit("matrix", 1)[0]
+                b = [f for f in bc if f["name"].startswith(stem) and "raw" not in f["name"][len(stem):]] or \
+                    [f for f in bc if f["name"].startswith(stem)]
+                ft = [f for f in feat if f["name"].startswith(stem)]
+                if "raw" in m["name"].lower() and any("filtered" in x["name"].lower() for x in mtx):
+                    continue  # a place's raw matrix beside its filtered one: the filtered one is the dataset
+                if b and ft:
+                    scored.append(dict(where=where, kind="mtx", matrix=m, barcodes=b[0], features=ft[0]))
+            for h in h5:
+                if "raw" in h["name"].lower() and any("filtered" in x["name"].lower() for x in h5):
+                    continue
+                scored.append(dict(where=where, kind="h5", matrix=h))
+        best = None
+        for p in scored:
+            if p["kind"] == "mtx":
+                bcs = DP.read_barcodes(self.get(acc, p["barcodes"]))
+            else:
+                _, _, bcs = DP.read_10x_h5(self.get(acc, p["matrix"]))
+            for t in good:
+                hit, how, n = DP.join_cells(t["names"], t["labels"], bcs)
+                p.setdefault("joins", []).append(dict(table=t["file"], matched=n, how=how, barcodes=len(bcs)))
+                if best is None or n > best[0]:
+                    best = (n, p, t, how, len(bcs))
+        trials = [dict(where=p["where"], matrix=p["matrix"]["name"], joins=p.get("joins")) for p in scored]
+        tabs = [{k: v for k, v in t.items() if k not in ("names", "labels")} for t in read]
+        if best is None or best[0] < self.design["min_cells"]:
+            return None, dict(problem=f"no matrix whose barcodes the tables label at least {self.design['min_cells']} times",
+                              tables=tabs, places=trials)
+        n, p, t, how, nb = best
+        paths = [self.get(acc, p["matrix"])] + ([self.get(acc, p["barcodes"]), self.get(acc, p["features"])]
+                                                if p["kind"] == "mtx" else [])
+        return dict(kind=p["kind"], where=p["where"], table=t["file"], table_path=t["path"], label_column=t["label_column"],
+                    name_column=t["name_column"], join=how, matched=n, barcodes=nb,
+                    files=[os.path.relpath(x, L.root()) for x in paths], tables=tabs, places=trials), None
+
+    def try_series(self, acc, label_names):
+        files, status = SF.series_files(self.off, acc)
+        if status != "ok":
+            return dict(series=acc, verdict="refused", reason=f"listing: {status}")
+        got, tried = self.try_h5ad(acc, files)
+        if got:
+            return dict(series=acc, verdict="accepted", **got)
+        got2, why = self.try_tables(acc, files, set(label_names))
+        if got2:
+            return dict(series=acc, verdict="accepted", h5ad_tried=tried, **got2)
+        reason = (why.get("problem") if isinstance(why, dict) else "; ".join(sorted({t.get("problem", "") for t in why})))
+        return dict(series=acc, verdict="refused", reason=reason or "no h5ad and no cell table read",
+                    h5ad_tried=tried, detail=why)
+
+
+def slots(order, n):
+    """The order of trial as slots: the first `n` series' releases; a refused series hands its slot to the next of
+    the same release, else to the next of the order (design.toml, `[choice]`)."""
+    return [o["release"] for o in order[:n]]
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--limit", type=int, default=None, help="accept at most this many series (the pilot: 2)")
+    a = ap.parse_args(argv)
+    design = L.design()
+    with open(L.frame("order.tsv")) as fh:
+        order = list(csv.DictReader(fh, delimiter="\t"))
+    labels = {r["accession"]: r for r in CE.read_rows(CE.rec("labels.jsonl"))}
+    n = design["choice"]["n_series"]
+    want = min(n, a.limit) if a.limit else n
+    F = Fetch(design)
+    os.makedirs(L.derived("accept"), exist_ok=True)
+    untried = [o for o in order]
+    accepted, trials = [], []
+
+    def run(o):
+        p = accept_path(o["series"])
+        if os.path.exists(p):
+            with open(p) as fh:
+                r = json.load(fh)
+        else:
+            r = F.try_series(o["series"], labels[o["series"]]["metadata_tables"])
+            r.update(release=int(o["release"]), rank=int(o["rank"]))
+            with open(p + ".tmp", "w") as fh:
+                json.dump(r, fh, indent=1, default=str)
+            os.replace(p + ".tmp", p)
+        trials.append(dict(series=r["series"], release=r["release"], rank=r["rank"], verdict=r["verdict"],
+                           reason=r.get("reason", ""), kind=r.get("kind", ""), cells=r.get("matched") or r.get("n_obs") or ""))
+        print(r["series"], r["release"], r["verdict"], r.get("reason", ""), flush=True)
+        return r["verdict"] == "accepted"
+
+    for rel in slots(order, n):
+        if len(accepted) >= want:
+            break
+        same = [o for o in untried if o["release"] == rel]
+        pick = None
+        for o in same + [o for o in untried if o["release"] != rel]:
+            untried.remove(o)
+            if run(o):
+                pick = o
+                break
+        if pick:
+            accepted.append(pick["series"])
+    path = L.derived("accept", "trials.tsv")
+    with open(path + ".tmp", "w") as fh:
+        cols = ["series", "release", "rank", "verdict", "reason", "kind", "cells"]
+        fh.write("\t".join(cols) + "\n")
+        for t in trials:
+            fh.write("\t".join(str(t[c]) for c in cols) + "\n")
+    os.replace(path + ".tmp", path)
+    print(json.dumps(dict(accepted=accepted, tried=len(trials)), indent=1))
+
+
+if __name__ == "__main__":
+    main()
