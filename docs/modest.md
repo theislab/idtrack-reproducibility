@@ -254,6 +254,37 @@ Its modest run (2026-11-29, the selections and jobs of `r2`'s) took 55 minutes (
 
 Against `d4c2dda` (`<modest>/v013/compare.tsv`) every part has `r2`'s verdict but two of family B, for the same reason: rhesus `b` goes from ok to regression on three B6 lines of miRNA names (`mml-mir-30c-2`, `mml-mir-507`, `mml-mir-516a-1`, both views): under the revision `mirbase_genes`, which `r2`'s stored scoring predates, the answer `r2` and `v013` give them is wrong where `d4c2dda`'s is right; and human `b` from regression to ok (`MT-ATP6` from 53 to 115, both views: right on `d4c2dda`, wrong in `r2`'s stored scoring, undetermined under today's judge). The published results stay those of the tree `main`, whose answers are `r2`'s ([Trees](../README.md#trees)): this comparison shows them to be the release's.
 
+## The tree with the engine (`fcf823f`) against the tree before it (`89ac0e7`)
+
+IDTrack's development branch `next` at `fcf823f`, where the engine of 0.2.0 landed (the record, the transcripts' holders and the identical place read at the target; ties of the genes the deciding kind names), and at `89ac0e7`, the commit before it, are both asked on IDTrack's graphs of format 7 at Ensembl 115 (the selections and jobs of `r2`'s; 2026-12-02). Their runs took 1 h 09 to 3 h 06 (`89ac0e7`) and 1 h 46 to 7 h 27 (`fcf823f`) per organism. Every later landing of the package is judged against the run of `fcf823f`.
+
+**The moved answers** (`python -m idtrack_reproducibility.moves <run of 89ac0e7> <run of fcf823f>`, `<modest>/<run>/moves_vs_<run>.tsv.gz` and `_summary.tsv`): a line moved where the two answers differ in their genes or their status; 143,801 lines of both views moved (human 40,050, pig 37,225, mouse 28,094, rhesus 25,486, cynomolgus 12,946). Each is classed by what the later answer says decided it (its class, `flags.answer_class`), with the move of its outcome under today's judge:
+
+| class of the later answer | view | lines | better | worse | the same judgement |
+| --- | --- | ---: | ---: | ---: | ---: |
+| a tie of the genes the first kind of statement that speaks names | best | 69,250 | 143 | 1,165 | 67,942 |
+| | all | 5,639 | 20 | 5,283 | 336 |
+| the same genes, the status differs | all | 19,716 | 0 | 0 | 19,716 |
+| | best | 38 | 0 | 0 | 38 |
+| the record names one gene: its answer | all | 17,274 | 1 | 16,776 | 497 |
+| | best | 77 | 77 | 0 | 0 |
+| content where the record is silent | best | 8,184 | 590 | 4,747 | 2,847 |
+| | all | 5,980 | 441 | 3,863 | 1,676 |
+| a shared identifier, the last kind | all | 7,753 | 0 | 435 | 7,318 |
+| | best | 3 | 0 | 0 | 3 |
+| the gene at the identical place, where the record and the content are silent | best | 5,922 | 55 | 5,617 | 250 |
+| | all | 3,806 | 48 | 3,545 | 213 |
+| the release's own table | all | 154 | 3 | 145 | 6 |
+| no answer | best | 5 | 0 | 5 | 0 |
+
+The judge of the modest set follows Ensembl's record (the harness, A* and A) and its view `all` the record's every candidate, so an answer that the engine takes from the transcripts' holders, the identical place or a tie of the record's genes, or a view `all` that holds the answer alone, moves to `undetermined` or `wrong` there by construction: the comparison is a record of what changed and by which rule, and the classes' accuracy is the experiments' (the contests, the reach and the reliability). Every part holds lines that went from right to wrong, but family E's in four organisms (`<modest>/<run>/compare_vs_<run>.tsv`).
+
+**A tie with one target.** A result whose status is `tie` and whose targets in the database asked hold one gene (the other genes of the tie have no identifier there) is scored as that one gene: the judge reads the answer's targets, never the tie (`scorer.score_line`). The run of `fcf823f` holds 99 such lines (the harness and A*, both views), each right.
+
+## The rule that moved a line
+
+Where the later tree's answers say which rule of reading gave them, `python -m idtrack_reproducibility.moves_rules --moves <moves_vs_<a>.tsv.gz> --organism <o> --graph <graph> --out <tsv>` (in the later tree's environment) asks every moved line again on that tree with `explain` and classes it by the first rule that holds: the line gives a release, and the later answer read the string by its form (an isoform or an embedded identifier) or moved otherwise; the same genes, with other readings listed; a string the earlier answer read as a synonym, read by the later one as a name it held before the target; a string not found before, read by its form; the note on an id kept while its gene's content moved; anything else, listed with both answers. The table keeps each line's stratum, so the lines of a stratum that must not move (family E's strings that are no identifier) are read from it directly.
+
 ## The record's answer and the writer
 
 From IDTrack 0.2.0's engine on, a result carries what Ensembl's gene record alone gives beside the answer (`record_answer`), and `convert` takes the writer of a list (`written_by`). Both are read by code that runs once a tree has them ([F0](families/f0.md#rules)):
