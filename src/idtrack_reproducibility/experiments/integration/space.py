@@ -36,8 +36,13 @@ from idtrack_reproducibility.experiments.integration import layout as L
 from idtrack_reproducibility.experiments.record import history as HI
 from idtrack_reproducibility.experiments.survey import overlap as OV
 
-ROUTES = ("name", "id", "hybrid", "release_aware", "idtrack")
-GENE_KEYED = ("hybrid", "release_aware", "idtrack")
+ROUTES = ("name", "id", "hybrid", "release_aware", "idtrack", "idtrack_names", "idtrack_names_undated")
+GENE_KEYED = ("hybrid", "release_aware", "idtrack", "idtrack_names", "idtrack_names_undated")
+# IDTrack's routes: the answers' folder (step `answers`) and the row's value the query must equal
+IDTRACK_ROUTES = {"idtrack": ("idtrack_{label}", "gene_id"), "idtrack_names": ("idtrack_names_{label}", "name"),
+                  "idtrack_names_undated": ("idtrack_names_undated_{label}", "name")}
+# The declared endpoint of the names arm: per pair of datasets, this route minus that route
+ENDPOINT = (("idtrack_names", "name"), ("idtrack_names_undated", "name"), ("idtrack_names", "idtrack_names_undated"))
 ONE = ("converted", "converted_no_final_id")
 SEVERAL = ("ambiguous",)
 MARKER_ORGANS = ("Blood", "Immune system")
@@ -46,14 +51,15 @@ MARKER_ORGANS = ("Blood", "Immune system")
 def read_rows(acc, label):
     with gzip.open(L.derived("rows", f"{acc}.tsv.gz"), "rt") as fh:
         rows = list(csv.DictReader(fh, delimiter="\t"))
-    p = L.derived("answers", f"idtrack_{label}", f"{acc}.tsv.gz")
-    with gzip.open(p, "rt") as fh:
-        ans = list(csv.DictReader(fh, delimiter="\t"))
-    if len(ans) != len(rows) or any(a["query"] != r["gene_id"] for a, r in zip(ans, rows)):
-        raise SystemExit(f"{acc}: IDTrack's report does not follow the dataset's rows")
-    for r, a in zip(rows, ans):
-        r["idtrack"] = a["gene"] if a["status"] in ONE and a["gene"] else ("several" if a["status"] in SEVERAL else "-")
-        r["idtrack_status"] = a["status"]
+    for route, (folder, column) in IDTRACK_ROUTES.items():
+        with gzip.open(L.derived("answers", folder.format(label=label), f"{acc}.tsv.gz"), "rt") as fh:
+            ans = list(csv.DictReader(fh, delimiter="\t"))
+        if len(ans) != len(rows) or any(a["query"] != r[column] for a, r in zip(ans, rows)):
+            raise SystemExit(f"{acc}: IDTrack's report ({route}) does not follow the dataset's rows")
+        for r, a in zip(rows, ans):
+            r[route] = a["gene"] if a["status"] in ONE and a["gene"] else ("several" if a["status"] in SEVERAL else "-")
+            r[f"{route}_status"] = a["status"]
+    for r in rows:
         r["molecules"] = float(r["molecules"])
     return rows
 
@@ -116,7 +122,7 @@ def step(ds, ids_at, rels_index, coding=frozenset()):
     for rt in ROUTES:
         common = set.intersection(*(set(d.keys[rt]) for d in ds))
         c = collections.Counter()
-        right_genes, wrong_genes = set(), set()
+        right_genes, wrong_genes, wrong_keys = set(), set(), []
         mol_right = [0.0] * len(ds)
         mol_shared = [0.0] * len(ds)
         for key in common:
@@ -139,6 +145,7 @@ def step(ds, ids_at, rels_index, coding=frozenset()):
                 right_genes |= genes
             elif v == "wrong":
                 wrong_genes |= genes
+                wrong_keys.append(dict(key=key, genes=sorted(genes), tiers=sorted(tiers - {"extra"})))
         mr = [m / d.total for m, d in zip(mol_right, ds)]
         ms = [m / d.total for m, d in zip(mol_shared, ds)]
         out.append(dict(route=rt, k=len(ds), shared=len(common), right=c["right"], wrong=c["wrong"],
@@ -149,7 +156,7 @@ def step(ds, ids_at, rels_index, coding=frozenset()):
                         union=len(union), left_out_by_filter=filt, not_at_release=len(union - S) - filt,
                         mol_right_mean=round(statistics.fmean(mr), 6), mol_right_min=round(min(mr), 6),
                         mol_shared_mean=round(statistics.fmean(ms), 6), truth_mol_mean=round(statistics.fmean(truth_mol), 6),
-                        _lost=S - right_genes, _wrong=wrong_genes, _S=S))
+                        _lost=S - right_genes, _wrong=wrong_genes, _S=S, _wrong_keys=wrong_keys))
     return out
 
 
@@ -264,6 +271,19 @@ def main(argv=None):
         pair_summary[rt]["pairs_with_wrong_ge"] = {n: sum(1 for v in prs.values() if v["wrong"] >= n) for n in (1, 10, 100)}
         pair_summary[rt]["pairs_with_lost_pc_ge"] = {n: sum(1 for v in prs.values() if v["lost_pc"] >= n) for n in (1, 10, 100)}
         pair_summary[rt]["pairs_with_wrong_pc_ge"] = {n: sum(1 for v in prs.values() if v["wrong_pc"] >= n) for n in (1, 10, 100)}
+    # the declared endpoint of the names arm: per pair, one route minus another, a bootstrap over datasets
+    paired = {}
+    for x, y in ENDPOINT:
+        if x in by_route and y in by_route:
+            paired[f"{x}_minus_{y}"] = {m: bootstrap_mean({p: by_route[x][p][m] - by_route[y][p][m] for p in by_route[x]},
+                                                          members, design["downstream"]["bootstrap"], seed)
+                                        for m in ("lost_pc", "wrong", "wrong_pc", "lost")}
+    with open(os.path.join(out_dir, "wrong_keys.tsv"), "w") as fh:
+        fh.write("route\tkey\tgenes\tnames\ttiers\n")
+        for rt, r in (last or {}).items():
+            for w in r["_wrong_keys"]:
+                fh.write(f"{rt}\t{w['key']}\t{';'.join(w['genes'])}\t{';'.join(name_of.get(g, '') for g in w['genes'])}"
+                         f"\t{';'.join(w['tiers'])}\n")
     # what is among the lost, at all datasets
     lost_rows = []
     mol_of = collections.Counter()
@@ -301,7 +321,7 @@ def main(argv=None):
     summary = dict(label=a.label, datasets=[d.acc for d in ds], releases=[d.release for d in ds],
                    at_all={rt: {kk: v for kk, v in r.items() if not kk.startswith("_")} for rt, r in (last or {}).items()},
                    truth_shared_all=S_all, among_lost=among, markers=dict(genes=len(mk), names_unmatched=len(mk_unmatched)),
-                   hvg=len(hvg), pairs=pair_summary, random_orders=dict(n=a.orders, spread=spread))
+                   hvg=len(hvg), pairs=pair_summary, paired=paired, random_orders=dict(n=a.orders, spread=spread))
     with open(os.path.join(out_dir, "summary.json"), "w") as fh:
         json.dump(summary, fh, indent=1, default=str)
     print(json.dumps(summary["at_all"], indent=1))

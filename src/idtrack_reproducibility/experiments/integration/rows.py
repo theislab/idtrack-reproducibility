@@ -35,30 +35,12 @@ import gzip
 import json
 import os
 
+from idtrack_reproducibility.experiments.integration import deposits as DP
 from idtrack_reproducibility.experiments.integration import layout as L
 from idtrack_reproducibility.experiments.joins import updaters as UP
 from idtrack_reproducibility.experiments.record import history as HI
 
 ROUTES = ("name", "id", "hybrid", "release_aware")
-
-
-def make_unique(names):
-    """`NAME`, `NAME-1`, `NAME-2` in file order (anndata's `var_names_make_unique`, Seurat's `make.unique` with `-`)."""
-    seen, out = collections.Counter(), []
-    taken = set(names)
-    for n in names:
-        if seen[n]:
-            k = seen[n]
-            while f"{n}-{k}" in taken:
-                k += 1
-            seen[n] = k + 1
-            new = f"{n}-{k}"
-            taken.add(new)
-            out.append(new)
-        else:
-            seen[n] = 1
-            out.append(n)
-    return out
 
 
 def one_of(genes):
@@ -136,7 +118,7 @@ def main(argv=None):
     for m in metas:
         acc, r = m["series"], int(m["release"])
         feats = read_features(acc)
-        names = make_unique([f["symbol"] or f["gene_id"] for f in feats])
+        names = DP.make_unique([f["symbol"] or f["gene_id"] for f in feats])
         cls = collections.Counter()
         out = L.derived("rows", f"{acc}.tsv.gz")
         with gzip.open(out + ".tmp", "wt") as fh:

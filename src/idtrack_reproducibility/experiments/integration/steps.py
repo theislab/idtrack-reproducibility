@@ -27,14 +27,25 @@ STEPS = [
          writes=("derived/answers/idtrack_{label}/meta.json", "derived/answers/idtrack_{label}/*.tsv.gz"),
          after=("datasets",), package=True, env="idtrack", memory_gb=5, hours=1,
          force="--force", measured="idtrack_ms_integration_answers: 16:05 minutes, 3.7 GB at most (IDTrack 0.1.3)"),
+    Step("answers_names", ".answers", "IDTrack's harmonizer over every dataset's names alone, each at its names' dating",
+         args=("--graph", "{graph:homo_sapiens}", "--label", "{label}", "--features", "names", "--release", "names"),
+         writes=("derived/answers/idtrack_names_{label}/meta.json", "derived/answers/idtrack_names_{label}/*.tsv.gz"),
+         after=("datasets",), package=True, env="idtrack", memory_gb=10, hours=2, force="--force",
+         measured="not yet measured: the limits of `answers` doubled"),
+    Step("answers_names_undated", ".answers", "IDTrack's harmonizer over every dataset's names alone, no release",
+         args=("--graph", "{graph:homo_sapiens}", "--label", "{label}", "--features", "names", "--release", "none"),
+         writes=("derived/answers/idtrack_names_undated_{label}/meta.json",
+                 "derived/answers/idtrack_names_undated_{label}/*.tsv.gz"),
+         after=("datasets",), package=True, env="idtrack", memory_gb=10, hours=2, force="--force",
+         measured="not yet measured: the limits of `answers` doubled"),
     Step("hvg", ".hvg", "the highly variable genes of the truth's feature space",
          writes=("derived/hvg.tsv",), after=("rows",), env="exp_integration", memory_gb=2, hours=0.5,
          measured="idtrack_ms_integration_hvg: 1:19 minutes, 1.6 GB at most"),
     Step("space", ".space", "the feature space by route as datasets are added; pairs; what is among the lost",
          args=("--label", "{label}", "--markers", PANGLAO),
          writes=("scored_{label}/space.tsv", "scored_{label}/pairs.tsv", "scored_{label}/lost.tsv",
-                 "scored_{label}/summary.json"),
-         after=("rows", "answers", "hvg", "vocabularies:fetch"), package=True, memory_gb=2, hours=1,
+                 "scored_{label}/summary.json", "scored_{label}/wrong_keys.tsv"),
+         after=("rows", "answers", "answers_names", "answers_names_undated", "hvg", "vocabularies:fetch"), package=True, memory_gb=2, hours=1,
          reads=("truth/homo_sapiens/gtf",), measured="idtrack_ms_integration_space: 18:04 minutes, 1.2 GB at most"),
     Step("downstream", ".downstream", "the held-out labels predicted in three feature spaces, three seeds",
          args=("--label", "{label}"),
@@ -46,7 +57,7 @@ STEPS = [
 # The headline tables: copied into results/experiments/integration/ by `idtrack-repro experiments publish`.
 PUBLISH = ["frame/tissues.tsv", "frame/order.tsv", "derived/accept/trials.tsv", "derived/datasets/datasets.tsv",
            "scored_{label}/space.tsv", "scored_{label}/pairs.tsv", "scored_{label}/lost.tsv",
-           "scored_{label}/summary.json", "scored_{label}/downstream.tsv", "scored_{label}/downstream_summary.json"]
+           "scored_{label}/summary.json", "scored_{label}/wrong_keys.tsv", "scored_{label}/downstream.tsv", "scored_{label}/downstream_summary.json"]
 
 ENVIRONMENTS = {"exp_integration": "environments/exp_integration.yml"}
 

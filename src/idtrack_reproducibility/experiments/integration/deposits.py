@@ -13,6 +13,25 @@ SYMBOL_COLUMN = re.compile(r"(?i)^(gene[ _.]?)?(symbols?|names?)$|^feature[ _.]?
 ID_HINT = re.compile(r"(?i)id|ensembl")
 
 
+def make_unique(names):
+    """`NAME`, `NAME-1`, `NAME-2` in file order (anndata's `var_names_make_unique`, Seurat's `make.unique` with `-`)."""
+    seen, out = collections.Counter(), []
+    taken = set(names)
+    for n in names:
+        if seen[n]:
+            k = seen[n]
+            while f"{n}-{k}" in taken:
+                k += 1
+            seen[n] = k + 1
+            new = f"{n}-{k}"
+            taken.add(new)
+            out.append(new)
+        else:
+            seen[n] = 1
+            out.append(n)
+    return out
+
+
 def text(values):
     """Values as strings, white space collapsed to single spaces (a label written over two lines is one label), a
     missing value (pandas' NaN or None, which `astype(str)` keeps as such) as ""."""

@@ -103,7 +103,7 @@ def test_join_cells_whole_name_and_by_group():
 
 
 def test_make_unique():
-    assert RO.make_unique(["ab", "cd", "ab", "ab", "ab-1"]) == ["ab", "cd", "ab-2", "ab-3", "ab-1"]
+    assert DP.make_unique(["ab", "cd", "ab", "ab", "ab-1"]) == ["ab", "cd", "ab-2", "ab-3", "ab-1"]
 
 
 def test_one_of():
@@ -113,7 +113,8 @@ def test_one_of():
 def ds(acc, rows):
     full = []
     for r in rows:
-        full.append(dict(dict(truth="one", tier="gene", molecules=1.0, idtrack="-", hybrid="-", release_aware="-"), **r))
+        full.append(dict(dict(truth="one", tier="gene", molecules=1.0, idtrack="-", hybrid="-", release_aware="-",
+                              idtrack_names="-", idtrack_names_undated="-"), **r))
     return SP.Dataset(acc, full, 100)
 
 
@@ -147,3 +148,20 @@ def test_space_undecided_rows_do_not_undo_a_right_key():
 def test_missing_labels_are_empty():
     import pandas as pd
     assert DP.text(pd.Series(["T", None, float("nan"), "mono/\nDC"], dtype=object)) == ["T", "", "", "mono/ DC"]
+
+
+def test_names_arm_keys_judged_as_genes():
+    a = ds("A", [dict(name="X", id="G1", gene="G1", idtrack_names="G1"), dict(name="Y", id="G2", gene="G2",
+                                                                              idtrack_names="G2")])
+    b = ds("B", [dict(name="X", id="G1", gene="G1", idtrack_names="G1"), dict(name="Y2", id="G2", gene="G2",
+                                                                              idtrack_names="G3")])
+    out = {r["route"]: r for r in SP.step([a, b], {}, {100: 0})}
+    assert out["idtrack_names"]["right"] == 1 and out["idtrack_names"]["lost"] == 1
+    assert out["name"]["right"] == 1 and out["name"]["lost"] == 1
+
+
+def test_answers_folders():
+    from idtrack_reproducibility.experiments.integration import answers as AN
+    assert AN.answers_folder("ids", "ids", "0.1.3") == "idtrack_0.1.3"
+    assert AN.answers_folder("names", "names", "0.1.3") == "idtrack_names_0.1.3"
+    assert AN.answers_folder("names", "none", "0.1.3") == "idtrack_names_undated_0.1.3"
