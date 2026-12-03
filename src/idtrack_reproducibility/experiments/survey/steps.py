@@ -1,5 +1,5 @@
-"""The steps of the survey's pilot, its headline tables and its sources (docs/reproduce.md; the spine,
-`experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
+"""The steps of the survey (its pilot, then its census, the second frame and the bulk stratum), its headline tables and
+its sources (docs/reproduce.md; the spine, `experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
 time, at least half an hour (`measured` names the run)."""
 from idtrack_reproducibility.experiments.spine import Step
 
@@ -38,12 +38,99 @@ STEPS = [
          memory_gb=2, hours=0.5, measured="not measured apart; seconds"),
 ]
 
-PUBLISH = ["records/summary.json"]
+FIVE = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis")
+RELEASE_DATES = "{idtrack_package}/default_config/ensembl_release_dates.json"
 
-ENVIRONMENTS = {}
+STEPS += [
+    Step("census_fetch", ".census", "the census: every series of the universe, its listing, SOFT head and lists",
+         args=("fetch", "--day", DAY, "--max-hours", "23.2"), writes=("records/census/series.jsonl",
+                                                                   "records/census/fetches.jsonl"),
+         after=("universe",), fetches=True, memory_gb=5, hours=24,
+         measured="35,430 series in about 2.5 days at one request a second (three jobs of one stream, then three "
+                  "streams at 0.6 a second for 14 hours); 1.5 GB sampled, a burst to 3 GB on one HDF5 file "
+                  "before the read was bounded; the step resumes, so it is run until series.jsonl holds every series"),
+    Step("census_read", ".census", "every fetched list read; each distinct content stored once",
+         args=("read", "--day", DAY), writes=("records/census/readings.jsonl", "records/census/lists.jsonl"),
+         after=("census_fetch",), memory_gb=8, hours=8,
+         measured="the four offline steps and the dating by overlap in one job: 6:39 hours, 3.9 GB"),
+    Step("census_stated", ".census", "every census series' statement and dates",
+         args=("stated", "--day", DAY), writes=("records/census/stated.jsonl",), after=("census_fetch",),
+         memory_gb=4, hours=4, measured="within the job above"),
+    Step("census_fields", ".census", "the release fields of the HDF5 files read by ranges",
+         args=("fields", "--day", DAY), writes=("records/census/file_fields.jsonl",), after=("census_fetch",),
+         memory_gb=4, hours=4, measured="within the job above"),
+    Step("census_labels", ".census", "which series hold a matrix with their authors' cell labels",
+         args=("labels", "--day", DAY), writes=("records/census/labels.jsonl",), after=("census_fetch",),
+         memory_gb=4, hours=4, measured="within the job above"),
+    Step("census_overlap", ".overlap", "each distinct list dated by overlap with every release's gene table",
+         args=("--frame", "census"), writes=("records/census/overlap.jsonl",), after=("census_read",),
+         reads=("truth/homo_sapiens/gtf", "truth/mus_musculus/gtf"), memory_gb=8, hours=4,
+         measured="within the job above"),
+    Step("census_dating", ".dating", "each census list dated by IDTrack's source inference",
+         args=("--readings", "{root}/records/census/readings.jsonl",
+               "--out", "{root}/records/census/datings/idtrack-{label}/{organism}_0of1.jsonl",
+               "--graph", "{organism}={graph}", "--organisms", "{organism}", "--shard", "0/1"),
+         organisms=FIVE, writes=("records/census/datings/idtrack-{label}/{organism}_*.jsonl",),
+         after=("census_read",), package=True, env="idtrack", memory_gb=4, hours=24,
+         measured="human and mouse in six shards each (one job each), the others in one: under an hour each, 2.9 GB "
+                  "at most"),
+    Step("census_guessers", ".guessers", "the two published release guessers on every census list",
+         args=("run",), writes=("records/census/guessers.jsonl",), after=("census_read",), fetches=True,
+         env="survey_guessers", memory_gb=8, hours=24,
+         measured="four shards (one job each), under two hours; cbGenes bounded to 3 GB a list"),
+    Step("census_conversions_plan", ".conversions", "the strings of the whole lists and the releases to read them at",
+         args=("plan", "--label", "idtrack-{label}"), writes=("records/census/conversions/idtrack-{label}/*/plan.json",),
+         after=("census_dating", "census_overlap"), package=True, env="idtrack", memory_gb=8, hours=2,
+         measured="about 20 minutes on the login node's scale"),
+    Step("census_conversions", ".conversions", "each string converted from each planned release to 115",
+         args=("run", "--label", "idtrack-{label}", "--organism", "{organism}", "--graph", "{graph}"),
+         organisms=FIVE, writes=("records/census/conversions/idtrack-{label}/{organism}/none.json.gz",),
+         after=("census_conversions_plan",), package=True, env="idtrack", memory_gb=7, hours=24,
+         measured="human and mouse in six shards (one job each), rhesus in three: under two hours each"),
+    Step("census_analysis", ".analysis", "the census's numbers with their intervals, open and sealed halves apart",
+         args=("--label", "idtrack-{label}", "--release-dates", RELEASE_DATES),
+         writes=("records/census/analysis_idtrack-{label}.json", "records/census/figure1_series.tsv"),
+         after=("census_conversions", "census_guessers", "census_stated", "census_fields", "census_labels",
+                "arrayexpress_overlap", "bulk_overlap"), package=True, env="idtrack", memory_gb=24, hours=8,
+         measured="all parts but the conversions' 4:22 hours (the pairs most of it); the conversions' parts 0:28 "
+                  "hours, 10 GB, each table read once"),
+    Step("instance_choose", ".instance", "the instance by rule among the series whose lists date to two releases",
+         args=("choose",), writes=("records/census/instance.json",), after=("census_overlap",), memory_gb=4, hours=1,
+         measured="minutes"),
+    Step("instance_opening", ".instance", "the instance's two samples fetched and joined by name and by id",
+         args=("opening", "--graph", "{graph:homo_sapiens}"), writes=("records/census/instance_*.json",),
+         after=("instance_choose",), fetches=True, package=True, env="idtrack", memory_gb=12, hours=4,
+         measured="GSE243981: two matrices (446 MB) and the table in under an hour"),
+    Step("arrayexpress_fetch", ".arrayexpress", "the second frame: ArrayExpress's single-cell studies",
+         args=("fetch",), writes=("records/arrayexpress/studies.jsonl",), fetches=True, memory_gb=2, hours=4,
+         measured="1,291 studies, 4,372 requests in 3:47 hours"),
+    Step("arrayexpress_read", ".arrayexpress", "the second frame's lists and statements read",
+         args=("read",), writes=("records/arrayexpress/readings.jsonl", "records/arrayexpress/stated.jsonl"),
+         after=("arrayexpress_fetch",), memory_gb=2, hours=1, measured="within the fetch's job"),
+    Step("arrayexpress_overlap", ".overlap", "the second frame's lists dated by overlap",
+         args=("--frame", "arrayexpress"), writes=("records/arrayexpress/overlap.jsonl",),
+         after=("arrayexpress_read",), memory_gb=8, hours=2, measured="minutes"),
+    Step("bulk_frame", ".bulk", "the bulk stratum's frame and its seeded sample of 2,000 (NCBI's hours)",
+         args=("frame", "--ncbi-hours"), writes=("records/bulk/universe_2026-12-01.jsonl",), fetches=True,
+         memory_gb=2, hours=12, measured="88,671 series counted; minutes, once NCBI's hours began"),
+    Step("bulk_fetch", ".bulk", "per sampled series its listing, SOFT head and one count table",
+         args=("fetch", "--n", "2000"), writes=("records/bulk/series.jsonl",), after=("bulk_frame",), fetches=True,
+         memory_gb=4, hours=12, measured="the pilot of 50: 2.9 requests and 2.1 MB a series; 2,000 in about 2 hours"),
+    Step("bulk_read", ".bulk", "the count tables' first columns and the statements read",
+         args=("read",), writes=("records/bulk/readings.jsonl", "records/bulk/stated.jsonl"), after=("bulk_fetch",),
+         memory_gb=4, hours=2, measured="minutes"),
+    Step("bulk_overlap", ".overlap", "the bulk stratum's lists dated by overlap",
+         args=("--frame", "bulk"), writes=("records/bulk/overlap.jsonl",), after=("bulk_read",), memory_gb=8,
+         hours=2, measured="minutes"),
+]
 
-# The store of record (raw/ 1.9 GB) and the records, as measured.
-DISK_GB = 2.0
+PUBLISH = ["records/summary.json", "records/census/analysis_idtrack-{label}.json", "records/census/figure1_series.tsv"]
+
+ENVIRONMENTS = {"survey_guessers": "environments/survey_guessers.yml"}
+
+# The store of record (raw/: 48.1 GB by its index) and the records (about 6 GB: contents, datings, conversions), as
+# measured after the census.
+DISK_GB = 55.0
 
 SOURCES = [
     ("_eutils/*", "NCBI's query service (E-utilities)", "stored", "the answer of a day: GEO grows"),
@@ -56,4 +143,6 @@ SOURCES = [
     ("*/*_family.soft.gz.range-*", "NCBI's file server: the head of a SOFT file", "stored",
      "a series' SOFT file is rewritten when its records change"),
     ("G*", "NCBI's file server: a series' or a sample's file", "exact", "a deposited file under its own name"),
+    ("_tools/*", "the files a published guesser downloads for itself (UCSC Cell Browser's signatures)", "stored",
+     "the tool's server keeps its current files"),
 ]

@@ -352,7 +352,8 @@ def main(argv=None):
     if a.step == "opening":
         if a.series:
             series, samples, organism = a.series, [tuple(x.split(":")) for x in a.sample], a.organism
-        else:  # the instance the rule chose (`choose`)
+        else:  # the instance the rule chose (`choose`); its files fetched first (what is stored is not asked again)
+            fetch()
             with open(CE.rec("instance.json")) as fh:
                 inst = json.load(fh)
             series, organism, samples = inst["series"], inst["organism"], []
