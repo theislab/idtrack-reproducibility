@@ -22,6 +22,7 @@ from idtrack_reproducibility.experiments.integration import deposits as DP
 from idtrack_reproducibility.experiments.integration import layout as L
 from idtrack_reproducibility.experiments.survey import census as CE
 from idtrack_reproducibility.experiments.survey import frame as SF
+from idtrack_reproducibility.experiments.survey import overlap as OV
 from idtrack_reproducibility.experiments.survey import store as S
 from idtrack_reproducibility.experiments.uc_models import store as US
 
@@ -41,6 +42,9 @@ class Fetch:
         self.survey = S.Store()
         self.off = CE.Offline(self.survey)
         self.log = print
+        self.whole = design["frame"]["whole"]
+        self.organism = design["frame"]["organism"]
+        self._tables = None
 
     def get(self, acc, f):
         """The local path of a file of the series (the survey's stored copy where it holds the whole file)."""
@@ -60,8 +64,22 @@ class Fetch:
             tried.append(dict(file=f["name"], path=os.path.relpath(path, L.root()),
                               **{k: o.get(k) for k in ("problem", "label_column", "counts", "genes", "n_obs")}))
             if not o.get("problem"):
+                share = self.coding_share(DP.h5ad_gene_ids(path, o["counts"]))
+                if share < self.whole:
+                    o["problem"] = f"not a whole list (it holds {share:.0%} of its release's protein-coding genes)"
+                    tried[-1]["problem"] = o["problem"]
+                    continue
                 return dict(kind="h5ad", files=[os.path.relpath(path, L.root())], h5ad=f["name"], tried=tried, **o), None
         return None, tried
+
+    def coding_share(self, ids):
+        """The share of the protein-coding genes of the release that the ids date to by overlap (survey.overlap)."""
+        if self._tables is None:
+            self._tables = OV.tables(self.organism)
+        rels, ids_m, _, pc_ids, _ = self._tables
+        unv = [g.split(".")[0] for g in ids if DP.ENSG.match(g)]
+        d = OV.date(unv, ids_m, len(rels))
+        return OV.coding_share(unv, pc_ids, d["best"]) if d else 0.0
 
     def try_tables(self, acc, files, label_names, h5ad_tried=()):
         tables = sorted((f for f in files if f["name"] in label_names and (f["bytes"] or 0) <= TABLE_CAP),
@@ -69,7 +87,7 @@ class Fetch:
         read = []
         for t in h5ad_tried:
             # an .h5ad that holds the authors' labels but not counts or gene ids serves as the series' cell table
-            if t.get("label_column") and t.get("problem", "").startswith(("no counts", "no gene ids")):
+            if t.get("label_column") and t.get("problem", "").startswith(("no counts", "no gene ids", "not a whole")):
                 names, labels = DP.h5ad_cells(os.path.join(L.root(), t["path"]), t["label_column"])
                 read.append(dict(file=t["file"], label_column=t["label_column"], name_column="index", rows=len(names),
                                  path=t["path"], names=names, labels=labels))

@@ -202,6 +202,16 @@ def h5ad_cells(path, column):
     return out
 
 
+def h5ad_gene_ids(path, source):
+    """The gene ids of the features of an .h5ad's counts at `source` (`layers/counts`, `raw` or `X`)."""
+    import anndata as ad
+    a = ad.read_h5ad(path, backed="r")
+    var = a.raw.var if source == "raw" else a.var
+    ids, _, _ = gene_columns(list(var.index), {c: list(var[c].astype(str)) for c in var.columns})
+    a.file.close()
+    return ids or []
+
+
 def h5ad_outline(path, design):
     """What an `.h5ad` holds, read with h5py without its matrix: its obs columns' distinct values (for the label rule),
     the label column, the var's gene ids and symbols, and where its counts are. A dict, `problem` set when it cannot

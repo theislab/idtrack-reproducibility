@@ -40,7 +40,7 @@ seed = 20261203
 # One matrix per series: an .h5ad of the series (the smallest of at most `max_file_gb` that holds cell labels and
 # gene ids beside symbols, tried by size), else the matrix of one sample (10x's matrix folder or .h5) joined to the
 # series' cell table (a table the census names as cell metadata, or the obs of an .h5ad that holds labels without
-# counts or gene ids): of the samples whose matrix the series holds, the one whose barcodes the table labels most
+# counts, gene ids or a whole list): of the samples whose matrix the series holds, the one whose barcodes the table labels most
 # often. A label column is chosen by its name (the first column, in the table's order, whose name `label_column`
 # finds and `label_exclude` does not, with at least 2 and at most `max_labels` distinct values, not all of them
 # numbers); a series without one is refused. Counts: the first of the layer `counts`, `raw`, `X` whose values are whole numbers. Gene ids: the var
@@ -49,7 +49,9 @@ seed = 20261203
 # has them (a table written with one header field fewer than its rows), else its first column whose values hold a
 # barcode in most rows, else its first column. Its cells are joined to a matrix's barcodes by the whole name, else by
 # the barcode (a run of at least 8 of the letters A, C, G, T between other characters) within the group of rows that
-# share the rest of the name; a barcode the group holds twice is left out.
+# share the rest of the name; a barcode the group holds twice is left out. An .h5ad serves as the matrix only when
+# its features are a whole list (`whole` of `[frame]`, by the dating by overlap of its gene ids), as the frame's
+# lists are.
 max_file_gb = 25
 label_column = '(?i)(cell[ _.]?type|annotation|^labels?$|^identity$|^cell[ _.]?(label|identity|class)s?$|^cluster[ _.]?names?$)'
 label_exclude = '(?i)(ontology|term[ _.]?id|score|prob|conf|^n[ _.]|count)'
