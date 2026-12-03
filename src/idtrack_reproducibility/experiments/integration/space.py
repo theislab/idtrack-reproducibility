@@ -33,6 +33,7 @@ import statistics
 
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments.integration import layout as L
+from idtrack_reproducibility.experiments.record import history as HI
 from idtrack_reproducibility.experiments.survey import overlap as OV
 
 ROUTES = ("name", "id", "hybrid", "release_aware", "idtrack")
@@ -74,27 +75,39 @@ class Dataset:
                 self.truth[r["gene"]].append(i)
 
 
-def judge(key, ds, rt):
-    genes, undecided = set(), False
+def judge(key, ds, rt, tiers=None):
+    """`right`, `wrong` or `undecided` of a shared key, with the truth's genes of its rows (`tiers`, a set, receives
+    the record's tiers of those rows; `tiers` also receives `extra` when a right key carries further rows whose truth
+    is several genes or none, merged into it). Right: every row of one gene names the same gene (for a key that is a
+    gene of the target, that gene) and every dataset holds such a row; wrong: rows of one gene name two genes."""
+    genes, extra, every = set(), False, True
     for d in ds:
+        has = False
         for i in d.keys[rt][key]:
             r = d.rows[i]
             if r["truth"] == "one":
                 genes.add(r["gene"])
+                has = True
+                if tiers is not None:
+                    tiers.add(r["tier"])
             else:
-                undecided = True
+                extra = True
+        every &= has
     if len(genes) > 1:
         return "wrong", genes
-    if undecided or not genes:
+    if not every:
         return "undecided", genes
     g = next(iter(genes))
     if rt in GENE_KEYED and key != g:
         return "wrong", genes | {key}
+    if extra and tiers is not None:
+        tiers.add("extra")
     return "right", genes
 
 
-def step(ds, ids_at, rels_index):
-    """The counts of one prefix of datasets, every route."""
+def step(ds, ids_at, rels_index, coding=frozenset()):
+    """The counts of one prefix of datasets, every route; `coding` the named protein-coding genes of the target (the
+    columns `*_pc`)."""
     S = set.intersection(*(set(d.truth) for d in ds))
     union = set().union(*(d.truth for d in ds))
     filt = sum(1 for g in union - S if any(g not in d.truth and (ids_at.get(g, 0) >> rels_index[d.release]) & 1 for d in ds))
@@ -107,8 +120,16 @@ def step(ds, ids_at, rels_index):
         mol_right = [0.0] * len(ds)
         mol_shared = [0.0] * len(ds)
         for key in common:
-            v, genes = judge(key, ds, rt)
+            tiers = set()
+            v, genes = judge(key, ds, rt, tiers)
             c[v] += 1
+            if v == "right" and genes & coding:
+                c["right_pc"] += 1
+            if v == "right" and "extra" in tiers:
+                c["right_with_undecided_rows"] += 1
+            if v == "wrong":
+                c["wrong_pc"] += bool(genes & coding)
+                c["wrong_subgene"] += "subgene" in tiers
             for j, d in enumerate(ds):
                 m = sum(d.rows[i]["molecules"] for i in d.keys[rt][key])
                 mol_shared[j] += m
@@ -121,11 +142,14 @@ def step(ds, ids_at, rels_index):
         mr = [m / d.total for m, d in zip(mol_right, ds)]
         ms = [m / d.total for m, d in zip(mol_shared, ds)]
         out.append(dict(route=rt, k=len(ds), shared=len(common), right=c["right"], wrong=c["wrong"],
-                        undecided=c["undecided"], truth_shared=len(S), lost=len(S - right_genes),
+                        undecided=c["undecided"], truth_shared=len(S), right_genes=len(S & right_genes),
+                        lost=len(S - right_genes),
+                        wrong_subgene=c["wrong_subgene"], right_with_undecided_rows=c["right_with_undecided_rows"], truth_shared_pc=len(S & coding), right_pc=c["right_pc"],
+                        wrong_pc=c["wrong_pc"], lost_pc=len((S & coding) - right_genes),
                         union=len(union), left_out_by_filter=filt, not_at_release=len(union - S) - filt,
                         mol_right_mean=round(statistics.fmean(mr), 6), mol_right_min=round(min(mr), 6),
                         mol_shared_mean=round(statistics.fmean(ms), 6), truth_mol_mean=round(statistics.fmean(truth_mol), 6),
-                        _lost=S - right_genes, _wrong=wrong_genes))
+                        _lost=S - right_genes, _wrong=wrong_genes, _S=S))
     return out
 
 
@@ -180,12 +204,14 @@ def main(argv=None):
     rels, ids_at, _, _, _ = OV.tables(design["frame"]["organism"])
     rels_index = {r: i for i, r in enumerate(rels)}
     T = design["features"]["target"]
-    names_T, name_of = collections.defaultdict(set), {}
+    names_T, name_of, coding = collections.defaultdict(set), {}, set()
     with gzip.open(os.path.join(CFG.get().truth, design["frame"]["organism"], "gtf", f"genes_{T}.tsv.gz"), "rt") as fh:
         for r in csv.DictReader(fh, delimiter="\t"):
             if r.get("gene_name"):
                 names_T[r["gene_name"]].add(r["gene_id"])
                 name_of[r["gene_id"]] = r["gene_name"]
+                if r.get("gene_biotype") == "protein_coding" and HI.name_class(r["gene_name"], r["gene_id"]) == "named":
+                    coding.add(r["gene_id"])
     mk, mk_unmatched = markers(a.markers, names_T)
     hvg = set()
     if os.path.exists(L.derived("hvg.tsv")):
@@ -202,7 +228,7 @@ def main(argv=None):
     space, last = [], None
     for name, o in orders:
         for k in range(1, len(o) + 1):
-            for r in step(o[:k], ids_at, rels_index):
+            for r in step(o[:k], ids_at, rels_index, coding):
                 row = {kk: v for kk, v in r.items() if not kk.startswith("_")}
                 row.update(order=name, added=o[k - 1].acc, added_release=o[k - 1].release)
                 space.append(row)
@@ -210,7 +236,7 @@ def main(argv=None):
                     last = last or {}
                     last[r["route"]] = r
     cols = ["order", "k", "added", "added_release", "route", "shared", "right", "wrong", "undecided", "truth_shared",
-            "lost", "union", "left_out_by_filter", "not_at_release", "mol_right_mean", "mol_right_min",
+            "right_genes", "lost", "right_with_undecided_rows", "wrong_subgene", "truth_shared_pc", "right_pc", "wrong_pc", "lost_pc", "union", "left_out_by_filter", "not_at_release", "mol_right_mean", "mol_right_min",
             "mol_shared_mean", "truth_mol_mean"]
     with open(os.path.join(out_dir, "space.tsv"), "w") as fh:
         w = csv.DictWriter(fh, cols, delimiter="\t", extrasaction="ignore")
@@ -219,7 +245,7 @@ def main(argv=None):
     # pairs
     pairs, by_route = [], collections.defaultdict(dict)
     for x, y in itertools.combinations(ds, 2):
-        for r in step([x, y], ids_at, rels_index):
+        for r in step([x, y], ids_at, rels_index, coding):
             row = {kk: v for kk, v in r.items() if not kk.startswith("_")}
             row.update(a=x.acc, b=y.acc, release_a=x.release, release_b=y.release, distance=abs(x.release - y.release))
             pairs.append(row)
@@ -233,9 +259,11 @@ def main(argv=None):
     pair_summary = {}
     for rt, prs in by_route.items():
         pair_summary[rt] = {m: bootstrap_mean({p: v[m] for p, v in prs.items()}, members, design["downstream"]["bootstrap"], seed)
-                            for m in ("lost", "wrong", "right", "mol_right_mean")}
+                            for m in ("lost", "wrong", "right", "lost_pc", "wrong_pc", "mol_right_mean")}
         pair_summary[rt]["pairs_with_lost_ge"] = {n: sum(1 for v in prs.values() if v["lost"] >= n) for n in (1, 10, 100)}
         pair_summary[rt]["pairs_with_wrong_ge"] = {n: sum(1 for v in prs.values() if v["wrong"] >= n) for n in (1, 10, 100)}
+        pair_summary[rt]["pairs_with_lost_pc_ge"] = {n: sum(1 for v in prs.values() if v["lost_pc"] >= n) for n in (1, 10, 100)}
+        pair_summary[rt]["pairs_with_wrong_pc_ge"] = {n: sum(1 for v in prs.values() if v["wrong_pc"] >= n) for n in (1, 10, 100)}
     # what is among the lost, at all datasets
     lost_rows = []
     mol_of = collections.Counter()
@@ -247,14 +275,18 @@ def main(argv=None):
     for rt, r in (last or {}).items():
         for kind, genes in (("lost", r["_lost"]), ("wrong", r["_wrong"])):
             for g in sorted(genes):
-                lost_rows.append(dict(route=rt, kind=kind, gene=g, name=name_of.get(g, ""), marker=int(g in mk),
+                lost_rows.append(dict(route=rt, kind=kind, gene=g, name=name_of.get(g, ""), named_pc=int(g in coding),
+                                      marker=int(g in mk),
                                       cell_types=";".join(sorted(mk.get(g, ()))), hvg=int(g in hvg),
                                       molecules=int(mol_of.get(g, 0))))
         lg, wg = r["_lost"], r["_wrong"]
-        among[rt] = dict(lost=len(lg), lost_markers=sum(g in mk for g in lg), lost_hvg=sum(g in hvg for g in lg),
-                         wrong=len(wg), wrong_markers=sum(g in mk for g in wg), wrong_hvg=sum(g in hvg for g in wg))
+        among[rt] = dict(lost=len(lg), lost_named_pc=sum(g in coding for g in lg), lost_markers=sum(g in mk for g in lg),
+                         lost_hvg=sum(g in hvg for g in lg), wrong=len(wg), wrong_named_pc=sum(g in coding for g in wg),
+                         wrong_markers=sum(g in mk for g in wg), wrong_hvg=sum(g in hvg for g in wg),
+                         markers_in_truth_space=sum(1 for g in mk if g in r["_S"]),
+                         hvg_in_truth_space=sum(1 for g in hvg if g in r["_S"]))
     with open(os.path.join(out_dir, "lost.tsv"), "w") as fh:
-        lc = ["route", "kind", "gene", "name", "marker", "cell_types", "hvg", "molecules"]
+        lc = ["route", "kind", "gene", "name", "named_pc", "marker", "cell_types", "hvg", "molecules"]
         w = csv.DictWriter(fh, lc, delimiter="\t")
         w.writeheader()
         w.writerows(lost_rows)

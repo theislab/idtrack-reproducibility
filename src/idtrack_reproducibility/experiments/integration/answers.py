@@ -88,7 +88,7 @@ def main(argv=None):
         os.replace(os.path.join(out, f"{acc}.tsv.gz") + ".tmp", os.path.join(out, f"{acc}.tsv.gz"))
     with open(os.path.join(out, "intersect.tsv"), "w") as fh:
         fh.write("gene\n" + "\n".join(genes) + "\n")
-    meta = dict(label=a.label, idtrack=getattr(idtrack, "__version__", ""), graph=os.path.basename(a.graph),
+    meta = dict(label=a.label, idtrack=getattr(idtrack, "__version__", None) or "not recorded by the package", graph=os.path.basename(a.graph),
                 from_release=rel, target=T, seconds_load=round(t_load, 1), seconds_convert=round(t_conv, 1),
                 intersect=len(genes), cells=int(merged.n_obs))
     with open(os.path.join(out, "meta.json"), "w") as fh:
