@@ -29,6 +29,7 @@ def test_the_rule_that_moved_a_line():
     undated = {"id": "X", "from_release": None, "to_release": 115}
     assert R.classify(row({**undated, "from_release": 90}), res()) == "given_release"
     assert R.classify(row({**undated, "from_release": 90}, mb="embedded:exact"), res()) == "given_release_by_form"
+    assert R.classify(row(undated, ma="copy:exact"), res()) == "batch_copy"
     assert R.classify(row(undated, b="A"), res(other=("o",))) == "other_readings_added"
     assert R.classify(row(undated, ma="synonym:exact"), res(read_at=98)) == "former_name"
     assert R.classify(row(undated, sa="not_found", mb="isoform:exact"), res()) == "read_by_form"

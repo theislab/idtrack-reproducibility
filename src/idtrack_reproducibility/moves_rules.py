@@ -10,6 +10,8 @@ The classes, the first that holds:
 - `given_release_by_form`: the line gives a release, and the later answer read the string by its form (`match` with
   `isoform` or `embedded`);
 - `given_release`: the line gives a release, any other move;
+- `batch_copy`: one answer read the item as the copy of another item of its batch (`match` with `copy`), the other
+  did not (a rule of a batch on what is a copy);
 - `other_readings_added`: the same genes, the status or the notes differ, and the answer lists other readings;
 - `former_name`: the earlier answer read the string as a synonym (`match` with `synonym`), the later one as no synonym
   at an earlier release than the target (a former name before a present synonym);
@@ -38,6 +40,8 @@ def classify(row, res):
     ma, mb = str(row.get("match_a") or ""), str(row.get("match_b") or "")
     if q.get("from_release") not in (None, ""):
         return "given_release_by_form" if by_form(mb) else "given_release"
+    if ("copy" in ma) != ("copy" in mb):
+        return "batch_copy"
     notes = set(res.note_codes()) if res is not None else set()
     same = (row["got_a"] or "") == (row["got_b"] or "")
     if same and res is not None and res.other_readings:
