@@ -8,7 +8,7 @@ import io
 import re
 
 ENSG = re.compile(r"^ENSG\d{11}(\.\d+)?$")
-BARCODE = re.compile(r"[ACGT]{16}")
+BARCODE = re.compile(r"(?<![A-Za-z])[ACGT]{8,}(?![A-Za-z])")
 SYMBOL_COLUMN = re.compile(r"(?i)^(gene[ _.]?)?(symbols?|names?)$|^feature[ _.]?names?$|^gene[ _.]?short[ _.]?names?$|^genes?$")
 ID_HINT = re.compile(r"(?i)id|ensembl")
 
@@ -24,9 +24,9 @@ def numeric(values):
 def label_column(columns, distinct, design):
     """The first column whose name matches `label_column` with 2 to `max_labels` distinct values, not all numbers.
     `distinct(column)` gives its distinct values (a set)."""
-    rx = re.compile(design["label_column"])
+    rx, ex = re.compile(design["label_column"]), re.compile(design["label_exclude"])
     for c in columns:
-        if not rx.match(str(c).strip()):
+        if not rx.search(str(c).strip()) or ex.search(str(c).strip()):
             continue
         d = {str(v) for v in distinct(c) if v is not None and str(v) not in ("", "nan", "NA", "None")}
         if 2 <= len(d) <= design["max_labels"] and not numeric(d):
@@ -73,14 +73,17 @@ def read_table(path):
     if data[:2] == b"\x1f\x8b":
         data = gzip.decompress(data)
     head = data[:20000].decode("utf-8", "replace").splitlines()[:5]
-    sep = "\t" if any("\t" in h for h in head) else ("," if any("," in h for h in head) else r"\s+")
-    df = pd.read_csv(io.BytesIO(data), sep=sep, engine="python" if sep == r"\s+" else "c", low_memory=False)
-    return df
+    sep = "\t" if any("\t" in h for h in head) else ("," if any("," in h for h in head) else " ")
+    return pd.read_csv(io.BytesIO(data), sep=sep, low_memory=False)
 
 
 def cell_names(df):
-    """The names of a table's cells: the first column whose values hold a 16-letter barcode in most rows, else the
-    first column (a table written with its row names first), as strings."""
+    """The names of a table's cells: its row names where it has them (pandas makes the first field of each row the
+    index when the header holds one field fewer, as R's `write.table` writes), else the first column whose values hold
+    a barcode in most rows, else the first column; as strings, with the column's name (`index` for the row names)."""
+    import pandas as pd
+    if not isinstance(df.index, pd.RangeIndex):
+        return [str(x) for x in df.index], "index"
     for c in df.columns:
         v = df[c].astype(str)
         if v.str.contains(BARCODE).mean() >= 0.5:
@@ -89,10 +92,12 @@ def cell_names(df):
 
 
 def split_barcode(name):
-    """(16-letter barcode, the rest of the name) or None."""
-    m = BARCODE.search(name)
-    if not m:
+    """(barcode, the rest of the name) or None: the barcode is the longest run of at least 8 of A, C, G, T between
+    other characters."""
+    ms = list(BARCODE.finditer(name))
+    if not ms:
         return None
+    m = max(ms, key=lambda x: len(x.group(0)))
     return m.group(0), name[:m.start()] + "|" + name[m.end():]
 
 

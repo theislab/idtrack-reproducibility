@@ -69,6 +69,18 @@ def test_label_column_rule():
             "cell_type": {"T"}, "orig.ident": {"a", "b"}}
     assert DP.label_column(list(vals), vals.get, d) == "predicted.celltype.l1"
     assert DP.label_column(["seurat_clusters"], vals.get, d) is None
+    more = {"cell_type_ontology_term_id": {"CL:1", "CL:2"}, "Bcelltype": {"naive", "memory"},
+            "predicted.celltype.l2.score": {"0.5", "0.9"}}
+    assert DP.label_column(list(more), more.get, d) == "Bcelltype"
+
+
+def test_cell_names_from_row_names():
+    import io
+    import pandas as pd
+    df = pd.read_csv(io.StringIO('"a" "celltype"\n"S1_AAAACCCCGGGGTTTT-1" "x" "T"\n"S1_CCCCGGGGTTTTAAAA-1" "y" "B"\n'), sep=" ")
+    names, col = DP.cell_names(df)
+    assert col == "index" and names[0] == "S1_AAAACCCCGGGGTTTT-1"
+    assert DP.split_barcode("CAP-JH-v002_AAAGCGGA") == ("AAAGCGGA", "CAP-JH-v002_|")
 
 
 def test_gene_columns():

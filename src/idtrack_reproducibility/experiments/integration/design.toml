@@ -40,15 +40,18 @@ seed = 20261203
 # One matrix per series: an .h5ad of the series (the smallest of at most `max_file_gb` that holds cell labels and
 # gene ids beside symbols, tried by size), else the matrix of one sample (10x's matrix folder or .h5) joined to the
 # series' cell table: of the samples whose matrix the series holds, the one whose barcodes the table labels most
-# often. A label column is chosen by its name (`label_column`, the first matching in the table's column order, the
-# column with at least 2 and at most `max_labels` distinct values, not all of them numbers); a series without one
-# is refused. Counts: the first of the layer `counts`, `raw`, `X` whose values are whole numbers. Gene ids: the var
+# often. A label column is chosen by its name (the first column, in the table's order, whose name `label_column`
+# finds and `label_exclude` does not, with at least 2 and at most `max_labels` distinct values, not all of them
+# numbers); a series without one is refused. Counts: the first of the layer `counts`, `raw`, `X` whose values are whole numbers. Gene ids: the var
 # column (or index) of which at least half the values are human Ensembl gene ids; symbols: the index where it is not
-# the ids, else the first column named like a symbol or a name. A cell table's cells are joined to a matrix's
-# barcodes by the whole name, else by the 16-letter barcode within the group of rows that share the rest of the name;
-# a barcode the group holds twice is left out.
+# the ids, else the first column named like a symbol or a name. A cell table's cell names are its row names where it
+# has them (a table written with one header field fewer than its rows), else its first column whose values hold a
+# barcode in most rows, else its first column. Its cells are joined to a matrix's barcodes by the whole name, else by
+# the barcode (a run of at least 8 of the letters A, C, G, T between other characters) within the group of rows that
+# share the rest of the name; a barcode the group holds twice is left out.
 max_file_gb = 25
-label_column = '(?i)^(predicted[ _.])?(cell[ _.]?types?|cell[ _.]?annotations?|annotations?|cell[ _.]?labels?|labels?|cell[ _.]?identity|identity|cluster[ _.]?names?|cluster[ _.]?annotations?|cell[ _.]?class(es)?|major[ _.]?cell[ _.]?types?|broad[ _.]?cell[ _.]?types?)([ _.]?(l1|l2|level[ _.]?[12]|major|main|broad|coarse|fine|minor|final|manual))?$'
+label_column = '(?i)(cell[ _.]?type|annotation|^labels?$|^identity$|^cell[ _.]?(label|identity|class)s?$|^cluster[ _.]?names?$)'
+label_exclude = '(?i)(ontology|term[ _.]?id|score|prob|conf|^n[ _.]|count)'
 max_labels = 60
 min_cells = 500
 # The bound on cells: a seeded subsample of `cells` labelled cells (seed above) where a dataset holds more.

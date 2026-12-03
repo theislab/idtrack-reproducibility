@@ -97,8 +97,7 @@ def build(acc, acc_row, design, seed):
     else:
         m, feats, bcs = DP.read_10x_h5(files[0])
     df = DP.read_table(os.path.join(root, acc_row["table_path"]))
-    names = list(df[acc_row["name_column"]].astype(str)) if acc_row["name_column"] in df.columns else \
-        list(df.iloc[:, 0].astype(str))
+    names, _ = DP.cell_names(df)
     hit, _, _ = DP.join_cells(names, list(df[acc_row["label_column"]].astype(str)), bcs)
     cand = np.array(sorted(i for i, v in hit.items() if v not in MISSING))
     pick = cand[subsample(len(cand), ds["cells"], seed, acc)]
