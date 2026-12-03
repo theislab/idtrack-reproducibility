@@ -1,0 +1,79 @@
+# The integration experiment's choices, fixed before any dataset was opened (docs/experiments/integration.md).
+# Its sha256 is printed in the document; a change of it is a change of the design and is dated there.
+
+[frame]
+# The census's human series (records of the survey experiment): organisms exactly ["Homo sapiens"]; labelled (an
+# .h5ad, or a table whose name says cell metadata beside a matrix: census step `labels`); at least one list of
+# Ensembl ids with a symbol column whose dating by overlap is whole by its ids (it holds at least 90 % of the
+# protein-coding genes of its best release); the series' release is the census's rule (`survey.analysis.
+# series_releases`) over those lists, and a series whose lists' bands do not meet (mixed) is left out. A human list
+# whose ids' best release is 75 or earlier is a list of the frozen GRCh37 gene set: it enters as the assembly GRCh37,
+# its release the last of its band.
+organism = "homo_sapiens"
+whole = 0.9
+# How a series' tissue is read from its own words: the sample records of its SOFT file's head (the census's stored
+# 4 MiB). Per sample, the values of the characteristics whose key is one of `tissue_keys`, else its source name; the
+# tissues are the rows of tissues.tsv whose pattern matches (case-insensitive). A sample is in vitro when a
+# characteristic's key is one of `in_vitro_keys` or its tissue text matches `in_vitro`. A series has tissue t when
+# every sample that matches a tissue matches t alone and at least one does, and no sample is in vitro; else it is
+# `several`, `in_vitro` or `unread`.
+tissue_keys = ["tissue", "organ", "tissue type", "tissue source", "source tissue", "body site", "anatomical site",
+               "sample site", "biopsy site", "organ/tissue", "tissue/organ", "site", "sample type", "tissue origin"]
+in_vitro_keys = ["cell line", "cell_line", "cellline"]
+in_vitro = '\b(organoids?|cell lines?|i?pscs?|hipscs?|h?escs?|hpscs?|stem[- ]cell[- ]derived|in vitro|cultured|culture|xenografts?|pdx)\b'
+
+[choice]
+# The tissue: among the tissues whose series (both halves: a count with no IDTrack and no truth) span at least
+# `min_span` releases between their earliest and latest dated release, the one with the most series (ties: the
+# wider span, then the name); if none spans that, the one with the most series.
+min_span = 20
+# The datasets: from the open half of the chosen tissue (everything here scores IDTrack), at most `n_series`.
+# Their order of trial: the distinct releases R of the open series ascending; if more than `n_series`, the
+# releases at the ranks round(i * (|R| - 1) / (n_series - 1)), i = 0 .. n_series - 1; one series per release in
+# that order, then a second per release, and so on; within a release, the series in the order of the sha256 of
+# `<seed>:<accession>`. A series that cannot be read (below) is replaced by the next series of the same release,
+# else by the next of the order; every refusal is counted with its reason.
+n_series = 12
+seed = 20261203
+
+[dataset]
+# One matrix per series: an .h5ad of the series (the smallest of at most `max_file_gb` that holds cell labels and
+# gene ids beside symbols, tried by size), else the matrix of one sample (10x's matrix folder or .h5) joined to the
+# series' cell table: of the samples whose matrix the series holds, the one whose barcodes the table labels most
+# often. A label column is chosen by its name (`label_column`, the first matching in the table's column order, the
+# column with at least 2 and at most `max_labels` distinct values); a series without one is refused.
+max_file_gb = 25
+label_column = '(?i)^(cell[ _.]?types?|celltypes?|cell[ _.]?type[ _.]?(annotation|label|major|main|level[ _.]?1|l1|broad|coarse)|annotation|annotations|cell[ _.]?annotation|cell[ _.]?label|labels?|major[ _.]?cell[ _.]?types?|broad[ _.]?cell[ _.]?types?|cluster[ _.]?names?|identity|cell[ _.]?identity|predicted[ _.]?celltype|celltype[ _.]?l1|cell[ _.]?class)$'
+max_labels = 60
+min_cells = 500
+# The bound on cells: a seeded subsample of `cells` labelled cells (seed above) where a dataset holds more.
+cells = 5000
+
+[features]
+# The truth's feature space and the routes are read at `target` (Ensembl's release of the benchmarks' truth).
+target = 115
+
+[markers]
+# Cell-type markers: the authors' own marker tables where every chosen series deposits one; else the published
+# marker resource the knowledge experiment stores (PanglaoDB's table), human genes of the cell types whose name
+# matches a class of `classes.tsv` of this tissue.
+# Highly variable genes: on the truth's feature space, the pooled counts of every chosen dataset, scanpy's
+# `highly_variable_genes(flavor="seurat_v3", n_top_genes=2000, batch_key="dataset")`.
+n_hvg = 2000
+
+[downstream]
+# One pipeline, CPU only, the field's common practice (scanpy): counts per cell normalised to 10,000 and log1p;
+# `n_hvg` highly variable genes (seurat_v3 on counts, batch_key dataset) chosen on the training datasets; scaled
+# (max 10); `n_pcs` principal components; Harmony (harmonypy) over the dataset; a k-nearest-neighbour classifier
+# (`k`, Euclidean, on the Harmony embedding) from the training datasets' cells to the held-out dataset's cells.
+# Every dataset is held out once; three seeds (the subsample of training cells and the PCA's solver). The labels are
+# the classes of classes.tsv (the first pattern that matches an author's label; an unmatched label is `other`,
+# never trained on or scored). Endpoint: per held-out dataset and seed, the share of its scored cells (class other
+# than `other` and present in training) whose predicted class is its class; the paired difference, the harmonizer's
+# feature space minus the join by name (the control: the join by gene id minus the join by name), with its interval
+# over held-out datasets and seeds (a bootstrap over datasets, 2,000 resamples, seed above).
+seeds = [0, 1, 2]
+n_pcs = 30
+k = 15
+train_cells = 3000
+bootstrap = 2000

@@ -1,0 +1,34 @@
+tissue	pattern
+blood	\b(blood|pbmcs?|peripheral blood mononuclear cells?|buffy coat|leukocytes?|leucocytes?)\b
+bone_marrow	\bbone[ -]?marrow\b
+lung	\b(lungs?|pulmonary|bronch\w*|alveol\w*|airways?|trachea\w*)\b
+liver	\b(livers?|hepatic|hepato\w*)\b
+kidney	\b(kidneys?|renal|nephr\w*)\b
+brain	\b(brain|cortex|cortical|hippocamp\w*|cerebr\w*|cerebell\w*|neocortex|prefrontal|striatum|midbrain|substantia nigra|thalamus|hypothalamus)\b
+spinal_cord	\bspinal cord\b
+retina	\b(retina\w*|macula)\b
+heart	\b(heart|cardiac|myocard\w*|atrium|atrial)\b
+skin	\b(skin|epiderm\w*|dermis|dermal)\b
+intestine	\b(intestin\w*|colon|colonic|colorectal|ileum|ileal|jejun\w*|duoden\w*|rectum|rectal|gut|caecum|cecum)\b
+stomach	\b(stomach|gastric)\b
+esophagus	\b(esophag\w*|oesophag\w*)\b
+pancreas	\b(pancrea\w*|islets?)\b
+breast	\b(breasts?|mammary)\b
+lymph_node	\blymph nodes?\b
+tonsil	\btonsils?\b
+spleen	\bspleens?\b
+thymus	\bthym(us|ic)\b
+prostate	\bprostat\w*\b
+testis	\b(testis|testes|testicular)\b
+ovary	\bovar(y|ies|ian)\b
+uterus	\b(uter\w*|endometri\w*|myometri\w*)\b
+placenta	\b(placenta\w*|decidua\w*|trophoblasts?)\b
+adipose	\b(adipose|fat)\b
+muscle	\b(skeletal muscle|muscle)\b
+synovium	\bsynovi\w*\b
+bone	\bbones?\b(?![ -]?marrow)
+thyroid	\bthyroid\b
+adrenal	\badrenal\b
+bladder	\bbladder\b
+nasal	\b(nasal|nose|nasopharyn\w*)\b
+eye_anterior	\b(cornea\w*|conjunctiva\w*|iris|lens|trabecular meshwork)\b
