@@ -370,9 +370,11 @@ def test_steps_are_declared_for_the_spine_and_the_items_fan_out():
     names = [s.name for s in STP.STEPS]
     for i, s in enumerate(STP.STEPS):
         assert all(x in names[:i] for x in s.after if ":" not in x), s.name
-    assert len(CL.items("align", "homo_sapiens")) == 10 and len(CL.items("align", "mus_musculus")) == 4
+    human = sum(1 for v in S.LIBRARIES.values() if v["organism"] == "homo_sapiens")
+    assert human == 5 + len(S.FRESH_ORDER)  # the counted libraries and the fresh test's further ones
+    assert len(CL.items("align", "homo_sapiens")) == 2 * human and len(CL.items("align", "mus_musculus")) == 4
     tr = CL.items("truth", "homo_sapiens")
-    assert len(tr) == 5 * 2 * len(S.pairs("homo_sapiens"))
+    assert len(tr) == human * 2 * len(S.pairs("homo_sapiens"))
     assert tr[0][tr[0].index("--a") + 1] == "75"  # the pairs across assemblies first
 
 

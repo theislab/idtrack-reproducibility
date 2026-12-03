@@ -9,7 +9,10 @@ The libraries (docs/experiments/recount.md, "Libraries", with the rules that cho
   the vendor's first chemistry, the library of the common tutorial), `pbmc_10k_v3` (2018, v3, ten times deeper);
 - human solid tissue, nuclei: `human_brain_3k` (the gene-expression library of the vendor's multiome dataset of
   healthy brain, 2021), whose reads the vendor publishes only as its aligned BAM: they are read back from it;
-- mouse: `neuron_1k_v3` (brain, 2018, v3), `heart_1k_v3` (heart, 2018, v3).
+- mouse: `neuron_1k_v3` (brain, 2018, v3), `heart_1k_v3` (heart, 2018, v3);
+- human blood, counted for the first exception's fresh test, in this order (`FRESH_ORDER`):
+  `10k_PBMC_3p_nextgem_Chromium_X` (2021, v3.1), `5k_pbmc_v3` (2019, v3), `pbmc_10k_protein_v3` (2018, v3, with
+  antibody libraries), `5k_pbmc_protein_v3_nextgem` (2020, v3.1, with antibody libraries).
 """
 
 VENDOR = "https://cf.10xgenomics.com/samples/cell-exp"
@@ -63,6 +66,21 @@ LIBRARIES = {
         vendor=_v("3.0.0", "heart_1k_v3", ["filtered_feature_bc_matrix.h5", "molecule_info.h5", "analysis.tar.gz"]),
         vendor_release=93),
 }
+
+
+def _blood_v3(version, name, vendor_release):
+    return dict(organism="homo_sapiens", chemistry="v3", tissue="blood", nuclei=False,
+                reads=f"{VENDOR}/{version}/{name}/{name}_fastqs.tar",
+                vendor=_v(version, name, ["filtered_feature_bc_matrix.h5", "molecule_info.h5", "analysis.tar.gz"]),
+                vendor_release=vendor_release)
+
+
+# The further human libraries of the first exception's fresh test, chosen by the rule of docs/experiments/recount.md
+# ("Libraries") before any result of theirs was seen, counted one after the other in this order.
+FRESH = {"10k_PBMC_3p_nextgem_Chromium_X": ("6.1.0", 98), "5k_pbmc_v3": ("3.0.2", 93),
+         "pbmc_10k_protein_v3": ("3.0.0", 93), "5k_pbmc_protein_v3_nextgem": ("3.1.0", 93)}
+FRESH_ORDER = tuple(FRESH)
+LIBRARIES.update({name: _blood_v3(version, name, release) for name, (version, release) in FRESH.items()})
 
 # Chemistry: the barcode list (the vendor's, shipped with its counting software in `lib/python/cellranger/barcodes/`),
 # the lengths of barcode and molecular identifier, the strand of the cDNA read, and where each part is read:
