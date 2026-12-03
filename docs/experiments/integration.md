@@ -82,6 +82,15 @@ Defined before it was run (`design.toml`, `[downstream]`), with one pipeline of 
 | downstream | the held-out labels predicted in three feature spaces, three seeds | `python -m idtrack_reproducibility.experiments.integration.downstream --label {label}` | `scored_{label}/downstream.tsv`, `scored_{label}/downstream_summary.json` | `rows`, `answers` | 4, 16 GB, 6 h | IDTrack, environment `exp_integration` |
 <!-- end of steps -->
 
+## The first run's numbers
+
+On IDTrack 0.1.3 and its released graph of human; every dataset of the open half. To compare with a new run, each number with its file (in `<experiments>/integration/`) and key:
+
+- The frame: 409 series; the tissue by rule blood (79 series, 37 open and 42 sealed, dated releases 83 to 110, GRCh38 only; the frame's one series of GRCh37 is not of blood) (`frame/choice.json`, `tissue`). Of 33 open series tried in order, 12 were accepted (`derived/accept/trials.tsv`): one dated to 83, three to 92, six to 98, two to 110 (`derived/datasets/datasets.tsv`, `release`); 21 were refused: 19 for want of a column of cell types (one of them an `.h5ad`), 2 for fewer than 500 labelled cells joined to a matrix.
+- All twelve datasets: the truth's shared space 31,481 genes, of them 18,972 named protein-coding (`scored_<label>/summary.json`, `at_all.<route>.truth_shared`, `truth_shared_pc`). Lost, of all genes and of named protein-coding genes, and keys joining two genes: by name 10,848 and 974, 30; by gene id 44 and 16, 0; the hybrid 144 and 9, 6; the release-aware walk 41 and 13, 0; IDTrack's harmonizer 13 and 8, 8, every one of its 8 against the transcript-level record (`lost`, `lost_pc`, `wrong`, `wrong_subgene`). Molecules on right keys, the mean over datasets: by name 95.3 % (the least 92.6 %), by gene id 99.2 %, the harmonizer 99.3 %, the truth's shared genes 99.3 % (`mol_right_mean`, `mol_right_min`, `truth_mol_mean`).
+- What is among the lost: of the 2,000 variable genes of the truth's space, the join by name loses 264 and joins 3 to another gene; by gene id 3 and 0; the harmonizer 0 and 1. Of 1,022 PanglaoDB markers in the truth's space, the join by name loses 5 and joins 1 to another gene; every other route none (`among_lost`).
+- Pairs of datasets (66): genes lost per pair by name 5,085 (95 % interval over datasets 631 to 8,202), named protein-coding 290 (106 to 478); by gene id 16 (6.4 to 26) and 3.7 (1.1 to 7.1); the harmonizer 11 (6.5 to 16) and 3.5 (1.5 to 5.5), with 7.9 (4.8 to 11.2) keys per pair joining two genes by the transcript-level record (`pairs.<route>.lost`, `lost_pc`, `wrong`).
+
 ## What is stored
 
 - `raw/`: every file fetched, never overwritten, with `raw/INDEX.tsv` (address, time, bytes, sha256, Last-Modified, status); a failed response kept under its own name.
