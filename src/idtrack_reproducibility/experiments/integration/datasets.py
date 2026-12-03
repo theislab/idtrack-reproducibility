@@ -73,16 +73,16 @@ def build(acc, acc_row, design, seed):
     if acc_row["kind"] == "h5ad":
         import anndata as ad
         a = ad.read_h5ad(files[0], backed="r")
-        lab = a.obs[acc_row["label_column"]].astype(str)
+        lab = DP.text(a.obs[acc_row["label_column"]])
         names = list(a.obs_names)
         a.file.close()
         ok = np.array([v not in MISSING for v in lab])
         cand = np.flatnonzero(ok)
         pick = cand[subsample(len(cand), ds["cells"], seed, acc)]
         m, var, _ = h5ad_rows(files[0], acc_row["counts"], pick)
-        ids, syms, _ = DP.gene_columns(list(var.index), {c: list(var[c].astype(str)) for c in var.columns})
+        ids, syms, _ = DP.gene_columns(list(var.index), {c: DP.text(var[c]) for c in var.columns})
         feats = list(zip(ids, syms))
-        return m, feats, [names[i] for i in pick], [lab.iloc[i] for i in pick], int(ok.sum())
+        return m, feats, [names[i] for i in pick], [lab[i] for i in pick], int(ok.sum())
     # a matrix of one place joined to a cell table
     if acc_row["kind"] == "mtx":
         m = DP.read_mtx(files[0])
@@ -102,7 +102,7 @@ def build(acc, acc_row, design, seed):
     else:
         df = DP.read_table(tpath)
         names, _ = DP.cell_names(df)
-        tlabels = list(df[acc_row["label_column"]].astype(str))
+        tlabels = DP.text(df[acc_row["label_column"]])
     hit, _, _ = DP.join_cells(names, tlabels, bcs)
     cand = np.array(sorted(i for i, v in hit.items() if v not in MISSING))
     pick = cand[subsample(len(cand), ds["cells"], seed, acc)]

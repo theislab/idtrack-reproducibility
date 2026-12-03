@@ -142,3 +142,8 @@ def test_space_undecided_rows_do_not_undo_a_right_key():
     out = {r["route"]: r for r in SP.step([a, b], {}, {100: 0})}
     assert out["idtrack"]["right"] == 1 and out["idtrack"]["right_with_undecided_rows"] == 1
     assert out["idtrack"]["lost"] == 0
+
+
+def test_missing_labels_are_empty():
+    import pandas as pd
+    assert DP.text(pd.Series(["T", None, float("nan")], dtype=object)) == ["T", "", ""]

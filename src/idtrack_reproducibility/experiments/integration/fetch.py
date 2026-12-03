@@ -98,13 +98,13 @@ class Fetch:
             except Exception as e:  # a table the reader cannot parse is refused with its error
                 read.append(dict(file=f["name"], problem=f"unread: {type(e).__name__}: {str(e)[:120]}"))
                 continue
-            lab = DP.label_column(list(df.columns), lambda c: set(df[c].astype(str).unique()), self.design)
+            lab = DP.label_column(list(df.columns), lambda c: set(DP.text(df[c].unique())), self.design)
             if lab is None:
                 read.append(dict(file=f["name"], problem="no label column", columns=[str(c) for c in df.columns][:40]))
                 continue
             names, name_col = DP.cell_names(df)
             read.append(dict(file=f["name"], label_column=str(lab), name_column=str(name_col), rows=len(df),
-                             path=os.path.relpath(path, L.root()), names=names, labels=list(df[lab].astype(str))))
+                             path=os.path.relpath(path, L.root()), names=names, labels=DP.text(df[lab])))
         good = [t for t in read if "label_column" in t]
         if not good:
             return None, [{k: v for k, v in t.items() if k not in ("names", "labels")} for t in read] or \

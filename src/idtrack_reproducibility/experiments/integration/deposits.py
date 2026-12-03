@@ -13,6 +13,12 @@ SYMBOL_COLUMN = re.compile(r"(?i)^(gene[ _.]?)?(symbols?|names?)$|^feature[ _.]?
 ID_HINT = re.compile(r"(?i)id|ensembl")
 
 
+def text(values):
+    """Values as strings, a missing value (pandas' NaN or None, which `astype(str)` keeps as such) as ""."""
+    import pandas as pd
+    return ["" if v is None or (not isinstance(v, str) and pd.isna(v)) else str(v) for v in values]
+
+
 def numeric(values):
     try:
         [float(v) for v in values]
@@ -85,10 +91,10 @@ def cell_names(df):
     if not isinstance(df.index, pd.RangeIndex):
         return [str(x) for x in df.index], "index"
     for c in df.columns:
-        v = df[c].astype(str)
-        if v.str.contains(BARCODE).mean() >= 0.5:
-            return list(v), c
-    return list(df.iloc[:, 0].astype(str)), df.columns[0]
+        v = text(df[c])
+        if sum(1 for x in v if BARCODE.search(x)) >= 0.5 * max(1, len(v)):
+            return v, c
+    return text(df.iloc[:, 0]), df.columns[0]
 
 
 def split_barcode(name):
@@ -197,7 +203,7 @@ def h5ad_cells(path, column):
     """(cell names, labels) of an .h5ad's obs, read without its matrix."""
     import anndata as ad
     a = ad.read_h5ad(path, backed="r")
-    out = [str(x) for x in a.obs_names], list(a.obs[column].astype(str))
+    out = [str(x) for x in a.obs_names], text(a.obs[column])
     a.file.close()
     return out
 
@@ -207,7 +213,7 @@ def h5ad_gene_ids(path, source):
     import anndata as ad
     a = ad.read_h5ad(path, backed="r")
     var = a.raw.var if source == "raw" else a.var
-    ids, _, _ = gene_columns(list(var.index), {c: list(var[c].astype(str)) for c in var.columns})
+    ids, _, _ = gene_columns(list(var.index), {c: text(var[c]) for c in var.columns})
     a.file.close()
     return ids or []
 
@@ -219,7 +225,7 @@ def h5ad_outline(path, design):
     import anndata as ad
     a = ad.read_h5ad(path, backed="r")
     out = dict(n_obs=a.n_obs, n_vars=a.n_vars, obs_columns=list(a.obs.columns))
-    lab = label_column(list(a.obs.columns), lambda c: set(a.obs[c].astype(str).unique()), design)
+    lab = label_column(list(a.obs.columns), lambda c: set(text(a.obs[c].unique())), design)
     out["label_column"] = lab
     sources = []
     if "counts" in a.layers:
@@ -231,7 +237,7 @@ def h5ad_outline(path, design):
     for name, var in sources:
         x = a.layers["counts"] if name == "layers/counts" else (a.raw.X if name == "raw" else a.X)
         if whole_numbers(x[: min(200, a.n_obs)]):
-            ids, syms, how = gene_columns(list(var.index), {c: list(var[c].astype(str)) for c in var.columns})
+            ids, syms, how = gene_columns(list(var.index), {c: text(var[c]) for c in var.columns})
             out.update(counts=name, genes=how, has_ids=ids is not None, has_symbols=syms is not None)
             break
     if a.file is not None:
