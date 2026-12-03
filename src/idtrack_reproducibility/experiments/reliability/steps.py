@@ -1,0 +1,40 @@
+"""The steps of the reliability experiment, its published tables and its sources (docs/reproduce.md; the spine,
+`experiments/spine.py`). It fetches nothing: it asks IDTrack's tree for the units of the contests experiment's
+reference (the same label) and judges its answers by the truths other experiments stored. Cores, memory and time
+limits: the measured peak plus a quarter, and twice the measured time, at least half an hour."""
+from idtrack_reproducibility.experiments.spine import Step
+
+ORGANISMS = ("homo_sapiens", "mus_musculus", "macaca_fascicularis", "macaca_mulatta", "sus_scrofa")
+MOLECULES = "{experiments}/recount/truth"
+EXPRESSION = "{experiments}/expression_twice/score/truth.tsv"
+_EVERY = tuple(x for o in ORGANISMS for x in ("--organism", o))
+TABLES = ("reach", "reliability", "reliability_by_kind")
+
+STEPS = [
+    Step("answers", ".engine_answers", "the tree's answer for every unit of the contests' reference, with what decided it",
+         args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}", "--reference-label", "{label}",
+               "--molecules", MOLECULES, "--expression", EXPRESSION, "--idtrack-path", "{idtrack_path}"),
+         writes=("{label}/answers/{organism}.tsv.gz", "{label}/answers/{organism}.json"), organisms=ORGANISMS,
+         after=("contests:reference",), reads=("experiments/recount/truth",), package=True, env="idtrack",
+         cores=1, memory_gb=12, hours=1,
+         measured="human 17:45 and 9.1 GB at most (job 44200267); a job of 6 GB ran out of memory (job 44198188)"),
+    Step("tables", ".tables", "the reach of each kind of statement and the reliability of each class of answer",
+         args=("--label", "{label}", "--reference-label", "{label}") + _EVERY + (
+             "--sequence", "{experiments}/sequence/products/full", "--committees",
+             "{experiments}/authority_record/tables", "--molecules", MOLECULES, "--expression", EXPRESSION),
+         writes=tuple(f"{{label}}/tables/{t}.tsv" for t in TABLES),
+         after=("answers", "sequence:evaluate", "authority_record:ensembl_ids", "expression_twice:score"),
+         reads=("experiments/recount/truth",) + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions")),
+         package=True, cores=1, memory_gb=32, hours=1, measured="a job of 12 GB ran out of memory (job 44200270)"),
+]
+
+PUBLISH = [f"{{label}}/tables/{t}.tsv" for t in TABLES]
+
+ENVIRONMENTS = {}
+
+HELPERS = {}
+
+# Nothing is fetched: no store.
+SOURCES = []
+
+DISK_GB = 0.5

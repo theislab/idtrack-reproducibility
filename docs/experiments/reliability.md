@@ -1,0 +1,53 @@
+# The reach and the reliability of IDTrack's answers
+
+IDTrack answers by a fixed order of kinds of statement read at the target release: Ensembl's gene record, then the content (the genes that hold the gene's transcripts), then the identical place, then, where every kind is silent, a link through an identifier two genes carried. Every answer says which kind decided it (`decided_by`), how many independent origins agree (`agreement`), the relation of the two releases' assemblies and whether a fork lies among its evidence; together these are the answer's class. This experiment (`idtrack_reproducibility.experiments.reliability`) measures, for one tree of IDTrack, how many identifiers each kind answers where the kinds above it are silent (the reach), and how often each class of answer names the right gene by every truth that may judge it (the reliability), so that a user reads beside an answer how far its class can be trusted.
+
+## The units
+
+The units are those of the [contests experiment](contests.md)'s reference under the same label: every retired gene id of the graph, read at its last release and asked to the snapshot, and every listed gene id read at a release from which the molecules' or the expression's truth reads to a target and whose key that truth holds. Each is asked once, as IDTrack answers by default (`engine_answers.py`): the answer's genes (the best targets), whether it is a tie, the kind that decided it, the agreement, the relation of the assemblies, the fork, the class. The reference's statements are the contests experiment's own reading of the graph; the answers are the tree's.
+
+## The reach
+
+`<label>/tables/reach.tsv`, both halves of the fold and no truth: per organism, set of units and relation of the assemblies (one assembly, through a chain, no chain), the units, how many each kind answers (`same_release`, `record`, `content`, `place`, `shared_identifier`), how many end in a tie of several genes, and how many get no answer.
+
+## The reliability
+
+`<label>/tables/reliability.tsv` per class of answer (what decided it, the agreement, the relation, the fork) and `<label>/tables/reliability_by_kind.tsv` per kind and relation: for each truth that the contests' matrix allows for what decided the answer, on the open half of that truth only (the fold applied when the truth is read), the units, the judged units (whose truth names one gene), the expected share right by the one scoring rule (an answer of *k* genes scores 1/*k* where the truth's gene is among them), its Wilson 95 % interval and an interval by a bootstrap over lineages. A cell under 30 judged units is printed and marked. The truths are those of the contests: sequence and the committees for retired ids, recounted molecules and the expression compendium for listed ids, each with the contests' rules (the committees' named duplicates; one unit per gene at its earliest release read for molecules and expression).
+
+**What may judge which class.** An answer decided by the record, by its own release's table or by a tie (whose genes the record or the content named first) is of Ensembl's mapping: every truth judges it. An answer decided by the identical place is not judged by sequence or molecules within one assembly, and through a chain sequence judges it as agreement only, so the table leaves it out there. An answer through a shared identifier is judged as keys through a committee's record: never by the committees, since the identifier may be the committee's own.
+
+**What the contests showed already.** Where the record is silent, content names the right gene by sequence for 83 to 86 % of the retired ids whose assemblies no chain joins (224 of 269 cynomolgus, 416 of 491 rhesus, 471 of 546 pig ids on the graphs of format 7; with a chain or on one assembly 93 to 100 % in the classes of place other than `apart`: [the contests](contests.md), "Content where the record is silent, by the place of content's gene"). The class of an answer decided by content with no chain carries that share wherever a user reads its reliability.
+
+## Results
+
+The run with IDTrack's tree `git-fcf823f` on IDTrack's graphs of format 7 at Ensembl 115 (`<experiments>/reliability/git-fcf823f/`; the reference's statements of every unit equal those of the contests' run `git-89ac0e7` on the same graphs). Shares are expected shares right by the one scoring rule, with Wilson's 95 % interval; the interval by lineage is in the files beside it.
+
+**The reach** (`tables/reach.tsv`, retired ids, both halves). Through a chain, human: the record answers 2,248 of 32,453, content 1,454, the identical place 4,283, a shared identifier 2,789, a tie 915, and 20,764 get no answer; mouse: 565, 959, 2,837, 2,638, 2,759 and 4,404 of 14,162. Within one assembly, human 1,227, 1,119, 106, 411, 104 and 4,134 of 7,101; pig 163, 386, 228, 627, 1,518 and 9,879 of 12,801. With no chain (place cannot speak): pig 1,036, 1,202, 3,912 by a shared identifier, 2,018 ties and 6,882 no answer of 15,050; rhesus 281, 1,486, 2,956, 1,756 and 17,661 of 24,140; cynomolgus 113, 825, 799, 898 and 6,834 of 9,469. Of the listed ids the record answers nearly all (human within one assembly 372,454 of 378,202).
+
+**The reliability by kind** (`tables/reliability_by_kind.tsv`; cells of at least 30 judged units):
+
+| what decided | relation | human | mouse | pig, rhesus, cynomolgus |
+| --- | --- | --- | --- | --- |
+| the record | one assembly | sequence 506 of 509; committees 60 of 60; molecules 99.7 %, expression 99.8 % (12,911 judged) | sequence 224 of 225; molecules 99.8 % | pig, sequence 31 of 63 |
+| the record | through a chain | sequence 66 of 89 (64.2 to 82.1); committees 39 of 51; molecules 99.0 % (9,769) | sequence 122 of 221 (48.6 to 61.6); committees 72 of 133; molecules 99.6 % | |
+| the record | no chain | | | pig 445 of 496; rhesus 56 of 93 |
+| content | one assembly | sequence 512 of 516; committees 171 of 175; molecules 124 of 124 | | pig 149 of 151 |
+| content | through a chain | sequence 554 of 566; committees 192 of 213 (85.4 to 93.5); molecules 119 of 119 | sequence 408 of 412; committees 172 of 179 | |
+| content | no chain | | | pig 475 of 551 (83.1 to 88.8); rhesus 416 of 491; cynomolgus 224 of 269 |
+| the identical place | through a chain | committees 400 of 415 (94.1 to 97.8) | committees 114 of 117 | |
+| a shared identifier | one assembly | sequence 73 of 77 | | pig 172 of 175 |
+| a shared identifier | through a chain | sequence 837 of 889; molecules 46 of 49 | sequence 742 of 753 | |
+| a shared identifier | no chain | | | pig 1,764 of 1,814; rhesus 1,110 of 1,129; cynomolgus 211 of 212 |
+| a tie | through a chain | sequence 26.9 %, committees 29.4 % (expected, 1/k) | sequence 24.6 %, committees 24.2 % | |
+| a tie | no chain | | | pig 18.4 %, rhesus 20.6 %, cynomolgus 24.5 % |
+
+An answer decided by the record through a chain or with no chain is the weakest of the single answers (human 64 to 82 %, mouse 49 to 62 % by sequence; rhesus 50 to 70 %), where the record's one successor crosses an assembly; within one assembly it is right for 99 to 100 %. Content with no chain is right for 83 to 89 % (the contests' finding above); content within one assembly or through a chain, the identical place through a chain and a shared identifier where nothing else speaks are right for 90 to 100 %. A tie is worth its expected share and no more. Per class (`tables/reliability.tsv`) 200 of 269 cells hold under 30 judged units and are marked.
+
+## Reproduce
+
+<!-- steps: reliability (generated by `idtrack-repro experiments plan --markdown`; do not edit) -->
+| step | what | command | writes | after | cores, memory, time limit | needs |
+|---|---|---|---|---|---|---|
+| answers | the tree's answer for every unit of the contests' reference, with what decided it | `python -m idtrack_reproducibility.experiments.reliability.engine_answers --organism {organism} --graph {graph} --label {label} --reference-label {label} --molecules {experiments}/recount/truth --expression {experiments}/expression_twice/score/truth.tsv --idtrack-path {idtrack_path}` (per organism: homo_sapiens, mus_musculus, macaca_fascicularis, macaca_mulatta, sus_scrofa) | `{label}/answers/{organism}.tsv.gz`, `{label}/answers/{organism}.json` | `contests:reference` | 1, 12 GB, 1 h | IDTrack |
+| tables | the reach of each kind of statement and the reliability of each class of answer | `python -m idtrack_reproducibility.experiments.reliability.tables --label {label} --reference-label {label} --organism homo_sapiens --organism mus_musculus --organism macaca_fascicularis --organism macaca_mulatta --organism sus_scrofa --sequence {experiments}/sequence/products/full --committees {experiments}/authority_record/tables --molecules {experiments}/recount/truth --expression {experiments}/expression_twice/score/truth.tsv` | `{label}/tables/reach.tsv`, `{label}/tables/reliability.tsv`, `{label}/tables/reliability_by_kind.tsv` | `answers`, `sequence:evaluate`, `authority_record:ensembl_ids`, `expression_twice:score` | 1, 32 GB, 1 h | IDTrack |
+<!-- end of steps -->
