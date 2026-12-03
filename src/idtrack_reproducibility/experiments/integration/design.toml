@@ -39,7 +39,8 @@ seed = 20261203
 [dataset]
 # One matrix per series: an .h5ad of the series (the smallest of at most `max_file_gb` that holds cell labels and
 # gene ids beside symbols, tried by size), else the matrix of one sample (10x's matrix folder or .h5) joined to the
-# series' cell table: of the samples whose matrix the series holds, the one whose barcodes the table labels most
+# series' cell table (a table the census names as cell metadata, or the obs of an .h5ad that holds labels without
+# counts or gene ids): of the samples whose matrix the series holds, the one whose barcodes the table labels most
 # often. A label column is chosen by its name (the first column, in the table's order, whose name `label_column`
 # finds and `label_exclude` does not, with at least 2 and at most `max_labels` distinct values, not all of them
 # numbers); a series without one is refused. Counts: the first of the layer `counts`, `raw`, `X` whose values are whole numbers. Gene ids: the var

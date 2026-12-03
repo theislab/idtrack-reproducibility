@@ -193,6 +193,15 @@ def read_10x_h5(path):
     return m, [(ids[i], names[i]) for i in keep], bcs
 
 
+def h5ad_cells(path, column):
+    """(cell names, labels) of an .h5ad's obs, read without its matrix."""
+    import anndata as ad
+    a = ad.read_h5ad(path, backed="r")
+    out = [str(x) for x in a.obs_names], list(a.obs[column].astype(str))
+    a.file.close()
+    return out
+
+
 def h5ad_outline(path, design):
     """What an `.h5ad` holds, read with h5py without its matrix: its obs columns' distinct values (for the label rule),
     the label column, the var's gene ids and symbols, and where its counts are. A dict, `problem` set when it cannot

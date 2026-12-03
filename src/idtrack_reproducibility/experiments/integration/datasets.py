@@ -96,9 +96,14 @@ def build(acc, acc_row, design, seed):
         feats = [(rows[i][0], rows[i][1]) for i in keep]
     else:
         m, feats, bcs = DP.read_10x_h5(files[0])
-    df = DP.read_table(os.path.join(root, acc_row["table_path"]))
-    names, _ = DP.cell_names(df)
-    hit, _, _ = DP.join_cells(names, list(df[acc_row["label_column"]].astype(str)), bcs)
+    tpath = os.path.join(root, acc_row["table_path"])
+    if tpath.endswith(".h5ad"):
+        names, tlabels = DP.h5ad_cells(tpath, acc_row["label_column"])
+    else:
+        df = DP.read_table(tpath)
+        names, _ = DP.cell_names(df)
+        tlabels = list(df[acc_row["label_column"]].astype(str))
+    hit, _, _ = DP.join_cells(names, tlabels, bcs)
     cand = np.array(sorted(i for i, v in hit.items() if v not in MISSING))
     pick = cand[subsample(len(cand), ds["cells"], seed, acc)]
     return m[pick], feats, [bcs[i] for i in pick], [hit[i] for i in pick], len(cand)

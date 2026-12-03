@@ -57,15 +57,22 @@ class Fetch:
         for f in h5ads:
             path = self.get(acc, f)
             o = DP.h5ad_outline(path, self.design)
-            tried.append(dict(file=f["name"], **{k: o.get(k) for k in ("problem", "label_column", "counts", "genes", "n_obs")}))
+            tried.append(dict(file=f["name"], path=os.path.relpath(path, L.root()),
+                              **{k: o.get(k) for k in ("problem", "label_column", "counts", "genes", "n_obs")}))
             if not o.get("problem"):
                 return dict(kind="h5ad", files=[os.path.relpath(path, L.root())], h5ad=f["name"], tried=tried, **o), None
         return None, tried
 
-    def try_tables(self, acc, files, label_names):
+    def try_tables(self, acc, files, label_names, h5ad_tried=()):
         tables = sorted((f for f in files if f["name"] in label_names and (f["bytes"] or 0) <= TABLE_CAP),
                         key=lambda f: f["bytes"] or 0)
         read = []
+        for t in h5ad_tried:
+            # an .h5ad that holds the authors' labels but not counts or gene ids serves as the series' cell table
+            if t.get("label_column") and t.get("problem", "").startswith(("no counts", "no gene ids")):
+                names, labels = DP.h5ad_cells(os.path.join(L.root(), t["path"]), t["label_column"])
+                read.append(dict(file=t["file"], label_column=t["label_column"], name_column="index", rows=len(names),
+                                 path=t["path"], names=names, labels=labels))
         for f in tables:
             try:
                 path = self.get(acc, f)
@@ -136,7 +143,7 @@ class Fetch:
         got, tried = self.try_h5ad(acc, files)
         if got:
             return dict(series=acc, verdict="accepted", **got)
-        got2, why = self.try_tables(acc, files, set(label_names))
+        got2, why = self.try_tables(acc, files, set(label_names), tried or ())
         if got2:
             return dict(series=acc, verdict="accepted", h5ad_tried=tried, **got2)
         reason = (why.get("problem") if isinstance(why, dict) else "; ".join(sorted({t.get("problem", "") for t in why})))
