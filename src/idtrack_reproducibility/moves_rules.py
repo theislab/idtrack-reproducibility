@@ -8,15 +8,15 @@ Usage (the later tree's environment, its checkout first on the path):
 The classes, the first that holds:
 
 - `given_release_by_form`: the line gives a release, and the later answer read the string by its form (`match` with
-  `isoform` or `embedded`);
+  `isoform`, `isoform_entry` or `embedded`);
 - `given_release`: the line gives a release, any other move;
 - `batch_copy`: one answer read the item as the copy of another item of its batch (`match` with `copy`), the other
   did not (a rule of a batch on what is a copy);
 - `other_readings_added`: the same genes, the status or the notes differ, and the answer lists other readings;
 - `former_name`: the earlier answer read the string as a synonym (`match` with `synonym`), the later one as no synonym
   at an earlier release than the target (a former name before a present synonym);
-- `read_by_form`: the earlier answer found nothing, the later one read the string by its form (`match` with `isoform`
-  or `embedded`);
+- `read_by_form`: the earlier answer found nothing, the later one read the string by its form (`match` with `isoform`,
+  `isoform_entry` or `embedded`);
 - `kept_id_note`: the later answer carries the note on an id kept while its gene's content moved
   (`id_kept_content_moved`);
 - `other`: anything else, listed with both answers.
@@ -30,9 +30,15 @@ from collections import Counter
 csv.field_size_limit(1 << 30)
 
 
+# The words of a result's `match` that say the string was read by its form: an isoform accession the graph holds as
+# its own record (`isoform`), an isoform accession read as its entry (`isoform_entry`), an identifier within a longer
+# string (`embedded`).
+FORM_MATCHES = ("isoform", "isoform_entry", "embedded")
+
+
 def by_form(match):
-    """Whether an answer's `match` says the string was read by its form."""
-    return "isoform" in match or "embedded" in match
+    """Whether an answer's `match` (its words joined by `:`) says the string was read by its form."""
+    return any(word in FORM_MATCHES for word in str(match or "").split(":"))
 
 
 def classify(row, res):

@@ -35,3 +35,14 @@ def test_the_rule_that_moved_a_line():
     assert R.classify(row(undated, sa="not_found", mb="isoform:exact"), res()) == "read_by_form"
     assert R.classify(row(undated), res(notes=("id_kept_content_moved",))) == "kept_id_note"
     assert R.classify(row(undated), res()) == "other"
+
+
+def test_a_match_read_by_form_is_read_by_its_words():
+    """Fails if an isoform held as a record (`isoform`), an isoform read as its entry (`isoform_entry`) or an embedded
+    identifier is not read as read by form, or another match is."""
+    from idtrack_reproducibility import moves_rules as R
+
+    for m in ("isoform:exact", "isoform_entry:exact", "embedded:exact", "punctuation:isoform_entry:exact"):
+        assert R.by_form(m), m
+    for m in ("exact", "synonym:exact", "copy:exact", "punctuation:synonym:case", "", None):
+        assert not R.by_form(m), m
