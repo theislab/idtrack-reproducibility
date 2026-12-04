@@ -23,7 +23,7 @@ STEPS = [s for p in _PARTS for s in p.STEPS] + [
          "links only", args=("{organism}", "{graph}", "{label}"),
          writes=tuple(f"answers/{{label}}/{t}__{x}{{organism}}.{e}" for t in T.TASKS
                       for x, e in (("", "tsv.gz"), ("dating_", "tsv"), ("manifest_", "json"))), after=_ROUTES, organisms=_ORGANISMS,
-         package=True, env="idtrack", memory_gb=8, hours=1, measured="not yet measured"),
+         package=True, env="idtrack", memory_gb=8, hours=4, measured="not yet measured"),
 ] + [
     Step(f"{t}_score", ".score", f"every route's verdict per unit of the task `{t}`, its rates, paired differences, "
          "the graph's own contribution, withdrawn identifiers, denominator and named cases", args=("{label}", t),
