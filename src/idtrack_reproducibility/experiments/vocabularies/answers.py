@@ -3,7 +3,8 @@
     # the record walked, Ensembl's history table read by the harness (no IDTrack)
     python -m idtrack_reproducibility.experiments.vocabularies.answers walk --data <data root>
     # IDTrack (its environment, the package on the path, the released graph)
-    `python -m idtrack_reproducibility.experiments.vocabularies.answers idtrack --data <data root> --graph <graph file> [--workers 8]`
+    `python -m idtrack_reproducibility.experiments.vocabularies.answers idtrack --data <data root> --graph <graph file>`
+        `--label <the run's label of IDTrack> [--workers 8]`
 
 Both write to `<data>/experiments/vocabularies/derived/answers/`, one schema (`COLUMNS`), one row per question:
 
@@ -17,7 +18,9 @@ Both write to `<data>/experiments/vocabularies/derived/answers/`, one schema (`C
   `status` (one, tie, none, error, as the route gives it), `detail` (IDTrack's status and reason; the walk's count),
   `fold` (`open` or `sealed`: the sealed fold of the identifier string, `experiments/fold.py`).
 
-The IDTrack file names carry the package's version. Coverage questions are made once per pair (R, V) for the union of
+The IDTrack file names carry the run's label of IDTrack (`--label`: the version of the IDTrack installed in the
+environment, which the run names its outputs by, `experiments/spine.py`; IDTrack is imported from that installation,
+no checkout is put on the path). Coverage questions are made once per pair (R, V) for the union of
 the gene ids of Ensembl's table at R (every sequence) and of the vendor lists dated to R, so that every dataset of R
 reads its answers from one table.
 """
@@ -189,19 +192,12 @@ def _convert(task):
     return path
 
 
-def run_idtrack(data, graph, workers, force=False):
-    import idtrack
-    from importlib.metadata import PackageNotFoundError, version
+def run_idtrack(data, graph, label, workers, force=False):
     from idtrack_reproducibility.experiments.vocabularies.profiles import Presence
-    try:
-        ver = version("idtrack")
-    except PackageNotFoundError:
-        ver = "path"
-    ver = os.environ.get("IDTRACK_VERSION_LABEL", ver)
     design = roster.design()
     P = Presence(data, "homo_sapiens")
     out = answers_dir(data)
-    parts = os.path.join(out, f"parts_idtrack_{ver}")
+    parts = os.path.join(out, f"parts_idtrack_{label}")
     os.makedirs(parts, exist_ok=True)
     tasks = []
     fates = fate_queries(data, P)
@@ -223,7 +219,7 @@ def run_idtrack(data, graph, workers, force=False):
     for t in tasks:
         keys.setdefault("fate" if t[1] == "fate" else f"coverage_{t[4]}", []).append(_part_path(t[0], t[1], t[2], t[4], t[5]))
     for key, paths in keys.items():  # one file per key, streamed from the batches' files
-        dest = os.path.join(out, f"{key}_idtrack_{ver}.tsv.gz")
+        dest = os.path.join(out, f"{key}_idtrack_{label}.tsv.gz")
         with gzip.open(dest + ".tmp", "wt") as fo:
             fo.write("\t".join(COLUMNS) + "\n")
             for p in paths:
@@ -254,7 +250,7 @@ def run_idtrack(data, graph, workers, force=False):
             except Exception as e:
                 drows.append(dict(list_id=row["list_id"], kind=kind, n=len(items), band="", margin="", found="",
                                   not_found="", top=f"error {e!r}"[:200]))
-    with open(os.path.join(out, f"dating_idtrack_{ver}.tsv"), "w") as fh:
+    with open(os.path.join(out, f"dating_idtrack_{label}.tsv"), "w") as fh:
         w = csv.DictWriter(fh, ["list_id", "kind", "n", "band", "margin", "found", "not_found", "top"], delimiter="\t",
                            lineterminator="\n")
         w.writeheader()
@@ -266,13 +262,16 @@ def main(argv=None):
     ap.add_argument("what", choices=["walk", "idtrack"])
     ap.add_argument("--data", required=True)
     ap.add_argument("--graph")
+    ap.add_argument("--label", help="the run's label of IDTrack, which names IDTrack's files (`idtrack`)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--force", action="store_true", help="ask every batch again, the stored batches' files replaced")
     a = ap.parse_args(argv)
     if a.what == "walk":
         run_walk(a.data)
     else:
-        run_idtrack(a.data, a.graph, a.workers, a.force)
+        if not a.graph or not a.label:
+            ap.error("asking IDTrack needs --graph and --label")
+        run_idtrack(a.data, a.graph, a.label, a.workers, a.force)
 
 
 if __name__ == "__main__":

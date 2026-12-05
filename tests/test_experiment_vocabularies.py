@@ -246,3 +246,19 @@ def test_every_file_the_fetch_can_write_matches_a_source_pattern(tmp_path):
                 rel = os.path.relpath(p, store.folder)
                 assert SRC.classify("vocabularies", rel, rules) is not None, rel
     assert asked > 40
+
+
+def test_idtracks_answers_are_named_by_the_runs_label(monkeypatch):
+    """The step hands IDTrack's answers the run's label, which names every file they write (the label the spine's
+    stamps and the sealed files name); without it the command stops."""
+    from idtrack_reproducibility.experiments import spine as S
+    from idtrack_reproducibility.experiments.vocabularies import answers as A
+    step = next(s for s in S.declaration("vocabularies").STEPS if s.name == "answers_idtrack")
+    assert step.args[step.args.index("--label") + 1] == "{label}"
+    assert all("{label}" in w for w in step.writes)
+    got = []
+    monkeypatch.setattr(A, "run_idtrack", lambda *a, **k: got.append(a))
+    A.main(["idtrack", "--data", "d", "--graph", "g.npz", "--label", "v9"])
+    assert got == [("d", "g.npz", "v9", 4, False)]
+    with pytest.raises(SystemExit):
+        A.main(["idtrack", "--data", "d", "--graph", "g.npz"])

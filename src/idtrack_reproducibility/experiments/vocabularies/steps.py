@@ -81,7 +81,7 @@ STEPS = [
          measured="the pilot, 2026-11-30: 1:47 minutes, 4,124,568 KiB (4.2 GB) at most"),
     Step("answers_idtrack", ".answers", "IDTrack's answers, recorded links only and inferred: the fates, the coverage, "
                                         "its own dating of every list",
-         args=("idtrack", "--data", DATA, "--graph", "{graph:homo_sapiens}", "--workers", "6"),
+         args=("idtrack", "--data", DATA, "--graph", "{graph:homo_sapiens}", "--label", "{label}", "--workers", "6"),
          force="--force",
          writes=("derived/answers/fate_idtrack_{label}.tsv.gz", "derived/answers/dating_idtrack_{label}.tsv")
          + tuple(f"derived/answers/coverage_{r}_idtrack_{{label}}.tsv.gz" for r in COVERAGE),
