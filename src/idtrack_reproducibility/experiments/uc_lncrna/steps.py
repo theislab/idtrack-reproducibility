@@ -110,9 +110,11 @@ STEPS = [
          args=("compute", "--label", "{label}", "--half", "sealed"), writes=("signatures/{label}/scores_sealed.tsv",),
          after=("signature_answers_sealed", "cohorts"), package=True, memory_gb=2, hours=0.5,
          measured=f"{_PILOT}, the open half: 42 s, 0.10 GB"),
-    Step("readings_export", ".readings", "the texts the readers read: the seeded sample's methods, the signatures' papers",
+    Step("readings_export", ".readings", "the texts the readers read: the seeded sample's methods, the papers of "
+                                         "both halves' signatures",
          args=("export",), writes=("readings/methods/*.txt", "readings/signatures/*.txt"),
-         after=("signature_choice",), memory_gb=1, hours=0.5, measured=f"{_PILOT}: 20 s, 0.4 GB"),
+         after=("signature_choice", "signature_choice_sealed"), memory_gb=1, hours=0.5,
+         measured=f"{_PILOT}: 20 s, 0.4 GB"),
     Step("readings_agree", ".readings", "the two readings of the methods compared",
          args=("agree",), writes=("tables/methods_agreement.tsv",), after=("truth",), memory_gb=1, hours=0.5,
          measured=f"{_PILOT}: 1 s"),
