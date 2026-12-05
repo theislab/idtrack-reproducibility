@@ -5,7 +5,7 @@ sequence, strand, exons as `start-end` pairs in order of position, 1-based and i
 `derived/<organism>/genes_<release>.parquet` (one row per gene: id, version, name, biotype, sequence, start, end,
 strand). Both are rebuilt from the store whenever they are missing; nothing here reads the network.
 
-    python -m idtrack_reproducibility.experiments.rebuild.models --organism homo_sapiens --releases 76-115
+    python -m idtrack_reproducibility.experiments.rebuild.models --organism homo_sapiens --releases 76-<target>
 """
 import argparse
 import gzip

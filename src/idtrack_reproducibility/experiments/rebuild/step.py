@@ -19,7 +19,7 @@ row per step: its releases, assemblies, counts, and why it was not rebuilt where
 - *control*: for a seeded sample of genes present on both sides (`CONTROL` per step), the rules applied as if the id
   were unknown: whether each rule links the gene to itself, and to how many other genes.
 
-    python -m idtrack_reproducibility.experiments.rebuild.step --organism homo_sapiens --first 75 --last 115
+    python -m idtrack_reproducibility.experiments.rebuild.step --organism homo_sapiens --first 75 --last <target>
 """
 import argparse
 import collections

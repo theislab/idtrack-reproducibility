@@ -22,8 +22,7 @@ import time
 
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.rebuild import step as ST
-
-TARGET = 115
+from idtrack_reproducibility.target import TARGET
 
 
 def ask(api, gid, rel, to, bridges):

@@ -1,6 +1,6 @@
-"""Ensembl's record of an organism, as the truth of the rebuilding: the history dump of release 115, read whole.
+"""Ensembl's record of an organism, as the truth of the rebuilding: the history dump of the target release, read whole.
 
-- **The steps.** A step is a mapping session of the release-115 core database, crossed between the GTF releases on
+- **The steps.** A step is a mapping session of the target release's core database, crossed between the GTF releases on
   both of its sides as the harness places it (`harness.make_queries.Truth.sides`: where the session's effect appears
   in the GTFs). Consecutive releases without a session have the same gene ids (checked for every pair the pilot reads).
 - **Three tiers.** For a gene id that a step retires (in the GTF of the old side, not of the new): *tier 1*, the
@@ -19,8 +19,9 @@ import os
 
 from idtrack_reproducibility.experiments.rebuild import store as S
 from idtrack_reproducibility.harness import harness_lib as H
+from idtrack_reproducibility.target import TARGET
 
-SNAPSHOT = 115
+SNAPSHOT = TARGET  # the release of the history dump read: the target release
 def dump_path(organism, table):
     d = os.path.join(H.truth_dir(organism), "core")
     found = [f for f in os.listdir(d) if f.startswith(f"{organism}_core_{SNAPSHOT}_") and f.endswith(f".{table}.txt.gz")]
@@ -30,11 +31,11 @@ def dump_path(organism, table):
 
 
 def events(organism, force=False):
-    """Every row of the release-115 `stable_id_event` (all types) as a data frame, cached in `derived/` (`force`: made
-    again from the dump)."""
+    """Every row of the target release's `stable_id_event` (all types) as a data frame, cached in `derived/` under the
+    release of the dump it holds (`force`: made again from the dump)."""
     import pandas as pd
 
-    cache = os.path.join(S.root(), "derived", organism, "stable_id_event_115.parquet")
+    cache = os.path.join(S.root(), "derived", organism, f"stable_id_event_{SNAPSHOT}.parquet")
     if os.path.exists(cache) and not force:
         return pd.read_parquet(cache)
     rows = []

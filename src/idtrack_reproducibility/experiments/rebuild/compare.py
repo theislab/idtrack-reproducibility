@@ -1,11 +1,12 @@
 """The rebuilt links beside IDTrack's inferred links, on the retired ids without a gene-level successor (open half).
 
-For each such id (`answers.py`), at the step's new release: the genes of the rules' cascade, of the record's tier 2
-and of each rule alone, against IDTrack's best genes with bridges allowed (its inferred links; with
-inferred links off (`inference=False`) it answers from the record alone). A pair's class: `both_none`, `only_rule`, `only_idtrack`,
-`same`, `overlap`, `differ`. At release 115 the rule's genes are carried by the record (the harness's corrected walk:
-strict, with living and returned ids) and compared with IDTrack's answer at 115 in the same classes. The named
-checks (the known harms the plan names, chosen before looking) are printed with every route's answer.
+For each such id (`answers.py`), at the step's new release: the genes of the rules' cascade, of the record's tier 2 and
+of each rule alone, against IDTrack's best genes with bridges allowed (its inferred links; with inferred links off
+(`inference=False`) it answers from the record alone). A pair's class: `both_none`, `only_rule`, `only_idtrack`,
+`same`, `overlap`, `differ`. At the target release the rule's genes are carried by the record (the harness's corrected
+walk: strict, with living and returned ids) and compared with IDTrack's answer at the target release in the same
+classes. The named checks (the known harms the plan names, chosen before looking) are printed with every route's
+answer.
 
 Writes `products/<organism>/scores/compare_<version>.tsv` (one row per id and rule), `compare_<version>_summary.tsv`,
 `named_checks_<version>.tsv`.
@@ -67,15 +68,16 @@ def run(organism, version):
         routes = {rule: by.get((rule, s, x), set()) for rule in ROUTES if rule not in ("cascade", "record_tier2")}
         routes["cascade"] = by.get((r.cascade, s, x), set()) if isinstance(r.cascade, str) and r.cascade else set()
         routes["record_tier2"] = SC.split_ids(r.tier2)
-        for to in sorted({a0, 115}):
+        for to in sorted({a0, RC.SNAPSHOT}):
             a = ans.get((s, x, to, True), {})
             b = ans.get((s, x, to, False), {})
             ids = {base(g) for g in a.get("best", [])}
             ids_rec = {base(g) for g in b.get("best", [])}
             bridged = bool(a.get("bridges_taken"))
             for rule, genes in routes.items():
-                g = genes if to == a0 else set().union(*(rec.truth.walk_fwd(y, a0, 115, strict=True, living=True,
-                                                                         resurrect=True) for y in genes)) if genes else set()
+                g = genes if to == a0 else set().union(*(rec.truth.walk_fwd(y, a0, RC.SNAPSHOT, strict=True,
+                                                                         living=True, resurrect=True)
+                                                        for y in genes)) if genes else set()
                 rows.append(dict(session=s, gene_id=x, old_release=int(r.old_release), new_release=a0, to_release=to,
                                  seq_kind=r.seq_kind, assembly_change=bool(r.assembly_change), tier=("tier2_only" if r.tier2 else "none"),
                                  biotype=r.biotype, rule=rule, rule_genes=";".join(sorted(g)),
@@ -88,7 +90,7 @@ def run(organism, version):
     df.to_csv(os.path.join(out, f"compare_{version}.tsv"), sep="\t", index=False)
     df["stratum"] = df.apply(lambda r: ("primary" if r["seq_kind"] != "patch_or_haplotype" else "patch_or_haplotype")
                              + ("_across" if r["assembly_change"] else "_within"), axis=1)
-    df["target"] = df.apply(lambda r: "step" if r["to_release"] == r["new_release"] else "115", axis=1)
+    df["target"] = df.apply(lambda r: "step" if r["to_release"] == r["new_release"] else "target", axis=1)
     summ = (df.groupby(["target", "stratum", "tier", "rule", "cls"]).size().unstack("cls", fill_value=0).reset_index())
     summ.to_csv(os.path.join(out, f"compare_{version}_summary.tsv"), sep="\t", index=False)
     named = df[df["gene_id"].isin(NAMED.get(organism, []))]

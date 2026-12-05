@@ -8,6 +8,7 @@ run one after another; the index itself is no declared output, since each fetch 
 ended (a fetch's outputs are its organism's GTF files, never changed once stored). The steps after them fan out over the organisms and wait for the rebuilding of every
 organism."""
 from idtrack_reproducibility.experiments.spine import Step
+from idtrack_reproducibility.target import TARGET
 
 ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa")
 JUDGED = ORGANISMS  # the sequence experiment's table of the whole run holds every retired gene of the three
@@ -17,35 +18,38 @@ SEQUENCE = "sequence/products/full/{organism}/sequence.tsv.gz"  # the sequence e
 _STEP_WRITES = ("products/{organism}/steps.tsv", "products/{organism}/steps/*.questions.parquet",
                 "products/{organism}/steps/*.links.parquet", "products/{organism}/steps/*.events.parquet",
                 "products/{organism}/steps/*.control.parquet", "products/{organism}/steps/*.info.tsv",
-                "derived/{organism}/stable_id_event_115.parquet", "derived/{organism}/genes_*.parquet",
+                f"derived/{{organism}}/stable_id_event_{TARGET}.parquet", "derived/{organism}/genes_*.parquet",
                 "derived/{organism}/models_*.parquet")
 _BY_HAND = "not measured apart (run by hand in the pilot, its log gives no time)"
 
 STEPS = [
-    Step("fetch_homo_sapiens", ".fetch", "Ensembl's GTF files of human, releases 75 to 115, with listings and CHECKSUMS",
-         args=("--organism", "{organism}", "--releases", "75-115"), organisms=("homo_sapiens",),
+    Step("fetch_homo_sapiens", ".fetch",
+         "Ensembl's GTF files of human, releases 75 to the target, with listings and CHECKSUMS",
+         args=("--organism", "{organism}", "--releases", f"75-{TARGET}"), organisms=("homo_sapiens",),
          writes=("raw/release-*/gtf/{organism}/*.gtf.gz",),fetches=True, memory_gb=1, hours=0.5,
          measured="the store's index: 123 requests, 2.1 GB in 4.5 minutes"),
-    Step("fetch_mus_musculus", ".fetch", "Ensembl's GTF files of mouse, releases 67 to 115, with listings and CHECKSUMS",
-         args=("--organism", "{organism}", "--releases", "67-115"), organisms=("mus_musculus",),
+    Step("fetch_mus_musculus", ".fetch",
+         "Ensembl's GTF files of mouse, releases 67 to the target, with listings and CHECKSUMS",
+         args=("--organism", "{organism}", "--releases", f"67-{TARGET}"), organisms=("mus_musculus",),
          writes=("raw/release-*/gtf/{organism}/*.gtf.gz",),after=("fetch_homo_sapiens",),
          fetches=True, memory_gb=1, hours=0.5, measured="the store's index: 142 requests, 1.4 GB in 4.8 minutes"),
-    Step("fetch_sus_scrofa", ".fetch", "Ensembl's GTF files of pig, releases 89 to 115, with listings and CHECKSUMS",
-         args=("--organism", "{organism}", "--releases", "89-115"), organisms=("sus_scrofa",),
+    Step("fetch_sus_scrofa", ".fetch",
+         "Ensembl's GTF files of pig, releases 89 to the target, with listings and CHECKSUMS",
+         args=("--organism", "{organism}", "--releases", f"89-{TARGET}"), organisms=("sus_scrofa",),
          writes=("raw/release-*/gtf/{organism}/*.gtf.gz",),after=("fetch_mus_musculus",),
          fetches=True, memory_gb=1, hours=0.5, measured="the store's index: 81 requests, 0.5 GB in 2.7 minutes"),
     Step("step_homo_sapiens", ".step", "human's steps from 75: questions, the record's tiers, every rule's links, control",
-         args=("--organism", "{organism}", "--first", "75", "--last", "115"), organisms=("homo_sapiens",),
+         args=("--organism", "{organism}", "--first", "75", "--last", str(TARGET)), organisms=("homo_sapiens",),
          writes=_STEP_WRITES, after=("fetch_homo_sapiens",), memory_gb=9, hours=0.7, force="--force",
          reads=TRUTH + ("truth/{organism}/chain",),
          measured="19:49 minutes, 6.6 GiB at most (the pilot, 2026-11-30; the steps' own record of their peak)"),
     Step("step_mus_musculus", ".step", "mouse's steps from 67: questions, the record's tiers, every rule's links, control",
-         args=("--organism", "{organism}", "--first", "67", "--last", "115"), organisms=("mus_musculus",),
+         args=("--organism", "{organism}", "--first", "67", "--last", str(TARGET)), organisms=("mus_musculus",),
          writes=_STEP_WRITES, after=("fetch_mus_musculus",), memory_gb=6, hours=0.5, force="--force",
          reads=TRUTH + ("truth/{organism}/chain",),
          measured="13:43 minutes, 4.7 GiB at most (the pilot, 2026-11-30; the steps' own record of their peak)"),
     Step("step_sus_scrofa", ".step", "pig's steps from 89: questions, the record's tiers, every rule's links, control",
-         args=("--organism", "{organism}", "--first", "89", "--last", "115"), organisms=("sus_scrofa",),
+         args=("--organism", "{organism}", "--first", "89", "--last", str(TARGET)), organisms=("sus_scrofa",),
          writes=_STEP_WRITES, after=("fetch_sus_scrofa",), memory_gb=3, hours=0.5, force="--force",
          reads=TRUTH + ("truth/{organism}/chain",), measured="1:38 minutes, 2.3 GiB at most (the pilot, 2026-11-30)"),
     Step("score", ".score", "recall, agreement, outcomes per retired id, the steps, the control, seeded samples",
@@ -65,14 +69,15 @@ STEPS = [
          args=("--organism", "{organism}", "--export"), organisms=ORGANISMS,
          writes=("products/{organism}/answer_queries.tsv",), after=REBUILT, memory_gb=2, hours=0.5,
          measured=_BY_HAND + "; it reads the questions' tables alone"),
-    Step("answers", ".answers", "IDTrack's answers to the step's new release and to 115, inferred and recorded links only",
+    Step("answers", ".answers",
+         "IDTrack's answers to the step's new release and to the target, inferred and recorded links only",
          args=("--organism", "{organism}", "--graph", "{graph}"), organisms=ORGANISMS,
          writes=("products/{organism}/answers_{label}.jsonl.gz", "products/{organism}/answers_{label}.json"),
          after=("queries",), package=True, env="idtrack", memory_gb=4, hours=0.5,
          measured="human 28 s, mouse 36 s and 1.6 GB at most, pig 18 s (the pilot, 2026-11-30; the human and pig "
                   "runs ended before a peak was sampled); a graph of human loaded and asked: 2.7 GB at most "
                   "(the survey's dating runs of 2026-11-30)"),
-    Step("compare", ".compare", "the rebuilt links beside IDTrack's best genes per id, at the step and at 115",
+    Step("compare", ".compare", "the rebuilt links beside IDTrack's best genes per id, at the step and at the target",
          args=("--organism", "{organism}", "--version", "{label}"), organisms=ORGANISMS,
          writes=("products/{organism}/scores/compare_{label}.tsv", "products/{organism}/scores/compare_{label}_summary.tsv",
                  "products/{organism}/scores/named_checks_{label}.tsv"),
