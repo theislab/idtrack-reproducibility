@@ -39,6 +39,7 @@ import glob
 import gzip
 import json
 import os
+import re
 import shutil
 import sys
 import time
@@ -60,6 +61,12 @@ WHOLE = ("truth", "graphs", "harness/queries", "families/d/inputs")
 exercise writes into them."""
 FRESH = ("cache",)
 """Locations of a data root made empty: the caches of the truth readers, rebuilt where a step needs them."""
+LABELLED = re.compile(r"(?:^|[/_-])(?:git-[0-9a-f]{7,}|\d+\.\d+\.\d+(?:-\d+-g[0-9a-f]{7,})?)(?=$|[/_.-])")
+"""A path that carries a version label of IDTrack (`0.2.0`, `0.1.3-258-g7ea4418`, `git-ac7fd58`) in a folder's or a
+file's name: a file of IDTrack's answers or outcomes of any version, declared or not (a step's record beside its
+answers, a part left by a stopped run, an older version's answers)."""
+FAMILY_G = "families/g/runs/idtrack*"
+"""Family G's runs of IDTrack, which the tools experiment scores (`_standins/tools.py` writes their stand-in)."""
 
 
 @dataclasses.dataclass
@@ -73,6 +80,8 @@ class Exercise:
     - `instruments`: its steps that read the package and neither ask it for an answer nor summarise one (they stay as
       the run made them);
     - `units`: the columns of its tables that hold its unit of the fold (`check` reads them);
+    - `kept`: files of its folder that rest on a step reading the package but that a summary reads for something
+      else (paths under the experiment's folder), kept in the stand-in's data root;
     - `standin`: writes the files of IDTrack's answers that its summaries read (`Standin`); None for an experiment
       that asks nothing, or whose stand-in is not written yet (the exercise `standin` refuses it)."""
 
@@ -81,6 +90,7 @@ class Exercise:
     split_also: tuple = ()
     instruments: tuple = ()
     units: tuple = ("unit",)
+    kept: tuple = ()
     standin: object = None
 
 
@@ -108,7 +118,9 @@ _x("authority_record", asks=("answers_retired", "answers_symbols"),
 _x("connected", asks=("census", "answers", "answers_controls", "pairs_answers", "kinds"),
    summaries=("score", "controls", "pairs_support"), units=("identifier", "accession"))
 _x("contests", asks=("reference", "scheme_readings", "key_continuity", "reference_held_out"),
-   summaries=("counts", "contests", "held_out"), units=("unit",))
+   summaries=("counts", "contests", "held_out"), units=("unit",),
+   # the truths table of an earlier run, read for the molecules' libraries it judged
+   kept=(S.declaration("contests").JUDGED_BEFORE.replace("{experiments}/contests/", ""),))
 _x("crossmodal", asks=("answers",),
    summaries=tuple(f"{t}_score" for t in ("legacy", "mutations", "arrays", "guides", "chromatin", "proteomes",
                                           "network", "pqtl", "antibodies"))
@@ -204,6 +216,22 @@ def _outcome_patterns():
     steps = _outcome_steps()
     return [p for n, names in steps.items() for s in S.declaration(n).STEPS if s.name in names
             for p in _patterns(S.Unit(n, s), "*")]
+
+
+def _kept():
+    return {os.path.join("experiments", n, k) for n, ex in EXERCISES.items() for k in ex.kept}
+
+
+def is_outcome(rel, patterns=None, kept=None):
+    """Whether a data-root path holds an outcome of IDTrack (left out of the stand-in's data root): an output of a
+    step that reads the package, a path labelled with a version of IDTrack, or family G's runs of IDTrack; the files
+    of `Exercise.kept` excepted."""
+    if rel in (_kept() if kept is None else kept):
+        return False
+    if rel.startswith(("experiments" + os.sep, "families" + os.sep)) and LABELLED.search(rel):
+        return True
+    return any(fnmatch.fnmatch(rel, q) for q in (patterns if patterns is not None else _outcome_patterns())
+               + [FAMILY_G + "/*"])
 
 
 def closure_problems(units, names, mode):
@@ -312,15 +340,17 @@ def build(mode, root, names, organisms=None, sealed_empty=False, out=print):
     label = S.label()
     config = exercise_config(mode, source, label)
     leave = [p for u in units for p in _patterns(u, config["experiments"]["label"])]
+    outcome = None
     if mode == "standin":
-        leave += _outcome_patterns()
+        patterns, kept = _outcome_patterns(), _kept()
+        outcome = lambda rel: is_outcome(rel, patterns, kept)  # noqa: E731
     data = os.path.join(root, "data")
     os.makedirs(data, exist_ok=True)
     made = time.time()
     with open(os.path.join(root, "idtrack-repro.toml"), "w") as fh:
         fh.write(f"# An exercise of the fold ({mode}{', sealed-empty' if sealed_empty else ''}) made from {source.path}"
                  "\n" + _toml(config))
-    rows, left = _farm(src, data, leave, set(names) | _read_by(names))
+    rows, left = _farm(src, data, leave, set(names) | _read_by(names), outcome)
     with open(os.path.join(data, FO.MARKER), "w") as fh:
         fh.write(mode + "\n")
     with open(os.path.join(data, MANIFEST), "w") as fh:
@@ -341,10 +371,10 @@ def build(mode, root, names, organisms=None, sealed_empty=False, out=print):
     return units
 
 
-def _farm(src, data, leave, copied):
+def _farm(src, data, leave, copied, outcome=None):
     """Copy and link the run's data root `src` into `data` (module docstring): the small files of the experiments
-    `copied` are copied, every other file linked; the files matching `leave` are left out. Returns (rows of the
-    manifest: (`link` | `copy`, path, time of change in ns), files left out)."""
+    `copied` are copied, every other file linked; the files matching `leave` or `outcome` are left out. Returns (rows
+    of the manifest: (`link` | `copy`, path, time of change in ns), files left out)."""
     rows, left = [], []
     for dp, dns, fns in os.walk(src):
         rel = os.path.relpath(dp, src)
@@ -354,6 +384,8 @@ def _farm(src, data, leave, copied):
             r = os.path.normpath(os.path.join(rel, d))
             if r in FRESH:
                 os.makedirs(os.path.join(here, d), exist_ok=True)
+            elif outcome and os.path.islink(os.path.join(dp, d)) and (outcome(r) or fnmatch.fnmatch(r, FAMILY_G)):
+                left.append(r)  # a linked folder of IDTrack's outcomes: left out whole
             elif d == "raw" or r in WHOLE or r.startswith("graphs") or os.path.islink(os.path.join(dp, d)):
                 os.symlink(os.path.realpath(os.path.join(dp, d)), os.path.join(here, d))
                 rows.append(("link", r, ""))
@@ -363,7 +395,8 @@ def _farm(src, data, leave, copied):
         dns[:] = keep
         for f in sorted(fns):
             r = os.path.normpath(os.path.join(rel, f))
-            if (rel == "." and f in (FO.MARKER, MANIFEST)) or any(fnmatch.fnmatch(r, p) for p in leave):
+            if (rel == "." and f in (FO.MARKER, MANIFEST)) or any(fnmatch.fnmatch(r, p) for p in leave) \
+                    or (outcome and outcome(r)):
                 left.append(r)
                 continue
             p = os.path.join(dp, f)
@@ -434,6 +467,23 @@ class Standin:
 
     def dst(self, *parts):
         p = self.path(*parts)
+        if os.path.lexists(p):
+            raise SystemExit(f"a stand-in would replace {p}")
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        self.written.append(p)
+        return p
+
+    def data_path(self, *parts):
+        """A path of the exercise's data root (outside the experiment's folder: family G's runs)."""
+        return os.path.join(CFG.get().root, *parts)
+
+    def data_dst(self, *parts):
+        """A path of family G's runs of IDTrack to write (`FAMILY_G`), the only place outside an experiment's folder
+        that a stand-in writes."""
+        rel = os.path.join(*parts)
+        if not fnmatch.fnmatch(rel, FAMILY_G + "/*"):
+            raise SystemExit(f"a stand-in writes outside its experiment only family G's runs of IDTrack, not {rel}")
+        p = self.data_path(rel)
         if os.path.lexists(p):
             raise SystemExit(f"a stand-in would replace {p}")
         os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -643,14 +693,16 @@ def check(names, against=None, out=print):
         ours = {os.path.realpath(p) for n in names for u in exercise_units([n], mode, organisms)
                 for ps in S.outputs(u).values()
                 for p in ps}
-        outcome = _outcome_patterns()
-        for dp, dns, fns in os.walk(os.path.join(data, "experiments")):
-            for f in fns:
-                p = os.path.join(dp, f)
-                rel = os.path.relpath(p, data)
-                if rel in standins or os.path.realpath(p) in ours or not any(fnmatch.fnmatch(rel, q) for q in outcome):
-                    continue
-                problems.append((rel.split(os.sep)[1], rel, "an outcome of IDTrack in the stand-in's data root"))
+        patterns, kept = _outcome_patterns(), _kept()
+        for top in ("experiments", "families"):
+            for dp, dns, fns in os.walk(os.path.join(data, top)):
+                dns[:] = [d for d in dns if not os.path.islink(os.path.join(dp, d))]  # the stores linked whole
+                for f in fns:
+                    p = os.path.join(dp, f)
+                    rel = os.path.relpath(p, data)
+                    if rel in standins or os.path.realpath(p) in ours or not is_outcome(rel, patterns, kept):
+                        continue
+                    problems.append((rel.split(os.sep)[1], rel, "an outcome of IDTrack in the stand-in's data root"))
     for n in names:
         ex = EXERCISES[n]
         if mode == "standin" and EXERCISES[n].asks and not glob.glob(os.path.join(data, STANDINS, n + "*.tsv")):

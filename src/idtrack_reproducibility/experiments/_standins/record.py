@@ -36,6 +36,8 @@ def record(ctx):
                     rows.append((x, "converted" if best else "lost", R, 0, ";".join(sorted(best)),
                                  int(len(best) > 1), ""))
                 base = os.path.join("answers", EX.LABEL, org, f"R{R}_T{T}_{mode}")
-                H.write_tsv_gz(ctx.dst(base + ".tsv.gz"), AN.COLS, rows)
+                with SI.gzip_text(ctx.dst(base + ".tsv.gz")) as fh:
+                    fh.write("\t".join(AN.COLS) + "\n")
+                    fh.writelines("\t".join(map(str, r)) + "\n" for r in rows)
                 SI.write_json(ctx.dst(base + ".json"), organism=org, source=R, target=T, mode=mode, ids=len(rows),
                       route="the record's walk")

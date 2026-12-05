@@ -3,7 +3,9 @@ IDTrack, the files of IDTrack's answers that its summaries read, written from a 
 asks no package, in IDTrack's formats and under the label `standin`, one module per experiment. Each writer takes an
 `exercise.Standin`, reads the exercise's data root (`ctx.path`), writes with `ctx.dst` and leaves an answer empty
 where `ctx.empty(unit)` holds (the second run: units sealed as drawn); `register` sets it as its experiment's."""
+import gzip
 import importlib
+import io
 import json
 import pkgutil
 
@@ -15,6 +17,11 @@ def register(name):
         EX.EXERCISES[name].standin = fn
         return fn
     return put
+
+
+def gzip_text(path):
+    """A compressed text file to write, with no time in its header, so that both passes write the same bytes."""
+    return io.TextIOWrapper(gzip.GzipFile(path, "wb", mtime=0), encoding="utf-8", newline="")
 
 
 def write_json(path, **kw):

@@ -133,8 +133,9 @@ def test_a_split_root_is_the_runs_files_with_the_exercises_outputs_left_out(run,
     assert said[-1].endswith(f"submit --only joins:pairs:{O}")
 
 
-def test_an_exercise_is_built_only_where_it_cannot_reach_the_run(run, tmp_path):
+def test_an_exercise_is_built_only_where_it_cannot_reach_the_run(run, tmp_path, monkeypatch):
     root, use = run
+    monkeypatch.setitem(EX.EXERCISES, "portal", EX.Exercise(asks=("answers",)))  # an experiment without a stand-in
     (tmp_path / "full").mkdir()
     (tmp_path / "full" / "x").write_text("x")
     for kw, said in ((dict(mode="split", root=tmp_path / "full"), "not empty"),
@@ -312,3 +313,32 @@ def test_the_record_standin_is_the_records_walk_with_sealed_lineages_emptied(mad
         assert gzip.open(p, "rt").readline().rstrip("\n").split("\t") == AN.COLS
         for q in ctx.written:
             os.remove(q)
+
+
+def test_a_standin_root_leaves_out_every_labelled_file_and_family_gs_runs_of_idtrack(run, tmp_path, monkeypatch):
+    root, use = run
+    d = root / "data"
+    for rel in ("experiments/joins/homo_sapiens/answers_0.2.0.json", "experiments/record/answers/git-ac7fd58.tsv",
+                "experiments/survey/x/idtrack-0.1.3-258-g7ea4418/a.tsv", "families/g/runs/idtrack/stated/o/run.json",
+                "experiments/record/kept/git-8984615/truths.tsv"):
+        (d / rel).parent.mkdir(parents=True, exist_ok=True)
+        (d / rel).write_text("x\n")
+    for rel in ("experiments/record/GRCh38.116.gtf", "families/g/runs/ensembl_rest/stated/o/run.json"):
+        (d / rel).parent.mkdir(parents=True, exist_ok=True)
+        (d / rel).write_text("x\n")
+    monkeypatch.setattr(EX.EXERCISES["record"], "kept", ("kept/git-8984615/truths.tsv",))
+    EX.build("standin", tmp_path / "a", ["joins", "record"], organisms=[O], out=lambda s: None)
+    a = tmp_path / "a" / "data"
+    assert not any(os.path.lexists(a / rel) for rel in (
+        "experiments/joins/homo_sapiens/answers_0.2.0.json", "experiments/record/answers/git-ac7fd58.tsv",
+        "experiments/survey/x/idtrack-0.1.3-258-g7ea4418/a.tsv", "families/g/runs/idtrack/stated/o/run.json"))
+    assert all(os.path.lexists(a / rel) for rel in (
+        "experiments/record/kept/git-8984615/truths.tsv", "experiments/record/GRCh38.116.gtf",
+        "families/g/runs/ensembl_rest/stated/o/run.json"))
+    use(tmp_path / "a" / "idtrack-repro.toml")
+    EX.standin("record", out=lambda s: None)
+    (a / "families/g/runs/idtrack/stated/o").mkdir(parents=True, exist_ok=True)
+    (a / "families/g/runs/idtrack/stated/o/run.json").write_text("x\n")
+    problems = EX.check(["record"], out=lambda s: None)
+    assert ("g", "families/g/runs/idtrack/stated/o/run.json", "an outcome of IDTrack in the stand-in's data root") \
+        in problems
