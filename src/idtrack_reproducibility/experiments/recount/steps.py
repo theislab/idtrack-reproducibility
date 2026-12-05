@@ -67,9 +67,10 @@ STEPS = [
                   "releases in eight runs of about 1.5 hours instead of one of twelve")),
     Step("classes", _CLI, env=_ENV, what="every aligned read's class under every release: exonic, intronic, antisense, intergenic",
          args=("classes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("assign",),
-         memory_gb=12, hours=4, writes=("assign/*/GRC*/classes/*.parquet", "assign/*/GRC*/classes/*.json"),
-         measured="5k_pbmc_protein_v3_nextgem, 2026-12-05: two minutes per release, 9.0 GB at most (146 million "
-                  "reads; 8 GB ended it); the pilot of 2026-11-30: under a minute per release of pbmc_1k_v3"),
+         memory_gb=51, hours=4, writes=("assign/*/GRC*/classes/*.parquet", "assign/*/GRC*/classes/*.json"),
+         measured="5k_pbmc_protein_v3_nextgem, 2026-12-05: two minutes per release, 9.03 GB at most for 146,592,087 "
+                  "aligned reads (8 GB ended it); scaled to the largest library, pbmc_10k_v3 (550,313,229 aligned "
+                  "reads), with half again as margin: 9.03 x 3.75 x 1.5 = 51 GB"),
     Step("molecules", _CLI, env=_ENV, what="every molecule's genes under every release (two rules), in ranges of barcodes; the cells",
          args=("molecules", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("assign",),
          memory_gb=19, hours=20, writes=("molecules/*/GRC*/exon50/*.parquet", "molecules/*/GRC*/genebody50/*.parquet",
