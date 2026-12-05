@@ -124,7 +124,8 @@ rules = [
 [[area]]
 name = "hunts"
 folders = ["hunts"]
-exclude = ['/logs/', '\.tmp$', '/scratch', '/graphs/']
+# the output of an inputs probe on lists the repository does not publish (the findings keep no count of it)
+exclude = ['/logs/', '\.tmp$', '/scratch', '/graphs/', '^hunts/inputs/outbox/p21_real\.out$']
 rebuild = "run: the hunt's probes on the tree (docs/hunts.md)"
 rules = [
   ['/reproduce/', "run: idtrack-repro hunts reproduce (python -m idtrack_reproducibility.hunts.reproduce) on the tree"],
