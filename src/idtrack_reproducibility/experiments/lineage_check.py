@@ -11,8 +11,11 @@ organism and prints one row per experiment and file:
   reliability of answers use each truth's own unit (the sequence experiment's for the sequence truth), so the rows of
   the record and of the sequence experiment cover them.
 - **The record.** Every gene id that Ensembl's record of `fold.RECORD_RELEASE` names (the gene-level rows of that
-  release's core `stable_id_event`, where the truth holds it), its unit drawn on that record against its unit at the
-  target (both by `fold.lineage_units`).
+  release's core `stable_id_event`), its unit drawn on that record alone against its unit at the target (both by
+  `fold.lineage_units`). Beside it, what the target's table adds to that record: its gene-level events the record of
+  `fold.RECORD_RELEASE` does not hold, those of them filed under a mapping session from a release before it, those
+  that join two different ids, and the ids of those sessions that record does not name; and the record's events the
+  target's table no longer holds.
 
 A unit or a half that moved is counted and its first ids are printed; the command ends with status 1 when anything
 moved. It reads no file an experiment declares sealed (`SEALED`, or a name with `_sealed`), and of the files it reads
@@ -88,6 +91,11 @@ def builders(organism, target):
 
     memo = {}
 
+    def drawn():
+        if "drawn" not in memo:
+            memo["drawn"] = FO.drawn_pairs(organism)
+        return memo["drawn"]
+
     def core():
         if "core" not in memo:
             memo["core"] = H.core_tables(organism, target)
@@ -106,27 +114,26 @@ def builders(organism, target):
     def record():
         from idtrack_reproducibility.experiments.record import history as RH
 
-        _, ev, sessions = core()
-        return RH.Lineages(ev, sessions).find
+        _, ev, _ = core()
+        return RH.Lineages(ev, drawn()).find
 
     def rebuild():
         from idtrack_reproducibility.experiments.rebuild import record as RB
 
-        _, ev, sessions = core()
-        gene = dict(old_id=[e[0] for e in ev], new_id=[e[2] for e in ev], session=[e[4] for e in ev])
-        units = RB.units(gene, sessions)
+        _, ev, _ = core()
+        units = RB.units(dict(old_id=[e[0] for e in ev], new_id=[e[2] for e in ev]), drawn())
         return lambda x: units.get(x, x)
 
     def portal():
         from idtrack_reproducibility.experiments.portal import truth as PT
 
-        _, ev, sessions = core()
-        return PT.Lineages(ev, sessions).unit
+        _, ev, _ = core()
+        return PT.Lineages(ev, drawn()).unit
 
     def tools():
         from idtrack_reproducibility.experiments.tools import record as TR
 
-        found = TR.lineage_units(truth=units().T)  # the sequence experiment's Truth: one read of the record
+        found = TR.lineage_units(organism, truth=units().T)  # the sequence experiment's Truth: one read of the record
         return lambda x: found.get(x, x)
 
     def named():
@@ -159,24 +166,48 @@ def compare(rows, unit_at, named):
 
 
 def drawn_against_target(organism, target, record_release=FO.RECORD_RELEASE):
-    """The counts of the record's check, or None where the truth holds no record of `record_release`."""
+    """The counts of the record's check: every id of the record of `record_release`, its unit drawn on that record
+    alone against its unit at `target`."""
     from idtrack_reproducibility.harness import harness_lib as H
 
-    try:
-        _, ev0, s0 = H.core_tables(organism, record_release)
-    except FileNotFoundError:
-        return None
-    _, ev1, s1 = H.core_tables(organism, target)
-    then = FO.lineage_units((e[0], e[2], H.rel_int(s0[e[4]]["old_release"])) for e in ev0)
-    now = FO.lineage_units((e[0], e[2], H.rel_int(s1[e[4]]["old_release"])) for e in ev1)
+    drawn = FO.drawn_pairs(organism, record_release)
+    _, ev, _ = H.core_tables(organism, target)
+    then = FO.lineage_units([], drawn)
+    now = FO.lineage_units(((e[0], e[2]) for e in ev), drawn)
     rows = [(x, then[x], FO.fold(then[x])) for x in then]
-    return compare(rows, lambda x: now.get(x, x), set(now))
+    return compare(rows, lambda x: now.get(x, x), {x for e in ev for x in (e[0], e[2]) if x})
+
+
+def added(organism, target, record_release=FO.RECORD_RELEASE):
+    """What the target's table adds to the record of `record_release`, in its gene-level events (old id and version,
+    new id and version, session): {added, in_earlier_sessions, joining_two_ids, ids_not_named, gone}. A session is
+    earlier when its old release is before `record_release`; `ids_not_named` are the ids of the added events of
+    earlier sessions that the record does not name; `gone` the record's events the target's table no longer holds.
+    Beside them, what a plain redraw would move: the ids of the record whose lineage, drawn on the target's table
+    alone, has another unit than drawn on the record (`redrawn_unit`), or another half (`redrawn_half`,
+    `redrawn_open_to_sealed`)."""
+    from idtrack_reproducibility.harness import harness_lib as H
+
+    _, ev0, _ = H.core_tables(organism, record_release)
+    _, ev1, s1 = H.core_tables(organism, target)
+    then, now = {e[:5] for e in ev0}, {e[:5] for e in ev1}
+    named = {x for e in ev0 for x in (e[0], e[2]) if x}
+    new = now - then
+    early = [e for e in new if H.rel_int(s1[e[4]]["old_release"]) < record_release]
+    drawn = FO.lineage_units([], [(e[0], e[2]) for e in ev0])
+    pairs = [(e[0], e[2]) for e in ev1]
+    redrawn = FO.lineage_units(pairs, pairs)
+    r = compare([(x, u, FO.fold(u)) for x, u in drawn.items()], lambda x: redrawn.get(x, x), set(redrawn))
+    return dict(added=len(new), in_earlier_sessions=len(early),
+                joining_two_ids=sum(1 for e in early if e[0] and e[2] and e[0] != e[2]),
+                ids_not_named=len({x for e in early for x in (e[0], e[2]) if x} - named), gone=len(then - now),
+                redrawn_unit=r["unit_moved"], redrawn_half=r["half_moved"], redrawn_open_to_sealed=r["open_to_sealed"])
 
 
 def check(organisms, stored, target, out=print):
     """Print the rows of both checks for `organisms`; returns the number of ids whose unit or half moved."""
     out("\t".join(COLUMNS))
-    moved = 0
+    moved, notes = 0, []
     for org in organisms:
         b = builders(org, target)
         made = {}
@@ -199,12 +230,19 @@ def check(organisms, stored, target, out=print):
             label = pat.format(organism=org) + (f" ({len(files)} files)" if len(files) > 1 else "")
             out("\t".join(str(v) for v in [org, exp, label] + [c[k] for k in COLUMNS[3:]]))
         c = drawn_against_target(org, target)
-        if c is None:
-            out(f"# {org}: the truth holds no record of release {FO.RECORD_RELEASE}")
-            continue
         moved += c["unit_moved"] + c["half_moved"]
         out("\t".join(str(v) for v in [org, "(the record)", f"ids of release {FO.RECORD_RELEASE}'s record"]
                       + [c[k] for k in COLUMNS[3:]]))
+        a = added(org, target)
+        notes.append(f"# {org}: release {target}'s table holds {a['added']} gene-level events release "
+                     f"{FO.RECORD_RELEASE}'s does not, {a['in_earlier_sessions']} of them in sessions from a release "
+                     f"before {FO.RECORD_RELEASE}, {a['joining_two_ids']} of those joining two ids, naming "
+                     f"{a['ids_not_named']} ids release {FO.RECORD_RELEASE}'s does not; it no longer holds "
+                     f"{a['gone']} of release {FO.RECORD_RELEASE}'s. Drawn again on release {target}'s table alone, "
+                     f"{a['redrawn_unit']} ids of release {FO.RECORD_RELEASE}'s record would change unit and "
+                     f"{a['redrawn_half']} half ({a['redrawn_open_to_sealed']} from open to sealed)")
+    for n in notes:
+        out(n)
     return moved
 
 

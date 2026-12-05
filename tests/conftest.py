@@ -1,10 +1,12 @@
 """Fixtures: a small invented truth store and data root, so that the tests need neither the real data nor idtrack."""
 import gzip
 import os
+import shutil
 
 import pytest
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments import fold as FO
 
 ORG = "sus_scrofa"
 
@@ -69,6 +71,10 @@ def truth_store(data_root):
         ("ENSSSCG00000000009", 1, "ENSSSCG00000000006", 1, 2, "gene", 0.9),
         ("ENSSSCG00000000002", 1, "ENSSSCG00000000006", 1, 2, "gene", 0.2),
         ("ENSSSCG00000000002", 1, "ENSSSCG00000000002", 2, 2, "transcript", 1.0)])
+    # the record the fold's lineages are drawn on (`fold.RECORD_RELEASE`): here the same history
+    drawn = f"sus_scrofa_core_{FO.RECORD_RELEASE}_1"
+    for table in ("mapping_session", "stable_id_event"):
+        shutil.copyfile(t / "core" / f"{core}.{table}.txt.gz", t / "core" / f"{drawn}.{table}.txt.gz")
     with open(t / "SOURCES.tsv", "w") as fo:
         fo.write("what\turl\tbytes\tmd5\tfetched\n")
         for r in (1, 2, 3):
