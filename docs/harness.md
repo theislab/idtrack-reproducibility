@@ -312,6 +312,10 @@ The `locus` rule judges an answer to an id that Ensembl's history ends (no succe
 | pig | Sscrofa9 (56-66), Sscrofa10.2 (67-89), Sscrofa11.1 (90-) | Sscrofa9 <-> Sscrofa10.2 only (`release-89/assembly_chain/sus_scrofa`, last dumped there); **none** for Sscrofa10.2 <-> Sscrofa11.1 |
 | rhesus | MMUL_1 (48-85), Mmul_8.0.1 (86-97), Mmul_10 (98-) | **none** |
 | cynomolgus | Macaca_fascicularis_5.0 (91-102), 6.0 (103-) | **none** |
+| rat | RGSC3.4 (48-69), Rnor_5.0 (70-79), Rnor_6.0 (80-104), mRatBN7.2 (105-113), GRCr8 (114-) | Rnor_5.0 <-> Rnor_6.0 only (`release-104/assembly_chain/rattus_norvegicus`, last dumped there); **none** to mRatBN7.2 or GRCr8 |
+| zebrafish | ZFISH7 (48-53), Zv8 (54-59), Zv9 (60-79), GRCz10 (80-91), GRCz11 (92-) | every pair of Zv9, GRCz10 and GRCz11, both directions (`release-116/assembly_chain/danio_rerio`) |
+
+Rat and zebrafish are organisms of the [sequence experiment](experiments/sequence.md) (its place instrument reads the same chain files); its other organisms, marmoset, chimpanzee, gorilla, rabbit and mouse lemur, have **none** (no `assembly_chain/<organism>` folder in any release folder).
 
 Where no chain exists the answer stays `undetermined`, with the reason ("no assembly chain from A to B on Ensembl's FTP").
 
