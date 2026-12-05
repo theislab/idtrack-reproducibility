@@ -32,6 +32,7 @@ exp_portal = "/path/to/env/bin/python"  # environments/exp_portal.yml (the Censu
 [jobs]
 runner = "slurm"
 python = "/path/to/env/bin/python"      # this package's environment, which runs the jobs
+min_free_gb = 1000               # the free space (GB) a job needs to start its step (default 1000; 0: no check)
 [jobs.slurm]
 partition = "<partition>"        # IDTRACK_REPRO_SLURM_PARTITION
 qos = "<quality of service>"     # IDTRACK_REPRO_SLURM_QOS
@@ -639,7 +640,7 @@ Inputs read by hand from stored texts, committed with the code and made by no st
 
 ## One experiment alone
 
-`idtrack-repro experiments run portal` (or `submit portal`) runs the steps of one experiment and the steps of other experiments it waits for; `portal:score` names one step, `authority_record:lines:mus_musculus` one organism of it, and `--only` runs the named steps without what they wait for. `submit --dry` prints the `sbatch` line of every job and submits nothing. Each job runs `idtrack-repro experiments run <step> --only`, which runs the step in its environment and writes its stamp when it ends well; jobs are chained with `afterok`, so a job does not run after a failed one, and calling `submit` again submits only what is not current. A job is chained only to the jobs submitted in the same call: `submit` is called again only after the jobs of the earlier call have ended, or a step whose inputs are still being made would be submitted without waiting for them.
+`idtrack-repro experiments run portal` (or `submit portal`) runs the steps of one experiment and the steps of other experiments it waits for; `portal:score` names one step, `authority_record:lines:mus_musculus` one organism of it, and `--only` runs the named steps without what they wait for. `submit --dry` prints the `sbatch` line of every job and submits nothing. Each job first checks the free space of the file system that holds its experiment's folder and stops, before the step starts and so with nothing written and no stamp, where it is under `[jobs] min_free_gb` (GB; default 1000, 0 turns the check off; `src/idtrack_reproducibility/free_space.py`); then it runs `idtrack-repro experiments run <step> --only`, which runs the step in its environment and writes its stamp when it ends well; jobs are chained with `afterok`, so a job does not run after a failed one, and calling `submit` again submits only what is not current. A job is chained only to the jobs submitted in the same call: `submit` is called again only after the jobs of the earlier call have ended, or a step whose inputs are still being made would be submitted without waiting for them.
 
 ## What is stale
 

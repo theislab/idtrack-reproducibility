@@ -387,6 +387,61 @@ def test_submit_dry_prints_a_chain(root, monkeypatch):
     assert "experiments run demo:b --only" in sb[2] and "-t 00:30:00" in sb[2]
 
 
+
+def test_the_free_space_check_stops_under_the_minimum_passes_above_it_and_is_off_at_zero(root):
+    from idtrack_reproducibility import free_space as FS
+
+    def usage(gb):
+        return lambda path: type("U", (), {"total": 10**16, "used": 0, "free": gb * FS.GB})()
+
+    missing = root / "data" / "experiments" / "not_made_yet"
+    with pytest.raises(SystemExit, match=r"stopped before the step started, nothing written: .* 999 GB free, "
+                                         r"under the 1,000 GB that \[jobs\] min_free_gb asks"):
+        FS.check(str(missing), 1000, usage(999))
+    assert FS.check(str(missing), 1000, usage(1001)) == 1001
+    assert FS.check(str(missing), 0, usage(0)) == 0  # 0 turns the check off
+    assert FS.existing(str(missing)) == str(root)  # a folder still to be made: its nearest existing ancestor
+    assert FS.min_free_gb() == FS.DEFAULT_MIN_FREE_GB == 1000
+    cfg = root / "idtrack-repro.toml"
+    for value, ok in (("0", 0), ("250.5", 250.5), ("-1", None), ("true", None), ('"1000"', None)):
+        cfg.write_text(cfg.read_text().split("[jobs]")[0] + f'[jobs]\nname_prefix = "t_"\nmin_free_gb = {value}\n')
+        CFG.reset()
+        if ok is None:
+            with pytest.raises(SystemExit, match="min_free_gb must be"):
+                FS.min_free_gb()
+        else:
+            assert FS.min_free_gb() == ok
+
+
+def test_every_job_checks_the_free_space_before_its_step_and_stops_without_a_stamp(root, monkeypatch):
+    _fixture(root, monkeypatch, _steps())
+    unit = S.units()["demo:a:pig"]
+    line = S.sbatch_line(unit, [], str(root / "logs"))
+    wrap = line[-1]
+    folder = root / "data" / "experiments" / "demo"
+    check = f"-m idtrack_reproducibility.free_space {folder} 1000 && "
+    assert check in wrap and wrap.index(check) < wrap.index("experiments run demo:a:pig --only")
+    assert "free_space" not in " ".join(line[:-1])  # the job's limits are the step's, unchanged
+    # the job stops before its step: run here with a minimum no file system meets, it writes nothing and no stamp
+    cfg = root / "idtrack-repro.toml"
+    cfg.write_text(cfg.read_text() + "min_free_gb = 1e15\n")
+    CFG.reset()
+    wrap = S.sbatch_line(unit, [], str(root / "logs"))[-1]
+    assert wrap.startswith("--wrap=export ")
+    r = subprocess.run(["bash", "-c", wrap[len("--wrap="):]], capture_output=True, text=True)
+    assert r.returncode == 1
+    assert r.stdout == "" and r.stderr.startswith("stopped before the step started, nothing written")
+    assert not (folder / "out").exists() and not (folder / ".stamps").exists()
+    us = S.units()
+    assert S.status(us["demo:a:pig"], us)[0] == "missing"  # not current: the next submission runs it
+    # with the check off, the job is the step's run alone
+    cfg.write_text(cfg.read_text().replace("min_free_gb = 1e15", "min_free_gb = 0"))
+    CFG.reset()
+    wrap = S.sbatch_line(unit, [], str(root / "logs"))[-1]
+    assert "free_space" not in wrap
+    assert wrap.endswith(" -m idtrack_reproducibility.cli experiments run demo:a:pig --only")
+
+
 def test_publish_copies_the_headline_tables_with_provenance(root, monkeypatch):
     _fixture(root, monkeypatch, _steps())
     monkeypatch.setattr(S, "ROOT", str(root / "repo"))
