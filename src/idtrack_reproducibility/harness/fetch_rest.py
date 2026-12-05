@@ -4,18 +4,23 @@ Usage: fetch_rest.py --organism <name> [--n 1500]
 
 The sample: `--n` gene ids that exist in some GTF release but not at the target release (sorted, seeded), and then
 every id named in a `possible_replacement` that is not current, until the chains are closed. POST requests of up to
-200 ids, at most 4 requests per second. Writes `<work>/truth/<organism>/rest/archive_harness.json` and a SOURCES line.
+200 ids, at most 4 requests per second. Writes `<work>/truth/<organism>/rest/archive_harness.json` once, with every
+record, and a SOURCES line (`rawfile`: a stored file is never replaced). Where the file is there, nothing is asked
+when it holds every sampled id; when it lacks some, the command stops before asking anything (a stored file is never
+replaced). A request that fails after its attempts is kept with its error under `rest/archive_harness.json.failed`
+(the next free name, `rawfile.keep`), and the command stops without writing the records.
 """
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import random
-import sys
 import time
 import urllib.error
 import urllib.request
 
+from idtrack_reproducibility import rawfile as RF
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.harness.make_queries import SEED, Truth
 
@@ -27,7 +32,8 @@ def post(ids, tries=6):
     for i in range(tries):
         try:
             req = urllib.request.Request(REST, data=json.dumps({"id": ids}).encode(),
-                                         headers={"Content-Type": "application/json", "Accept": "application/json"})
+                                         headers={"Content-Type": "application/json", "Accept": "application/json",
+                                                  "User-Agent": "python-urllib"})
             with urllib.request.urlopen(req, timeout=300) as r:
                 return json.loads(r.read().decode())
         except urllib.error.HTTPError as e:
@@ -37,6 +43,48 @@ def post(ids, tries=6):
             err = repr(e)
             time.sleep(5 * (i + 1))
     raise RuntimeError(err)
+
+
+def fetch(org, ids, cur, ask=post):
+    """The records of `ids` and of their `possible_replacement` chains (ids of `cur` excluded), written once as
+    `rest/archive_harness.json`; returns its path."""
+    path = os.path.join(H.truth_dir(org), "rest", "archive_harness.json")
+    if os.path.exists(path):
+        with open(path) as fh:
+            held = json.load(fh)
+        lacking = [x for x in ids if x not in held]
+        if lacking:
+            raise RF.Taken(f"{path} holds {len(held)} records and lacks {len(lacking)} of the {len(ids)} sampled ids "
+                           f"(e.g. {lacking[0]}): a stored file is never replaced; nothing asked")
+        print(org, len(held), "records held; nothing asked")
+        return path
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    arch = {}
+    todo = list(ids)
+    while todo:
+        for i in range(0, len(todo), 200):
+            batch = todo[i:i + 200]
+            try:
+                ans = ask(batch)
+            except RuntimeError as e:
+                kept = RF.write_kept(path + ".failed", f"POST {REST} ({len(batch)} ids from {batch[0]}): {e}\n".encode())
+                raise SystemExit(f"{org}: REST did not answer ({e}); kept as {kept}; nothing written") from None
+            got = {r["id"]: r for r in ans if isinstance(r, dict) and "id" in r}
+            for x in batch:
+                arch[x] = got.get(x, {"_error": "no record"})
+            time.sleep(0.3)
+        nxt = set()
+        for r in arch.values():
+            for p in r.get("possible_replacement") or []:
+                if p["stable_id"] not in arch and p["stable_id"] not in cur:
+                    nxt.add(p["stable_id"])
+        todo = sorted(nxt)
+    data = json.dumps(arch, sort_keys=True).encode()
+    RF.write_new(path, data)
+    H.add_source(org, "rest/archive_harness.json", f"{REST} (POST; {len(ids)} sampled ids and their chains)",
+                 len(data), hashlib.md5(data).hexdigest(), datetime.datetime.now().isoformat(timespec="seconds"))
+    print(org, len(arch), "records")
+    return path
 
 
 def main():
@@ -49,30 +97,7 @@ def main():
     cur = set(tr.genes[T])
     pop = sorted(g for g in tr.present if g not in cur)
     ids = sorted(random.Random(f"{SEED}:{org}:rest").sample(pop, min(a.n, len(pop))))
-    d = os.path.join(H.truth_dir(org), "rest")
-    os.makedirs(d, exist_ok=True)
-    path = os.path.join(d, "archive_harness.json")
-    arch = json.load(open(path)) if os.path.exists(path) else {}
-    todo = [x for x in ids if x not in arch]
-    while todo:
-        for i in range(0, len(todo), 200):
-            batch = todo[i:i + 200]
-            ans = post(batch)
-            got = {r["id"]: r for r in ans if isinstance(r, dict) and "id" in r}
-            for x in batch:
-                arch[x] = got.get(x, {"_error": "no record"})
-            time.sleep(0.3)
-        json.dump(arch, open(path + ".tmp", "w"), sort_keys=True)
-        os.replace(path + ".tmp", path)
-        nxt = set()
-        for r in arch.values():
-            for p in r.get("possible_replacement") or []:
-                if p["stable_id"] not in arch and p["stable_id"] not in cur:
-                    nxt.add(p["stable_id"])
-        todo = sorted(nxt)
-    H.add_source(org, "rest/archive_harness.json", f"{REST} (POST; {len(ids)} sampled ids and their chains)",
-                 os.path.getsize(path), "-", datetime.datetime.now().isoformat(timespec="seconds"))
-    print(org, len(arch), "records")
+    fetch(org, ids, cur)
 
 
 if __name__ == "__main__":

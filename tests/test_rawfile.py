@@ -456,3 +456,61 @@ def test_a_step_that_reaches_its_writer_with_a_stored_response_fails_and_leaves_
     after = os.stat(dest)
     assert open(dest, "rb").read() == b"the stored response"
     assert (after.st_mtime_ns, after.st_ino) == (before.st_mtime_ns, before.st_ino)
+
+
+def _records(ids):
+    return [{"id": x, "release": "100", "possible_replacement": [{"stable_id": "B" + x[1:]}] if x.startswith("A") else []}
+            for x in ids]
+
+
+def test_the_rest_records_are_written_once_and_never_replaced(data_root, monkeypatch):
+    import json
+
+    from idtrack_reproducibility.families.astar import fetch_rest as AR
+    from idtrack_reproducibility.harness import fetch_rest as HR
+    from idtrack_reproducibility.harness import harness_lib as H
+
+    monkeypatch.setattr(HR.time, "sleep", lambda s: None)
+    monkeypatch.setattr(AR.time, "sleep", lambda s: None)
+    asked = []
+
+    def post(batch):
+        asked.append(list(batch))
+        return _records(batch)
+
+    # the harness's sample: the records of the ids and of their chains, written once
+    path = HR.fetch("sus_scrofa", ["A1", "C2"], cur=set(), ask=post)
+    rec = json.load(open(path))
+    assert sorted(rec) == ["A1", "B1", "C2"] and asked == [["A1", "C2"], ["B1"]]
+    src = open(os.path.join(H.truth_dir("sus_scrofa"), "SOURCES.tsv")).read()
+    assert "rest/archive_harness.json" in src
+    before = open(path, "rb").read()
+    # held whole: nothing asked
+    assert HR.fetch("sus_scrofa", ["A1"], cur=set(), ask=post) == path and len(asked) == 2
+    # an id the file lacks: the command stops before asking, the file as it was
+    with pytest.raises(rawfile.Taken, match="lacks 1 of the 2"):
+        HR.fetch("sus_scrofa", ["A1", "D3"], cur=set(), ask=post)
+    assert len(asked) == 2 and open(path, "rb").read() == before
+
+    # A*'s records; a request that fails is kept with its error and nothing is written
+    def down(where, payload=None):
+        raise RuntimeError("503 b'unavailable'")
+
+    with pytest.raises(SystemExit, match="kept as"):
+        AR.fetch("mus_musculus", {"A7"}, ask=down)
+    d = os.path.join(H.truth_dir("mus_musculus"), "rest")
+    assert sorted(os.listdir(d)) == ["archive_astar.json.failed"]
+    assert "503" in open(os.path.join(d, "archive_astar.json.failed")).read()
+    with pytest.raises(SystemExit):
+        AR.fetch("mus_musculus", {"A7"}, ask=down)
+    assert sorted(os.listdir(d)) == ["archive_astar.json.failed", "archive_astar.json.failed.2"]
+
+    def call(where, payload=None):
+        return {"releases": [116]} if where == "/info/data" else _records(payload["id"])
+
+    p = AR.fetch("mus_musculus", {"A7", "C8"}, ask=call)
+    rec = json.load(open(p))
+    assert sorted(rec) == ["A7", "B7", "C8", "_meta"] and rec["_meta"]["releases"] == [[116]]
+    with pytest.raises(rawfile.Taken):
+        AR.fetch("mus_musculus", {"A9"}, ask=call)
+    assert json.load(open(p)) == rec

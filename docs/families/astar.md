@@ -174,7 +174,7 @@ python -m idtrack_reproducibility.families.causes --organism <o> --scored <famil
 python -m idtrack_reproducibility.families.astar.limitations_astar <tree> [--out <tsv>]
 ```
 
-The truth's own fetches for A* (beyond the harness's): `python -m idtrack_reproducibility.families.astar.fetch_core_genes` (the core gene tables of human 48 to 51 and cynomolgus 112), `... astar.fetch_rest <o> [--selection <name>]` (REST, at most 2 requests per second, resumable) and `... astar.rest_from_core <o> --ids <file>` (the release-116 core's reading for ids REST did not answer). A* was run on `d4c2dda`; `71690ab` is answer-identical to it on every harness line ([F0's check](f0.md#the-check-against-the-harnesss-scorer)) and was not run on A*.
+The truth's own fetches for A* (beyond the harness's): `python -m idtrack_reproducibility.families.astar.fetch_core_genes` (the core gene tables of human 48 to 51 and cynomolgus 112), `... astar.fetch_rest <o> [--ids <file>]` (REST, at most 2 requests per second; the records are written once, and a stored record file is never replaced: where it lacks ids, the command stops before asking; a request that fails is kept with its error as `rest/archive_astar.json.failed`) and `... astar.rest_from_core <o> --ids <file>` (the release-116 core's reading for ids REST did not answer). A* was run on `d4c2dda`; `71690ab` is answer-identical to it on every harness line ([F0's check](f0.md#the-check-against-the-harnesss-scorer)) and was not run on A*.
 
 ## Results
 
@@ -337,7 +337,7 @@ The copies apart before release 82 (`L-copies-before-82`) are measured by family
 
 From an empty data root, with the configuration naming the trees and their graphs:
 
-1. **Fetch the truth** as the harness does ([F0's steps](f0.md#reproducing-from-scratch): GTFs, core history tables, BioMart tables, chains, assembly exceptions, the GRC's alignments, core places), then A*'s own: `python -m idtrack_reproducibility.families.astar.fetch_core_genes`; after the selection, `... astar.fetch_rest <o> --selection <o>.r3` and, for ids REST does not answer, `... astar.rest_from_core <o> --ids <file>`.
+1. **Fetch the truth** as the harness does ([F0's steps](f0.md#reproducing-from-scratch): GTFs, core history tables, BioMart tables, chains, assembly exceptions, the GRC's alignments, core places), then A*'s own: `python -m idtrack_reproducibility.families.astar.fetch_core_genes`; after the selection, `... astar.fetch_rest <o>` and, for ids REST does not answer, `... astar.rest_from_core <o> --ids <file>`.
 2. **Select**: `python -m idtrack_reproducibility.families.astar.selection <o> --name <o>.r3` (the current code's patterns are those of `r3`; the fixed ids come with the package).
 3. **Publish the sets**: `... astar.gen <o> --set v1 --selection <o>.r3` and `... astar.gen_tx <o> --set tx1 --selection <o>.r3`. The published sets were made in steps (the first selection, then `hunt1` for the ids `r3` added, and the revision sets of the table above); the current generator writes the truth of all their corrections, so a rebuild is compared with the published sets' latest lines (`lines.load`) and any difference is published as a revision set, never by rewriting a set.
 4. **Run and score** on `d4c2dda`: the two runner commands of [Running it](#running-it) (`runs/d4c2dda/<o>` with the gene sets, `runs/d4c2dda_tx/<o>` with the transcript sets).
