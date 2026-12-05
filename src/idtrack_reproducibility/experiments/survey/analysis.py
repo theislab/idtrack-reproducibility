@@ -879,7 +879,7 @@ def part_pairs(dated, key_series):
         per_pair.append(dict(stratum=stratum, a=a["key"], b=b["key"], a_band=list(a["band"]), b_band=list(b["band"]),
                              distance=B.distance(a["band"], b["band"]),
                              a_series=sa[:5], b_series=sb[:5],
-                             fold="sealed" if any(FO.fold(x) == "sealed" for x in sa + sb) else "open", counts=c))
+                             fold=FO.of_units(sa + sb), counts=c))
         for k, v in ex.items():
             if len(examples[k]) < 10:
                 examples[k].extend(v[:2])

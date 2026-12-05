@@ -754,7 +754,12 @@ def sbatch_line(unit, after_ids, log_dir, force=False):
 
 
 def cmd_submit(targets, only=False, force=False, dry=False, out=print):
-    """Each unit that is not current as a Slurm job, after the jobs of the units it waits for (`afterok`)."""
+    """Each unit that is not current as a Slurm job, after the jobs of the units it waits for (`afterok`). A run of
+    record refuses an exercise of the fold (`fold.record_problems`)."""
+    from idtrack_reproducibility.experiments import fold as FO
+    refused = FO.record_problems()
+    if refused:
+        raise SystemExit("; ".join(refused))
     sel = select(targets, only)
     us = select(targets) if only else sel
     memo, ids, n = {}, {}, 0
@@ -1026,8 +1031,13 @@ def cmd_publish(names, out=print, sealed=False):
     `results/experiments/sealed/<name>/` the same way, and the opening is appended to the fold's dated log
     (`results/experiments/fold_log.tsv`: an `opened` row per experiment with when, IDTrack's version and the number of
     files, after the `declared` rows written before any result). It is done once per version of IDTrack: an experiment
-    the log already records as opened for this version is refused."""
+    the log already records as opened for this version is refused. Nothing is published from a data root made for an
+    exercise of the fold (`fold.exercise`)."""
     import csv
+
+    from idtrack_reproducibility.experiments import fold as FO
+    if FO.exercise():
+        raise SystemExit(f"the data root is made for the fold's exercise {FO.exercise()!r}: nothing of it is published")
     names = names or experiment_names()
     us = units()
     memo = {}

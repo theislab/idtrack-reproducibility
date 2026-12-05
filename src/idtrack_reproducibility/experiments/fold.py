@@ -11,10 +11,20 @@ count read on the sealed half leaves them out (`seen`).
 
 A unit that is a lineage (the smallest gene id of the ids that Ensembl's gene-level events join) is drawn on Ensembl's
 record as it stood when the fold was drawn, release `RECORD_RELEASE` (docs/fold.md, "The lineages as drawn"): every
-lineage unit goes through `lineage_units`."""
+lineage unit goes through `lineage_units`.
+
+The exercises of the sealed half's code (docs/fold.md, "Which half each stated number reads", 11): the setting
+`[fold] exercise` of the configuration runs the steps in a data root of their own, which holds the marker file
+`FOLD_EXERCISE` naming the same exercise (`exercise`); a run of record (`[data] of_record`) refuses both
+(`record_problems`). With `standin` the fold is as drawn and IDTrack's answers are
+stood in for by a route that asks no package (`experiments/exercise.py`). With `split` a unit of the sealed half is
+`WITHHELD`, in no half of any summary (`halves`), and the open half is split again by `EXERCISE_SALT` into the two
+halves the code reads, so that no answer of IDTrack on a sealed unit reaches a file that is read."""
+import atexit
 import csv
 import hashlib
 import os
+import sys
 
 SALT = "idtrack-fold-2026-11-30:"
 RECORD_RELEASE = 115
@@ -27,9 +37,76 @@ SEEN_WHAT = ("answer", "truth", "another truth", "records")
 judges the same gene under its own unit; other records of the gene (neither an answer of IDTrack nor a truth)."""
 
 
-def fold(unit, salt=SALT):
-    """`sealed` or `open` of a unit."""
+EXERCISES = ("standin", "split")
+EXERCISE_SALT = "idtrack-fold-exercise-2026-12-05:"
+"""The second salt of the exercise `split`: it splits the open half into the two halves the code reads."""
+WITHHELD = "withheld"
+"""The half of a sealed unit in the exercise `split`: in no half of any summary."""
+MARKER = "FOLD_EXERCISE"
+"""The file of a data root made for an exercise; it holds the exercise's name."""
+_EXERCISE = {}
+
+
+def exercise():
+    """The exercise of the configuration (`[fold] exercise`): `standin`, `split`, or empty for the fold as drawn. An
+    exercise runs only in a data root whose marker file (`MARKER`) names it, so that no setting reaches a data root
+    that was not made for it."""
+    from idtrack_reproducibility import config as CFG
+
+    cfg = CFG.get()
+    if _EXERCISE.get("config") is not cfg:
+        mode = getattr(cfg, "raw", {}).get("fold", {}).get("exercise", "")
+        refused = record_problems(cfg)
+        if refused:
+            raise SystemExit("; ".join(refused))
+        if mode:
+            if mode not in EXERCISES:
+                raise SystemExit(f"[fold] exercise must be one of {', '.join(EXERCISES)}, not {mode!r}")
+            marker = os.path.join(cfg.root, MARKER)
+            named = open(marker).read().strip() if os.path.isfile(marker) else None
+            if named != mode:
+                raise SystemExit(f"[fold] exercise = {mode!r} runs only in a data root made for it: {marker} "
+                                 f"{'names ' + repr(named) if named is not None else 'does not exist'}")
+        _EXERCISE.update(config=cfg, mode=mode)
+    return _EXERCISE["mode"]
+
+
+def record_problems(cfg=None):
+    """What a run of record refuses (`[data] of_record = true` in its configuration: the run whose outputs the paper's
+    numbers read): the setting `[fold] exercise`, and the marker of an exercise in its data root. Empty for any other
+    run."""
+    from idtrack_reproducibility import config as CFG
+
+    cfg = cfg or CFG.get()
+    raw = getattr(cfg, "raw", {})
+    if not raw.get("data", {}).get("of_record"):
+        return []
+    out = []
+    if "exercise" in raw.get("fold", {}):
+        out.append(f"a run of record has no [fold] exercise ({cfg.path})")
+    if os.path.exists(os.path.join(cfg.root, MARKER)):
+        out.append(f"a run of record's data root holds no {MARKER} ({cfg.root})")
+    return out
+
+
+def _hash_half(salt, unit):
     return "sealed" if int(hashlib.sha256((salt + unit).encode()).hexdigest()[:8], 16) % 2 == 1 else "open"
+
+
+def drawn(unit):
+    """The half of a unit as the fold was drawn, whatever the exercise."""
+    return _hash_half(SALT, unit)
+
+
+def fold(unit, salt=SALT):
+    """`sealed` or `open` of a unit; in the exercise `split`, `WITHHELD` for a sealed unit and, for an open unit, its
+    half by `EXERCISE_SALT`."""
+    half = _hash_half(salt, unit)
+    if exercise() != "split":
+        return half
+    if salt != SALT:
+        raise ValueError("the exercise `split` knows the fold's own salt only")
+    return WITHHELD if half == "sealed" else _hash_half(EXERCISE_SALT, unit)
 
 
 def fold_or_none(unit):
@@ -105,6 +182,15 @@ def lineage_units(events, record_release=RECORD_RELEASE):
 
 HALVES = ("open", "sealed", "both")
 """The halves every summary of IDTrack's routes is written for: the open half, the sealed half and both together."""
+LABELS = HALVES + (WITHHELD,)
+"""Every half a row may carry: `HALVES` and, in the exercise `split`, `WITHHELD`."""
+
+
+def of_units(units):
+    """The half of a group of units (a pair, the series of one list): `WITHHELD` where any member is, else sealed where
+    any member is, else open."""
+    got = {fold(u) for u in units}
+    return WITHHELD if WITHHELD in got else "sealed" if "sealed" in got else "open"
 
 
 def developed_on(organism):
@@ -126,11 +212,17 @@ def halves(rows, experiment, unit_of, half_of=None):
     """[(half, its rows, units left out)] for `HALVES`: the open half; the sealed half without the units of
     `experiment` on the list of what was seen (`seen`); both, the open half and that sealed half together. `unit_of`
     gives a row's unit, `half_of` its half (default: `fold` of its unit). The units left out are counted, and every
-    summary says how many."""
+    summary says how many. In the exercise `split` a row whose half is `WITHHELD`, or whose unit is sealed as the fold
+    was drawn, lies in no half, whatever half `half_of` gives it; the number of such units is printed, never
+    written."""
     gone = seen(experiment)
     half_of = half_of or (lambda r: fold(unit_of(r)))
+    split = exercise() == "split"
     open_, sealed, left = [], [], set()
     for r in rows:
+        if split and (half_of(r) == WITHHELD or _drawn_sealed(unit_of(r))):
+            _withheld(experiment, unit_of(r))
+            continue
         if half_of(r) == "open":
             open_.append(r)
         elif unit_of(r) in gone:
@@ -138,6 +230,21 @@ def halves(rows, experiment, unit_of, half_of=None):
         else:
             sealed.append(r)
     return [("open", open_, 0), ("sealed", sealed, len(left)), ("both", open_ + sealed, len(left))]
+
+
+_WITHHELD = {}
+
+
+def _drawn_sealed(unit):
+    """Whether a row's unit (a string or a number; none for a row without one) is sealed as the fold was drawn."""
+    return unit is not None and unit == unit and str(unit) != "" and drawn(str(unit)) == "sealed"
+
+
+def _withheld(experiment, unit):
+    if not _WITHHELD:
+        atexit.register(lambda: [print(f"the exercise split: {len(us)} sealed units of {e} in no half",
+                                       file=sys.stderr) for e, us in sorted(_WITHHELD.items())])
+    _WITHHELD.setdefault(experiment, set()).add(unit)
 
 
 def judged_units(rows, unit_of):

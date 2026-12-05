@@ -61,7 +61,7 @@ def uses_idtrack(row):
 
 
 def held(row):
-    return row.get("fold") in FO.HALVES and FO.held_out(row["fold"], ORGANISM)
+    return row.get("fold") in FO.LABELS and FO.held_out(row["fold"], ORGANISM)
 
 
 def write_halves(path, rows, uses=uses_idtrack, cols=None):

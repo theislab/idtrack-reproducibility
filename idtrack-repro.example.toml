@@ -4,6 +4,7 @@
 [data]
 # The data root: every location below defaults to a folder of it (docs/data.md, "Layout").
 root = "data"
+# of_record = true  # the run whose outputs the paper's numbers read: it refuses an exercise of the fold (docs/fold.md)
 # truth = "data/truth"
 # harness = "data/harness"
 # families = "data/families"

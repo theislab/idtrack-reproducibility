@@ -76,13 +76,16 @@ class Table:
 
 def _half(unit, stored, counts):
     """The half of a row, computed from its unit: `open`, or `sealed` where either the unit or the stored column says
-    so, or `none` where the row has no unit."""
+    so, or `none` where the row has no unit (in the exercise `split`, `withheld` where the fold says so)."""
     if not unit:
         counts["no_unit"] += 1
         return "none"
     half = FO.fold(unit)
     if stored and stored != half:
         counts["fold_disagrees"] += 1
+    if half == FO.WITHHELD:
+        counts[half] += 1
+        return half
     if half == "sealed" or stored == "sealed":
         counts["sealed"] += 1
         return "sealed"

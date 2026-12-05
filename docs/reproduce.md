@@ -16,6 +16,7 @@ Everything large lives in the data root ([data](data.md)), under its location `e
 [data]
 root = "/path/to/data"           # the experiments write <root>/experiments/
 truth = "/path/to/truth"         # the benchmarks' truth (Ensembl's tables), read by several experiments
+of_record = true                 # the run whose outputs the paper's numbers read (below)
 
 [experiments]
 graphs = "/path/to/graphs"       # IDTrack's graphs at the target release (default <experiments>/idtrack/graphs)
@@ -37,7 +38,7 @@ partition = "<partition>"        # IDTRACK_REPRO_SLURM_PARTITION
 qos = "<quality of service>"     # IDTRACK_REPRO_SLURM_QOS
 ```
 
-Each setting has its variable (`IDTRACK_REPRO_EXPERIMENT_GRAPHS`, `IDTRACK_REPRO_IDTRACK_SOURCE`, `IDTRACK_REPRO_RSCRIPT`, `IDTRACK_REPRO_PYTHON_<ENV>`). The repository's example configuration, `idtrack-repro.example.toml`, holds both sections with every setting named. `[experiments] label` names IDTrack's version in the outputs where it should not be the installed package's (unset, it is the `idtrack` environment's version). The environments are built from the repository's files:
+Each setting has its variable (`IDTRACK_REPRO_EXPERIMENT_GRAPHS`, `IDTRACK_REPRO_IDTRACK_SOURCE`, `IDTRACK_REPRO_RSCRIPT`, `IDTRACK_REPRO_PYTHON_<ENV>`). The repository's example configuration, `idtrack-repro.example.toml`, holds both sections with every setting named. `[experiments] label` names IDTrack's version in the outputs where it should not be the installed package's (unset, it is the `idtrack` environment's version). The environments are built from the repository's files: `[data] of_record = true` declares the run of record, the one whose outputs the paper's numbers read: it never runs an exercise of the fold ([fold.md](fold.md#the-exercises-of-the-sealed-code)), and `idtrack-repro check` and `experiments submit` refuse a configuration of record that holds `[fold] exercise` or a data root of record that holds the marker `FOLD_EXERCISE`.
 
 | environment | made by | runs |
 | --- | --- | --- |

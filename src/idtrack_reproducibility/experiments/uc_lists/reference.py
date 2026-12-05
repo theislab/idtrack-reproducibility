@@ -21,6 +21,7 @@ import collections
 import os
 import re
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.uc_lists import design as D
 from idtrack_reproducibility.experiments.uc_lists.tables import FIRST, LAST, Tables
 
@@ -160,7 +161,7 @@ def build():
             deposits.append(dict(
                 content=content, input="deposit", organism=org, series=" ".join(series), lists=len(members),
                 paths=" ".join(m["path"] for m in members[:3]) + (" ..." if len(members) > 3 else ""),
-                fold="sealed" if any(D.fold_of(s) == "sealed" for s in series) else "open",
+                fold=FO.of_units(series),
                 rows=len(tokens), distinct=len(distinct), best_share=round(scored[0][0], 6) if scored else 0,
                 candidates_at_min=len(ok), reference=chosen or "", reference_series=lib[chosen]["series"] if chosen else "",
                 reference_rows=len(lib_syms[chosen]) if chosen else "", mode=mode,

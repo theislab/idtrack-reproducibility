@@ -22,7 +22,9 @@ Fails (exit 1) on any of:
 - style: a family, set, stratum or result file name outside the naming rules (docs/adding.md, "Names");
 - experiments: an experiment package without `steps.py`, a step that waits for one no experiment declares or a cycle
   of steps, a document whose generated table of steps differs from the declarations (docs/reproduce.md), a file of
-  `results/experiments/` without its provenance row or edited after it was published.
+  `results/experiments/` without its provenance row or edited after it was published; for a run of record
+  (`[data] of_record = true`), an exercise of the fold in its configuration or the marker of one in its data root
+  (docs/fold.md).
 
 Without the data root (e.g. in CI) the data checks are reported as skipped, never as passed.
 """
@@ -210,9 +212,10 @@ def check_manifests(problems, skipped, full):
 
 
 def check_experiments(problems):
-    from .experiments import spine
+    from .experiments import fold, spine
     spine.check_declarations(problems)
     spine.check_published(problems)
+    problems.extend(("experiments", "configuration", p) for p in fold.record_problems())
 
 
 def main(argv=None):

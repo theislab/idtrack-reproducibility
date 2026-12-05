@@ -121,7 +121,7 @@ def build(path=None):
             rel = KT.release_at(u["date"], dates) if u["date"] else P.TARGET
             row = (pmid, s, "|".join(sorted(u["positions"])), u["n"], u["date"], u["date"][:4], rel, u["added"],
                    "|".join(sorted(u["traits"])), k, int(k != "approved"), fold, part,
-                   int(fold == "sealed" or part != "through_2020"))
+                   int(FO.held_out(fold) or part != "through_2020"))
             fh.write("\t".join(map(str, row)) + "\n")
             pp = papers[pmid]
             pp["strings"].append(s)
