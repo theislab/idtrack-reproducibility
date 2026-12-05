@@ -1,7 +1,7 @@
 """The routes: for every row of the earlier table, the rows of the later table that each route names.
 
     python -m idtrack_reproducibility.experiments.expression_twice.routes [--tables]
-        [--idtrack --graph <graph file> --idtrack-python <python> --idtrack-path <checkout>]
+        [--idtrack --graph <graph file> --idtrack-python <python> --idtrack-path <checkout> --label <label>]
 
 The routes (docs/experiments/expression_twice.md, "Routes"):
 
@@ -21,9 +21,9 @@ The routes (docs/experiments/expression_twice.md, "Routes"):
   later one's) with recorded links only and with inferred links (`idtrack_answers.py`, in IDTrack's environment).
 
 `--tables` makes the first five (they do not depend on IDTrack) into `routes/<route>.tsv`, `--record` the two walks of
-Ensembl's record (they read the truth store's history and gene tables); `--idtrack` asks IDTrack
-and writes `routes/idtrack-<version>/<route>.tsv`. Each file: `old_row`, `rows` (the later table's rows, `;`-joined),
-`ids` (the genes named), `outside` (genes named that the later table lacks).
+Ensembl's record (they read the truth store's history and gene tables); `--idtrack` asks IDTrack and writes
+`routes/idtrack-<label>/<route>.tsv` (`--label`: the run's version label of IDTrack). Each file: `old_row`, `rows` (the
+later table's rows, `;`-joined), `ids` (the genes named), `outside` (genes named that the later table lacks).
 """
 import argparse
 import json
@@ -197,31 +197,35 @@ def record(old, new):
     write(out("walk_tiers.tsv"), old, ans, tier=tiers)
 
 
-def idtrack(old, new, graph, python, path):
+def idtrack(old, new, graph, python, path, label):
     folder = out("idtrack_queries")
     os.makedirs(folder, exist_ok=True)
     q = pd.DataFrame({"old_row": old["row"], "query": old["gene"].str.replace("_PAR_Y", "", regex=False)})
     q.to_csv(os.path.join(folder, "queries.tsv"), sep="\t", index=False)
     env = dict(os.environ, PYTHONPATH=path, PYTHONDONTWRITEBYTECODE="1", IDTRACK_ENSEMBL_ACCESS="https")
     a, b = sources.RELEASES[sources.OLD]["ensembl"], sources.RELEASES[sources.NEW]["ensembl"]
-    subprocess.run([python, os.path.join(HERE, "idtrack_answers.py"), graph, folder, str(a), str(b)], check=True,
-                   env=env)
+    subprocess.run([python, os.path.join(HERE, "idtrack_answers.py"), graph, folder, str(a), str(b), label],
+                   check=True, env=env)
+    read_answers(old, new, folder, label)
+
+
+def read_answers(old, new, folder, label):
+    """`routes/idtrack-<label>/<route>.tsv` from the helper's answers under `idtrack_queries/idtrack-<label>/`: the
+    answers of the run's label only, never another label's folder that lies beside."""
     # The later table writes the copy on X of a pseudo-autosomal gene under its id, the copy on Y with `_PAR_Y`; an
     # answer for an earlier row on Y names the later row on Y.
     by_id = by_key(new, "id")
     par_y = set(old.loc[old["gene"].str.endswith("_PAR_Y"), "row"])
-    for sub in sorted(os.listdir(folder)):
-        if not sub.startswith("idtrack-"):
-            continue
-        for route in ("idtrack_strict", "idtrack"):
-            t = pd.read_csv(os.path.join(folder, sub, f"{route}.tsv"), sep="\t", dtype=str, keep_default_na=False)
-            ans = {}
-            for r, best in zip(t["old_row"].astype(int), t["best"]):
-                ids = [x for x in best.split(";") if x]
-                rows, outside = to_rows(r, ids, by_id, par_y)
-                ans[r] = (rows, ids, outside)
-            write(out(sub, f"{route}.tsv"), old, ans)
-            t.to_csv(out(sub, f"{route}_raw.tsv"), sep="\t", index=False)
+    sub = f"idtrack-{label}"
+    for route in ("idtrack_strict", "idtrack"):
+        t = pd.read_csv(os.path.join(folder, sub, f"{route}.tsv"), sep="\t", dtype=str, keep_default_na=False)
+        ans = {}
+        for r, best in zip(t["old_row"].astype(int), t["best"]):
+            ids = [x for x in best.split(";") if x]
+            rows, outside = to_rows(r, ids, by_id, par_y)
+            ans[r] = (rows, ids, outside)
+        write(out(sub, f"{route}.tsv"), old, ans)
+        t.to_csv(out(sub, f"{route}_raw.tsv"), sep="\t", index=False)
 
 
 def main(argv=None):
@@ -232,6 +236,7 @@ def main(argv=None):
     ap.add_argument("--graph")
     ap.add_argument("--idtrack-python")
     ap.add_argument("--idtrack-path", default="")
+    ap.add_argument("--label", help="the run's version label of IDTrack, which names the answers' folders")
     ap.add_argument("--rscript", default="", help="Rscript of an R with HGNChelper (without it, no `upd` route)")
     a = ap.parse_args(argv)
     old, new = F.load_genes(sources.OLD), F.load_genes(sources.NEW)
@@ -241,7 +246,9 @@ def main(argv=None):
     if a.record:
         record(old, new)
     if a.idtrack:
-        idtrack(old, new, a.graph, a.idtrack_python, a.idtrack_path)
+        if not a.label:
+            ap.error("--idtrack needs --label")
+        idtrack(old, new, a.graph, a.idtrack_python, a.idtrack_path, a.label)
     return 0
 
 
