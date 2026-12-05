@@ -683,3 +683,33 @@ def test_the_two_evaluations_do_not_make_the_exon_tables_at_once():
     from idtrack_reproducibility.experiments.sequence import steps as SS
     by = {s.name: s for s in SS.STEPS}
     assert "evaluate" in by["evaluate_ensembl"].after
+
+
+def test_an_undetermined_answer_of_several_genes_is_judged_as_several(tmp_path, monkeypatch):
+    """The harness's outcomes join an answer's genes with a comma (`scorer._row`): each is judged a gene of its own."""
+    import json
+
+    import pandas as pd
+
+    from idtrack_reproducibility.families import scorer as FS
+
+    got = FS._row(dict(view="v"), {}, "undetermined", "", ["ENSG00000000002.3", "ENSG00000000001"], 0, 0)["got"]
+    assert SC.answer_genes(got) == ["ENSG00000000001", "ENSG00000000002"]
+    out = tmp_path / "outcomes"
+    out.mkdir()
+    q = json.dumps({"id": "ENSG00000000009.1", "to_release": SC.P.TARGET, "from_release": 90})
+    pd.DataFrame(dict(qid=["q1"], kind=["retired"], outcome=["undetermined"], reason=["tie"], got=[got], query=[q],
+                      view=["v"])).to_parquet(out / "part.parquet")
+
+    class Pr:
+        seq = {("ENSG00000000009", 99, SC.P.TARGET): dict(roles="retired", fold="open", **{"class": "one"})}
+
+        def region(self, g, L):
+            return "primary"
+
+    seen = []
+    monkeypatch.setattr(SC, "verdict_of_set", lambda pr, g, L, T, genes: (seen.append(genes) or ("several", [])))
+    monkeypatch.setattr(SC, "scores_dir", lambda org: str(tmp_path / "scores"))
+    rows = SC.undetermined(Pr(), "homo_sapiens", str(tmp_path))
+    assert seen == [["ENSG00000000001", "ENSG00000000002"]]
+    assert rows[0]["got"] == "ENSG00000000001;ENSG00000000002"

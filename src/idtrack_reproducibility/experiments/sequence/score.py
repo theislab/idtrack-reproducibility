@@ -503,6 +503,12 @@ def write_halves(org, name, columns, rows, **kw):
     _write(ST.sealed_name(os.path.join(scores_dir(org), name)), columns, sealed)
 
 
+def answer_genes(got):
+    """The unversioned genes of a harness's answer as its outcomes write it (`got`, the genes joined by a comma:
+    `families.scorer._row`)."""
+    return sorted({base(x.strip()) for x in (got or "").split(",") if x.strip()})
+
+
 def undetermined(pr, org, run_folder):
     """The harness's undetermined answers of the version scored (`--harness-run`: the scored run folder of the harness
     for this organism) for the scope's retired ids asked to the target."""
@@ -526,7 +532,7 @@ def undetermined(pr, org, run_folder):
             if g not in ids or q.get("to_release") != P.TARGET:
                 continue
             L = ids[g]
-            genes = sorted({base(x) for x in (got or "").split(";") if x})
+            genes = answer_genes(got)
             v, vs = verdict_of_set(pr, g, L, P.TARGET, genes)
             rows.append(dict(qid=qid, kind=kind, view=view, gene_id=g, fold=pr.seq[(g, L, P.TARGET)]["fold"],
                              region=pr.region(g, L), from_release=q.get("from_release"), last_release=L,
