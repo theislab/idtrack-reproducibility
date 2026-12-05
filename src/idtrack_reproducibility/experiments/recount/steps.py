@@ -67,8 +67,10 @@ STEPS = [
                   "releases in eight runs of about 1.5 hours instead of one of twelve")),
     Step("classes", _CLI, env=_ENV, what="every aligned read's class under every release: exonic, intronic, antisense, intergenic",
          args=("classes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("assign",),
-         memory_gb=8, hours=4, writes=("assign/*/GRC*/classes/*.parquet", "assign/*/GRC*/classes/*.json"),
-         measured="the pilot of 2026-11-30: under a minute per release of pbmc_1k_v3, 6 GB at most"),
+         memory_gb=51, hours=4, writes=("assign/*/GRC*/classes/*.parquet", "assign/*/GRC*/classes/*.json"),
+         measured="5k_pbmc_protein_v3_nextgem, 2026-12-05: two minutes per release, 9.03 GB at most for 146,592,087 "
+                  "aligned reads (8 GB ended it); scaled to the largest library, pbmc_10k_v3 (550,313,229 aligned "
+                  "reads), with half again as margin: 9.03 x 3.75 x 1.5 = 51 GB"),
     Step("molecules", _CLI, env=_ENV, what="every molecule's genes under every release (two rules), in ranges of barcodes; the cells",
          args=("molecules", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("assign",),
          memory_gb=19, hours=20, writes=("molecules/*/GRC*/exon50/*.parquet", "molecules/*/GRC*/genebody50/*.parquet",
@@ -95,10 +97,11 @@ STEPS = [
     Step("answers", ".idtrack_answers", "IDTrack's answers for every pair: recorded links, inferred links, symbols",
          args=("--graph", "{graph}", "--routes", "{root}/routes", "--organism", "{organism}", "--label", "{label}"),
          organisms=ORGANISMS, force="--force", after=("names",), package=True, env="idtrack", cores=2, memory_gb=5,
-         hours=15, writes=("routes/{organism}/*/idtrack_{label}.tsv", "routes/{organism}/*/idtrack_meta_{label}.json"),
+         hours=17, writes=("routes/{organism}/*/idtrack_{label}.tsv", "routes/{organism}/*/idtrack_meta_{label}.json"),
          measured="IDTrack 0.2.0 on the human graph of the target release, 2026-12-05: the pair 93 to the target "
                   "(58,395 genes) in 16:39 minutes, 3.62 GB at most (graph 13 seconds, recorded links 93, inferred "
-                  "links 104, names 782); 27 human pairs"),
+                  "links 104, names 782), 17 milliseconds per gene; the 27 human pairs ask 1,760,237 genes, "
+                  "about 8.4 hours"),
     Step("truth", _CLI, env=_ENV, what="every library's truth table of every pair and rule, across assemblies first",
          args=("truth", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("molecules",),
          memory_gb=16, hours=12, writes=("truth/*/exon50/*/table.parquet", "truth/*/genebody50/*/table.parquet"),

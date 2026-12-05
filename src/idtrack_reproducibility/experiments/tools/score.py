@@ -121,7 +121,7 @@ def score_organism(organism, version, log=print):
     log(organism, len(lines), "lines;", len(left), f"left out by the rule of equal truth at {RT.REST_RELEASE}")
     truth = Truth(organism, E.TARGET)
     at_target = set(truth.genes[E.TARGET])
-    units = RC.lineage_units(truth)
+    units = RC.lineage_units(organism, truth)
     gene_events = RC.events(organism, E.TARGET, "gene")
     scores = RT.scored_steps(truth, gene_events)
     answers = dict(rest_one=RT.rest_one(lines, organism), rest_followed=RT.rest_followed(lines, organism),

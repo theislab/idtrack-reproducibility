@@ -12,7 +12,8 @@ TRUTH = ("truth/{organism}/gtf", "truth/{organism}/core", "truth/{organism}/core
 STEPS = [
     Step("updaters", ".updaters", "every name of the organism's genes asked of HGNChelper and limma, offline",
          args=("--organism", "{organism}", "--rscript", "{rscript}"), organisms=ORGANISMS,
-         writes=("{organism}/updaters.tsv.gz", "{organism}/updaters.json"), memory_gb=1, hours=0.5,
+         writes=("{organism}/updaters.tsv.gz", "{organism}/updaters.json"), after=("record:lineages",), memory_gb=1,
+         hours=0.5,
          reads=("truth/{organism}/gtf",),
          measured="the pilot, 2026-11-30: 4:31 minutes for four organisms, 0.79 GB at most"),
     Step("pairs", ".pairs", "every pair of releases joined by ten routes; the swap counted from the lists alone",

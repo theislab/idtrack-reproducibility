@@ -31,7 +31,7 @@ STEPS = [
          measured="the routes in one run of the pilot (2026-11-30): 1:21 minutes, 3.9 GB at most"),
     Step("routes_idtrack", ".routes", "IDTrack's answers from 88 to 105, recorded links only and inferred",
          args=("--idtrack", "--graph", "{graph:homo_sapiens}", "--idtrack-python", "{idtrack_python}",
-               "--idtrack-path", "{idtrack_path}"),
+               "--idtrack-path", "{idtrack_path}", "--label", "{label}"),
          writes=("routes/idtrack-{label}/idtrack.tsv", "routes/idtrack-{label}/idtrack_strict.tsv"),
          after=("prepare",), package=True, memory_gb=5, hours=0.5,
          measured="the routes in one run of the pilot (2026-11-30): 1:21 minutes, 3.9 GB at most (IDTrack's "
