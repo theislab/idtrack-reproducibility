@@ -1,7 +1,8 @@
 """Family E's query sets E1 to E5, E8's static relations and the input hunt's reproducers, per organism.
 
-Usage: gen_e.py --organism <o> [--sets e1,e2,...] [--dry]      (idtrack_dev_env; reads only the truth store and
-                                                               the harness's published sets)
+Usage: gen_e.py --organism <o> [--sets e1,e2,...] [--dry]      (the reference tree's environment,
+                                                               environments/tree_d4c2dda.yml; reads only the
+                                                               truth store and the harness's published sets)
 
 Every set is published twice over (docs/families/f0.md, "Query sets"): the base set judges by **71690ab's
 docs** (judge `now`: the docstrings of `API.convert`, `convert_many`, `infer_source` and the error hierarchy, as
