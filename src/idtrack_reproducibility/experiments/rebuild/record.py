@@ -51,31 +51,16 @@ def events(organism, force=False):
     return df
 
 
-def units(gene_events):
-    """{gene id: unit}: the smallest gene id of each lineage joined by gene-level links between different ids."""
-    parent = {}
+def units(gene_events, sessions):
+    """{gene id: unit}: the fold's lineage units (`fold.lineage_units`: the smallest gene id of each lineage joined by
+    gene-level links between different ids, as drawn with the fold), with the core's `sessions`."""
+    from idtrack_reproducibility.experiments import fold as FO
 
-    def find(x):
-        while parent.setdefault(x, x) != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
+    def sid(x):
+        return x if isinstance(x, str) else None  # a missing id: None or NaN
 
-    for o, n in zip(gene_events["old_id"], gene_events["new_id"]):
-        o, n = (o if isinstance(o, str) else None), (n if isinstance(n, str) else None)  # a missing id: None or NaN
-        if o is None or n is None:
-            if o is not None:
-                find(o)
-            if n is not None:
-                find(n)
-            continue
-        a, b = find(o), find(n)
-        if a != b:
-            parent[max(a, b)] = min(a, b)
-    groups = collections.defaultdict(list)
-    for x in list(parent):
-        groups[find(x)].append(x)
-    return {x: min(members) for members in groups.values() for x in members}
+    return FO.lineage_units((sid(o), sid(n), H.rel_int(sessions[int(s)]["old_release"]))
+                            for o, n, s in zip(gene_events["old_id"], gene_events["new_id"], gene_events["session"]))
 
 
 class Record:
@@ -90,8 +75,8 @@ class Record:
         self.gene = ev[ev["type"] == "gene"]
         self.tx = ev[ev["type"] == "transcript"]
         self.tl = ev[ev["type"] == "translation"]
-        self.unit = units(self.gene)
         self.sessions = self.truth.sessions
+        self.unit = units(self.gene, self.sessions)
         self.steps = [s for s in self.truth.order if None not in self.truth.sides(s)]
 
     def unit_of(self, gene_id):

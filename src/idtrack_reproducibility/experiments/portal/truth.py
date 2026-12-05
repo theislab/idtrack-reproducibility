@@ -248,32 +248,15 @@ def record_class(gid, walk_new, walk_ever, old_genes, new_genes, place_cls, tx_g
 
 
 class Lineages:
-    """Gene ids joined by Ensembl's recorded gene events (every session of the target release's core database): the
-    lineage's unit is its smallest gene id."""
+    """Gene ids joined by Ensembl's recorded gene events (the target release's core database): the lineage's unit is
+    the fold's (`fold.lineage_units`: its smallest gene id as drawn with the fold); an id no event names is its own
+    unit."""
 
-    def __init__(self, events):
-        self.parent = {}
-        for o, _, n, _, _, _ in events:
-            if o and n and o != n:
-                self.union(o, n)
-
-    def find(self, x):
-        p = self.parent.setdefault(x, x)
-        while p != self.parent.setdefault(p, p):
-            self.parent[p] = self.parent[self.parent[p]]
-            p = self.parent[p]
-        self.parent[x] = p
-        return p
-
-    def union(self, a, b):
-        ra, rb = self.find(a), self.find(b)
-        if ra != rb:
-            if rb < ra:
-                ra, rb = rb, ra
-            self.parent[rb] = ra  # the root is the smallest id of the lineage
+    def __init__(self, events, sessions):
+        self.units = FO.lineage_units((o, n, H.rel_int(sessions[s]["old_release"])) for o, _, n, _, s, _ in events)
 
     def unit(self, x):
-        return self.find(x)
+        return self.units.get(x, x)
 
 
 class SubGeneRecord:
@@ -327,8 +310,8 @@ def build(organism, store=None, rows=None):
     rows = rows if rows is not None else [r for r in L.read_tsv(os.path.join(P.derived_root(), "lists.tsv"))
                                           if r["organism"] == organism]
     T = Truth(organism, TARGET)
-    _, events, _ = H.core_tables(organism, TARGET)
-    lineages = Lineages(events)
+    _, events, sessions = H.core_tables(organism, TARGET)
+    lineages = Lineages(events, sessions)
     sub = SubGeneRecord(organism, T)
     com = Committees(organism)
     out = []

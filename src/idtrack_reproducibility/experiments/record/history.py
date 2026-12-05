@@ -217,8 +217,8 @@ class History:
     # ----- lineages and the fold -----
     def lineages(self):
         if not hasattr(self, "_lineages"):
-            _, ev, _ = H.core_tables(self.org, self.T)
-            self._lineages = Lineages(ev)
+            _, ev, sessions = H.core_tables(self.org, self.T)
+            self._lineages = Lineages(ev, sessions)
         return self._lineages
 
     def fold(self, gid):
@@ -397,32 +397,14 @@ REGIONS = ("primary", "par_x", "par_y", "hap", "patch_fix", "patch_novel", "nonp
 # ---------- lineages ----------
 
 class Lineages:
-    """Union-find over the gene ids that recorded links (gene events between two different ids) join; the root of a
-    lineage is its smallest id."""
+    """The fold's lineage units of the gene ids that recorded links join (`fold.lineage_units`: the smallest id of
+    the lineage as drawn with the fold); an id no event names is its own unit."""
 
-    def __init__(self, ev):
-        self.p = {}
-        for o, ov, n, nv, s, sc in ev:
-            if o and n and o != n:
-                self.union(o, n)
+    def __init__(self, ev, sessions):
+        self.p = FO.lineage_units((o, n, H.rel_int(sessions[s]["old_release"])) for o, ov, n, nv, s, sc in ev)
 
     def find(self, x):
-        p = self.p
-        if x not in p:
-            return x
-        root = x
-        while p[root] != root:
-            root = p[root]
-        while p[x] != root:
-            p[x], x = root, p[x]
-        return root
-
-    def union(self, a, b):
-        self.p.setdefault(a, a)
-        self.p.setdefault(b, b)
-        ra, rb = self.find(a), self.find(b)
-        if ra != rb:
-            self.p[max(ra, rb)] = min(ra, rb)
+        return self.p.get(x, x)
 
 
 # ---------- the second tier of the record: transcripts and translations ----------

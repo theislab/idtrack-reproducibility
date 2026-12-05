@@ -59,3 +59,21 @@ def test_seen_reads_one_experiments_units(tmp_path):
     assert FO.seen("b", path=str(p)) == {"u1"} and FO.seen("c", path=str(p)) == frozenset()
     assert "ENSG00000204628" in FO.seen("record")  # the opening case of the first figure
     assert FO.seen("sequence") <= {r["unit"] for r in FO.seen_rows() if r["experiment"] == "sequence"}
+
+
+def test_lineage_units_are_drawn_on_the_record_of_the_fold():
+    from idtrack_reproducibility.experiments import fold as FO
+    R = FO.RECORD_RELEASE
+    ev = [("A2", "A2", R - 2), ("A5", "A5", R - 2), ("A9", "A9", R - 1),  # three ids of the record, apart
+          ("A5", "A3", R - 1),                                              # a lineage {A3, A5} drawn
+          ("A9", "A2", R),                                                 # a later event joins A9 to A2
+          ("A5", "B1", R), ("B1", "A4", R + 1),                             # later ids join the drawn lineage
+          ("C7", "C6", R), ("A2", "B0", R)]                                 # later ids apart; B0 joins A2 and A9
+    u = FO.lineage_units(ev)
+    assert u["A2"] == "A2" and u["A9"] == "A9"          # an id of the record never moves
+    assert u["A5"] == u["A3"] == "A3"
+    assert u["B1"] == u["A4"] == "A3"                   # later ids take the drawn unit they are joined to
+    assert u["B0"] == "A2"                              # joined to the units A2 and A9: the smallest
+    assert u["C6"] == u["C7"] == "C6"                   # no connection to the record: its own lineage
+    assert FO.lineage_units([(o, n, r) for o, n, r in ev if r < R]) == {k: v for k, v in u.items() if k in
+                                                                      {"A2", "A3", "A5", "A9"}}

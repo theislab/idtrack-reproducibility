@@ -106,28 +106,11 @@ class Units:
         return self._ev
 
     def lineages(self):
-        """{id: lineage key} where a lineage is a set of ids joined by Ensembl's events (the smallest id names it)."""
-        nb = collections.defaultdict(set)
-        for s in self.T.succ:
-            for x, ys in self.T.succ[s].items():
-                for y in ys:
-                    if x and y and x != y:
-                        nb[x].add(y)
-                        nb[y].add(x)
-        key = {}
-        for g in nb:
-            if g in key:
-                continue
-            comp, todo = {g}, [g]
-            while todo:
-                for y in nb[todo.pop()]:
-                    if y not in comp:
-                        comp.add(y)
-                        todo.append(y)
-            k = min(comp)
-            for y in comp:
-                key[y] = k
-        return key
+        """{id: lineage key}: the fold's lineage units of the ids Ensembl's gene events name (`fold.lineage_units`:
+        the smallest id of the lineage as drawn with the fold)."""
+        ses = self.T.sessions
+        return FOLD.lineage_units((x, y, H.rel_int(ses[s]["old_release"])) for s in self.T.succ
+                                  for x, ys in self.T.succ[s].items() for y in ys)
 
     def version_events(self, L, T):
         """(ids whose version an event changes, ids an event joins to another id) over the sessions crossed between

@@ -39,26 +39,20 @@ def events(org, release, kind):
     return out
 
 
-def lineage_units(truth=None, gene_events=None):
-    """{gene id: its lineage's unit} over every id the history (or a GTF, with `truth`) names (union-find on the gene
-    events: a `Truth`'s, or the rows of `events(org, release, "gene")`)."""
-    parent = {}
+def lineage_units(truth=None, gene_events=None, sessions=None):
+    """{gene id: its lineage's unit} over every id the history (or a GTF, with `truth`) names: the fold's lineage
+    units of the gene events (`fold.lineage_units`), a `Truth`'s or the rows of `events(org, release, "gene")` with
+    the core's `sessions` (default: the `Truth`'s); an id no event names is its own unit."""
+    from idtrack_reproducibility.experiments import fold as FO
 
-    def find(a):
-        while parent.get(a, a) != a:
-            parent[a] = parent.get(parent[a], parent[a])
-            a = parent[a]
-        return a
-
-    pairs = ((o, n) for s in truth.succ for o, ns in truth.succ[s].items() for n in ns) if gene_events is None else \
-        ((o, n) for o, n, _, _ in gene_events)
-    for o, n in pairs:
-        if o and n and o != n:
-            ra, rb = find(o), find(n)
-            if ra != rb:
-                parent[max(ra, rb)] = min(ra, rb)
-    ids = (set(truth.present) if truth is not None else set()) | set(parent)
-    return {x: find(x) for x in ids}
+    sessions = sessions if sessions is not None else truth.sessions
+    if gene_events is None:
+        rows = ((o, n, s) for s in truth.succ for o, ns in truth.succ[s].items() for n in ns)
+    else:
+        rows = ((o, n, s) for o, n, s, _ in gene_events)
+    units = FO.lineage_units((o, n, H.rel_int(sessions[s]["old_release"])) for o, n, s in rows)
+    ids = (set(truth.present) if truth is not None else set()) | set(units)
+    return {x: units.get(x, x) for x in ids}
 
 
 class Tier2:
