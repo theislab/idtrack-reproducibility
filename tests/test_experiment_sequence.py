@@ -743,3 +743,36 @@ def test_the_two_evaluations_do_not_make_the_exon_tables_at_once():
     from idtrack_reproducibility.experiments.sequence import steps as SS
     by = {s.name: s for s in SS.STEPS}
     assert "evaluate" in by["evaluate_ensembl"].after
+
+
+PARALOGS = b"Gene stable ID\tParalogue gene stable ID\tParalogue %id\tParalogue %id r1\nG1\tG2\t50\t60\n"
+
+
+def test_a_paralogue_answer_without_the_completion_stamp_is_kept_apart_and_asked_again(tmp_path, monkeypatch):
+    from idtrack_reproducibility.experiments.sequence import pipeline as P
+    monkeypatch.setattr(S, "raw_dir", lambda: str(tmp_path))
+    monkeypatch.setattr(S, "PAUSE", 0)
+    monkeypatch.setattr(S.time, "sleep", lambda s: None)
+    monkeypatch.setitem(S.NETWORK, "allowed", True)
+    assert 'completionStamp="1"' in P.BIOMART_QUERY
+    answers = [PARALOGS[:-9], PARALOGS, PARALOGS + b"[success]\n"]  # cut short, whole but unstamped, whole
+
+    def urlopen(req, timeout=None):
+        return _Answer(answers.pop(0))
+
+    monkeypatch.setattr(S.urllib.request, "urlopen", urlopen)
+    path = "biomart/release-1/x/paralogs_000_abc.tsv"
+    f = S.fetch("https://example.org/biomart/martservice?query=q", path=path, check=P.paralog_answer)
+    assert f == str(tmp_path / path) and open(f, "rb").read() == PARALOGS + b"[success]\n"
+    assert P.paralog_answer(f) is None
+    kept = sorted(x for x in os.listdir(tmp_path / "biomart/release-1/x") if ".failed-" in x)
+    assert len(kept) >= 1 and not answers  # what arrived without the stamp is kept apart; asked until whole
+    rows = open(S.index_path()).read().splitlines()[1:]
+    assert [r.split("\t")[5] for r in rows] == ["failed: partial: no completion stamp"] * 2 + ["ok"]
+    assert S.read_index()[path]["status"] == "ok"
+    # an answer read later that lacks the stamp is never read as whole
+    cut = tmp_path / "cut.tsv"
+    cut.write_bytes(PARALOGS)
+    assert P.paralog_answer(str(cut)) == "partial: no completion stamp"
+    cut.write_bytes(PARALOGS + b"[success]")
+    assert P.paralog_answer(str(cut)) is None

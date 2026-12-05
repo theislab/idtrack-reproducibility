@@ -154,6 +154,10 @@ def fetch(address, checksums=None, tries=4, path=None, check=None, step="fetch")
             os.replace(part, f"{dest}.failed-{stamp.replace(':', '')}")
             _append(dict(address=address, path=rel, time=stamp, bytes=n, sha256=h.hexdigest(),
                          status=f"failed: {why}"))
+            if why.startswith("partial"):  # cut short: asked again
+                err = why
+                time.sleep(10 * (i + 1))
+                continue
             raise SystemExit(f"{address}: {why}")
         checked = ""
         name = address.rsplit("/", 1)[1]

@@ -3,6 +3,7 @@ both strands), the gene of a probe set by the share of its probes in one orienta
 rule that chooses the platforms (chip names, the folder of a platform, what measures no expression, a table's
 sequence column)."""
 import gzip
+import os
 
 import pandas as pd
 
@@ -53,3 +54,48 @@ def test_platform_rule_pieces(tmp_path):
     assert F.table_has_sequence(str(p))
     p.write_text("^PLATFORM = X\n!platform_table_begin\nID\tSymbol\nP1\tA\n")
     assert not F.table_has_sequence(str(p))
+
+
+class _Response:
+    status_code = 200
+    headers = {}
+
+    def __init__(self, body):
+        self.body = body
+
+    def iter_content(self, n):
+        yield self.body
+
+
+PROBESETS = b"Gene stable ID\tAFFY HG U133 Plus 2 probe\nENSG01\t1007_s_at\nENSG02\t\n"
+
+
+def test_a_probe_set_answer_without_the_completion_stamp_is_kept_apart_and_asked_again(data_root, monkeypatch):
+    from idtrack_reproducibility.experiments.crossmodal import common as C
+    from idtrack_reproducibility.experiments.crossmodal import store as S
+    from idtrack_reproducibility.experiments.crossmodal.arrays import probesets as PS
+    assert 'completionStamp="1"' in PS.QUERY
+    monkeypatch.setattr(S.time, "sleep", lambda s: None)
+    monkeypatch.setattr(S, "_wait", lambda host: None)
+    answers = [PROBESETS[:-8], PROBESETS + b"[success]\n"]
+
+    class Session:
+        def request(self, *a, **kw):
+            return _Response(answers.pop(0))
+
+    monkeypatch.setattr(S, "_session", lambda host: Session())
+    path = "ensembl_probesets/release-1/GPL570_affy_hg_u133_plus_2_abc.tsv"
+    f = S.fetch("arrays", "https://example.org/biomart/martservice?query=q", path, check=PS.answer_problem)
+    assert f and open(f, "rb").read() == PROBESETS + b"[success]\n" and PS.answer_problem(f) is None
+    kept = [x for x in os.listdir(os.path.dirname(f)) if ".failed-" in x]
+    assert len(kept) == 1 and open(os.path.join(os.path.dirname(f), kept[0]), "rb").read() == PROBESETS[:-8]
+    rows = open(S.index_path("arrays")).read().splitlines()[1:]
+    assert [r.split("\t")[-1] for r in rows] == ["failed: partial: no completion stamp", "ok"]
+    # an answer that names an error is kept and not asked again; one without the stamp is never read as whole
+    answers[:] = [b"Query ERROR: caught BioMart::Exception::Usage: Attribute x NOT FOUND\n"]
+    assert S.fetch("arrays", "https://example.org/q2", "ensembl_probesets/release-1/x.tsv",
+                   check=PS.answer_problem) is None
+    assert not answers and not os.path.exists(C.raw("arrays", "ensembl_probesets/release-1/x.tsv"))
+    cut = data_root.parent / "cut.tsv"
+    cut.write_bytes(PROBESETS)
+    assert PS.answer_problem(str(cut)) == "partial: no completion stamp"

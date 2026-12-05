@@ -233,11 +233,13 @@ def step_units(org, scope):
 
 BIOMART = f"https://{FT.ARCHIVE[TARGET]}.archive.ensembl.org/biomart/martservice"  # the archive of the target release
 BIOMART_QUERY = ('<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE Query><Query virtualSchemaName="default" '
-                 'formatter="TSV" header="1" uniqueRows="1" datasetConfigVersion="0.6"><Dataset name="{ds}_gene_ensembl" '
+                 'formatter="TSV" header="1" uniqueRows="1" datasetConfigVersion="0.6" completionStamp="1">'
+                 '<Dataset name="{ds}_gene_ensembl" '
                  'interface="default"><Filter name="ensembl_gene_id" value="{ids}"/><Attribute name="ensembl_gene_id"/>'
                  '<Attribute name="{ds}_paralog_ensembl_gene"/><Attribute name="{ds}_paralog_perc_id"/>'
                  '<Attribute name="{ds}_paralog_perc_id_r1"/></Dataset></Query>')
 PARALOG_HEADER = "Gene stable ID"  # the first column's name in BioMart's header of the table asked
+COMPLETE = "[success]"  # BioMart's last line of an answer sent whole (the query's `completionStamp`)
 
 
 def dataset(org):
@@ -249,14 +251,28 @@ def dataset(org):
     return ds[: -len("_gene_ensembl")]
 
 
+def last_line(path):
+    """The last line of a file that is not empty (read from its end)."""
+    with open(path, "rb") as fh:
+        fh.seek(0, os.SEEK_END)
+        end = fh.tell()
+        fh.seek(max(0, end - 4096))
+        lines = [x for x in fh.read().split(b"\n") if x.strip()]
+    return lines[-1].decode("utf-8", "replace").strip() if lines else ""
+
+
 def paralog_answer(path):
-    """Why a stored answer of BioMart is not the table of paralogues asked (`store.fetch`'s check), else None."""
+    """Why a stored answer of BioMart is not the whole table of paralogues asked (`store.fetch`'s check), else None:
+    an answer that names an error, one that is not the table, or one without BioMart's completion stamp as its last
+    line (cut short: `partial`)."""
     with open(path, encoding="utf-8", errors="replace") as fh:
         head = fh.readline().rstrip("\n")
     error = H.biomart_error(head)
     if error:
         return f"BioMart: {error}"
-    return None if head.startswith(PARALOG_HEADER) else f"not a BioMart table: {head[:200]}"
+    if not head.startswith(PARALOG_HEADER):
+        return f"not a BioMart table: {head[:200]}"
+    return None if last_line(path) == COMPLETE else "partial: no completion stamp"
 
 
 
@@ -280,11 +296,14 @@ def step_paralogs(org, scope, batch=None):
         f = S.fetch(BIOMART + "?query=" + urllib.parse.quote(q),
                     path=f"biomart/release-{TARGET}/{org}/paralogs_{i // batch:03d}_{digest}.tsv",
                     check=paralog_answer, step="paralogs")
+        why = paralog_answer(f)
+        if why:
+            raise SystemExit(f"{f}: {why}")
         with open(f) as fh:
-            head = fh.readline()
-            if not head.startswith(PARALOG_HEADER):
-                raise SystemExit(f"{f}: not a BioMart table ({head[:80]!r})")
+            fh.readline()
             for line in fh:
+                if line.strip() == COMPLETE:
+                    break
                 x = line.rstrip("\n").split("\t")
                 if len(x) < 4 or not x[1] or x[1] == x[0] or x[1] not in tm.genes:
                     continue
