@@ -155,3 +155,11 @@ def test_the_steps_that_read_idtracks_outcomes_are_made_again_with_the_package()
     # `score` reads IDTrack's routes; `blocks` reads IDTrack's outcomes on family G's lines
     from idtrack_reproducibility.experiments.tools import steps as ST
     assert {s.name for s in ST.STEPS if s.package} >= {"idtrack_routes", "score", "blocks"}
+
+
+def test_the_cost_of_a_repeat_is_written_and_not_published():
+    from idtrack_reproducibility.experiments.tools import steps as ST
+
+    repeat = next(s for s in ST.STEPS if s.name == "repeat")
+    for name in ("tables/repeat_cost.tsv", "tables/repeat_cost_hosts.tsv"):
+        assert name in repeat.writes and name not in ST.PUBLISH

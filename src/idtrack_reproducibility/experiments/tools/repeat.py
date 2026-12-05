@@ -11,7 +11,8 @@ time is that of the slowest host. The local tools (pyensembl's GTFs, the R packa
 requests: they are not repeated. The sample: a seeded tenth of the usable requests of each tool, organism and endpoint
 (`random.Random(f"{seed}:{tool}:{organism}:{endpoint}")`), listed by request id with the list's sha256, fixed now and
 asked again on the date the plan fixes, stored under its own date, overwriting nothing. Writes
-`<experiments>/tools/tables/repeat_cost.tsv` and `<experiments>/tools/repeat/sample_v1.tsv` with its manifest.
+`<experiments>/tools/tables/repeat_cost.tsv` (per tool), `repeat_cost_hosts.tsv` (per host), which say what a repeat
+costs and are not published, and `<experiments>/tools/repeat/sample_v1.tsv` with its manifest.
 """
 import argparse
 import collections

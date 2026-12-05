@@ -53,9 +53,10 @@ STEPS = [
          reads=("families/g/raw",), measured="not measured apart"),
 ]
 
+# The cost of a repeat (`repeat_cost.tsv`, `repeat_cost_hosts.tsv`: seconds measured, wall hours) is written and not
+# published: a cost of asking, not a number about the lines.
 PUBLISH = [f"tables/{t}.tsv" for t in _TABLES] + ["tables/checks.json", "tables/equivalence.tsv", "tables/blocks.tsv",
-                                                  "tables/blocks_idtrack.tsv", "tables/repeat_cost.tsv",
-                                                  "tables/repeat_cost_hosts.tsv"]
+                                                  "tables/blocks_idtrack.tsv"]
 
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
