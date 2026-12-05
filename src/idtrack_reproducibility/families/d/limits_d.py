@@ -42,8 +42,6 @@ UND = [
      "the second row of a name its reference gave to several genes: which gene cannot be told", "-", "decided: rule `made_unique_copies`")),
     (r"name of several genes at the source release", ("L-name-several-place", "names", "a name of several genes, not all of them with one gene at the target",
      "", "-", "none")),
-    (r"stated release .* fits the list worse", ("L-stated-release", "source inference", "a stated release that fits the list worse than another",
-     "the authors' statement and Ensembl's gene lists disagree: the list's ids are genes of another release", "check the stated release", "none")),
     (r"no gene carries the symbol as its Ensembl name", ("L-marker-not-a-name", "names", "a marker string that is no Ensembl name at the list's release",
      "marker lists write aliases, old symbols and protein names (CD45, Ki67): Ensembl's names cannot judge them; the authority's reading is reported beside",
      "convert the list's symbols with HGNC/MGI first, or read IDTrack's match kind", "none")),

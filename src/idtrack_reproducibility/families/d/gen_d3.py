@@ -9,9 +9,7 @@ Usage: gen_d3.py --organism <homo_sapiens|mus_musculus> [--publish <set>] [--dry
 - CellMarker 2.0 (`all_cell_marker.txt`, the `marker` column: the string as the paper wrote it; `Human`, `Mouse`):
   each row dated by its paper's `year` (30 June of that year), so one string can be asked at several releases;
   CellMarker's own reading (`symbol`, NCBI `gene_id`) is kept beside it;
-- MSigDB 2024.1 cell type signatures (`c8` human, `m8` mouse; dated by the files, 2024-08-09);
-- rosetta's lineage table (`stages/reference_data/gene_sets/lineage_genes.tsv`, `gene_symbol_human`; human; read at 115,
-  rosetta's release; rosetta's own gene id kept beside it).
+- MSigDB 2024.1 cell type signatures (`c8` human, `m8` mouse; dated by the files, 2024-08-09).
 
 **The question**: each distinct symbol to 115, from the release current at the list's date (`from`: the latest release
 published before the date: Ensembl's archive index, and for the releases it does not list the date of the human GTF
@@ -46,8 +44,7 @@ from idtrack_reproducibility.harness import harness_lib as H
 
 FAMILY = "d"
 INPUTS = os.path.join(C.BENCH, "d", "inputs")
-from idtrack_reproducibility import config as _CFG
-ROSETTA = _CFG.get().source("rosetta")  # the atlas project's checkout (its lineage gene table)
+SOURCES = ("panglaodb", "cellmarker", "msigdb")  # the lists, in the strata `d3_<source>_<from|default>`
 TARGET = 115
 
 
@@ -108,14 +105,6 @@ def lists(org):
             if s.strip():
                 n[s.strip()] += 1
     out += [("msigdb", s, datetime.date(2024, 8, 9), dict(n_sets=k)) for s, k in n.items()]
-    if org == "homo_sapiens":
-        import csv
-        rows = list(csv.DictReader(open(os.path.join(ROSETTA, "stages/reference_data/gene_sets/lineage_genes.tsv")), delimiter="\t"))
-        ids = {}
-        for r in rows:
-            if r["species"] == "homo_sapiens":
-                ids[r["gene_symbol_human"]] = r["gene_ids"]
-        out += [("rosetta_lineage", s, None, dict(rosetta_gene=ids[s])) for s in sorted(ids)]
     return out
 
 
@@ -219,14 +208,14 @@ def build(org, publish=None, dry=False):
 
     grouped = {}
     for src, s, d, extra in items:
-        R = TARGET if d is None else release_at(d, dates, N.rels)
+        R = release_at(d, dates, N.rels)
         key = (src, s, R)
         if key in grouped:
             for k in ("n_rows", "n_sets"):
                 if k in extra:
                     grouped[key][k] = grouped[key].get(k, 0) + extra[k]
             continue
-        grouped[key] = dict(extra, list_date=str(d) if d else "rosetta (115)")
+        grouped[key] = dict(extra, list_date=str(d))
     out, counts = [], collections.Counter()
     for (src, s, R), extra in sorted(grouped.items()):
         fold = s == s.upper() and s.upper() != s.lower() and org == "mus_musculus"
@@ -277,8 +266,8 @@ def build(org, publish=None, dry=False):
         print(f"  {k[0]:32s} {k[1]:14s} {k[2]:6s} {v}")
     print(f"{org}: {len(out)} lines")
     if publish and not dry:
-        L.publish(FAMILY, org, publish, out, description="D3: marker lists (PanglaoDB, CellMarker 2.0, MSigDB c8/m8, rosetta's lineage "
-                  "table), each symbol to 115 from the release of the list's date and by default; Ensembl's names and history as "
+        L.publish(FAMILY, org, publish, out, description="D3: marker lists (PanglaoDB, CellMarker 2.0, MSigDB c8/m8), "
+                  "each symbol to 115 from the release of the list's date and by default; Ensembl's names and history as "
                   "truth, HGNC/MGI beside it (gen_d3.py docstring)", generator=os.path.abspath(__file__),
                   sources=["gtf (genes tables)", "core (stable_id_event 115)", "hgnc/hgnc_complete_set.txt", "hgnc/withdrawn.txt",
                            "mgi/MRK_List1.rpt", "mgi/MRK_List2.rpt", "mgi/MRK_ENSEMBL.rpt", "<families>/d/inputs (SOURCES.tsv)"])

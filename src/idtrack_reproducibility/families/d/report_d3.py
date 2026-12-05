@@ -9,7 +9,8 @@ IDTrack's answer equal to the authority's gene(s) (`agree`), another gene (`othe
 and apart on the lines Ensembl's names leave open (`open_*`: the string is no Ensembl name at the release read: aliases,
 old symbols, papers' spellings), by the authority's reading (`approved`, `previous`, `alias`, `withdrawn`, `synonym`).
 A right answer's genes are the expected ones (F0 stores the answer of non-right rows only; a `best` answer that is a
-part of several expected genes is counted as agreeing where the authority's gene is among them).
+part of several expected genes is counted as agreeing where the authority's gene is among them). The lines are those
+of the strata family D measures (`families/measured.py`).
 """
 import argparse
 import collections
@@ -18,6 +19,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 from idtrack_reproducibility.families import lines as L
+from idtrack_reproducibility.families import measured as M
 from idtrack_reproducibility.families import report as RP
 
 
@@ -28,7 +30,7 @@ def main():
     ap.add_argument("--sets", default="d3_v1")
     a = ap.parse_args()
     lines, _, _ = L.load("d", a.organism, a.sets.split(","))
-    by = {q["qid"]: q for q in lines if q["qid"].startswith("d3|")}
+    by = {q["qid"]: q for q in lines if q["qid"].startswith("d3|") and M.measures("d", q["stratum"])}
     df = RP.read_outcomes(a.scored)
     df = df[df["qid"].isin(by.keys())]
     c = collections.defaultdict(collections.Counter)

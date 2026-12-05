@@ -15,6 +15,7 @@ import argparse
 import os
 
 from idtrack_reproducibility.families import lines as L
+from idtrack_reproducibility.families import measured as MS
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.harness import make_queries as M
 
@@ -28,7 +29,7 @@ def main():
     ap.add_argument("--lines-to", default=None, help="with --dry: the revised lines, for reading before publishing")
     a = ap.parse_args()
     sets = [s for s in L.set_names("d", a.organism) if s.startswith("d3")]
-    lines = [dict(q) for q in L.load("d", a.organism, sets)[0] if q["qid"].startswith("d3|")]
+    lines = [dict(q) for q in L.load("d", a.organism, sets)[0] if q["qid"].startswith("d3|") and MS.measures("d", q["stratum"])]
     for q in lines:
         q.pop("set", None)
     if a.revision == "names_broad":

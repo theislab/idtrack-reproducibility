@@ -277,7 +277,7 @@ files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "causes_summ
 index = { "report.tsv" = "report" }
 optional = ["causes_summary.tsv", "authority.tsv"]  # pig's wrong answers were explained, not classified
 
-# ---------------- D: real-world inputs (D1 rosetta's matrices; D2 source inference; D3 marker lists; D4 mixed lists) ----------------
+# ---------------- D: real-world inputs (D2 source inference; D3 marker lists; D4 mixed lists) ----------------
 [[run]]
 family = "d"
 tree = "d4c2dda"
@@ -297,7 +297,7 @@ graphs = "d4c2dda"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens"]
 folder = "families/d/runs/d4c2dda_d2/{organism}"
 generator = "family d run_d; idtrack-repro score --family d; family d report_d2 (and --price)"
-files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "causes_summary.tsv" = "causes_summary.tsv", "synthetic.tsv" = "d2/synthetic.tsv", "matrices.tsv" = "d2/matrices.tsv", "price.tsv" = "d2/price.tsv" }
+files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "causes_summary.tsv" = "causes_summary.tsv", "synthetic.tsv" = "d2/synthetic.tsv", "price.tsv" = "d2/price.tsv" }
 index = { "report.tsv" = "report" }
 optional = ["causes_summary.tsv"]  # a run without wrong answers has no causes (pig)
 
@@ -723,7 +723,7 @@ organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens"]
 folder = "families/d/runs/main_d2/{organism}"
 scope = "exhaustive"
 generator = "family d run_d; idtrack-repro score --family d; family d report_d2 (and --price)"
-files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "synthetic.tsv" = "d2/synthetic.tsv", "matrices.tsv" = "d2/matrices.tsv", "price.tsv" = "d2/price.tsv" }
+files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "synthetic.tsv" = "d2/synthetic.tsv", "price.tsv" = "d2/price.tsv" }
 index = { "report.tsv" = "report" }
 
 [[run]]

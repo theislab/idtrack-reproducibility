@@ -133,11 +133,11 @@ def test_the_release_of_a_list_is_its_tie_and_its_band():
     assert E == [1, 2] and shares[1] == pytest.approx(2 / 3) and shares[3] == pytest.approx(1 / 3)
     assert B == [1, 2, 3]  # 3 lacks one item of the best: no significant difference
     assert P.truth(["A", "B", "B", "C"], "ids")[2][1] == pytest.approx(1.0)  # a distinct item counts once
-    assert P.truth(["A", "X"], "mixed")[0] == [1]  # an item counts as an id or as a name of the release
-    q = G2.line("sus_scrofa", "d2m|x|0|all", "d2_matrix_ids_stated", ["A", "B", "C", "D"], P, "ids", unit="x", stated=3)
-    assert q["expect"] == ["2"] and q["open"] and q["stated_in_expected"] is False and q["call"] == "infer_source"
-    q = G2.line("sus_scrofa", "d2m|x|0|all", "d2_matrix_ids_stated", ["A", "B", "C"], P, "ids", unit="x", stated=2)
-    assert q["expect"] == ["1", "2"] and "open" not in q and q["rule"] == "within_band" and q["band"][:2] == ["1", "2"]
+    assert P.truth(["Y"], "symbols")[0] == [2, 3]  # a name counts at the releases whose genes carry it
+    q = G2.line("sus_scrofa", "d2s|3|4|none|1", "d2_synth_4_none", ["A", "B", "C", "D"], P, "ids", unit="3", drawn=3)
+    assert q["expect"] == ["2"] and q["drawn_in_expected"] is False and q["call"] == "infer_source" and "open" not in q
+    q = G2.line("sus_scrofa", "d2s|2|3|none|1", "d2_synth_3_none", ["A", "B", "C"], P, "ids", unit="2", drawn=2)
+    assert q["expect"] == ["1", "2"] and q["drawn_in_expected"] and q["rule"] == "within_band" and q["band"][:2] == ["1", "2"]
 
 
 def test_the_band_is_the_documented_sign_test():
@@ -230,7 +230,6 @@ def test_the_open_reasons_of_the_truth_map_to_their_limitations(sources):
     for cls, lim in want.items():
         assert LD.classify(G1.OPEN_TEXT[cls])[0] == lim, cls
     assert LD.classify(RD4.OPEN_52)[0] == "L-missing-values"
-    assert LD.classify("the stated release 92 fits the list worse (0.9) than 89..89 (1.0) by Ensembl's GTFs")[0] == "L-stated-release"
     assert LD.classify("a reason no row names")[0] == "L-undetermined-other"
 
 
