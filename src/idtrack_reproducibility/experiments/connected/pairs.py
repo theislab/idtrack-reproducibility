@@ -20,9 +20,14 @@ The support (thresholds fixed in advance, ``thresholds.toml``, ``[correlation]``
 lines with both values (at least ``min_samples``). References from the same data: the pairs every route makes
 (``agreed``), and a hard null of paralogues (each agreed protein with the mRNA of the gene, other than its own, whose
 translation of the target release is most similar to the protein's sequence; DIAMOND) beside random pairs. A route's
-private pairs (made by it and by no other route) are judged only when there are at least ``min_private_pairs`` on the
-open half; the share of them that are wrong is bounded from the mixture of the two references (``bounds``), with a
+private pairs (made by it and by no other route) are judged only when there are at least ``min_private_pairs`` in the
+half; the share of them that are wrong is bounded from the mixture of the two references (``bounds``), with a
 bootstrap over cell lines. Correlation is support, never the truth of one pair.
+
+The support is written for the open half, the sealed half and both (``fold.halves`` over the accessions; column
+``fold``, with the judged units and the units left out as seen). A route's private pairs are private against IDTrack's
+pairs too, so every row rests on IDTrack's answers: ``support_<version>.tsv`` holds the open half, its sealed twin
+``support_<version>_sealed.tsv`` the sealed half and both. The references are drawn on both halves.
 
     python -m idtrack_reproducibility.experiments.connected.pairs answers <graph.npz>   (needs IDTrack)
     python -m idtrack_reproducibility.experiments.connected.pairs paralogues
@@ -39,6 +44,7 @@ import pandas as pd
 
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.connected import common as C
 from idtrack_reproducibility.experiments.connected import sequence as S
 from idtrack_reproducibility.experiments.connected import store
@@ -287,36 +293,41 @@ def support(version):
     C.write_tsv(made.assign(routes=made.routes.apply(lambda r: ";".join(sorted(r)))),
                 os.path.join(out, f"pairs_{version}.tsv.gz"))
     C.write_tsv(refs, os.path.join(out, "references.tsv.gz"))
-    summ = []
-    for route in ROUTES:
-        pv = made[(made.private_to == route) & (made.fold == "open")]
-        n = int(pv.rho.notna().sum())
-        row = dict(route=route, pairs_made=int(((long.route == route)).sum()), private_open=len(pv),
-                   private_open_with_rho=n, judged=n >= th["min_private_pairs"],
-                   median_rho=float(np.nanmedian(pv.rho)) if n else np.nan)
-        if n >= th["min_private_pairs"]:
-            lo, mid, hi = bounds(pv.rho, agreed.rho, null)
-            row.update(wrong_low=lo, wrong_mid=mid, wrong_high=hi)
-        summ.append(row)
-    pv = made[made.private_base & (made.fold == "open")]
-    n = int(pv.rho.notna().sum())
-    row = dict(route="idtrack_base (sensitivity: pairs no main route makes)",
-               pairs_made=int((long.route == "idtrack_base").sum()), private_open=len(pv), private_open_with_rho=n,
-               judged=n >= th["min_private_pairs"], median_rho=float(np.nanmedian(pv.rho)) if n else np.nan)
-    if n >= th["min_private_pairs"]:
-        lo, mid, hi = bounds(pv.rho, agreed.rho, null)
-        row.update(wrong_low=lo, wrong_mid=mid, wrong_high=hi)
-    summ.append(row)
+    summ = support_rows(made, long, agreed.rho, null, th)
+    support_pub = ST.write_pair(summ, os.path.join(out, f"support_{version}.tsv"), True, C.write_tsv, half="fold",
+                                organism=ORG)
     iso = made[(made.private_to == "symbol") & (made.fold == "open")]
     print("open-half symbol-private pairs whose accession is an isoform accession:",
           int(iso.accession.str.contains("-").sum()), "of", len(iso))
-    summ = pd.DataFrame(summ)
-    C.write_tsv(summ, os.path.join(out, f"support_{version}.tsv"))
-    print("lines", len(lines), "protein rows", len(meta), "pairs made (any route)", len(made))
-    print("references (both halves): median rho agreed %.3f (n=%d), paralogue null %.3f (n=%d), random %.3f (n=%d)" % (
-        np.nanmedian(agreed.rho), agreed.rho.notna().sum(), np.nanmedian(null), np.isfinite(null).sum(),
-        np.nanmedian(rand), np.isfinite(rand).sum()))
-    print(summ.to_string(index=False))
+    # printed: the data's sizes, the references that hold no answer of IDTrack, the open half's support
+    print("lines", len(lines), "protein rows", len(meta))
+    print("references: median rho paralogue null %.3f (n=%d), random %.3f (n=%d)" % (
+        np.nanmedian(null), np.isfinite(null).sum(), np.nanmedian(rand), np.isfinite(rand).sum()))
+    print(support_pub[support_pub.fold == "open"].to_string(index=False))
+
+
+def support_rows(made, long, agreed_rho, null, th, experiment="connected"):
+    """Per half (``fold.halves`` over the accessions) and route: the pairs made, the private pairs and those with a
+    correlation, and, where at least ``min_private_pairs`` have one, the bounds on the share wrong against the
+    references (``agreed_rho``, ``null``: both halves); the judged units (accessions) and the units left out as seen."""
+    made = made.reset_index(drop=True)
+    long_by_half = {h: rows for h, rows, _ in ST.frame_halves(long.reset_index(drop=True), experiment, "accession",
+                                                               "fold")}
+    summ = []
+    for half, part, left in ST.frame_halves(made, experiment, "accession", "fold"):
+        lp = long_by_half[half]
+        for route, pv, made_n in [(r, part[part.private_to == r], int((lp.route == r).sum())) for r in ROUTES] + [
+                ("idtrack_base (sensitivity: pairs no main route makes)", part[part.private_base],
+                 int((lp.route == "idtrack_base").sum()))]:
+            n = int(pv.rho.notna().sum())
+            row = dict(route=route, fold=half, pairs_made=made_n, private=len(pv), private_with_rho=n,
+                       judged_units=ST.judged(pv[pv.rho.notna()], "accession"), seen_left_out=left,
+                       judged=n >= th["min_private_pairs"], median_rho=float(np.nanmedian(pv.rho)) if n else np.nan)
+            if n >= th["min_private_pairs"]:
+                lo, mid, hi = bounds(pv.rho, agreed_rho, null)
+                row.update(wrong_low=lo, wrong_mid=mid, wrong_high=hi)
+            summ.append(row)
+    return pd.DataFrame(summ)
 
 
 def main(argv=None):

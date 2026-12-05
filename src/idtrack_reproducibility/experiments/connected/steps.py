@@ -13,6 +13,9 @@ ORGANISMS = ("homo_sapiens", "mus_musculus")
 _PEAK = "every step of the pilot under 5 GB, not measured apart"
 _FETCHED_UNIPROT = "fetch_uniprot_homo_sapiens", "fetch_uniprot_mus_musculus"
 _FETCHED_REFSEQ = "fetch_refseq_homo_sapiens", "fetch_refseq_mus_musculus"
+# The sealed twins of the score's summaries: the rows of IDTrack's routes on the sealed half and both
+_SCORE_TWINS = tuple(f"derived/score/{t}_{{organism}}_idtrack-{{label}}_sealed.tsv"
+                     for t in ("summary", "summary_by_era", "summary_by_record", "second_reading"))
 
 STEPS = [
     Step("fetch", ".fetch", "the target release's translations (pep.all) of both organisms, with each folder's "
@@ -86,13 +89,15 @@ STEPS = [
                  "derived/score/summary_by_era_{organism}_idtrack-{label}.tsv",
                  "derived/score/summary_by_record_{organism}_idtrack-{label}.tsv",
                  "derived/score/crossing_{organism}.tsv",
-                 "derived/score/second_reading_{organism}_idtrack-{label}.tsv"),
+                 "derived/score/second_reading_{organism}_idtrack-{label}.tsv") + _SCORE_TWINS,
          after=("census", "truth", "match", "place", "answers"), package=True, memory_gb=7, hours=0.5,
          reads=(f"truth/{{organism}}/biomart/{TARGET}", "truth/{organism}/gtf", "truth/{organism}/core"),
          measured=f"about a minute, the walk 22 s to load and 3.6 GB (the pilot's report); {_PEAK}"),
     Step("controls", ".controls", "the negative controls: IDTrack at the target against the last release's own table",
          args=("{organism}", "{label}"), organisms=ORGANISMS,
-         writes=("derived/controls/{label}/differences_{organism}.tsv.gz", "derived/controls/{label}/counts_{organism}.tsv"),
+         writes=("derived/controls/{label}/differences_{organism}.tsv.gz",
+                 "derived/controls/{label}/counts_{organism}.tsv",
+                 "derived/controls/{label}/counts_{organism}_sealed.tsv"),
          after=("answers_controls",), package=True, memory_gb=7, hours=0.5,
          reads=(f"truth/{{organism}}/biomart/{TARGET}",), measured=f"not measured apart; {_PEAK}"),
     Step("services_homo_sapiens", ".services", "UniProt's ID mapping asked for a seeded sample of human units",
@@ -132,7 +137,7 @@ STEPS = [
     Step("pairs_support", ".pairs", "the protein-RNA support of each route's pairs: agreed, paralogue null, bounds",
          args=("support", "{label}"),
          writes=("derived/pairs/pairs_{label}.tsv.gz", "derived/pairs/references.tsv.gz",
-                 "derived/pairs/support_{label}.tsv"),
+                 "derived/pairs/support_{label}.tsv", "derived/pairs/support_{label}_sealed.tsv"),
          after=("pairs_answers", "pairs_paralogues"), package=True, memory_gb=7, hours=0.5,
          reads=("truth/homo_sapiens/uniprot", f"truth/homo_sapiens/biomart/{TARGET}"),
          measured=f"the three steps of the pairs under 5 minutes (the pilot's report); {_PEAK}"),
@@ -158,6 +163,16 @@ SEALED = {
     "derived/score/units_{organism}_idtrack-{label}.tsv.gz": "every unit with its truth and every route's class",
     "derived/controls/{label}/differences_{organism}.tsv.gz": "every unit where IDTrack at the target differs from the last release's table",
     "derived/pairs/pairs_{label}.tsv.gz": "every protein-mRNA pair each route makes, with its support",
+    "derived/score/summary_{organism}_idtrack-{label}_sealed.tsv":
+        "the summary's sealed half and both halves, IDTrack's routes and the routes compared with them",
+    "derived/score/summary_by_era_{organism}_idtrack-{label}_sealed.tsv":
+        "the summary by era's sealed half and both halves",
+    "derived/score/summary_by_record_{organism}_idtrack-{label}_sealed.tsv":
+        "the summary by record status and truth's sealed half and both halves",
+    "derived/score/second_reading_{organism}_idtrack-{label}_sealed.tsv":
+        "the second readings' sealed half and both halves",
+    "derived/controls/{label}/counts_{organism}_sealed.tsv": "the negative controls' counts on the sealed half and both",
+    "derived/pairs/support_{label}_sealed.tsv": "the support of each route's private pairs on the sealed half and both",
 }
 
 ENVIRONMENTS = {"exp_connected": "environments/exp_connected.yml"}

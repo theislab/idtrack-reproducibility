@@ -1,0 +1,64 @@
+"""A summary of IDTrack's routes written for the three halves into two files (docs/fold.md, "Every summary of IDTrack's
+routes is written for three halves"): the published file and its sealed twin, `<name>_sealed.<ext>` beside it.
+
+The halves come from `fold.halves` alone (`frame_halves` runs it over the rows of a table); which rows lie in the
+twin, from `fold.held_out` alone (`split`). The twin holds every held-out row of the table, of IDTrack's routes and
+of the routes compared with them in it, so that a selection of a half on the twin gives a comparison on the same
+units; the published file holds every row not held out, and the held-out rows of the routes that use no answer of
+IDTrack."""
+import os
+
+from idtrack_reproducibility.experiments import fold as FO
+
+_EXTENSIONS = (".tsv.gz", ".parquet", ".tsv", ".json", ".csv")
+
+
+def frame_halves(df, experiment, unit_of, half_of=None):
+    """[(half, its rows, units left out)] of a DataFrame by `fold.halves`; `unit_of` and `half_of` are column names
+    (default half: `fold` of the unit)."""
+    units = df[unit_of].astype(str).tolist()
+    halves_ = df[half_of].tolist() if half_of else None
+    out = []
+    for half, pos, left in FO.halves(range(len(df)), experiment, units.__getitem__,
+                                     halves_.__getitem__ if halves_ is not None else None):
+        out.append((half, df.iloc[list(pos)], left))
+    return out
+
+
+def judged(df, unit_of):
+    """`fold.judged_units` of a DataFrame's rows."""
+    return FO.judged_units(df[unit_of].astype(str).tolist(), str)
+
+
+def held(df, half="fold", organism=None):
+    """A boolean list: whether each row lies in the sealed twin (`fold.held_out` of its half and organism). `half` and
+    `organism` are column names; without an organism column, `organism` may be one organism for the whole table."""
+    orgs = df[organism].tolist() if organism in df.columns else [organism] * len(df)
+    return [FO.held_out(h, o) for h, o in zip(df[half], orgs)]
+
+
+def split(df, uses_idtrack, half="fold", organism=None):
+    """(published rows, twin rows) of a summary. `uses_idtrack` gives, per row, whether its route uses an answer of
+    IDTrack (a boolean list or Series, or one boolean for the whole table)."""
+    h = held(df, half, organism)
+    ui = [uses_idtrack] * len(df) if isinstance(uses_idtrack, bool) else list(uses_idtrack)
+    keep = [not a or not b for a, b in zip(h, ui)]
+    return df[keep], df[h]
+
+
+def twin_path(path):
+    """`<name>_sealed.<ext>` beside `path`."""
+    for ext in _EXTENSIONS:
+        if path.endswith(ext):
+            return path[: -len(ext)] + "_sealed" + ext
+    root, ext = os.path.splitext(path)
+    return root + "_sealed" + ext
+
+
+def write_pair(df, path, uses_idtrack, writer, half="fold", organism=None):
+    """Write the published rows to `path` and the held-out rows to its twin with `writer(frame, path)`; returns the
+    published rows."""
+    pub, twin = split(df, uses_idtrack, half, organism)
+    writer(pub, path)
+    writer(twin, twin_path(path))
+    return pub
