@@ -11,7 +11,7 @@ a class fixed before any answer was read: `dated`), `tables/instrument.tsv` (the
 `signatures/<label>/summary.tsv`, `scores/<label>/cases.tsv` (the named cases, by the rules of `CASE_RULES`, three per rule with their
 rank) and `signatures/<label>/headline.tsv` (per chosen signature and route of `SIGNATURE_ROUTES`: the terms
 found, whether it can be computed whole, the hazard ratio of the high against the low half and its log-rank p, beside
-the published value of `published.tsv`).
+the published value of `published.tsv`; it stops when a chosen signature of either half has no row there).
 
 The headline tables, `wrong_kinds.tsv`, `dated.tsv`, `dated_crossed.tsv` and `signatures/<label>/summary.tsv` are
 given for the open half, the sealed half and both (`fold.halves` over the papers; column `fold`, with `judged_units`
@@ -35,6 +35,7 @@ import os
 import sys
 
 from idtrack_reproducibility.experiments.uc_lncrna import paths as P
+from idtrack_reproducibility.experiments.uc_lncrna import readings as RD
 from idtrack_reproducibility.experiments.uc_lncrna import score as SC
 from idtrack_reproducibility.experiments.uc_lncrna import truth as T
 
@@ -44,7 +45,6 @@ STRATA = ("all", "region=primary", "kind=clone", "kind=accession", "reused", "st
 SIGNATURE_ROUTES = ("exact_v36", "hgnc", "two_line", "newest", "by_hand", "release_aware", "idtrack_undated",
                     "idtrack_recorded", "idtrack_self_dated")
 CASE_RULES = ("only_history", "reused", "all_wrong")
-HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def main(argv=None):
@@ -94,12 +94,13 @@ def main(argv=None):
     # signatures
     sig = signature_scores(args.label)
     if sig:
-        pub = {}
-        pp = os.path.join(HERE, "published.tsv")
-        if os.path.exists(pp):
-            pub = {r["unit"]: r for r in csv.DictReader(open(pp), delimiter="\t")}
+        pub = RD.published()
         choice = {r["unit"]: r for name in ("signature_choice.tsv", "signature_choice_sealed.tsv")
                   if os.path.exists(P.tables(name)) for r in T.read(name)}
+        missing = RD.unread(choice.values(), pub)
+        if missing:
+            raise SystemExit(f"published.tsv holds no row of the chosen signatures {', '.join(missing)}: read them "
+                             "from their texts (readings export) first")
         out = []
         for r in sig:
             if r["route"] not in SIGNATURE_ROUTES:

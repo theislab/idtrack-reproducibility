@@ -215,3 +215,43 @@ def test_the_truth_reads_the_sealed_halfs_tables_beside_the_open_halfs(tmp_path,
     assert [r["unit"] for r in T.read_halves("text_names.tsv")] == ["PMID:1"]
     T.write("text_names_sealed.tsv", [dict(unit="PMID:2", name="B", kind="clone", n=1)])
     assert [r["unit"] for r in T.read_halves("text_names.tsv")] == ["PMID:1", "PMID:2"]
+
+
+def test_every_chosen_signature_of_each_half_has_a_published_row(tmp_path, monkeypatch):
+    from idtrack_reproducibility.experiments.uc_lncrna import readings as RD
+    monkeypatch.setenv("IDTRACK_UC_LNCRNA_STORE", str(tmp_path))
+    cols = ["rank", "unit", "project", "stratum"]
+    T.write("signature_choice.tsv", [dict(rank=1, unit="PMID:1", project="LUAD", stratum="cited")], cols)
+    assert [c["unit"] for c in RD.signature_choices()] == ["PMID:1"]
+    T.write("signature_choice_sealed.tsv", [dict(rank=1, unit="PMID:2", project="BLCA", stratum="cited"),
+                                            dict(rank=2, unit="PMID:3", project="GBM", stratum="clone")], cols)
+    choices = RD.signature_choices()
+    assert [c["unit"] for c in choices] == ["PMID:1", "PMID:2", "PMID:3"]
+    made = tmp_path / "published.tsv"
+    made.write_text("unit\tcohort\nPMID:1\tTCGA-LUAD\nPMID:3\tTCGA-GBM\n")
+    assert RD.unread(choices, RD.published(str(made))) == ["PMID:2"]
+    made.write_text("unit\tcohort\nPMID:1\tTCGA-LUAD\nPMID:2\tTCGA-BLCA\nPMID:3\tTCGA-GBM\n")
+    assert RD.unread(choices, RD.published(str(made))) == []
+
+
+def test_the_published_table_holds_both_halves_read_the_same_way():
+    from idtrack_reproducibility.experiments.uc_lncrna import readings as RD
+    rows = RD.published()
+    halves = {h: [u for u in rows if F.fold_or_none(u) == h] for h in ("open", "sealed")}
+    assert len(halves["open"]) == 19 and len(halves["sealed"]) == 19
+    for u, r in rows.items():
+        assert r["cohort"].startswith("TCGA-") and r["training_is_tcga"] in ("0", "1"), u
+        assert r["split"] in ("all", "train_part") and r["endpoint"] == "OS", u
+        assert r["hr_kind"] in ("", "continuous", "high_vs_low", "continuous_multivariate"), u
+        hr = [r[k] for k in ("hr", "hr_lo", "hr_hi")]
+        assert (r["hr_kind"] == "") == (hr == ["", "", ""]), u
+        if r["hr_kind"]:
+            lo, mid, hi = float(hr[1]), float(hr[0]), float(hr[2])
+            assert lo <= mid <= hi, u
+        terms = r["terms"].split(";")
+        assert int(r["n_terms"]) == len(terms) >= 3, u
+        for t in terms:
+            label, coef = t.rsplit(":", 1)
+            assert label and (coef == "" or float(coef) == float(coef)), u
+        assert r["quote"] or not r["hr"], u  # a printed hazard ratio rests on its sentence or table row
+        assert "\t" not in r["notes"], u
