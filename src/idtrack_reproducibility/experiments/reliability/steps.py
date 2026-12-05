@@ -9,7 +9,7 @@ MOLECULES = "{experiments}/recount/truth"
 EXPRESSION = "{experiments}/expression_twice/score/truth.tsv"
 _EVERY = tuple(x for o in ORGANISMS for x in ("--organism", o))
 TABLES = ("reach", "reliability", "reliability_by_kind")
-_TWINS = ("{label}/tables/reliability_sealed.tsv", "{label}/tables/reliability_by_kind_sealed.tsv")
+_TWINS = tuple(f"{{label}}/tables/{t}_sealed.tsv" for t in TABLES)
 
 STEPS = [
     Step("answers", ".engine_answers", "the tree's answer for every unit of the contests' reference, with what decided it",
@@ -35,6 +35,7 @@ PUBLISH = [f"{{label}}/tables/{t}.tsv" for t in TABLES]
 # IDTrack's outcomes on the sealed half and both, written by the steps and read by no published table until the fold is
 # opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
+    "{label}/tables/reach_sealed.tsv": "the reach of each kind of statement on the sealed half and both",
     "{label}/tables/reliability_sealed.tsv": "the reliability of each class of answer on the sealed half and both",
     "{label}/tables/reliability_by_kind_sealed.tsv": "the same by what decided the answer",
 }
