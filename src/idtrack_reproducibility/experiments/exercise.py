@@ -22,7 +22,7 @@ time of change against the time of the build.
 - `standin`: the same summaries run with the label `standin` in a data root that holds no outcome of IDTrack: every
   output of a step that reads the package (but `Exercise.instruments`), under any label, is left out, and the files
   the summaries read of IDTrack's answers (`Exercise.asks`) are written by `Exercise.standin` (`exercise standin`,
-  before the units run; `standins.py`) from a route of the experiment's own that asks no package, under the names of
+  before the units run; `_standins/`) from a route of the experiment's own that asks no package, under the names of
   IDTrack's routes. With `--sealed-empty` the stand-in
   leaves its answers on the units sealed as drawn empty; every file the experiment publishes is then the same, byte
   for byte, as in the exercise without it (`check --against`).
@@ -71,8 +71,8 @@ class Exercise:
     - `instruments`: its steps that read the package and neither ask it for an answer nor summarise one (they stay as
       the run made them);
     - `units`: the columns of its tables that hold its unit of the fold (`check` reads them);
-    - `standin`: writes the files of IDTrack's answers that the summaries read (`Standin`), or None where the
-      stand-in is not written yet (the exercise `standin` refuses the experiment)."""
+    - `standin`: writes the files of IDTrack's answers that its summaries read (`Standin`); None for an experiment
+      that asks nothing, or whose stand-in is not written yet (the exercise `standin` refuses it)."""
 
     asks: tuple = ()
     summaries: tuple = ()
@@ -93,7 +93,7 @@ NOT_RUN = {"uc_models": ("finetune_arms", "finetune_exact_1", "finetune_exact_2"
 no half."""
 
 EXERCISES = {}
-"""{experiment: Exercise}, filled below; `standins.py` sets each `standin`."""
+"""{experiment: Exercise}, filled below; `_standins/` sets each `standin`."""
 
 
 def _x(name, **kw):
@@ -294,7 +294,7 @@ def build(mode, root, names, organisms=None, sealed_empty=False, out=print):
         raise SystemExit(f"not exercised: {', '.join(bad)}"
                          + "".join(f" ({n}: {NOT_EXERCISED[n]})" for n in bad if n in NOT_EXERCISED))
     if mode == "standin":
-        lacking = [n for n in names if EXERCISES[n].standin is None]
+        lacking = [n for n in names if EXERCISES[n].asks and EXERCISES[n].standin is None]
         if lacking:
             raise SystemExit(f"no stand-in is written for {', '.join(lacking)} yet")
     source = CFG.get()
@@ -450,7 +450,8 @@ def standin(name, organisms=None, out=print):
     if FO.exercise() != "standin":
         raise SystemExit("exercise standin runs in the configuration of an exercise standin")
     if name not in EXERCISES or EXERCISES[name].standin is None:
-        raise SystemExit(f"no stand-in is written for {name}")
+        raise SystemExit(f"no stand-in is written for {name}" + (": it asks IDTrack nothing" if name in EXERCISES
+                                                                  and not EXERCISES[name].asks else ""))
     rows = manifest()
     sealed_empty = next(r["value"] for r in rows if r["what"] == "exercise").endswith("sealed-empty")
     if not organisms:
@@ -742,7 +743,7 @@ def main(argv):
     return 1 if check(a.experiments, a.against) else 0
 
 
-from idtrack_reproducibility.experiments import standins as _standins  # noqa: E402,F401  (sets each stand-in)
+from idtrack_reproducibility.experiments import _standins  # noqa: E402,F401  (sets each stand-in)
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

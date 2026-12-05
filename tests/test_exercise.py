@@ -80,7 +80,7 @@ def run(tmp_path, monkeypatch):
         with gzip.open(ctx.dst("answers", EX.LABEL, O, "R100_T116_ids.tsv.gz"), "wt") as fh:
             fh.write("query\tanswer\n" + rows)
 
-    monkeypatch.setitem(EX.EXERCISES, "joins", EX.Exercise(summaries=("pairs",), standin=lambda ctx: None))
+    monkeypatch.setitem(EX.EXERCISES, "joins", EX.Exercise(summaries=("pairs",)))
     monkeypatch.setitem(EX.EXERCISES, "record", EX.Exercise(asks=("answers",), standin=standin_record))
 
     def use(path):
@@ -231,3 +231,78 @@ def test_the_spine_hands_the_exercise_its_arguments(run):
         S.main(["exercise", "units", "joins"])
     with pytest.raises(SystemExit, match="an exercise's configuration"):
         S.main(["exercise", "check", "joins"])
+
+
+# --- the stand-ins, on made inputs ----------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def made_root(tmp_path, monkeypatch):
+    """A configuration whose data root is `tmp_path/data`; returns the experiments' folder."""
+    for k in list(os.environ):
+        if k.startswith("IDTRACK_REPRO_"):
+            monkeypatch.delenv(k)
+    (tmp_path / "idtrack-repro.toml").write_text('[data]\nroot = "data"\n')
+    monkeypatch.setenv("IDTRACK_REPRO_CONFIG", str(tmp_path / "idtrack-repro.toml"))
+    CFG.reset()
+    yield tmp_path / "data" / "experiments"
+    CFG.reset()
+
+
+def _sealed_and_open():
+    return (next(g for g in GENES if FO.drawn(g) == "sealed"), next(g for g in GENES if FO.drawn(g) == "open"))
+
+
+def _ctx(name, empty, organisms=(O,)):
+    return EX.Standin(name, tuple(organisms), empty)
+
+
+def test_the_expression_standin_is_the_walk_and_the_recipe_with_sealed_genes_emptied(made_root):
+    sealed, opened = _sealed_and_open()
+    e = made_root / "expression_twice"
+    (e / "prepared").mkdir(parents=True)
+    (e / "prepared" / "genes_v8.tsv").write_text(f"row\tid\n0\t{sealed}_PAR_Y\n1\t{opened}\n")
+    (e / "routes").mkdir()
+    for own, ids in (("walk", ("W1", "W2")), ("recipe", ("C1", "C2"))):
+        (e / "routes" / f"{own}.tsv").write_text(f"old_row\trows\tids\toutside\n0\t5\t{ids[0]}\t\n1\t6\t{ids[1]}\tX\n")
+    for empty in (False, True):
+        ctx = _ctx("expression_twice", empty)
+        EX.EXERCISES["expression_twice"].standin(ctx)
+        d = e / "routes" / f"idtrack-{EX.LABEL}"
+        strict, full = (d / "idtrack_strict.tsv").read_text(), (d / "idtrack.tsv").read_text()
+        row0 = "0\t\t\t" if empty else "0\t5\tW1\t"
+        assert strict == f"old_row\trows\tids\toutside\n{row0}\n1\t6\tW2\tX\n"
+        assert full.endswith("1\t6\tC2\tX\n") and (("0\t\t\t\n" in full) == empty)
+        for p in ctx.written:
+            os.remove(p)
+
+
+def test_the_record_standin_is_the_records_walk_with_sealed_lineages_emptied(made_root, monkeypatch):
+    from idtrack_reproducibility.experiments.record import answers as AN
+    from idtrack_reproducibility.experiments.record import fates as FA
+    from idtrack_reproducibility.experiments.record import history as HI
+    from idtrack_reproducibility.harness import harness_lib as H
+    sealed, opened = _sealed_and_open()
+
+    class History:
+        def __init__(self, org):
+            self.primary = {100: {sealed, opened}, 116: {"NEW1", "NEW2", opened}}
+            self.genes = {100: {sealed: {}, opened: {}}, 116: {"NEW1": {}, "NEW2": {}, opened: {}}}
+
+        def lineages(self):
+            return type("L", (), {"find": staticmethod(lambda x: x)})()
+
+    walks = {sealed: {116: ({"NEW1"}, set())}, opened: {116: ({opened}, set())}}
+    monkeypatch.setattr(HI, "History", History)
+    monkeypatch.setattr(AN, "grid", lambda org: [(100, 116, "recorded"), (100, 116, "bridges")])
+    monkeypatch.setattr(H, "gtf_genes", lambda org, r, region: dict.fromkeys(History(org).primary[r]))
+    monkeypatch.setattr(FA, "continuations", lambda h, R, ids, targets: {x: walks[x] for x in ids})
+    for empty in (False, True):
+        ctx = _ctx("record", empty)
+        EX.EXERCISES["record"].standin(ctx)
+        p = made_root / "record" / "answers" / EX.LABEL / O / "R100_T116_bridges.tsv.gz"
+        rows = {r.split("\t")[0]: r.split("\t") for r in gzip.open(p, "rt").read().splitlines()[1:]}
+        assert rows[opened][4] == opened and rows[sealed][4] == ("" if empty else "NEW1")
+        assert gzip.open(p, "rt").readline().rstrip("\n").split("\t") == AN.COLS
+        for q in ctx.written:
+            os.remove(q)
