@@ -39,6 +39,10 @@ INTERFACES = ("0.1", "0.2")
 SHARED_IDENTIFIER_STEPS = ("bridge_near", "bridge_far", "shared_identifier")
 SHARED_OUT = "shared_identifier_out"
 
+# The route of a candidate (IDTrack 0.2.0's `Candidate.route`, a key of `idtrack.results.ROUTES`) that rests on
+# IDTrack's inference where Ensembl's record ends; the other routes rest on Ensembl's record.
+INFERRED_ROUTE = "inferred"
+
 # A step's reason: 0.1's and 8413d5a's word -> 4ed8ba9's (the side that leaves a gene, the side that enters another).
 STEP_REASONS = {"bridge_near": "shared_identifier_out", "bridge_far": "shared_identifier_in"}
 
@@ -183,13 +187,17 @@ def record_answer(result, view="best"):
 def bridges_of(candidate, steps=None):
     """The links through a shared identifier on a candidate's path: its `bridges` (0.1, 8413d5a); from 4ed8ba9 on,
     where the result has no such field, the steps of the candidate's explained path (`steps`, the result's
-    `path.steps`) that leave a gene through a shared identifier (kind `shared_identifier`, reason `SHARED_OUT`), or
-    None without an explained path: the result states no count, and the reading waits for the engine's evidence."""
+    `path.steps`) that leave a gene through a shared identifier (kind `shared_identifier`, reason `SHARED_OUT`).
+    Without an explained path, the candidate's `route` (IDTrack 0.2.0: what it rests on, a key of
+    `idtrack.results.ROUTES`) says whether an inferred link is on the way: 1 for `inferred` (at least one: the gene
+    at the identical place, or a gene that carried the same identifier, where Ensembl's record ends), 0 for a route
+    of Ensembl's record (`same_id`, `gene_record`, `transcript_record`); None where the result states neither."""
     n = getattr(candidate, "bridges", None)
     if n is not None:
         return n
     if steps is None:
-        return None
+        route = getattr(candidate, "route", None)
+        return None if route is None else int(route == INFERRED_ROUTE)
     idx = list(getattr(candidate, "path", ()) or ()) + list(getattr(candidate, "final_path", ()) or ())
     return sum(1 for i in idx if steps[i].kind == "shared_identifier" and getattr(steps[i], "reason", "") == SHARED_OUT)
 
@@ -215,8 +223,9 @@ def answer_class(result):
 
 
 def most_bridges(candidates, steps=None):
-    """The most links through a shared identifier on these candidates' paths (`bridges_of`), or None where a result
-    states no count (a tree from 4ed8ba9 on without an explained path: the reading waits for the engine's evidence)."""
+    """The most links through a shared identifier on these candidates' paths (`bridges_of`; without an explained path
+    on IDTrack 0.2.0, 1 where a candidate rests on an inferred link), or None where a result states no count (a tree
+    from 4ed8ba9 on whose candidates state no route, without an explained path)."""
     counts = [bridges_of(c, steps) for c in candidates]
     if any(n is None for n in counts):
         return None

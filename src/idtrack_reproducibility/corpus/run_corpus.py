@@ -32,7 +32,8 @@ Two api generations answer the same calls (`_common.generation`):
   argument name it as `d4c2dda` did (counted in `meta_end.messages_mapped`); every result is checked to survive its
   own JSON round trip (`meta_end.round_trips_checked`). On a tree whose result has no count of links through a
   shared identifier and no release distance (IDTrack 0.2.0 from 4ed8ba9 on), `external_jump` is counted from the
-  explained path where there is one and is None otherwise, `external_gap` is None, and the run's `meta.not_compared`
+  explained path where there is one, else read from the candidate's route where it states one
+  (`words.bridges_of`), else None, `external_gap` is None, and the run's `meta.not_compared`
   names the fields the comparator leaves out (`words.NOT_COMPARED`). A tree of IDTrack 0.2.0's interface (`words.interface`) is
   asked in its names (`to_database`, `inference`) and read through `words` (`read_at`, `fallback`, `status`); its
   batches are not classified (0.2.0 removed `API.classify`), so their answer holds `results` alone.

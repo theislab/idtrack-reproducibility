@@ -257,6 +257,30 @@ def test_links_through_a_shared_identifier_are_counted_from_the_path_where_the_r
     assert set(W.NOT_COMPARED) == {"bridges", "bridge_gap", "decided_by"}
 
 
+class CandWithRoute(CandNoBridges):
+    """A candidate of IDTrack 0.2.0: no `bridges`, a `route` (a key of `idtrack.results.ROUTES`) or None."""
+
+    def __init__(self, route, path=(), final_path=()):
+        super().__init__(path, final_path)
+        self.route = route
+
+
+def test_an_inferred_link_is_read_from_the_route_where_no_path_is_explained():
+    """Without an explained path, a candidate of 0.2.0 counts 1 where it rests on an inference (`inferred`), 0 where it
+    rests on Ensembl's record, None where it states no route; an explained path still counts its steps, and 0.1's
+    `bridges` is read as stored. Fails if the route is ignored (the columns of seven experiments empty on 0.2.0) or
+    a recorded route is counted as an inferred link."""
+    routes = ("same_id", "gene_record", "transcript_record", "inferred", None)
+    assert [W.bridges_of(CandWithRoute(r)) for r in routes] == [0, 0, 0, 1, None]
+    steps = [Step("history"), Step("final")]
+    assert W.bridges_of(CandWithRoute("inferred", path=(0,), final_path=(1,)), steps) == 0
+    old = Cand("G1.1")
+    old.bridges = 3
+    assert W.bridges_of(old) == 3
+    assert W.most_bridges([CandWithRoute("gene_record"), CandWithRoute("inferred")]) == 1
+    assert W.most_bridges([CandWithRoute("gene_record"), CandWithRoute(None)]) is None
+
+
 def test_the_class_and_agreement_are_kept_where_the_engine_states_them():
     r = Result02()
     assert W.answer_class(r) == (None, None)

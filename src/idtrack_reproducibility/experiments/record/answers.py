@@ -60,7 +60,7 @@ def answer(api, org, R, T, mode):
     for x, r in zip(ids, res):
         best = r.view("best") if r.status in ("converted", "tie") else ()
         genes = sorted({c.target.split(".")[0] for c in best})
-        links = [W.bridges_of(c) for c in best]  # None from 4ed8ba9 on: the result states no count (waits for the engine)
+        links = [W.bridges_of(c) for c in best]  # on 0.2.0, 1 where the candidate rests on an inferred link
         rows.append((x, r.status, "" if W.read_at(r, of) is None else W.read_at(r, of), int(W.fallback(r, of)),
                      ";".join(genes), int(r.tie), "" if None in links else min(links, default=""),
                      min((c.history_steps for c in best), default="")))

@@ -45,7 +45,7 @@ def row_of(u, n, route, release, res, seconds, of):
     genes = sorted({base(c.target) for c in best})
     other = sorted({r for o in res.other_readings for r in (o.releases or ())})
     st = "one" if len(genes) == 1 else "several" if genes else ("not_a_name" if res.graph_id is None else "none")
-    links = W.most_bridges(best)  # None: the result states no count (the reading waits for the engine's evidence)
+    links = W.most_bridges(best)  # on 0.2.0, 1 where a best candidate rests on an inferred link; None: no route stated
     return dict(unit=u, name=n, route=route, release=release or "", answer="|".join(genes), status=st,
                 tier="" if links is None or not genes else ("inferred" if links else "recorded"),
                 match=res.match or "", read_at=W.read_at(res, of) or "", inferred="" if links is None else int(links > 0),

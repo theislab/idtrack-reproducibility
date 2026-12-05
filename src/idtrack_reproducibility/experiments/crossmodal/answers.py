@@ -16,7 +16,8 @@ Writes, per task, `answers/<label>/<task>__<organism>.tsv.gz`: the question's `t
 group's member where a row asks several strings: the first member answered is the row's answer), `string`, the release it
 was read from (`from_release`, resolved), and the answer: `status`, `best` (the best view's target genes, without
 version, `|`-joined), `all` (every candidate), `bridges` (the most links through a shared identifier on a best
-candidate; empty where the result states no count), `match`, `read_release` (the release the identifier was read at),
+candidate; on IDTrack 0.2.0, 1 where one rests on an inferred link: `words.most_bridges`), `match`, `read_release`
+(the release the identifier was read at),
 `from_databases`, `decided_by`, `fallback`, `notes` (the codes of the result's notes),
 `other_readings` (their number); `answers/<label>/<task>__dating_<organism>.tsv` (per, table and reading: the number of
 distinct strings, the band of releases, its margin, the release read, the strings counted nowhere); and

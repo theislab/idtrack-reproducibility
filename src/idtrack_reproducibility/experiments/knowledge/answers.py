@@ -11,7 +11,8 @@ Three readings per symbol, each one call of `API.convert_many` to the graph's sn
   0.2.0): Ensembl's recorded history only.
 
 Writes `answers/<version>/answers.tsv.gz`: route, symbol, from_release, status, best (the best view's Ensembl gene
-ids without version, `|`-joined), all (every candidate), bridges (the most bridges on a best candidate), match,
+ids without version, `|`-joined), all (every candidate), bridges (the most bridges on a best candidate,
+`words.most_bridges`: on IDTrack 0.2.0, 1 where one rests on an inferred link), match,
 fallback, notes (the codes of the result's notes, `,`-joined); and `answers/<version>/manifest.json` (graph file, its size, the package's version and commit,
 seconds). The version label defaults to the package's version (`idtrack.__version__`, else `--version`).
 """

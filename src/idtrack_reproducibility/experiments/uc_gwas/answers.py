@@ -15,7 +15,8 @@ Four readings of every reported string, each one call of `API.convert_many` to t
 
 Every result is stored, the sealed half's too (they are scored only when the package is frozen). Writes
 `answers/<version>/answers.tsv.gz` (route, string, release, status, best: the best view's Ensembl gene ids without
-version, `|`-joined; all: every candidate; bridges: the most bridges on a best candidate; match; graph_id;
+version, `|`-joined; all: every candidate; bridges: the most bridges on a best candidate (`words.most_bridges`: on
+IDTrack 0.2.0, 1 where one rests on an inferred link); match; graph_id;
 from_databases; decided_by; fallback; notes: the codes of the result's notes; other_readings: their number), `answers/<version>/self_dating.tsv.gz`
 (per paper: the release at its date, the band's releases, the margin, the release read) and
 `answers/<version>/manifest.json` (graph file, its size, the package's version and commit, seconds).
