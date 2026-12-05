@@ -338,7 +338,7 @@ def made_tools(made_root, monkeypatch):
     monkeypatch.setattr(LN, "id_lines", lambda org: TOOL_LINES)
     monkeypatch.setattr(M, "Truth", lambda org, release: None)
     # the Truth's lineages (`score`) seal OPEN2's; the gene events' (`blocks`) leave it its own
-    monkeypatch.setattr(RC, "lineage_units", lambda truth=None, gene_events=None, sessions=None:
+    monkeypatch.setattr(RC, "lineage_units", lambda organism, truth=None, gene_events=None, sessions=None:
                         {OPEN2: SEALED} if gene_events is None else {OPEN2: OPEN2})
     monkeypatch.setattr(RC, "events", lambda org, release, level: [])
     monkeypatch.setattr(H, "core_tables", lambda org, release: (None, None, {}))
@@ -405,19 +405,20 @@ def test_the_tools_standin_puts_ensembl_rest_in_idtracks_place_in_family_g(made_
     assert run["commit"] == EX.LABEL and run["parts"] == 1 and run["standin_of"].endswith("ensembl_rest/stated/" + O)
     for f in files - {"run.json"}:  # as drawn: REST's rows as they are
         assert out[False][os.path.join(g, f)] == read(os.path.join(rest, f))
-    # with the sealed units empty: `a` (sealed lineage), `c` (sealed as `score` reads it) and `d` (a sealed name) are
-    # answered with nothing and judged by G's scorer (rule `safe`: nothing is right); `b` and `e` stay as they are
+    # with the sealed units empty: `a` (sealed lineage) and `d` (a sealed name) are answered with nothing and judged
+    # by G's scorer (rule `safe`: nothing is right); `b` and `e` stay as they are, and so does `c`, sealed as `score`
+    # reads it but open as `blocks` does: a line is emptied only where every summary that reads it seals it
     o = {(r["qid"], r["view"]): r for f in ("part_0_of_1", "part_not_supported_of_1")
          for r in out[True][os.path.join(g, "outcomes", f + ".parquet")]}
     d = {(r["qid"], r["view"]): r for f in ("part_0_of_1", "part_not_supported_of_1")
          for r in out[False][os.path.join(g, "outcomes", f + ".parquet")]}
     for k in o:
-        if k[0] in "acd":
+        if k[0] in "ad":
             assert (o[k]["outcome"], o[k]["reason"], o[k]["got"], o[k]["n_got"]) == ("right", "nothing", "", 0)
         else:
             assert o[k] == d[k]
     a = {(r["qid"], r["view"]): r for r in out[True][os.path.join(g, "answers", "shard_0_of_1.0.parquet")]}
-    assert [k for k in a if a[k]["got"]] == [("b", "best")] and a[("a", "all")]["flags"] == C_DUMPS_116
+    assert [k for k in a if a[k]["got"]] == [("b", "best"), ("c", "best")] and a[("a", "all")]["flags"] == C_DUMPS_116
     assert out[True][os.path.join(g, "run.json")] == out[False][os.path.join(g, "run.json")]
     # the summaries' readers read it; two runs as drawn write the same bytes
     blobs = []

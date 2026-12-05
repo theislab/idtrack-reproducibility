@@ -139,8 +139,8 @@ def family_g(ctx, org, own):
     `run.json` (REST's record with the label as the commit), `outcomes/*.parquet` and `answers/*.parquet`, each read
     and written again in its own schema. With the sealed units empty, every row of a line whose unit is sealed is
     scored by family G's scorer as the empty answer (`emptied`): the unit is the line's lineage as `blocks` reads it
-    or, for the id lines `score` reads, as `score.line_info` reads it (`g_units`, `own`); a line sealed by either is
-    emptied.
+    or, for the id lines `score` reads, as `score.line_info` reads it (`g_units`, `own`); a line is emptied where every
+    one of its units is sealed, so that no summary's open half moves with it.
     REST answers G's web tier only: what `blocks` leaves unrun is the exercise's `not_reached` (`exercise.py`)."""
     import glob
     import json
@@ -163,7 +163,7 @@ def family_g(ctx, org, own):
         score = empty_score(org, lines, src)
 
         def sealed(r):
-            return any(ctx.empty(u) for u in units_of(r))
+            return all(ctx.empty(u) for u in units_of(r))
 
     with open(os.path.join(src, "run.json")) as fh:
         run = json.load(fh)
