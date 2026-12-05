@@ -1,0 +1,28 @@
+# The environment of the experiments' complete run: IDTrack 0.2.0 at its build commit 822e17c, installed as a
+# package, with its dependencies and those of the harmonizer (`idtrack[harmonize]`) and of this repository's code at
+# these versions. It serves both roles of docs/reproduce.md's table of environments: `repro` (this package's steps and
+# the jobs) and `idtrack` (the steps that ask IDTrack); the configuration's label is the installed package's version.
+#   mamba env create -p <prefix> -f environments/tree_822e17c.yml
+#   <prefix>/bin/python -m pip install --no-deps <a checkout of github.com/theislab/idtrack at 822e17c>
+#   <prefix>/bin/python -m pip install --no-deps -e .
+name: idtrack-tree-822e17c
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13.18
+  - numpy=2.5.4
+  - pandas=3.1.1
+  - scipy=1.18.1
+  - h5py=3.16.0
+  - networkx=3.7
+  - anndata=0.13.4
+  - sparse=0.19.3
+  - pyyaml=6.0.3
+  - requests=2.34.2
+  - urllib3=2.8.0
+  - pymysql=1.2.4
+  - tqdm=4.70.1
+  - pyarrow=26.0.1
+  - pytest=9.2.0
+  - setuptools=80.9.0
+  - pip
