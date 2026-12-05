@@ -44,6 +44,7 @@ def pilot(ctx, org):
     `dated_as`)."""
     from idtrack_reproducibility.experiments.survey import census as CE
     from idtrack_reproducibility.experiments.survey import dating as DA
+    from idtrack_reproducibility.experiments.survey import halves as HV
     from idtrack_reproducibility.experiments.survey import overlap as OV
 
     rels, ids, names, _, _ = OV.tables(org)
@@ -66,7 +67,7 @@ def pilot(ctx, org):
                                            {str(rels[i]): int(c) for i, c in enumerate(o["counts"])})
                                if o else dict(n=0))
             by_content[content] = (kinds, rd["list"])
-        rows.append(row(d, kinds, ctx.empty(d["series"])))
+        rows.append(row(d, kinds, ctx.empty(HV.series_of(d))))
     write_rows(ctx.dst("records", f"datings_{org}.jsonl"), rows)
 
 
@@ -75,6 +76,8 @@ def census(ctx, orgs, overlap):
     dated by overlap (`overlap`: `analysis.overlap_datings`, the census's own dating shaped like IDTrack's; its count
     of values is of distinct values), lists of one content once (`dated_as`). Returns the rows as dated, before any is
     left empty."""
+    from idtrack_reproducibility.experiments.survey import halves as HV
+
     dated = {}
     for org in orgs:
         rows, out, first = [], [], {}
@@ -89,7 +92,7 @@ def census(ctx, orgs, overlap):
                                        d[f"{kind}_counts"]) if d.get(f"{kind}_band") else dict(n=0)
                      for kind in ("ids", "symbols")}
             rows.append(row(d, kinds, False))
-            out.append(row(d, kinds, ctx.empty(d["series"])))
+            out.append(row(d, kinds, ctx.empty(HV.series_of(d))))
         write_rows(ctx.dst("records", "census", "datings", f"idtrack-{EX.LABEL}", f"{org}_0of1.jsonl"), out)
         dated[org] = rows
     return dated
@@ -143,3 +146,88 @@ def survey(ctx):
             pilot(ctx, org)
     overlap = AN.overlap_datings()
     conversions(ctx, census(ctx, [o for o in ctx.organisms if o in ST.FIVE], overlap), overlap)
+
+
+def emptied_dating(r):
+    """A row of IDTrack's dating file (`dating.SCHEMA`) with its dating left empty, as the stand-in writes it: the
+    reading's fields, the code that dated it and `dated_as` as they were, each kind with how many values it gives
+    (`<kind>_n`) and nothing of its dating."""
+    from idtrack_reproducibility.experiments.survey import dating as DA
+
+    return {k: v for k, v in r.items() if not k.startswith(tuple(f"{kind}_" for kind in DA.KINDS))
+            or k in {f"{kind}_n" for kind in DA.KINDS}}
+
+
+def held_strings(rows, kept):
+    """(the strings of every list of `rows`, those of the lists whose series `kept(series)` keeps): the ids and symbols
+    of each list's content (`analysis.content`), each content read once."""
+    from idtrack_reproducibility.experiments.survey import analysis as AN
+    from idtrack_reproducibility.experiments.survey import conversions as CV
+    from idtrack_reproducibility.experiments.survey import halves as HV
+
+    by_content = {}
+    for d in rows:
+        by_content[d["content"]] = by_content.get(d["content"], False) or kept(HV.series_of(d))
+    every, keep = set(), set()
+    for sha, k in by_content.items():
+        doc = AN.content(sha)
+        strings = [x for kind in CV.KINDS for x in doc.get(kind) or []]
+        every.update(strings)
+        if k:
+            keep.update(strings)
+    return every, keep
+
+
+@SI.register_emptier("survey")
+def empty(ctx):
+    """IDTrack's datings and conversions that `summary`, `census_conversions_plan` and `census_analysis` read: the
+    pilot's datings `records/datings_<organism>.jsonl` (`dating`), the census's
+    `records/census/datings/idtrack-<label>/<organism>_*.jsonl` (`census_dating`) and the conversions of the whole
+    lists `records/census/conversions/idtrack-<label>/<organism>/<release>.json.gz` (`census_conversions`; the plan
+    and the strings beside them are written again by `census_conversions_plan`). The instance's opening
+    (`records/census/instance_*.json`, `instance_opening`) is read by no summary and is left as it is. The unit of a
+    list is its series (`halves.series_of`): the dating of a list whose series lies outside the published half is left
+    empty (`emptied_dating`); a string's answer at a release is nothing (`NULL`) where every series whose lists the
+    census's datings name and whose contents hold it lies outside the published half (`held_strings`). Every other line
+    is copied as it was, and every other answer of a table kept in its order."""
+    import glob
+    import gzip
+    import json
+    import os
+
+    from idtrack_reproducibility.experiments import spine as S
+    from idtrack_reproducibility.experiments.survey import halves as HV
+    from idtrack_reproducibility.experiments.survey import steps as ST
+
+    def rewrite(path):
+        rows = []
+        with open(path) as fh, open(ctx.out(path), "w") as fo:
+            for line in fh:
+                r = json.loads(line) if line.strip() else None
+                if r is not None:
+                    rows.append(r)
+                    if ctx.empty(HV.series_of(r)):
+                        line = json.dumps(emptied_dating(r), sort_keys=True) + "\n"
+                fo.write(line)
+        return rows
+
+    label = f"idtrack-{S.label()}"
+    organisms = ctx.organisms or tuple(dict.fromkeys(ST.DATED + ST.FIVE))
+    for org in organisms:
+        path = ctx.path("records", f"datings_{org}.jsonl")
+        if org in ST.DATED and os.path.exists(path):
+            rewrite(path)
+        if org not in ST.FIVE:
+            continue
+        dated = []
+        for path in sorted(glob.glob(ctx.path("records", "census", "datings", label, f"{org}_*.jsonl"))):
+            dated += rewrite(path)
+        every, keep = held_strings([d for d in dated if d.get("organism") == org], lambda a: not ctx.empty(a))
+        for path in sorted(glob.glob(ctx.path("records", "census", "conversions", label, org, "*.json.gz"))):
+            name = os.path.basename(path)[: -len(".json.gz")]
+            if name != "none" and not name.isdigit():
+                continue  # the strings of the plan, which `census_conversions_plan` writes
+            with gzip.open(path, "rt") as fh:
+                table = json.load(fh)
+            with SI.gzip_text(ctx.out(path)) as fo:
+                json.dump({s: NULL if s in every and s not in keep else a for s, a in table.items()}, fo)

@@ -13,6 +13,23 @@ def answer(question, release, to, bridges, genes):
                 bridges_taken=[], seconds=0.0)
 
 
+def questions(ctx, org):
+    """The step tables' questions of an organism (`products/<organism>/steps/*.questions.parquet`), as `score.load`
+    reads them for `compare` and `judge`."""
+    import glob
+
+    import pandas as pd
+
+    parts = [pd.read_parquet(p) for p in sorted(glob.glob(ctx.path("products", org, "steps", "*.questions.parquet")))]
+    return pd.concat([p for p in parts if len(p)], ignore_index=True)
+
+
+def units(q):
+    """{(session, retired id): unit} of the questions `q`: the lineage the step tables carry (`unit`), by which
+    `compare` and `judge` half every row of an id."""
+    return {(int(s), x): u for s, x, u in zip(q["session"], q["gene_id"], q["unit"])}
+
+
 @SI.register("rebuild")
 def rebuild(ctx):
     """IDTrack's answers of `rebuild/answers.py`, every retired id without a gene-level successor asked from its step's
@@ -35,12 +52,11 @@ def rebuild(ctx):
     from idtrack_reproducibility.harness import make_queries as M
 
     for org in ctx.organisms:
-        files = sorted(glob.glob(ctx.path("products", org, "steps", "*.questions.parquet")))
-        parts = [pd.read_parquet(p) for p in files]
-        q = pd.concat([p for p in parts if len(p)], ignore_index=True)  # as `score.load` reads them
+        q = questions(ctx, org)
         cascade = q["cascade"] if "cascade" in q else [""] * len(q)  # a step whose rules linked nothing has none
-        info = {(int(s), x): (u, SC.split_ids(t2), c if isinstance(c, str) else "")
-                for s, x, u, t2, c in zip(q["session"], q["gene_id"], q["unit"], q["tier2"], cascade)}
+        unit = units(q)
+        info = {(int(s), x): (unit[(int(s), x)], SC.split_ids(t2), c if isinstance(c, str) else "")
+                for s, x, t2, c in zip(q["session"], q["gene_id"], q["tier2"], cascade)}
         by = collections.defaultdict(set)
         for p in sorted(glob.glob(ctx.path("products", org, "steps", "*.links.parquet"))):
             links = pd.read_parquet(p)
@@ -75,3 +91,32 @@ def rebuild(ctx):
                         n += 1
         SI.write_json(ctx.dst("products", org, f"answers_{EX.LABEL}.json"), organism=org, ids=len(asked), calls=n,
                       route="the rules' cascade (inferred links) and the record's second tier (history alone)")
+
+
+@SI.register_emptier("rebuild")
+def empty(ctx):
+    """The answers of `rebuild/answers.py` that `compare` and `judge` read,
+    `products/<organism>/answers_<label>.jsonl.gz` (the record beside them, `answers_<label>.json`, holds no answer
+    and is left as it is): every line of a retired id whose lineage, the step tables' `unit` (`units`), lies outside
+    the published half is the answer of no gene (`answer` of nothing: status `unresolved`, no best gene, no
+    candidate, no bridge taken); every other line is copied as it is."""
+    import gzip
+    import json
+    import os
+
+    from idtrack_reproducibility.experiments import spine as S
+    from idtrack_reproducibility.experiments.rebuild import steps as ST
+
+    for org in ctx.organisms or ST.ORGANISMS:
+        path = ctx.path("products", org, f"answers_{S.label()}.jsonl.gz")
+        if not os.path.exists(path):
+            continue
+        unit = units(questions(ctx, org))
+        with gzip.open(path, "rt", newline="") as fh, SI.gzip_text(ctx.out(path)) as fo:
+            for line in fh:
+                r = json.loads(line) if line.strip() else None
+                u = unit.get((int(r["session"]), r["gene_id"])) if r else None
+                if r and u and ctx.empty(u):
+                    line = json.dumps(answer((r["session"], r["gene_id"]), r["release"], r["to_release"],
+                                             r["bridges_allowed"], ())) + "\n"
+                fo.write(line)

@@ -26,6 +26,45 @@ def answer(u):
                 answer_class=f"{decided}/{agreement}/{rel}/{'fork' if fork else 'no_fork'}" if rel else "", error="")
 
 
+def truths():
+    """The folders of the truths that judge the answers, as the step `tables` is given them: the sequence experiment's
+    products, the committees' tables, the molecules' truth and the expression's truth."""
+    import os
+
+    from idtrack_reproducibility import config as CFG
+    from idtrack_reproducibility.experiments.reliability import steps as ST
+
+    exp = CFG.get().experiments
+    return (os.path.join(exp, "sequence", "products", "full"), os.path.join(exp, "authority_record", "tables"),
+            *(x.replace("{experiments}", exp) for x in (ST.MOLECULES, ST.EXPRESSION)))
+
+
+def judging_units(org, reference):
+    """A function of an answer's set and key (gene id, release read, target): its units under each truth that may judge
+    its set (`tables.TRUTHS`), each on the truth's own unit (`truths.Table.unit_of`, as `contest.halves` reads it for
+    `tables.judge`; the reach's unit, `tables.reach_unit`, is among them), the truths loaded as `tables.run` loads
+    them for the units of the contests' reference `reference`."""
+    import os
+
+    from idtrack_reproducibility.experiments.contests import contest as CT
+    from idtrack_reproducibility.experiments.contests import truths as TR
+    from idtrack_reproducibility.experiments.reliability import tables as TB
+
+    sequence, committees, molecules, expression = truths()
+    tables = CT.load_truths([org], {org: reference}, sequence, committees, molecules, expression)
+    lineage = TR.lineages(os.path.join(sequence, org, "queries.tsv.gz"))
+
+    def units_of(set_, key):
+        return [tables[(t, org)].unit_of(key, lineage)[0] for t in TB.TRUTHS if TB._SETS[t] == set_]
+    return units_of
+
+
+def left_empty(units, empty):
+    """Whether an answer is left empty: it has a unit under every truth that may judge it, each outside the half kept
+    (`empty`), since an answer counted on the kept half of one truth must stay as it is."""
+    return bool(units) and all(x and empty(x) for x in units)
+
+
 @SI.register("reliability")
 def reliability(ctx):
     """IDTrack's answers of `reliability/engine_answers.py`, every unit of the contests' reference it asks (every
@@ -46,13 +85,9 @@ def reliability(ctx):
     from idtrack_reproducibility.experiments.contests import truths as TR
     from idtrack_reproducibility.experiments.expression_twice import sources as EXS
     from idtrack_reproducibility.experiments.reliability import engine_answers as EA
-    from idtrack_reproducibility.experiments.reliability import steps as ST
-    from idtrack_reproducibility.experiments.reliability import tables as TB
 
     exp = CFG.get().experiments
-    molecules, expression = (x.replace("{experiments}", exp) for x in (ST.MOLECULES, ST.EXPRESSION))
-    sequence, committees = os.path.join(exp, "sequence", "products", "full"), os.path.join(exp, "authority_record",
-                                                                                          "tables")
+    sequence, committees, molecules, expression = truths()
     if not os.path.exists(expression):
         raise SystemExit(f"{expression} is written by expression_twice:score: run it before this stand-in")
     for org in ctx.organisms:
@@ -67,12 +102,10 @@ def reliability(ctx):
         keys = set(m.rows) | m.sealed | set(e.rows) | e.sealed
         asked = [u for u in units if u["set"] == "retired" or u.key in keys]
         if ctx.sealed_empty:  # the truths are read only to find the units of the sealed half
-            tables = CT.load_truths([org], {org: units}, sequence, committees, molecules, expression)
-            lineage = TR.lineages(os.path.join(sequence, org, "queries.tsv.gz"))
+            units_of = judging_units(org, units)
 
         def sealed(u):
-            us = [tables[(t, org)].unit_of(u.key, lineage)[0] for t in TB.TRUTHS if TB._SETS[t] == u["set"]]
-            return bool(us) and all(x and ctx.empty(x) for x in us)
+            return left_empty(units_of(u["set"], u.key), ctx.empty)
 
         path = ctx.dst(EX.LABEL, "answers", f"{org}.tsv.gz")
         with io.TextIOWrapper(gzip.GzipFile(path, "wb", mtime=0), newline="") as f:
@@ -84,3 +117,39 @@ def reliability(ctx):
                                 relation=u["relation"], **(a or dict(status="unresolved"))))
         SI.write_json(ctx.dst(EX.LABEL, "answers", f"{org}.json"), organism=org, reference=EX.LABEL, units=len(asked),
                       route="the reference's statements in the engine's order")
+
+
+@SI.register_emptier("reliability")
+def empty(ctx):
+    """The answers of `reliability/engine_answers.py` that `tables` reads, `<label>/answers/<organism>.tsv.gz` (the
+    record beside them, `<organism>.json`, holds no answer and is left as it is): the row of a unit whose units under
+    every truth that may judge its set (`judging_units`, on the contests' reference of the same label, as `tables.run`
+    reads it) all lie outside the published half (`left_empty`) answers nothing: its set, gene id, releases and
+    relation, status `unresolved` and every other column empty, as the stand-in writes it; every other row is written
+    again in the same dialect, as it was."""
+    import csv
+    import gzip
+    import os
+
+    from idtrack_reproducibility.experiments import spine as S
+    from idtrack_reproducibility.experiments.contests import contest as CT
+    from idtrack_reproducibility.experiments.reliability import steps as ST
+
+    label = S.label()
+    for org in ctx.organisms or ST.ORGANISMS:
+        path = ctx.path(label, "answers", f"{org}.tsv.gz")
+        if not os.path.exists(path):
+            continue
+        reference = CT.read_reference(os.path.join(S.exp_root("contests"), label, "reference", f"{org}.tsv.gz"))
+        units_of = judging_units(org, reference)
+        with gzip.open(path, "rt", newline="") as fh, SI.gzip_text(ctx.out(path)) as fo:
+            rows = csv.reader(fh, delimiter="\t")
+            head = next(rows)
+            w = csv.writer(fo, delimiter="\t", lineterminator="\n")
+            w.writerow(head)
+            keep = ("set", "gene_id", "read", "target", "relation")
+            for row in rows:
+                r = dict(zip(head, row))
+                if left_empty(units_of(r["set"], (r["gene_id"], int(r["read"]), int(r["target"]))), ctx.empty):
+                    row = [r[c] if c in keep else "unresolved" if c == "status" else "" for c in head]
+                w.writerow(row)
