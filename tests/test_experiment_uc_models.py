@@ -140,6 +140,21 @@ def test_the_fixed_tables_cover_the_default_model():
         assert set(acc.split(";")) <= labels
 
 
+def test_every_authors_label_is_a_row_of_the_fixed_table(monkeypatch):
+    import pytest
+    made = {"populations.tsv": [],
+            "authors.tsv": [dict(unit="GSE1", label="T cells", lineages="T_CD4;T_CD8;T_other"),
+                            dict(unit="GSE1", label="Others", lineages=""),
+                            dict(unit="GSE2", label="Hepatocyte", lineages="")]}
+    monkeypatch.setattr(SC, "table", lambda name: made[name])
+    # a label with lineages is scored against them; a label with none, and a cell with no label, are not scored
+    assert SC.truths("GSE1", ["T cells", "Others", ""]) == (None, ["T_CD4;T_CD8;T_other", "", ""])
+    assert SC.truths("pbmc", ["", ""]) == (None, ["", ""])  # a library without labels
+    # a label the table lacks stops the scoring, even where another deposit lists it
+    with pytest.raises(ValueError, match="Hepatocyte"):
+        SC.truths("GSE1", ["T cells", "Hepatocyte"])
+
+
 def test_the_authors_table_reads_each_label_once_as_the_models_immune_lineages():
     here = os.path.dirname(CL.__file__)
     lin = pd.read_csv(os.path.join(here, "lineages.tsv"), sep="\t")

@@ -5,9 +5,10 @@
 The truth of a cell is what its deposit says it is: the population a purified library was sorted for (`populations.tsv`:
 the labels of the default model that name that population, and its lineage), or the authors' label of a public deposit
 read as the lineages it names (`authors.tsv`: an authors' label that names a group of lineages, such as "T cells",
-accepts each of them), written from the deposits' label vocabularies before any cell was classified. A model's label is
-read as a lineage by `lineages.tsv`. A cell whose truth has no lineage (an authors' label that names
-no immune lineage, or none) is counted apart and not scored.
+accepts each of them), written from the deposits' label vocabularies before any cell was classified, by the rule
+docs/experiments/uc_models.md states ("Fixed files"). Every label of a public deposit is a row of `authors.tsv`; a
+label it lacks stops the scoring. A model's label is read as a lineage by `lineages.tsv`. A cell whose truth has no
+lineage (an authors' label that names no immune lineage, or no label) is counted apart and not scored.
 
 Per deposit, route and reading (`cell`: the classifier's label of each cell; `mv`: after majority voting), and level
 (`population`: the purified libraries only; `lineage`), `tables/classify_routes.tsv` gives the cells scored, the share
@@ -59,13 +60,17 @@ def table(name):
 
 
 def truths(unit, labels):
-    """(accepted labels per cell or None, accepted lineages per cell: '' where the cell is not scored)."""
+    """(accepted labels per cell or None, accepted lineages per cell: '' where the cell is not scored). Every authors'
+    label of a deposit is a row of `authors.tsv` (with its lineages, or none); a label it lacks stops the scoring."""
     pops = {r["unit"]: r for r in table("populations.tsv")}
     if unit in pops:
         acc = set(pops[unit]["accepted_labels"].split(";"))
         return [acc] * len(labels), [pops[unit]["lineage"]] * len(labels)
     au = {(r["unit"], r["label"]): r["lineages"] for r in table("authors.tsv")}
-    return None, [au.get((unit, x), "") if x else "" for x in labels]
+    lacking = sorted({x for x in labels if x and (unit, x) not in au})
+    if lacking:
+        raise ValueError(f"{unit}: authors' labels that authors.tsv does not list: {lacking}")
+    return None, [au[(unit, x)] if x else "" for x in labels]
 
 
 def score(L, label, boot):
