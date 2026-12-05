@@ -13,10 +13,9 @@ Routes made here (`write_local`), needing nothing but the two GTFs and Ensembl's
 - `overlap`: the gene of b on the same sequence and strand whose exons overlap the gene's exons by the most bases
   (a tie: all tied genes); within one assembly the coordinates are compared as they are; across assemblies a's exons
   are first lifted to b's assembly by Ensembl's chain file (`lift.py`);
-- `ensembl_walk`: Ensembl's history (the core database of release 115, `HISTORY_RELEASE`: mapping sessions and gene
-  events) walked from a to b
-  through every session, every successor followed, as the accuracy harness reads it (`harness.make_queries.Truth`,
-  `walk_fwd`, neither `living` nor `resurrect`), the ids present in b's GTF.
+- `ensembl_walk`: Ensembl's history (the core database of the target release, `HISTORY_RELEASE`: mapping sessions and
+  gene events) walked from a to b through every session, every successor followed, as the accuracy harness reads it
+  (`harness.make_queries.Truth`, `walk_fwd`, neither `living` nor `resurrect`), the ids present in b's GTF.
 
 Hybrids (`hybrid`), the join a careful analyst makes with a matrix that carries both ids and names: the id where b
 has it, else the name: `hybrid_exact_symbol` (exact name), `hybrid_<updater>` (the name after that updater).
@@ -39,6 +38,7 @@ import os
 import pandas as pd
 
 from idtrack_reproducibility.experiments.recount import gtf as G
+from idtrack_reproducibility.target import TARGET
 
 
 def matrix_names(genes):
@@ -116,7 +116,7 @@ def overlap(ea, eb, genes_a=None):
     return out
 
 
-HISTORY_RELEASE = 115  # the core database whose history is walked: the newest of the truth store (every release on Ensembl 115)
+HISTORY_RELEASE = TARGET  # the core database whose history is walked: the target release's (target.py)
 _TRUTH = {}
 
 

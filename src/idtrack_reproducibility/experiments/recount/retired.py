@@ -5,23 +5,24 @@ by molecules").
         --answers <the sequence experiment's answers.tsv of the organism> [--threshold 20]
 
 For every library of the organism counted on both sides of its change of assembly, the pair from the older assembly's
-last release to 115 (human 75 to 115, mouse 102 to 115). The units: the gene ids of the older release that 115 no
-longer lists and that hold molecules in the library at the older release. Each unit's line of the sequence
-experiment's per-id table (`answers.tsv`; its last release, the record's tier `record`: `gene`, `transcript_or_
-translation` or `none`; the gene its transcripts align to at 115, `seq_named`; the gene at its place carried by
-Ensembl's chain file, `place_rule`; the record's successors, `walk` and `tier2`) is read; its IDTrack answers are
-not: IDTrack's answer is this experiment's own (`routes/<organism>/<a>_115/idtrack_<label>.tsv`), read on the open
-half only.
+last release to the target release (human from 75, mouse from 102). The units: the gene ids of the older release that
+the target no longer lists and that hold molecules in the library at the older release. Each unit's line of the
+sequence experiment's per-id table (`answers.tsv`; its last release, the record's tier `record`: `gene`,
+`transcript_or_translation` or `none`; the gene its transcripts align to at the target, `seq_named`; the gene at its
+place carried by Ensembl's chain file, `place_rule`; the record's successors, `walk` and `tier2`) is read; its IDTrack
+answers are not: IDTrack's answer is this experiment's own (`routes/<organism>/<a>_<target>/idtrack_<label>.tsv`), read
+on the open half only.
 
 For each route (the gene at the unit's place, `place_rule`, the place instrument's gene for its classes `one` and
-`dominant`, read from `--place`: the old model's exons carried by the chain, overlapping one gene of 115 by exon bases
-on the strand or dominated by one; the gene the sequence names, `seq_named`; IDTrack's answer) reach and rightness are
-counted apart: the units where the route names exactly one gene; the units where that gene is the molecules' top gene
-(the gene of 115 that receives most of the unit's single-gene molecules); the units where it receives at least half of
-the unit's molecules; and the share of the judged units' molecules the routes' genes receive (zero where a route names
-no gene), beside the shares of no gene (none, or not aligned on the newer assembly) and of several genes, and for the
-units whose record names a successor, the share its recorded successors receive. A unit is judged when it holds at
-least `--threshold` molecules (20, the experiment's floor for a gene, fixed before any of these units was looked at).
+`dominant`, read from `--place`: the old model's exons carried by the chain, overlapping one gene of the target by exon
+bases on the strand or dominated by one; the gene the sequence names, `seq_named`; IDTrack's answer) reach and
+rightness are counted apart: the units where the route names exactly one gene; the units where that gene is the
+molecules' top gene (the gene of the target that receives most of the unit's single-gene molecules); the units where it
+receives at least half of the unit's molecules; and the share of the judged units' molecules the routes' genes receive
+(zero where a route names no gene), beside the shares of no gene (none, or not aligned on the newer assembly) and of
+several genes, and for the units whose record names a successor, the share its recorded successors receive. A unit is
+judged when it holds at least `--threshold` molecules (20, the experiment's floor for a gene, fixed before any of these
+units was looked at).
 
 Writes, per fold, `retired/<label>/<organism>_units_<fold>.tsv` (one row per library and unit),
 `<organism>_summary_<fold>.tsv` (per library and group) and `<organism>_by_place_class_<fold>.tsv` (the same per
@@ -103,8 +104,8 @@ GROUPS = {"record_ends": lambda x: x["record"] == "none",
 
 def judge(u, routes=ROUTES):
     """Per unit and route: whether the route names exactly one gene, whether that gene is the molecules' top gene
-    (the gene of 115 that receives most of the unit's single-gene molecules), whether it receives at least half of the
-    unit's molecules."""
+    (the gene of the target that receives most of the unit's single-gene molecules), whether it receives at least half
+    of the unit's molecules."""
     u = u.copy()
     for name, gcol, mcol in routes:
         genes = u[gcol].fillna("").astype(str)
