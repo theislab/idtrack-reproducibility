@@ -40,7 +40,7 @@ LABELS = {
     "rebuild": "0.1.3",
     "recount": "v0.1.3",
     "uc_gwas": "0.1.3",
-    "uc_lncrna": "0.1.3",
+    "uc_lncrna": "0.2.0",  # its stored tables of 0.1.3 name the route of the target's table by release 115
 }
 """The label of IDTrack's version in each experiment's stored paths in the data root, read where the experiment is
 not published yet (a published experiment's label is its provenance's)."""
