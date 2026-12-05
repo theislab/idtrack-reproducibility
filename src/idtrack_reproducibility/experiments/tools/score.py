@@ -12,8 +12,12 @@ publish, read from G's scored folder), and IDTrack of the version asked by `idtr
 `families/scorer.score_line` under the view `all` (the answer must be exactly the truth's genes), as G's published
 table.
 
-Every line carries its lineage's unit (the cluster of every bootstrap) and its fold (`experiments/fold.py`): IDTrack's routes
-are summarised on the open half only; the other routes on the open half (the paired comparison) and on both halves.
+Every line carries its lineage's unit (the cluster of every bootstrap) and its fold (`experiments/fold.py`): every
+route is summarised for the open half, the sealed half and both (`fold.halves` per cell; column `half`), each row with
+its judged units (`judged_units`, the lineages) and the lineages left out of the sealed half as seen (`seen_left_out`).
+Each table's rows of IDTrack's routes (`idtrack_g` and the version asked) on the sealed half and both, with those of
+every route compared with them, lie in its sealed twin `<table>_sealed.tsv` (`experiments/sealed_twin.py`); the
+published table holds the rest.
 Every line of task a also carries the tier of Ensembl's record that gives it a successor (`record`: gene,
 transcript or translation, none) and the region of the id at its release (primary assembly, patch or haplotype, not
 in the release's GTF).
@@ -31,12 +35,14 @@ import json
 import os
 
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.tools import common as E
 from idtrack_reproducibility.experiments.tools import lines as LN
 from idtrack_reproducibility.experiments.tools import record as RC
 from idtrack_reproducibility.experiments.tools import routes as RT
 
 SUBSETS = ("all", "a1+astar", "d1")
+EXPERIMENT = "tools"
 DIST_BINS = ((0, 0), (1, 5), (6, 15), (16, 30), (31, 10_000))
 
 
@@ -241,48 +247,60 @@ def boot(units, right, decided, total, reps, seed=20261130):
 
 
 def summarise(df, keys, reps):
+    """Per cell of `keys` and half (`fold.halves` over the cell's kept lines, by their lineage; column `half`): the
+    lines, the outcomes, the rates with Wilson intervals and a bootstrap over the lineages, the judged units and the
+    lineages left out as seen."""
     out = []
     k = df[df.kept]
-    for key, g in k.groupby(keys, dropna=False):
+    for key, cell in k.groupby(keys, dropna=False):
         key = key if isinstance(key, tuple) else (key,)
-        c = g.kind.value_counts().to_dict()
-        n = len(g)
-        right = c.get("right", 0)
-        wrong = sum(c.get(x, 0) for x in ("wrong_nothing", "wrong_incomplete", "wrong_other"))
-        und, err = c.get("undetermined", 0), c.get("error", 0)
-        decided = right + wrong + err
-        r = dict(zip(keys, key), lines=n, ids=g.unit.nunique(), right=right, wrong_nothing=c.get("wrong_nothing", 0),
-                 wrong_incomplete=c.get("wrong_incomplete", 0), wrong_other=c.get("wrong_other", 0), undetermined=und,
-                 error=err, other=n - right - wrong - und - err,
-                 rate=right / decided if decided else float("nan"), rate_und_wrong=right / n if n else float("nan"),
-                 rate_und_right=(right + und) / n if n else float("nan"))
-        r["wilson_low"], r["wilson_high"] = wilson(right, decided)
-        r["wilson_low_und_wrong"], r["wilson_high_und_wrong"] = wilson(right, n)
-        is_right = (g.kind == "right").astype(int).tolist()
-        is_dec = g.kind.isin(["right", "wrong_nothing", "wrong_incomplete", "wrong_other", "error"]).astype(int).tolist()
-        r["boot_low"], r["boot_high"], r["boot_low_und_wrong"], r["boot_high_und_wrong"] = boot(
-            g.unit.tolist(), is_right, is_dec, [1] * n, reps)
-        out.append(r)
+        for half, g, left in ST.frame_halves(cell, EXPERIMENT, "unit", "fold"):
+            out.append(dict(zip(keys, key), half=half, judged_units=ST.judged(g, "unit"), seen_left_out=left,
+                            **_counts(g, reps)))
     import pandas as pd
     return pd.DataFrame(out)
 
 
+def _counts(g, reps):
+    """The counts and rates of one cell's lines."""
+    c = g.kind.value_counts().to_dict()
+    n = len(g)
+    right = c.get("right", 0)
+    wrong = sum(c.get(x, 0) for x in ("wrong_nothing", "wrong_incomplete", "wrong_other"))
+    und, err = c.get("undetermined", 0), c.get("error", 0)
+    decided = right + wrong + err
+    r = dict(lines=n, ids=g.unit.nunique(), right=right, wrong_nothing=c.get("wrong_nothing", 0),
+             wrong_incomplete=c.get("wrong_incomplete", 0), wrong_other=c.get("wrong_other", 0), undetermined=und,
+             error=err, other=n - right - wrong - und - err,
+             rate=right / decided if decided else float("nan"), rate_und_wrong=right / n if n else float("nan"),
+             rate_und_right=(right + und) / n if n else float("nan"))
+    r["wilson_low"], r["wilson_high"] = wilson(right, decided)
+    r["wilson_low_und_wrong"], r["wilson_high_und_wrong"] = wilson(right, n)
+    is_right = (g.kind == "right").astype(int).tolist()
+    is_dec = g.kind.isin(["right", "wrong_nothing", "wrong_incomplete", "wrong_other", "error"]).astype(int).tolist()
+    r["boot_low"], r["boot_high"], r["boot_low_und_wrong"], r["boot_high_und_wrong"] = boot(
+        g.unit.tolist(), is_right, is_dec, [1] * n, reps)
+    return r
+
+
 def adds(df, version):
     """Lines where IDTrack's inferred links change the answer of recorded links only, by the outcome pair, and the
-    judge's reason for the inferred answer."""
+    judge's reason for the inferred answer; per half (`fold.halves` over the lines, by their lineage)."""
     import pandas as pd
     a = df[(df.route == f"idtrack_{version}_inferred") & df.kept].set_index(["organism", "qid"])
     b = df[(df.route == f"idtrack_{version}_recorded") & df.kept].set_index(["organism", "qid"])
-    j = a.join(b[["outcome", "got"]], rsuffix="_recorded", how="inner")
-    ch = j[j.got != j.got_recorded]
+    joined = a.join(b[["outcome", "got"]], rsuffix="_recorded", how="inner").reset_index()
     rows = []
-    for (org, sub, oi, orr), g in ch.reset_index().groupby(["organism", "subset", "outcome", "outcome_recorded"]):
-        top = g.reason.str.split(";").str[0].value_counts().head(3).to_dict()
-        rows.append(dict(organism=org, subset=sub, inferred=oi, recorded=orr, lines=len(g), ids=g.unit.nunique(),
-                         reasons=json.dumps(top)))
-    for org, g in j.reset_index().groupby("organism"):
-        rows.append(dict(organism=org, subset="all", inferred="(all lines)", recorded="(all lines)", lines=len(g),
-                         ids=g.unit.nunique(), reasons=json.dumps(dict(changed=int((g.got != g.got_recorded).sum())))))
+    for half, j, left in ST.frame_halves(joined, EXPERIMENT, "unit", "fold"):
+        ch = j[j.got != j.got_recorded]
+        for (org, sub, oi, orr), g in ch.groupby(["organism", "subset", "outcome", "outcome_recorded"]):
+            top = g.reason.str.split(";").str[0].value_counts().head(3).to_dict()
+            rows.append(dict(organism=org, subset=sub, half=half, inferred=oi, recorded=orr, lines=len(g),
+                             ids=g.unit.nunique(), seen_left_out=left, reasons=json.dumps(top)))
+        for org, g in j.groupby("organism"):
+            rows.append(dict(organism=org, subset="all", half=half, inferred="(all lines)", recorded="(all lines)",
+                             lines=len(g), ids=g.unit.nunique(), seen_left_out=left,
+                             reasons=json.dumps(dict(changed=int((g.got != g.got_recorded).sum())))))
     return pd.DataFrame(rows)
 
 
@@ -302,21 +320,30 @@ def is_idtrack(route):
     return route.startswith("idtrack")
 
 
-def halves(df):
-    """The rows as summarised: every route on the open half (`half` = open), and the routes that use no answer of
-    IDTrack also on both halves (`half` = both). IDTrack's routes on the sealed half are never summarised."""
-    import pandas as pd
-    o = df[df.fold == "open"].assign(half="open")
-    b = df[~df.route.map(is_idtrack)].assign(half="both")
-    return pd.concat([o, b])
+def write_halves(table, path):
+    """A table's published file and its sealed twin (`experiments/sealed_twin.py`): a row rests on IDTrack's answers
+    when its route, or the reference it is paired with, is IDTrack's; a table without a route is IDTrack's whole."""
+    uses = table.route.fillna("").map(is_idtrack) if "route" in table.columns else True
+    if "reference" in table.columns:
+        uses = uses | table.reference.map(is_idtrack)
+    return ST.write_pair(table, path, uses, lambda d, p: d.to_csv(p, sep="\t", index=False), half="half",
+                         organism="organism")
 
 
 def paired(df, reference, reps, seed=20261130):
-    """Each route against the reference route on the same kept open lines: the difference in the share right (with
-    undetermined counted not right) and in the share of another gene, with a bootstrap over lineages."""
+    """Each route against the reference route on the same kept lines of each half (`fold.halves` over the lines, by
+    their lineage): the difference in the share right (with undetermined counted not right) and in the share of
+    another gene, with a bootstrap over lineages."""
     import numpy as np
     import pandas as pd
-    k = df[df.kept & (df.fold == "open")]
+    rows = []
+    for half, k, left in ST.frame_halves(df[df.kept], EXPERIMENT, "unit", "fold"):
+        rows += _paired_half(k, reference, reps, seed, half, left)
+    return pd.DataFrame(rows)
+
+
+def _paired_half(k, reference, reps, seed, half, left):
+    import numpy as np
     ref = k[k.route == reference]
     rows = []
     for (org, route, sub), g in k[k.route != reference].groupby(["organism", "route", "subset"]):
@@ -329,7 +356,8 @@ def paired(df, reference, reps, seed=20261130):
         sa, sh, sn = np.bincount(inv, a), np.bincount(inv, h), np.bincount(inv)
         rng = np.random.default_rng(seed)
         idx = rng.integers(0, len(u), size=(reps, len(u))) if reps else None
-        r = dict(organism=org, route=route, reference=reference, subset=sub, lines=len(j), lineages=len(u),
+        r = dict(organism=org, route=route, reference=reference, subset=sub, half=half, lines=len(j), lineages=len(u),
+                 seen_left_out=left,
                  right_minus_ref=a.mean() if len(a) else float("nan"),
                  other_gene_minus_ref=h.mean() if len(h) else float("nan"),
                  lines_route_right_ref_not=int(((j.kind == "right") & (j.kind_ref != "right")).sum()),
@@ -340,7 +368,7 @@ def paired(df, reference, reps, seed=20261130):
             r.update(right_low=float(np.percentile(da, 2.5)), right_high=float(np.percentile(da, 97.5)),
                      other_low=float(np.percentile(dh, 2.5)), other_high=float(np.percentile(dh, 97.5)))
         rows.append(r)
-    return pd.DataFrame(rows)
+    return rows
 
 
 def readings(df):
@@ -362,23 +390,26 @@ def readings(df):
 
 
 def tiers(df, version):
-    """Lines of task a by the tier of the record that gives a successor (both halves), and, on the open half, what
-    IDTrack's inferred and recorded routes answer where the gene-level record gives none."""
+    """Lines of task a by the tier of the record that gives a successor (both halves: no answer of IDTrack), and, for
+    each half (`fold.halves` by lineage), what IDTrack's inferred and recorded routes and the followed service answer
+    where the gene-level record gives none."""
     import pandas as pd
-    base = df[(df.route == "walk") & df.kept & (df.task == "a")]
+    base = [h for h in ST.frame_halves(df[(df.route == "walk") & df.kept & (df.task == "a")], EXPERIMENT, "unit",
+                                       "fold") if h[0] == "both"][0][1]
     rows = [dict(organism=o, subset=s, tier=t, region=r, half="both", lines=len(g), lineages=g.unit.nunique())
             for (o, s, t, r), g in base.groupby(["organism", "subset", "tier", "region"])]
-    for route in (f"idtrack_{version}_inferred", f"idtrack_{version}_recorded", "rest_followed"):
-        k = df[(df.route == route) & df.kept & (df.task == "a") & (df.fold == "open") & (df.tier != "gene")]
-        for (o, s, t), g in k.groupby(["organism", "subset", "tier"]):
+    routes = (f"idtrack_{version}_inferred", f"idtrack_{version}_recorded", "rest_followed")
+    sel = df[df.route.isin(routes) & df.kept & (df.task == "a") & (df.tier != "gene")]
+    for half, part, left in ST.frame_halves(sel, EXPERIMENT, "unit", "fold"):
+        for (route, o, s, t), g in part.groupby(["route", "organism", "subset", "tier"]):
             rel = []
             for got, t2 in zip(g.got, g.tier2_genes):
                 a, b = set(filter(None, got.split(","))), set(filter(None, t2.split(",")))
                 rel.append("nothing" if not a else ("= tier 2" if a == b else ("within tier 2" if a <= b else (
                     "overlaps tier 2" if a & b else ("another gene, tier 2 has one" if b else "a gene, tier 2 none")))))
-            for cls, n in pd.Series(rel).value_counts().items():
-                rows.append(dict(organism=o, subset=s, tier=t, region="all", half="open", route=route, answer=cls,
-                                 lines=int(n)))
+            for cls, n in pd.Series(rel, dtype=object).value_counts().items():
+                rows.append(dict(organism=o, subset=s, tier=t, region="all", half=half, route=route, answer=cls,
+                                 lines=int(n), seen_left_out=left))
     return pd.DataFrame(rows)
 
 
@@ -398,24 +429,19 @@ def main(argv=None):
     df = pd.concat(frames)
     t = E.tables_dir()
     both = pd.concat([df, df.assign(subset="all")])
-    h = halves(both)
-    summarise(h, ["organism", "route", "subset", "half"], a.bootstrap).to_csv(os.path.join(t, "followed.tsv"), sep="\t",
-                                                                              index=False)
-    summarise(h, ["organism", "route", "subset", "half", "dist_bin"], 0).to_csv(
-        os.path.join(t, "followed_by_distance.tsv"), sep="\t", index=False)
-    summarise(h, ["organism", "route", "subset", "half", "successor"], 0).to_csv(
-        os.path.join(t, "followed_by_successor.tsv"), sep="\t", index=False)
-    summarise(h, ["organism", "route", "subset", "half", "region"], 0).to_csv(
-        os.path.join(t, "followed_by_region.tsv"), sep="\t", index=False)
-    summarise(h[h.task == "a"], ["organism", "route", "subset", "half", "tier"], 0).to_csv(
-        os.path.join(t, "followed_by_tier.tsv"), sep="\t", index=False)
+    write_halves(summarise(both, ["organism", "route", "subset"], a.bootstrap), os.path.join(t, "followed.tsv"))
+    for name, key in (("followed_by_distance", "dist_bin"), ("followed_by_successor", "successor"),
+                      ("followed_by_region", "region")):
+        write_halves(summarise(both, ["organism", "route", "subset", key], 0), os.path.join(t, f"{name}.tsv"))
+    write_halves(summarise(both[both.task == "a"], ["organism", "route", "subset", "tier"], 0),
+                 os.path.join(t, "followed_by_tier.tsv"))
     requests_table(both).to_csv(os.path.join(t, "requests.tsv"), sep="\t", index=False)
     readings(both).to_csv(os.path.join(t, "readings.tsv"), sep="\t", index=False)
     if (df.route == f"idtrack_{a.idtrack_version}_inferred").any():
-        pd.concat([paired(both, f"idtrack_{a.idtrack_version}_{r}", a.bootstrap) for r in ("inferred", "recorded")]).to_csv(
-            os.path.join(t, "paired.tsv"), sep="\t", index=False)
-        adds(df[df.fold == "open"], a.idtrack_version).to_csv(os.path.join(t, "adds.tsv"), sep="\t", index=False)
-        tiers(both, a.idtrack_version).to_csv(os.path.join(t, "tiers.tsv"), sep="\t", index=False)
+        write_halves(pd.concat([paired(both, f"idtrack_{a.idtrack_version}_{r}", a.bootstrap)
+                                for r in ("inferred", "recorded")]), os.path.join(t, "paired.tsv"))
+        write_halves(adds(df, a.idtrack_version), os.path.join(t, "adds.tsv"))
+        write_halves(tiers(both, a.idtrack_version), os.path.join(t, "tiers.tsv"))
     left = df[(df.route == "rest_one") & ~df.kept].groupby(["organism", "left_out"]).size().rename("lines").reset_index()
     left.to_csv(os.path.join(t, "left_out.tsv"), sep="\t", index=False)
     json.dump(checks, open(os.path.join(t, "checks.json"), "w"), indent=1, default=str)

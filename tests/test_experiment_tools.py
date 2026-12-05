@@ -94,3 +94,56 @@ def test_hca_rule_keeps_one_successor_and_skips_score_zero():
     events = [("A", "B", 1, 0.8), ("B", "C", 2, 0.7), ("X", "D", 1, 0.0)]
     out = RT.hca_rule([{"qid": "a", "id": "A"}, {"qid": "x", "id": "X"}, {"qid": "c", "id": "C"}], truth, events)
     assert out["a"]["got"] == ["C"] and out["x"]["got"] == [] and out["c"]["got"] == ["C"]
+
+
+def test_tables_give_three_halves_leave_out_the_seen_and_publish_no_held_out_row_of_idtrack(tmp_path):
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.tools import blocks as BL
+    from idtrack_reproducibility.experiments.tools import score as SC
+
+    opens = [f"ENSG{i:011d}" for i in range(300) if FO.fold(f"ENSG{i:011d}") == "open"][:2]
+    seals = [f"ENSG{i:011d}" for i in range(300) if FO.fold(f"ENSG{i:011d}") == "sealed"][:2]
+    seen = sorted(FO.seen("tools"))[0]
+    units = opens + seals + [seen]
+    rows = []
+    for route, kinds in (("idtrack_v_inferred", ["right", "wrong_other", "right", "right", "right"]),
+                         ("idtrack_v_recorded", ["right", "right", "right", "wrong_nothing", "right"]),
+                         ("rest_followed", ["wrong_other", "right", "right", "right", "right"])):
+        for i, (u, k) in enumerate(zip(units, kinds)):
+            rows.append(dict(organism="homo_sapiens", route=route, qid=f"q{i}", unit=u, fold=FO.fold(u), kept=True,
+                             kind=k, outcome="right" if k == "right" else "wrong", subset="a1+astar", task="a",
+                             tier="transcript", region="primary", tier2_genes="G1",
+                             got="G1" if k == "right" else "", reason="r"))
+    df = pd.DataFrame(rows)
+    s = SC.summarise(df, ["organism", "route", "subset"], 10)
+    i = s[s.route == "idtrack_v_inferred"].set_index("half")
+    assert i["lines"].tolist() == [2, 2, 4] and i["right"].tolist() == [1, 2, 3]
+    assert i["judged_units"].tolist() == [2, 2, 4] and i["seen_left_out"].tolist() == [0, 1, 1]
+    SC.write_halves(s, str(tmp_path / "followed.tsv"))
+    pub = pd.read_csv(tmp_path / "followed.tsv", sep="\t")
+    twin = pd.read_csv(tmp_path / "followed_sealed.tsv", sep="\t")
+    assert set(pub[pub.route.str.startswith("idtrack")].half) == {"open"}
+    assert set(pub[pub.route == "rest_followed"].half) == {"open", "sealed", "both"}
+    assert set(twin.half) == {"sealed", "both"} and "rest_followed" in set(twin.route)
+    p = SC.paired(df, "idtrack_v_inferred", 10)
+    assert set(p.half) == {"open", "sealed", "both"}
+    assert p.set_index(["route", "half"]).loc[("rest_followed", "sealed"), "lines"] == 2
+    SC.write_halves(p, str(tmp_path / "paired.tsv"))
+    assert set(pd.read_csv(tmp_path / "paired.tsv", sep="\t").half) == {"open"}
+    a = SC.adds(df, "v")
+    assert set(a.half) == {"open", "sealed", "both"}
+    t = SC.tiers(df.assign(route=df.route.replace({"rest_followed": "walk"})), "v")
+    assert set(t[t.route.isna()].half) == {"both"} and set(t[t.route.notna()].half) == {"open", "sealed", "both"}
+    SC.write_halves(t, str(tmp_path / "tiers.tsv"))
+    pt = pd.read_csv(tmp_path / "tiers.tsv", sep="\t")
+    assert set(pt[pt.route.fillna("").str.startswith("idtrack")].half) == {"open"}
+    # the blocks: a held-out row of the published table keeps the tools' columns and drops IDTrack's
+    blocks = pd.DataFrame(dict(organism="homo_sapiens", half=["open", "sealed", "both"], right=[1, 2, 3],
+                               idtrack_right=[4, 5, 6]))
+    own = pd.DataFrame(dict(organism="homo_sapiens", half=["open", "sealed", "both"], right=[4, 5, 6]))
+    BL.write_blocks(blocks, own, str(tmp_path))
+    b = pd.read_csv(tmp_path / "blocks.tsv", sep="\t")
+    assert b.right.tolist() == [1, 2, 3] and b.idtrack_right.isna().tolist() == [False, True, True]
+    assert pd.read_csv(tmp_path / "blocks_sealed.tsv", sep="\t").idtrack_right.tolist() == [5, 6]
+    assert set(pd.read_csv(tmp_path / "blocks_idtrack.tsv", sep="\t").half) == {"open"}

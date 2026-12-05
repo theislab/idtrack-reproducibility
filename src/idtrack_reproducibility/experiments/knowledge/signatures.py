@@ -16,14 +16,16 @@ other route joins the centroid symbol to the data's symbol through its answer in
 (collection `signature_pam50`). Per route: the genes joined, wrongly joined and lost, and per cohort the patients
 whose call differs from the truth's call (Wilson interval) and Cohen's kappa.
 
-**The fold** (the unit's, as `score` writes it in `lines.tsv.gz`): the classifier needs every gene, so on a centroid
-gene of the sealed half IDTrack's routes join the data gene the truth joins, their answer unread; what they join,
-lose and reassign is IDTrack's on the open genes alone (`sealed_as_truth`: the sealed genes so joined). IDTrack's own
-answers on every gene, the sealed half's included, are written apart and read by no table until the fold is opened
-(docs/reproduce.md, "The sealed half").
+**The fold** (the unit's, as `score` writes it in `lines.tsv.gz`): the classifier needs every gene, so each route is
+run for each half of the fold (`fold.halves` over the centroid genes: the open half, the sealed half without the genes
+seen, both): on the genes of the half a route joins by its own answer, and every other centroid gene (of the other
+half, or seen) it joins as the truth joins it, unread (`joined_as_truth`). So a half's calls differ from the truth's
+by what the route does on that half's genes alone, and every route of one half is compared on the same genes.
+`genes_in_half` and `seen_left_out` count the half's centroid genes and the seen genes left out.
 
-Writes `scores/<version>/pam50_calls.tsv` (patient, cohort, route, call) and `scores/<version>/pam50_summary.tsv`;
-`scores/<version>/pam50_calls_sealed.tsv` and `pam50_summary_sealed.tsv` (IDTrack's routes on every gene).
+Writes `scores/<version>/pam50_calls.tsv` (patient, cohort, route, half, call) and `scores/<version>/pam50_summary.tsv`
+(per cohort, route and half); their sealed twins `pam50_calls_sealed.tsv` and `pam50_summary_sealed.tsv` hold the
+sealed half and both of IDTrack's routes and of every route compared with them (`experiments/sealed_twin.py`).
 """
 import argparse
 import collections
@@ -32,6 +34,8 @@ import os
 import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.knowledge import paths as P
 from idtrack_reproducibility.experiments.knowledge import score as S
@@ -87,13 +91,13 @@ def cohort(name, hg, nc):
     return d, best  # best: hgnc id -> probe
 
 
-def route_join(route, symbols, ln, truth, best, hg, sealed=frozenset(), opened=False):
-    """({centroid symbol: the data's gene (HGNC id) it is joined to}, the sealed genes joined as the truth joins them)
-    of one route: the truth's NCBI id, or the route's answer where it names one gene the data holds. Before the fold is
-    opened, IDTrack's routes join a gene of the sealed half as the truth does (module docstring)."""
+def route_join(route, symbols, ln, truth, best, hg, own=None):
+    """({centroid symbol: the data's gene (HGNC id) it is joined to}, the genes joined as the truth joins them) of one
+    route: the truth's NCBI id, or the route's answer where it names one gene the data holds. A gene outside `own`
+    (the genes of the half read; default every gene) is joined as the truth joins it (module docstring)."""
     join, as_truth = {}, 0
     for s in symbols:
-        if route == "truth" or (route in S.IDTRACK and s in sealed and not opened):
+        if route == "truth" or (own is not None and s not in own):
             h = {truth[s]} if truth.get(s) else set()
             as_truth += route != "truth"
         else:
@@ -105,6 +109,43 @@ def route_join(route, symbols, ln, truth, best, hg, sealed=frozenset(), opened=F
         if len(h) == 1 and next(iter(h)) in best:
             join[s] = next(iter(h))
     return join, as_truth
+
+
+def gene_halves(symbols, ln):
+    """[(half, its centroid symbols, seen genes left out)] by `fold.halves` over the centroid genes the lines hold,
+    each by its unit (the truth's committee identifier, else the second identifier)."""
+    held = [x for x in symbols if x in ln.index]
+    unit = {x: (ln.at[x, "truth"] or ln.at[x, "second"]) for x in held}
+    return [(h, set(rows), left) for h, rows, left in FO.halves(held, S.EXPERIMENT, unit.get,
+                                                                 lambda x: ln.at[x, "fold"])]
+
+
+def run(cen, ln, truth, cohorts, hg):
+    """(calls, summary) of every route and half on each cohort ({name: (data, best)})."""
+    routes = ["truth"] + [r for r in S.ROUTES if r != "committee"]
+    halves = gene_halves(cen.index, ln)
+    calls, summary = [], []
+    for c, (d, best) in cohorts.items():
+        t_join, _ = route_join("truth", cen.index, ln, truth, best, hg)
+        t_genes = sorted(t_join)
+        t_calls = classify(d[[best[t_join[s]] for s in t_genes]], cen.loc[t_genes])
+        for half, own, left in halves:
+            for route in routes:
+                join, as_truth = route_join(route, cen.index, ln, truth, best, hg, own)
+                genes = sorted(join)
+                cl = classify(d[[best[join[s]] for s in genes]], cen.loc[genes])
+                n = len(cl)
+                k = sum(a != b for a, b in zip(cl, t_calls))
+                lo, hi = wilson(k, n)
+                wrong = sorted(s for s in join if truth.get(s) != join[s])
+                lost = sorted(s for s in t_join if s not in join)
+                summary.append(dict(cohort=c, route=route, fold=half, genes_in_half=len(own), seen_left_out=left,
+                                    genes_joined=len(join), genes_in_truth=len(t_join), lost="|".join(lost),
+                                    wrongly_joined="|".join(wrong), joined_as_truth=as_truth, patients=n,
+                                    reassigned=k, reassigned_share=k / n if n else float("nan"), lo=lo, hi=hi,
+                                    kappa=kappa(cl, t_calls)))
+                calls += [dict(patient=p, cohort=c, route=route, fold=half, call=x) for p, x in zip(d.index, cl)]
+    return pd.DataFrame(calls), pd.DataFrame(summary)
 
 
 def main(argv=None):
@@ -120,37 +161,10 @@ def main(argv=None):
         truth[s] = hg.by_entrez.get(g) if g else None
     ln = pd.read_csv(P.scores(v, "lines.tsv.gz"), sep="\t", dtype=str, keep_default_na=False)
     ln = ln[ln["collection"] == "signature_pam50"].set_index("symbol")
-    routes = ["truth"] + [r for r in S.ROUTES if r != "committee"]
-    sealed = {s for s in cen.index if s in ln.index and ln.at[s, "fold"] == "sealed"}
-    out = {False: ([], []), True: ([], [])}  # opened: (calls, summary)
-    for c in COHORTS:
-        d, best = cohort(c, hg, nc)
-        per_route = {}
-        for route in routes:
-            for opened in ((False, True) if route in S.IDTRACK else (False,)):
-                join, as_truth = route_join(route, cen.index, ln, truth, best, hg, sealed, opened)
-                genes = sorted(join)
-                data = d[[best[join[s]] for s in genes]]
-                per_route[(route, opened)] = (classify(data, cen.loc[genes]), join, as_truth)
-        t_calls, t_join, _ = per_route[("truth", False)]
-        for (route, opened), (cl, join, as_truth) in per_route.items():
-            n = len(cl)
-            k = sum(a != b for a, b in zip(cl, t_calls))
-            lo, hi = wilson(k, n)
-            wrong = sorted(s for s in join if truth.get(s) != join[s])
-            lost = sorted(s for s in t_join if s not in join)
-            calls, summary = out[opened]
-            summary.append(dict(cohort=c, route=route, genes_joined=len(join), genes_in_truth=len(t_join),
-                                lost="|".join(lost), wrongly_joined="|".join(wrong), sealed_as_truth=as_truth,
-                                patients=n, reassigned=k, reassigned_share=k / n, lo=lo, hi=hi,
-                                kappa=kappa(cl, t_calls)))
-            calls += [dict(patient=p, cohort=c, route=route, call=x) for p, x in zip(d.index, cl)]
-    for opened, suffix in ((False, ""), (True, "_sealed")):
-        calls, summary = out[opened]
-        pd.DataFrame(calls).to_csv(P.scores(v, f"pam50_calls{suffix}.tsv"), sep="\t", index=False)
-        pd.DataFrame(summary).to_csv(P.scores(v, f"pam50_summary{suffix}.tsv"), sep="\t", index=False,
-                                     float_format="%.4g")
-    print(pd.DataFrame(out[False][1]).to_string())
+    calls, summary = run(cen, ln, truth, {c: cohort(c, hg, nc) for c in COHORTS}, hg)
+    S.write_halves(calls, P.scores(v, "pam50_calls.tsv"), "%.4g")
+    published = S.write_halves(summary, P.scores(v, "pam50_summary.tsv"), "%.4g")
+    print(published[published.fold == "open"].to_string())
 
 
 if __name__ == "__main__":

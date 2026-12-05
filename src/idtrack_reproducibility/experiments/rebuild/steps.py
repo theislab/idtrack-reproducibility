@@ -65,7 +65,7 @@ STEPS = [
          args=("--organism", "{organism}"), organisms=ORGANISMS, writes=("products/{organism}/scores/gap.tsv",),
          after=REBUILT, memory_gb=9, hours=0.5, reads=("truth/{organism}/gtf", "truth/{organism}/SOURCES.tsv"),
          measured=_BY_HAND + "; it holds every release's gene table, as the rebuilding step does"),
-    Step("queries", ".answers", "the ids to ask IDTrack: the open half's retired ids without a gene-level successor",
+    Step("queries", ".answers", "the ids to ask IDTrack: the retired ids of both halves without a gene-level successor",
          args=("--organism", "{organism}", "--export"), organisms=ORGANISMS,
          writes=("products/{organism}/answer_queries.tsv",), after=REBUILT, memory_gb=2, hours=0.5,
          measured=_BY_HAND + "; it reads the questions' tables alone"),
@@ -74,19 +74,24 @@ STEPS = [
          args=("--organism", "{organism}", "--graph", "{graph}"), organisms=ORGANISMS,
          writes=("products/{organism}/answers_{label}.jsonl.gz", "products/{organism}/answers_{label}.json"),
          after=("queries",), package=True, env="idtrack", memory_gb=4, hours=0.5,
-         measured="human 28 s, mouse 36 s and 1.6 GB at most, pig 18 s (the pilot, 2026-11-30; the human and pig "
-                  "runs ended before a peak was sampled); a graph of human loaded and asked: 2.7 GB at most "
-                  "(the survey's dating runs of 2026-11-30)"),
+         measured="the open half: human 28 s, mouse 36 s and 1.6 GB at most, pig 18 s (the pilot, 2026-11-30; the "
+                  "human and pig runs ended before a peak was sampled); a graph of human loaded and asked: 2.7 GB at "
+                  "most (the survey's dating runs of 2026-11-30); both halves ask about twice as many ids"),
     Step("compare", ".compare", "the rebuilt links beside IDTrack's best genes per id, at the step and at the target",
          args=("--organism", "{organism}", "--version", "{label}"), organisms=ORGANISMS,
-         writes=("products/{organism}/scores/compare_{label}.tsv", "products/{organism}/scores/compare_{label}_summary.tsv",
+         writes=("products/{organism}/scores/compare_{label}.tsv",
+                 "products/{organism}/scores/compare_{label}_summary.tsv",
+                 "products/{organism}/scores/compare_{label}_summary_sealed.tsv",
                  "products/{organism}/scores/named_checks_{label}.tsv"),
          after=REBUILT + ("answers",), package=True, memory_gb=9, hours=0.5, reads=TRUTH,
          measured=_BY_HAND + "; it holds the same record as the rebuilding step"),
     Step("judge", ".judge", "every route's links judged by sequence (the sequence experiment's table of retired genes)",
          args=("--organism", "{organism}", "--sequence", "{experiments}/" + SEQUENCE, "--version", "{label}"),
-         organisms=JUDGED, writes=("products/{organism}/scores/judged.tsv", "products/{organism}/scores/judged_summary.tsv",
-                                 "products/{organism}/scores/judged_rates.tsv"),
+         organisms=JUDGED, writes=("products/{organism}/scores/judged.tsv",
+                                   "products/{organism}/scores/judged_summary.tsv",
+                                   "products/{organism}/scores/judged_rates.tsv",
+                                   "products/{organism}/scores/judged_summary_sealed.tsv",
+                                   "products/{organism}/scores/judged_rates_sealed.tsv"),
          after=REBUILT + ("answers", "sequence:evaluate"), package=True, memory_gb=7, hours=0.5, reads=TRUTH,
          measured="human 1:50 minutes and 5.0 GB at most, mouse 2:00 and 3.9 GB, pig 0:39 and 1.5 GB "
                   "(measured 2026-12-01)"),
@@ -96,6 +101,18 @@ PUBLISH = [f"products/{o}/scores/{t}" for o in ORGANISMS for t in (
     "outcomes.tsv", "rules.tsv", "recall_by_class.tsv", "by_step.tsv", "control.tsv", "tiers.tsv", "gap.tsv",
     "compare_{label}_summary.tsv")] + [f"products/{o}/scores/{t}" for o in JUDGED
                                      for t in ("judged_summary.tsv", "judged_rates.tsv")]
+
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "products/{organism}/scores/compare_{label}.tsv": "every id's rebuilt links beside IDTrack's answer, both halves",
+    "products/{organism}/scores/compare_{label}_summary_sealed.tsv":
+        "the classes of the rules against IDTrack on the sealed half and both",
+    "products/{organism}/scores/judged.tsv": "every link judged by sequence, IDTrack's on both halves",
+    "products/{organism}/scores/judged_summary_sealed.tsv": "the links by verdict on the sealed half and both",
+    "products/{organism}/scores/judged_rates_sealed.tsv":
+        "the share right by sequence on the sealed half and both, IDTrack's and the routes compared",
+}
 
 ENVIRONMENTS = {}
 

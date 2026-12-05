@@ -11,6 +11,8 @@ release files) where the store does not hold them.
 from idtrack_reproducibility.experiments.spine import Step
 
 _PILOT = "the pilot (docs/experiments/uc_gwas.md, \"How to run\"): under 4 GB and a few minutes; not measured apart"
+# The summaries of the score written for three halves, each with its sealed twin
+_TWINS = ("rates", "paired", "years", "chance", "papers")
 TRUTH = ("truth/homo_sapiens/hgnc", "truth/homo_sapiens/ncbi", "truth/homo_sapiens/gtf", "truth/homo_sapiens/core")
 
 STEPS = [
@@ -30,7 +32,7 @@ STEPS = [
          args=("--version", "{label}"),
          writes=("scores/{label}/lines.tsv.gz", "scores/{label}/rates.tsv", "scores/{label}/paired.tsv",
                  "scores/{label}/years.tsv", "scores/{label}/chance.tsv", "scores/{label}/papers.tsv",
-                 "scores/{label}/tiers.tsv"),
+                 "scores/{label}/tiers.tsv") + tuple(f"scores/{{label}}/{t}_sealed.tsv" for t in _TWINS),
          after=("routes", "answers", "authority_record:bioc"), package=True, memory_gb=3, hours=0.5, reads=TRUTH,
          measured=_PILOT),
     Step("examples", ".examples", "the named examples by the rules of the document",
@@ -47,7 +49,8 @@ STEPS = [
          writes=("answers/{label}/control.tsv.gz",), after=("control_routes",), package=True, env="idtrack",
          memory_gb=4, hours=0.5, measured=_PILOT),
     Step("control_score", ".control", "the control scored", args=("score", "--version", "{label}"),
-         writes=("scores/{label}/control.tsv",), after=("control_answers",), package=True, memory_gb=2, hours=0.5,
+         writes=("scores/{label}/control.tsv", "scores/{label}/control_sealed.tsv"), after=("control_answers",),
+         package=True, memory_gb=2, hours=0.5,
          measured=_PILOT),
     Step("report", ".report", "the summary of the experiment", args=("--version", "{label}"),
          writes=("scores/{label}/summary.txt",), after=("score", "examples", "enrich", "control_score"), package=True,
@@ -62,6 +65,13 @@ PUBLISH = ["scores/{label}/rates.tsv", "scores/{label}/paired.tsv", "scores/{lab
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
     "scores/{label}/lines.tsv.gz": "every unit's answer, place and NCBI outcome under every route",
+    "scores/{label}/rates_sealed.tsv": "the rates of the sealed half and both, IDTrack's routes and those compared",
+    "scores/{label}/paired_sealed.tsv":
+        "the paired differences of the sealed half and both where a route is IDTrack's",
+    "scores/{label}/years_sealed.tsv": "the shares by year of the sealed half and both, every route",
+    "scores/{label}/chance_sealed.tsv": "the shares by chance of the sealed half and both, every route",
+    "scores/{label}/papers_sealed.tsv": "the papers read whole on the sealed half and both, every route",
+    "scores/{label}/control_sealed.tsv": "the control's outcomes on the sealed half and both, every route",
 }
 
 ENVIRONMENTS = {}

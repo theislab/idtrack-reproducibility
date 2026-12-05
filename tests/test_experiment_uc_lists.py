@@ -197,3 +197,51 @@ def test_a_deposit_is_dated_by_idtrack_s_dating_with_its_counts_and_the_range_re
                                                                                      "97-98", 9, 1)
     row = AN.dating_row(_Api(dated=False), "c", "homo_sapiens", ["A", "B"])
     assert (row["band"], row["read"], row["not_found"]) == ("", "", 2)
+
+
+def test_pooled_and_paired_give_three_halves_leave_out_the_seen_and_publish_no_held_out_row_of_idtrack(tmp_path):
+    import csv
+
+    from idtrack_reproducibility.experiments import fold as FO
+
+    opens = [f"c{i}" for i in range(300) if FO.fold(f"c{i}") == "open"][:2]
+    seals = [f"c{i}" for i in range(300) if FO.fold(f"c{i}") == "sealed"][:2]
+    seen = sorted(FO.seen("uc_lists"))[0]
+    contents = opens + seals + [seen]
+    rights = [1, 0, 1, 1, 1]  # IDTrack right on every input but the second; exact_target right on none
+    per_input = collections.defaultdict(list)
+    rows_out = []
+    for i, (c, ok) in enumerate(zip(contents, rights)):
+        for r in ("exact_target", "idtrack_selfdated"):
+            right = ok if r.startswith("idtrack") else 0
+            per_input[("deposit_order", "homo_sapiens", r)].append(dict(
+                content=c, fold=FO.fold(c), series=f"GSE{i}",
+                counts=collections.Counter(n=1, right=right, wrong=1 - right, harm=0, **{"in": 1, "iright": right})))
+        rec = dict(input="deposit_order", organism="homo_sapiens", content=c, fold=FO.fold(c), series=f"GSE{i}",
+                   at_issue=1, exact_target="none", idtrack_selfdated="right" if ok else "wrong")
+        rows_out.append(rec)
+    pooled = {(p["route"], p["fold"]): p for p in score.pool(per_input, 20, 1)}
+    assert [pooled[("idtrack_selfdated", h)]["right"] for h in ("open", "sealed", "both")] == [1, 2, 3]
+    assert [pooled[("idtrack_selfdated", h)]["judged_units"] for h in ("open", "sealed", "both")] == [2, 2, 4]
+    assert [pooled[("idtrack_selfdated", h)]["seen_left_out"] for h in ("open", "sealed", "both")] == [0, 1, 1]
+    pairs = score.pairs(rows_out, 20, 1)
+    alls = {p["fold"]: p for p in pairs if p["rows"] == "all" and p["b"] == "exact_target"}
+    assert {h: (p["n"], p["a_right"], p["seen_left_out"]) for h, p in alls.items()} == {
+        "open": (2, 1, 0), "sealed": (2, 2, 1), "both": (4, 3, 1)}
+    for name, rows in (("pooled", list(pooled.values())), ("paired", pairs)):
+        score.write_halves(rows, str(tmp_path / f"{name}.tsv"))
+        pub = list(csv.DictReader(open(tmp_path / f"{name}.tsv"), delimiter="\t"))
+        twin = list(csv.DictReader(open(tmp_path / f"{name}_sealed.tsv"), delimiter="\t"))
+        key = "route" if name == "pooled" else "a"
+        assert {r["fold"] for r in pub if r[key].startswith("idtrack")} == {"open"}
+        assert {r["fold"] for r in twin} == {"sealed", "both"}
+    assert {r["fold"] for r in csv.DictReader(open(tmp_path / "pooled.tsv"), delimiter="\t")
+            if r["route"] == "exact_target"} == {"open", "sealed", "both"}
+    # the dating: a held-out input keeps the dating by hand and loses IDTrack's columns in the published file
+    rows = [dict(input="deposit_order", content=c, organism="homo_sapiens", fold=FO.fold(c), hand=100,
+                 idtrack_first=101) for c in contents]
+    score.write_dating(rows, str(tmp_path / "dating.tsv"))
+    pub = list(csv.DictReader(open(tmp_path / "dating.tsv"), delimiter="\t"))
+    assert [r["hand"] for r in pub] == ["100"] * 5
+    assert [r["idtrack_first"] for r in pub] == ["101", "101", "", "", ""]
+    assert len(list(csv.DictReader(open(tmp_path / "dating_sealed.tsv"), delimiter="\t"))) == 3

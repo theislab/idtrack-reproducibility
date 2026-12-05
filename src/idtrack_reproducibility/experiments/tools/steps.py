@@ -8,6 +8,9 @@ ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa")  # the pilot's organi
 _G = ("families/g/raw/ensembl_rest", "families/g/queries")
 _TABLES = ("followed", "followed_by_distance", "followed_by_successor", "followed_by_region", "followed_by_tier",
            "paired", "readings", "tiers", "adds", "requests", "left_out")
+# The tables of IDTrack's routes written for three halves, each with its sealed twin (`<table>_sealed.tsv`)
+_TWINS = ("followed", "followed_by_distance", "followed_by_successor", "followed_by_region", "followed_by_tier",
+          "paired", "tiers", "adds")
 
 STEPS = [
     Step("follow", ".follow", "Ensembl REST's archive/id followed to the end of every chain",
@@ -27,12 +30,14 @@ STEPS = [
          measured="the three organisms in one run (2026-11-30): 6:14 minutes, 2.6 GB at most"),
     Step("score", ".score", "every route on the same lines, scored by the common scorer; the experiment's tables",
          args=("--idtrack-version", "{label}"),
-         writes=tuple(f"tables/{t}.tsv" for t in _TABLES) + ("tables/checks.json", "runs/*/*/outcomes.parquet"),
+         writes=tuple(f"tables/{t}.tsv" for t in _TABLES) + ("tables/checks.json", "runs/*/*/outcomes.parquet")
+         + tuple(f"tables/{t}_sealed.tsv" for t in _TWINS),
          after=("follow", "idtrack_routes", "geneslator"), package=True, memory_gb=9, hours=0.5,
          reads=_G + ("truth/homo_sapiens/core",),
          measured="9:36 minutes, 6.6 GB at most (one run, 2026-11-30)"),
     Step("blocks", ".blocks", "every tool of family G by kind of question and block",
-         writes=("tables/blocks.tsv", "tables/blocks_idtrack.tsv"), after=("follow",), memory_gb=4, hours=1,
+         writes=("tables/blocks.tsv", "tables/blocks_idtrack.tsv", "tables/blocks_sealed.tsv",
+                 "tables/blocks_idtrack_sealed.tsv"), after=("follow",), memory_gb=4, hours=1,
          reads=("families/g",), measured="27:44 minutes, 3.1 GB at most (one run, 2026-11-30)"),
     Step("equivalence", ".equivalence", "the service's records against the query its code runs on the stored dump",
          writes=("tables/equivalence.tsv",), after=("follow",), memory_gb=4, hours=0.5,
@@ -51,6 +56,10 @@ PUBLISH = [f"tables/{t}.tsv" for t in _TABLES] + ["tables/checks.json", "tables/
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
     "runs/idtrack*/*/outcomes.parquet": "IDTrack's outcome on every line, by the common scorer",
+    **{f"tables/{t}_sealed.tsv": f"the table {t} on the sealed half and both, IDTrack's routes and those compared"
+       for t in _TWINS},
+    "tables/blocks_sealed.tsv": "every block's row on the sealed half and both, with IDTrack's columns",
+    "tables/blocks_idtrack_sealed.tsv": "IDTrack on every line of family G by block, the sealed half and both",
 }
 
 ENVIRONMENTS = {}

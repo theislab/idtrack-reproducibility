@@ -1,4 +1,4 @@
-"""The experiment's headline tables and its named cases, from the stored scores (open half only).
+"""The experiment's headline tables and its named cases, from the stored scores.
 
 Usage: python -m idtrack_reproducibility.experiments.uc_lncrna.report --label <version>
 
@@ -12,6 +12,12 @@ a class fixed before any answer was read: `dated`), `tables/instrument.tsv` (the
 rank) and `signatures/<label>/headline.tsv` (per chosen signature and route of `SIGNATURE_ROUTES`: the terms
 found, whether it can be computed whole, the hazard ratio of the high against the low half and its log-rank p, beside
 the published value of `published.tsv`).
+
+The headline tables, `wrong_kinds.tsv`, `dated.tsv`, `dated_crossed.tsv` and `signatures/<label>/summary.tsv` are
+given for the open half, the sealed half and both (`fold.halves` over the papers; column `fold`, with `judged_units`
+and `seen_left_out` where the table pools papers), and the signatures' headline per signature with its half; the rows
+of IDTrack's routes held out, with those of every route compared with them, lie in each table's sealed twin
+(`<name>_sealed.tsv`; `score.write_halves`). The named cases and `reused.tsv` are of the open half.
 
 **Named cases** (rules fixed before the cases were read; the count of a name is the number of the open half's
 papers whose title or abstract names it, ties by the papers' summed citations, then by name):
@@ -29,6 +35,7 @@ import os
 import sys
 
 from idtrack_reproducibility.experiments.uc_lncrna import paths as P
+from idtrack_reproducibility.experiments.uc_lncrna import score as SC
 from idtrack_reproducibility.experiments.uc_lncrna import truth as T
 
 HEADLINE = ("exact_target", "hgnc", "ncbi", "two_line", "stated", "stated_next", "era", "newest", "by_hand",
@@ -44,10 +51,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--label", required=True)
     args = ap.parse_args(argv)
-    rates = T.read_tsv_path(P.scores(args.label, "rates.tsv"))
+    rates = read_halves(P.scores(args.label, "rates.tsv"))
     head = [r for r in rates if r["route"] in HEADLINE and r["stratum"] in STRATA]
-    head.sort(key=lambda r: (r["truth"], STRATA.index(r["stratum"]), HEADLINE.index(r["route"])))
-    T.write_to(P.scores(args.label, "headline.tsv"), head)
+    head.sort(key=lambda r: (r["fold"], r["truth"], STRATA.index(r["stratum"]), HEADLINE.index(r["route"])))
+    SC.write_halves(P.scores(args.label, "headline.tsv"), head)
     # named cases
     papers = {r["unit"]: r for r in T.read("papers.tsv")}
     count, cites = collections.Counter(), collections.Counter()
@@ -56,9 +63,10 @@ def main(argv=None):
             count[r["name"]] += 1
             cites[r["name"]] += int(papers[r["unit"]]["cited"] or 0)
     lines = [x for x in T.read_tsv_path(P.scores(args.label, "lines.tsv")) if x["truth"] == "primer"]
-    by = collections.defaultdict(dict)
+    by = collections.defaultdict(dict)  # the open half's questions: the named cases and the reused names
     for x in lines:
-        by[(x["unit"], x["name"])][x["route"]] = x
+        if x["fold"] == "open":
+            by[(x["unit"], x["name"])][x["route"]] = x
     readings = {r["name"]: r for r in T.read_tsv_path(P.routes("readings.tsv"))}
     picks = collections.defaultdict(list)
     for (u, n), o in by.items():
@@ -84,31 +92,51 @@ def main(argv=None):
                               readings=readings.get(n, {}).get("readings", "")))
     T.write_to(P.scores(args.label, "cases.tsv"), cases)
     # signatures
-    path = P.signatures(args.label, "scores.tsv")
-    if os.path.exists(path):
+    sig = signature_scores(args.label)
+    if sig:
         pub = {}
         pp = os.path.join(HERE, "published.tsv")
         if os.path.exists(pp):
             pub = {r["unit"]: r for r in csv.DictReader(open(pp), delimiter="\t")}
-        choice = {r["unit"]: r for r in T.read("signature_choice.tsv")}
+        choice = {r["unit"]: r for name in ("signature_choice.tsv", "signature_choice_sealed.tsv")
+                  if os.path.exists(P.tables(name)) for r in T.read(name)}
         out = []
-        for r in T.read_tsv_path(path):
+        for r in sig:
             if r["route"] not in SIGNATURE_ROUTES:
                 continue
             p = pub.get(r["unit"], {})
-            out.append(dict(unit=r["unit"], stratum=choice.get(r["unit"], {}).get("stratum", ""),
+            out.append(dict(unit=r["unit"], fold=r["fold"], stratum=choice.get(r["unit"], {}).get("stratum", ""),
                             project=r["project"], route=r["route"], terms=r["terms"], found=r["found"],
                             complete=r["complete"], missing=r["missing"], hr_median=r.get("hr_median", ""),
                             p_logrank=r.get("p_logrank", ""), hr_sd=r.get("hr_sd", ""), p_sd=r.get("p_sd", ""),
                             published_cohort=p.get("cohort", ""), published_hr_kind=p.get("hr_kind", ""),
                             published_hr=p.get("hr", ""), published_p=p.get("p", ""), published_km_p=p.get("km_p", "")))
-        T.write_to(P.signatures(args.label, "headline.tsv"), out)
+        SC.write_halves(P.signatures(args.label, "headline.tsv"), out)
     instrument()
     wrong_kinds(args.label, lines)
     reused(args.label, by, readings)
     dated(args.label)
     signature_summary(args.label)
     print(len(head), "headline rows;", len(cases), "cases")
+
+
+def read_halves(path):
+    """The rows of a published table and of its sealed twin (each row once: the twin's held-out rows, the published
+    file's others)."""
+    twin = path[: -len(".tsv")] + "_sealed.tsv"
+    rows = [r for r in T.read_tsv_path(path) if not SC.held(r)]
+    return rows + (T.read_tsv_path(twin) if os.path.exists(twin) else [])
+
+
+def signature_scores(label):
+    """The signatures' scores of both halves (`signatures/<label>/scores.tsv` and `scores_sealed.tsv`), each row with
+    its half."""
+    rows = []
+    for name in ("scores.tsv", "scores_sealed.tsv"):
+        path = P.signatures(label, name)
+        if os.path.exists(path):
+            rows += [dict(r, fold=r.get("fold") or "open") for r in T.read_tsv_path(path)]
+    return rows
 
 
 def instrument():
@@ -125,36 +153,43 @@ def instrument():
 
 
 def wrong_kinds(label, lines):
-    """`scores/<label>/wrong_kinds.tsv`: each route's wrong answers against the primer truth, by where the answered
-    gene lies from the truth's genes at the target release (`within_100kb`, `within_1mb`, `farther`,
-    `other_chromosome`) and by the
-    truth's biotype."""
+    """`scores/<label>/wrong_kinds.tsv`: per half, each route's wrong answers against the primer truth, by where the
+    answered gene lies from the truth's genes at the target release (`within_100kb`, `within_1mb`, `farther`,
+    `other_chromosome`) and by the truth's biotype."""
     import gzip
     pos = {}
     with gzip.open(P.gene_table(P.SNAPSHOT), "rt") as fh:
         for r in csv.DictReader(fh, delimiter="\t"):
             pos[r["gene_id"]] = (r["seqname"], int(r["start"]), int(r["end"]), r["gene_biotype"])
     out = collections.Counter()
-    for x in lines:
-        if x["outcome"] != "wrong":
-            continue
-        tg = [pos[g] for g in x["truth_genes"].split("|") if g in pos]
-        ag = [pos[g] for g in x["answer"].split("|") if g in pos]
-        best = "other_chromosome"
-        for t in tg:
-            for a in ag:
-                if a[0] != t[0]:
-                    continue
-                d = max(0, max(a[1], t[1]) - min(a[2], t[2]))
-                k = "within_100kb" if d <= 100_000 else "within_1mb" if d <= 1_000_000 else "farther"
-                order = ("within_100kb", "within_1mb", "farther", "other_chromosome")
-                if order.index(k) < order.index(best):
-                    best = k
-        bt = "protein_coding" if any(t[3] == "protein_coding" for t in tg) else (tg[0][3] if tg else "")
-        out[(x["route"], best, bt)] += 1
-    T.write_to(P.scores(label, "wrong_kinds.tsv"), [dict(route=r, where=w, truth_biotype=b, n=n)
-                                                     for (r, w, b), n in sorted(out.items())],
-               ["route", "where", "truth_biotype", "n"])
+    left = {}
+    for half, part, n_left in SC.halves(lines):
+        left[half] = n_left
+        for x in part:
+            if x["outcome"] == "wrong":
+                out[(half,) + where_wrong(x, pos)] += 1
+    SC.write_halves(P.scores(label, "wrong_kinds.tsv"),
+                    [dict(fold=h, route=r, where=w, truth_biotype=b, n=n, seen_left_out=left[h])
+                     for (h, r, w, b), n in sorted(out.items())],
+                    cols=["fold", "route", "where", "truth_biotype", "n", "seen_left_out"])
+
+
+def where_wrong(x, pos):
+    """(route, where the wrong answer lies from the truth, the truth's biotype) of a wrong line."""
+    tg = [pos[g] for g in x["truth_genes"].split("|") if g in pos]
+    ag = [pos[g] for g in x["answer"].split("|") if g in pos]
+    best = "other_chromosome"
+    for t in tg:
+        for a in ag:
+            if a[0] != t[0]:
+                continue
+            d = max(0, max(a[1], t[1]) - min(a[2], t[2]))
+            k = "within_100kb" if d <= 100_000 else "within_1mb" if d <= 1_000_000 else "farther"
+            order = ("within_100kb", "within_1mb", "farther", "other_chromosome")
+            if order.index(k) < order.index(best):
+                best = k
+    bt = "protein_coding" if any(t[3] == "protein_coding" for t in tg) else (tg[0][3] if tg else "")
+    return x["route"], best, bt
 
 
 def reused(label, by, readings):
@@ -210,7 +245,7 @@ def dated(label):
     undated in the shares right, wrong and none, with a 95 % interval from a bootstrap over papers (`score.N_BOOT`,
     `score.SEED`). The class `post_hoc_latest` is the subset defined after the cases were read (`latest_swap` of the
     undated answer), given for the record. `dated_crossed.tsv`: the questions by the pair of outcomes (undated,
-    self-dated)."""
+    self-dated). Both per half (`fold.halves` over the papers), with their sealed twins."""
     import random
 
     from idtrack_reproducibility.experiments.uc_lncrna import score as SC
@@ -229,61 +264,73 @@ def dated(label):
         classes = ["all", "reused" if und["reused"] == "1" else "stable"]
         if und["reused"] == "1" and latest_swap(und["answer"], und["truth_genes"], readings.get(n, "")):
             classes.append("post_hoc_latest")
-        q.append(dict(truth=truth, unit=u, name=n, classes=classes,
+        q.append(dict(truth=truth, unit=u, fold=und["fold"], name=n, classes=classes,
                       **{r: o[r]["outcome"] for r in DATED}))
     out, crossed = [], []
-    for truth in sorted({x["truth"] for x in q}):
-        for cls in ("all", "reused", "stable", "post_hoc_latest"):
-            qq = [x for x in q if x["truth"] == truth and cls in x["classes"]]
-            if not qq:
-                continue
-            units = collections.defaultdict(list)
-            for x in qq:
-                units[x["unit"]].append(x)
-            us = sorted(units)
-            row = dict(truth=truth, lines=cls, questions=len(qq), papers=len(us), names=len({x["name"] for x in qq}))
-            for r, key in zip(DATED, ("undated", "dated")):
-                c = collections.Counter(x[r] for x in qq)
-                for o in SC.OUTCOMES:
-                    row[f"{key}_{o}"] = c[o]
-                for o in ("right", "wrong"):
-                    lo, hi = SC.wilson(c[o], len(qq))
-                    row.update({f"{key}_{o}_share": round(c[o] / len(qq), 4), f"{key}_{o}_lo": round(lo, 4),
-                                f"{key}_{o}_hi": round(hi, 4)})
+    cells = [(truth, cls, half, qq, left) for truth in sorted({x["truth"] for x in q})
+             for cls in ("all", "reused", "stable", "post_hoc_latest")
+             for half, qq, left in SC.halves([x for x in q if x["truth"] == truth and cls in x["classes"]])]
+    for truth, cls, half, qq, left in cells:
+        if not qq:
+            continue
+        units = collections.defaultdict(list)
+        for x in qq:
+            units[x["unit"]].append(x)
+        us = sorted(units)
+        row = dict(fold=half, truth=truth, lines=cls, questions=len(qq), papers=len(us),
+                   names=len({x["name"] for x in qq}), judged_units=len(us), seen_left_out=left)
+        for r, key in zip(DATED, ("undated", "dated")):
+            c = collections.Counter(x[r] for x in qq)
+            for o in SC.OUTCOMES:
+                row[f"{key}_{o}"] = c[o]
+            for o in ("right", "wrong"):
+                lo, hi = SC.wilson(c[o], len(qq))
+                row.update({f"{key}_{o}_share": round(c[o] / len(qq), 4), f"{key}_{o}_lo": round(lo, 4),
+                            f"{key}_{o}_hi": round(hi, 4)})
 
-            def diff(sample):
-                n = d = w = z = 0
-                for u in sample:
-                    for x in units[u]:
-                        n += 1
-                        d += (x["idtrack_self_dated"] == "right") - (x["idtrack_undated"] == "right")
-                        w += (x["idtrack_self_dated"] == "wrong") - (x["idtrack_undated"] == "wrong")
-                        z += (x["idtrack_self_dated"] == "none") - (x["idtrack_undated"] == "none")
-                return d / n, w / n, z / n
+        def diff(sample):
+            n = d = w = z = 0
+            for u in sample:
+                for x in units[u]:
+                    n += 1
+                    d += (x["idtrack_self_dated"] == "right") - (x["idtrack_undated"] == "right")
+                    w += (x["idtrack_self_dated"] == "wrong") - (x["idtrack_undated"] == "wrong")
+                    z += (x["idtrack_self_dated"] == "none") - (x["idtrack_undated"] == "none")
+            return d / n, w / n, z / n
 
-            est = diff(us)
-            rng = random.Random(SC.SEED)  # each row's draws its own: an interval does not depend on the other rows
-            boots = [diff([rng.choice(us) for _ in us]) for _ in range(SC.N_BOOT)] if len(us) > 1 else []
-            for i, o in enumerate(("right", "wrong", "none")):
-                v = sorted(b[i] for b in boots)
-                row.update({f"diff_{o}": round(est[i], 4),
-                            f"diff_{o}_lo": round(v[int(0.025 * (len(v) - 1))], 4) if v else "",
-                            f"diff_{o}_hi": round(v[int(0.975 * (len(v) - 1))], 4) if v else ""})
-            out.append(row)
-            for (a, b), n in sorted(collections.Counter((x["idtrack_undated"], x["idtrack_self_dated"])
-                                                        for x in qq).items()):
-                crossed.append(dict(truth=truth, lines=cls, undated=a, self_dated=b, questions=n))
-    T.write_to(P.scores(label, "dated.tsv"), out)
-    T.write_to(P.scores(label, "dated_crossed.tsv"), crossed)
+        est = diff(us)
+        rng = random.Random(SC.SEED)  # each row's draws its own: an interval does not depend on the other rows
+        boots = [diff([rng.choice(us) for _ in us]) for _ in range(SC.N_BOOT)] if len(us) > 1 else []
+        for i, o in enumerate(("right", "wrong", "none")):
+            v = sorted(b[i] for b in boots)
+            row.update({f"diff_{o}": round(est[i], 4),
+                        f"diff_{o}_lo": round(v[int(0.025 * (len(v) - 1))], 4) if v else "",
+                        f"diff_{o}_hi": round(v[int(0.975 * (len(v) - 1))], 4) if v else ""})
+        out.append(row)
+        for (a, b), n in sorted(collections.Counter((x["idtrack_undated"], x["idtrack_self_dated"])
+                                                    for x in qq).items()):
+            crossed.append(dict(fold=half, truth=truth, lines=cls, undated=a, self_dated=b, questions=n))
+    every = lambda r: True  # noqa: E731  (every row compares IDTrack's two routes)
+    SC.write_halves(P.scores(label, "dated.tsv"), out, every)
+    SC.write_halves(P.scores(label, "dated_crossed.tsv"), crossed, every,
+                    cols=["fold", "truth", "lines", "undated", "self_dated", "questions"])
 
 
 def signature_summary(label):
-    """`signatures/<label>/summary.tsv`: per route, the signatures computed whole, and those whose high-risk half has
-    worse overall survival at p < 0.05 (log-rank) on the whole cohort, computed whole and on the terms found."""
-    path = P.signatures(label, "scores.tsv")
-    if not os.path.exists(path):
+    """`signatures/<label>/summary.tsv`: per half (`fold.halves` over the signatures' papers) and route, the signatures
+    computed whole, and those whose high-risk half has worse overall survival at p < 0.05 (log-rank) on the whole
+    cohort, computed whole and on the terms found; with its sealed twin."""
+    every = signature_scores(label)
+    if not every:
         return
-    rows = T.read_tsv_path(path)
+    out = []
+    for half, rows, left in SC.halves(every):
+        out += [dict(r, fold=half, judged_units=r["signatures"], seen_left_out=left) for r in signature_counts(rows)]
+    SC.write_halves(P.signatures(label, "summary.tsv"), out)
+
+
+def signature_counts(rows):
+    """Per route of the signatures' rows: the signatures computed whole and those with worse survival."""
     out = []
     for rt in sorted({r["route"] for r in rows}):
         x = [r for r in rows if r["route"] == rt]
@@ -295,7 +342,7 @@ def signature_summary(label):
                         none_found=sum(r["found"] == "0" for r in x),
                         worse_whole=sum(worse(r) and r["complete"] == "1" for r in x),
                         worse_found=sum(worse(r) for r in x)))
-    T.write_to(P.signatures(label, "summary.tsv"), out)
+    return out
 
 
 if __name__ == "__main__":

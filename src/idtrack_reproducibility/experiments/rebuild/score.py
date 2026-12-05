@@ -3,10 +3,14 @@
 The unit of a question is a gene id a step retires; the unit of recall is a recorded gene event from a retired id to
 a gene of the new release; the unit of agreement is a link a rule proposes. Every rate is given with a Wilson
 interval and with a bootstrap over release steps (the steps resampled with replacement, `BOOT` times, seeded).
-Scores are on the open half of the fold (`experiments/fold.py`) unless a table says `both`: the rules are candidates for
-the package, so the sealed half is kept for the complete run; the control (no answer of anything but the rules on
-genes whose identity is known) is on both halves. Within an assembly the agreement of a rule by place with the record
-is not independent of place: Ensembl's own mapping uses exon overlap.
+Every table of the rules' scores (`rules.tsv`, `recall_by_class.tsv`, `outcomes.tsv`, `by_step.tsv`) is written for
+the open half, the sealed half and both (`fold.halves` over the questions' and events' lineage units; column `fold`),
+each row with its judged units (`judged_units`, the lineages of the cell) and the lineages left out of the sealed half
+as seen (`seen_left_out`); no answer of IDTrack is read, so every half is published. Each half draws its bootstraps
+from its own generator of the seed. The record's tiers (`tiers.tsv`, by the questions' fold) and the control (no
+answer of anything but the rules on genes whose identity is known; it draws after the open half) read both halves;
+the seeded samples of disagreements are drawn from the open half. Within an assembly the agreement of a rule by place
+with the record is not independent of place: Ensembl's own mapping uses exon overlap.
 
 A link's verdict: `tier1` (the gene-level record links the two ids), `tier2` (only the transcript- or
 translation-level record does), `elsewhere` (the record gives the retired id another successor and not this gene),
@@ -29,11 +33,14 @@ import random
 
 import numpy as np
 
+from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sealed_twin as SV
 from idtrack_reproducibility.experiments.rebuild import step as ST
 from idtrack_reproducibility.harness import harness_lib as H
 
 BOOT = 1000
 SEED = 20261130
+EXPERIMENT = "rebuild"
 SAMPLE = 25
 SCORE_BINS = [(1.0, 1.01, "1"), (0.9, 1.0, "0.9-1"), (0.5, 0.9, "0.5-0.9"), (0.0, 0.5, "<0.5")]
 
@@ -107,35 +114,13 @@ def stratum_masks(q):
             "primary_across": ~within & primary, "patch_or_haplotype_across": ~within & ~primary}
 
 
-def run(organism, folds=("open",)):
+def score_half(qf, ef, links, info, sessions, rng):
+    """The rules' scores on one half's questions `qf` and events `ef` (retired ids, new genes in the GTF): the rows of
+    `rules.tsv`, `recall_by_class.tsv`, `outcomes.tsv` and `by_step.tsv`, and what the samples read."""
     import pandas as pd
 
-    rng = np.random.default_rng(SEED)
-    T = load(organism)
-    q, links, ev, ctl, info = T["questions"], T["links"], T["events"], T["control"], T["info"]
-    out_dir = os.path.join(ST.products(organism), "scores")
-    os.makedirs(out_dir, exist_ok=True)
-    summary = dict(organism=organism, folds=list(folds), steps=int(len(info)),
-                   steps_rebuilt=int((info["status"] == "rebuilt").sum()) if len(info) else 0)
-    if "cascade" not in q:
-        q["cascade"] = ""
-    q["cascade"] = q["cascade"].fillna("")
-    q["tier"] = np.where(q["tier1"].fillna("") != "", "tier1", np.where(q["tier2"].fillna("") != "", "tier2_only", "none"))
-
-    # the record's tiers, every fold (no answer of a rule involved)
-    tiers = (q.groupby(["session", "old_release", "new_release", "assembly_change", "seq_kind", "fold", "tier"])
-             .size().unstack("tier", fill_value=0).reset_index())
-    tiers.to_csv(os.path.join(out_dir, "tiers.tsv"), sep="\t", index=False)
-    tsum = {}
-    for name, m in stratum_masks(q).items():
-        sub = q[m]
-        tsum[name] = {k: int(v) for k, v in sub["tier"].value_counts().items()}
-    summary["tiers_both_folds"] = tsum
-
-    qf = q[q["fold"].isin(folds)].copy()
     lf = links[links["gene_id"].isin(set(qf["gene_id"]))].merge(qf[["session", "gene_id"]], on=["session", "gene_id"])
     lf = verdicts(qf, lf)
-    ef = ev[ev["fold"].isin(folds) & ev["old_retired"] & ev["new_in_gtf"]].copy()
     ef = ef.merge(qf[["session", "gene_id", "seq_kind", "assembly_change", "mapped"]],
                   left_on=["session", "old_id"], right_on=["session", "gene_id"], how="left")
     rules = sorted(set(links["rule"]))
@@ -157,7 +142,8 @@ def run(organism, folds=("open",)):
     if len(lf_t2):
         lf_t2 = verdicts(qf, lf_t2, only_tier1=True)
     lall = pd.concat([lf, lf_c, lf_t2], ignore_index=True)
-    lall = lall.merge(qf[["session", "gene_id", "seq_kind", "assembly_change", "biotype"]], on=["session", "gene_id"], how="left")
+    lall = lall.merge(qf[["session", "gene_id", "seq_kind", "assembly_change", "biotype", "unit"]],
+                      on=["session", "gene_id"], how="left")
     steps = sorted(set(qf["session"]))
     rows = []
     strata = {"all": None}
@@ -206,10 +192,9 @@ def run(organism, folds=("open",)):
                              recall_per_id=wrec, recall_per_id_boot=wboot, links=int(len(l_m)),
                              tier1=int((ver == "tier1").sum()), tier2=int((ver == "tier2").sum()),
                              elsewhere=int((ver == "elsewhere").sum()), silent=int((ver == "silent").sum()),
-                             agreement=ag["rate"], agreement_wilson=ag["wilson"], agreement_boot=ag["boot"]))
+                             agreement=ag["rate"], agreement_wilson=ag["wilson"], agreement_boot=ag["boot"],
+                             judged_units=len(set(e_m["unit"]) | set(l_m["unit"] if len(l_m) else ()))))
     rtab = pd.DataFrame(rows)
-    rtab.to_csv(os.path.join(out_dir, "rules.tsv"), sep="\t", index=False)
-    summary["rules"] = rows
 
     # recall by class, biotype and Ensembl's score (headline stratum), for the cascade and each base rule
     head = ef[(~ef["assembly_change"].astype(bool)) & (ef["seq_kind"] != "patch_or_haplotype")].copy()
@@ -237,8 +222,7 @@ def run(organism, folds=("open",)):
             for val, g in h.groupby(col):
                 r = ratio([int(g[g["session"] == s]["hit"].sum()) for s in steps], [int((g["session"] == s).sum()) for s in steps], rng)
                 crows.append(dict(rule=rule, by=col, value=val, events=r["n"], found=r["k"], recall=r["rate"],
-                                  wilson=r["wilson"], boot=r["boot"]))
-    pd.DataFrame(crows).to_csv(os.path.join(out_dir, "recall_by_class.tsv"), sep="\t", index=False)
+                                  wilson=r["wilson"], boot=r["boot"], judged_units=g["unit"].nunique()))
 
     # per question outcomes per rule (headline stratum)
     orows = []
@@ -267,16 +251,15 @@ def run(organism, folds=("open",)):
                                                                        ("same", "part", "other", "missed", "hole", "none")},
                               with_record=hit["n"], recorded_found=hit["rate"], recorded_found_wilson=hit["wilson"],
                               recorded_found_boot=hit["boot"], only_other=wrong["rate"], only_other_wilson=wrong["wilson"],
-                              without_record=hole["n"], proposes=hole["rate"], proposes_wilson=hole["wilson"]))
-    pd.DataFrame(orows).to_csv(os.path.join(out_dir, "outcomes.tsv"), sep="\t", index=False)
-    summary["outcomes"] = orows
+                              without_record=hole["n"], proposes=hole["rate"], proposes_wilson=hole["wilson"],
+                              judged_units=qh["unit"].nunique()))
 
     # the leave-one-step-out picture: per step, the cascade's recall and its links by verdict
     brows = []
     casc_by_q = {}
     for a, b, c in found["cascade"]:
         casc_by_q.setdefault((a, b), set()).add(c)
-    for s in sorted(set(q["session"])):
+    for s in sessions:
         qs = qf[qf["session"] == s]
         es = ef[ef["session"] == s]
         ls = lall[(lall["rule"] == "cascade") & (lall["session"] == s)]
@@ -300,8 +283,55 @@ def run(organism, folds=("open",)):
                           cascade_elsewhere=int((ls["verdict"] == "elsewhere").sum()),
                           cascade_silent=int((ls["verdict"] == "silent").sum()),
                           c_links=int(len(lc)), c_elsewhere=int((lc["verdict"] == "elsewhere").sum()),
-                          c_silent=int((lc["verdict"] == "silent").sum())))
-    pd.DataFrame(brows).to_csv(os.path.join(out_dir, "by_step.tsv"), sep="\t", index=False)
+                          c_silent=int((lc["verdict"] == "silent").sum()), judged_units=qs["unit"].nunique()))
+    return dict(tables=dict(rules=rows, recall_by_class=crows, outcomes=orows, by_step=brows), lall=lall, head=head,
+                found=found)
+
+
+def run(organism, folds=FO.HALVES):
+    """Score the rules of one organism for each half of `folds` (module docstring)."""
+    import pandas as pd
+
+    T = load(organism)
+    q, links, ev, ctl, info = T["questions"], T["links"], T["events"], T["control"], T["info"]
+    out_dir = os.path.join(ST.products(organism), "scores")
+    os.makedirs(out_dir, exist_ok=True)
+    summary = dict(organism=organism, folds=list(folds), steps=int(len(info)),
+                   steps_rebuilt=int((info["status"] == "rebuilt").sum()) if len(info) else 0)
+    if "cascade" not in q:
+        q["cascade"] = ""
+    q["cascade"] = q["cascade"].fillna("")
+    q["tier"] = np.where(q["tier1"].fillna("") != "", "tier1", np.where(q["tier2"].fillna("") != "", "tier2_only", "none"))
+
+    # the record's tiers, every fold (no answer of a rule involved)
+    tiers = (q.groupby(["session", "old_release", "new_release", "assembly_change", "seq_kind", "fold", "tier"])
+             .size().unstack("tier", fill_value=0).reset_index())
+    tiers.to_csv(os.path.join(out_dir, "tiers.tsv"), sep="\t", index=False)
+    tsum = {}
+    for name, m in stratum_masks(q).items():
+        sub = q[m]
+        tsum[name] = {k: int(v) for k, v in sub["tier"].value_counts().items()}
+    summary["tiers_both_folds"] = tsum
+
+    halves_q = SV.frame_halves(q, EXPERIMENT, "unit", "fold")
+    halves_e = dict((h, rows) for h, rows, _ in SV.frame_halves(ev, EXPERIMENT, "unit", "fold")) if len(ev) else {}
+    tables, opened = {}, None
+    for half, qf, left in halves_q:
+        if half not in folds:
+            continue
+        rng = np.random.default_rng(SEED)
+        ef = halves_e.get(half, ev)
+        ef = ef[ef["old_retired"] & ef["new_in_gtf"]].copy() if len(ef) else ef
+        got = score_half(qf.copy(), ef, links, info, sorted(set(q["session"])), rng)
+        for name, rows in got["tables"].items():
+            tables.setdefault(name, []).extend(dict(r, fold=half, seen_left_out=left) for r in rows)
+        summary.setdefault("halves", {})[half] = dict(seen_left_out=left, outcomes=got["tables"]["outcomes"])
+        if half == "open":
+            opened = (got, rng)
+    for name, rows in tables.items():
+        pd.DataFrame(rows).to_csv(os.path.join(out_dir, f"{name}.tsv"), sep="\t", index=False)
+    summary["rules"] = tables.get("rules", [])
+    rng = opened[1] if opened else np.random.default_rng(SEED)
 
     # the control: both folds
     if len(ctl):
@@ -316,7 +346,16 @@ def run(organism, folds=("open",)):
         pd.DataFrame(cr).to_csv(os.path.join(out_dir, "control.tsv"), sep="\t", index=False)
         summary["control_both_folds"] = cr
 
-    # seeded samples of the disagreements (headline stratum), with places and names
+    if opened:
+        samples(organism, q, opened[0], out_dir, info)
+    with open(os.path.join(out_dir, "summary.json"), "w") as fo:
+        json.dump(summary, fo, indent=1, default=str)
+    print(json.dumps({k: v for k, v in summary.items() if k != "rules"}, default=str)[:3000])
+
+
+def samples(organism, q, got, out_dir, info):
+    """Seeded samples of the disagreements of the open half (headline stratum), with places and names."""
+    lall, head, found = got["lall"], got["head"], got["found"]
     rnd = random.Random(SEED)
     for kind, frame in (("silent", lall[(lall["rule"] == "cascade") & (lall["verdict"] == "silent")]),
                         ("elsewhere", lall[(lall["rule"] == "cascade") & (lall["verdict"] == "elsewhere")])):
@@ -328,9 +367,6 @@ def run(organism, folds=("open",)):
     keys = sorted(set(zip(miss["session"], miss["old_id"], miss["new_id"])))
     pick = rnd.sample(keys, min(SAMPLE, len(keys)))
     _sample_missed(organism, q, lall, pick, out_dir, info)
-    with open(os.path.join(out_dir, "summary.json"), "w") as fo:
-        json.dump(summary, fo, indent=1, default=str)
-    print(json.dumps({k: v for k, v in summary.items() if k != "rules"}, default=str)[:3000])
 
 
 def _place(org, rel, gid, cache):

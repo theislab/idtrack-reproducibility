@@ -15,8 +15,16 @@ right with its Wilson interval, the cells whose label differs from the classifie
 reference route, and the cells a route makes right where exact matching had them wrong (`gained`) and wrong where it
 had them right (`harmed`). `tables/classify_controls.tsv` gives the random-removal control per deposit: the mean and
 standard deviation over seeds of the share right and of the labels changed against the reference route.
-`tables/classify_pooled.tsv` pools the open deposits: per route, the difference in share right from exact matching
-and from the reference route, the mean over deposits with a bootstrap interval over deposits (the deposit is the unit).
+`tables/classify_pooled.tsv` pools the deposits of each half (`fold.halves` over the deposits: the open half, the
+sealed half and both, column `fold`): per route, the difference in share right from exact matching and from the
+reference route, the mean over deposits with a bootstrap interval over deposits (the deposit is the unit; seed
+20261130 for each half), the judged units (`judged_units`, the deposits) and the deposits of the sealed half left out
+as seen (`seen_left_out`).
+
+Every deposit of both halves is scored; the per-deposit tables give its half (`fold`) and whether it is a unit of the
+sealed half seen before the freeze (`seen`). The rows of IDTrack's routes held out (`fold.held_out`), with those of
+every route compared with them, lie in the sealed twins `classify_routes_sealed.tsv` and `classify_pooled_sealed.tsv`;
+the random-removal control uses no answer of IDTrack and is published for every deposit.
 """
 import argparse
 import csv
@@ -27,10 +35,12 @@ import os
 import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.uc_models import layout as LY
 from idtrack_reproducibility.experiments.uc_models import portal as PO
 
 HERE = os.path.dirname(__file__)
+SEED = 20261130
 
 
 def wilson(k, n, z=1.959964):
@@ -64,8 +74,7 @@ def score(L, label, boot):
     for path in sorted(glob.glob(L.derived("labels", label, "*.tsv.gz"))):
         base = os.path.basename(path)[:-7]
         unit, model = base.rsplit("__", 1)
-        if LY.fold_of(unit) != "open":
-            continue
+        half = dict(fold=LY.fold_of(unit), seen=int(unit in FO.seen(PO.EXPERIMENT)))
         d = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False)
         feats = pd.read_csv(L.derived("labels", label, f"{base}.features.tsv"), sep="\t")
         ref = feats.reference.iloc[0]
@@ -97,7 +106,7 @@ def score(L, label, boot):
                                cells=len(d), scored=n, right=k, share_right=round(k / n, 5), ci=wilson(k, n),
                                changed_vs_exact=int((lab != ex).sum()), changed_vs_reference=int((lab != rf).sum()),
                                gained=int((rr & ~rex & scored).sum()), harmed=int((~rr & rex & scored).sum()),
-                               reference=ref, fold="open")
+                               reference=ref, **half)
                     if r.startswith("control_"):
                         crows.append(row)
                     else:
@@ -114,7 +123,7 @@ def score(L, label, boot):
                                      share_right=round(float(a.mean()), 5),
                                      ci=(round(float(a.std(ddof=1)), 5) if len(a) > 1 else ""),
                                      changed_vs_reference=round(float(ch.mean() * cs[0]["cells"]), 1),
-                                     reference=cs[0]["reference"], fold="open", right="",
+                                     reference=cs[0]["reference"], **half, right="",
                                      changed_vs_exact="", gained="", harmed=""))
         # unlabelled deposits: the label changes alone
         if not (tl != "").any():
@@ -126,14 +135,22 @@ def score(L, label, boot):
                     lab = d[col(r)].to_numpy()
                     row = dict(unit=unit, model=model, reading=reading, level="none", route=r, fed=fed.get(r, ""),
                                cells=len(d), scored=0, changed_vs_exact=int((lab != ex).sum()),
-                               changed_vs_reference=int((lab != rf).sum()), reference=ref, fold="open")
+                               changed_vs_reference=int((lab != rf).sum()), reference=ref, **half)
                     (crows if r.startswith("control_") else rows).append(row)
-    PO._write(L.derived("tables", label, "classify_routes.tsv"), rows)
+    uses = lambda x: x["route"].startswith("idtrack")  # noqa: E731
+    PO.write_halves(L.derived("tables", label, "classify_routes.tsv"), rows, uses)
     PO._write(L.derived("tables", label, "classify_controls.tsv"), crows)
-    # pooled over deposits
-    pf = pd.DataFrame(per)
     prow = []
-    rng = np.random.default_rng(20261130)
+    for half, part, left in FO.halves(per, PO.EXPERIMENT, lambda x: x["unit"], lambda x: x["fold"]):
+        prow += [dict(x, fold=half, seen_left_out=left) for x in pool(pd.DataFrame(part), boot)]
+    PO.write_halves(L.derived("tables", label, "classify_pooled.tsv"), prow, uses)
+
+
+def pool(pf, boot):
+    """Per reading, level and route: the mean difference in share right from exact matching and from the reference
+    route over the deposits of `pf` (one half), with bootstrap intervals over deposits."""
+    prow = []
+    rng = np.random.default_rng(SEED)
     if len(pf):
         for (reading, level, route), g in pf.groupby(["reading", "level", "route"]):
             units = sorted(g.unit)
@@ -154,8 +171,9 @@ def score(L, label, boot):
                              minus_reference=round(float(np.nanmean(dr)), 5),
                              minus_reference_ci=(round(float(np.nanpercentile(br, 2.5)), 5),
                                                  round(float(np.nanpercentile(br, 97.5)), 5)),
-                             gained=int(g.gained.sum()), harmed=int(g.harmed.sum()), scored=int(g.scored.sum())))
-    PO._write(L.derived("tables", label, "classify_pooled.tsv"), prow)
+                             gained=int(g.gained.sum()), harmed=int(g.harmed.sum()), scored=int(g.scored.sum()),
+                             judged_units=len(units)))
+    return prow
 
 
 def main(argv=None):

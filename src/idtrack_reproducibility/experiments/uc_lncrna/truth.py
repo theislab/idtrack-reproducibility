@@ -1,11 +1,12 @@
-"""The questions and their truths: every name of a paper of the open half, with what the paper itself says of it.
+"""The questions and their truths: every name of a paper of both halves, with what the paper itself says of it.
 
 Usage: python -m idtrack_reproducibility.experiments.uc_lncrna.truth
 
 Reads `tables/papers.tsv`, `abstract_names.tsv`, `text_names.tsv`, `primer_genes.tsv`, `printed_ids.tsv` and
-`statements.tsv` and writes:
+`statements.tsv`, each read from the open half's texts, with the sealed half's beside them (`<name>_sealed.tsv`:
+`fulltext --half sealed`, `primers --half sealed`), and writes:
 
-- `tables/questions.tsv`: one row per (paper, name) of the open half: `unit`, `name`, `kind`, `in_abstract`,
+- `tables/questions.tsv`: one row per (paper, name) of both halves: `unit`, `name`, `kind`, `in_abstract`, `fold`,
   `published`, `era_release` (`names.era_release`), `stated_release` (the release the paper's methods state, by the
   first reading; `STATED`), `stated_how`, and the two truths:
   - `primer_genes` (the genes of the target release the paper's own primers for this name measure, `|`-joined;
@@ -28,6 +29,7 @@ are `several` (no stated release); none is `none`.
 """
 import collections
 import csv
+import os
 import sys
 
 from idtrack_reproducibility.experiments import fold as F
@@ -37,6 +39,13 @@ from idtrack_reproducibility.experiments.uc_lncrna import paths as P
 
 def read(name):
     return read_tsv_path(P.tables(name))
+
+
+def read_halves(name):
+    """The rows of a table read from the open half's texts (`<name>.tsv`) and of its sealed half's (`<name>_sealed.tsv`,
+    where that pass has run)."""
+    sealed = P.tables(name[: -len(".tsv")] + "_sealed.tsv")
+    return read(name) + (read_tsv_path(sealed) if os.path.exists(sealed) else [])
 
 
 def read_tsv_path(path):
@@ -85,18 +94,18 @@ def hgnc_one_gene():
 
 
 def main(argv=None):
-    papers = {r["unit"]: r for r in read("papers.tsv") if r["fold"] == "open"}
+    papers = {r["unit"]: r for r in read("papers.tsv")}
     qs = {}
     for r in read("abstract_names.tsv"):
         if r["unit"] in papers:
             qs[(r["unit"], r["name"])] = dict(kind=r["kind"], in_abstract=1)
-    for r in read("text_names.tsv"):
+    for r in read_halves("text_names.tsv"):
         if r["unit"] in papers:
             qs.setdefault((r["unit"], r["name"]), dict(kind=r["kind"], in_abstract=0))
-    st = stated(read("statements.tsv"))
+    st = stated(read_halves("statements.tsv"))
     dates = N.release_dates()
     pg = collections.defaultdict(list)
-    allp = read("primer_genes.tsv")
+    allp = read_halves("primer_genes.tsv")
     name_at_target = {}
     import gzip
     with gzip.open(P.gene_table(P.SNAPSHOT), "rt") as fh:
@@ -117,7 +126,7 @@ def main(argv=None):
             r = dict(r, cls="claimed_twice")
         pg[(r["unit"], r["label"])].append(r)
     ids = collections.defaultdict(set)
-    for r in read("printed_ids.tsv"):
+    for r in read_halves("printed_ids.tsv"):
         ids[(r["unit"], r["name"])].add(r["gene_id"])
     genes_at_target = {}
     with gzip.open(P.gene_table(P.SNAPSHOT), "rt") as fh:
@@ -165,7 +174,7 @@ def main(argv=None):
     write("questions.tsv", rows)
     hg = hgnc_one_gene()
     ctl = []
-    for r in read("primer_genes.tsv"):
+    for r in allp:
         if r["label_kind"] == "other" and r["label"] in hg:
             g = hg[r["label"]]
             ctl.append(dict(unit=r["unit"], label=r["label"], gene=g, cls=r["cls"], genes=r["genes"],

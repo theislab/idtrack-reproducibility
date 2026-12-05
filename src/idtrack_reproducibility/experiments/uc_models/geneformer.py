@@ -13,9 +13,12 @@ rule; where it gives no token, the symbol through the model's own dictionary of 
 then the collapsing dictionary); the release-aware routes and the two-line recipe of routes.py; IDTrack from the id at
 the stated release, recorded links only and with inferred links, and from the symbol.
 
-Writes `tables/tokens_routes.tsv` (per library and route: the tokens fed, the share of counts fed, the cells whose
-4,094 input tokens differ from the tokenizer's, the cells where a token the tokenizer does not feed enters the first 100
-ranks), `tables/tokens_lines.tsv.gz` (per column: each route's token and the agreement of IDTrack's token with the
+Every library of both halves is read. Writes `tables/tokens_routes.tsv` (per library and route: the library's half,
+`fold`, and whether it is a unit of the sealed half seen before the freeze, `seen`; the tokens fed, the share of
+counts fed, the cells whose 4,094 input tokens differ from the tokenizer's, the cells where a token the tokenizer does
+not feed enters the first 100 ranks; the rows of IDTrack's routes on a library held out, with those of every route on
+it, lie in its sealed twin `tables/tokens_routes_sealed.tsv`), `tables/tokens_lines.tsv.gz` (IDTrack's tokens on both
+halves: a file declared sealed) (per column: each route's token and the agreement of IDTrack's token with the
 careful route's: `same`, `other_token` (another gene's token: a wrong copy unless a truth says otherwise),
 `idtrack_only`, `careful_only`) and `tables/tokens_named.tsv` (per library, the ten most counted columns that the
 tokenizer feeds nothing and the careful route feeds, with the cells they enter and their median rank there).
@@ -33,6 +36,7 @@ import numpy as np
 import pandas as pd
 import scipy.sparse as sp
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.uc_models import layout as LY
 from idtrack_reproducibility.experiments.uc_models import names as N
 from idtrack_reproducibility.experiments.uc_models import portal as PO
@@ -123,9 +127,8 @@ def score(L, label):
         if not lid.startswith("tokens__"):
             continue
         meta, lines, tok = line_tokens(L, lid, label, keys, mapping, nm)
-        if meta["fold"] != "open":
-            continue
         unit = meta["unit"]
+        half = dict(fold=meta["fold"], seen=int(unit in FO.seen(PO.EXPERIMENT)))
         names_V = N.names_at(L, "homo_sapiens", meta["target_release"])
         X = sp.load_npz(L.derived("deposits", unit, "counts.npz")).astype(np.float64).tocsr()
         total = np.asarray(X.sum(axis=1)).ravel()
@@ -142,15 +145,16 @@ def score(L, label):
             share = float(colsum[[i for i, x in enumerate(t) if x]].sum() / colsum.sum())
             changed = sum(1 for a, b in zip(ranked, base) if len(a) != len(b) or (a != b).any())
             first = sum(1 for a, bs in zip(ranked, base_sets) if any(x not in bs for x in a[:FIRST]))
-            rrows.append(dict(unit=unit, route=r, columns=len(lines), tokens_fed=len(fed), share_of_counts=round(share, 5),
-                              cells=len(ranked), cells_input_changed=changed, cells_new_token_in_first_100=first))
+            rrows.append(dict(unit=unit, route=r, **half, columns=len(lines), tokens_fed=len(fed),
+                              share_of_counts=round(share, 5), cells=len(ranked), cells_input_changed=changed,
+                              cells_new_token_in_first_100=first))
         for i, (s, g) in enumerate(lines):
             c, it = tok["careful"][i], tok["idtrack_inferred:given_id"][i]
             agree = ("same" if c == it else "other_token") if c and it else ("idtrack_only" if it else
                                                                                ("careful_only" if c else ""))
             if not agree and not any(tok[r][i] for r in tok):
                 continue
-            row = dict(unit=unit, line=i, symbol=s, gene_id=g, counts=int(colsum[i]), agreement=agree,
+            row = dict(unit=unit, **half, line=i, symbol=s, gene_id=g, counts=int(colsum[i]), agreement=agree,
                        **{r: tok[r][i] for r in tok})
             row["truth_idtrack"] = truth_of(s, it, names_V, upd) if it and it != g else ""
             row["truth_careful"] = truth_of(s, c, names_V, upd) if c and c != g else ""
@@ -162,10 +166,11 @@ def score(L, label):
             for i in gained[:10]:
                 t = tok["careful"][i]
                 pos = [int(np.where(c == t)[0][0]) for c in ranked if t in set(c)]
-                nrows.append(dict(unit=unit, symbol=lines[i][0], gene_id=lines[i][1], token=t, counts=int(colsum[i]),
+                nrows.append(dict(unit=unit, **half, symbol=lines[i][0], gene_id=lines[i][1], token=t,
+                                  counts=int(colsum[i]),
                                   cells_with_token=len(pos), median_rank=int(np.median(pos)) if pos else ""))
         print(lid, flush=True)
-    PO._write(L.derived("tables", label, "tokens_routes.tsv"), rrows)
+    PO.write_halves(L.derived("tables", label, "tokens_routes.tsv"), rrows, lambda x: x["route"].startswith("idtrack"))
     PO._write(L.derived("tables", label, "tokens_lines.tsv.gz"), lrows)
     PO._write(L.derived("tables", label, "tokens_named.tsv"), nrows)
 

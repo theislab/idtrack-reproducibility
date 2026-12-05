@@ -5,8 +5,9 @@ score. Independent of IDTrack.
 Usage: python -m idtrack_reproducibility.experiments.uc_lncrna.fulltext [--half open]
 
 Reads the stored full texts (`raw/ncbi/pmc/*.xml`, `raw/epmc/fulltext/*.xml`; JATS) of the papers of
-`tables/papers.tsv` of the half asked (the open half; the sealed half's texts stay unread until the complete run) and
-writes, under `tables/`:
+`tables/papers.tsv` of the half asked and writes, under `tables/` (the names below for the open half;
+`<name>_sealed.tsv` for the sealed half, `<name>_both.tsv` for both; the steps read the open half and the sealed
+half apart):
 
 - `text_names.tsv`: `unit`, `name`, `kind`, `n` (mentions in the text, tables included);
 - `printed_ids.tsv`: `unit`, `name`, `gene_id` (versionless), `where` (`row`: the same table row; `text`: the id

@@ -45,23 +45,27 @@ STEPS = [
          after=("reference", "tables", "gencode", "authority_record:fetch", "survey:fetch"), reads=HISTORY,
          writes=("derived/routes/releases.tsv", "derived/routes/*.tsv.gz"), memory_gb=11, hours=0.5,
          measured="the pilot, 2026-11-30: 4:04 minutes, 8.6 GB at most"),
-    Step("answers", ".answers", "IDTrack's answers on the open half: undated, dated by itself, given the release",
+    Step("answers", ".answers", "IDTrack's answers on both halves: undated, dated by itself, given the release",
          args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"), organisms=ORGANISMS,
          after=("reference",), package=True, env="idtrack",
          writes=("derived/answers/idtrack_{label}/*.tsv.gz", "derived/answers/idtrack_{label}/dating/*.tsv"),
          memory_gb=3, hours=1,
          measured="the pilot, 2026-11-30: the largest deposit (55,494 rows, six calls of convert_many) in 2:47 "
                   "minutes, 2.0 GB at most; about 470,000 rows of human and 400,000 of mouse: under 25 minutes "
-                  "each at that rate"),
+                  "each at that rate (the open half; both halves ask about twice as many rows)"),
     Step("score", ".score", "every route scored per row; pooled shares, paired differences, dating, T1 against T2, "
                             "named examples, IDTrack's faults",
          args=("--label", "{label}"), after=("routes", "answers"), package=True,
          writes=("derived/scores/{label}/rows.tsv.gz", "derived/scores/{label}/table.tsv",
                  "derived/scores/{label}/pooled.tsv", "derived/scores/{label}/paired.tsv",
                  "derived/scores/{label}/dating.tsv", "derived/scores/{label}/agreement.tsv",
-                 "derived/scores/{label}/examples.tsv", "derived/scores/{label}/faults.tsv"),
-         memory_gb=24, hours=0.5,
-         measured="the pilot, 2026-11-30: 3:28 minutes, 18.7 GB at most (every row of every route)"),
+                 "derived/scores/{label}/examples.tsv", "derived/scores/{label}/faults.tsv",
+                 "derived/scores/{label}/table_sealed.tsv", "derived/scores/{label}/pooled_sealed.tsv",
+                 "derived/scores/{label}/paired_sealed.tsv", "derived/scores/{label}/dating_sealed.tsv"),
+         memory_gb=30, hours=0.5,
+         measured="the pilot, 2026-11-30: 3:28 minutes, 18.7 GB at most (every row of every route, IDTrack's six "
+                  "on the open half only); IDTrack's routes on the sealed half add up to six of sixteen routes' "
+                  "columns on its rows: the limit raised by a quarter"),
     Step("endtoend", ".endtoend", "one deposit joined to the portal's pinned genes: genes, molecules, markers",
          args=("--label", "{label}"), after=("score", "fetch", "vocabularies:fetch"), package=True,
          writes=("derived/endtoend/{label}/GSE163837/summary.tsv", "derived/endtoend/{label}/GSE163837/markers.tsv",
@@ -74,6 +78,18 @@ PUBLISH = ["derived/scores/{label}/pooled.tsv", "derived/scores/{label}/table.ts
            "derived/scores/{label}/examples.tsv", "derived/scores/{label}/faults.tsv",
            "derived/endtoend/{label}/GSE163837/summary.tsv", "derived/endtoend/{label}/GSE163837/markers.tsv",
            "derived/reference/deposits.tsv", "derived/routes/releases.tsv"]
+
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "derived/answers/idtrack_{label}/*.tsv.gz": "IDTrack's answers per row, both halves",
+    "derived/answers/idtrack_{label}/dating/*.tsv": "IDTrack's dating of every input, both halves",
+    "derived/scores/{label}/rows.tsv.gz": "every route's outcome per row, IDTrack's on both halves",
+    "derived/scores/{label}/table_sealed.tsv": "the counts per input of the sealed inputs, IDTrack's and every route's",
+    "derived/scores/{label}/pooled_sealed.tsv": "the pooled shares on the sealed half and both, every route",
+    "derived/scores/{label}/paired_sealed.tsv": "IDTrack's routes against each other route on the sealed half and both",
+    "derived/scores/{label}/dating_sealed.tsv": "the dating of the sealed inputs with IDTrack's own",
+}
 
 ENVIRONMENTS = {}
 

@@ -167,3 +167,74 @@ def test_sequence_verdict():
     assert JU.verdict(row, "Q", 1000) == "elsewhere"
     assert JU.verdict(None, "Y", 1000) == "not_judged"
     assert JU.verdict(dict(**{"class": "unaligned"}), "Y", 1000) == "unaligned"
+
+
+def _rebuild_tables():
+    """Invented step tables: two open lineages, two sealed and the seen one (sealed, left out), one retired id each."""
+    import pandas as pd
+
+    opens = [f"ENSG{i:011d}" for i in range(300) if FO.fold(f"ENSG{i:011d}") == "open"][:2]
+    seals = [f"ENSG{i:011d}" for i in range(300) if FO.fold(f"ENSG{i:011d}") == "sealed"][:2]
+    seen = sorted(FO.seen("rebuild"))[0]
+    units = opens + seals + [seen]
+    q = pd.DataFrame(dict(session=[1, 1, 2, 2, 2], old_release=[90, 90, 91, 91, 91], new_release=[91, 91, 92, 92, 92],
+                          assembly_change=False, gene_id=[f"X{i}" for i in range(5)], biotype="protein_coding",
+                          seq_kind="chromosome", unit=units, fold=[FO.fold(u) for u in units],
+                          tier1=["Y0", "", "Y2", "Y3", "Y4"], tier2="", mapped="", cascade="c_overlap_1to1"))
+    links = pd.DataFrame(dict(rule="c_overlap_1to1", session=[1, 2, 2, 2], gene_id=["X0", "X2", "X3", "X4"],
+                              linked=["Y0", "Y2", "Z", "Y4"], detail=""))
+    ev = pd.DataFrame(dict(session=[1, 2, 2, 2], old_id=["X0", "X2", "X3", "X4"], new_id=["Y0", "Y2", "Y3", "Y4"],
+                           score=1.0, old_retired=True, new_in_gtf=True, kind="1:1", old_biotype="protein_coding",
+                           unit=[units[0], units[2], units[3], units[4]],
+                           fold=[FO.fold(u) for u in (units[0], units[2], units[3], units[4])]))
+    info = pd.DataFrame(dict(session=[1, 2], status="rebuilt", old_release=[90, 91], new_release=[91, 92],
+                             assembly_change=False))
+    return dict(questions=q, links=links, events=ev, control=pd.DataFrame(), info=info)
+
+
+def test_the_rules_are_scored_for_three_halves_without_the_seen(tmp_path, monkeypatch):
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.rebuild import score as SC
+    from idtrack_reproducibility.experiments.rebuild import step as STP
+
+    monkeypatch.setattr(SC, "load", lambda organism: _rebuild_tables())
+    monkeypatch.setattr(STP, "products", lambda organism: str(tmp_path))
+    monkeypatch.setattr(SC, "_place", lambda org, rel, gid, cache: gid)
+    SC.run("homo_sapiens")
+    o = pd.read_csv(tmp_path / "scores" / "outcomes.tsv", sep="\t")
+    c = o[(o.rule == "c_overlap_1to1") & (o.stratum == "primary_within")].set_index("fold")
+    assert c["questions"].tolist() == [2, 2, 4] and c["same"].tolist() == [1, 1, 2] and c["other"].tolist() == [0, 1, 1]
+    assert c["judged_units"].tolist() == [2, 2, 4] and c["seen_left_out"].tolist() == [0, 1, 1]
+    r = pd.read_csv(tmp_path / "scores" / "rules.tsv", sep="\t")
+    assert set(r.fold) == {"open", "sealed", "both"}
+    b = pd.read_csv(tmp_path / "scores" / "by_step.tsv", sep="\t")
+    assert b.groupby("fold")["retired"].sum().to_dict() == {"both": 4, "open": 2, "sealed": 2}
+
+
+def test_compare_and_judge_write_three_halves_and_publish_no_held_out_row_of_idtrack(tmp_path):
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.rebuild import compare as CP
+    from idtrack_reproducibility.experiments.rebuild import judge as JG
+
+    q = _rebuild_tables()["questions"]
+    df = pd.DataFrame([dict(unit=u, fold=f, target="step", stratum="primary_within", tier="none", rule=r,
+                            cls="same" if i % 2 else "differ") for i, (u, f) in enumerate(zip(q.unit, q.fold))
+                       for r in ("cascade", "portal")])
+    s = CP.summary(df, "homo_sapiens")
+    c = s[s.rule == "cascade"].set_index("fold")
+    assert c["judged_units"].tolist() == [2, 2, 4] and c["seen_left_out"].tolist() == [0, 1, 1]
+    links = pd.DataFrame([dict(unit=u, fold=f, seq_kind="chromosome", assembly_change=False, tier="tier1", route=r,
+                               verdict="same", judged_at_step=True) for u, f in zip(q.unit, q.fold)
+                          for r in ("cascade", "idtrack")])
+    rates = JG.rates(links)
+    i = rates[rates.route == "idtrack"].set_index("fold")
+    assert i["judged"].tolist() == [2, 2, 4] and i["seen_left_out"].tolist() == [0, 1, 1]
+    JG.write_halves(rates, str(tmp_path / "judged_rates.tsv"), "homo_sapiens")
+    pub = pd.read_csv(tmp_path / "judged_rates.tsv", sep="\t")
+    twin = pd.read_csv(tmp_path / "judged_rates_sealed.tsv", sep="\t")
+    assert set(pub[pub.route == "idtrack"].fold) == {"open"} and set(pub[pub.route == "cascade"].fold) == {
+        "open", "sealed", "both"}
+    assert set(twin.fold) == {"sealed", "both"} and set(twin.route) == {"idtrack", "cascade"}
+    assert set(JG.summary(links).fold) == {"open", "sealed", "both"}

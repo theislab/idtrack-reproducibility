@@ -1,13 +1,13 @@
-"""Read the open deposits into one form, and write their lists for the classifier and the id-keyed model.
+"""Read the deposits of both halves into one form, and write their lists for the classifier and the id-keyed model.
 
     python -m idtrack_reproducibility.experiments.uc_models.deposits read
     python -m idtrack_reproducibility.experiments.uc_models.deposits lists
 
-`read` writes, per open deposit, `derived/deposits/<unit>/`: `counts.npz` (a sparse matrix, cells by genes, the values
+`read` writes, per deposit, `derived/deposits/<unit>/`: `counts.npz` (a sparse matrix, cells by genes, the values
 as deposited), `genes.tsv` (the deposit's symbol and, where it has one, its gene id, in the deposit's order) and
 `cells.tsv` (the cell's name and its label: the sorted population for the vendor's purified libraries, the authors'
-label for a public deposit, empty for the vendor's PBMC libraries). A sealed deposit is not read; `derived/deposits/
-index.tsv` lists every deposit with its fold, source, reference and what was read.
+label for a public deposit, empty for the vendor's PBMC libraries). `derived/deposits/index.tsv` lists every deposit
+with its fold, source, reference and what was read.
 
 Readers: the vendor's archives (`genes.tsv` of the 1.x and 2.x pipelines, `features.tsv.gz` of 3.x and later, the
 gene-expression rows only); a public deposit as the rule accepted it (`fetch.choose`): a dense table of genes and cells
@@ -16,9 +16,10 @@ vendor's triplets of each sample, or the vendor's HDF5 files; its cells joined t
 sample's triplets, or a sample's dense table whose cells the metadata names otherwise, by the barcode within the
 metadata's sample (the sample whose barcodes overlap the table's most).
 
-`lists` writes, per open deposit, `classify__<unit>__Immune_All_Low` (the deposit's genes against the default model's
-features at the release the overlap dating of the model's features gives) and, for the vendor's libraries, `tokens__<unit>__gf_v2` (its gene ids and
-symbols against Geneformer V2's tokens, gene ids, at the release the vocabularies experiment dated them: 111).
+`lists` writes, per deposit read, `classify__<unit>__Immune_All_Low` (the deposit's genes against the default
+model's features at the release the overlap dating of the model's features gives) and, for the vendor's libraries,
+`tokens__<unit>__gf_v2` (its gene ids and symbols against Geneformer V2's tokens, gene ids, at the release the
+vocabularies experiment dated them: 111).
 """
 import argparse
 import csv
@@ -254,9 +255,6 @@ def read(L, sources=("vendor", "geo")):
             continue
         fold = LY.fold_of(unit)
         row = dict(unit=unit, source="vendor", fold=fold, reference=spec[2], stated_release=spec[3])
-        if fold == "sealed":
-            rows.append(dict(row, read="sealed: not read"))
-            continue
         X, genes, bcs = read_tenx(S.file_of(L, S.tenx_url(unit)))
         lab = pops[unit]["unit"] if unit in pops else ""
         save(L, unit, X, genes, [(b, lab) for b in bcs])
@@ -271,9 +269,6 @@ def read(L, sources=("vendor", "geo")):
                 if r["decision"] != "accepted":
                     continue
                 row = dict(unit=r["accession"], source="geo", fold=r["fold"], reference="", stated_release="")
-                if r["fold"] == "sealed":
-                    rows.append(dict(row, read="sealed: not read"))
-                    continue
                 try:
                     X, genes, cells = read_geo(L, r["accession"], r)
                 except Exception as e:  # noqa: BLE001  (a deposit the readers cannot read is listed with why)

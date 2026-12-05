@@ -81,3 +81,59 @@ def test_thresholds_fixed_in_advance():
     with open(os.path.join(HERE, "thresholds.toml"), "rb") as fh:
         digest = hashlib.sha256(fh.read()).hexdigest()
     assert digest == "7717375e529e59a13625b41a1c22cb87d832665719b7f62c30248d5216da2a24"
+
+
+def _units_of_both_halves():
+    """Units of a small table: two open, two sealed and one seen (sealed, left out), each in one family."""
+    import pandas as pd
+
+    opens = [f"P{i}" for i in range(400) if FO.fold(f"P{i}") == "open"][:2]
+    seals = [f"P{i}" for i in range(400) if FO.fold(f"P{i}") == "sealed"][:2]
+    seen = sorted(FO.seen("connected"))[0]
+    ids = opens + seals + [seen]
+    return pd.DataFrame(dict(
+        family="uniprot_reviewed", stratum="main", identifier=ids, fold=[FO.fold(x) for x in ids], cluster="",
+        truth_kind="genes", truth_genes="G1", idtrack_inferred_class=["right", "other_gene", "right", "right", "right"],
+        release_walk_class="right", era="76-100", record_status="primary", truth_source="record",
+        sequence_match="exact", sequence_genes="G1", idtrack_inferred_answer="G1", release_walk_answer="G1"))
+
+
+def test_summaries_give_three_halves_leave_out_the_seen_and_publish_no_held_out_row_of_idtrack(tmp_path):
+    import pandas as pd
+
+    units = _units_of_both_halves()
+    s = score.summarise(units, ["idtrack_inferred", "release_walk"], "homo_sapiens")
+    got = {(r.fold, r.route): (r.units, r.judged_units, r.seen_left_out, r.right) for r in s.itertuples()}
+    assert got[("open", "idtrack_inferred")] == (2, 2, 0, 1)
+    assert got[("sealed", "idtrack_inferred")] == (2, 2, 1, 2)
+    assert got[("both", "idtrack_inferred")] == (4, 4, 1, 3)
+    path = str(tmp_path / "summary_homo_sapiens_idtrack-x.tsv")
+    score.write_halves(s, path)
+    pub, twin = pd.read_csv(path, sep="\t"), pd.read_csv(path.replace(".tsv", "_sealed.tsv"), sep="\t")
+    assert set(pub[pub.route.str.startswith("idtrack")].fold) == {"open"}
+    assert set(pub[pub.route == "release_walk"].fold) == {"open", "sealed", "both"}
+    assert set(twin.fold) == {"sealed", "both"} and set(twin.route) == {"idtrack_inferred", "release_walk"}
+    # the seen unit is left out of the second readings' sealed half too
+    units["truth_kind"], units["family"] = "none", "uniprot_reviewed"
+    second = score.second_readings(units, ["idtrack_inferred"], "homo_sapiens")
+    assert dict(zip(second.fold, second.units)) == {"open": 2, "sealed": 2, "both": 4}
+    assert dict(zip(second.fold, second.seen_left_out)) == {"open": 0, "sealed": 1, "both": 1}
+
+
+def test_controls_and_support_are_counted_for_three_halves():
+    import pandas as pd
+
+    units = _units_of_both_halves()
+    df = pd.DataFrame(dict(family="ncbi_gene", mode="inferred", identifier=units.identifier, fold=units.fold,
+                           control_class=["identical", "other_gene", "identical", "unanswered", "identical"]))
+    c = controls.count_halves(df, "homo_sapiens")
+    assert list(c.fold) == ["open", "sealed", "both"] and list(c.total) == [2, 2, 4]
+    assert list(c.seen_left_out) == [0, 1, 1] and list(c.judged_units) == [2, 2, 4]
+    made = pd.DataFrame(dict(accession=units.identifier, fold=units.fold, private_to="idtrack", private_base=False,
+                             rho=[0.5, 0.1, 0.4, 0.3, 0.9]))
+    long = made.assign(route="idtrack")[["accession", "fold", "route"]]
+    th = dict(min_private_pairs=30)
+    sup = pairs.support_rows(made, long, np.array([0.6]), np.array([0.1]), th)
+    idt = sup[sup.route == "idtrack"]
+    assert list(idt.fold) == ["open", "sealed", "both"] and list(idt.private_with_rho) == [2, 2, 4]
+    assert list(idt.pairs_made) == [2, 2, 4] and list(idt.seen_left_out) == [0, 1, 1]

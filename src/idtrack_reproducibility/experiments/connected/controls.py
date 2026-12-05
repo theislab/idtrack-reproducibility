@@ -13,8 +13,10 @@ genes are compared with the table's:
 - ``other_gene``: IDTrack answers genes the table does not pair it with, and not all of the table's;
 - ``unanswered``: IDTrack answers no gene; ``not_in_graph``: the graph does not hold the identifier at all.
 
-Every difference is listed (``derived/controls/<version>/differences_<organism>.tsv.gz``) and counted on the open half
-(IDTrack's answers are read on the open half only: ``derived/controls/<version>/counts_<organism>.tsv``).
+Every difference is listed (``derived/controls/<version>/differences_<organism>.tsv.gz``) and counted for the open half,
+the sealed half and both (``fold.halves``; column ``fold``, with the judged units and the units left out as seen):
+``derived/controls/<version>/counts_<organism>.tsv`` holds the open half, its sealed twin
+``counts_<organism>_sealed.tsv`` the sealed half and both (every count is of IDTrack's answers).
 
     python -m idtrack_reproducibility.experiments.connected.controls <organism> <idtrack version>
 """
@@ -24,8 +26,9 @@ import sys
 import pandas as pd
 
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.connected import common as C
-from idtrack_reproducibility.experiments.connected.score import biomart_table
+from idtrack_reproducibility.experiments.connected.score import EXPERIMENT, biomart_table
 
 
 def compare(table_genes, best, alt):
@@ -71,13 +74,26 @@ def main(argv=None):
     out = os.path.join(C.derived_dir("controls"), version)
     os.makedirs(out, exist_ok=True)
     C.write_tsv(df[df.control_class != "identical"], os.path.join(out, f"differences_{organism}.tsv.gz"))
-    op = df[df.fold == "open"]
-    counts = op.groupby(["family", "mode", "control_class"]).size().unstack(fill_value=0)
-    counts["total"] = counts.sum(axis=1)
-    C.write_tsv(counts.reset_index(), os.path.join(out, f"counts_{organism}.tsv"))
+    counts = count_halves(df, organism)
+    ST.write_pair(counts, os.path.join(out, f"counts_{organism}.tsv"), True, C.write_tsv, half="fold",
+                  organism="organism")
     pd.set_option("display.width", 250)
     print(organism, "open half")
-    print(counts.to_string())
+    print(counts[counts.fold == "open"].to_string(index=False))
+
+
+def count_halves(df, organism):
+    """Per database, mode and half (``fold.halves``): the units of each class, their total, the judged units and the
+    units left out as seen."""
+    rows = []
+    classes = sorted(set(df.control_class))
+    for (fam, mode), whole in df.groupby(["family", "mode"]):
+        for half, part, left in ST.frame_halves(whole, EXPERIMENT, "identifier", "fold"):
+            row = dict(organism=organism, family=fam, mode=mode, fold=half)
+            row.update({c: int((part.control_class == c).sum()) for c in classes})
+            row.update(total=len(part), judged_units=ST.judged(part, "identifier"), seen_left_out=left)
+            rows.append(row)
+    return pd.DataFrame(rows)
 
 
 if __name__ == "__main__":

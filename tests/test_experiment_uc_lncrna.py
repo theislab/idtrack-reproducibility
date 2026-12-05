@@ -159,14 +159,14 @@ def test_dated_against_undated_on_a_class_fixed_by_the_tables(tmp_path, monkeypa
     for u, n, reused, a, b in cases:
         for route, o in (("idtrack_undated", a), ("idtrack_self_dated", b), ("newest", "right")):
             ans = {"right": "T", "wrong": "NEW", "none": ""}[o]
-            lines.append(dict(unit=u, name=n, kind="clone", truth="primer", truth_genes="T", route=route, answer=ans,
-                              outcome=o, reused=reused, stated=0, region="primary"))
+            lines.append(dict(unit=u, fold="open", name=n, kind="clone", truth="primer", truth_genes="T", route=route,
+                              answer=ans, outcome=o, reused=reused, stated=0, region="primary"))
     T.write_to(str(tmp_path / "scores" / "v" / "lines.tsv"), lines)
     T.write_to(str(tmp_path / "routes" / "readings.tsv"),
                [dict(name="B", n_readings=2, readings="T@55-88 ; NEW@89-103"),
                 dict(name="A", n_readings=2, readings="T@55-103 ; NEW@57-57")])
     RP.dated("v")
-    rows = {r["lines"]: r for r in T.read_tsv_path(str(tmp_path / "scores" / "v" / "dated.tsv"))}
+    rows = {r["lines"]: r for r in T.read_tsv_path(str(tmp_path / "scores" / "v" / "dated.tsv")) if r["fold"] == "open"}
     assert set(rows) == {"all", "reused", "stable", "post_hoc_latest"}
     r = rows["reused"]
     assert (r["questions"], r["papers"], r["undated_right"], r["dated_right"], r["dated_none"]) == \
@@ -174,5 +174,44 @@ def test_dated_against_undated_on_a_class_fixed_by_the_tables(tmp_path, monkeypa
     assert float(r["diff_right"]) == round(-1 / 3, 4) and float(r["diff_none"]) == round(1 / 3, 4)
     assert rows["post_hoc_latest"]["questions"] == "1" and rows["stable"]["diff_right"] == "0.0"
     crossed = T.read_tsv_path(str(tmp_path / "scores" / "v" / "dated_crossed.tsv"))
-    assert {(c["undated"], c["self_dated"], c["questions"]) for c in crossed if c["lines"] == "reused"} == \
+    assert {(c["undated"], c["self_dated"], c["questions"]) for c in crossed
+            if c["lines"] == "reused" and c["fold"] == "open"} == \
         {("right", "wrong", "1"), ("wrong", "right", "1"), ("right", "none", "1")}
+
+
+def test_the_scores_are_written_for_three_halves_and_publish_no_held_out_row_of_idtrack(tmp_path):
+    opens = [f"PMID:{i}" for i in range(1000, 1300) if F.fold(f"PMID:{i}") == "open"][:2]
+    seals = [f"PMID:{i}" for i in range(1000, 1300) if F.fold(f"PMID:{i}") == "sealed"][:3]
+    lines = []
+    for k, u in enumerate(opens + seals):
+        for route, o in (("idtrack_undated", "right" if k % 2 else "wrong"), ("newest", "right")):
+            lines.append(dict(unit=u, fold=F.fold(u), name=f"N{k}", kind="clone", truth="primer", truth_genes="T",
+                              route=route, answer="T", outcome=o, reused=0, stated=0, region="primary"))
+    rates = []
+    for half, part, left in SC.halves(lines):
+        rates += [dict(r, fold=half, judged_units=r["papers"], seen_left_out=left) for r in SC.rate_rows(part)]
+    allrow = {(r["route"], r["fold"]): r for r in rates if r["stratum"] == "all"}
+    assert [allrow[("idtrack_undated", h)]["n"] for h in ("open", "sealed", "both")] == [2, 3, 5]
+    assert [allrow[("idtrack_undated", h)]["judged_units"] for h in ("open", "sealed", "both")] == [2, 3, 5]
+    assert [allrow[("idtrack_undated", h)]["right"] for h in ("open", "sealed", "both")] == [1, 1, 2]
+    path = str(tmp_path / "rates.tsv")
+    SC.write_halves(path, rates)
+    pub = T.read_tsv_path(path)
+    twin = T.read_tsv_path(str(tmp_path / "rates_sealed.tsv"))
+    assert {r["fold"] for r in pub if r["route"].startswith("idtrack")} == {"open"}
+    assert {r["fold"] for r in pub if r["route"] == "newest"} == {"open", "sealed", "both"}
+    assert {r["fold"] for r in twin} == {"sealed", "both"} and {r["route"] for r in twin} == {"idtrack_undated",
+                                                                                            "newest"}
+    paired = []
+    for half, part, left in SC.halves(lines):
+        paired += [dict(r, fold=half) for r in SC.paired_rows(part, ["newest"])]
+    SC.write_halves(str(tmp_path / "paired.tsv"), paired)
+    assert {r["fold"] for r in T.read_tsv_path(str(tmp_path / "paired.tsv"))} == {"open"}
+
+
+def test_the_truth_reads_the_sealed_halfs_tables_beside_the_open_halfs(tmp_path, monkeypatch):
+    monkeypatch.setenv("IDTRACK_UC_LNCRNA_STORE", str(tmp_path))
+    T.write("text_names.tsv", [dict(unit="PMID:1", name="A", kind="clone", n=1)])
+    assert [r["unit"] for r in T.read_halves("text_names.tsv")] == ["PMID:1"]
+    T.write("text_names_sealed.tsv", [dict(unit="PMID:2", name="B", kind="clone", n=1)])
+    assert [r["unit"] for r in T.read_halves("text_names.tsv")] == ["PMID:1", "PMID:2"]

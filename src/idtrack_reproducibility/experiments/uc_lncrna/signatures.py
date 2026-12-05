@@ -2,11 +2,15 @@
 on the cohort they were trained on, as the public hub serves it today, by every route.
 
 Usage:
-  python -m idtrack_reproducibility.experiments.uc_lncrna.signatures choose
-  python -m idtrack_reproducibility.experiments.uc_lncrna.signatures routes
-  python -m idtrack_reproducibility.experiments.uc_lncrna.signatures compute --label <version>
+  python -m idtrack_reproducibility.experiments.uc_lncrna.signatures choose [--half sealed]
+  python -m idtrack_reproducibility.experiments.uc_lncrna.signatures routes [--half sealed]
+  python -m idtrack_reproducibility.experiments.uc_lncrna.signatures compute --label <version> [--half sealed]
 
-- `choose` (no IDTrack; fixed before any score was computed): among the open half's papers whose full text prints a
+Each half of the fold is chosen and computed apart, by the same rules: the open half's files are named below; the
+sealed half's carry `_sealed` before the extension (`signature_choice_sealed.tsv`, `signatures/routes_sealed.tsv`,
+`signatures/<label>/scores_sealed.tsv`, ...), its papers' texts read by `fulltext --half sealed`.
+
+- `choose` (no IDTrack; fixed before any score was computed): among the half's papers whose full text prints a
   risk score as coefficients (`tables/coefficients.tsv`: at least `MIN_TERMS` terms, at least one a clone-based or
   accession-based name; a term is a label that some release's gene table or HGNC's current set holds, so that a
   table's other rows are not read as terms), those whose text names one TCGA project by its code (`TCGA_PROJECTS`, the most named code
@@ -88,11 +92,17 @@ def project_of(text):
     return best
 
 
-def choose():
+def suffix(half):
+    """The files of a half: the open half's as named, the sealed half's with `_sealed`."""
+    return "" if half == "open" else f"_{half}"
+
+
+def choose(half="open"):
     from idtrack_reproducibility.experiments.uc_lncrna import names as N
     from idtrack_reproducibility.experiments.uc_lncrna import routes as R
-    papers = {r["unit"]: r for r in T.read("papers.tsv") if r["fold"] == "open"}
-    coef = [r for r in T.read("coefficients.tsv") if r["unit"] in papers]
+    sx = suffix(half)
+    papers = {r["unit"]: r for r in T.read("papers.tsv") if r["fold"] == half}
+    coef = [r for r in T.read(f"coefficients{sx}.tsv") if r["unit"] in papers]
     tables, hg = N.Tables({r["label"] for r in coef}), R.Hgnc()
     terms = collections.defaultdict(list)
     for r in coef:
@@ -128,9 +138,9 @@ def choose():
         if r["unit"] in top or r["unit"] in clone:
             take.append(dict(r, stratum="|".join(x for x, s in (("cited", top), ("clone", clone)) if r["unit"] in s)))
     cols = ["rank", "unit", "project", "stratum", "terms", "named_terms", "clone_terms", "cited", "year", "title"]
-    T.write("signature_choice.tsv", take, cols)
-    T.write("signature_candidates.tsv", rows, [c for c in cols if c != "stratum"])
-    T.write("signature_terms.tsv", [dict(unit=r["unit"], label=t["label"], label_kind=t["label_kind"],
+    T.write(f"signature_choice{sx}.tsv", take, cols)
+    T.write(f"signature_candidates{sx}.tsv", rows, [c for c in cols if c != "stratum"])
+    T.write(f"signature_terms{sx}.tsv", [dict(unit=r["unit"], label=t["label"], label_kind=t["label_kind"],
                                          coefficient=t["coefficient"]) for r in take for t in terms[r["unit"]]],
             ["unit", "label", "label_kind", "coefficient"])
     print(len(cand), "candidates;", len(rows), "with one TCGA project; taken", len(take))
@@ -150,11 +160,12 @@ def probemap():
     return out
 
 
-def routes():
+def routes(half="open"):
     from idtrack_reproducibility.experiments.uc_lncrna import names as N
     from idtrack_reproducibility.experiments.uc_lncrna import routes as R
     from idtrack_reproducibility.experiments.uc_lncrna import names as N0
-    terms = T.read("signature_terms.tsv")
+    sx = suffix(half)
+    terms = T.read(f"signature_terms{sx}.tsv")
     qrows = {(q["unit"], q["name"]): q for q in T.read("questions.tsv")}
     papers = {r["unit"]: r for r in T.read("papers.tsv")}
     stated_of = {r["unit"]: r["stated_release"] for r in T.read("statements_by_paper.tsv")}
@@ -188,8 +199,9 @@ def routes():
             got, tier, read = R.read_at(tables, walk, n, rel, MATRIX_RELEASE)
             out.append(R.answer_row(u, n, route, rel, got, tier, read))
         questions.append(dict(unit=u, name=n, stated_release=stated or "", era_release=era or ""))
-    T.write_to(P.store("signatures", "routes.tsv"), out, list(R.COLUMNS))
-    T.write_to(P.store("signatures", "questions.tsv"), questions, ["unit", "name", "stated_release", "era_release"])
+    T.write_to(P.store("signatures", f"routes{sx}.tsv"), out, list(R.COLUMNS))
+    T.write_to(P.store("signatures", f"questions{sx}.tsv"), questions, ["unit", "name", "stated_release",
+                                                                        "era_release"])
     print(len(out), "answers")
 
 
@@ -224,16 +236,17 @@ def primary_one_per_patient(samples, surv):
     return sorted(best.values())
 
 
-def compute(label):
+def compute(label, half="open"):
     import numpy as np
     from idtrack_reproducibility.experiments.uc_lncrna import survival as SU
-    choice = T.read("signature_choice.tsv")
+    sx = suffix(half)
+    choice = T.read(f"signature_choice{sx}.tsv")
     terms = collections.defaultdict(list)
-    for t in T.read("signature_terms.tsv"):
+    for t in T.read(f"signature_terms{sx}.tsv"):
         terms[t["unit"]].append(t)
     ans = collections.defaultdict(dict)
-    for r in T.read_tsv_path(P.store("signatures", "routes.tsv")) + T.read_tsv_path(
-            P.signatures(label, "idtrack.tsv")):
+    for r in T.read_tsv_path(P.store("signatures", f"routes{sx}.tsv")) + T.read_tsv_path(
+            P.signatures(label, f"idtrack{sx}.tsv")):
         ans[(r["unit"], r["name"])][r["route"]] = r
     routes_ = ["exact_v36", "hgnc", "two_line", "stated", "era", "newest", "by_hand", "release_aware",
                "idtrack_undated", "idtrack_recorded", "idtrack_self_dated", "idtrack_given", "idtrack_era"]
@@ -263,7 +276,7 @@ def compute(label):
                     found.append((t, genes[0]))
                 else:
                     missing.append(t["label"])
-            row = dict(unit=u, project=proj, route=rt, terms=len(terms[u]), found=len(found),
+            row = dict(unit=u, fold=half, project=proj, route=rt, terms=len(terms[u]), found=len(found),
                        missing="|".join(missing), complete=int(not missing), patients=len(keep),
                        events=int(ev.sum()))
             if found:
@@ -282,27 +295,28 @@ def compute(label):
             row["genes"] = "|".join(g for _, g in found)
             row["gene_names_v36"] = "|".join(pm.get(g, ("", ""))[1] for _, g in found)
             out.append(row)
-    cols = ["unit", "project", "route", "terms", "found", "complete", "missing", "patients", "events", "hr_sd",
+    cols = ["unit", "fold", "project", "route", "terms", "found", "complete", "missing", "patients", "events", "hr_sd",
             "hr_sd_lo", "hr_sd_hi", "p_sd", "hr_median", "hr_median_lo", "hr_median_hi", "p_logrank", "genes",
             "gene_names_v36"]
-    T.write_to(P.signatures(label, "scores.tsv"), out, cols)
+    T.write_to(P.signatures(label, f"scores{sx}.tsv"), out, cols)
     print(len(out), "rows")
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="what", required=True)
-    sub.add_parser("choose")
-    sub.add_parser("routes")
-    c = sub.add_parser("compute")
-    c.add_argument("--label", required=True)
+    for what in ("choose", "routes", "compute"):
+        c = sub.add_parser(what)
+        c.add_argument("--half", default="open", choices=("open", "sealed"))
+        if what == "compute":
+            c.add_argument("--label", required=True)
     args = ap.parse_args(argv)
     if args.what == "choose":
-        choose()
+        choose(args.half)
     elif args.what == "routes":
-        routes()
+        routes(args.half)
     else:
-        compute(args.label)
+        compute(args.label, args.half)
 
 
 if __name__ == "__main__":

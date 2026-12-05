@@ -488,6 +488,51 @@ def test_every_sealed_twin_is_declared_sealed_and_no_step_reading_idtracks_answe
         assert pat in S.declaration(n).SEALED, (n, pat)
 
 
+def _is_twin(path):
+    return "_sealed." in os.path.basename(path)
+
+
+def _published_name(twin):
+    head, tail = os.path.split(twin)
+    return os.path.join(head, tail.replace("_sealed.", ".", 1))
+
+
+def test_every_twin_of_a_published_table_is_sealed_and_no_step_reading_idtrack_publishes_a_twin():
+    """A summary of IDTrack's routes is written for three halves into a published file and its sealed twin
+    (`<name>_sealed.<ext>` beside it, written by the same steps; docs/fold.md): the twin of every published table, and
+    every twin a step reading IDTrack's answers writes, is declared in `SEALED` and never published."""
+    import fnmatch
+    twins = 0
+    for n in S.experiment_names():
+        decl = S.declaration(n)
+        sealed, publish = getattr(decl, "SEALED", {}), list(decl.PUBLISH)
+        written = {w for st in decl.STEPS for w in st.writes}
+        for st in decl.STEPS:
+            for w in st.writes:
+                if _is_twin(w) and _published_name(w) in publish:
+                    twins += 1
+                    assert w in sealed, (n, st.name, w)
+                    assert not any(fnmatch.fnmatch(w, p) or fnmatch.fnmatch(p, w) for p in publish), (n, w)
+                if st.package and _is_twin(w) and _published_name(w) in written:  # a twin of IDTrack's outcomes
+                    assert w in sealed, (n, st.name, w)
+        reading = [w for st in decl.STEPS if st.package for w in st.writes]
+        for p in publish:  # a twin sits beside the table it splits, written too
+            twin = _is_twin(p) and _published_name(p) in written
+            assert not (twin and any(fnmatch.fnmatch(p, w) for w in reading)), (n, p)
+    assert twins >= 30
+    # the twins of the experiments that ask the sealed half and summarise it (each declared sealed)
+    for n, twin in (("connected", "derived/score/summary_{organism}_idtrack-{label}_sealed.tsv"),
+                    ("knowledge", "scores/{label}/rates_sealed.tsv"), ("uc_gwas", "scores/{label}/rates_sealed.tsv"),
+                    ("tools", "tables/followed_sealed.tsv"),
+                    ("rebuild", "products/{organism}/scores/judged_rates_sealed.tsv"),
+                    ("uc_lists", "derived/scores/{label}/pooled_sealed.tsv"),
+                    ("uc_models", "derived/tables/{label}/classify_pooled_sealed.tsv"),
+                    ("uc_lncrna", "scores/{label}/headline_sealed.tsv")):
+        decl = S.declaration(n)
+        assert twin in decl.SEALED and twin not in decl.PUBLISH, (n, twin)
+        assert any(twin in st.writes for st in decl.STEPS), (n, twin)
+
+
 def test_publish_sealed_opens_the_sealed_half_once_and_writes_the_fold_log(root, monkeypatch):
     decl = _fixture(root, monkeypatch, _steps())
     decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's outcomes"}

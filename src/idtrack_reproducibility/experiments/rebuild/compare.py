@@ -1,4 +1,4 @@
-"""The rebuilt links beside IDTrack's inferred links, on the retired ids without a gene-level successor (open half).
+"""The rebuilt links beside IDTrack's inferred links, on the retired ids without a gene-level successor.
 
 For each such id (`answers.py`), at the step's new release: the genes of the rules' cascade, of the record's tier 2 and
 of each rule alone, against IDTrack's best genes with bridges allowed (its inferred links; with inferred links off
@@ -8,8 +8,10 @@ walk: strict, with living and returned ids) and compared with IDTrack's answer a
 classes. The named checks (the known harms the plan names, chosen before looking) are printed with every route's
 answer.
 
-Writes `products/<organism>/scores/compare_<version>.tsv` (one row per id and rule), `compare_<version>_summary.tsv`,
-`named_checks_<version>.tsv`.
+Writes `products/<organism>/scores/compare_<version>.tsv` (one row per id and rule, both halves, with the lineage's
+unit and fold), `compare_<version>_summary.tsv` (per half, `fold.halves` over the lineages; column `fold`: the counts
+of each class, the judged units and the lineages left out as seen), whose sealed half and both lie in its sealed twin
+`compare_<version>_summary_sealed.tsv`, and `named_checks_<version>.tsv` (the named checks of the open half).
 
     python -m idtrack_reproducibility.experiments.rebuild.compare --organism homo_sapiens --version 0.1.3
 """
@@ -18,6 +20,7 @@ import gzip
 import json
 import os
 
+from idtrack_reproducibility.experiments import sealed_twin as SV
 from idtrack_reproducibility.experiments.rebuild import record as RC
 from idtrack_reproducibility.experiments.rebuild import score as SC
 from idtrack_reproducibility.experiments.rebuild import step as ST
@@ -56,7 +59,7 @@ def run(organism, version):
             ans[(r["session"], r["gene_id"], r["to_release"], r["bridges_allowed"])] = r
     T = SC.load(organism)
     q = T["questions"]
-    q = q[(q["fold"] == "open") & (q["tier1"].fillna("") == "")].copy()
+    q = q[q["tier1"].fillna("") == ""].copy()
     links = T["links"]
     by = {}
     for rule, s, x, y in zip(links["rule"], links["session"], links["gene_id"], links["linked"]):
@@ -78,7 +81,8 @@ def run(organism, version):
                 g = genes if to == a0 else set().union(*(rec.truth.walk_fwd(y, a0, RC.SNAPSHOT, strict=True,
                                                                          living=True, resurrect=True)
                                                         for y in genes)) if genes else set()
-                rows.append(dict(session=s, gene_id=x, old_release=int(r.old_release), new_release=a0, to_release=to,
+                rows.append(dict(session=s, gene_id=x, unit=r.unit, fold=r.fold, old_release=int(r.old_release),
+                                 new_release=a0, to_release=to,
                                  seq_kind=r.seq_kind, assembly_change=bool(r.assembly_change), tier=("tier2_only" if r.tier2 else "none"),
                                  biotype=r.biotype, rule=rule, rule_genes=";".join(sorted(g)),
                                  idtrack=";".join(sorted(ids)), idtrack_status=a.get("status", a.get("error", "")),
@@ -91,12 +95,30 @@ def run(organism, version):
     df["stratum"] = df.apply(lambda r: ("primary" if r["seq_kind"] != "patch_or_haplotype" else "patch_or_haplotype")
                              + ("_across" if r["assembly_change"] else "_within"), axis=1)
     df["target"] = df.apply(lambda r: "step" if r["to_release"] == r["new_release"] else "target", axis=1)
-    summ = (df.groupby(["target", "stratum", "tier", "rule", "cls"]).size().unstack("cls", fill_value=0).reset_index())
-    summ.to_csv(os.path.join(out, f"compare_{version}_summary.tsv"), sep="\t", index=False)
-    named = df[df["gene_id"].isin(NAMED.get(organism, []))]
+    summ = summary(df, organism)
+    published = SV.write_pair(summ, os.path.join(out, f"compare_{version}_summary.tsv"), True,
+                              lambda t, p: t.to_csv(p, sep="\t", index=False), half="fold", organism=organism)
+    named = df[df["gene_id"].isin(NAMED.get(organism, [])) & (df["fold"] == "open")]
     named.to_csv(os.path.join(out, f"named_checks_{version}.tsv"), sep="\t", index=False)
-    print(summ[(summ["target"] == "step") & (summ["stratum"] == "primary_within")].to_string())
+    print(published[(published["fold"] == "open") & (published["target"] == "step")
+                    & (published["stratum"] == "primary_within")].to_string())
     print(named[named["rule"].isin(["cascade", "record_tier2", "a_coordinates", "portal"])].to_string())
+
+
+def summary(df, organism):
+    """Per half (`fold.halves` over the lineages), target, stratum, tier and rule: the ids of each class, the judged
+    units and the lineages left out as seen."""
+    import pandas as pd
+
+    keys = ["target", "stratum", "tier", "rule"]
+    parts = []
+    for half, part, left in SV.frame_halves(df, "rebuild", "unit", "fold"):
+        if not len(part):
+            continue
+        c = part.groupby(keys + ["cls"]).size().unstack("cls", fill_value=0)
+        c["judged_units"] = part.groupby(keys)["unit"].nunique()
+        parts.append(c.reset_index().assign(organism=organism, fold=half, seen_left_out=left))
+    return pd.concat(parts, ignore_index=True).fillna(0) if parts else pd.DataFrame()
 
 
 def main(argv=None):

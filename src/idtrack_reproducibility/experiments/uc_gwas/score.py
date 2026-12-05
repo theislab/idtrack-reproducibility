@@ -26,15 +26,20 @@ whether one of them lies within 1 Mb); otherwise the single gene's place: `on`, 
 nearest), `far`. `right_on`, `right_nearest`, `right_1mb` are the cumulative shares. By NCBI's truth: `right`, `wrong`,
 `tie`, `none`, `undecided`.
 
-**Units, folds, intervals.** A unit is a reported string of one paper. IDTrack's routes are scored on the units that
-are not held out only (the open half of the fold, by paper, and the part of the catalogue added through 2020); the
-other routes on every unit and on the same open units (`subset` `open`), so that every comparison with IDTrack is
-paired on one set. Shares carry Wilson intervals over units; paired differences carry a bootstrap over papers (1,000
+**Units, folds, intervals.** A unit is a reported string of one paper. Every route is scored for the three halves of
+the fold (`fold.halves` by paper; column `scope`): `open` (the units not held out: the open half of the fold, by paper,
+and the part of the catalogue added through 2020), `sealed` (the units held out: the sealed half, and the part added
+from 2021, without the papers seen) and `both`; so every comparison with IDTrack is paired on one set. The routes that
+read no IDTrack are also scored on every unit (`every_unit`) and on the later part apart (`added_2021_on`). Each row
+of `rates.tsv` carries its judged units (`judged_units`: the papers of the cell) and the papers left out as seen
+(`seen_left_out`). Shares carry Wilson intervals over units; paired differences carry a bootstrap over papers (1,000
 resamples, seed 20261130). `chance` scores each route's answers given to the units in a shuffled order (the same seed):
 the share a truth calls right by chance.
 
 Writes `scores/<version>/lines.tsv.gz` (one row per unit: its columns, each route's answer, place and NCBI outcome),
-`rates.tsv`, `paired.tsv`, `years.tsv`, `chance.tsv`, `papers.tsv`, `tiers.tsv`.
+`rates.tsv`, `paired.tsv`, `years.tsv`, `chance.tsv`, `papers.tsv`, `tiers.tsv`. The rows of IDTrack's routes (and of
+every route compared with them) on the sealed half and both lie in the sealed twins `rates_sealed.tsv`,
+`paired_sealed.tsv`, `years_sealed.tsv`, `chance_sealed.tsv` and `papers_sealed.tsv` (`experiments/sealed_twin.py`).
 """
 import argparse
 import bisect
@@ -46,6 +51,7 @@ import os
 import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.uc_gwas import answers as A
 from idtrack_reproducibility.experiments.uc_gwas import paths as P
 from idtrack_reproducibility.experiments.uc_gwas import routes as R
@@ -53,6 +59,7 @@ from idtrack_reproducibility.harness.harness_lib import wilson
 
 MB = 1_000_000
 N_BOOT, SEED = 1000, 20261130
+EXPERIMENT = "uc_gwas"
 IDTRACK = A.ROUTES
 OTHER = R.ROUTES
 ALL_ROUTES = OTHER + IDTRACK
@@ -246,12 +253,13 @@ def subsets(df):
         yield f"changed_kind_{k}", d
 
 
-def rate_rows(df, route, scope):
+def rate_rows(df, route, scope, left=0):
     out = []
     for name, d in subsets(df):
         n = len(d)
         f = flags(d, route)
-        rec = dict(route=route, scope=scope, subset=name, units=n, papers=d["pmid"].nunique())
+        rec = dict(route=route, scope=scope, subset=name, units=n, papers=d["pmid"].nunique(),
+                   judged_units=ST.judged(d, "pmid"), seen_left_out=left)
         for k in ("right_on", "right_nearest", "right_1mb", "far", "tie", "none", "no_place"):
             c = int(f[k].sum())
             lo, hi = wilson(c, n)
@@ -329,8 +337,8 @@ def chance(df, routes, seed=SEED):
         a = [frozenset(x for x in s.split("|") if x) for s in d[route]]
         perm = rng.permutation(len(a))
         res = collections.Counter(place(a[perm[i]], pos[i], genes)[0] for i in range(len(a)))
-        n = len(a)
-        out.append(dict(route=route, units=n, on=res["on"] / n, nearest=(res["on"] + res["nearest"]) / n,
+        n = len(a) or float("nan")
+        out.append(dict(route=route, units=len(a), on=res["on"] / n, nearest=(res["on"] + res["nearest"]) / n,
                         within_1mb=(res["on"] + res["nearest"] + res["near"]) / n))
     return out
 
@@ -354,29 +362,58 @@ def tiers(df):
     return out
 
 
+def halves(df):
+    """[(scope, its units, papers left out as seen)] by `fold.halves` over the papers: a unit held out (sealed by its
+    paper, or of the later part of the catalogue) is of the sealed half."""
+    return ST.frame_halves(df.assign(half=np.where(df["held_out"] == "1", "sealed", "open")), EXPERIMENT, "pmid",
+                           "half")
+
+
+def summaries(df):
+    """{name of the table: its rows} of every summary, for the three halves and the scopes of the routes without
+    IDTrack."""
+    rates, pairs, by_year, by_chance, by_paper = [], [], [], [], []
+    for route in OTHER:
+        rates += rate_rows(df, route, "every_unit")
+        rates += rate_rows(df[df["part"] == "added_2021_on"], route, "added_2021_on")
+    for scope, d, left in halves(df):
+        for route in ALL_ROUTES:
+            rates += rate_rows(d, route, scope, left)
+        pairs += [dict(scope=scope, **r) for r in paired(d)]
+        by_year += [dict(scope=scope, **r) for r in years(d, ("exact", "committee", "release_aware", "composite",
+                                                               "idtrack_date", "idtrack_none", "idtrack_self"))]
+        by_chance += [dict(scope=scope, **r) for r in chance(d, ("committee", "composite", "idtrack_date",
+                                                                  "idtrack_none"))]
+        by_paper += [dict(scope=scope, **r) for r in papers_table(d, ALL_ROUTES)]
+    return dict(rates=pd.DataFrame(rates), paired=pd.DataFrame(pairs), years=pd.DataFrame(by_year),
+                chance=pd.DataFrame(by_chance), papers=pd.DataFrame(by_paper))
+
+
+def uses_idtrack(table):
+    """Per row of a summary: whether it rests on an answer of IDTrack (its route, or either route of a pair)."""
+    if "route" in table.columns:
+        return table["route"].isin(IDTRACK)
+    return table["a"].isin(IDTRACK) | table["b"].isin(IDTRACK)
+
+
+def write_summaries(tables, out):
+    """Each summary as its published file and its sealed twin (`experiments/sealed_twin.py`)."""
+    for name, t in tables.items():
+        kw = {} if name == "papers" else {"float_format": "%.6g"}
+        ST.write_pair(t, os.path.join(out, f"{name}.tsv"), uses_idtrack(t),
+                      lambda d, p, kw=kw: d.to_csv(p, sep="\t", index=False, **kw), half="scope",
+                      organism=P.ORG)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", default="0.1.3")
     a = ap.parse_args(argv)
     df = lines(a.version)
-    opn = df[df["held_out"] == "0"]
-    rows = []
-    for route in OTHER:
-        rows += rate_rows(df, route, "every_unit")
-        rows += rate_rows(df[df["part"] == "added_2021_on"], route, "added_2021_on")
-    for route in ALL_ROUTES:
-        rows += rate_rows(opn, route, "open")
     out = P.scores(a.version)
-    pd.DataFrame(rows).to_csv(os.path.join(out, "rates.tsv"), sep="\t", index=False, float_format="%.6g")
-    pd.DataFrame(paired(opn)).to_csv(os.path.join(out, "paired.tsv"), sep="\t", index=False, float_format="%.6g")
-    pd.DataFrame(years(opn, ("exact", "committee", "release_aware", "composite", "idtrack_date", "idtrack_none",
-                             "idtrack_self"))).to_csv(os.path.join(out, "years.tsv"), sep="\t", index=False,
-                                                      float_format="%.6g")
-    pd.DataFrame(chance(opn, ("committee", "composite", "idtrack_date", "idtrack_none"))).to_csv(
-        os.path.join(out, "chance.tsv"), sep="\t", index=False, float_format="%.6g")
-    pd.DataFrame(papers_table(opn, ALL_ROUTES)).to_csv(os.path.join(out, "papers.tsv"), sep="\t", index=False)
+    write_summaries(summaries(df), out)
     pd.DataFrame(tiers(df)).to_csv(os.path.join(out, "tiers.tsv"), sep="\t", index=False)
-    print(len(df), "units;", len(opn), "open")
+    print(len(df), "units;", int((df["held_out"] == "0").sum()), "open")
 
 
 if __name__ == "__main__":

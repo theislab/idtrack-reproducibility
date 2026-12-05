@@ -25,9 +25,13 @@ to the last release, the harness's walk); ``idtrack_recorded`` (inferred links o
 (the default). The database's own service is shown as reach beside them: for UniProt and NCBI its answer is the
 record itself, which is the truth, so it is not scored against it.
 
-**IDTrack's accuracy is computed on the open half only** (``experiments/fold.py``); the truths' own crossing (record against
-sequence), which uses no answer of IDTrack, on both halves. Intervals: Wilson for shares; a bootstrap over the
-clusters (the gene the identifier was last attached to; 1,000 draws, seed 20261130).
+**Every summary is written for the open half, the sealed half and both** (``fold.halves``; column ``fold``), each cell
+with its judged units (units whose truth decides) and the units left out of the sealed half as seen
+(``seen_left_out``); the rows of IDTrack's routes held out (``fold.held_out``) lie in each summary's sealed twin
+(``<name>_sealed.tsv``, with the rows of the routes compared with them), the rest in the published file
+(``experiments/sealed_twin.py``). The truths' own crossing (record against sequence), which uses no answer of IDTrack,
+reads both halves. Intervals: Wilson for shares; a bootstrap over the clusters (the gene the identifier was last
+attached to; 1,000 draws, seed 20261130, one stream per half).
 
     python -m idtrack_reproducibility.experiments.connected.score <organism> <idtrack version>
 """
@@ -39,12 +43,14 @@ import numpy as np
 import pandas as pd
 
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.connected import common as C
 
 CLASSES = ("right", "tie_with_right", "other_gene", "answered_truth_none", "rightly_unanswered", "wrongly_unanswered",
            "undecided")
 BOOT = 1000
 SEED = 20261130
+EXPERIMENT = "connected"
 
 
 def wilson(k, n, z=1.959964):
@@ -137,68 +143,85 @@ def era(release):
 
 
 def summarise(units, routes, organism, by=("family", "stratum")):
-    """Per group and route: among units whose truth is a gene, the shares right, tie with the right gene, another
-    gene and unanswered; among units whose truth is none, the share answered; Wilson intervals and a bootstrap over
-    the clusters for the two headline shares."""
-    rng = np.random.default_rng(SEED)
+    """Per group, half (``fold.halves``) and route: among units whose truth is a gene, the shares right, tie with the
+    right gene, another gene and unanswered; among units whose truth is none, the share answered; Wilson intervals and
+    a bootstrap over the clusters for the two headline shares; the judged units and the units left out as seen."""
+    rngs = {h: np.random.default_rng(SEED) for h in FO.HALVES}
     rows = []
-    for key, part in units.groupby(list(by)):
-        genes = part[part.truth_kind == "genes"]
-        none = part[part.truth_kind == "none"]
-        clusters_g = genes.cluster.where(genes.cluster != "", genes.identifier).to_numpy()
-        for route in routes:
-            cg, cn = genes[f"{route}_class"], none[f"{route}_class"]
-            row = dict(zip(by, key if isinstance(key, tuple) else (key,)))
-            row.update(organism=organism, route=route, fold="open", units=len(part),
-                       undecided=int((part.truth_kind == "undecided").sum()), truth_genes=len(genes),
-                       truth_none=len(none))
-            for c in ("right", "tie_with_right", "other_gene", "wrongly_unanswered"):
-                k = int((cg == c).sum())
-                lo, hi = wilson(k, len(genes))
-                row[c] = k
-                row[f"{c}_share"] = k / len(genes) if len(genes) else float("nan")
-                row[f"{c}_wilson"] = f"{lo:.4f}-{hi:.4f}"
-            for c in ("right", "other_gene"):
-                lo, hi = bootstrap_share((cg == c).to_numpy(), clusters_g, rng)
-                row[f"{c}_bootstrap"] = f"{lo:.4f}-{hi:.4f}"
-            k = int((cn == "answered_truth_none").sum())
-            lo, hi = wilson(k, len(none))
-            row["answered_truth_none"] = k
-            row["answered_truth_none_share"] = k / len(none) if len(none) else float("nan")
-            row["answered_truth_none_wilson"] = f"{lo:.4f}-{hi:.4f}"
-            rows.append(row)
+    for key, whole in units.groupby(list(by)):
+        for half, part, left in ST.frame_halves(whole, EXPERIMENT, "identifier", "fold"):
+            rng = rngs[half]
+            genes = part[part.truth_kind == "genes"]
+            none = part[part.truth_kind == "none"]
+            judged = ST.judged(part[part.truth_kind != "undecided"], "identifier")
+            clusters_g = genes.cluster.where(genes.cluster != "", genes.identifier).to_numpy()
+            for route in routes:
+                cg, cn = genes[f"{route}_class"], none[f"{route}_class"]
+                row = dict(zip(by, key if isinstance(key, tuple) else (key,)))
+                row.update(organism=organism, route=route, fold=half, units=len(part), judged_units=judged,
+                           seen_left_out=left, undecided=int((part.truth_kind == "undecided").sum()),
+                           truth_genes=len(genes), truth_none=len(none))
+                for c in ("right", "tie_with_right", "other_gene", "wrongly_unanswered"):
+                    k = int((cg == c).sum())
+                    lo, hi = wilson(k, len(genes))
+                    row[c] = k
+                    row[f"{c}_share"] = k / len(genes) if len(genes) else float("nan")
+                    row[f"{c}_wilson"] = f"{lo:.4f}-{hi:.4f}"
+                for c in ("right", "other_gene"):
+                    lo, hi = bootstrap_share((cg == c).to_numpy(), clusters_g, rng)
+                    row[f"{c}_bootstrap"] = f"{lo:.4f}-{hi:.4f}"
+                k = int((cn == "answered_truth_none").sum())
+                lo, hi = wilson(k, len(none))
+                row["answered_truth_none"] = k
+                row["answered_truth_none_share"] = k / len(none) if len(none) else float("nan")
+                row["answered_truth_none_wilson"] = f"{lo:.4f}-{hi:.4f}"
+                rows.append(row)
     return pd.DataFrame(rows)
 
 
-def second_readings(units, routes):
-    """The second truths, on the open half and the primary assembly: for an entry its maker declared gone (deleted,
-    removed) whose last sequence was read, the genes of that sequence (or none); for an NCBI gene id with a current
-    GeneID, the genes at its place (``place``). Each route's answer is scored against them by the one rule."""
-    o = units[(units.fold == "open") & (units.stratum == "main")]
+def uses_idtrack(route):
+    """Whether a route of this experiment reads an answer of IDTrack."""
+    return route.startswith("idtrack")
+
+
+def write_halves(df, path):
+    """The published file and its sealed twin of a summary (``experiments/sealed_twin.py``); the published rows."""
+    return ST.write_pair(df, path, df.route.map(uses_idtrack), C.write_tsv, half="fold", organism="organism")
+
+
+def second_readings(units, routes, organism):
+    """The second truths, on the primary assembly, for the three halves (``fold.halves``): for an entry its maker
+    declared gone (deleted, removed) whose last sequence was read, the genes of that sequence (or none); for an NCBI
+    gene id with a current GeneID, the genes at its place (``place``). Each route's answer is scored against them by
+    the one rule."""
+    o = units[units.stratum == "main"]
     rows = []
     sets = []
     d = o[(o.truth_kind == "none") & o.family.isin(C.PROTEIN_FAMILIES) & (o.sequence_match != "")]
-    sets.append(("sequence_of_declared_none", d, d.sequence_genes))
+    sets.append(("sequence_of_declared_none", d, "sequence_genes"))
     if "place_genes" in o.columns:
         n = o[(o.family == "ncbi_gene") & (o.place_genes != "") & (o.truth_kind == "genes")]
-        sets.append(("place_of_ncbi_gene", n, n.place_genes))
-    for name, part, truth in sets:
-        for fam, sub in part.groupby("family"):
-            t = truth.loc[sub.index]
-            for route in routes:
-                cls = pd.Series([classify(a, "genes" if g else "none", g) for a, g in zip(sub[f"{route}_answer"], t)])
-                n_gene = int((t != "").sum())
-                row = dict(second_truth=name, family=fam, route=route, units=len(sub), truth_genes=n_gene,
-                           truth_none=len(sub) - n_gene)
-                for c in ("right", "tie_with_right", "other_gene", "wrongly_unanswered", "answered_truth_none"):
-                    row[c] = int((cls == c).sum())
-                row["right_share"] = row["right"] / n_gene if n_gene else float("nan")
-                lo, hi = wilson(row["right"], n_gene)
-                row["right_wilson"] = f"{lo:.4f}-{hi:.4f}"
-                row["other_gene_share"] = row["other_gene"] / n_gene if n_gene else float("nan")
-                row["answered_truth_none_share"] = (row["answered_truth_none"] / (len(sub) - n_gene)
-                                                    if len(sub) > n_gene else float("nan"))
-                rows.append(row)
+        sets.append(("place_of_ncbi_gene", n, "place_genes"))
+    for name, whole, truth_col in sets:
+        for fam, fam_part in whole.groupby("family"):
+            for half, sub, left in ST.frame_halves(fam_part, EXPERIMENT, "identifier", "fold"):
+                t = sub[truth_col]
+                for route in routes:
+                    cls = pd.Series([classify(a, "genes" if g else "none", g)
+                                     for a, g in zip(sub[f"{route}_answer"], t)], dtype=object)
+                    n_gene = int((t != "").sum())
+                    row = dict(second_truth=name, family=fam, organism=organism, route=route, fold=half,
+                               units=len(sub), judged_units=ST.judged(sub, "identifier"), seen_left_out=left,
+                               truth_genes=n_gene, truth_none=len(sub) - n_gene)
+                    for c in ("right", "tie_with_right", "other_gene", "wrongly_unanswered", "answered_truth_none"):
+                        row[c] = int((cls == c).sum())
+                    row["right_share"] = row["right"] / n_gene if n_gene else float("nan")
+                    lo, hi = wilson(row["right"], n_gene)
+                    row["right_wilson"] = f"{lo:.4f}-{hi:.4f}"
+                    row["other_gene_share"] = row["other_gene"] / n_gene if n_gene else float("nan")
+                    row["answered_truth_none_share"] = (row["answered_truth_none"] / (len(sub) - n_gene)
+                                                        if len(sub) > n_gene else float("nan"))
+                    rows.append(row)
     return pd.DataFrame(rows)
 
 
@@ -257,15 +280,14 @@ def main(argv=None):
         for f, t, g in zip(units.family, units.today_table_answer, units.truth_genes)]
     units["era"] = [era(int(x)) for x in units.last_release]
     C.write_tsv(units, os.path.join(sd, f"units_{organism}_idtrack-{version}.tsv.gz"))
-    summary = summarise(units[units.fold == "open"], list(routes), organism)
-    C.write_tsv(summary, os.path.join(sd, f"summary_{organism}_idtrack-{version}.tsv"))
-    by_era = summarise(units[(units.fold == "open") & (units.stratum == "main")], ["idtrack_inferred", "release_walk"],
-                       organism, by=("family", "era"))
-    C.write_tsv(by_era, os.path.join(sd, f"summary_by_era_{organism}_idtrack-{version}.tsv"))
-    by_record = summarise(units[(units.fold == "open") & (units.stratum == "main")],
-                          ["idtrack_inferred", "idtrack_recorded", "release_walk"], organism,
-                          by=("family", "record_status", "truth_source"))
-    C.write_tsv(by_record, os.path.join(sd, f"summary_by_record_{organism}_idtrack-{version}.tsv"))
+    summary = write_halves(summarise(units, list(routes), organism),
+                           os.path.join(sd, f"summary_{organism}_idtrack-{version}.tsv"))
+    main_units = units[units.stratum == "main"]
+    by_era = write_halves(summarise(main_units, ["idtrack_inferred", "release_walk"], organism, by=("family", "era")),
+                          os.path.join(sd, f"summary_by_era_{organism}_idtrack-{version}.tsv"))
+    write_halves(summarise(main_units, ["idtrack_inferred", "idtrack_recorded", "release_walk"], organism,
+                           by=("family", "record_status", "truth_source")),
+                 os.path.join(sd, f"summary_by_record_{organism}_idtrack-{version}.tsv"))
     # the truths crossed (no answer of IDTrack; both halves)
     cross = units[units.family.isin(C.PROTEIN_FAMILIES)].copy()
     cross["seq_vs_record"] = [
@@ -278,16 +300,18 @@ def main(argv=None):
         for m, ra, rg, sg in zip(cross.sequence_match, cross.record_answer, cross.record_genes, cross.sequence_genes)]
     crossing = cross.groupby(["family", "record_status", "seq_vs_record"]).size().rename("units").reset_index()
     C.write_tsv(crossing, os.path.join(sd, f"crossing_{organism}.tsv"))
-    second = second_readings(units, list(routes))
-    C.write_tsv(second, os.path.join(sd, f"second_reading_{organism}_idtrack-{version}.tsv"))
+    second = write_halves(second_readings(units, list(routes), organism),
+                          os.path.join(sd, f"second_reading_{organism}_idtrack-{version}.tsv"))
+    # printed: the open half only (no outcome of IDTrack on a held-out half is printed)
     pd.set_option("display.width", 250)
-    print(second.to_string(index=False))
+    print(second[second.fold == "open"].to_string(index=False))
     cols = ["family", "stratum", "route", "units", "undecided", "truth_genes", "right_share", "right_bootstrap",
             "other_gene_share", "other_gene_bootstrap", "tie_with_right", "wrongly_unanswered", "truth_none",
             "answered_truth_none_share"]
-    print(summary[cols].to_string(index=False))
-    print(by_era[["family", "era", "route", "units", "truth_genes", "right_share", "other_gene_share", "truth_none",
-                  "answered_truth_none_share"]].to_string(index=False))
+    print(summary[summary.fold == "open"][cols].to_string(index=False))
+    print(by_era[by_era.fold == "open"][["family", "era", "route", "units", "truth_genes", "right_share",
+                                         "other_gene_share", "truth_none", "answered_truth_none_share"]]
+          .to_string(index=False))
     print(crossing.to_string(index=False))
 
 

@@ -1,7 +1,8 @@
 """IDTrack's answers for the retired ids without a gene-level successor: a step of its own, run in IDTrack's
 environment on a released graph, so that the rebuilt links never depend on the package's tree.
 
-Only the open half of the fold is asked (the sealed half is kept for the complete run). Every such id is asked from
+Both halves of the fold are asked (each id with its lineage's half in `answer_queries.tsv`); the summaries of what
+the answers give are written per half by `compare` and `judge`. Every such id is asked from
 the old release of its step to the new release of the step and to the target release, with bridges allowed (IDTrack's
 default) and with Ensembl's history alone (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0),
 `explain=True`. One JSON line per (id, target, mode) in `products/<organism>/answers_<version>.jsonl.gz`: the status,
@@ -49,10 +50,10 @@ def export(organism):
 
     parts = [pd.read_parquet(p) for p in sorted(glob.glob(os.path.join(ST.products(organism), "steps", "*.questions.parquet")))]
     q = pd.concat([p for p in parts if len(p)], ignore_index=True)
-    q = q[(q["fold"] == "open") & (q["tier1"].fillna("") == "")]
-    q[["session", "gene_id", "old_release", "new_release"]].to_csv(
+    q = q[q["tier1"].fillna("") == ""]
+    q[["session", "gene_id", "old_release", "new_release", "fold"]].to_csv(
         os.path.join(ST.products(organism), "answer_queries.tsv"), sep="\t", index=False)
-    print(organism, len(q), "ids to ask")
+    print(organism, len(q), "ids to ask:", dict(q["fold"].value_counts()))
 
 
 def questions(organism):

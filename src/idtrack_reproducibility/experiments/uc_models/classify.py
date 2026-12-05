@@ -1,4 +1,4 @@
-"""The classifier as released, with its majority voting, on every open deposit under every route (U14, second part).
+"""The classifier as released, with its majority voting, on every deposit under every route (U14, second part).
 
     python -m idtrack_reproducibility.experiments.uc_models.classify --label <v> \
         [--only <unit> ...] [--seeds 20]        # exp_uc_models.yml
@@ -28,6 +28,7 @@ import numpy as np
 import pandas as pd
 import scipy.sparse as sp
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.uc_models import layout as LY
 from idtrack_reproducibility.experiments.uc_models import routes as RT
 from idtrack_reproducibility.experiments.uc_models import sources as S
@@ -40,7 +41,7 @@ REST = "__rest_of_the_counts__"
 
 
 def route_tokens(L, list_id, label):
-    """{route: [token or '' per line]} of the non-IDTrack routes and of IDTrack's (open lists)."""
+    """{route: [token or '' per line]} of the non-IDTrack routes and of IDTrack's (every list asked)."""
     meta, lines, targets = RT.read_list(L, list_id)
     out = {r: [""] * len(lines) for r in ROUTES}
     with gzip.open(L.derived("routes", f"{list_id}.tsv.gz"), "rt") as fh:
@@ -54,7 +55,7 @@ def route_tokens(L, list_id, label):
         seen.add(t)
     out = {r: v for r, v in out.items() if any(v)}
     p = L.derived("answers", label, f"{list_id}.tsv.gz")
-    if os.path.exists(p) and meta["fold"] == "open":
+    if os.path.exists(p):
         T = RT.Tokens(L, meta, targets)
         for r in ID_ROUTES:
             out[r] = [""] * len(lines)
@@ -118,7 +119,10 @@ def classify(L, unit, model_name, label, seeds):
         out[name] = pl["predicted_labels"].astype(str).to_numpy()
         out[name + "|mv"] = pl["majority_voting"].astype(str).to_numpy()
         frows.append(dict(route=name, fed=len(feats) - 1, columns_summed=summed))
-        print(unit, model_name, name, len(feats) - 1, flush=True)
+        # printed: the features IDTrack's routes feed on a deposit held out are not
+        shown = "(held out)" if name.startswith("idtrack") and FO.held_out(meta["fold"], meta["organism"]) else \
+            len(feats) - 1
+        print(unit, model_name, name, shown, flush=True)
 
     for r, t in toks.items():
         run(r, t)

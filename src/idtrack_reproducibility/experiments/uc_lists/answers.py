@@ -1,4 +1,4 @@
-"""IDTrack's answers for every row of every deposit and list of the open half, named by IDTrack's version label.
+"""IDTrack's answers for every row of every deposit and list of both halves, named by IDTrack's version label.
 
     python -m idtrack_reproducibility.experiments.uc_lists.answers --organism homo_sapiens --graph <graph file> \
         --label <IDTrack's version> [--only <content> ...] [--force]
@@ -13,10 +13,11 @@ routes, each a call of `API.convert_many` to the target release and `final_datab
   `API.source_inference(tokens, mode="release")` on a tree that has it);
 - `idtrack_given`: `from_release` r*, the reference's release (what a reader who knew the release would give).
 
-Only deposits of the open half are asked (the sealed half is kept unseen: no answer of IDTrack is made for it).
-Each with inferred links allowed (the default) and, apart, with recorded links only (inferred links off (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0), route
-names ending `_recorded`). Writes `derived/answers/idtrack_<label>/<content>.tsv.gz` (row, token, route,
-release_read, answer, status, detail: IDTrack's status, its first note's code and what decided) and
+Every deposit and list of both halves is asked; `score` writes what the answers give per half. Each with inferred
+links allowed (the default) and, apart, with recorded links only (inferred links off (`inference=False`;
+`allow_bridges=False` before IDTrack 0.2.0), route names ending `_recorded`). Writes
+`derived/answers/idtrack_<label>/<content>.tsv.gz` (row, token, route, release_read, answer, status, detail:
+IDTrack's status, its first note's code and what decided) and
 `derived/answers/idtrack_<label>/dating/<content>.tsv` (per deposit: the band, margin, identifiers found and not
 found, the counts at the top five releases, `top`, of the kinds of identifier the dating rests on, and the release
 or range read, `read`).
@@ -47,7 +48,7 @@ def run(organism, graph, label, only=None, force=False):
     api = API.load(graph)
     out = D.derived("answers", f"idtrack_{label}")
     deposits = [d for d in D.read_tsv(D.derived("reference", "deposits.tsv"))
-                if d["organism"] == organism and d["fold"] == "open" and (not only or d["content"] in only)]
+                if d["organism"] == organism and (not only or d["content"] in only)]
     dating = {}
     os.makedirs(os.path.join(out, "dating"), exist_ok=True)
     for d in deposits:
@@ -85,7 +86,9 @@ def run(organism, graph, label, only=None, force=False):
                     rows.append(dict(row=tr["row"], token=tr["token"], route=route + suffix, release_read=fr or "",
                                      answer=a, status=s, detail=det))
         D.write_tsv(path, rows, ["row", "token", "route", "release_read", "answer", "status", "detail"])
-        print(organism, content[:12], d["series"], len(trows), "self", selfd, "r*", rstar, flush=True)
+        # printed: IDTrack's own dating of an input of the open half only
+        print(organism, content[:12], d["series"], len(trows), "self", selfd if d["fold"] == "open" else "(held out)",
+              "r*", rstar, flush=True)
     return out
 
 
