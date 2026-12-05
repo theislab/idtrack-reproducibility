@@ -131,8 +131,9 @@ STEPS = [
     Step("tables", _CLI, env=_ENV, what="the report's tables of every library and pair",
          args=("tables", "--label", "{label}"), after=("cost",), package=True, memory_gb=8, hours=1,
          writes=("tables/{label}/routes.tsv", "tables/{label}/pairs.tsv", "tables/{label}/kept_id_moved_open.tsv",
-                 "tables/{label}/kept_id_moved_sealed.tsv", "tables/{label}/named.tsv", "tables/{label}/vendor.tsv",
-                 "tables/{label}/costs.tsv", "tables/{label}/report.md", "tables/{label}/par.tsv",
+                 "tables/{label}/kept_id_moved_evidence_sealed_half.tsv", "tables/{label}/named.tsv",
+                 "tables/{label}/vendor.tsv", "tables/{label}/costs.tsv", "tables/{label}/report.md",
+                 "tables/{label}/par.tsv",
                  "tables/{label}/routes_sealed.tsv", "tables/{label}/par_sealed.tsv"),
          measured="minutes (it reads the stored scores)"),
 ]
@@ -144,8 +145,8 @@ release, within one assembly (docs/paper.md)."""
 PUBLISH = ("retired/{label}/homo_sapiens_summary_open.tsv", "retired/{label}/mus_musculus_summary_open.tsv",
            "retired/{label}/homo_sapiens_by_place_class_open.tsv", "retired/{label}/mus_musculus_by_place_class_open.tsv",
            "tables/{label}/routes.tsv", "tables/{label}/pairs.tsv", "tables/{label}/kept_id_moved_open.tsv",
-           "tables/{label}/kept_id_moved_sealed.tsv", "tables/{label}/named.tsv", "tables/{label}/vendor.tsv",
-           "tables/{label}/costs.tsv", FIGURE_SCORES)
+           "tables/{label}/kept_id_moved_evidence_sealed_half.tsv", "tables/{label}/named.tsv",
+           "tables/{label}/vendor.tsv", "tables/{label}/costs.tsv", FIGURE_SCORES)
 
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").

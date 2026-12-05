@@ -11,8 +11,8 @@
   at b, or whose symbol differs at b), and on the open half those whose id is absent;
 - `kept_id_moved_open.tsv`: every gene of that class (an id kept at b while its molecules moved to another id) in
   every library and pair, open half: the kept id, the id the molecules moved to, the molecules under each, and each
-  route's verdict; `kept_id_moved_sealed.tsv`: the sealed half's genes with the molecules' evidence alone, written for
-  the judgement of a later engine and never read into the report;
+  route's verdict; `kept_id_moved_evidence_sealed_half.tsv`: the sealed half's genes with the molecules' evidence
+  alone (no route's answer), never read into the report;
 - `named.tsv`: by one rule, the genes behind each route's largest shortfall from the ceiling (molecules the ceiling
   places right and the route does not), the three most counted per library, pair against the target and route;
 - `par.tsv`: the pseudoautosomal genes' rows of the scores (IDTrack's on the sealed half and on both in
@@ -155,11 +155,11 @@ def write(out=None, label=None):
     kept = pd.concat(kept) if kept else pd.DataFrame(columns=["fold"])
     tabs = dict(routes=pd.DataFrame(routes), pairs=pd.DataFrame(pairs), named=pd.DataFrame(named),
                 par=pd.DataFrame(par), kept_id_moved_open=kept[kept["fold"] == "open"])
-    # the sealed half's genes of the class: the molecules' evidence alone (no route's answer), written for the engine
-    # that is judged on it after the package is frozen; nothing of it enters the report
+    # the sealed half's genes of the class: the molecules' evidence alone (no route's answer); nothing of it enters
+    # the report, and the routes' verdicts on them lie in the scores' sealed files
     sealed = kept[kept["fold"] == "sealed"]
-    sealed[[c for c in TRUTH_COLUMNS if c in sealed]].to_csv(os.path.join(out, "kept_id_moved_sealed.tsv"), sep="\t",
-                                                             index=False)
+    sealed[[c for c in TRUTH_COLUMNS if c in sealed]].to_csv(
+        os.path.join(out, "kept_id_moved_evidence_sealed_half.tsv"), sep="\t", index=False)
     vend, costs = [], []
     for lib in S.LIBRARIES:
         vp = LY.path("vendor", f"{lib}.json")
