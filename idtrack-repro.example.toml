@@ -78,8 +78,9 @@ name_prefix = "idtrack_repro_"
 # with it (`experiments submit`), so it is the `repro` environment's.
 # python = "<prefix>/bin/python"
 [jobs.slurm]
-partition = "cpu_p"
-qos = "cpu_normal"
+# The cluster's partition (required to submit to Slurm) and quality of service (if the cluster asks for one).
+# partition = "<partition>"
+# qos = "<quality of service>"
 extra = []
 # Memory (GB) of a job that holds a graph of the reference tree and asks it, per organism. The defaults below are a wide
 # bound; set them to the measured peak of such a job plus a quarter: the query shards of d4c2dda peaked at 3.5 (pig),

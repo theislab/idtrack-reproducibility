@@ -718,6 +718,7 @@ def _hours(h):
 
 
 GPU_UNSET = "<gpu_partition>"  # a GPU step's partition where the configuration names none (a dry plan shows it)
+PARTITION_UNSET = "<partition>"  # the jobs' partition where the configuration names none (a dry plan shows it)
 
 
 def sbatch_line(unit, after_ids, log_dir, force=False):
@@ -734,7 +735,7 @@ def sbatch_line(unit, after_ids, log_dir, force=False):
         qos = os.environ.get("IDTRACK_REPRO_GPU_QOS") or exp_settings().get("gpu_qos", "")
         extra = [f"--gres=gpu:{s.gpus}"] + list(exp_settings().get("gpu_extra", []))
     else:
-        part, qos, extra = cfg.slurm["partition"], cfg.slurm["qos"], cfg.slurm["extra"]
+        part, qos, extra = cfg.slurm["partition"] or PARTITION_UNSET, cfg.slurm["qos"], cfg.slurm["extra"]
     cmd = ["sbatch", "--parsable", "-p", part]
     if qos:
         cmd += ["--qos", qos]
@@ -767,6 +768,9 @@ def cmd_submit(targets, only=False, force=False, dry=False, out=print):
             ids[i] = f"dry_{n}"
             out(shlex.join(line))
             continue
+        if PARTITION_UNSET in line:
+            raise SystemExit("jobs go to Slurm: name their partition in [jobs.slurm] partition (or the variable "
+                             "IDTRACK_REPRO_SLURM_PARTITION)")
         if GPU_UNSET in line:
             raise SystemExit(f"{i} needs a GPU: name its partition in [experiments] gpu_partition (or the variable "
                              "IDTRACK_REPRO_GPU_PARTITION), with gpu_qos and gpu_extra where the cluster asks for them")

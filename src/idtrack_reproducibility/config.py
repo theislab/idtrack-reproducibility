@@ -48,8 +48,8 @@ Jobs (`runner` is `slurm` or `local`; IDTRACK_REPRO_RUNNER):
     runner = "local"
     name_prefix = "idtrack_repro_"
     [jobs.slurm]
-    partition = "cpu_p"            # IDTRACK_REPRO_SLURM_PARTITION
-    qos = "cpu_normal"             # IDTRACK_REPRO_SLURM_QOS
+    partition = "<partition>"      # IDTRACK_REPRO_SLURM_PARTITION; required where jobs go to Slurm, no default
+    qos = "<quality of service>"   # IDTRACK_REPRO_SLURM_QOS; none unless given
     extra = []                     # further sbatch arguments
     [jobs.memory_gb]               # memory of a job that loads a graph, per organism
     homo_sapiens = 90
@@ -128,7 +128,7 @@ class Config:
             raise SystemExit(f"jobs.runner must be `local` or `slurm`, not {self.runner!r}")
         self.name_prefix = jobs.get("name_prefix", "idtrack_repro_")
         sl = jobs.get("slurm", {})
-        self.slurm = dict(partition=os.environ.get("IDTRACK_REPRO_SLURM_PARTITION") or sl.get("partition", "cpu_p"),
+        self.slurm = dict(partition=os.environ.get("IDTRACK_REPRO_SLURM_PARTITION") or sl.get("partition"),
                           qos=os.environ.get("IDTRACK_REPRO_SLURM_QOS") or sl.get("qos"),
                           extra=list(sl.get("extra", [])))
         self.memory_gb = dict(MEMORY_GB, **jobs.get("memory_gb", {}))

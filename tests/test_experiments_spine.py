@@ -369,6 +369,20 @@ def test_a_new_version_of_idtrack_submits_every_unit_that_rests_on_it_again(root
     assert [x for x in lines if x.startswith("#")] == ["# demo:a:pig: current", "# demo:a:cow: current",
                                                         "# 1 jobs (dry: nothing submitted)"]
 
+def test_jobs_go_to_slurm_only_with_a_named_partition(root, monkeypatch):
+    _fixture(root, monkeypatch, _steps())
+    lines = []
+    S.cmd_submit(["demo:a:pig"], only=True, dry=True, out=lines.append)
+    assert "-p '<partition>'" in lines[0]  # the configuration names none: shown, not taken from any cluster
+    with pytest.raises(SystemExit, match=r"\[jobs.slurm\] partition"):
+        S.cmd_submit(["demo:a:pig"], only=True, out=lambda *a: None)
+    from idtrack_reproducibility import jobs as J
+    with pytest.raises(SystemExit, match=r"\[jobs.slurm\] partition"):
+        J.slurm_partition()
+    monkeypatch.setenv("IDTRACK_REPRO_SLURM_PARTITION", "p1")
+    CFG.reset()
+    assert J.slurm_partition() == "p1"
+
 # --- adopting a stamped run -------------------------------------------------------------------------------------
 
 

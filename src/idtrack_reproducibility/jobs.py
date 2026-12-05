@@ -20,6 +20,15 @@ from . import config as CFG
 _local_n = [0]
 
 
+def slurm_partition():
+    """The Slurm partition of the jobs: `[jobs.slurm] partition` (or IDTRACK_REPRO_SLURM_PARTITION), which a cluster's
+    configuration must name; there is no default."""
+    part = CFG.get().slurm["partition"]
+    if not part:
+        raise SystemExit("jobs go to Slurm: name their partition in [jobs.slurm] partition (or the variable "
+                         "IDTRACK_REPRO_SLURM_PARTITION)")
+    return part
+
 def job_env(extra=None):
     cfg = CFG.get()
     env = {"PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1", "PYTHONHASHSEED": "0",
@@ -57,7 +66,7 @@ def submit(what, command, log_dir, cpus=2, mem_gb=8, time="04:00:00", after=None
             raise SystemExit(f"{name} failed (exit {r.returncode}); log: {log}")
         return jid
     exports = " ".join(f"{k}={shlex.quote(v)}" for k, v in e.items())
-    cmd = ["sbatch", "--parsable", "-p", cfg.slurm["partition"]]
+    cmd = ["sbatch", "--parsable", "-p", slurm_partition()]
     if cfg.slurm["qos"]:
         cmd += ["--qos", cfg.slurm["qos"]]
     cmd += ["-c", str(cpus), "--mem", f"{int(mem_gb)}G", "-t", time, f"--job-name={name}",
