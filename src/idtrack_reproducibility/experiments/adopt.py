@@ -12,12 +12,14 @@ decides:
   that two compressions of one table are equal; a folder, a store's area of fetched files, by being there: its files
   are the committed manifest's, which `experiments fetch --compare` checks), the store's files of a declared pattern
   (`*`) are the run's, and every unit it waits for is current or adopted in the store. The stamp is written into the
-  store with the sizes of the store's own files and the run it was taken from.
+  store with the sizes of the store's own files and when the run made the unit (`adopted`: the run's `made`, and the
+  time of the adoption; no folder of the run is recorded).
 - `differs`: the stamp's parts differ (which ones: `code`, `args`, `sources`, `label`, a unit it waits for), or an
   output differs (which files: `content`, `absent in the store`, `extra in the store`), or a unit it waits for is not
   current. Nothing is written for it, unless `--take-derived` is given: then, where the stamp's parts match and only
   outputs differ, the run's outputs are copied into the store over the store's (never a file under `raw/`, the
-  fetched files, which are never written) and the stamp is written.
+  fetched files, which are never written) and the stamp is written; the whole unit is decided first, so a unit that
+  cannot be taken is left as it was.
 - `absent`: the run holds no stamp of the unit.
 
 A unit already current in the store is left as it is (`current`). With `--dry-run` it only prints, per unit, its class
@@ -142,9 +144,12 @@ def _write(unit, rec, run):
         mine, _ = _store_path(rel, run, unit)
         key = os.path.relpath(mine, S.experiments_root()) if mine.startswith(S.experiments_root() + os.sep) else mine
         files[key] = None if os.path.isdir(mine) else os.path.getsize(mine)
+    # the run is named by its own record (when its unit was made), never by a folder of the machine that held it: a
+    # stamp lies in the experiment's folder, which can be deposited with the store
     out = dict(unit=rec["unit"], stamp=rec["stamp"], parts=rec["parts"], outputs=files, seconds=rec.get("seconds"),
                made=rec.get("made"),
-               adopted=dict(run=run, at=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")))
+               adopted=dict(made=rec.get("made"),
+                            at=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")))
     p = S.stamp_path(unit)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p + ".tmp", "w") as fh:
@@ -153,19 +158,20 @@ def _write(unit, rec, run):
 
 
 def _take(unit, rec, run, why):
-    """Copy the run's outputs over the store's where the stamp matches and only outputs differ; False where it cannot
-    (the stamp differs, a unit it waits for is not current, an output lies in the store of fetched files)."""
-    if any(w.startswith("stamp:") or w.startswith("waits for") or w.endswith("gone from the run") for w in why):
+    """Copy the run's outputs over the store's where the stamp matches and only outputs differ; False, with nothing
+    copied, where it cannot: the stamp differs, a unit it waits for is not current, a file is gone from the run, the
+    store holds a file the run did not make (it is not removed), or an output is a folder, a graph or a file of the
+    store of fetched files. The whole unit is decided before any file is copied."""
+    if any(w.startswith("stamp:") or w.startswith("waits for") or w.endswith("gone from the run")
+           or w.endswith("extra in the store") for w in why):
         return False
     rels = [w.rsplit(": ", 1)[0] for w in why]
-    if any(_in_raw(r) or os.path.isabs(r) or _graph(unit) for r in rels):
+    if any(_in_raw(r) or os.path.isabs(r) or (unit is not None and _graph(unit)) for r in rels):
         return False
-    for w, rel in zip(why, rels):
-        mine, theirs = _store_path(rel, run, unit)
-        if w.endswith("extra in the store"):
-            return False  # a file the run did not make is not removed
-        if os.path.isdir(theirs):
-            return False
+    pairs = [_store_path(rel, run, unit) for rel in rels]
+    if any(os.path.isdir(theirs) for _, theirs in pairs):
+        return False
+    for mine, theirs in pairs:
         os.makedirs(os.path.dirname(mine), exist_ok=True)
         shutil.copyfile(theirs, mine + ".adopting")
         os.replace(mine + ".adopting", mine)

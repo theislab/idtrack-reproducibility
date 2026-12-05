@@ -407,7 +407,8 @@ def test_adopt_writes_a_runs_stamps_only_where_every_output_is_the_same(root, mo
     us = S.units()
     assert {i: S.status(u, us)[0] for i, u in us.items()} == {"demo:a:pig": "current", "demo:a:cow": "current",
                                                               "demo:b": "unstamped"}
-    assert S.read_stamp(us["demo:a:pig"])["adopted"]["run"] == str(run)
+    rec = S.read_stamp(us["demo:a:pig"])
+    assert set(rec["adopted"]) == {"made", "at"} and str(root) not in json.dumps(rec["adopted"])
     assert (store / "out" / "b.tsv").read_text() == "made otherwise\n"  # a unit that differs is not touched
     # the run's derived files, asked for: copied over the store's and stamped
     lines = []
@@ -438,6 +439,25 @@ def test_adopt_lists_a_changed_stamp_a_wait_and_an_absent_stamp(root, monkeypatc
     lines = []
     AD.cmd_adopt(["demo:b"], str(run), out=lines.append)
     assert lines[-2].startswith("demo:b\tdiffers\tstamp: label;")
+
+
+def test_take_derived_decides_for_the_whole_unit_before_it_copies(root, monkeypatch):
+    # the run made one file of a pattern; the store holds it with another content and a second file the run did not
+    # make: the unit is refused, and the first file is not overwritten either
+    from idtrack_reproducibility.experiments import adopt as AD
+    steps = [S.Step("c", "fixture_steps.write", "pattern", args=("{root}/out/c_1.tsv", "made"), writes=("out/c_*.tsv",),
+                    measured="t")]
+    _fixture(root, monkeypatch, steps)
+    S.cmd_run([])
+    run = root / "data" / "experiments"
+    store = _target(root, monkeypatch)
+    (store / "out").mkdir(parents=True)
+    (store / "out" / "c_1.tsv").write_text("other\n")
+    (store / "out" / "c_2.tsv").write_text("not the run's\n")
+    lines = []
+    AD.cmd_adopt([], str(run), take_derived=True, out=lines.append)
+    assert lines[0].startswith("demo:c\tdiffers\tdemo/out/c_1.tsv: content; demo/out/c_2.tsv: extra in the store")
+    assert (store / "out" / "c_1.tsv").read_text() == "other\n" and not (store / ".stamps").exists()
 
 
 def test_adopt_finds_a_graph_in_each_stores_own_graphs_folder(root, monkeypatch):
