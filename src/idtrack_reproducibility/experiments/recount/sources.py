@@ -14,6 +14,7 @@ The libraries (docs/experiments/recount.md, "Libraries", with the rules that cho
   `10k_PBMC_3p_nextgem_Chromium_X` (2021, v3.1), `5k_pbmc_v3` (2019, v3), `pbmc_10k_protein_v3` (2018, v3, with
   antibody libraries), `5k_pbmc_protein_v3_nextgem` (2020, v3.1, with antibody libraries).
 """
+from idtrack_reproducibility.target import TARGET
 
 VENDOR = "https://cf.10xgenomics.com/samples/cell-exp"
 VENDOR_ARC = "https://cf.10xgenomics.com/samples/cell-arc"
@@ -97,20 +98,20 @@ BARCODE_ORIGIN = "the vendor's counting software Cell Ranger 9.0.1, file lib/pyt
 
 # The releases counted per assembly. Every release of an assembly is an assignment pass on that assembly's one
 # alignment; human 108, 111, 113, 114 and mouse 114 are the releases at which models' vocabularies and the largest
-# portal's references are written. Nothing of release 116.
+# portal's references are written; 115 and the target release (`target.py`) beside it. No later release is counted.
 RELEASES = {
-    ("homo_sapiens", "GRCh38"): [76, 84, 93, 98, 104, 108, 110, 111, 113, 114, 115],
+    ("homo_sapiens", "GRCh38"): [76, 84, 93, 98, 104, 108, 110, 111, 113, 114, 115, TARGET],
     ("homo_sapiens", "GRCh37"): [75],
     ("mus_musculus", "GRCm38"): [84, 93, 98, 102],
-    ("mus_musculus", "GRCm39"): [104, 110, 114, 115],
+    ("mus_musculus", "GRCm39"): [104, 110, 114, 115, TARGET],
 }
-# The release whose genome sequence an assembly's alignment uses (the primary assembly of a GRC build does not change
-# between Ensembl's releases of that build; the newest is taken).
+# The release whose genome sequence an assembly's alignment uses: the stored genome of the assembly. A genome is
+# fetched once per assembly; the primary assembly of a GRC build does not change between Ensembl's releases of that
+# build, and GRCh38 and GRCm39 did not change at the target release, so their genome stays the one of release 115.
 GENOME_RELEASE = {("homo_sapiens", "GRCh38"): 115, ("homo_sapiens", "GRCh37"): 75,
                   ("mus_musculus", "GRCm38"): 102, ("mus_musculus", "GRCm39"): 115}
 # The chain file of the truth store that lifts coordinates from an older assembly to a newer one (Ensembl's own).
 CHAINS = {("GRCh37", "GRCh38"): "GRCh37_to_GRCh38.chain.gz", ("GRCm38", "GRCm39"): "GRCm38_to_GRCm39.chain.gz"}
-TARGET = 115
 
 _SPECIES = {"homo_sapiens": "Homo_sapiens", "mus_musculus": "Mus_musculus"}
 
@@ -127,13 +128,14 @@ def assembly_of(organism, release):
     return hits[0]
 
 
-# Across the change of assembly, the last release of the older assembly is joined with these releases of the newer.
+# Across the change of assembly, the last release of the older assembly is joined with these releases of the newer
+# (and with the target release, as every release is: `pairs`).
 CROSS = {"homo_sapiens": [76, 84, 93, 98, 115], "mus_musculus": [104, 110, 114, 115]}
 
 
 def pairs(organism):
-    """The pairs of releases (a, b), a before b: every earlier release against 115, consecutive releases, and the last
-    release of the older assembly against the releases of the newer one in `CROSS`."""
+    """The pairs of releases (a, b), a before b: every earlier release against the target, consecutive releases, and
+    the last release of the older assembly against the releases of the newer one in `CROSS`."""
     rs = sorted(r for (o, _), v in RELEASES.items() if o == organism for r in v)
     out = {(r, TARGET) for r in rs if r < TARGET}
     out |= set(zip(rs, rs[1:]))

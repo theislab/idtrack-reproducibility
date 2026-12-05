@@ -10,11 +10,11 @@ A new tree of IDTrack is read on A* first: an answer that moves from right to wr
 
 ## Selection
 
-The ids are selected from Ensembl's own files only (the GTFs of every release, the release-115 core history tables `stable_id_event` and `mapping_session`, the core gene tables the GTFs lack, the assembly chain files and exceptions), deterministically, by `idtrack_reproducibility.families.astar.selection`. Every gene id of the window gets its patterns; the selection is the union over the patterns of every id at or above the pattern's threshold, plus two fixed lists that only add ids, never truth (`astar/fixed_ids.tsv` of the package: the ids named by the weakness hunts of history and regions ([weakness hunts](../methods.md#weakness-hunts)), and the 65 human ids behind the wrong answers of the travel matrix's weakest cell, backward within GRCh37 on `d4c2dda`).
+The ids are selected from Ensembl's own files only (the GTFs of every release, the core history tables `stable_id_event` and `mapping_session` of the target release (`--target`, by default the target release; 115 for the published selection), the core gene tables the GTFs lack, the assembly chain files and exceptions), deterministically, by `idtrack_reproducibility.families.astar.selection`. Every gene id of the window gets its patterns; the selection is the union over the patterns of every id at or above the pattern's threshold, plus two fixed lists that only add ids, never truth (`astar/fixed_ids.tsv` of the package: the ids named by the weakness hunts of history and regions ([weakness hunts](../methods.md#weakness-hunts)), and the 65 human ids behind the wrong answers of the travel matrix's weakest cell, backward within GRCh37 on `d4c2dda`).
 
 | pattern | how it is found | threshold |
 | --- | --- | --- |
-| `lineage_ge5` | connected components of the graph of cross-id gene events (old and new id differ, both given) of the release-115 `stable_id_event` | every id of a component of 5 ids or more |
+| `lineage_ge5` | connected components of the graph of cross-id gene events (old and new id differ, both given) of the target release's `stable_id_event` | every id of a component of 5 ids or more |
 | `many_events` | mapping sessions with an event of the id that is neither to itself nor its birth; distinct partner ids in cross-id events | 3 sessions or more, or 3 partners or more |
 | `split_then_merged_back` | two event paths from one id, by different first steps, meeting again in a later id: the id and the ids where its branches meet | all |
 | `merged_then_split` | an id with 2 or more predecessors and 2 or more successors over the cross-id events | all |

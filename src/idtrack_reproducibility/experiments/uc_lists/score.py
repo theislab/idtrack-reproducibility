@@ -2,11 +2,11 @@
 
     python -m idtrack_reproducibility.experiments.uc_lists.score --label <IDTrack's version>
 
-One rule scores one answer (a set of gene ids at 115) against the truth of the row (`routes.py`):
+One rule scores one answer (a set of gene ids at the target release) against the truth of the row (`routes.py`):
 
-- truth `alive` (the reference's gene is listed at 115): `right` when the answer is that gene alone; `wrong` when it is
-  one other gene; `several` when it holds more than one gene (`several_with_truth` counts those that hold it);
-  `none` when it is empty;
+- truth `alive` (the reference's gene is listed at the target release): `right` when the answer is that gene alone;
+  `wrong` when it is one other gene; `several` when it holds more than one gene (`several_with_truth` counts those that
+  hold it); `none` when it is empty;
 - truth `gene_record` or `subgene_record` (the gene was retired; Ensembl's record names successors): `right` when the
   answer is one gene among the successors, `wrong` when one gene outside them, `several`, `none` as above;
 - truth `none` (retired, the record names no successor in either tier): not scored; counted apart (`record_none`) with
@@ -16,8 +16,9 @@ One rule scores one answer (a set of gene ids at 115) against the truth of the r
   whose token the list itself carries on more than one row (`repeated_in_list`: two genes of one name in the list's
   own reference; only their place in the list tells them apart, and every reading by name gives both rows one answer).
 
-`harm`: a row a route answers wrongly (one other gene, or several genes) where `exact_115` was right or gave nothing:
-a gene put into the wrong row. `at_issue`: the rows `exact_115` does not get right (the rows a route can restore).
+`harm`: a row a route answers wrongly (one other gene, or several genes) where `exact_target` was right or gave
+nothing: a gene put into the wrong row. `at_issue`: the rows `exact_target` does not get right (the rows a route can
+restore).
 
 Writes `derived/scores/<label>/`: `rows.tsv.gz` (per row: truth, every route's outcome, fold), `table.tsv` (per input,
 route: counts, shares with Wilson 95 % intervals, on all rows and on the rows at issue), `pooled.tsv` (per class of
@@ -33,8 +34,10 @@ import os
 import random
 
 from idtrack_reproducibility.experiments.uc_lists import design as D
+from idtrack_reproducibility.target import TARGET
 
-ROUTES = ["exact_115", "committee", "updater_115", "two_line", "table_right", "table_right_join", "table_right_tiers",
+ROUTES = ["exact_target", "committee", "updater_target", "two_line", "table_right", "table_right_join",
+          "table_right_tiers",
           "table_before",
           "table_after", "table_hand"]
 IDT = ["idtrack_undated", "idtrack_selfdated", "idtrack_given", "idtrack_undated_recorded",
@@ -52,9 +55,9 @@ def wilson(k, n, z=1.959964):
     return round(max(0.0, c - h), 6), round(min(1.0, c + h), 6)
 
 
-def outcome(truth_class, truth115, answer):
+def outcome(truth_class, truth_target, answer):
     ans = set(answer.split()) if answer else set()
-    tr = set(truth115.split()) if truth115 else set()
+    tr = set(truth_target.split()) if truth_target else set()
     if truth_class == "none":
         return "right" if not ans else "unjudged"
     if not ans:
@@ -123,14 +126,16 @@ def build(version):
                     if t["truth_class"] == "none" and r in a and a[r]["answer"]:
                         counts[r]["record_none_answered"] += 1
                 continue
-            oc = {r: outcome(t["truth_class"], t["truth_115"], a[r]["answer"]) if r in a else "missing" for r in routes}
-            at_issue = oc.get("exact_115") != "right"
+            oc = {r: outcome(t["truth_class"], t["truth_target"], a[r]["answer"]) if r in a else "missing"
+                  for r in routes}
+            at_issue = oc.get("exact_target") != "right"
             rec = dict(input=d["input"], content=d["content"], series=d["series"], organism=d["organism"],
-                       fold=d["fold"], row=row, token=t["token"], truth_class=t["truth_class"], truth_115=t["truth_115"],
+                       fold=d["fold"], row=row, token=t["token"], truth_class=t["truth_class"],
+                       truth_target=t["truth_target"],
                        biotype=t["biotype"], at_issue=int(at_issue))
             for r in routes:
                 o = oc[r]
-                harm = o in ("wrong", "several") and oc.get("exact_115") in ("right", "none")
+                harm = o in ("wrong", "several") and oc.get("exact_target") in ("right", "none")
                 counts[r][o] += 1
                 counts[r]["harm"] += harm
                 counts[r]["n"] += 1
@@ -228,19 +233,20 @@ def _place(T, g):
 
 def examples(rows_out):
     """Named examples by a rule fixed before looking, on the open half and the deposits read by order (row identity):
-    per kind, the tokens held by the most series (then the most deposits, then the token): `restored` (exact_115 not
+    per kind, the tokens held by the most series (then the most deposits, then the token): `restored` (exact_target not
     right, idtrack_selfdated right), `careful_too` (of those, table_hand right as well), `idtrack_only` (table_hand
     not right, idtrack_selfdated right), `careful_only` (table_hand right, idtrack_selfdated not), `harm` (idtrack_selfdated
     wrong or several). And every row IDTrack answers wrongly on the open half (`faults.tsv`) with what the tables say of
     it: whether the answered gene ever bore the token as its name (`answer_had_name`: a name another gene bore at
     another release), whether it overlaps the truth's gene (`place`: same sequence and strand and overlapping, the last
-    release's coordinates of each; else `elsewhere`), and the names of both at 115."""
+    release's coordinates of each; else `elsewhere`), and the names of both at the target release."""
     from idtrack_reproducibility.experiments.uc_lists.tables import Tables
     deposits = {d["content"]: d for d in D.read_tsv(D.derived("reference", "deposits.tsv"))}
     mine = [r for r in rows_out if r["fold"] == "open" and r["input"] == "deposit_order" and "idtrack_selfdated" in r]
     kinds = {
-        "restored": lambda r: r["exact_115"] != "right" and r["idtrack_selfdated"] == "right",
-        "careful_too": lambda r: r["exact_115"] != "right" and r["idtrack_selfdated"] == "right" and r["table_hand"] == "right",
+        "restored": lambda r: r["exact_target"] != "right" and r["idtrack_selfdated"] == "right",
+        "careful_too": lambda r: (r["exact_target"] != "right" and r["idtrack_selfdated"] == "right"
+                                  and r["table_hand"] == "right"),
         "idtrack_only": lambda r: r["table_hand"] != "right" and r["idtrack_selfdated"] == "right",
         "careful_only": lambda r: r["table_hand"] == "right" and r["idtrack_selfdated"] != "right",
         "harm": lambda r: r["idtrack_selfdated"] in ("wrong", "several"),
@@ -255,7 +261,8 @@ def examples(rows_out):
         for (org, tok), rs in ranked[:10]:
             r = rs[0]
             out.append(dict(kind=kind, organism=org, token=tok, series=len({x["series"] for x in rs}), rows=len(rs),
-                            truth_115=r["truth_115"], exact_115=r["exact_115_answer"], updater_115=r["updater_115_answer"],
+                            truth_target=r["truth_target"], exact_target=r["exact_target_answer"],
+                            updater_target=r["updater_target_answer"],
                             table_hand=r["table_hand_answer"], idtrack_selfdated=r["idtrack_selfdated_answer"],
                             idtrack_undated=r.get("idtrack_undated_answer", ""), biotype=r["biotype"],
                             in_series=" ".join(sorted({x["series"] for x in rs}))))
@@ -273,7 +280,7 @@ def examples(rows_out):
             T = tables[org]
             ans = r[route + "_answer"].split()
             had = any((a, r["token"]) in T.pair_mask for a in ans)
-            tp = [_place(T, g) for g in r["truth_115"].split()]
+            tp = [_place(T, g) for g in r["truth_target"].split()]
             place = "elsewhere"
             for a in ans:
                 ap = _place(T, a)
@@ -281,11 +288,12 @@ def examples(rows_out):
                     place = "overlaps_truth"
             faults.append(dict(input=r["input"], content=r["content"], series=r["series"], organism=org, row=r["row"],
                                token=r["token"], route=route, outcome=r[route], answer=r[route + "_answer"],
-                               truth_115=r["truth_115"], truth_class=r["truth_class"], biotype=r["biotype"],
+                               truth_target=r["truth_target"], truth_class=r["truth_class"], biotype=r["biotype"],
                                answer_had_name=int(had), place=place,
-                               answer_name_115=" ".join(T.name_of(a, 115) for a in ans),
-                               truth_name_115=" ".join(T.name_of(g, 115) for g in r["truth_115"].split()),
-                               exact_115=r["exact_115"], table_hand=r["table_hand"], table_right=r.get("table_right", "")))
+                               answer_name_target=" ".join(T.name_of(a, TARGET) for a in ans),
+                               truth_name_target=" ".join(T.name_of(g, TARGET) for g in r["truth_target"].split()),
+                               exact_target=r["exact_target"], table_hand=r["table_hand"],
+                               table_right=r.get("table_right", "")))
     return out, faults
 
 

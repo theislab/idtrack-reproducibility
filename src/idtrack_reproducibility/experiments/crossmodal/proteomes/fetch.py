@@ -15,7 +15,7 @@
    (the year of publication) and its files; a zip is read by byte ranges (its listing, then only `proteinGroups.txt`
    and `parameters.txt`), never downloaded whole. At most `SCAN_PER_YEAR` records are read per year and organism.
    The choice is written to `tables/proteomes/deposits.tsv`.
-3. **The truth's inputs** of the organisms beyond human and mouse (Ensembl 115's translations, UniProt's current
+3. **The truth's inputs** of the organisms beyond human and mouse (the target release's translations, UniProt's current
    entries) and UniSave's versions of every leading accession UniProt deleted that no stored response holds."""
 import io
 import json

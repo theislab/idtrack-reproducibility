@@ -45,6 +45,7 @@ import os
 
 from idtrack_reproducibility.experiments.uc_models import layout as LY
 from idtrack_reproducibility.experiments.uc_models import names as N
+from idtrack_reproducibility.target import TARGET
 
 COLUMNS = ["list_id", "line", "symbol", "gene_id", "route", "read_at", "ids", "token", "status"]
 QUESTION_COLUMNS = ["list_id", "line", "query", "kind", "mode", "from_release", "to_release"]
@@ -165,7 +166,7 @@ def run_list(L, list_id, walk, upd):
     # release-aware
     reads = {"release_stated": meta.get("release_stated"), "release_dated": d["dated_release"]}
     if d["dated_release"]:
-        reads["release_off"] = d["dated_release"] + 1 if d["dated_release"] < 115 else d["dated_release"] - 1
+        reads["release_off"] = d["dated_release"] + 1 if d["dated_release"] < TARGET else d["dated_release"] - 1
     for route, R in reads.items():
         if not R:
             continue

@@ -6,17 +6,18 @@ Usage:
     python -m idtrack_reproducibility.experiments.uc_gwas.control score [--version 0.1.3]
 
 gnomAD v2.1.1's gene constraint (GRCh37; GENCODE v19, Ensembl 75: symbol, gene id and canonical transcript per row)
-is joined to the genes of Ensembl 115. The truth is gnomAD's own: v4.1's constraint table (GRCh38) assigns each
+is joined to the genes of the target release. The truth is gnomAD's own: v4.1's constraint table (GRCh38) assigns each
 transcript it scores to a gene; the v2 row's canonical transcript (unversioned) is looked up there, and the v4.1
-gene, where it is a gene of 115, is the row's truth (rows whose transcript v4.1 does not hold are counted apart). A
-second check that uses no truth of identity: the agreement (Spearman) of v2's LOEUF with v4.1's LOEUF of the gene each
-route chose.
+gene, where it is a gene of the target, is the row's truth (rows whose transcript v4.1 does not hold are counted
+apart). A second check that uses no truth of identity: the agreement (Spearman) of v2's LOEUF with v4.1's LOEUF of the
+gene each route chose.
 
 The unit is a v2 row, its fold by its GENCODE v19 gene id (unversioned). Routes: `symbol_exact` (the committee's
-approved symbol today), `symbol_committee` (its checker), `id_same` (the v19 id is a gene of 115), `id_record` (the id
-walked through Ensembl's record from 75 to 115 in three tiers, `routes.Record`), `id_then_committee` (the id where it
-is a gene of 115, else the symbol by the checker: the two-line recipe), `idtrack_id` and `idtrack_symbol` (IDTrack
-from release 75, from the id and from the symbol; `answers`, the only step that runs IDTrack).
+approved symbol today), `symbol_committee` (its checker), `id_same` (the v19 id is a gene of the target), `id_record`
+(the id walked through Ensembl's record from 75 to the target in three tiers, `routes.Record`), `id_then_committee`
+(the id where it is a gene of the target, else the symbol by the checker: the two-line recipe), `idtrack_id` and
+`idtrack_symbol` (IDTrack from release 75, from the id and from the symbol; `answers`, the only step that runs
+IDTrack).
 
 Writes `control/rows.tsv.gz` (the rows, truth and every non-IDTrack route), `answers/<version>/control.tsv.gz`, and
 `scores/<version>/control.tsv` (per route and stratum: right, wrong, tie, none, and the LOEUF agreement; every route on
@@ -55,9 +56,9 @@ def read_v4():
 
 def routes():
     v2, v4 = read_v2(), read_v4()
-    at115 = set(H.gtf_genes(P.ORG, P.TARGET) or {})
-    com = R.Committee(at115)
-    tx2gene = v4.groupby("tx")["gene_id"].agg(lambda s: sorted({g for g in s if g in at115}))
+    at_target = set(H.gtf_genes(P.ORG, P.TARGET) or {})
+    com = R.Committee(at_target)
+    tx2gene = v4.groupby("tx")["gene_id"].agg(lambda s: sorted({g for g in s if g in at_target}))
     rec = R.Record([])
     rec.prepare([])
     pending = set()
@@ -80,7 +81,7 @@ def routes():
         c, _ = com.read(r.gene)
         row["symbol_exact"] = "|".join(sorted(com.exact(r.gene)))
         row["symbol_committee"] = "|".join(sorted(c))
-        row["id_same"] = r.gene_id if r.gene_id in at115 else ""
+        row["id_same"] = r.gene_id if r.gene_id in at_target else ""
         got, tier = rec.walk(r.gene_id, FROM)
         row["id_record"], row["id_record_tier"] = "|".join(sorted(got)), tier
         row["id_then_committee"] = row["id_same"] or row["symbol_committee"]

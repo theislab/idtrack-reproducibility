@@ -2,6 +2,7 @@
 `experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
 time, at least half an hour (`measured` names the run and its date)."""
 from idtrack_reproducibility.experiments.spine import Step
+from idtrack_reproducibility.target import TARGET
 
 ORGANISMS = ("homo_sapiens", "mus_musculus")
 _ALL = "the pilot: every step under 3 minutes and 7 GB (docs/experiments/authority_record.md, \"The pilot\")"
@@ -17,9 +18,9 @@ STEPS = [
     Step("fetch_zfin", ".fetch", "the zebrafish committee's current files: its records with their Ensembl genes, its merges",
          args=("zfin",), writes=("raw/zfin/index.jsonl",), after=("fetch_bioc",), fetches=True, memory_gb=1, hours=0.5,
          measured="seconds, two files of 1.6 MB (by hand, 2026-12-01)"),
-    Step("held_out", ".held_out", "truth (c) for zebrafish, held out: reading a from Ensembl's stored tables up to 115",
+    Step("held_out", ".held_out", "truth (c) for zebrafish, held out: reading a from Ensembl's stored tables up to the target",
          args=("--organism", "danio_rerio", "--graph", "{graph:danio_rerio}", "--committee", "ZFIN_ID",
-               "--snapshot", "115"),
+               "--snapshot", str(TARGET)),
          writes=("tables/ensembl_ids_danio_rerio.tsv.gz",), after=("fetch_zfin",), package=True,
          memory_gb=1, hours=0.5, measured="1:24 minutes, 0.43 GB at most (measured 2026-12-01)"),
     Step("symbols", ".symbols", "truth (a): a symbol at a date by HGNC's archive; MGI's undated record",

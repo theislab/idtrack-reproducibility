@@ -50,10 +50,11 @@ from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.families import lines as L
 from idtrack_reproducibility.families.b import truth_b as TB
 from idtrack_reproducibility.harness import harness_lib as H
+from idtrack_reproducibility.target import TARGET
 
 FAMILY = "e"
 SEED = 20261121
-T = 115
+T = TARGET  # the last release a list is read at: the target release (or the newest the core records hold)
 SAMPLE = 1000          # positions asked per whole-release list and mode (beside every suffixed position)
 MIXED, MIXED_N = 10, 400
 ONE_RELEASE_N = 3000

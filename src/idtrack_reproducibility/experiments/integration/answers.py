@@ -42,6 +42,7 @@ import time
 from idtrack_reproducibility.experiments.integration import deposits as DP
 from idtrack_reproducibility.experiments.integration import layout as L
 from idtrack_reproducibility.experiments.survey import overlap as OV
+from idtrack_reproducibility.target import TARGET
 
 
 def answers_folder(features, release, label):
@@ -78,7 +79,7 @@ def main(argv=None):
     from idtrack.harmonize import HarmonizeFeatures
 
     design = L.design()
-    T = design["features"]["target"]
+    T = TARGET
     out = L.derived("answers", answers_folder(a.features, a.release, a.label))
     if os.path.exists(os.path.join(out, "meta.json")) and not a.force:
         print("present:", out)

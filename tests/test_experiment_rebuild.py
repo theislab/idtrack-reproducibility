@@ -116,12 +116,15 @@ def test_lift_maps_and_refuses():
     assert m is None
 
 
-def test_release_116_is_held_out():
+def test_releases_after_the_target_are_held_out():
     import pytest
 
+    from idtrack_reproducibility.target import TARGET
+
     assert FE.releases("110-112,114") == [110, 111, 112, 114]
+    assert FE.releases(f"{TARGET - 1}-{TARGET}") == [TARGET - 1, TARGET]
     with pytest.raises(SystemExit):
-        FE.releases("115-116")
+        FE.releases(f"{TARGET}-{TARGET + 1}")
     assert FE.choose(["Homo_sapiens.GRCh38.110.gtf.gz", "Homo_sapiens.GRCh38.110.chr_patch_hapl_scaff.gtf.gz",
                       "Homo_sapiens.GRCh38.110.chr.gtf.gz", "Homo_sapiens.GRCh38.110.abinitio.gtf.gz"],
                      "homo_sapiens", 110) == ("Homo_sapiens.GRCh38.110.chr_patch_hapl_scaff.gtf.gz", "chr_patch_hapl_scaff")

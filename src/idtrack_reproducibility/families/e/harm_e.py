@@ -3,11 +3,12 @@
 Usage: harm_e.py --organism <o> --clone <clone> --graph <graph> --out <run>/<organism>
        (an environment with anndata 0.13 or newer, which the package requires; anndata 0.10 cannot read these .h5ad)
 
-Datasets are built from the truth (GTF 115 and BioMart 115 of the store, never IDTrack): three datasets of 40 cells,
-each with 300 current display names of one gene, 200 versioned and 50 unversioned gene ids (overlapping between the
-datasets), strings that are nothing, the missing-value spellings of rule `missing_values` (`nan`, `NA`, `NaT`,
-`unknown`), and make-unique copies `X-1` / `X.1` of names `X` of the dataset (rule `made_unique_copies`); counts are seeded
-integers. Checks (`<out>/harm/report.tsv`, details in `<out>/harm/details.jsonl`):
+Datasets are built from the truth (GTF and BioMart of the graph's last release S in the store, never IDTrack): three
+datasets of 40 cells, each with 300 current display names of one gene, 200 versioned and 50 unversioned gene ids
+(overlapping between the datasets), strings that are nothing, the missing-value spellings of rule `missing_values`
+(`nan`, `NA`, `NaT`, `unknown`), and make-unique copies `X-1` / `X.1` of names `X` of the dataset (rule
+`made_unique_copies`); counts are seeded integers. Checks (`<out>/harm/report.tsv`, details in
+`<out>/harm/details.jsonl`):
 
 - arguments (E5): every documented refusal of the constructor and of `unify_multiple_anndatas` raises the
   documented class (`InvalidArgumentError`, `ArgumentTypeError`); valid arguments raise nothing;
@@ -51,16 +52,17 @@ def main():
     repo = os.path.dirname(link)
     api = idtrack.API.load(link)
     rng = random.Random(f"20261118:{a.organism}:harm")
-    g115 = H.gtf_genes(a.organism, 115, "primary") or {}
-    bm = H.biomart_genes(a.organism, 115) or []
+    S = C.release_of_graph(a.graph)  # the graph's last release: the datasets' release and every call's target
+    g_s = H.gtf_genes(a.organism, S, "primary") or {}
+    bm = H.biomart_genes(a.organism, S) or []
     by_name = {}
     for r in bm:
         if r["name"]:
             by_name.setdefault(r["name"], set()).add(r["gene_id"])
-    names = sorted(n for n, g in by_name.items() if len(g) == 1 and next(iter(g)) in g115 and "-" not in n and "." not in n
+    names = sorted(n for n, g in by_name.items() if len(g) == 1 and next(iter(g)) in g_s and "-" not in n and "." not in n
                    and "_" not in n)
-    ids = sorted(g115)
-    ver = {g: f"{g}.{r['gene_version']}" for g, r in g115.items()}
+    ids = sorted(g_s)
+    ver = {g: f"{g}.{r['gene_version']}" for g, r in g_s.items()}
     pool_n = rng.sample(names, min(900, len(names)))
     pool_i = rng.sample(ids, min(600, len(ids)))
     junk = ["NOT_A_REAL_GENE", "zz_nothing_zz"]
@@ -96,8 +98,8 @@ def main():
             details.write(json.dumps(dict(check=check, judge=judge, ok=ok, detail=detail), default=str) + "\n")
 
     def H_(dsets, cache, **kw):
-        return HarmonizeFeatures("e", dsets, os.path.join(out, cache), repo, to_release=115, organism=a.organism,
-                                 snapshot_release=115, api=api, verbosity=0, **kw)
+        return HarmonizeFeatures("e", dsets, os.path.join(out, cache), repo, to_release=S, organism=a.organism,
+                                 snapshot_release=S, api=api, verbosity=0, **kw)
 
     # ---- E5: the documented refusals ----
     def expect(check, cls, fn):
@@ -111,14 +113,14 @@ def main():
     expect("args_empty_dict", "InvalidArgumentError", lambda: H_({}, "c0"))
     expect("args_missing_file", "InvalidArgumentError", lambda: H_({"x": os.path.join(out, "nope.h5ad")}, "c0"))
     expect("args_verbosity", "InvalidArgumentError",
-           lambda: HarmonizeFeatures("e", datasets, os.path.join(out, "c0"), repo, to_release=115, organism=a.organism,
-                                     snapshot_release=115, api=api, verbosity=5))
+           lambda: HarmonizeFeatures("e", datasets, os.path.join(out, "c0"), repo, to_release=S, organism=a.organism,
+                                     snapshot_release=S, api=api, verbosity=5))
     expect("args_to_release_str", "ArgumentTypeError",
-           lambda: HarmonizeFeatures("e", datasets, os.path.join(out, "c0"), repo, to_release="115", organism=a.organism,
-                                     snapshot_release=115, api=api, verbosity=0))
+           lambda: HarmonizeFeatures("e", datasets, os.path.join(out, "c0"), repo, to_release=str(S),
+                                     organism=a.organism, snapshot_release=S, api=api, verbosity=0))
     expect("args_to_release_after_snapshot", "InvalidArgumentError",
-           lambda: HarmonizeFeatures("e", datasets, os.path.join(out, "c0"), repo, to_release=116, organism=a.organism,
-                                     snapshot_release=115, api=api, verbosity=0))
+           lambda: HarmonizeFeatures("e", datasets, os.path.join(out, "c0"), repo, to_release=S + 1,
+                                     organism=a.organism, snapshot_release=S, api=api, verbosity=0))
     expect("args_from_release_unknown_dataset", "InvalidArgumentError", lambda: H_(datasets, "c0", from_release_by_dataset={"zz": 100}))
     expect("args_from_database_unknown_dataset", "InvalidArgumentError",
            lambda: H_(datasets, "c0", from_database_by_dataset={"zz": "UniProtKB Gene Name"}))

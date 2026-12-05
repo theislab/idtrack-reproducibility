@@ -15,8 +15,8 @@ Usage:
   GENCODE 22 and before, which the matrix's GENCODE 36 no longer writes). Writes `tables/signature_choice.tsv` (`rank`, `unit`, `project`, `terms`, `named_terms`, `cited`, `year`,
   `title`) and `tables/signature_terms.tsv` (`unit`, `label`, `label_kind`, `coefficient`).
 - `routes` (no IDTrack): each term read by the routes of `routes.py`, with the GDC hub's matrix (GENCODE 36, Ensembl
-  102) as the target instead of 115: `exact_v36` (the term among the matrix's own gene names, the usual way),
-  `hgnc` (HGNC's current id, joined by id), `two_line`, the archive routes (`stated`, `era`, `newest`, `by_hand`,
+  102) as the target instead of the target release: `exact_v36` (the term among the matrix's own gene names, the usual
+  way), `hgnc` (HGNC's current id, joined by id), `two_line`, the archive routes (`stated`, `era`, `newest`, `by_hand`,
   `release_aware`) walked to 102. Writes `signatures/routes.tsv`.
 - `compute`: with IDTrack's answers to the terms at 102 (`answers --questions signatures/questions.tsv --target 102
   --out signatures/<label>/idtrack.tsv`), per signature and route: how many terms find one row of the matrix, and,

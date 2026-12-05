@@ -14,17 +14,17 @@ under `scores/<label>/`:
   `SEED`);
 - `coverage.tsv`: per route, the share of all questions (with or without a truth) answered at all.
 
-**One rule scores one answer** (`outcome`), fixed before reading any answer. With the truth a set T of genes of 115
-(one gene, or several where the paper's primers measure several) and the answer a set A: `right` when A is not empty
-and A is a subset of T; `tie` when A meets T but holds a gene outside it; `wrong` when A is not empty and does not
-meet T (harm: the name is read as another gene); `none` when the route gives no gene (`not_a_name`, `none`, or not
+**One rule scores one answer** (`outcome`), fixed before reading any answer. With the truth a set T of genes of the
+target (one gene, or several where the paper's primers measure several) and the answer a set A: `right` when A is not
+empty and A is a subset of T; `tie` when A meets T but holds a gene outside it; `wrong` when A is not empty and does
+not meet T (harm: the name is read as another gene); `none` when the route gives no gene (`not_a_name`, `none`, or not
 asked because the paper states no release).
 
 **Truths**: `primer` (the genes the paper's primers for the name measure: `primer_class` `pair`) and `printed` (the
-Ensembl gene id the paper prints beside the name, at 115). A question without a truth is not scored; how many there
-are is printed. **Strata**: `all`; `kind` (clone-based, accession-based); `reused` (the name named more than one gene
-set over the releases of Ensembl's tables) against `stable`; `stated` (the paper's methods state a release) against
-`unstated`; `region`: `primary` where every truth gene lies on the primary assembly.
+Ensembl gene id the paper prints beside the name, at the target). A question without a truth is not scored; how many
+there are is printed. **Strata**: `all`; `kind` (clone-based, accession-based); `reused` (the name named more than one
+gene set over the releases of Ensembl's tables) against `stable`; `stated` (the paper's methods state a release)
+against `unstated`; `region`: `primary` where every truth gene lies on the primary assembly.
 """
 import argparse
 import collections

@@ -1,8 +1,8 @@
 """The steps of the task `arrays` (gathered by `crossmodal/steps.py`).
 
-`arrays_fetch` reads the probe packages' data with base R (`{rscript}`); it also fetches Ensembl 115's transcripts,
-which the task `guides` reads. Limits: the measured peak memory plus a quarter, twice the measured time (at least half
-an hour).
+`arrays_fetch` reads the probe packages' data with base R (`{rscript}`); it also fetches the target release's
+transcripts, which the task `guides` reads. Limits: the measured peak memory plus a quarter, twice the measured time
+(at least half an hour).
 """
 from idtrack_reproducibility.experiments.spine import Step
 
@@ -14,17 +14,17 @@ _MATCH = "the pilot of 2026-12-01, one run per organism: human 9 min, 4.06 GB; m
 
 STEPS = [
     Step("arrays_fetch", ".arrays.fetch", "GEO's platform records, the platforms chosen by the rule, their annotation "
-         "files and probe sequences, Ensembl 115's transcripts", args=("--rscript", "{rscript}"),
+         "files and probe sequences, the target release's transcripts", args=("--rscript", "{rscript}"),
          writes=("raw/arrays/index.tsv", "tables/arrays/probes_*.tsv.gz"), fetches=True, memory_gb=4, hours=0.5,
          measured=_FETCH),
-    Step("arrays_match", ".arrays.match", "each platform's probes matched exactly against Ensembl 115's transcripts",
+    Step("arrays_match", ".arrays.match", "each platform's probes matched exactly against the target's transcripts",
          args=("{organism}",), writes=("tables/arrays/hits_*.tsv.gz",), after=("arrays_fetch",),
          organisms=ORGANISMS, force="--force", memory_gb=6, hours=0.5, measured=_MATCH),
     Step("arrays_units", ".arrays.units", "the probe sets with one gene id, and their truth by the probes' sequences",
          writes=("tables/arrays/units.tsv.gz", "tables/arrays/kinds.tsv"), after=("arrays_match",), memory_gb=3,
          hours=0.5, reads=_TRUTH, measured="the login node, 2026-12-01: 43 s, 2.26 GB"),
     Step("arrays_probesets", ".arrays.probesets", "Ensembl's mapping of each platform's probe sets to its genes at "
-         "release 115 (BioMart), where Ensembl maps the platform: the route that reads the row's own key",
+         "the target release (BioMart), where Ensembl maps the platform: the route that reads the row's own key",
          writes=("tables/arrays/ensembl_probesets.tsv.gz", "tables/arrays/ensembl_probesets_platforms.tsv"),
          after=("arrays_units",), fetches=True, reads=("truth/homo_sapiens/gtf", "truth/mus_musculus/gtf"),
          memory_gb=2, hours=0.5, measured="the login node, 2026-12-01: about a minute, under 1 GB"),
@@ -35,7 +35,7 @@ STEPS = [
 
 # (pattern under raw/arrays/, source, reproducible, why): the first that matches
 SOURCES = [
-    ("ensembl_probesets/*", "Ensembl's BioMart of release 115 (its archive site): the gene id and a platform's probe-set "
+    ("ensembl_probesets/*", "Ensembl's BioMart of a release (its archive site): the gene id and a platform's probe-set "
      "attribute", "exact", "an archived release's mapping"),
     ("geo/platforms_*.csv", "GEO's platform browser: a challenge page returned instead of a table, kept", "stored",
      "a refusal of one day"),
@@ -46,7 +46,8 @@ SOURCES = [
     ("geo/*/*_table.txt", "GEO's platform table (SOFT text)", "stored", "a service's answer of a day"),
     ("bioconductor/PACKAGES", "Bioconductor's list of annotation packages", "stored", "the list changes"),
     ("bioconductor/*.tar.gz", "a Bioconductor probe package's source", "exact", "a versioned package file"),
-    ("ensembl/*", "Ensembl 115's cDNA and ncRNA FASTA files and their CHECKSUMS", "exact", "an archived release"),
+    ("ensembl/*", "Ensembl's cDNA and ncRNA FASTA files of a release and their CHECKSUMS", "exact",
+     "an archived release"),
     ("*", "a failed or refused response, kept", "stored", "a failure of one day"),
 ]
 

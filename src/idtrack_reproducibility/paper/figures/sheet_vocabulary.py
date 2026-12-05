@@ -18,7 +18,7 @@ __all__ = ["draw"]
 
 HEIGHT = 6.69
 ORGANISM = "homo_sapiens"
-SHOWN = (*range(48, 57), *range(74, 83), *range(94, 98), *range(113, 116))
+SHOWN = (*range(48, 57), *range(74, 83), *range(94, 98), 113, 114, 115)
 """The releases the axis of panel b shows: four stretches, so that it breaks three times and crosses two changes of
 assembly."""
 

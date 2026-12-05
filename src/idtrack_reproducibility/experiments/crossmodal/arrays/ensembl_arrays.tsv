@@ -1,4 +1,4 @@
-# The platforms of the task `arrays` and the BioMart attribute of release 115 that holds Ensembl's mapping of their probe sets, matched by the attribute's display name in BioMart's own list of attributes (truth/<organism>/biomart/115/_attributes.txt) to the platform's product in the archive's platform record; an empty attribute: no attribute of that list names the product.
+# The platforms of the task `arrays` and the BioMart attribute of the target release that holds Ensembl's mapping of their probe sets, matched by the attribute's display name in BioMart's own list of attributes (truth/<organism>/biomart/<release>/_attributes.txt) to the platform's product in the archive's platform record; an empty attribute: no attribute of that list names the product. The rows were matched in the lists of release 115; human's two rows are the same in the list of release 116, mouse's list of release 116 is not yet in the truth store.
 platform	dataset	attribute	display	product
 GPL570	hsapiens_gene_ensembl	affy_hg_u133_plus_2	AFFY HG U133 Plus 2 probe	Affymetrix Human Genome U133 Plus 2.0 Array
 GPL10558	hsapiens_gene_ensembl			Illumina HumanHT-12 V4.0 expression beadchip

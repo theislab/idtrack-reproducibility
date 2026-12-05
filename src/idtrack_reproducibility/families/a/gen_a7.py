@@ -1,6 +1,6 @@
 """Family A, stratum A7: transcripts and translations to their genes (docs/methods.md, A, the first wave).
 
-Usage: gen_a7.py <organism> --set <name> [--target 115] [--sample 200000] [--dry-run]
+Usage: gen_a7.py <organism> --set <name> [--target R] [--sample 200000] [--dry-run]
 
 Transcript and translation ids cost 6 to 18 ms per query on d4c2dda (docs/methods.md), so the first wave is the design's:
 - every transcript (`tx`) and translation (`tl`) id of the GTFs (`tx_<release>`), from its first and from its last
@@ -20,6 +20,7 @@ import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 from idtrack_reproducibility.families.a import gen_a as GA
+from idtrack_reproducibility.target import TARGET
 
 H, L, C = GA.H, GA.L, GA.C
 ME = os.path.abspath(__file__)
@@ -79,7 +80,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("organism")
     ap.add_argument("--set", required=True)
-    ap.add_argument("--target", type=int, default=115)
+    ap.add_argument("--target", type=int, default=TARGET)
     ap.add_argument("--sample", type=int, default=200_000)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()

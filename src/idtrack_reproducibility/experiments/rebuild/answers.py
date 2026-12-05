@@ -2,7 +2,7 @@
 environment on a released graph, so that the rebuilt links never depend on the package's tree.
 
 Only the open half of the fold is asked (the sealed half is kept for the complete run). Every such id is asked from
-the old release of its step to the new release of the step and to release 115, with bridges allowed (IDTrack's
+the old release of its step to the new release of the step and to the target release, with bridges allowed (IDTrack's
 default) and with Ensembl's history alone (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0),
 `explain=True`. One JSON line per (id, target, mode) in `products/<organism>/answers_<version>.jsonl.gz`: the status,
 the codes of the notes, the release read and whether at another than given, the best genes, every candidate
@@ -22,8 +22,7 @@ import time
 
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.rebuild import step as ST
-
-TARGET = 115
+from idtrack_reproducibility.target import TARGET
 
 
 def ask(api, gid, rel, to, bridges):

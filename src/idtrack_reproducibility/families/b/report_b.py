@@ -11,8 +11,9 @@ Writes into the run folder:
                     the old gene without a successor: every answer is a bridge, which the truth judges by place or
                     leaves undetermined; no rate, its outcomes only), the group B2 from the measured part
   authority_b.tsv   per stratum of the lines that carry an authority's gene (B4, B5's aliases): lines, the authority
-                    names a gene at 115, Ensembl's truth equals the authority's gene (agree), differs; IDTrack's `best`
-                    answer equals the authority's gene, holds it among others, misses it, answers nothing
+                    names a gene at the lines' release (`authority_no_gene_at_target` where it names none),
+                    Ensembl's truth equals the authority's gene (agree), differs; IDTrack's `best` answer equals the
+                    authority's gene, holds it among others, misses it, answers nothing
   name_src_b.tsv    per stratum and the tables the truth read at the line's release (`name_src`): rows and outcomes
 """
 import argparse
@@ -149,7 +150,7 @@ def main():
         c["lines"] += 1
         Ab, Eb = {C.base_id(x) for x in A}, {C.base_id(x) for x in E}
         if not Ab:
-            c["authority_no_gene_at_115"] += 1
+            c["authority_no_gene_at_target"] += 1
             continue
         c["authority_gene"] += 1
         c["ensembl_agrees" if Eb == Ab else ("ensembl_overlaps" if Eb & Ab else "ensembl_differs")] += 1
@@ -164,8 +165,9 @@ def main():
             c["idtrack_holds_authority"] += 1
         else:
             c["idtrack_misses_authority"] += 1
-    keys = ["lines", "authority_no_gene_at_115", "authority_gene", "ensembl_agrees", "ensembl_overlaps", "ensembl_differs",
-            "idtrack_equals_authority", "idtrack_holds_authority", "idtrack_misses_authority", "idtrack_nothing"]
+    keys = ["lines", "authority_no_gene_at_target", "authority_gene", "ensembl_agrees", "ensembl_overlaps",
+            "ensembl_differs", "idtrack_equals_authority", "idtrack_holds_authority", "idtrack_misses_authority",
+            "idtrack_nothing"]
     with open(os.path.join(run, "authority_b.tsv"), "w") as fo:
         fo.write("stratum\t" + "\t".join(keys) + "\n")
         for st, c in sorted(acc.items()):

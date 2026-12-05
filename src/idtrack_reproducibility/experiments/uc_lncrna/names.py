@@ -3,7 +3,7 @@ walked from a release to a later one (no graph, no IDTrack).
 
 - `Tables(names)`: for each release of `RELEASES`, the genes whose GTF `gene_name` is each of `names`, exactly as
   written, on the primary assembly and on patches and haplotypes apart (`gtf/genes_<release>.tsv.gz` of the truth
-  store). Release 116 is never read.
+  store). No release after the target release is read.
 - `Walk`: the benchmark's strict walk of Ensembl's mapping sessions with living ids (`TruthA.walk_series(...,
   strict=True, living=True)`, the walk of family D3 and of the knowledge experiment's release-aware baseline) from the
   release a name is read at to the releases asked, and, where it ends, the record's second tier (the gene's
@@ -21,7 +21,7 @@ import os
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments.uc_lncrna import paths as P
 
-RELEASES = tuple(range(54, 116))  # every human release of the truth store's GTF tables that may be read (not 116)
+RELEASES = tuple(range(54, P.SNAPSHOT + 1))  # every human release of the truth store's GTF tables that may be read
 # GENCODE human release -> Ensembl release (GENCODE's release history: v19 = 74 on GRCh37; v20 = 76 ... v49 = 115).
 GENCODE_TO_ENSEMBL = {19: 74, 20: 76, 21: 77, 22: 79, 23: 81, 24: 83, 25: 85, 26: 88, 27: 90, 28: 92, 29: 94, 30: 96,
                       31: 97, 32: 98, 33: 99, 34: 100, 35: 101, 36: 102, 37: 103, 38: 104, 39: 105, 40: 106, 41: 107,

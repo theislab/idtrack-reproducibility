@@ -14,6 +14,7 @@ from pathlib import Path
 from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.tables import Column, Table
+from idtrack_reproducibility.target import TARGET
 
 __all__ = ["CASES", "G_BY_DISTANCE", "SURVEY", "VOCABULARIES", "define", "figure_values", "registry", "tables"]
 
@@ -106,7 +107,7 @@ def figure_values(reg: V.Registry) -> None:
     _published(reg, "fig1.joined.dated", table, V.count(), column="list_id", where={"status": "read"},
                reduce="count", note="of them, the lists read and dated")
     _published(reg, "fig1.joined.oldest", table, V.number(1), column="years_from_115", where={"status": "read"},
-               reduce="max", note="years from the oldest list's release to release 115")
+               reduce="max", note="years from the oldest list's release to the target release")
     _published(reg, "fig1.dating.checked", VOCABULARIES + "validation.tsv", V.count(), column="n",
                where={"statement": "any"}, note="lists whose makers state a release")
     _published(reg, "fig1.dating.holds", VOCABULARIES + "validation.tsv", V.count(), column="holds",
@@ -169,8 +170,8 @@ def figure_values(reg: V.Registry) -> None:
         case("crossing.releases", "releases at which the accession drawn was attached", "crossings", 0,
              "n_releases")
 
-    # Figure 2: recounted reads (the pilot's library, releases 93 and 115) and the symbol updaters
-    recount = "results/experiments/recount/truth/pbmc_1k_v3/genome_sjunion/exon50/93_115/scores.tsv"
+    # Figure 2: recounted reads (the pilot's library, release 93 and the target release) and the symbol updaters
+    recount = f"results/experiments/recount/truth/pbmc_1k_v3/genome_sjunion/exon50/93_{TARGET}/scores.tsv"
     tsv("fig2.within.exact_id", recount, V.percent(2), "right_share", "molecules on the right gene, exact gene id",
         fold="open", route="exact_id")
     tsv("fig2.within.symbol", recount, V.percent(2), "right_share", "molecules on the right gene, exact symbol",
@@ -195,9 +196,9 @@ def figure_values(reg: V.Registry) -> None:
     primers = "results/experiments/uc_lncrna/scores/{label}/headline.tsv"
     by_primer = {"truth": "primer", "stratum": "all"}
     tsv("fig3.primers.names", primers, V.count(), "n", "names judged by the primers papers print",
-        route="exact_115", **by_primer)
+        route="exact_target", **by_primer)
     tsv("fig3.primers.today", primers, V.percent(0), "right_share", "names read right by Ensembl's current table",
-        route="exact_115", **by_primer)
+        route="exact_target", **by_primer)
     tsv("fig3.primers.idtrack", primers, V.percent(0), "right_share", "names read right by IDTrack with no release",
         route="idtrack_undated", **by_primer)
     places = "results/experiments/uc_gwas/scores/{label}/rates.tsv"
@@ -231,7 +232,7 @@ def figure_values(reg: V.Registry) -> None:
     tsv("fig4.readings.lines", followed, V.count(), "lines", "the old human gene ids asked", route="rest_followed",
         **old)
     steps = "results/experiments/rebuild/products/homo_sapiens/scores/by_step.tsv"
-    last = {"new_release": [str(r) for r in range(106, 116)]}
+    last = {"new_release": [str(r) for r in range(TARGET - 9, TARGET + 1)]}
     tsv("fig4.rebuilt.found", steps, V.count(), "primary_ids_found",
         "recorded successions of the last ten human steps found again from two gene sets", "sum", **last)
     tsv("fig4.rebuilt.recorded", steps, V.count(), "primary_ids_with_tier1",

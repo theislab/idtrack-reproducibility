@@ -17,8 +17,8 @@ The truth of every line is family G's (the families' truth: Ensembl's record wal
 
 ## Design fixed before scoring
 
-- **Lines**: G's id lines of the web tier (tasks a and b; `lines.id_lines`), as the common scorer reads them; every route on exactly the lines Ensembl REST can pose. A line asked to 115 of a route answering at 116 (REST, the followed service, Geneslator) is kept or left out once, by G's rule of equal truth at 116, for every route.
-- **The fold**: every unit belongs to an open or a sealed half: sealed when `int(sha256("idtrack-fold-2026-11-30:" + unit)[:8], 16) % 2 == 1`. The unit of an Ensembl gene id is the smallest gene id of its lineage (ids joined by a recorded link of the release-115 core); of any other string, the string. IDTrack's accuracy is computed and read on the open half only; the routes that use no answer of IDTrack are also given on both halves. Every bootstrap resamples lineages.
+- **Lines**: G's id lines of the web tier (tasks a and b; `lines.id_lines`), as the common scorer reads them; every route on exactly the lines Ensembl REST can pose. A line asked to the target release (`target.py`) of a route answering at REST's release (the release the service served when G's store was fetched, `common.REST_RELEASE`: REST, the followed service, Geneslator) is kept or left out once, by G's rule of equal truth at REST's release, for every route.
+- **The fold**: every unit belongs to an open or a sealed half: sealed when `int(sha256("idtrack-fold-2026-11-30:" + unit)[:8], 16) % 2 == 1`. The unit of an Ensembl gene id is the smallest gene id of its lineage (ids joined by a recorded link of the target release's core); of any other string, the string. IDTrack's accuracy is computed and read on the open half only; the routes that use no answer of IDTrack are also given on both halves. Every bootstrap resamples lineages.
 - **The converter's two rules** for picking an answer from its tree: every current id of the id's tree of successors (`converter_all`), and the best-scored branch (`converter_best`: at each session the successors with the highest mapping score, ties kept). Its rows as printed (`converter_rows`, one step) are shown beside them.
 - **The blocks** (`classes.py`): a line needs history when its value is read at a release before the one it is asked at, or when the value is not current in its own database (the strata of retired, discontinued, deleted, old or never-had versions, secondary accessions once primary); a line asked at an earlier release itself is counted apart; every other line needs no history.
 - **Tiers**: tier 2 is walked only where tier 1 (the gene-level walk) gives no successor; the strict step and the sessions are the gene-level walk's.
@@ -28,11 +28,11 @@ The truth of every line is family G's (the families' truth: Ensembl's record wal
 | route | what it is |
 | --- | --- |
 | `rest_one` | `POST archive/id` asked once (G's adapter on G's store): a current id itself, a retired one its `possible_replacement` ids |
-| `rest_followed` | the same records followed to the end (`follow`), at 116 |
-| `rest_followed_115` | the followed chains stopped at the first ids of Ensembl's GTF of 115 |
-| `converter_rows`, `converter_all`, `converter_best` | the ID History Converter: its rows and its tree read by the two rules, on the release-115 core's events |
-| `walk` | Ensembl's recorded events walked from the line's release to 115 (strict); also the release-aware baseline (the id read with its own release's gene table, joined by gene id, the record walked to the release asked) |
-| `recipe` | the id where Ensembl's GTF of 115 holds it, else its gene name at its release read as a name of 115 |
+| `rest_followed` | the same records followed to the end (`follow`), at REST's release |
+| `rest_followed_target` | the followed chains stopped at the first ids of Ensembl's GTF of the target release |
+| `converter_rows`, `converter_all`, `converter_best` | the ID History Converter: its rows and its tree read by the two rules, on the target release's core's events |
+| `walk` | Ensembl's recorded events walked from the line's release to the target release (strict); also the release-aware baseline (the id read with its own release's gene table, joined by gene id, the record walked to the release asked) |
+| `recipe` | the id where Ensembl's GTF of the target release holds it, else its gene name at its release read as a name of the target release |
 | `geneslator` | Geneslator's `mapIds(keytype = "ENSEMBL", column = "ENSEMBL", search.archives = TRUE, multiVals = "list")` on its database of the record 2026.11 |
 | `hca_rule` | a consortium validator's rule for retired ids (one successor per id among events scored above 0, followed to the reference) |
 | `idtrack_g` | IDTrack as G scored it (the tree `main`) |
@@ -41,7 +41,7 @@ The truth of every line is family G's (the families' truth: Ensembl's record wal
 
 ## The ID History Converter and the service
 
-The web converter runs Ensembl's `IDmapper.pl` (public-plugins, `tools_hive/conf/SiteDefs.pm`, `IDMAPPER_SCRIPT`), which prints the `stable_id_event` rows of the id asked; `archive/id` answers `possible_replacement` from `ArchiveStableIdAdaptor::fetch_successors_by_archive_id`, the same table's rows leaving the id's last database. The web tool cannot be asked by a program (its page answers a challenge of the site's firewall); `equivalence` runs the service's query on the stored dump of the release-116 core and compares it with every record the stores hold.
+The web converter runs Ensembl's `IDmapper.pl` (public-plugins, `tools_hive/conf/SiteDefs.pm`, `IDMAPPER_SCRIPT`), which prints the `stable_id_event` rows of the id asked; `archive/id` answers `possible_replacement` from `ArchiveStableIdAdaptor::fetch_successors_by_archive_id`, the same table's rows leaving the id's last database. The web tool cannot be asked by a program (its page answers a challenge of the site's firewall); `equivalence` runs the service's query on the stored dump of the core of REST's release and compares it with every record the stores hold.
 
 ## Running it
 
@@ -61,7 +61,7 @@ python -m idtrack_reproducibility.experiments.tools.repeat
 
 In `<experiments>/tools/` (the variable `IDTRACK_REPRO_EXPERIMENTS`, else `<data root>/experiments`):
 
-- `raw/ensembl_rest/116/<organism>/`: the followed chains' responses as G's client stores them (bodies under their sha256, `index.jsonl`, `headers.jsonl`, `passes.jsonl`; endpoint `archive/id@follow`), and the version calls in `raw/ensembl_rest/_versions/`; the folder joins G's store whole. `raw/geneslator/<record version>/`: the databases as fetched with `index.jsonl` (address, time, bytes, sha256, md5).
+- `raw/ensembl_rest/<REST's release>/<organism>/`: the followed chains' responses as G's client stores them (bodies under their sha256, `index.jsonl`, `headers.jsonl`, `passes.jsonl`; endpoint `archive/id@follow`), and the version calls in `raw/ensembl_rest/_versions/`; the folder joins G's store whole. `raw/geneslator/<record version>/`: the databases as fetched with `index.jsonl` (address, time, bytes, sha256, md5).
 - `runs/<route>/<organism>/outcomes.parquet`: every line's answer and verdict per route (rebuildable); `runs/idtrack_<version>_<route>/<organism>/answers/`: IDTrack's answers in the runner's schema.
 - `tables/`: `followed.tsv`, `followed_by_distance.tsv`, `followed_by_successor.tsv`, `followed_by_region.tsv`, `followed_by_tier.tsv`, `paired.tsv`, `readings.tsv`, `tiers.tsv`, `adds.tsv`, `requests.tsv`, `left_out.tsv`, `checks.json` (the service asked once equals G's published outcome on every line), `equivalence.tsv`, `blocks.tsv`, `blocks_idtrack.tsv`, `repeat_cost.tsv`.
 - `repeat/sample_v1.tsv` with its manifest (sha256 `5a2f9e788aa3b277ebfd42de6dd8e9522e955db875d5f31e7f92e575f8f7edc2`, 14,331 requests, seed 20261130).

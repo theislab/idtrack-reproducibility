@@ -22,6 +22,7 @@ from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures.panels import Route, Sources, framed, routes_panel
+from idtrack_reproducibility.target import TARGET
 
 __all__ = ["draw", "ends", "opening", "readings", "rebuilt", "score", "second_tier", "situations"]
 
@@ -117,9 +118,9 @@ def rebuilt(fig, src: Sources, top: float, bottom: float) -> None:
     ax = place(fig, 1.2, bottom + 0.27, style.WIDTH - 1.2 - 0.6, y - bottom - 0.36)
     ax.set_ylim(0, 1.15)
     ax.set_axis_off()
-    scale = D.ground(ax, 105, 115, y=0.0, organism=None, labels="all")
+    scale = D.ground(ax, TARGET - 10, TARGET, y=0.0, organism=None, labels="all")
     try:
-        steps = [r for r in src.table(STEPS) if 106 <= int(r["new_release"]) <= 115]
+        steps = [r for r in src.table(STEPS) if TARGET - 9 <= int(r["new_release"]) <= TARGET]
     except sources.Awaited as e:
         D.awaiting(ax, e.what, frame=False)
         return

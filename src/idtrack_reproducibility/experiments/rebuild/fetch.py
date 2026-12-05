@@ -3,16 +3,18 @@
 For each release the folder `release-<r>/gtf/<organism>/` is listed; the file taken is the one with the most genes
 Ensembl publishes for the release: `<Organism>.<assembly>.<r>.chr_patch_hapl_scaff.gtf.gz` where it exists (the
 chromosomes, unplaced scaffolds, patches and haplotypes), else `<Organism>.<assembly>.<r>.gtf.gz` (the primary
-assembly). The file is checked against the folder's `CHECKSUMS`. Release 116 is never fetched.
+assembly). The file is checked against the folder's `CHECKSUMS`. No release after the target release (`target.py`) is
+fetched.
 
-    python -m idtrack_reproducibility.experiments.rebuild.fetch --organism homo_sapiens --releases 75-115
+    python -m idtrack_reproducibility.experiments.rebuild.fetch --organism homo_sapiens --releases 75-<target>
 """
 import argparse
 import re
 
 from idtrack_reproducibility.experiments.rebuild import store as S
+from idtrack_reproducibility.target import TARGET
 
-LAST = 115  # the last release this experiment reads (release 116 is held out)
+LAST = TARGET  # the last release this experiment reads: the target release; no later release is read
 
 
 def releases(text):
@@ -54,7 +56,7 @@ def run(organism, rels):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--organism", required=True)
-    ap.add_argument("--releases", required=True, help="e.g. 75-115 or 90,91")
+    ap.add_argument("--releases", required=True, help="e.g. 75-100 or 90,91")
     a = ap.parse_args(argv)
     run(a.organism, releases(a.releases))
 

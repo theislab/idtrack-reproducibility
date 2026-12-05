@@ -9,8 +9,9 @@ the rule, published by an earlier run, is left: a rerun publishes only what is m
 changes goes into the revision set of the set that published it (`<set>r<k>`, the next free name; `revises` that set
 and its revisions), under its qid. Nothing else is touched.
 
-Usage: revise_rules.py <organism> [--dry-run [--lines-to <jsonl.gz>]]   (--lines-to: the revision lines a dry run would
-       publish, for reading them before they are published)
+Usage: revise_rules.py <organism> [--target R] [--dry-run [--lines-to <jsonl.gz>]]   (--lines-to: the revision lines a
+       dry run would publish, for reading them before they are published; --target: default the release of the first
+       published set, `lines.set_release`)
 """
 import argparse
 import collections
@@ -82,18 +83,19 @@ def base_of(name):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("organism")
-    ap.add_argument("--target", type=int, default=115)
+    ap.add_argument("--target", type=int, default=None)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--lines-to", default=None)
     a = ap.parse_args()
     org = a.organism
+    names = L.set_names("astar", org)
+    a.target = a.target or L.set_release("astar", org, names[0])
     G = GN.Gen(org, a.target)
     steps = G.tr.mito_steps()
     GN.log("ids of refused steps", sorted(steps))
     if not steps:
         GN.log("no step the rule refuses: no revision")
         return
-    names = L.set_names("astar", org)
     # the units (lineages) of the refused ids, then every published line of those units (the latest line of each qid)
     import pyarrow as pa
     import pyarrow.compute as pc

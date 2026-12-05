@@ -2,31 +2,33 @@
 
 Usage: gen_b2.py --organism <o> [--sets b4,b5,b6,b7] [--dry]
 
+T is the release B's lines are asked to and judged at (`truth_b.T`: the target release).
+
 Two truths (DESIGN principle 2): every line's `expect` is **Ensembl's** (the GTF's display names, BioMart's and the
 core xrefs' name sources and synonyms at the release, the history's walks: as B1 judges, `gen_b.GenB1`); the
-**authority's** gene (HGNC, MGI, VGNC, NCBI: the record's own Ensembl id, at 115) is the line's `authority` field,
+**authority's** gene (HGNC, MGI, VGNC, NCBI: the record's own Ensembl id, at T) is the line's `authority` field,
 never a judge: the report gives the share where IDTrack's answer is the authority's gene and the share where Ensembl
 and the authority differ (a limitation of Ensembl's data, not an answer of IDTrack).
 
 - **B4** (`b4_v1`): every previous symbol (HGNC `prev_symbol` and the withdrawn list's symbols merged into an approved
   one; MGI's withdrawn gene symbols with their current marker; VGNC `prev_symbol`), asked without a release
-  (`b4_prev_default`: rule `start_release`, read at 115: names before synonyms, rules `names_before_synonyms` and `name_before_synonym`; a string that is no exact
-  name or synonym of 115 is read at the latest release whose Ensembl records hold it, its genes walked to 115
+  (`b4_prev_default`: rule `start_release`, read at T: names before synonyms, rules `names_before_synonyms` and `name_before_synonym`; a string that is no exact
+  name or synonym of T is read at the latest release whose Ensembl records hold it, its genes walked to T
   (`Ctx.read_where_held`, where the records of every release are read; else `open` with `open_within` = the walks to
-  115 of every gene that ever carried it, so an answer outside every gene linked to it is wrong) and from the last release whose GTF has it as a display name
-  (`b4_prev_from`: B1's judge of that string at that release, to 115).
+  T of every gene that ever carried it, so an answer outside every gene linked to it is wrong) and from the last release whose GTF has it as a display name
+  (`b4_prev_from`: B1's judge of that string at that release, to T).
 - **B5** (`b5_v1`; `b5_v2`: the synonyms Ensembl's records of every cross-reference add at those releases,
   `name_src: core_synonyms`): every BioMart synonym of every BioMart release R, read at R, to R (`b5_syn_atR`: the harness's
-  `synonym_to_gene` rule: names before synonyms, rule `name_before_synonym`) and to 115 (`b5_syn_to115`: their walks); every
+  `synonym_to_gene` rule: names before synonyms, rule `name_before_synonym`) and to T (`b5_syn_to<T>`: their walks); every
   authority alias (HGNC `alias_symbol`, MGI synonyms of current gene markers, VGNC `alias_symbol`, NCBI `Synonyms`
   where gene_info is in the store) without a release (`b5_alias_<authority>`, judged as B4's default lines).
-- **B6** (`b6_v1`, with the revision set `b6_dec` for decisions not built yet): every display name of 115 in lower,
+- **B6** (`b6_v1`, with the revision set `b6_dec` for decisions not built yet): every display name of T in lower,
   upper and title case and with white space around it (`b6_case`, `b6_space`: exhaustive); a seeded sample of 20,000
   (name, form) pairs of separators changed, non-breaking space, zero-width space, byte-order mark, CR/LF and
   full-width letters (`b6_sep`, `b6_invisible`, `b6_fullwidth`). Truth: the original's genes (`set`) for what the docs
   of the reference trees promise (rule `spelling_steps`: case and the dash/underscore swap; white space trimmed); `safe` (the
   gene or nothing) for forms no built rule reads; a form that is itself an exact name or synonym of another gene at
-  115 is that string's question (left out); a form that equals another gene's string in another letter case is `open`
+  T is that string's question (left out); a form that equals another gene's string in another letter case is `open`
   within the original's genes and those. `b6_dec`: rule `unicode_normalised` (NFKC, zero-width and BOM removed: the gene) and,
   in mouse, rule `single_case_symbols` (a string of one letter case that is the MGI symbol of exactly one gene without case:
   that gene).
@@ -76,17 +78,17 @@ class Ctx:
         self.lower_T = lower
 
     def any_T(self, v):
-        """Genes that carry v at 115 as display name, in another name source or as a synonym (the harness's `broad`
+        """Genes that carry v at T as display name, in another name source or as a synonym (the harness's `broad`
         of a current name)."""
         return (set(self.disp_T.get(v, ())) | set(self.src_T.get(v, ())) | set(self.syn_T.get(v, ()))) & self.GT
 
     def exact_T(self, v):
-        """(name genes, synonym genes) of string v at 115, exactly as written."""
+        """(name genes, synonym genes) of string v at T, exactly as written."""
         names = (set(self.disp_T.get(v, ())) | set(self.src_T.get(v, ()))) & self.GT
         return names, set(self.syn_T.get(v, ())) & self.GT
 
     def default_line(self, qid, stratum, v, unit, authority=None, auth_db=None):
-        """A string asked without a release, read at 115 (rule `start_release`): names before synonyms (rules `names_before_synonyms` and `name_before_synonym`)."""
+        """A string asked without a release, read at T (rule `start_release`): names before synonyms (rules `names_before_synonyms` and `name_before_synonym`)."""
         nb, tr, GT = self.nb, self.nb.tr, self.GT
         disp = set(self.disp_T.get(v, ())) & GT
         names, syn = self.exact_T(v)
@@ -110,7 +112,7 @@ class Ctx:
                 if len(set(s.values())) > 1:
                     rec["support"] = s
             return rec
-        # no exact name or synonym of 115: read at the latest release where it is active, which the tables do not fix
+        # no exact name or synonym of T: read at the latest release where it is active, which the tables do not fix
         ever = set(nb.ever().get(v, ()))
         within = set()
         for R in nb.rels:
@@ -122,7 +124,7 @@ class Ctx:
         if not within:  # no table of any release holds the string, in any letter case: nothing is the answer
             rec.update(rule="set", expect=[], note="no Ensembl table of any release holds the string")
             return rec
-        rec.update(rule="set", expect=[], open="no exact name or synonym of release 115: read at the latest release where "
+        rec.update(rule="set", expect=[], open=f"no exact name or synonym of release {T}: read at the latest release where "
                    "it is active (rule `start_release`), which the truth's tables do not fix", open_within=tr.vset(within & GT, T))
         return rec
 
@@ -134,14 +136,14 @@ class Ctx:
                    for sub in ("core_xref", "core_display", "core_synonyms"))
 
     def read_where_held(self, lines):
-        """Rule `start_release` on the lines asked without a release whose string no name or synonym of 115 holds
+        """Rule `start_release` on the lines asked without a release whose string no name or synonym of T holds
         (`default_line`'s last branches), where Ensembl's records of every release are read
         (`records_of_every_release`): the string is read at the latest release whose records hold it (a label of any
         database of the core cross-references, the display name, or a synonym of any cross-reference;
         `make_queries.core_readings`), names before synonyms (rule `names_before_synonyms`), and its genes walked to
-        115 (the strict walk with living ids `expect`, the broad walk `broad`; one gene without a successor holds its
+        T (the strict walk with living ids `expect`, the broad walk `broad`; one gene without a successor holds its
         place, `locus`), as the corrected judge's `held_in_core` reads the strings its tables had not found. The
-        line names the release read (`read_at`). A string that a gene of 115 carries in another letter case (IDTrack's
+        line names the release read (`read_at`). A string that a gene of T carries in another letter case (IDTrack's
         spelling steps may read it there first), one that no record holds as written, and every such line without
         the records of every release, stays as `default_line` made it: open within every gene that ever carried the
         string (the release IDTrack reads it at cannot be fixed), or nothing where no table holds it. Lines are
@@ -168,7 +170,7 @@ class Ctx:
             ln.pop("open_within", None)
             ln.update(expect=Ev, broad=Bv if set(Bv) != set(Ev) else None, read_at=R,
                       rule="set_exact" if len(genes) > 1 and len(Ev) > 1 else "set",
-                      note=f"no exact name or synonym of release 115: read at {R}, the latest release whose records hold it "
+                      note=f"no exact name or synonym of release {T}: read at {R}, the latest release whose records hold it "
                            "(rule `start_release`)")
             if not E and len(genes) == 1:
                 loc = tr.locus(next(iter(genes)), R)
@@ -239,7 +241,7 @@ def b4(cx, dry):
                 out.append(ln)
         nb._walk.clear()
     log(cx.org, "B4 lines without a release read where Ensembl's records hold them", cx.read_where_held(out))
-    return publish(cx, "b4_v1", out, "B4 previous symbols of the authorities: without a release (read at 115) and from "
+    return publish(cx, "b4_v1", out, f"B4 previous symbols of the authorities: without a release (read at {T}) and from "
                    "the last release whose GTF displays them", dry)
 
 
@@ -269,7 +271,7 @@ def b5(cx, dry):
             B = (set(src.get(s, ())) | set(syn[s]) | set(disp.get(s, ()))) & nb.gset(R)
             cmpR = tr.cmp_for(R)
             vs = (lambda x, r=R, c=cmpR: tr.vset(x, r) if c == "versioned" else sorted(x))
-            rec = dict(qid=f"b5|syn|{s}|{R}|{R}", family=FAMILY, kind="b5_synonym", stratum="b5_syn_at115" if R == T else "b5_syn_atR",
+            rec = dict(qid=f"b5|syn|{s}|{R}|{R}", family=FAMILY, kind="b5_synonym", stratum=f"b5_syn_at{T}" if R == T else "b5_syn_atR",
                        unit=s, id=s, from_release=R, to_release=R, final_database=None, strategy="both", rule=GB.rule_of(len(E)),
                        cmp=cmpR, expect=vs(E), broad=vs(B) if B != E else None, locus=None,
                        name_src="biomart" if s in bm_syn else "core_synonyms")
@@ -285,7 +287,7 @@ def b5(cx, dry):
                 if not Es:
                     Bs |= cx.exact_T(s)[0] | cx.exact_T(s)[1]
                 Et, At = GB.apart_split(nb, Es, T)
-                ln = dict(qid=f"b5|syn|{s}|{R}|{T}", family=FAMILY, kind="b5_synonym_to_current", stratum="b5_syn_to115", unit=s,
+                ln = dict(qid=f"b5|syn|{s}|{R}|{T}", family=FAMILY, kind="b5_synonym_to_current", stratum=f"b5_syn_to{T}", unit=s,
                           id=s, from_release=R, to_release=T, final_database=None, strategy="both",
                           rule="set" if len(E) == 1 else GB.rule_of(len(Et)), cmp="versioned", expect=tr.vset(Et, T),
                           broad=tr.vset(Bs | At, T) if (Bs | At) != Et else None, locus=loc,
@@ -319,7 +321,7 @@ def b5(cx, dry):
         out.append(cx.default_line(f"b5|{who}|{a}|default|{T}", f"b5_alias_{who}", a, a, authority=ens, auth_db=who.upper()))
     log(org, "B5 authority aliases", len(per), "sources", sorted({w for w, _ in per}))
     log(org, "B5 lines without a release read where Ensembl's records hold them", cx.read_where_held(out))
-    return publish(cx, "b5_v1", out, "B5 BioMart synonyms of every BioMart release (to R, to 115) and the authorities' "
+    return publish(cx, "b5_v1", out, f"B5 BioMart synonyms of every BioMart release (to R, to {T}) and the authorities' "
                    "aliases without a release", dry)
 
 
@@ -341,7 +343,7 @@ def b6(cx, dry):
     def add(v, E, apart, form, how, stratum, rule_now, dec_rule=None):
         names, syn = cx.exact_T(form)
         if names:
-            return  # the form is itself a name of 115: its own question (B1, B5)
+            return  # the form is itself a name of T: its own question (B1, B5)
         Ev = tr.vset(E, T)
         rec = dict(qid=f"b6|{how}|{v}", family=FAMILY, kind="b6_form", stratum=stratum, unit=v, id=form, from_release=None,
                    to_release=T, final_database=None, strategy="both", cmp="versioned", broad=None, locus=None, note=f"{how} of {v}")
@@ -349,7 +351,7 @@ def b6(cx, dry):
             rec["apart"] = tr.vset(apart, T)
         if syn - E:  # an exact synonym of another gene: rule `names_before_synonyms` reads it before a case or separator match
             rec.update(rule="set_exact" if len(syn) > 1 else "set", expect=tr.vset(syn, T), broad=tr.vset(syn | E, T),
-                       note=rec["note"] + "; an exact synonym of another gene at 115 (rule `names_before_synonyms`)")
+                       note=rec["note"] + f"; an exact synonym of another gene at {T} (rule `names_before_synonyms`)")
         else:
             other = (set(cx.lower_T.get(form.lower(), ())) & GT) - E
             Bv = cx.any_T(v) | E | apart  # the original string's genes in every source: what it may name
@@ -409,7 +411,7 @@ def b6(cx, dry):
     for v, E, apart, how, form, st, rule, d in sorted(rng.sample(forms, min(20000, len(forms))), key=lambda x: (x[0], x[3])):
         add(v, E, apart, form, how, st, rule, d)
     have = L.set_names(FAMILY, org) if cx.skip_published else []  # a rerun of the generator after an interruption
-    m1 = None if "b6_v1" in have else publish(cx, "b6_v1", base, "B6 forms of every display name of 115: letter case and white space (all), separators, "
+    m1 = None if "b6_v1" in have else publish(cx, "b6_v1", base, f"B6 forms of every display name of {T}: letter case and white space (all), separators, "
                  "invisible characters and full-width letters (20,000 sampled); the docs of the reference trees", dry)
     m2 = publish(cx, "b6_dec", dec, "B6 under decisions not built (84; mouse 55, 80)", dry, revises=["b6_v1"]) if dec else None
     return m1, m2
@@ -443,8 +445,8 @@ def excel_forms(month, day):
 
 def b7(cx, dry):
     nb, tr, org, GT = cx.nb, cx.nb.tr, cx.org, cx.GT
-    # every string of a date-like symbol family, with the genes (at 115) that carry it or carried it
-    fam = collections.defaultdict(set)  # (month, day) -> genes at 115
+    # every string of a date-like symbol family, with the genes (at T) that carry it or carried it
+    fam = collections.defaultdict(set)  # (month, day) -> genes at T
     strings = collections.defaultdict(set)
     auth = []
     for r in (TB.hgnc(org) or []) + (TB.vgnc(org) or []):
@@ -473,7 +475,7 @@ def b7(cx, dry):
     def add(qid, stratum, form, genes, unit, note, decided=True, reading=frozenset()):
         names, syn = cx.exact_T(form)
         if names or syn:
-            return  # the form is a name or synonym of 115 in its own right
+            return  # the form is a name or synonym of T in its own right
         rec = dict(qid=qid, family=FAMILY, kind="b7_form", stratum=stratum, unit=unit, id=form, from_release=None, to_release=T,
                    final_database=None, strategy="both", rule="safe", cmp="versioned", expect=tr.vset(set(genes) | reading, T),
                    broad=None, locus=None, note=note)

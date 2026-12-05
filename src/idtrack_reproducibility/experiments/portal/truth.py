@@ -4,14 +4,14 @@
     python -m idtrack_reproducibility.experiments.portal.truth [--organisms homo_sapiens,mus_musculus]
 
 Reads `<derived>/lists.tsv` (the lists step), the store's GTFs of the pins, and the data root's truth (read only):
-the gene and transcript tables of every release's GTF and the history tables of the release-115 core database
+the gene and transcript tables of every release's GTF and the history tables of the target release's core database
 (`harness.make_queries.Truth`), HGNC's and MGI's files. Writes `<derived>/truth_<organism>.tsv`, one row per removed
 id of the organism (columns `COLUMNS`), and `<derived>/exons_<organism>_<release>.tsv.gz`, the merged exons of each
 gene of a stored GTF (family D's reading, `families.d.fetch_exons.models`), checked against the release's CHECKSUMS.
 
 - **The record**: the strict walk with living ids (an id that lives in the GTF on both sides of a session is kept) from
-  the old pin's release to the new pin's, and on to 115; the broad walk (every successor) beside it. The class follows
-  `classes.tsv` (kind `record`).
+  the old pin's release to the new pin's, and on to the target release (`target.py`); the broad walk (every successor)
+  beside it. The class follows `classes.tsv` (kind `record`).
 - **The place**: the old model (the removed id's merged exons in the old pin's GTF) against every gene of the new pin's
   GTF on the same sequence and strand, by shared exonic bases; `place_one` from half of the old model's bases.
 - **The portal's rule** (`two_file`): a gene of the new pin with the same set of transcript ids (versions removed) or
@@ -32,19 +32,19 @@ from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.portal import lists as L
 from idtrack_reproducibility.experiments.portal import store as P
 from idtrack_reproducibility.harness import harness_lib as H
+from idtrack_reproducibility.target import TARGET  # the walk reads the core database of the target release
 
 COLUMNS = [
     "migration", "organism", "feature_id", "renamed_to", "old_release", "new_release",
     "name", "biotype", "seqname", "start", "end", "strand", "exon_bases", "last_release", "in_old_gtf", "in_new_gtf",
     "region", "fold", "lineage_unit",
-    "record_class", "record_tier", "record_successors", "record_successors_115", "broad_successors", "record_ever",
+    "record_class", "record_tier", "record_successors", "record_successors_target", "broad_successors", "record_ever",
     "tx_successors", "tx_how", "successor_biotype",
     "place_class", "place_gene", "place_share", "place_genes", "place_gene_name", "place_gene_biotype",
     "symbol_exact",
     "two_file", "two_file_how", "two_file_any", "two_file_any_how",
     "committee", "committee_symbol", "committee_ensembl", "committee_ensembl_in_new_pin", "committee_note",
 ]
-TARGET = 115  # the walk reads the release-115 core database; nothing of a later release is read
 
 
 def bsd_sum(path):
@@ -248,7 +248,7 @@ def record_class(gid, walk_new, walk_ever, old_genes, new_genes, place_cls, tx_g
 
 
 class Lineages:
-    """Gene ids joined by Ensembl's recorded gene events (every session of the release-115 core database): the
+    """Gene ids joined by Ensembl's recorded gene events (every session of the target release's core database): the
     lineage's unit is its smallest gene id."""
 
     def __init__(self, events):
@@ -277,7 +277,7 @@ class Lineages:
 
 
 class SubGeneRecord:
-    """Ensembl's transcript- and translation-level events of the release-115 core database, walked across the
+    """Ensembl's transcript- and translation-level events of the target release's core database, walked across the
     sessions the gene walk crosses (`Truth.sessions_between`): an id with no event in a session stays; an id with
     events goes to its successors (and stays where the session maps it to itself)."""
 
@@ -392,7 +392,7 @@ def build(organism, store=None, rows=None):
                 in_old_gtf=int(gid in old_genes), in_new_gtf=int(gid in new_genes),
                 region=region, fold=FO.fold(unit), lineage_unit=unit, record_class=rc, record_tier=tier,
                 record_successors="|".join(sorted(walk_new - {gid})),
-                record_successors_115="|".join(sorted(strict.get(TARGET, set()))),
+                record_successors_target="|".join(sorted(strict.get(TARGET, set()))),
                 broad_successors="|".join(sorted(broad.get(b, set()) - {gid})),
                 record_ever="|".join(sorted(ever)),
                 tx_successors="|".join(sorted(txg)), tx_how="+".join(sorted(how)),

@@ -1,8 +1,8 @@
 """Where the experiment reads and writes.
 
 - The data root (read): the configuration's `truth/homo_sapiens/`: Ensembl's gene and transcript tables of every
-  release (`gtf/genes_<release>.tsv.gz`, `gtf/tx_<release>.tsv.gz`), Ensembl's history table of 115
-  (`core/homo_sapiens_core_115_38.stable_id_event.txt.gz`), HGNC's complete set and NCBI's gene_info.
+  release (`gtf/genes_<release>.tsv.gz`, `gtf/tx_<release>.tsv.gz`), Ensembl's history table of the target
+  release (`core/homo_sapiens_core_<target>_38.stable_id_event.txt.gz`), HGNC's complete set and NCBI's gene_info.
 - The store (written): `$IDTRACK_UC_LNCRNA_STORE`, else `<experiments>/uc_lncrna/` of the data root:
   `raw/` (every fetched or imported file as it came, `raw/index.jsonl`), `tables/` (what is read from the papers and
   the files, independent of IDTrack), `routes/` (the answers of the routes that are not IDTrack), `answers/<label>/`
@@ -12,9 +12,13 @@
 import os
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.target import TARGET
 
 ORGANISM = "homo_sapiens"
-SNAPSHOT = 115  # the release every answer is read at
+SNAPSHOT = TARGET  # the release every answer is read at: the target release (target.py)
+# the target release's transcript sequences in the store (raw/): Ensembl's cDNA and non-coding RNA files
+FASTAS = (f"ensembl/release-{SNAPSHOT}/Homo_sapiens.GRCh38.cdna.all.fa.gz",
+          f"ensembl/release-{SNAPSHOT}/Homo_sapiens.GRCh38.ncrna.fa.gz")
 
 
 def store(*parts):

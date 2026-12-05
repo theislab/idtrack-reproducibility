@@ -6,8 +6,8 @@ Usage:
 The studies are `fetch.choose()` over the stored list and tables (`tables/mutations/studies.tsv`). A unit is a
 distinct (study, symbol, NCBI gene id) of a study's mutation table with the start positions of its rows; positions on
 GRCh37 are lifted to GRCh38 by the chain of the data root's truth (a position in no block of the chain is dropped).
-The truth: the genes of Ensembl 115's primary assembly whose span holds at least `SHARE` of the unit's positions are
-its candidates (`near`); one candidate is the truth; of several, those whose exons hold at least `SHARE` of the
+The truth: the genes of the target release's primary assembly whose span holds at least `SHARE` of the unit's positions
+are its candidates (`near`); one candidate is the truth; of several, those whose exons hold at least `SHARE` of the
 positions; one of them is the truth; of several, the one of shortest span where that span is at most `SPAN_RATIO` of
 the next shortest; otherwise, and where no gene is a candidate, the unit is undecided.
 """
@@ -20,10 +20,10 @@ import pandas as pd
 
 from idtrack_reproducibility.experiments.crossmodal import common as C
 from idtrack_reproducibility.experiments.crossmodal.mutations import fetch as F
+from idtrack_reproducibility.target import TARGET
 
 TASK = "mutations"
 ORG = "homo_sapiens"
-TARGET = 115
 SHARE = 0.8
 SPAN_RATIO = 0.5
 BIN = 100_000
@@ -76,7 +76,7 @@ class Chain:
 
 
 class Genes:
-    """The genes of Ensembl 115's primary assembly by place: their spans in bins, and their merged exons."""
+    """The genes of the target release's primary assembly by place: their spans in bins, and their merged exons."""
 
     def __init__(self):
         g = C.ensembl_genes(ORG, TARGET)

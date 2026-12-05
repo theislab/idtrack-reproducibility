@@ -51,12 +51,12 @@ def test_lineage_unit_is_the_smallest_id_joined_by_events():
 
 
 def test_blocks():
-    assert K.block({"task": "a", "from_release": 80, "to_release": 115}) == "history"
-    assert K.block({"task": "b", "from_release": 115, "to_release": 115}) == "no_history"
+    assert K.block({"task": "a", "from_release": 80, "to_release": K.TARGET}) == "history"
+    assert K.block({"task": "b", "from_release": K.TARGET, "to_release": K.TARGET}) == "no_history"
     assert K.block({"task": "c", "from_release": 90, "to_release": 90}) == "at_earlier_release"
     assert K.block({"task": "e", "source_stratum": "c3_secondary_held"}) == "history"
     assert K.block({"task": "e", "source_stratum": "c3_secondary"}) == "no_history"
-    assert K.kind({"task": "c", "from_release": 90, "to_release": 115}) == "name_earlier"
+    assert K.kind({"task": "c", "from_release": 90, "to_release": K.TARGET}) == "name_earlier"
 
 
 def test_documented_uses_are_read():

@@ -4,8 +4,8 @@ store (no graph, no IDTrack): the instrument of the overlap dating.
     python -m idtrack_reproducibility.experiments.vocabularies.profiles --truth <truth dir> --data <data root> \
         --organism homo_sapiens
 
-Reads `<truth>/<organism>/gtf/genes_<r>.tsv.gz` and `tx_<r>.tsv.gz` for the releases of `design.toml` (release 116 is
-never read) and writes `<data>/experiments/vocabularies/derived/presence/<organism>/`:
+Reads `<truth>/<organism>/gtf/genes_<r>.tsv.gz` and `tx_<r>.tsv.gz` for the releases of `design.toml` (from the first
+to the target release) and writes `<data>/experiments/vocabularies/derived/presence/<organism>/`:
 
 - `genes.tsv.gz`: gene_id, the releases where it is listed (`mask`, a hexadecimal bit mask, bit i = release first+i),
   where it is on a chromosome, a scaffold or an alternative sequence (`chrom`, `scaffold`, `alt`), its first and last

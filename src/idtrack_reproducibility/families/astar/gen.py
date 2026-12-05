@@ -1,6 +1,6 @@
 """A*: the query set of the hardest lineages of one organism (docs/methods.md, A*), published once, never rewritten.
 
-Usage: gen.py <organism> --set <name> [--target 115] [--ids <file>] [--limit-ids N] [--dry-run]
+Usage: gen.py <organism> --set <name> [--target R] [--ids <file>] [--limit-ids N] [--dry-run]
 
 For every selected id (`selection/<organism>.tsv.gz`, ids present in a GTF of the window; or the ids of `--ids`):
 - `astar_from`: the stable id, from every release R where it exists to every release t of the window (forward,
@@ -40,6 +40,7 @@ from idtrack_reproducibility.families import lines as L
 from idtrack_reproducibility.families.astar import truth as TA
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.harness import make_queries as M
+from idtrack_reproducibility.target import TARGET
 
 FAMILY = "astar"
 DATA = os.path.join(C.BENCH, FAMILY)
@@ -263,7 +264,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("organism")
     ap.add_argument("--set", required=True)
-    ap.add_argument("--target", type=int, default=115)
+    ap.add_argument("--target", type=int, default=TARGET)
     ap.add_argument("--ids", default=None)
     ap.add_argument("--selection", default=None, help="selection file name (default: the organism)")
     ap.add_argument("--limit-ids", type=int, default=None)

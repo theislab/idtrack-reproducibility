@@ -166,6 +166,23 @@ def iter_set(path, shard=None):
                 yield rec
 
 
+def set_release(family, organism, name):
+    """The release a published set judges at: the newest `to_release` of its lines (a reviser of a set makes its
+    lines again at this release, the set's own, whatever the target release is now). A manifest that states its
+    `target` (the harness's) gives it."""
+    man = os.path.join(query_dir(family, organism), f"{name}.manifest.json")
+    if os.path.exists(man) and json.load(open(man)).get("target"):
+        return int(json.load(open(man))["target"])
+    path = _set_file(query_dir(family, organism), name)
+    if path is None:
+        raise SystemExit(f"no published set {name} of family {family} for {organism}")
+    if path.endswith(".parquet"):
+        import pyarrow.compute as pc
+        import pyarrow.parquet as pq
+        return int(pc.max(pq.read_table(path, columns=["to_release"]).column("to_release")).as_py())
+    return max(int(q["to_release"]) for q in iter_set(path) if type(q.get("to_release")) is int)
+
+
 # ---------------- panels (panel.py): published selections of qids ----------------
 
 def panel_dir(family, organism):

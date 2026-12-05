@@ -1,9 +1,9 @@
 """The negative controls: where one release's table is complete, IDTrack must answer what the table answers.
 
-The control's truth is Ensembl's own table of the last release (BioMart, release 115, in the truth folder): every
-identifier of a database studied that the table pairs with a gene, and its genes. IDTrack reads each at that release
-(``from_release=115``, ``from_database`` the database's name there; ``answers --controls``) and its best genes are
-compared with the table's:
+The control's truth is Ensembl's own table of the last release (BioMart, the target release, in the truth folder):
+every identifier of a database studied that the table pairs with a gene, and its genes. IDTrack reads each at that
+release (``from_release`` the target, ``from_database`` the database's name there; ``answers --controls``) and its best
+genes are compared with the table's:
 
 - ``identical``: the same genes;
 - ``table_genes_on_alternative_loci``: IDTrack's genes are the table's genes of the primary assembly and the others

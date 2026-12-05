@@ -34,9 +34,9 @@ import pandas as pd
 
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments import fold as FOLD
+from idtrack_reproducibility.target import TARGET
 
 NAME = "crossmodal"
-TARGET = 115
 HERE = os.path.dirname(os.path.abspath(__file__))
 UNIT_COLUMNS = ("task", "table", "row", "unit", "fold", "cluster", "organism", "target_release", "id", "id_db",
                 "id_kind", "id_status", "name", "truth", "truth_status", "truth_by", "near")

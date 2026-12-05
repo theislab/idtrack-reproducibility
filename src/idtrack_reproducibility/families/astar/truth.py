@@ -2,8 +2,8 @@
 hardest lineages need, and a second, independent reading from Ensembl REST `archive/id`.
 
 Nothing here reads IDTrack. Sources: the truth store (`accuracy/truth/<organism>/`): GTFs of every release, the
-release-115 core history tables, the core gene tables fetched by `fetch_core_genes.py`, REST records fetched by
-`fetch_rest.py`.
+core history tables of the target release, the core gene tables fetched by `fetch_core_genes.py`, REST records
+fetched by `fetch_rest.py`.
 
 Sessions are crossed where their effect appears (`make_queries.Truth.effective_release`; corrected in the harness
 on 2026-11-18 after this family found rhesus 50 -> 52 and 52 -> 58 placed at their old release). One addition over

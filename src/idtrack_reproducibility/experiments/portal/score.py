@@ -42,7 +42,7 @@ NAMED_RULES = {
 TABLE_COLUMNS = [
     "migration", "organism", "feature_id", "fold", "lineage_unit", "region", "name", "biotype", "biotype_group",
     "old_release", "new_release", "last_release", "portal_action", "renamed_to", "record_class", "record_tier",
-    "record_successors", "record_successors_115", "tx_successors", "tx_how", "successor_biotype",
+    "record_successors", "record_successors_target", "tx_successors", "tx_how", "successor_biotype",
     "place_class", "place_gene", "place_gene_name", "place_gene_biotype", "place_share", "place_genes",
 ] + [f"{p}_{k}" for p in POLICIES for k in ("answer", "judge")] + [
     "idtrack_recorded_status", "idtrack_inferred_status", "idtrack_inferred_bridges",

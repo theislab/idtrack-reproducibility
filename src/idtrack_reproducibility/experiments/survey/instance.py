@@ -26,6 +26,7 @@ from idtrack_reproducibility.experiments.survey import census as CE
 from idtrack_reproducibility.experiments.survey import frame as F
 from idtrack_reproducibility.experiments.survey import reader as R
 from idtrack_reproducibility.experiments.survey import store as S
+from idtrack_reproducibility.target import TARGET
 
 TOP = 50
 
@@ -287,7 +288,7 @@ def overlap_of(side, organism):
 
 def names_only(side, graph, FO, rows_top):
     """IDTrack on the names alone of each list (no ids, no release): the list dated by IDTrack (`words.date` on the
-    distinct names), read at the band's first release, then `convert_many` to 115 (database `base_ensembl_gene`,
+    distinct names), read at the band's first release, then `convert_many` to the target release (database `base_ensembl_gene`,
     inferred links allowed)."""
     from idtrack import API
     from idtrack_reproducibility import words as W
@@ -301,7 +302,7 @@ def names_only(side, graph, FO, rows_top):
             raise SystemExit("instance: no name of a list counts at any release")
         # one release of the band: its first
         rel = int(sorted(si["band"])[0])
-        res = api.convert_many(names, from_release=rel, to_release=115,
+        res = api.convert_many(names, from_release=rel, to_release=TARGET,
                                **W.arguments(dict(final_database="base_ensembl_gene"), of))
         by = {}
         for q, r in zip(names, res):

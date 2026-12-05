@@ -4,7 +4,7 @@ target release (docs/experiments/record.md, "IDTrack's answers"). The only step 
 Usage: python -m idtrack_reproducibility.experiments.record.answers --organism <o> --graph <graph.npz> --label <label>
            [--pairs <R:T,...|grid>] [--mode bridges|recorded|both] [--shard i/n] [--force]
 
-`grid`: every source release to the target release 115, both modes, and every source release before each release of
+`grid`: every source release to the target release (`target.py`), both modes, and every source release before each release of
 `JOIN_TARGETS` to it, with inferred links (`bridges`). The ids are the GTF's (region primary) without version, read at
 their release (`from_release=R`), as a list of a release is written. `recorded` is inferred links off (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0: recorded
 links only); `bridges` the default (inferred links allowed).
@@ -24,7 +24,7 @@ from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.record import history as HI
 from idtrack_reproducibility.harness import harness_lib as H
 
-JOIN_TARGETS = (75, 84, 93, 98, 110, 115)
+JOIN_TARGETS = (75, 84, 93, 98, 110, HI.TARGET)
 COLS = ["query", "status", "read_at", "fallback", "best", "tie", "bridges"]
 
 

@@ -29,11 +29,12 @@ from pathlib import Path
 from typing import Any
 
 from idtrack_reproducibility import words as W
+from idtrack_reproducibility.target import TARGET
 
 __all__ = ["COLLECTORS", "FIG1", "FIG2", "FIG4", "SHELF", "collect", "file", "load", "write"]
 
-SHELF = (74, 115)
-"""The releases the cases of Figure 1 are read at (the shelf)."""
+SHELF = (74, TARGET)
+"""The releases the cases of Figure 1 are read at (the shelf): the oldest shown, and the target release."""
 FIG1 = {
     "series": "GSE139249", "gene": "ENSG00000204628", "before": 2, "after": 5,
     "groups": (
@@ -56,15 +57,15 @@ whose last attachment was at one of these releases, the one attached at the most
 whose sequence agrees best with a translation of its gene, then the first by its accession)."""
 FOLD = "experiments/record/{organism}/fates_ids.tsv.gz"
 """Where the fold of a gene id is read: the per-id table of the experiment `record` (its unit is the lineage)."""
-FIG2 = {"library": "pbmc_1k_v3", "alignment": "genome_sjunion", "rule": "exon50", "a": 93, "b": 115,
+FIG2 = {"library": "pbmc_1k_v3", "alignment": "genome_sjunion", "rule": "exon50", "a": 93, "b": TARGET,
         "assembly": "GRCh38",
         "genes": (("renamed", "ENSG00000104964"), ("new_id", "ENSG00000148362"), ("id_kept", "ENSG00000181126"))}
 """Figure 2's loci: the library and the two releases of the recount, and one detected gene of the open half for each
 of three things that happen to a gene between two releases (chosen for gene models short enough to draw)."""
 LOCI = FIG2
 ROUTES = ("exact_id", "exact_symbol", "idtrack", "overlap")
-FIG4 = {"gene": "ENSG00000112096", "a": 93, "b": 115}
-"""Figure 4's worked example: one gene id of release a, asked at release b."""
+FIG4 = {"gene": "ENSG00000112096", "a": 93, "b": TARGET}
+"""Figure 4's worked example: one gene id of release a, asked at release b (the target release)."""
 STATEMENTS = FIG4
 NAME_DATABASES = ("HGNC Symbol", "Clone_based_ensembl_gene", "Clone_based_vega_gene", "Vega gene")
 """The databases a gene's display name is read from, in this order."""

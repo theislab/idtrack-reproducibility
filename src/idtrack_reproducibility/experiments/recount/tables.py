@@ -13,7 +13,7 @@
   route's verdict; `kept_id_moved_sealed.tsv`: the sealed half's genes with the molecules' evidence alone, written for
   the judgement of a later engine and never read into the report;
 - `named.tsv`: by one rule, the genes behind each route's largest shortfall from the ceiling (molecules the ceiling
-  places right and the route does not), the three most counted per library, pair against 115 and route;
+  places right and the route does not), the three most counted per library, pair against the target and route;
 - `par.tsv`: the pseudoautosomal genes' rows of the scores;
 - `vendor.tsv`, `costs.tsv`: the checks against the vendor's files and the costs, per library;
 - `report.md`: the same, as one page (the sealed half's table left out).

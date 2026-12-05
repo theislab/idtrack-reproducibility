@@ -34,6 +34,7 @@ from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import panels as P
 from idtrack_reproducibility.paper.figures.panels import Sources, median_interval, wilson
+from idtrack_reproducibility.target import TARGET
 
 __all__ = ["band", "census", "dates", "draw", "illustration", "instance", "joined", "overview", "stated"]
 
@@ -41,7 +42,7 @@ HEIGHT = 6.45
 LEFT = style.MARGIN
 AX0, AX1 = 2.05, 4.98
 """The shelf's column of the sheet (inches): panels d, e and f draw on it."""
-FIRST, LAST = 74, 115
+FIRST, LAST = 74, TARGET
 """The releases the shared axis shows."""
 RECORDS = "results/experiments/survey/records/"
 JOINED = numbers.VOCABULARIES + "table.tsv"

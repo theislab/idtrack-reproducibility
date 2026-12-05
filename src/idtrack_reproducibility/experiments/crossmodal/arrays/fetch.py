@@ -14,10 +14,11 @@ column `SEQUENCE` of DNA in GEO's own platform table; and whose sequences are ke
 
 **Files.** The platform lists and the PACKAGES file; per chosen platform GEO's annotation file (`<GPL>.annot.gz`:
 the gene symbol and NCBI gene id of every probe set, of the file's date) and the probe sequences (the probe package's
-source tarball, or GEO's platform table); Ensembl 115's cDNA and ncRNA FASTA files of each organism with their
-CHECKSUMS (checked). The probes of every platform the rule reads are written to
-`tables/arrays/probes_<GPL>.tsv.gz`. Files fetched before by the trials of this task are taken in with their address,
-time and sha256 (`IMPORTED`; the trials' folder is `$IDTRACK_CROSSMODAL_TRIALS`, else the address is fetched).
+source tarball, or GEO's platform table); the target release's cDNA and ncRNA FASTA files of each organism with
+their CHECKSUMS (checked; `raw/arrays/ensembl/release-<target>/<organism>/`). The probes of every platform the rule
+reads are written to `tables/arrays/probes_<GPL>.tsv.gz`. Files fetched before by the trials of this task are taken in
+with their address, time and sha256 (`IMPORTED`; the trials' folder is `$IDTRACK_CROSSMODAL_TRIALS`, else the address
+is fetched).
 """
 import argparse
 import glob
@@ -33,6 +34,7 @@ import pandas as pd
 
 from idtrack_reproducibility.experiments.crossmodal import common as C
 from idtrack_reproducibility.experiments.crossmodal import store as S
+from idtrack_reproducibility.target import TARGET
 
 TASK = "arrays"
 ORGANISMS = {"homo_sapiens": "Homo sapiens", "mus_musculus": "Mus musculus"}
@@ -43,25 +45,11 @@ NOT_EXPRESSION = re.compile(r"methyl|mirna|microrna|\bmir\b|snp|genotyp|cgh|copy
                             re.IGNORECASE)
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
 BIOC = "https://bioconductor.org/packages/release/data/annotation/src/contrib"
-ENSEMBL = "https://ftp.ensembl.org/pub/release-115/fasta"
+ENSEMBL = f"https://ftp.ensembl.org/pub/release-{TARGET}/fasta"
 FASTA = {"homo_sapiens": ("Homo_sapiens.GRCh38.cdna.all.fa.gz", "Homo_sapiens.GRCh38.ncrna.fa.gz"),
          "mus_musculus": ("Mus_musculus.GRCm39.cdna.all.fa.gz", "Mus_musculus.GRCm39.ncrna.fa.gz")}
 # (task, path in the store, address, sha256, file in the trials' folder): fetched by the trials, taken in as they are
 IMPORTED = [
-    ("arrays", "ensembl/homo_sapiens/Homo_sapiens.GRCh38.cdna.all.fa.gz",
-     f"{ENSEMBL}/homo_sapiens/cdna/Homo_sapiens.GRCh38.cdna.all.fa.gz",
-     "93af088ed22a46daa9645fc6292fb120c1e4ffe791d24abbcbd35062666c03f1",
-     "functional_cancer/fetched/ensembl115_Homo_sapiens.GRCh38.cdna.all.fa.gz"),
-    ("arrays", "ensembl/homo_sapiens/cdna_CHECKSUMS", f"{ENSEMBL}/homo_sapiens/cdna/CHECKSUMS",
-     "6565ae8d50a81641f2442e3867b63fde830a17671a1db84cfbcb7aca011f7aea",
-     "functional_cancer/fetched/ensembl115_cdna_CHECKSUMS"),
-    ("arrays", "ensembl/homo_sapiens/Homo_sapiens.GRCh38.ncrna.fa.gz",
-     f"{ENSEMBL}/homo_sapiens/ncrna/Homo_sapiens.GRCh38.ncrna.fa.gz",
-     "7825db09257902df82172928537c1da16cfe79edcca56425556f74f1507437a0",
-     "functional_cancer/fetched/ensembl115_Homo_sapiens.GRCh38.ncrna.fa.gz"),
-    ("arrays", "ensembl/homo_sapiens/ncrna_CHECKSUMS", f"{ENSEMBL}/homo_sapiens/ncrna/CHECKSUMS",
-     "d907832c1bd12ecdeb3ba738103f3c1e2b4defc3d6c22fef8939535d6d86316c",
-     "functional_cancer/fetched/ensembl115_ncrna_CHECKSUMS"),
     ("arrays", "bioconductor/hgu133plus2probe_2.18.0.tar.gz", f"{BIOC}/hgu133plus2probe_2.18.0.tar.gz",
      "ac69f81034177b08b14d192ed1bc214968bc7f318c5047db06b1a71d4d37aff5",
      "functional_cancer/fetched/hgu133plus2probe_2.18.0.tar.gz"),
@@ -287,12 +275,13 @@ def check_checksums(fasta, checksums):
 def fetch_transcripts(organism):
     for fn in FASTA[organism]:
         kind = "cdna" if ".cdna." in fn else "ncrna"
-        S.fetch(TASK, f"{ENSEMBL}/{organism}/{kind}/{fn}", f"ensembl/{organism}/{fn}")
-        S.fetch(TASK, f"{ENSEMBL}/{organism}/{kind}/CHECKSUMS", f"ensembl/{organism}/{kind}_CHECKSUMS")
+        S.fetch(TASK, f"{ENSEMBL}/{organism}/{kind}/{fn}", f"ensembl/release-{TARGET}/{organism}/{fn}")
+        S.fetch(TASK, f"{ENSEMBL}/{organism}/{kind}/CHECKSUMS",
+                f"ensembl/release-{TARGET}/{organism}/{kind}_CHECKSUMS")
 
 
 def transcripts_files(organism):
-    return [C.raw(TASK, "ensembl", organism, fn) for fn in FASTA[organism]]
+    return [C.raw(TASK, "ensembl", f"release-{TARGET}", organism, fn) for fn in FASTA[organism]]
 
 
 def main(argv=None):
@@ -313,8 +302,8 @@ def main(argv=None):
         fetch_transcripts(organism)
         for fn in FASTA[organism]:
             kind = "cdna" if ".cdna." in fn else "ncrna"
-            check_checksums(C.raw(TASK, "ensembl", organism, fn), C.raw(TASK, "ensembl", organism,
-                                                                        f"{kind}_CHECKSUMS"))
+            check_checksums(C.raw(TASK, "ensembl", f"release-{TARGET}", organism, fn),
+                            C.raw(TASK, "ensembl", f"release-{TARGET}", organism, f"{kind}_CHECKSUMS"))
         chosen, skipped = choose(organism, fetch=True, rscript=rscript)
         for c in chosen:
             print(organism, c["gpl"], c["samples"], c["sequences"], c["package"], c["keyed"], c["title"])

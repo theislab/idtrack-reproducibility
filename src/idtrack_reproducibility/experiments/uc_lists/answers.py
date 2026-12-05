@@ -4,9 +4,9 @@
         --label <IDTrack's version> [--only <content> ...] [--force]
 
 Run in IDTrack's own environment with the package on the path and a released graph (about 2.5 GB in memory). Three
-routes, each a call of `API.convert_many` to release 115 and `final_database="base_ensembl_gene"`:
+routes, each a call of `API.convert_many` to the target release and `final_database="base_ensembl_gene"`:
 
-- `idtrack_undated`: no `from_release` (IDTrack reads a name at 115 where it is one there, else at its latest
+- `idtrack_undated`: no `from_release` (IDTrack reads a name at the target where it is one there, else at its latest
   release);
 - `idtrack_selfdated`: `from_release` where IDTrack dates the deposit's distinct tokens itself (`words.date`:
   `API.date_list`'s range, read at every release of it, a tie where they differ; the first release of the band of
@@ -27,6 +27,7 @@ import os
 
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.uc_lists import design as D
+from idtrack_reproducibility.target import TARGET
 
 
 def dating_row(api, content, organism, tokens):
@@ -72,7 +73,7 @@ def run(organism, graph, label, only=None, force=False):
                 continue
             for bridges, suffix in ((True, ""), (False, "_recorded")):
                 of = W.interface_of(api)
-                res = api.convert_many(distinct, from_release=fr, to_release=115,
+                res = api.convert_many(distinct, from_release=fr, to_release=TARGET,
                                        **W.arguments(dict(final_database="base_ensembl_gene", inference=bridges), of))
                 by = {}
                 for q, r in zip(distinct, res):

@@ -9,9 +9,9 @@ Usage:
   releases to read them at: every release of any list's band, every release that is any list's best, and `none`
   (read as IDTrack reads a string without a release: at the snapshot release, or the latest at which it is active):
   `<records>/census/conversions/<label>/<organism>/plan.json`.
-- `run`: each string converted from each planned release to the graph's snapshot release (115), as
-  `API.convert_many(strings, from_release=r, to_release=115)`; the answer of a string is its best targets (sorted, `|`
-  between them) and its status: `<release>.json.gz` ({string: answer}), one file per release, written whole (a
+- `run`: each string converted from each planned release to the target release (`target.py`), as
+  `API.convert_many(strings, from_release=r, to_release=TARGET)`; the answer of a string is its best targets (sorted,
+  `|` between them) and its status: `<release>.json.gz` ({string: answer}), one file per release, written whole (a
   release whose file exists is done, so a run that stops goes on).
 
 The analysis reads these tables: the share of a list's identifiers whose answer differs between the releases of its
@@ -26,6 +26,7 @@ import sys
 import time
 
 from idtrack_reproducibility.experiments.survey import store as S
+from idtrack_reproducibility.target import TARGET
 
 KINDS = ("ids", "symbols")
 CHUNK = 20000
@@ -60,7 +61,7 @@ def plan(label, datings, contents):
         with gzip.open(os.path.join(f, "strings.json.gz.tmp"), "wt") as fh:
             json.dump(sorted(strings), fh)
         os.replace(os.path.join(f, "strings.json.gz.tmp"), os.path.join(f, "strings.json.gz"))
-        rel = sorted(r for r in releases if r <= 115) + ["none"]
+        rel = sorted(r for r in releases if r <= TARGET) + ["none"]
         with open(os.path.join(f, "plan.json"), "w") as fh:
             json.dump(dict(organism=org, strings=len(strings), releases=rel), fh)
         out[org] = (len(strings), rel)
@@ -95,7 +96,7 @@ def run(label, organism, graph, shard=None):
         table = {}
         for j in range(0, len(strings), CHUNK):  # in chunks: the results of a chunk are dropped once keyed
             part = strings[j:j + CHUNK]
-            res = api.convert_many(part, from_release=None if rel == "none" else int(rel), to_release=115)
+            res = api.convert_many(part, from_release=None if rel == "none" else int(rel), to_release=TARGET)
             table.update((s, answer_key(r)) for s, r in zip(part, res))
         with gzip.open(out + f".{os.getpid()}.tmp", "wt") as fh:
             json.dump(table, fh)

@@ -15,7 +15,7 @@ Usage (any Python 3.10+, standard library only):
                                   (five taxa)                                              [ftp.ebi.ac.uk]
   fetch_c.py mirbase              miRBase CURRENT hairpin.fa, mature.fa, miRNA.diff, genomes/<code>.gff3;
                                   the previous release's miRNA.dat and aliases where they answer   [mirbase.org]
-  fetch_c.py ensembl [--releases 87-116] [--kinds tsv,xref] [--organisms ...]
+  fetch_c.py ensembl [--releases 87-<target>] [--kinds tsv,xref] [--organisms ...]
                                   Ensembl FTP `tsv/` entrez, refseq, uniprot files as published; and a compact
                                   extract of the core database's xrefs (xref, object_xref, external_db, gene,
                                   transcript, translation dumps read, not kept): `core_xref/<release>.tsv.gz`
@@ -37,6 +37,7 @@ import urllib.request
 import zlib
 
 from idtrack_reproducibility import config as _CFG
+from idtrack_reproducibility.target import TARGET
 TRUTH = _CFG.get().truth
 TAXA = {"homo_sapiens": "9606", "mus_musculus": "10090", "sus_scrofa": "9823", "macaca_mulatta": "9544",
         "macaca_fascicularis": "9541"}
@@ -482,7 +483,7 @@ def main():
     global ARGS
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", choices=["ncbi", "ebi", "mirbase", "ensembl"])
-    ap.add_argument("--releases", default="87-116")
+    ap.add_argument("--releases", default=f"87-{TARGET}")
     ap.add_argument("--kinds", default="tsv,xref")
     ap.add_argument("--organisms", default=",".join(TAXA))
     ap.add_argument("--retry", action="store_true", help="try again URLs noted as unavailable")

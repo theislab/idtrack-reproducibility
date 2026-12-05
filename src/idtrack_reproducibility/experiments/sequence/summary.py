@@ -18,7 +18,7 @@ lineages; per identifier first, per link beside it.
 - `item4_check_single_high.tsv`: a single recorded successor at a score of 0.99 or more across a change of
   assembly, judged by sequence (`single_high`).
 - `item4_c_chain.tsv`: item (c) where place is independent of the instrument: across a change of assembly that a
-  chain file joins to release 115 (`record_ends_chain`).
+  chain file joins to the target release (`record_ends_chain`).
 - `item4_check_single_high_parts.tsv`: those ids taken apart: what the sequence says of the old gene, the verdict,
   the pair of assemblies, biotypes, where the successor lies, names, the place instrument (`single_high_parts`).
 - `item4_counts.tsv`: one line per organism: the retired ids by the tier of the record, those where it ends with one
@@ -324,7 +324,7 @@ def single_high_parts(org, label):
 
 
 def _gene_bases(org):
-    """{gene of release 115: its merged exon bases} of the place instrument's gene models."""
+    """{gene of the target release: its merged exon bases} of the place instrument's gene models."""
     import gzip
 
     from idtrack_reproducibility.experiments.sequence import place as PL
@@ -348,8 +348,8 @@ KINDS = ("identical_transcript", "within_larger_gene", "like_extent")
 
 
 def kind_of(gene, identical, held, gene_bases, min_share):
-    """What the old model was, for an id with no recorded successor whose sequence names one gene of 115 (`gene`),
-    the first that applies: `identical_transcript` (that gene holds a transcript of identical sequence),
+    """What the old model was, for an id with no recorded successor whose sequence names one gene of the target release
+    (`gene`), the first that applies: `identical_transcript` (that gene holds a transcript of identical sequence),
     `within_larger_gene` (the old gene's aligned bases it holds cover less than `min_share` of its own exon bases: the
     old model lies within a larger gene), `like_extent` (they cover at least that share: a model of about the gene's
     extent, with no identical transcript)."""
@@ -409,12 +409,12 @@ def record_end_kinds(org, label):
 
 def precision(org, label):
     """Trust said as precision, where the record ends in both tiers (`item4_c_precision.tsv`; primary assembly, the
-    open half for IDTrack). On the ids whose sequence names exactly one gene of 115: of IDTrack's answers by an
-    inferred link, the share that is exactly that gene (`exact`), that gene among others (`includes`), a gene holding
-    part of its sequence (`part`), a gene holding an equal copy of a multi-copy gene (`copy`), another gene
+    open half for IDTrack). On the ids whose sequence names exactly one gene of the target release: of IDTrack's answers
+    by an inferred link, the share that is exactly that gene (`exact`), that gene among others (`includes`), a gene
+    holding part of its sequence (`part`), a gene holding an equal copy of a multi-copy gene (`copy`), another gene
     (`other_gene`); the same of the rule on gene models' answers (both halves and the open half). On the ids whose
-    sequence finds no gene at 115: the share for which IDTrack gives no answer (`idtrack_silent`), and the rule on
-    gene models (`place_silent`, both halves and open)."""
+    sequence finds no gene at the target release: the share for which IDTrack gives no answer (`idtrack_silent`), and
+    the rule on gene models (`place_silent`, both halves and open)."""
     rows = [_ints(r) for r in _read(org, label, "answers.tsv") if r["region"] == "primary" and r["record"] == "none"]
 
     def kind(r, route):
@@ -459,11 +459,11 @@ def precision(org, label):
 
 def counts(org, label):
     """One line per organism (`item4_counts.tsv`): the retired gene ids over every region and on the primary
-    assembly, and on the primary assembly: those for which Ensembl's gene-level record names a successor at 115
+    assembly, and on the primary assembly: those for which Ensembl's gene-level record names a successor at the target
     (`record_gene`), those for which only the transcript- and translation-level record does
     (`record_second_tier_only`), those with no recorded successor in either tier (`record_none`) and of these the ids
-    whose sequence names exactly one gene of 115 (`record_none_one_gene`); both halves, then the open half with the
-    ids IDTrack reads to exactly that gene by an inferred link (`idtrack_inferred_exact_open`) or to it among others
+    whose sequence names exactly one gene of the target (`record_none_one_gene`); both halves, then the open half with
+    the ids IDTrack reads to exactly that gene by an inferred link (`idtrack_inferred_exact_open`) or to it among others
     (`idtrack_inferred_includes_open`)."""
     every = _read(org, label, "answers.tsv")
     rows = [r for r in every if r["region"] == "primary"]
@@ -501,8 +501,8 @@ def chained(org):
 
 def record_ends_chain(org, label):
     """Item (c) where place is independent of the instrument (`item4_c_chain.tsv`): retired ids of the open half on
-    the primary assembly whose last release lies on another assembly than release 115 and is joined to it by a chain
-    file, with no recorded successor in either tier. Where the sequence names exactly one gene (class `one` or
+    the primary assembly whose last release lies on another assembly than the target release and is joined to it by a
+    chain file, with no recorded successor in either tier. Where the sequence names exactly one gene (class `one` or
     `dominant`): IDTrack's answer (`reaches`: exactly that gene; `other`: an answer without it, or with it among
     others; `nothing`: no answer) beside the rule on gene models (the place instrument's answer, read the same way);
     the paired difference of the shares that reach the gene, with its interval from a bootstrap over lineages; where
@@ -563,11 +563,11 @@ def pubmed_counts(path):
 def cases(org, label, pubmed):
     """Two named cases, chosen by a rule fixed before they were looked at (`item4_cases.tsv`); human, open half,
     primary assembly. (A) A retired id the gene-level record leaves without a successor and the transcript and
-    translation tier carries, at 115, to exactly one gene, the one its sequence names exactly. (B) A retired id
-    with no recorded successor in either tier whose sequence names exactly one gene that the rule on gene models
-    names too, alone. Among the candidates of each, the one whose gene at 115 has most articles in NCBI's
-    gene2pubmed (Ensembl gene id to NCBI gene id by HGNC's complete set), ties broken by the smaller gene id. Each
-    with the size of its class and its rank."""
+    translation tier carries, at the target release, to exactly one gene, the one its sequence names exactly. (B) A
+    retired id with no recorded successor in either tier whose sequence names exactly one gene that the rule on gene
+    models names too, alone. Among the candidates of each, the one whose gene at the target release has most articles in
+    NCBI's gene2pubmed (Ensembl gene id to NCBI gene id by HGNC's complete set), ties broken by the smaller gene id.
+    Each with the size of its class and its rank."""
     from idtrack_reproducibility import config as CFG
 
     rows = [_ints(r) for r in _read(org, label, "answers.tsv") if r["region"] == "primary" and r["fold"] == "open"]
@@ -597,8 +597,8 @@ def cases(org, label, pubmed):
             sq = seqrows.get((r["gene_id"], r["release"]), {})
             out.append(dict(organism=org, case=name, rank=rank, class_size=len(cand), gene_id=r["gene_id"],
                             last_release=r["release"], change=r["change"], old_name=r["name"],
-                            old_biotype=r["gene_biotype"], gene_at_115=r["seq_named"],
-                            name_at_115=hgnc.get(r["seq_named"], ("", ""))[1], new_biotype=r["seq_named_biotype"],
+                            old_biotype=r["gene_biotype"], gene_at_target=r["seq_named"],
+                            name_at_target=hgnc.get(r["seq_named"], ("", ""))[1], new_biotype=r["seq_named_biotype"],
                             pubmed_articles=pm.get(hgnc.get(r["seq_named"], ("", ""))[0], 0),
                             tier2_next=r["tier2_next"], place_rule=r["place_rule"],
                             idtrack_best=r["idtrack_best"], idtrack_route=r["idtrack_route"],

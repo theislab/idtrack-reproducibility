@@ -22,7 +22,7 @@ from idtrack_reproducibility.families import limits_outcomes as LO
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENDS = ("L-b2-history-ends", "history", "a moved name whose old gene Ensembl retired without a successor",
         "a name read at an old release whose carrier then Ensembl retired with no successor, and that another gene "
-        "carries at 115: the answer key cannot judge a name whose gene ended (every answer is a bridge: judged by place "
+        "carries at the target: the answer key cannot judge a name whose gene ended (every answer is a bridge: judged by place "
         "where the assemblies can be compared, else undetermined); reported apart from B2's measured part",
         "read `result.path.bridges`; ask at the target release for the name's carrier there",
         "none (Ensembl's history ends the gene)")

@@ -1,12 +1,12 @@
 """What the tasks `arrays` and `guides` share: the truth by sequence from exact hits, the genes at the truth's place,
 and the routes of a row that carries a symbol and (where the table has one) an NCBI gene id.
 
-**Routes** (design.tsv), every answer cut to the genes of Ensembl 115's primary assembly: `symbol_exact` (the symbol
-as a gene name of release 115), `ncbi_record` (the gene id through NCBI's `gene_history` to its current id, then
-`gene2ensembl`), `ensembl_release` (the gene id in Ensembl 115's own NCBI gene cross-references), `committee` (the
-symbol through the committee's checker), the coalesced routes in the orders of `design.tsv`, and the ceiling (the
-truth's own genes where it decides). **Questions to IDTrack**: the row's identifier column (the gene id, named
-`EntrezGene`, where the table has one; else the symbol) undated (`idtrack`), dated by the table's own list
+**Routes** (design.tsv), every answer cut to the genes of the target release's primary assembly: `symbol_exact` (the
+symbol as a gene name of the target release), `ncbi_record` (the gene id through NCBI's `gene_history` to its current
+id, then `gene2ensembl`), `ensembl_release` (the gene id in the target release's own NCBI gene cross-references),
+`committee` (the symbol through the committee's checker), the coalesced routes in the orders of `design.tsv`, and the
+ceiling (the truth's own genes where it decides). **Questions to IDTrack**: the row's identifier column (the gene id,
+named `EntrezGene`, where the table has one; else the symbol) undated (`idtrack`), dated by the table's own list
 (`idtrack_dated`), with recorded links only (`idtrack_recorded`), and the symbol undated where the table also has an
 id (`idtrack_name`).
 """
@@ -30,7 +30,7 @@ def truth_from_groups(groups, genes_of):
 
 
 def near_table(organism):
-    """{gene: genes of Ensembl 115's primary assembly whose span overlaps its span, itself included}."""
+    """{gene: genes of the target release's primary assembly whose span overlaps its span, itself included}."""
     g = C.ensembl_genes(organism, TARGET)
     g = g.assign(start=g["start"].astype(int), end=g["end"].astype(int))
     out = {}

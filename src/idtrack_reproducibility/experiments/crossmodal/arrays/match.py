@@ -1,4 +1,4 @@
-"""The probes of every chosen platform of an organism, matched exactly against Ensembl 115's transcripts (seqmatch).
+"""The probes of every chosen platform of an organism, matched exactly against the target's transcripts (seqmatch).
 
 Usage:
     python -m idtrack_reproducibility.experiments.crossmodal.arrays.match <organism> [--force]

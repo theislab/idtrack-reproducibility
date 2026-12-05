@@ -2,6 +2,7 @@
 `experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
 time, at least half an hour (`measured` names the run and its date)."""
 from idtrack_reproducibility.experiments.spine import Step
+from idtrack_reproducibility.experiments.tools.common import REST_RELEASE
 
 ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa")  # the pilot's organisms (`common.ORGANISMS`)
 _G = ("families/g/raw/ensembl_rest", "families/g/queries")
@@ -10,7 +11,7 @@ _TABLES = ("followed", "followed_by_distance", "followed_by_successor", "followe
 
 STEPS = [
     Step("follow", ".follow", "Ensembl REST's archive/id followed to the end of every chain",
-         writes=tuple(f"raw/ensembl_rest/116/{o}/index.jsonl" for o in ORGANISMS), fetches=True,
+         writes=tuple(f"raw/ensembl_rest/{REST_RELEASE}/{o}/index.jsonl" for o in ORGANISMS), fetches=True,
          memory_gb=2, hours=0.5, reads=_G, measured="human 9 requests, mouse 7, pig 7, in 5 minutes (the pilot)"),
     Step("geneslator", ".geneslator", "Geneslator's databases of the record 2026.11 (its list and three organisms)",
          writes=tuple(f"raw/geneslator/2026.11/{d}.sqlite" for d in ("org.Hsapiens.db", "org.Mmusculus.db",

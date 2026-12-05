@@ -9,7 +9,8 @@ judged here: what the harmonizer did is written down, and `score_f.py` judges it
 
 For each configuration (`gene`: `final_database="ensembl_gene"`, the Ensembl genes the truth names; `symbol`: the
 organism's default final database), one `HarmonizeFeatures` over the set's datasets with `from_release_by_dataset` the
-datasets' source releases, `to_release` 115, the loaded graph given as `api`:
+datasets' source releases, `to_release` the set's own (its lines' `to_release`, `lines.set_release`),
+`snapshot_release` the graph's, the loaded graph given as `api`:
 
 - `<config>/answers.jsonl.gz`: one row per feature and dataset in the runner's answer form (`got`: the gene of a
   converted feature, the genes of an ambiguous one, nothing otherwise; `status`: the harmonizer's `feature_table`
@@ -45,7 +46,6 @@ import shutil
 import sys
 import time
 
-TARGET = 115
 CONFIGS = {"gene": "ensembl_gene", "symbol": None}
 MERGES = ("sum", "flag")
 FEATURES = ("union", "intersect")
@@ -209,6 +209,7 @@ def main():
     fdir = C.family_dir("f")
     datasets = {n: os.path.join(fdir, d["file"]) for n, d in sorted(man["datasets"].items())}
     releases = {n: d["release"] for n, d in man["datasets"].items()}
+    to_release, snapshot = L.set_release("f", a.organism, a.set), C.release_of_graph(a.graph)
     handles = list(datasets)
     # the graph, linked into the run folder (nothing written beside the original)
     link = F0.link_graph(os.path.abspath(a.graph), out)
@@ -264,8 +265,8 @@ def main():
 
         def make(dsets, folder, api_=api, order=None):
             names = order or list(dsets)
-            return HarmonizeFeatures(f"f1_{cfg}", {k: dsets[k] for k in names}, folder, repo, to_release=TARGET,
-                                     organism=a.organism, snapshot_release=TARGET,
+            return HarmonizeFeatures(f"f1_{cfg}", {k: dsets[k] for k in names}, folder, repo, to_release=to_release,
+                                     organism=a.organism, snapshot_release=snapshot,
                                      from_release_by_dataset={k: releases[k] for k in names}, api=api_, verbosity=0,
                                      **W.arguments({"final_database": fd}, itf))
         t = time.time()

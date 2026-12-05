@@ -1,11 +1,12 @@
-"""The genes the papers' primers measure: each primer pair matched exactly to Ensembl 115's transcript sequences.
+"""The genes the papers' primers measure: each primer pair matched exactly to the target release's transcript
+sequences.
 
 Usage: python -m idtrack_reproducibility.experiments.uc_lncrna.primers [--half open]
 
-Reads `tables/primers.tsv` and the stored transcript sequences of release 115 (`raw/ensembl/release-115/`: the cDNA
-and the non-coding RNA files, every transcript of every gene) and writes `tables/primer_genes.tsv`: per primer pair
-(`unit`, `label`, `label_kind`, `forward`, `reverse`) the genes it measures (`genes`, `|`-joined, versionless), the
-class (`CLASSES`), the transcripts and the amplicon's length (shortest). The exact occurrences of every primer
+Reads `tables/primers.tsv` and the stored transcript sequences of the target release (`raw/ensembl/release-<target>/`:
+the cDNA and the non-coding RNA files, every transcript of every gene) and writes `tables/primer_genes.tsv`: per primer
+pair (`unit`, `label`, `label_kind`, `forward`, `reverse`) the genes it measures (`genes`, `|`-joined, versionless),
+the class (`CLASSES`), the transcripts and the amplicon's length (shortest). The exact occurrences of every primer
 string are kept in `tables/primer_hits.tsv.gz` (rebuildable: the search is the step's only slow part).
 
 **The rule** (fixed before reading any answer): a pair measures a gene when one of the gene's transcripts holds the
@@ -21,8 +22,8 @@ gene come from Ensembl's FASTA headers, not from any name.
   the transcript): the primers written in the other order, or a transcript of the other strand at the same place
   (an antisense partner), which the pair alone cannot tell apart; not a truth;
 - `one_primer`: no amplicon, and the transcripts that hold either primer belong to these genes;
-- `none`: neither primer lies in any transcript of 115 (designed on a transcript model that changed, on intronic or
-  intergenic sequence, or misprinted).
+- `none`: neither primer lies in any transcript of the target release (designed on a transcript model that changed, on
+  intronic or intergenic sequence, or misprinted).
 """
 import argparse
 import csv
@@ -36,7 +37,7 @@ from idtrack_reproducibility.experiments.uc_lncrna import paths as P
 
 MAX_AMPLICON = 3000
 SEED = 15  # bases of each primer used as the seed of the exact search
-FASTAS = ("ensembl/release-115/Homo_sapiens.GRCh38.cdna.all.fa.gz", "ensembl/release-115/Homo_sapiens.GRCh38.ncrna.fa.gz")
+FASTAS = P.FASTAS
 CLASSES = ("pair", "pair_swapped", "one_primer", "none")
 HEADER = re.compile(r"^>(\S+)(?:.*?\bgene:(ENSG\d+))?")
 CODE = np.full(256, 255, dtype=np.uint8)

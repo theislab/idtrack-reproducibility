@@ -1,8 +1,8 @@
 """Fetch Ensembl's core history tables, xref dumps and BioMart tables over HTTPS (no IDTrack involved).
 
 Usage:
-  fetch_tables.py --organism <name> core [--release 115]        stable_id_event, mapping_session, gene, meta of the core db
-  fetch_tables.py --organism <name> biomart --releases 115,105  whole-genome gene <-> external tables of archive BioMarts
+  fetch_tables.py --organism <name> core [--release R]          stable_id_event, mapping_session, gene, meta of the core db
+  fetch_tables.py --organism <name> biomart --releases R,R      whole-genome gene <-> external tables of archive BioMarts
   fetch_tables.py --organism <name> vgnc                         VGNC's gene set of the organism (VGNC id -> symbol)
   fetch_tables.py --organism <name> vega --releases 75,80        Vega gene names of the core xref tables of a release
   fetch_tables.py --organism <name> chains                       Ensembl's assembly chain files between the organism's assemblies
@@ -515,9 +515,10 @@ def main():
     ap.add_argument("what", choices=["core", "biomart", "vgnc", "vega", "chains", "exceptions", "grc_alignments",
                                      "core_places", "sequences"])
     ap.add_argument("--release", type=int, default=None)
-    ap.add_argument("--releases", default="115")
+    ap.add_argument("--releases", default=None, help="comma-separated releases (default: the organism's target)")
     ap.add_argument("--only", default=None)
     a = ap.parse_args()
+    a.releases = a.releases or str(H.ORGANISMS[a.organism][2])
     if a.what == "core":
         core(a.organism, a.release or H.ORGANISMS[a.organism][2])
     elif a.what == "vgnc":

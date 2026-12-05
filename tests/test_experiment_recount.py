@@ -19,6 +19,7 @@ from idtrack_reproducibility.experiments.recount import score as SC
 from idtrack_reproducibility.experiments.recount import sources as S
 from idtrack_reproducibility.experiments.recount import store as STO
 from idtrack_reproducibility.experiments.recount import truth as TR
+from idtrack_reproducibility.target import TARGET
 
 # ---------- barcodes ----------
 
@@ -360,7 +361,8 @@ def test_pairs_and_assemblies():
     assert S.assembly_of("homo_sapiens", 75) == "GRCh37" and S.assembly_of("mus_musculus", 102) == "GRCm38"
     hp = S.pairs("homo_sapiens")
     assert (75, 115) in hp and (75, 76) in hp and (114, 115) in hp and (76, 84) in hp
-    assert all(a < b for a, b in hp) and 116 not in {x for p in hp for x in p}
+    assert (75, TARGET) in hp and (115, TARGET) in hp and (84, TARGET) in hp
+    assert all(a < b for a, b in hp) and max(x for p in hp for x in p) == TARGET
     assert (102, 104) in S.pairs("mus_musculus")
 
 

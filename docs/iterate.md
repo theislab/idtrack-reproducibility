@@ -4,7 +4,7 @@ An **iteration** is one measurement of an IDTrack tree under development: its gr
 
 ```
 idtrack-repro iterate <tree> [--previous <tree>] [--reference <tree>] [--organisms <o,...|all>] [--families <f,...>]
-                             [--tables <folder with {organism}>] [--snapshot 115] [--retry <step,...|failed>] [--dry]
+                             [--tables <folder with {organism}>] [--snapshot <release>] [--retry <step,...|failed>] [--dry]
 idtrack-repro iterate <tree> --report                  # the report again from what the steps left (no job)
 idtrack-repro iterate <tree> --complete [--dry]         # the record of a complete run (below)
 ```
@@ -25,7 +25,7 @@ A tree's **previous iteration** is the tree before it in `order` (`--previous` n
 
 | step | what runs (the existing command, in the job) | after | done when |
 | --- | --- | --- | --- |
-| `graph_build_<o>` | `graph-build --tree <tree> --organisms <o>` (`--tables`, `--snapshot` passed on) | – | the configured graph exists and its build record (`build.json` beside it) names that file and records its content digest |
+| `graph_build_<o>` | `graph-build --tree <tree> --organisms <o>` (`--tables`, `--snapshot` passed on; the snapshot by default the target release, `idtrack_reproducibility.target.TARGET`) | – | the configured graph exists and its build record (`build.json` beside it) names that file and records its content digest |
 | `graph_judge_<o>` | `graph-judge --tree <tree> --organisms <o> --against <previous>` | its build | `judge.json` judges the configured graph against the previous tree and is newer than the build record |
 | `modest_<o>` | `modest organism --tree <tree> --organism <o> --out <modest>/<tree>`; a family whose panel of the organism is published (`<families>/<family>/panels/<o>/panel_v<k>`) asks its latest panel (`--selections <family>=panel_v<k>`, [Measurement design](methods.md#measurement-design)), the others their modest selection; the hunts' reproducers are the run's last part (`hunts.json`) | its build | `<modest>/<tree>/<o>/modest.json` is of the configured commit, no part was killed and none failed |
 | `compare_previous`, `compare_reference` | `modest compare <modest>/<other> <modest>/<tree> --out <modest>/<tree>/compare_vs_<other>.tsv` (each part's `moved_vs_<other>.tsv` beside its scoring) | every `modest_<o>` | the comparison is newer than both trees' run records |

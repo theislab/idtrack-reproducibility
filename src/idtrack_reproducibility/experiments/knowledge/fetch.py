@@ -3,11 +3,13 @@
 Usage: python -m idtrack_reproducibility.experiments.knowledge.fetch [--only <name> ...] [--list]
 
 Each source (`SOURCES`: a name, its address, what it is) is fetched once: a name with a stored file is never asked
-again. The body is kept as it came, under its name in `raw/`, and a row is appended to `raw/index.tsv`: name, address,
-what was asked, time (UTC), bytes, sha256, the server's Last-Modified, the HTTP status. A response that is not a 200
-(or that breaks off) is kept under `raw/failed/<name>.<time>` with its own row, and the name is asked again on the
-next run. A refusal ends the run well (it is the source's answer, kept; a later step that needs the file finds it
-missing); a broken transfer ends it with an error. Nothing in `raw/` is overwritten or removed.
+again. HGNC's quarterly file of the target release is named by the archive's listing once that is stored
+(`paths.hgnc_target_name`; `--only hgnc_target` asks it alone). The body is kept as it came, under its name in `raw/`,
+and a row is appended to `raw/index.tsv`: name, address, what was asked, time (UTC), bytes, sha256, the server's
+Last-Modified, the HTTP status. A response that is not a 200 (or that breaks off) is kept under
+`raw/failed/<name>.<time>` with its own row, and the name is asked again on the next run. A refusal ends the run well
+(it is the source's answer, kept; a later step that needs the file finds it missing); a broken transfer ends it with an
+error. Nothing in `raw/` is overwritten or removed.
 
 Politeness: a generic client name and no contact address; one connection at a time; a pause of `PAUSE` seconds
 between two requests to one host.
@@ -30,6 +32,7 @@ INDEX_COLUMNS = ("name", "address", "what", "time", "bytes", "sha256", "last_mod
 
 GH = "https://api.github.com/repos/satijalab/seurat"
 HGNC_Q = "https://storage.googleapis.com/public-download-files/hgnc/archive/archive/quarterly/tsv"
+GCS = "https://storage.googleapis.com/storage/v1/b/public-download-files/o"
 MSIG = "https://data.broadinstitute.org/gsea-msigdb/msigdb/release"
 BIOC = "https://bioconductor.org/packages"
 CLINVAR = "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited"
@@ -85,9 +88,10 @@ SOURCES = [
     ("epmc_count_cc_genes_updated_2019.json",
      "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22cc.genes.updated.2019%22&format=json&pageSize=1000&resultType=lite",
      "Europe PMC: the articles whose text names the updated cell-cycle object"),
-    ("hgnc_complete_set_2025-10-07.txt", f"{HGNC_Q}/hgnc_complete_set_2025-10-07.txt",
-     "HGNC's complete set of 2025-10-07, the quarterly file closest after Ensembl 115 (September 2025): its Ensembl column "
-     "names Ensembl 115's genes"),
+    (P.HGNC_LISTING, f"{GCS}?prefix={urllib.parse.quote(P.HGNC_QUARTERLY, safe='')}&maxResults=1000"
+     "&fields=items%28name%2Csize%2Cmd5Hash%2Cupdated%29%2CnextPageToken",
+     "the listing of HGNC's quarterly files in its archive (the bucket's own listing): it names the file of the "
+     "target release (`paths.hgnc_target_name`)"),
     ("ensembl_ftp_pub_listing.html", "https://ftp.ensembl.org/pub/",
      "Ensembl's FTP listing: the date of each release-<n>/ folder (dates the releases the archive index does not list)"),
     ("ensembl_ftp_release-48_gtf_homo_sapiens.html", "https://ftp.ensembl.org/pub/release-48/gtf/homo_sapiens/",
@@ -130,6 +134,7 @@ SOURCES = [
      "the GWAS Catalog's associations, every column (reported genes, each lead variant's place, dates)"),
 ]
 EXTRA = {}  # name -> (address, what): sources found from a listing, added by `add`
+HGNC_TARGET = "hgnc_target"  # `--only` name of HGNC's file of the target release, known once the listing is stored
 
 
 def add(name, address, what):
@@ -218,11 +223,24 @@ def main(argv=None):
         todo = [t for t in todo if t[0] in a.only]
     if a.list:
         done = stored()
-        for n, u, _ in todo:
+        name = P.hgnc_target_name()
+        for n, u, _ in todo + ([hgnc_target_source(name)] if name else []):
             print(("stored " if n in done else "missing") + f"\t{n}\t{u}")
         return
     rows = {n: get(n, u, w) for n, u, w in todo}
+    if not a.only or HGNC_TARGET in a.only:
+        if P.HGNC_LISTING not in rows:
+            get(*next(t for t in SOURCES if t[0] == P.HGNC_LISTING))
+        name = P.hgnc_target_name()
+        if name:
+            rows[name] = get(*hgnc_target_source(name))
     sys.exit(_outcome(rows))
+
+
+def hgnc_target_source(name):
+    """(name, address, what) of HGNC's quarterly file of the target release (`paths.hgnc_target_name`)."""
+    return (name, f"{HGNC_Q}/{name}", f"HGNC's complete set of {name[18:28]}, the quarterly file dated first after "
+            "the month of the target release: its Ensembl column names the target release's genes")
 
 
 def _outcome(rows):

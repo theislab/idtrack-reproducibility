@@ -2,7 +2,7 @@
 
 Usage:
   score.py --clone <clone> --graph <graph file or folder> --organism <name> --out <folder>
-           [--sets v1,v2] [--kinds a,b] [--timeout 30] [--release 115] [--shard i/n]
+           [--sets v1,v2] [--kinds a,b] [--timeout 30] [--release R] [--shard i/n]
   score.py ... --submit 16      submit 16 shard jobs and a merge job (the configured runner), then exit
   score.py ... --merge          only score the results already in <out>/results/ (all shards)
 

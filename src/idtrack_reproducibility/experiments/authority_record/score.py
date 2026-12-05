@@ -3,14 +3,15 @@
 Usage: python -m idtrack_reproducibility.experiments.authority_record.score --organism <o> --answers <IDTrack answers>
        [--task retired|symbols] (writes `scores/<task>_<organism>.tsv.gz` and `results/score_<task>_<organism>.md`)
 
-**One rule scores one answer** (the genes of 115 a route gives a line, without versions) against a truth of one gene:
-`right` (the answer is that gene alone), `tie_right` (the gene among several: a tie that holds it), `wrong` (genes, not
-that one), `lost` (no gene). A line whose truth is no gene (the committee withdrew the record; NCBI discontinued the
-gene) or a gene without an Ensembl id is a class of its own: `answered` or `unanswered`, never right or wrong. **Harm**
-(the glossary's): a `wrong` answer where exact matching (`by_id` for an id, `exact_symbol` for a symbol) was right or
-lost. **Inferred links through a name**: an answer of `idtrack_inferred` whose inferred link passed through a name
-database (`NAME_DATABASE`) is counted apart (`name_bridge`) in the task `retired`, where the committee's own names would
-otherwise judge a link built on them (the plan's rule that a truth never judges what it is made of).
+**One rule scores one answer** (the genes of the target a route gives a line, without versions) against a truth of one
+gene: `right` (the answer is that gene alone), `tie_right` (the gene among several: a tie that holds it), `wrong`
+(genes, not that one), `lost` (no gene). A line whose truth is no gene (the committee withdrew the record; NCBI
+discontinued the gene) or a gene without an Ensembl id is a class of its own: `answered` or `unanswered`, never right
+or wrong. **Harm** (the glossary's): a `wrong` answer where exact matching (`by_id` for an id, `exact_symbol` for a
+symbol) was right or lost. **Inferred links through a name**: an answer of `idtrack_inferred` whose inferred link
+passed through a name database (`NAME_DATABASE`) is counted apart (`name_bridge`) in the task `retired`, where the
+committee's own names would otherwise judge a link built on them (the plan's rule that a truth never judges what it is
+made of).
 
 Rates: the share of lines right (and right or a tie that holds the truth) among the scored lines, weighted by the
 lines' sampling weights, with a bootstrap over committee identifiers; routes compared paired, line by line (the

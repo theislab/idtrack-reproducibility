@@ -3,12 +3,13 @@ or `assembly_map.py`), every published line whose truth changes gets a revision 
 published set is never rewritten (docs/families/f0.md, "Query sets").
 
 Usage: revise_a.py <organism> --stratum A1..A8 --set <published set>[,<its revision sets in order>] --name <revision set>
-       [--snapshot S] [--dry-run]
+       [--snapshot S] [--target R] [--dry-run]
 
 The generator of the stratum (gen_a.py, gen_a7.py) runs again with the code as it is now; each line is compared
 with the published line of its qid (its Parquet row without the hash column); a line that differs goes into the
 revision set (`revises=[<published set>]`). A qid the generator makes now that the set lacks, or one of the set that
-it no longer makes, is counted and reported, never published (a change of the query itself is a new set).
+it no longer makes, is counted and reported, never published (a change of the query itself is a new set). The
+lines are made at the published set's own release (`lines.set_release`), unless `--target` names another.
 
 `--rule no_mito_nuclear_step`: a rule decided after the set was published, which the shared truth now follows
 (TruthA): only the lines of the ids whose lineage holds a step the rule refuses (`Truth.mito_steps`, every id of
@@ -58,13 +59,14 @@ def main():
     ap.add_argument("--set", required=True)
     ap.add_argument("--name", required=True)
     ap.add_argument("--snapshot", type=int, default=None)
-    ap.add_argument("--target", type=int, default=115)
+    ap.add_argument("--target", type=int, default=None, help="default: the published set's release")
     ap.add_argument("--rule", default=None, choices=["no_mito_nuclear_step"],
                     help="only the lines of the ids whose lineage the decided rule changes; judge `rules`")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     org = a.organism
     sets = a.set.split(",")  # the set and its earlier revisions, in order: the latest line of a qid counts
+    a.target = a.target or L.set_release(GA.FAMILY, org, sets[0])
     GA.log("published", sets)
     G = GA.GenA(org, a.target) if a.rule or a.stratum != "A7" else None
     units = {G.unit_of(x) for x in G.tr.mito_steps()} if a.rule else None

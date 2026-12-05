@@ -3,6 +3,7 @@ sources (docs/reproduce.md; the spine, `experiments/spine.py`). Cores, memory an
 a quarter, and twice the measured time, at least half an hour (`measured` names the run). The steps that write the
 store (`fetch`, `paralogs`) run one after another and each handles every organism in one unit."""
 from idtrack_reproducibility.experiments.spine import Step
+from idtrack_reproducibility.target import TARGET
 
 ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis")
 ALL = tuple(a for o in ORGANISMS for a in ("--organism", o))
@@ -25,9 +26,9 @@ STEPS = [
          writes=(f"{P}/queries.tsv.gz", f"{P}/links.tsv.gz", f"{P}/controls.tsv.gz"), after=("fetch",),
          memory_gb=5, hours=0.5, reads=TRUTH,
          measured="human 0:49 minutes and 4.0 GB at most, mouse 0:41 and 3.4 GB (the spine's runs of 2026-11-30)"),
-    Step("paralogs", ".cli", "the controls' paralogues by Ensembl's homology (BioMart of release 115)",
+    Step("paralogs", ".cli", "the controls' paralogues by Ensembl's homology (BioMart of the target release)",
          args=("paralogs",) + FULL + ALL, writes=("products/full/*/paralogs.tsv.gz",
-                                                  "raw/biomart/release-115"),
+                                                  f"raw/biomart/release-{TARGET}"),
          after=("units",), fetches=True, memory_gb=1, hours=0.5,
          measured="the store's index: 78 requests in about two minutes when fetched; 11 s from the store"),
     Step("sequences", ".cli", "the transcript tables, transcripts built from GTF and genome, the queries per assembly",
@@ -129,7 +130,7 @@ DISK_GB = 31
 SOURCES = [
     ("*index.html", "Ensembl's FTP site: folder listings", "stored", "a listing is a page of the server's, not a file"),
     ("*CHECKSUMS", "Ensembl's FTP site: the folders' checksums", "exact", "an archived release's file"),
-    ("biomart/*", "Ensembl's BioMart of release 115 (the archive site): paralogues", "stored",
+    ("biomart/*", "Ensembl's BioMart of the target release (the archive site): paralogues", "stored",
      "a query service's answer"),
     ("release-*/*.failed-*", "Ensembl's FTP site: an attempt that failed, kept as it arrived", "stored",
      "a failed transfer"),

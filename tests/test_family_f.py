@@ -24,12 +24,12 @@ GA, GB, GC = "ENSSSCG00000000001.3", "ENSSSCG00000000002.1", "ENSSSCG00000000003
 def test_releases_cover_every_era_and_spread_by_releases_per_slot():
     era = lambda r: "a" if r < 60 else ("b" if r < 80 else "c")  # noqa: E731
     rels = list(range(48, 116))
-    got = G.choose_releases(rels, era)
+    got = G.choose_releases(rels, era, 115)
     assert len(got) == 5 and 115 not in got
     assert {era(r) for r in got} == {"a", "b", "c"}
     assert sum(era(r) == "c" for r in got) >= sum(era(r) == "a" for r in got)  # the largest era gets more slots
-    assert G.choose_releases(rels, era) == got  # deterministic
-    assert G.choose_releases([110, 112], era) == [110, 112]
+    assert G.choose_releases(rels, era, 115) == got  # deterministic
+    assert G.choose_releases([110, 112], era, 115) == [110, 112]
 
 
 def test_a_line_whose_broad_walk_reaches_more_ids_is_resurrected_and_retired_none_is_retired():
@@ -39,7 +39,8 @@ def test_a_line_whose_broad_walk_reaches_more_ids_is_resurrected_and_retired_non
 
 
 def _item(feature, expect, family="a", unit=None, hist="unchanged", **kw):
-    line = dict(qid=f"{family}1|{feature}|90|115", set=f"{family}1_v1", expect=expect, rule="set", cmp="versioned", **kw)
+    line = dict(qid=f"{family}1|{feature}|90|115", set=f"{family}1_v1", to_release=115, expect=expect, rule="set",
+                cmp="versioned", **kw)
     return (feature, line, family, unit or feature, hist)
 
 

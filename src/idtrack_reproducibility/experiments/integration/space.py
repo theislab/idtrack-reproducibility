@@ -41,6 +41,7 @@ from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.integration import layout as L
 from idtrack_reproducibility.experiments.record import history as HI
 from idtrack_reproducibility.experiments.survey import overlap as OV
+from idtrack_reproducibility.target import TARGET
 
 ROUTES = ("name", "id", "hybrid", "release_aware", "idtrack", "idtrack_names", "idtrack_names_selfdated")
 GENE_KEYED = ("hybrid", "release_aware", "idtrack", "idtrack_names", "idtrack_names_selfdated")
@@ -225,7 +226,7 @@ def main(argv=None):
     ds = [Dataset(m["series"], read_rows(m["series"], a.label), int(m["release"])) for m in metas]
     rels, ids_at, _, _, _ = OV.tables(design["frame"]["organism"])
     rels_index = {r: i for i, r in enumerate(rels)}
-    T = design["features"]["target"]
+    T = TARGET
     names_T, name_of, coding = collections.defaultdict(set), {}, set()
     with gzip.open(os.path.join(CFG.get().truth, design["frame"]["organism"], "gtf", f"genes_{T}.tsv.gz"), "rt") as fh:
         for r in csv.DictReader(fh, delimiter="\t"):

@@ -134,7 +134,7 @@ def test_transcript_tier_walks_products(tmp_path, monkeypatch):
     t.succ[2]["ENST2"] = {"ENST2"}
     t.succ[3]["ENSP9"] = {None}
     t._tx = {1: {"ENSG_OLD": {"ENST1", "ENSP9"}}, 4: {"ENSG_NEW": {"ENST2"}}}
-    t._gene_of_115 = None
+    t._gene_of_target = None
     genes, n = t.genes("ENSG_OLD", 1)
     assert genes == {"ENSG_NEW"} and n == 2
     assert t.genes("ENSG_NONE", 1) == (set(), 0)

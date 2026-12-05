@@ -52,9 +52,14 @@ FAMILY = "e"
 SEED = 20261118
 NAME_DB = {"homo_sapiens": "HGNC Symbol", "mus_musculus": "MGI Symbol", "sus_scrofa": "VGNC Symbol",
            "macaca_mulatta": "VGNC Symbol", "macaca_fascicularis": "VGNC Symbol"}
-WINDOW = {"homo_sapiens": (48, 115), "mus_musculus": (48, 115), "sus_scrofa": (56, 115), "macaca_mulatta": (48, 115),
-          "macaca_fascicularis": (91, 115)}
-SNAP = 115
+# the first release of each organism's window; its last is the release the harness's published sets judge at
+FIRST = {"homo_sapiens": 48, "mus_musculus": 48, "sus_scrofa": 56, "macaca_mulatta": 48, "macaca_fascicularis": 91}
+
+
+def release_of(org):
+    """The release E's lines are asked to and judged at: the harness's published sets' (E draws its expectations from
+    their lines and reads the truth at their release), whatever the target release is now."""
+    return L.set_release("harness", org, L.set_names("harness", org)[0])
 
 # error classes: 71690ab's class | d4c2dda's built-in (adapter_e tags d4c2dda's classes `d4c2dda:<class>`)
 E_TYPE = "ArgumentTypeError|d4c2dda:TypeError"
@@ -76,9 +81,10 @@ def enc(v):
 class Gen:
     def __init__(self, org):
         self.org = org
+        self.snap = release_of(org)
         self.rng = random.Random(f"{SEED}:{org}")
-        self.names = T.Names(org)
-        self.cur = T.Current(org)
+        self.names = T.Names(org, self.snap)
+        self.cur = T.Current(org, self.snap)
         self.sets = collections.defaultdict(list)   # set -> lines (judge now)
         self.dec = collections.defaultdict(dict)     # set -> qid -> changes (judge decided)
         self.seen = set()
@@ -93,7 +99,7 @@ class Gen:
             lines = [q for q in lines if q["qid"] in right]
             by = collections.defaultdict(list)
             for q in lines:
-                if q.get("from_release") is None and q.get("final_database") is None and q.get("to_release") == SNAP \
+                if q.get("from_release") is None and q.get("final_database") is None and q.get("to_release") == self.snap \
                         and (q.get("strategy") or "best") == "best" and q.get("rule") == "set" and q.get("expect") \
                         and not q.get("open") and not q.get("apart") and not q.get("broad"):
                     by[q["kind"]].append(q)
@@ -126,7 +132,7 @@ class Gen:
             return None
         self.seen.add(qid)
         line = dict(qid=qid, kind=set_, stratum=stratum, unit=unit or C.base_id(str(ident))[:80], id=ident,
-                    to_release=kw.pop("to_release", SNAP), from_release=kw.pop("from_release", None),
+                    to_release=kw.pop("to_release", self.snap), from_release=kw.pop("from_release", None),
                     final_database=kw.pop("final_database", None), strategy=kw.pop("strategy", "best"),
                     rule=rule, cmp=kw.pop("cmp", "versioned"), expect=list(expect), broad=None, locus=None)
         line.update({k: v for k, v in kw.items() if v is not None})
@@ -408,7 +414,7 @@ class Gen:
         if self.org != "mus_musculus":
             return
         s = "e2_case"
-        mgi = H.biomart_pairs(self.org, SNAP, "mgi", 1)
+        mgi = H.biomart_pairs(self.org, self.snap, "mgi", 1)
         if mgi is None:
             return
         g2v, v2g = mgi
@@ -423,7 +429,7 @@ class Gen:
             for how, f in (("upper", sym.upper()), ("lower", sym.lower())):
                 if f == sym:
                     continue
-                others = {x for x in self.names.exact115.get(f, set()) if C.base_id(x) != g}
+                others = {x for x in self.names.exact_target.get(f, set()) if C.base_id(x) != g}
                 folded_others = {x for x in self.names.owners_folded(f) if x != g}
                 if others:
                     # the docs' rule (an exact synonym before a case match): the other gene(s); rule `single_case_symbols`/80: the symbol
@@ -438,12 +444,12 @@ class Gen:
     # ---------------- E2 over every name: the classes of IN-3 and IN-11 measured whole ----------------
 
     def e2_all(self):
-        """Every display name of one current gene at 115 (BioMart), with a trailing `;` or `.`, in single quotes (IN-11,
+        """Every display name of one current gene at the release (BioMart), with a trailing `;` or `.`, in single quotes (IN-11,
         rule `stray_punctuation`), and with a make-unique suffix `-1`, `.1`, `_1` (IN-3, rule `made_unique_copies`). `now`: the gene or nothing;
         `decided`: the gene for the punctuation forms, the gene or nothing for the suffixes. A form that is itself an
         identifier of another gene in Ensembl's tables is open."""
         s = "e2_all"
-        for name, genes in sorted(self.names.display115.items()):
+        for name, genes in sorted(self.names.display_target.items()):
             if len(genes) != 1:
                 continue
             (gv,) = genes
@@ -521,7 +527,7 @@ class Gen:
         cur = self.cur
         r = random.Random(f"{SEED}:{self.org}:e4")
         for o in others:
-            oc = T.Current(o)
+            oc = T.Current(o, self.snap)
             ids = sorted(oc.versioned.values())
             for gv in ids:
                 self.add(s, "e4_gene_versioned", f"{o}|gv|{gv}", gv, unit=o, rule="set", expect=[], strategy="best",
@@ -536,11 +542,11 @@ class Gen:
                 v, _ = oc.tl[t]
                 self.add(s, "e4_translation", f"{o}|tl|{t}", f"{t}.{v}" if v else t, unit=o, rule="set", expect=[], strategy="best")
             # symbols: the name of this organism's gene where the truth has exactly one (exact or by case alone)
-            on = T.Names(o)
-            syms = sorted(k for k, v in on.display115.items() if len(v) == 1)
+            on = T.Names(o, self.snap)
+            syms = sorted(k for k, v in on.display_target.items() if len(v) == 1)
             for sym in r.sample(syms, min(3000, len(syms))):
-                mine = self.names.display115.get(sym, set())
-                exact = self.names.exact115.get(sym, set())
+                mine = self.names.display_target.get(sym, set())
+                exact = self.names.exact_target.get(sym, set())
                 owners = self.names.owners_folded(sym)
                 if len(mine) == 1 and {C.base_id(x) for x in exact} <= {C.base_id(x) for x in mine} \
                         and owners <= {C.base_id(x) for x in mine}:
@@ -548,7 +554,7 @@ class Gen:
                 elif not exact and len(owners) == 1:
                     (g,) = owners
                     gv = cur.versioned.get(g)
-                    disp = {d for d, v in self.names.display115.items() if gv in v}
+                    disp = {d for d, v in self.names.display_target.items() if gv in v}
                     if gv and any(T.fold(d) == T.fold(sym) for d in disp):
                         self.add(s, "e4_symbol_case", f"{o}|sym|{sym}", sym, unit=o, rule="set", expect=[gv])
                     else:
@@ -562,7 +568,7 @@ class Gen:
                              open="several genes of this organism carry it in some form")
             # NCBI gene ids of the other organism (IN-9): NCBI ids are unique over taxa, so none is an NCBI id here;
             # a bare number is read in every numeric database (rule `bare_numbers`): open both ways, the share answered reported
-            ent = H.biomart_pairs(o, SNAP, "entrez", 1)
+            ent = H.biomart_pairs(o, self.snap, "entrez", 1)
             if ent:
                 nums = sorted(x for x in ent[1] if x.isdigit())
                 for n in r.sample(nums, min(1500, len(nums))):
@@ -574,7 +580,7 @@ class Gen:
 
     def e5(self):
         s = "e5"
-        first, last = WINDOW[self.org]
+        first, last = FIRST[self.org], self.snap
         names = self.harness("name_unique_to_gene", 1)
         ids = self.harness("gene_versioned_to_self", 1)
         if not names or not ids:
@@ -759,7 +765,7 @@ class Gen:
     def identity_lines(self):
         """Every gene id at every release it exists at (GTF), versioned where the GTF has versions, to that release."""
         for rel in H.gtf_releases(self.org):
-            if not (WINDOW[self.org][0] <= rel <= WINDOW[self.org][1]):
+            if not (FIRST[self.org] <= rel <= self.snap):
                 continue
             for g, r in sorted((H.gtf_genes(self.org, rel) or {}).items()):
                 v = r.get("gene_version") or ""
@@ -790,7 +796,7 @@ class Gen:
             rep = [("IN-1", "N/A", "single"), ("IN-2", "afp", "case"), ("IN-2", "Has2", "case")]
         truth = {}
         for x in ("TP53", "HLA-A", "SRF", "MB", "C4B", "AIP", "ADORA3", "Agt", "Ar", "Cck", "Grin1", "Nos2", "AFP", "HAS2"):
-            g = self.names.display115.get(x)
+            g = self.names.display_target.get(x)
             if g and len(g) == 1:
                 truth[x] = sorted(g)
         tx = self.cur.tx.get("ENST00000016171")
@@ -833,8 +839,8 @@ class Gen:
                 self.add(s, f"hunt_{fid}", key, x, rule="set", expect=[], unit=fid,
                          open="a bare number: read in every numeric database (rule `bare_numbers`)")
             elif how == "sep":
-                g1 = self.names.exact115.get("AY172335-1", set())
-                g2 = self.names.exact115.get("AY172335.1", set())
+                g1 = self.names.exact_target.get("AY172335-1", set())
+                g2 = self.names.exact_target.get("AY172335.1", set())
                 if g1 and g2:
                     self.add(s, f"hunt_{fid}", key, x, rule="safe", expect=sorted(g1 | g2), unit=fid,
                              dec=dict(rule="set_exact", expect=sorted(g1 | g2)))

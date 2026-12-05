@@ -1,7 +1,7 @@
 """IDTrack's answers to every question, named by the package's version.
 
 Usage: python -m idtrack_reproducibility.experiments.uc_lncrna.answers --graph <human graph> --label <version>
-       [--target 115] [--questions tables/questions.tsv] [--out answers.tsv]
+       [--target <release>] [--questions tables/questions.tsv] [--out answers.tsv]
 
 Runs in an environment with IDTrack importable (the version under test). Writes `answers/<label>/answers.tsv` (the
 routes' schema of `routes.COLUMNS`, with `match`, `read_at`, `inferred`, `other_readings` (the releases at which the

@@ -1,5 +1,6 @@
 """Sizes of the populations the benchmark families would draw from, per organism, read from the harness's truth files
-(GTFs of every release, the release-115 core history tables, BioMart archives). Nothing of IDTrack is read.
+(GTFs of every release up to the target, the core history tables of the target release, BioMart archives). Nothing of
+IDTrack is read.
 
 Usage: python -m idtrack_reproducibility.design.sizes <organism> [<truth dir> [<out json>]]
 """
@@ -14,6 +15,8 @@ import sys
 
 import pandas as pd
 
+from idtrack_reproducibility.target import TARGET
+
 def main():
     """Usage: python -m idtrack_reproducibility.design.sizes <organism> [<truth dir> [<out json>]]
     (defaults: the configuration's truth store, <families>/design/sizes_<organism>.json)."""
@@ -21,7 +24,7 @@ def main():
     organism = sys.argv[1]
     truth = sys.argv[2] if len(sys.argv) > 2 else os.path.join(CFG.get().truth, organism)
     out = sys.argv[3] if len(sys.argv) > 3 else os.path.join(CFG.get().families, "design", "sizes_" + organism + ".json")
-    T = 115
+    T = TARGET
 
     gtf = os.path.join(truth, organism, "gtf")
     releases = sorted(int(re.search(r"genes_(\d+)", f).group(1)) for f in glob.glob(f"{gtf}/genes_*.tsv.gz"))
@@ -64,7 +67,7 @@ def main():
     flipped = sum(1 for v in place.values() if len({(s, st) for s, st in v}) > len({s for s, _ in v}))
 
     # assemblies by release (from mapping_session) and the history events
-    core = glob.glob(f"{truth}/{organism}/core/*_core_115_*.stable_id_event.txt.gz")[0]
+    core = glob.glob(f"{truth}/{organism}/core/*_core_{T}_*.stable_id_event.txt.gz")[0]
     ev = pd.read_csv(core, sep="\t", header=None, dtype=str, keep_default_na=False,
                      names=["old", "old_v", "new", "new_v", "session", "type", "score"])
     ev = ev[ev["type"] == "gene"]
@@ -139,8 +142,8 @@ def main():
         "releases": [releases[0], releases[-1], window],
         "per_release": per_release,
         "gene_ids_ever": len(present),
-        "gene_ids_current_115": current,
-        "gene_ids_retired_before_115": retired,
+        "gene_ids_current_target": current,
+        "gene_ids_retired_before_target": retired,
         "gene_ids_with_gaps": gaps,
         "gene_ids_nonprimary_somewhere": len(nonprimary_ids),
         "gene_id_versions_ever": sum(max(1, len(v)) for v in versions.values()),

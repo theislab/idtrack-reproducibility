@@ -3,9 +3,10 @@
 Usage (in an environment with IDTrack on the path):
     python -m idtrack_reproducibility.experiments.knowledge.answers --graph <graph .npz> [--version <label>]
 
-Three readings per symbol, each one call of `API.convert_many` to the graph's snapshot release (115):
+Three readings per symbol, each one call of `API.convert_many` to the graph's snapshot release (the target):
 
-- `idtrack_none`: no release given (the symbol read at 115, or where it names nothing there at its latest release);
+- `idtrack_none`: no release given (the symbol read at the target, or where it names nothing there at its latest
+  release);
 - `idtrack_date`: `from_release` = the release at the entry's date;
 - `idtrack_date_recorded`: the same with inferred links off (`inference=False`; `allow_bridges=False` before IDTrack
   0.2.0): Ensembl's recorded history only.

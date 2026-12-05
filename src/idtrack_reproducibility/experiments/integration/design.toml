@@ -60,10 +60,6 @@ min_cells = 500
 # The bound on cells: a seeded subsample of `cells` labelled cells (seed above) where a dataset holds more.
 cells = 5000
 
-[features]
-# The truth's feature space and the routes are read at `target` (Ensembl's release of the benchmarks' truth).
-target = 115
-
 [markers]
 # Cell-type markers: the authors' own marker tables where every chosen series deposits one; else the published
 # marker resource the knowledge experiment stores (PanglaoDB's table), human genes of the cell types whose name

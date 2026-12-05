@@ -5,7 +5,7 @@ and the Ensembl genes Ensembl's table of the last release pairs it with (BioMart
 genes at its place (``place``'s rule, primary assembly only). Classes: the same genes in both tables; only one
 table pairs it; both pair it, with different genes; neither. Where the tables differ, which agrees with place. No
 answer of IDTrack is used (both halves of the fold). NCBI's annotation must be on the assembly Ensembl uses: for an
-organism whose NCBI annotation is on another assembly (rhesus macaque: NCBI on T2T-MMU8v2.0, Ensembl 115 on Mmul_10)
+organism whose NCBI annotation is on another assembly (rhesus macaque: NCBI on T2T-MMU8v2.0, Ensembl on Mmul_10)
 place cannot judge without a lift between them, and the step says so.
 
     python -m idtrack_reproducibility.experiments.connected.annotators <organism>

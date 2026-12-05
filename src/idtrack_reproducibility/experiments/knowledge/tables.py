@@ -26,11 +26,11 @@ import zipfile
 
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.knowledge import paths as P
+from idtrack_reproducibility.target import TARGET
 
 COLUMNS = ("collection", "symbol", "second", "uniprot", "date", "release_at_date", "truth", "truth_how",
            "uniprot_vote", "n_lists", "n_rows")
-FIRST_RELEASE = 48  # the first human release of a graph of release 115
-TARGET = 115
+FIRST_RELEASE = 48  # the first human release of IDTrack's graph of human
 
 # Dates of the published signatures (the publications genefu's objects cite; given in the document).
 SIGNATURE_DATES = {"pam50": "2009-02-10", "gene70": "2002-01-31", "oncotypedx": "2004-12-30"}

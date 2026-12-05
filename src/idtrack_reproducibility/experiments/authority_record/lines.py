@@ -8,30 +8,31 @@ Only lines of the open half of the fold (`experiments/fold.py`) are asked: IDTra
 the freeze. Nothing here reads IDTrack.
 
 **Task `retired`** (from table (c)): every retired gene id last listed on the reference assembly that a reading of
-table (c) names, asked from its last release to 115. Truth, in two readings kept apart: `d` (the committee's own dated
-files) and `a` (Ensembl's display attachment); the truth is the committee's gene of 115 where it is alive, else the
-committee's class (withdrawn, merged, no gene): rows of their own, never scored as right or wrong.
+table (c) names, asked from its last release to the target. Truth, in two readings kept apart: `d` (the committee's own
+dated files) and `a` (Ensembl's display attachment); the truth is the committee's gene of the target where it is alive,
+else the committee's class (withdrawn, merged, no gene): rows of their own, never scored as right or wrong.
 
 **Task `symbols`** (from tables (a) and the NCBI dated table): at fixed dates, one per year (the first dated file of
 each year: HGNC's archive from 2020-07-01 on for human, NCBI's table as packaged before that and for mouse throughout),
 every symbol that the dated file gives as a gene's approved symbol, asked from the Ensembl release current at that date
-(`symbols.release_at`) to 115. Truth: that gene's Ensembl gene today (HGNC: the record's current Ensembl gene, the
-genes of the records a merged one went into, none for a withdrawn one; NCBI: the gene id followed through NCBI's
+(`symbols.release_at`) to the target. Truth: that gene's Ensembl gene today (HGNC: the record's current Ensembl gene,
+the genes of the records a merged one went into, none for a withdrawn one; NCBI: the gene id followed through NCBI's
 history to today, its committee identifier, the committee's Ensembl gene, else NCBI's own). Stratum `changed`: the
 gene's symbol today differs from the symbol asked (renamed, merged, withdrawn or discontinued); `unchanged` otherwise.
-A line whose gene has no Ensembl gene today (`no_ensembl_gene`), or one not listed at 115 (`gene_not_at_115`), is
-asked and kept as a class of its own, never scored as right or wrong. Every changed line is
+A line whose gene has no Ensembl gene today (`no_ensembl_gene`), or one not listed at the target
+(`gene_not_at_target`), is asked and kept as a class of its own, never scored as right or wrong. Every changed line is
 asked, and of the unchanged ones a seeded sample of `--unchanged` per date, with its weight.
 
 **Routes that are not IDTrack** (answers per line, never rates alone):
 
-- `by_id` (retired): the gene id as written, at 115 (a retired id is never there: the first line of the two-line recipe);
+- `by_id` (retired): the gene id as written, at the target (a retired id is never there: the first line of the two-line recipe);
 - `release_aware` (both): the identifier read with the gene table of its own release (for a symbol: the genes whose
-  `gene_name` it is in that release's GTF), joined by gene id, and Ensembl's record walked to 115 (the benchmark's own
-  walk: every successor, an id present on both sides of a session kept); for an id this is the gene-level record;
+  `gene_name` it is in that release's GTF), joined by gene id, and Ensembl's record walked to the target (the
+  benchmark's own walk: every successor, an id present on both sides of a session kept); for an id this is the
+  gene-level record;
 - `record_tiers` (retired): the gene-level record and, where it reaches nothing, the transcript- and translation-level
   record (table (c), `record_tx_genes`);
-- `exact_symbol` (symbols): the genes of 115 whose `gene_name` is the symbol;
+- `exact_symbol` (symbols): the genes of the target whose `gene_name` is the symbol;
 - `updater` (both): the symbol after the committee's current file (approved symbol, else the one record whose
   previous symbol it is, else the one record whose alias it is; MGI: current symbol, withdrawn symbol to its current
   marker, else one synonym), to the committee's Ensembl gene; for a retired id, its display name at its last release.
@@ -49,8 +50,9 @@ from idtrack_reproducibility.experiments.authority_record import committees as K
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.authority_record import store as S
 from idtrack_reproducibility.experiments.authority_record import symbols as SY
+from idtrack_reproducibility.target import TARGET
 
-T = 115
+T = TARGET  # the target release (target.py)
 SEED = 20261130
 LINE_COLUMNS = ["qid", "task", "fold", "unit", "identifier", "date", "date_source", "from_release", "stratum", "weight",
                 "d_truth", "d_cls", "a_truth", "a_cls", "truth", "truth_cls", "symbol_today", "detail"]
@@ -232,7 +234,7 @@ def symbol_lines(org, tr, up, rd, n_unchanged, log):
                 if tgene:
                     tcls = v["cls"]
                 elif v["truth"]:
-                    tcls = "gene_not_at_115"
+                    tcls = "gene_not_at_target"
                 elif v["cls"] in ("approved", "alive", "replaced"):
                     tcls = "no_ensembl_gene"
                 else:
@@ -246,7 +248,7 @@ def symbol_lines(org, tr, up, rd, n_unchanged, log):
                 walked = set()
                 for gid in at_r:
                     walked |= tr.walk_fwd(gid, R, T, strict=False, living=True)
-                exact = by_name_115(tr, s)
+                exact = by_name_target(tr, s)
                 routes += [dict(qid=qid, route="release_aware", targets=",".join(sorted(walked))),
                            dict(qid=qid, route="exact_symbol", targets=",".join(sorted(exact))),
                            dict(qid=qid, route="updater", targets=",".join(sorted(up(s))))]
@@ -254,15 +256,15 @@ def symbol_lines(org, tr, up, rd, n_unchanged, log):
     return lines, queries, routes
 
 
-_N115 = {}
+_N_TARGET = {}
 
 
-def by_name_115(tr, s):
-    if not _N115:
+def by_name_target(tr, s):
+    if not _N_TARGET:
         for gid, g in tr.genes[T].items():
             if g["gene_name"]:
-                _N115.setdefault(g["gene_name"], set()).add(gid)
-    return _N115.get(s, set())
+                _N_TARGET.setdefault(g["gene_name"], set()).add(gid)
+    return _N_TARGET.get(s, set())
 
 
 def main(argv=None):

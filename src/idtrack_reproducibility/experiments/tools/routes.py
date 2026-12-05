@@ -4,38 +4,43 @@ Each route gives, per line, an answer the common scorer reads (`outcome`, `got`,
 answers at), and its own fields (`status`, `levels`, `requests`):
 
 - `rest_one`: Ensembl REST `archive/id` asked once (family G's adapter on G's store, form `best`: the id without its
-  version): a current id itself, a retired one its `possible_replacement` ids. Release 116.
+  version): a current id itself, a retired one its `possible_replacement` ids. REST's release (`REST_RELEASE`).
 - `rest_followed`: the same service asked again for every replacement that is not current, until each chain ends
-  (`follow.chase` on G's store and this experiment's): the current ids reached. Release 116. `levels`: the requests a
-  patient user makes for the id (one per step of the longest chain).
-- `rest_followed_115`: the followed chains stopped at the first ids that Ensembl's GTF of 115 holds (as the harness's
-  check against REST reads them): the same records, read at 115, so the rule of equal truth is not needed.
+  (`follow.chase` on G's store and this experiment's): the current ids reached. REST's release. `levels`: the requests
+  a patient user makes for the id (one per step of the longest chain).
+- `rest_followed_target`: the followed chains stopped at the first ids that Ensembl's GTF of the target release holds
+  (as the harness's check against REST reads them): the same records, read at the target, so the rule of equal truth
+  is not needed.
 - `converter`: the ID History Converter's answer. The web tool runs Ensembl's `IDmapper.pl` (public-plugins
   `tools_hive/conf/SiteDefs.pm`, `IDMAPPER_SCRIPT`), which prints every row of `stable_id_event` whose old id is the
   id asked, ordered by version and release; its answer is the new ids of the id's latest mapping session (none where
-  that row is `<retired>`). Read here from the release-115 core tables of the truth store, so it answers at 115 (the
-  web tool answers at its site's release, 116, from the same table one release later).
+  that row is `<retired>`). Read here from the target release's core tables of the truth store, so it answers at the
+  target (the web tool answers at its site's release, from the same table of that release).
   This is `converter_rows` (the rows as printed, one step); the converter's tree is read by two rules fixed before
   any scoring: `converter_all`, every current id of the id's tree of successors (every successor of every session,
-  from the line's release to 115: `Truth.walk_fwd`, not strict), and `converter_best`, the best-scored branch (at
-  each session the successors with the highest mapping score, ties kept; an id carried to itself keeps itself only if
-  that row scores highest).
-- `walk`: Ensembl's recorded events walked from the line's release to 115 (the harness's `Truth.walk_fwd`, strict):
-  the converter's rows followed to the end, which the converter leaves to its user. It is also the release-aware
-  baseline (the id read with its own release's gene table, joined by gene id, the record walked to the release asked).
-- `recipe`: the two-line recipe: the id itself where Ensembl's GTF of 115 holds it, else its gene name at the line's
-  release (the GTF of that release) read as a name of 115 (exact; no updater is at hand for every organism).
+  from the line's release to the target: `Truth.walk_fwd`, not strict), and `converter_best`, the best-scored branch
+  (at each session the successors with the highest mapping score, ties kept; an id carried to itself keeps itself only
+  if that row scores highest).
+- `walk`: Ensembl's recorded events walked from the line's release to the target (the harness's `Truth.walk_fwd`,
+  strict): the converter's rows followed to the end, which the converter leaves to its user. It is also the
+  release-aware baseline (the id read with its own release's gene table, joined by gene id, the record walked to the
+  release asked).
+- `recipe`: the two-line recipe: the id itself where Ensembl's GTF of the target holds it, else its gene name at the
+  line's release (the GTF of that release) read as a name of the target (exact; no updater is at hand for every
+  organism).
 - `nothing`: the empty answer on every line (the baseline a silent tool scores).
 """
 import json
 
+from idtrack_reproducibility.experiments.tools import common as E
 from idtrack_reproducibility.experiments.tools import follow as FW
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.families.g import adapters as A
 from idtrack_reproducibility.families.g import tools as T
 
-REST_RELEASE = 116
-STORED = ("rest_one", "rest_followed", "rest_followed_115", "converter_rows", "converter_all", "converter_best", "walk",
+REST_RELEASE = E.REST_RELEASE
+STORED = ("rest_one", "rest_followed", "rest_followed_target", "converter_rows", "converter_all", "converter_best",
+          "walk",
           "recipe", "nothing")
 
 
@@ -65,23 +70,24 @@ def rest_one(lines, organism):
     return out
 
 
-def rest_followed(lines, organism, at115=None):
-    """The followed service; with `at115` (the ids of Ensembl's GTF of 115) a chain stops at the first ids it holds."""
+def rest_followed(lines, organism, at_target=None):
+    """The followed service; with `at_target` (the ids of Ensembl's GTF of the target release) a chain stops at the
+    first ids it holds."""
     recs, asked, _, _ = FW.read_records([FW.g_store(organism), FW.own_store(organism)])
     out = {}
     for q in lines:
         x = C.base_id(q["id"])
         if x not in asked:
             continue  # not asked of the service (the line is not answered)
-        if at115 is None:
+        if at_target is None:
             cur, dead, missing, levels = FW.chase(x, recs)
             status = ("current" if cur == {x} else "replaced") if cur else ("not_found" if missing and not dead else
                                                                              "retired")
             out[q["qid"]] = _ans(cur, REST_RELEASE, status, levels=levels, dead=len(dead), missing=len(missing),
                                  requests=levels)
         else:
-            got, levels = _chase_until(x, recs, at115)
-            out[q["qid"]] = _ans(got, 115, "found" if got else "nothing", levels=levels, requests=levels)
+            got, levels = _chase_until(x, recs, at_target)
+            out[q["qid"]] = _ans(got, E.TARGET, "found" if got else "nothing", levels=levels, requests=levels)
     return out
 
 
@@ -135,7 +141,7 @@ def walk(lines, truth):
 
 
 def nothing(lines):
-    return {q["qid"]: _ans([], 115, "nothing") for q in lines}
+    return {q["qid"]: _ans([], E.TARGET, "nothing") for q in lines}
 
 
 def _release(q, truth, x):
@@ -248,8 +254,9 @@ def geneslator(lines, organism, folder):
 
 
 def geneslator_release(organism, folder, truth):
-    """Which release the database's current Ensembl ids hold: how many are genes of Ensembl's GTF of 115 and how many
-    of the release-116 core's gene table (the truth store)."""
+    """Which release the database's current Ensembl ids hold: how many are genes of Ensembl's GTF of the target release
+    and how many of the gene table of the core of REST's release (`REST_RELEASE`, the truth store); where the two
+    releases are one, the two counts are of one release."""
     import gzip
     import os
     import sqlite3
@@ -258,26 +265,29 @@ def geneslator_release(organism, folder, truth):
     db = sqlite3.connect(f"file:{folder}/org.{name}.db.sqlite?mode=ro", uri=True)
     ids = {v for (v,) in db.execute("select ENSEMBL from ensembl")}
     raw = os.path.join(H.truth_dir(organism), "core")
-    f = [x for x in os.listdir(raw) if x.endswith(".gene.txt.gz") and "_core_116_" in x]
-    g116 = set()
+    f = [x for x in os.listdir(raw) if x.endswith(".gene.txt.gz") and f"_core_{REST_RELEASE}_" in x]
+    g_rest = set()
     if f:
         with gzip.open(os.path.join(raw, f[0]), "rt") as fh:
             for line in fh:
                 for tok in line.split("\t"):
                     if tok.startswith("ENS") and tok[3:4].isalpha():
-                        g116.add(tok)
+                        g_rest.add(tok)
                         break
-    g115 = set(truth.genes[truth.T])
-    return dict(organism=organism, ids=len(ids), in_115=len(ids & g115), in_116=len(ids & g116),
-                only_116=len((ids & g116) - g115), only_115=len((ids & g115) - g116), in_neither=len(ids - g115 - g116))
+    g_target = set(truth.genes[truth.T])
+    return dict(organism=organism, ids=len(ids), target=truth.T, rest_release=REST_RELEASE,
+                in_target=len(ids & g_target), in_rest_release=len(ids & g_rest),
+                only_rest_release=len((ids & g_rest) - g_target), only_target=len((ids & g_target) - g_rest),
+                in_neither=len(ids - g_target - g_rest))
 
 
 def hca_rule(lines, truth, gene_events):
     """The consortium validator's rule (clevercanary/hca-validation-tools, `notebooks/retired-ensembl-identifiers.ipynb`,
-    main branch, fetched 2026-11-30), run on the stored release-115 core instead of Ensembl's MySQL server: an id the
-    reference (here Ensembl's GTF of 115) holds is itself; otherwise its gene events to a different id with a score
-    above 0 in any session give its successor, one per id (`dict(zip(retired, successor))`: the last row the query
-    returns; here the last row in the dump's order), followed until an id the reference holds, else nothing. Its
+    main branch, fetched 2026-11-30), run on the stored core of the target release instead of Ensembl's MySQL server:
+    an id the reference (here Ensembl's GTF of the target) holds is itself; otherwise its gene events to a different id
+    with a score above 0 in any session give its successor, one per id (`dict(zip(retired, successor))`: the last row
+    the query returns; here the last row in the dump's order), followed until an id the reference holds, else nothing.
+    Its
     coordinate check is evidence beside the answer and does not change it."""
     edges = {}
     for o, n, _, score in gene_events:

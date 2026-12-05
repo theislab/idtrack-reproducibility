@@ -8,6 +8,7 @@ Two tables of this package are read by hand from the stored full texts and are i
 articles read under the frame's first version). No module makes them; `fulltext fetch --from-readings`, `inputs` and
 `summary` read them."""
 from idtrack_reproducibility.experiments.spine import Step
+from idtrack_reproducibility.target import TARGET
 
 DAY = "2026-11-30"  # the day of the frame's snapshot that the pilot read (`frame --day`)
 DATED = ("homo_sapiens", "mus_musculus")  # the organisms whose input lists are dated
@@ -53,7 +54,7 @@ STEPS = [
          measured=f"{_PILOT}: human 52 lists, mouse 11, under 20 minutes together; 2.9 GB at most in the survey's "
                   "runs of the same module"),
     Step("join", ".inputs", "each article's lists joined by symbol and by gene id, losses and swaps by Ensembl's tables",
-         args=("join", "--label", "{label}", "--last-release", "115",
+         args=("join", "--label", "{label}", "--last-release", str(TARGET),
                "--datings", "{root}/records/{label}/input_datings_homo_sapiens.jsonl",
                "--datings", "{root}/records/{label}/input_datings_mus_musculus.jsonl"),
          writes=("records/{label}/joins.jsonl",), after=("dating",), package=True, memory_gb=7, hours=0.5,

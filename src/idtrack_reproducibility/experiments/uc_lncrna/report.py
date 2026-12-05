@@ -17,7 +17,7 @@ the published value of `published.tsv`).
 papers whose title or abstract names it, ties by the papers' summed citations, then by name):
 
 - `only_history`: names with a primer truth that IDTrack without a release reads right and that no current table
-  (`exact_115`, `hgnc`, `ncbi`) reads right;
+  (`exact_target`, `hgnc`, `ncbi`) reads right;
 - `reused`: names with a primer truth that named more than one gene over Ensembl's releases;
 - `all_wrong`: names with a primer truth that the newest table, the release found by hand and IDTrack without a
   release all read as another gene.
@@ -31,7 +31,7 @@ import sys
 from idtrack_reproducibility.experiments.uc_lncrna import paths as P
 from idtrack_reproducibility.experiments.uc_lncrna import truth as T
 
-HEADLINE = ("exact_115", "hgnc", "ncbi", "two_line", "stated", "stated_next", "era", "newest", "by_hand",
+HEADLINE = ("exact_target", "hgnc", "ncbi", "two_line", "stated", "stated_next", "era", "newest", "by_hand",
             "release_aware", "idtrack_undated", "idtrack_recorded", "idtrack_self_dated", "idtrack_given")
 STRATA = ("all", "region=primary", "kind=clone", "kind=accession", "reused", "stable")
 SIGNATURE_ROUTES = ("exact_v36", "hgnc", "two_line", "newest", "by_hand", "release_aware", "idtrack_undated",
@@ -63,7 +63,8 @@ def main(argv=None):
     picks = collections.defaultdict(list)
     for (u, n), o in by.items():
         oc = {k: v["outcome"] for k, v in o.items()}
-        if oc.get("idtrack_undated") == "right" and all(oc.get(k) != "right" for k in ("exact_115", "hgnc", "ncbi")):
+        if oc.get("idtrack_undated") == "right" and all(oc.get(k) != "right"
+                                                        for k in ("exact_target", "hgnc", "ncbi")):
             picks["only_history"].append((u, n))
         if readings.get(n, {}).get("n_readings", "0") not in ("0", "1"):
             picks["reused"].append((u, n))
@@ -76,7 +77,7 @@ def main(argv=None):
             o = by[(u, n)]
             cases.append(dict(rule=rule, rank=i, of=len(ranked), unit=u, name=n, papers=count[n], cited=cites[n],
                               primer_genes=o["newest"]["truth_genes"],
-                              exact_115=o["exact_115"]["answer"], hgnc=o["hgnc"]["answer"],
+                              exact_target=o["exact_target"]["answer"], hgnc=o["hgnc"]["answer"],
                               newest=o["newest"]["answer"], by_hand=o["by_hand"]["answer"],
                               idtrack_undated=o["idtrack_undated"]["answer"],
                               idtrack_given=o.get("idtrack_given", {}).get("answer", ""),
@@ -125,7 +126,8 @@ def instrument():
 
 def wrong_kinds(label, lines):
     """`scores/<label>/wrong_kinds.tsv`: each route's wrong answers against the primer truth, by where the answered
-    gene lies from the truth's genes at 115 (`within_100kb`, `within_1mb`, `farther`, `other_chromosome`) and by the
+    gene lies from the truth's genes at the target release (`within_100kb`, `within_1mb`, `farther`,
+    `other_chromosome`) and by the
     truth's biotype."""
     import gzip
     pos = {}
@@ -169,7 +171,7 @@ def reused(label, by, readings):
               if set(part.split("@")[0].split("|")) & truth]
         out.append(dict(unit=u, name=n, primer_genes="|".join(sorted(truth)), truth_is_a_reading=int(bool(at)),
                         truth_read_at="|".join(at), readings=rd["readings"],
-                        **{k: o[k]["outcome"] for k in ("exact_115", "hgnc", "newest", "by_hand", "release_aware",
+                        **{k: o[k]["outcome"] for k in ("exact_target", "hgnc", "newest", "by_hand", "release_aware",
                                                          "idtrack_undated", "idtrack_self_dated") if k in o}))
     T.write_to(P.scores(label, "reused.tsv"), out)
 

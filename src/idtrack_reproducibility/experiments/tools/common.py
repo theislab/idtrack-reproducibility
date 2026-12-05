@@ -12,9 +12,12 @@ The experiment's data lie in `<experiments>/tools/` (the configuration's locatio
 import os
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.target import TARGET  # noqa: F401  the release the lines are asked to (E.TARGET)
 
 ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa")  # the pilot's organisms
-TARGET = 115
+# The release Ensembl REST served when family G's store was fetched (`raw/ensembl_rest/<release>/`): a datum of the
+# stored responses, which every route of the service answers at, not the target release.
+REST_RELEASE = 116
 
 
 def root():

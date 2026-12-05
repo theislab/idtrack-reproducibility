@@ -40,7 +40,6 @@ suffix_patterns = ['^(.+)\.(\d+)$', '^(.+)-(\d+)$', '^(.+)_(\d+)$']
 # no graph, no IDTrack); the right release r* is the latest release of the range.
 
 [routes]
-target = 115
 # Clone-based names (Ensembl leaves unnamed genes without a name from release 98 on; GENCODE names them by clone):
 # set apart in the dating's basis "named".
 clone_name = ['^A[CLPF]\d{6}\.\d+$', '^[A-Z]{2}\d{6}\.\d+$', '^(?:RP\d+|CT[AB]|CTD|CTC|KB|XX)-[\w.]+$']

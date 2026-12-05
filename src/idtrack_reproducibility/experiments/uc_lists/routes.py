@@ -1,4 +1,4 @@
-"""Every route that does not use IDTrack, per row of every deposit, and the truth at release 115 (no graph).
+"""Every route that does not use IDTrack, per row of every deposit, and the truth at the target release (no graph).
 
     python -m idtrack_reproducibility.experiments.uc_lists.routes [--only <content> ...]
 
@@ -6,31 +6,32 @@ Reads the experiment's derived tables, the benchmarks' truth (Ensembl's tables a
 committees' current files), HGNC's dated sets of the authority experiment's store (`<experiments>/authority_record/raw/`)
 and the survey's records of each series' date (`<experiments>/survey/records/`).
 
-The routes (docs/experiments/uc_lists.md, "The routes"); the answer of each is a set of gene ids at release 115:
+The routes (docs/experiments/uc_lists.md, "The routes"); the answer of each is a set of gene ids at the target
+release (`target.py`):
 
-- `exact_115`: the token is a name of genes in release 115's annotation (GENCODE's v49, as a current atlas shows its
-  genes) or a gene's id: the join of the list to a current table by its strings;
+- `exact_target`: the token is a name of genes in the target release's annotation (GENCODE's release of it, as a
+  current atlas shows its genes) or a gene's id: the join of the list to a current table by its strings;
 - `committee`: the committee's updater (`committee.py`), then the entry's own Ensembl gene id;
-- `updater_115`: the committee's updater, then the updated symbol joined as `exact_115` (a token the updater does not
-  know is kept as it is);
-- `two_line`: a token that is an Ensembl gene id joined by id; every other token by `updater_115`;
+- `updater_target`: the committee's updater, then the updated symbol joined as `exact_target` (a token the updater does
+  not know is kept as it is);
+- `two_line`: a token that is an Ensembl gene id joined by id; every other token by `updater_target`;
 - `table_<which>`: the release-aware reading: the token read in the annotation of one release (its id where the token
   is one, else the genes it names there: GENCODE's GTF of the release where the store holds it, which names the genes
-  Ensembl's own GTF leaves unnamed from 98 on, else Ensembl's table), each gene carried to 115 by Ensembl's gene-level
-  record walked (the harness's history reader; a gene listed at 115 stays itself); `<which>` is `right` (r*, the
-  reference's release: the band's last, or where the band reaches 98 its last release with a GENCODE file),
-  `before` and `after` (the releases just outside the reference's band), `hand` (the release found by hand: the
+  Ensembl's own GTF leaves unnamed from 98 on, else Ensembl's table), each gene carried to the target by Ensembl's
+  gene-level record walked (the harness's history reader; a gene listed at the target stays itself); `<which>` is
+  `right` (r*, the reference's release: the band's last, or where the band reaches 98 its last release with a GENCODE
+  file), `before` and `after` (the releases just outside the reference's band), `hand` (the release found by hand: the
   latest release with the largest count of the list's named tokens among its names);
-- `table_right_join`: the token read at r* and kept where its gene is listed at 115 (no walk);
+- `table_right_join`: the token read at r* and kept where its gene is listed at the target (no walk);
 - `table_right_tiers`: the token read at r*, each gene carried by the gene-level record, and where that names no gene
   by the transcript- and translation-level record (the record's first two tiers, all that Ensembl records).
 
-The truth at 115 (`truth.tsv.gz`): the reference's gene id (T1) where release 115 lists it (`alive`); for a retired id
-Ensembl's record in three tiers: the gene-level record walked from r* to 115 (`gene_record`), else the transcript- and
-translation-level record (`subgene_record`: the gene's transcripts and proteins at r* walked through the 115 core's
-events to the genes of 115 that hold them), else `none` (the record gives no successor). Beside it, the committees'
-reading (T2): HGNC's dated set of the deposit's date read for the token (approved symbol there, its Ensembl id there);
-MGI's current reports for mouse (MGI keeps no dated set in the store).
+The truth at the target (`truth.tsv.gz`): the reference's gene id (T1) where the target release lists it (`alive`); for
+a retired id Ensembl's record in three tiers: the gene-level record walked from r* to the target (`gene_record`), else
+the transcript- and translation-level record (`subgene_record`: the gene's transcripts and proteins at r* walked
+through the target's core's events to the genes of the target that hold them), else `none` (the record gives no
+successor). Beside it, the committees' reading (T2): HGNC's dated set of the deposit's date read for the token
+(approved symbol there, its Ensembl id there); MGI's current reports for mouse (MGI keeps no dated set in the store).
 
 Writes `derived/routes/<content>.tsv.gz` (row, token, route, release_read, answer, status) and
 `derived/routes/<content>.truth.tsv.gz`, and `derived/routes/releases.tsv` (per deposit: r*, the band, the releases
@@ -45,9 +46,9 @@ import re
 from idtrack_reproducibility.experiments.uc_lists import committee as C
 from idtrack_reproducibility.experiments.uc_lists import design as D
 from idtrack_reproducibility.experiments.uc_lists.tables import FIRST, LAST, Tables
+from idtrack_reproducibility.target import TARGET
 
 ENS = re.compile(r"^ENS[A-Z]*G\d{11}$")
-TARGET = 115
 
 
 def status_of(ans):
@@ -55,18 +56,19 @@ def status_of(ans):
 
 
 class Reader:
-    """Reading tokens in Ensembl's tables of one organism, and carrying genes to 115 by the record."""
+    """Reading tokens in Ensembl's tables of one organism, and carrying genes to the target by the record."""
 
     def __init__(self, organism, history=None):
         self.T = Tables(organism)
         self.H = history
         self._walk = {}
-        self._label115 = None
+        self._label_target = None
 
-    def label115(self):
-        """{label: genes} of release 115: GENCODE's names where its GTF of 115 is in the store (the names a current
+    def label_target(self):
+        """{label: genes} of the target release: GENCODE's names where its GTF of the target is in the store (the names
+        a current
         atlas or portal shows), else Ensembl's; every gene also by its id."""
-        if self._label115 is None:
+        if self._label_target is None:
             lab = collections.defaultdict(set)
             b = self.T.bit(TARGET)
             gc = self.T.gencode(TARGET)
@@ -80,8 +82,8 @@ class Reader:
             for g, m in self.T.gene_mask.items():
                 if m & b:
                     lab[g].add(g)
-            self._label115 = lab
-        return self._label115
+            self._label_target = lab
+        return self._label_target
 
     def at(self, token, release):
         """The genes a token names in the annotation of a release (its id where it is one): GENCODE's GTF where the
@@ -95,7 +97,8 @@ class Reader:
         return set(self.T.genes_named(token, release, primary=True))
 
     def carry(self, gid, release):
-        """{genes at 115}: a gene listed at 115 stays itself; else Ensembl's gene-level record walked from `release`."""
+        """{genes at the target}: a gene listed at the target stays itself; else Ensembl's gene-level record walked
+        from `release`."""
         if self.T.has(gid, TARGET):
             return {gid}
         key = (gid, release)
@@ -158,7 +161,7 @@ def build(only=None):
         Rd = Reader(org, H)
         upd = C.current(truth, org)
         sub, tx_tables = subgene(org, H)
-        lab = Rd.label115()
+        lab = Rd.label_target()
         tx_cache = {}
 
         def txt(release):
@@ -169,7 +172,8 @@ def build(only=None):
         sub_cache = {}
 
         def subgene_successors(g, release):
-            """The genes of 115 that hold, by the transcript- and translation-level record walked from `release`, a
+            """The genes of the target that hold, by the transcript- and translation-level record walked from
+            `release`, a
             transcript or protein of gene g (the record's second tier)."""
             if (g, release) not in sub_cache:
                 _, _, gt, gp = txt(release)
@@ -215,12 +219,13 @@ def build(only=None):
             for tr in trows:
                 i, t = tr["row"], tr["token"]
                 ans = {}
-                ans["exact_115"] = (TARGET, set(lab.get(t, ())))
+                ans["exact_target"] = (TARGET, set(lab.get(t, ())))
                 sym, cid, how = upd.update(t)
                 ens = upd.ensembl(cid) if cid else ""
                 ans["committee"] = (TARGET, {ens} if ens and Rd.T.has(ens, TARGET) else ({ens} if ens else set()))
-                ans["updater_115"] = (TARGET, set(lab.get(sym or t, ())))
-                ans["two_line"] = (TARGET, ({t} if Rd.T.has(t, TARGET) else set()) if ENS.match(t) else ans["updater_115"][1])
+                ans["updater_target"] = (TARGET, set(lab.get(sym or t, ())))
+                ans["two_line"] = (TARGET, ({t} if Rd.T.has(t, TARGET) else set()) if ENS.match(t)
+                                   else ans["updater_target"][1])
                 for which, r in reads.items():
                     if r:
                         ans[f"table_{which}"] = (r, Rd.read(t, r))
@@ -233,19 +238,20 @@ def build(only=None):
                     ans["table_right_tiers"] = (rstar, tiers)
                 for route, (r, a) in ans.items():
                     rows.append(dict(row=i, token=t, route=route, release_read=r, answer=" ".join(sorted(a)),
-                                     status=status_of(a), detail=how if route in ("committee", "updater_115", "two_line") else ""))
-                # the truth at 115
+                                     status=status_of(a),
+                                     detail=how if route in ("committee", "updater_target", "two_line") else ""))
+                # the truth at the target
                 g, st = tr["truth_id"], tr["truth_status"]
-                cls, t115, tier_how = st, "", ""
+                cls, t_target, tier_how = st, "", ""
                 if st == "one" and not rstar:  # a published table judged by its authors' id: NCBI's link of today
-                    cls, t115 = ("alive", g) if Rd.T.has(g, TARGET) else ("not_at_115", "")
+                    cls, t_target = ("alive", g) if Rd.T.has(g, TARGET) else ("not_at_target", "")
                 if st == "one" and rstar:
                     if Rd.T.has(g, TARGET):
-                        cls, t115 = "alive", g
+                        cls, t_target = "alive", g
                     else:
                         walked = Rd.carry(g, rstar)
                         if walked:
-                            cls, t115 = "gene_record", " ".join(sorted(walked))
+                            cls, t_target = "gene_record", " ".join(sorted(walked))
                         else:
                             t2g, p2g, gt, gp = txt(rstar)
                             n_t2g, n_p2g, _, _ = txt(TARGET)
@@ -256,12 +262,15 @@ def build(only=None):
                                     if y and y != g and Rd.T.has(y, TARGET):
                                         got.add(y)
                                         how2.add(kind)
-                            cls, t115, tier_how = ("subgene_record", " ".join(sorted(got)), "+".join(sorted(how2))) if got else ("none", "", "")
+                            cls, t_target, tier_how = (
+                                ("subgene_record", " ".join(sorted(got)), "+".join(sorted(how2))) if got
+                                else ("none", "", ""))
                 s2, c2, h2 = t2.update(t) if t2 is not upd or org == "mus_musculus" else (sym, cid, how)
                 if arch and h2 != "approved":
                     s2, c2, h2 = "", "", "not_approved_at_date"
                 e2 = t2.ensembl(c2) if c2 else ""
-                truth_rows.append(dict(row=i, token=t, truth_status=st, truth_id=g, truth_class=cls, truth_115=t115,
+                truth_rows.append(dict(row=i, token=t, truth_status=st, truth_id=g, truth_class=cls,
+                                       truth_target=t_target,
                                        tier_how=tier_how, biotype=Rd.T.genes.get(g, {}).get("biotype", "") if g else "",
                                        t2_symbol=s2, t2_id=c2, t2_how=h2, t2_ensembl=e2,
                                        t2_agrees=("" if not (g and e2) else int(e2 == g))))

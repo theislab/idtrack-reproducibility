@@ -46,13 +46,13 @@ The rate of right answers, right / (right + wrong + error) (undetermined answers
 - **c2, c3, versions**: an accession written with the version Ensembl gave it, with an older version it had in the window, and with versions it never had (lower, in a gap, higher; the database's newer version).
 - **Databases the graph does not hold** (UniProt isoforms, entry names and secondary accessions, miRBase, RNAcentral, the authorities' ids, values of a held database at releases or on objects the configuration leaves out): asked all the same with the rule `safe` (nothing or the identifier's gene is right, another gene wrong); how often IDTrack recovers the gene is the coverage.
 - **c6, genes to databases**: every gene of every table release converted to every identifier database the graph holds there (`final_database`), compared exactly (`cmp: exact`).
-- **c7, old identifiers to now**: every value read at an old release and carried to 115.
+- **c7, old identifiers to now**: every value read at an old release and carried to the target.
 
 Where a database's own file gives an identifier other genes than Ensembl's cross-references (or none), the difference is measured beside IDTrack (`authority.tsv`), never as a wrong answer of IDTrack (principle 2 of [the methods](../methods.md#principles)).
 
 ## The sets
 
-One set per part and organism, `<part>_v1`, published once (F0's `lines.publish`); a change of truth is a revision set. Releases read ("table releases"): those of the window with a BioMart table or an FTP `tsv/` table (87 on) and the target 115. qid `<kind>|<identifier>|<from or ->|<to>[|<final database>][|db=<from database>]`.
+One set per part and organism, `<part>_v1`, published once (F0's `lines.publish`); a change of truth is a revision set. Releases read ("table releases"): those of the window with a BioMart table or an FTP `tsv/` table (87 on) and the target (`--target`, by default the target release; 115 in the published sets). qid `<kind>|<identifier>|<from or ->|<to>[|<final database>][|db=<from database>]`.
 
 | part | strata | rule | truth |
 | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ One set per part and organism, `<part>_v1`, published once (F0's `lines.publish`
 | c4 RNA databases | `c4_rfam_acc_<at\|default\|retired\|not_held>`, `c4_rfam_label_<...>` (with `from_database` RFAM), `c4_mirbase_acc`, `c4_mirbase_label`, `c4_mature_acc`, `c4_mature_name`, `c4_rnacentral` | `set` (RFAM); `safe` (miRBase, RNAcentral) | RFAM, miRBase and RNAcentral cross-references; mature miRNAs through their precursors (miRBase's genome files); `auth`: RFAM's family list, RNAcentral's mappings |
 | c5 other gene databases | CCDS (accession and versioned label: `c5_ccds_*`, `c5_ccds_label`), Havana gene, transcript, translation (`c5_ottg_*`, `c5_ottt_*`, `c5_ottp_*`), Vega gene, clone-based names (`c5_clone_*`), each at R, by default, retired; `c5_hgnc_id`, `c5_mgi_id`, `c5_vgnc_id` | `set`; `safe` for the authorities' ids | Ensembl's cross-references; `auth`: CCDS's sequence table, VGNC's gene sets |
 | c6 genes to databases | `c6:<database>`: every gene of the GTF of every table release x every identifier database the graph holds there (the name databases are B8's) | `set`, `cmp: exact`, `spellings` (RFAM accession and label, CCDS accession and label are one value) | the values Ensembl gives the gene at R; rule [`one_kind_per_database`](../rules.md#one_kind_per_database): `EntrezGene` the NCBI ids, `NCBI gene (formerly Entrezgene)` the NCBI symbols, at every release with NCBI ids |
-| c7 old identifiers to now | `c7_ncbi`, `c7_refseq` (every value at every table release before 115); `c7_uniprot`, `c7_ccds`, `c7_ott*`, `c7_vega_gene`, `c7_clone`, `c7_rfam`, `c7_rfam_label` (50,000 sampled (value, release) pairs per organism) | `set` | the walks of the value's genes |
+| c7 old identifiers to now | `c7_ncbi`, `c7_refseq` (every value at every table release before the target); `c7_uniprot`, `c7_ccds`, `c7_ott*`, `c7_vega_gene`, `c7_clone`, `c7_rfam`, `c7_rfam_label` (50,000 sampled (value, release) pairs per organism) | `set` | the walks of the value's genes |
 
 Lines per set and organism (manifests `<families>/c/queries/<organism>/<set>.manifest.json`):
 

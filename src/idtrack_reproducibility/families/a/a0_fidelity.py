@@ -10,11 +10,11 @@ Checks (each over every release of the graph's window that the truth has):
   (`active_releases`: the ranges of the history edges) and the cross-reference view (`combined`: the releases at
   which the base id and the transcripts link the gene). The truth's genes of the core database that the GTF lacks
   (human 48-51, cynomolgus 112; A*'s `truth.TruthA`) are tagged `core_only`; the GTF's patch genes `patch`.
-- H history: every gene event of the release-115 `stable_id_event` whose session lies in the window (placed where
-  its effect appears, `make_queries.Truth.effective_release`) is the edge it should be: between two ids the edge
-  old.v -> new.v at the session's two releases; a version change the edge id.v -> id.w; a birth `<id>.Void` (or
-  `.Retired`) -> id.v entering at the session's new release; a retirement id.v -> `<id>.Retired` leaving at its old
-  release; an id mapped onto itself with the same version an edge only by the builder's rule (score below 1 or the
+- H history: every gene event of the `stable_id_event` of the graph's last release whose session lies in the window
+  (placed where its effect appears, `make_queries.Truth.effective_release`) is the edge it should be: between two ids
+  the edge old.v -> new.v at the session's two releases; a version change the edge id.v -> id.w; a birth `<id>.Void`
+  (or `.Retired`) -> id.v entering at the session's new release; a retirement id.v -> `<id>.Retired` leaving at its
+  old release; an id mapped onto itself with the same version an edge only by the builder's rule (score below 1 or the
   same session maps the id to or from another id). And the converse: every history edge of the graph is an event of
   Ensembl's (between ids), a change of version between two consecutive GTFs, or a birth, retirement or return
   that the GTFs show.

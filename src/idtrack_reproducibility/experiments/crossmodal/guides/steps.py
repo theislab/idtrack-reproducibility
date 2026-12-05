@@ -1,6 +1,6 @@
 """The steps of the task `guides` (gathered by `crossmodal/steps.py`).
 
-The dependency map's guide table is the `connected` experiment's (`connected:fetch_support`); Ensembl 115's
+The dependency map's guide table is the `connected` experiment's (`connected:fetch_support`); the target release's
 transcripts are the task `arrays`' (`arrays_fetch`). Limits: the measured peak memory plus a quarter, twice the
 measured time (at least half an hour).
 """
@@ -15,7 +15,7 @@ STEPS = [
     Step("guides_fetch", ".guides.fetch", "the literature counts of the rule, the libraries' pages and files",
          writes=("raw/guides/index.tsv",), fetches=True, memory_gb=2, hours=0.5,
          measured="the login node, 2026-12-01: seconds, under 1 GB"),
-    Step("guides_match", ".guides.match", "each library's guides matched exactly against Ensembl 115's transcripts",
+    Step("guides_match", ".guides.match", "each library's guides matched exactly against the target's transcripts",
          args=("{organism}",), writes=("tables/guides/guides_*.tsv.gz", "tables/guides/hits_*.tsv.gz"),
          after=("guides_fetch", "arrays_fetch", "connected:fetch_support"), organisms=ORGANISMS, force="--force",
          memory_gb=5, hours=0.5, measured=_MATCH),

@@ -2,7 +2,7 @@
 distributions of genes per symbol and symbols per gene since the first release, and the names held by several genes at
 one release (docs/experiments/record.md, "Same name, different gene").
 
-Usage: python -m idtrack_reproducibility.experiments.record.census --organism <o> [--target 115]
+Usage: python -m idtrack_reproducibility.experiments.record.census --organism <o> [--target <release>]
 
 A **gene** here is a lineage of Ensembl's record: the gene ids that recorded links (events between two different ids
 in any session of the dump) join, in either direction. A symbol has named **different genes** when the primary genes

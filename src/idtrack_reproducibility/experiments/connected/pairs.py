@@ -10,18 +10,18 @@ Routes, each pairing a protein row with at most one RNA column (several candidat
 - ``symbol``: the row's gene symbol equal to the column's symbol;
 - ``uniprot_geneid``: the accession's NCBI GeneID by UniProt's table of today (``idmapping_selected``) equal to the
   column's GeneID;
-- ``ensembl_table``: the accession's genes and the column GeneID's genes by Ensembl's tables of release 115 (BioMart)
+- ``ensembl_table``: the accession's genes and the column GeneID's genes by Ensembl's tables of the target (BioMart)
   sharing a gene;
-- ``idtrack``: the accession and the column's GeneID each converted by IDTrack to one gene of release 115, the same.
+- ``idtrack``: the accession and the column's GeneID each converted by IDTrack to one gene of the target, the same.
 
 Every route reads the accession as written (an isoform accession ``P04637-2`` as such).
 
 The support (thresholds fixed in advance, ``thresholds.toml``, ``[correlation]``): Spearman's rho of a pair across the
 lines with both values (at least ``min_samples``). References from the same data: the pairs every route makes
 (``agreed``), and a hard null of paralogues (each agreed protein with the mRNA of the gene, other than its own, whose
-translation of release 115 is most similar to the protein's sequence; DIAMOND) beside random pairs. A route's private
-pairs (made by it and by no other route) are judged only when there are at least ``min_private_pairs`` on the open
-half; the share of them that are wrong is bounded from the mixture of the two references (``bounds``), with a
+translation of the target release is most similar to the protein's sequence; DIAMOND) beside random pairs. A route's
+private pairs (made by it and by no other route) are judged only when there are at least ``min_private_pairs`` on the
+open half; the share of them that are wrong is bounded from the mixture of the two references (``bounds``), with a
 bootstrap over cell lines. Correlation is support, never the truth of one pair.
 
     python -m idtrack_reproducibility.experiments.connected.pairs answers <graph.npz>   (needs IDTrack)
@@ -147,7 +147,7 @@ def answers(graph_path):
 
 
 def paralogues():
-    """Each protein's closest paralogue among the genes of release 115 (DIAMOND), from its current UniProt sequence."""
+    """Each protein's closest paralogue among the genes of the target (DIAMOND), from its current UniProt sequence."""
     meta, _ = load_protein()
     cur = store.stored(f"uniprot/proteome/{ORG}_current.fasta.gz")
     seqs = {}
@@ -163,7 +163,7 @@ def paralogues():
             if base in seqs:
                 fo.write(f">{a}\n{seqs[base]}\n")
     _by_seq, genes_of, pep = S.translations(ORG)
-    db = os.path.join(C.derived_dir("sequence", ORG), "pep115")
+    db = os.path.join(C.derived_dir("sequence", ORG), "pep_target")
     if not os.path.exists(db + ".dmnd"):
         subprocess.run([os.environ.get("DIAMOND", "diamond"), "makedb", "--in", pep, "-d", db, "--quiet"], check=True)
     hits = os.path.join(work, "hits.tsv")

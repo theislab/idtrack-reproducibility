@@ -2,7 +2,7 @@
 
 The association catalogue (the GWAS Catalog) keeps, for every association a paper published, the genes the authors reported at its lead variant (`REPORTED GENE(S)`). People take "the genes at the loci" from this column for gene-set analyses, for target prioritisation and for reviews, and a widely used enrichment tool serves a library of trait gene sets made from it. The authors wrote the names of their day: open-reading-frame names, NCBI's provisional `LOC` names, clone-based names of non-coding genes (`RP11-…`, `AC012345.1`), names of fused genes, Ensembl ids. This experiment measures, against truths IDTrack did not write, how many reported genes each route reads to the right gene of today, what the careful routes reach without IDTrack, what IDTrack adds to them and what it gets wrong, and whether reading the names right changes an enrichment analysis that uses the library made from the column.
 
-The code is `idtrack_reproducibility.experiments.uc_gwas`; its store is `<data root>/experiments/uc_gwas/` (or `$IDTRACK_UC_GWAS_STORE`): `raw/` (every file this experiment fetched, as fetched, with `raw/index.tsv`), `tables/`, `routes/`, `answers/<version>/`, `scores/<version>/`, `control/`. The catalogue's file (the file of 2026-11-19), HGNC's complete set of 2025-10-07 and MSigDB 2026.2 are the `knowledge` experiment's, read from its store (`knowledge.fetch` fetches them). The sources, with their checksums and whether each can be fetched again byte for byte, are listed in `src/idtrack_reproducibility/experiments/uc_gwas/sources.tsv`.
+The code is `idtrack_reproducibility.experiments.uc_gwas`; its store is `<data root>/experiments/uc_gwas/` (or `$IDTRACK_UC_GWAS_STORE`): `raw/` (every file this experiment fetched, as fetched, with `raw/index.tsv`), `tables/`, `routes/`, `answers/<version>/`, `scores/<version>/`, `control/`. The catalogue's file (the file of 2026-11-19), HGNC's complete set of the target release (its quarterly file dated first after the release's month, `knowledge.paths.hgnc_target_name`) and MSigDB 2026.2 are the `knowledge` experiment's, read from its store (`knowledge.fetch` fetches them). The sources, with their checksums and whether each can be fetched again byte for byte, are listed in `src/idtrack_reproducibility/experiments/uc_gwas/sources.tsv`.
 
 ## The units
 
@@ -12,7 +12,7 @@ A unit is a reported string of one paper (`PUBMEDID`): the associations whose le
 
 ## The routes
 
-Each answer is a set of Ensembl genes of release 115 (several genes: a tie, not a single answer).
+Each answer is a set of Ensembl genes of the target release (several genes: a tie, not a single answer).
 
 | route | what it does |
 | --- | --- |
@@ -21,11 +21,11 @@ Each answer is a set of Ensembl genes of release 115 (several genes: a tie, not 
 | `ncbi_today` | NCBI's gene table of today as an updater: official symbol, else synonym; GeneID to Ensembl by `gene2ensembl`, else the committee's Ensembl column |
 | `loc_ncbi` | `LOC<n>` read as NCBI GeneID n, carried by `gene_history` |
 | `ensembl_id` | a string that is an Ensembl gene id, walked through Ensembl's record from the release at the date (or the nearest release where it is a gene) |
-| `release_aware` | the string as a gene name of the primary assembly in Ensembl's gene table of the release at the paper's date, each gene walked to 115 through Ensembl's record in three tiers: the gene's own history (the benchmark's strict walk with living ids), else the history of its transcripts, else of its translations |
+| `release_aware` | the string as a gene name of the primary assembly in Ensembl's gene table of the release at the paper's date, each gene walked to the target through Ensembl's record in three tiers: the gene's own history (the benchmark's strict walk with living ids), else the history of its transcripts, else of its translations |
 | `release_prev` | the same with the table of the release before (one release off) |
 | `archive_nearest` | the same with the table nearest the date that holds the string as a gene name (the release found by hand, by looking in every archived table) |
 | `composite` | the careful recipe, each source for the names its maker wrote: `ensembl_id`, else `committee`, else `loc_ncbi`, else `release_aware`, else `archive_nearest` |
-| `composite_alive` | `committee`, else the newest archived table that holds the name, its genes kept where they are genes of 115, else `loc_ncbi` (the order of an earlier reading of these data) |
+| `composite_alive` | `committee`, else the newest archived table that holds the name, its genes kept where they are genes of the target, else `loc_ncbi` (the order of an earlier reading of these data) |
 | `idtrack_none` | IDTrack without a release |
 | `idtrack_date` | IDTrack given the release at the paper's date |
 | `idtrack_date_recorded` | the same with Ensembl's recorded history only (inferred links off, `inference=False` (`allow_bridges=False` before IDTrack 0.2.0)) |
@@ -35,10 +35,10 @@ Each answer is a set of Ensembl genes of release 115 (several genes: a tie, not 
 
 None is written by IDTrack.
 
-- **Place**, independent of every naming: the paper's own lead variants against the spans of the genes of Ensembl 115's primary assembly, in three strengths: `on` (the answered gene holds a lead variant), `nearest` (on, or no gene of 115 lies closer to that variant), `within_1mb`. The permissive truth counts a host gene or a neighbour as right; the strict ones do not, but they also call wrong a reported gene that the authors chose over a nearer one: the share of approved symbols of today that each truth calls right, read exactly, is printed as its ceiling. A chance floor gives each route's answers to the units in a shuffled order.
-- **NCBI's official symbol at the paper's date**: the GeneID whose official symbol the string was in the newest of NCBI's dated annotation packages on or before the date, carried to today by NCBI's `gene_history`, and to every Ensembl gene of 115 that NCBI's `gene2ensembl` or the committee's Ensembl column links to it (where the two links differ, both count as right: the truth judges the GeneID, not one of its links). It judges only units whose string was the official symbol of exactly one GeneID then, and it is not independent of the routes that read NCBI's tables (`ncbi_today`, `loc_ncbi`, the composite's step `loc_ncbi`).
+- **Place**, independent of every naming: the paper's own lead variants against the spans of the genes of the target release's primary assembly, in three strengths: `on` (the answered gene holds a lead variant), `nearest` (on, or no gene of the target lies closer to that variant), `within_1mb`. The permissive truth counts a host gene or a neighbour as right; the strict ones do not, but they also call wrong a reported gene that the authors chose over a nearer one: the share of approved symbols of today that each truth calls right, read exactly, is printed as its ceiling. A chance floor gives each route's answers to the units in a shuffled order.
+- **NCBI's official symbol at the paper's date**: the GeneID whose official symbol the string was in the newest of NCBI's dated annotation packages on or before the date, carried to today by NCBI's `gene_history`, and to every Ensembl gene of the target that NCBI's `gene2ensembl` or the committee's Ensembl column links to it (where the two links differ, both count as right: the truth judges the GeneID, not one of its links). It judges only units whose string was the official symbol of exactly one GeneID then, and it is not independent of the routes that read NCBI's tables (`ncbi_today`, `loc_ncbi`, the composite's step `loc_ncbi`).
 
-**One rule scores one answer**: `none`, `no_place` (no answered gene on the primary assembly of 115), `tie`, or the single gene's place (`on`, `nearest`, `near`, `far`: more than 1 Mb away or on another chromosome). By NCBI's truth: `right`, `wrong`, `tie`, `none`, `undecided`. **Harm** of a route against another: its single answer is far from the variant (or wrong by NCBI's truth) where the other was right or answered nothing.
+**One rule scores one answer**: `none`, `no_place` (no answered gene on the primary assembly of the target), `tie`, or the single gene's place (`on`, `nearest`, `near`, `far`: more than 1 Mb away or on another chromosome). By NCBI's truth: `right`, `wrong`, `tie`, `none`, `undecided`. **Harm** of a route against another: its single answer is far from the variant (or wrong by NCBI's truth) where the other was right or answered nothing.
 
 ## Design fixed in advance
 
@@ -52,12 +52,12 @@ Enrichr's library `GWAS_Catalog_2019` holds one gene set per trait of the catalo
 
 ## The control (`control`)
 
-gnomAD v2.1.1's gene constraint (GRCh37; Ensembl 75's gene ids, symbols and canonical transcripts) joined to the genes of Ensembl 115, where an id route is expected to be safe. The truth is gnomAD's own: v4.1's constraint table assigns the v2 row's canonical transcript to a GRCh38 gene; a second check is the agreement of v2's and v4.1's LOEUF on each route's pairs. Routes: the symbol exact and by the committee's checker, the id where it is a gene of 115, the id walked through Ensembl's record in three tiers, the id else the symbol (the two-line recipe), IDTrack from the id and from the symbol (from release 75). The unit's fold is by its Ensembl 75 gene id.
+gnomAD v2.1.1's gene constraint (GRCh37; Ensembl 75's gene ids, symbols and canonical transcripts) joined to the genes of the target release, where an id route is expected to be safe. The truth is gnomAD's own: v4.1's constraint table assigns the v2 row's canonical transcript to a GRCh38 gene; a second check is the agreement of v2's and v4.1's LOEUF on each route's pairs. Routes: the symbol exact and by the committee's checker, the id where it is a gene of the target, the id walked through Ensembl's record in three tiers, the id else the symbol (the two-line recipe), IDTrack from the id and from the symbol (from release 75). The unit's fold is by its Ensembl 75 gene id.
 
 ## How to run
 
 ```
-python -m idtrack_reproducibility.experiments.knowledge.fetch --only gwas-catalog-associations-full.zip hgnc_complete_set_2025-10-07.txt msigdb.v2026.2.Hs.symbols.gmt
+python -m idtrack_reproducibility.experiments.knowledge.fetch --only gwas-catalog-associations-full.zip hgnc_target msigdb.v2026.2.Hs.symbols.gmt
 python -m idtrack_reproducibility.experiments.uc_gwas.fetch
 python -m idtrack_reproducibility.experiments.uc_gwas.fetch --import-local <name> <file> <address> <time> <sha256>   # only for a file fetched before
 python -m idtrack_reproducibility.experiments.uc_gwas.units

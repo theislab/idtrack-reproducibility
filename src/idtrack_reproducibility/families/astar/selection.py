@@ -1,6 +1,6 @@
 """A*: select the hardest lineages of one organism from Ensembl's own files (docs/methods.md, A*).
 
-Reads only the truth store (GTFs of every release up to the target, the release-115 core history tables, the assembly
+Reads only the truth store (GTFs of every release up to the target, the core history tables of the target, the assembly
 chain files) through the harness's readers (`make_queries.Truth`, `harness_lib`, `assembly_map`), plus two id lists
 that only add ids (never truth): the ids the weakness hunts named and, for human, the ids behind the travel matrix's
 weakest cell (backward within GRCh37), as recorded for each published selection in `fixed_ids.tsv`.
@@ -8,7 +8,7 @@ weakest cell (backward within GRCh37), as recorded for each published selection 
 Every gene id of the window gets its patterns; the selection is the union over patterns of every id at or above the
 pattern's threshold. Patterns (thresholds of docs/methods.md; how each is read is in `PATTERNS`).
 
-Usage: selection.py <organism> [--target 115]
+Usage: selection.py <organism> [--target R]
 Writes <data>/selection/<organism>.tsv.gz (one row per selected id) and <organism>.json (counts per pattern, union,
 full-matrix lines, the parameters). Deterministic: no sampling.
 """
@@ -27,6 +27,7 @@ from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.families.astar import truth as TA
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.families import lines as L
+from idtrack_reproducibility.target import TARGET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The ids a selection takes from outside Ensembl's tables (they only add ids, never truth): the stable gene ids named
@@ -43,7 +44,7 @@ def _data():
 
 PATTERNS = {
     "lineage_ge5": "every id of a connected component of 5 or more ids of the graph of cross-id gene events (old != new, "
-                   "both not null) of the release-115 stable_id_event",
+                   "both not null) of the target release's stable_id_event",
     "many_events": "3 or more mapping sessions with an event of the id that is not to itself and not its birth "
                    "(to another id, from another id, or to nothing), or 3 or more distinct partner ids in cross-id "
                    "events (the second reading added: few ids have events in 3 sessions, since most die at their "
@@ -200,7 +201,7 @@ def weak_cell_ids(org, name):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("organism")
-    ap.add_argument("--target", type=int, default=115)
+    ap.add_argument("--target", type=int, default=TARGET)
     ap.add_argument("--name", default=None, help="file name of the selection (default: the organism); a published "
                     "set names the selection file it was generated from (its sha256 in the manifest)")
     a = ap.parse_args()

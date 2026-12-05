@@ -10,9 +10,9 @@ gene at that step). Right by sequence is `same` or `part`. Within an assembly th
 models that the rules by place read, so agreement there is not independent of place; across a change of assembly
 it is.
 
-Each route is judged at the step's new release where the table holds the retired gene with that target, else at
-release 115 (the table's target for every retired gene): a route's genes are then carried there by the record (the
-harness's corrected walk) and IDTrack's answer is the one it gives for 115. Writes
+Each route is judged at the step's new release where the table holds the retired gene with that target, else at the
+target release (the table's target for every retired gene): a route's genes are then carried there by the record (the
+harness's corrected walk) and IDTrack's answer is the one it gives for the target release. Writes
 `products/<organism>/scores/judged.tsv` (every link of the cascade, of the record's two tiers, of each rule and of
 IDTrack's answers, on the open half, with its verdict and the release judged at), `judged_summary.tsv` and
 `judged_rates.tsv`: per stratum (`primary` for genes on chromosomes and unplaced scaffolds, `patch` for patches and
@@ -116,14 +116,14 @@ def run(organism, sequence, version):
 
     def walk(y, a0):
         if (y, a0) not in cache:
-            cache[(y, a0)] = rec.truth.walk_fwd(y, a0, 115, strict=True, living=True, resurrect=True)
+            cache[(y, a0)] = rec.truth.walk_fwd(y, a0, RC.SNAPSHOT, strict=True, living=True, resurrect=True)
         return cache[(y, a0)]
 
     sizes = {}
     rows = []
     for r in q.itertuples(index=False):
         s, x, a0 = int(r.session), r.gene_id, int(r.new_release)
-        at = a0 if (x, int(r.old_release), a0) in seq else 115
+        at = a0 if (x, int(r.old_release), a0) in seq else RC.SNAPSHOT
         row = seq.get((x, int(r.old_release), at))
         if at not in sizes:
             from idtrack_reproducibility.experiments.rebuild import models as MD

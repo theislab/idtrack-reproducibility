@@ -27,7 +27,7 @@ def main():
     a = ap.parse_args()
     org = a.organism
     ids = {x.strip() for x in open(a.ids) if x.strip()}
-    tr = TA.TruthA(org, 115)
+    tr = TA.TruthA(org, L.set_release("astar", org, a.revises.split(",")[0]))  # the revised sets' own release
     rest = TA.Rest(org, tr)
     out, c = [], collections.Counter()
     for s in a.revises.split(","):

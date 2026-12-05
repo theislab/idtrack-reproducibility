@@ -62,7 +62,8 @@ def rfam_label_accession(org, lines, ctx):
         if "rfam_label_accession" in (rec.get("revised_by") or []) or rec.get("excluded") or \
                 not (k.startswith("c4_rfam_label") or k == "c7_rfam_label") or not re.match(r"^RF\d{5}$", str(rec["id"])):
             continue
-        G = ctx["G"] if "G" in ctx else ctx.setdefault("G", GA.GenA(org, 115))  # built once, on the first such line
+        # built once, on the first such line
+        G = ctx["G"] if "G" in ctx else ctx.setdefault("G", GA.GenA(org, _release(org, ctx)))
         R = rec.get("from_release") or rec.get("read_at") or rec["to_release"]
         t = rec["to_release"]
         genes = {g for g in car.entry(R).get(str(rec["id"]), set()) if g in (G.tr.genes.get(R) or {})}
@@ -121,7 +122,7 @@ def other_database_broad(org, lines, ctx):
     """A string that other databases or the GTF give to other genes at the release read: those genes (walked to the
     target) in `broad` (in `expect` of a `safe` line)."""
     from idtrack_reproducibility.families.a import gen_a as GA
-    G = ctx["G"] if "G" in ctx else ctx.setdefault("G", GA.GenA(org, 115))
+    G = ctx["G"] if "G" in ctx else ctx.setdefault("G", GA.GenA(org, _release(org, ctx)))
     tr = G.tr
     car = ctx["car"] if "car" in ctx else ctx.setdefault("car", Carriers(org))
     # lines sorted by the release read, so that one release's carriers are read once
@@ -212,7 +213,8 @@ def rfam_label_rows(org, lines, ctx):
         if "rfam_label_rows" in (rec.get("revised_by") or []) or rec.get("excluded") or \
                 not (k.startswith("c4_rfam_label") or k == "c7_rfam_label") or re.match(r"^RF\d{5}$", str(rec["id"])):
             continue
-        gc = ctx["gc"] if "gc" in ctx else ctx.setdefault("gc", GC.GenC(org, 115, ["rfam_label"], authority=False))
+        gc = ctx["gc"] if "gc" in ctx else ctx.setdefault("gc", GC.GenC(org, _release(org, ctx), ["rfam_label"],
+                                                                         authority=False))
         lab = str(rec["id"])
         R = rec.get("from_release") or rec.get("read_at") or rec["to_release"]
         t = rec["to_release"]
@@ -328,7 +330,7 @@ def display_names_at_release(org, lines, ctx):
     values = {str(r["id"]) for r in todo}
     held = ctx["held"] if "held" in ctx else ctx.setdefault("held", HeldEarly(org, values))
     held.add(values)
-    G = ctx["G"] if "G" in ctx else ctx.setdefault("G", GA.GenA(org, 115))
+    G = ctx["G"] if "G" in ctx else ctx.setdefault("G", GA.GenA(org, _release(org, ctx)))
     for rec in todo:
         t = rec["to_release"]
         at = {r: g for r, g in held.at.get(str(rec["id"]), {}).items() if r <= t}
@@ -355,11 +357,11 @@ def no_mito_nuclear_step(org, lines, ctx):
     rule; where they differ the rule's truth replaces the line's."""
     from idtrack_reproducibility.families.a import gen_a as GA
     from idtrack_reproducibility.families.c import gen_c as GC
-    G = ctx["G"] if "G" in ctx else ctx.setdefault("G", GA.GenA(org, 115))
+    G = ctx["G"] if "G" in ctx else ctx.setdefault("G", GA.GenA(org, _release(org, ctx)))
     lineage = G.tr.mito_lineage()
     if not lineage:
         return
-    G0 = ctx["G0"] if "G0" in ctx else ctx.setdefault("G0", _gen_a_without_rule(org))
+    G0 = ctx["G0"] if "G0" in ctx else ctx.setdefault("G0", _gen_a_without_rule(org, _release(org, ctx)))
     carriers = ctx["mito_carriers"] if "mito_carriers" in ctx else ctx.setdefault("mito_carriers", _carriers_of(org, lineage))
     for rec in lines:
         if rec.get("excluded") or rec.get("final_database") or "no_mito_nuclear_step" in (rec.get("revised_by") or []):
@@ -385,12 +387,12 @@ def no_mito_nuclear_step(org, lines, ctx):
         yield new
 
 
-def _gen_a_without_rule(org):
+def _gen_a_without_rule(org, release):
     """Family A's generator with the history read as Ensembl recorded it (no rule `no_mito_nuclear_step`)."""
     from idtrack_reproducibility.families.a import gen_a as GA
     from idtrack_reproducibility.families.astar import truth as TA
-    G0 = GA.GenA(org, 115)
-    G0.tr = TA.TruthA(org, 115, mito_cut=False)
+    G0 = GA.GenA(org, release)
+    G0.tr = TA.TruthA(org, release, mito_cut=False)
     return G0
 
 
@@ -430,9 +432,10 @@ def _version_ctx(org, ctx):
     the edit counters of rule `accession_versions` measured from the same records (`truth_c.version_change_shares`), built once."""
     from idtrack_reproducibility.families.c import gen_c as GC
     if "GV" not in ctx:
-        ctx["GV"] = GC.GenC(org, 115, ["refseq", "uniprot"], authority=False, continuity=ctx.get("continuity", False))
+        ctx["GV"] = GC.GenC(org, _release(org, ctx), ["refseq", "uniprot"], authority=False,
+                            continuity=ctx.get("continuity", False))
         dbs = set(TC.FAMILIES["refseq"]["dbs"]) | set(TC.FAMILIES["uniprot"]["dbs"])
-        ctx["shares"] = TC.version_change_shares(org, dbs, upto=115)
+        ctx["shares"] = TC.version_change_shares(org, dbs, upto=_release(org, ctx))
         ctx["counters"] = TC.edit_counter_dbs(ctx["shares"])
         log("version shares", {db: f"{c}/{n} = {c / n:.3f}" for db, (n, c) in sorted(ctx["shares"].items()) if n},
             "edit counters", sorted(ctx["counters"]))
@@ -614,6 +617,14 @@ HELD_KIND = re.compile(r"^(c1|c2|c3|c4_rfam_acc|c4_rfam_label|c5_ccds|c5_ottg|c5
                        r"(default|retired|not_held)$")
 
 
+def _release(org, ctx):
+    """The release the published sets judge at (`lines.set_release` of the family's first set), read once per run:
+    a correction makes its truth again at the sets' own release."""
+    if "release" not in ctx:
+        ctx["release"] = L.set_release(FAMILY, org, L.set_names(FAMILY, org)[0])
+    return ctx["release"]
+
+
 def database_continuity(org, lines, ctx):
     """Rule `database_filing` (rows I149 and I157, built in IDTrack after its second round): a database of
     Ensembl that continues one the graph includes (the links that move between them from one release to the next:
@@ -639,13 +650,14 @@ def database_continuity(org, lines, ctx):
             continue
         if m.group(2) == "not_held" and rec.get("rule") != "safe":
             continue  # a not-held value another correction already reads where held (display_names_at_release)
-        if rec["to_release"] != 115:
+        if rec["to_release"] != _release(org, ctx):
             continue
         todo.append((rec, HELD_PREFIX[m.group(1)]))
     if not todo:
         return
     if "GK" not in ctx:
-        ctx["GK"] = GC.GenC(org, 115, sorted(set(HELD_PREFIX.values())), authority=False, continuity=True)
+        ctx["GK"] = GC.GenC(org, _release(org, ctx), sorted(set(HELD_PREFIX.values())), authority=False,
+                            continuity=True)
     g = ctx["GK"]
     for rec, fam in todo:
         Rd, tru = g.default_truth(fam, str(rec["id"]))

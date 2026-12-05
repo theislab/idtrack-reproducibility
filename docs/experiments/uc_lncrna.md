@@ -18,12 +18,12 @@ The papers are those of two Europe PMC searches (clone-name tokens with lncRNA t
 
 Neither truth is Ensembl's naming read back:
 
-- **`primer`, the paper's own primers.** The qPCR primers (and siRNA sequences) a paper prints for a name, read from its tables and text (`fulltext.py`), matched exactly to every transcript sequence of Ensembl 115 (`primers.py`): the genes whose transcripts hold the forward primer and, downstream, the reverse primer's reverse complement within 3,000 bases. What a sequence matches does not depend on any name. A pair held only in the other order (`pair_swapped`: the primers written the other way, or the antisense partner at the same place) is not a truth; nor a pair whose sequences stand under two labels of the paper, or whose gene the paper names elsewhere as the label of another pair (`claimed_twice`: a pair read under the wrong label). A pair whose primers lie in no transcript of 115 (`none`) or only one of them (`one_primer`) decides nothing and is counted.
-- **`printed`, the Ensembl gene id the paper prints beside the name** (in the same table row, or within 60 characters after the name with no other name between): a second identifier the authors wrote. Where that id is retired, Ensembl's record walked to 115 (`names.Walk`: the gene record, then the transcripts' and translations' record) gives its gene; the tier is stored.
+- **`primer`, the paper's own primers.** The qPCR primers (and siRNA sequences) a paper prints for a name, read from its tables and text (`fulltext.py`), matched exactly to every transcript sequence of the target release (`target.py`; `primers.py`): the genes whose transcripts hold the forward primer and, downstream, the reverse primer's reverse complement within 3,000 bases. What a sequence matches does not depend on any name. A pair held only in the other order (`pair_swapped`: the primers written the other way, or the antisense partner at the same place) is not a truth; nor a pair whose sequences stand under two labels of the paper, or whose gene the paper names elsewhere as the label of another pair (`claimed_twice`: a pair read under the wrong label). A pair whose primers lie in no transcript of the target release (`none`) or only one of them (`one_primer`) decides nothing and is counted.
+- **`printed`, the Ensembl gene id the paper prints beside the name** (in the same table row, or within 60 characters after the name with no other name between): a second identifier the authors wrote. Where that id is retired, Ensembl's record walked to the target release (`names.Walk`: the gene record, then the transcripts' and translations' record) gives its gene; the tier is stored.
 
 **The instrument's check** (no answer of IDTrack): the same papers' primer pairs for genes named by a current HGNC symbol of one Ensembl gene (reference genes, protein-coding genes) must measure that gene (`tables/controls.tsv`).
 
-**What the truths cannot decide**: a name with no printed primer and no printed id (most questions); a name whose primers lie in no transcript of 115; a name the paper measured with primers of an overlapping gene, which the primers then name instead (counted as the route's error although the paper's intention may have been the name's own gene: the cases are listed).
+**What the truths cannot decide**: a name with no printed primer and no printed id (most questions); a name whose primers lie in no transcript of the target release; a name the paper measured with primers of an overlapping gene, which the primers then name instead (counted as the route's error although the paper's intention may have been the name's own gene: the cases are listed).
 
 ## Routes
 
@@ -31,22 +31,22 @@ Every route answers every question (`routes.py`, `answers.py`):
 
 | route | what it does |
 | --- | --- |
-| `exact_115` | the name in Ensembl 115's gene table (GENCODE 49) |
+| `exact_target` | the name in the target release's gene table (GENCODE's release of it) |
 | `hgnc` | HGNC's current set as its multi-symbol checker reads a name: approved, else previous, else alias symbol |
 | `ncbi` | NCBI's gene_info: symbol, else synonym |
 | `two_line` | the two-line recipe for a list without ids: the updated symbol where the updater knows the name, else the exact name |
-| `stated`, `stated_next`, `stated_prev` | the archive table of the release the paper's methods state, of the next and of the previous release (one release off), walked to 115 by Ensembl's record |
+| `stated`, `stated_next`, `stated_prev` | the archive table of the release the paper's methods state, of the next and of the previous release (one release off), walked to the target release by Ensembl's record |
 | `era` | the archive table of the newest release at least a year before the paper |
 | `newest` | the newest table that holds the name |
-| `by_hand` | the release found by hand: the release whose table holds the most of the paper's names (all 62 tables from 54 to 115 compared; a tie to the newest) |
-| `release_aware` | the stated release where there is one, else the release found by hand; walked to 115 |
+| `by_hand` | the release found by hand: the release whose table holds the most of the paper's names (every table from 54 to the target release compared; a tie to the newest) |
+| `release_aware` | the stated release where there is one, else the release found by hand; walked to the target release |
 | `idtrack_undated` | IDTrack's `convert(name)` without a release |
 | `idtrack_recorded` | the same with recorded links only (inferred links off, `inference=False` (`allow_bridges=False` before IDTrack 0.2.0)) |
 | `idtrack_self_dated` | the paper's names dated by IDTrack itself (`words.date`: `date_list`, read at its range; on a tree with `source_inference`, the first release of its band), then `convert(name, from_release=...)` |
 | `idtrack_given` | `convert(name, from_release=<stated release>)` where the paper states one |
 | `idtrack_era` | `convert(name, from_release=<era release>)` (a sensitivity) |
 
-For the signatures the target is the hub's matrix (GENCODE 36, Ensembl 102): `exact_v36` (the term among the matrix's own gene names, the usual way) replaces `exact_115`, the archive routes walk to 102, and IDTrack converts to 102.
+For the signatures the target is the hub's matrix (GENCODE 36, Ensembl 102): `exact_v36` (the term among the matrix's own gene names, the usual way) replaces `exact_target`, the archive routes walk to 102, and IDTrack converts to 102.
 
 ## Scoring
 
@@ -69,7 +69,7 @@ Chosen by rule before any score was computed (`signatures.py`, `choose`): among 
 
 ## The pilot (IDTrack 0.1.3, open half)
 
-Units: a question is one paper and one name; intervals are Wilson intervals over questions, and differences between routes are paired with a bootstrap over papers (`scores/0.1.3/paired.tsv`).
+At release 115, the target of IDTrack 0.1.3's graphs. Units: a question is one paper and one name; intervals are Wilson intervals over questions, and differences between routes are paired with a bootstrap over papers (`scores/0.1.3/paired.tsv`).
 
 - **Population**: 2,672 papers (open half 1,313, of which 836 open access and 833 with a full text served whole); 3,777 questions on the open half (1,126 clone-based, 2,651 accession-based names). Today's tables answer almost none of them: Ensembl 115's table 1 (0.03 %), HGNC 595 (15.8 %), NCBI 7; the newest archive table that holds the name answers 3,553 (94.1 %), IDTrack without a release 3,538 (93.7 %) (`coverage.tsv`).
 - **The instrument's check**: of 308 primer pairs printed for genes with a current HGNC symbol and held as a pair by a transcript of 115, 295 measure the gene of their label (95.8 %, 92.9 to 97.5 %; `tables/instrument.tsv`): the reading of primers and labels from the texts errs for about one pair in twenty-five.
@@ -108,7 +108,7 @@ The steps, their order, outputs and measured limits are declared in `steps.py` (
 
 ## What is stored for good and what is rebuilt
 
-Kept for good: `raw/` (Europe PMC's search pages, the full texts of both halves, Ensembl 115's transcript sequences, the hub's gene map, matrices and survival tables) and the two tables read by hand. Rebuilt from them: everything under `tables/`, `routes/`, `signatures/`, `readings/`; when the package changes, only `answers/<version>/`, `scores/<version>/` and `signatures/<version>/`.
+Kept for good: `raw/` (Europe PMC's search pages, the full texts of both halves, Ensembl's transcript sequences of the target release (and of release 115, which the results of IDTrack 0.1.3 read), the hub's gene map, matrices and survival tables) and the two tables read by hand. Rebuilt from them: everything under `tables/`, `routes/`, `signatures/`, `readings/`; when the package changes, only `answers/<version>/`, `scores/<version>/` and `signatures/<version>/`.
 
 ## Reproduce
 
@@ -117,11 +117,11 @@ Kept for good: `raw/` (Europe PMC's search pages, the full texts of both halves,
 <!-- steps: uc_lncrna (generated by `idtrack-repro experiments plan --markdown`; do not edit) -->
 | step | what | command | writes | after | cores, memory, time limit | needs |
 |---|---|---|---|---|---|---|
-| imports | the files earlier studies fetched, moved in with their records | `python -m idtrack_reproducibility.experiments.uc_lncrna.fetch imports` | `raw/epmc/search/rp_p000.json`, `raw/epmc/search/acc_p000.json`, `raw/ensembl/release-115/Homo_sapiens.GRCh38.cdna.all.fa.gz`, `raw/ensembl/release-115/Homo_sapiens.GRCh38.ncrna.fa.gz`, `raw/xena/gencode.v36.annotation.gtf.gene.probemap` |  | 1, 1 GB, 0.5 h | network |
+| imports | the files earlier studies fetched, moved in with their records | `python -m idtrack_reproducibility.experiments.uc_lncrna.fetch imports` | `raw/epmc/search/rp_p000.json`, `raw/epmc/search/acc_p000.json`, `raw/ensembl/release-116/Homo_sapiens.GRCh38.cdna.all.fa.gz`, `raw/ensembl/release-116/Homo_sapiens.GRCh38.ncrna.fa.gz`, `raw/xena/gencode.v36.annotation.gtf.gene.probemap` |  | 1, 1 GB, 0.5 h | network |
 | papers | the papers whose title or abstract names a gene by a clone or accession name, with the fold | `python -m idtrack_reproducibility.experiments.uc_lncrna.papers` | `tables/papers.tsv`, `tables/abstract_names.tsv` | `imports` | 1, 1 GB, 0.5 h |  |
 | fulltext_fetch | the open-access full texts of both halves (NCBI's E-utilities, forty a request) | `python -m idtrack_reproducibility.experiments.uc_lncrna.fetch fulltext --half both` | `raw/ncbi/pmc/*.xml` | `papers` | 1, 1 GB, 1 h | network |
 | fulltext | names, printed ids, primers, statements and coefficients read from the open half's texts | `python -m idtrack_reproducibility.experiments.uc_lncrna.fulltext --half open` | `tables/text_names.tsv`, `tables/printed_ids.tsv`, `tables/primers.tsv`, `tables/statements.tsv`, `tables/coefficients.tsv`, `tables/texts.tsv` | `fulltext_fetch` | 1, 1 GB, 0.5 h |  |
-| primers | each primer pair matched exactly to Ensembl 115's transcripts | `python -m idtrack_reproducibility.experiments.uc_lncrna.primers` | `tables/primer_genes.tsv`, `tables/primer_hits.tsv.gz` | `fulltext` | 1, 1.5 GB, 0.5 h |  |
+| primers | each primer pair matched exactly to the target release's transcripts | `python -m idtrack_reproducibility.experiments.uc_lncrna.primers` | `tables/primer_genes.tsv`, `tables/primer_hits.tsv.gz` | `fulltext` | 1, 1.5 GB, 0.5 h |  |
 | truth | the questions with the papers' two truths, the controls, the stated releases | `python -m idtrack_reproducibility.experiments.uc_lncrna.truth` | `tables/questions.tsv`, `tables/controls.tsv`, `tables/statements_by_paper.tsv` | `primers` | 1, 6 GB, 0.5 h |  |
 | routes | today's tables, the archive tables and the record walked: every route but IDTrack | `python -m idtrack_reproducibility.experiments.uc_lncrna.routes` | `routes/answers.tsv`, `routes/readings.tsv`, `routes/by_hand.tsv` | `truth` | 1, 8 GB, 0.5 h |  |
 | answers | IDTrack's answers: undated, recorded links only, self-dated, given the release | `python -m idtrack_reproducibility.experiments.uc_lncrna.answers --graph {graph:homo_sapiens} --label {label}` | `answers/{label}/answers.tsv`, `answers/{label}/manifest.json` | `truth` | 1, 3 GB, 0.5 h | IDTrack |

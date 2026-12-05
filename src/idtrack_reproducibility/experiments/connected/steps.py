@@ -7,6 +7,7 @@ pilot's report). `deleted` looks the census's UniProt accessions up in UniProt's
 for both organisms (`truth` reads it); `fetch_support` fetches the CCLE, DepMap and GEO files that the steps of the
 pairs and `kinds` read, last in the chain of the store's fetches."""
 from idtrack_reproducibility.experiments.spine import Step
+from idtrack_reproducibility.target import TARGET
 
 ORGANISMS = ("homo_sapiens", "mus_musculus")
 _PEAK = "every step of the pilot under 5 GB, not measured apart"
@@ -14,12 +15,12 @@ _FETCHED_UNIPROT = "fetch_uniprot_homo_sapiens", "fetch_uniprot_mus_musculus"
 _FETCHED_REFSEQ = "fetch_refseq_homo_sapiens", "fetch_refseq_mus_musculus"
 
 STEPS = [
-    Step("fetch", ".fetch", "Ensembl 115's translations (pep.all) of both organisms, with each folder's CHECKSUMS",
-         args=ORGANISMS,
-         writes=("raw/ensembl/release-115/fasta/homo_sapiens/pep/Homo_sapiens.GRCh38.pep.all.fa.gz",
-                 "raw/ensembl/release-115/fasta/homo_sapiens/pep/CHECKSUMS",
-                 "raw/ensembl/release-115/fasta/mus_musculus/pep/Mus_musculus.GRCm39.pep.all.fa.gz",
-                 "raw/ensembl/release-115/fasta/mus_musculus/pep/CHECKSUMS"),
+    Step("fetch", ".fetch", "the target release's translations (pep.all) of both organisms, with each folder's "
+         "CHECKSUMS", args=ORGANISMS,
+         writes=(f"raw/ensembl/release-{TARGET}/fasta/homo_sapiens/pep/Homo_sapiens.GRCh38.pep.all.fa.gz",
+                 f"raw/ensembl/release-{TARGET}/fasta/homo_sapiens/pep/CHECKSUMS",
+                 f"raw/ensembl/release-{TARGET}/fasta/mus_musculus/pep/Mus_musculus.GRCm39.pep.all.fa.gz",
+                 f"raw/ensembl/release-{TARGET}/fasta/mus_musculus/pep/CHECKSUMS"),
          fetches=True, memory_gb=1, hours=0.5,
          measured="the store's index: 4 requests, 31 MB in 3 s; memory not measured apart (the store's fetch runs "
                   "of 2026-11-30: 0.53 GB at most)"),
@@ -31,7 +32,7 @@ STEPS = [
          args=("{organism}", "{graph}", "{label}"), organisms=ORGANISMS,
          writes=("derived/answers/{label}/{organism}.tsv.gz",), after=("census",), package=True,
          env="idtrack", memory_gb=7, hours=0.5, measured=f"265 s human, 147 s mouse (the pilot's logs); {_PEAK}"),
-    Step("answers_controls", ".answers", "IDTrack's answers at 115 for what the last release's table attaches",
+    Step("answers_controls", ".answers", "IDTrack's answers at the target for what the last release's table attaches",
          args=("{organism}", "{graph}", "{label}", "--controls"), organisms=ORGANISMS,
          writes=("derived/answers/{label}/controls_{organism}.tsv.gz",), after=("census",), package=True,
          env="idtrack", memory_gb=7, hours=0.5, measured=f"146 s human, 88 s mouse (the pilot's logs); {_PEAK}"),
@@ -68,12 +69,12 @@ STEPS = [
          after=("fetch_refseq_homo_sapiens", "truth"), fetches=True, memory_gb=1, hours=0.5,
          measured="the pilot's RefSeq fetch of 2026-11-30: 294 requests, 50 MB in 14:57 minutes by the store's "
                   "index; 0.40 GB at most"),
-    Step("match", ".sequence", "the sequence truth: an identical translation of 115, else DIAMOND's best hits",
+    Step("match", ".sequence", "the sequence truth: an identical translation of the target, else DIAMOND's best hits",
          args=("match", "{organism}"), organisms=ORGANISMS,
-         writes=("derived/truth/sequence_{organism}.tsv.gz", "derived/sequence/{organism}/pep115.dmnd"),
+         writes=("derived/truth/sequence_{organism}.tsv.gz", "derived/sequence/{organism}/pep_target.dmnd"),
          after=("truth", "fetch") + _FETCHED_UNIPROT + _FETCHED_REFSEQ, cores=8, env="exp_connected",
          memory_gb=7, hours=0.5, measured=f"about 4 minutes per organism on 8 threads (the pilot's report); {_PEAK}"),
-    Step("place", ".place", "the truth by place for NCBI gene ids: Ensembl 115's genes over NCBI's span",
+    Step("place", ".place", "the truth by place for NCBI gene ids: the target release's genes over NCBI's span",
          args=("{organism}",), organisms=ORGANISMS, writes=("derived/truth/place_{organism}.tsv.gz",),
          after=("truth",), memory_gb=7, hours=0.5, reads=("truth/{organism}/ncbi", "truth/{organism}/gtf"),
          measured=f"about 2 minutes (the pilot's report); {_PEAK}"),
@@ -87,13 +88,13 @@ STEPS = [
                  "derived/score/crossing_{organism}.tsv",
                  "derived/score/second_reading_{organism}_idtrack-{label}.tsv"),
          after=("census", "truth", "match", "place", "answers"), package=True, memory_gb=7, hours=0.5,
-         reads=("truth/{organism}/biomart/115", "truth/{organism}/gtf", "truth/{organism}/core"),
+         reads=(f"truth/{{organism}}/biomart/{TARGET}", "truth/{organism}/gtf", "truth/{organism}/core"),
          measured=f"about a minute, the walk 22 s to load and 3.6 GB (the pilot's report); {_PEAK}"),
-    Step("controls", ".controls", "the negative controls: IDTrack at 115 against the last release's own table",
+    Step("controls", ".controls", "the negative controls: IDTrack at the target against the last release's own table",
          args=("{organism}", "{label}"), organisms=ORGANISMS,
          writes=("derived/controls/{label}/differences_{organism}.tsv.gz", "derived/controls/{label}/counts_{organism}.tsv"),
          after=("answers_controls",), package=True, memory_gb=7, hours=0.5,
-         reads=("truth/{organism}/biomart/115",), measured=f"not measured apart; {_PEAK}"),
+         reads=(f"truth/{{organism}}/biomart/{TARGET}",), measured=f"not measured apart; {_PEAK}"),
     Step("services_homo_sapiens", ".services", "UniProt's ID mapping asked for a seeded sample of human units",
          args=("homo_sapiens",),
          writes=("raw/uniprot/idmapping", "derived/services/uniprot_idmapping_homo_sapiens.tsv.gz"),
@@ -114,14 +115,14 @@ STEPS = [
     Step("annotators", ".annotators", "where NCBI's and Ensembl's tables between gene ids differ, judged by place",
          args=("{organism}",), organisms=("homo_sapiens",), writes=("derived/annotators/{organism}.tsv.gz",),
          memory_gb=7, hours=0.5,
-         reads=("truth/{organism}/ncbi", "truth/{organism}/biomart/115", "truth/{organism}/gtf"),
+         reads=("truth/{organism}/ncbi", f"truth/{{organism}}/biomart/{TARGET}", "truth/{organism}/gtf"),
          measured=f"about 2 minutes (the pilot's report); {_PEAK}"),
     Step("pairs_answers", ".pairs", "IDTrack's answers for the CCLE proteomics accessions and DepMap's gene ids",
          args=("answers", "{graph:homo_sapiens}"), writes=("derived/pairs/idtrack_{label}.tsv.gz",), package=True,
          after=("fetch_support",),
          env="idtrack", memory_gb=7, hours=0.5,
          measured=f"the three steps of the pairs under 5 minutes (the pilot's report); {_PEAK}"),
-    Step("pairs_paralogues", ".pairs", "each CCLE protein's closest paralogue among Ensembl 115's genes (DIAMOND)",
+    Step("pairs_paralogues", ".pairs", "each CCLE protein's closest paralogue among the target's genes (DIAMOND)",
          args=("paralogues",),
          writes=("derived/pairs/paralogues.tsv.gz", "derived/pairs/diamond/proteins.fa",
                  "derived/pairs/diamond/hits.tsv"),
@@ -133,7 +134,7 @@ STEPS = [
          writes=("derived/pairs/pairs_{label}.tsv.gz", "derived/pairs/references.tsv.gz",
                  "derived/pairs/support_{label}.tsv"),
          after=("pairs_answers", "pairs_paralogues"), package=True, memory_gb=7, hours=0.5,
-         reads=("truth/homo_sapiens/uniprot", "truth/homo_sapiens/biomart/115"),
+         reads=("truth/homo_sapiens/uniprot", f"truth/homo_sapiens/biomart/{TARGET}"),
          measured=f"the three steps of the pairs under 5 minutes (the pilot's report); {_PEAK}"),
     Step("kinds", ".kinds", "the identifier strings of six public tables, classed by scheme and looked up in the graph",
          args=("{graph:homo_sapiens}",), writes=("derived/kinds/kinds.tsv", "derived/kinds/strings_*.tsv.gz"),
@@ -155,7 +156,7 @@ PUBLISH = [f"derived/score/{t}_{o}_idtrack-{{label}}.tsv" for o in ORGANISMS
 SEALED = {
     "derived/score/answers_{organism}_idtrack-{label}.tsv.gz": "every unit's answer and class under every route",
     "derived/score/units_{organism}_idtrack-{label}.tsv.gz": "every unit with its truth and every route's class",
-    "derived/controls/{label}/differences_{organism}.tsv.gz": "every unit where IDTrack at 115 differs from the last release's table",
+    "derived/controls/{label}/differences_{organism}.tsv.gz": "every unit where IDTrack at the target differs from the last release's table",
     "derived/pairs/pairs_{label}.tsv.gz": "every protein-mRNA pair each route makes, with its support",
 }
 
@@ -173,7 +174,7 @@ STORE_INDEX = ("SOURCES.tsv",)
 # (pattern of a stored path, source, reproducible, why): the first that matches (experiments/sources.py).
 SOURCES = [
     ("*.failed-*", "a failed attempt, kept under its own name", "stored", "a refusal or error of the day it was asked"),
-    ("ensembl/release-115/*", "Ensembl's FTP site: release 115's translations and CHECKSUMS", "exact",
+    ("ensembl/release-*/*", "Ensembl's FTP site: a release's translations and CHECKSUMS", "exact",
      "an archived release"),
     ("uniprot/proteome/*", "UniProt's REST: the organism's current entries (FASTA stream)", "stored",
      "the current entries change with every UniProt release"),

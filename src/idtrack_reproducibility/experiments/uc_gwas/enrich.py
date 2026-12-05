@@ -68,10 +68,10 @@ def queries(path=None):
     return out
 
 
-def symbols_of(hg, h115):
-    """Ensembl gene id of 115 -> today's approved symbol (upper case), through the committee's Ensembl column."""
+def symbols_of(hg, h_target):
+    """Ensembl gene id of the target -> today's approved symbol (upper case), by the committee's Ensembl column."""
     out = {}
-    for t in (hg, h115):
+    for t in (hg, h_target):
         for e, h in t.by_ensembl.items():
             if e not in out and h in hg.symbol:
                 out[e] = hg.symbol[h].upper()
@@ -132,8 +132,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", default="0.1.3")
     a = ap.parse_args(argv)
-    hg, h115 = N.Hgnc(), N.Hgnc(P.knowledge_raw(P.HGNC_115))
-    sym = symbols_of(hg, h115)
+    hg, h_target = N.Hgnc(), N.Hgnc(P.hgnc_target())
+    sym = symbols_of(hg, h_target)
     lines = pd.read_csv(P.scores(a.version, "lines.tsv.gz"), sep="\t", dtype=str, keep_default_na=False)
     lines = lines[lines["held_out"] == "0"]
     by_trait = collections.defaultdict(list)

@@ -1,6 +1,6 @@
 """Build a tree's graphs from stored tables (docs/graphs.md, "Building").
 
-Usage: idtrack-repro graph-build --tree <tree> --organisms <o,...|all> [--snapshot 115] [--tables <folder>]
+Usage: idtrack-repro graph-build --tree <tree> --organisms <o,...|all> [--snapshot R] [--tables <folder>]
     [--submit] [--mem <GB>] [--time <hh:mm:ss>]
 
 For each organism, in its own job with `--submit` (the configured runner, `jobs.submit`, named
@@ -40,6 +40,7 @@ import time
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility import jobs
 from idtrack_reproducibility.graphs import common as G
+from idtrack_reproducibility.target import TARGET
 
 
 def sha256(path: str) -> str:
@@ -144,7 +145,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="idtrack-repro graph-build", description=__doc__.split("\n\n")[0])
     ap.add_argument("--tree", required=True)
     ap.add_argument("--organisms", required=True, help="comma-separated, or `all`")
-    ap.add_argument("--snapshot", type=int, default=115)
+    ap.add_argument("--snapshot", type=int, default=TARGET,
+                    help="the graphs' last release (default: the target release)")
     ap.add_argument("--tables", default=None,
                     help="a local repository of IDTrack holding the stored tables, with `{organism}` for the organism "
                          "(default: the reference graphs' folder <graphs>/<organism>)")

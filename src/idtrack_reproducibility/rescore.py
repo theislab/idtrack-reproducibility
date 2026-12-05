@@ -113,7 +113,8 @@ def plan_harness(folder, tree):
     t = CFG.get().tree(tree)
     cmd = ["-m", "idtrack_reproducibility.harness.score", "--clone", t["source"], "--graph", CFG.get().graph(tree, org),
            "--organism", org, "--out", answers, "--merge", "--scores-to", folder, "--sets", ",".join(sets),
-           "--judge", a.judge, "--release", str(info.get("release") or 115)] + (["--within", ",".join(within)] if within else [])
+           "--judge", a.judge] + (["--release", str(info["release"])] if info.get("release") else []) + \
+        (["--within", ",".join(within)] if within else [])  # without a release in run.json: the graph's (score.py)
     return cmd, HS.harness_key(a, man), sets, info
 
 

@@ -7,7 +7,7 @@ GENES = tuple(f"truth/{o}/gtf" for o in ORGANISMS)
 
 STEPS = [
     Step("network_fetch", ".network.fetch", "the network's protein tables of every version and organism served; "
-         "Ensembl 115's translations of pig and the macaques", writes=("raw/network/index.tsv",
+         "the target release's translations of pig and the macaques", writes=("raw/network/index.tsv",
                                                                        "tables/network/tables.tsv"),
          fetches=True, memory_gb=1, hours=0.5, measured="the pilot of 2026-12-01: 0.1 GB, 2 min"),
     Step("network_units", ".network.units", "the proteins of every table and their truth by the network's sequences "

@@ -24,6 +24,8 @@ import os
 
 import pandas as pd
 
+from idtrack_reproducibility.target import TARGET
+
 # GENCODE-named gene tables the stores hold, by organism and Ensembl release: (vocabularies list id, reader)
 GENCODE_TABLES = {
     ("homo_sapiens", 98): ("tenx_grch38_2020a", "vendor"),
@@ -141,7 +143,7 @@ class Updater:
 class Walk:
     """Ensembl's gene-level record walked between releases (the harness's reader of the history table)."""
 
-    def __init__(self, organism, last=115):
+    def __init__(self, organism, last=TARGET):
         from idtrack_reproducibility.harness import make_queries as M
         self.T = M.Truth(organism, last)
 

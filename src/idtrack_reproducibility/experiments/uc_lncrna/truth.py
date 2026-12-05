@@ -8,13 +8,13 @@ Reads `tables/papers.tsv`, `abstract_names.tsv`, `text_names.tsv`, `primer_genes
 - `tables/questions.tsv`: one row per (paper, name) of the open half: `unit`, `name`, `kind`, `in_abstract`,
   `published`, `era_release` (`names.era_release`), `stated_release` (the release the paper's methods state, by the
   first reading; `STATED`), `stated_how`, and the two truths:
-  - `primer_genes` (the genes of 115 the paper's own primers for this name measure, `|`-joined; `primers.py`),
-    `primer_class` (`pair`, `one_primer`, `none`, or empty when the paper prints no primer for the name),
-    `primer_pairs` (how many pairs), `primer_agree` (1 when every pair measures the same genes). A pair is not
-    taken as the name's truth when its sequences stand in the same paper under another label too, or when the gene
-    it measures is named, by its name at 115, as the label of another primer pair of the paper (a pair read under
+  - `primer_genes` (the genes of the target release the paper's own primers for this name measure, `|`-joined;
+    `primers.py`), `primer_class` (`pair`, `one_primer`, `none`, or empty when the paper prints no primer for the
+    name), `primer_pairs` (how many pairs), `primer_agree` (1 when every pair measures the same genes). A pair is not
+    taken as the name's truth when its sequences stand in the same paper under another label too, or when the gene it
+    measures is named, by its name at the target, as the label of another primer pair of the paper (a pair read under
     the wrong label: `claimed_twice`); nor when the transcripts hold it only in the other order (`pair_swapped`);
-  - `printed_id` (the Ensembl gene id the paper prints beside the name), `printed_genes` (that id at 115: itself
+  - `printed_id` (the Ensembl gene id the paper prints beside the name), `printed_genes` (that id at the target: itself
     where it lives, else where Ensembl's record walks it, `names.Walk`), `printed_tier` (`alive`, `gene`, `product`,
     `none`).
 - `tables/controls.tsv`: the instrument's check: every primer pair whose label is a current HGNC symbol of one
@@ -97,11 +97,11 @@ def main(argv=None):
     dates = N.release_dates()
     pg = collections.defaultdict(list)
     allp = read("primer_genes.tsv")
-    g115name = {}
+    name_at_target = {}
     import gzip
     with gzip.open(P.gene_table(P.SNAPSHOT), "rt") as fh:
         for r in csv.DictReader(fh, delimiter="\t"):
-            g115name[r["gene_id"]] = r["gene_name"]
+            name_at_target[r["gene_id"]] = r["gene_name"]
     labels_of_seq = collections.defaultdict(set)
     labels_of_paper = collections.defaultdict(set)
     for r in allp:
@@ -112,17 +112,17 @@ def main(argv=None):
         if r["label_kind"] not in ("clone", "accession"):
             continue
         shared = any(len(labels_of_seq[(r["unit"], sq)]) > 1 for sq in (r["forward"], r["reverse"]))
-        other = {g115name.get(g, "").upper() for g in r["genes"].split("|") if g} - {""}
+        other = {name_at_target.get(g, "").upper() for g in r["genes"].split("|") if g} - {""}
         if shared or (other & (labels_of_paper[r["unit"]] - {r["label"].upper()})):
             r = dict(r, cls="claimed_twice")
         pg[(r["unit"], r["label"])].append(r)
     ids = collections.defaultdict(set)
     for r in read("printed_ids.tsv"):
         ids[(r["unit"], r["name"])].add(r["gene_id"])
-    g115 = {}
+    genes_at_target = {}
     with gzip.open(P.gene_table(P.SNAPSHOT), "rt") as fh:
         for r in csv.DictReader(fh, delimiter="\t"):
-            g115[r["gene_id"]] = r
+            genes_at_target[r["gene_id"]] = r
     walk = N.Walk()
     present = walk.tr.present
     rows = []
@@ -150,7 +150,7 @@ def main(argv=None):
         got = ids.get((u, n), set())
         if len(got) == 1:
             gid = next(iter(got))
-            if gid in g115:
+            if gid in genes_at_target:
                 row.update(printed_id=gid, printed_genes=gid, printed_tier="alive")
             else:
                 seen = sorted(present.get(gid, ()))

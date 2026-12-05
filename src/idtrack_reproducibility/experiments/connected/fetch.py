@@ -2,8 +2,8 @@
 
 The data root's truth folder already holds UniProt's lists of secondary and deleted accessions and its table of
 cross-references per organism, NCBI's gene history, ``gene2ensembl`` and ``gene2refseq`` per organism, RefSeq's
-catalogue and Ensembl's BioMart tables of release 115 (``truth/``); they are read there and not fetched again. This
-step fetches Ensembl's translations of the last release (``pep.all``, with the release folder's ``CHECKSUMS``).
+catalogue and Ensembl's BioMart tables of the target release (``truth/``); they are read there and not fetched again.
+This step fetches Ensembl's translations of the last release (``pep.all``, with the release folder's ``CHECKSUMS``).
 Sequences of single accessions and the services' answers are fetched by ``sequence`` and ``services``.
 
     python -m idtrack_reproducibility.experiments.connected.fetch [organism ...]

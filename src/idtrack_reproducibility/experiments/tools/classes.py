@@ -16,7 +16,8 @@ the tool's documentation claims the kind.
 import csv
 import os
 
-TARGET = 115
+from idtrack_reproducibility.target import TARGET
+
 NOT_CURRENT = ("retired", "discontinued", "deleted", "oldver", "secondary_held", "ver_lower", "ver_gap")
 BLOCKS = ("no_history", "history", "at_earlier_release")
 KINDS = {("a", "history"): "old_id", ("b", "no_history"): "current_id", ("c", "no_history"): "name_current",

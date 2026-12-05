@@ -34,6 +34,7 @@ from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.harness import make_queries as MQ
+from idtrack_reproducibility.target import TARGET
 
 csv.field_size_limit(1 << 30)
 
@@ -123,15 +124,19 @@ def split(s):
 # ---------------- the world of one organism: the truth's readers, cached ----------------
 
 class World:
-    def __init__(self, org):
-        self.org = org
+    """The truth of one organism as a run judges it: `release` is the release the run's lines are asked to (the newest
+    `to_release` of the rows classified; the target release where none is given), whose core history and current
+    tables the tests read."""
+
+    def __init__(self, org, release=TARGET):
+        self.org, self.release = org, release
         self._tr = None
         self._bm, self._disp, self._core, self._events = {}, {}, {}, None
 
     @property
     def tr(self):
         if self._tr is None:
-            self._tr = truth(self.org)
+            self._tr = truth(self.org, self.release)
         return self._tr
 
     def bm_pairs(self, rel, group, col):
@@ -179,24 +184,24 @@ class World:
     def events(self):
         if self._events is None:
             self._events = collections.defaultdict(list)
-            for o, ov, n, nv, s, sc in H.core_tables(self.org, 115)[1]:
+            for o, ov, n, nv, s, sc in H.core_tables(self.org, self.release)[1]:
                 self._events[o].append((ov, n, nv, s))
         return self._events
 
 
-def truth(org):
-    """make_queries.Truth of the organism, cached in `<cache>/truth/` under the sha256 of make_queries.py (a change of
-    the harness's reading of the history makes a new cache)."""
+def truth(org, release):
+    """make_queries.Truth of the organism at a release, cached in `<cache>/truth/` under the release and the sha256 of
+    make_queries.py (a change of the harness's reading of the history makes a new cache)."""
     import hashlib
     key = hashlib.sha256(open(MQ.__file__, "rb").read()).hexdigest()[:12]
-    mine = os.path.join(C.CACHE, "truth", f"truth_{org}_{key}.pickle")
+    mine = os.path.join(C.CACHE, "truth", f"truth_{org}_{release}_{key}.pickle")
     if os.path.exists(mine):
         with open(mine, "rb") as fh:
             tr = pickle.load(fh)
         tr.succ = collections.defaultdict(dict, tr.succ)
         tr.pred = collections.defaultdict(dict, tr.pred)
         return tr
-    tr = MQ.Truth(org, 115)
+    tr = MQ.Truth(org, release)
     os.makedirs(os.path.dirname(mine), exist_ok=True)
     tr.succ = {s: dict(v) for s, v in tr.succ.items()}
     tr.pred = {s: dict(v) for s, v in tr.pred.items()}
@@ -309,7 +314,7 @@ def t_mirbase_not_in_graph(c):
     name = _orig_name(c)
     if not MIR.match(name):
         return None
-    rel = c.w.bm_rel(c.fr) if c.fr else 115
+    rel = c.w.bm_rel(c.fr) if c.fr else c.w.release
     srcs = {s for g, (n, s) in (c.w.display(rel) if rel else {}).items() if n == name}
     if "miRBase" not in srcs:
         return None
@@ -324,7 +329,7 @@ def t_strict_walk_drops_living_id(c):
     qb = base(c.id)
     if qb not in c.gotb or qb in c.expb or c.to not in tr.present.get(qb, ()):
         return None
-    start = c.fr if c.fr is not None else max(r for r in tr.present.get(qb, (0,)) if r <= 115)
+    start = c.fr if c.fr is not None else max(r for r in tr.present.get(qb, (0,)) if r <= c.w.release)
     a, b = sorted((start, c.to))
     gap = [r for r in tr.rels if a <= r <= b and r not in tr.present[qb]]
     evs = []
@@ -351,11 +356,11 @@ def t_rfam_family_label(c):
     if c.domain != "name" or not c.extra:
         return None
     name = _orig_name(c)
-    rel = c.w.bm_rel(c.read_at) or 115
+    rel = c.w.bm_rel(c.read_at) or c.w.release
     rfam_label = any(n == name and s == "RFAM" for n, s in c.w.display(rel).values())
     seen = [g for g in c.extra if c.paths_to(g)]
     if seen and all(c.entry_dbs(g) <= {"RFAM"} and c.entry_dbs(g) for g in seen) and (rfam_label or len(seen) == len(c.extra)):
-        disp = c.w.display(115)
+        disp = c.w.display(c.w.release)
         names = collections.Counter(disp.get(g, ("?", "?"))[0] for g in c.extra)
         return f"{len(c.extra)} extra genes entered through RFAM only; their display names {dict(names.most_common(4))}"
     return None
@@ -422,7 +427,7 @@ def t_mouse_hgnc_projection(c):
     if c.w.org != "mus_musculus" or c.domain != "name" or c.got:
         return None
     name = _orig_name(c)
-    srcs = {s for n, s in c.w.display(115).values() if n == name}
+    srcs = {s for n, s in c.w.display(c.w.release).values() if n == name}
     if srcs == {"HGNC Symbol"}:
         return f"{name}: display source HGNC Symbol only; no MGI symbol"
     return None
@@ -454,7 +459,7 @@ def t_support_ranks_shared_name(c):
     if c.domain != "name" or c.q["strategy"] != "best" or c.extra or not c.missing or not c.gotb:
         return None
     tr = c.w.tr
-    rel = c.w.bm_rel(c.read_at) or 115
+    rel = c.w.bm_rel(c.read_at) or c.w.release
     if c.fr is not None and c.fr != c.to:
         src = {g for g, (n, s) in c.w.display(rel).items() if n == c.id and rel in tr.present.get(g, ())}
         lead = {g: tr.walk_fwd(g, rel, c.to, True) for g in src}
@@ -477,12 +482,12 @@ def t_support_ranks_shared_name(c):
 def t_synonym_spelling_merged(c):
     if c.domain != "name" or not c.extra:
         return None
-    syn = c.w.bm_pairs(115, "synonym", 1)
+    syn = c.w.bm_pairs(c.w.release, "synonym", 1)
     spell = {}
     for g in c.extra:
         vs = {v for v in (syn[0].get(g, set()) if syn else set()) if v.lower() == c.id.lower()}
         for grp, col in NAME_SRC:
-            pp = c.w.bm_pairs(115, grp, col)
+            pp = c.w.bm_pairs(c.w.release, grp, col)
             if pp:
                 vs |= {v for v in pp[0].get(g, set()) if v.lower() == c.id.lower()}
         spell[g] = vs
@@ -636,8 +641,10 @@ def release_order(rows):
 def classify_rows(org, rows, explain, und=False, family="harness"):
     """(cause, detail) for each row (a wrong.tsv.gz or undetermined.tsv.gz row), in the rows' order; explain: (qid,
     view) -> record. The rows are classified in the order of the releases they read (`release_order`); every row is
-    classified on its own, so the order changes no cause."""
-    w = World(org)
+    classified on its own, so the order changes no cause. The truth is read at the newest release the rows are asked
+    to (`World`)."""
+    tos = [json.loads(r["query"]).get("to_release") for r in rows if r.get("query")]
+    w = World(org, max((t for t in tos if type(t) is int), default=TARGET))
     out = [None] * len(rows)
     # lines that follow a rule decided after the tree (the harness's judge `rules`): their line before the rule
     ruled = [r for r in rows if follows_decided_rule(r)]

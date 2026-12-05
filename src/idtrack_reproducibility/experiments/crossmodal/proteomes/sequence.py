@@ -1,7 +1,7 @@
 """The truth by a protein's own sequence, shared by the tasks on protein tables (`proteomes`, `network`, `pqtl`).
 
 **The rule** (fixed before any route was scored, as the connected experiment's): a protein sequence names the genes
-of Ensembl 115's primary assembly with a translation identical to it; where none is identical, the genes whose
+of the target release's primary assembly with a translation identical to it; where none is identical, the genes whose
 translation DIAMOND aligns at 95 % identity or more over 90 % or more of the query's length and of the translation's
 length (the best bit score, ties kept); otherwise no gene. A sequence identical (or similar) only to translations of
 genes off the primary assembly names no gene of the target and is marked so.
@@ -11,10 +11,10 @@ genes off the primary assembly names no gene of the target and is marked so.
 accession's primary entry (`sec_ac`, one primary only); a deleted entry's last version from UniSave (stored responses);
 an accession UniProt deleted (`delac_sp`, `delac_tr`) without a stored last version has no sequence.
 
-Where the files are: Ensembl 115's translations of human and mouse and UniProt's current entries of human and mouse in
-the connected experiment's store (`raw/ensembl/release-115/fasta/<organism>/pep/`, `raw/uniprot/proteome/`), read
-where they lie; of the other organisms in the task's own store (`fetch_translations`, `fetch_uniprot`). UniProt's
-shared files and the organism's mapping file in the data root's truth folder.
+Where the files are: the target release's translations of human and mouse and UniProt's current entries of human and
+mouse in the connected experiment's store (`raw/ensembl/release-<target>/fasta/<organism>/pep/`,
+`raw/uniprot/proteome/`), read where they lie; of the other organisms in the task's own store (`fetch_translations`,
+`fetch_uniprot`). UniProt's shared files and the organism's mapping file in the data root's truth folder.
 """
 import collections
 import glob
@@ -52,8 +52,8 @@ def fetch_translations(task, organism, release):
 
 
 def translations_file(task, organism, release=C.TARGET):
-    """The pep.all file of an organism at a release: the connected experiment's for human and mouse at 115, else the
-    one `fetch_translations` stored for the task."""
+    """The pep.all file of an organism at a release: the connected experiment's for human and mouse at the target, else
+    the one `fetch_translations` stored for the task."""
     if release == C.TARGET and organism in CONNECTED_ORGANISMS:
         hits = glob.glob(C.other_store("connected", "raw", "ensembl", f"release-{release}", "fasta", organism, "pep",
                                        "*.pep.all.fa.gz"))

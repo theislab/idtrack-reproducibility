@@ -4,8 +4,8 @@ Usage:
     python -m idtrack_reproducibility.experiments.crossmodal.arrays.routes
 
 Writes `routes/arrays.tsv.gz` and `queries/arrays.tsv.gz`. The route that reads the row's own key
-(`ensembl_probeset`: Ensembl's mapping of the platform's probe sets at release 115, `probesets`) is added for the
-platforms Ensembl maps; a platform it does not map has no rows of that route.
+(`ensembl_probeset`: Ensembl's mapping of the platform's probe sets at the target release, `probesets`) is added for
+the platforms Ensembl maps; a platform it does not map has no rows of that route.
 """
 import os
 
