@@ -10,8 +10,8 @@ seen of the sealed half"): one row per experiment and unit, the unit as that exp
 count read on the sealed half leaves them out (`seen`).
 
 A unit that is a lineage (the smallest gene id of the ids that Ensembl's gene-level events join) is drawn on Ensembl's
-record as it stood when the fold was drawn, release `RECORD_RELEASE` (docs/fold.md, "The lineages as drawn"): every
-lineage unit goes through `lineage_units`."""
+record as it stood when the fold was drawn, the history table of release `RECORD_RELEASE` itself (docs/fold.md, "The
+lineages as drawn"): every lineage unit goes through `lineage_units`, with that table (`drawn_pairs`)."""
 import csv
 import hashlib
 import os
@@ -19,7 +19,7 @@ import os
 SALT = "idtrack-fold-2026-11-30:"
 RECORD_RELEASE = 115
 """The release of Ensembl's record when the fold was drawn (2026-11-30): the lineages of the fold are joined by the
-gene-level events of the mapping sessions into it and before it, whatever later releases join."""
+gene-level events of that release's history table, whatever a later table adds to it."""
 SEEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seen.tsv")
 SEEN_COLS = ["experiment", "unit", "what", "when", "source"]
 SEEN_WHAT = ("answer", "truth", "another truth", "records")
@@ -50,18 +50,29 @@ def seen(experiment, path=SEEN):
     return frozenset(r["unit"] for r in seen_rows(path) if r["experiment"] == experiment)
 
 
-def lineage_units(events, record_release=RECORD_RELEASE):
-    """{gene id: its lineage unit} over every id the events name, as drawn with the fold.
+def drawn_pairs(organism, release=RECORD_RELEASE):
+    """(old id, new id) of every gene-level event of Ensembl's record of `release` (the gene rows of that release's
+    core `stable_id_event`, from the truth; a missing id is None): the record the fold's lineages are drawn on."""
+    from idtrack_reproducibility.harness import harness_lib as H
 
-    `events`: (old id, new id, the old release of the event's mapping session) of every gene-level event, the rows
-    where an id maps to itself included (they name the ids of the record); a missing id is None or empty. An id that
-    the events of the sessions from a release before `record_release` name (the record when the fold was drawn) has
-    the smallest id of the lineage those events join, whatever later events join to it. An id that only later
-    events name joins the unit of the drawn lineage that the later events connect it to (the smallest such unit,
-    where they connect it to several), so that a gene development could read under its old id is never held out
-    under a new one; it has the smallest id of its later lineage only where no later event connects it to an id of
-    the record."""
-    early, late, named = {}, {}, set()
+    _, ev, _ = H.core_tables(organism, release)
+    return [(e[0], e[2]) for e in ev]
+
+
+def lineage_units(events, drawn):
+    """{gene id: its lineage unit} over every id the events or the drawn record name, as drawn with the fold.
+
+    `drawn`: (old id, new id) of every gene-level event of the record the fold was drawn on, Ensembl's history table
+    of `RECORD_RELEASE` (`drawn_pairs`); `events`: the same of the record read, the target release's table. The rows
+    where an id maps to itself are included (they name the ids of a record); a missing id is None or empty.
+
+    An id the drawn record names has the smallest id of the lineage that the drawn record's events join, whatever a
+    later record adds, in any session. An id the drawn record does not name (a later record may file it under any
+    session, an earlier one included) joins by the later record's further events, every event the drawn table does
+    not hold: it has the unit of the drawn lineage those events connect it to (the smallest such unit, where they
+    connect it to several), so that a gene development could read under its old id is never held out under a new
+    one; it has the smallest id of its later lineage only where no event connects it to an id of the drawn record."""
+    early, late = {}, {}
 
     def find(parent, x):
         root = x
@@ -76,17 +87,17 @@ def lineage_units(events, record_release=RECORD_RELEASE):
         if ra != rb:
             parent[max(ra, rb)] = min(ra, rb)
 
-    rows = [(o or None, n or None, int(r)) for o, n, r in events]
-    for o, n, r in rows:
-        if r < record_release:
-            named.update(x for x in (o, n) if x)
-            if o and n and o != n:
-                union(early, o, n)
-    for o, n, r in rows:
+    drawn = [(o or None, n or None) for o, n in drawn]
+    rows = [(o or None, n or None) for o, n in events]
+    named = {x for o, n in drawn for x in (o, n) if x}
+    for o, n in drawn:
+        if o and n and o != n:
+            union(early, o, n)
+    for o, n in drawn + rows:
         if o and n and o != n:
             union(late, o, n)
-    every = {x for o, n, _ in rows for x in (o, n) if x}
-    drawn = {x: find(early, x) for x in named}
+    every = named | {x for o, n in rows for x in (o, n) if x}
+    units = {x: find(early, x) for x in named}
     by_root = {}
     for x in every - named:
         by_root.setdefault(find(late, x), []).append(x)
@@ -94,13 +105,12 @@ def lineage_units(events, record_release=RECORD_RELEASE):
     for x in named:
         root = find(late, x)
         if root in by_root:
-            reach[root] = min(reach.get(root, drawn[x]), drawn[x])
-    out = dict(drawn)
+            reach[root] = min(reach.get(root, units[x]), units[x])
     for root, xs in by_root.items():
         unit = reach.get(root, min(xs))
         for x in xs:
-            out[x] = unit
-    return out
+            units[x] = unit
+    return units
 
 
 HALVES = ("open", "sealed", "both")
