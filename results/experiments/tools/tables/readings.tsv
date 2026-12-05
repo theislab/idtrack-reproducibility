@@ -1,10 +1,7 @@
 organism	subset	lines	followed_eq_walk	converter_all_eq_walk	converter_best_eq_walk	all_three_equal
 homo_sapiens	a1+astar	19999	19917	19999	17772	19917
-homo_sapiens	all	25981	25897	25981	23753	25897
-homo_sapiens	d1	5982	5980	5982	5981	5980
+homo_sapiens	all	19999	19917	19999	17772	19917
 mus_musculus	a1+astar	19999	19967	19999	17895	19967
-mus_musculus	all	24980	24948	24980	22865	24948
-mus_musculus	d1	4981	4981	4981	4970	4981
+mus_musculus	all	19999	19967	19999	17895	19967
 sus_scrofa	a1+astar	20000	19942	20000	15068	19942
-sus_scrofa	all	25344	25286	25344	20339	25286
-sus_scrofa	d1	5344	5344	5344	5271	5344
+sus_scrofa	all	20000	19942	20000	15068	19942

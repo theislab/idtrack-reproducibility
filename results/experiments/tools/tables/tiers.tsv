@@ -9,42 +9,32 @@ homo_sapiens	a1+astar	transcript	patch	both	21	9.0
 homo_sapiens	a1+astar	transcript	primary	both	954	499.0		
 homo_sapiens	a1+astar	translation	primary	both	6	2.0		
 homo_sapiens	all	gene	not in the release's GTF	both	13	5.0		
-homo_sapiens	all	gene	patch	both	1527	1058.0		
-homo_sapiens	all	gene	primary	both	15704	7998.0		
+homo_sapiens	all	gene	patch	both	601	271.0		
+homo_sapiens	all	gene	primary	both	11121	4203.0		
 homo_sapiens	all	none	not in the release's GTF	both	90	49.0		
 homo_sapiens	all	none	patch	both	699	284.0		
-homo_sapiens	all	none	primary	both	5425	2483.0		
+homo_sapiens	all	none	primary	both	5016	2165.0		
 homo_sapiens	all	transcript	patch	both	21	9.0		
-homo_sapiens	all	transcript	primary	both	1018	535.0		
+homo_sapiens	all	transcript	primary	both	954	499.0		
 homo_sapiens	all	translation	primary	both	6	2.0		
-homo_sapiens	d1	gene	patch	both	926	849.0		
-homo_sapiens	d1	gene	primary	both	4583	4170.0		
-homo_sapiens	d1	none	primary	both	409	394.0		
-homo_sapiens	d1	transcript	primary	both	64	61.0		
 mus_musculus	a1+astar	gene	primary	both	13044	4430.0		
 mus_musculus	a1+astar	none	patch	both	977	359.0		
 mus_musculus	a1+astar	none	primary	both	3983	1907.0		
 mus_musculus	a1+astar	transcript	patch	both	1	1.0		
 mus_musculus	a1+astar	transcript	primary	both	273	141.0		
-mus_musculus	all	gene	primary	both	17120	7464.0		
+mus_musculus	all	gene	primary	both	13044	4430.0		
 mus_musculus	all	none	patch	both	977	359.0		
-mus_musculus	all	none	primary	both	4860	2343.0		
+mus_musculus	all	none	primary	both	3983	1907.0		
 mus_musculus	all	transcript	patch	both	1	1.0		
-mus_musculus	all	transcript	primary	both	301	160.0		
-mus_musculus	d1	gene	primary	both	4076	3429.0		
-mus_musculus	d1	none	primary	both	877	699.0		
-mus_musculus	d1	transcript	primary	both	28	27.0		
+mus_musculus	all	transcript	primary	both	273	141.0		
 sus_scrofa	a1+astar	gene	primary	both	13723	3807.0		
 sus_scrofa	a1+astar	none	primary	both	4447	2654.0		
 sus_scrofa	a1+astar	transcript	primary	both	656	280.0		
 sus_scrofa	a1+astar	translation	primary	both	1	1.0		
-sus_scrofa	all	gene	primary	both	17530	6678.0		
-sus_scrofa	all	none	primary	both	5946	3876.0		
-sus_scrofa	all	transcript	primary	both	694	308.0		
+sus_scrofa	all	gene	primary	both	13723	3807.0		
+sus_scrofa	all	none	primary	both	4447	2654.0		
+sus_scrofa	all	transcript	primary	both	656	280.0		
 sus_scrofa	all	translation	primary	both	1	1.0		
-sus_scrofa	d1	gene	primary	both	3807	3450.0		
-sus_scrofa	d1	none	primary	both	1499	1394.0		
-sus_scrofa	d1	transcript	primary	both	38	33.0		
 homo_sapiens	a1+astar	none	all	open	2259		idtrack_0.1.3_inferred	nothing
 homo_sapiens	a1+astar	none	all	open	564		idtrack_0.1.3_inferred	a gene, tier 2 none
 homo_sapiens	a1+astar	transcript	all	open	194		idtrack_0.1.3_inferred	= tier 2
@@ -52,21 +42,13 @@ homo_sapiens	a1+astar	transcript	all	open	141		idtrack_0.1.3_inferred	nothing
 homo_sapiens	a1+astar	transcript	all	open	78		idtrack_0.1.3_inferred	overlaps tier 2
 homo_sapiens	a1+astar	transcript	all	open	37		idtrack_0.1.3_inferred	another gene, tier 2 has one
 homo_sapiens	a1+astar	translation	all	open	5		idtrack_0.1.3_inferred	= tier 2
-homo_sapiens	all	none	all	open	2421		idtrack_0.1.3_inferred	nothing
-homo_sapiens	all	none	all	open	601		idtrack_0.1.3_inferred	a gene, tier 2 none
-homo_sapiens	all	transcript	all	open	214		idtrack_0.1.3_inferred	= tier 2
-homo_sapiens	all	transcript	all	open	144		idtrack_0.1.3_inferred	nothing
-homo_sapiens	all	transcript	all	open	85		idtrack_0.1.3_inferred	overlaps tier 2
-homo_sapiens	all	transcript	all	open	38		idtrack_0.1.3_inferred	another gene, tier 2 has one
-homo_sapiens	all	transcript	all	open	1		idtrack_0.1.3_inferred	within tier 2
+homo_sapiens	all	none	all	open	2259		idtrack_0.1.3_inferred	nothing
+homo_sapiens	all	none	all	open	564		idtrack_0.1.3_inferred	a gene, tier 2 none
+homo_sapiens	all	transcript	all	open	194		idtrack_0.1.3_inferred	= tier 2
+homo_sapiens	all	transcript	all	open	141		idtrack_0.1.3_inferred	nothing
+homo_sapiens	all	transcript	all	open	78		idtrack_0.1.3_inferred	overlaps tier 2
+homo_sapiens	all	transcript	all	open	37		idtrack_0.1.3_inferred	another gene, tier 2 has one
 homo_sapiens	all	translation	all	open	5		idtrack_0.1.3_inferred	= tier 2
-homo_sapiens	d1	none	all	open	162		idtrack_0.1.3_inferred	nothing
-homo_sapiens	d1	none	all	open	37		idtrack_0.1.3_inferred	a gene, tier 2 none
-homo_sapiens	d1	transcript	all	open	20		idtrack_0.1.3_inferred	= tier 2
-homo_sapiens	d1	transcript	all	open	7		idtrack_0.1.3_inferred	overlaps tier 2
-homo_sapiens	d1	transcript	all	open	3		idtrack_0.1.3_inferred	nothing
-homo_sapiens	d1	transcript	all	open	1		idtrack_0.1.3_inferred	within tier 2
-homo_sapiens	d1	transcript	all	open	1		idtrack_0.1.3_inferred	another gene, tier 2 has one
 mus_musculus	a1+astar	none	all	open	1750		idtrack_0.1.3_inferred	nothing
 mus_musculus	a1+astar	none	all	open	729		idtrack_0.1.3_inferred	a gene, tier 2 none
 mus_musculus	a1+astar	transcript	all	open	63		idtrack_0.1.3_inferred	= tier 2
@@ -74,19 +56,13 @@ mus_musculus	a1+astar	transcript	all	open	28		idtrack_0.1.3_inferred	nothing
 mus_musculus	a1+astar	transcript	all	open	18		idtrack_0.1.3_inferred	overlaps tier 2
 mus_musculus	a1+astar	transcript	all	open	8		idtrack_0.1.3_inferred	another gene, tier 2 has one
 mus_musculus	a1+astar	transcript	all	open	6		idtrack_0.1.3_inferred	within tier 2
-mus_musculus	all	none	all	open	2108		idtrack_0.1.3_inferred	nothing
-mus_musculus	all	none	all	open	804		idtrack_0.1.3_inferred	a gene, tier 2 none
-mus_musculus	all	transcript	all	open	69		idtrack_0.1.3_inferred	= tier 2
-mus_musculus	all	transcript	all	open	30		idtrack_0.1.3_inferred	nothing
-mus_musculus	all	transcript	all	open	20		idtrack_0.1.3_inferred	overlaps tier 2
-mus_musculus	all	transcript	all	open	12		idtrack_0.1.3_inferred	another gene, tier 2 has one
+mus_musculus	all	none	all	open	1750		idtrack_0.1.3_inferred	nothing
+mus_musculus	all	none	all	open	729		idtrack_0.1.3_inferred	a gene, tier 2 none
+mus_musculus	all	transcript	all	open	63		idtrack_0.1.3_inferred	= tier 2
+mus_musculus	all	transcript	all	open	28		idtrack_0.1.3_inferred	nothing
+mus_musculus	all	transcript	all	open	18		idtrack_0.1.3_inferred	overlaps tier 2
+mus_musculus	all	transcript	all	open	8		idtrack_0.1.3_inferred	another gene, tier 2 has one
 mus_musculus	all	transcript	all	open	6		idtrack_0.1.3_inferred	within tier 2
-mus_musculus	d1	none	all	open	358		idtrack_0.1.3_inferred	nothing
-mus_musculus	d1	none	all	open	75		idtrack_0.1.3_inferred	a gene, tier 2 none
-mus_musculus	d1	transcript	all	open	6		idtrack_0.1.3_inferred	= tier 2
-mus_musculus	d1	transcript	all	open	4		idtrack_0.1.3_inferred	another gene, tier 2 has one
-mus_musculus	d1	transcript	all	open	2		idtrack_0.1.3_inferred	nothing
-mus_musculus	d1	transcript	all	open	2		idtrack_0.1.3_inferred	overlaps tier 2
 sus_scrofa	a1+astar	none	all	open	1632		idtrack_0.1.3_inferred	nothing
 sus_scrofa	a1+astar	none	all	open	630		idtrack_0.1.3_inferred	a gene, tier 2 none
 sus_scrofa	a1+astar	transcript	all	open	145		idtrack_0.1.3_inferred	nothing
@@ -94,39 +70,27 @@ sus_scrofa	a1+astar	transcript	all	open	76		idtrack_0.1.3_inferred	another gene,
 sus_scrofa	a1+astar	transcript	all	open	66		idtrack_0.1.3_inferred	overlaps tier 2
 sus_scrofa	a1+astar	transcript	all	open	66		idtrack_0.1.3_inferred	= tier 2
 sus_scrofa	a1+astar	transcript	all	open	1		idtrack_0.1.3_inferred	within tier 2
-sus_scrofa	all	none	all	open	2336		idtrack_0.1.3_inferred	nothing
-sus_scrofa	all	none	all	open	655		idtrack_0.1.3_inferred	a gene, tier 2 none
-sus_scrofa	all	transcript	all	open	153		idtrack_0.1.3_inferred	nothing
-sus_scrofa	all	transcript	all	open	77		idtrack_0.1.3_inferred	another gene, tier 2 has one
-sus_scrofa	all	transcript	all	open	74		idtrack_0.1.3_inferred	= tier 2
-sus_scrofa	all	transcript	all	open	68		idtrack_0.1.3_inferred	overlaps tier 2
+sus_scrofa	all	none	all	open	1632		idtrack_0.1.3_inferred	nothing
+sus_scrofa	all	none	all	open	630		idtrack_0.1.3_inferred	a gene, tier 2 none
+sus_scrofa	all	transcript	all	open	145		idtrack_0.1.3_inferred	nothing
+sus_scrofa	all	transcript	all	open	76		idtrack_0.1.3_inferred	another gene, tier 2 has one
+sus_scrofa	all	transcript	all	open	66		idtrack_0.1.3_inferred	overlaps tier 2
+sus_scrofa	all	transcript	all	open	66		idtrack_0.1.3_inferred	= tier 2
 sus_scrofa	all	transcript	all	open	1		idtrack_0.1.3_inferred	within tier 2
-sus_scrofa	d1	none	all	open	704		idtrack_0.1.3_inferred	nothing
-sus_scrofa	d1	none	all	open	25		idtrack_0.1.3_inferred	a gene, tier 2 none
-sus_scrofa	d1	transcript	all	open	8		idtrack_0.1.3_inferred	= tier 2
-sus_scrofa	d1	transcript	all	open	8		idtrack_0.1.3_inferred	nothing
-sus_scrofa	d1	transcript	all	open	2		idtrack_0.1.3_inferred	overlaps tier 2
-sus_scrofa	d1	transcript	all	open	1		idtrack_0.1.3_inferred	another gene, tier 2 has one
 homo_sapiens	a1+astar	none	all	open	2823		idtrack_0.1.3_recorded	nothing
 homo_sapiens	a1+astar	transcript	all	open	450		idtrack_0.1.3_recorded	nothing
 homo_sapiens	a1+astar	translation	all	open	5		idtrack_0.1.3_recorded	nothing
-homo_sapiens	all	none	all	open	3022		idtrack_0.1.3_recorded	nothing
-homo_sapiens	all	transcript	all	open	482		idtrack_0.1.3_recorded	nothing
+homo_sapiens	all	none	all	open	2823		idtrack_0.1.3_recorded	nothing
+homo_sapiens	all	transcript	all	open	450		idtrack_0.1.3_recorded	nothing
 homo_sapiens	all	translation	all	open	5		idtrack_0.1.3_recorded	nothing
-homo_sapiens	d1	none	all	open	199		idtrack_0.1.3_recorded	nothing
-homo_sapiens	d1	transcript	all	open	32		idtrack_0.1.3_recorded	nothing
 mus_musculus	a1+astar	none	all	open	2479		idtrack_0.1.3_recorded	nothing
 mus_musculus	a1+astar	transcript	all	open	123		idtrack_0.1.3_recorded	nothing
-mus_musculus	all	none	all	open	2912		idtrack_0.1.3_recorded	nothing
-mus_musculus	all	transcript	all	open	137		idtrack_0.1.3_recorded	nothing
-mus_musculus	d1	none	all	open	433		idtrack_0.1.3_recorded	nothing
-mus_musculus	d1	transcript	all	open	14		idtrack_0.1.3_recorded	nothing
+mus_musculus	all	none	all	open	2479		idtrack_0.1.3_recorded	nothing
+mus_musculus	all	transcript	all	open	123		idtrack_0.1.3_recorded	nothing
 sus_scrofa	a1+astar	none	all	open	2262		idtrack_0.1.3_recorded	nothing
 sus_scrofa	a1+astar	transcript	all	open	354		idtrack_0.1.3_recorded	nothing
-sus_scrofa	all	none	all	open	2991		idtrack_0.1.3_recorded	nothing
-sus_scrofa	all	transcript	all	open	373		idtrack_0.1.3_recorded	nothing
-sus_scrofa	d1	none	all	open	729		idtrack_0.1.3_recorded	nothing
-sus_scrofa	d1	transcript	all	open	19		idtrack_0.1.3_recorded	nothing
+sus_scrofa	all	none	all	open	2262		idtrack_0.1.3_recorded	nothing
+sus_scrofa	all	transcript	all	open	354		idtrack_0.1.3_recorded	nothing
 homo_sapiens	a1+astar	none	all	open	2823		rest_followed	nothing
 homo_sapiens	a1+astar	transcript	all	open	408		rest_followed	nothing
 homo_sapiens	a1+astar	transcript	all	open	38		rest_followed	= tier 2
@@ -134,27 +98,20 @@ homo_sapiens	a1+astar	transcript	all	open	2		rest_followed	another gene, tier 2 
 homo_sapiens	a1+astar	transcript	all	open	1		rest_followed	within tier 2
 homo_sapiens	a1+astar	transcript	all	open	1		rest_followed	overlaps tier 2
 homo_sapiens	a1+astar	translation	all	open	5		rest_followed	nothing
-homo_sapiens	all	none	all	open	3022		rest_followed	nothing
-homo_sapiens	all	transcript	all	open	439		rest_followed	nothing
+homo_sapiens	all	none	all	open	2823		rest_followed	nothing
+homo_sapiens	all	transcript	all	open	408		rest_followed	nothing
 homo_sapiens	all	transcript	all	open	38		rest_followed	= tier 2
-homo_sapiens	all	transcript	all	open	2		rest_followed	overlaps tier 2
 homo_sapiens	all	transcript	all	open	2		rest_followed	another gene, tier 2 has one
 homo_sapiens	all	transcript	all	open	1		rest_followed	within tier 2
+homo_sapiens	all	transcript	all	open	1		rest_followed	overlaps tier 2
 homo_sapiens	all	translation	all	open	5		rest_followed	nothing
-homo_sapiens	d1	none	all	open	199		rest_followed	nothing
-homo_sapiens	d1	transcript	all	open	31		rest_followed	nothing
-homo_sapiens	d1	transcript	all	open	1		rest_followed	overlaps tier 2
 mus_musculus	a1+astar	none	all	open	2479		rest_followed	nothing
 mus_musculus	a1+astar	transcript	all	open	106		rest_followed	nothing
 mus_musculus	a1+astar	transcript	all	open	17		rest_followed	= tier 2
-mus_musculus	all	none	all	open	2912		rest_followed	nothing
-mus_musculus	all	transcript	all	open	120		rest_followed	nothing
+mus_musculus	all	none	all	open	2479		rest_followed	nothing
+mus_musculus	all	transcript	all	open	106		rest_followed	nothing
 mus_musculus	all	transcript	all	open	17		rest_followed	= tier 2
-mus_musculus	d1	none	all	open	433		rest_followed	nothing
-mus_musculus	d1	transcript	all	open	14		rest_followed	nothing
 sus_scrofa	a1+astar	none	all	open	2262		rest_followed	nothing
 sus_scrofa	a1+astar	transcript	all	open	354		rest_followed	nothing
-sus_scrofa	all	none	all	open	2991		rest_followed	nothing
-sus_scrofa	all	transcript	all	open	373		rest_followed	nothing
-sus_scrofa	d1	none	all	open	729		rest_followed	nothing
-sus_scrofa	d1	transcript	all	open	19		rest_followed	nothing
+sus_scrofa	all	none	all	open	2262		rest_followed	nothing
+sus_scrofa	all	transcript	all	open	354		rest_followed	nothing

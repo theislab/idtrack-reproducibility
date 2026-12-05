@@ -1,23 +1,23 @@
 [
  {
   "organism": "homo_sapiens",
-  "rest_one_lines": 26003,
-  "equal_to_g": 26003,
+  "rest_one_lines": 20000,
+  "equal_to_g": 20000,
   "differ": [],
-  "idtrack_g_commit": "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+  "idtrack_g_commit": null
  },
  {
   "organism": "mus_musculus",
-  "rest_one_lines": 25001,
-  "equal_to_g": 25001,
+  "rest_one_lines": 20000,
+  "equal_to_g": 20000,
   "differ": [],
-  "idtrack_g_commit": "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+  "idtrack_g_commit": null
  },
  {
   "organism": "sus_scrofa",
-  "rest_one_lines": 25344,
-  "equal_to_g": 25344,
+  "rest_one_lines": 20000,
+  "equal_to_g": 20000,
   "differ": [],
-  "idtrack_g_commit": "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+  "idtrack_g_commit": null
  }
 ]
