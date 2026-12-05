@@ -16,14 +16,26 @@ from idtrack_reproducibility.target import TARGET
 
 csv.field_size_limit(1 << 30)
 
-ORGANISMS = {
-    # name: (BioMart dataset, gene id prefix, the release scored: the target, target.py)
-    "sus_scrofa": ("sscrofa_gene_ensembl", "ENSSSCG", TARGET),
-    "mus_musculus": ("mmusculus_gene_ensembl", "ENSMUSG", TARGET),
-    "homo_sapiens": ("hsapiens_gene_ensembl", "ENSG", TARGET),
-    "macaca_mulatta": ("mmulatta_gene_ensembl", "ENSMMUG", TARGET),
-    "macaca_fascicularis": ("mfascicularis_gene_ensembl", "ENSMFAG", TARGET),
+# Ensembl's names of an organism: (its BioMart dataset, the prefix of its gene ids), for every organism a fetcher of
+# the truth store may be asked for. The dataset is BioMart's name, the first letter of the genus and the species
+# (`<g><species>_gene_ensembl`); the prefix is the one of every gene id of the organism's core database at the target.
+ENSEMBL_NAMES = {
+    "sus_scrofa": ("sscrofa_gene_ensembl", "ENSSSCG"),
+    "mus_musculus": ("mmusculus_gene_ensembl", "ENSMUSG"),
+    "homo_sapiens": ("hsapiens_gene_ensembl", "ENSG"),
+    "macaca_mulatta": ("mmulatta_gene_ensembl", "ENSMMUG"),
+    "macaca_fascicularis": ("mfascicularis_gene_ensembl", "ENSMFAG"),
+    "rattus_norvegicus": ("rnorvegicus_gene_ensembl", "ENSRNOG"),
+    "callithrix_jacchus": ("cjacchus_gene_ensembl", "ENSCJAG"),
+    "pan_troglodytes": ("ptroglodytes_gene_ensembl", "ENSPTRG"),
+    "gorilla_gorilla": ("ggorilla_gene_ensembl", "ENSGGOG"),
+    "oryctolagus_cuniculus": ("ocuniculus_gene_ensembl", "ENSOCUG"),
+    "microcebus_murinus": ("mmurinus_gene_ensembl", "ENSMICG"),
+    "danio_rerio": ("drerio_gene_ensembl", "ENSDARG"),
 }
+# The organisms of the accuracy harness and the families (the organisms development used, `config.ORGANISMS`):
+# name -> (BioMart dataset, gene id prefix, the release scored: the target, target.py).
+ORGANISMS = {o: ENSEMBL_NAMES[o] + (TARGET,) for o in CFG.ORGANISMS}
 
 
 # Queries of published sets that ask for something the organism's graphs do not offer at all. They stay in the set
@@ -85,6 +97,20 @@ def http_get(url, data=None, tries=5, timeout=600, headers=None):
             err = e
             time.sleep(5 * (i + 1))
     raise err
+
+
+BIOMART_ERROR = re.compile(r"^(Query ERROR|.*BioMart::Exception)")
+
+
+def biomart_error(text):
+    """The first line of a BioMart answer that names an error, else None. BioMart answers a query it cannot run (an
+    unknown dataset, filter or attribute among them) with HTTP status 200 and a text such as `Query ERROR: caught
+    BioMart::Exception::Usage: Dataset x_gene_ensembl NOT FOUND`: such an answer is no table, and asking again gets
+    the same answer."""
+    if isinstance(text, bytes):
+        text = text[:4096].decode("utf-8", "replace")
+    first = text.lstrip().split("\n", 1)[0].strip()
+    return first if BIOMART_ERROR.match(first) else None
 
 
 def write_tsv_gz(path, header, rows):

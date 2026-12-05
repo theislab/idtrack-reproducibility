@@ -25,6 +25,7 @@ import time
 import urllib.parse
 
 from idtrack_reproducibility.harness import harness_lib as H
+from idtrack_reproducibility.target import TARGET
 
 FTP = "https://ftp.ensembl.org/pub"
 # Ensembl archive sites (https://www.ensembl.org/info/website/archives/index.html)
@@ -88,8 +89,16 @@ def core(org, rel):
         print("saved", rp, flush=True)
 
 
+def refused(base, ds, answer):
+    """Stop at an answer of BioMart that names an error (an unknown dataset among them: `H.biomart_error`), with its
+    first line: it is neither stored nor asked again, whatever the organism."""
+    why = H.biomart_error(answer)
+    if why:
+        raise SystemExit(f"{base} (dataset {ds}): {why}")
+
+
 def biomart(org, rels, only=None):
-    ds = H.ORGANISMS[org][0]
+    ds = H.ENSEMBL_NAMES[org][0]
     for rel in rels:
         base = f"https://{ARCHIVE[rel]}.archive.ensembl.org/biomart/martservice"
         d = os.path.join(H.truth_dir(org), "biomart", str(rel))
@@ -102,6 +111,7 @@ def biomart(org, rels, only=None):
                 open(os.path.join(d, "_archive_unavailable"), "w").write(f"{base}: {e!r} at {now()}\n")
                 print(rel, "archive unavailable", e, flush=True)
                 continue
+            refused(base, ds, txt)
             if b"\t" not in txt[:2000]:
                 open(os.path.join(d, "_archive_unavailable"), "w").write(f"{base}: no attribute list for {ds}\n")
                 print(rel, "no dataset", flush=True)
@@ -131,6 +141,7 @@ def biomart(org, rels, only=None):
                     lines = [repr(e)]
                     time.sleep(30)
                     continue
+                refused(base, ds, txt)
                 lines = txt.decode("utf-8", "replace").rstrip("\n").split("\n")
                 if lines and lines[-1].strip() == "[success]":
                     ok = True
@@ -470,14 +481,22 @@ def exceptions(org, rels):
 
 
 # Ensembl's assembly chain files (UCSC chain format, Ensembl sequence names). The newest dump of each organism:
-# human and mouse in release-115/assembly_chain; pig (Sscrofa9 <-> Sscrofa10.2) last in release-89; none for
-# Sscrofa10.2 -> Sscrofa11.1, rhesus or cynomolgus (checked in every release folder 76 to 116 and in assembly_mapping/).
+# human and mouse in release-115/assembly_chain; pig (Sscrofa9 <-> Sscrofa10.2) last in release-89; rat
+# (Rnor_5.0 <-> Rnor_6.0) last in release-104; zebrafish (every pair of Zv9, GRCz10 and GRCz11) in release-116. None
+# for Sscrofa10.2 -> Sscrofa11.1, rhesus or cynomolgus (checked in every release folder 76 to 116 and in
+# assembly_mapping/), none for rat's later assemblies (mRatBN7.2, GRCr8), and none for marmoset, chimpanzee, gorilla,
+# rabbit or mouse lemur (no `assembly_chain/<organism>` folder in any release folder up to 116).
 CHAINS = {
     "homo_sapiens": ("release-115/assembly_chain/homo_sapiens", ["NCBI36_to_GRCh37", "GRCh37_to_NCBI36", "GRCh37_to_GRCh38",
                                                                   "GRCh38_to_GRCh37", "NCBI36_to_GRCh38", "GRCh38_to_NCBI36"]),
     "mus_musculus": ("release-115/assembly_chain/mus_musculus", ["NCBIM37_to_GRCm38", "GRCm38_to_NCBIM37", "GRCm38_to_GRCm39",
                                                                  "GRCm39_to_GRCm38"]),
     "sus_scrofa": ("release-89/assembly_chain/sus_scrofa", ["Sscrofa9_to_Sscrofa10.2", "Sscrofa10.2_to_Sscrofa9"]),
+    "rattus_norvegicus": ("release-104/assembly_chain/rattus_norvegicus", ["Rnor_5.0_to_Rnor_6.0",
+                                                                           "Rnor_6.0_to_Rnor_5.0"]),
+    "danio_rerio": ("release-116/assembly_chain/danio_rerio",
+                    ["Zv9_to_GRCz10", "GRCz10_to_Zv9", "Zv9_to_GRCz11", "GRCz11_to_Zv9", "GRCz10_to_GRCz11",
+                     "GRCz11_to_GRCz10"]),
 }
 
 
@@ -500,7 +519,7 @@ def eras_of(org):
     out = []
     asm = H.gtf_assemblies(org)
     for r in H.gtf_releases(org):
-        if r > H.ORGANISMS[org][2]:
+        if r > TARGET:
             continue
         if out and out[-1][0] == asm.get(r):
             out[-1][2] = r
@@ -511,16 +530,16 @@ def eras_of(org):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--organism", required=True)
+    ap.add_argument("--organism", required=True, choices=sorted(H.ENSEMBL_NAMES))
     ap.add_argument("what", choices=["core", "biomart", "vgnc", "vega", "chains", "exceptions", "grc_alignments",
                                      "core_places", "sequences"])
     ap.add_argument("--release", type=int, default=None)
-    ap.add_argument("--releases", default=None, help="comma-separated releases (default: the organism's target)")
+    ap.add_argument("--releases", default=None, help="comma-separated releases (default: the target release)")
     ap.add_argument("--only", default=None)
     a = ap.parse_args()
-    a.releases = a.releases or str(H.ORGANISMS[a.organism][2])
+    a.releases = a.releases or str(TARGET)
     if a.what == "core":
-        core(a.organism, a.release or H.ORGANISMS[a.organism][2])
+        core(a.organism, a.release or TARGET)
     elif a.what == "vgnc":
         vgnc(a.organism)
     elif a.what == "vega":

@@ -2,6 +2,8 @@
 and pair verdicts, the biotype groups, the nearest neighbour of a control, the FASTA headers, the store's listing,
 the scoring's bins and correction; on invented alignments, models and files (no data root, no aligner)."""
 import gzip
+import os
+import re
 
 import pytest
 
@@ -344,3 +346,188 @@ def test_precision_where_the_record_ends(monkeypatch):
 def test_the_undetermined_lines_need_the_harness_run_of_the_version_scored(tmp_path):
     with pytest.raises(SystemExit, match="harness_score"):
         SC.undetermined(None, "homo_sapiens", str(tmp_path))
+
+
+# The twelve organisms: the steps, the harness by its rule, the names of Ensembl, the eras, BioMart's errors.
+
+def _steps():
+    from idtrack_reproducibility.experiments.sequence import steps as ST
+    return ST, {s.name: s for s in ST.STEPS}
+
+
+def test_the_sequence_steps_take_the_twelve_organisms():
+    from idtrack_reproducibility.experiments.sequence import pipeline as P
+    from idtrack_reproducibility.harness import harness_lib as H
+    ST, by = _steps()
+    assert len(P.ORGANISMS) == 12 and len(set(P.ORGANISMS)) == 12 and set(P.SCOPES["full"]) == set(P.ORGANISMS)
+    assert ST.ORGANISMS == P.ORGANISMS
+    for name in ("units", "sequences", "align", "evaluate", "evaluate_ensembl", "answers", "score_ensembl"):
+        assert by[name].organisms == P.ORGANISMS, name
+    for name in ("fetch", "paralogs", "summary"):  # one unit for every organism
+        args = by[name].args
+        assert [args[i + 1] for i, a in enumerate(args) if a == "--organism"] == list(P.ORGANISMS), name
+    assert by["fetch"].reads == tuple(f"truth/{o}/gtf" for o in P.ORGANISMS)
+    for o in P.ORGANISMS:  # Ensembl's names of each: a gene dataset of BioMart and a gene id prefix
+        dataset, prefix = H.ENSEMBL_NAMES[o]
+        assert dataset == P.dataset(o) + "_gene_ensembl" and re.fullmatch(r"ENS[A-Z]*G", prefix), o
+
+
+def test_the_harness_steps_run_for_the_organisms_with_the_families_question_sets():
+    from idtrack_reproducibility import config as CFG
+    from idtrack_reproducibility.experiments import spine as SP
+    ST, by = _steps()
+    five = tuple(o for o in ST.ORGANISMS if o in CFG.ORGANISMS)
+    assert ST.HARNESS_ORGANISMS == five and len(five) == 5
+    assert ST.NO_HARNESS == tuple(o for o in ST.ORGANISMS if o not in five) and len(ST.NO_HARNESS) == 7
+    for name in ("harness", "harness_score", "score"):
+        assert by[name].organisms == five, name
+    score, other = by["score"], by["score_no_harness"]
+    assert other.organisms == ST.NO_HARNESS and other.module == score.module
+    assert "--harness-run" in score.args and "--harness-run" not in other.args
+    assert "harness_score" in score.after and set(other.after) == set(score.after) - {"harness_score"}
+    assert set(score.writes) - set(other.writes) == {f"{ST.P}/scores_{{label}}/undetermined.tsv"}
+    assert {"score", "score_no_harness"} <= set(by["summary"].after)
+    us = SP.units(["sequence"])
+    for o in ST.NO_HARNESS:
+        assert f"sequence:harness:{o}" not in us and f"sequence:score:{o}" not in us
+        assert not any(d.startswith("sequence:harness") for d in us[f"sequence:score_no_harness:{o}"].after), o
+    for o in five:
+        assert f"sequence:harness_score:{o}" in us[f"sequence:score:{o}"].after
+
+
+def test_the_families_and_the_harness_keep_their_five_organisms():
+    from idtrack_reproducibility import config as CFG
+    from idtrack_reproducibility.families import common as FC
+    from idtrack_reproducibility.families.h import common as FH
+    from idtrack_reproducibility.harness import harness_lib as H
+    five = {"homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis"}
+    assert set(CFG.ORGANISMS) == set(FC.ORGANISMS) == set(FH.ORGANISMS) == set(H.ORGANISMS) == five
+    assert list(H.ORGANISMS) == list(CFG.ORGANISMS)
+    assert all(H.ORGANISMS[o][:2] == H.ENSEMBL_NAMES[o] for o in five)
+
+
+# The GTF files of each of the seven in Ensembl's folder listings stored for the experiment's cost (2026-12-05):
+# (organism, release) -> (every GTF file the folder lists, the assembly the main file's name gives).
+GTF_LISTINGS = {
+    ("rattus_norvegicus", 69): (["Rattus_norvegicus.RGSC3.4.69.gtf.gz"], "RGSC3.4"),
+    ("rattus_norvegicus", 116): (["Rattus_norvegicus.GRCr8.116.abinitio.gtf.gz",
+                                  "Rattus_norvegicus.GRCr8.116.chr.gtf.gz", "Rattus_norvegicus.GRCr8.116.gtf.gz"],
+                                 "GRCr8"),
+    ("callithrix_jacchus", 56): (["Callithrix_jacchus.calJac3.56.gtf.gz"], "calJac3"),
+    ("callithrix_jacchus", 116): (["Callithrix_jacchus.mCalJac1.pat.X.116.abinitio.gtf.gz",
+                                   "Callithrix_jacchus.mCalJac1.pat.X.116.chr.gtf.gz",
+                                   "Callithrix_jacchus.mCalJac1.pat.X.116.gtf.gz"], "mCalJac1.pat.X"),
+    ("pan_troglodytes", 48): (["Pan_troglodytes.CHIMP2.1.48.gtf.gz"], "CHIMP2.1"),
+    ("pan_troglodytes", 116): (["Pan_troglodytes.Pan_tro_3.0.116.abinitio.gtf.gz",
+                                "Pan_troglodytes.Pan_tro_3.0.116.chr.gtf.gz",
+                                "Pan_troglodytes.Pan_tro_3.0.116.gtf.gz"], "Pan_tro_3.0"),
+    ("gorilla_gorilla", 52): (["Gorilla_gorilla.gorGor1.52.gtf.gz"], "gorGor1"),
+    ("gorilla_gorilla", 116): (["Gorilla_gorilla.gorGor4.116.abinitio.gtf.gz",
+                                "Gorilla_gorilla.gorGor4.116.chr.gtf.gz", "Gorilla_gorilla.gorGor4.116.gtf.gz"],
+                               "gorGor4"),
+    ("oryctolagus_cuniculus", 48): (["Oryctolagus_cuniculus.RABBIT.48.gtf.gz"], "RABBIT"),
+    ("oryctolagus_cuniculus", 116): (["Oryctolagus_cuniculus.OryCun2.0.116.abinitio.gtf.gz",
+                                      "Oryctolagus_cuniculus.OryCun2.0.116.chr.gtf.gz",
+                                      "Oryctolagus_cuniculus.OryCun2.0.116.gtf.gz"], "OryCun2.0"),
+    ("microcebus_murinus", 48): (["Microcebus_murinus.micMur1.48.gtf.gz"], "micMur1"),
+    ("microcebus_murinus", 116): (["Microcebus_murinus.Mmur_3.0.116.abinitio.gtf.gz",
+                                   "Microcebus_murinus.Mmur_3.0.116.chr.gtf.gz",
+                                   "Microcebus_murinus.Mmur_3.0.116.gtf.gz"], "Mmur_3.0"),
+    ("danio_rerio", 79): (["Danio_rerio.Zv9.79.gtf.gz"], "Zv9"),
+    ("danio_rerio", 116): (["Danio_rerio.GRCz11.116.abinitio.gtf.gz", "Danio_rerio.GRCz11.116.chr.gtf.gz",
+                            "Danio_rerio.GRCz11.116.chr_patch_hapl_scaff.gtf.gz", "Danio_rerio.GRCz11.116.gtf.gz"],
+                           "GRCz11"),
+}
+
+
+def test_the_assembly_of_every_annotation_file_name_of_the_seven(monkeypatch):
+    from idtrack_reproducibility.experiments.sequence import ensembl as E
+    from idtrack_reproducibility.experiments.sequence import pipeline as P
+    from idtrack_reproducibility.harness import harness_lib as H
+    for (org, rel), (names, assembly) in GTF_LISTINGS.items():
+        monkeypatch.setattr(S, "listing", lambda folder, names=names: [(n, 1, "") for n in names + ["README"]])
+        address, _ = E.gtf_file(org, rel)  # the main file among the folder's GTFs
+        assert H.assembly_of_gtf(address, rel) == assembly, (org, rel)
+    # a renamed assembly is a change of era, as any other: rabbit's oryCun2 (the name of release 59's genome files)
+    # and OryCun2.0
+    asm = {48: "RABBIT", 56: "RABBIT", 59: "oryCun2", 60: "OryCun2.0", P.TARGET: "OryCun2.0"}
+    monkeypatch.setattr(H, "gtf_assemblies", lambda org: asm)
+    monkeypatch.setattr(H, "gtf_releases", lambda org: sorted(asm))
+    assert P.eras("oryctolagus_cuniculus") == [("RABBIT", 48, 56), ("oryCun2", 59, 59), ("OryCun2.0", 60, P.TARGET)]
+
+
+class _Answer:
+    def __init__(self, body):
+        self.body = [body, b""]
+
+    def read(self, n=-1):
+        return self.body.pop(0)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+BIOMART_NOT_FOUND = (b"Query ERROR: caught BioMart::Exception::Usage: Dataset xyz_gene_ensembl NOT FOUND\n"
+                     b"more text\n")
+
+
+def test_a_biomart_answer_that_names_an_error_is_never_stored_as_data(tmp_path, monkeypatch):
+    from idtrack_reproducibility.experiments.sequence import pipeline as P
+    monkeypatch.setattr(S, "raw_dir", lambda: str(tmp_path))
+    monkeypatch.setattr(S, "PAUSE", 0)
+    asked = []
+
+    def urlopen(req, timeout=None):
+        asked.append(req.full_url)
+        return _Answer(BIOMART_NOT_FOUND)
+
+    monkeypatch.setattr(S.urllib.request, "urlopen", urlopen)
+    path = "biomart/release-1/x/paralogs_000_abc.tsv"
+    with pytest.raises(SystemExit, match="Query ERROR: caught BioMart::Exception::Usage: Dataset xyz_gene_ensembl"):
+        S.fetch("https://example.org/biomart/martservice?query=q", path=path, check=P.paralog_answer)
+    assert len(asked) == 1  # not asked again
+    assert S.read_index() == {}  # nothing stored as data
+    rows = open(S.index_path()).read().splitlines()
+    assert len(rows) == 2 and "\tfailed: BioMart: Query ERROR" in rows[1]
+    assert [f for f in os.listdir(tmp_path / "biomart/release-1/x") if ".failed-" in f]  # what arrived is kept
+    assert not (tmp_path / path).exists()
+
+
+def test_the_truth_store_stops_at_a_biomart_answer_that_names_an_error(data_root, monkeypatch):
+    from idtrack_reproducibility.harness import fetch_tables as FT
+    from idtrack_reproducibility.harness import harness_lib as H
+    monkeypatch.setattr(FT.time, "sleep", lambda s: None)
+    asked = []
+
+    def answers(attributes):
+        def http_get(url, data=None, **kw):
+            asked.append("query" if data else "attributes")
+            return attributes if data is None else BIOMART_NOT_FOUND
+        return http_get
+
+    monkeypatch.setattr(H, "http_get", answers(BIOMART_NOT_FOUND))
+    with pytest.raises(SystemExit, match="dataset rnorvegicus_gene_ensembl.*Query ERROR"):
+        FT.biomart("rattus_norvegicus", [FT.TARGET])
+    assert asked == ["attributes"]
+    asked.clear()
+    monkeypatch.setattr(H, "http_get", answers(b"ensembl_gene_id\tGene stable ID\tfeature_page\n"
+                                                b"external_gene_name\tGene name\tfeature_page\n"))
+    with pytest.raises(SystemExit, match="Query ERROR"):
+        FT.biomart("rattus_norvegicus", [FT.TARGET], only=["genes"])
+    assert asked == ["attributes", "query"]  # stopped at the first answer, not asked again
+    d = os.path.join(H.truth_dir("rattus_norvegicus"), "biomart", str(FT.TARGET))
+    assert sorted(os.listdir(d)) == ["_attributes.txt"]  # no table, no marker of an archive that did not answer
+    assert H.biomart_error("Gene stable ID\tx") is None and H.biomart_error(b"") is None
+
+
+def test_the_chain_files_of_the_twelve():
+    from idtrack_reproducibility.harness import fetch_tables as FT
+    assert set(FT.CHAINS) <= set(FT.H.ENSEMBL_NAMES)
+    assert set(FT.CHAINS) - set(FT.H.ORGANISMS) == {"rattus_norvegicus", "danio_rerio"}
+    for org, (folder, names) in FT.CHAINS.items():
+        assert folder.endswith(f"/assembly_chain/{org}")
+        pairs = {tuple(n.split("_to_")) for n in names}
+        assert all(len(p) == 2 for p in pairs) and pairs == {(b, a) for a, b in pairs}, org  # both directions

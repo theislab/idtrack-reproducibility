@@ -44,6 +44,12 @@ from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.target import TARGET
 
 SEED = 20261130
+# The organisms of the scope `full`: the five on which the benchmarks were developed (human, mouse, pig, rhesus and
+# cynomolgus macaque) and seven on which nothing was developed, whose graphs IDTrack ships: twelve vertebrates, eleven
+# of them mammals. Zebrafish, the one fish, is a row of its own, never pooled with the mammals.
+ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis",
+             "rattus_norvegicus", "callithrix_jacchus", "pan_troglodytes", "gorilla_gorilla", "oryctolagus_cuniculus",
+             "microcebus_murinus", "danio_rerio")
 # The scopes (docs/experiments/sequence.md, "Scopes"). `pilot`: windows of last releases and the releases the
 # controls are drawn at (to the target), 300 unchanged genes per biotype group. `full`: every release of the organism
 # before the target, and controls of both kinds (unchanged, version changed), 200 per group and kind, at every change
@@ -54,7 +60,7 @@ SCOPES = {
         "homo_sapiens": dict(windows=[(97, 114), (75, 75)], controls=[75, 112]),
         "sus_scrofa": dict(windows=[(98, 109)], controls=[106]),
     },
-    "full": {o: "full" for o in ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis")},
+    "full": {o: "full" for o in ORGANISMS},
 }
 CONTROLS_PER_GROUP = {"pilot": 300, "full": 200}
 STATE = dict(scope="pilot", thresholds="primary")
@@ -216,8 +222,27 @@ BIOMART_QUERY = ('<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE Query><Query v
                  'interface="default"><Filter name="ensembl_gene_id" value="{ids}"/><Attribute name="ensembl_gene_id"/>'
                  '<Attribute name="{ds}_paralog_ensembl_gene"/><Attribute name="{ds}_paralog_perc_id"/>'
                  '<Attribute name="{ds}_paralog_perc_id_r1"/></Dataset></Query>')
-DATASET = {"homo_sapiens": "hsapiens", "sus_scrofa": "sscrofa", "mus_musculus": "mmusculus",
-           "macaca_mulatta": "mmulatta", "macaca_fascicularis": "mfascicularis"}
+PARALOG_HEADER = "Gene stable ID"  # the first column's name in BioMart's header of the table asked
+
+
+def dataset(org):
+    """The short name of an organism's BioMart dataset (`hsapiens` of `hsapiens_gene_ensembl`), which also names its
+    paralogue attributes, from Ensembl's names of the organism (`harness_lib.ENSEMBL_NAMES`)."""
+    ds = H.ENSEMBL_NAMES[org][0]
+    if not ds.endswith("_gene_ensembl"):
+        raise SystemExit(f"{org}: {ds} is not a gene dataset of BioMart's Ensembl mart")
+    return ds[: -len("_gene_ensembl")]
+
+
+def paralog_answer(path):
+    """Why a stored answer of BioMart is not the table of paralogues asked (`store.fetch`'s check), else None."""
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        head = fh.readline().rstrip("\n")
+    error = H.biomart_error(head)
+    if error:
+        return f"BioMart: {error}"
+    return None if head.startswith(PARALOG_HEADER) else f"not a BioMart table: {head[:200]}"
+
 
 
 def step_paralogs(org, scope, batch=None):
@@ -230,7 +255,7 @@ def step_paralogs(org, scope, batch=None):
     genes = sorted({c["gene_id"] for c in ctl if int(c["target"]) == TARGET})
     # the archive refuses an address of more than about 8 kB: 400 ids of 15 characters, 200 of longer ones
     batch = batch or (400 if max(map(len, genes)) <= 15 else 200)
-    ds = DATASET[org]
+    ds = dataset(org)
     best = {}
     tm = P.models(org, TARGET)
     for i in range(0, len(genes), batch):
@@ -238,10 +263,11 @@ def step_paralogs(org, scope, batch=None):
         q = BIOMART_QUERY.format(ds=ds, ids=",".join(part))
         digest = hashlib.sha256(q.encode()).hexdigest()[:16]
         f = S.fetch(BIOMART + "?query=" + urllib.parse.quote(q),
-                    path=f"biomart/release-{TARGET}/{org}/paralogs_{i // batch:03d}_{digest}.tsv")
+                    path=f"biomart/release-{TARGET}/{org}/paralogs_{i // batch:03d}_{digest}.tsv",
+                    check=paralog_answer)
         with open(f) as fh:
             head = fh.readline()
-            if not head.startswith("Gene stable ID"):
+            if not head.startswith(PARALOG_HEADER):
                 raise SystemExit(f"{f}: not a BioMart table ({head[:80]!r})")
             for line in fh:
                 x = line.rstrip("\n").split("\t")

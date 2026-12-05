@@ -3,8 +3,9 @@
 Per organism and release: the transcript sequences (`fasta/<organism>/cdna/*.cdna.all.fa.gz` and
 `fasta/<organism>/ncrna/*.ncrna.fa.gz`), the main GTF (`gtf/<organism>/<Species>.<assembly>.<release>.gtf.gz`:
 chromosomes and unplaced scaffolds, no patches, the file the truth store's exon tables are made from), and the genome
-of an assembly (`fasta/<organism>/dna/*.dna.primary_assembly.fa.gz`, else `*.dna.toplevel.fa.gz` where an assembly
-has no patches and so no separate primary file).
+of an assembly (`fasta/<organism>/dna/*.dna.primary_assembly.fa.gz`, else `*.dna.toplevel.fa.gz` where Ensembl writes
+no whole primary-assembly file: an assembly without patches or alternative loci, or one with per-chromosome
+primary-assembly files only, whose folder lists no alternative sequences).
 """
 import re
 
