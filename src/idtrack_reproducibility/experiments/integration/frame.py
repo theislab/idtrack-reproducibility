@@ -18,6 +18,7 @@ import json
 import os
 import re
 
+from idtrack_reproducibility.experiments import bands as B
 from idtrack_reproducibility.experiments.fold import fold
 from idtrack_reproducibility.experiments.integration import layout as L
 from idtrack_reproducibility.experiments.survey import analysis as AN
@@ -108,7 +109,7 @@ def frame_series(design):
     human = {a for a, s in series.items() if s.get("organisms") == ["Homo sapiens"] and (labels.get(a) or {}).get("labelled")}
     dated = []
     for d in AN.overlap_datings():
-        if d["series"] not in human or d["organism"] != org or d.get("ids_best") is None:
+        if d["series"] not in human or d["organism"] != org or not d.get("ids_band"):
             continue
         li = lists.get(d["list"]) or {}
         if not li.get("n_pairs_main"):
@@ -117,8 +118,8 @@ def frame_series(design):
             continue
         dated.append(d)
     by = collections.defaultdict(list)
-    for d in dated:
-        asm = "GRCh37" if d["ids_best"] <= GRCH37_LAST else "GRCh38"
+    for d in dated:  # the assembly by the band: a band whose newest release is at or before 75 is of GRCh37
+        asm = "GRCh37" if B.newest(d["ids_band"]) <= GRCH37_LAST else "GRCh38"
         by[(d["series"], asm)].append(d)
     out = []
     for (acc, asm), ds in sorted(by.items()):
@@ -126,7 +127,8 @@ def frame_series(design):
         if rel["mixed"]:
             continue
         s = series[acc]
-        out.append(dict(series=acc, assembly=asm, release=rel["band"][-1] if asm == "GRCh37" else rel["release"],
+        # the series' release: the newest of the intersection of its lists' bands (survey.analysis.series_releases)
+        out.append(dict(series=acc, assembly=asm, release=rel["release"],
                         band_lo=rel["band"][0], band_hi=rel["band"][-1], lists=rel["lists"], contents=rel["contents"],
                         pdat=s.get("pdat"), year=s.get("year"), n_samples=s.get("n_samples"), fold=fold(acc),
                         h5ad=len(labels[acc]["h5ad"]), metadata_tables=len(labels[acc]["metadata_tables"])))
