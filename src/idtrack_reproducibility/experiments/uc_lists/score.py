@@ -21,11 +21,19 @@ nothing: a gene put into the wrong row. `at_issue`: the rows `exact_target` does
 restore).
 
 Writes `derived/scores/<label>/`: `rows.tsv.gz` (per row: truth, every route's outcome, fold), `table.tsv` (per input,
-route: counts, shares with Wilson 95 % intervals, on all rows and on the rows at issue), `pooled.tsv` (per class of
-input, organism, fold and route: shares pooled over inputs with a bootstrap over series), `paired.tsv` (IDTrack's
-routes against each other route on the same rows: the difference of right shares with its bootstrap interval),
-`dating.tsv`, `agreement.tsv` (truth T1 against the committees' dated record T2), `examples.tsv`, `faults.tsv`.
-IDTrack's routes are read only for the open half.
+route: counts, shares with Wilson 95 % intervals, on all rows and on the rows at issue; `fold` the input's half),
+`pooled.tsv` (per class of input, organism, half and route: shares pooled over inputs with a bootstrap over series),
+`paired.tsv` (IDTrack's routes against each other route on the same rows, per half: the difference of right shares
+with its bootstrap interval), `dating.tsv`, `agreement.tsv` (truth T1 against the committees' dated record T2),
+`examples.tsv`, `faults.tsv`.
+
+Every input of both halves is scored by every route, IDTrack's included. The pooled shares and the paired differences
+are written for the open half, the sealed half and both (`fold.halves` over the inputs, by their content; column
+`fold`), each row with its judged units (`judged_units`, the inputs) and the inputs of the sealed half left out as seen
+(`seen_left_out`). The rows of IDTrack's routes held out (`fold.held_out`), with those of every route compared with
+them, lie in the sealed twins `table_sealed.tsv`, `pooled_sealed.tsv`, `paired_sealed.tsv` and `dating_sealed.tsv`
+(`experiments/sealed_twin.py`); in `dating.tsv` a sealed input's row keeps the dating by hand with IDTrack's columns
+empty. The named examples and IDTrack's faults are of the open half.
 """
 import argparse
 import collections
@@ -33,6 +41,8 @@ import math
 import os
 import random
 
+from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sealed_twin as SV
 from idtrack_reproducibility.experiments.uc_lists import design as D
 from idtrack_reproducibility.target import TARGET
 
@@ -43,6 +53,7 @@ ROUTES = ["exact_target", "committee", "updater_target", "two_line", "table_righ
 IDT = ["idtrack_undated", "idtrack_selfdated", "idtrack_given", "idtrack_undated_recorded",
        "idtrack_selfdated_recorded", "idtrack_given_recorded"]
 SCORED = ("alive", "gene_record", "subgene_record")
+EXPERIMENT = "uc_lists"
 
 
 def wilson(k, n, z=1.959964):
@@ -82,7 +93,7 @@ def load(version):
         for r in D.read_tsv(D.derived("routes", f"{c}.tsv.gz")):
             ans[r["row"]][r["route"]] = r
         ipath = D.derived("answers", f"idtrack_{version}", f"{c}.tsv.gz")
-        if d["fold"] == "open" and os.path.exists(ipath):
+        if os.path.exists(ipath):
             for r in D.read_tsv(ipath):
                 ans[r["row"]][r["route"]] = r
         out.append((d, truth, ans))
@@ -110,9 +121,9 @@ def build(version):
     loaded = load(version)
     out = D.derived("scores", version)
     rows_out, table = [], []
-    per_unit = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))
+    per_input = collections.defaultdict(list)
     for d, truth, ans in loaded:
-        routes = ROUTES + (IDT if d["fold"] == "open" else [])
+        routes = ROUTES + IDT
         counts = {r: collections.Counter() for r in routes}
         issue = {r: collections.Counter() for r in routes}
         repeats = collections.Counter(t["token"] for t in truth.values())
@@ -161,69 +172,137 @@ def build(version):
                               undecided=sum(v for k, v in c.items() if k.startswith("undecided_")),
                               repeated_in_list=c["undecided_repeated_in_list"], record_none=c["undecided_none"],
                               record_none_answered=c["record_none_answered"]))
-            per_unit[(d["input"], d["organism"], d["fold"], r)][unit].update(
-                {"n": c["n"], "right": c["right"], "wrong": c["wrong"], "harm": c["harm"], "in": i["n"],
-                 "iright": i["right"]})
+            per_input[(d["input"], d["organism"], r)].append(dict(
+                content=d["content"], fold=d["fold"], series=unit,
+                counts=collections.Counter({"n": c["n"], "right": c["right"], "wrong": c["wrong"], "harm": c["harm"],
+                                            "in": i["n"], "iright": i["right"]})))
     D.write_tsv(os.path.join(out, "rows.tsv.gz"), rows_out,
                 list(dict.fromkeys(k for r in rows_out for k in r)) if rows_out else None)
-    D.write_tsv(os.path.join(out, "table.tsv"), table)
-    # pooled over inputs of a class, with a bootstrap over series
-    pooled = []
-    for (inp, org, fold, r), units in sorted(per_unit.items()):
-        us = list(units.values())
-        tot = collections.Counter()
-        for u in us:
-            tot.update(u)
-        share = (lambda s: (sum(u["right"] for u in s) / sum(u["n"] for u in s)) if sum(u["n"] for u in s) else None)
-        ishare = (lambda s: (sum(u["iright"] for u in s) / sum(u["in"] for u in s)) if sum(u["in"] for u in s) else None)
-        lo, hi = boot_ci(us, share, nboot, seed) if len(us) > 1 else wilson(tot["right"], tot["n"])
-        ilo, ihi = boot_ci(us, ishare, nboot, seed) if len(us) > 1 else wilson(tot["iright"], tot["in"])
-        pooled.append(dict(input=inp, organism=org, fold=fold, route=r, units=len(us), n=tot["n"], right=tot["right"],
-                           wrong=tot["wrong"], harm=tot["harm"], right_share=round(tot["right"] / tot["n"], 6) if tot["n"] else "",
-                           lo=lo, hi=hi, interval="bootstrap_series" if len(us) > 1 else "wilson_rows",
-                           at_issue_n=tot["in"], at_issue_right=tot["iright"],
-                           at_issue_share=round(tot["iright"] / tot["in"], 6) if tot["in"] else "", at_issue_lo=ilo,
-                           at_issue_hi=ihi))
-    D.write_tsv(os.path.join(out, "pooled.tsv"), pooled)
-    # paired: IDTrack's routes against each other route, same rows, open half
-    paired = []
-    by_input = collections.defaultdict(list)
-    for rec in rows_out:
-        if rec["fold"] == "open":
-            by_input[(rec["input"], rec["organism"])].append(rec)
-    for (inp, org), recs in sorted(by_input.items()):
-        for a in ("idtrack_selfdated", "idtrack_given", "idtrack_undated"):
-            for b in ROUTES:
-                if a not in recs[0] or b not in recs[0]:
-                    continue
-                for issue in (False, True):
-                    tally = collections.defaultdict(lambda: [0, 0, 0])  # series -> [rows, a right, b right]
-                    for x in recs:
-                        if issue and not x["at_issue"]:
-                            continue
-                        t = tally[x["series"]]
-                        t[0] += 1
-                        t[1] += x[a] == "right"
-                        t[2] += x[b] == "right"
-                    ul = list(tally.values())
-                    n = sum(u[0] for u in ul)
-                    if not n:
-                        continue
-                    da, db = sum(u[1] for u in ul), sum(u[2] for u in ul)
-                    diff = (lambda s: (sum(u[1] - u[2] for u in s) / sum(u[0] for u in s)) if sum(u[0] for u in s) else None)
-                    lo, hi = boot_ci(ul, diff, nboot, seed) if len(ul) > 1 else ("", "")
-                    paired.append(dict(input=inp, organism=org, rows="at_issue" if issue else "all", a=a, b=b,
-                                       n=n, a_right=da, b_right=db,
-                                       a_only=sum(1 for x in recs if (not issue or x["at_issue"]) and x[a] == "right" and x[b] != "right"),
-                                       b_only=sum(1 for x in recs if (not issue or x["at_issue"]) and x[b] == "right" and x[a] != "right"),
-                                       diff=round((da - db) / n, 6), lo=lo, hi=hi, units=len(ul)))
-    D.write_tsv(os.path.join(out, "paired.tsv"), paired)
-    D.write_tsv(os.path.join(out, "dating.tsv"), dating(version))
+    write_halves(table, os.path.join(out, "table.tsv"))
+    write_halves(pool(per_input, nboot, seed), os.path.join(out, "pooled.tsv"))
+    write_halves(pairs(rows_out, nboot, seed), os.path.join(out, "paired.tsv"))
+    write_dating(dating(version), os.path.join(out, "dating.tsv"))
     D.write_tsv(os.path.join(out, "agreement.tsv"), agreement(loaded))
     ex, faults = examples(rows_out)
     D.write_tsv(os.path.join(out, "examples.tsv"), ex)
     D.write_tsv(os.path.join(out, "faults.tsv"), faults)
     return out
+
+
+def write_halves(rows, path):
+    """The published file and its sealed twin of a table of dicts (`experiments/sealed_twin.py`): a row rests on
+    IDTrack's answers when its route, or the route a pair holds as `a`, is IDTrack's."""
+    import pandas as pd
+
+    t = pd.DataFrame(rows)
+    if not len(t):
+        D.write_tsv(path, [])
+        D.write_tsv(SV.twin_path(path), [])
+        return t
+    uses = (t["route"] if "route" in t.columns else t["a"]).isin(IDT)
+    SV.write_pair(t, path, uses, lambda f, p: D.write_tsv(p, f.to_dict("records"), list(f.columns)), half="fold",
+                  organism="organism")
+    return t
+
+
+def write_dating(rows, path):
+    """`dating.tsv` (every input; a held-out input's IDTrack columns empty) and its sealed twin (the held-out inputs'
+    rows whole)."""
+    import pandas as pd
+
+    t = pd.DataFrame(rows)
+    if not len(t):
+        D.write_tsv(path, [])
+        D.write_tsv(SV.twin_path(path), [])
+        return
+    held = SV.held(t, "fold", "organism")
+    cols = [c for c in t.columns if c.startswith("idtrack_")]
+    published = t.copy().astype(object)
+    published.loc[held, cols] = ""
+    D.write_tsv(path, published.fillna("").to_dict("records"), list(t.columns))
+    D.write_tsv(SV.twin_path(path), t[held].fillna("").to_dict("records"), list(t.columns))
+
+
+def pool(per_input, nboot, seed):
+    """Per class of input, organism, route and half (`fold.halves` over the inputs, by content): the shares pooled
+    over the half's inputs with a bootstrap over series; the judged units (inputs) and the inputs left out as seen."""
+    pooled = []
+    for (inp, org, r), entries in sorted(per_input.items()):
+        for fold, part, left in FO.halves(entries, EXPERIMENT, lambda e: e["content"], lambda e: e["fold"]):
+            units = collections.defaultdict(collections.Counter)
+            for e in part:
+                units[e["series"]].update(e["counts"])
+            if not units:
+                continue
+            pooled.append(dict(pooled_row(inp, org, fold, r, list(units.values()), nboot, seed),
+                               judged_units=len({e["content"] for e in part}), seen_left_out=left))
+    return pooled
+
+
+def pooled_row(inp, org, fold, r, us, nboot, seed):
+    """One row of `pooled.tsv`: the shares of the units `us` (one counter per series) pooled."""
+    tot = collections.Counter()
+    for u in us:
+        tot.update(u)
+    share = (lambda s: (sum(u["right"] for u in s) / sum(u["n"] for u in s)) if sum(u["n"] for u in s) else None)
+    ishare = (lambda s: (sum(u["iright"] for u in s) / sum(u["in"] for u in s)) if sum(u["in"] for u in s) else None)
+    lo, hi = boot_ci(us, share, nboot, seed) if len(us) > 1 else wilson(tot["right"], tot["n"])
+    ilo, ihi = boot_ci(us, ishare, nboot, seed) if len(us) > 1 else wilson(tot["iright"], tot["in"])
+    return dict(input=inp, organism=org, fold=fold, route=r, units=len(us), n=tot["n"], right=tot["right"],
+                wrong=tot["wrong"], harm=tot["harm"], right_share=round(tot["right"] / tot["n"], 6) if tot["n"] else "",
+                lo=lo, hi=hi, interval="bootstrap_series" if len(us) > 1 else "wilson_rows",
+                at_issue_n=tot["in"], at_issue_right=tot["iright"],
+                at_issue_share=round(tot["iright"] / tot["in"], 6) if tot["in"] else "", at_issue_lo=ilo,
+                at_issue_hi=ihi)
+
+
+def pairs(rows_out, nboot, seed):
+    """IDTrack's routes against each other route on the same rows, per class of input, organism and half
+    (`fold.halves` over the rows, by their input's content): the difference of right shares with a bootstrap over
+    series; the judged units (inputs) and the inputs left out as seen."""
+    paired = []
+    by_input = collections.defaultdict(list)
+    for rec in rows_out:
+        by_input[(rec["input"], rec["organism"])].append(rec)
+    for (inp, org), whole in sorted(by_input.items()):
+        for fold, recs, left in FO.halves(whole, EXPERIMENT, lambda x: x["content"], lambda x: x["fold"]):
+            if not recs:
+                continue
+            for a in ("idtrack_selfdated", "idtrack_given", "idtrack_undated"):
+                for b in ROUTES:
+                    if a not in recs[0] or b not in recs[0]:
+                        continue
+                    for issue in (False, True):
+                        row = paired_row(recs, a, b, issue, nboot, seed)
+                        if row:
+                            paired.append(dict(input=inp, organism=org, fold=fold, rows="at_issue" if issue else "all",
+                                               **row, judged_units=len({x["content"] for x in recs}),
+                                               seen_left_out=left))
+    return paired
+
+
+def paired_row(recs, a, b, issue, nboot, seed):
+    """The difference of the right shares of routes `a` and `b` on the rows `recs` (at issue only with `issue`)."""
+    tally = collections.defaultdict(lambda: [0, 0, 0])  # series -> [rows, a right, b right]
+    for x in recs:
+        if issue and not x["at_issue"]:
+            continue
+        t = tally[x["series"]]
+        t[0] += 1
+        t[1] += x[a] == "right"
+        t[2] += x[b] == "right"
+    ul = list(tally.values())
+    n = sum(u[0] for u in ul)
+    if not n:
+        return None
+    da, db = sum(u[1] for u in ul), sum(u[2] for u in ul)
+    diff = (lambda s: (sum(u[1] - u[2] for u in s) / sum(u[0] for u in s)) if sum(u[0] for u in s) else None)
+    lo, hi = boot_ci(ul, diff, nboot, seed) if len(ul) > 1 else ("", "")
+    sel = [x for x in recs if not issue or x["at_issue"]]
+    return dict(a=a, b=b, n=n, a_right=da, b_right=db,
+                a_only=sum(1 for x in sel if x[a] == "right" and x[b] != "right"),
+                b_only=sum(1 for x in sel if x[b] == "right" and x[a] != "right"),
+                diff=round((da - db) / n, 6), lo=lo, hi=hi, units=len(ul))
 
 
 def _place(T, g):
@@ -299,7 +378,8 @@ def examples(rows_out):
 
 def dating(version):
     """Per input: the reference's band (the truth of its release), the release found by hand and whether the band
-    holds it; on the open half IDTrack's own dating (the first release of its band) and whether the band holds it."""
+    holds it; IDTrack's own dating (the first release of its band) and whether the band holds it (`write_dating`
+    keeps the held-out inputs' IDTrack columns in the sealed twin)."""
     rel = {r["content"]: r for r in D.read_tsv(D.derived("routes", "releases.tsv"))}
     deposits = {d["content"]: d for d in D.read_tsv(D.derived("reference", "deposits.tsv"))}
     idt = {}
@@ -315,7 +395,7 @@ def dating(version):
         row = dict(input=d["input"], content=c, series=d["series"], organism=d["organism"], fold=d["fold"],
                    rows=d["rows"], band=d["band"], r_star=d["r_star"], hand=hand, hand_in_band=int(hand in band) if band else "",
                    hand_off=(min(abs(hand - b) for b in band) if band else ""))
-        if d["fold"] == "open" and c in idt:
+        if c in idt:
             ib = [int(x) for x in idt[c]["band"].split()]
             row.update(idtrack_first=ib[0] if ib else "", idtrack_band_width=len(ib), idtrack_margin=idt[c]["margin"],
                        idtrack_in_band=int(bool(ib) and ib[0] in band) if band else "",
