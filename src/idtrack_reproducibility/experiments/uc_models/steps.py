@@ -92,7 +92,7 @@ STEPS = [
          "and inferred", args=("--graph", "homo_sapiens={graph:homo_sapiens}", "--graph",
                                "mus_musculus={graph:mus_musculus}", "--label", "{label}"),
          writes=("derived/answers/{label}/perturb__adamson__scgpt.tsv.gz", "derived/answers/{label}/*.tsv.gz"),
-         after=("routes",), cores=2, memory_gb=6, hours=3, package=True, env="idtrack",
+         after=("routes",), cores=2, memory_gb=6, hours=3, package=True, env="idtrack", force="--force",
          measured="four parts in the pilot, 2026-11-30, the open lists: 4:36 to 18:09 minutes, 4.2 GB at most; the "
                   "lists of both halves are about twice as many (the time limit from the sum of the parts, doubled)"),
     Step("classify", ".classify", "the classifier with majority voting on every deposit under every route and "
@@ -100,6 +100,7 @@ STEPS = [
          writes=("derived/labels/{label}/naive_t__Immune_All_Low.tsv.gz", "derived/labels/{label}/*.tsv.gz",
                  "derived/labels/{label}/*.features.tsv"),
          after=("idtrack_answers", "fetch_models"), cores=2, memory_gb=17, hours=4, package=True, env="exp_uc_models",
+         force="--force",
          measured="one run per deposit in the pilot, 2026-11-30: 2:16 to 8:56 minutes each, "
                   "13.0 GB at most (GSE162335, 55,931 cells); in one process the thirteen open deposits take about "
                   "an hour, the 24 of both halves about two"),

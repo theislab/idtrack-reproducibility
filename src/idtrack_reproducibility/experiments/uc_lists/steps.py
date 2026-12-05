@@ -50,7 +50,7 @@ STEPS = [
          args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"), organisms=ORGANISMS,
          after=("reference",), package=True, env="idtrack",
          writes=("derived/answers/idtrack_{label}/*.tsv.gz", "derived/answers/idtrack_{label}/dating/*.tsv"),
-         memory_gb=3, hours=1,
+         memory_gb=3, hours=1, force="--force",
          measured="the pilot, 2026-11-30: the largest deposit (55,494 rows, six calls of convert_many) in 2:47 "
                   "minutes, 2.0 GB at most; about 470,000 rows of human and 400,000 of mouse: under 25 minutes "
                   "each at that rate (the open half; both halves ask about twice as many rows)"),

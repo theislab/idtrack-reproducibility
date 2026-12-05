@@ -370,10 +370,42 @@ def test_a_stale_unit_is_run_with_its_force_argument(root, monkeypatch):
     assert S.status(us["demo:k"], us)[0] == "current"
 
 
-def test_every_step_that_keeps_written_outputs_declares_its_force():
-    for n, mod in (("rebuild", "step"), ("vocabularies", "answers")):
-        steps = [s for s in S.declaration(n).STEPS if s.module == f".{mod}" and (n != "vocabularies" or "idtrack" in s.args)]
-        assert steps and all(s.force == "--force" for s in steps), n
+def _takes_force(module):
+    """Whether a module's command line takes `--force`, read from its source: a call `add_argument("--force", ...)`,
+    or a helper that adds it asked with `force=True` (`add_arguments(ap, force=True)`)."""
+    tree = ast.parse(open(S.module_file(module), encoding="utf-8").read())
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        name = getattr(node.func, "attr", getattr(node.func, "id", ""))
+        if name == "add_argument" and node.args and getattr(node.args[0], "value", None) == "--force":
+            return True
+        if any(k.arg == "force" and getattr(k.value, "value", None) is True for k in node.keywords) \
+                and name.startswith("add_argument"):
+            return True
+    return False
+
+
+def test_every_step_whose_module_takes_force_declares_it():
+    """A module that takes `--force` keeps something it finds written unless told; the spine adds a step's `force`
+    whenever it runs a unit whose outputs the present code did not make, so every step of such a module declares it
+    (a command line shared by several steps is told so for each: a part that writes unconditionally ignores it). A
+    fetching step is the exception: what it fetched is kept for good and never asked again. A declared `force` is one
+    the module takes."""
+    undeclared, unknown, fetching = [], [], []
+    for n, steps in S.all_steps().items():
+        for s in steps:
+            takes = _takes_force(S.Unit(n, s).module)
+            if takes and not s.fetches and s.force != "--force":
+                undeclared.append(f"{n}:{s.name}")
+            if s.force and not takes:
+                unknown.append(f"{n}:{s.name}")
+            if s.force and s.fetches:
+                fetching.append(f"{n}:{s.name}")
+    assert not undeclared and not unknown and not fetching, (undeclared, unknown, fetching)
+    assert {"record:answers", "uc_lists:answers", "uc_models:idtrack_answers", "uc_models:classify",
+            "rebuild:step_homo_sapiens", "vocabularies:answers_idtrack"} <= {
+        f"{n}:{s.name}" for n, steps in S.all_steps().items() for s in steps if s.force}
 
 
 def test_submit_dry_prints_a_chain(root, monkeypatch):
