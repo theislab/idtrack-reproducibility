@@ -70,7 +70,7 @@ def main(argv=None):
                             match=match, bridges=br.lstrip("b"), idtrack_none=u["idtrack_none"],
                             composite=u["composite"], composite_how=u["composite_how"],
                             composite_place=u["composite_place"], committee=u["committee"], ncbi_truth=u["ncbi_truth"],
-                            call=f"api.convert({s!r}, from_release={u['release_at_date']}, to_release=115)"))
+                            call=f"api.convert({s!r}, from_release={u['release_at_date']}, to_release={P.TARGET})"))
     pd.DataFrame(out).to_csv(P.scores(a.version, "examples.tsv"), sep="\t", index=False)
     print(pd.DataFrame(out)[["rule", "string", "papers", "total_units", "total_papers"]].to_string())
 

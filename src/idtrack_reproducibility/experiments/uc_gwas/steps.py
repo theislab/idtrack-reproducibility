@@ -3,10 +3,10 @@ run"; the spine, `experiments/spine.py`, docs/reproduce.md).
 
 Each step's memory is the measured peak plus a quarter, rounded up, and its time a generous limit: `routes`, which
 loads every archived gene table, about 6 GB and three minutes; every other step under 4 GB and a few minutes on one
-core (the pilot). The association catalogue and HGNC's complete set of 2025-10-07 are read in the knowledge
-experiment's store (`knowledge:fetch`), NCBI's dated official symbols in the committees' records experiment's tables
-(`authority_record:bioc`). `fetch` also fetches gnomAD's two constraint files from their addresses (versioned release
-files) where the store does not hold them.
+core (the pilot). The association catalogue and HGNC's complete set of the target release are read in the
+knowledge experiment's store (`knowledge:fetch`), NCBI's dated official symbols in the committees' records experiment's
+tables (`authority_record:bioc`). `fetch` also fetches gnomAD's two constraint files from their addresses (versioned
+release files) where the store does not hold them.
 """
 from idtrack_reproducibility.experiments.spine import Step
 

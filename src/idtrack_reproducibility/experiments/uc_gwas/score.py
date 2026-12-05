@@ -5,26 +5,26 @@ Usage: python -m idtrack_reproducibility.experiments.uc_gwas.score [--version 0.
 **The truths.**
 
 - *Place* (independent of every naming): the paper's own lead variants (GRCh38, from the catalogue) against the spans
-  of the genes of Ensembl 115's primary assembly. Three strengths, the strict first: `on` (the answered gene's span
-  holds a lead variant of the unit), `nearest` (on, or no gene of 115 lies closer to that variant: the nearest gene of
-  any biotype), `within_1mb` (within 1 Mb of one of them; the permissive truth of the earlier trial, under which a host
-  gene or a neighbour counts as right). A reported gene is the authors' choice of a gene at the locus, not always the
-  nearest: the share of approved symbols of today that each truth calls right (read exactly) is the ceiling it puts
-  on any route, printed beside the routes.
+  of the genes of the target release's primary assembly. Three strengths, the strict first: `on` (the answered gene's
+  span holds a lead variant of the unit), `nearest` (on, or no gene of the target lies closer to that variant: the
+  nearest gene of any biotype), `within_1mb` (within 1 Mb of one of them; the permissive truth of the earlier trial,
+  under which a host gene or a neighbour counts as right). A reported gene is the authors' choice of a gene at the
+  locus, not always the nearest: the share of approved symbols of today that each truth calls right (read exactly) is
+  the ceiling it puts on any route, printed beside the routes.
 - *NCBI's official symbol at the paper's date* (a second identifier the authors' community wrote): the GeneIDs whose
   official symbol was the string in the newest of NCBI's dated annotation packages published on or before the date
   (the first package for earlier dates; `authority_record` tables), carried to today by `gene_history`, to the
-  Ensembl genes of 115 that either NCBI's `gene2ensembl` or the committee's Ensembl column links to it (where the two
-  links differ, both count as right: the truth judges the GeneID, not one of its links). It judges only units whose
-  string was an official symbol of exactly one GeneID then (`undecided` otherwise), and it is not independent of the
-  routes that read NCBI's tables (`ncbi_today`, `loc_ncbi`, and `composite` where its step `loc_ncbi` answered):
+  Ensembl genes of the target that either NCBI's `gene2ensembl` or the committee's Ensembl column links to it (where
+  the two links differ, both count as right: the truth judges the GeneID, not one of its links). It judges only units
+  whose string was an official symbol of exactly one GeneID then (`undecided` otherwise), and it is not independent of
+  the routes that read NCBI's tables (`ncbi_today`, `loc_ncbi`, and `composite` where its step `loc_ncbi` answered):
   those are marked.
 
-**One rule scores one answer** (a set of Ensembl genes of 115): `none` (empty); `no_place` (no answered gene has a span
-on the primary assembly of 115); `tie` (two or more genes: not a single answer; `tie_any_1mb` says whether one of them
-lies within 1 Mb); otherwise the single gene's place: `on`, `nearest`, `near` (within 1 Mb, not nearest), `far`.
-`right_on`, `right_nearest`, `right_1mb` are the cumulative shares. By NCBI's truth: `right`, `wrong`, `tie`, `none`,
-`undecided`.
+**One rule scores one answer** (a set of Ensembl genes of the target): `none` (empty); `no_place` (no answered gene has
+a span on the primary assembly of the target); `tie` (two or more genes: not a single answer; `tie_any_1mb` says
+whether one of them lies within 1 Mb); otherwise the single gene's place: `on`, `nearest`, `near` (within 1 Mb, not
+nearest), `far`. `right_on`, `right_nearest`, `right_1mb` are the cumulative shares. By NCBI's truth: `right`, `wrong`,
+`tie`, `none`, `undecided`.
 
 **Units, folds, intervals.** A unit is a reported string of one paper. IDTrack's routes are scored on the units that
 are not held out only (the open half of the fold, by paper, and the part of the catalogue added through 2020); the
@@ -65,7 +65,7 @@ COMPARE = [("idtrack_date", "composite"), ("idtrack_none", "composite"), ("idtra
 
 
 class Genes:
-    """The spans of Ensembl 115's genes of the primary assembly, per chromosome, for distances and the nearest gene."""
+    """The spans of the target's genes of the primary assembly, per chromosome, for distances and the nearest gene."""
 
     def __init__(self, genes=None):
         if genes is None:
@@ -86,7 +86,7 @@ class Genes:
         return max(s[1] - p, p - s[2], 0)
 
     def nearest(self, c, p):
-        """The distance of the nearest gene of 115 to a position (0 inside a gene)."""
+        """The distance of the nearest gene of the target to a position (0 inside a gene)."""
         k = (c, p)
         if k not in self._nearest:
             a = self.arr.get(c)
@@ -148,7 +148,7 @@ class NcbiDated:
         return self.pkg[max(i - 1, 0)]
 
     def truth(self, s, date):
-        """(Ensembl genes of 115 or None, how)."""
+        """(Ensembl genes of the target or None, how)."""
         p = self.package_at(date or self.pkg[-1])
         ids = {g for a, b, g in self.periods.get(s, ()) if a <= p <= b}
         if len(ids) != 1:
@@ -192,8 +192,8 @@ def answers_of(version):
 def lines(version):
     units = _read(P.tables("units.tsv.gz"))
     genes = Genes()
-    at115 = set(genes.span)
-    com = R.Committee(at115 | _all115())
+    at_target = set(genes.span)
+    com = R.Committee(at_target | _all_target())
     rec = R.NcbiRecord(com)
     nd = NcbiDated(rec)
     ans, how = answers_of(version)
@@ -225,7 +225,7 @@ def lines(version):
     return df
 
 
-def _all115():
+def _all_target():
     from idtrack_reproducibility.harness import harness_lib as H
     return set(H.gtf_genes(P.ORG, P.TARGET) or {})
 

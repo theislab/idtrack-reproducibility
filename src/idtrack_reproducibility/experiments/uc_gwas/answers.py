@@ -3,9 +3,11 @@
 Usage (in an environment with IDTrack on the path):
     python -m idtrack_reproducibility.experiments.uc_gwas.answers --graph <graph .npz> [--version <label>]
 
-Four readings of every reported string, each one call of `API.convert_many` to the graph's snapshot release (115):
+Four readings of every reported string, each one call of `API.convert_many` to the graph's snapshot release
+(the target):
 
-- `idtrack_none`: no release given (the string read at 115, or where it names nothing there, where the graph holds it);
+- `idtrack_none`: no release given (the string read at the target, or where it names nothing there, where the graph
+  holds it);
 - `idtrack_date`: `from_release` = the release at the paper's date (IDTrack given the release);
 - `idtrack_date_recorded`: the same with inferred links off (`inference=False`; `allow_bridges=False` before IDTrack
   0.2.0): Ensembl's recorded history only;

@@ -115,7 +115,7 @@ def test_lower_tiers_follow_transcript_and_translation_events():
     assert rec._walk_ids({"T9"}, "transcript", 75) == set()
     assert rec._walk_ids({"T0"}, "transcript", 75) == {"GENE_Z"}  # no event after 75: the id lives on
     assert rec._walk_ids({"P1"}, "translation", 75) == {"GENE_Y"}
-    assert rec._walk_ids({"T1"}, "transcript", 85) == set()  # session 2 is not crossed from 85; T1 is no id of 115
+    assert rec._walk_ids({"T1"}, "transcript", 85) == set()  # session 2 is not crossed from 85; T1 is no id of the target
 
 
 def test_ensembl_id_strings():
