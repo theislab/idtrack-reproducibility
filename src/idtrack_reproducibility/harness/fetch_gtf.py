@@ -1,6 +1,6 @@
 """Fetch Ensembl's GTF files over HTTPS and keep the gene, transcript and translation ids with versions and places.
 
-Usage: fetch_gtf.py --organism <name> [--releases 48-116] [--procs 6]
+Usage: fetch_gtf.py --organism <name> [--releases 48-<target>] [--procs 6]
 
 For every release whose FTP folder has a GTF for the organism, writes under
 `<work>/truth/<organism>/gtf/`:
@@ -25,6 +25,7 @@ import urllib.request
 from multiprocessing import Pool
 
 from idtrack_reproducibility.harness import harness_lib as H
+from idtrack_reproducibility.target import TARGET
 
 FTP = "https://ftp.ensembl.org/pub"
 ATTR = re.compile(r'(\S+) "([^"]*)"')
@@ -100,7 +101,7 @@ def one_release(args):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--organism", required=True)
-    ap.add_argument("--releases", default="48-116")
+    ap.add_argument("--releases", default=f"48-{TARGET}")
     ap.add_argument("--procs", type=int, default=6)
     a = ap.parse_args()
     lo, hi = (int(x) for x in a.releases.split("-"))

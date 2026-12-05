@@ -54,7 +54,7 @@ order = ["d4c2dda", "71690ab"]
 # rosetta = "<a checkout of the atlas project>"
 # rosetta_m02 = "<its per-feature locus tables (m02)>"
 
-# The experiments of the paper (docs/reproduce.md, "Storage and configuration"): IDTrack's graphs at Ensembl 115, a
+# The experiments of the paper (docs/reproduce.md, "Storage and configuration"): IDTrack's graphs at the target release, a
 # checkout of IDTrack at the installed version, an R with HGNChelper, the Slurm partition of the steps that need a GPU,
 # and the Python of each environment the steps run in. `label` names IDTrack's version in the outputs; unset, it is the
 # version of the `idtrack` environment's package.

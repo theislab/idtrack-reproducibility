@@ -60,12 +60,13 @@ import sys
 
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility import jobs as J
+from idtrack_reproducibility.target import TARGET
 
 PACKAGE = "idtrack_reproducibility"
 HERE = os.path.dirname(os.path.abspath(__file__))  # the experiments' folder of the package
 SRC = os.path.dirname(os.path.dirname(HERE))  # src/
 ROOT = os.path.dirname(SRC)  # the repository
-SNAPSHOT = 115  # the Ensembl release of IDTrack's graphs that every experiment asks
+SNAPSHOT = TARGET  # the Ensembl release of IDTrack's graphs that every experiment asks (target.py)
 DATA_SUFFIXES = (".tsv", ".toml", ".json", ".txt", ".csv", ".yml", ".yaml")  # data files of an experiment's folder
 ENVIRONMENTS = {
     "repro": "environments/repro.yml",
@@ -159,9 +160,10 @@ class _IdtrackDeclaration:
 
     @staticmethod
     def steps(organisms):
-        return [Step("graph", f"{PACKAGE}.experiments.graph", what="IDTrack's graph of the organism at Ensembl 115",
+        return [Step("graph", f"{PACKAGE}.experiments.graph",
+                     what="IDTrack's graph of the organism at the target release",
                      args=("--organism", "{organism}", "--folder", "{graphs}", "--snapshot", str(SNAPSHOT)),
-                     writes=("{graphs}/graph_{organism}_*_max115.npz",), cores=1, memory_gb=8.2, hours=5.7,
+                     writes=(f"{{graphs}}/graph_{{organism}}_*_max{SNAPSHOT}.npz",), cores=1, memory_gb=8.2, hours=5.7,
                      fetches=True, package=True, organisms=tuple(organisms), env="idtrack",
                      measured="the builds of IDTrack 0.1.3 at its release, from stored tables (the scheduler's elapsed "
                               "time and peak): human 2:50 h and 6.5 GiB, mouse 1:22 h and 3.9 GiB, pig and rhesus "
@@ -402,7 +404,7 @@ def idtrack_package():
 
 
 def graph_file(organism, required=True):
-    """IDTrack's graph of an organism at the snapshot in the graphs folder (`graph_<organism>_*_max115.npz`)."""
+    """IDTrack's graph of an organism at the snapshot in the graphs folder (`graph_<organism>_*_max<SNAPSHOT>.npz`)."""
     hits = sorted(glob.glob(os.path.join(graphs_folder(), f"graph_{organism}_assembly*_max{SNAPSHOT}.npz")))
     if len(hits) == 1:
         return hits[0]

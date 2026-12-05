@@ -1,14 +1,18 @@
 """Size of the hardest-lineage family A* per organism: ids per pattern and the full-matrix lines of their union.
-Read from the harness's truth files only (GTFs, release-115 core history). Usage: python -m idtrack_reproducibility.design.hard_sizes <organism> [<truth dir> [<out json>]]
+Read from the harness's truth files only (GTFs, the core history of the target release).
+Usage: python -m idtrack_reproducibility.design.hard_sizes <organism> [<truth dir> [<out json>]]
 """
 
 import collections
 import glob
 import json
+import os
 import re
 import sys
 
 import pandas as pd
+
+from idtrack_reproducibility.target import TARGET
 
 def main():
     """Usage: python -m idtrack_reproducibility.design.hard_sizes <organism> [<truth dir> [<out json>]]
@@ -17,7 +21,7 @@ def main():
     organism = sys.argv[1]
     truth = sys.argv[2] if len(sys.argv) > 2 else os.path.join(CFG.get().truth, organism)
     out = sys.argv[3] if len(sys.argv) > 3 else os.path.join(CFG.get().families, "design", "hard_" + organism + ".json")
-    T = 115
+    T = TARGET
     gtf = f"{truth}/{organism}/gtf"
     releases = sorted(int(re.search(r"genes_(\d+)", f).group(1)) for f in glob.glob(f"{gtf}/genes_*.tsv.gz"))
     releases = [r for r in releases if r <= T]
@@ -33,7 +37,7 @@ def main():
                 ver[gid][r] = int(v)
             place[gid].add((s, st))
 
-    core = glob.glob(f"{truth}/{organism}/core/*_core_115_*.stable_id_event.txt.gz")[0]
+    core = glob.glob(f"{truth}/{organism}/core/*_core_{T}_*.stable_id_event.txt.gz")[0]
     ev = pd.read_csv(core, sep="\t", header=None, dtype=str, keep_default_na=False, names=["old", "old_v", "new", "new_v", "session", "type", "score"])
     ev = ev[ev["type"] == "gene"]
     cross = ev[(ev["old"] != "\\N") & (ev["new"] != "\\N") & (ev["old"] != ev["new"])]

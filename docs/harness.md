@@ -39,8 +39,8 @@ The other modules, in the order a data root is built from nothing:
 | step | command | writes |
 | --- | --- | --- |
 | GTFs of every release | `python -m idtrack_reproducibility.harness.fetch_gtf --organism <o> [--releases 48-116]` | `<truth>/<o>/gtf/genes_<release>.tsv.gz`, `tx_<release>.tsv.gz` |
-| core history tables | `python -m idtrack_reproducibility.harness.fetch_tables --organism <o> core [--release 115]` | `<truth>/<o>/core/` |
-| BioMart archives | `... fetch_tables --organism <o> biomart --releases 115,110,...` (`--only <group>` for one table) | `<truth>/<o>/biomart/<release>/<group>.tsv` |
+| core history tables | `python -m idtrack_reproducibility.harness.fetch_tables --organism <o> core [--release <r>]` | `<truth>/<o>/core/` |
+| BioMart archives | `... fetch_tables --organism <o> biomart --releases <r>,<r>,...` (`--only <group>` for one table) | `<truth>/<o>/biomart/<release>/<group>.tsv` |
 | VGNC, Vega names | `... fetch_tables --organism <o> vgnc`; `... vega --releases 75,80` | `vgnc/`, `vega/<release>.tsv` |
 | assembly chains | `... fetch_tables --organism <o> chains` | `chain/<from>_to_<to>.chain.gz` |
 | assembly exceptions | `... fetch_tables --organism <o> exceptions --releases all` | `exceptions/<release>.tsv` |
@@ -173,7 +173,7 @@ Every scored line names its judge in `outcomes.tsv.gz`, `wrong.tsv` and `undeter
 Per organism in `<truth>/<organism>/`, every file listed with URL, size, md5 and fetch time in `SOURCES.tsv`:
 
 - `gtf/genes_<release>.tsv.gz`, `gtf/tx_<release>.tsv.gz` (`fetch_gtf`): every gene id with version, name, biotype and place, and every transcript and translation id with version and gene, from the GTF of every release on Ensembl's FTP (`https://ftp.ensembl.org/pub/release-<r>/gtf/<organism>/`; the main file, and for human and mouse also `chr_patch_hapl_scaff`, whose genes are marked `patch`). Releases: pig 56-116 (no pig GTF before 56), human, mouse and rhesus 48-116, cynomolgus 91-116.
-- `core/<core db>.{stable_id_event,mapping_session,gene,meta}.txt.gz` (`fetch_tables core`): the history tables of the release-115 core database from the FTP MySQL dumps. Read by `make_queries.Truth`, not by IDTrack's code.
+- `core/<core db>.{stable_id_event,mapping_session,gene,meta}.txt.gz` (`fetch_tables core`): the history tables of a release's core database from the FTP MySQL dumps (of the target release, `src/idtrack_reproducibility/target.py`, by default; the store holds those of 115 and 116). Read by `make_queries.Truth`, not by IDTrack's code.
 - `biomart/<release>/<group>.tsv` (`fetch_tables biomart`): whole-genome tables of the archive BioMart of that release (gene names and sources, NCBI gene ids and labels, HGNC/MGI symbols, UniProt gene names, Swiss-Prot, TrEMBL, synonyms, RefSeq, RFAM, WikiGene, transcripts). Pig: 75, 77, 80, 105, 106, 108, 110, 112, 114, 115, 116; human 75, 80, 105, 110, 115, 116; mouse and rhesus 75, 80, 105, 110, 115; cynomolgus 105, 110, 115. The other archives asked for (67, 85, 90, 98, 100, 102, 104) answer without the dataset or not at all (`biomart/<release>/_archive_unavailable`), and the 110 archive fails on some RefSeq tables (HTTP 500; those tables are missing for 110). `biomart/75/swissprot_acc.tsv`: BioMart 75's `uniprot_swissprot_accession` (pig, mouse, human, rhesus; correction `swissprot75`).
 - `vgnc/<species>_vgnc_gene_set_All.tsv` (`fetch_tables vgnc`): VGNC's gene sets of pig, rhesus and cynomolgus (`https://storage.googleapis.com/public-download-files/vgnc/tsv/`; VGNC id -> symbol and previous symbols). `vega/<release>.tsv` (`fetch_tables vega`): Vega gene names from the core xref dumps of the release (`external_db` `Vega_gene` on genes; the dumps read are listed, not kept).
 - `chain/<from>_to_<to>.chain.gz` (`fetch_tables chains`): Ensembl's assembly chain files ([places across assemblies](#places-across-assemblies)).
@@ -190,7 +190,7 @@ Per organism in `<truth>/<organism>/`, every file listed with URL, size, md5 and
 
 ## The kinds
 
-Target release T = 115 (the snapshot of the graphs). "default" = without `from_release`; "from" = with it. Under rule [`start_release`](rules.md#start_release), an id given without `from_release` that exists at the target is read at the target, otherwise at the latest release where it exists; the expected answers follow that rule.
+Target release T: the target release (`src/idtrack_reproducibility/target.py`, the snapshot of the graphs) for a set made now; the published sets were made at 115, and each line names the release it asks to (`to_release`). "default" = without `from_release`; "from" = with it. Under rule [`start_release`](rules.md#start_release), an id given without `from_release` that exists at the target is read at the target, otherwise at the latest release where it exists; the expected answers follow that rule.
 
 | kind | query | expected (truth) | sample |
 | --- | --- | --- | --- |

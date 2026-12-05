@@ -41,8 +41,10 @@ def main():
     ap.add_argument("--organism", required=True)
     ap.add_argument("--run", required=True)
     ap.add_argument("--n", type=int, default=3000)
-    ap.add_argument("--release", type=int, default=115)
+    ap.add_argument("--release", type=int, default=None, help="the snapshot of the graph (default: the "
+                    "target release, `harness_lib.ORGANISMS`)")
     a = ap.parse_args()
+    a.release = a.release or H.ORGANISMS[a.organism][2]
     out = os.path.join(a.run, "checks")
     os.makedirs(out, exist_ok=True)
     lines, _ = score.load_queries(a.organism, None, None)

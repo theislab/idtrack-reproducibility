@@ -1,6 +1,6 @@
 """Build the fixed, seeded query sets of the accuracy harness from Ensembl's own files (never from IDTrack).
 
-Usage: make_queries.py --organism <name> --set <v1|v2|...> --kinds <kind,...|all> [--target 115]
+Usage: make_queries.py --organism <name> --set <v1|v2|...> --kinds <kind,...|all> [--target R]
        make_queries.py --organism <name> --set <new> --copies-apart | --names-first [--dry-run]   (a revision set)
        make_queries.py --organism <name> --revise <correction,...|all> [--dry-run]   (the corrected judge: one revision set
                        per correction, numbered after the last set; see REVISIONS)

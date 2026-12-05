@@ -2,7 +2,7 @@
 
 Usage:
   idtrack-repro iterate <tree> [--previous <tree>] [--reference <tree>] [--organisms <o,...|all>] [--tables <folder>]
-                               [--snapshot 115] [--retry <step,...|failed>] [--dry]
+                               [--snapshot R] [--retry <step,...|failed>] [--dry]
   idtrack-repro iterate <tree> --report          the report again from what the steps left (no job)
   idtrack-repro iterate <tree> --complete [--dry]
                                                  the record of a complete run: the families' run folders of the tree
@@ -55,6 +55,7 @@ from typing import Callable
 
 from . import config as CFG
 from . import jobs
+from .target import TARGET
 
 STATE = "iterate.json"
 REPORT_MD, REPORT_TSV = "iterate_report.md", "iterate_report.tsv"
@@ -225,7 +226,7 @@ def organisms_of(tree, organisms=None):
     return [o for o in CFG.ORGANISMS if o in configured] or list(CFG.ORGANISMS)
 
 
-def plan(tree, previous=None, reference=None, organisms=None, tables=None, snapshot=115, families=None):
+def plan(tree, previous=None, reference=None, organisms=None, tables=None, snapshot=TARGET, families=None):
     """The steps of the tree's iteration, in the order they are submitted."""
     from .corpus import _common as C
     from .graphs import common as G
@@ -473,7 +474,7 @@ def status_of(step, rec, live):
     return "lost", f"job {last.get('job')} unknown to the scheduler"
 
 
-def run(tree, previous=None, reference=None, organisms=None, tables=None, snapshot=115, retry=(), dry=False,
+def run(tree, previous=None, reference=None, organisms=None, tables=None, snapshot=TARGET, retry=(), dry=False,
         families=None, steps=None, out=print, observe=False):
     """Compute every step's status, submit what is due, save the state and write the report; returns the state.
     `observe`: the statuses and the report only, nothing submitted (the report's job)."""
@@ -992,7 +993,7 @@ def main(argv=None):
     ap.add_argument("--organisms", default="all", help="comma-separated, or `all` (the tree's configured graphs)")
     ap.add_argument("--families", default=None, help="the modest run's families (default: all)")
     ap.add_argument("--tables", default=None, help="graph-build's stored tables, with `{organism}` (default: its own)")
-    ap.add_argument("--snapshot", type=int, default=115)
+    ap.add_argument("--snapshot", type=int, default=TARGET)
     ap.add_argument("--retry", default="", help="steps submitted again although they failed or were cancelled "
                     "(comma-separated names, or `failed` for every one)")
     ap.add_argument("--dry", action="store_true", help="print the plan; write and submit nothing")

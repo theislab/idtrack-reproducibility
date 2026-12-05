@@ -12,16 +12,17 @@ import time
 import urllib.request
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.target import TARGET
 
 csv.field_size_limit(1 << 30)
 
 ORGANISMS = {
-    # name: (BioMart dataset, gene id prefix, latest release scored)
-    "sus_scrofa": ("sscrofa_gene_ensembl", "ENSSSCG", 115),
-    "mus_musculus": ("mmusculus_gene_ensembl", "ENSMUSG", 115),
-    "homo_sapiens": ("hsapiens_gene_ensembl", "ENSG", 115),
-    "macaca_mulatta": ("mmulatta_gene_ensembl", "ENSMMUG", 115),
-    "macaca_fascicularis": ("mfascicularis_gene_ensembl", "ENSMFAG", 115),
+    # name: (BioMart dataset, gene id prefix, the release scored: the target, target.py)
+    "sus_scrofa": ("sscrofa_gene_ensembl", "ENSSSCG", TARGET),
+    "mus_musculus": ("mmusculus_gene_ensembl", "ENSMUSG", TARGET),
+    "homo_sapiens": ("hsapiens_gene_ensembl", "ENSG", TARGET),
+    "macaca_mulatta": ("mmulatta_gene_ensembl", "ENSMMUG", TARGET),
+    "macaca_fascicularis": ("mfascicularis_gene_ensembl", "ENSMFAG", TARGET),
 }
 
 
