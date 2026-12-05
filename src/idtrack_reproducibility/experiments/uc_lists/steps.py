@@ -62,8 +62,10 @@ STEPS = [
                  "derived/scores/{label}/examples.tsv", "derived/scores/{label}/faults.tsv",
                  "derived/scores/{label}/table_sealed.tsv", "derived/scores/{label}/pooled_sealed.tsv",
                  "derived/scores/{label}/paired_sealed.tsv", "derived/scores/{label}/dating_sealed.tsv"),
-         memory_gb=24, hours=0.5,
-         measured="the pilot, 2026-11-30: 3:28 minutes, 18.7 GB at most (every row of every route)"),
+         memory_gb=30, hours=0.5,
+         measured="the pilot, 2026-11-30: 3:28 minutes, 18.7 GB at most (every row of every route, IDTrack's six "
+                  "on the open half only); IDTrack's routes on the sealed half add up to six of sixteen routes' "
+                  "columns on its rows: the limit raised by a quarter"),
     Step("endtoend", ".endtoend", "one deposit joined to the portal's pinned genes: genes, molecules, markers",
          args=("--label", "{label}"), after=("score", "fetch", "vocabularies:fetch"), package=True,
          writes=("derived/endtoend/{label}/GSE163837/summary.tsv", "derived/endtoend/{label}/GSE163837/markers.tsv",
