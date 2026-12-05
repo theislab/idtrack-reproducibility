@@ -64,6 +64,9 @@ PUBLISH = ["scores/{label}/rates.tsv", "scores/{label}/paired.tsv", "scores/{lab
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
+    "answers/{label}/answers.tsv.gz": "IDTrack's answers to every unit's string, both halves",
+    "answers/{label}/self_dating.tsv.gz": "IDTrack's own dating of every paper's reported genes, both halves",
+    "answers/{label}/control.tsv.gz": "IDTrack's answers to every row of the control, both halves",
     "scores/{label}/lines.tsv.gz": "every unit's answer, place and NCBI outcome under every route",
     "scores/{label}/rates_sealed.tsv": "the rates of the sealed half and both, IDTrack's routes and those compared",
     "scores/{label}/paired_sealed.tsv":

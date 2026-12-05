@@ -430,6 +430,24 @@ def test_the_sealed_halfs_files_are_declared_outputs_that_no_table_publishes():
     assert "{organism}/{label}/pairs_sealed.tsv.gz" in S.declaration("joins").SEALED
 
 
+@pytest.mark.parametrize("name,path", [
+    ("uc_gwas", "answers/{label}/answers.tsv.gz"), ("uc_gwas", "answers/{label}/self_dating.tsv.gz"),
+    ("uc_gwas", "answers/{label}/control.tsv.gz"), ("uc_lncrna", "answers/{label}/manifest.json"),
+    ("uc_lncrna", "signatures/{label}/idtrack_sealed.tsv.json"), ("uc_models", "derived/answers/{label}/*.dating.json"),
+    ("vocabularies", "derived/answers/fate_idtrack_{label}.tsv.gz"),
+    ("vocabularies", "derived/answers/coverage_75_idtrack_{label}.tsv.gz"),
+    ("vocabularies", "derived/answers/dating_idtrack_{label}.tsv"),
+    ("vocabularies", "derived/answers/parts_idtrack_{label}/*.tsv.gz")])
+def test_idtracks_answers_over_both_halves_are_sealed(name, path):
+    """A file of IDTrack's answers (or its own dating) question by question over both halves is sealed, as in every
+    experiment: it lies in SEALED, and every coverage release of the vocabularies has its file there."""
+    sealed = S.declaration(name).SEALED
+    assert path in sealed
+    if name == "vocabularies":
+        cov = [w for s in S.declaration(name).STEPS for w in s.writes if "/coverage_" in w and "_idtrack_" in w]
+        assert cov and all(w in sealed for w in cov)
+
+
 # Files that steps reading IDTrack's answers write beside their answers, as the modules name them (label `v9`,
 # organism `homo_sapiens`): each lies under a declared output, so that the stamp and the exercises see it.
 _BESIDE_THE_ANSWERS = [
@@ -444,7 +462,7 @@ _BESIDE_THE_ANSWERS = [
     ("uc_lncrna", "signature_answers", "signatures/v9/idtrack.tsv.json"),
     ("uc_lncrna", "signature_answers_sealed", "signatures/v9/idtrack_sealed.tsv.json"),
     ("uc_models", "idtrack_answers", "derived/answers/v9/perturb__adamson__scgpt.dating.json"),
-    ("vocabularies", "answers_idtrack", "derived/answers/parts_idtrack_v9"),
+    ("vocabularies", "answers_idtrack", "derived/answers/parts_idtrack_v9/fate__list__104__116.tsv.gz"),
 ]
 
 

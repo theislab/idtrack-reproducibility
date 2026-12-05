@@ -145,6 +145,7 @@ INPUTS = {
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
     "answers/{label}/answers.tsv": "IDTrack's answers to every question, both halves",
+    "answers/{label}/manifest.json": "the record of IDTrack's answers, with its own dating of every paper, both halves",
     "scores/{label}/lines.tsv": "every question's outcome under every route, IDTrack's on both halves",
     "scores/{label}/rates_sealed.tsv": "the rates of the sealed half and both, IDTrack's routes and every route",
     "scores/{label}/paired_sealed.tsv": "IDTrack's routes against every other route on the sealed half and both",

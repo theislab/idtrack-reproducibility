@@ -84,7 +84,7 @@ STEPS = [
          args=("idtrack", "--data", DATA, "--graph", "{graph:homo_sapiens}", "--label", "{label}", "--workers", "6"),
          force="--force",
          writes=("derived/answers/fate_idtrack_{label}.tsv.gz", "derived/answers/dating_idtrack_{label}.tsv",
-                 "derived/answers/parts_idtrack_{label}")
+                 "derived/answers/parts_idtrack_{label}/*.tsv.gz")
          + tuple(f"derived/answers/coverage_{r}_idtrack_{{label}}.tsv.gz" for r in COVERAGE),
          after=("lists", "profiles", "date"), package=True, env="idtrack", cores=6, memory_gb=20, hours=1,
          measured="the pilot, 2026-11-30, six workers: 27:37 minutes, 15,385,328 KiB (15.8 GB) at most"),
@@ -114,6 +114,12 @@ PUBLISH = ["derived/scores/table.tsv", "derived/scores/validation.tsv", "derived
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
+    "derived/answers/fate_idtrack_{label}.tsv.gz": "IDTrack's fates of every list's tokens, both halves",
+    **{f"derived/answers/coverage_{r}_idtrack_{{label}}.tsv.gz": f"IDTrack's answers to the identifiers of "
+       f"release {r}, both halves" for r in COVERAGE},
+    "derived/answers/dating_idtrack_{label}.tsv": "IDTrack's own dating of every list, both halves",
+    "derived/answers/parts_idtrack_{label}/*.tsv.gz": "IDTrack's answers in the batches they were asked in (the "
+                                                      "fates' and the coverage's rows), both halves",
     "derived/scores/fates_sealed.tsv": "the fates of the lists' tokens under IDTrack, on the sealed half and on both",
     "derived/scores/coverage_sealed.tsv": "the vocabularies' coverage by IDTrack, on the sealed half and on both",
     "derived/scores/inputs_sealed.tsv": "the classes of input against IDTrack as the reference, on the sealed half "

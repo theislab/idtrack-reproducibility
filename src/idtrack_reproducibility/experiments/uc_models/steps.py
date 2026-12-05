@@ -180,6 +180,7 @@ PUBLISH = ["derived/tables/{label}/portal_models.tsv", "derived/tables/{label}/p
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
     "derived/answers/{label}/*.tsv.gz": "IDTrack's answers to every list's questions, both halves",
+    "derived/answers/{label}/*.dating.json": "IDTrack's own dating of every list's symbols, both halves",
     "derived/labels/{label}/*.tsv.gz": "the classifier's labels per cell under every route, IDTrack's on both halves",
     "derived/labels/{label}/*.features.tsv": "the features each route feeds, IDTrack's on both halves",
     "derived/tables/{label}/classify_routes_sealed.tsv": "the classifier's outcomes on the deposits held out",
