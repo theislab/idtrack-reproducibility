@@ -308,37 +308,113 @@ def test_where_a_successor_lies_from_the_aligned_place():
 
 
 def _line(i, seq_class="one", fold="open", route="inferred", n=1, verdict="same", place_n=1, place_verdict="same",
-          record="none", change="across"):
-    return dict(gene_id=f"G{i}", release="75", lineage=f"L{i}", fold=fold, change=change, region="primary",
+          record="none", change="across", release="75"):
+    """An invented line of `answers.tsv`; its lineage is `O<i>` on the open half and `S<i>` on the sealed one (`_fold`
+    makes the fold read the first letter)."""
+    return dict(gene_id=f"G{i}", release=release, lineage=("S" if fold == "sealed" else "O") + str(i), fold=fold,
+                change=change, region="primary", group="protein_coding", gene_biotype="protein_coding",
+                seq_named_biotype="protein_coding",
                 record=record, seq_class=seq_class, seq_named="" if seq_class == "none" else f"N{i}",
                 idtrack_route=route if n else "none", idtrack_n=str(n), idtrack_verdict=verdict if n else "no_answer",
                 place_rule_n=str(place_n), place_rule_verdict=place_verdict if place_n else "no_answer",
                 walk_n="0", tier2_n="0", symbol_n="0", history_n="0")
 
 
-def test_precision_where_the_record_ends(monkeypatch):
-    from idtrack_reproducibility.experiments.sequence import summary as SU
+def _fold(monkeypatch, seen=()):
+    from idtrack_reproducibility.experiments import fold as FO
+    monkeypatch.setattr(FO, "fold", lambda u, salt=FO.SALT: "sealed" if u.startswith("S") else "open")
+    monkeypatch.setattr(FO, "seen", lambda experiment, path=None: frozenset(seen))
 
-    rows = ([_line(i) for i in range(6)] + [_line(6, n=2), _line(7, verdict="part"), _line(8, verdict="elsewhere"),
-                                           _line(9, n=0), _line(10, fold="sealed", verdict="elsewhere")]
+
+def _lines():
+    return ([_line(i) for i in range(6)] + [_line(6, n=2), _line(7, verdict="part"), _line(8, verdict="elsewhere"),
+                                           _line(9, n=0), _line(10, fold="sealed", verdict="elsewhere"),
+                                           _line(11, fold="sealed"), _line(12, fold="sealed", release="74")]
             + [_line(20 + i, seq_class="none", n=0, place_n=0) for i in range(3)]
             + [_line(30, seq_class="none", verdict="no_gene", place_n=0)]
             + [_line(40, record="gene")])
+
+
+def test_precision_where_the_record_ends(monkeypatch):
+    from idtrack_reproducibility.experiments.sequence import summary as SU
+
+    _fold(monkeypatch, seen=("S12",))
+    rows = _lines()
     monkeypatch.setattr(SU, "_read", lambda org, label, name: [dict(r) for r in rows])
-    out = {r["scope"]: r for r in SU.precision("x", "v")}["all"]
+    out = {(r["scope"], r["fold"]): r for r in SU.precision("x", "v", {"S11"}, "75")}
+    op = out[("all", "open")]
     # the open half's ten lines with one gene: nine answered by an inferred link, one silent
-    assert (out["one_gene_open"], out["idtrack_answers_inferred"], out["idtrack_silent_one_gene"]) == (10, 9, 1)
-    assert (out["idtrack_exact"], out["idtrack_includes"], out["idtrack_part"], out["idtrack_other_gene"]) == (6, 1, 1, 1)
-    assert out["idtrack_exact_share"] == round(6 / 9, 4)
+    assert (op["one_gene"], op["idtrack_answers_inferred"], op["idtrack_silent_one_gene"]) == (10, 9, 1)
+    assert (op["idtrack_exact"], op["idtrack_includes"], op["idtrack_part"], op["idtrack_other_gene"]) == (6, 1, 1, 1)
+    assert op["idtrack_exact_share"] == round(6 / 9, 4) and op["one_gene_units"] == 10
     # where the sequence finds no gene, IDTrack answers one of four
-    assert (out["idtrack_silent"], out["idtrack_silent_of"]) == (3, 4)
-    # the rule on gene models over both halves: eleven answers, all the gene
-    assert (out["place_answers_both"], out["place_exact_both"]) == (11, 11)
-    counts = SU.counts("x", "v")[0]
-    assert (counts["retired_primary"], counts["record_gene"], counts["record_none"], counts["record_none_one_gene"]) == \
-        (16, 1, 15, 11)
-    assert (counts["record_none_one_gene_open"], counts["idtrack_inferred_exact_open"],
-            counts["idtrack_inferred_includes_open"]) == (10, 6, 1)
+    assert (op["idtrack_silent"], op["idtrack_silent_of"]) == (3, 4)
+    # the rule on gene models on the lines of the half: ten answers, all the gene
+    assert (op["place_answers"], op["place_exact"]) == (10, 10)
+    # the sealed half leaves out the unit seen (S12); the stricter row also S11; both is open and sealed
+    se, st, bo = out[("all", "sealed")], out[("all", "sealed_strict")], out[("all", "both")]
+    assert (se["one_gene"], se["left_out"], se["idtrack_other_gene"], se["idtrack_exact"]) == (2, 1, 1, 1)
+    assert (st["one_gene"], st["strict_left_out"], st["idtrack_exact"]) == (1, 1, 0)
+    assert (bo["one_gene"], bo["place_answers"], bo["left_out"]) == (12, 12, 1)
+    # the last step into the target: the lines whose last release is 75
+    assert out[("last_step", "both")]["one_gene"] == 12 and out[("last_step", "sealed")]["one_gene"] == 2
+    counts = {(r["scope"], r["fold"]): r for r in SU.counts("x", "v", {"S11"}, "75")}
+    c = counts[("all", "open")]
+    assert (c["retired_primary"], c["record_gene"], c["record_none"], c["record_none_one_gene"]) == (15, 1, 14, 10)
+    assert (c["idtrack_inferred_exact"], c["idtrack_inferred_includes"], c["units"]) == (6, 1, 15)
+    assert counts[("all", "both")]["retired_primary"] == 17 and counts[("all", "sealed")]["left_out"] == 1
+    assert counts[("last_step", "both")]["retired_primary"] == 17
+
+
+def test_the_summaries_publish_no_held_out_row_of_idtrack(monkeypatch):
+    from idtrack_reproducibility.experiments import fold as FO
+    from idtrack_reproducibility.experiments import stricter as ST
+    from idtrack_reproducibility.experiments.sequence import summary as SU
+
+    _fold(monkeypatch)
+    rows = _lines()
+    monkeypatch.setattr(SU, "_read", lambda org, label, name: [dict(r) for r in rows])
+    for org in ("homo_sapiens", "an_organism_nothing_was_developed_on"):
+        for table in (SU.counts(org, "v", set(), "75"), SU.precision(org, "v", set(), "75"),
+                      SU.record_ends(org, "v", set(), "75")[0]):
+            assert {r["fold"] for r in table} == set(ST.HALVES)
+            pub, sealed = ST.split(table, columns=SU.of_idtrack)
+            held = {r["fold"] for r in table if FO.held_out(r["fold"], org)}
+            assert {r["fold"] for r in sealed} == held
+            for r in pub:
+                values = [v for k, v in r.items() if SU.of_idtrack(k)]
+                assert (all(v == "" for v in values) if r["fold"] in held else any(v != "" for v in values))
+                assert r["retired_primary" if "retired_primary" in r else "fold"] != ""
+            assert len(pub) == len(table)
+        pub, _ = ST.split(SU.counts(org, "v", set(), "75"), columns=SU.of_idtrack)
+        assert ({r["fold"] for r in pub if r["idtrack_inferred_exact"] != ""} ==
+                ({"open"} if FO.developed_on(org) else set()))
+        assert {r["fold"] for r in pub if r["record_none"] != ""} == set(ST.HALVES)
+
+
+def test_the_scores_write_three_halves_and_their_sealed_twins(monkeypatch, tmp_path):
+    import csv
+    _fold(monkeypatch, seen=("S12",))
+    monkeypatch.setattr(SC, "scores_dir", lambda org: str(tmp_path))
+    rows = [dict(r, release=int(r["release"]), idtrack_n=int(r["idtrack_n"]), place_rule_n=int(r["place_rule_n"]),
+                 walk_n=0, tier2_n=0, symbol_n=0, history_n=0, idtrack_tie=0) for r in _lines()]
+    SC.paired("homo_sapiens", rows, {"S11"}, 75)
+    SC.headlines("homo_sapiens", [], rows, {"S11"}, 75)
+
+    def read(name):
+        with open(tmp_path / name) as fh:
+            return list(csv.DictReader(fh, delimiter="\t"))
+    for name in ("paired", "headlines"):
+        pub, sealed = read(f"{name}.tsv"), read(f"{name}_sealed.tsv")
+        assert {r["fold"] for r in sealed} == {"sealed", "both", "sealed_strict"}
+        mine = [r for r in pub if name == "paired" or r["of_idtrack"] == "1"]
+        assert mine and {r["fold"] for r in mine} == {"open"}
+    paired = read("paired_sealed.tsv")
+    cell = [r for r in paired if r["fold"] == "sealed" and r["region"] == "primary" and r["change"] == "all"
+            and r["lines"] == "all" and r["other"] == "walk" and r["measure"] == "exact"][0]
+    assert (cell["n"], cell["units"], cell["left_out"]) == ("2", "2", "1")
+    head = [r for r in read("headlines.tsv") if r["of_idtrack"] == "0"]
+    assert {r["fold"] for r in head} == set(SC.ST.HALVES)
 
 
 def test_the_undetermined_lines_need_the_harness_run_of_the_version_scored(tmp_path):
