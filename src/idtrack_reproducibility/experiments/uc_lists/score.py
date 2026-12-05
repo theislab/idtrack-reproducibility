@@ -21,7 +21,8 @@ nothing: a gene put into the wrong row. `at_issue`: the rows `exact_target` does
 restore).
 
 Writes `derived/scores/<label>/`: `rows.tsv.gz` (per row: truth, every route's outcome, fold), `table.tsv` (per input,
-route: counts, shares with Wilson 95 % intervals, on all rows and on the rows at issue; `fold` the input's half),
+route: counts, shares with Wilson 95 % intervals, on all rows and on the rows at issue; `fold` the input's half and
+`seen` whether it is a unit of the sealed half seen before the freeze),
 `pooled.tsv` (per class of input, organism, half and route: shares pooled over inputs with a bootstrap over series),
 `paired.tsv` (IDTrack's routes against each other route on the same rows, per half: the difference of right shares
 with its bootstrap interval), `dating.tsv`, `agreement.tsv` (truth T1 against the committees' dated record T2),
@@ -162,7 +163,8 @@ def build(version):
             lo, hi = wilson(c["right"], c["n"])
             ilo, ihi = wilson(i["right"], i["n"])
             table.append(dict(input=d["input"], content=d["content"], series=d["series"], organism=d["organism"],
-                              fold=d["fold"], route=r, n=c["n"], right=c["right"], wrong=c["wrong"],
+                              fold=d["fold"], seen=int(d["content"] in FO.seen(EXPERIMENT)), route=r, n=c["n"],
+                              right=c["right"], wrong=c["wrong"],
                               several=c["several"] + c["several_with_truth"], several_with_truth=c["several_with_truth"],
                               none=c["none"], unjudged=c["unjudged"], harm=c["harm"],
                               right_share=round(c["right"] / c["n"], 6) if c["n"] else "", right_lo=lo, right_hi=hi,
