@@ -197,13 +197,13 @@ def into(sessions, s):
 
 
 def listed_up_to(organism, release, ids):
-    """The ids among `ids` that Ensembl's gene tables (the GTF of every release in the truth) list at `release` or
-    earlier. An organism with ids to look up and no gene table of those releases in the truth is an error: the
-    meaning cannot be read."""
+    """(the ids among `ids` that Ensembl's gene tables, the genes of the GTF of every release in the truth, list at
+    `release` or earlier; the releases whose GTF it read, none where `ids` is empty). An organism with ids to look up
+    and no gene table of those releases in the truth is an error: the meaning cannot be read."""
     from idtrack_reproducibility.harness import harness_lib as H
 
     if not ids:
-        return set()
+        return set(), []
     releases = [r for r in H.gtf_releases(organism) if r <= release]
     if not releases:
         raise SystemExit(f"{organism}: no gene table of a release up to {release} in the truth, so which of "
@@ -212,13 +212,19 @@ def listed_up_to(organism, release, ids):
     for r in releases:
         with gzip.open(os.path.join(H.truth_dir(organism), "gtf", f"genes_{r}.tsv.gz"), "rt") as fh:
             found.update(x for x in (line.split("\t", 1)[0] for line in fh) if x in ids)
-    return found
+    return found, releases
+
+
+def gtf_read(releases):
+    """The line of the GTFs a reading read: their first and last release and their number, or none."""
+    return f"releases {releases[0]} to {releases[-1]}, {len(releases)} files" if releases else "none"
 
 
 def readings(organism, target, record_release=FO.RECORD_RELEASE):
     """The two readings of which ids existed when the fold was drawn, over the ids of the target's history table that
     the history table of `record_release` does not name: (by the code, `fold.existed` on the record the fold is drawn
-    on, `fold.drawn_pairs`; by the genes of the GTFs of releases up to `record_release`)."""
+    on, `fold.drawn_pairs`; by the genes of the GTFs of releases up to `record_release`; the releases of the GTFs
+    read)."""
     from idtrack_reproducibility.harness import harness_lib as H
 
     drawn = FO.drawn_pairs(organism, record_release)
@@ -227,7 +233,8 @@ def readings(organism, target, record_release=FO.RECORD_RELEASE):
     named = {x for e in ev0 for x in (e[0], e[2]) if x}
     others = {x for e in ev for x in (e[0], e[2]) if x} - named
     by_code = FO.existed([(e[0], e[2], into(sessions, e[4])) for e in ev], drawn, record_release) & others
-    return by_code, listed_up_to(organism, record_release, others)
+    by_tables, read = listed_up_to(organism, record_release, others)
+    return by_code, by_tables, read
 
 
 def added(organism, target, record_release=FO.RECORD_RELEASE):
@@ -237,10 +244,10 @@ def added(organism, target, record_release=FO.RECORD_RELEASE):
     of earlier sessions that the record does not name; `gone` the record's events the target's table no longer holds.
 
     Which ids existed when the fold was drawn, by the two readings (`readings`): by the code (`existed_by_code`, the
-    ids themselves in `only_by_code`) and by Ensembl's gene tables (`existed_by_gene_tables`, `only_by_gene_tables`).
-    Beside them, what a plain redraw would move: the ids of the record whose lineage,
-    drawn on the target's table alone, has another unit than drawn on the record (`redrawn_unit`), or another half
-    (`redrawn_half`, `redrawn_open_to_sealed`)."""
+    ids themselves in `only_by_code`) and by Ensembl's gene tables (`existed_by_gene_tables`, `only_by_gene_tables`,
+    the releases of the GTFs read in `gtf_read`). Beside them, what a plain redraw would move: the ids of the record
+    whose lineage, drawn on the target's table alone, has another unit than drawn on the record (`redrawn_unit`), or
+    another half (`redrawn_half`, `redrawn_open_to_sealed`)."""
     from idtrack_reproducibility.harness import harness_lib as H
 
     _, ev0, _ = H.core_tables(organism, record_release)
@@ -249,7 +256,7 @@ def added(organism, target, record_release=FO.RECORD_RELEASE):
     named = {x for e in ev0 for x in (e[0], e[2]) if x}
     new = now - then
     early = [e for e in new if into(s1, e[4]) <= record_release]
-    by_code, by_tables = readings(organism, target, record_release)
+    by_code, by_tables, read = readings(organism, target, record_release)
     drawn = FO.lineage_units([], [(e[0], e[2]) for e in ev0])
     pairs = [(e[0], e[2]) for e in ev1]
     redrawn = FO.lineage_units([p + (into(s1, e[4]),) for p, e in zip(pairs, ev1)], pairs)
@@ -259,7 +266,8 @@ def added(organism, target, record_release=FO.RECORD_RELEASE):
                 ids_not_named=len({x for e in early for x in (e[0], e[2]) if x} - named), gone=len(then - now),
                 existed_by_code=len(by_code), existed_by_gene_tables=len(by_tables),
                 only_by_code=sorted(by_code - by_tables), only_by_gene_tables=sorted(by_tables - by_code),
-                redrawn_unit=r["unit_moved"], redrawn_half=r["half_moved"], redrawn_open_to_sealed=r["open_to_sealed"])
+                gtf_read=read, redrawn_unit=r["unit_moved"], redrawn_half=r["half_moved"],
+                redrawn_open_to_sealed=r["open_to_sealed"])
 
 
 def surplus(a):
@@ -306,7 +314,8 @@ def check(organisms, stored, target, out=print):
                      f"{a['ids_not_named']} ids release {FO.RECORD_RELEASE}'s does not; it no longer holds "
                      f"{a['gone']} of release {FO.RECORD_RELEASE}'s. Of its ids that release {FO.RECORD_RELEASE}'s "
                      f"history table does not name, {a['existed_by_code']} existed at {FO.RECORD_RELEASE} by the "
-                     f"code's reading and {a['existed_by_gene_tables']} by Ensembl's gene tables ({surplus(a)}). "
+                     f"code's reading and {a['existed_by_gene_tables']} by Ensembl's gene tables ({surplus(a)}; "
+                     f"the GTFs read: {gtf_read(a['gtf_read'])}). "
                      f"Drawn again on release {target}'s table alone, "
                      f"{a['redrawn_unit']} ids of release {FO.RECORD_RELEASE}'s record would change unit and "
                      f"{a['redrawn_half']} half ({a['redrawn_open_to_sealed']} from open to sealed)")
@@ -328,24 +337,25 @@ def cmd_lineages(organisms=None, stored=None, out=print):
 
 
 GATE = ["organism", "target", "record_ids", "unit_moved", "half_moved", "existed_by_code", "existed_by_gene_tables",
-        "only_by_code", "only_by_gene_tables"]
+        "only_by_code", "only_by_gene_tables", "gtf_first", "gtf_last"]
 
 
 def gate(organism, target, out=print):
     """The step's check of one organism: the record's ids against their units at `target`, and the two readings.
     Returns (the row of `GATE`, whether it holds)."""
     c = drawn_against_target(organism, target)
-    by_code, by_tables = readings(organism, target)
+    by_code, by_tables, read = readings(organism, target)
     a = dict(only_by_code=sorted(by_code - by_tables), only_by_gene_tables=sorted(by_tables - by_code))
     row = dict(organism=organism, target=target, record_ids=c["ids"], unit_moved=c["unit_moved"],
                half_moved=c["half_moved"], existed_by_code=len(by_code), existed_by_gene_tables=len(by_tables),
-               only_by_code=",".join(a["only_by_code"]), only_by_gene_tables=",".join(a["only_by_gene_tables"]))
+               only_by_code=",".join(a["only_by_code"]), only_by_gene_tables=",".join(a["only_by_gene_tables"]),
+               gtf_first=read[0] if read else "-", gtf_last=read[-1] if read else "-")
     holds = not (c["unit_moved"] or c["half_moved"] or a["only_by_code"] or a["only_by_gene_tables"])
     out(f"# {organism}: {c['ids']} ids of release {FO.RECORD_RELEASE}'s record, {c['unit_moved']} moved unit and "
         f"{c['half_moved']} half at {target} (first: {c['first_moved'] or '-'}); of the ids of release {target}'s "
         f"history table that release {FO.RECORD_RELEASE}'s does not name, {len(by_code)} existed at "
-        f"{FO.RECORD_RELEASE} by the code's reading and {len(by_tables)} by Ensembl's gene tables ({surplus(a)}): "
-        f"{'holds' if holds else 'FAILS'}")
+        f"{FO.RECORD_RELEASE} by the code's reading and {len(by_tables)} by Ensembl's gene tables ({surplus(a)}; the "
+        f"GTFs read: {gtf_read(read)}): {'holds' if holds else 'FAILS'}")
     return row, holds
 
 
