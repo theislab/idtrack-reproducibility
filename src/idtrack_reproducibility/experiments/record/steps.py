@@ -2,6 +2,7 @@
 `experiments/spine.py`). Memory: the measured peak plus a quarter; time: twice the measured time, at least half an
 hour (`measured` names the pilot's runs, 2026-11-30). The step `tables` runs the four table steps of the
 experiment in one process (`all.py`), which reads the organism's gene sets and history once."""
+from idtrack_reproducibility.experiments import stricter as ST
 from idtrack_reproducibility.experiments.spine import Step
 
 ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis")
@@ -14,6 +15,8 @@ TABLES = ("fates_summary.tsv", "fates_ids.tsv.gz", "fates_symbols.tsv.gz", "reti
           "shared_names_per_release.tsv", "name_class_check.tsv", "churn_genes.tsv.gz", "churn_strata.tsv")
 FACTS = ("cohorts", "events", "census", "churn", "studied_changed", "agree", "joins_safety", "joins_named",
          "joins_alone", "joins_curve", "joins_margin", "joins_table")
+FACTS_SEALED = ("agree", "joins_safety", "joins_named", "joins_curve", "joins_margin", "joins_table")
+"""The statements of IDTrack's answers read per half: each with its sealed twin (`facts.write_part`)."""
 
 STEPS = [
     Step("fetch", ".fetch", "NCBI's gene2pubmed, once, into the store with its index row",
@@ -32,16 +35,18 @@ STEPS = [
          reads=("truth/{organism}/gtf",),
          measured="human in three shards of 59 to 65 minutes and 2.38 GB at most (the pilot, 2026-11-30); mouse "
                   "three of 66 to 68 minutes, 1.86 GB; pig 47 minutes, 0.73 GB; rhesus 58 minutes, 0.67 GB"),
-    Step("agree", ".agree", "Ensembl's record read from the tables against IDTrack's answers, open half",
+    Step("agree", ".agree", "Ensembl's record read from the tables against IDTrack's answers, per half",
          args=("--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
          writes=("{organism}/agree_{label}_lines.tsv.gz", "{organism}/agree_{label}_summary.tsv",
-                 "{organism}/agree_{label}_disagreements.tsv.gz"),
-         after=("answers",), package=True, memory_gb=10, hours=0.5, reads=TRUTH,
+                 "{organism}/agree_{label}_disagreements.tsv.gz", "{organism}/agree_{label}_summary_sealed.tsv",
+                 "{organism}/agree_{label}_strict_sealed.tsv"),
+         after=("answers",) + ST.AFTER, package=True, memory_gb=10, hours=0.5, reads=TRUTH,
          measured="human 7:22 minutes with the census and churn (the pilot, 2026-11-30); the History it reads is "
                   "the peak of `tables`"),
-    Step("facts", ".facts", "the statements read back from the tables of record and joins, IDTrack on the open half",
+    Step("facts", ".facts", "the statements read back from the tables of record and joins, IDTrack's per half",
          args=("--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
-         writes=tuple("{organism}/facts_{label}_" + f + ".tsv" for f in FACTS),
+         writes=tuple("{organism}/facts_{label}_" + f + ".tsv" for f in FACTS) + tuple(
+             "{organism}/facts_{label}_" + f + "_sealed.tsv" for f in FACTS_SEALED),
          after=("tables", "agree", "joins:pairs"), package=True, memory_gb=2, hours=0.5,
          measured="the pilot, 2026-11-30: 1:05 minutes for the five organisms, 0.42 GB at most"),
 ]
@@ -57,7 +62,10 @@ PUBLISH = ["{organism}/facts_{label}_cohorts.tsv", "{organism}/facts_{label}_joi
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
     "{organism}/agree_{label}_lines.tsv.gz": "every line of Ensembl's record against IDTrack's answer",
-}
+    "{organism}/agree_{label}_summary_sealed.tsv": "IDTrack's agreement with the record on the halves held out",
+    "{organism}/agree_{label}_strict_sealed.tsv": "the sealed lineages left out of the stricter row",
+} | {"{organism}/facts_{label}_" + f + "_sealed.tsv": "the statements of IDTrack's answers on the halves held out"
+     for f in FACTS_SEALED}
 
 ENVIRONMENTS = {}
 

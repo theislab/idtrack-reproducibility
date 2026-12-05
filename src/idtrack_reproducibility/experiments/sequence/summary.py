@@ -2,43 +2,87 @@
 organism's scores of IDTrack's version `<label>` (`score.py`), every rate with its 95 % interval from a bootstrap over
 lineages; per identifier first, per link beside it.
 
+**Halves.** Every table that holds an answer of IDTrack is written per half (`fold`: `open`, `sealed`, `both` by
+`fold.halves`, and `sealed_strict`, the stricter row, `stricter.halves`), every column of a row on the lines of its
+half, each row with its judged lineages and the half's units left out as seen (`left_out`) and out of the stricter
+row (`strict_left_out`). Such a table is written twice (`stricter.split`): the published file holds every row, with
+IDTrack's columns (`of_idtrack`) only where the half is not held out (`fold.held_out`), and its sealed twin
+(`<name>_sealed.tsv`) the rows of the halves held out, whole. The scope `last_step` is the step into the target: the
+ids whose last release is the release just before it.
+
 - `item4_a_calibration.tsv`: Ensembl's recorded links against its mapping score. Per identifier: the old gene's
   successors at the session that retires it, binned by the highest score among them (tenths), whether they include
   the gene its sequence names (`include_exact`) and whether every one is that gene or holds part of it
   (`every_right`); per link: exact and right. Within an assembly, across a change, and per pair of assemblies.
 - `item4_b_tiers.tsv`: the retired ids by the tier of Ensembl's record that reaches the target (gene-level walk; the
   transcript- and translation-level record; none), and what the second tier adds: the ids it alone gives a successor,
-  and how often that successor is right by sequence.
-- `item4_c_record_ends.tsv`: the ids with no recorded successor in either tier: the share with exactly one gene by
-  sequence, with no gene, abstained; what IDTrack's inferred link names there (open fold: the gene, another gene,
-  nothing) and what the rule on gene models (place) names (both folds, and on the open fold's lines), with the
-  answers where the sequence has no gene (harm).
+  and how often that successor is right by sequence (`scopes`).
+- `item4_c_record_ends.tsv` (and its twin): the ids with no recorded successor in either tier: the share with exactly
+  one gene by sequence, with no gene, abstained; what IDTrack's best answer names there (the gene, another gene,
+  nothing) and what the rule on gene models (place) names, with the answers where the sequence has no gene (harm).
 - `item4_c_biotypes.tsv`: those ids with one gene by sequence, the old biotype against the new.
 - `item4_controls.tsv`: the instrument's error per organism, every pair of control releases and both kinds pooled.
 - `item4_check_single_high.tsv`: a single recorded successor at a score of 0.99 or more across a change of
-  assembly, judged by sequence (`single_high`).
-- `item4_c_chain.tsv`: item (c) where place is independent of the instrument: across a change of assembly that a
-  chain file joins to the target release (`record_ends_chain`).
+  assembly, judged by sequence (`single_high`), per half.
+- `item4_c_chain.tsv` (and its twin): item (c) where place is independent of the instrument: across a change of
+  assembly that a chain file joins to the target release (`record_ends_chain`).
 - `item4_check_single_high_parts.tsv`: those ids taken apart: what the sequence says of the old gene, the verdict,
   the pair of assemblies, biotypes, where the successor lies, names, the place instrument (`single_high_parts`).
-- `item4_counts.tsv`: one line per organism: the retired ids by the tier of the record, those where it ends with one
-  gene by sequence, and those IDTrack reads to that gene by an inferred link (`counts`).
-- `item4_c_precision.tsv`: where the record ends, IDTrack's inferred answers and the rule on gene models' answers as
-  precision, and their silence where the sequence finds no gene (`precision`).
-- `item4_c_kinds.tsv`: the ids where the record ends with one gene by sequence, split by what the old model was
-  (`kind_of`), with what IDTrack and the rule on gene models answer in each part (`record_end_kinds`).
-- `item4_cases.tsv`: two named cases, by the rule of `cases` (human; needs `--pubmed`).
+- `item4_counts.tsv` (and its twin): per organism, half and scope: the retired ids by the tier of the record, those
+  where it ends with one gene by sequence, and those IDTrack reads to that gene by an inferred link (`counts`).
+- `item4_c_precision.tsv` (and its twin): where the record ends, IDTrack's inferred answers and the rule on gene
+  models' answers as precision, and their silence where the sequence finds no gene (`precision`).
+- `item4_c_kinds.tsv` (and its twin): the ids where the record ends with one gene by sequence, split by what the old
+  model was (`kind_of`), with what IDTrack and the rule on gene models answer in each part (`record_end_kinds`).
+- `item4_cases.tsv`: two named cases, by the rule of `cases` (human; needs `--pubmed`), of the open half by rule.
+- `item4_strict_sealed.tsv`: the sealed lineages left out of the stricter row, with the truths that judge one of their
+  gene ids on the open half (`score.strict_out`).
 All on the primary assembly; the other regions are in each organism's scores.
 """
 import collections
 import csv
 import os
 
+from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import stricter as ST
 from idtrack_reproducibility.experiments.sequence import pipeline as P
 from idtrack_reproducibility.experiments.sequence import score as SC
 from idtrack_reproducibility.experiments.sequence.instrument import NAMED
 
 CHANGES = ("within", "across", "all")
+UNIT = (lambda r: r["lineage"])
+
+
+def last_release(org):
+    """The release just before the target among the releases of the organism's gene tables (`stricter.release_before`),
+    as the tables write it."""
+    from idtrack_reproducibility.harness import harness_lib as H
+
+    return str(ST.release_before(H.gtf_releases(org), P.TARGET))
+
+
+def scopes(rows, last):
+    """[(scope, its rows)]: `CHANGES`, and `last_step`: the ids whose last release is `last`, the release just before
+    the target."""
+    return [(c, [r for r in rows if c == "all" or r["change"] == c]) for c in CHANGES] + [
+        (ST.LAST_STEP, [r for r in rows if r["release"] == last])]
+
+
+def strict_out(org, label):
+    """The units left out of the stricter row (`score.strict_out`, `strict_sealed.tsv`), and its rows."""
+    rows = _read(org, label, "strict_sealed.tsv")
+    return {r["unit"] for r in rows}, rows
+
+
+def halves(rows, strict):
+    """`stricter.halves` of the lines, over lineages."""
+    return ST.halves(rows, "sequence", UNIT, strict)
+
+
+def of_idtrack(column):
+    """Whether a column of a summary holds an answer of IDTrack (IDTrack's rates, a paired difference with it, the
+    lines where its answer differs from another route's)."""
+    return column.startswith(("idtrack", "paired_", "differ"))
 
 
 def _read(org, label, name):
@@ -54,13 +98,18 @@ def _rate(rows, hit):
     return dict(k=k, n=n, rate=r, lower=lo, upper=hi, lineages=len({x["lineage"] for x in rows}))
 
 
-def _write(path, rows):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    cols = []
+def _columns(rows, first=()):
+    cols = list(first)
     for r in rows:
         for k in r:
             if k not in cols:
                 cols.append(k)
+    return cols
+
+
+def _write(path, rows, cols=None):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    cols = cols or _columns(rows)
     with open(path, "w") as fo:
         fo.write("\t".join(cols) + "\n")
         for r in rows:
@@ -103,11 +152,10 @@ def calibration(org, label):
     return out
 
 
-def tiers(org, label):
+def tiers(org, label, last=None):
     rows = [r for r in _read(org, label, "answers.tsv") if r["region"] == "primary"]
     out = []
-    for change in CHANGES:
-        rr = [r for r in rows if change == "all" or r["change"] == change]
+    for change, rr in scopes(rows, last):
         if not rr:
             continue
         c = collections.Counter(r["record"] for r in rr)
@@ -129,36 +177,45 @@ def tiers(org, label):
     return out
 
 
-def record_ends(org, label):
+def _cell(key, rows, hit):
+    """A rate's columns: the share (`<key>`), its interval, its lines (`_of`) and its judged lineages (`_units`)."""
+    x = _rate(rows, hit)
+    return {key: x["rate"], f"{key}_lower": x["lower"], f"{key}_upper": x["upper"], f"{key}_of": x["n"],
+            f"{key}_units": x["lineages"]}
+
+
+def record_ends(org, label, strict=frozenset(), last=None):
+    """The ids with no recorded successor in either tier (`item4_c_record_ends.tsv`), per scope (`scopes`) and half
+    (`stricter.HALVES`), every column on the lines of its half: the share whose sequence names one gene, no gene, or
+    abstains; on the ids with one gene, what IDTrack's best answer is and what the rule on gene models (place)
+    names; where the sequence finds no gene, how often each answers. Each row with the half's units left out as seen
+    and out of the stricter row. The old biotype against the new (`item4_c_biotypes.tsv`), every line."""
     rows = [r for r in _read(org, label, "answers.tsv") if r["region"] == "primary" and r["record"] == "none"]
     out, bt = [], []
-    for change in CHANGES:
-        rr = [r for r in rows if change == "all" or r["change"] == change]
-        if not rr:
-            continue
-        one = [r for r in rr if r["seq_class"] in ("one", "dominant")]
-        op = [r for r in one if r["fold"] == "open"]
-        gone = [r for r in rr if r["seq_class"] == "none"]
-        res = dict(organism=org, scope=change, ids=len(rr))
-        for key, sub, hit in (
-                ("one_gene", rr, lambda r: r["seq_class"] in ("one", "dominant")),
-                ("no_gene", rr, lambda r: r["seq_class"] == "none"),
-                ("abstains", rr, lambda r: r["seq_class"] in ("unaligned", "no_sequence")),
-                ("idtrack_reaches", op, lambda r: r.get("idtrack_verdict") == "same"),
-                ("idtrack_other_gene", op, lambda r: r.get("idtrack_verdict") in ("touch", "elsewhere", "no_gene")),
-                ("idtrack_nothing", op, lambda r: r.get("idtrack_route") in ("none", "", None)),
-                ("idtrack_part", op, lambda r: r.get("idtrack_verdict") == "part"),
-                ("idtrack_copy", op, lambda r: r.get("idtrack_verdict") == "copy"),
-                ("place_reaches", one, lambda r: r["place_rule_verdict"] == "same" and r["place_rule_n"] == "1"),
-                ("place_other_gene", one, lambda r: r["place_rule_verdict"] in ("touch", "elsewhere", "no_gene")),
-                ("place_reaches_open", op, lambda r: r["place_rule_verdict"] == "same" and r["place_rule_n"] == "1"),
-                ("place_other_gene_open", op, lambda r: r["place_rule_verdict"] in ("touch", "elsewhere", "no_gene")),
-                ("idtrack_answers_gone", [r for r in gone if r["fold"] == "open"],
-                 lambda r: r.get("idtrack_route") not in ("none", "", None)),
-                ("place_answers_gone", gone, lambda r: int(r["place_rule_n"] or 0) > 0)):
-            x = _rate(sub, hit)
-            res.update({key: x["rate"], f"{key}_lower": x["lower"], f"{key}_upper": x["upper"], f"{key}_of": x["n"]})
-        out.append(res)
+    for half, rows_h, gone, sleft in halves(rows, strict):
+        for change, rr in scopes(rows_h, last):
+            if not rr:
+                continue
+            one = [r for r in rr if r["seq_class"] in ("one", "dominant")]
+            no = [r for r in rr if r["seq_class"] == "none"]
+            res = dict(organism=org, scope=change, fold=half, ids=len(rr), units=FO.judged_units(rr, UNIT),
+                       left_out=gone, strict_left_out=sleft)
+            for key, sub, hit in (
+                    ("one_gene", rr, lambda r: r["seq_class"] in ("one", "dominant")),
+                    ("no_gene", rr, lambda r: r["seq_class"] == "none"),
+                    ("abstains", rr, lambda r: r["seq_class"] in ("unaligned", "no_sequence")),
+                    ("idtrack_reaches", one, lambda r: r.get("idtrack_verdict") == "same"),
+                    ("idtrack_other_gene", one,
+                     lambda r: r.get("idtrack_verdict") in ("touch", "elsewhere", "no_gene")),
+                    ("idtrack_nothing", one, lambda r: r.get("idtrack_route") in ("none", "", None)),
+                    ("idtrack_part", one, lambda r: r.get("idtrack_verdict") == "part"),
+                    ("idtrack_copy", one, lambda r: r.get("idtrack_verdict") == "copy"),
+                    ("place_reaches", one, lambda r: r["place_rule_verdict"] == "same" and r["place_rule_n"] == "1"),
+                    ("place_other_gene", one, lambda r: r["place_rule_verdict"] in ("touch", "elsewhere", "no_gene")),
+                    ("idtrack_answers_gone", no, lambda r: r.get("idtrack_route") not in ("none", "", None)),
+                    ("place_answers_gone", no, lambda r: int(r["place_rule_n"] or 0) > 0)):
+                res.update(_cell(key, sub, hit))
+            out.append(res)
     one = [r for r in rows if r["seq_class"] in ("one", "dominant")]
     for (old, new), n in sorted(collections.Counter((r["gene_biotype"], r["seq_named_biotype"]) for r in one).items(),
                                 key=lambda kv: -kv[1]):
@@ -181,12 +238,12 @@ def single_high(org, label):
     """The check of a single recorded successor at a high score (`item4_check_single_high.tsv`): the retired ids whose
     session crosses a change of assembly, with exactly one recorded successor there, scored 0.99 or more by Ensembl,
     on the primary assembly; whether that successor is the gene the old gene's sequence names (`exact`) or that gene
-    or one holding part of its sequence (`right`), of those the sequence judges (its abstentions apart); both halves
-    of the fold (no answer of IDTrack is involved) and the open half, every biotype and protein-coding genes alone.
-    The same share on the denominator of `item4_a_calibration.tsv` (`named_exact`: the ids whose sequence names one
-    gene), and beside it every id across a change whose sequence names one gene, at any score, by the number of its
-    recorded successors (`across_*`: one successor and whether it is that gene; several, whether they include it,
-    and how many links they hold)."""
+    or one holding part of its sequence (`right`), of those the sequence judges (its abstentions apart); on every half
+    of the fold (`fold.halves`; no answer of IDTrack is involved, so every row is published), every biotype and
+    protein-coding genes alone. The same share on the denominator of `item4_a_calibration.tsv` (`named_exact`: the ids
+    whose sequence names one gene), and beside it every id across a change whose sequence names one gene, at any
+    score, by the number of its recorded successors (`across_*`: one successor and whether it is that gene; several,
+    whether they include it, and how many links they hold)."""
     every = [r for r in _read(org, label, "links.tsv") if r["change"] == "across" and r["x_region"] == "primary"]
     links = [r for r in every if r["successors"] == "1" and r["score"] not in ("", None) and float(r["score"]) >= 0.99]
     # beside it, every id across a change whose sequence names one gene, by the number of its recorded successors
@@ -194,12 +251,12 @@ def single_high(org, label):
     for r in every:
         if r["x_class"] in NAMED:
             by_x[(r["x"], r["L"], r["T"])].append(r)
+    groups = dict((h, xx) for h, xx, _ in FO.halves(list(by_x.values()), "sequence", lambda v: v[0]["lineage"]))
     out = []
-    for fold in ("both", "open"):
+    for fold, lk, gone in FO.halves(links, "sequence", UNIT):
         for grp in ("all", "protein_coding"):
-            rr = [r for r in links if (fold == "both" or r["fold"] == fold) and (grp == "all" or r["group"] == grp)]
-            xs = [v for v in by_x.values() if (fold == "both" or v[0]["fold"] == fold)
-                  and (grp == "all" or v[0]["group"] == grp)]
+            rr = [r for r in lk if grp == "all" or r["group"] == grp]
+            xs = [v for v in groups[fold] if grp == "all" or v[0]["group"] == grp]
             several = [v for v in xs if len(v) > 1]
             one = [v for v in xs if len(v) == 1]
             context = dict(across_named_ids=len(xs), across_one_successor=len(one),
@@ -214,8 +271,8 @@ def single_high(org, label):
             out.append(dict(organism=org, fold=fold, biotype_group=grp, ids=len(rr), abstained=len(rr) - len(judged),
                             judged=ex["n"], exact=ex["k"], exact_share=ex["rate"], exact_lower=ex["lower"],
                             exact_upper=ex["upper"], right=ri["k"], right_share=ri["rate"], right_lower=ri["lower"],
-                            right_upper=ri["upper"], lineages=ex["lineages"], named=nm["n"], named_exact=nm["k"],
-                            named_exact_share=nm["rate"], named_exact_lower=nm["lower"],
+                            right_upper=ri["upper"], lineages=ex["lineages"], left_out=gone, named=nm["n"],
+                            named_exact=nm["k"], named_exact_share=nm["rate"], named_exact_lower=nm["lower"],
                             named_exact_upper=nm["upper"], **context))
     return out
 
@@ -373,11 +430,11 @@ def _outcome_columns(rows, route, key):
     return out
 
 
-def record_end_kinds(org, label):
+def record_end_kinds(org, label, strict=frozenset(), last=None):
     """The ids where the record ends and the sequence names one gene, split by what the old model was (`kind_of`;
-    `item4_c_kinds.tsv`): per scope and kind, the ids (both halves) and their share of the class, the old gene's
-    biotype group and the gene's biotype, what IDTrack answers there (open half) and what the rule on gene models
-    answers (both halves), by the outcomes of `score.outcome`."""
+    `item4_c_kinds.tsv`): per scope (`scopes`), kind and half (`stricter.HALVES`), on the lines of the half: the ids
+    and their share of the class, the old gene's biotype group and the gene's biotype, what IDTrack answers there and
+    what the rule on gene models answers, by the outcomes of `score.outcome`."""
     th = P.thresholds()[0]
     rows = [_ints(r) for r in _read(org, label, "answers.tsv")
             if r["region"] == "primary" and r["record"] == "none" and r["seq_class"] in NAMED
@@ -389,32 +446,33 @@ def record_end_kinds(org, label):
         held = _hits(seq.get((r["gene_id"], r["release"], str(P.TARGET)), {}).get("hits")).get(g, 0)
         r["kind"] = kind_of(g, set((r["identical"] or "").split(";")), held, gb.get(g, 0), th["gene"]["min_share"])
     out = []
-    for change in CHANGES:
-        rr = [r for r in rows if change == "all" or r["change"] == change]
-        if not rr:
-            continue
-        for kind in KINDS:
-            x = _rate(rr, lambda r, kind=kind: r["kind"] == kind)
-            kk = [r for r in rr if r["kind"] == kind]
-            res = dict(organism=org, scope=change, kind=kind, ids=x["k"], of=x["n"], share=x["rate"],
-                       share_lower=x["lower"], share_upper=x["upper"], lineages=len({r["lineage"] for r in kk}),
-                       old_protein_coding=sum(r["group"] == "protein_coding" for r in kk),
-                       gene_protein_coding=sum(r["seq_named_biotype"] == "protein_coding" for r in kk),
-                       ids_open=sum(r["fold"] == "open" for r in kk))
-            res.update(_outcome_columns([r for r in kk if r["fold"] == "open"], "idtrack", "idtrack"))
-            res.update(_outcome_columns(kk, "place_rule", "place"))
-            out.append(res)
+    for half, rows_h, gone, sleft in halves(rows, strict):
+        for change, rr in scopes(rows_h, last):
+            if not rr:
+                continue
+            for kind in KINDS:
+                x = _rate(rr, lambda r, kind=kind: r["kind"] == kind)
+                kk = [r for r in rr if r["kind"] == kind]
+                res = dict(organism=org, scope=change, kind=kind, fold=half, ids=x["k"], of=x["n"], share=x["rate"],
+                           share_lower=x["lower"], share_upper=x["upper"], lineages=FO.judged_units(kk, UNIT),
+                           left_out=gone, strict_left_out=sleft,
+                           old_protein_coding=sum(r["group"] == "protein_coding" for r in kk),
+                           gene_protein_coding=sum(r["seq_named_biotype"] == "protein_coding" for r in kk))
+                res.update(_outcome_columns(kk, "idtrack", "idtrack"))
+                res.update(_outcome_columns(kk, "place_rule", "place"))
+                out.append(res)
     return out
 
 
-def precision(org, label):
-    """Trust said as precision, where the record ends in both tiers (`item4_c_precision.tsv`; primary assembly, the
-    open half for IDTrack). On the ids whose sequence names exactly one gene of the target release: of IDTrack's answers
-    by an inferred link, the share that is exactly that gene (`exact`), that gene among others (`includes`), a gene
-    holding part of its sequence (`part`), a gene holding an equal copy of a multi-copy gene (`copy`), another gene
-    (`other_gene`); the same of the rule on gene models' answers (both halves and the open half). On the ids whose
-    sequence finds no gene at the target release: the share for which IDTrack gives no answer (`idtrack_silent`), and
-    the rule on gene models (`place_silent`, both halves and open)."""
+def precision(org, label, strict=frozenset(), last=None):
+    """Trust said as precision, where the record ends in both tiers (`item4_c_precision.tsv`; primary assembly), per
+    scope (`scopes`) and half (`stricter.HALVES`), on the lines of the half. On the ids whose sequence names exactly
+    one gene of the target release: of IDTrack's answers by an inferred link, the share that is exactly that gene
+    (`exact`), that gene among others (`includes`), a gene holding part of its sequence (`part`), a gene holding an
+    equal copy of a multi-copy gene (`copy`), another gene (`other_gene`); the same of the rule on gene models'
+    answers. On the ids whose sequence finds no gene at the target release: the share for which IDTrack gives no
+    answer (`idtrack_silent`), and the rule on gene models (`place_silent`). Each population with its judged lineages
+    (`_units`)."""
     rows = [_ints(r) for r in _read(org, label, "answers.tsv") if r["region"] == "primary" and r["record"] == "none"]
 
     def kind(r, route):
@@ -424,62 +482,60 @@ def precision(org, label):
         return {"part": "part", "copy": "copy"}.get(v, "other_gene")
 
     out = []
-    for change in CHANGES:
-        rr = [r for r in rows if change == "all" or r["change"] == change]
-        if not rr:
-            continue
-        one = [r for r in rr if r["seq_class"] in NAMED and r["seq_named"] and ";" not in r["seq_named"]]
-        op = [r for r in one if r["fold"] == "open"]
-        inf = [r for r in op if r["idtrack_n"] and r["idtrack_route"] == "inferred"]
-        res = dict(organism=org, scope=change, one_gene_open=len(op),
-                   idtrack_answers_inferred=len(inf),
-                   idtrack_answers_recorded=sum(1 for r in op if r["idtrack_n"] and r["idtrack_route"] == "recorded"),
-                   idtrack_silent_one_gene=sum(1 for r in op if not r["idtrack_n"]))
-        for k in ("exact", "includes", "part", "copy", "other_gene"):
-            x = _rate(inf, lambda r, k=k: kind(r, "idtrack") == k)
-            res.update({f"idtrack_{k}": x["k"], f"idtrack_{k}_share": x["rate"], f"idtrack_{k}_lower": x["lower"],
-                        f"idtrack_{k}_upper": x["upper"]})
-        for fold, sub in (("both", one), ("open", op)):
-            ans = [r for r in sub if r["place_rule_n"]]
-            res[f"place_answers_{fold}"] = len(ans)
-            for k in ("exact", "includes", "part", "copy", "other_gene"):
-                x = _rate(ans, lambda r, k=k: kind(r, "place_rule") == k)
-                res.update({f"place_{k}_{fold}": x["k"], f"place_{k}_{fold}_share": x["rate"],
-                            f"place_{k}_{fold}_lower": x["lower"], f"place_{k}_{fold}_upper": x["upper"]})
-        gone = [r for r in rr if r["seq_class"] == "none"]
-        go = [r for r in gone if r["fold"] == "open"]
-        for key, sub, route in (("idtrack_silent", go, "idtrack"), ("place_silent_both", gone, "place_rule"),
-                                ("place_silent_open", go, "place_rule")):
-            x = _rate(sub, lambda r, route=route: not r[f"{route}_n"])
-            res.update({key: x["k"], f"{key}_of": x["n"], f"{key}_share": x["rate"], f"{key}_lower": x["lower"],
-                        f"{key}_upper": x["upper"]})
-        out.append(res)
+    for half, rows_h, gone, sleft in halves(rows, strict):
+        for change, rr in scopes(rows_h, last):
+            if not rr:
+                continue
+            one = [r for r in rr if r["seq_class"] in NAMED and r["seq_named"] and ";" not in r["seq_named"]]
+            inf = [r for r in one if r["idtrack_n"] and r["idtrack_route"] == "inferred"]
+            ans = [r for r in one if r["place_rule_n"]]
+            res = dict(organism=org, scope=change, fold=half, left_out=gone, strict_left_out=sleft,
+                       one_gene=len(one), one_gene_units=FO.judged_units(one, UNIT),
+                       idtrack_answers_inferred=len(inf), idtrack_answers_inferred_units=FO.judged_units(inf, UNIT),
+                       idtrack_answers_recorded=sum(1 for r in one
+                                                    if r["idtrack_n"] and r["idtrack_route"] == "recorded"),
+                       idtrack_silent_one_gene=sum(1 for r in one if not r["idtrack_n"]),
+                       place_answers=len(ans), place_answers_units=FO.judged_units(ans, UNIT))
+            for route, key, sub in (("idtrack", "idtrack", inf), ("place_rule", "place", ans)):
+                for k in ("exact", "includes", "part", "copy", "other_gene"):
+                    x = _rate(sub, lambda r, k=k, route=route: kind(r, route) == k)
+                    res.update({f"{key}_{k}": x["k"], f"{key}_{k}_share": x["rate"], f"{key}_{k}_lower": x["lower"],
+                                f"{key}_{k}_upper": x["upper"]})
+            gone_rows = [r for r in rr if r["seq_class"] == "none"]
+            for key, route in (("idtrack_silent", "idtrack"), ("place_silent", "place_rule")):
+                x = _rate(gone_rows, lambda r, route=route: not r[f"{route}_n"])
+                res.update({key: x["k"], f"{key}_of": x["n"], f"{key}_units": x["lineages"], f"{key}_share": x["rate"],
+                            f"{key}_lower": x["lower"], f"{key}_upper": x["upper"]})
+            out.append(res)
     return out
 
 
-def counts(org, label):
-    """One line per organism (`item4_counts.tsv`): the retired gene ids over every region and on the primary
-    assembly, and on the primary assembly: those for which Ensembl's gene-level record names a successor at the target
-    (`record_gene`), those for which only the transcript- and translation-level record does
-    (`record_second_tier_only`), those with no recorded successor in either tier (`record_none`) and of these the ids
-    whose sequence names exactly one gene of the target (`record_none_one_gene`); both halves, then the open half with
-    the ids IDTrack reads to exactly that gene by an inferred link (`idtrack_inferred_exact_open`) or to it among others
-    (`idtrack_inferred_includes_open`)."""
+def counts(org, label, strict=frozenset(), last=None):
+    """The retired ids counted per half (`stricter.HALVES`) and scope (`all`; `last_step`: the ids whose last release
+    is the release just before the target) (`item4_counts.tsv`): over every region and on the primary assembly, and on
+    the primary assembly: those for which Ensembl's gene-level record names a successor at the target (`record_gene`),
+    those for which only the transcript- and translation-level record does (`record_second_tier_only`), those with no
+    recorded successor in either tier (`record_none`) and of these the ids whose sequence names exactly one gene of
+    the target (`record_none_one_gene`); with the ids IDTrack reads to exactly that gene by an inferred link
+    (`idtrack_inferred_exact`) or to it among others (`idtrack_inferred_includes`). The record's columns are
+    published for every half and organism; IDTrack's columns of a half held out lie in the sealed twin."""
     every = _read(org, label, "answers.tsv")
-    rows = [r for r in every if r["region"] == "primary"]
-    out = dict(organism=org, retired_every_region=len(every), retired_primary=len(rows))
-    for fold, sub in (("", rows), ("_open", [r for r in rows if r["fold"] == "open"])):
-        c = collections.Counter(r["record"] for r in sub)
-        one = [r for r in sub if r["record"] == "none" and r["seq_class"] in NAMED and r["seq_named"]
-               and ";" not in r["seq_named"]]
-        out.update({f"retired_primary{fold}": len(sub), f"record_gene{fold}": c["gene"],
-                    f"record_second_tier_only{fold}": c["transcript_or_translation"], f"record_none{fold}": c["none"],
-                    f"record_none_one_gene{fold}": len(one)})
-        if fold:
+    out = []
+    for half, rows_h, gone, sleft in halves(every, strict):
+        for scope, sub_every in (("all", rows_h), (ST.LAST_STEP, [r for r in rows_h if r["release"] == last])):
+            sub = [r for r in sub_every if r["region"] == "primary"]
+            c = collections.Counter(r["record"] for r in sub)
+            one = [r for r in sub if r["record"] == "none" and r["seq_class"] in NAMED and r["seq_named"]
+                   and ";" not in r["seq_named"]]
             inf = [r for r in one if r["idtrack_route"] == "inferred" and r["idtrack_verdict"] == "same"]
-            out.update(idtrack_inferred_exact_open=sum(1 for r in inf if r["idtrack_n"] == "1"),
-                       idtrack_inferred_includes_open=sum(1 for r in inf if r["idtrack_n"] not in ("", "0", "1")))
-    return [out]
+            out.append(dict(organism=org, scope=scope, fold=half, retired_every_region=len(sub_every),
+                            retired_primary=len(sub), units=FO.judged_units(sub, UNIT), left_out=gone,
+                            strict_left_out=sleft, record_gene=c["gene"],
+                            record_second_tier_only=c["transcript_or_translation"], record_none=c["none"],
+                            record_none_one_gene=len(one),
+                            idtrack_inferred_exact=sum(1 for r in inf if r["idtrack_n"] == "1"),
+                            idtrack_inferred_includes=sum(1 for r in inf if r["idtrack_n"] not in ("", "0", "1"))))
+    return out
 
 
 def _ints(r):
@@ -499,19 +555,23 @@ def chained(org):
     return {a for a in set(asm.values()) if a != target and mapper.path(a, target)}, asm
 
 
-def record_ends_chain(org, label):
-    """Item (c) where place is independent of the instrument (`item4_c_chain.tsv`): retired ids of the open half on
-    the primary assembly whose last release lies on another assembly than the target release and is joined to it by a
-    chain file, with no recorded successor in either tier. Where the sequence names exactly one gene (class `one` or
-    `dominant`): IDTrack's answer (`reaches`: exactly that gene; `other`: an answer without it, or with it among
-    others; `nothing`: no answer) beside the rule on gene models (the place instrument's answer, read the same way);
-    the paired difference of the shares that reach the gene, with its interval from a bootstrap over lineages; where
-    the two answers differ and at least one answers, which is exactly right. Where the sequence finds no gene (class
-    `none`): how often each answers at all."""
+def record_ends_chain(org, label, strict=frozenset()):
+    """Item (c) where place is independent of the instrument (`item4_c_chain.tsv`), per half (`stricter.HALVES`):
+    retired ids of the half on the primary assembly whose last release lies on another assembly than the target
+    release and is joined to it by a chain file, with no recorded successor in either tier. Where the sequence names
+    exactly one gene (class `one` or `dominant`): IDTrack's answer (`reaches`: exactly that gene; `other`: an answer
+    without it, or with it among others; `nothing`: no answer) beside the rule on gene models (the place instrument's
+    answer, read the same way); the paired difference of the shares that reach the gene, with its interval from a
+    bootstrap over lineages; where the two answers differ and at least one answers, which is exactly right. Where the
+    sequence finds no gene (class `none`): how often each answers at all."""
     ok, asm = chained(org)
-    rows = [_ints(r) for r in _read(org, label, "answers.tsv")
-            if r["region"] == "primary" and r["fold"] == "open" and r["record"] == "none"
-            and asm.get(int(r["release"])) in ok]
+    every = [_ints(r) for r in _read(org, label, "answers.tsv")
+             if r["region"] == "primary" and r["record"] == "none" and asm.get(int(r["release"])) in ok]
+    return [_chain_row(org, ok, half, rows, left, sleft) for half, rows, left, sleft in halves(every, strict)]
+
+
+def _chain_row(org, ok, half, rows, left, sleft):
+    """One half's row of `record_ends_chain`."""
     one = [r for r in rows if r["seq_class"] in ("one", "dominant") and ";" not in r["seq_named"]]
     gone = [r for r in rows if r["seq_class"] == "none"]
 
@@ -519,7 +579,9 @@ def record_ends_chain(org, label):
         o = SC.outcome(r, route)
         return "reaches" if o == "exact" else ("nothing" if o == "none" else "other")
 
-    out = dict(organism=org, assemblies=";".join(sorted(ok)), ids=len(rows), one_gene=len(one), no_gene=len(gone))
+    out = dict(organism=org, fold=half, assemblies=";".join(sorted(ok)), ids=len(rows),
+               units=FO.judged_units(rows, UNIT), left_out=left, strict_left_out=sleft, one_gene=len(one),
+               one_gene_units=FO.judged_units(one, UNIT), no_gene=len(gone))
     for route, key in (("idtrack", "idtrack"), ("place_rule", "place")):
         for st in ("reaches", "other", "nothing"):
             x = _rate(one, lambda r, route=route, st=st: state(r, route) == st)
@@ -544,7 +606,7 @@ def record_ends_chain(org, label):
     c = collections.Counter((state(r, "idtrack") == "reaches", state(r, "place_rule") == "reaches") for r in differ)
     out.update(differ=len(differ), differ_idtrack_right=c[(True, False)], differ_place_right=c[(False, True)],
                differ_neither_right=c[(False, False)])
-    return [out]
+    return out
 
 
 def pubmed_counts(path):
@@ -608,26 +670,41 @@ def cases(org, label, pubmed):
     return out
 
 
+SEALED_TABLES = ("item4_counts.tsv", "item4_c_precision.tsv", "item4_c_kinds.tsv", "item4_c_chain.tsv",
+                 "item4_c_record_ends.tsv")
+"""The tables that hold IDTrack's answers beside the record's: each written with its sealed twin
+(`stricter.split`; the columns of IDTrack, `of_idtrack`)."""
+STRICT_TABLE = "item4_strict_sealed.tsv"
+"""The sealed lineages left out of the stricter row, every organism (`score.strict_out`)."""
+
+
 def run(organisms, label, pubmed=None):
     folder = os.path.join(summary_root(), f"summary_{label}")
     tables = collections.defaultdict(list)
     for org in organisms:
+        strict, strict_rows = strict_out(org, label)
+        last = last_release(org)
+        tables[STRICT_TABLE] += strict_rows
         tables["item4_check_single_high.tsv"] += single_high(org, label)
         tables["item4_check_single_high_parts.tsv"] += single_high_parts(org, label)
-        tables["item4_counts.tsv"] += counts(org, label)
-        tables["item4_c_precision.tsv"] += precision(org, label)
-        tables["item4_c_kinds.tsv"] += record_end_kinds(org, label)
-        tables["item4_c_chain.tsv"] += record_ends_chain(org, label)
+        tables["item4_counts.tsv"] += counts(org, label, strict, last)
+        tables["item4_c_precision.tsv"] += precision(org, label, strict, last)
+        tables["item4_c_kinds.tsv"] += record_end_kinds(org, label, strict, last)
+        tables["item4_c_chain.tsv"] += record_ends_chain(org, label, strict)
         if pubmed and org == "homo_sapiens":
             tables["item4_cases.tsv"] += cases(org, label, pubmed)
         tables["item4_a_calibration.tsv"] += calibration(org, label)
-        tables["item4_b_tiers.tsv"] += tiers(org, label)
-        ends, bt = record_ends(org, label)
+        tables["item4_b_tiers.tsv"] += tiers(org, label, last)
+        ends, bt = record_ends(org, label, strict, last)
         tables["item4_c_record_ends.tsv"] += ends
         tables["item4_c_biotypes.tsv"] += bt
         tables["item4_controls.tsv"] += controls(org, label)
     for name, rows in tables.items():
-        _write(os.path.join(folder, name), rows)
+        cols = _columns(rows, ST.EXCLUDED_COLS if name == STRICT_TABLE else ())
+        if name in SEALED_TABLES:
+            rows, sealed = ST.split(rows, columns=of_idtrack)
+            _write(ST.sealed_name(os.path.join(folder, name)), sealed, cols)
+        _write(os.path.join(folder, name), rows, cols)
     print(f"summary of {len(organisms)} organisms written to {folder}", flush=True)
 
 

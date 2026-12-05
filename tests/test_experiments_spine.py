@@ -404,7 +404,40 @@ def test_the_sealed_halfs_files_are_declared_outputs_that_no_table_publishes():
     # the three steps that once published the sealed half write it apart
     assert "scores/{label}/pam50_summary_sealed.tsv" in S.declaration("knowledge").SEALED
     assert "records/summary_sealed.json" in S.declaration("survey").SEALED
-    assert "{organism}/{label}/sealed_pairs.tsv.gz" in S.declaration("joins").SEALED
+    assert "{organism}/{label}/pairs_sealed.tsv.gz" in S.declaration("joins").SEALED
+
+
+def test_every_sealed_twin_is_declared_sealed_and_never_published():
+    """A summary's sealed twin (`<name>_sealed.<ext>` beside `<name>.<ext>` of the same step, `stricter.split`) is
+    declared in `SEALED` and in no `PUBLISH`; no file a step that reads IDTrack's answers writes and an experiment
+    publishes is a sealed twin."""
+    import fnmatch
+
+    def twin(path, writes):
+        d, f = os.path.split(path)
+        stem, dot, ext = f.partition(".")
+        return stem.endswith("_sealed") and os.path.join(d, stem[: -len("_sealed")] + dot + ext) in writes
+
+    twins = 0
+    for n in S.experiment_names():
+        decl = S.declaration(n)
+        sealed = getattr(decl, "SEALED", {})
+        for s in decl.STEPS:
+            for w in s.writes:
+                if twin(w, s.writes):
+                    twins += 1
+                    assert w in sealed, (n, s.name, w)
+                    assert not any(fnmatch.fnmatch(w, p) or fnmatch.fnmatch(p, w) for p in decl.PUBLISH), (n, w)
+                if s.package and any(fnmatch.fnmatch(w, p) or fnmatch.fnmatch(p, w) for p in decl.PUBLISH):
+                    assert not twin(w, s.writes), (n, s.name, w)
+    assert twins >= 17
+    for n, twin_of in (("sequence", "products/full/summary_{label}/item4_counts_sealed.tsv"),
+                       ("sequence", "products/full/{organism}/scores_{label}/headlines_sealed.tsv"),
+                       ("record", "{organism}/agree_{label}_summary_sealed.tsv"),
+                       ("record", "{organism}/facts_{label}_joins_table_sealed.tsv"),
+                       ("sequence", "products/full/summary_{label}/item4_strict_sealed.tsv"),
+                       ("record", "{organism}/agree_{label}_strict_sealed.tsv")):
+        assert twin_of in S.declaration(n).SEALED
 
 
 def _twin_of(pat):

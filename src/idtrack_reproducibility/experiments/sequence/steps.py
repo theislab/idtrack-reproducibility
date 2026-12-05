@@ -9,6 +9,7 @@ organisms that have the families' question sets (`HARNESS_ORGANISMS`: the organi
 the harness's undetermined lines). A step declares one argument list and one `after` for all its organisms, so the
 score is two steps."""
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments import stricter as ST
 from idtrack_reproducibility.experiments.sequence.pipeline import ORGANISMS
 from idtrack_reproducibility.experiments.spine import Step
 from idtrack_reproducibility.target import TARGET
@@ -25,8 +26,18 @@ HARNESS_MEASURED = ("IDTrack 0.1.3 on 2026-12-05: human 5:34 minutes and 3.6 GB 
                     "other organisms' sets are smaller)")
 HARNESS_SCORE_MEASURED = "the same run: human 1:08 minutes and 4.1 GB at most, mouse 0:59 and 4.3 GB"
 SCORES = tuple(f"{P}/scores_{{label}}/{t}.tsv" for t in ("headlines", "answers", "links", "answers_summary"))
+SCORES_MORE = tuple(f"{P}/scores_{{label}}/{t}.tsv" for t in ("paired", "headlines_sealed", "paired_sealed",
+                                                                "strict_sealed"))
 SCORE_MEASURED = ("human 13:57 minutes and 14.4 GB at most, mouse 4:45 and 10.3 GB (the spine's runs of 2026-11-30; "
                   "human ran out of memory at 10 GB)")
+
+SUMMARY_TABLES = ("item4_check_single_high.tsv", "item4_check_single_high_parts.tsv", "item4_counts.tsv",
+                  "item4_c_precision.tsv", "item4_c_kinds.tsv", "item4_c_chain.tsv", "item4_cases.tsv",
+                  "item4_a_calibration.tsv", "item4_b_tiers.tsv", "item4_c_record_ends.tsv", "item4_c_biotypes.tsv",
+                  "item4_controls.tsv")
+# the summary's sealed twins (`summary.SEALED_TABLES`) and the set of the stricter row
+SUMMARY_SEALED = ("item4_counts_sealed.tsv", "item4_c_precision_sealed.tsv", "item4_c_kinds_sealed.tsv",
+                  "item4_c_chain_sealed.tsv", "item4_c_record_ends_sealed.tsv", "item4_strict_sealed.tsv")
 
 STEPS = [
     Step("fetch", ".cli", "Ensembl's cDNA and ncRNA files and GTFs of every release, the genome of every assembly",
@@ -87,47 +98,53 @@ STEPS = [
          measured=HARNESS_SCORE_MEASURED),
     Step("score", ".score", "controls, links, answers of every route, paired comparisons, place, headlines",
          args=FULL + ("--organism", "{organism}", "--label", "{label}", "--harness-run", "{root}/" + H),
-         organisms=HARNESS_ORGANISMS, writes=SCORES + (f"{P}/scores_{{label}}/undetermined.tsv",),
-         after=("evaluate", "paralogs", "answers", "harness_score"), package=True, memory_gb=18, hours=0.5,
+         organisms=HARNESS_ORGANISMS, writes=SCORES + (f"{P}/scores_{{label}}/undetermined.tsv",) + SCORES_MORE,
+         after=("evaluate", "paralogs", "answers", "harness_score") + ST.AFTER, package=True, memory_gb=18, hours=0.5,
          reads=TRUTH, measured=SCORE_MEASURED),
     Step("score_no_harness", ".score", "the same, for an organism without the families' question sets",
-         args=FULL + ("--organism", "{organism}", "--label", "{label}"), organisms=NO_HARNESS, writes=SCORES,
-         after=("evaluate", "paralogs", "answers"), package=True, memory_gb=18, hours=0.5, reads=TRUTH,
-         measured=SCORE_MEASURED),
+         args=FULL + ("--organism", "{organism}", "--label", "{label}"), organisms=NO_HARNESS,
+         writes=SCORES + SCORES_MORE, after=("evaluate", "paralogs", "answers") + ST.AFTER, package=True, memory_gb=18,
+         hours=0.5, reads=TRUTH, measured=SCORE_MEASURED),
     Step("score_ensembl", ".score", "the same scores at Ensembl's mapping thresholds",
          args=FULL + ("--thresholds", "ensembl", "--organism", "{organism}", "--label", "{label}"),
-         organisms=ORGANISMS, writes=(f"{P}/thresholds_ensembl/scores_{{label}}/headlines.tsv",),
-         after=("evaluate_ensembl", "paralogs", "answers"), package=True, memory_gb=18, hours=0.5, reads=TRUTH,
+         organisms=ORGANISMS, writes=tuple(f"{P}/thresholds_ensembl/scores_{{label}}/{f}" for f in (
+             "headlines.tsv", "answers.tsv", "answers_summary.tsv", "headlines_sealed.tsv", "paired_sealed.tsv",
+             "strict_sealed.tsv")),
+         after=("evaluate_ensembl", "paralogs", "answers") + ST.AFTER, package=True, memory_gb=18, hours=0.5,
+         reads=TRUTH,
          measured="human 13:31 minutes and 14.4 GB at most (the spine's run of 2026-11-30)"),
     Step("summary", ".summary", "the tables of Ensembl's record judged by sequence, across the organisms",
          args=FULL + ALL + ("--label", "{label}", "--pubmed", "{experiments}/record/raw/gene2pubmed.gz"),
-         writes=("products/full/summary_{label}/item4_a_calibration.tsv", "products/full/summary_{label}/item4_b_tiers.tsv",
-                 "products/full/summary_{label}/item4_c_record_ends.tsv",
-                 "products/full/summary_{label}/item4_c_precision.tsv",
-                 "products/full/summary_{label}/item4_c_kinds.tsv", "products/full/summary_{label}/item4_counts.tsv",
-                 "products/full/summary_{label}/item4_check_single_high_parts.tsv"),
+         writes=tuple(f"products/full/summary_{{label}}/{f}" for f in SUMMARY_TABLES + SUMMARY_SEALED),
          after=("score", "score_no_harness", "record:fetch"), package=True, memory_gb=1, hours=0.5,
          reads=tuple(f"truth/{o}/gtf" for o in ORGANISMS),
          measured="1:22 minutes and 0.21 GB at most with the named cases and the tables of precision, counts, kinds and "
                   "the single successor's parts (measured 2026-12-01)"),
 ]
 
-PUBLISH = ["products/full/summary_{label}/item4_check_single_high.tsv",
-           "products/full/summary_{label}/item4_check_single_high_parts.tsv",
-           "products/full/summary_{label}/item4_counts.tsv",
-           "products/full/summary_{label}/item4_c_precision.tsv", "products/full/summary_{label}/item4_c_kinds.tsv",
-           "products/full/summary_{label}/item4_c_chain.tsv",
-           "products/full/summary_{label}/item4_cases.tsv", "products/full/summary_{label}/item4_a_calibration.tsv", "products/full/summary_{label}/item4_b_tiers.tsv",
-           "products/full/summary_{label}/item4_c_record_ends.tsv", "products/full/summary_{label}/item4_c_biotypes.tsv",
-           "products/full/summary_{label}/item4_controls.tsv"]
+PUBLISH = [f"products/full/summary_{{label}}/{f}" for f in SUMMARY_TABLES]
 
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
     "products/full/{organism}/scores_{label}/answers.tsv": "IDTrack's best answer for every retired id with its verdict",
-    "products/full/{organism}/scores_{label}/answers_summary.tsv": "the verdicts counted by fold, mode and record",
+    "products/full/{organism}/scores_{label}/answers_summary.tsv": "the verdicts counted by half, mode and record",
     "products/full/{organism}/scores_{label}/undetermined.tsv": "the harness's undetermined answers judged by sequence",
-}
+    "products/full/{organism}/scores_{label}/headlines_sealed.tsv": "IDTrack's headline rows on the halves held out",
+    "products/full/{organism}/scores_{label}/paired_sealed.tsv": "IDTrack against each route on the halves held out",
+    "products/full/{organism}/scores_{label}/strict_sealed.tsv": "the sealed lineages left out of the stricter row",
+    "products/full/{organism}/thresholds_ensembl/scores_{label}/answers.tsv":
+        "IDTrack's best answers judged at Ensembl's mapping thresholds",
+    "products/full/{organism}/thresholds_ensembl/scores_{label}/answers_summary.tsv":
+        "the verdicts at Ensembl's mapping thresholds counted by half",
+    "products/full/{organism}/thresholds_ensembl/scores_{label}/headlines_sealed.tsv":
+        "IDTrack's headline rows at Ensembl's mapping thresholds on the halves held out",
+    "products/full/{organism}/thresholds_ensembl/scores_{label}/paired_sealed.tsv":
+        "IDTrack against each route at Ensembl's mapping thresholds on the halves held out",
+    "products/full/{organism}/thresholds_ensembl/scores_{label}/strict_sealed.tsv":
+        "the sealed lineages left out of the stricter row (at Ensembl's mapping thresholds)",
+} | {f"products/full/summary_{{label}}/{f}": "the rows of IDTrack's answers on the halves held out"
+     for f in SUMMARY_SEALED}
 
 ENVIRONMENTS = {"exp_sequence": "environments/exp_sequence.yml"}
 

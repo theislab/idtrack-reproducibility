@@ -1,11 +1,17 @@
 """The statements of experiments `record` and `joins`, read back from their tables (docs/experiments/record.md,
-"Facts"): each count with its total, its Wilson interval and the table it comes from. IDTrack's routes are read on
-the open half of the fold only.
+"Facts"): each count with its total, its Wilson interval and the table it comes from.
+
+**Halves.** The statements of IDTrack's answers (`agree` and the joins' parts) are read per half (`fold`: `open`,
+`sealed`, `both`; the agreement also `sealed_strict`, the stricter row), every route of a joins' part on the stratum
+of its half (`fold:<half>`), and written twice (`stricter.split`): `facts_<label>_<part>.tsv` holds the rows of the
+routes that use no answer of IDTrack on every half and IDTrack's rows of the open half, and its sealed twin
+`facts_<label>_<part>_sealed.tsv` IDTrack's rows of the halves held out (`fold.held_out`).
 
 Usage: python -m idtrack_reproducibility.experiments.record.facts --organism <o> --label <IDTrack's version label>
 
 Writes `experiments/record/<organism>/facts_<label>_<part>.tsv` (cohorts, events, census, churn, studied_changed, agree,
-joins_safety, joins_named, joins_alone, joins_curve, joins_margin, joins_table) and prints a digest.
+joins_safety, joins_named, joins_alone, joins_curve, joins_margin, joins_table), the twins of agree and the joins'
+parts but `alone`, and prints a digest (IDTrack's agreement of the open half only).
 """
 import argparse
 import glob
@@ -13,6 +19,8 @@ import os
 
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import stricter as ST
 from idtrack_reproducibility.experiments.record import history as HI
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.target import TARGET
@@ -28,11 +36,12 @@ def wil(n, t):
 
 
 def cohorts(h_rels, assemblies, dates):
-    """The cohorts read: the first release, the first of the last assembly, and the releases nearest to 5 and 10 years
-    before the target."""
+    """The cohorts read: the first release, the first of the last assembly, the releases nearest to 5 and 10 years
+    before the target, and the release just before the target (`last_step`: the last step into it)."""
     rels = [r for r in h_rels if r < HI.TARGET]
     last_asm = assemblies.get(HI.TARGET)
-    out = {"first": rels[0], "first_of_assembly": min(r for r in rels if assemblies.get(r) == last_asm)}
+    out = {"first": rels[0], "first_of_assembly": min(r for r in rels if assemblies.get(r) == last_asm),
+           ST.LAST_STEP: ST.release_before(rels, HI.TARGET)}
     t = dates.get(HI.TARGET, (None,))[0]
     for y in (5, 10):
         if t:
@@ -118,20 +127,26 @@ def part_churn(d):
     return s, pd.DataFrame(top)
 
 
+AGREE_COLS = ["organism", "step", "fold", "gene_set", "comparison", "verdict", "n", "total", "units", "left_out",
+              "strict_left_out", "share", "lo", "hi"]
+
+
 def part_agree(d, label):
+    """IDTrack's agreement with the record over every release (`step` `all`) and on the last step into the target
+    (`last_step`), per half: the rows of the agreement's summary and of its sealed twin (record/agree.py)."""
     p = os.path.join(d, f"agree_{label}_summary.tsv")
-    if not os.path.exists(p):
-        return pd.DataFrame()
-    a = pd.read_csv(p, sep="\t")
-    g = a.groupby(["gene_set", "comparison", "verdict"])[["n"]].sum().reset_index()
-    tot = a[a.verdict == "agree"].groupby(["gene_set", "comparison"]).total.sum()
-    g["total"] = [tot.get((r.gene_set, r.comparison), 0) for r in g.itertuples()]
-    g["share"] = (g.n / g.total).round(5)
-    return g
+    parts = [x for x in (p, ST.sealed_name(p)) if os.path.exists(x)]
+    if not parts:
+        return pd.DataFrame(columns=AGREE_COLS)
+    a = pd.concat(pd.read_csv(x, sep="\t", dtype={"release": str}) for x in parts)
+    return a[a.step.isin(["all", ST.LAST_STEP])][AGREE_COLS].reset_index(drop=True)
 
 
 def read_pairs(org, label):
-    parts = sorted(glob.glob(os.path.join(HI.out_dir("joins", org, label), "pairs*.tsv.gz")))
+    """Every row of the joins' pairs: the published file and its sealed twin, each whole or in shards."""
+    d = HI.out_dir("joins", org, label)
+    parts = sorted(glob.glob(os.path.join(d, "pairs.tsv.gz")) + glob.glob(os.path.join(d, "pairs.part*.tsv.gz")) +
+                   glob.glob(os.path.join(d, "pairs_sealed*.tsv.gz")))
     return pd.concat(pd.read_csv(p, sep="\t") for p in parts) if parts else pd.DataFrame()
 
 
@@ -148,82 +163,86 @@ def rates(x):
 
 
 def part_joins(org, label):
+    """The joins' statements per half (`fold`): every route on the stratum of its half (`fold:<half>`)."""
     P = read_pairs(org, label)
     if P.empty:
         return {}
     P = rates(P)
-    out = {}
-    base = P[(P.list == "all")]
-    st_of = lambda route: "fold:open" if route.startswith("idtrack") else "all:all"  # noqa: E731
-    sel = base[base.apply(lambda r: r.stratum == st_of(r.route), axis=1)]
-    rows = []
-    for y in (5, 10):
-        w = sel[((sel.years_apart - y).abs() <= 0.5) & (sel.assembly_change == 0)]
-        for (gs, route), z in w.groupby(["gene_set", "route"]):
-            rows.append(dict(years=y, gene_set=gs, route=route, pairs=len(z), kept_median=z.kept_all_share.median(),
-                             kept_min=z.kept_all_share.min(), lost_median=z.lost_share.median(),
-                             wrong_record_median=z.swapped_record_share.median(),
-                             wrong_record_max=z.swapped_record_share.max(), wrong_median=z.wrong_share.median()))
-    out["safety"] = pd.DataFrame(rows)
-    named = []
-    for lst in ("all", "vendor"):
-        b = P[P.list == lst]
-        for r1, r2 in NAMED_PAIRS:
-            z = b[(b.r1 == r1) & (b.r2 == r2)]
-            z = z[z.apply(lambda r: r.stratum == st_of(r.route), axis=1)]
-            named.append(z)
-    cols = ["r1", "r2", "years_apart", "assembly_change", "list", "gene_set", "stratum", "route", "asked", "kept_all",
-            "lost", "swapped_record", "matched_same_place", "swapped_by_place", "matched_undecided", "restored", "harm",
-            "lost_left_out_by_filter", "lost_renamed", "lost_replaced", "lost_replaced_t2", "lost_retired_gene_there",
-            "lost_retired_no_gene_there", "lost_retired_undecided", "new", "list_b"]
-    out["named"] = pd.concat(named)[cols] if named else pd.DataFrame()
-    curve = sel.groupby(["gene_set", "route", "assembly_change", "releases_apart"]).agg(
-        pairs=("asked", "size"), kept=("kept_all_share", "median"), lost=("lost_share", "median"),
-        wrong_record=("swapped_record_share", "median"), wrong=("wrong_share", "median")).reset_index()
-    out["curve"] = curve
-    # IDTrack's margin over the release-aware baseline and the recipe, open half, pairs where it was asked
-    op = base[base.stratum == "fold:open"]
-    m = []
-    for (gs, r1, r2), z in op.groupby(["gene_set", "r1", "r2"]):
-        z = z.set_index("route")
-        if "idtrack" not in z.index:
-            continue
-        for other in ("release_aware", "recipe", "hybrid", "symbol", "id"):
-            if other in z.index:
-                m.append(dict(gene_set=gs, r1=r1, r2=r2, versus=other, asked=int(z.loc["idtrack", "asked"]),
-                              kept_idtrack=int(z.loc["idtrack", "kept_all"]), kept_other=int(z.loc[other, "kept_all"]),
-                              wrong_idtrack=int(z.loc["idtrack", "wrong"]), wrong_other=int(z.loc[other, "wrong"]),
-                              undecided_idtrack=int(z.loc["idtrack", "matched_undecided"] + z.loc["idtrack", "matched_same_place"]),
-                              undecided_other=int(z.loc[other, "matched_undecided"] + z.loc[other, "matched_same_place"])))
-    out["margin"] = pd.DataFrame(m)
-    # the paper's table: within one assembly and across a change of assembly, per route, pooled over every pair
-    # (`every_pair`: IDTrack on the pairs it was asked, the other routes on all pairs, both halves) and over the pairs
-    # IDTrack was asked, every route on the open half (`paired`: the comparison)
+    out = {k: [] for k in ("safety", "named", "curve", "margin", "table")}
     asked_pairs = set(map(tuple, P[P.route == "idtrack"][["r1", "r2"]].drop_duplicates().values.tolist()))
-    t = []
-    for basis, lst in (("every_pair", "all"), ("every_pair", "vendor"), ("paired", "all"), ("paired", "vendor")):
-        b = P[(P.list == lst)]
-        if basis == "every_pair":
-            b = b[b.apply(lambda r: r.stratum == st_of(r.route), axis=1)]
-        else:
-            b = b[(b.stratum == "fold:open") & b.apply(lambda r: (r.r1, r.r2) in asked_pairs, axis=1)]
-        for (asm, gs, route), z in b.groupby(["assembly_change", "gene_set", "route"]):
-            a = int(z.asked.sum())
-            row = dict(basis=basis, list=lst, assembly_change=asm, gene_set=gs, route=route,
-                       stratum="fold:open" if basis == "paired" else st_of(route), pairs=len(z),
-                       genes=a, kept_gene_record=int(z.kept.sum()), kept_transcript_record=int(z.kept_t2.sum()),
-                       wrong_by_record=int((z.swapped + z.kept_with_others + z.swapped_t2 + z.kept_with_others_t2).sum()),
-                       matched_without_record_same_place=int(z.matched_same_place.sum()),
-                       matched_without_record_elsewhere=int(z.swapped_by_place.sum()),
-                       matched_without_record_place_undecided=int(z.matched_undecided.sum()), lost=int(z.lost.sum()),
-                       lost_left_out_by_filter=int(z.lost_left_out_by_filter.sum()),
-                       kept_share_median=round(float(z.kept_all_share.median()), 5),
-                       wrong_by_record_share_median=round(float(z.swapped_record_share.median()), 5))
-            for k in ("kept_gene_record", "kept_transcript_record", "wrong_by_record", "matched_without_record_same_place",
-                      "matched_without_record_elsewhere", "matched_without_record_place_undecided", "lost"):
-                row[k + "_share"] = round(row[k] / a, 5) if a else None
-            t.append(row)
-    out["table"] = pd.DataFrame(t)
+    for half in FO.HALVES:
+        st = f"fold:{half}"
+        sel = P[(P.list == "all") & (P.stratum == st)]
+        for y in (5, 10):
+            w = sel[((sel.years_apart - y).abs() <= 0.5) & (sel.assembly_change == 0)]
+            for (gs, route), z in w.groupby(["gene_set", "route"]):
+                out["safety"].append(pd.DataFrame([dict(
+                    years=y, fold=half, gene_set=gs, route=route, pairs=len(z), units_median=z.units.median(),
+                    kept_median=z.kept_all_share.median(), kept_min=z.kept_all_share.min(),
+                    lost_median=z.lost_share.median(), wrong_record_median=z.swapped_record_share.median(),
+                    wrong_record_max=z.swapped_record_share.max(), wrong_median=z.wrong_share.median())]))
+        for lst in ("all", "vendor"):
+            b = P[(P.list == lst) & (P.stratum == st)]
+            for r1, r2 in NAMED_PAIRS:
+                out["named"].append(b[(b.r1 == r1) & (b.r2 == r2)].assign(fold=half))
+        curve = sel.groupby(["gene_set", "route", "assembly_change", "releases_apart"]).agg(
+            pairs=("asked", "size"), kept=("kept_all_share", "median"), lost=("lost_share", "median"),
+            wrong_record=("swapped_record_share", "median"), wrong=("wrong_share", "median")).reset_index()
+        out["curve"].append(curve.assign(fold=half))
+        # IDTrack's margin over the release-aware baseline and the recipe on the pairs where it was asked
+        m = []
+        for (gs, r1, r2), z in sel.groupby(["gene_set", "r1", "r2"]):
+            z = z.set_index("route")
+            if "idtrack" not in z.index:
+                continue
+            for other in ("release_aware", "recipe", "hybrid", "symbol", "id"):
+                if other in z.index:
+                    m.append(dict(fold=half, gene_set=gs, r1=r1, r2=r2, versus=other,
+                                  asked=int(z.loc["idtrack", "asked"]), units=int(z.loc["idtrack", "units"]),
+                                  kept_idtrack=int(z.loc["idtrack", "kept_all"]),
+                                  kept_other=int(z.loc[other, "kept_all"]),
+                                  wrong_idtrack=int(z.loc["idtrack", "wrong"]), wrong_other=int(z.loc[other, "wrong"]),
+                                  undecided_idtrack=int(z.loc["idtrack", "matched_undecided"]
+                                                        + z.loc["idtrack", "matched_same_place"]),
+                                  undecided_other=int(z.loc[other, "matched_undecided"]
+                                                      + z.loc[other, "matched_same_place"])))
+        out["margin"].append(pd.DataFrame(m))
+        # the paper's table: within one assembly and across a change of assembly, per route, pooled over every pair
+        # (`every_pair`: IDTrack on the pairs it was asked, the other routes on all pairs) and over the pairs IDTrack
+        # was asked (`paired`: the comparison)
+        t = []
+        for basis, lst in (("every_pair", "all"), ("every_pair", "vendor"), ("paired", "all"), ("paired", "vendor")):
+            b = P[(P.list == lst) & (P.stratum == st)]
+            if basis == "paired":
+                b = b[b.apply(lambda r: (r.r1, r.r2) in asked_pairs, axis=1)]
+            for (asm, gs, route), z in b.groupby(["assembly_change", "gene_set", "route"]):
+                a = int(z.asked.sum())
+                row = dict(basis=basis, list=lst, assembly_change=asm, gene_set=gs, route=route, fold=half,
+                           stratum=st, pairs=len(z), genes=a, units_median=z.units.median(),
+                           left_out_median=z.left_out.median(), kept_gene_record=int(z.kept.sum()),
+                           kept_transcript_record=int(z.kept_t2.sum()),
+                           wrong_by_record=int((z.swapped + z.kept_with_others + z.swapped_t2
+                                                + z.kept_with_others_t2).sum()),
+                           matched_without_record_same_place=int(z.matched_same_place.sum()),
+                           matched_without_record_elsewhere=int(z.swapped_by_place.sum()),
+                           matched_without_record_place_undecided=int(z.matched_undecided.sum()),
+                           lost=int(z.lost.sum()),
+                           lost_left_out_by_filter=int(z.lost_left_out_by_filter.sum()),
+                           kept_share_median=round(float(z.kept_all_share.median()), 5),
+                           wrong_by_record_share_median=round(float(z.swapped_record_share.median()), 5))
+                for k in ("kept_gene_record", "kept_transcript_record", "wrong_by_record",
+                          "matched_without_record_same_place", "matched_without_record_elsewhere",
+                          "matched_without_record_place_undecided", "lost"):
+                    row[k + "_share"] = round(row[k] / a, 5) if a else None
+                t.append(row)
+        out["table"].append(pd.DataFrame(t))
+    cols = ["r1", "r2", "years_apart", "assembly_change", "list", "gene_set", "fold", "stratum", "route", "asked",
+            "units", "left_out", "kept_all", "lost", "swapped_record", "matched_same_place", "swapped_by_place",
+            "matched_undecided", "restored", "harm", "lost_left_out_by_filter", "lost_renamed", "lost_replaced",
+            "lost_replaced_t2", "lost_retired_gene_there", "lost_retired_no_gene_there", "lost_retired_undecided",
+            "new", "list_b"]
+    out = {k: pd.concat(v) if v else pd.DataFrame() for k, v in out.items()}
+    out["named"] = out["named"][cols] if not out["named"].empty else out["named"]
     al = sorted(glob.glob(os.path.join(HI.out_dir("joins", org, label), "lists_alone.*tsv.gz")) +
                 glob.glob(os.path.join(HI.out_dir("joins", org, label), "lists_alone.tsv.gz")))
     al = sorted(set(p for p in al if "symbols" not in p))
@@ -232,6 +251,25 @@ def part_joins(org, label):
         A = A[A.apply(lambda r: (r.r1, r.r2) in NAMED_PAIRS, axis=1)]
         out["alone"] = A
     return out
+
+
+def of_idtrack(row):
+    """Whether a row of a statement holds an answer of IDTrack: the agreement, a route of IDTrack, its margin."""
+    return "route" not in row or str(row["route"]).startswith("idtrack")
+
+
+def write_part(d, label, name, df, organism):
+    """`facts_<label>_<name>.tsv`, and its sealed twin for a part that reads IDTrack's answers per half
+    (`stricter.split`); returns the published rows."""
+    path = os.path.join(d, f"facts_{label}_{name}.tsv")
+    if "fold" not in df.columns:
+        df.to_csv(path, sep="\t", index=False)
+        return df
+    rows = df.to_dict("records")
+    pub, sealed = ST.split(rows, organism, of_idtrack=of_idtrack)
+    pd.DataFrame(pub, columns=df.columns).to_csv(path, sep="\t", index=False)
+    pd.DataFrame(sealed, columns=df.columns).to_csv(ST.sealed_name(path), sep="\t", index=False)
+    return pd.DataFrame(pub, columns=df.columns)
 
 
 def main(argv=None):
@@ -253,7 +291,7 @@ def main(argv=None):
     for k, v in part_joins(a.organism, a.label).items():
         parts["joins_" + k] = v
     for k, v in parts.items():
-        v.to_csv(os.path.join(d, f"facts_{a.label}_{k}.tsv"), sep="\t", index=False)
+        parts[k] = write_part(d, a.label, k, v, a.organism)
     print("cohorts:", which)
     for k in ("census", "churn", "agree"):
         print(f"--- {k}")

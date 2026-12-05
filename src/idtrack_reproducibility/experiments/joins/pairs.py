@@ -35,12 +35,14 @@ partner the route missed), `lost_retired_gene_there`, `lost_retired_no_gene_ther
 tier) whose id is not in R2's list; `harm`: the genes it puts in a wrong row (swapped in any form, kept_with_others).
 
 **Strata**: `all:all` (every gene of the list), `names:<class>`, `studied:<stratum>`, `region:<class>` (primary,
-pseudoautosomal copies), `fold:<open|sealed>` (the lineage's fold); each for all genes and protein-coding genes.
+pseudoautosomal copies), `fold:<open|sealed|both>` (the halves of `fold.halves` by the lineage's unit: the sealed half
+and both leave out the units seen before the freeze); each for all genes and protein-coding genes, with the stratum's
+lineage units (`units`) and, for the sealed half and both, the units left out as seen (`left_out`).
 
-**The fold**: IDTrack's routes are read on the open half only. Their rows of every stratum but `fold:open` count genes
-of the sealed half, so they are written apart (`sealed_pairs.tsv.gz`, read by no table until the fold is opened:
-docs/reproduce.md, "The sealed half"); `pairs.tsv.gz` holds every other route on every stratum and IDTrack's routes on
-`fold:open`.
+**The fold**: every route is written on every half (`fold:open`, `fold:sealed`, `fold:both`). IDTrack's rows of a
+half held out (`fold.held_out`: the sealed half and both, every half of an organism on which nothing was developed)
+and of every stratum that is not a half (which mixes both) are written apart (`pairs_sealed.tsv.gz`, read by no table
+until the fold is opened: docs/reproduce.md, "The sealed half"); `pairs.tsv.gz` holds every other row.
 
 **Lists alone** (no tool, no record): the names written in both lists under disjoint sets of gene ids, split by whether
 an older id is still in the newer list (with another name, or with none) or absent from it; by the name's class
@@ -48,7 +50,7 @@ an older id is still in the newer list (with another name, or with none) or abse
 
 Reads IDTrack's answers from `experiments/record/answers/<label>/<organism>/`. Writes
 `experiments/joins/<organism>/<label>/`: `pairs.tsv.gz` (one row per pair, list, gene set, stratum and route;
-IDTrack's routes on `fold:open` only) and `sealed_pairs.tsv.gz` (IDTrack's routes on the other strata),
+IDTrack's routes on `fold:open` only) and `pairs_sealed.tsv.gz` (IDTrack's routes on the other strata),
 `lines.tsv.gz` (one line per gene of R1's list for the pairs among `NAMED_RELEASES` and every pair to the target, list
 `all`: the truth's tier and ids and every route's class and answer), `lists_alone.tsv.gz`, `lists_alone_symbols.tsv.gz`
 (the symbols themselves for the pairs among `NAMED_RELEASES`), `run.json`.
@@ -60,6 +62,7 @@ import json
 import os
 import time
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.joins import updaters as UP
 from idtrack_reproducibility.experiments.record import fates as FA
 from idtrack_reproducibility.experiments.record import history as HI
@@ -69,12 +72,19 @@ NAMED_RELEASES = (75, 84, 93, 98, 110, TARGET)  # the releases behind the vendor
 ROUTES = ("id", "vid", "symbol", "upd_hgnchelper", "upd_limma", "release_aware", "hybrid", "recipe", "idtrack",
           "idtrack_recorded")
 IDTRACK_ROUTES = ("idtrack", "idtrack_recorded")
-OPEN = "fold:open"  # the one stratum on which IDTrack's routes are written into pairs.tsv.gz
 
 
-def sealed_row(row):
-    """Whether a row of the pairs counts IDTrack's answers on genes of the sealed half (module docstring, The fold)."""
-    return row["route"] in IDTRACK_ROUTES and row["stratum"] != OPEN
+def half_of(stratum):
+    """The half a stratum counts: `open`, `sealed` or `both` for the halves' strata; `both` for every other (it mixes
+    the halves)."""
+    kind, _, value = stratum.partition(":")
+    return value if kind == "fold" else "both"
+
+
+def sealed_row(row, organism=None):
+    """Whether a row of the pairs counts IDTrack's answers on a half held out (module docstring, The fold)."""
+    return row["route"] in IDTRACK_ROUTES and FO.held_out(half_of(row["stratum"]), row.get("organism", organism))
+
 CLASSES = ("kept", "kept_with_others", "swapped", "kept_t2", "kept_with_others_t2", "swapped_t2",
            "matched_same_place", "swapped_by_place", "matched_undecided", "lost_left_out_by_filter", "lost_renamed",
            "lost_other_version",
@@ -83,7 +93,7 @@ CLASSES = ("kept", "kept_with_others", "swapped", "kept_t2", "kept_with_others_t
 WRONG = ("swapped", "swapped_t2", "swapped_by_place", "kept_with_others", "kept_with_others_t2")
 KEPT = ("kept", "kept_with_others", "kept_t2", "kept_with_others_t2")
 PAIR_COLS = (["organism", "r1", "r2", "releases_apart", "years_apart", "assembly_change", "list", "gene_set", "stratum",
-              "route", "genes", "asked"] + list(CLASSES) + ["restored", "harm", "new", "list_b"])
+              "route", "genes", "units", "left_out", "asked"] + list(CLASSES) + ["restored", "harm", "new", "list_b"])
 LINE_COLS = ["organism", "r1", "r2", "gene_id", "name", "group", "region", "fold", "truth_tier", "truth"] + list(ROUTES)
 ALONE_COLS = ["organism", "r1", "r2", "releases_apart", "years_apart", "assembly_change", "list", "gene_set", "names",
               "shared_names", "on_other_ids", "old_id_present_other_name", "old_id_present_unnamed", "old_id_absent"]
@@ -281,9 +291,11 @@ class Pairs:
             cnt = full
             for key, n in asked.items():
                 which_, gs, st, route = key
+                left = len(info["seen"][(which_, gs)]) if st[0] == "fold" and st[1] != "open" else 0
                 rows.append(dict(organism=h.org, r1=r1, r2=r2, releases_apart=r2 - r1, years_apart=dist_y,
                                  assembly_change=asm_change, list=which_, gene_set=gs, stratum=f"{st[0]}:{st[1]}",
-                                 route=route, genes=info["n"][(which_, gs, st)], asked=n,
+                                 route=route, genes=info["n"][(which_, gs, st)],
+                                 units=len(info["units"][(which_, gs, st)]), left_out=left, asked=n,
                                  **{c: cnt[key + (c,)] for c in CLASSES + ("restored", "harm")},
                                  new=new, list_b=len(LB)))
             # the swap counted from the two lists alone
@@ -331,28 +343,39 @@ class Pairs:
     def info(self, r1, cont, upd_by_rel):
         """What every pair from r1 shares: the strata of r1's genes, their signatures, the strata's sizes."""
         h = self.h
-        strata, region, fold = self.strata_of(r1, cont)
-        n = collections.Counter()
+        strata, region, fold, gone = self.strata_of(r1, cont)
+        n, units, seen = collections.Counter(), collections.defaultdict(set), collections.defaultdict(set)
         A = self.lists[r1]
         skeys, skey = {}, {}
         for a, st in strata.items():
             pc = h.genes[r1][a]["gene_biotype"] == "protein_coding"
+            u = h.lineages().find(a)
             skey[a] = skeys.setdefault((tuple(st), pc), len(skeys))
             for which in ("all", "vendor"):
                 if which == "vendor" and a not in A.vendor:
                     continue
-                for s in st:
-                    if which == "vendor" and s[0] not in ("all", "fold"):
-                        continue
-                    for gs in (("all", "protein_coding") if pc else ("all",)):
+                for gs in (("all", "protein_coding") if pc else ("all",)):
+                    if u in gone:
+                        seen[(which, gs)].add(u)
+                    for s in st:
+                        if which == "vendor" and s[0] not in ("all", "fold"):
+                            continue
                         n[(which, gs, s)] += 1
-        return dict(strata=strata, n=n, upd=upd_by_rel, region=region, fold=fold, skey=skey,
+                        units[(which, gs, s)].add(u)
+        return dict(strata=strata, n=n, units=units, seen=seen, upd=upd_by_rel, region=region, fold=fold, skey=skey,
                     skeys={v: k for k, v in skeys.items()})
 
     def strata_of(self, r1, cont):
-        """{a: [(kind, value)]} for the genes of r1 (module docstring, Strata); and their regions and folds."""
+        """{a: [(kind, value)]} for the genes of r1 (module docstring, Strata); their regions and folds; and the units
+        seen before the freeze that the halves leave out."""
         h = self.h
         out, region, fold = {}, {}, {}
+        halves = collections.defaultdict(list)
+        unit = h.lineages().find
+        for half, genes, _ in FO.halves(sorted(self.lists[r1].all), "joins", unit):
+            for a in genes:
+                halves[a].append(half)
+        gone = {unit(a) for a in self.lists[r1].all if not halves[a]}
         for a in self.lists[r1].all:
             c = cont.get(a)
             if c is None or r1 == h.T:
@@ -362,11 +385,11 @@ class Pairs:
                 at_t = g1 or g2
             pubs, rank, _ = self.studied.of(a, r1, at_t) if self.studied else (0, None, False)
             region[a], fold[a] = h.region_class(a, r1), h.fold(a)
-            st = [("all", "all"), ("names", HI.name_class(h.genes[r1][a]["gene_name"], a)), ("region", region[a]),
-                  ("fold", fold[a])]
+            st = [("all", "all"), ("names", HI.name_class(h.genes[r1][a]["gene_name"], a)), ("region", region[a])]
+            st += [("fold", x) for x in halves[a]]
             st += [("studied", s) for s in HI.studied_strata(pubs, rank)[1:]]
             out[a] = st
-        return out, region, fold
+        return out, region, fold, gone
 
 
 def run(h, studied, answers_dir=None, log=print, only=None, shard="1/1", label="none"):
@@ -380,7 +403,7 @@ def run(h, studied, answers_dir=None, log=print, only=None, shard="1/1", label="
     upd_by_rel = {u: {r: P.updated(u, r) for r in h.rels} for u in UP.UPDATERS if upd and upd.get(u)}
     t0 = time.time()
     names = tuple(f"{n}{suffix}.tsv.gz" for n in ("pairs", "lists_alone", "lists_alone_symbols", "lines",
-                                                   "sealed_pairs"))
+                                                   "pairs_sealed"))
     fp, fa, fs, fl, fz = (gzip.open(os.path.join(d, n + ".tmp"), "wt", compresslevel=1) for n in names)
     for f, cols in ((fp, PAIR_COLS), (fa, ALONE_COLS), (fs, ALONE_SYM_COLS), (fl, LINE_COLS), (fz, PAIR_COLS)):
         f.write("\t".join(cols) + "\n")

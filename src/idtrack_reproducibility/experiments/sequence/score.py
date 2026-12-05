@@ -16,7 +16,13 @@ and the place instrument beside the sequence, from the stored products (`pipelin
 - `answers.tsv` (one row per retired id and mode) and `answers_summary.tsv`: IDTrack's best answers at the target
   judged by sequence, by route (`recorded`: Ensembl's history alone; `inferred`: a path with a bridge; `none`),
   Ensembl's history alone (IDTrack without bridges) and the benchmark's own walk of the history table
-  (`harness.make_queries.Truth`, broad), and the instrument's class of the ids no route answers.
+  (`harness.make_queries.Truth`, broad), and the instrument's class of the ids no route answers; the summary counted
+  for every half (`stricter.HALVES`).
+- `strict_sealed.tsv`: the sealed lineages left out of the stricter row (`stricter.excluded`), with the truths that
+  judge one of their gene ids on the open half.
+- `headlines.tsv` and `paired.tsv`, each with its sealed twin (`headlines_sealed.tsv`, `paired_sealed.tsv`): the
+  rows of IDTrack's answers on the open half beside the rows with no answer of IDTrack, and the rows of IDTrack's
+  answers on the halves held out (`stricter.split`).
 - `undetermined.tsv`: the benchmark's undetermined answers of the version scored (the accuracy harness's lines asked
   of it by the steps `harness` and `harness_score`, `--harness-run`) for the scope's ids asked to the target, judged by
   sequence.
@@ -29,6 +35,8 @@ import json
 import os
 
 from idtrack_reproducibility import words as W
+from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import stricter as ST
 from idtrack_reproducibility.experiments.sequence import instrument as I
 from idtrack_reproducibility.experiments.sequence import pipeline as P
 from idtrack_reproducibility.experiments.sequence import place as PL
@@ -447,19 +455,52 @@ def answers(pr, org, units):
         f"{m}_{f}" for m in ("idtrack", "history") for f in
         ("status", "route", "best", "n", "tie", "verdict", "verdicts", "place", "via")]
     _write(os.path.join(scores_dir(org), "answers.tsv"), cols, rows)
-    summ = collections.Counter()
-    for r in rows:
-        for scope in ("all", r["change"] + "|" + r["region"]):
-            for mode in ("idtrack", "history", "walk", "tier2", "symbol", "place_rule"):
-                n = r.get(f"{mode}_n", 0)
-                route = r.get(f"{mode}_route") or (mode if n else "none")
-                summ[(r["fold"], scope, mode, route, r["record"], "1" if n == 1 else (">1" if n else "0"),
-                      r.get(f"{mode}_verdict", ""), r["seq_class"])] += 1
-    out = [dict(fold=k[0], scope=k[1], answer_of=k[2], route=k[3], record=k[4], genes=k[5], verdict=k[6],
-                seq_class=k[7], n=v) for k, v in sorted(summ.items(), key=lambda kv: tuple(map(str, kv[0])))]
-    _write(os.path.join(scores_dir(org), "answers_summary.tsv"),
-           ["fold", "scope", "answer_of", "route", "record", "genes", "verdict", "seq_class", "n"], out)
     return rows
+
+
+def answers_summary(org, rows, strict_out, last):
+    """`answers_summary.tsv`: the lines of every route counted per half (`stricter.halves`), scope (`all`, the change
+    of assembly and region, and `last_step`: the ids whose last release is the release just before the target), route,
+    record, number of genes, verdict and the instrument's class, with each cell's judged lineages (`units`) and the
+    half's units left out as seen and out of the stricter row."""
+    summ, units, left = collections.Counter(), collections.defaultdict(set), {}
+    for half, rr, gone, strict in ST.halves(rows, "sequence", lambda r: r["lineage"], strict_out):
+        left[half] = (gone, strict)
+        for r in rr:
+            scopes = ("all", r["change"] + "|" + r["region"]) + ((ST.LAST_STEP,) if r["release"] == last else ())
+            for scope in scopes:
+                for mode in ("idtrack", "history", "walk", "tier2", "symbol", "place_rule"):
+                    n = r.get(f"{mode}_n", 0)
+                    route = r.get(f"{mode}_route") or (mode if n else "none")
+                    key = (half, scope, mode, route, r["record"], "1" if n == 1 else (">1" if n else "0"),
+                           r.get(f"{mode}_verdict", ""), r["seq_class"])
+                    summ[key] += 1
+                    units[key].add(r["lineage"])
+    out = [dict(fold=k[0], scope=k[1], answer_of=k[2], route=k[3], record=k[4], genes=k[5], verdict=k[6],
+                seq_class=k[7], n=v, units=len(units[k]), left_out=left[k[0]][0], strict_left_out=left[k[0]][1])
+           for k, v in sorted(summ.items(), key=lambda kv: tuple(map(str, kv[0])))]
+    _write(os.path.join(scores_dir(org), "answers_summary.tsv"),
+           ["fold", "scope", "answer_of", "route", "record", "genes", "verdict", "seq_class", "n", "units", "left_out",
+            "strict_left_out"], out)
+    return out
+
+
+def strict_out(org, units, rows):
+    """{unit: (truths, gene ids)}: the sealed lineages of the retired ids that leave the stricter row
+    (`stricter.excluded`), written to `strict_sealed.tsv`."""
+    lin = units.lineages()
+    ex = ST.excluded(lambda g: lin.get(g, g), {r["lineage"] for r in rows if FO.fold(r["lineage"]) == "sealed"},
+                     ST.open_judged(org))
+    _write(os.path.join(scores_dir(org), "strict_sealed.tsv"), ST.EXCLUDED_COLS, ST.excluded_rows(org, ex))
+    return ex
+
+
+def write_halves(org, name, columns, rows, **kw):
+    """`<name>` and its sealed twin (`stricter.split`): the rows of IDTrack's answers on a half held out go to the
+    twin."""
+    pub, sealed = ST.split(rows, org, **kw)
+    _write(os.path.join(scores_dir(org), name), columns, pub)
+    _write(ST.sealed_name(os.path.join(scores_dir(org), name)), columns, sealed)
 
 
 def undetermined(pr, org, run_folder):
@@ -548,17 +589,32 @@ def boot(rows, cluster, hit, seed=20261130, reps=1000):
     return k, n, round(k / n, 4), round(float(lo), 4), round(float(hi), 4)
 
 
-def headlines(org, link_rows, answer_rows):
+HEADLINE_COLS = ["name", "fold", "scope", "region", "k", "n", "rate", "lower", "upper", "clusters", "left_out",
+                 "strict_left_out", "of_idtrack", "note"]
+
+
+def changes(rows, last):
+    """[(scope, its rows)]: within an assembly, across a change, all, and the last step into the target (`last_step`:
+    the ids whose last release is `last`, the release just before the target)."""
+    return [(c, [r for r in rows if c == "all" or r["change"] == c]) for c in ("within", "across", "all")] + [
+        (ST.LAST_STEP, [r for r in rows if r["release"] == last])]
+
+
+def headlines(org, link_rows, answer_rows, strict_out=None, last=None):
     """The headline numbers with intervals over lineages (`headlines.tsv`), each two ways: `exact` (the gene the
     sequence names) and `right` (that gene or one holding part of its sequence); recorded links per link and per old
-    gene. Ensembl's record and the instrument: both folds; IDTrack and every route compared with it: the open fold
-    only. Primary assembly; patches and haplotypes as rows of their own (`region`)."""
+    gene. Ensembl's record judged by sequence: both halves (`fold` = `both`). The retired ids' rows, IDTrack's
+    (`of_idtrack` = 1) and those of the record's tiers, the instrument and the rule on gene models beside them, on
+    every half (`stricter.HALVES`); each row with its judged lineages (`clusters`) and the half's units left out as
+    seen and out of the stricter row. IDTrack's rows on the halves held out lie in `headlines_sealed.tsv`. Primary
+    assembly; patches and haplotypes as rows of their own (`region`)."""
     out = []
 
-    def add(name, scope, region, rows, hit, note=""):
+    def add(name, scope, region, rows, hit, note="", half="both", left=(0, 0)):
         k, n, r, lo, hi = boot(rows, lambda x: x["lineage"], hit)
-        out.append(dict(name=name, scope=scope, region=region, k=k, n=n, rate=r, lower=lo, upper=hi,
-                        clusters=len({x["lineage"] for x in rows}), note=note))
+        out.append(dict(name=name, fold=half, scope=scope, region=region, k=k, n=n, rate=r, lower=lo, upper=hi,
+                        clusters=FO.judged_units(rows, lambda x: x["lineage"]), left_out=left[0],
+                        strict_left_out=left[1], of_idtrack=int(name.startswith("idtrack")), note=note))
 
     def judged(r, f="verdict"):
         return r.get(f) in JUDGED and r.get(f) != "copy"
@@ -569,15 +625,17 @@ def headlines(org, link_rows, answer_rows):
     def right(f):
         return lambda r: r.get(f) in RIGHT
 
-    scopes = ["within", "across", "all"] + sorted({f"{r['assembly']} to {r['target_assembly']}" for r in link_rows})
+    _, both, gone = FO.halves(link_rows, "sequence", lambda r: r["lineage"])[2]
+    scopes = ["within", "across", "all"] + sorted({f"{r['assembly']} to {r['target_assembly']}" for r in both})
     for region in REGIONS:
         for scope in scopes:
             def inscope(r):
                 return scope == "all" or r["change"] == scope or f"{r['assembly']} to {r['target_assembly']}" == scope
-            rows = [r for r in link_rows if inscope(r) and r["x_region"] == region]
+            rows = [r for r in both if inscope(r) and r["x_region"] == region]
             single = [r for r in rows if r["multicopy"] == 0 and judged(r)]
             for how, f in (("exact", exact), ("right", right)):
-                add(f"recorded_links_{how}", scope, region, single, f("verdict"), "per link, multi-copy old genes apart")
+                add(f"recorded_links_{how}", scope, region, single, f("verdict"),
+                    "per link, multi-copy old genes apart", left=(gone, 0))
             by_x = collections.defaultdict(list)
             for r in rows:
                 by_x[(r["x"], r["L"])].append(r)
@@ -585,64 +643,59 @@ def headlines(org, link_rows, answer_rows):
                        all_right=all(r["verdict"] in RIGHT for r in v)) for v in by_x.values()
                   if v[0]["x_class"] in I.NAMED]
             add("recorded_old_genes_include_exact", scope, region, xs, lambda r: r["best"] == "same",
-                "per old gene: its recorded successors include the gene its sequence names")
-            add("recorded_old_genes_include_right", scope, region, xs, lambda r: r["best"] in RIGHT)
+                "per old gene: its recorded successors include the gene its sequence names", left=(gone, 0))
+            add("recorded_old_genes_include_right", scope, region, xs, lambda r: r["best"] in RIGHT, left=(gone, 0))
             add("recorded_old_genes_every_successor_right", scope, region, xs, lambda r: r["all_right"],
-                "per old gene: every recorded successor is that gene or holds part of it")
-    for region in REGIONS:
-        prim = [r for r in answer_rows if r["region"] == region]
-        for change in ("within", "across", "all"):
-            rows = [r for r in prim if change == "all" or r["change"] == change]
-            none = [r for r in rows if r["record"] == "none"]
-            add("no_recorded_successor_one_gene_by_sequence", change, region, none,
-                lambda r: r["seq_class"] in I.NAMED, "after the gene, transcript and translation records")
-            for grp in sorted({r["group"] for r in none}):
-                add("no_recorded_successor_one_gene_by_sequence", change + "|" + grp, region,
-                    [r for r in none if r["group"] == grp], lambda r: r["seq_class"] in I.NAMED, "by old biotype group")
-            add("no_recorded_successor_aligned_no_gene", change, region, none, lambda r: r["seq_class"] == "none")
-            add("no_recorded_successor_instrument_abstains", change, region, none,
-                lambda r: r["seq_class"] in ("unaligned", "no_sequence"))
-            add("gene_record_none_but_second_tier", change, region, [r for r in rows if not r["walk_n"]],
-                lambda r: r["record"] == "transcript_or_translation", "what the transcript and translation record adds")
-            op = [r for r in rows if r["fold"] == "open"]
-            label = {"within": "not independent of place", "across": "independent of place"}.get(change, "")
-            inf = [r for r in op if r.get("idtrack_route") == "inferred" and judged(r, "idtrack_verdict")]
-            for how, f in (("exact", exact), ("right", right)):
-                add(f"idtrack_inferred_{how}", change, region, inf, f("idtrack_verdict"), "open fold; " + label)
-            for via in sorted({r.get("idtrack_via", "") for r in inf}):
-                sub = [r for r in inf if r.get("idtrack_via") == via]
-                add("idtrack_inferred_exact", change + "|via " + via, region, sub, exact("idtrack_verdict"),
-                    "open fold; by the kind of evidence of the bridge; " + label)
-                add("idtrack_inferred_right", change + "|via " + via, region, sub, right("idtrack_verdict"),
-                    "open fold; " + label)
-            rec = [r for r in op if r.get("idtrack_route") == "recorded" and judged(r, "idtrack_verdict")]
-            for how, f in (("exact", exact), ("right", right)):
-                add(f"idtrack_recorded_{how}", change, region, rec, f("idtrack_verdict"), "open fold")
-            one = [r for r in op if r["record"] == "none" and r["seq_class"] in I.NAMED]
-            add("idtrack_reaches_gene_where_record_ends", change, region, one,
-                lambda r: r.get("idtrack_verdict") == "same", "open fold; the gain of inferred links over the record")
-            add("idtrack_other_gene_where_record_ends", change, region, one,
-                lambda r: r.get("idtrack_verdict") in ("touch", "elsewhere", "no_gene"), "open fold")
-            one_all = [r for r in rows if r["record"] == "none" and r["seq_class"] in I.NAMED]
-            add("place_rule_reaches_gene_where_record_ends", change, region, one_all,
-                lambda r: r.get("place_rule_verdict") == "same" and r.get("place_rule_n") == 1,
-                "both folds: the rule on gene models (place), no answer of IDTrack")
-            add("place_rule_other_gene_where_record_ends", change, region, one_all,
-                lambda r: r.get("place_rule_verdict") in ("touch", "elsewhere", "no_gene"), "both folds")
-            add("place_rule_reaches_gene_where_record_ends", change + "|open", region, one,
-                lambda r: r.get("place_rule_verdict") == "same" and r.get("place_rule_n") == 1,
-                "open fold, the lines of IDTrack's rows above")
-            add("place_rule_other_gene_where_record_ends", change + "|open", region, one,
-                lambda r: r.get("place_rule_verdict") in ("touch", "elsewhere", "no_gene"), "open fold")
-            ab = [r for r in rows if r["record"] == "none" and r["seq_class"] in ("none",)]
-            add("idtrack_answers_where_sequence_has_no_gene", change, region, [r for r in ab if r["fold"] == "open"],
-                lambda r: r.get("idtrack_route") not in (None, "", "none"), "open fold: harm where the gene is gone")
-            add("place_rule_answers_where_sequence_has_no_gene", change, region, ab,
-                lambda r: r.get("place_rule_n", 0) > 0, "both folds")
-            tie = [r for r in op if r.get("idtrack_tie") == 1 and judged(r, "idtrack_verdict")]
-            add("idtrack_ties_include_gene", change, region, tie, exact("idtrack_verdict"), "open fold")
-    _write(os.path.join(scores_dir(org), "headlines.tsv"),
-           ["name", "scope", "region", "k", "n", "rate", "lower", "upper", "clusters", "note"], out)
+                "per old gene: every recorded successor is that gene or holds part of it", left=(gone, 0))
+    for half, rows_h, gone, strict in ST.halves(answer_rows, "sequence", lambda r: r["lineage"], strict_out or {}):
+        def put(name, scope, region, rows, hit, note=""):
+            add(name, scope, region, rows, hit, note, half, (gone, strict))
+        for region in REGIONS:
+            prim = [r for r in rows_h if r["region"] == region]
+            for change, rows in changes(prim, last):
+                none = [r for r in rows if r["record"] == "none"]
+                put("no_recorded_successor_one_gene_by_sequence", change, region, none,
+                    lambda r: r["seq_class"] in I.NAMED, "after the gene, transcript and translation records")
+                for grp in sorted({r["group"] for r in none}):
+                    put("no_recorded_successor_one_gene_by_sequence", change + "|" + grp, region,
+                        [r for r in none if r["group"] == grp], lambda r: r["seq_class"] in I.NAMED,
+                        "by old biotype group")
+                put("no_recorded_successor_aligned_no_gene", change, region, none, lambda r: r["seq_class"] == "none")
+                put("no_recorded_successor_instrument_abstains", change, region, none,
+                    lambda r: r["seq_class"] in ("unaligned", "no_sequence"))
+                put("gene_record_none_but_second_tier", change, region, [r for r in rows if not r["walk_n"]],
+                    lambda r: r["record"] == "transcript_or_translation",
+                    "what the transcript and translation record adds")
+                label = {"within": "not independent of place", "across": "independent of place"}.get(change, "")
+                inf = [r for r in rows if r.get("idtrack_route") == "inferred" and judged(r, "idtrack_verdict")]
+                for how, f in (("exact", exact), ("right", right)):
+                    put(f"idtrack_inferred_{how}", change, region, inf, f("idtrack_verdict"), label)
+                for via in sorted({r.get("idtrack_via", "") for r in inf}):
+                    sub = [r for r in inf if r.get("idtrack_via") == via]
+                    put("idtrack_inferred_exact", change + "|via " + via, region, sub, exact("idtrack_verdict"),
+                        "by the kind of evidence of the bridge; " + label)
+                    put("idtrack_inferred_right", change + "|via " + via, region, sub, right("idtrack_verdict"), label)
+                rec = [r for r in rows if r.get("idtrack_route") == "recorded" and judged(r, "idtrack_verdict")]
+                for how, f in (("exact", exact), ("right", right)):
+                    put(f"idtrack_recorded_{how}", change, region, rec, f("idtrack_verdict"))
+                one = [r for r in rows if r["record"] == "none" and r["seq_class"] in I.NAMED]
+                put("idtrack_reaches_gene_where_record_ends", change, region, one,
+                    lambda r: r.get("idtrack_verdict") == "same", "the gain of inferred links over the record")
+                put("idtrack_other_gene_where_record_ends", change, region, one,
+                    lambda r: r.get("idtrack_verdict") in ("touch", "elsewhere", "no_gene"))
+                put("place_rule_reaches_gene_where_record_ends", change, region, one,
+                    lambda r: r.get("place_rule_verdict") == "same" and r.get("place_rule_n") == 1,
+                    "the rule on gene models (place), no answer of IDTrack; the lines of IDTrack's rows of the half")
+                put("place_rule_other_gene_where_record_ends", change, region, one,
+                    lambda r: r.get("place_rule_verdict") in ("touch", "elsewhere", "no_gene"))
+                ab = [r for r in rows if r["record"] == "none" and r["seq_class"] in ("none",)]
+                put("idtrack_answers_where_sequence_has_no_gene", change, region, ab,
+                    lambda r: r.get("idtrack_route") not in (None, "", "none"), "harm where the gene is gone")
+                put("place_rule_answers_where_sequence_has_no_gene", change, region, ab,
+                    lambda r: r.get("place_rule_n", 0) > 0)
+                tie = [r for r in rows if r.get("idtrack_tie") == 1 and judged(r, "idtrack_verdict")]
+                put("idtrack_ties_include_gene", change, region, tie, exact("idtrack_verdict"))
+    write_halves(org, "headlines.tsv", HEADLINE_COLS, out, of_idtrack=lambda r: r["of_idtrack"])
     return out
 
 
@@ -685,30 +738,38 @@ def paired_boot(rows, a, b, hit, seed=20261130, reps=1000):
     return round(pa, 4), round(pb, 4), round(pa - pb, 4), round(float(lo), 4), round(float(hi), 4)
 
 
-def paired(org, answer_rows):
-    """IDTrack against every other route on the same lines (`paired.tsv`): the open fold, the retired ids whose
-    sequence names exactly one gene at the target, every line in the denominator (no answer counts as not right);
-    all such lines, and those where Ensembl's record (both tiers) ends."""
+PAIRED_COLS = ["fold", "region", "change", "lines", "other", "measure", "n", "units", "left_out", "strict_left_out",
+               "idtrack", "other_rate", "difference", "lower", "upper"]
+
+
+def paired(org, answer_rows, strict_out=None, last=None):
+    """IDTrack against every other route on the same lines (`paired.tsv`), on every half (`stricter.HALVES`): the
+    retired ids whose sequence names one gene at the target, every line in the denominator (no answer counts as not
+    right); all such lines, and those where Ensembl's record (both tiers) ends; per change of assembly and the last
+    step into the target (`changes`). Each row with its judged lineages (`units`) and the half's units left out as
+    seen and out of the stricter row; the rows of the halves held out lie in `paired_sealed.tsv`."""
     out = []
-    for region in REGIONS:
-        for change in ("within", "across", "all"):
-            base_rows = [r for r in answer_rows if r["fold"] == "open" and r["region"] == region
-                         and (change == "all" or r["change"] == change) and r["seq_class"] in I.NAMED]
-            for subset, rows in (("all", base_rows), ("record_ends", [r for r in base_rows if r["record"] == "none"])):
-                for other in ROUTES[1:]:
-                    for how, hit in (("exact", lambda o: o == "exact"),
-                                     ("right", lambda o: o in ("exact", "includes", "part")),
-                                     ("wrong", lambda o: o == "wrong")):
-                        pa, pb, d, lo, hi = paired_boot(rows, "idtrack", other, hit)
-                        out.append(dict(region=region, change=change, lines=subset, other=other, measure=how,
-                                        n=len(rows), idtrack=pa, other_rate=pb, difference=d, lower=lo, upper=hi))
-                cnt = collections.Counter((outcome(r, "idtrack"), outcome(r, "walk"), outcome(r, "symbol")) for r in rows)
-                for (i, w, sy), v in sorted(cnt.items()):
-                    out.append(dict(region=region, change=change, lines=subset, other="crossed",
-                                    measure=f"idtrack={i};walk={w};symbol={sy}", n=v))
-    _write(os.path.join(scores_dir(org), "paired.tsv"),
-           ["region", "change", "lines", "other", "measure", "n", "idtrack", "other_rate", "difference", "lower",
-            "upper"], out)
+    for half, rows_h, gone, strict in ST.halves(answer_rows, "sequence", lambda r: r["lineage"], strict_out or {}):
+        for region in REGIONS:
+            named = [r for r in rows_h if r["region"] == region and r["seq_class"] in I.NAMED]
+            for change, base_rows in changes(named, last):
+                ends = [r for r in base_rows if r["record"] == "none"]
+                for subset, rows in (("all", base_rows), ("record_ends", ends)):
+                    cell = dict(fold=half, region=region, change=change, lines=subset,
+                                units=FO.judged_units(rows, lambda r: r["lineage"]), left_out=gone,
+                                strict_left_out=strict)
+                    for other in ROUTES[1:]:
+                        for how, hit in (("exact", lambda o: o == "exact"),
+                                         ("right", lambda o: o in ("exact", "includes", "part")),
+                                         ("wrong", lambda o: o == "wrong")):
+                            pa, pb, d, lo, hi = paired_boot(rows, "idtrack", other, hit)
+                            out.append(dict(cell, other=other, measure=how, n=len(rows), idtrack=pa, other_rate=pb,
+                                            difference=d, lower=lo, upper=hi))
+                    cnt = collections.Counter((outcome(r, "idtrack"), outcome(r, "walk"), outcome(r, "symbol"))
+                                              for r in rows)
+                    for (i, w, sy), v in sorted(cnt.items()):
+                        out.append(dict(cell, other="crossed", measure=f"idtrack={i};walk={w};symbol={sy}", n=v))
+    write_halves(org, "paired.tsv", PAIRED_COLS, out)
     return out
 
 
@@ -716,11 +777,14 @@ def run(org, label, harness_run=None):
     LABEL["label"] = label
     pr = Products(org)
     units = U.Units(org, P.TARGET)
+    last = ST.release_before(H.gtf_releases(org), P.TARGET)
     ctl = controls(pr, org)
     link_rows, _ = links(pr, org, ctl)
     answer_rows = answers(pr, org, units)
-    headlines(org, link_rows, answer_rows)
-    paired(org, answer_rows)
+    strict = strict_out(org, units, answer_rows)
+    answers_summary(org, answer_rows, strict, last)
+    headlines(org, link_rows, answer_rows, strict, last)
+    paired(org, answer_rows, strict, last)
     if harness_run:
         undetermined(pr, org, harness_run.format(organism=org))
     place_vs_sequence(pr, org)
