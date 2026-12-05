@@ -94,10 +94,11 @@ STEPS = [
                   "3:22 (2026-12-02)"),
     Step("answers", ".idtrack_answers", "IDTrack's answers for every pair: recorded links, inferred links, symbols",
          args=("--graph", "{graph}", "--routes", "{root}/routes", "--organism", "{organism}", "--label", "{label}"),
-         organisms=ORGANISMS, force="--force", after=("names",), package=True, env="idtrack", cores=2, memory_gb=3,
-         hours=2, writes=("routes/{organism}/*/idtrack_{label}.tsv", "routes/{organism}/*/idtrack_meta_{label}.json"),
-         measured="the pilot, 2026-11-30: 30 to 52 seconds per conversion of a release's gene list; 2.4 GB at "
-                  "most (another run of the pilot that day)"),
+         organisms=ORGANISMS, force="--force", after=("names",), package=True, env="idtrack", cores=2, memory_gb=5,
+         hours=15, writes=("routes/{organism}/*/idtrack_{label}.tsv", "routes/{organism}/*/idtrack_meta_{label}.json"),
+         measured="IDTrack 0.2.0 on the human graph of the target release, 2026-12-05: the pair 93 to the target "
+                  "(58,395 genes) in 16:39 minutes, 3.62 GB at most (graph 13 seconds, recorded links 93, inferred "
+                  "links 104, names 782); 27 human pairs"),
     Step("truth", _CLI, env=_ENV, what="every library's truth table of every pair and rule, across assemblies first",
          args=("truth", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("molecules",),
          memory_gb=16, hours=12, writes=("truth/*/exon50/*/table.parquet", "truth/*/genebody50/*/table.parquet"),
