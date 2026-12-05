@@ -5,9 +5,11 @@ Usage: python -m idtrack_reproducibility.experiments.survey.summary [--release-d
 
 Shares of the universe are weighted by stratum (a series drawn from a stratum of N series of which n were drawn stands
 for N / n); counts of the pilot itself are given unweighted beside them. The age of a list on the day of deposit is the
-months from the first day of the month of its best release (Ensembl's release dates, the file IDTrack ships) to the
-series' first public date. The projection of the full survey multiplies the pilot's means per series by the universe's
-size, at the store's rates (survey.store.HOSTS).
+months from the month of its band's newest release (Ensembl's release dates, the file IDTrack ships) to the month of
+the series' first public date (`age_months.from_newest`); the age from the band's oldest release stands beside it
+(`age_months.from_oldest`). Two lists date to one release when their bands meet (`experiments/bands.py`). The
+projection of the full survey multiplies the pilot's means per series by the universe's size, at the store's rates
+(survey.store.HOSTS).
 
 **The fold** (the series accession is the unit; `experiments/fold.py`): the validation of IDTrack's dating against
 the releases deposits state is computed on the open half (`validation`); the sealed half's is written apart
@@ -20,6 +22,7 @@ import json
 import os
 import statistics
 
+from idtrack_reproducibility.experiments import bands as B
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.survey import frame as F
 from idtrack_reproducibility.experiments.survey import store as S
@@ -50,11 +53,6 @@ def weighted_shares(series, key):
         w[key(s)] += wt
         tot += wt
     return {k: round(v / tot, 4) for k, v in sorted(w.items(), key=lambda kv: -kv[1])}, tot
-
-
-def months_between(year, month, pdat):
-    y, m = int(pdat[:4]), int(pdat[5:7])
-    return (y - year) * 12 + (m - month)
 
 
 def main(argv=None):
@@ -130,64 +128,61 @@ def main(argv=None):
     rows = [d for d in datings.values()]
     dat = {}
     for kind in ("ids", "symbols"):
-        rs = [d for d in rows if d.get(f"{kind}_best") is not None]
+        rs = [d for d in rows if d.get(f"{kind}_band")]
         dat[kind] = dict(
             dated=len(rs), errors=collections.Counter((d.get(f"{kind}_error") or "")[:80] for d in rows
                                                       if d.get(f"{kind}_error")).most_common(),
-            best=dict(sorted(collections.Counter(d[f"{kind}_best"] for d in rs).items())),
+            newest=dict(sorted(collections.Counter(d[f"{kind}_band_hi"] for d in rs).items())),
             band_n=q([d[f"{kind}_band_n"] for d in rs]),
             band_n_counts=dict(sorted(collections.Counter(d[f"{kind}_band_n"] for d in rs).items())),
             share_not_found=q([d[f"{kind}_not_found"] / max(1, d[f"{kind}_n"]) for d in rs]),
             seconds=q([d.get(f"{kind}_seconds") for d in rs if not d.get("dated_as")]))
-    both = [d for d in rows if d.get("ids_best") is not None and d.get("symbols_best") is not None]
+    both = [d for d in rows if d.get("ids_band") and d.get("symbols_band")]
     dat["ids_vs_symbols"] = dict(
-        lists=len(both), same_best=sum(1 for d in both if d["ids_best"] == d["symbols_best"]),
-        symbols_best_in_ids_band=sum(1 for d in both if d["symbols_best"] in d["ids_band"]),
-        bands_overlap=sum(1 for d in both if set(d["ids_band"]) & set(d["symbols_band"])),
+        lists=len(both), bands_meet=sum(1 for d in both if B.meet(d["ids_band"], d["symbols_band"])),
+        same_band=sum(1 for d in both if B.ends(d["ids_band"]) == B.ends(d["symbols_band"])),
         symbols_narrower=sum(1 for d in both if d["symbols_band_n"] < d["ids_band_n"]))
-    # agreement within a series
+    # agreement within a series: its lists date to one release when their bands meet (`bands.intersection`)
     per = collections.defaultdict(list)  # the dated lists of one series and organism
     for d in rows:
-        if d.get("ids_best") is not None or d.get("symbols_best") is not None:
+        if d.get("ids_band") or d.get("symbols_band"):
             per[(d["series"], d["organism"])].append(d)
     multi = {k: v for k, v in per.items() if len(v) > 1}
-    agree = dict(series=len(multi), same_content=0, same_best=0, bands_overlap=0, disagreeing=[])
+    agree = dict(series=len(multi), same_content=0, one_release=0, disagreeing=[])
     for k, v in multi.items():
         if len({d["content"] for d in v}) == 1:
             agree["same_content"] += 1
-        kind = "ids" if all(d.get("ids_best") is not None for d in v) else "symbols"
-        bests = {d.get(f"{kind}_best") for d in v}
-        if len(bests) == 1:
-            agree["same_best"] += 1
-        bands = [set(d.get(f"{kind}_band") or []) for d in v]
-        if bands and set.intersection(*bands):
-            agree["bands_overlap"] += 1
+        kind = "ids" if all(d.get("ids_band") for d in v) else "symbols"
+        if B.intersection([d.get(f"{kind}_band") for d in v]):
+            agree["one_release"] += 1
         else:
             agree["disagreeing"].append(dict(series=k[0], organism=k[1], kind=kind,
                                              lists=[(d["list"], d.get(f"{kind}_band_lo"), d.get(f"{kind}_band_hi"))
                                                     for d in v]))
     dat["within_series"] = agree
-    # age on the day of deposit
+    # age on the day of deposit: from the band's newest release, and from its oldest beside it
     if a.release_dates:
         with open(a.release_dates) as fh:
             rd = {r["release"]: (r["year"], r["month"]) for r in json.load(fh)["releases"]}
         pdat = {s["accession"]: s["pdat"] for s in series}
-        ages = {}
-        for kind in ("ids", "symbols"):
-            ages[kind] = q([months_between(*rd[d[f"{kind}_best"]], pdat[d["series"]]) for d in rows
-                            if d.get(f"{kind}_best") in rd and d["series"] in pdat])
         firsts = {}
         for d in rows:  # one list per series: the first in its order
             firsts.setdefault(d["series"], d)
-        ages["ids_one_per_series"] = q([months_between(*rd[d["ids_best"]], pdat[d["series"]]) for d in firsts.values()
-                                        if d.get("ids_best") in rd and d["series"] in pdat])
+        ages = {}
+        for end, side in (("from_newest", "band_hi"), ("from_oldest", "band_lo")):
+            ages[end] = {kind: q([B.age_months(d[f"{kind}_{side}"], pdat[d["series"]], rd) for d in rows
+                                  if d.get(f"{kind}_{side}") in rd and d["series"] in pdat])
+                         for kind in ("ids", "symbols")}
+            ages[end]["ids_one_per_series"] = q([B.age_months(d[f"ids_{side}"], pdat[d["series"]], rd)
+                                                 for d in firsts.values() if d.get(f"ids_{side}") in rd
+                                                 and d["series"] in pdat])
         dat["age_months"] = ages
-        # releases in use at once: distinct best releases per year of deposit (one list per series)
+        # releases in use at once: the newest release of the ids' band per year of deposit (one list per series)
         yr = collections.defaultdict(collections.Counter)
         for d in firsts.values():
-            if d.get("ids_best") is not None and d["series"] in pdat:
-                yr[pdat[d["series"]][:4]][d["ids_best"]] += 1
-        dat["best_by_year"] = {y: dict(sorted(c.items())) for y, c in sorted(yr.items())}
+            if d.get("ids_band") and d["series"] in pdat:
+                yr[pdat[d["series"]][:4]][d["ids_band_hi"]] += 1
+        dat["newest_by_year"] = {y: dict(sorted(c.items())) for y, c in sorted(yr.items())}
     out["dating"] = dat
     # ----- stated releases
     st_rows = list(stated.values())
@@ -215,11 +210,13 @@ def main(argv=None):
             band = d.get(f"{kind}_band")
             if not band:
                 continue
+            counts = d.get(f"{kind}_counts") or {}
             checks.append(dict(list=d["list"], series=d["series"], kind=kind, stated=stated_set,
-                               band_lo=d[f"{kind}_band_lo"], band_hi=d[f"{kind}_band_hi"], best=d[f"{kind}_best"],
-                               held=any(r in band for r in stated_set), all_held=all(r in band for r in stated_set),
-                               count_best=d.get(f"{kind}_count_best"), n=d.get(f"{kind}_n"),
-                               count_at_stated={r: (d.get(f"{kind}_counts") or {}).get(str(r)) for r in stated_set},
+                               band_lo=d[f"{kind}_band_lo"], band_hi=d[f"{kind}_band_hi"],
+                               held=any(B.holds(band, r) for r in stated_set),
+                               all_held=all(B.holds(band, r) for r in stated_set),
+                               count_at_newest=counts.get(str(d[f"{kind}_band_hi"])), n=d.get(f"{kind}_n"),
+                               count_at_stated={r: counts.get(str(r)) for r in stated_set},
                                evidence={r: rel[str(r)][:2] for r in stated_set}))
     halves = {h: [c for c in checks if FO.fold(c["series"]) == h] for h in ("open", "sealed")}
     out["validation"] = validation(halves["open"])

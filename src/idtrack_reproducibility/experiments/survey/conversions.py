@@ -6,7 +6,7 @@ Usage:
         --graph <graph.npz> [--shard i/n]            (in the IDTrack tree's environment, its checkout on the path)
 
 - `plan` (no IDTrack): per organism, every distinct id and symbol of the dated whole lists (`strings.json.gz`) and the
-  releases to read them at: every release of any list's band, every release that is any list's best, and `none`
+  releases to read them at: every release of any list's band, and `none`
   (read as IDTrack reads a string without a release: at the snapshot release, or the latest at which it is active):
   `<records>/census/conversions/<label>/<organism>/plan.json`.
 - `run`: each string converted from each planned release to the graph's snapshot release (115), as
@@ -16,7 +16,7 @@ Usage:
 
 The analysis reads these tables: the share of a list's identifiers whose answer differs between the releases of its
 band (`band_cost`), and the share whose answer at a release chosen from the year of deposit equals the answer at the
-list's own best release (`year_reading`).
+newest release of the list's own band (`year_reading`).
 """
 import argparse
 import gzip
@@ -48,11 +48,10 @@ def plan(label, datings, contents):
         strings, releases = by.setdefault(org, (set(), set()))
         doc = contents(d["content"])
         for kind in KINDS:
-            if d.get(f"{kind}_best") is None:
+            if not d.get(f"{kind}_band"):
                 continue
             strings.update(doc.get(kind) or [])
-            releases.update(int(r) for r in d.get(f"{kind}_band") or [])
-            releases.add(int(d[f"{kind}_best"]))
+            releases.update(int(r) for r in d[f"{kind}_band"])
     out = {}
     for org, (strings, releases) in by.items():
         f = folder(label, org)
