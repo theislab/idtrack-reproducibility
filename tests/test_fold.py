@@ -20,7 +20,7 @@ from idtrack_reproducibility.harness import harness_lib as H
 # rows per experiment, as the list was closed before the opening
 ROWS = {"authority_record": 17, "connected": 2, "crossmodal": 31, "expression_twice": 187, "joins": 1, "knowledge": 2,
         "portal": 1, "rebuild": 1, "record": 1, "recount": 187, "sequence": 27, "survey": 17, "tools": 1,
-        "uc_gwas": 2, "uc_lists": 3, "uc_models": 5}
+        "uc_gwas": 2, "uc_lists": 3, "uc_models": 7}
 
 GENE = r"ENS[A-Z]*G\d{11}"
 UNIT = {  # the form of each experiment's unit (its document, "The fold")
@@ -43,7 +43,7 @@ def test_the_list_has_its_columns_and_one_row_per_experiment_and_unit():
     for r in FO.seen_rows():
         what = r["what"].split("; ")
         assert what and set(what) <= set(FO.SEEN_WHAT) and what == [w for w in FO.SEEN_WHAT if w in what], r
-        assert re.fullmatch(r"2026-1[12]-\d\d", r["when"]) and r["when"] < "2026-12-05", r
+        assert re.fullmatch(r"2026-1[12]-\d\d", r["when"]) and r["when"] <= "2026-12-05", r
         assert r["source"].strip(), r
 
 
@@ -57,7 +57,16 @@ def test_every_unit_is_sealed_by_its_experiments_fold_and_written_as_it_computes
 
 def test_the_list_is_closed():
     assert Counter(r["experiment"] for r in FO.seen_rows()) == ROWS
-    assert sum(ROWS.values()) == 485
+    assert sum(ROWS.values()) == 487
+
+
+def test_the_models_deposits_whose_dating_was_shown_leave_the_sealed_half_and_both():
+    """Two deposits of the models' use case whose lists' dating was shown during a rehearsal are on the list: every
+    count of the sealed half and of both leaves them out; the third sealed deposit stays in."""
+    rows = [dict(unit=u) for u in ("GSE182434", "GSE185427", "GSE124731")]
+    assert all(FO.fold(r["unit"]) == "sealed" for r in rows)
+    (_, o, _), (_, s, left), (_, b, left_b) = FO.halves(rows, "uc_models", lambda r: r["unit"])
+    assert not o and [r["unit"] for r in s] == [r["unit"] for r in b] == ["GSE124731"] and left == left_b == 2
 
 
 def test_seen_reads_one_experiments_units(tmp_path):

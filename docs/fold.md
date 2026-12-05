@@ -72,8 +72,8 @@ Nothing of the sealed half decided a rule of the package. Before the fold existe
 | tools | 1 |
 | uc_gwas | 2 |
 | uc_lists | 3 |
-| uc_models | 5 |
-| all | 485 |
+| uc_models | 7 |
+| all | 487 |
 
 What was seen, in the order it happened:
 
@@ -84,10 +84,11 @@ What was seen, in the order it happened:
 - **When the contests' first run was recomputed and read (2026-12-01).** No truth of a sealed row of any experiment was read; under each truth's own unit, though: the committees' truth of 53 retired ids, 26 of them sealed by lineage in the sequence truth; the committees' dated reading of 322 living ids of one class, 158 of them sealed by gene id in the recount's and the expression experiment's fold (29 of them printed, 12 sealed); the sequence truth of one retired id open by its lineage whose committee identifier is sealed; NCBI's pairing and Ensembl's cross-references for 36 named genes of the class (no truth, no answer), 20 of them sealed by gene id and 19 by committee identifier (15 distinct identifiers). The molecules' verdicts of three genes named with the outcomes are of the open half.
 - **The vocabularies' table of lists published for IDTrack 0.1.3 (2026-12-01).** It gave IDTrack's dating of every list beside the list's statement, before a list was a unit of the fold; of the 26 lists the fold seals by `list_id`, 11 have a band and a statement. The vocabularies therefore give no held-out number of IDTrack's dating (open half, no sealed counterpart, a count and not a rate); the held-out check of the dating is the census's sealed validation alone. The lists are not on the list of what was seen: no number of the experiment judges IDTrack's dating.
 - **The dress rehearsal of the reproduction (2026-12-01).** No answer of the sealed half was read by a person; the declarations of three steps that would have published or scored the sealed half were corrected before the complete run, and the files that hold sealed outcomes are declared `SEALED` and not opened.
+- **The rehearsal of the reproduction of IDTrack 0.2.0 (2026-12-05).** An intermediate of two sealed deposits of the models' use case was shown: IDTrack 0.2.0's dating of their lists for the classifier (`derived/answers/<label>/<list>.dating.json` of `GSE182434` and `GSE185427`). Both are on the list, so every count of the sealed half and of both leaves them out; the use case's held-out classifier then rests on one deposit (`GSE124731`) and is stated as a count, never a rate.
 
 **Counts over both halves, which name no unit's outcome**, are stated here and are not on the list: IDTrack 0.1.3's shares over every gene id and committee symbol of sampled releases asked at release 115 (human, mouse, pig, rhesus), before the fold existed; the sequence pilot's answer counts for pig on both halves, before the fold existed; the record experiment's answer status counts for cynomolgus at releases 110 to 115 and one test pair of releases 98 to 115, before the fold reached that experiment (every number of IDTrack in its report is on the open half); the cross-modal trials' counts over both halves of every table; the recount's shares of a retired gene's molecules that go to the gene at its place and to the gene its sequence names, over both halves, printed once (2026-12-01; the summary is now written per half, the sealed one unread). The tasks of the experiments were chosen after such counts of the released version, which the paper's Methods say.
 
-**Not seen**: the sealed papers' full texts of the non-coding literature use case are stored and unread (its instrument's rules were changed after a first open-half scoring, with rules that use no answer of IDTrack); the models use case's sealed deposits are fetched and never read.
+**Not seen**: the sealed papers' full texts of the non-coding literature use case are stored and unread (its instrument's rules were changed after a first open-half scoring, with rules that use no answer of IDTrack); the models use case's sealed deposits are fetched and never read, but for the dating of two of them shown during the rehearsal (above).
 
 **Zebrafish**, the organism held out of development for the rules of place and of keys, has no sealed half of its own in the sense above: it was judged once, on both halves, for each rule declared for it (below), and it is reported as an organism of its own.
 

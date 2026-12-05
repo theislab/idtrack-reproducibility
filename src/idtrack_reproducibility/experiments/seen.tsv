@@ -480,6 +480,8 @@ uc_lists	25e7f409a7b4b7da99c7368e5b357d353618791c5b2eaa1fc7074b2979af9f21	answer
 uc_lists	403776a42aec61b6c9524010877f0ac66ff94d3d127c1f15b991e8ea57e5fe99	answer	2026-11-30	the first use-case trials, before the fold existed: IDTrack 0.1.3's numbers on the vendor's list neurons_900
 uc_lists	dd4b9d9c307903088f3f9b5231a5f72e5a79d8a02ecb3557bb6b9434597dfda2	answer	2026-11-30	the first use-case trials, before the fold existed: IDTrack 0.1.3's numbers on the vendor's list pbmc500
 uc_models	GSE133344	answer	2026-11-30	the first use-case trials, before the fold existed: one target of the perturbation screen
+uc_models	GSE182434	answer	2026-12-05	an intermediate of theirs was shown during a rehearsal: IDTrack 0.2.0's dating of their lists for the classifier
+uc_models	GSE185427	answer	2026-12-05	an intermediate of theirs was shown during a rehearsal: IDTrack 0.2.0's dating of their lists for the classifier
 uc_models	b_cells	answer	2026-11-30	the first use-case trials, before the fold existed: the classifier's numbers on six purified populations
 uc_models	cd14_monocytes	answer	2026-11-30	the first use-case trials, before the fold existed: the classifier's numbers on six purified populations
 uc_models	cd56_nk	answer	2026-11-30	the first use-case trials, before the fold existed: the classifier's numbers on six purified populations
