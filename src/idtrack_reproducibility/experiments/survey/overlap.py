@@ -8,7 +8,7 @@ one per release from Ensembl's GTF of the release, releases up to 115: nothing o
 set of gene ids (unversioned) and the set of gene names. A list's ids (and, apart, its symbols) are counted at every
 release: the count of distinct values found in that release's table. The best release is the one with the most; a
 release belongs to the band unless the values found at the best and not at it outnumber those found at it and not at
-the best by a one-sided sign test at the level `LEVEL` (the rule IDTrack's source inference states, applied here to
+the best by a one-sided sign test at the level `LEVEL` (the rule IDTrack's dating of a list states, applied here to
 the tables). One row per distinct content and organism (`SCHEMA`) to `records/<frame>/overlap.jsonl`, appended (a
 content there is done).
 

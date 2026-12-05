@@ -7,7 +7,7 @@ Reads the `queries/<task>.tsv.gz` of every task (or of the tasks named), keeps t
 that asks none of the organism gets tables with their header only), and asks the graph as a user
 does, one call of `API.convert_many` per group of questions with the same settings: `from_release` (none: undated; a
 release; `self`: where IDTrack dates the list itself, `words.date` of the distinct strings of the task, table and
-reading: the first origin of `infer_source`'s band, or the range of `date_list` on a tree without `infer_source`),
+reading: the range of `date_list`, or the first origin of the band of source inference on a tree that has it),
 `to_release`, `from_database` and inferred links (`bridges` 0: recorded links only, `inference=False`;
 `allow_bridges=False` before IDTrack 0.2.0). Every answer is stored, the sealed half's too (they are scored
 only on the open half until the package is frozen).

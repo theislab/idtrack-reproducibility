@@ -42,7 +42,7 @@ Every route answers every question (`routes.py`, `answers.py`):
 | `release_aware` | the stated release where there is one, else the release found by hand; walked to 115 |
 | `idtrack_undated` | IDTrack's `convert(name)` without a release |
 | `idtrack_recorded` | the same with recorded links only (inferred links off, `inference=False` (`allow_bridges=False` before IDTrack 0.2.0)) |
-| `idtrack_self_dated` | the paper's names dated by IDTrack's `source_inference` (first release of its band; on a tree of IDTrack 0.2.0 without it, `date_list`, read at its range), then `convert(name, from_release=...)` |
+| `idtrack_self_dated` | the paper's names dated by IDTrack itself (`words.date`: `date_list`, read at its range; on a tree with `source_inference`, the first release of its band), then `convert(name, from_release=...)` |
 | `idtrack_given` | `convert(name, from_release=<stated release>)` where the paper states one |
 | `idtrack_era` | `convert(name, from_release=<era release>)` (a sensitivity) |
 

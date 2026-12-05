@@ -10,8 +10,9 @@ Four readings of every reported string, each one call of `API.convert_many` to t
 - `idtrack_date_recorded`: the same with inferred links off (`inference=False`; `allow_bridges=False` before IDTrack
   0.2.0): Ensembl's recorded history only;
 - `idtrack_self`: the release IDTrack finds for the paper's whole list of reported strings
-  (`words.date`: the first origin of `source_inference`'s band, or the range of `date_list` on a tree without source
-  inference), the list read there (IDTrack dated by itself). A paper's list whose strings count at no release is read without a release.
+  (`words.date`: the range of `date_list`, or the first origin of the band of `source_inference` on a tree that has
+  it), the list read there (IDTrack dated by itself). A paper's list whose strings count at no release is read
+  without a release.
 
 Every result is stored, the sealed half's too (they are scored only when the package is frozen). Writes
 `answers/<version>/answers.tsv.gz` (route, string, release, status, best: the best view's Ensembl gene ids without
