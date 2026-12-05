@@ -54,11 +54,28 @@ order = ["d4c2dda", "71690ab"]
 # rosetta = "<a checkout of the atlas project>"
 # rosetta_m02 = "<its per-feature locus tables (m02)>"
 
+# The experiments of the paper (docs/reproduce.md, "Storage and configuration"): IDTrack's graphs at Ensembl 115, a
+# checkout of IDTrack at the installed version, an R with HGNChelper, the Slurm partition of the steps that need a GPU,
+# and the Python of each environment the steps run in. `label` names IDTrack's version in the outputs; unset, it is the
+# version of the `idtrack` environment's package.
+[experiments]
+# label = "<IDTrack's version>"
+# graphs = "data/experiments/idtrack/graphs"
+# idtrack_source = "<a checkout of github.com/theislab/idtrack at the tag of the installed version>"
+# rscript = "<prefix of environments/g_r.yml>/bin/Rscript"
+# gpu_partition = "<partition>"
+# gpu_qos = "<quality of service>"
+# gpu_extra = []
+[experiments.python]
+# idtrack = "<prefix>/bin/python"           # this package's environment with IDTrack installed
+# exp_portal = "<prefix>/bin/python"        # environments/exp_portal.yml, and so for every exp_* environment
+
 [jobs]
 # `local` runs every job at once in this process's environment; `slurm` submits it with sbatch.
 runner = "local"
 name_prefix = "idtrack_repro_"
-# The Python of this package in jobs (default: the Python that submits them).
+# The Python of this package in jobs (default: the Python that submits them); the experiments' jobs run their steps
+# with it (`experiments submit`), so it is the `repro` environment's.
 # python = "<prefix>/bin/python"
 [jobs.slurm]
 partition = "cpu_p"
