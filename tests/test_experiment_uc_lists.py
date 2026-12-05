@@ -215,7 +215,7 @@ def test_pooled_and_paired_give_three_halves_leave_out_the_seen_and_publish_no_h
         for r in ("exact_target", "idtrack_selfdated"):
             right = ok if r.startswith("idtrack") else 0
             per_input[("deposit_order", "homo_sapiens", r)].append(dict(
-                content=c, fold=FO.fold(c), series=f"GSE{i}",
+                content=c, unit=c, fold=FO.fold(c), series=f"GSE{i}",
                 counts=collections.Counter(n=1, right=right, wrong=1 - right, harm=0, **{"in": 1, "iright": right})))
         rec = dict(input="deposit_order", organism="homo_sapiens", content=c, fold=FO.fold(c), series=f"GSE{i}",
                    at_issue=1, exact_target="none", idtrack_selfdated="right" if ok else "wrong")
@@ -224,7 +224,7 @@ def test_pooled_and_paired_give_three_halves_leave_out_the_seen_and_publish_no_h
     assert [pooled[("idtrack_selfdated", h)]["right"] for h in ("open", "sealed", "both")] == [1, 2, 3]
     assert [pooled[("idtrack_selfdated", h)]["judged_units"] for h in ("open", "sealed", "both")] == [2, 2, 4]
     assert [pooled[("idtrack_selfdated", h)]["seen_left_out"] for h in ("open", "sealed", "both")] == [0, 1, 1]
-    pairs = score.pairs(rows_out, 20, 1)
+    pairs = score.pairs(rows_out, 20, 1, {c: c for c in contents})
     alls = {p["fold"]: p for p in pairs if p["rows"] == "all" and p["b"] == "exact_target"}
     assert {h: (p["n"], p["a_right"], p["seen_left_out"]) for h, p in alls.items()} == {
         "open": (2, 1, 0), "sealed": (2, 2, 1), "both": (4, 3, 1)}
@@ -245,3 +245,87 @@ def test_pooled_and_paired_give_three_halves_leave_out_the_seen_and_publish_no_h
     assert [r["hand"] for r in pub] == ["100"] * 5
     assert [r["idtrack_first"] for r in pub] == ["101", "101", "", "", ""]
     assert len(list(csv.DictReader(open(tmp_path / "dating_sealed.tsv"), delimiter="\t"))) == 3
+
+
+def _halves_of(x):
+    from idtrack_reproducibility.experiments import fold as FO
+    return FO._hash_half(FO.SALT, x), FO._hash_half(FO.EXERCISE_SALT, x)
+
+
+def _pick(prefix, want, skip=0):
+    return [x for x in (f"{prefix}{i}" for i in range(2000)) if _halves_of(x) == want][skip]
+
+
+def test_an_inputs_half_is_tested_on_its_members_not_on_the_checksum_of_its_content(monkeypatch):
+    """In the exercise split, an input lies in no half where a member (a deposit's series, a vendor's whole list, a
+    published file) is sealed as drawn, and in its half otherwise, whatever the checksum of its content hashes to; an
+    input is left out of the sealed half as seen where a member was seen."""
+    from idtrack_reproducibility.experiments import fold as FO
+
+    monkeypatch.setattr(FO, "exercise", lambda: "split")
+    monkeypatch.setattr(FO, "_withheld", lambda e, u: None)
+    sealed_content = _pick("c", ("sealed", "sealed"))  # a checksum sealed as drawn
+    a, b = _pick("GSE", ("open", "open")), _pick("GSE", ("open", "sealed"))
+    gone_series = _pick("GSE", ("sealed", "open"))
+    whole = _pick("w", ("open", "open"))
+    vendor = {"cv": [whole]}
+    inputs = [dict(input="deposit", content=sealed_content, series=a),  # open: kept, its checksum no matter
+              dict(input="deposit", content="c2", series=f"{b} {gone_series}"),  # a member sealed as drawn: withheld
+              dict(input="vendor_detected", content="cv", series="pbmc"),  # its whole list's half
+              dict(input="deposit", content="c3", series=b)]  # sealed by the second salt
+    entries = []
+    for d in inputs:
+        units = score.members(d, vendor, {})
+        entries.append(dict(content=d["content"], unit=score.fold_unit(units, frozenset()), fold=FO.of_units(units)))
+    assert [e["fold"] for e in entries] == ["open", FO.WITHHELD, "open", "sealed"]
+    assert entries[0]["unit"] == a and entries[1]["unit"] == gone_series and entries[2]["unit"] == whole
+    got = {h: [e["content"] for e in part] for h, part, _ in FO.halves(entries, "uc_lists", lambda e: e["unit"],
+                                                                     lambda e: e["fold"])}
+    assert got == {"open": [sealed_content, "cv"], "sealed": ["c3"], "both": [sealed_content, "cv", "c3"]}
+    # a member seen before the freeze decides the unit, so the input is left out of the sealed half as seen
+    assert score.fold_unit([b, gone_series], frozenset([gone_series])) == gone_series
+    assert score.fold_unit([a, b], frozenset()) == min(a, b)
+
+
+def test_the_end_to_end_deposit_publishes_idtrack_only_where_it_is_not_held_out(tmp_path, monkeypatch):
+    import csv
+
+    from idtrack_reproducibility.experiments import fold as FO
+    from idtrack_reproducibility.experiments.uc_lists import endtoend as E
+
+    monkeypatch.setattr(design, "derived", lambda *parts: str(tmp_path.joinpath("derived", *parts)))
+    design.write_tsv(design.derived("reference", "deposits.tsv"), [dict(content="c1", fold="sealed"),
+                                                                   dict(content="c2", fold="open")])
+    open_series = next(f"GSE{i}" for i in range(100) if FO.fold(f"GSE{i}") == "open")
+    assert [E.half_of("c1", open_series), E.half_of("c2", "x"), E.half_of("c9", open_series)] == [
+        "sealed", "open", "open"]
+
+    def read(name):
+        with open(tmp_path / name) as fh:
+            return list(csv.DictReader(fh, delimiter="\t"))
+    for half in ("open", "sealed"):
+        summary = [dict(route=r, fold=half, organism="mus_musculus", right=k)
+                   for k, r in enumerate(("exact_pin", "table_hand", "idtrack_selfdated", "idtrack_given"))]
+        markers = [dict(label="B", fold=half, row=k, exact_pin="none", idtrack_selfdated="right", table_hand="right")
+                   for k in range(2)]
+        score.write_halves(summary, str(tmp_path / f"summary_{half}.tsv"))
+        E.write_markers(markers, str(tmp_path / f"markers_{half}.tsv"), "mus_musculus")
+        pub, twin = read(f"summary_{half}.tsv"), read(f"summary_{half}_sealed.tsv")
+        mk, mk_twin = read(f"markers_{half}.tsv"), read(f"markers_{half}_sealed.tsv")
+        if half == "open":
+            assert len(pub) == 4 and twin == [] and [m["idtrack_selfdated"] for m in mk] == ["right"] * 2
+            assert mk_twin == []
+        else:
+            assert [r["route"] for r in pub] == ["exact_pin", "table_hand"] and len(twin) == 4
+            assert [(m["idtrack_selfdated"], m["table_hand"]) for m in mk] == [("", "right")] * 2
+            assert [m["idtrack_selfdated"] for m in mk_twin] == ["right"] * 2
+
+
+def test_a_gzip_table_is_the_same_bytes_from_the_same_rows(tmp_path):
+    import time
+
+    for root in ("one", "two"):
+        design.write_tsv(str(tmp_path / root / "t.tsv.gz"), [dict(a="x", b=1)])
+        time.sleep(1.1)
+    assert (tmp_path / "one" / "t.tsv.gz").read_bytes() == (tmp_path / "two" / "t.tsv.gz").read_bytes()
+    assert design.read_tsv(str(tmp_path / "one" / "t.tsv.gz")) == [dict(a="x", b="1")]

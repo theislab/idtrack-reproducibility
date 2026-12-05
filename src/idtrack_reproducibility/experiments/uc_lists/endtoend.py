@@ -19,7 +19,13 @@ only). Writes `derived/endtoend/<label>/<series>/`:
   other cells), and per route whether each marker reaches the right gene.
 
 Routes: `exact_pin` (the token matched to the pin's gene names: joining without re-keying), and every route of
-`routes.py` and of IDTrack (open half) whose answer is one gene of the pin.
+`routes.py` and of IDTrack whose answer is one gene of the pin.
+
+The deposit is one input of the fold: its half (`fold`) is the one `reference.py` draws for its content
+(`deposits.tsv`, `fold.of_units` of its series). Where it is held out (`fold.held_out`), the rows of IDTrack's routes
+in `summary.tsv` lie, with every route's, in its sealed twin `summary_sealed.tsv` (`score.write_halves`), and
+`markers.tsv` keeps IDTrack's columns empty, its rows whole in `markers_sealed.tsv`; `genes.tsv.gz` holds every route's
+id on both halves and is declared sealed.
 """
 import argparse
 import collections
@@ -31,7 +37,9 @@ import os
 import numpy as np
 import scipy.io
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.uc_lists import design as D
+from idtrack_reproducibility.experiments.uc_lists import score as SC
 from idtrack_reproducibility.experiments.uc_lists import store as S
 
 GEO = "https://ftp.ncbi.nlm.nih.gov/geo/series/"
@@ -58,6 +66,22 @@ def read_pin(path):
     return ids, names
 
 
+def half_of(content, series):
+    """The deposit's half: `reference.py`'s for its content (`deposits.tsv`), else that of its series alone."""
+    p = D.derived("reference", "deposits.tsv")
+    drawn = {d["content"]: d["fold"] for d in (D.read_tsv(p) if os.path.exists(p) else [])}
+    return drawn.get(content) or FO.of_units([series])
+
+
+def write_markers(rows, path, organism):
+    """`markers.tsv` (a held-out deposit's IDTrack columns empty) and its sealed twin (its rows whole)."""
+    cols = list(dict.fromkeys(k for r in rows for k in r))
+    held = [FO.held_out(r["fold"], organism) for r in rows]
+    D.write_tsv(path, [{k: "" if h and k.startswith("idtrack") else v for k, v in r.items()}
+                       for r, h in zip(rows, held)], cols)
+    D.write_tsv(path[: -len(".tsv")] + "_sealed.tsv", [r for r, h in zip(rows, held) if h], cols)
+
+
 def build(version, series):
     survey, pin = D.other("survey"), D.other("vocabularies", "raw", *PIN[DEPOSITS[series]["organism"]])
     spec = DEPOSITS[series]
@@ -67,6 +91,7 @@ def build(version, series):
         raw = fh.read()
     rows = F.ordered_rows(raw, R.read_list(raw, os.path.basename(spec["list"])))
     content = F.content_key(rows)
+    half = half_of(content, series)
     truth = {int(r["row"]): r for r in D.read_tsv(D.derived("routes", f"{content}.truth.tsv.gz"))}
     answers = collections.defaultdict(dict)
     for p in (D.derived("routes", f"{content}.tsv.gz"),
@@ -110,16 +135,17 @@ def build(version, series):
         m = collections.Counter()
         for i, o in res.items():
             m[o] += mol[i]
-        summary.append(dict(route=route, rows_judged=len(judged), right=c["right"], wrong=c["wrong"], none=c["none"],
+        summary.append(dict(route=route, fold=half, organism=spec["organism"], rows_judged=len(judged),
+                            right=c["right"], wrong=c["wrong"], none=c["none"],
                             molecules=int(total_mol), molecules_right=int(m["right"]), molecules_wrong=int(m["wrong"]),
                             molecules_none=int(m["none"]),
                             molecule_share_right=round(m["right"] / total_mol, 6) if total_mol else "",
                             expressed_rows=sum(1 for i in judged if ncell[i] >= 0.1 * labelled.sum()),
                             expressed_right=sum(1 for i in judged if ncell[i] >= 0.1 * labelled.sum() and res[i] == "right")))
-    D.write_tsv(os.path.join(out, "summary.tsv"), summary)
+    SC.write_halves(summary, os.path.join(out, "summary.tsv"))
     D.write_tsv(os.path.join(out, "genes.tsv.gz"),
                 ([dict(row=i, token=truth[i]["token"], truth_target=t_target[i], in_pin=int(t_target[i] in pin_ids),
-                       molecules=int(mol[i]), cells=int(ncell[i]), fold=D.fold_of(series),
+                       molecules=int(mol[i]), cells=int(ncell[i]), fold=half,
                        **{r: answers[r].get(i, "") for r in route_names}) for i in sorted(truth)]))
     # markers of each label, by the truth
     lib = np.asarray(mat.sum(axis=0)).ravel()
@@ -137,11 +163,11 @@ def build(version, series):
         cand = [i for i in judged if det[i] >= 0.1]
         cand.sort(key=lambda i: (-diff[i], i))
         for rank, i in enumerate(cand[:N_MARKERS], 1):
-            markers.append(dict(label=lab, cells=n, rank=rank, row=i, token=truth[i]["token"],
+            markers.append(dict(label=lab, fold=half, cells=n, rank=rank, row=i, token=truth[i]["token"],
                                 truth_target=t_target[i],
                                 diff=round(float(diff[i]), 4), detected=round(float(det[i]), 3),
                                 **{r: land[r][i] for r in route_names}))
-    D.write_tsv(os.path.join(out, "markers.tsv"), markers)
+    write_markers(markers, os.path.join(out, "markers.tsv"), spec["organism"])
     return out
 
 

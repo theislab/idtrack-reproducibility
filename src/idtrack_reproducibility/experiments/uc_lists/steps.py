@@ -70,7 +70,9 @@ STEPS = [
     Step("endtoend", ".endtoend", "one deposit joined to the portal's pinned genes: genes, molecules, markers",
          args=("--label", "{label}"), after=("score", "fetch", "vocabularies:fetch"), package=True,
          writes=("derived/endtoend/{label}/GSE163837/summary.tsv", "derived/endtoend/{label}/GSE163837/markers.tsv",
-                 "derived/endtoend/{label}/GSE163837/genes.tsv.gz"),
+                 "derived/endtoend/{label}/GSE163837/genes.tsv.gz",
+                 "derived/endtoend/{label}/GSE163837/summary_sealed.tsv",
+                 "derived/endtoend/{label}/GSE163837/markers_sealed.tsv"),
          memory_gb=3, hours=0.5, measured="the pilot, 2026-11-30: 38 s, 1.8 GB at most"),
 ]
 
@@ -90,6 +92,9 @@ SEALED = {
     "derived/scores/{label}/pooled_sealed.tsv": "the pooled shares on the sealed half and both, every route",
     "derived/scores/{label}/paired_sealed.tsv": "IDTrack's routes against each other route on the sealed half and both",
     "derived/scores/{label}/dating_sealed.tsv": "the dating of the sealed inputs with IDTrack's own",
+    "derived/endtoend/{label}/GSE163837/genes.tsv.gz": "every route's id per row of the end-to-end deposit, IDTrack's",
+    "derived/endtoend/{label}/GSE163837/summary_sealed.tsv": "the end-to-end deposit by route where it is held out",
+    "derived/endtoend/{label}/GSE163837/markers_sealed.tsv": "its markers by route where it is held out",
 }
 
 ENVIRONMENTS = {}

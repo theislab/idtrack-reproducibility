@@ -2,6 +2,7 @@
 import csv
 import gzip
 import hashlib
+import io
 import os
 import tomllib
 
@@ -62,7 +63,9 @@ def write_tsv(path, rows, cols=None):
     rows = list(rows)
     cols = cols or (list(rows[0].keys()) if rows else [])
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    op = gzip.open if path.endswith(".gz") else open
+    # a gzip header without the time of writing: the same rows give the same bytes
+    op = (lambda p, m, newline: io.TextIOWrapper(gzip.GzipFile(p, "wb", mtime=0), newline=newline)) \
+        if path.endswith(".gz") else open
     with op(path + ".part", "wt", newline="") as fh:
         w = csv.DictWriter(fh, cols, delimiter="\t", lineterminator="\n", extrasaction="ignore")
         w.writeheader()
