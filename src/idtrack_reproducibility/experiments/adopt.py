@@ -77,12 +77,19 @@ def _in_raw(rel):
     return len(parts) > 1 and parts[1] == RAW
 
 
-def _store_path(rel, run):
-    """The store's file of an output the run recorded (`rel` relative to the run's experiments location, or an
-    absolute path outside it: a graph, found by its name in the store's graphs folder)."""
-    if os.path.isabs(rel):
-        return os.path.join(S.graphs_folder(), os.path.basename(rel)), rel
-    return os.path.join(S.experiments_root(), rel), os.path.join(run, rel)
+def _graph(unit):
+    """Whether a unit writes IDTrack's graphs, which lie in the configured graphs folder of each store, wherever that
+    is (inside the experiments location or not)."""
+    return unit.experiment == "idtrack"
+
+
+def _store_path(rel, run, unit):
+    """(the store's file, the run's file) of an output the run recorded: `rel` is relative to the run's experiments
+    location or absolute; a graph is found by its name in the store's graphs folder."""
+    theirs = rel if os.path.isabs(rel) else os.path.join(run, rel)
+    if _graph(unit):
+        return os.path.join(S.graphs_folder(), os.path.basename(rel)), theirs
+    return os.path.join(S.experiments_root(), rel), theirs
 
 
 def _declared_files(unit):
@@ -110,16 +117,17 @@ def judge(unit, us, run, settled, memo):
         why.append("stamp: " + ", ".join(parts or ["stamp"]))
     recorded = rec.get("outputs", {})
     for rel in sorted(recorded):
-        mine, theirs = _store_path(rel, run)
+        mine, theirs = _store_path(rel, run, unit)
         if not os.path.exists(theirs):
             why.append(f"{rel}: gone from the run")
         elif not os.path.exists(mine):
             why.append(f"{rel}: absent in the store")
         elif not same_content(theirs, mine):
             why.append(f"{rel}: content")
-    names = {os.path.basename(r) if os.path.isabs(r) else r for r in recorded}
+    key = (lambda r: os.path.basename(r)) if _graph(unit) else (lambda r: r)
+    names = {key(r) for r in recorded}
     for rel in sorted(_declared_files(unit)):
-        if (os.path.basename(rel) if os.path.isabs(rel) else rel) not in names:
+        if key(rel) not in names:
             why.append(f"{rel}: extra in the store")
     waits = [d for d in unit.after if d in us and d not in settled]
     if waits:
@@ -131,7 +139,7 @@ def _write(unit, rec, run):
     """The run's stamp written into the store, with the sizes of the store's own files."""
     files = {}
     for rel in rec.get("outputs", {}):
-        mine, _ = _store_path(rel, run)
+        mine, _ = _store_path(rel, run, unit)
         key = os.path.relpath(mine, S.experiments_root()) if mine.startswith(S.experiments_root() + os.sep) else mine
         files[key] = None if os.path.isdir(mine) else os.path.getsize(mine)
     out = dict(unit=rec["unit"], stamp=rec["stamp"], parts=rec["parts"], outputs=files, seconds=rec.get("seconds"),
@@ -150,10 +158,10 @@ def _take(unit, rec, run, why):
     if any(w.startswith("stamp:") or w.startswith("waits for") or w.endswith("gone from the run") for w in why):
         return False
     rels = [w.rsplit(": ", 1)[0] for w in why]
-    if any(_in_raw(r) or os.path.isabs(r) for r in rels):
+    if any(_in_raw(r) or os.path.isabs(r) or _graph(unit) for r in rels):
         return False
     for w, rel in zip(why, rels):
-        mine, theirs = _store_path(rel, run)
+        mine, theirs = _store_path(rel, run, unit)
         if w.endswith("extra in the store"):
             return False  # a file the run did not make is not removed
         if os.path.isdir(theirs):

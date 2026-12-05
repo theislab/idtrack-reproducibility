@@ -440,6 +440,17 @@ def test_adopt_lists_a_changed_stamp_a_wait_and_an_absent_stamp(root, monkeypatc
     assert lines[-2].startswith("demo:b\tdiffers\tstamp: label;")
 
 
+def test_adopt_finds_a_graph_in_each_stores_own_graphs_folder(root, monkeypatch):
+    from idtrack_reproducibility.experiments import adopt as AD
+    graph = S.Unit("idtrack", S.Step("graph", "m"), "pig")
+    run = str(root / "run" / "experiments")
+    mine, theirs = AD._store_path(os.path.join("idtrack", "graphs", "graph_pig.npz"), run, graph)
+    assert mine == os.path.join(S.graphs_folder(), "graph_pig.npz")
+    assert theirs == os.path.join(run, "idtrack", "graphs", "graph_pig.npz")
+    other = S.Unit("demo", S.Step("a", "m"))
+    assert AD._store_path("demo/out/a.tsv", run, other)[0] == os.path.join(S.experiments_root(), "demo/out/a.tsv")
+
+
 def test_adopt_compares_compressed_files_by_content_and_never_writes_fetched_files(tmp_path):
     from idtrack_reproducibility.experiments import adopt as AD
     a, b, c = tmp_path / "a.tsv.gz", tmp_path / "b.tsv.gz", tmp_path / "c.tsv.gz"
