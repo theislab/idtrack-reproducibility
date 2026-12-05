@@ -10,7 +10,7 @@ from idtrack_reproducibility.experiments.sequence import instrument as I
 from idtrack_reproducibility.experiments.sequence import score as SC
 from idtrack_reproducibility.experiments.sequence import store as S
 from idtrack_reproducibility.experiments.sequence import units as U
-from idtrack_reproducibility.families.d import gen_d1 as D1
+from idtrack_reproducibility.families.d import place as P
 
 TH, SHA = I.thresholds()
 
@@ -28,7 +28,7 @@ def _ops(cigar):
 
 
 def models(genes, tmp_path, name="m.tsv.gz"):
-    """D1's gene models of invented genes: gene -> (strand, merged exons) on sequence 1."""
+    """Gene models of invented genes: gene -> (strand, merged exons) on sequence 1."""
     p = tmp_path / name
     with gzip.open(p, "wt") as fo:
         fo.write("\t".join(["gene_id", "gene_version", "gene_name", "gene_biotype", "seqname", "strand", "start", "end",
@@ -37,7 +37,7 @@ def models(genes, tmp_path, name="m.tsv.gz"):
             fo.write("\t".join(map(str, [g, 1, g, "protein_coding", "1", strand, ex[0][0], ex[-1][1],
                                          sum(e - s + 1 for s, e in ex), ",".join(f"{s}-{e}" for s, e in ex),
                                          f"1:{strand}"])) + "\n")
-    return D1.Models("x", 1, path=str(p))
+    return P.Models("x", 1, path=str(p))
 
 
 def test_blocks_split_at_introns_and_keep_deletions():

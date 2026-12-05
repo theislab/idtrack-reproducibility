@@ -13,7 +13,7 @@ Pure functions on parsed alignments and gene models; the steps that read and wri
   transcript of identical sequence (by checksum). A multi-copy gene (at least `multicopy_share` of its aligned
   transcripts have an equal copy) whose copies lie in more than one gene of the target is of class `copies`: no gene
   is named, since which copy the aligner made primary is no evidence.
-- **The classes** (`classify`, the rules of family D1's place with the thresholds file's values): `one` (the only
+- **The classes** (`classify`, the rules of family D's place with the thresholds file's values): `one` (the only
   gene held, with at least `min_share` of the aligned bases), `dominant` (several held, one told by shares or by
   mutual shares), `below_share` (one gene held, with less), `several`, `none` (aligned, no gene there), and
   `unaligned` (no transcript aligned: the instrument abstains), `no_sequence` (the release's files hold no
@@ -137,7 +137,7 @@ def transcript_alignment(alns, th):
 
 
 def classify(hits, total, gene_bases, th):
-    """(class, named genes) of the genes an old gene's aligned bases hold (family D1's rules)."""
+    """(class, named genes) of the genes an old gene's aligned bases hold (family D's place's rules)."""
     g = th["gene"]
     hits = {k: v for k, v in hits.items() if v >= g["min_shared"]}
     if total <= 0:
@@ -164,7 +164,7 @@ def gene_evidence(tx_alignments, target, th, target_sha=None, tx_sha=None):
     """The instrument's answer for one old gene.
 
     `tx_alignments`: {transcript: [parsed PAF lines]} of the gene's transcripts (a transcript with no line did not
-    align); `target`: the target release's gene models (family D1's `Models`); `target_sha`: {sha256: genes of the
+    align); `target`: the target release's gene models (family D's place's `Models`); `target_sha`: {sha256: genes of the
     target with a transcript of that sequence}; `tx_sha`: {transcript: sha256}."""
     per_place = collections.defaultdict(list)
     idents, n_aligned, n_equal, equal_hits = [], 0, 0, collections.Counter()

@@ -1,20 +1,20 @@
-"""The error bound of D1's locus truth across an assembly handoff (gen_d1.py: models mapped exon by exon through
-Ensembl's chain files). Nothing of IDTrack.
+"""The error bound of the place across an assembly handoff (place.py: models mapped exon by exon through Ensembl's
+chain files). Nothing of IDTrack.
 
 Usage: check_map.py <organism> <last release of the old assembly> <first release of the new one> <out tsv>
 
 Every gene id present in the GTFs of both releases (whatever their versions: an assembly change renews most of them) is read at
-the old release, its model mapped to the new assembly, and judged against the new release's models as D1 judges a
-feature against 115's: the share of genes the mapping places, and of those, the share whose locus class expects the
+the old release, its model mapped to the new assembly, and judged against the new release's models as the place
+judges a model against 115's: the share of genes the mapping places, and of those, the share whose locus class expects the
 gene itself (`one` or `dominant` with the same id), expects another gene (the truth's error), or leaves it open.
 """
 import collections
 import sys
 
-from idtrack_reproducibility.families.d import gen_d1 as G
+from idtrack_reproducibility.families.d import place as P
 
 org, a, b, out = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
-loc = G.Locus(org, target=b)
+loc = P.Locus(org, target=b)
 old, new = loc.source(a), loc.target
 # every id of both (an assembly change gives most ids a new version: mouse 102 -> 103 keeps 35 of 52,404)
 same_version = sum(1 for g in old.genes if g in new.genes and old.genes[g]["version"] == new.genes[g]["version"])

@@ -12,6 +12,7 @@ from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.families.d import gen_d2 as G2
 from idtrack_reproducibility.families.d import gen_d4 as G4
 from idtrack_reproducibility.families.d import limits_d as LD
+from idtrack_reproducibility.families.d import place as P
 from idtrack_reproducibility.families.d import revise_d1 as RD1
 from idtrack_reproducibility.families.d import revise_d4 as RD4
 
@@ -27,9 +28,9 @@ def sources(tmp_path, monkeypatch):
     CFG.reset()
 
 
-def models(G1, genes):
+def models(genes):
     """Gene models of one release: gene -> merged exons on chromosome 1 (strand `-` for names ending in `_minus`)."""
-    M = object.__new__(G1.Models)
+    M = object.__new__(P.Models)
     M.genes = {g: dict(seq="1", strand="-" if g.endswith("_minus") else "+", start=ex[0][0], end=ex[-1][1], exons=ex,
                        bases=sum(e - s + 1 for s, e in ex), multi=False, version="1", biotype="protein_coding", name=g)
                for g, ex in genes.items()}
@@ -37,10 +38,10 @@ def models(G1, genes):
     return M
 
 
-def place(G1, target, exons):
+def place(target, exons):
     """The place class of a model of release 100 against the target's models (one assembly: no chain)."""
-    loc = object.__new__(G1.Locus)
-    loc.asm, loc.T, loc.target = {100: "GRCh38", 115: "GRCh38"}, 115, models(G1, target)
+    loc = object.__new__(P.Locus)
+    loc.asm, loc.T, loc.target = {100: "GRCh38", 115: "GRCh38"}, 115, models(target)
     return loc._of(dict(seq="1", strand="+", exons=exons, bases=sum(e - s + 1 for s, e in exons), multi=False), 100)
 
 
@@ -55,28 +56,26 @@ def test_features_are_reduced_as_the_atlas_project_reduces_them(sources):
     assert G1.reduce("ENSG00000141510", dict(type="symbol")) == ("ENSG00000141510", "symbol", None)
 
 
-def test_the_place_of_a_model_names_one_gene_a_dominant_gene_or_none(sources):
-    G1 = sources("gen_d1")
+def test_the_place_of_a_model_names_one_gene_a_dominant_gene_or_none():
     model = [(1000, 1999)]  # 1,000 bases
-    x = place(G1, {"A": [(1000, 1999)], "B_minus": [(1000, 1999)]}, model)
+    x = place({"A": [(1000, 1999)], "B_minus": [(1000, 1999)]}, model)
     assert (x["cls"], x["expect"]) == ("one", ["A"])  # a gene on the other strand shares nothing
-    x = place(G1, {"A": [(1000, 1399)]}, model)
+    x = place({"A": [(1000, 1399)]}, model)
     assert (x["cls"], x["expect"], x["open_within"]) == ("below_share", [], ["A"])
-    assert place(G1, {"A_minus": [(1000, 1999)]}, model)["cls"] == "none"
-    x = place(G1, {"A": [(1000, 1899), (3000, 9999)], "S": [(1950, 2100)]}, model)  # 900 and 50 shared bases
+    assert place({"A_minus": [(1000, 1999)]}, model)["cls"] == "none"
+    x = place({"A": [(1000, 1899), (3000, 9999)], "S": [(1950, 2100)]}, model)  # 900 and 50 shared bases
     assert (x["cls"], x["expect"], x["dominant_by"]) == ("dominant", ["A"], "bases")
-    x = place(G1, {"A": [(1000, 1899)], "S": [(1950, 2100)]}, model)  # A also holds half of its own bases
+    x = place({"A": [(1000, 1899)], "S": [(1950, 2100)]}, model)  # A also holds half of its own bases
     assert (x["cls"], x["expect"], x["dominant_by"]) == ("dominant", ["A"], "bases,mutual")
     # a readthrough over the gene: both share the whole model, only the gene holds half of its own bases
-    x = place(G1, {"GENE": [(1000, 1999)], "RT": [(1000, 1999), (5000, 8999)]}, model)
+    x = place({"GENE": [(1000, 1999)], "RT": [(1000, 1999), (5000, 8999)]}, model)
     assert (x["cls"], x["expect"], x["dominant_by"]) == ("dominant", ["GENE"], "mutual")
-    # a gene grown over the model and a small new gene inside it: the small one is no answer (revision d1_r2)
-    x = place(G1, {"BIG": [(500, 4999)], "SMALL": [(1000, 1599)]}, model)
+    # a gene grown over the model and a small new gene inside it: the small one is no answer
+    x = place({"BIG": [(500, 4999)], "SMALL": [(1000, 1599)]}, model)
     assert (x["cls"], x["expect"]) == ("several", []) and set(x["open_within"]) == {"BIG", "SMALL"}
 
 
-def test_models_of_another_assembly_are_mapped_exon_by_exon_through_the_chain(sources):
-    G1 = sources("gen_d1")
+def test_models_of_another_assembly_are_mapped_exon_by_exon_through_the_chain():
 
     class Chain:
         def __init__(self, blocks):
@@ -84,13 +83,13 @@ def test_models_of_another_assembly_are_mapped_exon_by_exon_through_the_chain(so
             self.index = {"1": (blocks, list(itertools.accumulate((b[1] for b in blocks), max)))}
 
     fwd = Chain([(0, 1000, "1", "+", 100000, 5000)])  # 0-based target block -> query start
-    assert G1.map_exons(fwd, "1", "+", [(101, 200), (301, 400)], 200) == (("1", "+", [(5101, 5200), (5301, 5400)], 1.0), "")
+    assert P.map_exons(fwd, "1", "+", [(101, 200), (301, 400)], 200) == (("1", "+", [(5101, 5200), (5301, 5400)], 1.0), "")
     rev = Chain([(0, 1000, "2", "-", 10000, 0)])
-    assert G1.map_exons(rev, "1", "+", [(101, 200)], 100) == (("2", "-", [(9801, 9900)], 1.0), "")
+    assert P.map_exons(rev, "1", "+", [(101, 200)], 100) == (("2", "-", [(9801, 9900)], 1.0), "")
     short = Chain([(0, 250, "1", "+", 100000, 0)])
-    res, why = G1.map_exons(short, "1", "+", [(101, 200), (301, 1300)], 1100)
+    res, why = P.map_exons(short, "1", "+", [(101, 200), (301, 1300)], 1100)
     assert res is None and "aligned" in why  # under half of the model's bases
-    assert G1.map_exons(fwd, "9", "+", [(1, 10)], 10)[0] is None
+    assert P.map_exons(fwd, "9", "+", [(1, 10)], 10)[0] is None
 
 
 def test_a_symbol_of_several_genes_a_made_unique_name_and_an_unknown_name(sources):

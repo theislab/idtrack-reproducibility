@@ -411,7 +411,7 @@ def answers(pr, org, units):
             v, _ = verdict_of_set(pr, g, L, T, genes)
             row.update({route: ";".join(genes), f"{route}_n": len(genes), f"{route}_verdict": v})
         row["tier2_next"] = ";".join(sorted(t2))
-        # the rule on gene models: the gene of the target that the old gene's model overlaps (place, family D1's)
+        # the rule on gene models: the gene of the target that the old gene's model overlaps (family D's place)
         pl = pr.place.get((g, L, T))
         pn = sorted(set(pl["place_named"].split(";")) - {""}) if pl else []
         row["place_rule"] = ";".join(pn)
