@@ -77,3 +77,23 @@ def test_lineage_units_are_drawn_on_the_record_of_the_fold():
     assert u["C6"] == u["C7"] == "C6"                   # no connection to the record: its own lineage
     assert FO.lineage_units([(o, n, r) for o, n, r in ev if r < R]) == {k: v for k, v in u.items() if k in
                                                                       {"A2", "A3", "A5", "A9"}}
+
+
+def test_halves_leave_out_the_seen_units_and_count_them():
+    from idtrack_reproducibility.experiments import fold as FO
+    seen = sorted(FO.seen("sequence"))[0]
+    opens = [f"U{i}" for i in range(200) if FO.fold(f"U{i}") == "open"][:3]
+    seals = [f"U{i}" for i in range(200) if FO.fold(f"U{i}") == "sealed"][:2]
+    rows = [dict(u=u) for u in opens + seals + [seen, seen]]
+    got = {h: (len(rr), left) for h, rr, left in FO.halves(rows, "sequence", lambda r: r["u"])}
+    assert got == {"open": (3, 0), "sealed": (2, 1), "both": (5, 1)}
+    assert FO.judged_units(rows, lambda r: r["u"]) == 6
+
+
+def test_an_organism_nothing_was_developed_on_holds_out_both_halves():
+    from idtrack_reproducibility import config as CFG
+    from idtrack_reproducibility.experiments import fold as FO
+    assert all(FO.developed_on(o) for o in CFG.ORGANISMS)
+    assert not FO.developed_on("rattus_norvegicus")
+    assert [FO.held_out(h, "homo_sapiens") for h in FO.HALVES] == [False, True, True]
+    assert [FO.held_out(h, "rattus_norvegicus") for h in FO.HALVES] == [True, True, True]

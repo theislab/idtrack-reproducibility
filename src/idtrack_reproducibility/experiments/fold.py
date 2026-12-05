@@ -101,3 +101,46 @@ def lineage_units(events, record_release=RECORD_RELEASE):
         for x in xs:
             out[x] = unit
     return out
+
+
+HALVES = ("open", "sealed", "both")
+"""The halves every summary of IDTrack's routes is written for: the open half, the sealed half and both together."""
+
+
+def developed_on(organism):
+    """Whether development read this organism: it has the families' question sets (`config.ORGANISMS`), so its open
+    half was open to development. For an organism on which nothing was developed, both halves are held out and opened
+    together (`held_out`)."""
+    from idtrack_reproducibility import config as CFG
+
+    return organism in CFG.ORGANISMS
+
+
+def held_out(half, organism=None):
+    """Whether rows of IDTrack's answers on `half` lie in the files declared sealed: the sealed half and both halves
+    always; the open half too for an organism on which nothing was developed (`developed_on`)."""
+    return half != "open" or (organism is not None and not developed_on(organism))
+
+
+def halves(rows, experiment, unit_of, half_of=None):
+    """[(half, its rows, units left out)] for `HALVES`: the open half; the sealed half without the units of
+    `experiment` on the list of what was seen (`seen`); both, the open half and that sealed half together. `unit_of`
+    gives a row's unit, `half_of` its half (default: `fold` of its unit). The units left out are counted, and every
+    summary says how many."""
+    gone = seen(experiment)
+    half_of = half_of or (lambda r: fold(unit_of(r)))
+    open_, sealed, left = [], [], set()
+    for r in rows:
+        if half_of(r) == "open":
+            open_.append(r)
+        elif unit_of(r) in gone:
+            left.add(unit_of(r))
+        else:
+            sealed.append(r)
+    return [("open", open_, 0), ("sealed", sealed, len(left)), ("both", open_ + sealed, len(left))]
+
+
+def judged_units(rows, unit_of):
+    """The number of distinct units among `rows` (a summary carries it per half beside every rate: under 30 judged
+    units of the sealed half a count is stated, never a rate)."""
+    return len({unit_of(r) for r in rows})
