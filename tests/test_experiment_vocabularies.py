@@ -262,3 +262,26 @@ def test_idtracks_answers_are_named_by_the_runs_label(monkeypatch):
     assert got == [("d", "g.npz", "v9", 4, False)]
     with pytest.raises(SystemExit):
         A.main(["idtrack", "--data", "d", "--graph", "g.npz"])
+
+
+def test_idtracks_band_of_a_list_goes_by_the_lists_half():
+    """IDTrack's dating of a list has the list as its unit: on the table of lists published for 0.1.3 the fold of
+    `list_id` gives 30 open and 26 sealed lists, 15 and 11 of them with a band and a statement; the published table
+    keeps the band of the open lists only, and the held-out lists' rows lie whole in the twin."""
+    import csv
+    import os
+    from collections import Counter
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results", "experiments",
+                        "vocabularies", "derived", "scores", "table.tsv")
+    with open(path, newline="") as fh:
+        rows = list(csv.DictReader(fh, delimiter="\t"))
+    assert Counter(score.list_fold(r["list_id"]) for r in rows) == {"open": 30, "sealed": 26}
+    assert Counter(score.list_fold(r["list_id"]) for r in rows if r["idtrack_band"] and r["stated"]) == \
+        {"open": 15, "sealed": 11}
+    table = [dict(list_id=x, fold=score.list_fold(x), idtrack_band="98 99", stated="98") for x in
+             ("a1", "a2", "a3", "a4", "a5", "a6")]
+    published, held = score.table_twins(table)
+    assert [r["list_id"] for r in published] == [r["list_id"] for r in table]
+    for r, p in zip(table, published):
+        assert p["idtrack_band"] == ("" if r["fold"] == "sealed" else "98 99") and p["stated"] == "98"
+    assert held == [r for r in table if r["fold"] == "sealed"] and held and len(held) < len(table)

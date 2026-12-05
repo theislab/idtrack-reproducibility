@@ -96,7 +96,8 @@ STEPS = [
                  "derived/scores/portal_releases.tsv", "derived/scores/coverage.tsv", "derived/scores/inputs.tsv",
                  "derived/scores/merged_tokens.tsv.gz", "derived/scores/cards/*.json",
                  "derived/scores/fates_sealed.tsv", "derived/scores/coverage_sealed.tsv",
-                 "derived/scores/inputs_sealed.tsv", "derived/scores/merged_tokens_sealed.tsv.gz"),
+                 "derived/scores/inputs_sealed.tsv", "derived/scores/merged_tokens_sealed.tsv.gz",
+                 "derived/scores/table_sealed.tsv"),
          after=("lists", "profiles", "date", "datasets", "answers_walk", "answers_idtrack"), package=True,
          memory_gb=8, hours=0.5, reads=("truth/homo_sapiens/gtf",),
          measured="the pilot's three scoring runs, 2026-11-30: 7:38, 6:32 and 6:33 minutes, "
@@ -120,6 +121,7 @@ SEALED = {
     "derived/answers/dating_idtrack_{label}.tsv": "IDTrack's own dating of every list, both halves",
     "derived/answers/parts_idtrack_{label}/*.tsv.gz": "IDTrack's answers in the batches they were asked in (the "
                                                       "fates' and the coverage's rows), both halves",
+    "derived/scores/table_sealed.tsv": "the rows of the lists held out, with IDTrack's own dating of each",
     "derived/scores/fates_sealed.tsv": "the fates of the lists' tokens under IDTrack, on the sealed half and on both",
     "derived/scores/coverage_sealed.tsv": "the vocabularies' coverage by IDTrack, on the sealed half and on both",
     "derived/scores/inputs_sealed.tsv": "the classes of input against IDTrack as the reference, on the sealed half "

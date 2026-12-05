@@ -29,6 +29,10 @@ of what was seen), each row with its judged strings (`judged_units`) and the str
 The rows of IDTrack's routes on the halves held out (`fold.held_out`) lie in sealed twins beside the tables
 (`fates_sealed.tsv`, `coverage_sealed.tsv`, `inputs_sealed.tsv`, `merged_tokens_sealed.tsv.gz`), declared sealed; the
 published tables, the cards and the doubled genes hold IDTrack's open half and every other route on every half.
+
+IDTrack's own dating of a list (`idtrack_band` of the table of lists) has the list as its unit (`list_fold`: the fold
+of the roster's `list_id`): the table carries each list's `fold`, gives the band of the open lists, and the rows of the
+lists held out lie whole in its sealed twin `table_sealed.tsv` (`table_twins`); their cards carry no band.
 """
 import argparse
 import collections
@@ -503,6 +507,20 @@ def alt_copies(ctx, lid):
     return len(alt), sum(1 for t in alt if ctx.P.genes[t].name and ctx.P.genes[t].name in prim)
 
 
+def list_fold(list_id):
+    """The half of a list, the unit of IDTrack's dating of it (`answers.py`, `dating_idtrack_<label>.tsv`): the fold of
+    the roster's `list_id`."""
+    return FO.fold(list_id)
+
+
+def table_twins(table):
+    """(the published table, its sealed twin) of the table of lists: a list of a half held out (`fold.held_out` of its
+    `fold`) keeps its row in the published table without IDTrack's band, and lies whole in the twin."""
+    held_rows = [r for r in table if FO.held_out(r["fold"], ORGANISM)]
+    published = [dict(r, idtrack_band="") if FO.held_out(r["fold"], ORGANISM) else r for r in table]
+    return published, held_rows
+
+
 def table_and_cards(ctx, fate_rows, pairs):
     path = os.path.join(ctx.data, "experiments", "vocabularies", "derived", "dating", "overlap.tsv")
     with open(path) as fh:
@@ -519,7 +537,8 @@ def table_and_cards(ctx, fate_rows, pairs):
     for lid, ro in ctx.roster.items():
         info = ctx.listinfo.get(lid, {})
         d = pick_dating(ov, lid)
-        row = dict(list_id=lid, cls=ro["cls"], name=ro["name"], key=ro["key"], status=info.get("status", "not stored"),
+        row = dict(list_id=lid, fold=list_fold(lid), cls=ro["cls"], name=ro["name"], key=ro["key"],
+                   status=info.get("status", "not stored"),
                    sha256=info.get("sha256", ""), tokens=info.get("tokens", ""), stated=ro["stated_release"],
                    stated_kind=ro["stated_kind"], statement_source=ro["statement_source"])
         if d:
@@ -542,20 +561,21 @@ def table_and_cards(ctx, fate_rows, pairs):
                        two_tokens_merged_later=f[0]["two_tokens_merged_later"], two_tokens_other=f[0]["two_tokens_other"])
         table.append(row)
         if row.get("sha256"):
-            card = dict(row)
+            card = dict(row, idtrack_band="") if FO.held_out(row["fold"], ORGANISM) else dict(row)
             card["fates_by_route"] = [r for r in fate_rows if r["list_id"] == lid]
             card["doubled_by_record"] = [p for p in pairs if p["list_id"] == lid and p["route"] == "walk"]
             card["roster"] = ro
             with open(os.path.join(cards_dir, f"{row['sha256']}.json"), "w") as fh:
                 json.dump(card, fh, indent=1, sort_keys=True, default=str)
-    write_tsv(os.path.join(ctx.out, "table.tsv"), table, cols=["list_id", "cls", "name", "key", "status", "sha256",
-              "tokens", "stated", "stated_kind", "dated_kind", "dated_basis", "dated_range", "best_releases",
-              "best_share", "fit", "dated", "tokens_of_no_release", "never_coexist", "alt_only_ids", "stated_in_range",
-              "releases_from_115", "years_from_115", "idtrack_band", "alt_copies_named_like_a_primary_token",
-              "fate_same_id", "fate_replaced", "fate_several",
-              "fate_none", "two_tokens_assembly", "two_tokens_alt_copy", "two_tokens_small_rna", "two_tokens_merged_later",
-              "two_tokens_other",
-              "statement_source"])
+    published, held_rows = table_twins(table)
+    cols = ["list_id", "fold", "cls", "name", "key", "status", "sha256", "tokens", "stated", "stated_kind", "dated_kind",
+            "dated_basis", "dated_range", "best_releases", "best_share", "fit", "dated", "tokens_of_no_release",
+            "never_coexist", "alt_only_ids", "stated_in_range", "releases_from_115", "years_from_115", "idtrack_band",
+            "alt_copies_named_like_a_primary_token", "fate_same_id", "fate_replaced", "fate_several", "fate_none",
+            "two_tokens_assembly", "two_tokens_alt_copy", "two_tokens_small_rna", "two_tokens_merged_later",
+            "two_tokens_other", "statement_source"]
+    write_tsv(os.path.join(ctx.out, "table.tsv"), published, cols=cols)
+    write_tsv(os.path.join(ctx.out, "table_sealed.tsv"), held_rows, cols=cols)
     # validation against the makers' statements: k of n with exact intervals
     val = []
     for kind in ("stated", "pin", "any"):
