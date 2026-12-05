@@ -76,7 +76,7 @@ STEPS = [
          args=("walk", "--data", DATA),
          writes=("derived/answers/fate_walk.tsv.gz",) + tuple(f"derived/answers/coverage_walk_{r}.tsv.gz"
                                                               for r in COVERAGE),
-         after=("lists", "profiles", "date"), memory_gb=6, hours=0.5,
+         after=("lists", "profiles", "date"), memory_gb=6, hours=0.5, force="--force",
          reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core"),
          measured="the pilot, 2026-11-30: 1:47 minutes, 4,124,568 KiB (4.2 GB) at most"),
     Step("answers_idtrack", ".answers", "IDTrack's answers, recorded links only and inferred: the fates, the coverage, "

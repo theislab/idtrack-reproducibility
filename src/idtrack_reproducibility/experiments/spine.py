@@ -98,7 +98,9 @@ class Step:
       checked before it runs;
     - `force`: the argument that makes the step write its outputs again where they exist (a step that skips what it
       finds written); the spine adds it whenever it runs a unit that has outputs it did not make with the present
-      code and inputs (`stale`, `unstamped`, `incomplete`), so that old outputs are never stamped as current;
+      code and inputs (`stale`, `unstamped`, `incomplete`), so that old outputs are never stamped as current; every
+      step whose module takes `--force` declares it (a part of a shared command line that writes unconditionally
+      ignores it), except a step that fetches: what it fetched is kept for good and never asked again;
     - `what`: one line for the table.
     """
 
