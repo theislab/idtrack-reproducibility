@@ -40,6 +40,9 @@ from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.expression_twice import fingerprints as F
 from idtrack_reproducibility.experiments.expression_twice import prepare as P
 from idtrack_reproducibility.experiments.expression_twice import sources, store
+from idtrack_reproducibility.target import TARGET
+
+CORE = f"homo_sapiens_core_{TARGET}_38"  # Ensembl's core tables of the target release (the truth store)
 
 TABLE_ROUTES = ["vid", "id", "sym", "upd", "recipe", "walk", "walk_tiers"]
 IDTRACK_ROUTES = ["idtrack_strict", "idtrack"]
@@ -238,13 +241,13 @@ def mapping_score(truth, new):
     """Ensembl's recorded gene events from an evaluable earlier gene between the two releases (one step each)."""
     core = os.path.join(CFG.get().truth, sources.ORGANISM, "core")
     cols = ["row", "old", "new", "session", "score", "stratum", "fold", "partners", "new_row", "s_within"]
-    if not os.path.exists(os.path.join(core, "homo_sapiens_core_115_38.stable_id_event.txt.gz")):
+    if not os.path.exists(os.path.join(core, f"{CORE}.stable_id_event.txt.gz")):
         return pd.DataFrame(columns=cols)
-    ms = pd.read_csv(os.path.join(core, "homo_sapiens_core_115_38.mapping_session.txt.gz"), sep="\t", header=None,
+    ms = pd.read_csv(os.path.join(core, f"{CORE}.mapping_session.txt.gz"), sep="\t", header=None,
                      usecols=[0, 3, 4], names=["session", "old_release", "new_release"])
     a, b = sources.RELEASES[sources.OLD]["ensembl"], sources.RELEASES[sources.NEW]["ensembl"]
     keep = set(ms.loc[(ms["old_release"] >= a) & (ms["new_release"] <= b), "session"])
-    ev = pd.read_csv(os.path.join(core, "homo_sapiens_core_115_38.stable_id_event.txt.gz"), sep="\t", header=None,
+    ev = pd.read_csv(os.path.join(core, f"{CORE}.stable_id_event.txt.gz"), sep="\t", header=None,
                      names=["old", "old_version", "new", "new_version", "session", "type", "score"], dtype=str,
                      na_values=["\\N"], keep_default_na=False)
     ev = ev[(ev["type"] == "gene") & ev["session"].astype(int).isin(keep) & ev["old"].notna()]

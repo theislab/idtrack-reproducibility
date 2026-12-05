@@ -36,7 +36,9 @@ import pandas as pd
 
 from idtrack_reproducibility.experiments.expression_twice import fingerprints as F
 from idtrack_reproducibility.experiments.expression_twice import sources, store
+from idtrack_reproducibility.target import TARGET
 
+CORE = f"homo_sapiens_core_{TARGET}_38"  # Ensembl's core tables of the target release (the truth store)
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -128,7 +130,7 @@ def tx_walk(truth_dir, a, b, sessions):
     otherwise every successor is followed."""
     import gzip
     succ = {}
-    with gzip.open(os.path.join(truth_dir, "core", "homo_sapiens_core_115_38.stable_id_event.txt.gz"), "rt") as fh:
+    with gzip.open(os.path.join(truth_dir, "core", f"{CORE}.stable_id_event.txt.gz"), "rt") as fh:
         for line in fh:
             f = line.rstrip("\n").split("\t")
             if f[5] in ("transcript", "translation") and int(f[4]) in sessions and f[0] != "\\N":
@@ -140,7 +142,7 @@ def record(old, new):
     from idtrack_reproducibility.harness import make_queries as MQ
     from idtrack_reproducibility import config as CFG
     a, b = sources.RELEASES[sources.OLD]["ensembl"], sources.RELEASES[sources.NEW]["ensembl"]
-    T = MQ.Truth(sources.ORGANISM, 115)
+    T = MQ.Truth(sources.ORGANISM, TARGET)
     by_id = by_key(new, "id")
     par_y = set(old.loc[old["gene"].str.endswith("_PAR_Y"), "row"])
     gene_ans, tiers = {}, {}

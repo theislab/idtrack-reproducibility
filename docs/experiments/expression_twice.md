@@ -90,7 +90,7 @@ Run whole on GTEx v8 against v10 with IDTrack 0.1.3, the graph of human at 115, 
     python -m idtrack_reproducibility.experiments.expression_twice.fingerprints     # as a job: 8 cores
     python -m idtrack_reproducibility.experiments.expression_twice.routes --tables --rscript <Rscript with HGNChelper>
     python -m idtrack_reproducibility.experiments.expression_twice.routes --record --idtrack \
-        --graph <graph of human, 115> --idtrack-python <Python of IDTrack> --idtrack-path <IDTrack checkout>
+        --graph <graph of human at the target release> --idtrack-python <Python of IDTrack> --idtrack-path <IDTrack checkout>
     python -m idtrack_reproducibility.experiments.expression_twice.score --idtrack 0.1.3
 
 ## Reproduce
