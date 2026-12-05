@@ -636,6 +636,19 @@ def test_every_figure_draws_without_its_data(tmp_path):
         assert not any("___" in s["text"] for s in spans)  # a headline is never drawn with a blank
 
 
+def test_every_figure_draws_from_a_data_root_that_lacks_its_tables(tmp_path):
+    """With a data root given, a number is strict: a sentence whose table is absent is drawn without it (its `bare`
+    form), never an error, so that `paper all` ends on a data root that lacks tables."""
+    pytest.importorskip("idtrack")
+    figures = pytest.importorskip("idtrack_reproducibility.paper.figures")
+    from idtrack_reproducibility.paper.cli import ROOT
+
+    data = tmp_path / "data"
+    (data / "experiments").mkdir(parents=True)
+    for name in figures.FIGURES:
+        assert figures.render(name, tmp_path, ROOT, data).exists()
+
+
 def test_a_published_experiment_is_read_at_the_label_its_provenance_names(tmp_path):
     """A run on an installed IDTrack labels its tables by the version (`0.1.3`), a run on a checkout by the commit:
     the paper reads a published experiment at the label its rows of provenance.tsv carry, not at the stored one."""

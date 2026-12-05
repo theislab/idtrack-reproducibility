@@ -47,7 +47,10 @@ def score(fig, src: Sources, top: float, bottom: float, right: float) -> None:
 def second_tier(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     y = D.heading(fig, "c", src.words(
         "a second tier that tools do not read: transcript\nand translation events give a successor to "
-        "{fig4.tier.human}\nof the human ids that the gene tier leaves without"), left, top,
+        "{fig4.tier.human}\nof the human ids that the gene tier leaves without",
+            bare="a second tier that tools do not read: transcript\nand translation "
+                 "events give a successor to human ids\nthat the gene tier leaves "
+                 "without"), left, top,
         "retired gene ids without a successor in the gene tier, within\none assembly; blue: an answer that rests "
         "on Ensembl’s record")
     ax = place(fig, left + 0.62, y - 0.56, style.WIDTH - left - 1.6, 0.36)
@@ -63,7 +66,9 @@ def second_tier(fig, src: Sources, top: float, bottom: float, left: float) -> No
     D.rows(ax, items, limits=(0, 0.3), axis=False, label_width=42,
            columns={"value": (22, "given a\nsuccessor"), "n": (58, "ids")})
     D.note(fig, src.words("where both tiers answer, the second names a successor\nof the first in "
-                          "{fig4.tier.agree} of human ids"), left + 0.16, y - 0.6)
+                          "{fig4.tier.agree} of human ids",
+                          bare="where both tiers answer, the second names a successor\nof the first"),
+           left + 0.16, y - 0.6)
 
 
 def ends(fig, src: Sources, top: float, bottom: float, right: float) -> None:
@@ -82,8 +87,11 @@ def ends(fig, src: Sources, top: float, bottom: float, right: float) -> None:
 def readings(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     y = D.heading(fig, "e", src.words(
         "three readings of one record agree: followed\nto its end, Ensembl’s own service is right\nfor "
-        "{fig4.readings.service} of old gene ids"), left, top,
-        src.words("truth: Ensembl’s record; {fig4.readings.lines} old human gene ids"))
+        "{fig4.readings.service} of old gene ids",
+            bare="three readings of one record: followed\nto its end, Ensembl’s own "
+                 "service\nagainst the record"), left, top,
+        src.words("truth: Ensembl’s record; {fig4.readings.lines} old human gene ids",
+                  bare="truth: Ensembl’s record; old human gene ids"))
     routes = (Route("IDTrack, recorded links", "idtrack", {"route": "idtrack_0.1.3_recorded"}, False, bold=True),
               Route("the record walked", "careful", {"route": "walk"}, False),
               Route("Ensembl’s service, to its end", "careful", {"route": "rest_followed"}, False),
@@ -100,7 +108,10 @@ def readings(fig, src: Sources, top: float, bottom: float, left: float) -> None:
 def rebuilt(fig, src: Sources, top: float, bottom: float) -> None:
     y = D.heading(fig, "f", src.words(
         "after the last numbered release: a release step rebuilt from two gene sets alone finds "
-        "{fig4.rebuilt.found} of {fig4.rebuilt.recorded}\nrecorded successions of the last ten human steps"),
+        "{fig4.rebuilt.found} of {fig4.rebuilt.recorded}\nrecorded successions of the last ten human steps",
+            bare="after the last numbered release: a release step rebuilt from two gene "
+                 "sets alone against\nthe recorded successions of the last ten human "
+                 "steps"),
         LEFT, top, "each bar: the retired gene ids of one step that have a recorded successor; solid: found "
                    "again from the two releases’ genes alone")
     ax = place(fig, 1.2, bottom + 0.27, style.WIDTH - 1.2 - 0.6, y - bottom - 0.36)

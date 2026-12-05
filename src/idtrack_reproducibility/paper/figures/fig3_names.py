@@ -32,10 +32,14 @@ YEARS = "results/experiments/uc_gwas/scores/{label}/years.tsv"
 def primers(fig, src: Sources, top: float, bottom: float, right: float) -> None:
     y = D.heading(fig, "b", src.words(
         "names in papers: today’s table reads {fig3.primers.today},\nevery release of the record "
-        "{fig3.primers.idtrack}"), LEFT, top,
+        "{fig3.primers.idtrack}",
+            bare="names in papers: today’s table against\nevery release of the record"), LEFT, top,
         src.words("truth: by the primers each paper prints; {fig3.primers.names} names of long\nnon-coding RNAs "
                   "(one paper, one name); before each label: when the\nroute reads the name (today, at one "
-                  "release, at every release)"))
+                  "release, at every release)",
+                      bare="truth: by the primers each paper prints; names of long\nnon-coding "
+                           "RNAs (one paper, one name); before each label: when the\nroute reads "
+                           "the name (today, at one release, at every release)"))
     routes = (Route("Ensembl’s current table", "usual", {"route": "exact_115"}, False, "today"),
               Route("the committee’s table", "usual", {"route": "hgnc"}, False, "today"),
               Route("the newest archived table", "careful", {"route": "newest"}, True, "dated",
@@ -53,9 +57,13 @@ def primers(fig, src: Sources, top: float, bottom: float, right: float) -> None:
 def places(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     y = D.heading(fig, "c", src.words(
         "reported genes of {fig3.places.papers} papers: the\ncommittee’s checker reads "
-        "{fig3.places.committee},\na careful recipe {fig3.places.recipe}, IDTrack {fig3.places.idtrack}"), left, top,
+        "{fig3.places.committee},\na careful recipe {fig3.places.recipe}, IDTrack {fig3.places.idtrack}",
+            bare="reported genes of papers: the committee’s checker,\na careful recipe "
+                 "and IDTrack"), left, top,
         src.words("truth: by place, the top variant of each paper;\n{fig3.places.names} names that no current "
-                  "table holds"))
+                  "table holds",
+                      bare="truth: by place, the top variant of each paper;\nnames that no "
+                           "current table holds"))
     routes = (Route("the committee’s checker", "usual", {"route": "committee"}, False),
               Route("a recipe of five sources", "careful", {"route": "composite"}, True),
               Route("IDTrack, no release", "idtrack", {"route": "idtrack_none"}, False),
@@ -118,7 +126,10 @@ def signatures(fig, src: Sources, top: float, bottom: float) -> None:
     y = D.heading(fig, "f", src.words(
         "end to end: of {fig3.signatures.n} published prognostic signatures with a clone-based name, the usual "
         "route computes\nnone on today’s data, the newest archived table {fig3.signatures.newest}, IDTrack "
-        "{fig3.signatures.idtrack}"), LEFT, top,
+        "{fig3.signatures.idtrack}",
+            bare="end to end: published prognostic signatures with a clone-based name, "
+                 "computed on today’s data\nby the usual route, the newest archived "
+                 "table and IDTrack"), LEFT, top,
         "each signature recomputed on its cohort with the names each route reads; computed: every gene of the "
         "signature found;\nreproduced: computed, and the published association found again")
     routes = (("the matrix’s own names", "usual", "exact_v36", False, "today"),

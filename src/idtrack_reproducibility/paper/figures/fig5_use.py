@@ -34,7 +34,10 @@ def portal(fig, src: Sources, top: float, bottom: float) -> None:
     y = D.heading(fig, "b", src.words(
         "a portal’s change of pinned release removed {fig5.portal.removed} human gene ids; the record had "
         "merged {fig5.portal.merged} of them\ninto a gene the datasets already held, and walking it restores "
-        "{fig5.portal.walk} of {fig5.portal.judged}"), LEFT, top,
+        "{fig5.portal.walk} of {fig5.portal.judged}",
+            bare="a portal’s change of pinned release removed human gene ids; the "
+                 "record had merged some of them\ninto a gene the datasets already "
+                 "held, and walking it restores them"), LEFT, top,
         "truth: by place, the old gene model against the genes of the new release; restored: the removed id’s "
         "counts given to the right gene")
     routes = (Route("the portal’s own rule", "usual", {"policy": "portal"}, False),
@@ -95,7 +98,9 @@ def classifier(fig, src: Sources, top: float, bottom: float, left: float, right:
 def counts(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     y = D.heading(fig, "e", src.words(
         "a symbol-keyed model does not receive\n{fig5.counts.old} of a 2016 dataset’s counts\nthat the "
-        "record would put back"),
+        "record would put back",
+            bare="a symbol-keyed model does not receive\npart of a 2016 dataset’s "
+                 "counts\nthat the record would put back"),
         left, top, "each row: one model’s vocabulary; grey: counts under\nnames it does not hold; blue: the "
                    "part Ensembl’s\nrecord, walked, puts back")
     width = style.WIDTH - left - 0.05

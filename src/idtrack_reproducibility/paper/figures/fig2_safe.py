@@ -43,9 +43,12 @@ ROUTES = (
 def within(fig, src: Sources, top: float, bottom: float, right: float) -> None:
     y = D.heading(fig, "b", src.words(
         "within one assembly a join by gene id is nearly safe: it places\n{fig2.within.exact_id} of molecules "
-        "on the right gene; a join by symbol, {fig2.within.symbol}"), LEFT, top,
+        "on the right gene; a join by symbol, {fig2.within.symbol}",
+        bare="within one assembly a join by gene id is nearly safe;\na join by symbol is not"), LEFT, top,
         src.words("truth: by recounting, the same reads counted at releases 93 and 115;\n{fig2.within.molecules} "
-                  "molecules of one library (the pilot); awaiting: six libraries"))
+                  "molecules of one library (the pilot); awaiting: six libraries",
+                  bare="truth: by recounting, the same reads counted at releases 93 and 115;\none library (the "
+                       "pilot); awaiting: six libraries"))
     best = src.values.values.get("fig2.within.best")
     routes_panel(fig, src, (LEFT, bottom + 0.27, right - LEFT, y - bottom - 0.42), RECOUNT, ROUTES,
                  awaited="the recount of the pilot’s library", base=OPEN, value="right_share",
@@ -67,7 +70,7 @@ def across(fig, src: Sources, top: float, bottom: float, left: float) -> None:
 def symbol_loss(fig, src: Sources, top: float, bottom: float) -> None:
     y = D.heading(fig, "d", src.words(
         "a join by symbol loses {fig2.symbol.lost} of {fig2.symbol.detected} detected genes, and more the older "
-        "the list"), LEFT, top,
+        "the list", bare="a join by symbol loses detected genes, and more the older the list"), LEFT, top,
         "truth: by recounting (detected genes, cluster markers), by the row’s own gene id (a count table),\nby "
         "the entry’s second identifier (a marker database)")
     values = src.values.values
@@ -88,9 +91,13 @@ def symbol_loss(fig, src: Sources, top: float, bottom: float) -> None:
 def repair(fig, src: Sources, top: float, bottom: float, right: float) -> None:
     y = D.heading(fig, "e", src.words(
         "the usual repair harms: a widely used updater turns\n{fig2.repair.today} approved symbols into another "
-        "gene’s symbol"), LEFT, top,
+        "gene’s symbol",
+        bare="the usual repair harms: a widely used updater turns\napproved symbols into another gene’s symbol"),
+        LEFT, top,
         src.words("truth: by the committee’s record; {fig2.repair.symbols} approved human symbols,\neach given "
-                  "to each updater as it is"))
+                  "to each updater as it is",
+                      bare="truth: by the committee’s record; approved human symbols,\neach given "
+                           "to each updater as it is"))
     routes = (Route("the most used toolkit’s updater", "usual", {"route": "seurat_today"}, dated=False),
               Route("the same, by its rule of 2019", "usual", {"route": "seurat_2019"}, dated=False),
               Route("a second updater", "usual", {"route": "limma_table"}, dated=False),
@@ -106,8 +113,10 @@ def repair(fig, src: Sources, top: float, bottom: float, right: float) -> None:
 def unseen(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     y = D.heading(fig, "f", src.words(
         "{fig2.unseen.genes} detected genes kept their id while\ntheir molecules moved: wrong under every\n"
+        "relabelling by id", bare="detected genes kept their id while\ntheir molecules moved: wrong under every\n"
         "relabelling by id"), left, top,
-        src.words("truth: by recounting; of {fig2.symbol.detected} detected genes"))
+        src.words("truth: by recounting; of {fig2.symbol.detected} detected genes", bare="truth: by recounting; "
+                  "detected genes"))
     routes = (Route("exact matching by gene id", "usual", {"route": "exact_id"}, dated=False),
               Route("Ensembl’s record, three tiers", "careful", {"route": "release_aware_tiers"}, dated=True),
               Route("IDTrack", "idtrack", {"route": "idtrack"}, dated=True),
