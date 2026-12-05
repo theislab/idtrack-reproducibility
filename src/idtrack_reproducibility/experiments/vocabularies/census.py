@@ -36,10 +36,10 @@ def main(argv=None):
                       note=repr(e)[:300])
             print(lid, "error", e, flush=True)
             continue
-        dest = store.target(lid, "var.tsv")
-        df.to_csv(dest, sep="\t", index=False)
+        dest = store.put(lid, "var.tsv", [df.to_csv(sep="\t", index=False).encode()])
         store.add(list_id=lid, address=row["address"], asked="tiledbsoma DataFrame.read soma_joinid,feature_id,feature_name",
-                  time=t, bytes=os.path.getsize(dest), sha256=F.sha256_of(dest), status="200", file="var.tsv",
+                  time=t, bytes=os.path.getsize(dest), sha256=F.sha256_of(dest), status="200",
+                  file=os.path.basename(dest),
                   note=f"tiledbsoma {tiledbsoma.__version__}; {len(df)} rows")
         print(lid, len(df), flush=True)
 

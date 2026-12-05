@@ -17,7 +17,7 @@ All files come from GTEx's public bucket (`https://storage.googleapis.com/adult-
 
 ## The store
 
-Every file lies in the data root's area `<experiments>/expression_twice/raw/` as fetched, under its host and path (a listing under its query), with one row per fetch in `raw/INDEX.tsv` (path, address, time, status, bytes, sha256, the server's size, Last-Modified and ETag, error). A file is fetched once; a large file comes in byte ranges and resumes from its `.part`; nothing in the store is removed or overwritten (`store.py`). `fetch --verify` checks every stored file of the bucket against the MD5 that the bucket's stored listing gives.
+Every file lies in the data root's area `<experiments>/expression_twice/raw/` as fetched, under its host and path (a listing under its query), with one row per fetch in `raw/INDEX.tsv` (path, address, time, status, bytes, sha256, the server's size, Last-Modified and ETag, error). A file is fetched once; a large file comes in byte ranges and resumes from a copy of the largest part of it that is a regular file of the store with no other name (`<file>.part` or `<file>.<12 hex digits>.part`, never a symbolic link); every file is written under a temporary name of its own and then linked to its name, never into a file or a link that is there (`idtrack_reproducibility.rawfile`); nothing in the store is removed or overwritten (`store.py`). `fetch --verify` checks every stored file of the bucket against the MD5 that the bucket's stored listing gives.
 
 ## Steps
 

@@ -209,7 +209,7 @@ Only `answers`, `score` and `report` depend on IDTrack: a new version of the pac
 
 ## What is stored for good and what is rebuilt
 
-Stored for good (`raw/`): every fetched file and response, never overwritten; files fetched by the trials on these tables are taken in with their address, time and sha256 (`store import`). Rebuilt from them and from the data root: `tables/`, `routes/`, `queries/`, `answers/`, `scores/`.
+Stored for good (`raw/`): every fetched file and response, never overwritten; files fetched by the trials on these tables are taken in with their address, time and sha256 (`store import`). Every file is written under a temporary name of its own and then renamed, never into a file or a link that is there; a failed attempt is kept as `<path>.failed-<time>`, and a second one of the same second as `<path>.failed-<time>.2` (`idtrack_reproducibility.rawfile`). Rebuilt from them and from the data root: `tables/`, `routes/`, `queries/`, `answers/`, `scores/`.
 
 ## Reproduce
 

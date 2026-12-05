@@ -19,10 +19,10 @@ to (docs/experiments/uc_lncrna.md, "The store").
 import hashlib
 import json
 import os
-import shutil
 import time
 import urllib.parse
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.survey import store as SV
 from idtrack_reproducibility.experiments.uc_lncrna import paths as P
 from idtrack_reproducibility.families.g import client as K
@@ -69,17 +69,15 @@ class Store(SV.Store):
             return self.by_name[name]
         dst = self.path(name)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        tmp = f"{dst}.{os.getpid()}.tmp"
-        shutil.copyfile(src, tmp)
         h = hashlib.sha256()
-        with open(tmp, "rb") as fh:
-            for b in iter(lambda: fh.read(1 << 20), b""):
+        with open(src, "rb") as fi, rawfile.create(dst) as fo:  # a file of its own, then linked to its name
+            for b in iter(lambda: fi.read(1 << 20), b""):
+                fo.write(b)
                 h.update(b)
         if sha256 and h.hexdigest() != sha256:
-            os.unlink(tmp)
+            os.unlink(fo.name)
             raise SystemExit(f"{src}: sha256 {h.hexdigest()} differs from its record {sha256}")
-        os.link(tmp, dst)
-        os.unlink(tmp)
+        rawfile.publish(fo.name, dst, replace=False)
         row = dict(request_id=K.request_id("GET", url, None, None, "imported"), tool="imported", tool_version="-",
                    organism=P.ORGANISM, endpoint=name, method="GET", url=url, params={}, body=None, qids=[],
                    asked_at=asked_at, http_status=200, seconds=None, bytes=os.path.getsize(dst),

@@ -5,7 +5,9 @@ Every file is fetched over HTTPS into `<experiments>/sequence/raw/<path>` of the
 client name. The index `raw/SOURCES.tsv` gets one appended row per attempt: address, path, time, bytes, sha256,
 status (`ok`, or `failed: <why>`) and the check made against the release folder's `CHECKSUMS` where there is one.
 A file in the index with status `ok` is never fetched again or overwritten; a failed attempt keeps what arrived under
-its own name (`<path>.failed-<time>`), so nothing fetched is ever removed. An answer of a service that names an error
+its own name (`<path>.failed-<time>`, or the first free `<path>.failed-<time>.<n>` where that is taken), so nothing
+fetched is ever removed. Every file is written as `idtrack_reproducibility.rawfile` says: under a temporary name of its
+own, then renamed, never into a file that is there. An answer of a service that names an error
 (BioMart's `Query ERROR: ...` with HTTP status 200) is such a failed attempt too, and stops the step with the answer's
 first line: it is never stored as data nor asked again. Directory listings are fetched files like any other
 (`<folder>/index.html`).
@@ -23,6 +25,7 @@ import time
 import urllib.request
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import rawfile
 
 HOST = "https://ftp.ensembl.org/pub/"
 AGENT = "python-urllib"  # a generic client name, no contact address
@@ -127,11 +130,13 @@ def fetch(address, checksums=None, tries=4, path=None, check=None, step="fetch")
     for i in range(tries):
         _wait()
         stamp = datetime.datetime.now().isoformat(timespec="seconds")
-        part = dest + ".part"
+        failed = f"{dest}.failed-{stamp.replace(':', '')}"
+        part = None
         h, n = hashlib.sha256(), 0
         try:
             req = urllib.request.Request(address, headers={"User-Agent": AGENT})  # noqa: S310 (HTTPS only)
-            with urllib.request.urlopen(req, timeout=900) as r, open(part, "wb") as fo:
+            with urllib.request.urlopen(req, timeout=900) as r, rawfile.create(dest) as fo:
+                part = fo.name
                 while True:
                     b = r.read(1 << 20)
                     if not b:
@@ -141,9 +146,8 @@ def fetch(address, checksums=None, tries=4, path=None, check=None, step="fetch")
                     fo.write(b)
         except Exception as e:  # noqa: BLE001
             err = f"{type(e).__name__}: {e}"
-            if os.path.exists(part):
-                failed = f"{dest}.failed-{stamp.replace(':', '')}"
-                os.replace(part, failed)
+            if part is not None:
+                rawfile.keep(part, failed)
             _append(dict(address=address, path=rel, time=stamp, bytes=n, sha256=h.hexdigest(),
                          status=f"failed: {err}".replace("\t", " ")))
             time.sleep(10 * (i + 1))
@@ -151,7 +155,7 @@ def fetch(address, checksums=None, tries=4, path=None, check=None, step="fetch")
         why = check(part) if check else None
         if why:
             why = " ".join(str(why).split())
-            os.replace(part, f"{dest}.failed-{stamp.replace(':', '')}")
+            rawfile.keep(part, failed)
             _append(dict(address=address, path=rel, time=stamp, bytes=n, sha256=h.hexdigest(),
                          status=f"failed: {why}"))
             raise SystemExit(f"{address}: {why}")
@@ -160,14 +164,13 @@ def fetch(address, checksums=None, tries=4, path=None, check=None, step="fetch")
         if checksums and name in checksums and not path:
             got = bsd_sum(part)
             if got != checksums[name]:
-                failed = f"{dest}.failed-{stamp.replace(':', '')}"
-                os.replace(part, failed)
+                rawfile.keep(part, failed)
                 _append(dict(address=address, path=rel, time=stamp, bytes=n, sha256=h.hexdigest(),
                              status=f"failed: CHECKSUMS sum {got} != {checksums[name]}"))
                 err = "checksum"
                 continue
             checked = f"CHECKSUMS sum {got[0]} {got[1]}"
-        os.replace(part, dest)
+        rawfile.publish(part, dest)
         _append(dict(address=address, path=rel, time=stamp, bytes=n, sha256=h.hexdigest(), status="ok", check=checked))
         return dest
     raise SystemExit(f"{address}: not fetched ({err})")

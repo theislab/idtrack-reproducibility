@@ -28,6 +28,7 @@ import zipfile
 
 import pandas as pd
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.crossmodal import common as C
 from idtrack_reproducibility.experiments.crossmodal import store
 from idtrack_reproducibility.experiments.crossmodal.proteomes import sequence as SQ
@@ -103,9 +104,7 @@ class RangeFile(io.RawIOBase):
 
 def _keep(path, url, data, asked, lastmod):
     local = C.ensure_dir(C.raw(TASK, path))
-    with open(local + ".part", "wb") as fh:
-        fh.write(data)
-    os.replace(local + ".part", local)
+    rawfile.write_new(local, data)
     store._append(TASK, dict(path=path, address=url, asked=asked, time=store.now(), bytes=len(data),
                              sha256=store.sha256(local), last_modified=lastmod, status="ok"))
     return local

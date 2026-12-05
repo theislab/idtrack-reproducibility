@@ -118,5 +118,5 @@ On IDTrack 0.1.3 and its released graph of human; every dataset of the open half
 
 ## What is stored
 
-- `raw/`: every file fetched, never overwritten, with `raw/INDEX.tsv` (address, time, bytes, sha256, Last-Modified, status); a failed response kept under its own name.
+- `raw/`: every file fetched, never overwritten, with `raw/INDEX.tsv` (address, time, bytes, sha256, Last-Modified, status); a failed response kept under its own name; every file written by the store of `uc_models` (under a temporary name of its own and then linked to its name, never into a file or a link that is there: `idtrack_reproducibility.rawfile`).
 - `frame/` (`series.tsv`, `tissues.tsv`, `order.tsv`, `choice.json`), `derived/` (`accept/` the verdict on every series tried, `datasets/` per dataset its features, cells, subsample and meta, `rows/` per dataset the truth and the routes without IDTrack, `answers/idtrack_<label>/`, `hvg.tsv`), `scored_<label>/` (`space.tsv`, `pairs.tsv`, `lost.tsv`, `summary.json`, `downstream.tsv`, `downstream_summary.json`): rebuilt from `raw/`, the survey's records and the truth.

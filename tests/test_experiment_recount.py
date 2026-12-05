@@ -374,7 +374,7 @@ def test_store_fetches_once_and_continues_a_part(tmp_path, monkeypatch):
     sess = _Session(b"abcdefgh")
     p = st.fetch(url, session=sess)
     assert open(p, "rb").read() == b"abcdefgh" and sess.asked == ["bytes=3-"]
-    assert not part.exists()
+    assert part.read_bytes() == b"abc"  # its bytes were copied into the store's own new part: it stays as it is
     st.fetch(url, session=sess)  # complete: not asked again
     assert sess.asked == ["bytes=3-"]
     assert st.verify() == []

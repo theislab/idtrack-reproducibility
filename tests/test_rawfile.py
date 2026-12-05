@@ -1,0 +1,405 @@
+"""How the stores write under `raw/` (`rawfile`): never into a name that is there, a link included; a second failed
+response under a name of its own; a download continued only from a partial file of the store's own, by a copy."""
+import io
+import os
+import re
+import urllib.error
+
+import pytest
+
+from idtrack_reproducibility import rawfile
+
+SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "idtrack_reproducibility")
+
+
+def _held(tmp_path, data=b"held elsewhere"):
+    """A read-only file outside the store, as a file of another data root that a link points to."""
+    other = tmp_path / "elsewhere" / "file"
+    other.parent.mkdir(parents=True, exist_ok=True)
+    other.write_bytes(data)
+    other.chmod(0o444)
+    return other
+
+
+def _link(path, target):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    os.symlink(target, path)
+
+
+# ---------- the rule ----------
+
+
+def test_a_new_file_never_opens_a_name_that_is_there(tmp_path, monkeypatch):
+    held = _held(tmp_path)
+    dest = tmp_path / "raw" / "a.txt"
+    _link(f"{dest}.000000000000.part", held)  # the first name drawn is a link
+    (tmp_path / "raw" / "a.txt.111111111111.part").write_bytes(b"a part of another writer")  # the second a file
+    tokens = iter(["000000000000", "111111111111", "222222222222"])
+    monkeypatch.setattr(rawfile.secrets, "token_hex", lambda n: next(tokens))
+    rawfile.write_new(str(dest), b"new")
+    assert dest.read_bytes() == b"new"
+    assert held.read_bytes() == b"held elsewhere" and os.path.islink(f"{dest}.000000000000.part")
+    assert (tmp_path / "raw" / "a.txt.111111111111.part").read_bytes() == b"a part of another writer"
+    assert not os.path.exists(f"{dest}.222222222222.part")  # the temporary name took the file's name
+
+
+def test_publish_without_replace_never_puts_a_file_over_a_name():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        dest = os.path.join(d, "f")
+        rawfile.write_new(dest, b"first", replace=False)
+        with pytest.raises(FileExistsError):
+            rawfile.write_new(dest, b"second", replace=False)
+        assert open(dest, "rb").read() == b"first"
+
+
+def test_two_failures_under_one_name_keep_two_files(tmp_path):
+    held = _held(tmp_path)
+    name = str(tmp_path / "raw" / "x.failed_404")
+    _link(name + ".3", held)
+    a = rawfile.write_kept(name, b"first")
+    b = rawfile.write_kept(name, b"second")
+    c = rawfile.write_kept(name, b"third")
+    assert (a, b, c) == (name, name + ".2", name + ".4")  # `.3` is taken (a link): never written through
+    assert [open(p, "rb").read() for p in (a, b, c)] == [b"first", b"second", b"third"]
+    assert held.read_bytes() == b"held elsewhere"
+    assert sorted(f for f in os.listdir(tmp_path / "raw") if f.endswith(".part")) == []
+
+
+def test_a_resume_copies_its_own_partial_file_and_never_reads_a_link_or_a_shared_file(tmp_path):
+    raw = tmp_path / "raw"
+    dest = raw / "big.tar"
+    raw.mkdir()
+    (raw / "big.tar.part").write_bytes(b"abc")
+    (raw / "big.tar.0123456789ab.part").write_bytes(b"abcde")
+    fh, have = rawfile.resume(str(dest))
+    fh.write(b"fgh")
+    fh.close()
+    assert have == 5 and open(fh.name, "rb").read() == b"abcdefgh"
+    assert (raw / "big.tar.part").read_bytes() == b"abc"
+    assert (raw / "big.tar.0123456789ab.part").read_bytes() == b"abcde"
+    os.unlink(fh.name)
+    # a partial file that is a link, or that another name holds too, is not continued: the download starts afresh
+    other = tmp_path / "other"
+    other.mkdir()
+    for p in (raw / "big.tar.part", raw / "big.tar.0123456789ab.part"):
+        p.unlink()
+    held = _held(tmp_path, b"abcdefg")
+    _link(str(raw / "big.tar.part"), held)
+    (other / "shared").write_bytes(b"abcdef")
+    os.link(other / "shared", raw / "big.tar.0123456789ab.part")
+    fh, have = rawfile.resume(str(dest))
+    assert have == 0
+    assert rawfile.settle(fh, have) is None and not os.path.exists(fh.name)  # nothing came: its own copy goes
+    assert held.read_bytes() == b"abcdefg" and (other / "shared").read_bytes() == b"abcdef"
+
+
+# ---------- every store: a file or a link under the old fixed temporary name is never written ----------
+
+
+class _Answer(io.BytesIO):
+    """An answer of `urllib.request.urlopen`."""
+
+    def __init__(self, data, status=200):
+        super().__init__(data)
+        self.status, self.headers = status, {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+class _Response:
+    """An answer of a `requests` session."""
+
+    def __init__(self, data, status=200, headers=None):
+        self.data, self.status_code, self.headers = data, status, dict(headers or {})
+        self.content = data
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def iter_content(self, n):
+        yield self.data
+
+    def close(self):
+        pass
+
+
+class _Session:
+    def __init__(self, data):
+        self.data = data
+
+    def request(self, method, url, **kw):
+        return _Response(self.data)
+
+
+BODY = b"the served bytes"
+
+
+def _urlopen(monkeypatch):
+    monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout=None: _Answer(BODY))
+
+
+def _rebuild(monkeypatch):
+    from idtrack_reproducibility.experiments.rebuild import store as M
+    monkeypatch.setattr(M, "PAUSE", 0)
+    _urlopen(monkeypatch)
+    address = M.HOST + "release-1/gtf/x.gtf.gz"
+    return os.path.join(M.raw_dir(), M.path_of(address)), lambda: M.fetch(address)
+
+
+def _sequence(monkeypatch):
+    from idtrack_reproducibility.experiments.sequence import store as M
+    monkeypatch.setattr(M, "PAUSE", 0)
+    monkeypatch.setitem(M.NETWORK, "allowed", True)
+    _urlopen(monkeypatch)
+    address = M.HOST + "release-1/fasta/x.fa.gz"
+    return M.local(address), lambda: M.fetch(address)
+
+
+def _uc_lists(monkeypatch):
+    from idtrack_reproducibility.experiments.uc_lists import store as M
+    monkeypatch.setattr(M, "PAUSE", 0)
+    _urlopen(monkeypatch)
+    address = "https://example.org/lists/x.tsv"
+    return M.raw(M.path_of(address)), lambda: M.fetch([address])
+
+
+def _knowledge(monkeypatch):
+    from idtrack_reproducibility.experiments.knowledge import fetch as M
+    from idtrack_reproducibility.experiments.knowledge import paths as P
+    monkeypatch.setattr(M, "PAUSE", 0)
+    _urlopen(monkeypatch)
+    os.makedirs(P.raw(), exist_ok=True)
+    return P.raw("x.tsv"), lambda: M.get("x.tsv", "https://example.org/x.tsv", "a file")
+
+
+def _uc_gwas(monkeypatch):
+    from idtrack_reproducibility.experiments.uc_gwas import fetch as M
+    from idtrack_reproducibility.experiments.uc_gwas import paths as P
+    monkeypatch.setattr(M, "PAUSE", 0)
+    _urlopen(monkeypatch)
+    os.makedirs(P.raw(), exist_ok=True)
+    return P.raw("x.tsv"), lambda: M.get("x.tsv", "https://example.org/x.tsv", "a file")
+
+
+def _record(monkeypatch):
+    from idtrack_reproducibility.experiments.record import fetch as M
+    _urlopen(monkeypatch)
+    raw = M.HI.out_dir("record", "raw")
+    os.makedirs(raw, exist_ok=True)
+    return os.path.join(raw, "gene2pubmed.gz"), lambda: M.fetch(raw, "gene2pubmed.gz")
+
+
+def _connected(monkeypatch):
+    from idtrack_reproducibility.experiments.connected import store as M
+    monkeypatch.setattr(M, "DEFAULT_PAUSE", 0)
+    monkeypatch.setattr(M, "_session", lambda host: _Session(BODY))
+    return os.path.join(M.C.raw_dir(), "x/y.tsv"), lambda: M.fetch("https://example.org/y.tsv", "x/y.tsv")
+
+
+def _crossmodal(monkeypatch):
+    from idtrack_reproducibility.experiments.crossmodal import store as M
+    monkeypatch.setattr(M, "DEFAULT_PAUSE", 0)
+    monkeypatch.setattr(M, "_session", lambda host: _Session(BODY))
+    return M.C.raw("antibodies", "x/y.tsv"), lambda: M.fetch("antibodies", "https://example.org/y.tsv", "x/y.tsv")
+
+
+STORES = [_rebuild, _sequence, _uc_lists, _knowledge, _uc_gwas, _record, _connected, _crossmodal]
+
+
+@pytest.mark.parametrize("store", STORES, ids=[s.__name__[1:] for s in STORES])
+@pytest.mark.parametrize("kind", ["link", "file"])
+def test_a_store_never_writes_into_a_temporary_name_that_is_there(data_root, tmp_path, monkeypatch, store, kind):
+    """A file or a link (to a read-only file of another root) under the name a store once wrote its temporary file
+    to (`<file>.part`) stays as it is; the fetched file comes whole."""
+    dest, fetch = store(monkeypatch)
+    old = dest + ".part"
+    if kind == "link":
+        held = _held(tmp_path)
+        _link(old, held)
+    else:
+        os.makedirs(os.path.dirname(old), exist_ok=True)
+        open(old, "wb").write(b"a stale part")
+    fetch()
+    assert open(dest, "rb").read() == BODY
+    if kind == "link":
+        assert os.path.islink(old) and held.read_bytes() == b"held elsewhere"
+    else:
+        assert open(old, "rb").read() == b"a stale part"
+    left = [f for f in os.listdir(os.path.dirname(dest)) if re.fullmatch(r".*\.[0-9a-f]{12}\.part", f)]
+    assert left == []  # its own temporary file took the file's name
+
+
+def test_uc_lists_keeps_two_failures_with_one_status(data_root, monkeypatch):
+    from idtrack_reproducibility.experiments.uc_lists import store as M
+    monkeypatch.setattr(M, "PAUSE", 0)
+    answers = iter([b"refused, first", b"refused, second"])
+
+    def urlopen(req, timeout=None):
+        raise urllib.error.HTTPError(req.full_url, 503, "busy", {}, io.BytesIO(next(answers)))
+
+    monkeypatch.setattr(M.urllib.request, "urlopen", urlopen)
+    address = "https://example.org/lists/x.tsv"
+    M.fetch([address])
+    M.fetch([address])
+    rows = M.index()
+    assert [r["status"] for r in rows] == ["503", "503"]
+    assert [r["file"] for r in rows] == [M.path_of(address) + ".failed_503", M.path_of(address) + ".failed_503.2"]
+    assert [open(M.raw(r["file"]), "rb").read() for r in rows] == [b"refused, first", b"refused, second"]
+
+
+# ---------- the stores that continue a download ----------
+
+
+class _RangeSession:
+    """Answers a GET with the body, or with its bytes from a range's start (206)."""
+
+    def __init__(self, body):
+        self.body, self.asked, self.headers = body, [], {}
+
+    def get(self, url, headers=None, stream=True, timeout=None, **kw):
+        rng = (headers or {}).get("Range")
+        self.asked.append(rng)
+        if rng:
+            start, _, end = rng.split("=")[1].partition("-")
+            stop = int(end) + 1 if end else len(self.body)
+            part = self.body[int(start):stop]
+            return _Response(part, 206, {"Content-Range": f"bytes {start}-{stop - 1}/{len(self.body)}"})
+        return _Response(self.body, 200, {"Content-Length": str(len(self.body))})
+
+    def head(self, url, **kw):
+        r = _Response(b"", 200, {"Content-Length": str(len(self.body))})
+        r.ok = True
+        return r
+
+
+def _recount(tmp_path, monkeypatch, session):
+    from idtrack_reproducibility.experiments.recount import sources as S
+    from idtrack_reproducibility.experiments.recount import store as M
+    monkeypatch.setattr(M, "PAUSE", 0.0)
+    st = M.Store(str(tmp_path / "raw"))
+    url = S.VENDOR + "/x/y.h5"
+    return st.full(S.store_path(url)), lambda: st.fetch(url, session=session)
+
+
+def _uc_models(tmp_path, monkeypatch, session):
+    from idtrack_reproducibility.experiments.uc_models import store as M
+    monkeypatch.setattr(M, "PAUSE", 0.0)
+    st = M.Store(str(tmp_path / "raw"))
+    url = "https://example.org/w/y.h5"
+    return st.full(M.store_path(url)), lambda: st.fetch(url, session=session)
+
+
+def _expression_twice(tmp_path, monkeypatch, session):
+    from idtrack_reproducibility.experiments.expression_twice import store as M
+    monkeypatch.setattr(M, "PAUSE", 0.0)
+    monkeypatch.setattr(M, "CHUNK", 4)  # every file larger than a range
+    url = "https://example.org/w/y.h5"
+    return os.path.join(M.raw(), M.store_path(url)), lambda: M.fetch(url, session=session, log=lambda *a: None)
+
+
+RESUMERS = [_recount, _uc_models, _expression_twice]
+FULL = b"abcdefghij"
+
+
+@pytest.mark.parametrize("store", RESUMERS, ids=[s.__name__[1:] for s in RESUMERS])
+def test_a_resume_from_a_linked_partial_never_writes_through_the_link(data_root, tmp_path, monkeypatch, store):
+    session = _RangeSession(FULL)
+    dest, fetch = store(tmp_path, monkeypatch, session)
+    held = _held(tmp_path, FULL[:3])
+    _link(dest + ".part", held)
+    fetch()
+    assert open(dest, "rb").read() == FULL
+    assert os.path.islink(dest + ".part") and held.read_bytes() == FULL[:3]
+    assert session.asked[0] in (None, "bytes=0-3")  # from the start: the link is not continued
+
+
+@pytest.mark.parametrize("store", RESUMERS, ids=[s.__name__[1:] for s in RESUMERS])
+def test_a_resume_continues_a_copy_of_its_own_partial_file(data_root, tmp_path, monkeypatch, store):
+    session = _RangeSession(FULL)
+    dest, fetch = store(tmp_path, monkeypatch, session)
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    with open(dest + ".part", "wb") as fh:
+        fh.write(FULL[:3])
+    fetch()
+    assert open(dest, "rb").read() == FULL
+    assert session.asked[0].startswith("bytes=3-")  # continued from the partial file's end
+    assert open(dest + ".part", "rb").read() == FULL[:3]  # read, never written: it stays as it is
+
+
+# ---------- the sources ----------
+
+
+WRITERS = ["experiments/connected/store.py", "experiments/crossmodal/store.py",
+           "experiments/crossmodal/proteomes/fetch.py", "experiments/rebuild/store.py", "experiments/sequence/store.py", "experiments/record/fetch.py",
+           "experiments/uc_lists/store.py", "experiments/knowledge/fetch.py", "experiments/uc_gwas/fetch.py",
+           "experiments/recount/store.py", "experiments/uc_models/store.py", "experiments/expression_twice/store.py",
+           "experiments/authority_record/fetch.py", "experiments/uc_lncrna/store.py"]
+
+
+@pytest.mark.parametrize("path", WRITERS)
+def test_no_store_opens_a_file_it_writes_by_a_name_it_did_not_create(path):
+    """The stores write their files through `rawfile` only: no binary `open` for writing or appending (one for
+    exclusive creation, "xb", refuses a name that is there), no `shutil.copyfile`, no fixed `.part` (their indexes
+    are appended to as text, by design)."""
+    text = open(os.path.join(SRC, path)).read()
+    assert "rawfile" in text
+    assert not re.search(r"""["'](wb|ab)["']""", text), path
+    assert "copyfile(" not in text and '+ ".part"' not in text and "'.part'" not in text, path
+
+
+def test_vocabularies_keeps_a_second_copy_and_never_writes_through_a_link(tmp_path):
+    """The vocabularies store: a second answer under a taken name gets `<name>.2`; the head of a streamed archive is
+    written beside a link at its old fixed name `<file>.partial`, never through it."""
+    import tarfile
+    from idtrack_reproducibility.experiments.vocabularies import fetch as VF
+    store = VF.Store(str(tmp_path / "data"))
+    held = _held(tmp_path)
+
+    class Plain:
+        def __init__(self, data):
+            self.status_code, self.headers, self.url, self.data = 200, {}, "https://example.org/v.txt", data
+
+        def iter_content(self, n):
+            yield self.data
+
+    class Session:
+        def __init__(self, answer):
+            self.answer = answer
+
+        def get(self, *a, **k):
+            return self.answer
+
+    assert VF.fetch_plain(Session(Plain(b"one")), store, "L", "https://example.org/v.txt") == 200
+    assert VF.fetch_plain(Session(Plain(b"two")), store, "L", "https://example.org/v.txt") == 200
+    folder = os.path.join(store.folder, "L")
+    assert [open(os.path.join(folder, f), "rb").read() for f in ("v.txt", "v.txt.2")] == [b"one", b"two"]
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        info = tarfile.TarInfo("m/vocab.txt")
+        info.size = 2
+        tar.addfile(info, io.BytesIO(b"A\n"))
+
+    class Streamed:
+        status_code, headers = 200, {}
+
+        def __init__(self, data):
+            self.raw = io.BytesIO(data)
+
+        def close(self):
+            pass
+
+    _link(os.path.join(store.folder, "T", "a.tar.gz.partial"), held)
+    assert VF.fetch_archive_head(Session(Streamed(buf.getvalue())), store, "T", "https://example.org/a.tar.gz") == \
+        "partial"
+    names = sorted(os.listdir(os.path.join(store.folder, "T")))
+    assert f"a.tar.gz.head_{len(buf.getvalue())}" in names and "m__vocab.txt" in names
+    assert held.read_bytes() == b"held elsewhere"
+    assert os.path.islink(os.path.join(store.folder, "T", "a.tar.gz.partial"))
