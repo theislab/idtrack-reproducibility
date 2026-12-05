@@ -62,6 +62,7 @@ import subprocess
 import sys
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import free_space as FS
 from idtrack_reproducibility import jobs as J
 from idtrack_reproducibility.target import TARGET
 
@@ -490,7 +491,7 @@ def sha256_file(path):
 
 # The modules that plan and check the steps and compute nothing a step writes: left out of every step's code.
 NOT_CODE_OF_STEPS = {f"{PACKAGE}.experiments.spine", f"{PACKAGE}.experiments.sources", f"{PACKAGE}.experiments.adopt",
-                     f"{PACKAGE}.check"}
+                     f"{PACKAGE}.check", f"{PACKAGE}.free_space"}
 
 
 def module_file(name):
@@ -729,7 +730,9 @@ PARTITION_UNSET = "<partition>"  # the jobs' partition where the configuration n
 def sbatch_line(unit, after_ids, log_dir, force=False):
     """The `sbatch` command of one unit: the job runs `idtrack-repro experiments run <unit> --only` with this package's
     Python, which runs the step in its own environment and writes its stamp (with `--force` where the submission was
-    forced, so that the job runs a unit that is current too)."""
+    forced, so that the job runs a unit that is current too). Before it, the job checks the free space of the step's
+    folder (`free_space.py`, `[jobs] min_free_gb`; 0 leaves the check out) and stops there, before the step writes
+    anything and with no stamp written, where it is under the minimum."""
     cfg = CFG.get()
     e = _env_for("repro")
     exports = " ".join(f"{k}={shlex.quote(v)}" for k, v in sorted(e.items()))
@@ -749,9 +752,14 @@ def sbatch_line(unit, after_ids, log_dir, force=False):
     if after_ids:
         cmd.append(f"--dependency=afterok:{':'.join(after_ids)}")
         cmd.append("--kill-on-invalid-dep=yes")
-    run = f"cd {shlex.quote(os.getcwd())} && {shlex.quote(cfg.python)} -m {PACKAGE}.cli experiments run {unit.id} --only"
+    run = f"{shlex.quote(cfg.python)} -m {PACKAGE}.cli experiments run {unit.id} --only"
     if force:
         run += " --force"
+    min_gb = FS.min_free_gb()
+    if min_gb:
+        folder = shlex.quote(exp_root(unit.experiment))
+        run = f"{shlex.quote(cfg.python)} -m {PACKAGE}.free_space {folder} {min_gb} && {run}"
+    run = f"cd {shlex.quote(os.getcwd())} && {run}"
     cmd.append(f"--wrap=export {exports}; {run}")
     return cmd
 
