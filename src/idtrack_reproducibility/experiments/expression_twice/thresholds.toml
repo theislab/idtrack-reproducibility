@@ -69,13 +69,6 @@ deciles = 10
 top = 10            # the best rows stored per gene, by s_within
 strata = ["absent", "renamed", "new_version", "unchanged"]
 
-[fold]
-# The sealed fold of the development data: a gene of the earlier table (its unversioned id, without GENCODE's `_PAR_Y`
-# suffix) is sealed when the first eight hexadecimal digits of SHA-256 of `salt` + id are odd. IDTrack's answers are
-# scored on the open half only until the package is frozen; the instrument's controls, and the routes that use no
-# answer of IDTrack, on both halves.
-salt = "idtrack-fold-2026-11-30:"
-
 [score]
 # The routes are given in docs/experiments/expression_twice.md ("Routes"); among them the release-aware baseline (the
 # earlier table read at its own release, joined by gene id, Ensembl's gene record walked to the later release) and the

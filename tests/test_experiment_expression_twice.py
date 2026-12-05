@@ -191,3 +191,12 @@ def test_rates_and_paired_on_three_halves_without_the_genes_seen(monkeypatch, tm
     assert set(pub.loc[pub["route"] == "idtrack", "fold"]) == {"open"}
     assert set(pub.loc[pub["route"] == "id", "fold"]) == {"open", "sealed", "both"}
     assert set(twin["route"]) == {"idtrack"} and set(twin["fold"]) == {"sealed", "both"}
+
+
+def test_the_fold_is_the_shared_one_with_the_logged_salt():
+    from idtrack_reproducibility.experiments import fold as FO
+    from idtrack_reproducibility.experiments.expression_twice import score as SC
+    assert FO.SALT == "idtrack-fold-2026-11-30:"  # the salt the fold's log records
+    assert "fold" not in P.thresholds()  # one home: the shared fold
+    for g in ("ENSG00000204628", "ENSG00000002586_PAR_Y", "ENSG00000000003"):
+        assert SC.fold(g) == FO.fold(g.replace("_PAR_Y", ""))

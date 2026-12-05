@@ -73,9 +73,10 @@ def wilson(k, n, z=1.959963984540054):
     return (max(0.0, c - h), min(1.0, c + h))
 
 
-def fold(gene_id, salt):
-    """`sealed` or `open`: the fold of an unversioned gene id of the earlier table (thresholds.toml, [fold])."""
-    return FO.fold(gene_id.replace("_PAR_Y", ""), salt)
+def fold(gene_id):
+    """`sealed` or `open`: the fold (`fold.fold`) of an unversioned gene id of the earlier table, without GENCODE's
+    `_PAR_Y` suffix."""
+    return FO.fold(gene_id.replace("_PAR_Y", ""))
 
 
 def strata(old, new):
@@ -101,7 +102,7 @@ def truth_table(old, new, th):
              "best_tissue"]].copy()
     t["stratum"] = strata(old, new)
     t["region"] = np.where(t["gene"].str.endswith("_PAR_Y"), "par_y", "primary")
-    t["fold"] = [fold(i, th["fold"]["salt"]) for i in t["id"]]
+    t["fold"] = [fold(i) for i in t["id"]]
     ev = t["evaluable"]
     q = min(th["control"]["deciles"], int(ev.sum()))
     t["decile"] = 0

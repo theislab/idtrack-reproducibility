@@ -198,12 +198,6 @@ def test_the_fold_is_unchanged():
     assert FO.fold_or_none("") == "none"
 
 
-def test_the_expression_design_names_the_shared_salt():
-    import tomllib
-    with open(os.path.join(S.HERE, "expression_twice", "thresholds.toml"), "rb") as fh:
-        assert tomllib.load(fh)["fold"]["salt"] == FO.SALT
-
-
 # --- the machinery on an invented experiment ------------------------------------------------------------------
 
 
