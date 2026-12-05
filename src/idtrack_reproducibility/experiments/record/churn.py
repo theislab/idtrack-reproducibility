@@ -1,7 +1,7 @@
 """Experiment `record`, part (c): which genes of the target release have changed id or symbol since the first release
 (docs/experiments/record.md, "Which genes churn").
 
-Usage: python -m idtrack_reproducibility.experiments.record.churn --organism <o> [--target 115]
+Usage: python -m idtrack_reproducibility.experiments.record.churn --organism <o> [--target <release>]
 
 For every primary gene of the target release: `id_changed` (Ensembl's dump records an event from another id into this
 id), `renamed` (the id carried two or more names, not counting releases where it had none), `renamed_named` (two or

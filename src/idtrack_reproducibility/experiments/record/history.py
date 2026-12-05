@@ -2,11 +2,11 @@
 read them (docs/experiments/record.md, "The tables read"). Imports nothing of `idtrack`.
 
 The gene sets are the GTF tables of the truth store (`truth/<organism>/gtf/genes_<release>.tsv.gz`); the record is the
-stable-id history of one core database (`stable_id_event`, `mapping_session` of release `target`, 115 by default),
-walked by the harness's reading (`harness.make_queries.Truth`): sessions placed where their effect appears, the strict
-walk, an id that lives on is kept (`id_lives_on`), an id brought back is kept (`resurrection`), no step between the
-mitochondrial genome and a nuclear sequence (`no_mito_nuclear_step`). Places across assemblies go through Ensembl's
-chain files (`harness.assembly_map`).
+stable-id history of one core database (`stable_id_event`, `mapping_session` of release `target`, the target release by
+default), walked by the harness's reading (`harness.make_queries.Truth`): sessions placed where their effect appears,
+the strict walk, an id that lives on is kept (`id_lives_on`), an id brought back is kept (`resurrection`), no step
+between the mitochondrial genome and a nuclear sequence (`no_mito_nuclear_step`). Places across assemblies go through
+Ensembl's chain files (`harness.assembly_map`).
 
 Everything fixed in advance that a count depends on is a constant of this module: the classes of names (`name_class`),
 the groups of biotypes (`biotype_group`), the vendor filter (`VENDOR_KEEP`), the tax ids for NCBI's tables.
@@ -23,8 +23,8 @@ from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.harness import assembly_map as AM
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.harness import make_queries as MQ
+from idtrack_reproducibility.target import TARGET
 
-TARGET = 115
 ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis")
 TAX_ID = {"homo_sapiens": "9606", "mus_musculus": "10090", "sus_scrofa": "9823", "macaca_mulatta": "9544",
           "macaca_fascicularis": "9541"}
@@ -104,9 +104,9 @@ def out_dir(experiment, *parts):
 
 def release_dates(org, sessions=None):
     """{release: (date, source)}: the month of Ensembl's archive index (its first day), else the date of the human GTF
-    file plus one month (both in the data root: families/d/inputs), else the day the 115 dump's mapping session into
-    that release was created (`mapping_session.created`; the mapping is made before the release, so this date is
-    early by weeks)."""
+    file plus one month (both in the data root: families/d/inputs), else the day the target release's dump's mapping
+    session into that release was created (`mapping_session.created`; the mapping is made before the release, so this
+    date is early by weeks)."""
     out = {}
     d = os.path.join(CFG.get().families, "d", "inputs")
     p1, p2 = os.path.join(d, "ensembl_releases.tsv"), os.path.join(d, "ensembl_gtf_dates.tsv")

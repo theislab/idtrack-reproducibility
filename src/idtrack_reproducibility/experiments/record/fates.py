@@ -1,7 +1,7 @@
 """Experiment `record`, part (a): the fate at the target release of every gene id and every symbol of every earlier
 release (docs/experiments/record.md, "Fates").
 
-Usage: python -m idtrack_reproducibility.experiments.record.fates --organism <o> [--target 115]
+Usage: python -m idtrack_reproducibility.experiments.record.fates --organism <o> [--target <release>]
 
 **Ids.** The cohort of release R is every gene of R's GTF (both regions; headline counts on the primary assembly, the
 pseudoautosomal copies and the other regions as rows of their own: history.History.region_class). Fates (ID_CLASSES):

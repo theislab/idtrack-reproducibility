@@ -15,8 +15,10 @@ import pandas as pd
 
 from idtrack_reproducibility.experiments.record import history as HI
 from idtrack_reproducibility.harness import harness_lib as H
+from idtrack_reproducibility.target import TARGET
 
-NAMED_PAIRS = ((75, 84), (84, 93), (93, 98), (98, 110), (75, 98), (84, 98), (93, 110), (98, 115), (110, 115), (75, 115))
+NAMED_PAIRS = ((75, 84), (84, 93), (93, 98), (98, 110), (75, 98), (84, 98), (93, 110), (98, TARGET), (110, TARGET),
+               (75, TARGET))
 GENE_TIER = ("replaced_one_to_one", "replaced_merged", "replaced_split")
 
 
@@ -110,7 +112,7 @@ def part_churn(d):
     for k in ("id_changed", "renamed_named"):
         z = g[g[k].astype(int) == 1].sort_values(["pubs", "gene_id"], ascending=[False, True]).head(10)
         for _, r in z.iterrows():
-            top.append(dict(rule=f"the 10 genes of 115 with the most publications among those with {k}",
+            top.append(dict(rule=f"the 10 genes of {HI.TARGET} with the most publications among those with {k}",
                             gene_id=r.gene_id, name=r["name"], biotype=r.biotype, pubs=int(r.pubs),
                             predecessors=r.predecessors, names=r.names))
     return s, pd.DataFrame(top)

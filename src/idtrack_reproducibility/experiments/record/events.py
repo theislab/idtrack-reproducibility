@@ -1,7 +1,7 @@
 """Experiment `record`, parts (b) and (d): what changes at each release, and which records of Ensembl's history
 contradict Ensembl's own gene sets (docs/experiments/record.md, "Events" and "Contradictions").
 
-Usage: python -m idtrack_reproducibility.experiments.record.events --organism <o> [--target 115]
+Usage: python -m idtrack_reproducibility.experiments.record.events --organism <o> [--target <release>]
 
 Writes `experiments/record/<organism>/`: `events_per_release.tsv` (from the gene sets of consecutive releases),
 `events_per_session.tsv` (from the history dump), `contradictions.tsv` (one row per class: count and examples) and

@@ -24,7 +24,8 @@ STEPS = [
          writes=tuple("{organism}/" + t for t in TABLES), after=("fetch",), memory_gb=10, hours=0.5, reads=TRUTH,
          measured="human 14:34 minutes and 7.96 GB at most with the agreement step; mouse 20:20 and 6.38 GB; the "
                   "others under 7 minutes and 3.5 GB (the pilot, 2026-11-30)"),
-    Step("answers", ".answers", "IDTrack's answers: every primary gene id of every release to 115 (both modes) and "
+    Step("answers", ".answers",
+         "IDTrack's answers: every primary gene id of every release to the target (both modes) and "
          "to 75, 84, 93, 98, 110 (inferred links)",
          args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"), organisms=ORGANISMS,
          writes=("answers/{label}/{organism}/R*_T*_*.tsv.gz",), package=True, env="idtrack", memory_gb=3, hours=7,

@@ -24,7 +24,7 @@ from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.record import history as HI
 from idtrack_reproducibility.harness import harness_lib as H
 
-JOIN_TARGETS = (75, 84, 93, 98, 110, 115)
+JOIN_TARGETS = (75, 84, 93, 98, 110, HI.TARGET)
 COLS = ["query", "status", "read_at", "fallback", "best", "tie", "bridges", "history_steps"]
 
 
