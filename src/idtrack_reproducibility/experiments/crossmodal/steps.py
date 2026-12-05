@@ -14,7 +14,7 @@ _PARTS = [importlib.import_module(f"idtrack_reproducibility.experiments.crossmod
 _ORGANISMS = tuple(sorted({o for p in _PARTS for o in p.ORGANISMS}))
 _ROUTES = tuple(f"{t}_routes" for t in T.TASKS)
 # the scoring of the legacy task reads its judge's per-cohort truths (the compatible genes of every row, as text): the
-# spine's run (job 44140558) was killed at 6 GB, the task's own measured run peaked at 2.7 GB with the earlier
+# spine's run of 2026-12-01 was killed at 6 GB, the task's own measured run peaked at 2.7 GB with the earlier
 # scoring; 16 GB until a run measures it
 _SCORE_GB = {"legacy": 16}
 
