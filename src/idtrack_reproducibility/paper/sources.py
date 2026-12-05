@@ -7,9 +7,10 @@ root, `<data>/experiments/<experiment>/<path>`, and only there: the path must be
 `PUBLISH` (`experiments/<experiment>/steps.py`) or one of `UNDECLARED` below. Publication therefore changes no code
 of the paper: the same path is read from the repository from then on.
 
-`{label}` in a path stands for the label of IDTrack's version that the experiment's tables carry: once the experiment
-is published, the one its rows of `results/experiments/provenance.tsv` name (column `idtrack`); before that, the label
-of its stored tables in the data root (`LABELS`).
+`{label}` in a path stands for the label of IDTrack's version that the experiment's tables carry (`label`): once the
+experiment is published, the one its rows of `results/experiments/provenance.tsv` name (column `idtrack`); before that,
+the label of its stored tables in the data root (`LABELS`). A figure that reads a value named by the label inside a
+table (a route named `idtrack_<label>`) takes the same label from `label`.
 
 A table that is neither published nor in the data root is awaited (`Awaited`): a figure draws the panel's frame with
 the note "awaiting: <what>", and a number of it is not registered.
@@ -25,8 +26,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-__all__ = ["Awaited", "LABELS", "PREFIX", "UNDECLARED", "declared", "jsonl", "locate", "published_label", "read_json",
-           "table"]
+__all__ = ["Awaited", "LABELS", "PREFIX", "UNDECLARED", "declared", "jsonl", "label", "locate", "published_label",
+           "read_json", "table"]
 
 PREFIX = "results/experiments/"
 """Where published tables lie in the repository."""
@@ -37,6 +38,7 @@ LABELS = {
     "knowledge": "0.1.3",
     "portal": "git-ac7fd58",
     "rebuild": "0.1.3",
+    "recount": "v0.1.3",
     "uc_gwas": "0.1.3",
     "uc_lncrna": "0.1.3",
 }
@@ -48,8 +50,6 @@ UNDECLARED = {
                                       "list dating itself; the release of each series' list)",
     "survey/records/pilot_sample.jsonl": "each sampled series with its date of deposit",
     "survey/records/stated.jsonl": "each sampled series with what its deposit states of its release",
-    "recount/truth/*/*/*/*/scores.tsv": "each route's molecules on the right gene and on another gene, by "
-                                        "recounting (the experiment declares no headline table yet)",
 }
 """Tables the figures read that their experiment does not declare in `PUBLISH` yet (a pattern under the experiments'
 folder: why the figure needs it). Each is to join its experiment's `PUBLISH`, or to be replaced by the headline table
@@ -80,6 +80,15 @@ def published_label(experiment: str, repository: str | Path | None) -> str | Non
     return labels.pop() if labels else None
 
 
+def label(experiment: str, repository: str | Path | None) -> str:
+    """The label of IDTrack's version that the experiment's tables carry: its published tables' (`published_label`),
+    else its stored tables' in the data root (`LABELS`). Raises where neither names one."""
+    found = published_label(experiment, repository) or LABELS.get(experiment)
+    if not found:
+        raise ValueError(f"no label is set for the experiment {experiment} (sources.LABELS)")
+    return found
+
+
 def _split(path: str, repository: str | Path | None = None) -> tuple[str, str]:
     if not path.startswith(PREFIX):
         raise ValueError(f"{path!r} is not a published path ({PREFIX}<experiment>/<path>)")
@@ -87,10 +96,10 @@ def _split(path: str, repository: str | Path | None = None) -> tuple[str, str]:
     if not experiment or not rel:
         raise ValueError(f"{path!r} names no table of an experiment")
     if "{label}" in rel:
-        label = published_label(experiment, repository) or LABELS.get(experiment)
-        if not label:
-            raise ValueError(f"{path!r}: no label is set for the experiment {experiment} (sources.LABELS)")
-        rel = rel.replace("{label}", label)
+        try:
+            rel = rel.replace("{label}", label(experiment, repository))
+        except ValueError as e:
+            raise ValueError(f"{path!r}: {e}") from None
     return experiment, rel
 
 

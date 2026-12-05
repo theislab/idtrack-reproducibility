@@ -247,6 +247,57 @@ def test_arms_differ_only_where_idtrack_reads_one_token():
     assert sp_["1"]["test_conditions_target_padded_exact"] == 1 and sp_["2"]["test_conditions_target_padded_exact"] == 0
 
 
+def _arms_row(line, gene, symbol, exact, read, read_from, target="no", cells=0):
+    return dict(line=str(line), gene_id=gene, symbol=symbol, expression="1.0", truth=symbol, exact=exact, read=read,
+                read_from=read_from, target=target, cells=str(cells))
+
+
+def test_the_arms_of_two_labels_are_compared_row_by_row(data_root):
+    import pytest
+
+    from idtrack_reproducibility.experiments.uc_models import arms_compare as AC
+    stored = [_arms_row(0, "G0", "AARS", "", "AARS1", "idtrack", "yes", 10),
+              _arms_row(1, "G1", "TP53", "TP53", "TP53", "idtrack"),
+              _arms_row(2, "G2", "C2orf27A", "C2orf27A", "NBEAP2", "idtrack"),
+              _arms_row(3, "G3", "XYZ", "", "", "tutorial")]
+    # equal: the stored runs stand
+    differ, summary = AC.compare(stored, [dict(r) for r in stored])
+    assert differ == [] and summary == dict(rows=4, differing=0, differing_target_or_cells=0, read_equal="yes")
+    # the arm read differs on two rows: listed, with both tokens and where each came from
+    now = [dict(r) for r in stored]
+    now[0].update(read="", read_from="tutorial")  # a target IDTrack no longer reads: padded again
+    now[3].update(read="XYZ1", read_from="idtrack")
+    differ, summary = AC.compare(stored, now)
+    assert [(r["symbol"], r["read_stored"], r["read"], r["read_from_stored"], r["read_from"]) for r in differ] == [
+        ("AARS", "AARS1", "", "idtrack", "tutorial"), ("XYZ", "", "XYZ1", "tutorial", "idtrack")]
+    assert summary == dict(rows=4, differing=2, differing_target_or_cells=1, read_equal="no")
+    assert (differ[0]["target"], differ[0]["cells"]) == ("yes", "10")
+    # the arm exact differs, or the rows are not the same genes in the same order: not the same experiment
+    for broken in ([dict(r, exact="TP53X") if r["line"] == "1" else dict(r) for r in stored], list(reversed(stored)),
+                   stored[:3]):
+        with pytest.raises(AC.NotTheSameExperiment, match="not the same experiment"):
+            AC.compare(stored, broken)
+    # the command reads both labels' tables and writes the list and its summary beside the newer label's
+    L = LY.Layout()
+    for label, rows in (("0.1.3", stored), ("9.9.9", now)):
+        _write_arms(L.derived("finetune", label, "arms.tsv"), rows)
+    assert AC.run(L, "0.1.3", "9.9.9")["differing"] == 2
+    with open(L.derived("finetune", "9.9.9", "arms_against_0.1.3.tsv")) as fh:
+        listed = list(csv.DictReader(fh, delimiter="\t"))
+    assert [r["gene_id"] for r in listed] == ["G0", "G3"] and list(listed[0]) == list(AC.COLUMNS)
+    with open(L.derived("finetune", "9.9.9", "arms_against_0.1.3_summary.tsv")) as fh:
+        (row,) = list(csv.DictReader(fh, delimiter="\t"))
+    assert (row["stored"], row["label"], row["read_equal"]) == ("0.1.3", "9.9.9", "no")
+    _write_arms(L.derived("finetune", "9.9.9", "arms.tsv"), [dict(r, exact="Z") for r in now])
+    with pytest.raises(SystemExit, match="the arm exact differs on 4 rows"):
+        AC.main(["--stored", "0.1.3", "--label", "9.9.9"])
+
+
+def _write_arms(path, rows):
+    from idtrack_reproducibility.experiments.uc_models import arms as AR
+    AR._write(path, rows)
+
+
 def _cond(arm, seed, cond, value, padded_exact="yes", padded_read="no"):
     from idtrack_reproducibility.experiments.uc_models import evaluation as EV
     return dict(arm=arm, seed=seed, condition=cond, target=cond.split("+")[0], cells="1",

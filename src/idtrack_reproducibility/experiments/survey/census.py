@@ -21,6 +21,11 @@ Usage: python -m idtrack_reproducibility.experiments.survey.census <step> [--day
 - `stated`: every census series' statement and dates -> `records/census/stated.jsonl` (`step_stated`).
 - `fields`: the release fields the HDF5 files read by ranges carry themselves (`step_fields`, from the store only).
 - `labels`: which series hold a matrix with the authors' cell labels, by their files' names (`step_labels`).
+
+The four offline steps resume: each appends a row for every list or series its output does not hold yet, so that a
+run that stopped goes on where it stopped. With `--force` a step writes its outputs again from the start, into a new
+file beside each (`<file>.new`) that replaces it once the step is complete (`output`, `replaced`): no row made by
+earlier code is kept. `fetch` has no force: a series that `series.jsonl` holds is never asked for again.
 """
 import argparse
 import hashlib
@@ -62,6 +67,30 @@ def append(path, row):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "a") as fh:
         fh.write(json.dumps(row, sort_keys=True, default=str) + "\n")
+
+
+def output(path, force=False):
+    """Where a resuming step appends the rows of `path`: the file itself (the rows already written are kept and not
+    made again), or with `force` a new file beside it, `<path>.new`, emptied first (a new file left by a forced run
+    that stopped is not continued); `replaced` puts it in the place of `path` once the step is complete."""
+    if not force:
+        return path
+    new = path + ".new"
+    if os.path.exists(new):
+        os.remove(new)
+    return new
+
+
+def replaced(path, force=False):
+    """End a step that `output` gave a new file for: the new file (empty where the step wrote no row) replaces
+    `path`."""
+    if not force:
+        return
+    new = path + ".new"
+    if not os.path.exists(new):
+        os.makedirs(os.path.dirname(new), exist_ok=True)
+        open(new, "w").close()
+    os.replace(new, path)
 
 
 def read_rows(path):
@@ -250,9 +279,10 @@ def get_content(sha):
         return json.loads(fh.read())
 
 
-def step_read(store, universe):
+def step_read(store, universe, force=False):
     orgs = {u["accession"]: u.get("organisms") or [] for u in universe}
-    done = {r["list"] for r in read_rows(rec("lists.jsonl"))}
+    readings, lists = output(rec("readings.jsonl"), force), output(rec("lists.jsonl"), force)
+    done = {r["list"] for r in read_rows(lists)}
     n = 0
     for fr in read_rows(rec("fetches.jsonl")):
         name = fr.get("stored")
@@ -265,7 +295,7 @@ def step_read(store, universe):
         elif store.has(name):
             data = store.read(name)
         else:
-            append(rec("lists.jsonl"), dict(base, problem="not in the store"))
+            append(lists, dict(base, problem="not in the store"))
             done.add(name)
             continue
         t0 = time.monotonic()
@@ -279,23 +309,26 @@ def step_read(store, universe):
         syms = rd.get("symbols", {}).get(organism if rd.get("form") == "ensembl" else "_unknown", []) if organism else []
         pairs = rd.get("pairs", {}).get(organism, []) if organism else []
         content = put_content(dict(organism=organism, ids=ids, symbols=syms, pairs=pairs))
-        append(rec("readings.jsonl"), dict(base, organism=organism, content_file=content, n_ids=len(ids),
-                                           n_symbols=len(syms), n_pairs=len(pairs)))
-        append(rec("lists.jsonl"), dict(base, organism=organism, **{k: v for k, v in rd.items()
-                                                                       if k not in ("ids", "symbols", "pairs", "name")},
-                                        n_ids_main=len(ids), n_symbols_main=len(syms), n_pairs_main=len(pairs)))
+        append(readings, dict(base, organism=organism, content_file=content, n_ids=len(ids), n_symbols=len(syms),
+                              n_pairs=len(pairs)))
+        append(lists, dict(base, organism=organism, **{k: v for k, v in rd.items()
+                                                       if k not in ("ids", "symbols", "pairs", "name")},
+                           n_ids_main=len(ids), n_symbols_main=len(syms), n_pairs_main=len(pairs)))
         done.add(name)
         n += 1
+    replaced(rec("readings.jsonl"), force)
+    replaced(rec("lists.jsonl"), force)
     return n
 
 
-def step_stated(store):
+def step_stated(store, force=False):
     """Each census series' statement (`stated.statement`, the patterns of `stated.tsv` as they are: their sha256 is in
-    every row) and its dates (`stated.soft_dates`) -> `records/census/stated.jsonl`, appended."""
+    every row) and its dates (`stated.soft_dates`) -> `records/census/stated.jsonl`, appended (`output`)."""
     from idtrack_reproducibility.experiments.survey import stated as ST
     with open(os.path.join(os.path.dirname(ST.__file__), "stated.tsv"), "rb") as fh:
         patterns = hashlib.sha256(fh.read()).hexdigest()
-    done = {r["accession"] for r in read_rows(rec("stated.jsonl"))}
+    out = output(rec("stated.jsonl"), force)
+    done = {r["accession"] for r in read_rows(out)}
     n = 0
     for srow in read_rows(rec("series.jsonl")):
         acc = srow["accession"]
@@ -304,13 +337,14 @@ def step_stated(store):
         name = f"{acc}/{acc}_family.soft.gz"
         name = name if store.has(name) else P.soft_name(acc)
         if not store.has(name):
-            append(rec("stated.jsonl"), dict(accession=acc, stated=None, problem="no SOFT file", patterns=patterns))
+            append(out, dict(accession=acc, stated=None, problem="no SOFT file", patterns=patterns))
             continue
         data = store.read(name)
         orgs = [R.organism_key(o) for o in srow.get("organisms") or []]
-        append(rec("stated.jsonl"), dict(accession=acc, organisms=orgs, patterns=patterns, dates=ST.soft_dates(data),
-                                         **ST.statement(data, orgs)))
+        append(out, dict(accession=acc, organisms=orgs, patterns=patterns, dates=ST.soft_dates(data),
+                         **ST.statement(data, orgs)))
         n += 1
+    replaced(rec("stated.jsonl"), force)
     return n
 
 
@@ -353,10 +387,11 @@ def h5_fields(fetcher, url, name, owner, size):
     return out
 
 
-def step_fields(store):
+def step_fields(store, force=False):
     """The release fields of every HDF5 file the census read by ranges, from the stored ranges only (`Offline`) ->
-    `records/census/file_fields.jsonl`."""
-    done = {r["stored"] for r in read_rows(rec("file_fields.jsonl"))}
+    `records/census/file_fields.jsonl`, appended (`output`)."""
+    out = output(rec("file_fields.jsonl"), force)
+    done = {r["stored"] for r in read_rows(out)}
     off = Offline(store)
     series = {r["accession"]: r for r in read_rows(rec("series.jsonl"))}
     n = 0
@@ -372,10 +407,10 @@ def step_fields(store):
             fields, problem = h5_fields(off, url, fr["name"], owner, size), None
         except Exception as e:  # noqa: BLE001  (a block never read, a file h5py cannot open)
             fields, problem = {}, f"{type(e).__name__}: {e}"[:200]
-        append(rec("file_fields.jsonl"), dict(stored=fr["stored"], series=fr["series"], where=fr["where"], name=fr["name"],
-                                              kind=fr["kind"], fields=fields, problem=problem,
-                                              organisms=(series.get(fr["series"]) or {}).get("organisms")))
+        append(out, dict(stored=fr["stored"], series=fr["series"], where=fr["where"], name=fr["name"], kind=fr["kind"],
+                         fields=fields, problem=problem, organisms=(series.get(fr["series"]) or {}).get("organisms")))
         n += 1
+    replaced(rec("file_fields.jsonl"), force)
     return n
 
 
@@ -385,11 +420,12 @@ LABEL_RE = re.compile(r"meta|annot|cell[_.-]?type|celltype|cluster|label|obs\b|c
 IMMUNE_RE = re.compile(r"contig|clonotype|airr", re.I)  # immune receptors' annotations, not cells' labels
 
 
-def step_labels(store):
+def step_labels(store, force=False):
     """Which series hold a matrix with their authors' cell labels, by the names of their files (from the stored
     listings only: `Offline`): an AnnData `.h5ad` (its annotation columns not read), or a table whose name says cell
-    metadata (`LABEL_RE`) beside a matrix -> `records/census/labels.jsonl`."""
-    done = {r["accession"] for r in read_rows(rec("labels.jsonl"))}
+    metadata (`LABEL_RE`) beside a matrix -> `records/census/labels.jsonl`, appended (`output`)."""
+    out = output(rec("labels.jsonl"), force)
+    done = {r["accession"] for r in read_rows(out)}
     off = Offline(store)
     n = 0
     for srow in read_rows(rec("series.jsonl")):
@@ -404,11 +440,11 @@ def step_labels(store):
         meta = [f["name"] for f in files if f["kind"] in ("table", "list", "other") and LABEL_RE.search(f["name"])
                 and not F.BARCODES_RE.search(f["name"]) and not IMMUNE_RE.search(f["name"])]
         matrix = any(f["kind"] in ("mtx", "h5", "h5ad", "loom", "bundle", "rds") for f in files)
-        append(rec("labels.jsonl"), dict(accession=acc, h5ad=h5ad[:20], n_h5ad=len(h5ad), metadata_tables=meta[:20],
-                                         n_metadata_tables=len(meta), matrix=matrix,
-                                         labelled=bool(h5ad) or (bool(meta) and matrix), listing=status,
-                                         organisms=srow.get("organisms"), year=srow.get("year")))
+        append(out, dict(accession=acc, h5ad=h5ad[:20], n_h5ad=len(h5ad), metadata_tables=meta[:20],
+                         n_metadata_tables=len(meta), matrix=matrix, labelled=bool(h5ad) or (bool(meta) and matrix),
+                         listing=status, organisms=srow.get("organisms"), year=srow.get("year")))
         n += 1
+    replaced(rec("labels.jsonl"), force)
     return n
 
 
@@ -421,7 +457,12 @@ def main(argv=None):
     ap.add_argument("--part", default=None, help="i/n: fetch only the series of stream i of n (disjoint streams)")
     ap.add_argument("--per-second", type=float, default=None,
                     help="requests a second to NCBI's file server for this stream (default: the store's rate)")
+    ap.add_argument("--force", action="store_true",
+                    help="read, stated, fields, labels: write the step's output again from the start, into a new file "
+                         "that replaces it when complete")
     a = ap.parse_args(argv)
+    if a.force and a.step == "fetch":
+        ap.error("fetch has no --force: a series that series.jsonl holds is never asked for again")
     universe = F.read_jsonl(os.path.join(S.records_root(), f"universe_{a.day}.jsonl"))
     if a.step == "fetch":
         fetcher = S.Fetcher(log=print)
@@ -431,13 +472,13 @@ def main(argv=None):
                        part=tuple(int(x) for x in a.part.split("/")) if a.part else None)
         print(f"{n} series this run", flush=True)
     elif a.step == "read":
-        print(step_read(S.Store(), universe), "lists read")
+        print(step_read(S.Store(), universe, a.force), "lists read")
     elif a.step == "stated":
-        print(step_stated(S.Store()), "series read for their statement")
+        print(step_stated(S.Store(), a.force), "series read for their statement")
     elif a.step == "fields":
-        print(step_fields(S.Store()), "HDF5 files read for their fields")
+        print(step_fields(S.Store(), a.force), "HDF5 files read for their fields")
     elif a.step == "labels":
-        print(step_labels(S.Store()), "series read for their cell labels")
+        print(step_labels(S.Store(), a.force), "series read for their cell labels")
     return 0
 
 

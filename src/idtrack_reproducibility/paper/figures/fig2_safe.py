@@ -16,29 +16,39 @@ from __future__ import annotations
 from pathlib import Path
 
 from idtrack_reproducibility.paper import cases as C
+from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures.panels import Route, Sources, framed, routes_panel
 from idtrack_reproducibility.target import TARGET
 
-__all__ = ["across", "draw", "opening", "repair", "symbol_loss", "unseen", "within"]
+__all__ = ["across", "draw", "idtrack", "opening", "repair", "routes", "symbol_loss", "unseen", "within"]
 
 HEIGHT = 6.45
 LEFT = style.MARGIN
-RECOUNT = f"results/experiments/recount/truth/pbmc_1k_v3/genome_sjunion/exon50/93_{TARGET}/scores.tsv"
+RECOUNT = f"results/experiments/recount/truth/pbmc_1k_v3/exon50/93_{TARGET}/scores_{{label}}.tsv"
 """The pilot's library, release 93 and the target release of one assembly (docs/experiments/recount.md)."""
 RATES = "results/experiments/knowledge/scores/{label}/rates.tsv"
-OPEN = {"fold": "open"}
-ROUTES = (
-    Route("overlap of gene models", "careful", {"route": "overlap"}, dated=True),
-    Route("IDTrack", "idtrack", {"route": "idtrack"}, dated=True, bold=True),
-    Route("Ensembl’s record, three tiers", "careful", {"route": "release_aware_tiers"}, dated=True),
-    Route("a two-line recipe", "careful", {"route": "hybrid_hgnchelper"}, dated=False),
-    Route("exact matching by gene id", "usual", {"route": "exact_id"}, dated=False, band=True),
-    Route("a symbol updater", "usual", {"route": "hgnchelper"}, dated=False),
-    Route("exact matching by symbol", "usual", {"route": "exact_symbol"}, dated=False, band=True),
-)
-"""The routes of panels a and b, best first."""
+OPEN = {"fold": "open", "part": "main"}
+"""The open half, outside the pseudoautosomal regions (the experiment's headline part)."""
+
+
+def idtrack(src: Sources) -> dict[str, str]:
+    """The row of IDTrack's route in the recount's scores: named by the label of IDTrack's version its tables carry."""
+    return {"route": f"idtrack_{sources.label('recount', src.repository)}"}
+
+
+def routes(src: Sources) -> tuple[Route, ...]:
+    """The routes of panels a and b, best first."""
+    return (
+        Route("overlap of gene models", "careful", {"route": "overlap"}, dated=True),
+        Route("IDTrack", "idtrack", idtrack(src), dated=True, bold=True),
+        Route("Ensembl’s record, three tiers", "careful", {"route": "release_aware_tiers"}, dated=True),
+        Route("a two-line recipe", "careful", {"route": "hybrid_hgnchelper"}, dated=False),
+        Route("exact matching by gene id", "usual", {"route": "exact_id"}, dated=False, band=True),
+        Route("a symbol updater", "usual", {"route": "hgnchelper"}, dated=False),
+        Route("exact matching by symbol", "usual", {"route": "exact_symbol"}, dated=False, band=True),
+    )
 
 
 def within(fig, src: Sources, top: float, bottom: float, right: float) -> None:
@@ -51,7 +61,7 @@ def within(fig, src: Sources, top: float, bottom: float, right: float) -> None:
                   bare=f"truth: by recounting, the same reads counted at releases 93 and {TARGET};\none library (the "
                        "pilot); awaiting: six libraries"))
     best = src.values.values.get("fig2.within.best")
-    routes_panel(fig, src, (LEFT, bottom + 0.27, right - LEFT, y - bottom - 0.42), RECOUNT, ROUTES,
+    routes_panel(fig, src, (LEFT, bottom + 0.27, right - LEFT, y - bottom - 0.42), RECOUNT, routes(src),
                  awaited="the recount of the pilot’s library", base=OPEN, value="right_share",
                  harm="another_gene_share", complement=True, label_width=1.42, columns_width=0.82,
                  decimals=2, limits=(0, 0.04), ticks=(0, 0.02, 0.04), xlabel="molecules not on the right gene",
@@ -99,11 +109,11 @@ def repair(fig, src: Sources, top: float, bottom: float, right: float) -> None:
                   "to each updater as it is",
                       bare="truth: by the committee’s record; approved human symbols,\neach given "
                            "to each updater as it is"))
-    routes = (Route("the most used toolkit’s updater", "usual", {"route": "seurat_today"}, dated=False),
-              Route("the same, by its rule of 2019", "usual", {"route": "seurat_2019"}, dated=False),
-              Route("a second updater", "usual", {"route": "limma_table"}, dated=False),
-              Route("a third updater", "usual", {"route": "hgnchelper"}, dated=False))
-    routes_panel(fig, src, (LEFT, y - 0.78, right - LEFT, 0.62), RATES, routes, awaited="the experiment knowledge",
+    updaters = (Route("the most used toolkit’s updater", "usual", {"route": "seurat_today"}, dated=False),
+                Route("the same, by its rule of 2019", "usual", {"route": "seurat_2019"}, dated=False),
+                Route("a second updater", "usual", {"route": "limma_table"}, dated=False),
+                Route("a third updater", "usual", {"route": "hgnchelper"}, dated=False))
+    routes_panel(fig, src, (LEFT, y - 0.78, right - LEFT, 0.62), RATES, updaters, awaited="the experiment knowledge",
                  base={"collection": "census_hgnc", "fold": "both", "stratum_kind": "all", "stratum": "all"},
                  value=None, harm="wrong", harm_of="n", label_width=1.5, columns_width=0.5, as_percent=True,
                  decimals=1, limits=(0, 0.016), axis=False, columns={"harm": (26, "symbols")})
@@ -118,11 +128,11 @@ def unseen(fig, src: Sources, top: float, bottom: float, left: float) -> None:
         "relabelling by id"), left, top,
         src.words("truth: by recounting; of {fig2.symbol.detected} detected genes", bare="truth: by recounting; "
                   "detected genes"))
-    routes = (Route("exact matching by gene id", "usual", {"route": "exact_id"}, dated=False),
-              Route("Ensembl’s record, three tiers", "careful", {"route": "release_aware_tiers"}, dated=True),
-              Route("IDTrack", "idtrack", {"route": "idtrack"}, dated=True),
-              Route("overlap of gene models", "careful", {"route": "overlap"}, dated=True))
-    routes_panel(fig, src, (left, y - 0.74, style.WIDTH - left - 0.05, 0.6), RECOUNT, routes,
+    four = (Route("exact matching by gene id", "usual", {"route": "exact_id"}, dated=False),
+            Route("Ensembl’s record, three tiers", "careful", {"route": "release_aware_tiers"}, dated=True),
+            Route("IDTrack", "idtrack", idtrack(src), dated=True),
+            Route("overlap of gene models", "careful", {"route": "overlap"}, dated=True))
+    routes_panel(fig, src, (left, y - 0.74, style.WIDTH - left - 0.05, 0.6), RECOUNT, four,
                  awaited="the recount of the pilot’s library", base=OPEN, value=None, harm="detected_misplaced",
                  harm_of="detected_genes", label_width=1.4, columns_width=0.42, limits=(0, 0.009), axis=False,
                  columns={"harm": (22, "genes")})

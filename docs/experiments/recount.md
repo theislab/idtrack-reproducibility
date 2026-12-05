@@ -81,7 +81,7 @@ Under the data root, `experiments/recount/` (`layout.py`):
 | `molecules/<library>/<assembly>/<rule>/<release>.parquet` | per molecule: its genes; `cells.tsv` | the stored product |
 | `genes/<assembly>/` | gene tables, merged exons, transcripts per release | rebuildable from `raw/` (`genes`) |
 | `routes/<organism>/<a>_<b>/` | each route's answers, one line per gene of *a* | the answers of IDTrack and of the updaters are kept; the others rebuildable |
-| `truth/<library>/<rule>/<a>_<b>/` | `table.parquet`, `classes.tsv`, `summary.json`, `scores.tsv`, `paired.tsv`, `genes_<route>.tsv`, `kept_id_moved.tsv`, `markers.tsv`, `beyond_relabelling.tsv` | rebuildable from the molecules and the routes |
+| `truth/<library>/<rule>/<a>_<b>/` | `table.parquet`, `classes.tsv`, `summary.json`, `scores_<label>.tsv`, `paired_<label>.tsv`, `genes_<route>.tsv` (IDTrack's routes named by the label of its version: `genes_idtrack_<label>.tsv`), `kept_id_moved_<label>.tsv`, `markers.tsv`, `beyond_relabelling.tsv` | rebuildable from the molecules and the routes |
 | `vendor/<library>.json` | the check against the vendor's files | rebuildable (`vendor`) |
 | `costs/<library>.tsv`, `tables/` | counting again against converting; the report's tables | rebuildable (`cost`, `tables`) |
 
@@ -221,6 +221,8 @@ Across the change of assembly the gene-model overlap route carries, by its rule 
 | cost | each library's cost of counting again beside the seconds of a conversion | `python -m idtrack_reproducibility.experiments.recount.cli cost --organism {organism}` (per organism: homo_sapiens, mus_musculus) | `costs/*.tsv` | `score`, `vendor` | 1, 1 GB, 0.5 h | environment `exp_recount` |
 | tables | the report's tables of every library and pair | `python -m idtrack_reproducibility.experiments.recount.cli tables --label {label}` | `tables/{label}/routes.tsv`, `tables/{label}/pairs.tsv`, `tables/{label}/kept_id_moved_open.tsv`, `tables/{label}/kept_id_moved_sealed.tsv`, `tables/{label}/named.tsv`, `tables/{label}/vendor.tsv`, `tables/{label}/costs.tsv`, `tables/{label}/report.md` | `cost` | 1, 8 GB, 1 h | IDTrack, environment `exp_recount` |
 <!-- end of steps -->
+
+`idtrack-repro experiments publish recount` publishes the tables of `tables/<label>/`, the open summaries of `retired/<label>/` and one table of scores, `truth/pbmc_1k_v3/exon50/93_<target>/scores_<label>.tsv` (`FIGURE_SCORES` in `steps.py`): the pilot's library within GRCh38, release 93 against the target release, which the paper's second figure reads (each route's share of molecules on the right gene and on another gene, the detected genes lost and misplaced; the open half outside the pseudoautosomal regions; IDTrack as the route `idtrack_<label>`; [the paper](../paper.md#sources)). Until the run of the target release has scored that pair, the figure's panels of recounted molecules are awaited.
 
 The headline numbers of the run with IDTrack 0.1.3 (label `v0.1.3`), rule `exon50`, the open half outside the pseudoautosomal regions; each is a value of `tables/v0.1.3/routes.tsv` (keys `library`, `rule`, `a`, `b`, `route`; columns `right`, `vs_release_aware_tiers` with `_low` and `_high`), of `tables/v0.1.3/pairs.tsv` or of `retired/v0.1.3/<organism>_summary_open.tsv`:
 

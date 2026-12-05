@@ -10,7 +10,8 @@ Usage: python -m idtrack_reproducibility.experiments.survey.bulk frame|fetch|rea
   SOFT file, and one count table: among its files of the kind `table` whose name says counts (`COUNT_RE`), the
   smallest; fetched whole when it is at most `WHOLE_MAX` bytes (the first column of a table of genes as rows needs the
   whole file), else its head (`HEAD` bytes), whose first column is a partial list (marked so) -> `records/bulk/`.
-- `read`: the tables' first columns read by the census's reader, contents stored as the census's are.
+- `read`: the tables' first columns read by the census's reader, contents stored as the census's are; it resumes, and
+  `--force` writes its outputs again from the start, as the census's offline steps (`census.output`).
 
 Order: run the first 50 (`--n 50`), project the cost from them, then the rest.
 """
@@ -99,9 +100,10 @@ def fetch(fetcher, universe, n, log=print):
         log(f"{acc} tables={len(cands)} {(got or {}).get('how')} asked={fetcher.client.asked}")
 
 
-def read(store, universe):
+def read(store, universe, force=False):
     orgs = {u["accession"]: u.get("organisms") or [] for u in universe}
-    done = {r["list"] for r in CE.read_rows(rec("lists.jsonl"))}
+    readings, lists, stated = (CE.output(rec(n), force) for n in ("readings.jsonl", "lists.jsonl", "stated.jsonl"))
+    done = {r["list"] for r in CE.read_rows(lists)}
     for fr in CE.read_rows(rec("fetches.jsonl")):
         name = fr.get("stored")
         if not name or name in done or not store.has(name):
@@ -122,13 +124,13 @@ def read(store, universe):
         syms = rd.get("symbols", {}).get(org if rd.get("form") == "ensembl" else "_unknown", []) if org else []
         sha = CE.put_content(dict(organism=org, ids=ids, symbols=syms, pairs=rd.get("pairs", {}).get(org, []) if org else []))
         base = dict(list=name, series=fr["series"], where=fr["where"], name=fr["name"], how=fr["how"])
-        CE.append(rec("readings.jsonl"), dict(base, organism=org, content_file=sha, n_ids=len(ids), n_symbols=len(syms)))
-        CE.append(rec("lists.jsonl"), dict(base, organism=org, form=rd.get("form"), n_ids_main=len(ids),
-                                           n_symbols_main=len(syms), problem=rd.get("problem"), rows=rd.get("rows")))
+        CE.append(readings, dict(base, organism=org, content_file=sha, n_ids=len(ids), n_symbols=len(syms)))
+        CE.append(lists, dict(base, organism=org, form=rd.get("form"), n_ids_main=len(ids), n_symbols_main=len(syms),
+                              problem=rd.get("problem"), rows=rd.get("rows")))
         done.add(name)
     # each series' statement and dates, from the head of its SOFT file (as the census reads them)
     from idtrack_reproducibility.experiments.survey import stated as ST
-    seen = {r["accession"] for r in CE.read_rows(rec("stated.jsonl"))}
+    seen = {r["accession"] for r in CE.read_rows(stated)}
     for u in universe:
         acc = u["accession"]
         name = P.soft_name(acc)
@@ -136,7 +138,9 @@ def read(store, universe):
             continue
         data = store.read(name)
         orgs = [R.organism_key(o) for o in u.get("organisms") or []]
-        CE.append(rec("stated.jsonl"), dict(accession=acc, dates=ST.soft_dates(data), **ST.statement(data, orgs)))
+        CE.append(stated, dict(accession=acc, dates=ST.soft_dates(data), **ST.statement(data, orgs)))
+    for n in ("readings.jsonl", "lists.jsonl", "stated.jsonl"):
+        CE.replaced(rec(n), force)
 
 
 def main(argv=None):
@@ -145,7 +149,10 @@ def main(argv=None):
     ap.add_argument("--day", default="2026-12-01")
     ap.add_argument("--n", type=int, default=50)
     ap.add_argument("--ncbi-hours", action="store_true")
+    ap.add_argument("--force", action="store_true", help="read: write its outputs again from the start")
     a = ap.parse_args(argv)
+    if a.force and a.step != "read":
+        ap.error("--force is for read alone")
     path = rec(f"universe_{a.day}.jsonl")
     if a.step == "frame":
         f = S.Fetcher(keep_ncbi_hours=a.ncbi_hours, log=print)
@@ -155,7 +162,7 @@ def main(argv=None):
     elif a.step == "fetch":
         fetch(S.Fetcher(log=print), F.read_jsonl(path), a.n, log=lambda *x: print(*x, flush=True))
     else:
-        read(S.Store(), F.read_jsonl(path))
+        read(S.Store(), F.read_jsonl(path), a.force)
     return 0
 
 

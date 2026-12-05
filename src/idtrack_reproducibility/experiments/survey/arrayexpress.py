@@ -9,7 +9,8 @@ Usage: python -m idtrack_reproducibility.experiments.survey.arrayexpress fetch|r
   protocols' text, read for the stated release) and up to three gene lists of its own (`frame.file_kind`). Rows to
   `records/arrayexpress/studies.jsonl` and `fetches.jsonl` (appended; a study there is done).
 - `read`: as the census's `read` (`census.put_content`), into `records/arrayexpress/readings.jsonl` and `lists.jsonl`,
-  and each study's statement (`stated.statement` on its IDF text) into `stated.jsonl`.
+  and each study's statement (`stated.statement` on its IDF text) into `stated.jsonl`; it resumes, and `--force`
+  writes the three files again from the start, as the census's offline steps (`census.output`).
 """
 import argparse
 import html
@@ -96,8 +97,9 @@ def fetch(fetcher, day, log=print):
         log(f"{acc} {reach} files={len(files)} lists={len(lists)} asked={fetcher.client.asked}")
 
 
-def read(store):
-    done = {r["list"] for r in CE.read_rows(rec("lists.jsonl"))}
+def read(store, force=False):
+    readings, lists, stated = (CE.output(rec(n), force) for n in ("readings.jsonl", "lists.jsonl", "stated.jsonl"))
+    done = {r["list"] for r in CE.read_rows(lists)}
     for fr in CE.read_rows(rec("fetches.jsonl")):
         name = fr.get("stored")
         if not name or name in done or not store.has(name):
@@ -109,13 +111,13 @@ def read(store):
         pairs = rd.get("pairs", {}).get(org, []) if org else []
         sha = CE.put_content(dict(organism=org, ids=ids, symbols=syms, pairs=pairs))
         base = dict(list=name, series=fr["series"], where=fr["where"], name=fr["name"], how="alone")
-        CE.append(rec("readings.jsonl"), dict(base, organism=org, content_file=sha, n_ids=len(ids), n_symbols=len(syms)))
-        CE.append(rec("lists.jsonl"), dict(base, organism=org, form=rd.get("form"), n_ids_main=len(ids),
-                                           n_symbols_main=len(syms), problem=rd.get("problem")))
+        CE.append(readings, dict(base, organism=org, content_file=sha, n_ids=len(ids), n_symbols=len(syms)))
+        CE.append(lists, dict(base, organism=org, form=rd.get("form"), n_ids_main=len(ids), n_symbols_main=len(syms),
+                              problem=rd.get("problem")))
         done.add(name)
-    seen = {r["accession"] for r in CE.read_rows(rec("stated.jsonl"))}
+    seen = {r["accession"] for r in CE.read_rows(stated)}
     orgs = {}
-    for r in CE.read_rows(rec("readings.jsonl")):
+    for r in CE.read_rows(readings):
         if r.get("organism"):
             orgs.setdefault(r["series"], set()).add(r["organism"])
     for s in CE.read_rows(rec("studies.jsonl")):
@@ -126,18 +128,23 @@ def read(store):
             continue
         text = store.read(name).decode("utf-8", "replace")
         soft = "\n".join(f"!Sample_data_processing = {line}" for line in text.splitlines()).encode()
-        CE.append(rec("stated.jsonl"), dict(accession=s["accession"], **ST.statement(soft, sorted(orgs.get(s["accession"], [])))))
+        CE.append(stated, dict(accession=s["accession"], **ST.statement(soft, sorted(orgs.get(s["accession"], [])))))
+    for n in ("readings.jsonl", "lists.jsonl", "stated.jsonl"):
+        CE.replaced(rec(n), force)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("step", choices=["fetch", "read"])
     ap.add_argument("--day", default="2026-11-30")
+    ap.add_argument("--force", action="store_true", help="read: write its outputs again from the start")
     a = ap.parse_args(argv)
+    if a.force and a.step == "fetch":
+        ap.error("fetch has no --force: a study that studies.jsonl holds is never asked for again")
     if a.step == "fetch":
         fetch(S.Fetcher(log=print), a.day, log=lambda *x: print(*x, flush=True))
     else:
-        read(S.Store())
+        read(S.Store(), a.force)
     return 0
 
 

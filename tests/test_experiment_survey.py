@@ -394,6 +394,53 @@ def test_the_census_order_is_seeded_and_range_holdings_take_one_per_place(data_r
     assert CE.put_content(CE.get_content(sha)) == sha  # one content, one file
 
 
+def test_the_census_offline_steps_resume_and_a_force_writes_them_again(data_root, monkeypatch):
+    from idtrack_reproducibility.experiments.survey import census as CE
+    name = "range_lists/GSM1/a.tsv"  # a list read by ranges: its bytes lie under records/census/
+    os.makedirs(os.path.dirname(CE.rec(name)))
+    with open(CE.rec(name), "wb") as fh:
+        fh.write(b"ENSG00000000003\tTSPAN6\nENSG00000000005\tTNMD\n")
+    CE.append(CE.rec("fetches.jsonl"), dict(series="GSE1", where="GSM1", name="a.tsv", how="range", kind="table",
+                                            stored=name))
+    CE.append(CE.rec("series.jsonl"), dict(accession="GSE1", organisms=["Homo sapiens"]))
+    universe, store = [dict(accession="GSE1", organisms=["Homo sapiens"])], S.Store()
+    assert CE.step_read(store, universe) == 1
+    first = CE.read_rows(CE.rec("readings.jsonl"))
+    assert [r["n_ids"] for r in first] == [2]
+    # the reader's code changes: a run that resumes keeps the row it holds; a forced run writes it again
+    monkeypatch.setattr(CE.R, "read_list", lambda data, n: dict(main_organism="homo_sapiens", form="ensembl",
+                                                                 ids={"homo_sapiens": ["ENSG00000000003"]}))
+    assert CE.step_read(store, universe) == 0 and CE.read_rows(CE.rec("readings.jsonl")) == first
+    assert CE.step_read(store, universe, force=True) == 1
+    assert [r["n_ids"] for r in CE.read_rows(CE.rec("readings.jsonl"))] == [1]
+    assert len(CE.read_rows(CE.rec("lists.jsonl"))) == 1 and not os.path.exists(CE.rec("lists.jsonl") + ".new")
+    # a forced run that stopped left its new file: the next forced run begins it again, it is not continued
+    CE.append(CE.rec("lists.jsonl") + ".new", dict(list=name))
+    assert CE.step_read(store, universe, force=True) == 1
+    # the other offline steps alike: one row per series, kept on a resumed run, written again by a forced one
+    for step, out in ((CE.step_stated, "stated.jsonl"), (CE.step_labels, "labels.jsonl")):
+        step(store)
+        step(store)
+        assert [r["accession"] for r in CE.read_rows(CE.rec(out))] == ["GSE1"]
+        with open(CE.rec(out), "a") as fh:
+            fh.write(json.dumps(dict(accession="GSE0")) + "\n")  # a row an earlier code wrote
+        step(store, force=True)
+        assert [r["accession"] for r in CE.read_rows(CE.rec(out))] == ["GSE1"]
+    CE.step_fields(store, force=True)
+    assert os.path.exists(CE.rec("file_fields.jsonl")) and CE.read_rows(CE.rec("file_fields.jsonl")) == []
+    with pytest.raises(SystemExit):  # the fetch keeps its own skip: no force
+        CE.main(["fetch", "--force"])
+    # the second frame's and the bulk stratum's `read` alike (a store without their lists: nothing to read again)
+    from idtrack_reproducibility.experiments.survey import arrayexpress as AE
+    from idtrack_reproducibility.experiments.survey import bulk as BU
+    for module, read in ((AE, lambda force: AE.read(store, force)), (BU, lambda force: BU.read(store, [], force))):
+        CE.append(module.rec("readings.jsonl"), dict(list="old", content_file="x"))
+        read(False)
+        assert CE.read_rows(module.rec("readings.jsonl")) == [dict(list="old", content_file="x")]
+        read(True)
+        assert all(CE.read_rows(module.rec(n)) == [] for n in ("readings.jsonl", "lists.jsonl", "stated.jsonl"))
+
+
 def test_the_reader_keeps_each_rows_id_and_symbol():
     r = R.read_list(b"ENSG00000000003\tTSPAN6\nENSG00000000005\tTNMD\nENSG00000000003\tTSPAN6\n", "genes.tsv")
     assert r["pairs"] == {"homo_sapiens": [["ENSG00000000003", "TSPAN6"], ["ENSG00000000005", "TNMD"]]}
