@@ -134,7 +134,7 @@ SOURCES = [
     ("transcriptformer_sapiens/*", "TranscriptFormer's weights archive on its bucket, in two byte ranges, and the "
      "members read from it", "stored",
      "an object at an unversioned address, which can be replaced; the head ends where its stream was cut"),
-    ("census_lts_*/var.tsv", "the portal's long-term Census builds: three columns of each gene table, read with "
+    ("census_lts_*/var.tsv*", "the portal's long-term Census builds: three columns of each gene table, read with "
      "TileDB-SOMA", "exact",
      "a long-term build is not changed, and the step writes the table from its array in a pinned environment "
      "(the array's own bytes are not kept)"),
@@ -154,6 +154,7 @@ SOURCES = [
     ("hlca_scarches/*", "GitHub: the lung atlas's mapping repository (main branch)", "stored",
      "a branch's file changes"),
     ("cellfm/*", "GitHub: CellFM's repository (main branch)", "stored", "a branch's file changes"),
+    ("genecompass/*", "GitHub: GeneCompass's repository (main branch)", "stored", "a branch's file changes"),
     ("gene2vec/*", "GitHub: Gene2vec's repository (master branch)", "stored", "a branch's file changes"),
     ("cxg_pin_*/*", "GitHub: the portal's curation repository at release tags", "exact", "files at a release tag"),
     ("uce/*", "figshare: UCE's gene table by its file id", "exact", "a file id names fixed bytes (a new version "

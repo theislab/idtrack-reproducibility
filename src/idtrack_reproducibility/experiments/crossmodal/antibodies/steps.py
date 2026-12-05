@@ -28,6 +28,7 @@ STEPS = [
 ]
 
 SOURCES = [
+    ("*.failed-*", "a response that was not a 200, kept", "stored", "a failure of one day"),
     ("hao2021/*.first*MB", "the leading bytes of the study's count matrices (a byte range of GEO's file)", "exact",
      "a byte range of an archived supplementary file"),
     ("hao2021/*", "the study's supplementary files in GEO (GSE164378)", "exact", "archived supplementary files"),

@@ -303,3 +303,20 @@ def test_legacy_biotype_on_three_halves(monkeypatch):
                     ("sealed", ((lines["fold"] == "sealed") & (lines["unit"] != seen)).sum())):
         assert int(t.loc[t["half"] == half, "rows"].iloc[0]) == n
     assert list(t["left_out_seen"]) == [0, 1, 1]
+
+
+def test_every_task_declares_the_failed_attempts_its_store_keeps():
+    """The store keeps a response that was not a 200 under `<path>.failed-<time>` (`store.py`), for every task: a
+    failed copy of any path a task's sources name has a row of the experiment's `SOURCES`."""
+    from idtrack_reproducibility.experiments import sources as SRC
+    rules = SRC._rules("crossmodal")
+    for t, part in zip(T.TASKS, ST._PARTS):
+        for pat, *_ in part.SOURCES:
+            if "failed" in pat:
+                continue
+            path = f"{t}/" + pat.replace("*", "x") + ".failed-2026-12-05T101010+0000"
+            assert SRC.classify("crossmodal", path, rules) is not None, path
+    from idtrack_reproducibility.experiments.crossmodal.antibodies import fetch as AF
+    for path, _, _ in AF.FILES:  # the task's own fetched files, and their failed copies
+        assert SRC.classify("crossmodal", f"antibodies/{path}", rules) is not None, path
+        assert SRC.classify("crossmodal", f"antibodies/{path}.failed-2026-12-05T101010", rules)[1] == "stored"

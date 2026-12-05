@@ -458,6 +458,7 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | crossmodal | the plasmid repository's library pages (`guides/addgene/*`) | from the stored responses only | a page of a day | 4 | 0.9 |
 | crossmodal | a library's file as the repository serves it (`guides/libraries/*`) | exact | a file at a fixed address | 6 | 29.3 |
 | crossmodal | a failed or refused response, kept (`guides/*`) | from the stored responses only | a failure of one day | 0 | 0.0 |
+| crossmodal | a response that was not a 200, kept (`chromatin/*.failed-*`) | from the stored responses only | a failure of one day | 0 | 0.0 |
 | crossmodal | GitHub's list of the commits that last changed each annotation file (`chromatin/archr/commits_*.json`) | from the stored responses only | a service's answer of a day (the default branch moves) | 2 | 0.0 |
 | crossmodal | the chromatin tool's annotation fetched before from the repository's default branch (`chromatin/archr/trial_*.rda`) | from the stored responses only | the default branch's file of that day (the same bytes as the commit's: tables/chromatin/annotation_check.tsv) | 1 | 4.9 |
 | crossmodal | the chromatin tool's gene annotations (R data) at the commit that last changed them (`chromatin/archr/*.rda`) | exact | a file at a commit | 2 | 7.5 |
@@ -477,6 +478,7 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | crossmodal | Ensembl's translations of a release and their CHECKSUMS (`network/ensembl/*`) | exact | an archived release | 38 | 147.3 |
 | crossmodal | a response that was not a 200, kept (`network/*.failed-*`) | from the stored responses only | a failure of one day | 0 | 0.0 |
 | crossmodal | the study's article page and supplementary tables (`pqtl/papers/*`) | exact | a published supplement | 2 | 2.9 |
+| crossmodal | a response that was not a 200, kept (`antibodies/*.failed-*`) | from the stored responses only | a failure of one day | 0 | 0.0 |
 | crossmodal | the leading bytes of the study's count matrices (a byte range of GEO's file) (`antibodies/hao2021/*.first*MB`) | exact | a byte range of an archived supplementary file | 2 | 188.7 |
 | crossmodal | the study's supplementary files in GEO (GSE164378) (`antibodies/hao2021/*`) | exact | archived supplementary files | 5 | 4.1 |
 | crossmodal | UniProt's list of CD designations (current release) (`antibodies/uniprot/cdlist.txt`) | from the stored responses only | the current release's file is replaced at the same address | 1 | 0.1 |
@@ -590,7 +592,7 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | uc_models | Europe PMC's article counts (`www.ebi.ac.uk/*`) | from the stored responses only | the literature grows | 4 | 0.0 |
 | vocabularies | responses that were not a 200, kept under their own name (`*.failed_*`) | from the stored responses only | a failure of one day | 1 | 0.0 |
 | vocabularies | TranscriptFormer's weights archive on its bucket, in two byte ranges, and the members read from it (`transcriptformer_sapiens/*`) | from the stored responses only | an object at an unversioned address, which can be replaced; the head ends where its stream was cut | 5 | 2,073.8 |
-| vocabularies | the portal's long-term Census builds: three columns of each gene table, read with TileDB-SOMA (`census_lts_*/var.tsv`) | exact | a long-term build is not changed, and the step writes the table from its array in a pinned environment (the array's own bytes are not kept) | 3 | 6.0 |
+| vocabularies | the portal's long-term Census builds: three columns of each gene table, read with TileDB-SOMA (`census_lts_*/var.tsv*`) | exact | a long-term build is not changed, and the step writes the table from its array in a pinned environment (the array's own bytes are not kept) | 3 | 6.0 |
 | vocabularies | GENCODE's page of releases and CellTypist's listing of models, imported from an earlier fetch (`support_*/*`) | from the stored responses only | a page and a listing of a service, revised under one address | 2 | 0.1 |
 | vocabularies | Hugging Face: Geneformer's dictionaries (main branch) (`gf_*/*`) | from the stored responses only | a branch's file changes | 3 | 5.2 |
 | vocabularies | Hugging Face: a mirror of scGPT's vocabulary (main branch) (`scgpt_vocab_mirror/*`) | from the stored responses only | a branch's file changes | 1 | 1.3 |
@@ -602,6 +604,7 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | vocabularies | GitHub: scFoundation's repository (main branch) (`scfoundation/*`) | from the stored responses only | a branch's file changes | 1 | 0.2 |
 | vocabularies | GitHub: the lung atlas's mapping repository (main branch) (`hlca_scarches/*`) | from the stored responses only | a branch's file changes | 1 | 0.0 |
 | vocabularies | GitHub: CellFM's repository (main branch) (`cellfm/*`) | from the stored responses only | a branch's file changes | 1 | 2.0 |
+| vocabularies | GitHub: GeneCompass's repository (main branch) (`genecompass/*`) | from the stored responses only | a branch's file changes | 0 | 0.0 |
 | vocabularies | GitHub: Gene2vec's repository (master branch) (`gene2vec/*`) | from the stored responses only | a branch's file changes | 1 | 56.7 |
 | vocabularies | GitHub: the portal's curation repository at release tags (`cxg_pin_*/*`) | exact | files at a release tag | 6 | 4.3 |
 | vocabularies | figshare: UCE's gene table by its file id (`uce/*`) | exact | a file id names fixed bytes (a new version takes a new id) | 1 | 4.1 |
