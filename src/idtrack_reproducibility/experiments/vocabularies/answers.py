@@ -7,9 +7,9 @@
 
 Both write to `<data>/experiments/vocabularies/derived/answers/`, one schema (`COLUMNS`), one row per question:
 
-- `piece`: `fate` (a vocabulary's token carried to release 115, read at the token's own last release, or for a symbol
-  vocabulary at the list's release) or `coverage` (an identifier of a dataset of release R carried to a vocabulary's
-  release V);
+- `piece`: `fate` (a vocabulary's token carried to the target release, read at the token's own last release, or for a
+  symbol vocabulary at the list's release) or `coverage` (an identifier of a dataset of release R carried to a
+  vocabulary's release V);
 - `route`: `walk` (Ensembl's gene-level record walked from R to V, every successor kept: the harness's
   `Truth.walk_series`, non-strict), `idtrack_recorded` (IDTrack with inferred links off, `inference=False`), `idtrack_inferred`
   (IDTrack with inferred links allowed);
@@ -32,12 +32,13 @@ from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.vocabularies import roster
 from idtrack_reproducibility.experiments.vocabularies.date import read_tokens
+from idtrack_reproducibility.target import TARGET
 
 COLUMNS = ["piece", "list_id", "route", "query", "from_release", "to_release", "answer", "status", "detail", "fold"]
 
-# The vocabularies whose tokens are carried to 115 and which the coverage feeds; `release` is the maker's stated
-# release where the roster's kind is "stated", else the overlap dating's best release; a mixed vocabulary gets the
-# two releases of its best union of two (`targets`).
+# The vocabularies whose tokens are carried to the target release and which the coverage feeds; `release` is the
+# maker's stated release where the roster's kind is "stated", else the overlap dating's best release; a mixed
+# vocabulary gets the two releases of its best union of two (`targets`).
 VOCABS = ["gf_v1", "gf_v2", "scgpt_vocab", "scfoundation", "nicheformer", "tahoe_x1", "transcriptformer_sapiens", "uce",
           "cellfm", "hlca_scarches", "celltypist_immune_low", "gene2vec"]
 COVERAGE_VOCABS = [v for v in VOCABS if v != "gene2vec"]
@@ -125,11 +126,11 @@ def run_walk(data):
         if kind != "gene_id":
             continue
         if r is None:
-            rows.append(dict(piece="fate", list_id=lid, route="walk", query=tok, to_release=115, status="none",
+            rows.append(dict(piece="fate", list_id=lid, route="walk", query=tok, to_release=TARGET, status="none",
                              detail="not in any table", fold=FO.fold(tok)))
             continue
-        got = T.walk_series(tok, r, [115], strict=False)[115]
-        rows.append(dict(piece="fate", list_id=lid, route="walk", query=tok, from_release=r, to_release=115,
+        got = T.walk_series(tok, r, [TARGET], strict=False)[TARGET]
+        rows.append(dict(piece="fate", list_id=lid, route="walk", query=tok, from_release=r, to_release=TARGET,
                          answer=" ".join(sorted(got)), status="one" if len(got) == 1 else ("tie" if got else "none"),
                          detail=len(got), fold=FO.fold(tok)))
     out = answers_dir(data)
@@ -207,7 +208,7 @@ def run_idtrack(data, graph, workers, force=False):
     for lid, tok, r, kind in fates:
         by.setdefault((lid, r), []).append(tok)
     for (lid, r), toks in by.items():
-        tasks.append((parts, "fate", lid, toks, r, 115, force))
+        tasks.append((parts, "fate", lid, toks, r, TARGET, force))
     targets = sorted({v for vs in (vocab_targets(data)[x] for x in COVERAGE_VOCABS) for v in vs})
     for R in design["coverage"]["releases"]:
         ids = dataset_ids(data, R, [k for k, rec in P.genes.items() if int(rec.mask, 16) & P.bit(R)])

@@ -6,6 +6,7 @@ import pytest
 
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.vocabularies import answers, date, lists, profiles, roster, score
+from idtrack_reproducibility.target import TARGET
 
 
 def test_roster_and_design_are_fixed():
@@ -13,10 +14,10 @@ def test_roster_and_design_are_fixed():
     ids = [r["list_id"] for r in rows]
     assert len(ids) == len(set(ids))
     assert {"gf_v1", "gf_v2", "scgpt_vocab", "hlca_scarches", "gtex_v8", "open_targets"} <= set(ids)
-    held = [r for r in rows if r["stated_release"] == "116"]
-    assert held and all("held out" in r["note"] for r in held)
     d = roster.design()
-    assert d["releases"]["last"] == 115
+    assert d["releases"]["last"] == TARGET and d["coverage"]["releases"][-1] == TARGET
+    raw = open(roster.DESIGN, encoding="utf-8").read()
+    assert "last =" not in raw and str(TARGET) not in raw  # the target is read from target.py, never written here
     assert 0 < d["dating"]["near_share"] < 1
 
 

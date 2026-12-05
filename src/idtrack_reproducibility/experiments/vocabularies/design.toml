@@ -1,10 +1,9 @@
 # The design of the vocabularies experiment, fixed before any list is dated (docs/experiments/vocabularies.md).
 
 [releases]
-# Ensembl releases scanned for presence. Release 116 is held out and never read.
+# Ensembl releases scanned for presence: from the first to the target release (`target.py`, set by `roster.design`).
 human_first = 48
 mouse_first = 48
-last = 115
 # Releases whose gene set is GRCh37 (55 to 75 on the main site). A list whose best release lies in this span and
 # whose share at 75 equals the best is dated "GRCh37" (the frozen GRCh37 set, one class).
 grch37 = [55, 75]
@@ -30,7 +29,7 @@ dated_width = 3
 near_share = 0.995
 
 [doubled]
-# Two tokens are one gene when IDTrack converts both to the same gene at release 115: with recorded links only
+# Two tokens are one gene when IDTrack converts both to the same gene at the target release: with recorded links only
 # (allow_bridges=False) and, apart, with inferred links. Each pair is given one cause, first that applies:
 #   assembly   one token is a gene id last seen at a GRCh37 release (<= 75), on its primary assembly, and the other is
 #              on the primary assembly from 76 on
@@ -42,8 +41,9 @@ near_share = 0.995
 small_rna_biotypes = ["miRNA", "snoRNA", "snRNA", "misc_RNA", "scaRNA", "scRNA", "sRNA"]
 
 [coverage]
-# Datasets of other dates: Ensembl's own gene sets at these releases (ids and symbols), and the three vendor lists.
-releases = [75, 84, 93, 98, 104, 110, 115]
+# Datasets of other dates: Ensembl's own gene sets at these releases and at the target release (`target.py`, added by
+# `roster.design`) (ids and symbols), and the three vendor lists.
+releases = [75, 84, 93, 98, 104, 110]
 
 [symbols]
 # Added after the first dating (a design change, stated in the document): Ensembl's GTF tables leave the gene name

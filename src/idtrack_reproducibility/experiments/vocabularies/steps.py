@@ -11,11 +11,12 @@ The modules take the data root (`--data`, `{data}`) and the truth folder (`--tru
 `<data root>/experiments/vocabularies/`: the experiment's folder of the spine only while the configuration keeps the
 location `experiments` at its default place (docs/data.md, "Layout")."""
 from idtrack_reproducibility.experiments.spine import Step
+from idtrack_reproducibility.experiments.vocabularies import roster
 
 ORGANISMS = ("homo_sapiens", "mus_musculus")
 DATA = "{data}"  # the data root: the modules write `<data>/experiments/vocabularies/...` (the default location)
 TRUTH = "{truth}"
-COVERAGE = (75, 84, 93, 98, 104, 110, 115)  # design.toml, [coverage] releases
+COVERAGE = tuple(roster.design()["coverage"]["releases"])  # design.toml's [coverage] releases and the target
 DATASETS = ("tenx_hg19_110", "tenx_grch38_300", "tenx_grch38_2020a")  # datasets.DATASETS
 # The lists whose tokens IDTrack's answers and the scoring read (answers.VOCABS, the tables beside them, the vendor
 # lists): each must be stored for those steps to read it.
@@ -70,8 +71,8 @@ STEPS = [
          after=("fetch",), memory_gb=4, hours=0.5,
          measured=f"{_BY_HAND}: its three tables written within 3 s (no log, its start unknown); memory not "
                   "measured apart"),
-    Step("answers_walk", ".answers", "Ensembl's record walked: the vocabularies' tokens to 115, the datasets' ids to "
-                                     "each vocabulary's release",
+    Step("answers_walk", ".answers", "Ensembl's record walked: the vocabularies' tokens to the target release, "
+                                     "the datasets' ids to each vocabulary's release",
          args=("walk", "--data", DATA),
          writes=("derived/answers/fate_walk.tsv.gz",) + tuple(f"derived/answers/coverage_walk_{r}.tsv.gz"
                                                               for r in COVERAGE),
@@ -90,7 +91,7 @@ STEPS = [
                             "releases, coverage and the inputs a dataset feeds each model",
          args=("--data", DATA, "--truth", TRUTH, "--label", "{label}"),
          writes=("derived/scores/table.tsv", "derived/scores/validation.tsv", "derived/scores/fates.tsv",
-                 "derived/scores/doubled_genes.tsv.gz", "derived/scores/symbols_at_115.tsv",
+                 "derived/scores/doubled_genes.tsv.gz", "derived/scores/symbols_at_target.tsv",
                  "derived/scores/portal_releases.tsv", "derived/scores/coverage.tsv", "derived/scores/inputs.tsv",
                  "derived/scores/merged_tokens.tsv.gz", "derived/scores/cards/*.json"),
          after=("lists", "profiles", "date", "datasets", "answers_walk", "answers_idtrack"), package=True,
@@ -105,7 +106,7 @@ HELPERS = {}
 # The headline tables: copied into results/experiments/vocabularies/ by `idtrack-repro experiments publish`.
 PUBLISH = ["derived/scores/table.tsv", "derived/scores/validation.tsv", "derived/scores/fates.tsv",
            "derived/scores/coverage.tsv", "derived/scores/inputs.tsv", "derived/scores/portal_releases.tsv",
-           "derived/scores/symbols_at_115.tsv", "derived/dating/overlap.tsv"]
+           "derived/scores/symbols_at_target.tsv", "derived/dating/overlap.tsv"]
 
 # `census` reads TileDB-SOMA arrays; `lists` reads one R data file (azimuth_homologs) with the Rscript the variable
 # IDTRACK_EXP_RSCRIPT names (else `Rscript` on the path): the R of environments/g_r.yml.

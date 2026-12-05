@@ -36,6 +36,7 @@ from idtrack_reproducibility.experiments.vocabularies import answers as A
 from idtrack_reproducibility.experiments.vocabularies import roster
 from idtrack_reproducibility.experiments.vocabularies.date import read_tokens
 from idtrack_reproducibility.experiments.vocabularies.profiles import Presence
+from idtrack_reproducibility.target import TARGET
 
 OWN_RULE = {"gf_v1": "exact_id", "gf_v2": "exact_id", "nicheformer": "exact_id", "tahoe_x1": "exact_id",
             "transcriptformer_sapiens": "exact_id", "hlca_scarches": "exact_id", "scgpt_vocab": "exact_symbol",
@@ -166,7 +167,7 @@ def fates(ctx):
     by = collections.defaultdict(list)
     for r in walk + idt:
         by[(r["list_id"], r["route"])].append(r)
-    id115 = set(ctx.names(115)[0])
+    id_target = set(ctx.names(TARGET)[0])
     for (lid, route), rs in sorted(by.items()):
         id_rs = [r for r in rs if r["query"].startswith("ENSG")]
         sym_rs = [r for r in rs if not r["query"].startswith("ENSG")]
@@ -195,7 +196,8 @@ def fates(ctx):
                 first = next(x for x in ORDER if x in cs)
                 gcause[first] += 1
                 if half == ("both" if route == "walk" else "open"):
-                    pairs.append(dict(list_id=lid, route=route, gene_115=g, name_115=ctx.names(115)[0].get(g, ""),
+                    pairs.append(dict(list_id=lid, route=route, gene_target=g,
+                                      name_target=ctx.names(TARGET)[0].get(g, ""),
                                       tokens=" ".join(sorted(toks)), cause=first, causes=" ".join(sorted(cs))))
             rows.append(dict(list_id=lid, route=route, half=half, kind="gene_id", n=len(sel), **{k: c[k] for k in
                              ("same_id", "replaced", "several", "none")},
@@ -203,17 +205,17 @@ def fates(ctx):
                              **{f"two_tokens_{k}": gcause[k] for k in ORDER}))
             if sym_rs and route != "walk":
                 sel = [r for r in sym_rs if half == "both" or r["fold"] == "open"]
-                id2n115, n2id115 = ctx.names(115)
+                id2n_target, n2id_target = ctx.names(TARGET)
                 c = collections.Counter()
                 for r in sel:
                     ans = r["answer"].split()
-                    holders = n2id115.get(r["query"], set())
+                    holders = n2id_target.get(r["query"], set())
                     if r["status"] == "one":
-                        nm = id2n115.get(ans[0], "")
+                        nm = id2n_target.get(ans[0], "")
                         if nm == r["query"]:
                             c["same_symbol"] += 1
                         elif not nm:
-                            c["unnamed_at_115"] += 1
+                            c["unnamed_at_target"] += 1
                         elif holders:
                             c["symbol_now_another_gene"] += 1
                         else:
@@ -227,14 +229,14 @@ def fates(ctx):
     for lid in A.VOCABS:
         toks = [t["token"] for t in ctx.tokens(lid) if t["kind"] == "symbol"]
         if toks:
-            n2 = ctx.names(115)[1]
-            sym_present.append(dict(list_id=lid, n=len(toks), name_at_115=sum(1 for t in toks if t in n2),
-                                    not_a_name_at_115=sum(1 for t in toks if t not in n2)))
+            n2 = ctx.names(TARGET)[1]
+            sym_present.append(dict(list_id=lid, n=len(toks), name_at_target=sum(1 for t in toks if t in n2),
+                                    not_a_name_at_target=sum(1 for t in toks if t not in n2)))
     write_tsv(os.path.join(ctx.out, "fates.tsv"), rows, cols=["list_id", "route", "half", "kind", "n", "same_id",
-              "replaced", "several", "none", "same_symbol", "renamed", "unnamed_at_115", "symbol_now_another_gene",
+              "replaced", "several", "none", "same_symbol", "renamed", "unnamed_at_target", "symbol_now_another_gene",
               "genes_with_two_tokens"] + [f"two_tokens_{k}" for k in ORDER])
     write_tsv(os.path.join(ctx.out, "doubled_genes.tsv.gz"), pairs)
-    write_tsv(os.path.join(ctx.out, "symbols_at_115.tsv"), sym_present)
+    write_tsv(os.path.join(ctx.out, "symbols_at_target.tsv"), sym_present)
     return rows, pairs
 
 
@@ -508,7 +510,8 @@ def table_and_cards(ctx, fate_rows, pairs):
     write_tsv(os.path.join(ctx.out, "table.tsv"), table, cols=["list_id", "cls", "name", "key", "status", "sha256",
               "tokens", "stated", "stated_kind", "dated_kind", "dated_basis", "dated_range", "best_releases",
               "best_share", "fit", "dated", "tokens_of_no_release", "never_coexist", "alt_only_ids", "stated_in_range",
-              "releases_from_115", "years_from_115", "idtrack_band", "alt_copies_named_like_a_primary_token", "fate_same_id", "fate_replaced", "fate_several",
+              "releases_from_115", "years_from_115", "idtrack_band", "alt_copies_named_like_a_primary_token",
+              "fate_same_id", "fate_replaced", "fate_several",
               "fate_none", "two_tokens_assembly", "two_tokens_alt_copy", "two_tokens_small_rna", "two_tokens_merged_later",
               "two_tokens_other",
               "statement_source"])

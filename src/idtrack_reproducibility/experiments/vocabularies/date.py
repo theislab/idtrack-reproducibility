@@ -9,7 +9,7 @@ Reads the lists (`lists.py`) and the presence tables (`profiles.py`); writes
 - `overlap.tsv`: per list, kind and basis, the dating (`design.toml`, [dating]): n, found at one release at least,
   of no release, the best count and its releases, the range, its width, the class (whole, near, no_single, spread),
   the best union of two releases, the GRCh37 label, the stated release and whether the range holds it, and the
-  distance of the range's last release from release 115 in releases and in years.
+  distance of the range's last release from the target release in releases and in years.
 
 Two bases: `all` counts a gene id at a release wherever the release lists it; `primary` counts it only where it lies
 on a chromosome or a scaffold of the primary assembly (patches and alternative haplotypes apart). Symbols, versioned
@@ -25,6 +25,7 @@ import os
 import re
 
 from idtrack_reproducibility.experiments.vocabularies import roster
+from idtrack_reproducibility.target import TARGET
 from idtrack_reproducibility.experiments.vocabularies.profiles import Presence
 
 MONTHS = {m: i for i, m in enumerate(["January", "February", "March", "April", "May", "June", "July", "August",
@@ -150,7 +151,7 @@ def main(argv=None):
                 grch37 = bool(d["range"]) and g37[0] <= min(d["best_releases"]) <= g37[1] and \
                     d["counts"].get(75, 0) == d["best"]
                 last = max(d["range"]) if d["range"] else None
-                years = round((dates[115] - dates[last]).days / 365.25, 1) if last else ""
+                years = round((dates[TARGET] - dates[last]).days / 365.25, 1) if last else ""
                 alt_only = sum(1 for x in items if look == "gene_id" and P.gene_mask.get(x, 0)
                                and not (P.seqmask(x, "chrom") | P.seqmask(x, "scaffold")))
                 rows.append(dict(list_id=lid, kind=kind, organism=org, basis=basis, n=d["n"], found=d["found"],
@@ -164,7 +165,9 @@ def main(argv=None):
                                  alt_only_ids=alt_only if look == "gene_id" else "",
                                  stated=row["stated_release"], stated_kind=row["stated_kind"],
                                  stated_in_range=stated_holds(row["stated_release"], d["range"], grch37),
-                                 releases_from_115=(115 - last) if last else "", years_from_115=years))
+                                 # the two distances count to the target release; their columns keep the names of
+                                 # the published table, which the paper reads, until a run of the target replaces it
+                                 releases_from_115=(TARGET - last) if last else "", years_from_115=years))
                 for r, c in d["counts"].items():
                     prof.append((lid, kind, org, basis, r, c, d["n"]))
         print(lid, flush=True)
