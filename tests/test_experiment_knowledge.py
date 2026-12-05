@@ -229,3 +229,50 @@ def test_pam50_is_called_for_each_half_with_the_other_genes_joined_as_the_truth(
     assert e["genes_in_half"].tolist() == [3, 2, 5] and e["seen_left_out"].tolist() == [0, 1, 1]
     assert e["genes_joined"].tolist() == [3, 4, 1] and e["joined_as_truth"].tolist() == [3, 4, 1]
     assert set(calls.fold) == {"open", "sealed", "both"}
+
+
+def test_every_path_the_fetcher_writes_matches_a_source_pattern(data_root, monkeypatch):
+    """The fetch run on answers made here (every source a 200, one refused): each file it writes, the archive's
+    listing, the committees' file it names and the refused answer kept under `failed/`, has a row of `SOURCES`."""
+    import io
+    import json
+    import os
+
+    from idtrack_reproducibility.experiments import sources as SO
+    from idtrack_reproducibility.experiments.knowledge import fetch as F
+    from idtrack_reproducibility.experiments.knowledge import paths as P
+    import urllib.error
+
+    q = P.HGNC_QUARTERLY + "hgnc_complete_set_{}.txt"
+    after = P.month_after(T.TARGET)
+    listing = {"items": [{"name": q.format(after.isoformat())}]}
+    refused = F.SOURCES[0][1]
+
+    class Answer(io.BytesIO):
+        status = 200
+        headers = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def urlopen(req, timeout=None):
+        if req.full_url == refused:
+            raise urllib.error.HTTPError(req.full_url, 500, "refused", {}, io.BytesIO(b"no"))
+        return Answer(json.dumps(listing).encode() if "/storage/v1/b/" in req.full_url else b"x")
+
+    monkeypatch.setattr(F, "PAUSE", 0)
+    monkeypatch.setattr(F.urllib.request, "urlopen", urlopen)
+    with pytest.raises(SystemExit):
+        F.main([])
+    F.get(U.rest_name("A/B"), "https://rest.example/A", "a previous symbol")  # the updaters' answers
+    rules = SO._rules("knowledge")
+    written = []
+    for dp, _, fns in os.walk(P.raw()):
+        written += [os.path.relpath(os.path.join(dp, f), P.raw()) for f in fns if f not in SO.NOT_STORED]
+    assert P.HGNC_LISTING in written and P.hgnc_target_name() in written
+    assert any(w.startswith("failed/") for w in written) and any(w.startswith("hgnc_rest/") for w in written)
+    assert len(written) == len(F.SOURCES) + 2
+    assert [w for w in written if SO.classify("knowledge", w, rules) is None] == []

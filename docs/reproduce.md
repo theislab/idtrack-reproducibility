@@ -483,6 +483,7 @@ A source that is a live service or a growing archive (a query service's answer o
 | integration | NCBI GEO's supplementary files of the chosen series (ftp.ncbi.nlm.nih.gov/geo/) (`*`) | from the stored responses only | a series' supplementary files can be added or replaced by its submitters | 334 | 25,644.6 |
 | knowledge | responses that were not a 200, kept under their time (`failed/*`) | from the stored responses only | a failure of one day | 1 | 0.0 |
 | knowledge | HGNC's REST service: the entries of a previous symbol (`hgnc_rest/*`) | from the stored responses only | a query service's answer of a day | 527 | 0.3 |
+| knowledge | Google Cloud Storage's listing of HGNC's quarterly archive (`hgnc_quarterly_listing.json`) | from the stored responses only | the archive grows | 0 | 0.0 |
 | knowledge | HGNC's quarterly archive of complete sets (`hgnc_complete_set_*.txt`) | exact | archived files under dated names | 2 | 32.3 |
 | knowledge | the toolkit's repository: the cell-cycle object at a commit (`seurat_d28233a_*.rda`) | exact | a file at a commit | 2 | 0.0 |
 | knowledge | the toolkit's repository: the cell-cycle object at a commit (`seurat_3df6e71_*.rda`) | exact | a file at a commit | 2 | 0.0 |

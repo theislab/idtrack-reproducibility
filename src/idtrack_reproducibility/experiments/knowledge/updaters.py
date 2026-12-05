@@ -79,6 +79,11 @@ def run(rscript):
     print(len(syms), "symbols")
 
 
+def rest_name(symbol):
+    """The store's name of HGNC REST's answer for the genes whose previous symbol is `symbol`."""
+    return f"hgnc_rest/prev_symbol/{urllib.parse.quote(symbol, safe='')}.json"
+
+
 def check(sample):
     F.PAUSE = 0.5  # HGNC documents 10 requests per second; one request every half second
     hg = N.Hgnc()
@@ -88,7 +93,7 @@ def check(sample):
     rows = []
     for kind, syms in (("changed", changed), ("unchanged_sample", sorted(rest[:sample]))):
         for s in syms:
-            name = f"hgnc_rest/prev_symbol/{urllib.parse.quote(s, safe='')}.json"
+            name = rest_name(s)
             url = f"https://rest.genenames.org/fetch/prev_symbol/{urllib.parse.quote(s, safe='')}"
             r = F.get(name, url, f"HGNC REST: entries whose previous symbol is {s}", headers={"Accept": "application/json"})
             if r["status"] != "200":
