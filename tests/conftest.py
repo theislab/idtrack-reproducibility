@@ -75,6 +75,9 @@ def truth_store(data_root):
     drawn = f"sus_scrofa_core_{FO.RECORD_RELEASE}_1"
     for table in ("mapping_session", "stable_id_event"):
         shutil.copyfile(t / "core" / f"{core}.{table}.txt.gz", t / "core" / f"{drawn}.{table}.txt.gz")
+    write_gz(str(t / "core" / f"{drawn}.gene.txt.gz"), None, [  # its gene table: the genes of release 3
+        (k, "protein_coding", 1, 1, 100, 200, 1, "\\N", "ensembl", "\\N", 1, k, f"ENSSSCG0000000000{k}", 1,
+         "2026-02-01 00:00:00", "2026-02-01 00:00:00") for k in (2, 4, 6)])
     with open(t / "SOURCES.tsv", "w") as fo:
         fo.write("what\turl\tbytes\tmd5\tfetched\n")
         for r in (1, 2, 3):

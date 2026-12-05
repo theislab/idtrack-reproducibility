@@ -94,7 +94,8 @@ def test_fold_follows_the_salted_hash():
 
 def test_lineage_unit_is_the_smallest_id_of_the_events_component():
     lin = T.Lineages([("ENSG3", "1", "ENSG2", "1", 1, 1.0), ("ENSG2", "1", "ENSG5", "1", 2, 1.0),
-                      (None, "0", "ENSG9", "1", 1, 0.0)], [("ENSG3", "ENSG2"), ("ENSG2", "ENSG5"), (None, "ENSG9")])
+                      (None, "0", "ENSG9", "1", 1, 0.0)], {1: dict(new_release="100"), 2: dict(new_release="101")},
+                     [("ENSG3", "ENSG2"), ("ENSG2", "ENSG5"), (None, "ENSG9")])
     assert lin.unit("ENSG5") == lin.unit("ENSG3") == "ENSG2"
     assert lin.unit("ENSG9") == "ENSG9"
 

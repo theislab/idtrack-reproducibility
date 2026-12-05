@@ -250,10 +250,11 @@ def record_class(gid, walk_new, walk_ever, old_genes, new_genes, place_cls, tx_g
 class Lineages:
     """Gene ids joined by Ensembl's recorded gene events (the target release's core database): the lineage's unit is
     the fold's (`fold.lineage_units`: its smallest gene id as drawn with the fold on the `drawn` record,
-    `fold.drawn_pairs`); an id no event names is its own unit."""
+    `fold.drawn_pairs`, with the core's `sessions`); an id no event names is its own unit."""
 
-    def __init__(self, events, drawn):
-        self.units = FO.lineage_units(((o, n) for o, _, n, _, _, _ in events), drawn)
+    def __init__(self, events, sessions, drawn):
+        self.units = FO.lineage_units(((o, n, H.rel_int(sessions[s]["new_release"])) for o, _, n, _, s, _ in events),
+                                      drawn)
 
     def unit(self, x):
         return self.units.get(x, x)
@@ -310,8 +311,8 @@ def build(organism, store=None, rows=None):
     rows = rows if rows is not None else [r for r in L.read_tsv(os.path.join(P.derived_root(), "lists.tsv"))
                                           if r["organism"] == organism]
     T = Truth(organism, TARGET)
-    _, events, _ = H.core_tables(organism, TARGET)
-    lineages = Lineages(events, FO.drawn_pairs(organism))
+    _, events, sessions = H.core_tables(organism, TARGET)
+    lineages = Lineages(events, sessions, FO.drawn_pairs(organism))
     sub = SubGeneRecord(organism, T)
     com = Committees(organism)
     out = []

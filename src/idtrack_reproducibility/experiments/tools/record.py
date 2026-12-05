@@ -39,17 +39,20 @@ def events(org, release, kind):
     return out
 
 
-def lineage_units(organism, truth=None, gene_events=None):
+def lineage_units(organism, truth=None, gene_events=None, sessions=None):
     """{gene id: its lineage's unit} over every id the history (or a GTF, with `truth`) names: the fold's lineage
     units (`fold.lineage_units`, drawn on the organism's record of `fold.RECORD_RELEASE`) of the gene events, a
-    `Truth`'s or the rows of `events(org, release, "gene")`; an id no event names is its own unit."""
+    `Truth`'s or the rows of `events(org, release, "gene")` with the core's `sessions` (default: the `Truth`'s); an
+    id no event names is its own unit."""
     from idtrack_reproducibility.experiments import fold as FO
 
+    sessions = sessions if sessions is not None else truth.sessions
     if gene_events is None:
-        rows = ((o, n) for s in truth.succ for o, ns in truth.succ[s].items() for n in ns)
+        rows = ((o, n, s) for s in truth.succ for o, ns in truth.succ[s].items() for n in ns)
     else:
-        rows = ((o, n) for o, n, _, _ in gene_events)
-    units = FO.lineage_units(rows, FO.drawn_pairs(organism))
+        rows = ((o, n, s) for o, n, s, _ in gene_events)
+    units = FO.lineage_units(((o, n, H.rel_int(sessions[s]["new_release"])) for o, n, s in rows),
+                             FO.drawn_pairs(organism))
     ids = (set(truth.present) if truth is not None else set()) | set(units)
     return {x: units.get(x, x) for x in ids}
 

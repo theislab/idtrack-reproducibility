@@ -64,17 +64,25 @@ def test_seen_reads_one_experiments_units(tmp_path):
 
 def test_lineage_units_are_drawn_on_the_record_of_the_fold():
     from idtrack_reproducibility.experiments import fold as FO
+    R = FO.RECORD_RELEASE
     drawn = [("A2", "A2"), ("A5", "A5"), ("A9", "A9"),  # three ids of the drawn record, apart
              ("A5", "A3"), ("A8", None)]                # a lineage {A3, A5} drawn; an id that ends
-    later = drawn + [("A9", "A2"),                      # a later table joins A9 to A2, whatever its session
-                     ("A5", "B1"), ("B1", "A4"),        # later ids join the drawn lineage
-                     ("C7", "C6"), ("A2", "B0")]        # later ids apart; B0 joins A2 and A9
+    later = [(o, n, R - 1) for o, n in drawn] + [
+        ("A9", "A2", R - 3), ("A9", "A2", R + 1),       # a later table joins A9 to A2, in any session
+        ("A5", "B1", R + 1), ("B1", "A4", R + 1),       # ids first listed after R join the drawn lineage
+        ("C7", "C6", R + 1), ("A2", "B0", R + 1),       # later ids apart; B0 joins A2 and A9
+        ("A8", "A1", R - 2),                            # an id listed before R that the drawn table names in no
+                                                        # event, to which a later table adds one in an earlier session
+        ("A5", "A0", R + 1)]                            # an id first listed after R, joined to a drawn lineage
     u = FO.lineage_units(later, drawn)
     assert u["A2"] == "A2" and u["A9"] == "A9" and u["A8"] == "A8"  # an id of the drawn record never moves
     assert u["A5"] == u["A3"] == "A3"
+    assert u["A1"] == "A1"                              # it existed when the fold was drawn: its own unit
+    assert u["A0"] == "A3"                              # it did not: it joins the drawn unit, not its own
     assert u["B1"] == u["A4"] == "A3"                   # later ids take the drawn unit they are joined to
     assert u["B0"] == "A2"                              # joined to the units A2 and A9: the smallest
     assert u["C6"] == u["C7"] == "C6"                   # no connection to the record: its own lineage
+    assert FO.existed(later, drawn) == {"A1", "A2", "A3", "A5", "A8", "A9"}
     assert FO.lineage_units([], drawn) == {k: v for k, v in u.items() if k in {"A2", "A3", "A5", "A8", "A9"}}
     assert FO.lineage_units(later[1:], drawn) == u      # an event the later table no longer holds stays drawn
 
@@ -99,22 +107,34 @@ def test_an_organism_nothing_was_developed_on_holds_out_both_halves():
     assert [FO.held_out(h, "rattus_norvegicus") for h in FO.HALVES] == [True, True, True]
 
 
-def _made_record(monkeypatch):
-    """Ensembl's record of a made organism at the fold's release and one release later: the later table files an
-    event that joins an id of the record (G9) to another lineage (G2's) under an earlier session, and joins a later
-    id (G7) to a drawn lineage ({G3, G5}) in a later one."""
-    from idtrack_reproducibility.harness import harness_lib as H
+def _made_record(monkeypatch, tmp_path, added=()):
+    """Ensembl's record of a made organism at the fold's release and one release later, with its gene tables (the
+    genes of each release's GTF): the later table files an event that joins an id of the record (G9) to another
+    lineage (G2's) under an earlier session, joins a later id (G7) to a drawn lineage ({G3, G5}) in a later one, and
+    adds the events `added` (old key, new key, session)."""
+    import gzip
+    import os
     R = FO.RECORD_RELEASE
-    g = {k: f"ENSTSTG{k:04d}" for k in (2, 3, 5, 7, 9)}
+    g = {k: f"ENSTSTG{k:04d}" for k in range(10)}
     early = [(g[2], g[2], 1), (g[5], g[5], 1), (g[9], g[9], 2), (g[5], g[3], 2)]
-    sessions = {1: dict(old_release=str(R - 2)), 2: dict(old_release=str(R - 1)), 3: dict(old_release=str(R))}
-    tables = {R: early, R + 1: early + [(g[9], g[2], 1), (g[5], g[7], 3)]}
+    sessions = {s: dict(old_release=str(R - 3 + s), new_release=str(R - 2 + s)) for s in (1, 2, 3)}
+    tables = {R: early, R + 1: early + [(g[9], g[2], 1), (g[5], g[7], 3)] + [(g[o], g[n], s) for o, n, s in added]}
+    listed = {R - 1: (2, 5, 6), R: (2, 3, 4, 5, 9), R + 1: (2, 3, 4, 7, 8, 9)}  # G6 before R, G8 only after it;
+    # G4 is a gene of the record of R that its history table names in no event
 
     def core_tables(org, release=None):
         if release not in tables:
             raise FileNotFoundError(release)
         return "core", [(o, "1", n, "1", s, 1.0) for o, n, s in tables[release]], sessions
     monkeypatch.setattr(H, "core_tables", core_tables)
+    monkeypatch.setattr(H, "truth_dir", lambda org: str(tmp_path / "truth" / org))
+    os.makedirs(tmp_path / "truth" / "made" / "gtf")
+    for r, ks in listed.items():
+        with gzip.open(tmp_path / "truth" / "made" / "gtf" / f"genes_{r}.tsv.gz", "wt") as fh:
+            fh.write("gene_id\tgene_name\n" + "".join(f"{g[k]}\tN{k}\n" for k in ks))
+    os.makedirs(tmp_path / "truth" / "made" / "core")
+    with gzip.open(tmp_path / "truth" / "made" / "core" / "core.gene.txt.gz", "wt") as fh:  # the core gene of R
+        fh.write("".join(f"{k}\tprotein_coding\t1\tdescribed as ENSTSTG{k:04d}\t{g[k]}\t1\n" for k in listed[R]))
     return g
 
 
@@ -139,10 +159,10 @@ def _stored(root, g, portal_unit_of_g9):
 
 def test_the_lineage_check_finds_no_unit_moved_where_the_units_are_drawn_with_the_fold(monkeypatch, tmp_path):
     from idtrack_reproducibility.experiments import lineage_check as LC
-    g = _made_record(monkeypatch)
+    g = _made_record(monkeypatch, tmp_path)
     _stored(str(tmp_path), g, g[9])
     lines = []
-    assert LC.check(["made"], str(tmp_path), FO.RECORD_RELEASE + 1, lines.append) == 0
+    assert LC.check(["made"], str(tmp_path), FO.RECORD_RELEASE + 1, lines.append) == (0, 0)
     rows = {(r.split("\t")[1]): dict(zip(LC.COLUMNS, r.split("\t"))) for r in lines[1:]
             if not r.startswith("#")}
     assert set(rows) == {"rebuild", "record", "portal", "(the record)"}
@@ -150,23 +170,24 @@ def test_the_lineage_check_finds_no_unit_moved_where_the_units_are_drawn_with_th
     assert rows["record"]["ids"] == "2" and rows["record"]["half_moved"] == "0"  # versions are read without them
     assert rows["rebuild"]["ids"] == "2"  # a string that is no gene id is a unit of its own, not checked; an empty step
     assert rows["rebuild"]["file"].endswith("(2 files)")
-    assert rows["(the record)"]["ids"] == "4" and rows["(the record)"]["unit_moved"] == "0"
+    assert rows["(the record)"]["ids"] == "5" and rows["(the record)"]["unit_moved"] == "0"  # G4 by its gene table
     # drawn again on the later table itself, G9 would join G2's lineage: that is what the fold's rule prevents
     later = [(o, n) for o, _, n, _, _, _ in H.core_tables("made", FO.RECORD_RELEASE + 1)[1]]
-    assert FO.lineage_units(later, later)[g[9]] == g[2]
+    assert FO.lineage_units([], later)[g[9]] == g[2]
     notes = [x for x in lines if x.startswith("# made:")]
     assert len(notes) == 1 and "holds 2 gene-level events" in notes[0] and "1 of them in sessions" in notes[0]
     flip = int(FO.fold(g[9]) != FO.fold(g[2]))  # a plain redraw moves G9 into G2's lineage
     assert LC.added("made", FO.RECORD_RELEASE + 1) == dict(
-        added=2, in_earlier_sessions=1, joining_two_ids=1, ids_not_named=0, gone=0, redrawn_unit=1,
-        redrawn_half=flip, redrawn_open_to_sealed=flip * int(FO.fold(g[9]) == "open"))
+        added=2, in_earlier_sessions=1, joining_two_ids=1, ids_not_named=0, gone=0, existed_by_code=0,
+        existed_by_gene_tables=0, only_by_code=[], only_by_gene_tables=[], redrawn_unit=1, redrawn_half=flip,
+        redrawn_open_to_sealed=flip * int(FO.fold(g[9]) == "open"))
 
 
-def test_an_event_added_to_an_earlier_session_moves_no_unit(monkeypatch):
+def test_an_event_added_to_an_earlier_session_moves_no_unit(monkeypatch, tmp_path):
     """A later table that adds an event to an earlier session, joining two ids of the drawn record, moves no unit in
     any experiment that draws lineages from the core's table."""
     from idtrack_reproducibility.experiments import lineage_check as LC
-    g = _made_record(monkeypatch)
+    g = _made_record(monkeypatch, tmp_path)
     R = FO.RECORD_RELEASE
     _, ev, sessions = H.core_tables("made", R + 1)
     joined = [e for e in ev if (e[0], e[2]) == (g[9], g[2])]
@@ -179,14 +200,98 @@ def test_an_event_added_to_an_earlier_session_moves_no_unit(monkeypatch):
 
 def test_the_lineage_check_counts_a_unit_that_moved(monkeypatch, tmp_path):
     from idtrack_reproducibility.experiments import lineage_check as LC
-    g = _made_record(monkeypatch)
+    g = _made_record(monkeypatch, tmp_path)
     _stored(str(tmp_path), g, g[2])  # a stored unit that the fold's units at the later release do not give
     lines = []
-    moved = LC.check(["made"], str(tmp_path), FO.RECORD_RELEASE + 1, lines.append)
+    moved, differ = LC.check(["made"], str(tmp_path), FO.RECORD_RELEASE + 1, lines.append)
     portal = [dict(zip(LC.COLUMNS, r.split("\t"))) for r in lines if r.split("\t")[1:2] == ["portal"]][0]
     assert portal["unit_moved"] == "1" and portal["first_moved"].startswith(g[9])
     assert portal["half_moved"] == str(int(FO.fold(g[2]) != FO.fold(g[9])))
-    assert moved >= 1
+    assert moved >= 1 and differ == 0
+
+
+def test_an_id_that_existed_keeps_its_unit_by_both_readings(monkeypatch, tmp_path):
+    """G6, listed in a gene table before the fold's release and named by no event of the drawn table, gains an event
+    in an earlier session of the later table: both readings say it existed, and it keeps its own unit. G4, a gene of
+    the drawn record that its history table names in no event, gains one in a later session: it existed too, by its
+    gene table, and keeps its own unit. G8, first listed after that release, gains one in a later session: by neither,
+    and it joins the drawn lineage."""
+    from idtrack_reproducibility.experiments import lineage_check as LC
+    g = _made_record(monkeypatch, tmp_path, added=[(5, 6, 1), (5, 8, 3), (5, 4, 3)])
+    R = FO.RECORD_RELEASE
+    b = LC.builders("made", R + 1)
+    for name in ("record", "rebuild", "portal"):
+        unit = b[name]()
+        assert (unit(g[6]), unit(g[4]), unit(g[8]), unit(g[5])) == (g[6], g[4], g[3], g[3]), name
+    assert LC.readings("made", R + 1) == ({g[4], g[6]}, {g[4], g[6]})
+    row, holds = LC.gate("made", R + 1, out=lambda x: None)
+    assert holds and row["existed_by_code"] == row["existed_by_gene_tables"] == 2
+    assert row["only_by_code"] == row["only_by_gene_tables"] == ""
+
+
+def test_the_lineage_check_fails_where_the_two_readings_differ(monkeypatch, tmp_path):
+    """A table that names G8 (first listed after the fold's release) in an earlier session, and G6 (listed before it)
+    only in a later one: the code's reading and the gene tables' differ on both, the check fails and names them, and
+    the step writes nothing."""
+    import pytest
+
+    from idtrack_reproducibility.experiments import lineage_check as LC
+    from idtrack_reproducibility.target import TARGET
+    g = _made_record(monkeypatch, tmp_path, added=[(5, 8, 1), (5, 6, 3)])
+    R = FO.RECORD_RELEASE
+    a = LC.added("made", R + 1)
+    assert (a["only_by_code"], a["only_by_gene_tables"]) == ([g[8]], [g[6]])
+    lines = []
+    assert LC.check(["made"], str(tmp_path / "none"), R + 1, lines.append) == (0, 2)
+    note = [x for x in lines if x.startswith("# made:")][0]
+    assert f"only by the code: {g[8]}; only by the gene tables: {g[6]}" in note
+    monkeypatch.setattr(LC, "check", lambda organisms, stored, target, out: (0, 2))
+    assert LC.cmd_lineages(["made"], str(tmp_path), out=lines.append) == 1
+    assert lines[-1] == "# moved: 0; the two readings differ on: 2"
+    out = tmp_path / "gate" / "made.tsv"
+    if TARGET == R + 1:
+        with pytest.raises(SystemExit):
+            LC.main(["--organism", "made", "--out", str(out)])
+        assert not out.exists()
+    row, holds = LC.gate("made", R + 1, out=lines.append)
+    assert not holds and row["only_by_code"] == g[8] and row["only_by_gene_tables"] == g[6]
+    assert lines[-1].endswith("FAILS")
+
+
+def test_every_step_that_draws_a_lineage_unit_waits_for_the_check_of_its_organism():
+    """The step `record:lineages` holds the code's reading of the ids that existed when the fold was drawn equal to
+    Ensembl's gene tables; every unit whose code draws a lineage unit waits for it: for its own organism, and a unit
+    of no organism for every organism of its experiment."""
+    import os
+
+    from idtrack_reproducibility import config as CFG
+    src = os.path.join(S.SRC, "idtrack_reproducibility", "experiments")
+    drawing = set()
+    for d, _, fs in os.walk(src):
+        for f in fs:
+            p = os.path.join(d, f)
+            if f.endswith(".py") and f not in ("fold.py", "lineage_check.py") and "lineage_units(" in open(p).read():
+                drawing.add(os.path.realpath(p))
+    assert len(drawing) >= 6
+    us = S.units()
+    gates = {u.organism: i for i, u in us.items() if (u.experiment, u.step.name) == ("record", "lineages")}
+    waiting, memo = 0, {}
+
+    def before(i):
+        if i not in memo:
+            memo[i] = set(us[i].after).union(*(before(a) for a in us[i].after)) if us[i].after else set()
+        return memo[i]
+    for i, u in us.items():
+        if u.experiment == "idtrack" or i in gates.values():
+            continue
+        if not drawing & {os.path.realpath(f) for f in S.code_files(u.module)}:
+            continue
+        of = getattr(S.declaration(u.experiment), "ORGANISMS", CFG.ORGANISMS)  # the organisms of its experiment
+        need = {gates[u.organism]} if u.organism else {gates[o] for o in of}
+        assert u.organism is None or u.organism in gates, i
+        assert need <= before(i), i
+        waiting += 1
+    assert waiting > 20
 
 
 def test_the_lineage_check_reads_no_sealed_file():
