@@ -102,32 +102,65 @@ def _task(tmp_path, monkeypatch, n=60):
     return pd.DataFrame(rows)
 
 
-def test_score_applies_the_fold_and_writes_every_table(tmp_path, monkeypatch):
+def test_score_writes_three_halves_and_keeps_the_held_out_rows_of_idtrack_in_the_sealed_twins(tmp_path, monkeypatch):
     units = _task(tmp_path, monkeypatch)
     monkeypatch.setattr(S, "_judge", lambda task: None)  # the generic rule, not the task's own judge
+    sealed_units = sorted(units.loc[units["fold"] == "sealed", "unit"])
+    seen = frozenset(sealed_units[:3])
+    monkeypatch.setattr(FO, "seen", lambda experiment, path=None: seen if experiment == "crossmodal" else frozenset())
     S.main(["x", "legacy"])
     lines = C.read_tsv(C.scores("x", "legacy", "lines.tsv.gz"))
     idt = lines[lines["role"].str.startswith("idtrack")]
-    sealed = idt[idt["fold"] != "open"]
-    assert len(sealed) and (sealed["class"] == "sealed").all() and (sealed["answer"] == "").all()
-    assert not (idt.loc[idt["fold"] == "open", "class"] == "sealed").any()
+    assert len(idt[idt["fold"] == "sealed"]) and (idt["class"] != "sealed").all()  # every half is scored
+    assert "lines.tsv.gz" in "".join(ST.SEALED) and not any("lines.tsv.gz" in p for p in ST.PUBLISH)
     r = C.read_tsv(C.scores("x", "legacy", "rates.tsv"))
-    assert set(r.loc[r["role"] == "idtrack", "half"]) == {"open"}
-    assert {"open", "all", "sealed"} <= set(r.loc[r["role"] == "coalesced", "half"])
-    open_dec = units[(units["fold"] == "open") & (units["truth_status"] == "decided")]
+    rs = C.read_tsv(C.scores("x", "legacy", "rates_sealed.tsv"))
+    assert list(r.columns) == list(rs.columns) and {"judged_units", "left_out_seen"} <= set(r.columns)
+    assert set(r.loc[r["role"] == "idtrack", "half"]) == {"open"}  # the published file: IDTrack's open half only
+    assert set(rs["half"]) == {"sealed", "both"} and set(rs["role"]) <= set(C.IDT_ROLES)
+    assert set(r.loc[r["role"] == "coalesced", "half"]) == {"open", "sealed", "both"}
+    # the sealed half and both leave out the units seen, and say how many
+    dec = units[units["truth_status"] == "decided"]
+    for half, want in (("open", dec[dec["fold"] == "open"]), ("sealed", dec[(dec["fold"] == "sealed") &
+                                                                          ~dec["unit"].isin(seen)]),
+                       ("both", dec[~dec["unit"].isin(seen)])):
+        x = pd.concat([r, rs])
+        x = x[(x["route"] == "idtrack") & (x["half"] == half) & (x["table"] == "all") & (x["per"] == "row")].iloc[0]
+        assert int(x["units"]) == len(want) and int(x["judged_units"]) == want["unit"].nunique()
+        assert int(x["left_out_seen"]) == (0 if half == "open" else len(seen))
+    open_dec = dec[dec["fold"] == "open"]
     x = r[(r["route"] == "coalesced") & (r["half"] == "open") & (r["table"] == "all") & (r["per"] == "row")].iloc[0]
     i = open_dec["row"].astype(int)
     assert int(x["units"]) == len(open_dec)
     assert int(x["none"]) == int((i % 5 == 0).sum())
     assert int(x["another"]) == int(((i % 7 == 0) & (i % 5 != 0)).sum())
     go = C.read_tsv(C.scores("x", "legacy", "graph_only.tsv"))
-    assert set(go["row"].astype(int) % 5) == {0} and (go["answer"] != "").all()
-    p = C.read_tsv(C.scores("x", "legacy", "paired.tsv"))
+    gs = C.read_tsv(C.scores("x", "legacy", "graph_only_sealed.tsv"))
+    assert set(go["fold"]) == {"open"} and set(gs["fold"]) == {"sealed"}
+    assert set(pd.concat([go, gs])["row"].astype(int) % 5) == {0} and (go["answer"] != "").all()
+    for name in ("paired.tsv", "graph_only_summary.tsv", "withdrawn.tsv", "denominator.tsv", "panel.tsv"):
+        pub = C.read_tsv(C.scores("x", "legacy", name))
+        twin = C.read_tsv(C.scores("x", "legacy", C.sealed_twin(name)))
+        assert {"half", "judged_units", "left_out_seen"} <= set(pub.columns), name
+        assert list(pub.columns) == list(twin.columns) and set(twin["half"]) == {"sealed", "both"}, name
+        uses = {"withdrawn.tsv": lambda d: d["route"] == "idtrack",
+                "denominator.tsv": lambda d: d["column"] == "id_answered"}.get(name, lambda d: d["half"] != "")
+        assert set(pub.loc[uses(pub), "half"]) == {"open"}, name  # no held-out row of IDTrack is published
+        assert uses(twin).all(), name
+    p = C.read_tsv(C.scores("x", "legacy", "paired_sealed.tsv"))
     assert {"right_diff_low_cluster", "right_diff_low_unit", "harm", "restored"} <= set(p.columns)
     w = C.read_tsv(C.scores("x", "legacy", "withdrawn.tsv"))
-    assert set(w["id_status"]) <= {"withdrawn"}
-    for name in ("denominator.tsv", "cases.tsv", "graph_only_summary.tsv", "coalesced_only.tsv"):
-        assert os.path.exists(C.scores("x", "legacy", name))
+    assert set(w["id_status"]) <= {"withdrawn"} and set(w.loc[w["route"] == "coalesced", "half"]) == set(FO.HALVES)
+    assert os.path.exists(C.scores("x", "legacy", "cases.tsv"))
+
+
+def test_an_organism_nothing_was_developed_on_is_held_out_on_every_half():
+    df = pd.DataFrame({"half": ["open", "sealed", "both", "open", "open"], "route": ["i", "i", "i", "i", "c"]})
+    orgs = ["homo_sapiens", "homo_sapiens", "homo_sapiens", "homo_sapiens;danio_rerio", "danio_rerio"]
+    pub, sealed = C.split_sealed(df, (df["route"] == "i").to_numpy(), organisms=orgs)
+    assert list(pub.index) == [0, 4] and list(sealed.index) == [1, 2, 3]
+    assert C.sealed_twin("a/b/rates.tsv") == "a/b/rates_sealed.tsv"
+    assert C.sealed_twin("a/lines.tsv.gz") == "a/lines_sealed.tsv.gz"
 
 
 def test_steps_declare_every_task_and_the_shared_steps():
@@ -149,3 +182,124 @@ def test_several_genes_are_scored_by_expectation_for_every_route():
     rx, ax = S.expectation(lines)
     assert rx == pytest.approx([1, 0.5, 1 / 3, 0, 0, 0])
     assert ax == pytest.approx([0, 0.5, 2 / 3, 1, 0, 1])
+
+
+def test_report_gathers_the_sealed_twins_and_summarises_the_open_half_only(tmp_path, monkeypatch):
+    from idtrack_reproducibility.experiments.crossmodal import report as RP
+
+    _task(tmp_path, monkeypatch)
+    monkeypatch.setattr(S, "_judge", lambda task: None)
+    S.main(["x", "legacy"])
+    RP.main(["x"])
+    for name in RP.TABLES:
+        assert os.path.exists(C.scores("x", name))
+    for name in RP.TWINS:
+        t = C.read_tsv(C.scores("x", name))
+        assert set(t["half"]) == {"sealed", "both"}, name
+        assert f"scores/{{label}}/{name}" in ST.SEALED and f"scores/{{label}}/{name}" not in ST.PUBLISH
+    r = C.read_tsv(C.scores("x", "rates.tsv"))
+    assert set(r.loc[r["role"].isin(C.IDT_ROLES), "half"]) == {"open"}
+    assert "the open half" in open(C.scores("x", "summary.txt")).readline()
+
+
+def _lines(n=40, routes=(("idtrack", "idtrack"), ("usual_route", "usual"))):
+    """Made lines of one table: unit `U<i>`, every route right on even rows, on another gene on odd ones."""
+    rows = []
+    for i in range(n):
+        unit = f"U{i}"
+        for route, role in routes:
+            rows.append(dict(table="T", row=str(i), unit=unit, fold=FO.fold(unit), route=route, role=role,
+                             answer=f"G{i}", **{"class": "right" if i % 2 == 0 else "another"}, near_flag="0"))
+    return pd.DataFrame(rows)
+
+
+def _seen_one(monkeypatch, lines):
+    unit = sorted(lines.loc[lines["fold"] == "sealed", "unit"])[0]
+    monkeypatch.setattr(FO, "seen", lambda experiment, path=None: frozenset({unit}) if experiment == "crossmodal"
+                        else frozenset())
+    return unit
+
+
+def _check_halves(t, lines, seen, count="units", per=None):
+    """Each route's rows give the open half, the sealed half without the unit seen, both; IDTrack's held-out rows
+    (sealed, both) are the twin's, the rest published."""
+    per = per or (lambda d: len(d))
+    want = {"open": lines[lines["fold"] == "open"], "sealed": lines[(lines["fold"] == "sealed") &
+                                                                   (lines["unit"] != seen)],
+            "both": lines[lines["unit"] != seen]}
+    for half, d in want.items():
+        x = t[(t["route"] == "idtrack") & (t["half"] == half)]
+        assert int(x[count].sum()) == per(d[d["route"] == "idtrack"]), half
+        assert int(x["left_out_seen"].iloc[0]) == (0 if half == "open" else 1)
+    pub, sealed = C.split_sealed(t, t["role"].isin(C.IDT_ROLES).to_numpy())
+    assert set(pub.loc[pub["route"] == "idtrack", "half"]) == {"open"}
+    assert set(pub.loc[pub["route"] == "usual_route", "half"]) == set(FO.HALVES)
+    assert set(sealed["half"]) == {"sealed", "both"} and set(sealed["route"]) == {"idtrack"}
+
+
+def test_mutations_breakdown_on_three_halves(monkeypatch):
+    from idtrack_reproducibility.experiments.crossmodal.mutations import breakdown as B
+
+    lines = _lines()
+    seen = _seen_one(monkeypatch, lines)
+    units = pd.DataFrame({"table": "T", "row": [str(i) for i in range(40)],
+                          "id": ["" if i % 3 else str(i) for i in range(40)], "year": "2012"})
+    t = B.breakdown(lines, units)
+    assert {"judged_units", "left_out_seen"} <= set(t.columns)
+    _check_halves(t[t["by"] == "year"], lines, seen)
+
+
+def test_pqtl_calls_on_three_halves(monkeypatch):
+    from idtrack_reproducibility.experiments.crossmodal.pqtl import calls as CA
+
+    lines = _lines()
+    seen = _seen_one(monkeypatch, lines)
+    rows = pd.DataFrame({"chrom": "1", "pos": "100"}, index=[str(i) for i in range(40)])
+    places = {f"G{i}": ("1", 100) for i in range(40)}
+    truth = {str(i): "cis" for i in range(40)}
+    t = pd.DataFrame(CA.calls(lines, truth, rows, places))
+    _check_halves(t, lines, seen, count="rows")
+    assert (t["judged_units"] == t["rows"]).all()
+
+
+def test_network_links_are_sealed_when_either_protein_is(monkeypatch):
+    from idtrack_reproducibility.experiments.crossmodal.network import edges as E
+
+    lines = _lines(12)
+    seen = _seen_one(monkeypatch, lines)
+    first = lines.drop_duplicates("row")
+    fold_of, unit_of = dict(zip(first["row"], first["fold"])), dict(zip(first["row"], first["unit"]))
+    links = [(str(i), str(j)) for i in range(12) for j in range(i + 1, 12)] + [("0", "absent")]
+    got = {h: (hl, left) for h, hl, left in E.link_halves(links, fold_of, unit_of)}
+    is_open = {r for r, f in fold_of.items() if f == "open"}
+    s_row = first.loc[first["unit"] == seen, "row"].iloc[0]
+    assert set(got["open"][0]) == {lk for lk in links if lk[0] in is_open and lk[1] in is_open}
+    assert all(s_row not in lk and not set(lk) <= is_open for lk in got["sealed"][0])
+    assert got["sealed"][1] == 1 and len(got["both"][0]) == len(got["open"][0]) + len(got["sealed"][0])
+    assert ("0", "absent") not in got["both"][0]
+    cls = {"idtrack": dict(zip(first["row"], ["right"] * 12))}
+    assert E.count(got["open"][0], cls)["idtrack"]["right"] == len(got["open"][0])
+
+
+def test_chromatin_unpaired_on_three_halves(monkeypatch):
+    from idtrack_reproducibility.experiments.crossmodal.chromatin import outcome as O
+
+    lines = _lines(routes=(("idtrack", "idtrack"), ("usual_route", "usual"), ("ncbi_record", "source")))
+    lines.loc[lines["route"] == "ncbi_record", "answer"] = ""
+    seen = _seen_one(monkeypatch, lines)
+    t = O.unpaired(lines)
+    t["role"] = t["route"].map({"idtrack": "idtrack", "usual_route": "usual", "ncbi_record": "source"})
+    t["units"] = t["right"] + t["another"]
+    _check_halves(t, lines, seen)
+
+
+def test_legacy_biotype_on_three_halves(monkeypatch):
+    from idtrack_reproducibility.experiments.crossmodal.legacy import biotype as BT
+
+    lines = _lines(routes=(("idtrack", "idtrack"),))
+    seen = _seen_one(monkeypatch, lines)
+    t = BT.by_biotype({"only_idtrack": (lines, "answer", "class")}, {f"G{i}": "protein_coding" for i in range(40)})
+    for half, n in (("open", (lines["fold"] == "open").sum()),
+                    ("sealed", ((lines["fold"] == "sealed") & (lines["unit"] != seen)).sum())):
+        assert int(t.loc[t["half"] == half, "rows"].iloc[0]) == n
+    assert list(t["left_out_seen"]) == [0, 1, 1]

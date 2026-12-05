@@ -15,8 +15,23 @@ _ORGANISMS = tuple(sorted({o for p in _PARTS for o in p.ORGANISMS}))
 _ROUTES = tuple(f"{t}_routes" for t in T.TASKS)
 # the scoring of the legacy task reads its judge's per-cohort truths (the compatible genes of every row, as text): the
 # spine's run of 2026-12-01 was killed at 6 GB, the task's own measured run peaked at 2.7 GB with the earlier
-# scoring; 16 GB until a run measures it
-_SCORE_GB = {"legacy": 16}
+# scoring; 16 GB until a run measures it. The network's scoring peaked at 4.5 GB on IDTrack's open half alone; its
+# paired tables and the rows only one route answers now hold both halves: 8 GB until the rehearsal measures it
+_SCORE_GB = {"legacy": 16, "network": 8}
+# each task's tables (`score`); the summaries of the three halves among them, each with its sealed twin beside it
+# (`common.write_halves`: the rows of IDTrack's readings on the sealed half and on both), and the tables of lines that
+# hold IDTrack's answers (their open half's rows published to the score's folder, the others in the twin)
+_SCORE_TABLES = ("lines.tsv.gz", "rates.tsv", "paired.tsv", "graph_only.tsv", "coalesced_only.tsv",
+                 "graph_only_summary.tsv", "withdrawn.tsv", "denominator.tsv", "cases.tsv", "panel.tsv")
+_SCORE_TWINS = ("rates.tsv", "paired.tsv", "graph_only.tsv", "coalesced_only.tsv", "graph_only_summary.tsv",
+                "withdrawn.tsv", "denominator.tsv", "panel.tsv")
+_REPORT_TWINS = ("rates.tsv", "paired.tsv", "graph_only_summary.tsv", "withdrawn.tsv", "denominator.tsv",
+                 "panel.tsv")
+
+
+def _twin(name):
+    return name[:-4] + "_sealed.tsv"
+
 
 STEPS = [s for p in _PARTS for s in p.STEPS] + [
     Step("answers", ".answers", "IDTrack's answers to every task's questions: undated, dated by the table, recorded "
@@ -27,9 +42,7 @@ STEPS = [s for p in _PARTS for s in p.STEPS] + [
 ] + [
     Step(f"{t}_score", ".score", f"every route's verdict per unit of the task `{t}`, its rates, paired differences, "
          "the graph's own contribution, withdrawn identifiers, denominator and named cases", args=("{label}", t),
-         writes=tuple(f"scores/{{label}}/{t}/{f}" for f in (
-             "lines.tsv.gz", "rates.tsv", "paired.tsv", "graph_only.tsv", "coalesced_only.tsv",
-             "graph_only_summary.tsv", "withdrawn.tsv", "denominator.tsv", "cases.tsv", "panel.tsv")),
+         writes=tuple(f"scores/{{label}}/{t}/{f}" for f in _SCORE_TABLES + tuple(_twin(x) for x in _SCORE_TWINS)),
          after=("answers", f"{t}_routes", f"{t}_units"), package=True, memory_gb=_SCORE_GB.get(t, 6), hours=0.5,
          measured="the pilot's runs of 2026-12-01 (the largest, the task network's: 10 min, 4.5 GB; the "
          "others under 5 min and 3 GB)")
@@ -39,7 +52,7 @@ STEPS = [s for p in _PARTS for s in p.STEPS] + [
          writes=("scores/{label}/summary.txt", "scores/{label}/rates.tsv", "scores/{label}/paired.tsv",
                  "scores/{label}/graph_only_summary.tsv", "scores/{label}/withdrawn.tsv",
                  "scores/{label}/denominator.tsv", "scores/{label}/cases.tsv", "scores/{label}/dating.tsv",
-                 "scores/{label}/panel.tsv"),
+                 "scores/{label}/panel.tsv") + tuple(f"scores/{{label}}/{_twin(x)}" for x in _REPORT_TWINS),
          after=tuple(f"{t}_score" for t in T.TASKS), package=True, memory_gb=2, hours=0.5,
          measured="not yet measured"),
 ]
@@ -48,6 +61,24 @@ PUBLISH = ["scores/{label}/summary.txt", "scores/{label}/rates.tsv", "scores/{la
            "scores/{label}/graph_only_summary.tsv", "scores/{label}/withdrawn.tsv", "scores/{label}/denominator.tsv",
            "scores/{label}/cases.tsv", "scores/{label}/dating.tsv", "scores/{label}/panel.tsv"] + [
     x for p in _PARTS for x in getattr(p, "PUBLISH", [])]
+
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+_SEALED_WHAT = {"rates.tsv": "every IDTrack reading's rates on the sealed half and on both",
+                "paired.tsv": "IDTrack's readings against the routes compared with them, on the sealed half and "
+                              "on both",
+                "graph_only.tsv": "the rows only IDTrack answers, on the sealed half (and the units seen)",
+                "coalesced_only.tsv": "the rows only the coalesced route answers, on the sealed half (and the units "
+                                      "seen)",
+                "graph_only_summary.tsv": "the rows only one route answers, counted on the sealed half and on both",
+                "withdrawn.tsv": "IDTrack's answers to withdrawn identifiers on the sealed half and on both",
+                "denominator.tsv": "the rows IDTrack answers by kind, on the sealed half and on both",
+                "panel.tsv": "the default call's reading back on the sealed half and on both"}
+SEALED = {**{f"scores/{{label}}/{t}/lines.tsv.gz": f"every route's verdict per unit of `{t}`, IDTrack's on both "
+             "halves" for t in T.TASKS},
+          **{f"scores/{{label}}/{t}/{_twin(x)}": f"`{t}`: {_SEALED_WHAT[x]}" for t in T.TASKS for x in _SCORE_TWINS},
+          **{f"scores/{{label}}/{_twin(x)}": f"every task: {_SEALED_WHAT[x]}" for x in _REPORT_TWINS},
+          **{k: v for p in _PARTS for k, v in getattr(p, "SEALED", {}).items()}}
 
 # modules with a `__main__` that no step runs: the store's import of a file fetched before, and the proteomes'
 # import of the trials' fetched files with their recorded addresses, times and checksums

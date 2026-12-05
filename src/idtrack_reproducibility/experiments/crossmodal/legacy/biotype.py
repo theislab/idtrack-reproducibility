@@ -3,20 +3,63 @@
 Usage:
     python -m idtrack_reproducibility.experiments.crossmodal.legacy.biotype <label>
 
-Reads `scores/<label>/legacy/graph_only.tsv` and `coalesced_only.tsv` (open half) and Ensembl 102's gene table; writes
-`scores/<label>/legacy/graph_only_biotype.tsv`: per side and biotype of the answered gene (several genes: `several`),
-the rows and their classes. A pseudogene's row may correlate with its parent gene's; this table says how many of the
-graph's own answers are pseudogenes and how they are judged.
+Reads `scores/<label>/legacy/graph_only.tsv` and `coalesced_only.tsv` with their sealed twins (`graph_only_sealed.tsv`,
+`coalesced_only_sealed.tsv`) and Ensembl 102's gene table; writes `scores/<label>/legacy/graph_only_biotype.tsv`: per
+side, biotype of the answered gene (several genes: `several`) and half (`fold.halves`: the open half, the sealed half
+without the units seen, both; with `judged_units` and `left_out_seen`), the rows and their classes. Every row is
+defined by IDTrack's answer, so the rows of the sealed half and of both lie in its sealed twin
+`graph_only_biotype_sealed.tsv` (`common.write_halves`). A pseudogene's row may correlate with its parent gene's; this
+table says how many of the graph's own answers are pseudogenes and how they are judged.
 """
 import os
 import sys
 
+import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.crossmodal import common as C
 
 TASK = "legacy"
 RELEASE = 102
+ORG = "homo_sapiens"
+
+
+def read_side(label, name):
+    """A side's lines: the published file and its sealed twin together."""
+    frames = []
+    for p in (C.scores(label, TASK, name), C.sealed_twin(C.scores(label, TASK, name))):
+        if os.path.exists(p) and os.path.getsize(p) > 1:
+            frames.append(C.read_tsv(p))
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+
+def by_biotype(sides, bt):
+    """The rows of the table from {side: (its lines, the answer's column, the class's column)}."""
+    rows = []
+    for side, (d, ans, cls) in sides.items():
+        if d.empty:
+            continue
+        d = d.reset_index(drop=True)
+        d["biotype"] = [bt.get(next(iter(C.split(a))), "unknown") if len(C.split(a)) == 1 else "several"
+                        for a in d[ans]]
+        masks, left = C.half_masks(d)
+        for b in sorted(set(d["biotype"])):
+            cell = (d["biotype"] == b).to_numpy()
+            for half in FO.HALVES:
+                g = d[cell & masks[half]]
+                r = dict(side=side, biotype=b, half=half, rows=len(g))
+                r.update(g[cls].value_counts().to_dict())
+                r.update(judged_units=int(g["unit"].nunique()),
+                         left_out_seen=0 if half == "open" else C.left_out(d, cell, left))
+                rows.append(r)
+    out = pd.DataFrame(rows)
+    if out.empty:
+        return out
+    lead = ["side", "biotype", "half", "rows"]
+    tail = ["judged_units", "left_out_seen"]
+    out = out[lead + [c for c in out.columns if c not in lead + tail] + tail]
+    return out.fillna(0)
 
 
 def main(argv=None):
@@ -24,21 +67,12 @@ def main(argv=None):
     if len(argv) != 1:
         sys.exit(__doc__)
     label = argv[0]
-    bt = dict(zip(*[C.ensembl_genes("homo_sapiens", RELEASE, primary=False)[c] for c in ("gene_id", "gene_biotype")]))
-    rows = []
-    for side, name, ans, cls in (("only_idtrack", "graph_only.tsv", "answer", "class"),
-                                 ("only_coalesced", "coalesced_only.tsv", "answer_co", "class_co")):
-        p = C.scores(label, TASK, name)
-        d = C.read_tsv(p) if os.path.exists(p) and os.path.getsize(p) > 1 else pd.DataFrame(columns=[ans, cls])
-        d["biotype"] = [bt.get(next(iter(C.split(a))), "unknown") if len(C.split(a)) == 1 else "several"
-                        for a in d[ans]]
-        for b, g in d.groupby("biotype"):
-            r = dict(side=side, biotype=b, rows=len(g))
-            r.update(g[cls].value_counts().to_dict())
-            rows.append(r)
-    out = pd.DataFrame(rows).fillna(0)
-    C.write_tsv(out, C.scores(label, TASK, "graph_only_biotype.tsv"))
-    print(out.to_string())
+    bt = dict(zip(*[C.ensembl_genes(ORG, RELEASE, primary=False)[c] for c in ("gene_id", "gene_biotype")]))
+    out = by_biotype({"only_idtrack": (read_side(label, "graph_only.tsv"), "answer", "class"),
+                      "only_coalesced": (read_side(label, "coalesced_only.tsv"), "answer_co", "class_co")}, bt)
+    pub, _ = C.write_halves(out, C.scores(label, TASK, "graph_only_biotype.tsv"), np.ones(len(out), dtype=bool),
+                            organisms=[ORG] * len(out))
+    print(pub.to_string())
 
 
 if __name__ == "__main__":

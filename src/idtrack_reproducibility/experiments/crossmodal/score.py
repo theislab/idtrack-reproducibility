@@ -7,31 +7,39 @@ Reads, per task, `tables/<task>/units.tsv.gz`, `routes/<task>.tsv.gz` and IDTrac
 (`answers/<label>/<task>__<organism>.tsv.gz`); a task whose truth is judged by data (a task module `<task>.judge` with a
 function `verdicts(units, lines)`) has its classes from it, every other task from the one rule of
 `common.verdict`. A row that asked IDTrack several strings (the members of a protein group) takes the first member in
-order that IDTrack answers. **The fold**: the classes of IDTrack's readings are computed on the open half only (on a
-sealed unit they are `sealed`, never computed); the routes that read no IDTrack are scored on every unit and on the
-open half apart. Writes into `scores/<label>/<task>/` (`report` gathers every task's tables into `scores/<label>/`):
+order that IDTrack answers. **The fold**: every route, IDTrack's readings included, is scored on every unit, and every
+summary is written for the open half, the sealed half and both (`fold.halves`, `fold.HALVES`; column `half`): the
+sealed half leaves out the units of the list of what was seen (`fold.seen`), and every row carries its units judged
+(`judged_units`) and the units it left out as seen (`left_out_seen`). A row without a unit is of no half. The rows of
+IDTrack's readings, and of a comparison with them, on the sealed half and on both (and on every half of an organism
+nothing was developed on: `fold.held_out`) lie in each summary's sealed twin `<name>_sealed.tsv` beside it, in the
+same columns, declared in `steps.SEALED` and unpublished until the fold is opened; the rows of the routes that read no
+IDTrack are published on every half. Writes into `scores/<label>/<task>/` (`report` gathers every task's tables into
+`scores/<label>/`):
 
-- `lines.tsv.gz`: one row per unit and route: the answer, its class (`common.CLASSES`, or `sealed`), `near`
-  (1: an answer on another gene lies at the truth's place), the source that answered a coalesced route, and for
-  IDTrack the release the identifier was read at, the status and what decided it;
-- `rates.tsv`: per task, table (`all`: every table of the task), route and half (`open`; `all` and `sealed` for the
-  routes without IDTrack): units judged, each class's count, right and another with Wilson intervals, the share
-  undecided; per distinct unit as well (`per`: `row` or `unit`; a distinct unit takes its rows' most frequent class);
-- `paired.tsv`: IDTrack's readings against the coalesced routes and the usual route, on the open units the truth
+- `lines.tsv.gz` (sealed: it holds IDTrack's answers on both halves): one row per unit and route: the answer, its
+  class (`common.CLASSES`), `near` (1: an answer on another gene lies at the truth's place), the source that answered
+  a coalesced route, and for IDTrack the release the identifier was read at, the status and what decided it;
+- `rates.tsv`: per task, table (`all`: every table of the task), route and half: units judged, each class's count,
+  right and another with Wilson intervals, the share undecided; per distinct unit as well (`per`: `row` or `unit`; a
+  distinct unit takes its rows' most frequent class);
+- `paired.tsv`: per half, IDTrack's readings against the coalesced routes and the usual route, on the units the truth
   decides: right, another and none of each, their differences with bootstrap intervals over the task's clusters and
-  over units (1,000 draws, seed 20261130), restored (IDTrack right where the other is not) and harm (IDTrack on
-  another gene where the other was right or answered nothing);
-- `graph_only.tsv` (the open rows IDTrack answers and no source of the coalesced route does, each with its class, the
+  over units (1,000 draws, seed 20261130, the same seed on each half), restored (IDTrack right where the other is not)
+  and harm (IDTrack on another gene where the other was right or answered nothing);
+- `graph_only.tsv` (the rows IDTrack answers and no source of the coalesced route does, each with its class, the
   release it was read at, the decision, the bridges and the identifier's record status), `coalesced_only.tsv` (the
-  reverse), and `graph_only_summary.tsv` (their counts with Wilson intervals, per task);
-- `withdrawn.tsv`: per task and database, the open units whose identifier its database replaced, withdrew or deleted:
-  how many IDTrack and the coalesced route answer, and how many of those are right, on another gene or answered
-  where the truth names no gene;
-- `denominator.tsv`: per task, table and column, the distinct identifier strings by kind (`common.kind`), whether the
-  package reads the kind, and the share IDTrack answers on the open half;
-- `cases.tsv`: the named cases by the rules of the document;
-- `panel.tsv`: per table, the share of units the target release's own table does not attach (countable before any
-  join) beside the share the usual route does not read right and the default call reads right (`panel`).
+  reverse): the open half's rows, the others in their sealed twins; and `graph_only_summary.tsv` (their counts with
+  Wilson intervals, per task and half);
+- `withdrawn.tsv`: per task, database and half, the units whose identifier its database replaced, withdrew or
+  deleted: how many IDTrack and the coalesced route answer, and how many of those are right, on another gene or
+  answered where the truth names no gene;
+- `denominator.tsv`: per task, table and column, the distinct identifier strings by kind (`common.kind`) and whether
+  the package reads the kind, on both halves; per half, the rows IDTrack answers by kind (`column` = `id_answered`);
+- `cases.tsv`: the named cases by the rules of the document (of the open half: a case is never a rate);
+- `panel.tsv`: per table and half, the share of units the target release's own table does not attach (countable
+  before any join; every unit) beside the share the usual route does not read right and the default call reads right
+  (`panel`).
 
 **One rule for an answer of several genes** (`expectation`), for every route alike: the expected outcome of taking one
 of its genes at random (a tie of k genes holding m truth genes counts m/k right and (k - m)/k on another gene). The
@@ -44,11 +52,13 @@ import sys
 import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.crossmodal import common as C
 
 SEED = 20261130
 DRAWS = 1000
-IDT_ROLES = ("idtrack", "idtrack_dated", "idtrack_recorded", "idtrack_extra")
+IDT_ROLES = C.IDT_ROLES
+HALVES = FO.HALVES
 COMPARE = ("coalesced", "coalesced_other", "usual", "usual_fair", "own_key")
 
 
@@ -81,8 +91,8 @@ def lines_of(task, label):
     idt = idt.assign(via="")[["table", "row", "route", "answer", "via", "read_release", "status", "decided_by",
                               "bridges", "from_databases", "string"]]
     lines = pd.concat([routes.drop(columns=["task"]), idt], ignore_index=True)
-    lines = lines.merge(units[["table", "row", "unit", "fold", "cluster", "truth", "truth_status", "near"]],
-                        on=["table", "row"], how="inner")
+    lines = lines.merge(units[["table", "row", "unit", "fold", "cluster", "organism", "truth", "truth_status",
+                               "near"]], on=["table", "row"], how="inner")
     lines["role"] = lines["route"].map(roles)
     for c in ("read_release", "status", "decided_by", "bridges", "from_databases", "string"):
         lines[c] = lines[c].fillna("")
@@ -98,10 +108,6 @@ def lines_of(task, label):
             cls.append(v or "undecided")
             near.append(int(v == "another" and bool(a) and a <= (C.split(n) | t)))
         lines["class"], lines["near_flag"] = cls, near
-    sealed = lines["role"].isin(IDT_ROLES) & (lines["fold"] != "open")
-    lines.loc[sealed, ["class", "answer", "read_release", "decided_by", "bridges", "status"]] = \
-        ["sealed", "", "", "", "", ""]
-    lines.loc[sealed, "near_flag"] = 0
     lines["right_x"], lines["another_x"] = expectation(lines)
     return units, lines
 
@@ -137,7 +143,7 @@ def _judge(task):
 JUDGED = ("right", "tie", "another", "indeterminate", "unjudged", "none", "rightly_none", "answered_none")
 
 
-def rate_row(task, table, route, role, half, per, sub):
+def rate_row(task, table, route, role, half, per, sub, left=0):
     c = sub["class"].value_counts()
     n = int(sum(c.get(k, 0) for k in JUDGED))
     right, another = int(c.get("right", 0)), int(c.get("another", 0)) + int(c.get("answered_none", 0))
@@ -150,6 +156,7 @@ def rate_row(task, table, route, role, half, per, sub):
     for k in JUDGED:
         d[k] = int(c.get(k, 0))
     judged = sub[sub["class"].isin(JUDGED)]
+    d["judged_units"], d["left_out_seen"] = int(judged["unit"].nunique()), int(left)
     rx = float(judged["right_x"].sum()) if "right_x" in judged else float(right)
     ax = float(judged["another_x"].sum()) if "another_x" in judged else float(another)
     d["right_expected"], d["another_expected"] = rx, ax
@@ -162,7 +169,7 @@ def rate_row(task, table, route, role, half, per, sub):
 
 def per_unit(sub):
     """One class per distinct unit: its rows' most frequent class (ties by the order of `common.CLASSES`)."""
-    order = {k: i for i, k in enumerate(C.CLASSES + ("undecided", "sealed"))}
+    order = {k: i for i, k in enumerate(C.CLASSES + ("undecided",))}
     g = sub.groupby(["unit", "class"]).size().reset_index(name="n")
     g["o"] = g["class"].map(order)
     g = g.sort_values(["unit", "n", "o"], ascending=[True, False, True]).drop_duplicates("unit")
@@ -173,16 +180,39 @@ def per_unit(sub):
     return g
 
 
-def rates(task, lines):
+def cells(lines, masks, left, by):
+    """{half: {key: the positions of the cell's rows on the half}} and {key: the cell's units left out as seen}, for
+    every key of `by` (columns) that `lines` holds (positions, not copies: the tables of lines are large)."""
+    out = {}
+    keys = lines[by]
+    for half in HALVES:
+        pos = np.flatnonzero(masks[half])
+        g = keys.iloc[pos].groupby(by, sort=False).indices
+        out[half] = {k if isinstance(k, tuple) else (k,): pos[i] for k, i in g.items()}
+    gone = lines.loc[left, by + ["unit"]]
+    lo = {k if isinstance(k, tuple) else (k,): int(v) for k, v in gone.groupby(by)["unit"].nunique().items()}
+    return out, lo
+
+
+def rates(task, lines, masks=None):
+    """Per table (and `all`), route and half (`fold.HALVES`, `half_masks`): the rates of every route, on rows and on
+    distinct units, with the units judged and the units left out as seen."""
+    masks, left = masks or C.half_masks(lines)
     rows = []
-    for (table_key, tsub) in [("all", lines)] + list(lines.groupby("table")):
-        for (route, role), sub in tsub.groupby(["route", "role"]):
-            halves = [("open", sub[sub["fold"] == "open"])]
-            if role not in IDT_ROLES:
-                halves += [("all", sub), ("sealed", sub[sub["fold"] == "sealed"])]
-            for half, hs in halves:
-                rows.append(rate_row(task, table_key, route, role, half, "row", hs))
-                rows.append(rate_row(task, table_key, route, role, half, "unit", per_unit(hs)))
+    empty = lines.iloc[:0]
+    by_all, lo_all = cells(lines, masks, left, ["route", "role"])
+    by_tab, lo_tab = cells(lines, masks, left, ["table", "route", "role"])
+    keys = [("all",) + k for k in sorted(set(zip(lines["route"], lines["role"])))] + \
+        sorted(set(zip(lines["table"], lines["route"], lines["role"])))
+    for key in keys:
+        table_key, route, role = key
+        src, lo, k = (by_all, lo_all, key[1:]) if table_key == "all" else (by_tab, lo_tab, key)
+        for half in HALVES:
+            pos = src[half].get(k)
+            hs = empty if pos is None else lines.iloc[pos]
+            n = 0 if half == "open" else lo.get(k, 0)
+            rows.append(rate_row(task, table_key, route, role, half, "row", hs, n))
+            rows.append(rate_row(task, table_key, route, role, half, "unit", per_unit(hs), n))
     return rows
 
 
@@ -203,16 +233,30 @@ def _boot(diff_by_cluster_sums, rng):
     return float(np.quantile(out, 0.025)), float(np.quantile(out, 0.975))
 
 
-def paired(task, lines):
+def paired(task, lines, masks=None):
+    """IDTrack's readings against each route compared with them, on each half (`fold.HALVES`): one bootstrap per
+    half, seeded alike."""
+    masks, left = masks or C.half_masks(lines)
+    gone = lines[left]
+    rows = []
+    for half in HALVES:
+        for d in _paired(task, lines[masks[half]]):
+            sub = gone if d["table"] == "all" else gone[gone["table"] == d["table"]]
+            d.update(half=half, left_out_seen=0 if half == "open" else
+                     int(sub.loc[sub["route"].isin((d["idtrack"], d["other"])), "unit"].nunique()))
+            rows.append(d)
+    return rows
+
+
+def _paired(task, op):
     rng = np.random.default_rng(SEED)
     rows = []
-    op = lines[(lines["fold"] == "open")]
     wide = op.pivot_table(index=["table", "row", "cluster", "unit"], columns="route", values="class",
                           aggfunc="first").reset_index()
     ex = {v: op.pivot_table(index=["table", "row", "cluster", "unit"], columns="route", values=v,
                             aggfunc="first").reset_index() for v in ("right_x", "another_x")}
     roles = C.roles(task)
-    idts = [r for r, ro in roles.items() if ro in ("idtrack", "idtrack_dated", "idtrack_recorded", "idtrack_extra")]
+    idts = [r for r, ro in roles.items() if ro in IDT_ROLES]
     others = [r for r, ro in roles.items() if ro in COMPARE]
     for table_key, w in [("all", wide)] + list(wide.groupby("table")):
         exw = {v: (e if table_key == "all" else e[e["table"] == table_key]).set_index(["table", "row"])
@@ -224,7 +268,8 @@ def paired(task, lines):
                 x = w[w[a].isin(JUDGED) & w[b].isin(JUDGED)]
                 if x.empty:
                     continue
-                d = dict(task=task, table=table_key, idtrack=a, other=b, other_role=roles[b], units=len(x))
+                d = dict(task=task, table=table_key, idtrack=a, other=b, other_role=roles[b], units=len(x),
+                         judged_units=int(x["unit"].nunique()))
                 rows_ix = pd.MultiIndex.from_frame(x[["table", "row"]])
                 for name, ka in (("right", ("right",)), ("another", ("another", "answered_none")),
                                  ("none", ("none",)), ("right_expected", None), ("another_expected", None)):
@@ -251,62 +296,103 @@ def paired(task, lines):
 
 
 def graph_only(task, units, lines):
+    """(the rows IDTrack answers and the coalesced route does not, the reverse): one row per unit's row, every half,
+    with the unit, its fold and organism (`write_lines` puts the held-out rows in the sealed twin)."""
     roles = C.roles(task)
     co = [r for r, ro in roles.items() if ro == "coalesced"]
     if not co or "idtrack" not in roles:
         return pd.DataFrame(), pd.DataFrame()
-    op = lines[lines["fold"] == "open"]
-    i = op[op["route"] == "idtrack"].set_index(["table", "row"])
-    c = op[op["route"] == co[0]].set_index(["table", "row"])
+    i = lines[lines["route"] == "idtrack"].set_index(["table", "row"])
+    c = lines[lines["route"] == co[0]].set_index(["table", "row"])
     both = i.join(c[["answer", "class", "via"]], suffixes=("", "_co"), how="inner")
     u = units.set_index(["table", "row"])[["id", "id_db", "id_kind", "id_status", "name"]]
     both = both.join(u, how="left").reset_index()
-    keep = ["table", "row", "id", "id_db", "id_kind", "id_status", "name", "answer", "class", "near_flag",
-            "read_release", "decided_by", "bridges", "from_databases", "answer_co", "class_co", "via_co"]
+    keep = ["table", "row", "unit", "fold", "organism", "id", "id_db", "id_kind", "id_status", "name", "answer",
+            "class", "near_flag", "read_release", "decided_by", "bridges", "from_databases", "answer_co", "class_co",
+            "via_co"]
     go = both[(both["answer"] != "") & (both["answer_co"] == "")][keep].assign(task=task)
     oc = both[(both["answer"] == "") & (both["answer_co"] != "")][keep].assign(task=task)
     return go, oc
 
 
+def write_lines(df, path):
+    """A table of lines that holds IDTrack's answers: the rows of the open half of a developed organism into `path`,
+    every other row (the sealed half, the units seen, an organism nothing was developed on) into its sealed twin."""
+    if df.empty:
+        C.write_tsv(df, path)
+        C.write_tsv(df, C.sealed_twin(path))
+        return
+    out = np.array([C.held(f, [o]) for f, o in zip(df["fold"], df["organism"])], dtype=bool)
+    C.write_tsv(df[~out], path)
+    C.write_tsv(df[out], C.sealed_twin(path))
+
+
 def summary_of(task, df, which, key="class"):
+    """Per table (and `all`) and half: the rows of one side of `graph_only`, judged, by class, right with its
+    Wilson interval, the units judged and the units left out as seen."""
     rows = []
-    for table_key, d in [("all", df)] + (list(df.groupby("table")) if len(df) else []):
-        c = d[key].value_counts() if len(d) else pd.Series(dtype=int)
-        judged = int(sum(c.get(k, 0) for k in JUDGED))
-        right = int(c.get("right", 0))
-        lo, hi = C.wilson(right, judged)
-        rows.append(dict(task=task, table=table_key, which=which, rows=len(d), judged=judged, right=right,
-                         tie=int(c.get("tie", 0)), another=int(c.get("another", 0)) + int(c.get("answered_none", 0)),
-                         indeterminate=int(c.get("indeterminate", 0)), undecided=int(c.get("undecided", 0)) +
-                         int(c.get("unjudged", 0)), right_share=right / judged if judged else np.nan, right_low=lo,
-                         right_high=hi))
+    if df.empty:
+        return rows
+    masks, left = C.half_masks(df)
+    for table_key in ["all"] + sorted(set(df["table"])):
+        tm = np.ones(len(df), dtype=bool) if table_key == "all" else (df["table"] == table_key).to_numpy()
+        for half in HALVES:
+            d = df[tm & masks[half]]
+            c = d[key].value_counts() if len(d) else pd.Series(dtype=int)
+            judged = int(sum(c.get(k, 0) for k in JUDGED))
+            right = int(c.get("right", 0))
+            lo, hi = C.wilson(right, judged)
+            rows.append(dict(task=task, table=table_key, half=half, which=which, rows=len(d), judged=judged,
+                             right=right, tie=int(c.get("tie", 0)),
+                             another=int(c.get("another", 0)) + int(c.get("answered_none", 0)),
+                             indeterminate=int(c.get("indeterminate", 0)), undecided=int(c.get("undecided", 0)) +
+                             int(c.get("unjudged", 0)), right_share=right / judged if judged else np.nan, right_low=lo,
+                             right_high=hi, judged_units=int(d.loc[d[key].isin(JUDGED), "unit"].nunique()),
+                             left_out_seen=0 if half == "open" else C.left_out(df, tm, left)))
     return rows
 
 
-def withdrawn(task, units, lines):
+def withdrawn(task, units, lines, masks=None):
+    """Per database, status, route (IDTrack's default call and the coalesced route) and half: the units whose
+    identifier its database replaced, withdrew or deleted, and how each route answers them."""
     roles = C.roles(task)
     co = [r for r, ro in roles.items() if ro == "coalesced"]
     rows = []
-    op = lines[(lines["fold"] == "open")]
+    masks, left = masks or C.half_masks(lines)
     u = units.set_index(["table", "row"])[["id_db", "id_status"]]
+    st = lines[["table", "row"]].join(u, on=["table", "row"])
     for route in ["idtrack"] + co[:1]:
-        sub = op[op["route"] == route].set_index(["table", "row"]).join(u, how="left").reset_index()
-        sub = sub[sub["id_status"].isin(("replaced", "secondary", "withdrawn", "deleted"))]
-        for (db, st), d in sub.groupby(["id_db", "id_status"]):
-            c = d["class"].value_counts()
-            ans = int((d["answer"] != "").sum())
-            rows.append(dict(task=task, id_db=db, id_status=st, route=route, units=len(d), answered=ans,
-                             right=int(c.get("right", 0)), tie=int(c.get("tie", 0)),
-                             another=int(c.get("another", 0)), answered_none=int(c.get("answered_none", 0)),
-                             rightly_none=int(c.get("rightly_none", 0)), none=int(c.get("none", 0)),
-                             undecided=int(c.get("undecided", 0)) + int(c.get("unjudged", 0))))
+        rm = (lines["route"] == route).to_numpy()
+        wm = rm & st["id_status"].isin(("replaced", "secondary", "withdrawn", "deleted")).to_numpy()
+        if not wm.any():
+            continue
+        keys = sorted(set(zip(st.loc[wm, "id_db"], st.loc[wm, "id_status"])))
+        for db, status in keys:
+            cell = wm & (st["id_db"] == db).to_numpy() & (st["id_status"] == status).to_numpy()
+            for half in HALVES:
+                d = lines[cell & masks[half]]
+                c = d["class"].value_counts()
+                rows.append(dict(task=task, id_db=db, id_status=status, route=route, half=half, units=len(d),
+                                 answered=int((d["answer"] != "").sum()),
+                                 right=int(c.get("right", 0)), tie=int(c.get("tie", 0)),
+                                 another=int(c.get("another", 0)), answered_none=int(c.get("answered_none", 0)),
+                                 rightly_none=int(c.get("rightly_none", 0)), none=int(c.get("none", 0)),
+                                 undecided=int(c.get("undecided", 0)) + int(c.get("unjudged", 0)),
+                                 judged_units=int(d.loc[d["class"].isin(JUDGED), "unit"].nunique()),
+                                 left_out_seen=0 if half == "open" else C.left_out(lines, cell, left)))
     return rows
 
 
 def denominator(task, units, lines):
+    """Per table (and `all`): the distinct identifier strings of the id and name columns by kind, on both halves
+    (no answer of IDTrack); and per half, the rows whose identifier IDTrack's default call answers, by kind
+    (`column` = `id_answered`)."""
     rows = []
-    op = lines[(lines["fold"] == "open") & (lines["route"] == "idtrack")].set_index(["table", "row"])["answer"]
-    for table_key, d in [("all", units)] + list(units.groupby("table")):
+    umasks, uleft = C.half_masks(units)
+    ans = lines[lines["route"] == "idtrack"].set_index(["table", "row"])["answer"]
+    for table_key in ["all"] + sorted(set(units["table"])):
+        tm = np.ones(len(units), dtype=bool) if table_key == "all" else (units["table"] == table_key).to_numpy()
+        d = units[tm & umasks["both"]]
         for col in ("id", "name"):
             s = d[["table", "row", col]].copy()
             s = s[s[col] != ""]
@@ -316,17 +402,21 @@ def denominator(task, units, lines):
             distinct = s.drop_duplicates(col)
             tot = len(distinct)
             for k, g in distinct.groupby("kind"):
-                rows.append(dict(task=task, table=table_key, column=col, kind=k, read=int(k in C.READ),
-                                 strings=len(g), share=len(g) / tot if tot else np.nan, total=tot))
-        if True:
-            s = d[["table", "row", "id"]]
+                rows.append(dict(task=task, table=table_key, half="both", column=col, kind=k, read=int(k in C.READ),
+                                 strings=len(g), share=len(g) / tot if tot else np.nan, total=tot,
+                                 judged_units=int(d.loc[d[col].isin(set(g[col])), "unit"].nunique()),
+                                 left_out_seen=C.left_out(units, tm, uleft)))
+        for half in HALVES:
+            d = units[tm & umasks[half]]
+            s = d[["table", "row", "unit", "id"]]
             s = s[s["id"] != ""].copy()
             s["kind"] = [C.kind(x) for x in s["id"]]
-            j = s.set_index(["table", "row"]).join(op, how="inner")
+            j = s.set_index(["table", "row"]).join(ans, how="inner")
             for k, g in j.groupby("kind"):
-                rows.append(dict(task=task, table=table_key, column="id_open_answered", kind=k, read=int(k in C.READ),
-                                 strings=int((g["answer"] != "").sum()), share=(g["answer"] != "").mean(),
-                                 total=len(g)))
+                rows.append(dict(task=task, table=table_key, half=half, column="id_answered", kind=k,
+                                 read=int(k in C.READ), strings=int((g["answer"] != "").sum()),
+                                 share=(g["answer"] != "").mean(), total=len(g), judged_units=int(g["unit"].nunique()),
+                                 left_out_seen=0 if half == "open" else C.left_out(units, tm, uleft)))
     return rows
 
 
@@ -367,11 +457,11 @@ def cases(task, units, lines):
 
 
 def panel(task, units, lines):
-    """Per table, the two columns of the panel "what comes back can be counted before joining": the share of units
-    the target release's own Ensembl table does not attach (by the row's identifier where it has one, else by its
-    name: the routes marked `target` in `design.tsv`; every unit, no IDTrack involved), and, on the open units the
-    truth decides, the share the usual route does not read right and the default call (`idtrack`) reads right, with
-    each one's count on another gene beside it."""
+    """Per table and half, the two columns of the panel "what comes back can be counted before joining": the share
+    of units the target release's own Ensembl table does not attach (by the row's identifier where it has one, else by
+    its name: the routes marked `target` in `design.tsv`; every unit, no IDTrack involved, the same on every half),
+    and, on the units of the half the truth decides, the share the usual route does not read right and the default
+    call (`idtrack`) reads right, with each one's count on another gene beside it."""
     d = C.design()
     d = d[d["task"] == task]
     tid = d.loc[d["target"] == "id", "route"].tolist()
@@ -380,6 +470,9 @@ def panel(task, units, lines):
     ans = lines.pivot_table(index=["table", "row"], columns="route", values="answer", aggfunc="first")
     cls = lines.pivot_table(index=["table", "row"], columns="route", values="class", aggfunc="first")
     u = units.set_index(["table", "row"])
+    umasks, uleft = C.half_masks(units)
+    umasks = {h: pd.Series(m, index=u.index) for h, m in umasks.items()}
+    uleft = pd.Series(uleft, index=u.index)
     has_id = u["id"].map(lambda x: C.kind(x) not in ("empty", "name"))
     rows = []
     for table_key in ["all"] + sorted(set(units["table"])):
@@ -389,22 +482,36 @@ def panel(task, units, lines):
         att_name = a[tname[0]].fillna("") != "" if tname else pd.Series(False, index=idx)
         attached = (has_id.reindex(idx) & att_id) | (~has_id.reindex(idx) & att_name)
         c = cls.reindex(idx)
-        op = (u.loc[idx, "fold"] == "open") & c.get("idtrack", pd.Series("", index=idx)).isin(JUDGED)
-        for us in usual:
-            co = c.loc[op]
-            n = len(co)
-            not_right = int((co[us] != "right").sum())
-            back = int(((co[us] != "right") & (co["idtrack"] == "right")).sum())
-            rows.append(dict(task=task, table=table_key, usual=us, units=len(idx), not_attached=int((~attached).sum()),
-                             not_attached_share=float((~attached).mean()) if len(idx) else np.nan, open_judged=n,
-                             usual_not_right=not_right, usual_another=int(co[us].isin(("another",
-                                                                                         "answered_none")).sum()),
-                             read_back=back, read_back_share=back / n if n else np.nan,
-                             idtrack_another=int(co["idtrack"].isin(("another", "answered_none")).sum()),
-                             target_release=";".join(sorted(set(units.loc[units["table"].eq(table_key) |
-                                                                           (table_key == "all"),
-                                                                           "target_release"])))))
+        decided = c.get("idtrack", pd.Series("", index=idx)).isin(JUDGED)
+        release = ";".join(sorted(set(units.loc[units["table"].eq(table_key) | (table_key == "all"),
+                                                "target_release"])))
+        gone = int(u.loc[idx].loc[uleft.reindex(idx), "unit"].nunique())
+        for half in HALVES:
+            op = umasks[half].reindex(idx) & decided
+            for us in usual:
+                co = c.loc[op]
+                n = len(co)
+                not_right = int((co[us] != "right").sum())
+                back = int(((co[us] != "right") & (co["idtrack"] == "right")).sum())
+                rows.append(dict(task=task, table=table_key, half=half, usual=us, units=len(idx),
+                                 not_attached=int((~attached).sum()),
+                                 not_attached_share=float((~attached).mean()) if len(idx) else np.nan, judged=n,
+                                 usual_not_right=not_right,
+                                 usual_another=int(co[us].isin(("another", "answered_none")).sum()),
+                                 read_back=back, read_back_share=back / n if n else np.nan,
+                                 idtrack_another=int(co["idtrack"].isin(("another", "answered_none")).sum()),
+                                 target_release=release, judged_units=int(u.loc[co.index, "unit"].nunique()),
+                                 left_out_seen=0 if half == "open" else gone))
     return rows
+
+
+def halves_table(rows, first=("task", "table")):
+    """A summary's rows as a table, its half column after the columns that name its cell."""
+    df = pd.DataFrame(rows)
+    if df.empty or "half" not in df:
+        return df
+    lead = [c for c in first if c in df] + ["half"]
+    return df[lead + [c for c in df.columns if c not in lead]]
 
 
 def main(argv=None):
@@ -414,20 +521,32 @@ def main(argv=None):
     label, task = argv
     units, lines = lines_of(task, label)
     o = lambda name: C.scores(label, task, name)  # noqa: E731
-    C.write_tsv(pd.DataFrame(panel(task, units, lines)), o("panel.tsv"))
-    C.write_tsv(lines[["table", "row", "unit", "fold", "route", "role", "answer", "class", "right_x", "another_x",
-                       "near_flag", "via",
-                       "read_release", "status", "decided_by", "bridges"]], o("lines.tsv.gz"))
-    C.write_tsv(pd.DataFrame(rates(task, lines)), o("rates.tsv"))
-    C.write_tsv(pd.DataFrame(paired(task, lines)), o("paired.tsv"))
+    orgs = C.organisms_of(units)
+    by_table = lambda df: df["table"].map(orgs) if len(df) else None  # noqa: E731
+    masks = C.half_masks(lines)
+    pn = halves_table(panel(task, units, lines))
+    C.write_halves(pn, o("panel.tsv"), np.ones(len(pn), dtype=bool), organisms=by_table(pn))
+    # every route's verdict per line, IDTrack's on both halves: a file of the sealed half (`steps.SEALED`)
+    C.write_tsv(lines[["table", "row", "unit", "fold", "organism", "route", "role", "answer", "class", "right_x",
+                       "another_x", "near_flag", "via", "read_release", "status", "decided_by", "bridges"]],
+                o("lines.tsv.gz"))
+    r = halves_table(rates(task, lines, masks))
+    C.write_halves(r, o("rates.tsv"), r["role"].isin(IDT_ROLES).to_numpy(), organisms=by_table(r))
+    p = halves_table(paired(task, lines, masks))
+    C.write_halves(p, o("paired.tsv"), np.ones(len(p), dtype=bool), organisms=by_table(p))
     go, oc = graph_only(task, units, lines)
-    C.write_tsv(go, o("graph_only.tsv"))
-    C.write_tsv(oc, o("coalesced_only.tsv"))
-    gos = summary_of(task, go, "only_idtrack") + summary_of(
-        task, oc.assign(**{"class": oc["class_co"]}) if len(oc) else oc, "only_coalesced")
-    C.write_tsv(pd.DataFrame(gos), o("graph_only_summary.tsv"))
-    C.write_tsv(pd.DataFrame(withdrawn(task, units, lines)), o("withdrawn.tsv"))
-    C.write_tsv(pd.DataFrame(denominator(task, units, lines)), o("denominator.tsv"))
+    write_lines(go, o("graph_only.tsv"))
+    write_lines(oc, o("coalesced_only.tsv"))
+    gos = halves_table(summary_of(task, go, "only_idtrack") + summary_of(
+        task, oc.assign(**{"class": oc["class_co"]}) if len(oc) else oc, "only_coalesced"))
+    C.write_halves(gos, o("graph_only_summary.tsv"), np.ones(len(gos), dtype=bool), organisms=by_table(gos))
+    w = halves_table(withdrawn(task, units, lines, masks), first=("task", "id_db", "id_status", "route"))
+    C.write_halves(w, o("withdrawn.tsv"), (w["route"] == "idtrack").to_numpy() if len(w) else [],
+                   organisms=[orgs["all"]] * len(w))
+    dn = halves_table(denominator(task, units, lines))
+    C.write_halves(dn, o("denominator.tsv"), (dn["column"] == "id_answered").to_numpy() if len(dn) else [],
+                   organisms=by_table(dn))
+    # the named cases: the open half's, by their rules
     C.write_tsv(pd.DataFrame(cases(task, units, lines)), o("cases.tsv"))
     print(task, len(units), "units", len(lines), "lines")
 
