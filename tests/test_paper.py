@@ -649,6 +649,25 @@ def test_every_figure_draws_from_a_data_root_that_lacks_its_tables(tmp_path):
         assert figures.render(name, tmp_path, ROOT, data).exists()
 
 
+def test_a_field_a_stored_file_does_not_hold_yet_is_awaited(tmp_path):
+    """A stored summary written before a field was (the age from a band's newest release) registers nothing for it,
+    so the figure prints the sentence without the number; once the field is there, it is read."""
+    from idtrack_reproducibility.paper import numbers
+    from idtrack_reproducibility.paper.cli import ROOT
+    records = tmp_path / "experiments" / "survey" / "records"
+    records.mkdir(parents=True)
+    age = ["dating", "age_months", "from_newest", "ids_one_per_series", "p50"]
+    (records / "summary.json").write_text(json.dumps({"dating": {"age_months": {"ids_one_per_series": {"p50": 58}}}}))
+    reg = V.Registry(ROOT, tmp_path)
+    numbers._published(reg, "fig1.census.age.median", numbers.SURVEY, V.count(), keys=age)
+    assert "fig1.census.age.median" not in reg.values
+    (records / "summary.json").write_text(json.dumps({"dating": {"age_months": {"from_newest": {
+        "ids_one_per_series": {"p50": 56}}}}}))
+    reg = V.Registry(ROOT, tmp_path)
+    numbers._published(reg, "fig1.census.age.median", numbers.SURVEY, V.count(), keys=age)
+    assert reg["fig1.census.age.median"].raw == 56
+
+
 def test_a_published_experiment_is_read_at_the_label_its_provenance_names(tmp_path):
     """A run on an installed IDTrack labels its tables by the version (`0.1.3`), a run on a checkout by the commit:
     the paper reads a published experiment at the label its rows of provenance.tsv carry, not at the stored one."""
