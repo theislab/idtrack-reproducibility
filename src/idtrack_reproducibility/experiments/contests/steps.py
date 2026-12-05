@@ -48,7 +48,8 @@ STEPS = [
                SCHEME_UNITS, "--idtrack-path", "{idtrack_path}"),
          writes=("{label}/schemes/homo_sapiens.tsv", "{label}/schemes/homo_sapiens_sealed.tsv"),
          after=("uc_gwas:units",), package=True, env="idtrack",
-         cores=1, memory_gb=2, hours=0.5, measured="18 seconds (measured 2026-12-02)"),
+         cores=1, memory_gb=3, hours=0.5,
+         measured="14 seconds and 2.3 GB at most on human's graph of release 116 (measured 2026-12-05)"),
     Step("key_continuity", ".keys_continuity", "what a key is, from the graph alone: per database of keys, how its "
                                                "accessions pass between genes, and two properties of its rows",
          args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}", "--idtrack-path",
