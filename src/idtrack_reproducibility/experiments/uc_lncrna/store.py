@@ -77,7 +77,7 @@ class Store(SV.Store):
         if sha256 and h.hexdigest() != sha256:
             os.unlink(fo.name)
             raise SystemExit(f"{src}: sha256 {h.hexdigest()} differs from its record {sha256}")
-        rawfile.publish(fo.name, dst, replace=False)
+        rawfile.publish(fo.name, dst)
         row = dict(request_id=K.request_id("GET", url, None, None, "imported"), tool="imported", tool_version="-",
                    organism=P.ORGANISM, endpoint=name, method="GET", url=url, params={}, body=None, qids=[],
                    asked_at=asked_at, http_status=200, seconds=None, bytes=os.path.getsize(dst),

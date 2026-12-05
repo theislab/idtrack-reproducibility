@@ -166,7 +166,7 @@ class Store:
             self.append(row)
             kept = rawfile.settle(fh, have)
             raise FetchFailed(f"{url}: {size} of {total} bytes; the part stays at {kept or 'the part it continued'}")
-        rawfile.publish(part, full, replace=False)  # never over an existing file
+        rawfile.publish(part, full)  # never over an existing file
         row.update(status="complete", bytes=size, sha256=sha256(full))
         self.append(row)
         return full
@@ -179,7 +179,7 @@ class Store:
         if os.path.exists(full):
             raise FetchFailed(f"{full} exists without a row in {self.index}: left as it is")
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        rawfile.copy_new(source, full, replace=False)
+        rawfile.copy_new(source, full)
         self.append(dict(path=path, url=url, asked=asked, fetched_at=now(), status="imported",
                          bytes=os.path.getsize(full), sha256=sha256(full)))
         return full

@@ -5,8 +5,11 @@ rule:
 
 - **A new file** is written under a temporary name of its writer's own, `<name>.<12 hex digits>.part` (or `.tmp`),
   created exclusively in the destination's folder (`create`): a name that exists, as a file or as a symbolic link, is
-  never opened for writing or appending. The file then takes its final name by a rename (`publish`): `os.replace`, or,
-  for a store that never puts a file over an existing name, a hard link that fails where the name exists.
+  never opened for writing or appending. The file then takes its final name (`publish`) by a hard link that fails
+  where the name exists: **a stored file is never replaced**, and a writer that finds its name taken stops with an
+  error that names the file (steps skip what they hold, so reaching the writer with a taken name is a fault of the
+  caller). Only a file the step derives itself (a choice table, an index) is declared so (`derived=True`) and
+  replaces its older version by `os.replace`.
 - **A download continued** from a partial file (`resume`) reads only a partial file of its own destination
   (`<name>.part` or `<name>.<12 hex digits>.part`) that is a regular file of this user with no other name: not a
   symbolic link, not a file another folder links. Its bytes are copied into a new temporary file, and the download
@@ -36,30 +39,38 @@ def create(dest, suffix=".part"):
     raise FileExistsError(f"{dest}: no free temporary name")
 
 
-def publish(tmp, dest, replace=True):
-    """Give the finished temporary file `tmp` its name `dest`: `os.replace` (a rename: the file under `dest`, if any,
-    is not written), or with `replace=False` a hard link that fails where `dest` exists (FileExistsError, `tmp`
-    left as it is)."""
-    if replace:
+class Taken(SystemExit):
+    """A writer found the name of a stored file taken: the step stops, the stored file as it was."""
+
+
+def publish(tmp, dest, derived=False):
+    """Give the finished temporary file `tmp` its name `dest`. A hard link that fails where `dest` exists, a file or a
+    link: the step stops (`Taken`, naming `dest`; the new bytes stay at `tmp`). With `derived=True`, for a file the
+    step derives itself, `os.replace` (a rename: the older file under `dest` is not written, only replaced)."""
+    if derived:
         os.replace(tmp, dest)
-    else:
+        return dest
+    try:
         os.link(tmp, dest)
-        os.unlink(tmp)  # the temporary name only: its bytes lie under `dest`
+    except FileExistsError:
+        raise Taken(f"{dest}: a stored file has this name, and a stored file is never replaced; the step reached its "
+                    f"writer with a name it holds (the new bytes stay at {tmp})") from None
+    os.unlink(tmp)  # the temporary name only: its bytes lie under `dest`
     return dest
 
 
-def write_new(dest, data, replace=True):
-    """`data` (bytes) as the file `dest`, by a temporary file of its own."""
+def write_new(dest, data, derived=False):
+    """`data` (bytes) as the file `dest`, by a temporary file of its own (`publish`)."""
     with create(dest) as fh:
         fh.write(data)
-    return publish(fh.name, dest, replace)
+    return publish(fh.name, dest, derived)
 
 
-def copy_new(source, dest, replace=True):
-    """A copy of the file `source` as the file `dest`, by a temporary file of its own."""
+def copy_new(source, dest, derived=False):
+    """A copy of the file `source` as the file `dest`, by a temporary file of its own (`publish`)."""
     with open(source, "rb") as src, create(dest) as fh:
         shutil.copyfileobj(src, fh, COPY_CHUNK)
-    return publish(fh.name, dest, replace)
+    return publish(fh.name, dest, derived)
 
 
 def keep(tmp, name):

@@ -131,7 +131,7 @@ def fetch(url, session=None, log=print):
                            fetched_at=now())
                 _append(row)
                 return row
-            rawfile.write_new(dest, r.content, replace=False)
+            rawfile.write_new(dest, r.content)
         else:
             fh, have = rawfile.resume(dest)
             copied = have
@@ -152,7 +152,7 @@ def fetch(url, session=None, log=print):
             except BaseException:
                 rawfile.settle(fh, copied)  # the part stays where it holds bytes this attempt brought
                 raise
-            rawfile.publish(fh.name, dest, replace=False)  # the bytes stay under `dest`
+            rawfile.publish(fh.name, dest)  # the bytes stay under `dest`
         row.update(status="complete", bytes=os.path.getsize(dest), sha256=sha256_of(dest), fetched_at=now())
         if size is not None and row["bytes"] != size:
             row.update(status="size_differs", error=f"{row['bytes']} stored, {size} announced")

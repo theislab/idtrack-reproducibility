@@ -155,7 +155,7 @@ class Store:
             kept = rawfile.settle(fh, have)
             raise SystemExit(f"{url}: {size} of {total} bytes; the part stays at {kept or 'the part it continued'}; "
                              "fetch again to continue")
-        rawfile.publish(part, full, replace=False)  # never over an existing file
+        rawfile.publish(part, full)  # never over an existing file
         row.update(status="complete", bytes=size, sha256=sha256(full))
         if url.startswith(S.ENSEMBL + "/") and not url.endswith("/CHECKSUMS"):
             row["check"] = self.check_ensembl(url, full, session)
@@ -182,7 +182,7 @@ class Store:
         if os.path.exists(full):
             raise SystemExit(f"{full} exists without a complete row in {self.index}: left as it is; look at it first")
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        rawfile.copy_new(source, full, replace=False)
+        rawfile.copy_new(source, full)
         self.append(dict(path=path, url=origin, fetched_at=now(), status="complete", bytes=os.path.getsize(full),
                          sha256=sha256(full)))
         return full

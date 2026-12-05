@@ -43,14 +43,19 @@ def test_a_new_file_never_opens_a_name_that_is_there(tmp_path, monkeypatch):
     assert not os.path.exists(f"{dest}.222222222222.part")  # the temporary name took the file's name
 
 
-def test_publish_without_replace_never_puts_a_file_over_a_name():
-    import tempfile
-    with tempfile.TemporaryDirectory() as d:
-        dest = os.path.join(d, "f")
-        rawfile.write_new(dest, b"first", replace=False)
-        with pytest.raises(FileExistsError):
-            rawfile.write_new(dest, b"second", replace=False)
-        assert open(dest, "rb").read() == b"first"
+def test_a_stored_file_is_never_replaced_and_only_a_derived_file_replaces_its_older_version(tmp_path):
+    dest = str(tmp_path / "f")
+    rawfile.write_new(dest, b"first")
+    with pytest.raises(rawfile.Taken, match="f: a stored file has this name"):
+        rawfile.write_new(dest, b"second")
+    assert open(dest, "rb").read() == b"first"
+    held = _held(tmp_path)
+    _link(str(tmp_path / "g"), held)
+    with pytest.raises(rawfile.Taken):  # a link at the name is a stored file too
+        rawfile.write_new(str(tmp_path / "g"), b"new")
+    assert os.path.islink(tmp_path / "g") and held.read_bytes() == b"held elsewhere"
+    rawfile.write_new(dest, b"derived again", derived=True)  # a table the step derives replaces its older version
+    assert open(dest, "rb").read() == b"derived again"
 
 
 def test_two_failures_under_one_name_keep_two_files(tmp_path):
@@ -425,3 +430,29 @@ def test_vocabularies_keeps_a_second_copy_and_never_writes_through_a_link(tmp_pa
     assert f"a.tar.gz.head_{len(buf.getvalue())}" in names and "m__vocab.txt" in names
     assert held.read_bytes() == b"held elsewhere"
     assert os.path.islink(os.path.join(store.folder, "T", "a.tar.gz.partial"))
+
+
+ALL_STORES = [(s, "plain") for s in STORES] + [(s, "resumer") for s in RESUMERS]
+
+
+@pytest.mark.parametrize("store,kind", ALL_STORES, ids=[s.__name__[1:] for s, _ in ALL_STORES])
+def test_a_step_that_reaches_its_writer_with_a_stored_response_fails_and_leaves_it(data_root, tmp_path, monkeypatch,
+                                                                                    store, kind):
+    """A whole stored response at the name (one its index does not list, as a step that skipped badly would meet):
+    the step fails, and the file's bytes and modification time are as before."""
+    if kind == "plain":
+        dest, fetch = store(monkeypatch)
+    else:
+        dest, fetch = store(tmp_path, monkeypatch, _RangeSession(FULL))
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    with open(dest, "wb") as fh:
+        fh.write(b"the stored response")
+    os.utime(dest, ns=(1_000_000_000_000_000_000, 1_000_000_000_000_000_000))
+    before = os.stat(dest)
+    with pytest.raises(BaseException) as e:
+        fetch()
+    assert not isinstance(e.value, (AssertionError, KeyboardInterrupt))
+    assert os.path.basename(dest) in str(e.value)  # the error names the file
+    after = os.stat(dest)
+    assert open(dest, "rb").read() == b"the stored response"
+    assert (after.st_mtime_ns, after.st_ino) == (before.st_mtime_ns, before.st_ino)

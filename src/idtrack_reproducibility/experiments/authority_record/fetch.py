@@ -116,7 +116,7 @@ def write_choice(path, ch):
         with open(path) as fh:
             if fh.read() == text:
                 return False
-    rawfile.write_new(path, text.encode())
+    rawfile.write_new(path, text.encode(), derived=True)  # derived from the stored listing
     return True
 
 

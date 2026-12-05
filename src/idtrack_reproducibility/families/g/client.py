@@ -196,7 +196,7 @@ class RawStore:
         path = os.path.join(self.folder, "index.parquet")
         with rawfile.create(path, ".tmp") as fh:  # a temporary name of this writer's own (rawfile)
             pq.write_table(pa.Table.from_pylist(rows, schema=records.raw_schema()), fh)
-        rawfile.publish(fh.name, path)
+        rawfile.publish(fh.name, path, derived=True)  # an index the store derives from index.jsonl
         return len(rows)
 
 
