@@ -4,6 +4,9 @@ rewritten).
 
 Usage: revise_b.py --organism <o> --name r1 --why "<what changed in the truth>" [--sets b1,b4,b5,b6,b7,b8,b9] [--dry]
 
+A revision makes B's lines again with B's truth at `truth_b.T` (the target release) and compares them with the
+published ones: it refuses to run where the published sets judge at another release.
+
 For each set family S (`b1`, ...):
 - `S_<name>`: the lines of the `now` judge (every set of S whose name holds no `_dec`) whose regenerated line differs
   from the line the published sets give (`revised_by` names the revision); a published qid that the generator no
@@ -775,6 +778,10 @@ def main():
     ap.add_argument("--publish-from", default=None, help="publish a regeneration revision from the lines file of its dry "
                                                           "run (`--lines-to`) instead of regenerating")
     a = ap.parse_args()
+    published = L.set_release(FAMILY, a.organism, L.set_names(FAMILY, a.organism)[0])
+    if published != TB.T:
+        raise SystemExit(f"{a.organism}: B's published sets judge at {published}, B's truth reads at {TB.T} "
+                         "(`truth_b.T`, the target release): a revision compares lines made at one release")
     global LINES_TO
     LINES_TO = a.lines_to
     if a.correction:

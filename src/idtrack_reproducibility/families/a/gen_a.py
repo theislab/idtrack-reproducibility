@@ -1,7 +1,7 @@
 """Family A, history travel exhaustive (docs/methods.md, A): the query sets of one organism and one stratum,
 published once, never rewritten.
 
-Usage: gen_a.py <organism> --stratum A1|A2|A3|A4|A5|A6|A8 --set <name> [--snapshot S (A8)] [--target 115] [--limit-ids N] [--dry-run]
+Usage: gen_a.py <organism> --stratum A1|A2|A3|A4|A5|A6|A8 --set <name> [--snapshot S (A8)] [--target R] [--limit-ids N] [--dry-run]
 
 Strata (every line `strategy: both`, scored under `best` and `all`; qid `<kind>|<query>|<from or ->|<to>`):
 - A1 `a1`, `a1_v`: every gene id at every release R where the GTF has it, from R to the target T; the stable id and,
@@ -10,7 +10,7 @@ Strata (every line `strategy: both`, scored under `best` and `all`; qid `<kind>|
   exists there, with that version for a versioned id; else at the latest release where it exists in that form).
 - A3 `a3`: every (id, R) to R-2, R-1, R+1, R+2 (releases of the window) and to the first release of the window, the
   stable id; `a3_v` the id with its version at R to R-1 and R+1.
-- A4 `a4_fwd(_v)`, `a4_back(_v)`, `a4_ver`: every cross-id gene event of the release-115 `stable_id_event` in the
+- A4 `a4_fwd(_v)`, `a4_back(_v)`, `a4_ver`: every cross-id gene event of the target's `stable_id_event` in the
   window: the old id from the session's old release (the last GTF release before the session takes effect) to its
   new release, and the new id back; with the event's versions; every change of version of one id (`a4_ver`), the old
   version forward across its session.
@@ -48,6 +48,7 @@ from idtrack_reproducibility.families import lines as L
 from idtrack_reproducibility.families.astar import gen as AG  # A*'s generator: Gen.truth_at
 from idtrack_reproducibility.families.astar import truth as TA
 from idtrack_reproducibility.harness import harness_lib as H
+from idtrack_reproducibility.target import TARGET
 
 FAMILY = "a"
 ME = os.path.abspath(__file__)
@@ -210,7 +211,7 @@ class GenA(AG.Gen):
 
     def a8(self, ids):
         """A8: A1 against a graph of an older snapshot S (`--snapshot`): every (id, R <= S) to S. The truth is read from
-        the release-115 tables (Ensembl's history is cumulative; sessions after S are never crossed by a walk to S)."""
+        the target's tables (Ensembl's history is cumulative; sessions after S are never crossed by a walk to S)."""
         tr, S = self.tr, self.snapshot
         for g in ids:
             for R in sorted(r for r in tr.present[g] if r <= S):
@@ -381,7 +382,7 @@ def main():
     ap.add_argument("--stratum", required=True, choices=["A1", "A2", "A3", "A4", "A5", "A6", "A8"])
     ap.add_argument("--snapshot", type=int, default=None, help="A8: the snapshot release of the older graph")
     ap.add_argument("--set", required=True)
-    ap.add_argument("--target", type=int, default=115)
+    ap.add_argument("--target", type=int, default=TARGET)
     ap.add_argument("--limit-ids", type=int, default=None)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()

@@ -10,7 +10,7 @@ Usage (standard library only):
   fetch_b.py mgi      MGI MRK_List1.rpt (markers with withdrawn symbols and synonyms), MRK_List2.rpt (current),
                       MRK_ENSEMBL.rpt (MGI's own Ensembl gene ids)                         [www.informatics.jax.org]
   fetch_b.py ncbi     NCBI gene_info of the five taxa (symbol, synonyms, dbXrefs)          [ftp.ncbi.nlm.nih.gov]
-  fetch_b.py synonyms [--releases 115|all|<r,r,...>] [--organisms <o>,...]
+  fetch_b.py synonyms [--releases all|<r,r,...>] [--organisms <o>,...]   (default: the target release)
                       Ensembl's synonyms of every xref of a release (core MySQL dumps: external_synonym, xref,
                       object_xref, external_db, gene, transcript, translation; read, not kept): `core_synonyms/<R>.tsv.gz`
                       (synonym, gene, the xref's database and label). BioMart's synonym table holds only the synonyms
@@ -31,6 +31,7 @@ import time
 import urllib.request
 
 from idtrack_reproducibility import config as _CFG
+from idtrack_reproducibility.target import TARGET
 TRUTH = _CFG.get().truth
 HGNC = "https://storage.googleapis.com/public-download-files/hgnc"
 MGI = "https://www.informatics.jax.org/downloads/reports"
@@ -154,7 +155,7 @@ WINDOW = {"homo_sapiens": 48, "mus_musculus": 48, "sus_scrofa": 56, "macaca_mula
 ORGANISMS = ("macaca_fascicularis", "sus_scrofa", "macaca_mulatta", "mus_musculus", "homo_sapiens")  # smallest first
 
 
-def synonyms(releases=(115,), organisms=ORGANISMS):
+def synonyms(releases=(TARGET,), organisms=ORGANISMS):
     """`core_synonyms/<R>.tsv.gz` of the organisms (default every one): Ensembl's synonyms of every xref of the
     release, by gene. The core dumps are read by family C's reader (`fetch_c`: the release's core database, its
     dumps as `.txt.gz` or `.txt.gz.bz2`, the stable-id tables before release 65), each recorded in SOURCES.tsv."""
@@ -162,7 +163,7 @@ def synonyms(releases=(115,), organisms=ORGANISMS):
     import gzip
     from idtrack_reproducibility.families.c import fetch_c as FC
     for o in [x for x in ORGANISMS if x in organisms]:
-        for rel in (range(WINDOW[o], 116) if releases == "all" else releases):
+        for rel in (range(WINDOW[o], TARGET + 1) if releases == "all" else releases):
             rp = f"core_synonyms/{rel}.tsv.gz"
             dst = os.path.join(TRUTH, o, rp)
             if os.path.exists(dst):
@@ -219,7 +220,7 @@ def display(releases="all", organisms=ORGANISMS):
     import gzip
     from idtrack_reproducibility.families.c import fetch_c as FC
     for o in [x for x in ORGANISMS if x in organisms]:
-        for rel in (range(WINDOW[o], 116) if releases == "all" else releases):
+        for rel in (range(WINDOW[o], TARGET + 1) if releases == "all" else releases):
             rp_d, rp_s = f"core_display/{rel}.tsv.gz", f"core_synonyms/{rel}.tsv.gz"
             dst_d, dst_s = os.path.join(TRUTH, o, rp_d), os.path.join(TRUTH, o, rp_s)
             want_s = not os.path.exists(dst_s)
@@ -305,7 +306,7 @@ def display(releases="all", organisms=ORGANISMS):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    rels = [115]
+    rels = [TARGET]
     if "--releases" in args:
         x = args[args.index("--releases") + 1]
         rels = "all" if x == "all" else [int(y) for y in x.split(",")]

@@ -197,7 +197,7 @@ def classify(line, row, ans, judge, bm_rels):
         return "nonalnum_name_in_graph", f"{line['id']!r} -> {','.join(got[:3])} ({m})"
     if st.startswith("e4_symbol_") and not got and line.get("expect") and C.ENS_ID.match(line["expect"][0]) \
             and line["expect"][0].startswith("ENSMUSG") and line["id"].isupper():
-        disp = [r for r in (H.biomart_genes("mus_musculus", 115) or []) if r["name"] == line["id"]]
+        disp = [r for r in (H.biomart_genes("mus_musculus", line["to_release"]) or []) if r["name"] == line["id"]]
         if disp and all(r["source"] == "HGNC Symbol" for r in disp):
             return "mouse_hgnc_projection", f"{line['id']} is the HGNC display name of {line['expect'][0]}"
     if st.startswith("e8_identity") and judge == "decided" and line["id"].startswith("LRG_") and \

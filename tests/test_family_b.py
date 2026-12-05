@@ -95,7 +95,7 @@ def test_copies_on_patches_are_apart_only_where_the_release_marks_them():
 
 
 def test_a_name_another_gene_carries_now_is_a_moved_name_judged_by_the_old_genes_history():
-    # release 100: ABC is gene A's name, XYZ gene C's; at 115 gene B (no descendant of A) carries ABC, C2 (C's) XYZ
+    # release 100: ABC is gene A's name, XYZ gene C's; at T gene B (no descendant of A) carries ABC, C2 (C's) XYZ
     nb = Names({100: {"ABC": {"A"}, "XYZ": {"C"}, "SHR": {"D", "E"}},
                 T: {"ABC": {"B"}, "XYZ": {"C2"}, "SHR": {"D2", "E2"}, "OTHER": {"A2"}}},
                walks={("A", 100): ({"A2"}, {"A2"}), ("C", 100): ({"C2"}, {"C2"}), ("D", 100): ({"D2"}, {"D2"}),
@@ -103,10 +103,10 @@ def test_a_name_another_gene_carries_now_is_a_moved_name_judged_by_the_old_genes
     g = GB.GenB1(nb)
     at, to = g.string_lines("ABC", 100)
     assert (at["qid"], at["stratum"], at["expect"], at["rule"]) == ("b1|ABC|100|100", "b1_atR_unique", ["A.1"], "set")
-    assert (to["qid"], to["stratum"], to["expect"]) == ("b1|ABC|100|115", "b2_moved_from", ["A2.1"])
+    assert (to["qid"], to["stratum"], to["expect"]) == (f"b1|ABC|100|{T}", "b2_moved_from", ["A2.1"])
     assert g.moved == {"ABC"}
     _, to = g.string_lines("XYZ", 100)
-    assert to["stratum"] == "b1_to115_unique" and to["expect"] == ["C2.1"] and g.moved == {"ABC"}
+    assert to["stratum"] == f"b1_to{T}_unique" and to["expect"] == ["C2.1"] and g.moved == {"ABC"}
     at, to = g.string_lines("SHR", 100)  # a name of two genes (B3): every view must hold both
     assert at["stratum"] == "b1_atR_shared" and at["rule"] == "set_exact" and at["expect"] == ["D.1", "E.1"]
     assert to["rule"] == "set_exact" and to["expect"] == ["D2.1", "E2.1"]

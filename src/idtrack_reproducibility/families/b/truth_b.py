@@ -32,9 +32,10 @@ from idtrack_reproducibility.families import common as C  # noqa: F401  puts the
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.harness import make_queries as M
 from idtrack_reproducibility.families.astar.truth import TruthA
+from idtrack_reproducibility.target import TARGET
 
 csv.field_size_limit(1 << 30)
-T = 115
+T = TARGET  # the release B's lines are asked to and judged at: the target release
 # name databases of the core xref extract (by `db_name`): their labels are names of the gene
 NAME_DB = re.compile(r"^(HGNC|HGNC_.*|MGI|MGI_.*|VGNC|Uniprot_gn|EntrezGene|WikiGene|Vega_gene|Clone_based_.*)$")
 ENS_LIKE = re.compile(r"^ENS[A-Z]*[GTPE]\d{11}")

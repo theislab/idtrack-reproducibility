@@ -1,7 +1,7 @@
 """Family C, external identifiers (docs/methods.md, C): the query sets of one organism, one part, published once and
 never rewritten.
 
-Usage: gen_c.py <organism> --part c1|c2|c3|c4|c5|c6|c7 --set <name> [--target 115] [--limit N] [--dry-run]
+Usage: gen_c.py <organism> --part c1|c2|c3|c4|c5|c6|c7 --set <name> [--target R] [--limit N] [--dry-run]
 
 Every line has `strategy: both` (scored under `best` and `all`), `family: c`, a `stratum`, and `unit` = the external
 identifier without version (C6: the gene). qid `<kind>|<id>|<from or ->|<to>[|<final database>][|db=<from database>]`.
@@ -60,6 +60,7 @@ from idtrack_reproducibility.families import lines as L
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.families.a import gen_a as GA
 from idtrack_reproducibility.families.c import truth_c as TC
+from idtrack_reproducibility.target import TARGET
 
 FAMILY = "c"
 ME = os.path.abspath(__file__)
@@ -573,7 +574,7 @@ def main():
     ap.add_argument("organism")
     ap.add_argument("--part", required=True, choices=sorted(PARTS))
     ap.add_argument("--set", required=True)
-    ap.add_argument("--target", type=int, default=115)
+    ap.add_argument("--target", type=int, default=TARGET)
     ap.add_argument("--limit", type=int, default=None, help="stop after N lines (a test; never for a published set)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--show", type=int, default=0, help="with --dry-run: print the first N lines of every stratum")

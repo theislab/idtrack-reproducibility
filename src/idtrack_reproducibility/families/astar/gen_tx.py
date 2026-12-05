@@ -1,12 +1,12 @@
 """A*: transcripts and translations of the selected genes travelled to their gene (docs/methods.md, A*, bounded).
 
-Usage: gen_tx.py <organism> --set <name> [--target 115] [--dry-run]
+Usage: gen_tx.py <organism> --set <name> [--target R] [--dry-run]
 
 Transcript and translation ids cost 6 to 18 ms per query on d4c2dda (docs/methods.md, forty times a gene id), so the
 set is bounded (the whole (id, release) matrix of transcripts is family A7's, once IDTrack answers them fast):
 - `astar_tx`, `astar_tl` (and `_v` with the version of the release asked from): every transcript (translation) id
   whose gene is a selected gene at some release, from its first and from its last release (GTF `tx_<release>`), to
-  that release itself and to the target (115);
+  that release itself and to the target T;
 - `astar_tx_all`, `astar_tl_all`: for one transcript and one translation per selected gene (seeded: the smallest
   crc32 of `20261118:<id>` among those of the gene), from its first and its last release to every release of the
   window, the stable id only.
@@ -21,6 +21,7 @@ import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 from idtrack_reproducibility.families.astar import gen as GN
+from idtrack_reproducibility.target import TARGET
 
 H = GN.H
 ME = os.path.abspath(__file__)
@@ -91,7 +92,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("organism")
     ap.add_argument("--set", required=True)
-    ap.add_argument("--target", type=int, default=115)
+    ap.add_argument("--target", type=int, default=TARGET)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--selection", default=None, help="selection file name (default: the organism)")
     a = ap.parse_args()

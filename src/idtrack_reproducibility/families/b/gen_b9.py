@@ -33,7 +33,7 @@ Strata (the modest set samples each): `b9_<era>_<db>` for a name of one gene, `<
 cross-reference (lower case, `[a-z0-9_]`), and `b9_shared_<era>` for a name several genes carry at once (the
 databases of their cross-references in the line's `db`). The **era** of a release, per organism, from the display
 records alone: `late` from the first release B such that at every release from B on every database filing a display
-name also files display names at the last release of the window (115); `early` before B: the releases at which
+name also files display names at the last release of the window (`truth_b.T`); `early` before B: the releases at which
 Ensembl filed display names under databases it later renamed or dropped (`HGNC_curated_gene`, `Uniprot/SPTREMBL`,
 `Uniprot_genename`, `Clone_based_vega_gene`, ...). The boundary is in the manifest (`era_from`).
 

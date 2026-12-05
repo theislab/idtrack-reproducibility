@@ -13,15 +13,15 @@ Relations (no truth; each violation listed with the answers):
   `by_history`). The travel matrix's reading (accuracy README): a report, not a gate.
 - return: an id that the history carries unchanged from R1 to R2 (same id and version in both GTFs, the strict walk
   {id}) answers itself R1 -> R2, and its answer back R2 -> R1 is itself.
-- final database and back: a gene of 115 converted to a database X (`final_database`), and every id it gets read
-  back (`from_database=X`, view `all`) reaches the gene.
+- final database and back: a gene of the graph's last release converted to a database X (`final_database`), and
+  every id it gets read back (`from_database=X`, view `all`) reaches the gene.
 
 The path against Ensembl's tables (trees of the convert generation: the path is data there, `PathStep`):
 for history lines of the harness's published sets (kinds retired_*, reverse_*, unchanged_old_to_current,
 cross_assembly, travel_*; a seeded sample), `explain=True`, every candidate of `all`:
-- every `history` and `self_loop` step is an event of the release-115 core `stable_id_event` between its two ids
-  (in either order) of a session crossed between its `old_release` and `new_release` (by the session's labels or by
-  where its effect appears, `Truth.effective_release`); the versions of the event are reported apart;
+- every `history` and `self_loop` step is an event of the core `stable_id_event` of the graph's last release between
+  its two ids (in either order) of a session crossed between its `old_release` and `new_release` (by the session's
+  labels or by where its effect appears, `Truth.effective_release`); the versions of the event are reported apart;
 - every step of a link through a shared identifier (`bridge_near`/`bridge_far`; `shared_identifier` from IDTrack
   0.2.0's 4ed8ba9 on) is an identifier that the BioMart tables of its release attach to the gene
   (any table: names, synonyms, NCBI, RefSeq, UniProt...), where the store holds BioMart tables of that release, else
@@ -147,10 +147,10 @@ def returns(ask, T, org, n, rng, out):
     return stats
 
 
-def roundtrip(ask, org, n, rng, out, dbs):
+def roundtrip(ask, org, n, rng, out, dbs, release):
     stats = collections.Counter()
-    g115 = H.gtf_genes(org, 115, "primary") or {}
-    genes = sorted(f"{g}.{r['gene_version']}" for g, r in g115.items())
+    g_last = H.gtf_genes(org, release, "primary") or {}
+    genes = sorted(f"{g}.{r['gene_version']}" for g, r in g_last.items())
     with gzip.open(os.path.join(out, "e8", "roundtrip.jsonl.gz"), "wt") as fo:
         for gv in rng.sample(genes, min(n, len(genes))):
             for db in dbs:
@@ -170,11 +170,11 @@ def roundtrip(ask, org, n, rng, out, dbs):
 
 
 class Tables:
-    """Ensembl's events (release-115 core) and BioMart's identifiers per release, for the path check."""
+    """Ensembl's events (the core of the truth's release) and BioMart's identifiers per release, for the path check."""
 
     def __init__(self, org, T):
         self.T = T
-        _, ev, sessions = H.core_tables(org)
+        _, ev, sessions = H.core_tables(org, T.T)
         self.ev = collections.defaultdict(list)  # frozenset of the two base ids (or one) -> [(old, ov, new, nv, session)]
         for o, ov, n, nv, s, sc in ev:
             if o and n:
@@ -332,7 +332,7 @@ def run(a):
     from idtrack_reproducibility.harness import make_queries as MQ
     os.makedirs(os.path.join(a.out, "e8"), exist_ok=True)
     rng = random.Random(f"{SEED}:{a.organism}:e8")
-    T = MQ.Truth(a.organism, 115)
+    T = MQ.Truth(a.organism, C.release_of_graph(a.graph))  # the truth at the graph's last release
     ask = Ask(a)
     t0 = time.time()
     res = {}
@@ -345,7 +345,7 @@ def run(a):
                 "NCBI gene (formerly Entrezgene)", "EntrezGene"):
         if pat in fdb:
             want.append(pat)
-    res["roundtrip"] = roundtrip(ask, a.organism, max(1, a.n // 3), rng, a.out, want)
+    res["roundtrip"] = roundtrip(ask, a.organism, max(1, a.n // 3), rng, a.out, want, T.T)
     if gen == "convert":
         res["path"] = paths(ask.ad, T, a.organism, a.n, rng, a.out)
     with open(os.path.join(a.out, "e8_report.tsv"), "w") as fo:

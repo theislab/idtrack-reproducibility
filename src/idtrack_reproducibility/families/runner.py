@@ -2,7 +2,7 @@
 
 Usage:
   runner.py --family <f> --organism <o> --clone <clone> --graph <graph file> --out <run folder>/<organism>
-            [--sets a,b] [--strata x,y] [--kinds k] [--timeout 30] [--release 115] [--shard i/n] [--limit N]
+            [--sets a,b] [--strata x,y] [--kinds k] [--timeout 30] [--release R] [--shard i/n] [--limit N]
   runner.py ... --submit 16 [--score [--score-parts P]]   16 shard jobs (and, with --score, a scoring job after them;
                                         with --score-parts, P partition jobs and a merge job), then exit; then
   runner.py ... --submit 0 --score --score-parts P [--scores-to <folder>] [--judge published]

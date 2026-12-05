@@ -11,15 +11,16 @@ release R of the window (`truth_b.clean`: no Ensembl-id-like string, no number),
   or the core xrefs of R) or as a synonym (BioMart); where R's synonyms are not read (no BioMart table), the genes that
   carry it as a synonym at any BioMart release, and where R's name sources are not read at all, the genes that carry
   it as a name at any release (the reach, `name_src` says which); a name only patch copies carry is its own stratum;
-- to 115 (kind `b1_name_to_current`, R < 115): the strict walks (living ids) of the genes carrying it at R; `broad`:
-  their broad walks (with ids brought back, rule `resurrection`) and those of the genes carrying it at R in another name
+- to the target T (kind `b1_name_to_current`, R < T; `truth_b.T`): the strict walks (living ids) of the genes
+  carrying it at R; `broad`: their broad walks (with ids brought back, rule `resurrection`) and those of the genes carrying it at R in another name
   source (the corrected judge `names_broad`: names, not synonyms, rule `names_before_synonyms`); where the history ends, the genes that carry
-  it at 115 in any source, and the `locus` rule for a name of one gene (with the corrected judge's places across assemblies
-  and exceptions); one gene that split is judged `set` (the corrected judge `split_name_set`); copies apart at 115;
-- default (kind `b1_name_default`, no `from_release`, to 115): every display name of 115 (rule `start_release`: read at 115).
+  it at T in any source, and the `locus` rule for a name of one gene (with the corrected judge's places across assemblies
+  and exceptions); one gene that split is judged `set` (the corrected judge `split_name_set`); copies apart at T;
+- default (kind `b1_name_default`, no `from_release`, to T): every display name of T (rule `start_release`: read at T).
 
-Strata: `b1_atR_<c>`, `b1_at115_<c>`, `b1_to115_<c>`, `b1_default_<c>` with `<c>` = `unique` (one gene), `shared`
-(several: **B3**), `patchonly`; **B2 moved names**: a to-115 line whose string is carried at 115 by a gene that is no
+Strata: `b1_atR_<c>`, `b1_at<T>_<c>`, `b1_to<T>_<c>`, `b1_default_<c>` with `<c>` = `unique` (one gene), `shared`
+(several: **B3**), `patchonly` (the published sets of release 115: `b1_at115_<c>`, `b1_to115_<c>`); **B2 moved
+names**: a line to T whose string is carried at T by a gene that is no
 descendant (broad walk) of its genes at R is stratum `b2_moved_from` (the walk of the old gene is the truth), and the
 default line of a string that ever moved is `b2_moved_default` (the gene carrying it now). Unit: the string.
 
@@ -98,7 +99,7 @@ class GenB1:
         return not (syn and syn.get(v, set()) & genes)
 
     def string_lines(self, v, R, prefix="b1", strata=None, at=True, to=True):
-        """The lines of string v read at R (its genes from the GTF of R): to R (`at`) and to 115 (`to`, R < 115), as
+        """The lines of string v read at R (its genes from the GTF of R): to R (`at`) and to T (`to`, R < T), as
         B1 judges them; the release's tables must be the ones loaded (releases are walked in order). `strata`: a
         function (default stratum, moved) -> stratum, for the families of lines that reuse B1's judge (B4)."""
         nb, tr = self.nb, self.tr
@@ -126,7 +127,7 @@ class GenB1:
                 s = {tr.vid(g, R): nb.support(R, g, v) for g in E}
                 if None not in s.values() and len(set(s.values())) > 1:
                     sup = s
-            st = f"{prefix}_at115_{cls}" if R == T else f"{prefix}_atR_{cls}"
+            st = f"{prefix}_at{T}_{cls}" if R == T else f"{prefix}_atR_{cls}"
             st = strata(st, False) if strata else st
             out.append(self.line(f"{prefix}|{v}|{R}|{R}", f"{prefix}_name_at_release", st, v, R, R, E, B, apart,
                                  tr.cmp_for(R), name_src, sup))
@@ -145,7 +146,7 @@ class GenB1:
             rule = "set" if len(allg) == 1 else rule_of(len(Et))
             if moved:
                 self.moved.add(v)
-            st = f"{prefix}_to115_{cls}" if prefix != "b1" else ("b2_moved_from" if moved else f"b1_to115_{cls}")
+            st = f"{prefix}_to{T}_{cls}" if prefix != "b1" else ("b2_moved_from" if moved else f"b1_to{T}_{cls}")
             st = strata(st, moved) if strata else st
             sup = None
             if rule == "set_exact" and nb.support(R, next(iter(allg)), v) is not None:
@@ -183,7 +184,7 @@ class GenB1:
                 yield from self.string_lines(v, R)
             nb._walk.clear()
             log(nb.org, "B1 release", R, "lines", sum(self.counts.values()) - n0, f"{time.time() - t0:.0f}s")
-        # default lines: every display name of 115, read at 115 (rule `start_release`)
+        # default lines: every display name of T, read at T (rule `start_release`)
         cmpT = tr.cmp_for(T)
         origin_T = nb.sources(T)[1]
         for v in sorted(disp_T):
@@ -217,7 +218,7 @@ class GenB1:
 
 def b1(nb, dry, limit_releases=None):
     g = GenB1(nb, limit_releases)
-    man = L.publish(FAMILY, nb.org, "b1_v1", g.lines(), "B1 every display name at every release (to R, to 115, default); "
+    man = L.publish(FAMILY, nb.org, "b1_v1", g.lines(), f"B1 every display name at every release (to R, to {T}, default); "
                     "B2 moved names and B3 names of several genes as strata", __file__, judge="b_v1",
                     sources=["gtf/genes_<R>.tsv.gz", "biomart/<R>/", "core_xref/<R>.tsv.gz", "vgnc/", "vega/", "core/ (history)"],
                     manifest_extra=g.extra,

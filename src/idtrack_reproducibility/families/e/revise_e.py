@@ -3,9 +3,9 @@
 Usage: revise_e.py --organism <o> --revision <name> [--dry]
 
 - `e5_r1`: the line `e|e5_database_spelling|from_database|name_db` assumed that the name chosen for E5 is a symbol of
-  the organism's symbol database (`gen_e.NAME_DB`); the truth says whether it is (BioMart 115: `hgnc`, `mgi`; VGNC's
-  own sets through BioMart's VGNC ids). Where it is not (cynomolgus: USP24 is a UniProt gene name, no VGNC symbol), the
-  relation has no premise: the line is `open` with the reason.
+  the organism's symbol database (`gen_e.NAME_DB`); the truth says whether it is (BioMart of E's release R: `hgnc`,
+  `mgi`; VGNC's own sets through BioMart's VGNC ids). Where it is not (cynomolgus: USP24 is a UniProt gene name, no
+  VGNC symbol), the relation has no premise: the line is `open` with the reason.
 - `e5_r2`: the same line as a plain line (rule `set`, open): F0's scorer applies `open` to every rule but `relation`.
 - `e1_dec2` (judge `decided`): rule `missing_values` as built: the strings pandas reads as missing by default (its own
   list) are refused too, so E1's lines of such a spelling outside the earlier members (`<NA>`, `#N/A`, `#NA`: strata
@@ -21,10 +21,10 @@ Usage: revise_e.py --organism <o> --revision <name> [--dry]
   (`names_read_at`), and the scorer calls an answer that read the form itself as a synonym (`synonym:exact`) at another release undetermined.
   Published as `<set>_r1` (judge `now`) and `<set>_dec2` (the decided judge's line, revised alike).
 - `e2_case_r1` (judge `now`): the documented rule of mouse's letter case (an exact name or synonym before a match
-  without letter case; `e2_case`) names every gene that carries the form exactly at the release read (115: lines
+  without letter case; `e2_case`) names every gene that carries the form exactly at the release read (R: lines
   without a release): the generator read BioMart's synonyms (those of a gene's display cross-reference only) and left
   the MGI symbol's own gene out of the exact carriers. The revision reads Ensembl's synonyms of every cross-reference
-  of a name database at 115 (`core_synonyms/115.tsv.gz`, fetch_b.py synonyms) beside them: a line whose form some
+  of a name database at R (`core_synonyms/<R>.tsv.gz`, fetch_b.py synonyms) beside them: a line whose form some
   gene carries exactly expects every such gene (the symbol's own gene too); `open` is left only where no gene
   carries it exactly. Published as `e2_case_r1`.
 - `stray_decided` (judge `decided`; published as `e1_dec3`, `e2_dec3`): rule `stray_punctuation` (decided, built in
@@ -62,6 +62,8 @@ from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.families import lines as L
 from idtrack_reproducibility.families.e import gen_e as G
 
+release_of = G.release_of  # R: the release E's published lines are judged at (the harness's sets')
+
 
 REL_AS_SET = False
 
@@ -74,14 +76,15 @@ def e5_r1(org):
         return []
     db = G.NAME_DB[org]
     if db == "VGNC Symbol":
-        t = H.vgnc_symbols(org, 115)
+        t = H.vgnc_symbols(org, release_of(org))
         holds = bool(t and t[1].get(q["id"]))
     else:
-        t = H.biomart_pairs(org, 115, "hgnc" if db == "HGNC Symbol" else "mgi", 1)
+        t = H.biomart_pairs(org, release_of(org), "hgnc" if db == "HGNC Symbol" else "mgi", 1)
         holds = bool(t and t[1].get(q["id"]))
     if holds:
         return []
-    r = dict(q, open=f"{q['id']} is not a {db} of this organism at 115 (the line's premise)", revised_by=["e5_r1"])
+    r = dict(q, open=f"{q['id']} is not a {db} of this organism at {release_of(org)} (the line's premise)",
+             revised_by=["e5_r1"])
     if REL_AS_SET:
         # e5_r2: F0's scorer reads `open` before every rule but `relation`: the line becomes a plain line, open
         r.update(rule="set", expect=[], revised_by=["e5_r1", "e5_r2"])
@@ -234,7 +237,7 @@ def stray_decided(org):
 
 
 def e2_case_r1(org):
-    """The `now` judge's `e2_case` lines that Ensembl's synonyms of every cross-reference at 115 change (module
+    """The `now` judge's `e2_case` lines that Ensembl's synonyms of every cross-reference at R change (module
     docstring), and the truth files read."""
     from idtrack_reproducibility.families.b import truth_b as TB
     from idtrack_reproducibility.families.e import truth_e as T
@@ -242,13 +245,14 @@ def e2_case_r1(org):
     if not lines:
         return [], []
     dec = {q["qid"]: q for q in L.load("e", org, ["e2_case", "e2_case_dec"])[0]}
-    names = T.Names(org)
-    core = TB.core_synonyms(org, 115) or {}
-    cur = T.Current(org)
+    R = release_of(org)
+    names = T.Names(org, R)
+    core = TB.core_synonyms(org, R) or {}
+    cur = T.Current(org, R)
     out = []
     for q in lines:
         f = str(q["id"])
-        exact = set(names.exact115.get(f, set())) | {cur.versioned.get(g, g) for g in core.get(f, set())}
+        exact = set(names.exact_target.get(f, set())) | {cur.versioned.get(g, g) for g in core.get(f, set())}
         if not exact:
             continue
         own = (dec.get(q["qid"]) or {}).get("expect") or []
@@ -257,11 +261,11 @@ def e2_case_r1(org):
             continue
         r = dict(q, expect=want, open=None, revised_by=list(q.get("revised_by") or []) + ["e2_case_r1"],
                  note=((q.get("note") or "") + "; " if q.get("note") else "") +
-                 f"genes carrying the form exactly at 115 (BioMart and Ensembl's synonyms of every xref)"
+                 f"genes carrying the form exactly at {R} (BioMart and Ensembl's synonyms of every xref)"
                  + ("; the MGI symbol's own gene among them" if set(own) & exact else ""))
         r.pop("set", None)
         out.append(r)
-    return out, [os.path.join(H.truth_dir(org), "core_synonyms", "115.tsv.gz")]
+    return out, [os.path.join(H.truth_dir(org), "core_synonyms", f"{R}.tsv.gz")]
 
 
 MAKE_UNIQUE = ("e2_makeunique_", "e2_all_makeunique", "hunt_IN-3")
@@ -292,7 +296,7 @@ def e2_names_every_release(org, log=print):
                       {int(f.split(".")[0]) for f in os.listdir(os.path.join(H.truth_dir(org), "core_synonyms"))
                        if f.endswith(".tsv.gz")} if os.path.isdir(os.path.join(H.truth_dir(org), "core_synonyms")) else set())
     log(org, "releases whose synonyms the truth reads", syn_rels)
-    G = GA.GenA(org, 115) if hits else None
+    G = GA.GenA(org, release_of(org)) if hits else None
     out = collections.defaultdict(list)
     for qid, q in sorted(now.items()):
         h = hits.get(str(q["id"])) or {}
@@ -361,7 +365,8 @@ def main():
             return
         import collections as _c
         print(a.organism, a.revision, len(rev), dict(_c.Counter(r["stratum"] for r in rev)))
-        m = L.publish("e", a.organism, a.revision, rev, "E2 mouse case: every gene carrying the form exactly at 115 "
+        m = L.publish("e", a.organism, a.revision, rev, "E2 mouse case: every gene carrying the form exactly at "
+                      f"{release_of(a.organism)} "
                       "(Ensembl's synonyms of every cross-reference beside BioMart's)", __file__, revises=["e2_case"],
                       judge="now", sources=files, dry=a.dry)
         print(a.organism, a.revision, m["n"])

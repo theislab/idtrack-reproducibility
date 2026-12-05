@@ -3,7 +3,8 @@
 Usage: gen_f.py --organism <o> [--set f1_v1] [--dry]
 
 Per organism, five source releases R spread over the window (`choose_releases`: at least one per assembly era, the
-rest by the highest average of releases per slot; the target release 115 itself is no source), and per release four
+rest by the highest average of releases per slot; the release the source sets judge at, T, is no source), and per
+release four
 datasets, one per form of feature names: `ids` (Ensembl gene ids without version), `versioned` (the id with the
 version it had at R), `symbols` (display names of R) and `mix` (all three, with duplicates): up to 20 datasets of
 `N_FEATURES` features and `N_CELLS` cells per organism, named `r<RRR>_<form>`. A release whose GTF writes no versions
@@ -13,12 +14,12 @@ the GTF lacks, are no form of the release).
 
 Every feature is drawn (seeded) from a published line with its truth, never from IDTrack:
 
-- ids and versioned ids: family A's A1 lines from R to 115 (`a1_*` sets, the latest line of each qid), classed by the
+- ids and versioned ids: family A's A1 lines from R to T (`a1_*` sets, the latest line of each qid), classed by the
   id's history (`<families>/a/patterns/<organism>.tsv.gz`: unchanged, born_late, renamed, merged, split, retired
   (`retired_none`)) and `resurrected` (an A1 line whose broad walk holds ids reached only through a return, rule
   `resurrection`);
-- names: family B's B1 lines read at R to 115 (`b1_*` sets): `name_unique` (`b1_to115_unique`), `name_shared` (one
-  name of several genes, `b1_to115_shared`), `name_moved` (`b2_moved_from`); a name holding `;` is left out (the
+- names: family B's B1 lines read at R to T (`b1_*` sets): `name_unique` (`b1_to<T>_unique`), `name_shared` (one
+  name of several genes, `b1_to<T>_shared`), `name_moved` (`b2_moved_from`); a name holding `;` is left out (the
   harmonizer joins a merged feature's inputs with `;` in `Query ID`, so such a name could not be told apart there);
 - made-unique copies (`made_unique`, rule `made_unique_copies`): `X.1` or `X-1` beside a unique name X of the same
   dataset, where no string of the truth store folds to the form (every GTF's gene ids and names, every BioMart table
@@ -35,7 +36,7 @@ The shares per class and form are `QUOTAS` (a class with fewer lines at R takes 
 unchanged ids or unique names); the counts drawn are in the manifest (`counts`, `drawn`).
 
 A line of the set (`f1|<dataset>|<feature>`) is its source line's truth (expect, broad, rule, cmp, locus, apart, ...)
-with the feature as `id`, `from_release` R, `to_release` 115, `strategy` `best` (the harmonizer reads the best view),
+with the feature as `id`, `from_release` R, `to_release` T, `strategy` `best` (the harmonizer reads the best view),
 `family` f, `stratum` `f1_<class>`, `kind` `f1_<form>`, `unit` the source line's unit (lineage or name; a copy: X; an
 absent string: itself) and the extra fields `dataset`, `form`, `source` (`<family>:<set>:<qid>`), `history_class`,
 `group`, `copy_of`, `core`.
@@ -65,7 +66,6 @@ N_RELEASES = 5
 N_FEATURES = 2000
 N_CELLS = 200
 N_CORE = 200
-TARGET = 115
 SEED = 20261124
 SIGMA_MEAN = 1.5
 SIGMA_CELL = 0.3
@@ -97,11 +97,11 @@ def seed_of(*parts):
     return int(hashlib.sha256(":".join(str(p) for p in (SEED,) + parts).encode()).hexdigest()[:15], 16)
 
 
-def choose_releases(releases, era_of, k=N_RELEASES):
-    """`k` source releases spread over the window (releases before the target), at least one per assembly era: each era
-    starts with one slot, every further slot goes to the era with the most releases per slot (D'Hondt), and an era's
-    slots are its releases at evenly spaced positions."""
-    rels = sorted(r for r in releases if r < TARGET)
+def choose_releases(releases, era_of, target, k=N_RELEASES):
+    """`k` source releases spread over the window (releases before the target T), at least one per assembly era: each
+    era starts with one slot, every further slot goes to the era with the most releases per slot (D'Hondt), and an
+    era's slots are its releases at evenly spaced positions."""
+    rels = sorted(r for r in releases if r < target)
     eras = collections.OrderedDict()
     for r in rels:
         eras.setdefault(era_of(r), []).append(r)
@@ -132,7 +132,7 @@ def f_line(src, family, dataset, form, release, feature, cls, unit, **extra):
     """An F line from its source line: the source's truth, the feature as asked, the harmonizer's view."""
     q = {k: v for k, v in src.items() if k not in TRUTH_KEYS_DROPPED}
     q.update(qid=f"f1|{dataset}|{feature}", family="f", stratum=f"f1_{cls}", kind=f"f1_{form}", unit=unit, id=feature,
-             from_release=release, to_release=TARGET, strategy="best", dataset=dataset, form=form,
+             from_release=release, to_release=src["to_release"], strategy="best", dataset=dataset, form=form,
              source=f"{family}:{src.get('set')}:{src['qid']}")
     q.update({k: v for k, v in extra.items() if v is not None})
     return q
@@ -408,16 +408,19 @@ def main():
     places = score.Places(org)
     qd_a = L.query_dir("a", org)
     rels_all = sorted({r["from_release"] for r in read_parquet_rows(os.path.join(qd_a, "a1_v1.parquet"), ["from_release"], None)})
-    releases = choose_releases(rels_all, places.assembly)
+    target = L.set_release("a", org, "a1_v1")  # T: the release the source sets judge at (B's b1_v1 alike)
+    if L.set_release("b", org, "b1_v1") != target:
+        raise SystemExit(f"{org}: a1_v1 and b1_v1 judge at other releases; F draws from both at one")
+    releases = choose_releases(rels_all, places.assembly, target)
     log(org, "releases", releases, {r: places.assembly(r) for r in releases})
     pat = patterns(org)
     # A1 lines of the chosen releases (published set: which qids exist; the latest line read below)
     a1 = read_parquet_rows(os.path.join(qd_a, "a1_v1.parquet"), ["qid", "id", "from_release", "to_release"],
-                           [("from_release", "in", releases), ("to_release", "=", TARGET)])
+                           [("from_release", "in", releases), ("to_release", "=", target)])
     qb = L.query_dir("b", org)
     b1 = read_parquet_rows(os.path.join(qb, "b1_v1.parquet"), ["qid", "id", "from_release", "stratum"],
-                           [("from_release", "in", releases), ("to_release", "=", TARGET),
-                            ("stratum", "in", ["b1_to115_unique", "b1_to115_shared", "b2_moved_from"])])
+                           [("from_release", "in", releases), ("to_release", "=", target),
+                            ("stratum", "in", [f"b1_to{target}_unique", f"b1_to{target}_shared", "b2_moved_from"])])
     log(org, "A1 lines", len(a1), "B lines", len(b1))
     la = L.load_qids("a", org, {r["qid"] for r in a1}, sets=a1_sets(org))
     lb = L.load_qids("b", org, {r["qid"] for r in b1}, sets=b1_sets(org))
@@ -440,7 +443,8 @@ def main():
         ids_of[R].setdefault(base, {})[src] = item
         if single(q):
             by_gene[R][src][single(q)].append(item)
-    cls_b = {"b1_to115_unique": "name_unique", "b1_to115_shared": "name_shared", "b2_moved_from": "name_moved"}
+    cls_b = {f"b1_to{target}_unique": "name_unique", f"b1_to{target}_shared": "name_shared",
+             "b2_moved_from": "name_moved"}
     for q in lb.values():
         if q.get("excluded") or q.get("open"):
             continue

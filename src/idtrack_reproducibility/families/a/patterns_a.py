@@ -1,7 +1,7 @@
 """Family A: the pattern of every gene id of the window, from Ensembl's tables only (the strata of the hunts' findings
 measured over family A's whole sets, docs/methods.md principle 8).
 
-Usage: patterns_a.py <organism> [--target 115]   -> <families>/a/patterns/<organism>.tsv.gz (id, unit, history_class, flags)
+Usage: patterns_a.py <organism> [--target R]   -> <families>/a/patterns/<organism>.tsv.gz (id, unit, history_class, flags)
 
 Flags (an id may have several; none = `plain`):
 - `cross_events`: the id has an event with another id (a lineage); `lineage5`: its lineage has 5 ids or more;
@@ -26,6 +26,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 from idtrack_reproducibility.families.a import gen_a as GA
+from idtrack_reproducibility.target import TARGET
 
 H, C = GA.H, GA.C
 MT = {"MT", "chrM", "M", "MtDNA", "mitochondrion_genome"}
@@ -38,7 +39,7 @@ def is_chrom(name):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("organism")
-    ap.add_argument("--target", type=int, default=115)
+    ap.add_argument("--target", type=int, default=TARGET)
     a = ap.parse_args()
     org = a.organism
     G = GA.GenA(org, a.target)
