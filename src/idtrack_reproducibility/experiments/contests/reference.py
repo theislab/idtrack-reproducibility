@@ -15,7 +15,8 @@ Writes under `<experiments>/contests/<label>/reference/`:
   the contests of record against content and the living, unchanged ids a lower statement would mark contested;
 - `<organism>_forks.tsv`: the sizes of the forks of Ensembl's events at the level of the gene and of the transcript and
   the translation, by relation of the assemblies of their step;
-- `<organism>_census.json`: the graph layer's own census of where each statement can speak, for comparison.
+- `<organism>_census.json`: the graph layer's own census of where each statement can speak, for comparison, with the
+  IDTrack imported (`idtrack`: the label, version and commit, `idtrack_import.py`).
 
 The pairs of releases are read from the names of the stored truths' folders and from the expression experiment's
 sources, never from their verdicts.
@@ -26,13 +27,13 @@ import gzip
 import json
 import os
 import resource
-import sys
 import time
 from collections import Counter
 
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments.contests import statements as S
 from idtrack_reproducibility.experiments.contests import pairs as TR
+from idtrack_reproducibility.idtrack_import import import_idtrack
 
 COLUMNS = ["set", "gene_id", "read", "target", "relation", "versions", "own_listed", "record", "record_forked", "top",
            "content", "votes", "transcripts", "how", "candidates", "place", "place_compared", "keys", "keys_by", "nearest",
@@ -148,7 +149,7 @@ def forks(graph, st):
     return out
 
 
-def run(organism, graph_file, label, molecules, expression, force=False):
+def run(organism, graph_file, label, molecules, expression, force=False, imported=None):
     from idtrack.graph import census as census_module
     from idtrack.graph.graph import TheGraph
 
@@ -216,7 +217,8 @@ def run(organism, graph_file, label, molecules, expression, force=False):
             f.write(f"{organism}\t{level}\t{rel}\t{size}\t{k}\n")
     found = census_module.census(graph)
     with open(os.path.join(out, f"{organism}_census.json"), "w") as f:
-        json.dump(dict(organism=organism, census=found, units=dict(n), seconds=round(time.time() - t0),
+        json.dump(dict(organism=organism, idtrack=imported, census=found, units=dict(n),
+                       seconds=round(time.time() - t0),
                        peak_gb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6, 2)), f, indent=1)
     os.replace(tmp, main)
     print(f"done in {time.time() - t0:.0f} s", flush=True)
@@ -229,12 +231,12 @@ def main(argv=None):
     ap.add_argument("--label", required=True)
     ap.add_argument("--molecules", required=True, help="the recount experiment's truth folder")
     ap.add_argument("--expression", required=True, help="the expression experiment's truth table")
-    ap.add_argument("--idtrack-path", default="", help="a checkout of IDTrack to read first (empty: the installed one)")
+    ap.add_argument("--idtrack-path", default="", help="a checkout of IDTrack to read first (empty: the installed "
+                    "one); it must be at the installed IDTrack's commit")
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args(argv)
-    if a.idtrack_path:
-        sys.path.insert(0, a.idtrack_path)
-    run(a.organism, a.graph, a.label, a.molecules, a.expression, a.force)
+    _, imported = import_idtrack(a.idtrack_path, a.label)
+    run(a.organism, a.graph, a.label, a.molecules, a.expression, a.force, imported)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -139,3 +140,73 @@ def test_an_editable_installation_is_its_folders_commit(tmp_path, installed):
     with pytest.raises(SystemExit, match="is at commit"):
         II.import_idtrack(str(other), "9.9.9")
 
+
+def _steps(root, tmp_path):
+    """Every step that imports IDTrack from a checkout, called as its job calls it, with `root` as the checkout."""
+    from idtrack_reproducibility.experiments.contests import keys_continuity, reference, scheme_readings
+    from idtrack_reproducibility.experiments.expression_twice import idtrack_answers
+    from idtrack_reproducibility.experiments.reliability import engine_answers
+    from idtrack_reproducibility.experiments.tools import idtrack_routes
+    from idtrack_reproducibility.families import runner
+    common = ["--organism", "homo_sapiens", "--graph", "g.npz", "--label", "9.9.9", "--idtrack-path", str(root)]
+    truths = ["--molecules", "m", "--expression", "e"]
+    return {
+        "contests:reference": lambda: reference.main(common + truths),
+        "contests:scheme_readings": lambda: scheme_readings.main(common + ["--units", "u"]),
+        "contests:key_continuity": lambda: keys_continuity.main(common),
+        "reliability:answers": lambda: engine_answers.main(common + truths + ["--reference-label", "9.9.9"]),
+        "expression_twice:routes_idtrack": lambda: idtrack_answers.main("g.npz", str(tmp_path), 88, 105, "9.9.9",
+                                                                        str(root)),
+        "tools:idtrack_routes": lambda: idtrack_routes.main(["--organism", "homo_sapiens", "--clone", str(root),
+                                                             "--graph", "g.npz", "--label", "9.9.9"]),
+        "sequence:harness": lambda: runner.run(SimpleNamespace(clone=str(root), label="9.9.9")),
+    }
+
+
+@pytest.mark.parametrize("step", ["contests:reference", "contests:scheme_readings", "contests:key_continuity",
+                                  "reliability:answers", "expression_twice:routes_idtrack", "tools:idtrack_routes",
+                                  "sequence:harness"])
+def test_every_step_that_imports_a_checkout_stops_at_another_commit(tmp_path, installed, step):
+    root, commit = checkout(tmp_path)
+    installed(from_git("0" * 40))
+    with pytest.raises(SystemExit, match=f"is at commit {commit}"):
+        _steps(root, tmp_path)[step]()
+
+
+def test_the_expression_helper_writes_under_the_label_with_what_it_imported(tmp_path, installed):
+    from idtrack_reproducibility.experiments.expression_twice import idtrack_answers
+    root, commit = checkout(tmp_path)
+    installed(from_git(commit))
+    (tmp_path / "queries.tsv").write_text("old_row\tquery\n0\tENSG01\n")
+    idtrack_answers.main("g.npz", str(tmp_path), 88, 105, "9.9.9", str(root))
+    meta = json.loads((tmp_path / "idtrack-9.9.9" / "meta.json").read_text())
+    assert meta["label"] == "9.9.9" and meta["idtrack"]["commit"] == commit
+    assert (tmp_path / "idtrack-9.9.9" / "idtrack.tsv").read_text().splitlines()[1].split("\t")[-2] == "ENSG01"
+
+
+def test_the_tools_routes_are_named_by_the_label_with_what_they_imported(tmp_path, installed, monkeypatch):
+    from idtrack_reproducibility.experiments.tools import common as E
+    from idtrack_reproducibility.experiments.tools import idtrack_routes
+    from idtrack_reproducibility.experiments.tools import lines as LN
+    from idtrack_reproducibility.families import adapter
+    root, commit = checkout(tmp_path)
+    installed(from_git(commit))
+
+    class Adapter:
+        def __init__(self, clone, graph, organism, release, work):
+            self.api, self.interface = SimpleNamespace(convert=lambda *a, **k: None), "0.2"
+            self.info = {"graph": graph}
+
+        def ask(self, q):
+            return [dict(qid=q["qid"], view="best", outcome="answer", got=["ENSG01"])]
+
+    monkeypatch.setattr(adapter, "Adapter", Adapter)
+    monkeypatch.setattr(LN, "id_lines", lambda organism: [{"qid": "q1"}])
+    monkeypatch.setattr(E, "run_dir", lambda route, organism: str(tmp_path / "runs" / route / organism))
+    idtrack_routes.main(["--organism", "homo_sapiens", "--clone", str(root), "--graph", "g.npz", "--label", "9.9.9"])
+    for route in ("inferred", "recorded"):
+        answers = tmp_path / "runs" / f"idtrack_9.9.9_{route}" / "homo_sapiens" / "answers"
+        assert (answers / "shard_0_of_1.0.parquet").exists()
+        load = json.loads((answers / "load_0_of_1.json").read_text())
+        assert load["idtrack"] == dict(label="9.9.9", version="9.9.9", commit=commit,
+                                       imported_from=os.path.realpath(root / "idtrack"))

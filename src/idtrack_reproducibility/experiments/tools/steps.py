@@ -23,7 +23,8 @@ STEPS = [
          measured="the store's index: 4 files, 708 MB, asked from 15:27:31 to 15:28:37 UTC (the pilot); memory not "
                   "measured apart (the files are streamed)"),
     Step("idtrack_routes", ".idtrack_routes", "IDTrack's answers to the id lines, recorded links only and inferred",
-         args=("--organism", "{organism}", "--clone", "{idtrack_source}", "--graph", "{graph}"), organisms=ORGANISMS,
+         args=("--organism", "{organism}", "--clone", "{idtrack_source}", "--graph", "{graph}", "--label", "{label}"),
+         organisms=ORGANISMS,
          writes=("runs/idtrack_{label}_inferred/{organism}/answers/shard_0_of_1.0.parquet",
                  "runs/idtrack_{label}_recorded/{organism}/answers/shard_0_of_1.0.parquet"),
          package=True, env="idtrack", memory_gb=4, hours=0.5, reads=_G,

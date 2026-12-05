@@ -20,17 +20,18 @@ node names no record apart from its label and gives no row), so the second is re
 database's accessions that a row pairs with a label of another node (`another_label_share`); where it is near 0, the
 accessions repeat their labels (or carry none).
 
-Writes `<label>/keys/<organism>.tsv`.
+Writes `<label>/keys/<organism>.tsv`. The checkout of `--idtrack-path` must be at the commit of the installed IDTrack,
+whose version is the label (`idtrack_import.py`); what was imported is printed into the step's log.
 """
 import argparse
 import csv
 import os
-import sys
 import time
 from collections import Counter, defaultdict
 
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments.contests import statements as S
+from idtrack_reproducibility.idtrack_import import import_idtrack
 
 COLUMNS = ("organism", "database", "holders", "accessions", "accessions_passing", "never_pass_share", "passes",
            "passes_joined_by_history", "passes_joined_by_place", "passes_joined", "joined_share",
@@ -190,10 +191,10 @@ def main(argv=None):
     ap.add_argument("--organism", required=True)
     ap.add_argument("--graph", required=True)
     ap.add_argument("--label", required=True)
-    ap.add_argument("--idtrack-path", default="", help="a tree of IDTrack put first on the import path")
+    ap.add_argument("--idtrack-path", default="", help="a checkout of IDTrack put first on the import path (empty: "
+                    "the installed one); it must be at the installed IDTrack's commit")
     a = ap.parse_args(argv)
-    if a.idtrack_path:
-        sys.path.insert(0, a.idtrack_path)
+    import_idtrack(a.idtrack_path, a.label)  # the IDTrack imported is printed into the step's log
     run(a.organism, a.graph, a.label)
 
 

@@ -1,14 +1,16 @@
 """IDTrack's answers to the experiment's id lines, with recorded links only and with inferred links (a job).
 
 Usage: python -m idtrack_reproducibility.experiments.tools.idtrack_routes --organism <o> --clone <idtrack checkout>
-                                                                          --graph <graph file>
+                                                                          --graph <graph file> --label <label>
 
 The lines are G's id lines of the organism asked of the web services (`lines.id_lines`). Each is asked once through
 the benchmark's adapter (`families/adapter.py`, the call the families make) with inferred links on (`inference=True`,
 the package's default: recorded links, then inferred links where Ensembl's history leads to no gene) and once with
-`inference=False` (recorded links only; `allow_bridges` before IDTrack 0.2.0, `words.arguments`). The answers go to `<experiments>/tools/runs/idtrack_<version>_inferred/`
-and `..._recorded/<organism>/answers/` in the runner's schema, with the adapter's load record; the version is the
-checkout's package version. Asking again writes the answers again.
+`inference=False` (recorded links only; `allow_bridges` before IDTrack 0.2.0, `words.arguments`). The answers go to
+`<experiments>/tools/runs/idtrack_<label>_inferred/` and `..._recorded/<organism>/answers/` in the runner's schema,
+with the adapter's load record and the IDTrack imported (`idtrack`: label, version and commit); the label is the run's
+version label of IDTrack, and the checkout must be at the commit of the installed IDTrack it names
+(`idtrack_import.py`). Asking again writes the answers again.
 """
 import argparse
 import functools
@@ -20,12 +22,7 @@ from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.tools import common as E
 from idtrack_reproducibility.experiments.tools import lines as LN
 from idtrack_reproducibility.families import common as C
-
-
-def package_version(clone):
-    import re
-    text = open(os.path.join(clone, "pyproject.toml")).read()
-    return re.search(r'^version\s*=\s*"([^"]+)"', text, re.M).group(1)
+from idtrack_reproducibility.idtrack_import import import_idtrack
 
 
 def ask_all(adapter, lines, inference):
@@ -64,19 +61,20 @@ def main(argv=None):
     ap.add_argument("--organism", required=True)
     ap.add_argument("--clone", required=True)
     ap.add_argument("--graph", required=True)
+    ap.add_argument("--label", required=True, help="the run's version label of IDTrack, which names the runs")
     a = ap.parse_args(argv)
     from idtrack_reproducibility.families.adapter import Adapter
-    version = package_version(a.clone)
+    _, imported = import_idtrack(a.clone, a.label)
     lines = LN.id_lines(a.organism)
-    work = E.run_dir(f"idtrack_{version}_graph", a.organism)
+    work = E.run_dir(f"idtrack_{a.label}_graph", a.organism)
     os.makedirs(work, exist_ok=True)
     ad = Adapter(a.clone, a.graph, a.organism, E.TARGET, work)
     for route, bridges in (("inferred", True), ("recorded", False)):
         t0 = time.time()
         rows = ask_all(ad, lines, bridges)
-        info = dict(ad.info, inference=bridges, version=version, commit=C.git_commit(a.clone)[0], lines=len(lines),
-                    seconds=round(time.time() - t0, 1), slurm_job=os.environ.get("SLURM_JOB_ID"), shard="0/1")
-        write(E.run_dir(f"idtrack_{version}_{route}", a.organism), rows, info)
+        info = dict(ad.info, inference=bridges, idtrack=imported, lines=len(lines), seconds=round(time.time() - t0, 1),
+                    slurm_job=os.environ.get("SLURM_JOB_ID"), shard="0/1")
+        write(E.run_dir(f"idtrack_{a.label}_{route}", a.organism), rows, info)
         print(route, a.organism, len(lines), "lines", info["seconds"], "s", flush=True)
 
 

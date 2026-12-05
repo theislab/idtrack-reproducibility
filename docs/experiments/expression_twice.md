@@ -30,7 +30,7 @@ Every file lies in the data root's area `<experiments>/expression_twice/raw/` as
 | `routes --idtrack` | `prepared/`, a graph | `routes/idtrack-<label>/<route>.tsv` | yes |
 | `score [--idtrack <version>]` | all of the above | `score/` | its IDTrack part |
 
-Each step is `python -m idtrack_reproducibility.experiments.expression_twice.<step>`; IDTrack's answers are made by `idtrack_answers.py` in IDTrack's own environment (it imports nothing of this package). When IDTrack changes, only `routes --idtrack` and `score --idtrack` are made again. The updater runs in R with HGNChelper (`hgnchelper.R`, the environment of family G's R tools, `environments/g_r.yml`).
+Each step is `python -m idtrack_reproducibility.experiments.expression_twice.<step>`; IDTrack's answers are made by `idtrack_answers.py` in IDTrack's own environment (of this package it imports only `idtrack_import.py`, which needs the standard library alone); a checkout given there must be at the commit of the installed IDTrack, whose version is the label, or the step stops. When IDTrack changes, only `routes --idtrack` and `score --idtrack` are made again. The updater runs in R with HGNChelper (`hgnchelper.R`, the environment of family G's R tools, `environments/g_r.yml`).
 
 ## The design fixed in advance
 
@@ -90,7 +90,7 @@ Run whole on GTEx v8 against v10 with IDTrack 0.1.3, the graph of human at 115, 
     python -m idtrack_reproducibility.experiments.expression_twice.fingerprints     # as a job: 8 cores
     python -m idtrack_reproducibility.experiments.expression_twice.routes --tables --rscript <Rscript with HGNChelper>
     python -m idtrack_reproducibility.experiments.expression_twice.routes --record --idtrack \
-        --graph <graph of human at the target release> --idtrack-python <Python of IDTrack> --idtrack-path <IDTrack checkout>
+        --graph <graph of human at the target release> --idtrack-python <Python of IDTrack> --idtrack-path <IDTrack checkout> --label 0.1.3
     python -m idtrack_reproducibility.experiments.expression_twice.score --idtrack 0.1.3
 
 ## Reproduce

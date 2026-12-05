@@ -38,9 +38,11 @@ and no stamp (made before the spine, or by hand) is `unstamped`: it is not curre
 `idtrack` (the same with IDTrack installed: `pip install -e ".[idtrack]"`, the version this repository carries), or
 one an experiment declares in `ENVIRONMENTS` (`exp_portal`: `environments/exp_portal.yml`). Its Python is
 `[experiments.python] <env>` of the configuration or the variable `IDTRACK_REPRO_PYTHON_<ENV>`; `repro` and `idtrack`
-default to `[jobs] python` (the Python of this process). `[experiments] idtrack_source`, a checkout of IDTrack, is put
-first on the path of the `idtrack` steps; `[experiments] graphs` (variable `IDTRACK_REPRO_EXPERIMENT_GRAPHS`) is the
-folder of IDTrack's graphs, default `<experiments>/idtrack/graphs`.
+default to `[jobs] python` (the Python of this process). `[experiments] idtrack_source`, a checkout of IDTrack, is
+passed to the steps that name it (`{idtrack_source}`, `{idtrack_path}`); a step that imports IDTrack from it stops
+unless it is at the commit of the IDTrack installed in the `idtrack` environment (`idtrack_import.py`); `[experiments]
+graphs` (variable `IDTRACK_REPRO_EXPERIMENT_GRAPHS`) is the folder of IDTrack's graphs, default
+`<experiments>/idtrack/graphs`.
 """
 from __future__ import annotations
 
