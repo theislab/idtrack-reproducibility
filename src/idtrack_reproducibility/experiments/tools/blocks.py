@@ -4,8 +4,11 @@ beside IDTrack and the empty answer on the same lines (no network; G's scored fo
 Usage: python -m idtrack_reproducibility.experiments.tools.blocks --organisms <o,...>
 
 Every line has its fold (`experiments/fold.py`) by its unit: an Ensembl gene id's lineage (`record.lineage_units`), any other
-string (a name, an external identifier) itself, as the line's unit names it. IDTrack's columns are computed on the open
-half only; the tools' and the empty answer's columns are given on the open half (beside IDTrack) and on both halves.
+string (a name, an external identifier) itself, as the line's unit names it. Every row is written for the open half,
+the sealed half and both (`fold.halves` per cell; column `half`, with the units left out as seen, `seen_left_out`).
+IDTrack's columns (`idtrack_*`) on the sealed half and both lie in the sealed twins `blocks_sealed.tsv` (the whole row)
+and `blocks_idtrack_sealed.tsv`; in `blocks.tsv` those rows keep the tools' and the empty answer's columns, which use
+no answer of IDTrack, with IDTrack's columns empty.
 
 For each subject's scored folder of G (form `best`, view `all`, the lines it posed and kept by the rule of equal
 truth, as G's `tool_task.tsv` counts them) each line gets its block and kind (`classes`), and whether the tool's
@@ -19,12 +22,14 @@ import json
 import os
 
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.tools import classes as K
 from idtrack_reproducibility.experiments.tools import common as E
 from idtrack_reproducibility.experiments.tools import record as RC
 from idtrack_reproducibility.harness import harness_lib as H
 
 COUNTED = ("right", "wrong", "error")
+EXPERIMENT = "tools"
 
 
 def _counts(outcomes):
@@ -52,7 +57,8 @@ def organism_tables(organism, log=print):
     from idtrack_reproducibility.families import lines as L
     units = RC.lineage_units(gene_events=RC.events(organism, E.TARGET, "gene"),
                                sessions=H.core_tables(organism, E.TARGET)[2])
-    fold = {q: FO.fold(units.get(L.unit_of(line), L.unit_of(line))) for q, line in lines.items()}
+    unit = {q: units.get(L.unit_of(line), L.unit_of(line)) for q, line in lines.items()}
+    fold = {q: FO.fold(u) for q, u in unit.items()}
     places = HS.Places(organism)
     null_cache = {}
 
@@ -77,25 +83,39 @@ def organism_tables(organism, log=print):
         o["kind"] = o.qid.map(lambda q: K.kind(lines[q]))
         o["claimed"] = o.kind.map(lambda k: K.claims(subj, k))
         o["fold"] = o.qid.map(fold)
-        for half, oo in (("open", o[o.fold == "open"]), ("both", o)):
-            for (blk, knd, cl), g in oo.groupby(["block", "kind", "claimed"]):
+        o["unit"] = o.qid.map(unit)
+        for (blk, knd, cl), cell in o.groupby(["block", "kind", "claimed"]):
+            for half, g, left in ST.frame_halves(cell, EXPERIMENT, "unit", "fold"):
                 r = dict(organism=organism, subject=subj, half=half, block=blk, kind=knd, claimed=bool(cl),
-                         **_counts(g.outcome))
+                         judged_units=ST.judged(g, "unit"), seen_left_out=left, **_counts(g.outcome))
                 nu = _counts([null(q) for q in g.qid])
                 r.update({f"nothing_{k}": v for k, v in nu.items() if k != "lines"})
-                if half == "open":
-                    it = _counts([idt_o.get(q, "missing") for q in g.qid])
-                    r.update({f"idtrack_{k}": v for k, v in it.items() if k != "lines"})
+                it = _counts([idt_o.get(q, "missing") for q in g.qid])
+                r.update({f"idtrack_{k}": v for k, v in it.items() if k != "lines"})
                 rows.append(r)
         log(organism, subj, len(o), "kept lines")
     own = []
     idt["block"] = idt.qid.map(lambda q: K.block(lines[q]) if q in lines else None)
     idt["kind"] = idt.qid.map(lambda q: K.kind(lines[q]) if q in lines else None)
     idt["tier"] = idt.qid.map(lambda q: lines[q].get("tier") if q in lines else None)
-    idt = idt[idt.qid.map(lambda q: fold.get(q) == "open")]  # IDTrack on the open half only
-    for (tier, blk, knd), g in idt[idt.block.notna()].groupby(["tier", "block", "kind"]):
-        own.append(dict(organism=organism, tier=tier, block=blk, kind=knd, **_counts(g.outcome)))
+    idt = idt[idt.block.notna()].assign(unit=idt.qid.map(unit), fold=idt.qid.map(fold))
+    for (tier, blk, knd), cell in idt.groupby(["tier", "block", "kind"]):
+        for half, g, left in ST.frame_halves(cell, EXPERIMENT, "unit", "fold"):
+            own.append(dict(organism=organism, tier=tier, block=blk, kind=knd, half=half,
+                            judged_units=ST.judged(g, "unit"), seen_left_out=left, **_counts(g.outcome)))
     return pd.DataFrame(rows), pd.DataFrame(own)
+
+
+def write_blocks(rows, own, folder):
+    """`blocks.tsv` (every row; on a held-out half, IDTrack's columns empty) with its sealed twin (the held-out rows
+    whole), and `blocks_idtrack.tsv` (IDTrack's alone) with its sealed twin."""
+    held = ST.held(rows, "half", "organism")
+    published = rows.copy()
+    published.loc[held, [c for c in rows.columns if c.startswith("idtrack_")]] = None
+    published.to_csv(os.path.join(folder, "blocks.tsv"), sep="\t", index=False)
+    rows[held].to_csv(os.path.join(folder, "blocks_sealed.tsv"), sep="\t", index=False)
+    ST.write_pair(own, os.path.join(folder, "blocks_idtrack.tsv"), True,
+                  lambda d, p: d.to_csv(p, sep="\t", index=False), half="half", organism="organism")
 
 
 def main(argv=None):
@@ -110,8 +130,7 @@ def main(argv=None):
         rs.append(r)
         os_.append(own)
     t = E.tables_dir()
-    pd.concat(rs).to_csv(os.path.join(t, "blocks.tsv"), sep="\t", index=False)
-    pd.concat(os_).to_csv(os.path.join(t, "blocks_idtrack.tsv"), sep="\t", index=False)
+    write_blocks(pd.concat(rs, ignore_index=True), pd.concat(os_, ignore_index=True), t)
     print(json.dumps(dict(tables=t)))
 
 
