@@ -14,12 +14,11 @@ EXPRESSION = "{experiments}/expression_twice/score/truth.tsv"
 CONTESTS = ("first_exception", "content_against_retired_record", "first_holder", "content_as_separator",
             "nearest_place_as_separator", "content_and_place_differ", "keys_as_separator", "top_score",
             "identical_place", "content_where_record_silent", "record_one_successor", "second_origin_against_record",
-            "place_and_keys_against_record", "keys_against_shared_identifiers", "scheme_rules")
+            "place_and_keys_against_record", "scheme_rules")
 RELATIONS = ("same", "chain", "none")
 TABLES = ("right_copy_paired", "first_exception_detector", "first_exception_authorities", "record_one_successor",
           "first_speaks")
-_OUTCOMES = tuple(f"{{label}}/outcomes/{c}_{r}.tsv" for c in CONTESTS + ("first_exception_fresh",) for r in RELATIONS) + (
-    "{label}/outcomes/keys_against_shared_identifiers_by_sequence.tsv",)
+_OUTCOMES = tuple(f"{{label}}/outcomes/{c}_{r}.tsv" for c in CONTESTS + ("first_exception_fresh",) for r in RELATIONS)
 _UNITS = tuple(f"{{label}}/units/{c}.tsv" for c in CONTESTS + ("first_exception_fresh",
                                                                "place_where_record_ends_by_molecules"))
 _OWN_TABLES = ("place_where_record_ends_by_molecules", "keys_by_database", "key_continuity")
@@ -30,7 +29,6 @@ _TWINS = ("{label}/sizes_sealed.tsv", "{label}/outcomes/*_sealed.tsv", "{label}/
 JUDGED_BEFORE = "{experiments}/contests/git-8984615/truths.tsv"  # the run of 2026-12-01: its molecules' libraries
 RETIRED = "{experiments}/recount/retired/{label}"  # the recount's retired units of the same run
 SCHEME_UNITS = "{experiments}/uc_gwas/tables/units.tsv.gz"
-RELEASED = "git-ac7fd58"  # the sequence experiment's stored answers of the released package (0.1.3)
 COUNTS = ("speaks", "patterns", "sizes", "listed", "forks")
 _EVERY = tuple(x for o in ORGANISMS for x in ("--organism", o))
 
@@ -69,7 +67,7 @@ STEPS = [
          args=("--label", "{label}") + _EVERY + (
              "--sequence", "{experiments}/sequence/products/full", "--committees",
              "{experiments}/authority_record/tables", "--molecules", MOLECULES, "--expression", EXPRESSION,
-             "--truth", "{truth}", "--judged-before", JUDGED_BEFORE, "--retired", RETIRED, "--released", RELEASED,
+             "--truth", "{truth}", "--judged-before", JUDGED_BEFORE, "--retired", RETIRED,
              "--schemes", SCHEME_UNITS),
          writes=("{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv") + _OUTCOMES + _UNITS
          + tuple(f"{{label}}/listed/{c}.tsv" for c in CONTESTS)
