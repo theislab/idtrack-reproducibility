@@ -53,6 +53,10 @@ def test_the_panel_and_the_modest_selection_draw_the_measured_strata_only(family
     assert m["name"] == "panel_v2" and not any(q.startswith("zz|s2|") for q in L.panel_qids(F, O, "panel_v2"))
 
 
+def test_the_lines_of_the_measured_strata_per_set(family):
+    assert M.lines_per_set(F, [O]) == [("v1", O, 30), ("v2", O, 0)]
+
+
 def test_family_d_measures_the_strata_its_generators_make():
     from idtrack_reproducibility.families.d import gen_d2, gen_d3, gen_d4
     p = re.compile(M.importlib.import_module("idtrack_reproducibility.families.d").MEASURED)
