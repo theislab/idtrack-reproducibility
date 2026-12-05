@@ -560,36 +560,19 @@ def test_place_through_a_chain_is_judged_by_the_committees_and_the_sequence_agre
     assert next(r for r in out["none"] if r["organism"] == "all")["word"] == "cannot speak"
 
 
-def test_keys_against_shared_identifiers_on_three_halves(tmp_path):
-    """The released answers are read for the keys given only; keys suffice where they give nine tenths of the right
-    answers and no more wrong ones, on each half."""
-    import json
-
-    opened, sealed = _units(40)
-    path = os.path.join(tmp_path, "answers.jsonl.gz")
-    with gzip.open(path, "wt") as f:
-        for u in opened + sealed:
-            rec = dict(gene_id=u, release=3, bridges_allowed=True,
-                       candidates=[dict(gene="C.1", best=True, kinds=["entry", "shared_identifier", "final"])])
-            f.write(json.dumps(rec) + "\n")
-    found = CT.released_shared_identifier_answers(path, {(u, 3) for u in opened})
-    assert set(k[0] for k in found) == set(opened) and found[(opened[0], 3)] == ["C"]
-    seq = TR.Table("sequence", {(u, 3, 9): TR.Truth("one", "C", u) for u in opened}, collections.Counter(),
-                   {(u, 3, 9) for u in sealed})
-    reference = {"org": []}
-    for u in opened + sealed:
-        x = _reference_unit(u, [], [])
-        x["votes"], x["keys"] = {}, ["C"]
-        reference["org"].append(x)
-    rows, outcomes = CT.keys_against_shared_identifiers(reference, {"org": seq}, {"org": found})
-    by = {r["half"]: r for r in rows}
-    assert set(by) == {"open", "both"}  # the sealed keys hold no truth row here: no judged unit, no row
-    assert by["open"]["judged"] == 40 and by["open"]["keys_right"] == 40 and by["open"]["judged_units"] == 40
-    assert outcomes == {"open": "delete_shared_identifiers", "sealed": "not_run", "both": "delete_shared_identifiers"}
-    for x in reference["org"]:
-        x["keys"] = ["B"]
-    assert CT.keys_against_shared_identifiers(reference, {"org": seq}, {"org": found})[1]["open"] == \
-        "keep_shared_identifiers_one_release"
+def test_no_step_writes_the_contest_of_keys_against_the_released_links():
+    """The contest of keys against the released package's links through a shared identifier compares answers of the
+    release its graphs end at with a truth at the run's target, so the plan runs it in no step: no argument names the
+    released answers and no declared file, published file or sealed twin is of that contest."""
+    from idtrack_reproducibility.experiments.contests import steps as CS
+    name = "keys_against_shared_identifiers"
+    assert name not in CT.BY_NAME and name not in CS.CONTESTS
+    for step in CS.STEPS:
+        assert "--released" not in step.args, step.name
+        assert not [w for w in step.writes if name in w], step.name
+    assert not [p for p in list(CS.PUBLISH) + list(CS.SEALED) if name in p]
+    import inspect
+    assert "--released" not in inspect.getsource(CT.main)
 
 
 def test_scheme_readings_come_from_the_measured_schemes_alone():
@@ -1020,3 +1003,10 @@ def test_each_database_is_judged_as_a_key_where_the_matrix_allows():
     assert [r["half"] for r in rows] == list(FO.HALVES)
     row = rows[0]  # the committee's own record is never judged by the committees; NCBI's where it is not there
     assert (row["database"], row["judged"], row["alone_judged"]) == ("NCBI", 35, 35)
+
+
+def test_the_contests_read_the_recount_s_retired_units_of_their_own_run():
+    from idtrack_reproducibility.experiments.contests import steps as CS
+    step = [s for s in CS.STEPS if s.name == "contests"][0]
+    assert step.args[step.args.index("--retired") + 1] == "{experiments}/recount/retired/{label}"
+    assert "recount:retired" in step.after and "experiments/recount/retired" in step.reads

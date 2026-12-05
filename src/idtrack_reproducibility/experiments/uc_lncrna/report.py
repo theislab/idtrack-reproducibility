@@ -10,8 +10,9 @@ intervals), `scores/<label>/reused.tsv` (the names that named more than one gene
 a class fixed before any answer was read: `dated`), `tables/instrument.tsv` (the instrument's check),
 `signatures/<label>/summary.tsv`, `scores/<label>/cases.tsv` (the named cases, by the rules of `CASE_RULES`, three per rule with their
 rank) and `signatures/<label>/headline.tsv` (per chosen signature and route of `SIGNATURE_ROUTES`: the terms
-found, whether it can be computed whole, the hazard ratio of the high against the low half and its log-rank p, beside
-the published value of `published.tsv`; it stops when a chosen signature of either half has no row there).
+found, whether it can be computed whole, why no score is computed where none is (`unscored`), the hazard ratio of
+the high against the low half and its log-rank p, beside the published value of `published.tsv`; it stops when a
+chosen signature of either half has no row there).
 
 The headline tables, `wrong_kinds.tsv`, `dated.tsv`, `dated_crossed.tsv` and `signatures/<label>/summary.tsv` are
 given for the open half, the sealed half and both (`fold.halves` over the papers; column `fold`, with `judged_units`
@@ -108,7 +109,8 @@ def main(argv=None):
             p = pub.get(r["unit"], {})
             out.append(dict(unit=r["unit"], fold=r["fold"], stratum=choice.get(r["unit"], {}).get("stratum", ""),
                             project=r["project"], route=r["route"], terms=r["terms"], found=r["found"],
-                            complete=r["complete"], missing=r["missing"], hr_median=r.get("hr_median", ""),
+                            complete=r["complete"], missing=r["missing"], unscored=r.get("unscored", ""),
+                            hr_median=r.get("hr_median", ""),
                             p_logrank=r.get("p_logrank", ""), hr_sd=r.get("hr_sd", ""), p_sd=r.get("p_sd", ""),
                             published_cohort=p.get("cohort", ""), published_hr_kind=p.get("hr_kind", ""),
                             published_hr=p.get("hr", ""), published_p=p.get("p", ""), published_km_p=p.get("km_p", "")))

@@ -10,6 +10,7 @@ published by one set of commands (docs/reproduce.md).
     idtrack-repro experiments sources <experiment> [--store <raw folder>] the committed manifest of a store
     idtrack-repro experiments adopt --from <run> [<target> ...] [--dry-run]  a stamped run's stamps where outputs match
     idtrack-repro experiments exercise build|units|check ...              the fold's exercises of the sealed code
+    idtrack-repro experiments lineages [--organism <o> ...] [--stored <experiments>]  the fold's units at the target
 
 A target is an experiment (`portal`), a step (`portal:score`) or one organism of a step (`authority_record:lines:
 mus_musculus`); without one, every experiment. `run` and `submit` take the steps a target waits for too (they are
@@ -39,9 +40,11 @@ and no stamp (made before the spine, or by hand) is `unstamped`: it is not curre
 `idtrack` (the same with IDTrack installed: `pip install -e ".[idtrack]"`, the version this repository carries), or
 one an experiment declares in `ENVIRONMENTS` (`exp_portal`: `environments/exp_portal.yml`). Its Python is
 `[experiments.python] <env>` of the configuration or the variable `IDTRACK_REPRO_PYTHON_<ENV>`; `repro` and `idtrack`
-default to `[jobs] python` (the Python of this process). `[experiments] idtrack_source`, a checkout of IDTrack, is put
-first on the path of the `idtrack` steps; `[experiments] graphs` (variable `IDTRACK_REPRO_EXPERIMENT_GRAPHS`) is the
-folder of IDTrack's graphs, default `<experiments>/idtrack/graphs`.
+default to `[jobs] python` (the Python of this process). `[experiments] idtrack_source`, a checkout of IDTrack, is
+passed to the steps that name it (`{idtrack_source}`, `{idtrack_path}`); a step that imports IDTrack from it stops
+unless it is at the commit of the IDTrack installed in the `idtrack` environment (`idtrack_import.py`); `[experiments]
+graphs` (variable `IDTRACK_REPRO_EXPERIMENT_GRAPHS`) is the folder of IDTrack's graphs, default
+`<experiments>/idtrack/graphs`.
 """
 from __future__ import annotations
 
@@ -1236,6 +1239,11 @@ def main(argv=None):
     p.add_argument("experiments", nargs="*")
     p.add_argument("--sealed", action="store_true",
                    help="open the sealed half: publish each experiment's SEALED files and write the fold's log")
+    p = sub.add_parser("lineages", help="whether every gene id of the stored runs keeps its lineage unit and half at "
+                                        "the target release (docs/fold.md)")
+    p.add_argument("--organism", action="append", default=[])
+    p.add_argument("--stored", default=None, help="the experiments location of the stored runs (default: the "
+                                                   "configured one)")
     p = sub.add_parser("sources", help="write an experiment's committed manifest from its store")
     p.add_argument("experiment")
     p.add_argument("--store", default=None, help="the store's folder (default <experiments>/<experiment>/raw)")
@@ -1257,6 +1265,9 @@ def main(argv=None):
         return cmd_stale(a.targets)
     if a.cmd == "publish":
         return cmd_publish(a.experiments, sealed=a.sealed)
+    if a.cmd == "lineages":
+        from idtrack_reproducibility.experiments import lineage_check as LC
+        return LC.cmd_lineages(a.organism, a.stored)
     if a.cmd == "adopt":
         from idtrack_reproducibility.experiments import adopt as AD
         return AD.cmd_adopt(a.targets, a.source, dry=a.dry_run, take_derived=a.take_derived)

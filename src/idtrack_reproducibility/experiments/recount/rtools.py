@@ -1,10 +1,12 @@
 """The symbol updaters' answers of every pair of an organism, by R (`updaters.R`, family G's R environment).
 
-    python -m idtrack_reproducibility.experiments.recount.rtools --organism <organism> --rscript <Rscript> [--force]
+    python -m idtrack_reproducibility.experiments.recount.rtools --organism <organism> --rscript <Rscript>
+        [--a 93 --b 116] [--force]
 
-For each pair (`sources.pairs`) whose `routes/<organism>/<a>_<b>/a_genes.tsv` is written (the step `names`), runs
-`updaters.R` on it, which writes `updaters/hgnchelper.tsv`, `updaters/limma.tsv` and `updaters/versions.tsv`; a pair
-whose updaters are there is skipped unless `--force`. The step `routes` matches the updated symbols to b's names.
+For every pair of the organism (`sources.pairs`), or the one given, runs `updaters.R` on the pair's
+`routes/<organism>/<a>_<b>/a_genes.tsv` (written by the step `names`), which writes `updaters/hgnchelper.tsv`,
+`updaters/limma.tsv` and `updaters/versions.tsv`; a pair whose updaters are there is skipped unless `--force`. The step
+`routes` matches the updated symbols to b's names.
 """
 import argparse
 import os
@@ -21,9 +23,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m idtrack_reproducibility.experiments.recount.rtools")
     ap.add_argument("--organism", required=True)
     ap.add_argument("--rscript", required=True)
+    ap.add_argument("--a", type=int)
+    ap.add_argument("--b", type=int)
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args(argv)
-    for x, y in S.pairs(a.organism):
+    for x, y in ([(a.a, a.b)] if a.a and a.b else S.pairs(a.organism)):
         folder = RN.routes_dir(a.organism, x, y)
         if os.path.exists(os.path.join(folder, "updaters", "versions.tsv")) and not a.force:
             continue

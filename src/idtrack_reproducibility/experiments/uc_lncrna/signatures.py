@@ -13,11 +13,16 @@ sealed half's carry `_sealed` before the extension (`signature_choice_sealed.tsv
 - `choose` (no IDTrack; fixed before any score was computed): among the half's papers whose full text prints a
   risk score as coefficients (`tables/coefficients.tsv`: at least `MIN_TERMS` terms, at least one a clone-based or
   accession-based name; a term is a label that some release's gene table or HGNC's current set holds, so that a
-  table's other rows are not read as terms), those whose text names one TCGA project by its code (`TCGA_PROJECTS`, the most named code
-  with at least two mentions) are ordered by Europe PMC's citation count (then by unit); the first `TAKE` are
-  taken (stratum `cited`), and the first `TAKE_CLONE` of those with a clone-based term (stratum `clone`: names of
-  GENCODE 22 and before, which the matrix's GENCODE 36 no longer writes). Writes `tables/signature_choice.tsv` (`rank`, `unit`, `project`, `terms`, `named_terms`, `cited`, `year`,
-  `title`) and `tables/signature_terms.tsv` (`unit`, `label`, `label_kind`, `coefficient`).
+  table's other rows are not read as terms), those whose text names one TCGA project by its code (`TCGA_PROJECTS`,
+  the most named code with at least two mentions) are ordered by Europe PMC's citation count (then by unit); the
+  first `TAKE` are taken (stratum `cited`), and the first `TAKE_CLONE` of those with a clone-based term (stratum
+  `clone`: names of GENCODE 22 and before, which the matrix's GENCODE 36 no longer writes). The rule's reading of the
+  terms serves the choice alone. Writes `tables/signature_choice.tsv` (`rank`, `unit`, `project`, `stratum`, and the
+  rule's counts that set it, `terms`, `named_terms`, `clone_terms`; `cited`, `year`, `title`) and
+  `tables/signature_terms.tsv` (`unit`, `label`, `label_kind` (`fulltext.label_kind`), `coefficient`): the terms of
+  each chosen signature as its paper prints them, from `published.tsv` (`readings.paper_terms`); it stops, the
+  choice written, when a chosen signature has no row there yet, so that every later step asks and scores the
+  paper's own terms.
 - `routes` (no IDTrack): each term read by the routes of `routes.py`, with the GDC hub's matrix (GENCODE 36, Ensembl
   102) as the target instead of the target release: `exact_v36` (the term among the matrix's own gene names, the usual
   way), `hgnc` (HGNC's current id, joined by id), `two_line`, the archive routes (`stated`, `era`, `newest`, `by_hand`,
@@ -27,7 +32,9 @@ sealed half's carry `_sealed` before the extension (`signature_choice_sealed.tsv
   where every term does (the signature can be computed as published) and also on the terms found (as a reader who
   drops what is missing would), the risk score (the sum of coefficient times log2(FPKM + 1)) on the primary tumours,
   one per patient, and its association with overall survival: Cox's hazard ratio per standard deviation and for the
-  high against the low half (median split), with the log-rank test. Writes `signatures/<label>/scores.tsv`.
+  high against the low half (median split), with the log-rank test. A signature whose paper prints no coefficient
+  for a term has its terms counted and no score, with the reason in `unscored` (`unscored()`). Writes
+  `signatures/<label>/scores.tsv`.
 
 The published value each computation is compared with (the hazard ratio of the high-risk group in the training
 cohort, as the paper prints it) is read from each paper by hand into `published.tsv` of this package (its checksum in
@@ -43,6 +50,7 @@ import sys
 
 from idtrack_reproducibility.experiments.uc_lncrna import fulltext as FT
 from idtrack_reproducibility.experiments.uc_lncrna import paths as P
+from idtrack_reproducibility.experiments.uc_lncrna import readings as RD
 from idtrack_reproducibility.experiments.uc_lncrna import truth as T
 
 MIN_TERMS = 3
@@ -140,13 +148,16 @@ def choose(half="open"):
     cols = ["rank", "unit", "project", "stratum", "terms", "named_terms", "clone_terms", "cited", "year", "title"]
     T.write(f"signature_choice{sx}.tsv", take, cols)
     T.write(f"signature_candidates{sx}.tsv", rows, [c for c in cols if c != "stratum"])
-    T.write(f"signature_terms{sx}.tsv", [dict(unit=r["unit"], label=t["label"], label_kind=t["label_kind"],
-                                         coefficient=t["coefficient"]) for r in take for t in terms[r["unit"]]],
-            ["unit", "label", "label_kind", "coefficient"])
+    published = RD.published()
+    T.write(f"signature_terms{sx}.tsv", RD.paper_terms(take, published), ["unit", "label", "label_kind", "coefficient"])
     print(len(cand), "candidates;", len(rows), "with one TCGA project; taken", len(take))
     for r in take:
         print(r["rank"], r["unit"], r["project"], r["stratum"], r["terms"], r["clone_terms"], r["cited"], r["year"],
               r["title"][:80])
+    missing = RD.unread(take, published)
+    if missing:
+        raise SystemExit(f"published.tsv holds no row of the chosen signatures {', '.join(missing)}: read their terms "
+                         "from their texts (readings export) first")
 
 
 def probemap():
@@ -236,6 +247,12 @@ def primary_one_per_patient(samples, surv):
     return sorted(best.values())
 
 
+def unscored(terms):
+    """Why a signature's score is not computed, from its terms' content: `coefficient not printed` where the paper
+    prints no coefficient for a term (its terms are still counted as each route finds them); empty otherwise."""
+    return "coefficient not printed" if any(t["coefficient"] == "" for t in terms) else ""
+
+
 def compute(label, half="open"):
     import numpy as np
     from idtrack_reproducibility.experiments.uc_lncrna import survival as SU
@@ -278,8 +295,8 @@ def compute(label, half="open"):
                     missing.append(t["label"])
             row = dict(unit=u, fold=half, project=proj, route=rt, terms=len(terms[u]), found=len(found),
                        missing="|".join(missing), complete=int(not missing), patients=len(keep),
-                       events=int(ev.sum()))
-            if found:
+                       events=int(ev.sum()), unscored=unscored(terms[u]))
+            if found and not row["unscored"]:
                 score = np.zeros(len(keep))
                 for t, g in found:
                     score += float(t["coefficient"]) * np.array([mat[g][s] for s in keep])
@@ -295,9 +312,9 @@ def compute(label, half="open"):
             row["genes"] = "|".join(g for _, g in found)
             row["gene_names_v36"] = "|".join(pm.get(g, ("", ""))[1] for _, g in found)
             out.append(row)
-    cols = ["unit", "fold", "project", "route", "terms", "found", "complete", "missing", "patients", "events", "hr_sd",
-            "hr_sd_lo", "hr_sd_hi", "p_sd", "hr_median", "hr_median_lo", "hr_median_hi", "p_logrank", "genes",
-            "gene_names_v36"]
+    cols = ["unit", "fold", "project", "route", "terms", "found", "complete", "missing", "patients", "events",
+            "unscored", "hr_sd", "hr_sd_lo", "hr_sd_hi", "p_sd", "hr_median", "hr_median_lo", "hr_median_hi",
+            "p_logrank", "genes", "gene_names_v36"]
     T.write_to(P.signatures(label, f"scores{sx}.tsv"), out, cols)
     print(len(out), "rows")
 

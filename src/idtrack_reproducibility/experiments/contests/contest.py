@@ -252,12 +252,6 @@ def place_and_keys(u):
     return "place_and_keys", u["place"][0], u["record"], ("place", "keys", "record")
 
 
-def keys_where_silent(u):
-    if u["record"] or u["content"] or len(u["keys"]) != 1:
-        return None
-    return "keys", u["keys"][0], [], ("keys",)
-
-
 def no_unit(u):
     return None
 
@@ -345,11 +339,6 @@ CONTESTS = [
             CHALLENGER, place_and_keys, {r: ("sequence", "committees", "molecules") for r in RELATIONS},
             {r: _bar_words("place and keys", "tie", "record") for r in RELATIONS}, "the gene place and keys name",
             "the record stands; the gene at the old place listed", sets=dict(_RETIRED)),
-    Contest("keys_against_shared_identifiers", "keys at the target against the released links through a shared "
-            "identifier, record and content silent", CHALLENGER, keys_where_silent, {},
-            {r: "shared_identifiers_stay" for r in RELATIONS}, "keys",
-            "the shared identifiers stay one release as a labelled last kind", run=False,
-            waits="the keys: graph format 7 (`keys_against_shared_identifiers` runs it then)"),
     Contest("scheme_rules", "a string read as the identifier its form embeds, by the schemes the graph measures",
             CHALLENGER, no_unit, {}, {r: "read" for r in RELATIONS}, "the scheme's reading", "read", run=False,
             waits="its units are the association catalogue's strings, not the reference's gene ids: run with "
@@ -636,78 +625,6 @@ def run_contest(spec, reference, tables, lineages, command, commit, label, commi
     return out, chosen
 
 
-# --- keys against the released links through a shared identifier: its own rule ----------------------------------
-
-SHARED_STEP_KINDS = ("bridge_near", "bridge_far", "shared_identifier")
-
-
-def released_shared_identifier_answers(path, keys):
-    """{(gene id, release): genes} of the released package's best answers that pass through a shared identifier, read
-    from the sequence experiment's stored answers (`answers_<label>.jsonl.gz`, inferred links allowed) for the keys
-    given only (a line of another key is skipped before its answer is used)."""
-    import json
-
-    out = {}
-    with gzip.open(path, "rt") as f:
-        for line in f:
-            r = json.loads(line)
-            k = (r["gene_id"], int(r["release"]))
-            if k not in keys or not r.get("bridges_allowed"):
-                continue
-            best = [c for c in r.get("candidates", ()) if c.get("best")]
-            if best and any(kind in SHARED_STEP_KINDS for c in best for kind in c.get("kinds", ())):
-                out[k] = sorted({c["gene"].rsplit(".", 1)[0] for c in best})
-    return out
-
-
-def keys_against_shared_identifiers(reference, sequence_tables, released, lineages=None):
-    """Where record and content are silent, keys against the released links through a shared identifier, by sequence,
-    per organism, relation and half of the sequence truth (`halves`): right, another gene and none for each (an answer
-    of several genes by the one scoring rule). The links are deleted when, in every cell of a half with at least
-    `bar.MIN_UNITS` judged units, keys give at least nine tenths of their right answers and no more wrong ones; a row
-    `all` per half gives that half's outcome. `released`: {organism: {(gene id, release): genes}}."""
-    rows, verdicts = [], defaultdict(list)
-    for org, units in sorted(reference.items()):
-        table = sequence_tables.get(org)
-        if table is None:
-            continue
-        by_rel = defaultdict(list)
-        for u in units:
-            if u["set"] == "retired" and not u["record"] and not u["content"]:
-                by_rel[u["relation"]].append(u)
-        for rel, us in sorted(by_rel.items()):
-            for half, part, left, _ in halves(us, table, (lineages or {}).get(org), key=lambda u: u.key)[0]:
-                c, judged = Counter(), []
-                for u in part:
-                    t = table.get(u.key)
-                    if t is None or t.kind != "one":
-                        continue
-                    MX.judge("sequence", "keys", how="other")
-                    c["judged"] += 1
-                    judged.append(t)
-                    for side, genes in (("keys", u["keys"]),
-                                        ("shared", released.get(org, {}).get((u["gene_id"], u["read"]), []))):
-                        right, wrong, none = BAR.score(genes, t.gene)
-                        c[f"{side}_right"] += right
-                        c[f"{side}_another_gene"] += wrong
-                        c[f"{side}_none"] += none
-                if not c["judged"]:
-                    continue
-                row = dict(organism=org, relation=rel, half=half,
-                           judged_units=FO.judged_units(judged, lambda t: t.unit), left_out_seen=left,
-                           **{k: round(v, 2) for k, v in c.items()})
-                if c["judged"] >= BAR.MIN_UNITS:
-                    ok = (c["keys_right"] >= 0.9 * c["shared_right"]
-                          and c["keys_another_gene"] <= c["shared_another_gene"])
-                    row["verdict"] = "keys_suffice" if ok else "shared_identifiers_stay"
-                    verdicts[half].append(ok)
-                rows.append(row)
-    outcomes = {h: ("not_run" if not verdicts[h] else
-                    "delete_shared_identifiers" if all(verdicts[h]) else "keep_shared_identifiers_one_release")
-                for h in FO.HALVES}
-    return rows, outcomes
-
-
 # --- the sizing table: every statement against sequence ----------------------------------------------------------
 
 
@@ -860,8 +777,8 @@ def _old_keys(path, organisms, reference, molecules):
     return out
 
 
-def run(label, organisms, sequence, committees, molecules, expression, released="", sizes_only=False,
-        truth_store="", judged_before="", retired="", schemes=""):
+def run(label, organisms, sequence, committees, molecules, expression, sizes_only=False, truth_store="",
+        judged_before="", retired="", schemes=""):
     from idtrack_reproducibility.experiments.contests import tables as TB
 
     base = os.path.join(CFG.get().experiments, "contests", label)
@@ -946,19 +863,6 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
         write_twins(os.path.join(base, "units", "place_where_record_ends_by_molecules.tsv"), units, organisms)
     TB.write_all(base, reference, tables, lineages, committees, truth_store or CFG.get().truth, committee_db,
                  organisms)
-    if released and any(u["keys"] for units in reference.values() for u in units):
-        answers = {}
-        for org in organisms:
-            path = os.path.join(sequence, org, f"answers_{released}.jsonl.gz")
-            seq = tables[("sequence", org)]
-            if os.path.exists(path):
-                answers[org] = released_shared_identifier_answers(path, {k[:2] for k in seq.rows})
-        rows, outcomes = keys_against_shared_identifiers(reference, {o: tables[("sequence", o)] for o in organisms},
-                                                         answers, lineages)
-        rows += [dict(organism="all", half=h, outcome=outcomes[h], command=command, commit=commit, label=label)
-                 for h in FO.HALVES]
-        write_twins(os.path.join(base, "outcomes", "keys_against_shared_identifiers_by_sequence.tsv"), rows,
-                    organisms)
 
 
 # --- an organism held out of development: the rules of place judged once, against a line written beforehand ------
@@ -1097,8 +1001,6 @@ def main(argv=None):
     ap.add_argument("--expression", default="", help="the expression experiment's truth table")
     ap.add_argument("--truth", default="", help="the truth store (Ensembl's cross-references, NCBI's pairing); "
                                                 "default the configured one")
-    ap.add_argument("--released", default="", help="the label of the released package's stored answers in the "
-                                                   "sequence experiment, for the contest of keys (run once keys exist)")
     ap.add_argument("--judged-before", default="", help="the published truths table of an earlier run: the first "
                                                         "exception is judged again on genes its libraries never judged")
     ap.add_argument("--retired", default="", help="the recount experiment's retired units of the open half: the "
@@ -1122,7 +1024,7 @@ def main(argv=None):
         for o in a.organism:
             held_out(a.label, o, a.committees, a.units_only)
         return
-    run(a.label, a.organism, a.sequence, a.committees, a.molecules, a.expression, a.released, a.sizes_only, a.truth,
+    run(a.label, a.organism, a.sequence, a.committees, a.molecules, a.expression, a.sizes_only, a.truth,
         a.judged_before, a.retired, a.schemes)
 
 

@@ -4,9 +4,14 @@
         --organism <organism> ... --sequence <products> --committees <tables> --molecules <recount truth>
         --expression <expression truth>
 
-**Reach** (`<label>/tables/reach.tsv`; no truth, both halves): per organism, set of units (retired ids; listed ids) and
-relation of the assemblies, how many units each kind of statement answers where the kinds above it are silent (the
-tree's `decided_by`, in the order the tree reads them), how many end in a tie, and how many get no answer.
+**Reach** (`<label>/tables/reach.tsv`, the open half; its twin `reach_sealed.tsv`, the sealed half and both,
+unpublished until the fold is opened): per organism, set of units (retired ids; listed ids), relation of the
+assemblies and half, how many units each kind of statement answers where the kinds above it are silent (the tree's
+`decided_by`, in the order the tree reads them), how many end in a tie, and how many get no answer. It reads no truth,
+but every count is of IDTrack's answers, so it is split by `fold.halves` on the unit of the truths that judge the set
+(`REACH_UNITS`): the sequence experiment's lineage for retired ids (as the contests' table of sizes), the gene id for
+listed ids (the unit of molecules and of expression alike), sealed where any of those truths seals it, the sealed half
+and both without the units seen of their experiments (`left_out_seen`), with the distinct units (`judged_units`).
 
 **Reliability** (`<label>/tables/reliability.tsv`, `<label>/tables/reliability_by_kind.tsv`, the open half; their twins
 `reliability_sealed.tsv` and `reliability_by_kind_sealed.tsv`, the sealed half and both, unpublished until the fold is
@@ -36,6 +41,8 @@ from idtrack_reproducibility.experiments.contests import truths as TR
 KINDS = ("same_release", "record", "content", "place", "shared_identifier", "tie")
 TRUTHS = ("sequence", "committees", "molecules", "expression")
 _SETS = dict(sequence="retired", committees="retired", molecules="listed", expression="listed")
+# The truths whose unit splits the reach of each set into halves (`reach_unit`).
+REACH_UNITS = dict(retired=("sequence",), listed=("molecules", "expression"))
 MODULE = "idtrack_reproducibility.experiments.reliability.tables"
 
 
@@ -57,23 +64,61 @@ def read_answers(path):
         return list(csv.DictReader(f, delimiter="\t"))
 
 
-def reach(answers):
-    """{organism: rows} counted per set, relation and what decided (no truth)."""
+def reach_unit(r, org, tables, lineages):
+    """(unit, half) of an answer's row for the reach: the unit under the first truth of its set (`REACH_UNITS`;
+    `truths.Table.unit_of`, the lineage from `lineages`), sealed where any of the set's truths seals it, open where one
+    gives it a unit and none seals it, `none` where none gives it a unit. Without a truth's table, the unit is that
+    truth's kind of unit (`truths.BY`) and its half the fold of it."""
+    key = (r["gene_id"], int(r["read"]), int(r["target"]))
+    lineage = (lineages or {}).get(org, {})
+    unit, halves_ = "", set()
+    for tname in REACH_UNITS[r["set"]]:
+        t = (tables or {}).get((tname, org))
+        if t is not None:
+            u, h = t.unit_of(key, lineage)
+        else:
+            u = lineage.get(key[0], key[0]) if TR.BY.get(tname) == "lineage" else key[0]
+            h = FO.fold(u)
+        unit = unit or u
+        halves_.add(h)
+    return unit, "sealed" if "sealed" in halves_ else "open" if "open" in halves_ else "none"
+
+
+def reach_halves(tagged, experiments):
+    """[(half, its rows, units left out)] of [(row, unit, half)] by `fold.halves`, once per experiment whose list of
+    what was seen applies: a unit seen of any of them is left out of the sealed half and both."""
+    rows, left = list(tagged), 0
+    for e in experiments:
+        (_, open_, _), (_, sealed, gone), _ = FO.halves(rows, e, lambda x: x[1], lambda x: x[2])
+        rows, left = open_ + sealed, left + gone
+    return [("open", open_, 0), ("sealed", sealed, left), ("both", open_ + sealed, left)]
+
+
+def reach(answers, tables=None, lineages=None):
+    """{organism: rows} counted per set, relation and half (no truth; `reach_unit`, `reach_halves`)."""
     rows = []
     for org, rs in sorted(answers.items()):
-        c = defaultdict(Counter)
+        groups = defaultdict(list)
         for r in rs:
-            k = c[(r["set"], r["relation"])]
-            k["units"] += 1
-            if r["decided_by"]:
-                k[r["decided_by"]] += 1
-            elif r["status"] == "error":
-                k["error"] += 1
-            else:
-                k["no_answer"] += 1
-        for (s, rel), k in sorted(c.items()):
-            rows.append(dict(organism=org, set=s, relation=rel, units=k["units"],
-                             **{x: k[x] for x in KINDS}, no_answer=k["no_answer"], error=k["error"]))
+            groups[(r["set"], r["relation"])].append(r)
+        for (s, rel), part in sorted(groups.items()):
+            tagged = [(r, *reach_unit(r, org, tables, lineages)) for r in part]
+            no_unit = sum(1 for x in tagged if x[2] == "none")
+            experiments = list(dict.fromkeys(TR.EXPERIMENTS[t] for t in REACH_UNITS[s]))
+            for half, members, left in reach_halves([x for x in tagged if x[2] != "none"], experiments):
+                k = Counter()
+                for r, _unit, _half in members:
+                    k["units"] += 1
+                    if r["decided_by"]:
+                        k[r["decided_by"]] += 1
+                    elif r["status"] == "error":
+                        k["error"] += 1
+                    else:
+                        k["no_answer"] += 1
+                rows.append(dict(organism=org, set=s, relation=rel, half=half, units=k["units"],
+                                 judged_units=FO.judged_units(members, lambda x: x[1]), left_out_seen=left,
+                                 no_unit=no_unit, **{x: k[x] for x in KINDS}, no_answer=k["no_answer"],
+                                 error=k["error"]))
     return rows
 
 
@@ -181,17 +226,20 @@ def run(label, reference_label, organisms, sequence, committees, molecules, expr
                + " --sequence <sequence products> --committees <committees tables> --molecules <recount truth> "
                  "--expression <expression truth>")
     commit = CT.commit_of(os.path.dirname(os.path.abspath(__file__)))
-    out = dict(reach=reach(answers), reliability=judge(answers, tables, lineages),
+    out = dict(reach=reach(answers, tables, lineages), reliability=judge(answers, tables, lineages),
                reliability_by_kind=judge(answers, tables, lineages, keys=("decided_by", "relation")))
-    for name, rows in out.items():
+    for rows in out.values():
         for r in rows:
             r.update(command=command, commit=commit, label=label, reference=reference_label)
-        path = os.path.join(base, "tables", f"{name}.tsv")
-        if name == "reach":  # no truth: both halves, published
-            CT.write_tsv(path, rows)
-        else:
-            CT.write_twins(path, rows, organisms)
+    write(os.path.join(base, "tables"), out, organisms)
     return out
+
+
+def write(folder, out, organisms):
+    """Each table of `out` ({name: rows}) as `<name>.tsv`, the rows not held out, and its sealed twin
+    `<name>_sealed.tsv`, the sealed half and both (`contest.write_twins`)."""
+    for name, rows in out.items():
+        CT.write_twins(os.path.join(folder, f"{name}.tsv"), rows, organisms)
 
 
 def main(argv=None):

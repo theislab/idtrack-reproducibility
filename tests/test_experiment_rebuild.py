@@ -87,7 +87,8 @@ def test_units_and_fold():
     import pandas as pd
 
     ev = pd.DataFrame(dict(old_id=["B", "C", None, "E"], new_id=["A", "B", "D", None], session=[1, 1, 2, 2]))
-    u = RC.units(ev, {1: dict(old_release="90"), 2: dict(old_release="91")})
+    sessions = {1: dict(new_release="100"), 2: dict(new_release="101")}
+    u = RC.units(ev, sessions, [("B", "A"), ("C", "B"), (None, "D"), ("E", None)])  # drawn on the same events
     assert u["C"] == u["B"] == u["A"] == "A" and u["D"] == "D" and u["E"] == "E"
     want = "sealed" if int(hashlib.sha256(b"idtrack-fold-2026-11-30:A").hexdigest()[:8], 16) % 2 else "open"
     assert FO.fold("A") == want

@@ -17,6 +17,7 @@ import collections
 import gzip
 import os
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.rebuild import store as S
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.target import TARGET
@@ -51,16 +52,16 @@ def events(organism, force=False):
     return df
 
 
-def units(gene_events, sessions):
+def units(gene_events, sessions, drawn):
     """{gene id: unit}: the fold's lineage units (`fold.lineage_units`: the smallest gene id of each lineage joined by
-    gene-level links between different ids, as drawn with the fold), with the core's `sessions`."""
-    from idtrack_reproducibility.experiments import fold as FO
-
+    gene-level links between different ids, as drawn with the fold on the `drawn` record, `fold.drawn_pairs`), with
+    the core's `sessions`."""
     def sid(x):
         return x if isinstance(x, str) else None  # a missing id: None or NaN
 
-    return FO.lineage_units((sid(o), sid(n), H.rel_int(sessions[int(s)]["old_release"]))
-                            for o, n, s in zip(gene_events["old_id"], gene_events["new_id"], gene_events["session"]))
+    return FO.lineage_units(((sid(o), sid(n), H.rel_int(sessions[int(s)]["new_release"]))
+                             for o, n, s in zip(gene_events["old_id"], gene_events["new_id"], gene_events["session"])),
+                            drawn)
 
 
 class Record:
@@ -76,7 +77,7 @@ class Record:
         self.tx = ev[ev["type"] == "transcript"]
         self.tl = ev[ev["type"] == "translation"]
         self.sessions = self.truth.sessions
-        self.unit = units(self.gene, self.sessions)
+        self.unit = units(self.gene, self.sessions, FO.drawn_pairs(organism))
         self.steps = [s for s in self.truth.order if None not in self.truth.sides(s)]
 
     def unit_of(self, gene_id):
