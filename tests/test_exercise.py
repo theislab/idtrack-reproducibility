@@ -39,6 +39,9 @@ def test_an_experiment_whose_summaries_read_anothers_is_exercised_with_it():
     us = EX.exercise_units(["joins"], "standin")
     assert any("record:answers" in w for w in EX.closure_problems(us, ["joins"], "standin"))
     assert not EX.closure_problems(us, ["joins"], "split")  # the split reads IDTrack's own answers
+    us = EX.exercise_units(["sequence"], "split")
+    waits = EX.closure_problems(us, ["sequence"], "split")
+    assert any("recount:truth" in w and "writes the halves" in w for w in waits)
 
 
 def _gz(path, text):

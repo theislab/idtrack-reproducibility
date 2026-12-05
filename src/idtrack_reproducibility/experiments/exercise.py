@@ -28,7 +28,8 @@ finding it: it reads each linked file's time of change against the one recorded 
   for byte, as in the exercise without it (`check --against`).
 
 An exercise's units wait only for its own units, for answer steps and for steps whose outputs rest on no answer of
-IDTrack (`closure_problems`): an experiment whose summaries read another's is exercised with it. `units` lists the
+IDTrack, and in `split` for none that writes the halves (`closure_problems`): an experiment whose summaries or halves
+another's read is exercised with it. `units` lists the
 units an exercise runs (for `experiments submit --only`); `check` checks what they wrote and prints counts and file
 names, never a row of a file that holds a sealed unit."""
 import csv
@@ -188,16 +189,6 @@ def _patterns(unit, label):
     return out
 
 
-def _asks_patterns(label="*"):
-    """The data-root patterns of every output of every step that asks IDTrack, in every experiment."""
-    out = []
-    for n, ex in EXERCISES.items():
-        for s in S.declaration(n).STEPS:
-            if s.name in ex.asks:
-                out += _patterns(S.Unit(n, s), label)
-    return out
-
-
 def _outcome_steps():
     """{experiment: names of its steps whose outputs rest on IDTrack's answers}: every step that reads the package,
     but the instruments."""
@@ -218,14 +209,19 @@ def _outcome_patterns():
 def closure_problems(units, names, mode):
     """The waits of an exercise's units that it cannot meet: each unit waits only for units of the exercise, for
     steps whose outputs rest on no answer of IDTrack, and for answer steps (in `standin`, of an experiment it writes
-    the stand-in of)."""
+    the stand-in of); in `split`, a step that writes a half into a table (`Exercise.split_also`) runs in it too."""
     outcome = _outcome_steps()
     ids = {u.id for u in units}
     out = []
     for u in units:
         for d in u.after:
             e, step = d.split(":")[:2]
-            if d in ids or step not in outcome.get(e, ()):
+            if d in ids:
+                continue
+            if mode == "split" and e in EXERCISES and step in EXERCISES[e].split_also:
+                out.append(f"{u.id} waits for {d}, which writes the halves: exercise {e} with it")
+                continue
+            if step not in outcome.get(e, ()):
                 continue
             if e in EXERCISES and step in EXERCISES[e].asks and (mode == "split" or e in names):
                 continue
