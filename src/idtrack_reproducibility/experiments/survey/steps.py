@@ -155,4 +155,7 @@ SOURCES = [
     ("G*", "NCBI's file server: a series' or a sample's file", "exact", "a deposited file under its own name"),
     ("_tools/*", "the files a published guesser downloads for itself (UCSC Cell Browser's signatures)", "stored",
      "the tool's server keeps its current files"),
+    ("_fetched_by_hand/*", "pages and a package fetched once by hand, with their own record (SOURCES.tsv): Ensembl's "
+     "stable-id prefixes, GENCODE's release pages, the guesser genevintage's source", "stored",
+     "pages of a day, and a package whose address moves to the archive at its next version"),
 ]

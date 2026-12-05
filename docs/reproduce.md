@@ -527,16 +527,17 @@ A source that is a live service or a growing archive (a query service's answer o
 | sequence | Ensembl's BioMart of release 115 (the archive site): paralogues (`biomart/*`) | from the stored responses only | a query service's answer | 78 | 136.8 |
 | sequence | Ensembl's FTP site: an attempt that failed, kept as it arrived (`release-*/*.failed-*`) | from the stored responses only | a failed transfer | 0 | 0.0 |
 | sequence | Ensembl's FTP site: cDNA, ncRNA, GTF and genome files (`release-*`) | exact | an archived release's file | 881 | 29,543.7 |
-| survey | NCBI's query service (E-utilities) (`_eutils/*`) | from the stored responses only | the answer of a day: GEO grows | 216 | 270.8 |
+| survey | NCBI's query service (E-utilities) (`_eutils/*`) | from the stored responses only | the answer of a day: GEO grows | 235 | 277.7 |
 | survey | BioStudies' search and study records (`_biostudies/*`) | from the stored responses only | the archive grows | 14 | 0.4 |
-| survey | ArrayExpress files in BioStudies (`E-*`) | from the stored responses only | a study's files can be added or replaced | 2,435 | 176.0 |
-| survey | NCBI's file server: a folder's listing (`*/_listing_*`) | from the stored responses only | a folder's files can be added | 1,042 | 0.9 |
+| survey | ArrayExpress files in BioStudies (`E-*`) | from the stored responses only | a study's files can be added or replaced | 4,320 | 267.5 |
+| survey | NCBI's file server: a folder's listing (`*/_listing_*`) | from the stored responses only | a folder's files can be added | 37,431 | 32.0 |
 | survey | a failed or refused response, kept (`*.failed-*`) | from the stored responses only | an error of a day | 2 | 0.0 |
 | survey | a response that came short, kept (`*.partial-*`) | from the stored responses only | an error of a day | 0 | 0.0 |
-| survey | NCBI's file server: a RAW.tar's member list (`*/filelist.txt`) | exact | a series' archive is fixed | 729 | 6.9 |
-| survey | NCBI's file server: the head of a SOFT file (`*/*_family.soft.gz.range-*`) | from the stored responses only | a series' SOFT file is rewritten when its records change | 1,036 | 195.1 |
-| survey | NCBI's file server: a series' or a sample's file (`G*`) | exact | a deposited file under its own name | 3,275 | 1,881.6 |
-| survey | the files a published guesser downloads for itself (UCSC Cell Browser's signatures) (`_tools/*`) | from the stored responses only | the tool's server keeps its current files | 0 | 0.0 |
+| survey | NCBI's file server: a RAW.tar's member list (`*/filelist.txt`) | exact | a series' archive is fixed | 25,738 | 210.6 |
+| survey | NCBI's file server: the head of a SOFT file (`*/*_family.soft.gz.range-*`) | from the stored responses only | a series' SOFT file is rewritten when its records change | 37,427 | 5,228.6 |
+| survey | NCBI's file server: a series' or a sample's file (`G*`) | exact | a deposited file under its own name | 60,206 | 42,074.1 |
+| survey | the files a published guesser downloads for itself (UCSC Cell Browser's signatures) (`_tools/*`) | from the stored responses only | the tool's server keeps its current files | 34 | 177.5 |
+| survey | pages and a package fetched once by hand, with their own record (SOURCES.tsv): Ensembl's stable-id prefixes, GENCODE's release pages, the guesser genevintage's source (`_fetched_by_hand/*`) | from the stored responses only | pages of a day, and a package whose address moves to the archive at its next version | 5 | 0.6 |
 | tools | Ensembl REST's version calls (`ensembl_rest/_versions/*`) | from the stored responses only | the service answers at its current release | 6 | 0.0 |
 | tools | Ensembl REST's archive/id, followed (`ensembl_rest/*`) | from the stored responses only | the service answers at its current release | 23 | 1.6 |
 | tools | Geneslator's databases of the record 2026.11 (`geneslator/*`) | exact | a versioned record | 8 | 708.1 |
