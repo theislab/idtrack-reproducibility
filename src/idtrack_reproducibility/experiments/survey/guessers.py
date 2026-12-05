@@ -11,7 +11,8 @@ Usage (in the environment `environments/survey_guessers.yml`, with this package 
 - **cbGenes guess** (UCSC Cell Browser 1.2.22): `cbGenes guess <file> <organism>` on a file of the list's ids, and
   apart on a file of its symbols, as its usage line says; its answer is the line `Best <organism> Gencode release`
   (human and mouse only). Its signature files are downloaded by the tool itself into `$CBDATA`
-  (`<experiments>/survey/raw/_tools/cellbrowserData/`), kept there.
+  (`<experiments>/survey/raw/_tools/cellbrowserData/`), kept there; the tool runs through `cbgenes`, which writes those
+  downloads as `idtrack_reproducibility.rawfile` says (never into a file that is there).
 
 A GENCODE release is read as the Ensembl release GENCODE's table gives (`stated.GENCODE`). One row per distinct content
 and organism to `records/census/guessers.jsonl` (appended; a content there is done).
@@ -65,8 +66,8 @@ def _limit():
 
 
 def cb_guess(path, organism):
-    r = subprocess.run(["cbGenes", "guess", path, CB_ORG[organism]], capture_output=True, text=True, timeout=600,
-                       preexec_fn=_limit)
+    r = subprocess.run([sys.executable, "-m", "idtrack_reproducibility.experiments.survey.cbgenes", "guess", path,
+                        CB_ORG[organism]], capture_output=True, text=True, timeout=600, preexec_fn=_limit)
     m = re.search(r"Best \S+ Gencode release\s+gencode-(\S+)", r.stdout)
     if not m:
         return dict(error=(r.stderr or r.stdout)[-300:])

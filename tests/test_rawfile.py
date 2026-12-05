@@ -341,7 +341,7 @@ WRITERS = ["experiments/connected/store.py", "experiments/crossmodal/store.py",
            "experiments/crossmodal/proteomes/fetch.py", "experiments/rebuild/store.py", "experiments/sequence/store.py", "experiments/record/fetch.py",
            "experiments/uc_lists/store.py", "experiments/knowledge/fetch.py", "experiments/uc_gwas/fetch.py",
            "experiments/recount/store.py", "experiments/uc_models/store.py", "experiments/expression_twice/store.py",
-           "experiments/authority_record/fetch.py", "experiments/uc_lncrna/store.py"]
+           "experiments/survey/cbgenes.py", "experiments/authority_record/fetch.py", "experiments/uc_lncrna/store.py"]
 
 
 @pytest.mark.parametrize("path", WRITERS)
@@ -353,6 +353,28 @@ def test_no_store_opens_a_file_it_writes_by_a_name_it_did_not_create(path):
     assert "rawfile" in text
     assert not re.search(r"""["'](wb|ab)["']""", text), path
     assert "copyfile(" not in text and '+ ".part"' not in text and "'.part'" not in text, path
+
+
+def test_cbgenes_downloads_by_rawfile(tmp_path, monkeypatch):
+    """The cell browser's download, as `survey.cbgenes` replaces it: a link at the tool's fixed `.download` name and the
+    file's own name taken by a link are never written through."""
+    import sys
+    import types
+    from idtrack_reproducibility.experiments.survey import cbgenes as CB
+    cb = types.SimpleNamespace(getDownloadsUrl=lambda: "https://cells.example/downloads/",
+                               downloadUrlBinary=lambda url: b"signatures of " + url.encode())
+    pkg = types.ModuleType("cellbrowser")
+    pkg.cellbrowser = cb
+    monkeypatch.setitem(sys.modules, "cellbrowser", pkg)
+    monkeypatch.setitem(sys.modules, "cellbrowser.cellbrowser", cb)
+    local = tmp_path / "cbdata" / "genes" / "gencode-40.symbols.tsv.gz"
+    held = _held(tmp_path)
+    _link(f"{local}.download", held)
+    assert CB.download_static_file("genes/gencode-40.symbols.tsv.gz", str(local))
+    assert local.read_bytes() == b"signatures of https://cells.example/downloads/genes/gencode-40.symbols.tsv.gz"
+    assert held.read_bytes() == b"held elsewhere" and os.path.islink(f"{local}.download")
+    cb.downloadUrlBinary = lambda url: None
+    assert CB.download_static_file("genes/other.tsv.gz", str(tmp_path / "cbdata" / "genes" / "other.tsv.gz")) is False
 
 
 def test_vocabularies_keeps_a_second_copy_and_never_writes_through_a_link(tmp_path):
