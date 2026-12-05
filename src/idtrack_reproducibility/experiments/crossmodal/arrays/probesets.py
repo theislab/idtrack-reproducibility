@@ -24,11 +24,11 @@ import pandas as pd
 
 from idtrack_reproducibility.experiments.crossmodal import common as C
 from idtrack_reproducibility.experiments.crossmodal import store as S
-from idtrack_reproducibility.harness import fetch_tables as FT
 from idtrack_reproducibility.harness import harness_lib as H
+from idtrack_reproducibility.harness.archives import ARCHIVE
 
 TASK = "arrays"
-MART = f"https://{FT.ARCHIVE[C.TARGET]}.archive.ensembl.org/biomart/martservice"  # the target release's BioMart
+MART = f"https://{ARCHIVE[C.TARGET]}.archive.ensembl.org/biomart/martservice"  # the target release's BioMart
 QUERY = ('<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE Query><Query virtualSchemaName="default" formatter="TSV" '
          'header="1" uniqueRows="1" datasetConfigVersion="0.6" completionStamp="1"><Dataset name="{dataset}" '
          'interface="default"><Attribute name="ensembl_gene_id"/><Attribute name="{attribute}"/></Dataset></Query>')

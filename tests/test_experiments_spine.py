@@ -135,13 +135,11 @@ _SERVICES = ("the release the web services answered at when family G's responses
              "stored responses")
 _G = "idtrack_reproducibility/families/g/"
 TARGET_DATA = {
-    ("idtrack_reproducibility/harness/fetch_tables.py",
+    ("idtrack_reproducibility/harness/archives.py",
      'ARCHIVE = {116: "jun2026", 115: "sep2025", 114: "may2025", 113: "oct2024", 112: "may2024", 111: "jan2024",'):
         _ARCHIVES,
     (_G + "tools.py",
      '111: "jan2024", 112: "may2024", 113: "oct2024", 114: "may2025", 115: "sep2025", 116: "jun2026"}'): _ARCHIVES,
-    ("idtrack_reproducibility/harness/fetch_tables.py", '"danio_rerio": ("release-116/assembly_chain/danio_rerio",'):
-        "the release folder of the newest dump of zebrafish's chain files on Ensembl's FTP: where the files lie",
     ("idtrack_reproducibility/experiments/survey/stated.py",
      "ENSEMBL_MIN, ENSEMBL_MAX = 19, 116  # the releases Ensembl has made with GTF files to name (19 to the current)"):
         "the newest release Ensembl has made, against which the releases that deposits state are read",

@@ -41,7 +41,7 @@ from idtrack_reproducibility.experiments.sequence import instrument as I
 from idtrack_reproducibility.experiments.sequence import place as P
 from idtrack_reproducibility.experiments.sequence import store as S
 from idtrack_reproducibility.experiments.sequence import units as U
-from idtrack_reproducibility.harness import fetch_tables as FT
+from idtrack_reproducibility.harness.archives import ARCHIVE
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.target import TARGET
 
@@ -231,7 +231,7 @@ def step_units(org, scope):
     print(f"{org}: {len(rows)} genes to align, {len(links)} links, {len(controls)} controls", flush=True)
 
 
-BIOMART = f"https://{FT.ARCHIVE[TARGET]}.archive.ensembl.org/biomart/martservice"  # the archive of the target release
+BIOMART = f"https://{ARCHIVE[TARGET]}.archive.ensembl.org/biomart/martservice"  # the archive of the target release
 BIOMART_QUERY = ('<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE Query><Query virtualSchemaName="default" '
                  'formatter="TSV" header="1" uniqueRows="1" datasetConfigVersion="0.6" completionStamp="1">'
                  '<Dataset name="{ds}_gene_ensembl" '
