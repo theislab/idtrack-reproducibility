@@ -4,7 +4,8 @@ gene id and its name at each release, each name's genes at each release, each ge
     python -m idtrack_reproducibility.experiments.uc_lists.tables --organism homo_sapiens
     python -m idtrack_reproducibility.experiments.uc_lists.tables --organism homo_sapiens --gencode
 
-Reads `<truth>/<organism>/gtf/genes_<r>.tsv.gz` for releases 48 to 115 (116 is never read) and writes
+Reads `<truth>/<organism>/gtf/genes_<r>.tsv.gz` for releases 48 to the target release (`target.py`) and
+writes
 `<experiments>/uc_lists/derived/tables/<organism>/`:
 
 - `pairs.tsv.gz`: gene_id, name, mask (hexadecimal; bit i = release 48 + i): the releases whose table gives the gene
@@ -21,8 +22,9 @@ import json
 import os
 
 from idtrack_reproducibility.experiments.uc_lists import design as D
+from idtrack_reproducibility.target import TARGET
 
-FIRST, LAST = 48, 115
+FIRST, LAST = 48, TARGET
 CHROMOSOMES = {str(i) for i in range(1, 23)} | {"X", "Y", "MT"}
 
 

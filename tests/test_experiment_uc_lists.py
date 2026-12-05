@@ -5,11 +5,12 @@ import re
 import pytest
 
 from idtrack_reproducibility.experiments.uc_lists import committee, design, frame, reference, routes, score, steps
+from idtrack_reproducibility.target import TARGET
 
 
 def test_design_is_fixed_and_steps_are_declared():
     d = design.design()
-    assert d["routes"]["target"] == 115
+    assert "target" not in d["routes"] and routes.TARGET == TARGET  # the target release is read from target.py
     assert d["frame"]["pilot_fetch_lines"] > 0 and d["frame"]["census_fetch_lines"] > 0
     names = [s.name for s in steps.STEPS]
     assert len(names) == len(set(names))

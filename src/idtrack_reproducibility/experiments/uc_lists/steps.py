@@ -10,11 +10,12 @@ HISTORY = ("truth/homo_sapiens/gtf", "truth/mus_musculus/gtf", "truth/homo_sapie
            "truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi")
 
 STEPS = [
-    Step("fetch", ".store", "the vendor's six sample matrices, GENCODE's GTFs of twenty releases, the GEO files of "
+    Step("fetch", ".store", "the vendor's six sample matrices, GENCODE's GTFs of twenty-two releases, the GEO files "
+                            "of "
                             "the end-to-end deposit and of the candidates for it",
          args=("fetch", "--all"), writes=("raw/index.tsv",), fetches=True, memory_gb=1, hours=0.5,
          measured="the store's index: 41 addresses, 1.0 GB, about 15 minutes at one connection and a pause"),
-    Step("tables", ".tables", "Ensembl's gene tables of releases 48 to 115 as presence tables of ids and names",
+    Step("tables", ".tables", "Ensembl's gene tables of releases 48 to the target as presence tables of ids and names",
          args=("--organism", "{organism}"), organisms=ORGANISMS, reads=TRUTH,
          writes=("derived/tables/{organism}/pairs.tsv.gz", "derived/tables/{organism}/genes.tsv.gz",
                  "derived/tables/{organism}/meta.json"),
@@ -40,7 +41,7 @@ STEPS = [
          after=("frame", "vendor", "published", "tables"),
          writes=("derived/reference/deposits.tsv", "derived/reference/candidates.tsv", "derived/reference/rows/*.tsv.gz"),
          memory_gb=2, hours=0.5, measured="the pilot, 2026-11-30: 2:01 minutes, 1.1 GB at most"),
-    Step("routes", ".routes", "every route without IDTrack per row, the truth at 115 in three tiers, T2",
+    Step("routes", ".routes", "every route without IDTrack per row, the truth at the target in three tiers, T2",
          after=("reference", "tables", "gencode", "authority_record:fetch", "survey:fetch"), reads=HISTORY,
          writes=("derived/routes/releases.tsv", "derived/routes/*.tsv.gz"), memory_gb=11, hours=0.5,
          measured="the pilot, 2026-11-30: 4:04 minutes, 8.6 GB at most"),

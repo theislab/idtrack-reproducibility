@@ -25,6 +25,7 @@ import os
 
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.uc_lists import design as D
+from idtrack_reproducibility.target import TARGET
 
 
 def run(organism, graph, label, only=None, force=False):
@@ -62,7 +63,7 @@ def run(organism, graph, label, only=None, force=False):
                 continue
             for bridges, suffix in ((True, ""), (False, "_recorded")):
                 of = W.interface_of(api)
-                res = api.convert_many(distinct, from_release=fr, to_release=115,
+                res = api.convert_many(distinct, from_release=fr, to_release=TARGET,
                                        **W.arguments(dict(final_database="base_ensembl_gene", inference=bridges), of))
                 by = {}
                 for q, r in zip(distinct, res):

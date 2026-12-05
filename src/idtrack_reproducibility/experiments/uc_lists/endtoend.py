@@ -11,7 +11,7 @@ deposit's list (the survey's store), matrix, barcodes and table of cells (this e
 routes of its rows (`routes.py`, `answers.py`), and the portal's pinned gene file (its schema 7.0 reference, read
 only). Writes `derived/endtoend/<label>/<series>/`:
 
-- `genes.tsv.gz`: per row, its token, its truth at 115, its molecules and cells, and each route's id;
+- `genes.tsv.gz`: per row, its token, its truth at the target release, its molecules and cells, and each route's id;
 - `summary.tsv`: per route, the rows, distinct genes and molecules that land on the right gene of the pin, on a wrong
   gene, or on none; the share of molecules on the right gene;
 - `markers.tsv`: per label with at least `min_cells` cells, its `n_markers` markers (by the row's truth: detected in at
@@ -92,9 +92,10 @@ def build(version, series):
     route_names = sorted(answers)
     # per route: where each row lands
     summary = []
-    t115 = {i: truth[i]["truth_115"] if truth[i]["truth_class"] in ("alive", "gene_record", "subgene_record") and
-            len(truth[i]["truth_115"].split()) == 1 else "" for i in truth}
-    judged = [i for i in truth if t115[i] and t115[i] in pin_ids]
+    t_target = {i: truth[i]["truth_target"]
+                if truth[i]["truth_class"] in ("alive", "gene_record", "subgene_record") and
+            len(truth[i]["truth_target"].split()) == 1 else "" for i in truth}
+    judged = [i for i in truth if t_target[i] and t_target[i] in pin_ids]
     total_mol = float(mol[judged].sum())
     land = {}
     for route in route_names:
@@ -103,7 +104,7 @@ def build(version, series):
         for i in judged:
             ans = a.get(i, "").split()
             g = ans[0] if len(ans) == 1 and ans[0] in pin_ids else ""
-            res[i] = "right" if g == t115[i] else ("none" if not g else "wrong")
+            res[i] = "right" if g == t_target[i] else ("none" if not g else "wrong")
         land[route] = res
         c = collections.Counter(res.values())
         m = collections.Counter()
@@ -117,7 +118,7 @@ def build(version, series):
                             expressed_right=sum(1 for i in judged if ncell[i] >= 0.1 * labelled.sum() and res[i] == "right")))
     D.write_tsv(os.path.join(out, "summary.tsv"), summary)
     D.write_tsv(os.path.join(out, "genes.tsv.gz"),
-                ([dict(row=i, token=truth[i]["token"], truth_115=t115[i], in_pin=int(t115[i] in pin_ids),
+                ([dict(row=i, token=truth[i]["token"], truth_target=t_target[i], in_pin=int(t_target[i] in pin_ids),
                        molecules=int(mol[i]), cells=int(ncell[i]), fold=D.fold_of(series),
                        **{r: answers[r].get(i, "") for r in route_names}) for i in sorted(truth)]))
     # markers of each label, by the truth
@@ -136,7 +137,8 @@ def build(version, series):
         cand = [i for i in judged if det[i] >= 0.1]
         cand.sort(key=lambda i: (-diff[i], i))
         for rank, i in enumerate(cand[:N_MARKERS], 1):
-            markers.append(dict(label=lab, cells=n, rank=rank, row=i, token=truth[i]["token"], truth_115=t115[i],
+            markers.append(dict(label=lab, cells=n, rank=rank, row=i, token=truth[i]["token"],
+                                truth_target=t_target[i],
                                 diff=round(float(diff[i]), 4), detected=round(float(det[i]), 3),
                                 **{r: land[r][i] for r in route_names}))
     D.write_tsv(os.path.join(out, "markers.tsv"), markers)
