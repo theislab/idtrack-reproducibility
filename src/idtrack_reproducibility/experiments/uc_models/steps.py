@@ -91,7 +91,8 @@ STEPS = [
     Step("idtrack_answers", ".idtrack_answers", "IDTrack's answers to every list's questions, recorded links only "
          "and inferred", args=("--graph", "homo_sapiens={graph:homo_sapiens}", "--graph",
                                "mus_musculus={graph:mus_musculus}", "--label", "{label}"),
-         writes=("derived/answers/{label}/perturb__adamson__scgpt.tsv.gz", "derived/answers/{label}/*.tsv.gz"),
+         writes=("derived/answers/{label}/perturb__adamson__scgpt.tsv.gz", "derived/answers/{label}/*.tsv.gz",
+                 "derived/answers/{label}/*.dating.json"),
          after=("routes",), cores=2, memory_gb=6, hours=3, package=True, env="idtrack",
          measured="four parts in the pilot, 2026-11-30, the open lists: 4:36 to 18:09 minutes, 4.2 GB at most; the "
                   "lists of both halves are about twice as many (the time limit from the sum of the parts, doubled)"),

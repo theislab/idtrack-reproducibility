@@ -83,7 +83,8 @@ STEPS = [
                                         "its own dating of every list",
          args=("idtrack", "--data", DATA, "--graph", "{graph:homo_sapiens}", "--label", "{label}", "--workers", "6"),
          force="--force",
-         writes=("derived/answers/fate_idtrack_{label}.tsv.gz", "derived/answers/dating_idtrack_{label}.tsv")
+         writes=("derived/answers/fate_idtrack_{label}.tsv.gz", "derived/answers/dating_idtrack_{label}.tsv",
+                 "derived/answers/parts_idtrack_{label}")
          + tuple(f"derived/answers/coverage_{r}_idtrack_{{label}}.tsv.gz" for r in COVERAGE),
          after=("lists", "profiles", "date"), package=True, env="idtrack", cores=6, memory_gb=20, hours=1,
          measured="the pilot, 2026-11-30, six workers: 27:37 minutes, 15,385,328 KiB (15.8 GB) at most"),

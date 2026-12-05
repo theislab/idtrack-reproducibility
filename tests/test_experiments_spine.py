@@ -430,6 +430,34 @@ def test_the_sealed_halfs_files_are_declared_outputs_that_no_table_publishes():
     assert "{organism}/{label}/pairs_sealed.tsv.gz" in S.declaration("joins").SEALED
 
 
+# Files that steps reading IDTrack's answers write beside their answers, as the modules name them (label `v9`,
+# organism `homo_sapiens`): each lies under a declared output, so that the stamp and the exercises see it.
+_BESIDE_THE_ANSWERS = [
+    ("sequence", "answers", "products/full/homo_sapiens/answers_v9.json"),
+    ("survey", "census_conversions_plan", "records/census/conversions/idtrack-v9/homo_sapiens/strings.json.gz"),
+    ("survey", "census_conversions", "records/census/conversions/idtrack-v9/homo_sapiens/104.json.gz"),
+    ("survey", "census_conversions", "records/census/conversions/idtrack-v9/homo_sapiens/none.json.gz"),
+    ("tools", "idtrack_routes", "runs/idtrack_v9_inferred/homo_sapiens/answers/load_0_of_1.json"),
+    ("tools", "idtrack_routes", "runs/idtrack_v9_recorded/homo_sapiens/answers/load_0_of_1.json"),
+    ("tools", "idtrack_routes", "runs/idtrack_v9_graph/homo_sapiens/repo"),
+    ("uc_lncrna", "answers", "answers/v9/manifest.json"),
+    ("uc_lncrna", "signature_answers", "signatures/v9/idtrack.tsv.json"),
+    ("uc_lncrna", "signature_answers_sealed", "signatures/v9/idtrack_sealed.tsv.json"),
+    ("uc_models", "idtrack_answers", "derived/answers/v9/perturb__adamson__scgpt.dating.json"),
+    ("vocabularies", "answers_idtrack", "derived/answers/parts_idtrack_v9"),
+]
+
+
+@pytest.mark.parametrize("name,step,path", _BESIDE_THE_ANSWERS)
+def test_what_an_answer_step_writes_beside_its_answers_is_declared(name, step, path):
+    st = next(s for s in S.declaration(name).STEPS if s.name == step)
+    writes = [w.replace("{label}", "v9").replace("{organism}", "homo_sapiens") for w in st.writes]
+    assert any(fnmatch.fnmatch(path, w) for w in writes), (name, step, path)
+    # a release's conversion lies under its own pattern, not under the plan's strings
+    if step == "census_conversions" and path.endswith("104.json.gz"):
+        assert not any(fnmatch.fnmatch(path.replace("104", "strings"), w) for w in writes)
+
+
 def test_every_sealed_twin_is_declared_sealed_and_never_published():
     """A summary's sealed twin (`<name>_sealed.<ext>` beside `<name>.<ext>` of the same step, `stricter.split`) is
     declared in `SEALED` and in no `PUBLISH`; no file a step that reads IDTrack's answers writes and an experiment
