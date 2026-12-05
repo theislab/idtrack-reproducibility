@@ -6,13 +6,20 @@
 Steps, in order: `fetch` (`plan`: what would be fetched, with sizes), `units`, `paralogs` (the controls'
 paralogues from BioMart), `sequences`, `align`, `evaluate`; then the modules of their own `answers` (in IDTrack's
 environment), `score` and `summary`, each with its command line. `projection` prints the size of the whole fetch
-from Ensembl's listings for the organisms and releases given.
+from Ensembl's listings for the organisms and releases given. Only `fetch`, `paralogs`, `plan` and `projection` ask
+the network (`NETWORK_STEPS`); the other steps read the store.
 """
 import argparse
 
 from idtrack_reproducibility.experiments.sequence import pipeline as P
+from idtrack_reproducibility.experiments.sequence import store as S
 
 STEPS = ["fetch", "plan", "units", "paralogs", "sequences", "align", "evaluate", "projection"]
+# The steps that ask the network for what the store lacks: those `steps.py` declares to fetch (`fetches=True`), and
+# the two commands run by hand that size a fetch from Ensembl's folder listings (storing the listings they read).
+# Every other step reads the store only: a file it lacks is an error that names the step that fetches it.
+FETCHING_STEPS = ("fetch", "paralogs")
+NETWORK_STEPS = FETCHING_STEPS + ("plan", "projection")
 
 
 def main(argv=None):
@@ -28,6 +35,7 @@ def main(argv=None):
                     help="sequences, align: make the tables and alignments again where they are stored")
     a = ap.parse_args(argv)
     P.configure(a.scope, a.thresholds)
+    S.allow_network(a.step in NETWORK_STEPS)
     for org in a.organism:
         if a.step == "units":
             P.step_units(org, a.scope)

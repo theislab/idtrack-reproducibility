@@ -133,6 +133,8 @@ SOURCES = [
     ("failed/*", "responses that were not a 200, kept under their time", "stored", "a failure of one day"),
     ("hgnc_rest/*", "HGNC's REST service: the entries of a previous symbol", "stored",
      "a query service's answer of a day"),
+    ("hgnc_quarterly_listing.json", "Google Cloud Storage's listing of HGNC's quarterly archive", "stored",
+     "the archive grows"),
     ("hgnc_complete_set_*.txt", "HGNC's quarterly archive of complete sets", "exact", "archived files under dated names"),
     ("seurat_d28233a_*.rda", "the toolkit's repository: the cell-cycle object at a commit", "exact", "a file at a commit"),
     ("seurat_3df6e71_*.rda", "the toolkit's repository: the cell-cycle object at a commit", "exact", "a file at a commit"),

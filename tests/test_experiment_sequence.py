@@ -554,6 +554,7 @@ def test_a_biomart_answer_that_names_an_error_is_never_stored_as_data(tmp_path, 
     from idtrack_reproducibility.experiments.sequence import pipeline as P
     monkeypatch.setattr(S, "raw_dir", lambda: str(tmp_path))
     monkeypatch.setattr(S, "PAUSE", 0)
+    monkeypatch.setitem(S.NETWORK, "allowed", True)
     asked = []
 
     def urlopen(req, timeout=None):
@@ -607,3 +608,70 @@ def test_the_chain_files_of_the_twelve():
         assert folder.endswith(f"/assembly_chain/{org}")
         pairs = {tuple(n.split("_to_")) for n in names}
         assert all(len(p) == 2 for p in pairs) and pairs == {(b, a) for a, b in pairs}, org  # both directions
+
+
+# The fetch takes its releases from units made for the target only; no step but the fetching ones asks the network.
+
+def _units(products, targets_of_rows):
+    os.makedirs(products, exist_ok=True)
+    with gzip.open(os.path.join(products, "queries.tsv.gz"), "wt") as fo:
+        fo.write("gene_id\trelease\ttargets\n")
+        for i, (L, targets) in enumerate(targets_of_rows):
+            fo.write(f"G{i}\t{L}\t{';'.join(map(str, targets))}\n")
+
+
+def test_the_fetch_reads_stored_units_only_when_they_were_made_for_the_target(tmp_path, monkeypatch):
+    from idtrack_reproducibility.experiments.sequence import pipeline as P
+    from idtrack_reproducibility.harness import harness_lib as H
+    T = P.TARGET
+    monkeypatch.setattr(S, "root", lambda: str(tmp_path))
+    monkeypatch.setitem(P.STATE, "scope", "full")
+    asm = {r: "A1" for r in range(T - 4, T + 1)}  # one assembly, five releases to the target
+    monkeypatch.setattr(H, "gtf_assemblies", lambda org: asm)
+    monkeypatch.setattr(H, "gtf_releases", lambda org: sorted(asm))
+    org = P.ORGANISMS[0]  # any organism of the scope: its releases are the invented ones above
+    own = ([T - 4, T - 3, T - 2, T - 1], list(range(T - 3, T + 1)))  # the scope's definition
+    assert P.releases_of(org, "full") == own  # no units stored
+    products = P.products(org)
+    _units(products, [(T - 3, [T - 1]), (T - 2, [T - 1])])  # units of a run at an earlier target
+    assert P.stored_units(org) is None and P.releases_of(org, "full") == own
+    _units(products, [])  # empty units say nothing
+    assert P.stored_units(org) is None and P.releases_of(org, "full") == own
+    _units(products, [(T - 2, [T - 1, T]), (T - 3, [T])])  # units made for the target narrow the fetch
+    assert P.releases_of(org, "full") == ([T - 3, T - 2], [T - 1, T])
+
+
+def test_a_step_that_does_not_fetch_never_asks_the_network(tmp_path, monkeypatch):
+    from idtrack_reproducibility.experiments.sequence import cli as C
+    from idtrack_reproducibility.experiments.sequence import ensembl as E
+    from idtrack_reproducibility.experiments.sequence import pipeline as P
+    T = P.TARGET
+    monkeypatch.setattr(S, "root", lambda: str(tmp_path))
+    monkeypatch.setattr(S, "PAUSE", 0)
+    monkeypatch.setitem(S.NETWORK, "allowed", False)
+    asked = []
+    monkeypatch.setattr(S.urllib.request, "urlopen", lambda req, timeout=None: asked.append(req.full_url))
+    monkeypatch.setitem(P.STATE, "scope", "full")
+    _units(P.products("x"), [(T - 1, [T])])  # units made for the target, whose listings the store lacks
+    with pytest.raises(SystemExit, match="step `fetch` first"):
+        C.main(["sequences", "--scope", "full", "--organism", "x"])
+    with pytest.raises(SystemExit, match="step `fetch` first"):
+        E.transcript_files("x", T)
+    with pytest.raises(SystemExit, match="step `paralogs` first"):
+        S.fetch("https://example.org/biomart/martservice?query=q", path="biomart/q.tsv", step="paralogs")
+    assert asked == [] and not os.path.exists(S.index_path())  # nothing asked, nothing written
+    # a stored listing is read as it is
+    rel = S.path_of(E.folder("x", T, "fasta"))
+    os.makedirs(os.path.dirname(os.path.join(S.raw_dir(), rel)))
+    open(os.path.join(S.raw_dir(), rel), "w").write('<a href="cdna/">cdna/</a> 2025-07-09 13:31  - ')
+    S._append(dict(address=E.folder("x", T, "fasta"), path=rel, status="ok"))
+    assert E.sub_folders("x", T, "fasta") == {"cdna"} and asked == []
+
+
+def test_only_the_steps_declared_to_fetch_ask_the_network():
+    from idtrack_reproducibility.experiments.sequence import cli as C
+    ST, by = _steps()
+    cli_steps = {s.args[0]: s for s in ST.STEPS if s.module == ".cli"}
+    assert set(C.FETCHING_STEPS) == {n for n, s in cli_steps.items() if s.fetches}
+    assert not (set(C.NETWORK_STEPS) - set(C.FETCHING_STEPS)) & set(cli_steps)  # the others are run by hand only
+    assert set(C.NETWORK_STEPS) <= set(C.STEPS)

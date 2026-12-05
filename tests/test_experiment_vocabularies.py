@@ -213,3 +213,36 @@ def test_input_classes_on_three_halves_without_the_units_seen(monkeypatch):
     assert by[("idtrack_inferred", "sealed")]["judged_units"] == len(sealed) - 1
     assert by[("idtrack_inferred", "both")]["dropped_restorable_by_ref"] == len(ids) - 1
     assert [score.held(r, "reference") for r in rows].count(True) == 4
+
+
+def test_every_file_the_fetch_can_write_matches_a_source_pattern(tmp_path):
+    """For every row of the roster that the fetch asks (an address over HTTP) and every Census build the census step
+    reads: the stored file, its second copy (`Store.target` never overwrites), its failed answer and the head of an
+    archive have a row of `SOURCES`."""
+    import os
+    from idtrack_reproducibility.experiments import sources as SRC
+    from idtrack_reproducibility.experiments.vocabularies import fetch as VF
+    rules = SRC._rules("vocabularies")
+    store = VF.Store(str(tmp_path))
+    asked = 0
+    for row in roster.read():
+        lid, address = row["list_id"], row["address"]
+        if lid.startswith("census_lts_"):
+            names = ["var.tsv"]
+        elif address.startswith("http"):
+            name = VF.file_name(address)
+            names = [name, f"{name}.failed_404"]
+            if "archive's head" in row["extract"]:
+                names += [f"{name}.partial", f"{name}.head_{VF.HEAD_MAX_BYTES}", f"{name}.rest_from_10"]
+        else:
+            continue  # not fetched
+        asked += 1
+        for name in names:
+            first = store.target(lid, name)
+            open(first, "w").close()
+            second = store.target(lid, name)
+            assert second != first
+            for p in (first, second):
+                rel = os.path.relpath(p, store.folder)
+                assert SRC.classify("vocabularies", rel, rules) is not None, rel
+    assert asked > 40

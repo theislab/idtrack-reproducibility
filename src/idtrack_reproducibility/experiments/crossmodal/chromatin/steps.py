@@ -54,6 +54,7 @@ STEPS = [
 ]
 
 SOURCES = [
+    ("*.failed-*", "a response that was not a 200, kept", "stored", "a failure of one day"),
     ("archr/commits_*.json", "GitHub's list of the commits that last changed each annotation file", "stored",
      "a service's answer of a day (the default branch moves)"),
     ("archr/trial_*.rda", "the chromatin tool's annotation fetched before from the repository's default branch",

@@ -874,6 +874,22 @@ def test_fetch_seeds_every_store_before_a_step_runs(root, monkeypatch):
     assert SO.cmd_fetch(["demo"], out=lambda *a: None) == 0
     assert calls[:2] == [("seed", "demo"), ("seed", "other")] and calls[2][0] == "run"
 
+
+def test_fetch_seed_takes_the_mirrors_files_and_runs_no_step(root, monkeypatch):
+    """`fetch --seed`: the named stores are taken from the mirror and checked; no step runs, nothing is asked."""
+    calls = []
+    monkeypatch.setattr(SO, "read_manifest", lambda n, path=None: [])
+    monkeypatch.setattr(SO, "seed", lambda n, out=print: calls.append(("seed", n)))
+    monkeypatch.setattr(SO, "compare", lambda n: calls.append(("compare", n)) or [])
+    monkeypatch.setattr(SO, "write_check", lambda n, res, out=print: None)
+    monkeypatch.setattr(S, "cmd_run", lambda ids, only=False, force=False: calls.append(("run", tuple(ids))))
+    monkeypatch.delenv("IDTRACK_REPRO_RAW_MIRROR", raising=False)
+    with pytest.raises(SystemExit, match="IDTRACK_REPRO_RAW_MIRROR"):
+        SO.cmd_fetch(["demo"], seed_only=True, out=lambda *a: None)
+    monkeypatch.setenv("IDTRACK_REPRO_RAW_MIRROR", str(root / "record"))
+    assert SO.cmd_fetch(["demo"], seed_only=True, out=lambda *a: None) == 0
+    assert calls == [("seed", "demo"), ("compare", "demo")]
+
 def test_the_command_group_is_wired():
     r = subprocess.run([sys.executable, "-m", "idtrack_reproducibility.cli", "experiments", "--help"],
                        capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=S.SRC))
@@ -901,3 +917,40 @@ def test_programs_named_by_a_path_are_read_from_the_configurations_folder(tmp_pa
         assert S.fill("{rscript}", None) == os.path.join(here, "envs/r/bin/Rscript")
     finally:
         CFG.reset()
+
+
+def test_the_paths_each_fetcher_names_from_its_own_code_match_its_sources():
+    """Every store path a fetcher can write that its code names without asking the network (an address list, a table
+    of files, a store's naming of an address at the target release) has a row of its experiment's `SOURCES`, or the
+    manifest of the store could not be written."""
+    from idtrack_reproducibility.experiments.rebuild import store as RB
+    from idtrack_reproducibility.experiments.recount import sources as RC
+    from idtrack_reproducibility.experiments.sequence import ensembl as SE
+    from idtrack_reproducibility.experiments.sequence import store as SS
+    from idtrack_reproducibility.experiments.uc_lists import store as UL
+    from idtrack_reproducibility.experiments.uc_lncrna import fetch as LF
+    from idtrack_reproducibility.experiments.uc_lncrna import paths as LP
+    from idtrack_reproducibility.experiments.uc_models import sources as MS
+    from idtrack_reproducibility.experiments.uc_models import store as MST
+    from idtrack_reproducibility.target import TARGET
+    o = "homo_sapiens"
+    ftp = [SE.folder(o, TARGET, "fasta", "cdna"), SE.folder(o, TARGET, "fasta", "cdna") + "CHECKSUMS",
+           SE.folder(o, TARGET, "fasta", "cdna") + "Homo_sapiens.GRCh38.cdna.all.fa.gz",
+           SE.folder(o, TARGET, "gtf"), SE.folder(o, TARGET, "gtf") + f"Homo_sapiens.GRCh38.{TARGET}.gtf.gz",
+           SE.folder(o, TARGET, "fasta", "dna") + "Homo_sapiens.GRCh38.dna.primary_assembly.fa.gz"]
+    paths = {
+        "sequence": [SS.path_of(a) for a in ftp] + [f"biomart/release-{TARGET}/{o}/paralogs_000_0123456789abcdef.tsv"],
+        "rebuild": [RB.path_of(a) for a in ftp if "/gtf/" in a],
+        "recount": [RC.store_path(u) for org in ("homo_sapiens", "mus_musculus") for x in RC.urls(organism=org)
+                    for u in (x, RC.checksums_url(x))]
+        + [RC.store_path(u) for lib in RC.LIBRARIES for u in RC.urls(library=lib)],
+        "uc_lists": [UL.path_of(a) for a in UL.addresses()],
+        "uc_lncrna": list(LP.FASTAS) + [dest for _, _, dest in LF.IMPORTS],
+        "uc_models": [MST.store_path(MS.gencode_url(r)) for r in MS.GENCODE_RELEASES]
+        + [MST.store_path(MS.tenx_url(u)) for u in MS.TENX],
+    }
+    for name, ps in paths.items():
+        rules = SO._rules(name)
+        assert ps, name
+        missing = [p for p in ps if SO.classify(name, p, rules) is None]
+        assert missing == [], (name, missing[:5])

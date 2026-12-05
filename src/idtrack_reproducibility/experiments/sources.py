@@ -27,6 +27,7 @@ root's experiments location (`<mirror>/<name>/raw/...`: a deposited copy of the 
 every file of the manifest that the store lacks is taken from the mirror when its sha256 is the manifest's, with its
 request's row from the mirror's index (and its headers), so that the experiment's own fetcher finds it stored and
 asks the source only for what the mirror did not hold. A file of the mirror whose checksum differs is not taken.
+`idtrack-repro experiments fetch --seed` takes the files and checks the stores without running any step.
 """
 from __future__ import annotations
 
@@ -427,12 +428,20 @@ def _mirror_index(base, rel):
     return out
 
 
-def cmd_fetch(names, compare_only=False, out=print):
+def cmd_fetch(names, compare_only=False, seed_only=False, out=print):
     """Seed from the mirror, run every fetching step of the experiments (with the steps they wait for, run here), then
-    check each store against its manifest."""
+    check each store against its manifest. `seed_only`: take from the mirror what each named store lacks and check
+    it, running no step (deposited files placed in a store without asking a source or computing anything)."""
     from idtrack_reproducibility.experiments import spine
     status = 0
-    if not compare_only:
+    if seed_only:
+        if not mirror():
+            raise SystemExit("IDTRACK_REPRO_RAW_MIRROR names no mirror to take files from")
+        for n in names:
+            if read_manifest(n) is not None:
+                seed(n, out=out)
+        compare_only = True
+    elif not compare_only:
         # every store a fetching step of these experiments writes or reads, its own and those of the steps it waits
         # for in other experiments, is seeded from the mirror before any step runs: a step run first would ask the
         # network for what the mirror holds

@@ -5,8 +5,10 @@
 
 1. `units`: the retired ids, the recorded links and the controls of the scope (`products/<scope>/<o>/queries.tsv.gz`,
    `links.tsv.gz`, `controls.tsv.gz`); `paralogs`: the controls' paralogues (BioMart).
-2. `fetch`: the files of Ensembl's FTP the scope needs, into the store (`raw/`, `store.py`); `plan` prints them with
-   their sizes from the listings and fetches nothing.
+2. `fetch`: the files of Ensembl's FTP the scope needs, into the store (`raw/`, `store.py`), for the releases of the
+   scope's stored units when they were made for the target release, else of the scope's definition (`releases_of`);
+   `plan` prints them with their sizes from the listings and fetches nothing else. Only these two, `paralogs` and
+   `projection` ask the network; the later steps read the store, and stop on a file it lacks.
 3. `sequences`: the transcript tables of every release involved (`derived/<o>/transcripts/<release>.tsv.gz`), the
    transcripts Ensembl's files do not hold built from the GTF and the genome (`genomic.py`), and one FASTA of the
    transcripts to align per assembly of the targets, each named `<release>:<transcript>`
@@ -149,15 +151,28 @@ def _write(path, columns, rows):
     H.write_tsv_gz(path, columns, ([r.get(c, "") for c in columns] for r in rows))
 
 
-def releases_of(org, scope):
-    """(old releases, target releases) the scope reads (from its stored units when they exist)."""
-    sp = spec(org, scope)
+def stored_units(org):
+    """The scope's stored units (`queries.tsv.gz`) when they were made for the target release, else None. Every unit
+    set of a scope asks the target (its retired ids and its controls to the target are among its rows) and nothing
+    after it, so units made for the present target are those whose latest target is it; units of a run at another
+    target (a store that kept an earlier run's products) say nothing of what the present target needs."""
     q = os.path.join(products(org), "queries.tsv.gz")
-    if os.path.exists(q):
-        rows = H.read_tsv(q)
+    if not os.path.exists(q):
+        return None
+    rows = H.read_tsv(q)
+    targets = {int(t) for r in rows for t in r["targets"].split(";") if t}
+    return rows if targets and max(targets) == TARGET else None
+
+
+def releases_of(org, scope):
+    """(old releases, target releases) the scope reads: from its stored units when they were made for the target
+    release (`stored_units`), else from the scope's definition."""
+    rows = stored_units(org)
+    if rows is not None:
         old = {int(r["release"]) for r in rows}
         targets = {int(t) for r in rows for t in r["targets"].split(";")}
         return sorted(old), sorted(targets)
+    sp = spec(org, scope)
     old = {L for L, T, k in sp["control_pairs"]}
     targets = {TARGET} | {T for L, T, k in sp["control_pairs"]}
     for lo, hi in sp["windows"]:
@@ -264,7 +279,7 @@ def step_paralogs(org, scope, batch=None):
         digest = hashlib.sha256(q.encode()).hexdigest()[:16]
         f = S.fetch(BIOMART + "?query=" + urllib.parse.quote(q),
                     path=f"biomart/release-{TARGET}/{org}/paralogs_{i // batch:03d}_{digest}.tsv",
-                    check=paralog_answer)
+                    check=paralog_answer, step="paralogs")
         with open(f) as fh:
             head = fh.readline()
             if not head.startswith(PARALOG_HEADER):
