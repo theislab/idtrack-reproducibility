@@ -26,6 +26,7 @@ from idtrack_reproducibility.experiments.survey import census as CE
 from idtrack_reproducibility.experiments.survey import frame as F
 from idtrack_reproducibility.experiments.survey import reader as R
 from idtrack_reproducibility.experiments.survey import store as S
+from idtrack_reproducibility.target import TARGET
 
 TOP = 50
 
@@ -287,7 +288,8 @@ def overlap_of(side, organism):
 
 def names_only(side, graph, FO, rows_top):
     """IDTrack 0.1.3 on the names alone of each list (no ids, no release): `source_inference` on the distinct names,
-    the band's first release, then `convert_many` to 115 (final database `base_ensembl_gene`, inferred links allowed),
+    the band's first release, then `convert_many` to the target release (final database `base_ensembl_gene`, inferred
+    links allowed),
     as `uc_lists`' route `idtrack_selfdated`."""
     from idtrack import API
     api = API.load(graph)
@@ -296,7 +298,7 @@ def names_only(side, graph, FO, rows_top):
         names = list(dict.fromkeys(n for _, n in x["feats"]))
         si = api.source_inference(names, mode="release")
         rel = int(sorted(si.band)[0])
-        res = api.convert_many(names, from_release=rel, to_release=115, final_database="base_ensembl_gene")
+        res = api.convert_many(names, from_release=rel, to_release=TARGET, final_database="base_ensembl_gene")
         by = {}
         for q, r in zip(names, res):
             by[q] = frozenset(t.split(".")[0] for t in r.targets()) if r.status != "error" else frozenset()

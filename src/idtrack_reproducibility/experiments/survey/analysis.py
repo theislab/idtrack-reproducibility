@@ -22,7 +22,7 @@ Definitions (each number of the output says its n and its unit):
   table); **neither** (not recoverable from the text by the patterns).
 - **Validation** (the patterns of `stated.tsv` fixed before scoring: their sha256 is in each statement row): every
   dated list of a stated series and organism is scored: held when a stated release lies in the list's band; a stated
-  release above the graphs' last (116 and later) is not scored; a GRCh37 reference (the statement's text names hg19 or
+  release above the target release (`target.py`) is not scored; a GRCh37 reference (the statement's text names hg19 or
   GRCh37) counts as held when the band holds 75 (the release at which Ensembl froze that gene set), and lists whose ids'
   band lies at or before 75 in human are their own class (`grch37`).
 - **Coverage by reference**: lists are keyed by their set of ids (or of symbols where they have no ids); the fewest keys
@@ -46,6 +46,7 @@ from idtrack_reproducibility.experiments.survey import census as CE
 from idtrack_reproducibility.experiments.survey import pairs as PA
 from idtrack_reproducibility.experiments.survey import stated as ST
 from idtrack_reproducibility.experiments.survey import store as S
+from idtrack_reproducibility.target import TARGET
 
 SEED = 20261203
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -53,7 +54,7 @@ RELEASE_PATTERNS = {"ensembl_release", "ensembl_gtf", "ensembl_ftp_release", "as
                     "gencode_file"}
 REFERENCE_PATTERNS = {"tenx_refdata", "tenx_genome_package", "tenx_genome_vpackage", "tenx_package"}
 GRCH37 = re.compile(r"hg19|GRCh37", re.I)
-MAX_RELEASE = 115
+MAX_RELEASE = TARGET  # the newest release a statement is scored at (target.py)
 
 
 # ------------------------------------------------------------------------------------------------------------ loading
