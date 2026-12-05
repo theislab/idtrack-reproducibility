@@ -15,7 +15,10 @@ article's rule applied to them (docs/experiments/practice.md, "What the rule did
 - `read`: each list's rows as (id, symbol) pairs (`pairs_of`, with the columns `survey.reader.read_list` finds), and
   `records/input_readings.jsonl` in the form `survey.dating` reads (ids and symbols of the main organism).
 - `join`: per article with two or more lists of one organism, `joins.join` by symbol and by gene id, with the truth of
-  `joins.Places`, and the dated releases of each input. Writes `records/<label>/joins.jsonl`.
+  `joins.Places`, and the dating of each input: its band (by its ids, else its symbols); a key "absent from a list's
+  release" is absent from the newest release of that list's band (a release's gene table is one release); the
+  article's distance is the largest distance between two of its lists' bands (`experiments/bands.py`). Writes
+  `records/<label>/joins.jsonl`.
 """
 import argparse
 import collections
@@ -25,6 +28,7 @@ import os
 import sys
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments import bands as B
 from idtrack_reproducibility.experiments.practice import codes as C
 from idtrack_reproducibility.experiments.practice import joins as J
 from idtrack_reproducibility.experiments.practice import store as S
@@ -267,6 +271,11 @@ def step_read(survey_raw, readings=()):
     return len(out)
 
 
+def band_of(dating):
+    """A dated input's band: its ids' band, else its symbols' (None where neither is dated)."""
+    return dating.get("ids_band") or dating.get("symbols_band") or None
+
+
 def step_join(readings, datings_paths, out_dir, last_release):
     """`joins.jsonl` in `out_dir`: per eligible article, its inputs' dated releases and its lists joined by symbol and by
     gene id (module docstring), with the article's fold (`experiments.fold`, the unit an article's PMCID)."""
@@ -294,15 +303,13 @@ def step_join(readings, datings_paths, out_dir, last_release):
                 by_org[lists[a]["organism"]].append(a)
         row = dict(pmcid=r["pmcid"], fold=FO.fold(r["pmcid"]), match=r.get("match"), n_datasets=r.get("n_datasets"),
                    gse=accs, with_list=have,
-                   dated={a: dict(ids_best=datings.get(a, {}).get("ids_best"),
-                                  ids_band=datings.get(a, {}).get("ids_band"),
-                                  symbols_best=datings.get(a, {}).get("symbols_best")) for a in have})
+                   dated={a: {k: datings.get(a, {}).get(k) for k in ("ids_band_lo", "ids_band_hi", "symbols_band_lo",
+                                                                      "symbols_band_hi")} for a in have})
         org, group = max(by_org.items(), key=lambda kv: len(kv[1])) if by_org else (None, [])
         row.update(organism=org, joined_series=group)
         if "recount" in [C.base(m) for m in r.get("match") or []]:
             row["not_joined"] = "recount: the article counted the reads again, so the deposits' lists are not its inputs"
-        elif len(group) >= 2 and not all(datings.get(a, {}).get("ids_best") or datings.get(a, {}).get("symbols_best")
-                                         for a in group):
+        elif len(group) >= 2 and not all(band_of(datings.get(a, {})) for a in group):
             row["not_joined"] = "a list whose identifiers IDTrack dates at no release (not Ensembl's ids or names)"
         elif len(group) >= 2:
             if org not in places:
@@ -312,7 +319,8 @@ def step_join(readings, datings_paths, out_dir, last_release):
                 places[org].load({p["id"] for x in lists.values() if x["organism"] == org
                                   for p in x["pairs"] if p["id"]})
             ls = [lists[a]["pairs"] for a in group]
-            rel = [datings.get(a, {}).get("ids_best") or datings.get(a, {}).get("symbols_best") for a in group]
+            bands = [band_of(datings[a]) for a in group]
+            rel = [B.newest(b) for b in bands]  # a key present at a list's release: at its band's newest
             inrel = (lambda k, j, rel=rel, rs=rsets[org]: rs.has(k, rel[j]))
             # a key is joined only where every list writes it (a list of ids alone cannot be joined by symbol)
             if all(any(p["symbol"] for p in x) for x in ls):
@@ -321,8 +329,8 @@ def step_join(readings, datings_paths, out_dir, last_release):
                 row["by_id"] = J.join(ls, "id", places[org].same_gene, inrel)
             row["lists_without_ids"] = sum(1 for x in ls if not any(p["id"] for p in x))
             row["lists_without_symbols"] = sum(1 for x in ls if not any(p["symbol"] for p in x))
-            row["releases"] = rel
-            row["distance"] = (max(rel) - min(rel)) if all(rel) else None
+            row["releases"] = [list(B.ends(b)) for b in bands]
+            row["distance"] = B.spread(bands)
         out.append(row)
     os.makedirs(out_dir, exist_ok=True)
     SF.write_jsonl(os.path.join(out_dir, "joins.jsonl"), out)
