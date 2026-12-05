@@ -93,7 +93,9 @@ STEPS = [
          writes=("derived/scores/table.tsv", "derived/scores/validation.tsv", "derived/scores/fates.tsv",
                  "derived/scores/doubled_genes.tsv.gz", "derived/scores/symbols_at_target.tsv",
                  "derived/scores/portal_releases.tsv", "derived/scores/coverage.tsv", "derived/scores/inputs.tsv",
-                 "derived/scores/merged_tokens.tsv.gz", "derived/scores/cards/*.json"),
+                 "derived/scores/merged_tokens.tsv.gz", "derived/scores/cards/*.json",
+                 "derived/scores/fates_sealed.tsv", "derived/scores/coverage_sealed.tsv",
+                 "derived/scores/inputs_sealed.tsv", "derived/scores/merged_tokens_sealed.tsv.gz"),
          after=("lists", "profiles", "date", "datasets", "answers_walk", "answers_idtrack"), package=True,
          memory_gb=8, hours=0.5, reads=("truth/homo_sapiens/gtf",),
          measured="the pilot's three scoring runs, 2026-11-30: 7:38, 6:32 and 6:33 minutes, "
@@ -107,6 +109,16 @@ HELPERS = {}
 PUBLISH = ["derived/scores/table.tsv", "derived/scores/validation.tsv", "derived/scores/fates.tsv",
            "derived/scores/coverage.tsv", "derived/scores/inputs.tsv", "derived/scores/portal_releases.tsv",
            "derived/scores/symbols_at_target.tsv", "derived/dating/overlap.tsv"]
+
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "derived/scores/fates_sealed.tsv": "the fates of the lists' tokens under IDTrack, on the sealed half and on both",
+    "derived/scores/coverage_sealed.tsv": "the vocabularies' coverage by IDTrack, on the sealed half and on both",
+    "derived/scores/inputs_sealed.tsv": "the classes of input against IDTrack as the reference, on the sealed half "
+                                        "and on both",
+    "derived/scores/merged_tokens_sealed.tsv.gz": "the tokens IDTrack feeds from two or more columns, on both halves",
+}
 
 # `census` reads TileDB-SOMA arrays; `lists` reads one R data file (azimuth_homologs) with the Rscript the variable
 # IDTRACK_EXP_RSCRIPT names (else `Rscript` on the path): the R of environments/g_r.yml.

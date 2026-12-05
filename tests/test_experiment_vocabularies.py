@@ -154,3 +154,62 @@ def test_continuing_a_partial_archive_asks_nothing_when_the_rest_is_stored(tmp_p
     assert open(joined, "rb").read() == whole
     assert os.path.exists(os.path.join(store.folder, "tf", "m__vocabs__genes.txt"))
     assert sum(r["asked"].startswith("GET Range") for r in store.rows()) == 1
+
+
+def _ids(n=40):
+    return [f"ENSG{i:011d}" for i in range(n)]
+
+
+def test_fates_on_three_halves_and_idtracks_held_out_rows_in_the_twin(tmp_path, monkeypatch):
+    import csv
+    import gzip
+    ids = _ids()
+    sealed = [g for g in ids if FO.fold(g) == "sealed"]
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset(sealed[:2]) if e == "vocabularies" else frozenset())
+    for name, route in (("fate_walk.tsv.gz", "walk"), ("fate_idtrack_v9.tsv.gz", "idtrack_inferred")):
+        with gzip.open(tmp_path / name, "wt") as fh:
+            w = csv.DictWriter(fh, answers.COLUMNS, delimiter="\t")
+            w.writeheader()
+            w.writerows(dict(piece="p", list_id="L", route=route, query=g, from_release="104", to_release="115",
+                             answer=g, status="one", detail="", fold=FO.fold(g)) for g in ids)
+
+    class C:
+        ans = out = str(tmp_path)
+        label = "v9"
+        targets = {"L": ()}
+
+        def names(self, release):
+            return {}, {}
+
+        def tokens(self, lid):
+            return []
+    monkeypatch.setattr(score.A, "VOCABS", ["L"])
+    rows, _ = score.fates(C())
+    rd = lambda n: list(csv.DictReader(open(tmp_path / n), delimiter="\t"))  # noqa: E731
+    pub, twin = rd("fates.tsv"), rd("fates_sealed.tsv")
+    assert {r["half"] for r in pub if r["route"] == "walk"} == {"open", "sealed", "both"}
+    assert {r["half"] for r in pub if r["route"] == "idtrack_inferred"} == {"open"}
+    assert {(r["route"], r["half"]) for r in twin} == {("idtrack_inferred", "sealed"), ("idtrack_inferred", "both")}
+    by = {(r["route"], r["half"]): r for r in pub + twin}
+    n_open = len(ids) - len(sealed)
+    for route in ("walk", "idtrack_inferred"):
+        assert by[(route, "open")]["judged_units"] == str(n_open) and by[(route, "open")]["left_out_seen"] == "0"
+        assert by[(route, "sealed")]["judged_units"] == str(len(sealed) - 2)
+        assert by[(route, "both")]["same_id"] == str(len(ids) - 2) and by[(route, "both")]["left_out_seen"] == "2"
+    assert rows == [r for r in rows if not score.held(r)]
+
+
+def test_input_classes_on_three_halves_without_the_units_seen(monkeypatch):
+    ids = _ids()
+    sealed = [g for g in ids if FO.fold(g) == "sealed"]
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset(sealed[:1]) if e == "vocabularies" else frozenset())
+    cols = [(g, "S") for g in ids]
+    cnt = {g: dict(counts="5", top100="1", detected="0.5", symbol="S", cells="10") for g in ids}
+    feeds = {"own": {g: set() for g in ids}, **{r: {g: {g} for g in ids} for r in
+                                                ("walk", "idtrack_recorded", "idtrack_inferred")}}
+    rows = score.input_classes(None, "uce", "d", cols, feeds, cnt, {}, set(ids))
+    by = {(r["reference"], r["half"]): r for r in rows}
+    assert set(by) == {(r, h) for r in ("walk", "idtrack_recorded", "idtrack_inferred") for h in FO.HALVES}
+    assert by[("idtrack_inferred", "sealed")]["judged_units"] == len(sealed) - 1
+    assert by[("idtrack_inferred", "both")]["dropped_restorable_by_ref"] == len(ids) - 1
+    assert [score.held(r, "reference") for r in rows].count(True) == 4
