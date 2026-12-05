@@ -145,7 +145,7 @@ def test_an_exercise_is_built_only_where_it_cannot_reach_the_run(run, tmp_path, 
     for kw, said in ((dict(mode="split", root=tmp_path / "full"), "not empty"),
                      (dict(mode="split", root=root / "data" / "ex"), "neither inside"),
                      (dict(mode="split", root=tmp_path, names=["joins"]), "neither inside"),
-                     (dict(mode="split", root=tmp_path / "a", sealed_empty=True), "--sealed-empty"),
+                     (dict(mode="split", root=tmp_path / "a", sealed_empty=True), "no emptier is written for record"),
                      (dict(mode="split", root=tmp_path / "a", names=["integration"]), "not exercised"),
                      (dict(mode="standin", root=tmp_path / "a", names=["portal"]), "no stand-in"),
                      (dict(mode="standin", root=tmp_path / "a", names=["joins"]), "exercise record with it")):
@@ -202,7 +202,8 @@ def test_a_standin_root_holds_no_outcome_of_idtrack_and_its_two_passes_publish_t
     _run_joins(use, tmp_path / "b", change=b"x\t1\n")
     use(tmp_path / "a" / "idtrack-repro.toml")
     problems = EX.check(["joins"], against=tmp_path / "b", out=lambda s: None)
-    assert {w for _, _, w in problems} == {"differs with the stand-in's answers on sealed units emptied"}
+    assert {w for _, _, w in problems} == {"differs with the answers emptied (the stand-in's on the units sealed as "
+                                           "drawn)"}
     assert len(problems) == 3
     # a file declared an instrument's measure over both halves may differ, and is listed; the others still fail
     monkeypatch.setattr(S.declaration("joins"), "INSTRUMENT", ("{organism}/{label}/pairs.tsv.gz",), raising=False)
@@ -377,3 +378,53 @@ def test_a_standin_root_leaves_out_every_labelled_file_and_family_gs_runs_of_idt
     problems = EX.check(["record"], out=lambda s: None)
     assert ("g", "families/g/runs/idtrack/stated/o/run.json", "an outcome of IDTrack in the stand-in's data root") \
         in problems
+
+
+def test_the_second_split_empties_idtracks_answers_outside_the_published_half(run, tmp_path, monkeypatch):
+    """The split built with --sealed-empty: the answers of every experiment the units read are rewritten with those
+    outside the half the code publishes empty (never through a link), listed, and the published files compared."""
+    root, use = run
+    answers = root / "data" / "experiments" / "record" / "answers" / "v-made" / O / "R100_T116_ids.tsv.gz"
+    _gz(answers, "query\tanswer\n" + "".join(f"{g}\t{g}\n" for g in GENES))
+
+    def emptier(ctx):
+        p = ctx.path("answers", "v-made", O, "R100_T116_ids.tsv.gz")
+        with gzip.open(p, "rt") as fh:
+            rows = [line.rstrip("\n").split("\t") for line in fh][1:]
+        with gzip.GzipFile(ctx.out(p), "wb", mtime=0) as fh:
+            fh.write(("query\tanswer\n" + "".join(f"{q}\t{'' if ctx.empty(q) else a}\n" for q, a in rows)).encode())
+
+    monkeypatch.setattr(EX.EXERCISES["record"], "emptier", emptier)
+    EX.build("split", tmp_path / "a", ["joins"], organisms=[O], out=lambda s: None)
+    use(root / "idtrack-repro.toml")
+    said = []
+    EX.build("split", tmp_path / "b", ["joins"], organisms=[O], sealed_empty=True, out=said.append)
+    assert any(s.endswith("exercise empty record") for s in said) and said[-1].endswith(f"joins:pairs:{O}")
+    use(tmp_path / "a" / "idtrack-repro.toml")
+    with pytest.raises(SystemExit, match="built with --sealed-empty"):
+        EX.empty("record", out=lambda s: None)
+    use(tmp_path / "b" / "idtrack-repro.toml")
+    target = tmp_path / "b" / "data" / "experiments" / "record" / "answers" / "v-made" / O / "R100_T116_ids.tsv.gz"
+    os.remove(target)  # as a large file would lie: a link to the run's
+    os.symlink(answers, target)
+    before = answers.read_bytes()
+    EX.empty("record", out=lambda s: None)
+    with pytest.raises(SystemExit, match="are emptied"):
+        EX.empty("record", out=lambda s: None)
+    assert answers.read_bytes() == before and not os.path.islink(target)  # the run's file untouched
+    read = dict(line.split("\t") for line in gzip.open(target, "rt").read().splitlines()[1:])
+    outside = [g for g in GENES if FO.fold(g) != "open"]
+    assert outside and all(read[g] == "" for g in outside)
+    assert all(read[g] == g for g in GENES if g not in outside)
+    _run_joins(use, tmp_path / "b")
+    _run_joins(use, tmp_path / "a")
+    said = []
+    assert EX.check(["joins"], against=tmp_path / "b", out=said.append) == []
+    assert any("3 published files compared" in s for s in said)
+    problems = EX.check(["joins"], against=tmp_path / "a", out=lambda s: None)  # the first run is no second run
+    assert {w for _, _, w in problems} == {"not the second run of the exercise split (--sealed-empty)",
+                                           "the second run wrote no emptied answers of record"}
+    _run_joins(use, tmp_path / "b", change=b"x\t1\n")
+    use(tmp_path / "a" / "idtrack-repro.toml")
+    problems = EX.check(["joins"], against=tmp_path / "b", out=lambda s: None)
+    assert {w for _, _, w in problems} == {"differs with the answers emptied (IDTrack's outside the published half)"}

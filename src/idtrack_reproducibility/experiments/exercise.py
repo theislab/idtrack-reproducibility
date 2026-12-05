@@ -5,6 +5,7 @@ a sealed unit.
     idtrack-repro experiments exercise build <standin|split> --root <folder> [--sealed-empty] [--organism <o> ...]
         <experiment> ...
     idtrack-repro experiments exercise standin <experiment> [--organism <o> ...]   (in the exercise's configuration)
+    idtrack-repro experiments exercise empty <experiment> [--organism <o> ...]     (likewise)
     idtrack-repro experiments exercise units <experiment> ...        (likewise)
     idtrack-repro experiments exercise check [--against <folder>] <experiment> ...   (likewise)
 
@@ -19,20 +20,26 @@ finding it: it reads each linked file's time of change against the one recorded 
 - `split`: the steps that summarise IDTrack's answers (`Exercise.summaries`) run again with the sealed half withheld
   and the open half split by the second salt (`fold.EXERCISE_SALT`), with the steps that write a half into a table
   that a later step reads, and IDTrack's own answer steps whose questions follow the half (`Exercise.split_also`).
+  With `--sealed-empty`, the answer steps of the exercise run first; then `exercise empty` rewrites the files of
+  IDTrack's answers and datings that the summaries read, of every experiment whose answers they read (`answering`),
+  with the answer of every question whose units all lie outside the half the code publishes left empty
+  (`Exercise.emptier`, `Emptier`; `_standins/`); then the summaries run. Every file the experiments publish is then
+  the same, byte for byte, as in the split without it (`check --against`), but the files declared an instrument's
+  measure (`INSTRUMENT`), which `check` lists where they differ. This run reads IDTrack's own answers where the
+  stand-in's route gives none.
 - `standin`: the same summaries run with the label `standin` in a data root that holds no outcome of IDTrack: every
   output of a step that reads the package (but `Exercise.instruments`), under any label, is left out, and the files
   the summaries read of IDTrack's answers (`Exercise.asks`) are written by `Exercise.standin` (`exercise standin`,
   before the units run; `_standins/`) from a route of the experiment's own that asks no package, under the names of
-  IDTrack's routes. With `--sealed-empty` the stand-in
-  leaves its answers on the units sealed as drawn empty; every file the experiment publishes is then the same, byte
-  for byte, as in the exercise without it (`check --against`), but a file the experiment declares an instrument's
-  measure over both halves (`INSTRUMENT`), which `check` lists where it differs.
+  IDTrack's routes. With `--sealed-empty` the stand-in leaves its answers on the units sealed as drawn empty; every
+  file the experiment publishes is then the same, byte for byte, as in the exercise without it (`check --against`),
+  but a file the experiment declares an instrument's measure over both halves (`INSTRUMENT`), which `check` lists
+  where it differs.
 
 An exercise's units wait only for its own units, for answer steps and for steps whose outputs rest on no answer of
 IDTrack, and in `split` for none that writes the halves (`closure_problems`): an experiment whose summaries or halves
-another's read is exercised with it. `units` lists the
-units an exercise runs (for `experiments submit --only`); `check` checks what they wrote and prints counts and file
-names, never a row of a file that holds a sealed unit."""
+another's read is exercised with it. `units` lists the units an exercise runs (for `experiments submit --only`);
+`check` checks what they wrote and prints counts and file names, never a row of a file that holds a sealed unit."""
 import csv
 import dataclasses
 import fnmatch
@@ -86,7 +93,10 @@ class Exercise:
     - `standin`: writes the files of IDTrack's answers that its summaries read (`Standin`); None for an experiment
       that asks nothing, or whose stand-in is not written yet (the exercise `standin` refuses it);
     - `not_reached`: what of its summaries' code the stand-in's answers leave unrun, where its route answers fewer
-      questions than IDTrack asks (`check` prints it in `standin`, so that the exercise claims no more than it ran)."""
+      questions than IDTrack asks (`check` prints it in `standin`, so that the exercise claims no more than it ran);
+    - `emptier`: in the second run of the exercise `split`, rewrites the files of IDTrack's answers and datings that
+      its summaries read with the answers outside the half the code publishes left empty (`Emptier`); None for an
+      experiment that asks nothing (the second run refuses an experiment that asks IDTrack and has none)."""
 
     asks: tuple = ()
     summaries: tuple = ()
@@ -96,6 +106,7 @@ class Exercise:
     kept: tuple = ()
     standin: object = None
     not_reached: str = ""
+    emptier: object = None
 
 
 NOT_EXERCISED = {
@@ -151,9 +162,10 @@ _x("survey", asks=("dating", "census_dating", "census_conversions", "instance_op
 _x("tools", asks=("idtrack_routes",), summaries=("score", "blocks"), units=("lineage", "unit"),
    not_reached="`blocks` reads family G's scored folder of IDTrack, which the stand-in fills from Ensembl REST's: "
                "REST answers G's web tier only (10.6 to 12.8 % of G's kept lines by organism, measured on G's "
-               "stored runs on 2026-12-05), so on the local tier's lines IDTrack's columns of `blocks.tsv` count every line "
-               "as `missing` (no right, wrong, undetermined or error is counted there) and `blocks_idtrack.tsv` "
-               "holds no row of the local tier; `score` and `blocks`' rows of the other subjects run on every line")
+               "stored runs on 2026-12-05), so on the local tier's lines IDTrack's columns of `blocks.tsv` count "
+               "every line as `missing` (no right, wrong, undetermined or error is counted there) and "
+               "`blocks_idtrack.tsv` holds no row of the local tier; `score` and `blocks`' rows of the other "
+               "subjects run on every line")
 _x("uc_gwas", asks=("answers", "control_answers"), summaries=("score", "examples", "enrich", "control_score", "report"),
    split_also=("units", "control_routes"), units=("pmid", "gene_id"))
 _x("uc_lists", asks=("answers",), summaries=("score", "endtoend"), split_also=("vendor", "published", "reference"),
@@ -243,6 +255,18 @@ def is_outcome(rel, patterns=None, kept=None):
                + [FAMILY_G + "/*"])
 
 
+def answering(units, names):
+    """The experiments whose answers to IDTrack an exercise's units read: those exercised that ask IDTrack, and those
+    whose answer steps a unit waits for (in the second run of `split`, each has its answers emptied)."""
+    out = {n for n in names if EXERCISES[n].asks}
+    for u in units:
+        for d in u.after:
+            e, step = d.split(":")[:2]
+            if e in EXERCISES and step in EXERCISES[e].asks:
+                out.add(e)
+    return sorted(out)
+
+
 def closure_problems(units, names, mode):
     """The waits of an exercise's units that it cannot meet: each unit waits only for units of the exercise, for
     steps whose outputs rest on no answer of IDTrack, and for answer steps (in `standin`, of an experiment it writes
@@ -321,8 +345,6 @@ def build(mode, root, names, organisms=None, sealed_empty=False, out=print):
         raise SystemExit(f"an exercise is one of {', '.join(FO.EXERCISES)}")
     if FO.exercise():
         raise SystemExit("the present configuration is an exercise's: build from a run's configuration")
-    if sealed_empty and mode != "standin":
-        raise SystemExit("--sealed-empty is an option of the exercise standin")
     bad = [n for n in names if n not in EXERCISES]
     if bad:
         raise SystemExit(f"not exercised: {', '.join(bad)}"
@@ -346,6 +368,10 @@ def build(mode, root, names, organisms=None, sealed_empty=False, out=print):
     waits = closure_problems(units, names, mode)
     if waits:
         raise SystemExit("; ".join(waits))
+    if mode == "split" and sealed_empty:
+        lacking = [n for n in answering(units, names) if EXERCISES[n].emptier is None]
+        if lacking:
+            raise SystemExit(f"no emptier is written for {', '.join(lacking)} yet")
     label = S.label()
     config = exercise_config(mode, source, label)
     leave = [p for u in units for p in _patterns(u, config["experiments"]["label"])]
@@ -376,7 +402,15 @@ def build(mode, root, names, organisms=None, sealed_empty=False, out=print):
     if mode == "standin":
         for name in names:
             out(f"{env} exercise standin {name}")
-    out(f"{env} submit --only " + " ".join(u.id for u in units))
+    if mode == "split" and sealed_empty:  # the answers are emptied once the steps that ask follow the half
+        first = [u for u in units if u.step.name not in EXERCISES[u.experiment].summaries]
+        if first:
+            out(f"{env} submit --only " + " ".join(u.id for u in first))
+        for name in answering(units, names):
+            out(f"{env} exercise empty {name}")
+        out(f"{env} submit --only " + " ".join(u.id for u in units if u not in first))
+    else:
+        out(f"{env} submit --only " + " ".join(u.id for u in units))
     return units
 
 
@@ -425,9 +459,21 @@ def manifest(data=None):
     """The rows of an exercise's data root's list (`MANIFEST`) and of its lists of stand-in files (`STANDINS`)."""
     data = data or CFG.get().root
     rows = read_tsv(os.path.join(data, MANIFEST))
-    for p in sorted(glob.glob(os.path.join(data, STANDINS, "*.tsv"))):
+    for p in sorted(glob.glob(os.path.join(data, STANDINS, "*.tsv"))) + sorted(glob.glob(os.path.join(data, EMPTIED,
+                                                                                                       "*.tsv"))):
         rows += read_tsv(p)
     return rows
+
+
+def _exercise_of(data=None):
+    """The exercise a data root was built for, as its list names it (`split`, `standin sealed-empty`, ...)."""
+    rows = read_tsv(os.path.join(data or CFG.get().root, MANIFEST))
+    return next(r["value"] for r in rows if r["what"] == "exercise")
+
+
+def sealed_empty(data=None):
+    """Whether the exercise's data root is the second run (built with `--sealed-empty`)."""
+    return _exercise_of(data).endswith("sealed-empty")
 
 
 def farm_problems(data=None):
@@ -512,13 +558,13 @@ def standin(name, organisms=None, out=print):
         raise SystemExit(f"no stand-in is written for {name}" + (": it asks IDTrack nothing" if name in EXERCISES
                                                                   and not EXERCISES[name].asks else ""))
     rows = manifest()
-    sealed_empty = next(r["value"] for r in rows if r["what"] == "exercise").endswith("sealed-empty")
+    emptied = sealed_empty()
     if not organisms:
         organisms = [o for o in next((r["value"] for r in rows if r["what"] == "organisms"), "").split(",") if o]
     if not organisms:
         organisms = sorted({o for s in S.declaration(name).STEPS if s.name in EXERCISES[name].asks
                             for o in s.organisms})
-    ctx = Standin(name, tuple(organisms), sealed_empty)
+    ctx = Standin(name, tuple(organisms), emptied)
     lst = os.path.join(CFG.get().root, STANDINS, "_".join([name] + list(organisms)) + ".tsv")
     if os.path.exists(lst):
         raise SystemExit(f"{lst} exists: the stand-in of {name} is written")
@@ -529,7 +575,90 @@ def standin(name, organisms=None, out=print):
         for p in ctx.written:
             fh.write(f"standin\t{os.path.relpath(p, CFG.get().root)}\t{os.path.getsize(p)}\n")
     os.replace(lst + ".tmp", lst)
-    out(f"{name}: {len(ctx.written)} stand-in files{' (sealed units empty)' if sealed_empty else ''}")
+    out(f"{name}: {len(ctx.written)} stand-in files{' (sealed units empty)' if emptied else ''}")
+    return ctx.written
+
+
+# --- the second run of the split ------------------------------------------------------------------------------------
+
+
+EMPTIED = "EXERCISE_emptied"
+"""The data root's folder of the lists of files `exercise empty` rewrote, one per experiment."""
+
+
+@dataclasses.dataclass
+class Emptier:
+    """What an emptier is given in the second run of the exercise `split`: the experiment and the organisms. It reads
+    IDTrack's answers and datings as the data root holds them (`path`, `data_path`), and writes each file it changes
+    anew at `out(path)`, which `empty` then puts in the file's place (never through a link), with the answer of every
+    question whose units all lie outside the half the code publishes (`empty(unit)`: withheld, or sealed by the second
+    salt) left empty and every other row as it was."""
+
+    experiment: str
+    organisms: tuple
+    written: list = dataclasses.field(default_factory=list)
+
+    def path(self, *parts):
+        return os.path.join(S.exp_root(self.experiment), *parts)
+
+    def data_path(self, *parts):
+        return os.path.join(CFG.get().root, *parts)
+
+    def out(self, path):
+        """The file to write in place of `path`: a file of the experiment's folder or of family G's runs of IDTrack
+        (`FAMILY_G`), in a folder of the exercise's own data root."""
+        data = os.path.realpath(CFG.get().root)
+        rel = os.path.relpath(os.path.abspath(path), CFG.get().root)
+        mine = rel.startswith(os.path.join("experiments", self.experiment) + os.sep) \
+            or fnmatch.fnmatch(rel, FAMILY_G + "/*")
+        if not mine or not os.path.realpath(os.path.dirname(path)).startswith(data + os.sep):
+            raise SystemExit(f"an emptier rewrites only its experiment's files in the exercise's own folders: {rel}")
+        if path in self.written:
+            raise SystemExit(f"{rel} is rewritten twice")
+        self.written.append(path)
+        return path + ".emptied.tmp"
+
+    @staticmethod
+    def empty(unit):
+        return bool(unit) and FO.fold(str(unit)) != "open"
+
+
+def empty(name, organisms=None, out=print):
+    """Rewrite an experiment's files of IDTrack's answers and datings in the second run of the exercise `split`
+    (`exercise empty`), once the steps of the exercise that ask IDTrack ran, and before its summaries; list them."""
+    if FO.exercise() != "split" or not sealed_empty():
+        raise SystemExit("exercise empty runs in the configuration of an exercise split built with --sealed-empty")
+    ex = EXERCISES.get(name)
+    if ex is None or ex.emptier is None:
+        raise SystemExit(f"no emptier is written for {name}")
+    rows = manifest()
+    if not organisms:
+        organisms = [o for o in next((r["value"] for r in rows if r["what"] == "organisms"), "").split(",") if o]
+    lst = os.path.join(CFG.get().root, EMPTIED, "_".join([name] + list(organisms)) + ".tsv")
+    if os.path.exists(lst):
+        raise SystemExit(f"{lst} exists: the answers of {name} are emptied")
+    us = S.units(sorted({name} | _read_by([name])))
+    asking = [u for u in us.values() if u.experiment == name and u.step.name in ex.asks
+              and (not organisms or not u.organism or u.organism in organisms)]
+    before = {u.id: S.status(u, us)[0] for u in asking}
+    waiting = [u.id for u in asking if u.step.name in ex.split_also and before[u.id] != "current"]
+    if waiting:
+        raise SystemExit(f"the steps that ask IDTrack in the exercise run first: {', '.join(waiting)}")
+    ctx = Emptier(name, tuple(organisms))
+    ex.emptier(ctx)
+    for p in ctx.written:
+        os.replace(p + ".emptied.tmp", p)
+    for u in asking:  # the answer steps' stamps record the files as they now are
+        outs = {os.path.abspath(x) for ps in S.outputs(u).values() for x in ps}
+        if before[u.id] == "current" and outs & {os.path.abspath(p) for p in ctx.written}:
+            S.write_stamp(u, us, (S.read_stamp(u) or {}).get("seconds", 0))
+    os.makedirs(os.path.dirname(lst), exist_ok=True)
+    with open(lst + ".tmp", "w") as fh:
+        fh.write("what\tpath\tvalue\n")
+        for p in ctx.written:
+            fh.write(f"emptied\t{os.path.relpath(p, CFG.get().root)}\t{os.path.getsize(p)}\n")
+    os.replace(lst + ".tmp", lst)
+    out(f"{name}: {len(ctx.written)} files of IDTrack's answers rewritten, empty outside the published half")
     return ctx.written
 
 
@@ -763,7 +892,15 @@ def check(names, against=None, out=print):
             if p in held:
                 problems.append((n, os.path.relpath(p, data), "a published file holds a unit sealed as drawn"))
         if against:
-            other = _published_files(n, os.path.join(os.path.abspath(against), "data"))
+            other_data = os.path.join(os.path.abspath(against), "data")
+            if _exercise_of(other_data) != f"{mode} sealed-empty":
+                problems.append((n, against, f"not the second run of the exercise {mode} (--sealed-empty)"))
+            lists = os.path.join(other_data, STANDINS if mode == "standin" else EMPTIED)
+            for e in ([n] if ex.asks else []) if mode == "standin" else answering(units, [n]):
+                if not glob.glob(os.path.join(lists, e + ".tsv")) + glob.glob(os.path.join(lists, e + "_*.tsv")):
+                    what = "stand-in" if mode == "standin" else "emptied answers"
+                    problems.append((n, against, f"the second run wrote no {what} of {e}"))
+            other = _published_files(n, other_data)
             measures = instrument_patterns(n)
             moved = []
             for rel in sorted(set(published) | set(other)):
@@ -772,7 +909,9 @@ def check(names, against=None, out=print):
                     if a is not None and b is not None and any(fnmatch.fnmatch(rel, m) for m in measures):
                         moved.append(rel)
                     else:
-                        problems.append((n, rel, "differs with the stand-in's answers on sealed units emptied"))
+                        problems.append((n, rel, "differs with the answers emptied (" + (
+                            "the stand-in's on the units sealed as drawn" if mode == "standin" else
+                            "IDTrack's outside the published half") + ")"))
             out(f"  {len(published)} published files compared with {against}")
             for rel in moved:
                 out(f"  differs, declared an instrument's measure over both halves (INSTRUMENT): {rel}")
@@ -800,18 +939,25 @@ def main(argv):
     p = sub.add_parser("standin", help="write an experiment's stand-in files (in the configuration of a standin)")
     p.add_argument("experiment")
     p.add_argument("--organism", action="append", default=None)
+    p = sub.add_parser("empty", help="empty an experiment's answers outside the published half (in the "
+                       "configuration of a split built with --sealed-empty)")
+    p.add_argument("experiment")
+    p.add_argument("--organism", action="append", default=None)
     p = sub.add_parser("units", help="the units an exercise runs (in the exercise's configuration)")
     p.add_argument("experiments", nargs="+")
     p.add_argument("--organism", action="append", default=None)
     p = sub.add_parser("check", help="check an exercise's outputs (in the exercise's configuration)")
     p.add_argument("experiments", nargs="+")
-    p.add_argument("--against", default=None, help="the folder of the exercise standin run with --sealed-empty")
+    p.add_argument("--against", default=None, help="the folder of the same exercise built with --sealed-empty")
     a = ap.parse_args(argv)
     if a.cmd == "build":
         build(a.mode, a.root, a.experiments, a.organism, a.sealed_empty)
         return 0
     if a.cmd == "standin":
         standin(a.experiment, a.organism)
+        return 0
+    if a.cmd == "empty":
+        empty(a.experiment, a.organism)
         return 0
     if a.cmd == "units":
         if not FO.exercise():
