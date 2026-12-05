@@ -164,6 +164,12 @@ def date_list(L, organism, tokens, kind):
     return d
 
 
+def dated_release(d):
+    """The one release an overlap dating gives a list (`date_list`): the newest of the releases that fit it best (those
+    with the best count; the vocabularies experiment's rule), or None where none does."""
+    return max(d["best_releases"]) if d and d["best_releases"] else None
+
+
 _P = {}
 
 
