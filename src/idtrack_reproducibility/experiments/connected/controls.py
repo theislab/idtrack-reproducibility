@@ -13,8 +13,8 @@ compared with the table's:
 - ``other_gene``: IDTrack answers genes the table does not pair it with, and not all of the table's;
 - ``unanswered``: IDTrack answers no gene; ``not_in_graph``: the graph does not hold the identifier at all.
 
-Every difference is listed (``derived/controls/differences_<organism>.tsv.gz``) and counted on the open half
-(IDTrack's answers are read on the open half only).
+Every difference is listed (``derived/controls/<version>/differences_<organism>.tsv.gz``) and counted on the open half
+(IDTrack's answers are read on the open half only: ``derived/controls/<version>/counts_<organism>.tsv``).
 
     python -m idtrack_reproducibility.experiments.connected.controls <organism> <idtrack version>
 """
@@ -46,7 +46,7 @@ def compare(table_genes, best, alt):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     organism, version = argv[0], argv[1]
-    ans = C.read_tsv(os.path.join(C.derived_dir("answers"), f"controls_{organism}_idtrack-{version}.tsv.gz"))
+    ans = C.read_tsv(os.path.join(C.derived_dir("answers"), version, f"controls_{organism}.tsv.gz"))
     rows = []
     for fam in C.FAMILIES:
         table = biomart_table(organism, fam)
@@ -68,7 +68,8 @@ def main(argv=None):
                                  table_genes=C.join_set(genes), idtrack_best=best, idtrack_alt_locus=alt,
                                  idtrack_status=status, control_class=cl, fold=FO.fold(ident)))
     df = pd.DataFrame(rows)
-    out = C.derived_dir("controls")
+    out = os.path.join(C.derived_dir("controls"), version)
+    os.makedirs(out, exist_ok=True)
     C.write_tsv(df[df.control_class != "identical"], os.path.join(out, f"differences_{organism}.tsv.gz"))
     op = df[df.fold == "open"]
     counts = op.groupby(["family", "mode", "control_class"]).size().unstack(fill_value=0)

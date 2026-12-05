@@ -6,10 +6,13 @@ recorded links only (``inference=False``; ``allow_bridges=False`` before IDTrack
 status, the release it was read at (``read_at``), the best genes (base ids, a tie as several), every candidate gene,
 the inferred links on the best path, the genes on alternative loci set aside, and the codes of the notes (``notes``).
 
-    python -m idtrack_reproducibility.experiments.connected.answers <organism> <graph.npz> [--controls]
+    python -m idtrack_reproducibility.experiments.connected.answers <organism> <graph.npz> <label> [--controls]
 
-Writes ``derived/answers/<organism>_idtrack-<version>.tsv.gz`` (with ``--controls``: the identifiers the last
-release's own table attaches, read at that release, ``controls_<organism>_idtrack-<version>.tsv.gz``). Needs IDTrack.
+Writes ``derived/answers/<label>/<organism>.tsv.gz`` (with ``--controls``: the identifiers the last release's own
+table attaches, read at that release, ``derived/answers/<label>/controls_<organism>.tsv.gz``), where ``<label>`` is
+IDTrack's version label of the run (the spine's ``{label}``), so that the answers of one version are never read or
+overwritten by a run of another; each row also carries the installed package's own version (``package_version``).
+Needs IDTrack.
 """
 import os
 import sys
@@ -66,7 +69,7 @@ def answer_rows(api, identifiers, database, last, from_release=None):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    organism, graph_path = argv[0], argv[1]
+    organism, graph_path, label = argv[0], argv[1], argv[2]
     controls = "--controls" in argv
     from idtrack import API
 
@@ -79,12 +82,12 @@ def main(argv=None):
         chosen = census[census.at_last_family == "True"].copy()
         chosen["database"] = chosen.last_databases.str.split(";").str[0]
         from_release = last
-        name = f"controls_{organism}_idtrack-{version}.tsv.gz"
+        name = f"controls_{organism}.tsv.gz"
     else:
         chosen = census[(census.at_last_any == "False") & (census.at_last_other_assembly == "False")].copy()
         chosen["database"] = chosen.last_databases.str.split(";").str[-1]
         from_release = None
-        name = f"{organism}_idtrack-{version}.tsv.gz"
+        name = f"{organism}.tsv.gz"
     rows = []
     for (fam, database), part in chosen.groupby(["family", "database"]):
         ids = sorted(set(part.identifier))
@@ -95,7 +98,8 @@ def main(argv=None):
         print(organism, fam, database, len(ids), round(time.time() - t1), "s", flush=True)
     df = pd.DataFrame(rows)
     df["package_version"] = version
-    out = os.path.join(C.derived_dir("answers"), name)
+    out = os.path.join(C.derived_dir("answers"), label, name)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
     C.write_tsv(df, out)
     print("written", out, len(df), round(time.time() - t0), "s")
     return out

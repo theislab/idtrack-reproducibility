@@ -220,7 +220,7 @@ def main(argv=None):
     units["truth_source"] = [t[2] for t in tk]
     units["fold"] = [FO.fold(x) for x in units.identifier]
     # routes
-    ans = C.read_tsv(os.path.join(C.derived_dir("answers"), f"{organism}_idtrack-{version}.tsv.gz"))
+    ans = C.read_tsv(os.path.join(C.derived_dir("answers"), version, f"{organism}.tsv.gz"))
     routes = {}
     key = list(zip(units.family, units.identifier))
     for mode in ("recorded", "inferred"):

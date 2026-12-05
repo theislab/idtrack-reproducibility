@@ -28,12 +28,12 @@ STEPS = [
          package=True, env="idtrack", memory_gb=7, hours=0.5,
          measured=f"106 s human, 60 s mouse (the pilot's logs; the graph loaded in 5 s, 1.6 GB); {_PEAK}"),
     Step("answers", ".answers", "IDTrack's answers for the units, recorded links only and inferred",
-         args=("{organism}", "{graph}"), organisms=ORGANISMS,
-         writes=("derived/answers/{organism}_idtrack-{label}.tsv.gz",), after=("census",), package=True,
+         args=("{organism}", "{graph}", "{label}"), organisms=ORGANISMS,
+         writes=("derived/answers/{label}/{organism}.tsv.gz",), after=("census",), package=True,
          env="idtrack", memory_gb=7, hours=0.5, measured=f"265 s human, 147 s mouse (the pilot's logs); {_PEAK}"),
     Step("answers_controls", ".answers", "IDTrack's answers at 115 for what the last release's table attaches",
-         args=("{organism}", "{graph}", "--controls"), organisms=ORGANISMS,
-         writes=("derived/answers/controls_{organism}_idtrack-{label}.tsv.gz",), after=("census",), package=True,
+         args=("{organism}", "{graph}", "{label}", "--controls"), organisms=ORGANISMS,
+         writes=("derived/answers/{label}/controls_{organism}.tsv.gz",), after=("census",), package=True,
          env="idtrack", memory_gb=7, hours=0.5, measured=f"146 s human, 88 s mouse (the pilot's logs); {_PEAK}"),
     Step("deleted", ".deleted", "the census's UniProt accessions looked up in UniProt's list of deleted TrEMBL entries",
          writes=("derived/truth/uniprot_all_ids.txt", "derived/truth/delac_tr_hits.txt"), after=("census",),
@@ -91,7 +91,7 @@ STEPS = [
          measured=f"about a minute, the walk 22 s to load and 3.6 GB (the pilot's report); {_PEAK}"),
     Step("controls", ".controls", "the negative controls: IDTrack at 115 against the last release's own table",
          args=("{organism}", "{label}"), organisms=ORGANISMS,
-         writes=("derived/controls/differences_{organism}.tsv.gz", "derived/controls/counts_{organism}.tsv"),
+         writes=("derived/controls/{label}/differences_{organism}.tsv.gz", "derived/controls/{label}/counts_{organism}.tsv"),
          after=("answers_controls",), package=True, memory_gb=7, hours=0.5,
          reads=("truth/{organism}/biomart/115",), measured=f"not measured apart; {_PEAK}"),
     Step("services_homo_sapiens", ".services", "UniProt's ID mapping asked for a seeded sample of human units",
@@ -146,7 +146,7 @@ STEPS = [
 PUBLISH = [f"derived/score/{t}_{o}_idtrack-{{label}}.tsv" for o in ORGANISMS
            for t in ("summary", "summary_by_era", "summary_by_record", "second_reading")] \
     + [f"derived/score/crossing_{o}.tsv" for o in ORGANISMS] \
-    + [f"derived/controls/counts_{o}.tsv" for o in ORGANISMS] \
+    + [f"derived/controls/{{label}}/counts_{o}.tsv" for o in ORGANISMS] \
     + [f"derived/services/uniprot_idmapping_{o}.tsv.gz" for o in ORGANISMS] \
     + ["derived/pairs/support_{label}.tsv", "derived/kinds/kinds.tsv"]
 
@@ -155,7 +155,7 @@ PUBLISH = [f"derived/score/{t}_{o}_idtrack-{{label}}.tsv" for o in ORGANISMS
 SEALED = {
     "derived/score/answers_{organism}_idtrack-{label}.tsv.gz": "every unit's answer and class under every route",
     "derived/score/units_{organism}_idtrack-{label}.tsv.gz": "every unit with its truth and every route's class",
-    "derived/controls/differences_{organism}.tsv.gz": "every unit where IDTrack at 115 differs from the last release's table",
+    "derived/controls/{label}/differences_{organism}.tsv.gz": "every unit where IDTrack at 115 differs from the last release's table",
     "derived/pairs/pairs_{label}.tsv.gz": "every protein-mRNA pair each route makes, with its support",
 }
 
