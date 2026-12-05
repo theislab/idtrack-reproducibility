@@ -1,0 +1,486 @@
+experiment	unit	what	when	source
+authority_record	HGNC:13158	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+authority_record	HGNC:14821	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+authority_record	HGNC:15017	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+authority_record	HGNC:15042	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+authority_record	HGNC:15782	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+authority_record	HGNC:17806	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+authority_record	HGNC:26073	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+authority_record	HGNC:31038	another truth	2026-12-01	the sequence truth of one retired id open by its lineage, printed while the contests' first run was read
+authority_record	HGNC:31287	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+authority_record	HGNC:31304	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+authority_record	HGNC:34350	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+authority_record	HGNC:38842	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+authority_record	HGNC:4399	answer; records	2026-12-01	the opening case of the first figure: its gene's record drawn at every release, and IDTrack 0.1.3's reading of its two names
+authority_record	HGNC:8352	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+authority_record	NCBIGene:55251	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+authority_record	NCBIGene:56924	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+authority_record	NCBIGene:57176	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+connected	P04637-2	answer	2026-11-30	IDTrack 0.1.3 run on a named identifier while the engine of 0.2.0 was designed
+connected	Q15086	answer	2026-11-30	IDTrack 0.1.3 run on a named identifier while the engine of 0.2.0 was designed
+crossmodal	101928817	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	285464	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	3018	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	304	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	340206	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	646626	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	ARHGEF18	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	ARHGEF18|23370	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	C5orf23|79614	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	CD42b	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	CRIPAK	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	CRIPAK|285464	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	CSB-PGBD3	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	D3Z2R5	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	ENSP00000265023	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	ENSP00000303775	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	ENSP00000362746	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	ENSP00000423550	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	ENSP00000479618	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	F2Z2Y6	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	FAM27A|548321	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	HGC6.3	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	HIST1H2BB|3018	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	NAA38|84316	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	O95777	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	PROKR1	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	PROKR1|10887	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	Q6ZSZ5	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	Q6ZSZ5-2	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	Q86UX2	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+crossmodal	Q9BRA0	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
+expression_twice	ENSG00000080947	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000093134	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000099624	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+expression_twice	ENSG00000100058	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000100068	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000103363	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+expression_twice	ENSG00000110955	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+expression_twice	ENSG00000123144	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+expression_twice	ENSG00000126749	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000131002	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000131885	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000133519	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000145075	another truth; records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer); the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000146001	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000152117	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000152234	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+expression_twice	ENSG00000154316	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000154723	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+expression_twice	ENSG00000156411	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+expression_twice	ENSG00000159239	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000159247	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000167283	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+expression_twice	ENSG00000167766	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000170827	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000171084	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000171101	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000171658	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000172014	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000172250	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000172428	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+expression_twice	ENSG00000172900	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000173915	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+expression_twice	ENSG00000176584	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000177359	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000178586	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000179799	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000180279	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000180747	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000182796	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000182841	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000183566	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000183666	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000184208	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000184319	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000184741	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000185495	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000185684	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000186312	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000186715	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000186831	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000187857	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000188707	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000196593	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000203661	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000204118	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000204622	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000204628	answer; records	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene); the opening case of the first figure: its gene's record drawn at every release, and IDTrack 0.1.3's reading of its two names
+expression_twice	ENSG00000204663	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000204837	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000205025	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000205035	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000205212	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000205464	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000205583	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000205771	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000211451	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000212643	another truth; records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer); the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000213753	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000214081	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000214725	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000214776	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000215296	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000215580	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000215859	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000215908	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000220804	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000223396	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000223773	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000223820	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000224309	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000224892	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000225151	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000225760	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000225872	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000226067	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000226668	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000226752	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000226864	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000227671	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000227855	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000228300	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000228623	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000228983	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000229036	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000229180	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000229391	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000229547	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000229689	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000229703	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000230006	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000230524	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000230914	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000231049	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000231512	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000231548	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000231551	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000231752	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000231784	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000232022	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000233013	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000233327	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000233382	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000233412	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000233491	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000233606	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000235374	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000235420	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000235687	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000236296	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000236816	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000237276	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000237296	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000237636	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000238098	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000239649	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000240225	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000240370	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000240602	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000241185	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000241859	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000242550	another truth; records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer); the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000243422	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000243478	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000243742	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000243753	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000244681	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000246082	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000248124	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000250687	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000250765	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000251595	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000254447	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000255282	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000255319	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000255769	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000256069	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000257162	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000257198	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000257267	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000258027	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000258472	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000259288	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000259315	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000259479	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000259511	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000259823	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000260660	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000261556	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000263590	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000263961	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000265206	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+expression_twice	ENSG00000265480	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000268067	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000268486	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000268758	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000269586	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000271943	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000272578	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000273808	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000275018	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000275553	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000276291	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000276550	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000276715	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000277778	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000282604	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000283050	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000283154	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000283559	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000283709	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000283722	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000283945	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000284779	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000285213	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000285515	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+expression_twice	ENSG00000287276	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+expression_twice	ENSG00000289568	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+joins	ENSG00000204628	answer; records	2026-12-01	the opening case of the first figure: its gene's record drawn at every release, and IDTrack 0.1.3's reading of its two names
+knowledge	HGNC:4399	answer; records	2026-12-01	the opening case of the first figure: its gene's record drawn at every release, and IDTrack 0.1.3's reading of its two names
+knowledge	HGNC:6427	answer	2026-11-30	IDTrack 0.1.3 run on a named identifier while the engine of 0.2.0 was designed (KRT17 at release 54)
+portal	ENSG00000204628	answer; records	2026-12-01	the opening case of the first figure: its gene's record drawn at every release, and IDTrack 0.1.3's reading of its two names
+rebuild	ENSG00000204628	answer; records	2026-12-01	the opening case of the first figure: its gene's record drawn at every release, and IDTrack 0.1.3's reading of its two names
+record	ENSG00000204628	answer; records	2026-12-01	the opening case of the first figure: its gene's record drawn at every release, and IDTrack 0.1.3's reading of its two names
+recount	ENSG00000080947	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000093134	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000099624	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+recount	ENSG00000100058	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000100068	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000103363	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+recount	ENSG00000110955	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+recount	ENSG00000123144	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+recount	ENSG00000126749	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000131002	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000131885	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000133519	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000145075	another truth; records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer); the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000146001	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000152117	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000152234	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+recount	ENSG00000154316	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000154723	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+recount	ENSG00000156411	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+recount	ENSG00000159239	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000159247	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000167283	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+recount	ENSG00000167766	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000170827	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000171084	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000171101	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000171658	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000172014	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000172250	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000172428	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+recount	ENSG00000172900	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000173915	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+recount	ENSG00000176584	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000177359	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000178586	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000179799	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000180279	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000180747	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000182796	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000182841	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000183566	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000183666	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000184208	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000184319	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000184741	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000185495	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000185684	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000186312	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000186715	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000186831	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000187857	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000188707	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000196593	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000203661	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000204118	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000204622	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000204628	answer; records	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene); the opening case of the first figure: its gene's record drawn at every release, and IDTrack 0.1.3's reading of its two names
+recount	ENSG00000204663	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000204837	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000205025	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000205035	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000205212	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000205464	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000205583	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000205771	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000211451	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000212643	another truth; records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer); the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000213753	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000214081	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000214725	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000214776	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000215296	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000215580	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000215859	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000215908	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000220804	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000223396	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000223773	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000223820	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000224309	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000224892	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000225151	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000225760	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000225872	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000226067	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000226668	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000226752	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000226864	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000227671	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000227855	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000228300	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000228623	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000228983	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000229036	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000229180	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000229391	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000229547	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000229689	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000229703	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000230006	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000230524	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000230914	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000231049	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000231512	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000231548	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000231551	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000231752	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000231784	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000232022	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000233013	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000233327	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000233382	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000233412	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000233491	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000233606	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000235374	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000235420	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000235687	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000236296	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000236816	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000237276	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000237296	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000237636	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000238098	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000239649	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000240225	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000240370	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000240602	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000241185	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000241859	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000242550	another truth; records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer); the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000243422	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000243478	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000243742	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000243753	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000244681	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000246082	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000248124	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000250687	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000250765	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000251595	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000254447	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000255282	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000255319	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000255769	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000256069	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000257162	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000257198	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000257267	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000258027	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000258472	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000259288	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000259315	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000259479	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000259511	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000259823	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000260660	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000261556	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000263590	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000263961	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000265206	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+recount	ENSG00000265480	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000268067	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000268486	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000268758	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000269586	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000271943	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000272578	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000273808	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000275018	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000275553	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000276291	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000276550	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000276715	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000277778	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000282604	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000283050	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000283154	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000283559	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000283709	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000283722	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000283945	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000284779	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000285213	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000285515	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+recount	ENSG00000287276	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+recount	ENSG00000289568	another truth	2026-12-01	the committees' dated reading of living ids of one class, tabled while the contests' first run was recomputed
+sequence	ENSG00000005955	answer; truth; another truth	2026-11-30	one row of the human answers printed while the engine of 0.2.0 was designed, with IDTrack 0.1.3's answer; the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSG00000006075	answer; truth	2026-11-30	one answer of IDTrack 0.1.3 printed by the sequence pilot after the fold was drawn (CCL3 of release 75)
+sequence	ENSG00000068990	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSG00000168692	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSG00000175333	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSG00000205313	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSG00000210768	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSG00000212875	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSG00000217429	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSG00000218058	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSG00000218139	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSG00000218802	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSG00000219600	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSG00000219858	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSG00000221959	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSG00000236568	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSG00000239565	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSG00000251384	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSMUSG00000057146	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSMUSG00000080394	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSMUSG00000093146	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSMUSG00000094302	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSMUSG00000098320	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSMUSG00000098763	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSMUSG00000099219	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSMUSG00000104848	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+sequence	ENSMUSG00000105911	another truth	2026-12-01	the committees' truth of retired ids printed while the contests' first run was recomputed (open by committee identifier)
+survey	ENSG00000099624	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+survey	ENSG00000103363	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+survey	ENSG00000110955	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+survey	ENSG00000123144	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+survey	ENSG00000152234	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+survey	ENSG00000154723	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+survey	ENSG00000156411	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+survey	ENSG00000167283	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+survey	ENSG00000172428	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+survey	ENSG00000173915	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+survey	ENSG00000204628	answer; records	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene); the opening case of the first figure: its gene's record drawn at every release, and IDTrack 0.1.3's reading of its two names
+survey	ENSG00000265206	answer	2026-12-01	the opening instance (GSE139249): IDTrack 0.1.3's reading by name of a gene under two names (read as one gene)
+survey	GSE222556	answer; truth	2026-11-30	the survey's pilot, before the fold existed: IDTrack 0.1.3's dating against the release the series states
+survey	GSE231636	answer; truth	2026-11-30	the survey's pilot, before the fold existed: IDTrack 0.1.3's dating against the release the series states
+survey	GSE243981	answer	2026-12-01	the census's instance chosen by rule: IDTrack 0.1.3's reading of its two lists by name
+survey	GSE249237	answer; truth	2026-11-30	the survey's pilot, before the fold existed: IDTrack 0.1.3's dating against the release the series states
+survey	GSE274778	answer; truth	2026-11-30	the survey's pilot, before the fold existed: IDTrack 0.1.3's dating against the release the series states
+tools	ENSG00000204628	answer; records	2026-12-01	the opening case of the first figure: its gene's record drawn at every release, and IDTrack 0.1.3's reading of its two names
+uc_gwas	15761122	answer; truth	2026-11-30	the first two rows of the association experiment's table printed while the engine of 0.2.0 was designed
+uc_gwas	16252231	answer; truth	2026-11-30	the first two rows of the association experiment's table printed while the engine of 0.2.0 was designed
+uc_lists	25e7f409a7b4b7da99c7368e5b357d353618791c5b2eaa1fc7074b2979af9f21	answer	2026-11-30	the first use-case trials, before the fold existed: IDTrack 0.1.3's numbers on the vendor's list pbmc_1k_v3
+uc_lists	403776a42aec61b6c9524010877f0ac66ff94d3d127c1f15b991e8ea57e5fe99	answer	2026-11-30	the first use-case trials, before the fold existed: IDTrack 0.1.3's numbers on the vendor's list neurons_900
+uc_lists	dd4b9d9c307903088f3f9b5231a5f72e5a79d8a02ecb3557bb6b9434597dfda2	answer	2026-11-30	the first use-case trials, before the fold existed: IDTrack 0.1.3's numbers on the vendor's list pbmc500
+uc_models	GSE133344	answer	2026-11-30	the first use-case trials, before the fold existed: one target of the perturbation screen
+uc_models	b_cells	answer	2026-11-30	the first use-case trials, before the fold existed: the classifier's numbers on six purified populations
+uc_models	cd14_monocytes	answer	2026-11-30	the first use-case trials, before the fold existed: the classifier's numbers on six purified populations
+uc_models	cd56_nk	answer	2026-11-30	the first use-case trials, before the fold existed: the classifier's numbers on six purified populations
+uc_models	pbmc3k	answer	2026-11-30	the first use-case trials, before the fold existed: the classifier's first numbers and its most counted dropped gene

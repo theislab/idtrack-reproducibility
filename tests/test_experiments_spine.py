@@ -417,7 +417,8 @@ def test_publish_sealed_opens_the_sealed_half_once_and_writes_the_fold_log(root,
     assert S.cmd_publish(["demo"], out=lines.append, sealed=True) == 0
     assert sorted(os.listdir(pub / "sealed" / "demo" / "out")) == ["a_cow.tsv", "a_pig.tsv"]
     log = (pub / S.FOLD_LOG).read_text().splitlines()
-    assert log[0].split("\t") == S.FOLD_LOG_COLS and log[1].split("\t")[1:] == ["9.9.9", "demo", "2"]
+    assert log[0].split("\t") == S.FOLD_LOG_COLS
+    assert log[1].split("\t")[1:] == ["opened", "the sealed half's files published", "9.9.9", "demo", "2"]
     with pytest.raises(SystemExit, match="opened for IDTrack 9.9.9 already"):
         S.cmd_publish(["demo"], out=lambda *a: None, sealed=True)
     # publishing the headline tables again keeps the opened files and their provenance
@@ -426,6 +427,38 @@ def test_publish_sealed_opens_the_sealed_half_once_and_writes_the_fold_log(root,
     problems = []
     S.check_published(problems)
     assert problems == []
+
+def test_the_fold_log_holds_its_declarations_and_only_opened_rows_open(root, monkeypatch):
+    """The committed log: its columns, its rows written before any result (`declared`), none of which opens an
+    experiment; an opening appends `opened` rows after them; the check reads its form."""
+    import csv
+    with open(os.path.join(S.ROOT, "results", "experiments", S.FOLD_LOG), newline="") as fh:
+        rows = list(csv.DictReader(fh, delimiter="\t"))
+    declared = [r for r in rows if r["event"] == "declared"]
+    assert len(declared) >= 2 and all(r["when"] <= "2026-12-05" and r["what"] for r in declared)
+    assert any("newest release of its band" in r["what"] for r in declared)
+    assert any("Which half each stated number reads" in r["what"] and "seen.tsv" in r["what"] for r in declared)
+    assert {r["event"] for r in rows} <= set(S.FOLD_EVENTS)
+    decl = _fixture(root, monkeypatch, _steps())
+    decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's outcomes"}
+    monkeypatch.setattr(S, "ROOT", str(root / "repo"))
+    pub = root / "repo" / "results" / "experiments"
+    pub.mkdir(parents=True)
+    head = "\t".join(S.FOLD_LOG_COLS)
+    (pub / S.FOLD_LOG).write_text(f"{head}\n2026-12-05\tdeclared\ta rule\t9.9.9\tdemo\t\n")
+    assert S.opened_before("9.9.9") == set()
+    S.cmd_run([])
+    assert S.cmd_publish(["demo"], out=lambda *a: None, sealed=True) == 0
+    log = (pub / S.FOLD_LOG).read_text().splitlines()
+    assert len(log) == 3 and log[1].startswith("2026-12-05\tdeclared") and log[2].split("\t")[1] == "opened"
+    assert S.opened_before("9.9.9") == {"demo"} and S.opened_before("9.9.8") == set()
+    problems = []
+    S.check_published(problems)
+    assert problems == []
+    (pub / S.FOLD_LOG).write_text(f"{head}\n2026-12-05\tread\ta rule\t\t\t\n")
+    S.check_published(problems)
+    assert [p[1] for p in problems] == [f"results/experiments/{S.FOLD_LOG}:2"]
+
 
 def test_a_new_version_of_idtrack_submits_every_unit_that_rests_on_it_again(root, monkeypatch):
     _fixture(root, monkeypatch, _steps())
