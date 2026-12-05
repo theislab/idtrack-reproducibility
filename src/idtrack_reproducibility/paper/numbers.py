@@ -170,22 +170,23 @@ def figure_values(reg: V.Registry) -> None:
         case("crossing.releases", "releases at which the accession drawn was attached", "crossings", 0,
              "n_releases")
 
-    # Figure 2: recounted reads (the pilot's library, release 93 and the target release) and the symbol updaters
-    recount = f"results/experiments/recount/truth/pbmc_1k_v3/genome_sjunion/exon50/93_{TARGET}/scores.tsv"
+    # Figure 2: recounted reads (the pilot's library, release 93 and the target release; the part outside the
+    # pseudoautosomal regions) and the symbol updaters
+    recount = f"results/experiments/recount/truth/pbmc_1k_v3/exon50/93_{TARGET}/scores_{{label}}.tsv"
+    main = {"fold": "open", "part": "main"}
     tsv("fig2.within.exact_id", recount, V.percent(2), "right_share", "molecules on the right gene, exact gene id",
-        fold="open", route="exact_id")
+        route="exact_id", **main)
     tsv("fig2.within.symbol", recount, V.percent(2), "right_share", "molecules on the right gene, exact symbol",
-        fold="open", route="exact_symbol")
+        route="exact_symbol", **main)
     tsv("fig2.within.best", recount, V.percent(2), "right_share",
-        "molecules on the right gene, the best possible relabelling", fold="open", route="oracle")
-    tsv("fig2.within.molecules", recount, V.count(), "molecules", "the molecules scored", fold="open",
-        route="oracle")
-    tsv("fig2.symbol.lost", recount, V.count(), "detected_lost", "detected genes lost by exact symbol", fold="open",
-        route="exact_symbol")
-    tsv("fig2.symbol.detected", recount, V.count(), "detected_genes", "the detected genes", fold="open",
-        route="exact_symbol")
+        "molecules on the right gene, the best possible relabelling", route="oracle", **main)
+    tsv("fig2.within.molecules", recount, V.count(), "molecules", "the molecules scored", route="oracle", **main)
+    tsv("fig2.symbol.lost", recount, V.count(), "detected_lost", "detected genes lost by exact symbol",
+        route="exact_symbol", **main)
+    tsv("fig2.symbol.detected", recount, V.count(), "detected_genes", "the detected genes", route="exact_symbol",
+        **main)
     tsv("fig2.unseen.genes", recount, V.count(), "detected_misplaced",
-        "detected genes whose id was kept while their molecules moved", fold="open", route="exact_id")
+        "detected genes whose id was kept while their molecules moved", route="exact_id", **main)
     census = {"collection": "census_hgnc", "fold": "both", "stratum_kind": "all", "stratum": "all"}
     rates = "results/experiments/knowledge/scores/{label}/rates.tsv"
     tsv("fig2.repair.today", rates, V.count(), "wrong", "approved symbols an updater turns into another gene's",

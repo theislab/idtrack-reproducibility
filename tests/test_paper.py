@@ -482,7 +482,8 @@ def test_the_stored_cases_hold_what_the_illustrations_draw():
     levels = one["record"]["levels"]
     assert [lv["level"] for lv in levels] == ["gene", "transcript", "protein"]
     assert all(lv["ensembl"] and lv["ids"] for lv in levels)
-    for case in cases.load("fig2")["loci"]["cases"]:
+    two = cases.load("fig2")  # stored only where the recount's truth of its pair is (`write`)
+    for case in (two["loci"]["cases"] if two else ()):
         assert sum(g["molecules"] for g in case["goes_to"]) == case["molecules"]
         assert all(v["right"] + v["another_gene"] <= case["molecules"] for v in case["routes"].values())
     st = cases.load("fig4")["statements"]
@@ -490,10 +491,85 @@ def test_the_stored_cases_hold_what_the_illustrations_draw():
     # every file says what it was made with and where each part was read; no machine path in what is stored
     for figure in cases.COLLECTORS:
         stored = cases.load(figure)
+        if stored is None:
+            assert figure == "fig2"
+            continue
         assert stored["made_with"]["idtrack"] and not re.search(r"(?:^|[\s'\"(=:,])/[A-Za-z_]", str(stored))
     assert all(not f.startswith("/") for f in page["read_from"])
     with pytest.raises(ValueError, match="open half only"):
         cases._open("sealed", "a gene")
+
+
+def _recount_pair(data, cases, label):
+    """An invented truth folder of Figure 2's pair in a data root: each chosen gene of release a with 100 molecules,
+    60 of them on itself at release b and 40 on another gene; every route answers the gene itself."""
+    pd = pytest.importorskip("pandas")
+    pytest.importorskip("pyarrow")
+    spec = cases.FIG2
+    genes = [g for _, g in spec["genes"]]
+    other = "ENSG00000000003"
+    for release in (spec["a"], spec["b"]):
+        folder = data / "experiments" / "recount" / "genes" / spec["assembly"]
+        folder.mkdir(parents=True, exist_ok=True)
+        ids = genes + [other]
+        pd.DataFrame({"gene_id": ids, "gene_version": 1, "gene_name": [f"N{k}" for k in range(len(ids))],
+                      "gene_biotype": "protein_coding", "seqname": "1", "start": 100, "end": 900,
+                      "strand": "+"}).to_parquet(folder / f"{release}.genes.parquet")
+        pd.DataFrame({"gene_id": ids, "start": 100, "end": 900}).to_parquet(folder / f"{release}.exons.parquet")
+        pd.DataFrame({"gene_id": ids, "transcript_id": [f"ENST{k:011d}" for k in range(len(ids))]}).to_parquet(
+            folder / f"{release}.tx.parquet")
+    truth = data / "experiments" / "recount" / "truth" / spec["library"] / spec["rule"] / f"{spec['a']}_{spec['b']}"
+    truth.mkdir(parents=True)
+    pd.DataFrame({"a_gene": genes * 2, "b": genes + [other] * 3, "molecules": [60] * 3 + [40] * 3}).to_parquet(
+        truth / "table.parquet")
+    pd.DataFrame({"a_gene": genes, "fold": "open", "molecules": 100, "cell_fraction": 0.5}).to_csv(
+        truth / "classes.tsv", sep="\t", index=False)
+    for route in cases.ROUTES:
+        name = f"genes_{route}_{label}.tsv" if route == "idtrack" else f"genes_{route}.tsv"
+        pd.DataFrame({"a_gene": genes, "answers": genes, "right": 60, "another_gene": 40,
+                      "gene_verdict": "right"}).to_csv(truth / name, sep="\t", index=False)
+    return truth
+
+
+def test_the_loci_of_figure_2_are_read_from_the_truth_of_its_pair(tmp_path, monkeypatch):
+    """Figure 2's loci are read from the recount's truth folder of the pair its panels read (release 93 and the target
+    release), IDTrack's verdicts from its genes table under the label of its version; where the data root does not
+    hold that folder they are awaited, and `paper cases` removes a stored file instead of keeping stale cases."""
+    import sys
+    import types
+
+    cases = pytest.importorskip("idtrack_reproducibility.paper.cases")
+    from idtrack_reproducibility.paper import sources
+    from idtrack_reproducibility.target import TARGET
+
+    data = tmp_path / "data"
+    assert (cases.FIG2["a"], cases.FIG2["b"]) == (93, TARGET)
+    with pytest.raises(sources.Awaited, match=f"93_{TARGET}"):
+        cases._loci(data, tmp_path)
+    label = sources.label("recount", tmp_path)
+    truth = _recount_pair(data, cases, label)
+    loci = cases._loci(data, tmp_path)
+    assert (loci["a"], loci["b"]) == (93, TARGET) and len(loci["cases"]) == 3
+    for case in loci["cases"]:
+        assert sum(g["molecules"] for g in case["goes_to"]) == case["molecules"] == 100
+        assert all(v["right"] + v["another_gene"] <= case["molecules"] for v in case["routes"].values())
+        assert set(case["routes"]) == set(cases.ROUTES)
+    rel = truth.relative_to(data).as_posix()
+    assert f"{rel}/genes_idtrack_{label}.tsv" in loci["read_from"] and f"{rel}/table.parquet" in loci["read_from"]
+    (truth / f"genes_idtrack_{label}.tsv").unlink()  # the answers of another version of IDTrack are not read
+    with pytest.raises(sources.Awaited):
+        cases._loci(data, tmp_path)
+    # `write`: a figure whose tables are awaited has no stored file, and one stored before is removed
+    stored = tmp_path / "cases_fig2.json"
+    stored.write_text("{}")
+    monkeypatch.setattr(cases, "file", lambda figure: tmp_path / f"cases_{figure}.json")
+    described = types.SimpleNamespace(organism="homo_sapiens", releases=[93, TARGET], content_digest="0" * 64)
+    api = types.SimpleNamespace(describe=lambda: described)
+    monkeypatch.setitem(sys.modules, "idtrack", types.SimpleNamespace(
+        __version__="0", API=types.SimpleNamespace(load=lambda path: api)))
+    said = []
+    assert cases.write(data, tmp_path / "graph.npz", ("fig2",), log=said.append) == []
+    assert not stored.exists() and said and said[0].startswith("awaiting\tfig2")
 
 
 def test_the_numbers_inside_an_illustration_are_registered():

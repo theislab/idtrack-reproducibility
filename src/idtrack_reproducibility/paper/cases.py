@@ -31,7 +31,10 @@ from typing import Any
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.target import TARGET
 
-__all__ = ["COLLECTORS", "FIG1", "FIG2", "FIG4", "SHELF", "collect", "file", "load", "write"]
+__all__ = ["COLLECTORS", "FIG1", "FIG2", "FIG4", "REPOSITORY", "SHELF", "collect", "file", "load", "write"]
+
+REPOSITORY = Path(__file__).resolve().parents[3]
+"""This repository: where an experiment's published tables name the label of IDTrack's version (`sources.label`)."""
 
 SHELF = (74, TARGET)
 """The releases the cases of Figure 1 are read at (the shelf): the oldest shown, and the target release."""
@@ -57,13 +60,15 @@ whose last attachment was at one of these releases, the one attached at the most
 whose sequence agrees best with a translation of its gene, then the first by its accession)."""
 FOLD = "experiments/record/{organism}/fates_ids.tsv.gz"
 """Where the fold of a gene id is read: the per-id table of the experiment `record` (its unit is the lineage)."""
-FIG2 = {"library": "pbmc_1k_v3", "alignment": "genome_sjunion", "rule": "exon50", "a": 93, "b": TARGET,
-        "assembly": "GRCh38",
+FIG2 = {"library": "pbmc_1k_v3", "rule": "exon50", "a": 93, "b": TARGET, "assembly": "GRCh38",
         "genes": (("renamed", "ENSG00000104964"), ("new_id", "ENSG00000148362"), ("id_kept", "ENSG00000181126"))}
-"""Figure 2's loci: the library and the two releases of the recount, and one detected gene of the open half for each
-of three things that happen to a gene between two releases (chosen for gene models short enough to draw)."""
+"""Figure 2's loci: the library, the rule and the two releases of the recount (the pair whose scores the figure's
+panels read), and one detected gene of the open half for each of three things that happen to a gene between two
+releases (chosen for gene models short enough to draw)."""
 LOCI = FIG2
 ROUTES = ("exact_id", "exact_symbol", "idtrack", "overlap")
+"""The routes whose verdicts the loci carry; IDTrack's genes table is named by the label of its version
+(`genes_idtrack_<label>.tsv`)."""
 FIG4 = {"gene": "ENSG00000112096", "a": 93, "b": TARGET}
 """Figure 4's worked example: one gene id of release a, asked at release b (the target release)."""
 STATEMENTS = FIG4
@@ -468,19 +473,32 @@ def _entry(api, gene: str, release: int) -> dict[str, Any]:
     return out
 
 
-def _loci(data: Path) -> dict[str, Any]:
+def _route_file(route: str, label: str) -> str:
+    return f"genes_{route}_{label}.tsv" if route == "idtrack" else f"genes_{route}.tsv"
+
+
+def _loci(data: Path, repository: Path = REPOSITORY) -> dict[str, Any]:
+    """The loci of Figure 2, read from the recount's truth folder of the pair (`FIG2`); awaited (`sources.Awaited`)
+    where the data root does not hold that folder's tables."""
     import pandas as pd
+
+    from idtrack_reproducibility.paper import sources
 
     spec = LOCI
     root = data / "experiments" / "recount"
-    rel_truth = (f"experiments/recount/truth/{spec['library']}/{spec['alignment']}/{spec['rule']}/"
-                 f"{spec['a']}_{spec['b']}")
+    rel_truth = f"experiments/recount/truth/{spec['library']}/{spec['rule']}/{spec['a']}_{spec['b']}"
     truth = data / rel_truth
+    label = sources.label("recount", repository)
+    files = ["table.parquet", "classes.tsv"] + [_route_file(route, label) for route in ROUTES]
+    if not all((truth / f).is_file() for f in files):
+        raise sources.Awaited(f"recount: the truth of {spec['library']}, {spec['rule']}, {spec['a']} to "
+                              f"{spec['b']} ({rel_truth})")
     tables = {r: {kind: pd.read_parquet(root / "genes" / spec["assembly"] / f"{r}.{kind}.parquet")
                   for kind in ("genes", "exons", "tx")} for r in (spec["a"], spec["b"])}
     pairs = pd.read_parquet(truth / "table.parquet")
     classes = pd.read_csv(truth / "classes.tsv", sep="\t").set_index("a_gene")
-    verdicts = {route: pd.read_csv(truth / f"genes_{route}.tsv", sep="\t").set_index("a_gene") for route in ROUTES}
+    verdicts = {route: pd.read_csv(truth / _route_file(route, label), sep="\t").set_index("a_gene")
+                for route in ROUTES}
 
     def model(release: int, gene: str) -> dict[str, Any] | None:
         genes = tables[release]["genes"]
@@ -520,7 +538,7 @@ def _loci(data: Path) -> dict[str, Any]:
                       "transcripts_held": {str(k): int(v) for k, v in holders.items()}, "routes": routes})
     return {"library": spec["library"], "a": spec["a"], "b": spec["b"], "assembly": spec["assembly"], "cases": cases,
             "read_from": [f"{rel_truth}/table.parquet", f"{rel_truth}/classes.tsv",
-                          f"{rel_truth}/genes_<route>.tsv",
+                          *(f"{rel_truth}/{_route_file(route, label)}" for route in ROUTES),
                           f"experiments/recount/genes/{spec['assembly']}/<release>.genes.parquet, .exons.parquet, "
                           ".tx.parquet"]}
 
@@ -589,14 +607,23 @@ def collect(figure: str, data: Path, graph: Path, api=None) -> dict[str, Any]:
     return out
 
 
-def write(data: Path, graph: Path, figures: tuple[str, ...] | None = None) -> list[Path]:
-    """Read the cases of `figures` (default: every figure that holds cases) and store each in its file."""
+def write(data: Path, graph: Path, figures: tuple[str, ...] | None = None, log=print) -> list[Path]:
+    """Read the cases of `figures` (default: every figure that holds cases) and store each in its file. A figure whose
+    tables the data root does not hold (`sources.Awaited`) has no file: one stored before is removed, so that its
+    illustration says what it awaits instead of drawing cases its tables no longer hold."""
     import idtrack
+
+    from idtrack_reproducibility.paper import sources
 
     api = idtrack.API.load(str(graph))
     written = []
     for figure in figures or tuple(COLLECTORS):
-        cases = collect(figure, data, graph, api)
+        try:
+            cases = collect(figure, data, graph, api)
+        except sources.Awaited as e:
+            file(figure).unlink(missing_ok=True)
+            log(f"awaiting\t{figure}: {e.what}")
+            continue
         with open(file(figure), "w", encoding="utf-8", newline="\n") as fh:
             json.dump(cases, fh, indent=1, sort_keys=True, ensure_ascii=False)
             fh.write("\n")

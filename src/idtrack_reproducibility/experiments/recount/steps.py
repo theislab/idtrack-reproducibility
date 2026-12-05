@@ -9,6 +9,7 @@ The two fetches append to one index of the store (`raw/INDEX.tsv`), so they run 
 barcode lists are not fetched: they come with its installed counting software and are added to the store by hand
 (`barcodes.py`, a helper)."""
 from idtrack_reproducibility.experiments.spine import Step
+from idtrack_reproducibility.target import TARGET
 
 ORGANISMS = ("homo_sapiens", "mus_musculus")
 _TRUTH = ("truth/{organism}/exceptions", "truth/{organism}/gtf", "truth/{organism}/core", "truth/{organism}/chain")
@@ -133,11 +134,15 @@ STEPS = [
          measured="minutes (it reads the stored scores)"),
 ]
 
+FIGURE_SCORES = f"truth/pbmc_1k_v3/exon50/93_{TARGET}/scores_{{label}}.tsv"
+"""The scores the paper's second figure reads: the pilot's library, rule `exon50`, release 93 against the target
+release, within one assembly (docs/paper.md)."""
+
 PUBLISH = ("retired/{label}/homo_sapiens_summary_open.tsv", "retired/{label}/mus_musculus_summary_open.tsv",
            "retired/{label}/homo_sapiens_by_place_class_open.tsv", "retired/{label}/mus_musculus_by_place_class_open.tsv",
            "tables/{label}/routes.tsv", "tables/{label}/pairs.tsv", "tables/{label}/kept_id_moved_open.tsv",
            "tables/{label}/kept_id_moved_sealed.tsv", "tables/{label}/named.tsv", "tables/{label}/vendor.tsv",
-           "tables/{label}/costs.tsv")
+           "tables/{label}/costs.tsv", FIGURE_SCORES)
 
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
