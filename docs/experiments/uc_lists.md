@@ -34,7 +34,7 @@ Every route gives each row a set of gene ids at 115 (`routes.py`, `answers.py`):
 | `table_before`, `table_after` | as `table_right` at the release just before or after the reference's band | a release one off |
 | `table_hand` | as `table_right` at the release found by hand: the latest release whose table holds the most of the list's named tokens (every release's table compared) | every release's table |
 | `idtrack_undated` | `convert_many` to 115 without a release | IDTrack |
-| `idtrack_selfdated` | `source_inference` on the list, then `convert_many` from the first release of its band | IDTrack |
+| `idtrack_selfdated` | IDTrack dates the list itself (`words.date`: on IDTrack 0.2.0 `API.date_list`, its range; `source_inference` on a tree that has it, the first release of its band), then `convert_many` from there (from a range: read at every release of it, a tie where they differ) | IDTrack |
 | `idtrack_given` | `convert_many` from r* | IDTrack and the right release |
 
 IDTrack's routes run with inferred links allowed and, apart, with recorded links only (`_recorded`). Where a band of releases holds the reference equally, r* is its last release, or where the band reaches 98 its last release whose GENCODE file the store holds; IDTrack is given the band's last release.

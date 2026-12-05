@@ -286,21 +286,27 @@ def overlap_of(side, organism):
 
 
 def names_only(side, graph, FO, rows_top):
-    """IDTrack 0.1.3 on the names alone of each list (no ids, no release): `source_inference` on the distinct names,
-    the band's first release, then `convert_many` to 115 (final database `base_ensembl_gene`, inferred links allowed),
-    as `uc_lists`' route `idtrack_selfdated`."""
+    """IDTrack on the names alone of each list (no ids, no release): the list dated by IDTrack (`words.date` on the
+    distinct names), read at the band's first release, then `convert_many` to 115 (database `base_ensembl_gene`,
+    inferred links allowed)."""
     from idtrack import API
+    from idtrack_reproducibility import words as W
     api = API.load(graph)
+    of = W.interface_of(api)
     ans = []
     for x in side:
         names = list(dict.fromkeys(n for _, n in x["feats"]))
-        si = api.source_inference(names, mode="release")
-        rel = int(sorted(si.band)[0])
-        res = api.convert_many(names, from_release=rel, to_release=115, final_database="base_ensembl_gene")
+        si = W.date(api, names)
+        if si is None:
+            raise SystemExit("instance: no name of a list counts at any release")
+        # one release of the band: its first
+        rel = int(sorted(si["band"])[0])
+        res = api.convert_many(names, from_release=rel, to_release=115,
+                               **W.arguments(dict(final_database="base_ensembl_gene"), of))
         by = {}
         for q, r in zip(names, res):
             by[q] = frozenset(t.split(".")[0] for t in r.targets()) if r.status != "error" else frozenset()
-        ans.append(dict(band=sorted(int(o) for o in si.band), read_at=rel, by=by))
+        ans.append(dict(band=sorted(int(o) for o in si["band"]), read_at=rel, by=by))
     a, b = side
     c = collections.Counter()
     # rows of A against rows of B, by IDTrack's answers; right when the two rows' own gene ids are the same

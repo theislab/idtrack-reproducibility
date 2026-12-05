@@ -154,3 +154,45 @@ def test_gencode_release_table_is_gencodes_own():
     from idtrack_reproducibility.experiments.uc_lists import tables
     hs, mm = tables.gencode_releases("homo_sapiens"), tables.gencode_releases("mus_musculus")
     assert hs[98] == "32" and hs[115] == "49" and mm[100] == "M25" and mm[103] == "M26" and 101 not in mm
+
+
+class _Kind:
+    def __init__(self, counts):
+        self.counts = counts
+
+
+class _ListDate:
+    range, margin, found, distinct, assembly, rests_on = None, 7, 9, 10, "GRCh38", "symbols"
+    by_kind = {"symbols": _Kind(((98, 9), (97, 9), (96, 2)))}
+
+
+class _Range:
+    first, last = 97, 98
+
+    def __iter__(self):
+        return iter((97, 98))
+
+    def __str__(self):
+        return "97-98"
+
+
+class _Api:
+    def __init__(self, dated=True):
+        self.dated = dated
+
+    def date_list(self, tokens):
+        d = _ListDate()
+        d.range = _Range() if self.dated else None
+        return d
+
+
+def test_a_deposit_is_dated_by_idtrack_s_dating_with_its_counts_and_the_range_read():
+    """The self-dated route reads the deposit where IDTrack dates it (`words.date`): the dating row keeps the band, the
+    counts at the top releases and the range read; a list nothing of which counts is read nowhere. Fails if the
+    removed `source_inference` is called, or the counts are left empty."""
+    from idtrack_reproducibility.experiments.uc_lists import answers as AN
+    row = AN.dating_row(_Api(), "c", "homo_sapiens", ["A", "B"])
+    assert (row["band"], row["top"], row["read"], row["found"], row["not_found"]) == ("97 98", "97:9 98:9 96:2",
+                                                                                     "97-98", 9, 1)
+    row = AN.dating_row(_Api(dated=False), "c", "homo_sapiens", ["A", "B"])
+    assert (row["band"], row["read"], row["not_found"]) == ("", "", 2)

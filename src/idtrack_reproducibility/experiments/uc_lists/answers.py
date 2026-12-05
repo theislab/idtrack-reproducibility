@@ -8,16 +8,18 @@ routes, each a call of `API.convert_many` to release 115 and `final_database="ba
 
 - `idtrack_undated`: no `from_release` (IDTrack reads a name at 115 where it is one there, else at its latest
   release);
-- `idtrack_selfdated`: `from_release` the first release of the band of `API.source_inference(tokens, mode="release")`
-  on the deposit's distinct tokens (IDTrack dating the list by itself);
+- `idtrack_selfdated`: `from_release` where IDTrack dates the deposit's distinct tokens itself (`words.date`:
+  `API.date_list`'s range, read at every release of it, a tie where they differ; the first release of the band of
+  `API.source_inference(tokens, mode="release")` on a tree that has it);
 - `idtrack_given`: `from_release` r*, the reference's release (what a reader who knew the release would give).
 
 Only deposits of the open half are asked (the sealed half is kept unseen: no answer of IDTrack is made for it).
 Each with inferred links allowed (the default) and, apart, with recorded links only (inferred links off (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0), route
 names ending `_recorded`). Writes `derived/answers/idtrack_<label>/<content>.tsv.gz` (row, token, route,
 release_read, answer, status, detail: IDTrack's status, its first note's code and what decided) and
-`derived/answers/idtrack_<label>/dating/<content>.tsv` (per deposit: the band, margin, counts at the top five
-releases).
+`derived/answers/idtrack_<label>/dating/<content>.tsv` (per deposit: the band, margin, identifiers found and not
+found, the counts at the top five releases, `top`, of the kinds of identifier the dating rests on, and the release
+or range read, `read`).
 A deposit whose file exists is not asked again (a rerun continues).
 """
 import argparse
@@ -25,6 +27,18 @@ import os
 
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.uc_lists import design as D
+
+
+def dating_row(api, content, organism, tokens):
+    """The list dated by IDTrack (`words.date`): the band, its margin, the identifiers found and not found, the counts
+    at the top five releases, and the release or range the list is read at (`read`; empty where nothing counts)."""
+    d = W.date(api, tokens)
+    if d is None:
+        return dict(content=content, organism=organism, band="", margin="", found=0, not_found=len(tokens), top="",
+                    read="")
+    return dict(content=content, organism=organism, band=" ".join(map(str, d["band"])),
+                margin=d["margin"] if d["margin"] is not None else "", found=d["found"], not_found=d["not_found"],
+                top=" ".join(f"{o}:{c}" for o, c in d["counts"][:5]), read=str(d["read"]))
 
 
 def run(organism, graph, label, only=None, force=False):
@@ -45,16 +59,12 @@ def run(organism, graph, label, only=None, force=False):
         tokens = [r["token"] for r in trows]
         distinct = list(dict.fromkeys(tokens))
         if content not in dating:
-            si = api.source_inference(distinct, mode="release")
-            dating[content] = dict(content=content, organism=organism, band=" ".join(map(str, si.band)),
-                                   margin=si.margin if si.margin is not None else "", found=si.identifiers,
-                                   not_found=si.not_found, top=" ".join(f"{o}:{c}" for o, c in si.counts[:5]))
+            dating[content] = dating_row(api, content, organism, distinct)
         if force or not os.path.exists(dpath):
             D.write_tsv(dpath, [dating[content]])
         if os.path.exists(path) and not force:
             continue
-        band = dating[content]["band"].split()
-        selfd = int(band[0]) if band else None
+        selfd = W.reading(dating[content]["read"])
         rstar = int(d["r_star"]) if d["r_star"] else None
         rows = []
         for route, fr in (("idtrack_undated", None), ("idtrack_selfdated", selfd), ("idtrack_given", rstar)):

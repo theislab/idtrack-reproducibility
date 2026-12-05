@@ -388,6 +388,18 @@ def test_the_counts_per_release_of_a_dating_are_those_of_the_kinds_it_rests_on()
     assert W.by_kind_counts(ListDateFake(None, "symbols")) == [(74, 910), (75, 900), (76, 2)]
 
 
+def test_a_stored_release_or_range_is_read_back_as_from_release_takes_it(monkeypatch):
+    """`words.reading`: empty -> None, one release -> int, a range's text -> IDTrack's range (here a stand-in)."""
+    import sys
+    import types
+    mod = types.ModuleType("idtrack.releases")
+    mod.ReleaseRange = type("ReleaseRange", (), {"parse": staticmethod(lambda t: Range(*map(int, t.split("-"))))})
+    monkeypatch.setitem(sys.modules, "idtrack.releases", mod)
+    assert W.reading("") is None and W.reading(None) is None and W.reading("98") == 98 and W.reading(98) == 98
+    r = W.reading("74-75")
+    assert (r.first, r.last) == (74, 75)
+
+
 def test_a_list_dated_by_date_list_is_read_as_source_inference_is():
     """Family E's `date_list` call (the hunts' IN-7 on a tree without source inference): mode `release` the range's
     releases, mode `assembly` its assembly."""

@@ -316,3 +316,30 @@ def test_the_fine_tuning_steps_ask_for_one_gpu_each(monkeypatch, tmp_path):
     assert SP.GPU_UNSET in SP.sbatch_line(u, [], str(tmp_path))  # a step with no partition named is refused
     cpu = SP.Unit("uc_models", [s for s in ST_.STEPS if s.name == "finetune_arms"][0])
     assert "--gres=gpu:1" not in SP.sbatch_line(cpu, [], str(tmp_path))
+
+
+def test_the_mode_self_reads_where_idtrack_dates_the_list_and_fails_loudly_without_a_dating_call():
+    """`self_dating`: the dating of the list's symbols (`words.date`) and where `self` reads; nothing counted: asked
+    undated, said so; a tree with neither `date_list` nor `source_inference` raises (never read undated in silence)."""
+    import pytest
+    from idtrack_reproducibility.experiments.uc_models import idtrack_answers as IA
+
+    class Kind:
+        counts = ((98, 3), (97, 3))
+
+    class Dated:
+        range, margin, found, distinct, assembly, rests_on = (97, 98), None, 3, 4, "GRCh38", "symbols"
+        by_kind = {"symbols": Kind()}
+
+    class Api:
+        def date_list(self, symbols):
+            return Dated()
+
+    js, read = IA.self_dating(Api(), ["A", "B"])
+    assert read == (97, 98) and js["band"] == [97, 98] and js["top"] == [[97, 3], [98, 3]] and js["not_found"] == 1
+    Dated.range = None
+    js, read = IA.self_dating(Api(), ["A"])
+    assert read is None and js["band"] == [] and js["not_found"] == 1
+    assert IA.self_dating(Api(), []) == ({}, None)
+    with pytest.raises(AttributeError):
+        IA.self_dating(object(), ["A"])

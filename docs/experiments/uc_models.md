@@ -40,7 +40,7 @@ Every route answers, for each line of a list (a gene of a deposit or a model: it
 | `two_line` | by the line's gene id in the vocabulary release's table; where the line has no id or the table does not hold it, the updater's symbol | the vocabulary's release table |
 | `careful` (Geneformer) | the tokenizer's rule; where it gives no token, the symbol through the model's own dictionary of names, then its collapsing dictionary | the model's name dictionary |
 | `idtrack_recorded:given`, `idtrack_inferred:given` | IDTrack from the symbol, read at the stated release (else the dated one), to the vocabulary's release, recorded links only and with inferred links | the release (or its dating) |
-| `idtrack_inferred:self` | the same, read at the release IDTrack's own dating of the list gives | nothing |
+| `idtrack_inferred:self` | the same, read where IDTrack's own dating of the list's symbols places it (`words.date`: on IDTrack 0.2.0 the range of `API.date_list`, read at every release of it, a tie where they differ) | nothing |
 | `idtrack_inferred:undated` | the same with no release given | nothing |
 | `idtrack_*:given_id` | IDTrack from the line's gene id | the release |
 

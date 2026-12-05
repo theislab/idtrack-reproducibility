@@ -3,9 +3,11 @@
     python -m idtrack_reproducibility.experiments.uc_models.idtrack_answers --graph <graph> [--label <v>]
 
 Runs in IDTrack's environment with the package on the path. Each question is asked twice, with recorded links only
-(inferred links off (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0), route `idtrack_recorded`) and with inferred links (`idtrack_inferred`). The mode `self` reads
-the list at the release IDTrack's own dating gives (`source_inference(symbols, mode="release")`, the latest release of
-its band), stored in `derived/answers/<label>/<list>.dating.json`; `undated` asks without a release.
+(inferred links off (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0), route `idtrack_recorded`) and
+with inferred links (`idtrack_inferred`). The mode `self` reads the list where IDTrack's own dating of its symbols
+places it (`words.date`: `API.date_list`'s range, read at every release of it, a tie where they differ; the first
+release of the band of `source_inference(symbols, mode="release")` on a tree that has it), stored in
+`derived/answers/<label>/<list>.dating.json`; `undated` asks without a release.
 
 Writes `derived/answers/<label>/<list>.tsv.gz` (`COLUMNS`): the question, the route, the gene ids at the target release
 (unversioned, sorted), IDTrack's status and the codes of its notes. A list whose file exists is not asked again.
@@ -33,6 +35,20 @@ def label_of():
         return getattr(idtrack, "__version__", "path")
 
 
+def self_dating(api, symbols):
+    """IDTrack's own dating of a list's symbols (`words.date`): the JSON of `<list>.dating.json` (the band, margin,
+    identifiers found and not found, the counts at the top five releases, the release or range read) and the release
+    or range the mode `self` reads at (None where no symbol counts at any release: the list is then asked undated).
+    A tree with neither `date_list` nor `source_inference` raises: the mode `self` is never asked undated in silence."""
+    if not symbols:
+        return {}, None
+    d = W.date(api, symbols)
+    if d is None:
+        return dict(band=[], found=0, not_found=len(symbols), read=None), None
+    return dict(band=sorted(int(x) for x in d["band"]), margin=d["margin"], found=d["found"], not_found=d["not_found"],
+                top=[[int(o), int(c)] for o, c in d["counts"][:5]], read=str(d["read"])), d["read"]
+
+
 def answer_list(api, L, qpath, label, force=False):
     list_id = os.path.basename(qpath)[:-4]
     out = L.derived("answers", label, f"{list_id}.tsv.gz")
@@ -41,23 +57,12 @@ def answer_list(api, L, qpath, label, force=False):
     with open(qpath) as fh:
         qs = list(csv.DictReader(fh, delimiter="\t"))
     syms = sorted({q["query"] for q in qs if q["kind"] == "symbol"})
-    dating = {}
-    if syms:
-        try:
-            si = api.source_inference(syms, mode="release")
-            dating = dict(band=sorted(int(x) for x in si.band), margin=si.margin, found=si.identifiers,
-                          not_found=si.not_found)
-        except Exception as e:  # noqa: BLE001  (a list IDTrack cannot date is asked undated in `self`)
-            dating = dict(band=[], error=f"{type(e).__name__}: {e}"[:300])
+    dating, self_release = self_dating(api, syms)
     with open(L.derived("answers", label, f"{list_id}.dating.json"), "w") as fh:
         json.dump(dating, fh, indent=1)
-    self_release = max(dating["band"]) if dating.get("band") else None
     groups = {}
     for q in qs:
-        fr = q["from_release"]
-        if fr == "self":
-            fr = self_release
-        fr = int(fr) if fr not in (None, "") else None
+        fr = self_release if q["from_release"] == "self" else W.reading(q["from_release"])
         groups.setdefault((fr, int(q["to_release"])), []).append(q)
     rows = []
     t0 = time.time()

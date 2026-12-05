@@ -289,6 +289,18 @@ def by_kind_counts(dating, every_kind=False):
     return sorted(total.items(), key=lambda rc: (-rc[1], rc[0]))
 
 
+def reading(text):
+    """The release or range a stored text names, as `from_release` takes it: None for an empty text, an int for one
+    release (`98`), IDTrack 0.2.0's `ReleaseRange` for a range (`74-75`, the form `str()` of a range writes)."""
+    text = str(text or "").strip()
+    if not text:
+        return None
+    if "-" not in text:
+        return int(text)
+    from idtrack.releases import ReleaseRange
+    return ReleaseRange.parse(text)
+
+
 def first_release(x):
     """A release or range (or None) as a sort key: None last, else its first release."""
     return (x is None, 0 if x is None else getattr(x, "first", x))
