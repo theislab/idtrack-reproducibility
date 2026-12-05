@@ -182,7 +182,7 @@ class RawStore:
         """index.parquet from index.jsonl (records.RAW_COLUMNS; the last row of each request id)."""
         import pyarrow as pa
         import pyarrow.parquet as pq
-        from idtrack_reproducibility import records
+        from idtrack_reproducibility import rawfile, records
         cols = records.RAW_COLUMNS
         rows = []
         for r in self.rows.values():
@@ -194,8 +194,9 @@ class RawStore:
             rows.append(d)
         rows.sort(key=lambda d: (d["asked_at"] or "", d["request_id"]))
         path = os.path.join(self.folder, "index.parquet")
-        pq.write_table(pa.Table.from_pylist(rows, schema=records.raw_schema()), path + ".tmp")
-        os.replace(path + ".tmp", path)
+        with rawfile.create(path, ".tmp") as fh:  # a temporary name of this writer's own (rawfile)
+            pq.write_table(pa.Table.from_pylist(rows, schema=records.raw_schema()), fh)
+        rawfile.publish(fh.name, path)
         return len(rows)
 
 
