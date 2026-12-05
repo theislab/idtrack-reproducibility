@@ -11,7 +11,3 @@ d3_panglaodb_default	all	4343	4335	6	4308	27	0	0	0	0	0	0	0	0	0	0	0	0	0
 d3_panglaodb_default	best	4343	4335	6	4332	3	0	0	0	0	0	0	0	0	0	0	0	0	0
 d3_panglaodb_from	all	4343	4335	4	4310	25	0	43	1	0	0	2	41	0	0	0	0	0	1
 d3_panglaodb_from	best	4343	4335	4	4331	4	0	43	1	0	0	2	41	0	0	0	0	0	1
-d3_rosetta_lineage_default	all	216	216	0	215	1	0	0	0	0	0	0	0	0	0	0	0	0	0
-d3_rosetta_lineage_default	best	216	216	0	216	0	0	0	0	0	0	0	0	0	0	0	0	0	0
-d3_rosetta_lineage_from	all	216	216	0	215	1	0	0	0	0	0	0	0	0	0	0	0	0	0
-d3_rosetta_lineage_from	best	216	216	0	216	0	0	0	0	0	0	0	0	0	0	0	0	0	0
