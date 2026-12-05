@@ -6,9 +6,10 @@ import os
 import pandas as pd
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.target import TARGET
 
 ORGANISMS = ("homo_sapiens", "mus_musculus")
-LAST_RELEASE = 115
+LAST_RELEASE = TARGET  # the last release read: the target (target.py)
 
 # The databases studied, by family: the names under which Ensembl attached them over the releases (a database renamed
 # between releases is one family). Read from the graphs' own database names (`API.external_databases`).
@@ -26,8 +27,8 @@ REFSEQ_FAMILIES = ("refseq_protein", "refseq_protein_predicted")
 
 TAXON = {"homo_sapiens": 9606, "mus_musculus": 10090}
 ENSEMBL_PEP = {
-    "homo_sapiens": "release-115/fasta/homo_sapiens/pep/Homo_sapiens.GRCh38.pep.all.fa.gz",
-    "mus_musculus": "release-115/fasta/mus_musculus/pep/Mus_musculus.GRCm39.pep.all.fa.gz",
+    "homo_sapiens": f"release-{TARGET}/fasta/homo_sapiens/pep/Homo_sapiens.GRCh38.pep.all.fa.gz",
+    "mus_musculus": f"release-{TARGET}/fasta/mus_musculus/pep/Mus_musculus.GRCm39.pep.all.fa.gz",
 }
 
 

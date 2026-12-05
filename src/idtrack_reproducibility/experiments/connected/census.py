@@ -6,7 +6,7 @@ Ensembl genes it was attached to at that last release (through the translation o
 graph's own links), whether the family attaches it at the last release, and whether any database does. A **unit** of
 the experiment is an identifier attached at some release and at the last release under no database
 (``at_last_any`` false) and on no other assembly at that release either (``at_last_other_assembly`` false: an
-identifier the last release attaches on an older assembly only, as GRCh37's annotation of release 115 does, is in a
+identifier the last release attaches on an older assembly only, as GRCh37's annotation of the target does, is in a
 table of that release and is counted apart); the others are kept for the negative controls and for the count of what the last release holds.
 
     python -m idtrack_reproducibility.experiments.connected.census <organism> <graph.npz>

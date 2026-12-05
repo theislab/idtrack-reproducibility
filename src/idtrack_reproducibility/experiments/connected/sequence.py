@@ -196,7 +196,7 @@ def match(organism):
             rest[acc] = (seq, source)
     work = C.derived_dir("sequence", organism)
     if rest:
-        qfa, db = os.path.join(work, "queries.fa"), os.path.join(work, "pep115")
+        qfa, db = os.path.join(work, "queries.fa"), os.path.join(work, "pep_target")
         with open(qfa, "w") as fo:
             for acc, (seq, _s) in rest.items():
                 fo.write(f">{acc}\n{seq}\n")
