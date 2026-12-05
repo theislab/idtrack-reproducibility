@@ -236,6 +236,14 @@ def of_units(units):
     return WITHHELD if WITHHELD in got else "sealed" if "sealed" in got else "open"
 
 
+def place_unit(symbol, committee_genes):
+    """The unit of an entry that asks a symbol at a place (the knowledge experiment's places): the committee's gene
+    where the committee reads the symbol as one gene (`committee_genes`, the identifiers it reads the symbol to), else
+    the symbol itself."""
+    genes = sorted(committee_genes)
+    return genes[0] if len(genes) == 1 else symbol
+
+
 def developed_on(organism):
     """Whether development read this organism: it has the families' question sets (`config.ORGANISMS`), so its open
     half was open to development. For an organism on which nothing was developed, both halves are held out and opened

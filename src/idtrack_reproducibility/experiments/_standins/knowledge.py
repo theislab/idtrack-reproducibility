@@ -1,5 +1,6 @@
 """The stand-in of the experiment `knowledge` (_standins/__init__.py)."""
 from idtrack_reproducibility.experiments import exercise as EX
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments import _standins as SI
 
 STATUS = {"one": "converted", "several": "tie", "none": "unresolved", "not_a_name": "not_found"}
@@ -8,9 +9,8 @@ STATUS = {"one": "converted", "several": "tie", "none": "unresolved", "not_a_nam
 
 def _units(e, places, hg):
     """{(symbol, release or None): the fold's units of the entries that ask it}: an entry of the lists by
-    `score.unit_of`, an entry of the places by the unit `places.score` gives it (the committee's gene where the
-    committee reads the symbol as one gene, else the symbol); a question without a release is asked for every entry
-    of its symbol."""
+    `score.unit_of`, an entry of the places by `fold.place_unit`, as `places.score` gives it; a question without a
+    release is asked for every entry of its symbol."""
     import collections
 
     from idtrack_reproducibility.experiments.knowledge import score as S
@@ -20,8 +20,7 @@ def _units(e, places, hg):
         out[(s, int(r))].add(u)
         out[(s, None)].add(u)
     for s, r in zip(places["symbol"], places["release_at_date"]):
-        ch, _ = hg.authority(s)
-        u = sorted(ch)[0] if len(ch) == 1 else s  # as `places.score` computes a unit
+        u = FO.place_unit(s, hg.authority(s)[0])
         out[(s, int(r))].add(u)
         out[(s, None)].add(u)
     return out
@@ -35,7 +34,7 @@ def knowledge(ctx):
     `idtrack_date_recorded`), and, for the reading without a release (`idtrack_none`), the genes of the target's
     gene table whose name is the symbol (as written, else without letter case: the baseline's own reading at the
     target). The unit of an entry is its truth's committee identifier, else its second identifier (`score.unit_of`);
-    of a place's entry, the committee's one gene of the symbol, else the symbol (`places.score`). A question is asked
+    of a place's entry, the committee's one gene of the symbol, else the symbol (`fold.place_unit`). A question is asked
     for every entry with its symbol and release: its answer is empty only where every unit that asks it is sealed."""
     import collections
     import gzip

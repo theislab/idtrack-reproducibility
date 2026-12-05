@@ -23,9 +23,9 @@ overlapping it) give the stratum `place_genes` (0, 1, 2 or more: `ambiguous by p
 `scores/<version>/places_lines.tsv.gz` and `scores/<version>/places_rates.tsv` (units that ask the same question, one
 symbol at one release for one place, are scored once and counted with their number `n`; the shares are of units, the
 intervals Wilson's of units, which treats the repeated submissions of one variant as independent: a first count);
-every route's rates for the open half, the sealed half and both of the fold (`fold.halves` of the unit: the committee
-gene as `committee` reads the symbol; a symbol the committee does not read, the symbol), each row with its judged
-units and the units left out as seen. The rates of IDTrack's routes on the sealed half and both, with those of every
+every route's rates for the open half, the sealed half and both of the fold (`fold.halves` of the unit,
+`fold.place_unit`: the committee's gene where `committee` reads the symbol as one gene, else the symbol), each row
+with its judged units and the units left out as seen. The rates of IDTrack's routes on the sealed half and both, with those of every
 route compared with them, lie in its sealed twin `places_rates_sealed.tsv`; `places_rates.tsv` holds the rest.
 """
 import argparse
@@ -193,8 +193,7 @@ def score(version):
     for u in e.itertuples(index=False):
         c, a, b, rel = u.chrom, int(u.start), int(u.end), int(u.release_at_date)
         own = sp.overlapping(c, a, b)
-        ch, _ = hg.authority(u.symbol)
-        unit = sorted(ch)[0] if len(ch) == 1 else u.symbol
+        unit = FO.place_unit(u.symbol, hg.authority(u.symbol)[0])
         row = dict(collection=u.collection, symbol=u.symbol, year=u.year, chrom=c, start=a, end=b, n=u.n,
                    release_at_date=rel, place_genes=min(len(own), 2), unit=unit, fold=FO.fold(unit))
         for route in routes:

@@ -444,3 +444,18 @@ def test_the_lineage_check_reads_no_sealed_file():
     assert LC.is_sealed("joins", "joins/homo_sapiens/0.2.0/lines.tsv.gz")
     assert LC.is_sealed("tools", "tools/runs/idtrack_0.2.0_inferred/homo_sapiens/outcomes.parquet")
     assert LC.is_sealed("record", "record/homo_sapiens/agree_0.2.0_summary_sealed.tsv")
+
+
+def test_a_places_unit_is_the_committees_one_gene_else_the_symbol():
+    """`fold.place_unit`: the one rule of a place entry's unit, which the knowledge experiment's places and its
+    stand-in both call (no copy of it elsewhere)."""
+    import inspect
+
+    from idtrack_reproducibility.experiments._standins import knowledge as SK
+    from idtrack_reproducibility.experiments.knowledge import places
+    assert FO.place_unit("TP53", {"HGNC:11998"}) == "HGNC:11998"
+    assert FO.place_unit("ABC", {"HGNC:2", "HGNC:1"}) == "ABC"
+    assert FO.place_unit("ABC", set()) == "ABC"
+    for module in (places, SK):
+        src = inspect.getsource(module)
+        assert "FO.place_unit(" in src and "len(ch) == 1" not in src
