@@ -675,3 +675,11 @@ def test_only_the_steps_declared_to_fetch_ask_the_network():
     assert set(C.FETCHING_STEPS) == {n for n, s in cli_steps.items() if s.fetches}
     assert not (set(C.NETWORK_STEPS) - set(C.FETCHING_STEPS)) & set(cli_steps)  # the others are run by hand only
     assert set(C.NETWORK_STEPS) <= set(C.STEPS)
+
+
+def test_the_two_evaluations_do_not_make_the_exon_tables_at_once():
+    """Both evaluations make the exon tables they lack in `derived/`; run at once, two jobs wrote one table and one
+    lost its file. The second waits for the first."""
+    from idtrack_reproducibility.experiments.sequence import steps as SS
+    by = {s.name: s for s in SS.STEPS}
+    assert "evaluate" in by["evaluate_ensembl"].after

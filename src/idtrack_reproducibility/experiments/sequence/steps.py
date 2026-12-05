@@ -78,10 +78,12 @@ STEPS = [
          writes=(f"{P}/sequence.tsv.gz", f"{P}/place.tsv.gz", f"{P}/product.json"), after=("align",),
          memory_gb=2, hours=0.5, reads=TRUTH,
          measured="human 4:14 minutes and 1.2 GB at most, mouse 2:56 and 0.7 GB (the spine's runs of 2026-11-30)"),
+    # both evaluations read the exon tables that the first reader makes in `derived/` (`place.exon_table`): this one
+    # waits for `evaluate`, so that one step makes them
     Step("evaluate_ensembl", ".cli", "the same at Ensembl's own mapping thresholds (a sensitivity analysis)",
          args=("evaluate",) + FULL + ("--thresholds", "ensembl", "--organism", "{organism}"), organisms=ORGANISMS,
          writes=(f"{P}/thresholds_ensembl/sequence.tsv.gz", f"{P}/thresholds_ensembl/place.tsv.gz"),
-         after=("align",), memory_gb=2, hours=0.5, reads=TRUTH,
+         after=("align", "evaluate"), memory_gb=2, hours=0.5, reads=TRUTH,
          measured="human 4:41 minutes and 1.2 GB at most (the spine's run of 2026-11-30)"),
     Step("answers", ".answers", "IDTrack's answers for every retired id, with and without bridges, explained",
          args=FULL + ("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"),

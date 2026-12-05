@@ -1020,3 +1020,10 @@ def test_each_database_is_judged_as_a_key_where_the_matrix_allows():
     assert [r["half"] for r in rows] == list(FO.HALVES)
     row = rows[0]  # the committee's own record is never judged by the committees; NCBI's where it is not there
     assert (row["database"], row["judged"], row["alone_judged"]) == ("NCBI", 35, 35)
+
+
+def test_the_contests_read_the_recount_s_retired_units_of_their_own_run():
+    from idtrack_reproducibility.experiments.contests import steps as CS
+    step = [s for s in CS.STEPS if s.name == "contests"][0]
+    assert step.args[step.args.index("--retired") + 1] == "{experiments}/recount/retired/{label}"
+    assert "recount:retired" in step.after and "experiments/recount/retired" in step.reads

@@ -94,11 +94,19 @@ def test_the_graph_has_no_cycle_and_every_after_names_a_step():
 
 
 def test_a_step_that_reads_another_experiments_declared_output_waits_for_its_writer():
-    """A read of another experiment's file that a step of that experiment declares among its outputs is a wait on
-    that step, so that a submission chains the two and the reader's stamp rests on the writer's."""
+    """A read of another experiment's file that a step of that experiment declares among its outputs, or of a folder
+    that holds such a file, is a wait on that step, so that a submission chains the two and the reader's stamp rests
+    on the writer's."""
     def pattern(p):
         return re.sub(r"\{[^}]*\}", "*", p)
 
+    def holds(read, write):
+        """Whether the read (a file or a folder) is the written file or a folder above it."""
+        parts = pattern(write).split("/")
+        return any(fnmatch.fnmatch("/".join(parts[:k]), pattern(read)) for k in range(1, len(parts) + 1)) or \
+            fnmatch.fnmatch(pattern(read), pattern(write))
+
+    missing = []
     for n in S.experiment_names():
         for s in S.declaration(n).STEPS:
             for r in s.reads:
@@ -107,8 +115,10 @@ def test_a_step_that_reads_another_experiments_declared_output_waits_for_its_wri
                 if loc != "experiments" or other == n or other not in S.experiment_names():
                     continue
                 writers = {f"{other}:{t.name}" for t in S.declaration(other).STEPS
-                           if any(fnmatch.fnmatch(pattern(path), pattern(w)) for w in t.writes)}
-                assert not writers or writers & set(s.after), (n, s.name, r, sorted(writers))
+                           if any(holds(path, w) for w in t.writes)}
+                if writers and not writers & set(s.after):
+                    missing.append((n, s.name, r, sorted(writers)))
+    assert not missing, missing
 
 
 def test_a_package_step_waits_for_its_graphs():
