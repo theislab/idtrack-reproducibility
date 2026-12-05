@@ -1,5 +1,5 @@
 """The units of the sequence experiment, read from Ensembl's own files (the truth store's GTF gene tables and the
-history tables of the release-115 core database, through the harness's `Truth`), never from IDTrack.
+history tables of the target release's core database, through the harness's `Truth`), never from IDTrack.
 
 - **Retired ids**: every gene id whose last release listing it (`L`) is before the target, taken at `L`; its region
   there (`primary` or `patch`); its lineage (the ids Ensembl's events join to it, as one cluster).
@@ -29,6 +29,7 @@ import random
 from idtrack_reproducibility.experiments import fold as FOLD
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.harness.make_queries import Truth
+from idtrack_reproducibility.target import TARGET
 
 def fold(unit):
     """`open` or `sealed` of a lineage (named by its smallest gene id), by the shared rule (`experiments/fold.py`)."""
@@ -65,7 +66,7 @@ def group(biotype):
 class Units:
     """The units of one organism up to a target release."""
 
-    def __init__(self, org, target=115):
+    def __init__(self, org, target=TARGET):
         self.org, self.target = org, target
         self.T = Truth(org, target)
         self.last = {g: max(rr) for g, rr in self.T.present.items()}
@@ -238,7 +239,7 @@ def _shares(a, b):
 
 
 class SecondTier:
-    """The transcript- and translation-level record of the release-115 history dump, for a retired gene's step
+    """The transcript- and translation-level record of the target release's history dump, for a retired gene's step
     from its last release to the next."""
 
     def __init__(self, org, truth):

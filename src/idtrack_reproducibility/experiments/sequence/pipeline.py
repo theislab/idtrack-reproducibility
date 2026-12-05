@@ -39,9 +39,10 @@ from idtrack_reproducibility.experiments.sequence import instrument as I
 from idtrack_reproducibility.experiments.sequence import place as P
 from idtrack_reproducibility.experiments.sequence import store as S
 from idtrack_reproducibility.experiments.sequence import units as U
+from idtrack_reproducibility.harness import fetch_tables as FT
 from idtrack_reproducibility.harness import harness_lib as H
+from idtrack_reproducibility.target import TARGET
 
-TARGET = 115
 SEED = 20261130
 # The scopes (docs/experiments/sequence.md, "Scopes"). `pilot`: windows of last releases and the releases the
 # controls are drawn at (to the target), 300 unchanged genes per biotype group. `full`: every release of the organism
@@ -209,7 +210,7 @@ def step_units(org, scope):
     print(f"{org}: {len(rows)} genes to align, {len(links)} links, {len(controls)} controls", flush=True)
 
 
-BIOMART = {115: "https://sep2025.archive.ensembl.org/biomart/martservice"}  # Ensembl's archive of release 115
+BIOMART = f"https://{FT.ARCHIVE[TARGET]}.archive.ensembl.org/biomart/martservice"  # the archive of the target release
 BIOMART_QUERY = ('<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE Query><Query virtualSchemaName="default" '
                  'formatter="TSV" header="1" uniqueRows="1" datasetConfigVersion="0.6"><Dataset name="{ds}_gene_ensembl" '
                  'interface="default"><Filter name="ensembl_gene_id" value="{ids}"/><Attribute name="ensembl_gene_id"/>'
@@ -236,7 +237,7 @@ def step_paralogs(org, scope, batch=None):
         part = genes[i:i + batch]
         q = BIOMART_QUERY.format(ds=ds, ids=",".join(part))
         digest = hashlib.sha256(q.encode()).hexdigest()[:16]
-        f = S.fetch(BIOMART[TARGET] + "?query=" + urllib.parse.quote(q),
+        f = S.fetch(BIOMART + "?query=" + urllib.parse.quote(q),
                     path=f"biomart/release-{TARGET}/{org}/paralogs_{i // batch:03d}_{digest}.tsv")
         with open(f) as fh:
             head = fh.readline()
@@ -263,8 +264,8 @@ def assembly_of(org, rel):
 
 
 def genome_of(org, asm):
-    """The stored genome of an assembly: the one Ensembl serves at the last GTF release of that assembly."""
-    last = max(r for r, a in H.gtf_assemblies(org).items() if a == asm and r <= TARGET)
+    """The stored genome of an assembly: the one Ensembl serves at the release `fetch.genome_release` names."""
+    last = F.genome_release(H.gtf_assemblies(org), asm)
     return S.local(E.genome_file(org, last)[0])
 
 
