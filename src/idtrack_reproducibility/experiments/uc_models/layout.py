@@ -29,11 +29,6 @@ from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments.fold import fold as fold_of  # noqa: F401  (the shared fold)
 
 
-def pair_fold(*units):
-    """A pair (a model and a deposit, two deposits) is sealed when either member is."""
-    return "sealed" if any(fold_of(u) == "sealed" for u in units) else "open"
-
-
 class Layout:
     def __init__(self, experiments=None, truth=None):
         cfg = CFG.get() if experiments is None or truth is None else None

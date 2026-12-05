@@ -24,7 +24,6 @@ def test_fold_is_the_salted_hash():
     for u in ("GSE90546", "pbmc3k", "Immune_All_Low", "naive_t"):
         h = int(hashlib.sha256(("idtrack-fold-2026-11-30:" + u).encode()).hexdigest()[:8], 16)
         assert LY.fold_of(u) == ("sealed" if h % 2 else "open")
-    assert LY.pair_fold("GSE90546", "pbmc3k") == "sealed" if LY.fold_of("pbmc3k") == "sealed" else True
 
 
 def test_store_path_keeps_the_query_apart():

@@ -40,7 +40,7 @@ Where a unit is a lineage (the smallest gene id of the ids that Ensembl's gene-l
 | [uc_gwas](experiments/uc_gwas.md) | the paper, by its PubMed id (a unit is also held out when its associations were added after 2020) |
 | [uc_lists](experiments/uc_lists.md) | a deposit by its series accession (a content shared by several series is sealed when any of them is); a vendor's list by the checksum of its whole list; a published table by its file's checksum |
 | [uc_lncrna](experiments/uc_lncrna.md) | the paper, `PMID:<n>` |
-| [uc_models](experiments/uc_models.md) | the source of the questions: a deposit by its GEO accession or the vendor's dataset name, a model by its name; a pair is sealed when either member is |
+| [uc_models](experiments/uc_models.md) | the source of the questions: a deposit by its GEO accession or the vendor's dataset name, a model by its name |
 | [vocabularies](experiments/vocabularies.md) | the identifier string |
 
 ## What was seen of the sealed half
