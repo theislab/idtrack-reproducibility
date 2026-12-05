@@ -112,6 +112,15 @@ def test_the_committees_file_of_a_release_is_its_first_quarterly_file_after_the_
         P.hgnc_target_name({"items": [{"name": q.format("2025-07-01")}]}, release)
 
 
+def test_the_index_row_of_the_committees_file_names_the_release_it_serves():
+    from idtrack_reproducibility import target as TG
+    from idtrack_reproducibility.experiments.knowledge import fetch as KF
+    name, address, what = KF.hgnc_target_source("hgnc_complete_set_2026-07-03.txt", release=116)
+    assert address.endswith("/hgnc_complete_set_2026-07-03.txt")
+    assert "Ensembl 116 (June 2026)" in what and "Ensembl 116's genes" in what
+    assert f"Ensembl {TG.TARGET}" in KF.hgnc_target_source("hgnc_complete_set_2026-07-03.txt")[2]
+
+
 def test_msigdb_pairs_are_read_in_parallel(tmp_path, monkeypatch):
     raw = tmp_path / "raw"
     raw.mkdir()
