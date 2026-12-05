@@ -27,7 +27,10 @@ STEPS = [
     Step("answers", ".answers", "IDTrack's answers for every unit and the self-dating of each paper's genes",
          args=("--graph", "{graph:homo_sapiens}", "--version", "{label}"),
          writes=("answers/{label}/answers.tsv.gz", "answers/{label}/self_dating.tsv.gz", "answers/{label}/manifest.json"),
-         after=("units",), package=True, env="idtrack", memory_gb=4, hours=3, measured=_PILOT),
+         after=("units",), package=True, env="idtrack", memory_gb=5, hours=4.5,
+         measured="IDTrack 0.2.0 on the graph to release 116 (2026-12-05): 2:06:47 hours, of which 1:56:43 the self "
+                  "route (each paper's strings read at its list's range, at every release of it), "
+                  "3,655,932 KiB (3.7 GB) at most"),
     Step("score", ".score", "every route's outcome per unit, the rates, paired differences, years, tiers",
          args=("--version", "{label}"),
          writes=("scores/{label}/lines.tsv.gz", "scores/{label}/rates.tsv", "scores/{label}/paired.tsv",

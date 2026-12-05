@@ -85,8 +85,10 @@ STEPS = [
          force="--force",
          writes=("derived/answers/fate_idtrack_{label}.tsv.gz", "derived/answers/dating_idtrack_{label}.tsv")
          + tuple(f"derived/answers/coverage_{r}_idtrack_{{label}}.tsv.gz" for r in COVERAGE),
-         after=("lists", "profiles", "date"), package=True, env="idtrack", cores=6, memory_gb=20, hours=1,
-         measured="the pilot, 2026-11-30, six workers: 27:37 minutes, 15,385,328 KiB (15.8 GB) at most"),
+         after=("lists", "profiles", "date"), package=True, env="idtrack", cores=6, memory_gb=30, hours=3,
+         measured="IDTrack 0.2.0 on the graph to release 116, 2026-12-05, six workers: 79:20 minutes in two runs "
+                  "(the first killed at 20 GB after 59:33, the second resuming from its parts), "
+                  "23,170,800 KiB (23.7 GB) at most"),
     Step("score", ".score", "the table of lists, the validation, the cards, fates, doubled genes, the portal's "
                             "releases, coverage and the inputs a dataset feeds each model",
          args=("--data", DATA, "--truth", TRUTH, "--label", "{label}"),

@@ -44,7 +44,8 @@ STEPS = [
                  "score/idtrack-{label}/score.json", "score/idtrack-{label}/answers_sealed.tsv",
                  "score/idtrack-{label}/rates_sealed.tsv", "score/idtrack-{label}/paired_sealed.tsv"),
          after=("fingerprints", "routes_tables", "routes_record", "routes_idtrack"), package=True,
-         memory_gb=7, hours=0.5, measured="9:05 minutes, 5.2 GB at most (the pilot, 2026-11-30)"),
+         memory_gb=8, hours=0.5,
+         measured="14:19 minutes, 6,229,920 KiB (6.4 GB) at most (IDTrack 0.2.0's answers at release 116, 2026-12-05)"),
 ]
 
 PUBLISH = ["score/instrument.tsv", "score/mapping_score.tsv", "score/idtrack-{label}/rates.tsv",
