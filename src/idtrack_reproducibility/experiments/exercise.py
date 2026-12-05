@@ -9,12 +9,12 @@ a sealed unit.
     idtrack-repro experiments exercise check [--against <folder>] <experiment> ...   (likewise)
 
 `build` reads the run named by the present configuration and writes `<folder>/idtrack-repro.toml` (that run's
-settings, its own data root `<folder>/data`, `[fold] exercise`) and the data root: a copy of the run's files (those
-larger than `COPY_BELOW` and each `raw/` store, the truth and the graphs are symbolic links to the run's: no step of an
-exercise fetches or builds, and none writes a large file it does not declare), the marker `FOLD_EXERCISE`, the list
-`EXERCISE.tsv` of what it made, and nothing that a step of the exercise writes (each is written anew). No step of an
-exercise can write into the run's data root through a link without `check` finding it: it reads each linked file's
-time of change against the time of the build.
+settings, its own data root `<folder>/data`, `[fold] exercise`) and the data root: a copy of the files of the
+exercise's experiments and of those their units read (those smaller than `COPY_BELOW`), symbolic links to the run's
+other files, and each `raw/` store, the truth and the graphs linked whole (no step of an exercise fetches or builds);
+the marker `FOLD_EXERCISE`, the list `EXERCISE.tsv` of what it made, and nothing that a step of the exercise writes
+(each is written anew). No step of an exercise writes into the run's data root through a link without `check`
+finding it: it reads each linked file's time of change against the one recorded at the build.
 
 - `split`: the steps that summarise IDTrack's answers (`Exercise.summaries`) run again with the sealed half withheld
   and the open half split by the second salt (`fold.EXERCISE_SALT`), with the steps that write a half into a table
@@ -52,7 +52,8 @@ MANIFEST = "EXERCISE.tsv"
 """The data root's list of what `build` made: the exercise, the run's data root, the time of the build, each link,
 each copy (with its time of change) and each stand-in file."""
 COPY_BELOW = 64 * 2 ** 20
-"""Files of the run smaller than this (64 MiB) are copied into an exercise's data root; larger ones are linked."""
+"""Files of the exercise's experiments smaller than this (64 MiB) are copied into its data root; larger ones are
+linked."""
 WHOLE = ("truth", "graphs", "harness/queries", "families/d/inputs")
 """Locations of a data root linked whole (with every folder named `raw`, a store of fetched files): no step of an
 exercise writes into them."""
@@ -323,7 +324,7 @@ def build(mode, root, names, organisms=None, sealed_empty=False, out=print):
     with open(os.path.join(root, "idtrack-repro.toml"), "w") as fh:
         fh.write(f"# An exercise of the fold ({mode}{', sealed-empty' if sealed_empty else ''}) made from {source.path}"
                  "\n" + _toml(config))
-    rows, left = _farm(src, data, leave)
+    rows, left = _farm(src, data, leave, set(names) | _read_by(names))
     with open(os.path.join(data, FO.MARKER), "w") as fh:
         fh.write(mode + "\n")
     with open(os.path.join(data, MANIFEST), "w") as fh:
@@ -344,9 +345,10 @@ def build(mode, root, names, organisms=None, sealed_empty=False, out=print):
     return units
 
 
-def _farm(src, data, leave):
-    """Copy and link the run's data root `src` into `data` (module docstring); the files matching `leave` are left out.
-    Returns (rows of the manifest: (`link` | `copy`, path, time of change in ns), files left out)."""
+def _farm(src, data, leave, copied):
+    """Copy and link the run's data root `src` into `data` (module docstring): the small files of the experiments
+    `copied` are copied, every other file linked; the files matching `leave` are left out. Returns (rows of the
+    manifest: (`link` | `copy`, path, time of change in ns), files left out)."""
     rows, left = [], []
     for dp, dns, fns in os.walk(src):
         rel = os.path.relpath(dp, src)
@@ -370,7 +372,9 @@ def _farm(src, data, leave):
                 continue
             p = os.path.join(dp, f)
             st = os.stat(p)
-            if os.path.islink(p) or st.st_size >= COPY_BELOW:
+            parts = r.split(os.sep)
+            mine = len(parts) > 2 and parts[0] == "experiments" and parts[1] in copied
+            if os.path.islink(p) or st.st_size >= COPY_BELOW or not mine:
                 os.symlink(os.path.realpath(p), os.path.join(here, f))
                 rows.append(("link", r, st.st_mtime_ns))
             else:

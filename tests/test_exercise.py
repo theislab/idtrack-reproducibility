@@ -71,6 +71,8 @@ def run(tmp_path, monkeypatch):
     (e / "record" / "raw" / "index.tsv").write_text("path\n")
     (d / "truth" / O).mkdir(parents=True)
     (d / "truth" / O / "core.tsv").write_text("x\n")
+    (e / "survey").mkdir()
+    (e / "survey" / "small.tsv").write_text("x\n")  # of an experiment the exercise neither runs nor reads: linked
     (d / "cache").mkdir()
     (d / "cache" / "reader.pkl").write_text("x")
     monkeypatch.setattr(EX, "COPY_BELOW", 2000)
@@ -119,6 +121,7 @@ def test_a_split_root_is_the_runs_files_with_the_exercises_outputs_left_out(run,
         assert not os.path.islink(e / rel)
         assert (e / rel).read_bytes() == (root / "data" / "experiments" / rel).read_bytes()
     assert os.path.islink(e / "record" / O / "fates_summary.tsv")  # a large file is linked
+    assert os.path.islink(e / "survey" / "small.tsv")
     assert os.path.islink(e / "record" / "raw") and os.path.islink(d / "truth")  # stores and truth are linked whole
     assert os.path.isdir(d / "cache") and not os.listdir(d / "cache")
     use(tmp_path / "ex" / "idtrack-repro.toml")
