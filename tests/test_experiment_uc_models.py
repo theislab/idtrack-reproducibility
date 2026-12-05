@@ -140,6 +140,29 @@ def test_the_fixed_tables_cover_the_default_model():
         assert set(acc.split(";")) <= labels
 
 
+def test_the_authors_table_reads_each_label_once_as_the_models_immune_lineages():
+    here = os.path.dirname(CL.__file__)
+    lin = pd.read_csv(os.path.join(here, "lineages.tsv"), sep="\t")
+    au = pd.read_csv(os.path.join(here, "authors.tsv"), sep="\t", dtype=str, keep_default_na=False)
+    assert list(au.columns) == ["unit", "label", "lineages"]
+    assert not au.duplicated(["unit", "label"]).any()
+    immune = set(lin.lineage) - {"non_immune"}
+    for x in au.lineages[au.lineages != ""]:
+        assert set(x.split(";")) <= immune, x
+
+
+def test_the_fixed_files_are_those_the_document_states():
+    import hashlib
+    import re
+    here = os.path.dirname(CL.__file__)
+    doc = open(os.path.join(os.path.dirname(__file__), "..", "docs", "experiments", "uc_models.md"),
+               encoding="utf-8").read()
+    fixed = re.findall(r"^\| `([a-z_]+\.tsv)` \| `([0-9a-f]{64})` \|$", doc.split("## Fixed files", 1)[1], re.M)
+    assert [f for f, _ in fixed] == ["populations.tsv", "lineages.tsv", "authors.tsv"]
+    for name, digest in fixed:
+        assert hashlib.sha256(open(os.path.join(here, name), "rb").read()).hexdigest() == digest, name
+
+
 def test_dense_tables_are_read_in_blocks_and_joined_by_gene(tmp_path):
     a = tmp_path / "a.txt.gz"
     with gzip.open(a, "wt") as fh:  # R's write.table: the header without the row names' field, text in quotes

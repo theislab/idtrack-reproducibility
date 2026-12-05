@@ -21,7 +21,7 @@ The unit is the source of the questions: a deposit, by its GEO accession or the 
 | tutorial's screen | the model's own id table (`gene_info.csv`) read with the data's own Ensembl id: two tables IDTrack did not write | a gene whose id the model's table does not hold |
 | Geneformer | the model's token ids; for a token reached through a changed id, the same name at the model's release, else the committee's record (same or different), else unverified | a token reached through a changed id whose names no committee record joins |
 
-`populations.tsv`, `lineages.tsv` (the lineage of each of the default model's 98 labels) and `authors.tsv` (the authors' labels of the open public deposits, as lineages) are fixed before any cell is classified; their sha256 are given under "Fixed files".
+`populations.tsv`, `lineages.tsv` (the lineage of each of the default model's 98 labels) and `authors.tsv` (every authors' label of the public deposits, as lineages) are fixed before any cell is classified; their sha256 are given under "Fixed files".
 
 ## Routes
 
@@ -99,9 +99,16 @@ The steps, their order and the resources each job asks for are declared in `step
 | --- | --- |
 | `populations.tsv` | `2dbb4f576133288732d37418db4a0517b5927ffa293eeb081f413ea87714d4ae` |
 | `lineages.tsv` | `d054b9997cc6504cea68097c949df54fc21e351990683ff5ab3cde3302be3c92` |
-| `authors.tsv` | `2801c5e9f338a8046d1ce46ea533b4c2554e246c868bc42cb87258caf08b07a1` |
+| `authors.tsv` | `a2826f1cbd4c00e4a0f7d002aa0f672b282a78b0b69632604f3d56bb1c6a1881` |
 
-`populations.tsv` and `lineages.tsv` were fixed before any deposit was classified; `authors.tsv` was written from the open public deposits' label vocabularies (their names and counts) before any of their cells was classified; it holds no label of the three sealed public deposits, whose cells therefore have no lineage to be scored against (the classifier's labels are counted as changes only, level `none`) until their labels are written into it by the same rule, before any of their cells is classified.
+`populations.tsv` and `lineages.tsv` were fixed before any deposit was classified. `authors.tsv` lists every label of each public deposit, read from the deposit's label vocabulary alone (the values of its label column in its label file, as `derived/geo/frame.tsv` names them, and the cells carrying each; no cell is looked at), with the lineages of `lineages.tsv` the label's cells can belong to, by this rule:
+
+1. A label that names one cell type, or several of one lineage, takes the lineage `lineages.tsv` gives the default model's labels of that type (`T.CD8` and `CD8+ memory T-cell` take `T_CD8`, `Plasma_Cells` and `PB/PCs` (plasmablasts and plasma cells) `plasma`; MAIT, NKT and γδ T cells `T_other`, as the model's labels of them).
+2. A label that names a group of types takes every lineage of the group: T cells (`tcells`, `alpha-beta_T_Cells`) `T_CD4`, `T_CD8` and `T_other`; myeloid mononuclear cells (`mcells_monomac`) `monocyte`, `macrophage` and `DC`; B cells `B` and `plasma` where the deposit labels no plasma cells apart, `B` where it does.
+3. A type the default model files under two lineages takes both: a macrophage also `monocyte` (the model's `Mono-mac` and `MNP` are `monocyte`), NK-like cells also `ILC`, basophils (which have no label of the model's own) `granulocyte` and `mast`. A label naming two types takes the lineages of both.
+4. A label that names a cell outside the immune lineages (a malignant, stromal, endothelial, epithelial or parenchymal cell) or no cell type takes none: its cells are counted apart and not scored. A label the rule cannot place takes none as well and is named here; there is none.
+
+The labels with no lineage: by a cell outside the immune lineages, `Mal`, `CAF` and `Endo.` of GSE115978 and the six hepatocyte, three endothelial (`Periportal_LSECs`, `Central_venous_LSECs`, `Portal_endothelial_Cells`), cholangiocyte and stellate labels of GSE115469; by no cell type, `?` of GSE115978 and `Others` of GSE182434. The open public deposits' labels were written before any of their cells was classified. The labels of the three sealed public deposits (GSE124731, GSE185427, GSE182434: 23 labels, 22 with a lineage) and the rows of GSE115469's labels with no lineage, which the table had left out, were written on 2026-12-05 by the same rule, before any cell of the sealed deposits was classified; a label absent from the table and a label with no lineage were read alike (not scored), so no open cell's truth changed.
 
 ## Reproduce
 
