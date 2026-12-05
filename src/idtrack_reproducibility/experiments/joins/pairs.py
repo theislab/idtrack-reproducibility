@@ -3,7 +3,7 @@ keeps, loses and swaps, route by route, each loss in one class; and the swap cou
 (docs/experiments/joins.md).
 
 Usage: python -m idtrack_reproducibility.experiments.joins.pairs --organism <o> --label <IDTrack's version label>
-           [--target 115] [--only <releases>] [--shard i/n]
+           [--target <release>] [--only <releases>] [--shard i/n]
 
 **Lists.** A release's list is the genes of its GTF on the primary assembly (`all`), or those whose biotype the vendor
 filter keeps (`vendor`, history.VENDOR_KEEP), each written as the gene id without version and the gene's name.
@@ -63,8 +63,9 @@ import time
 from idtrack_reproducibility.experiments.joins import updaters as UP
 from idtrack_reproducibility.experiments.record import fates as FA
 from idtrack_reproducibility.experiments.record import history as HI
+from idtrack_reproducibility.target import TARGET
 
-NAMED_RELEASES = (75, 84, 93, 98, 110, 115)
+NAMED_RELEASES = (75, 84, 93, 98, 110, TARGET)  # the releases behind the vendor's references, and the target
 ROUTES = ("id", "vid", "symbol", "upd_hgnchelper", "upd_limma", "release_aware", "hybrid", "recipe", "idtrack",
           "idtrack_recorded")
 IDTRACK_ROUTES = ("idtrack", "idtrack_recorded")
