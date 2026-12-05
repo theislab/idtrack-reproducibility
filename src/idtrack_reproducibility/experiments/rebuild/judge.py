@@ -14,11 +14,14 @@ Each route is judged at the step's new release where the table holds the retired
 target release (the table's target for every retired gene): a route's genes are then carried there by the record (the
 harness's corrected walk) and IDTrack's answer is the one it gives for the target release. Writes
 `products/<organism>/scores/judged.tsv` (every link of the cascade, of the record's two tiers, of each rule and of
-IDTrack's answers, on the open half, with its verdict and the release judged at), `judged_summary.tsv` and
-`judged_rates.tsv`: per stratum (`primary` for genes on chromosomes and unplaced scaffolds, `patch` for patches and
-haplotypes; `_within` or `_across` a change of assembly), tier of the record and route: the links, those judged
-(every verdict but the sequence's abstention), right (`same` or `part`), exact (`same`), `copy`, wrong (`touch` or
-`elsewhere`), the share right of those judged and its Wilson interval.
+IDTrack's answers, on both halves, with its lineage's unit and fold, its verdict and the release judged at),
+`judged_summary.tsv` and `judged_rates.tsv`: per half (`fold.halves` over the lineages; column `fold`), stratum
+(`primary` for genes on chromosomes and unplaced scaffolds, `patch` for patches and haplotypes; `_within` or `_across`
+a change of assembly), tier of the record and route: the links, those judged (every verdict but the sequence's
+abstention), right (`same` or `part`), exact (`same`), `copy`, wrong (`touch` or `elsewhere`), the share right of
+those judged and its Wilson interval, the judged units and the lineages left out as seen. The rows of IDTrack's route
+on the sealed half and both, with those of every route compared with it, lie in the sealed twins
+`judged_summary_sealed.tsv` and `judged_rates_sealed.tsv`.
 
     python -m idtrack_reproducibility.experiments.rebuild.judge --organism homo_sapiens --sequence <sequence.tsv.gz>
 """
@@ -29,6 +32,7 @@ import json
 import math
 import os
 
+from idtrack_reproducibility.experiments import sealed_twin as SV
 from idtrack_reproducibility.experiments.rebuild import record as RC
 from idtrack_reproducibility.experiments.rebuild import score as SC
 from idtrack_reproducibility.experiments.rebuild import step as ST
@@ -75,22 +79,49 @@ def wilson(k, n, z=1.959964):
     return f"({round(max(0.0, c - h), 3)}, {round(min(1.0, c + h), 3)})"
 
 
+JUDGED = ("same", "part", "copy", "touch", "elsewhere")
+
+
 def rates(df):
-    """The share right by sequence per stratum, tier and route (module docstring), from the judged links."""
+    """The share right by sequence per half (`fold.halves` over the lineages), stratum, tier and route (module
+    docstring), from the judged links."""
     import pandas as pd
 
     d = df.assign(stratum=df["seq_kind"].map(lambda k: "primary" if k in ("chromosome", "scaffold") else "patch")
                   + df["assembly_change"].map(lambda a: "_across" if a else "_within"))
     out = []
-    for (s, t, r), g in d.groupby(["stratum", "tier", "route"]):
-        v = g["verdict"]
-        judged = int(v.isin(["same", "part", "copy", "touch", "elsewhere"]).sum())
-        right = int(v.isin(["same", "part"]).sum())
-        out.append(dict(stratum=s, tier=t, route=r, links=len(g), judged=judged, right=right,
-                        exact=int((v == "same").sum()), copy=int((v == "copy").sum()),
-                        wrong=int(v.isin(["touch", "elsewhere"]).sum()),
-                        right_share=round(right / judged, 3) if judged else "", wilson=wilson(right, judged)))
+    for (s, t, r), cell in d.groupby(["stratum", "tier", "route"]):
+        for half, g, left in SV.frame_halves(cell, "rebuild", "unit", "fold"):
+            v = g["verdict"]
+            judged = int(v.isin(JUDGED).sum())
+            right = int(v.isin(["same", "part"]).sum())
+            out.append(dict(stratum=s, tier=t, route=r, fold=half, links=len(g), judged=judged, right=right,
+                            exact=int((v == "same").sum()), copy=int((v == "copy").sum()),
+                            wrong=int(v.isin(["touch", "elsewhere"]).sum()),
+                            right_share=round(right / judged, 3) if judged else "", wilson=wilson(right, judged),
+                            judged_units=SV.judged(g[v.isin(JUDGED)], "unit"), seen_left_out=left))
     return pd.DataFrame(out)
+
+
+def summary(df):
+    """The links by verdict per half (`fold.halves` over the lineages), whether judged at the step, change of assembly,
+    kind of sequence, tier and route."""
+    import pandas as pd
+
+    keys = ["judged_at_step", "assembly_change", "seq_kind", "tier", "route"]
+    parts = []
+    for half, part, left in SV.frame_halves(df, "rebuild", "unit", "fold"):
+        if len(part):
+            c = part.groupby(keys + ["verdict"]).size().unstack("verdict", fill_value=0).reset_index()
+            parts.append(c.assign(fold=half, seen_left_out=left))
+    return pd.concat(parts, ignore_index=True).fillna(0) if parts else pd.DataFrame()
+
+
+def write_halves(table, path, organism):
+    """The published file and its sealed twin (`experiments/sealed_twin.py`): a row of IDTrack's route rests on its
+    answers."""
+    return SV.write_pair(table, path, table["route"] == "idtrack", lambda t, p: t.to_csv(p, sep="\t", index=False),
+                         half="fold", organism=organism)
 
 
 def run(organism, sequence, version):
@@ -99,7 +130,6 @@ def run(organism, sequence, version):
     seq = read_sequence(sequence)
     T = SC.load(organism)
     q, links = T["questions"], T["links"]
-    q = q[q["fold"] == "open"]
     by = {}
     for rule, s, x, y in zip(links["rule"], links["session"], links["gene_id"], links["linked"]):
         by.setdefault((rule, s, x), set()).add(y)
@@ -144,7 +174,8 @@ def run(organism, sequence, version):
             routes["idtrack"] = ans[(s, x, at)]
         for route, ys in routes.items():
             for y in sorted(ys):
-                rows.append(dict(session=s, gene_id=x, old_release=int(r.old_release), new_release=a0, judged_at=at,
+                rows.append(dict(session=s, gene_id=x, unit=r.unit, fold=r.fold, old_release=int(r.old_release),
+                                 new_release=a0, judged_at=at,
                                  assembly_change=bool(r.assembly_change), seq_kind=r.seq_kind,
                                  tier="tier1" if r.tier1 else "tier2_only" if r.tier2 else "none",
                                  route=route, linked=y, sequence_class=row["class"] if row else "",
@@ -156,10 +187,9 @@ def run(organism, sequence, version):
     os.makedirs(out, exist_ok=True)
     df.to_csv(os.path.join(out, "judged.tsv"), sep="\t", index=False)
     if len(df):
-        summ = df.groupby(["judged_at_step", "assembly_change", "seq_kind", "tier", "route", "verdict"]).size().unstack("verdict", fill_value=0)
-        summ.to_csv(os.path.join(out, "judged_summary.tsv"), sep="\t")
-        rates(df).to_csv(os.path.join(out, "judged_rates.tsv"), sep="\t", index=False)
-        print(summ.to_string())
+        summ = write_halves(summary(df), os.path.join(out, "judged_summary.tsv"), organism)
+        write_halves(rates(df), os.path.join(out, "judged_rates.tsv"), organism)
+        print(summ[summ["fold"] == "open"].to_string())
 
 
 def main(argv=None):
