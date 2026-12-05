@@ -13,8 +13,13 @@ Usage: python -m idtrack_reproducibility.experiments.survey.instance choose | fe
   under two names (its id carries another symbol in the other sample's list: the files' own two columns, no tool)
   -> `records/census/instance_compare.json`.
 - `opening`: the instance's table from the stored files, with IDTrack's reading of the two lists by name (`opening`)
-  -> `records/census/instance_<series>.json`, IDTrack's reading on the sealed half and both (a row's unit is its gene
-  id) in `records/census/instance_<series>_sealed.json`.
+  -> `records/census/instance_<series>.json`.
+
+The instance is a case, of the open half by its nature: the series was chosen and read during development, so nothing
+of it is held-out evidence, whatever the fold of its accession (`series_fold`; docs/fold.md, "Which half each stated
+number reads"). IDTrack's reading of its lists is judged on the rows whose gene id is of the open half; no row of
+IDTrack's reading on the sealed half or on both is written. The joins without a tool hold no answer of IDTrack and
+count every row, by the fold of its gene id.
 """
 import argparse
 import collections
@@ -28,11 +33,9 @@ import sys
 
 from idtrack_reproducibility.experiments import bands as B
 from idtrack_reproducibility.experiments import fold as FO
-from idtrack_reproducibility.experiments import stricter as SP
 from idtrack_reproducibility.experiments.survey import analysis as AN
 from idtrack_reproducibility.experiments.survey import census as CE
 from idtrack_reproducibility.experiments.survey import frame as F
-from idtrack_reproducibility.experiments.survey import halves as H
 from idtrack_reproducibility.experiments.survey import reader as R
 from idtrack_reproducibility.experiments.survey import store as S
 from idtrack_reproducibility.target import TARGET
@@ -158,7 +161,7 @@ def compare():
                               remain_by_id=sum(1 for x in sym_top if x["remains_by_id"]),
                               remain_rule="joined by gene id over the same ids, the difference is at least half the "
                                           "difference by symbol"),
-               by_id=dict(top=id_top), fold=FO.fold(inst["series"]))
+               by_id=dict(top=id_top), fold=FO.fold(inst["series"]), half="open")
     with open(CE.rec("instance_compare.json"), "w") as fh:
         json.dump(out, fh, indent=1)
     return out
@@ -216,8 +219,7 @@ def opening(series, samples, graph=None, organism="homo_sapiens", top=TOP):
     them (judged by the rows' own gene ids); what remains joined by gene id; the whole lists joined by name and by id;
     and, with a graph, the two lists read by IDTrack from their names alone (ids removed, no release given, each list
     dated by itself and read at its dating: `uc_lists`' route `idtrack_selfdated`), judged by the rows' own gene ids
-    (`names_only`). IDTrack's reading on the open half is written into `instance_<series>.json`, on the sealed half and
-    both into its sealed twin `instance_<series>_sealed.json` (`survey.halves`: a row's unit is its gene id)."""
+    (`names_only`), on the rows whose gene id is of the open half (module docstring: the instance is a case)."""
     side = []
     for sample, lst, mtx in samples:
         feats = rows_of(stored(sample, lst))
@@ -265,20 +267,17 @@ def opening(series, samples, graph=None, organism="homo_sapiens", top=TOP):
             c[f"by_id:{k2}"] += 1
             c[f"by_id:{k2}:{f}"] += 1
         whole[tag] = dict(sorted(c.items()))
-    out = dict(series=series, series_fold=FO.fold(series),
+    out = dict(series=series, series_fold=FO.fold(series), half="open",
                samples=[(x["sample"], len(x["feats"]), x["total"]) for x in side],
                join="by name, keeping every row: a name absent from a sample counts 0 there",
                measures=out_measures, min_molecules_for_log2_ratio=MIN_MOLECULES,
                remain_rule="joined by gene id over the same ids, the difference is at least half the difference by name",
                whole_lists=whole)
     out["dating_by_overlap"] = overlap_of(side, organism)
-    sealed = {}
     if graph:
-        out["idtrack_names_only"], sealed = names_only(side, graph, list(tops.values()), organism)
-    path = CE.rec(f"instance_{series}.json")
-    for p, o in ((path, out), (SP.sealed_name(path), dict(series=series, idtrack_names_only=sealed))):
-        with open(p, "w") as fh:
-            json.dump(o, fh, indent=1, default=sorted)
+        out["idtrack_names_only"] = names_only(side, graph, list(tops.values()))
+    with open(CE.rec(f"instance_{series}.json"), "w") as fh:
+        json.dump(out, fh, indent=1, default=sorted)
     return out
 
 
@@ -300,14 +299,12 @@ def overlap_of(side, organism):
     return out
 
 
-def names_only(side, graph, rows_top, organism):
+def names_only(side, graph, rows_top):
     """IDTrack on the names alone of each list (no ids, no release): the list dated by IDTrack (`words.date` on the
     distinct names), read at its dating (IDTrack 0.2.0's range, read whole: `from_release=<range>`; a tree with source
     inference: the band's first release, the one release it reads at), then `convert_many` to the target release (database
-    `base_ensembl_gene`, inferred links allowed). Returns (published, sealed): the datings and, per half
-    (`survey.halves`), the rows of the first list (a row's unit its gene id) and the names of the largest differences
-    that are one gene under two names (a pair sealed when any of its gene ids is), the open half published, the sealed
-    half and both sealed (`judge`)."""
+    `base_ensembl_gene`, inferred links allowed). Returns the datings and the reading judged on the open half
+    (`judge`)."""
     from idtrack import API
     from idtrack_reproducibility import words as W
     api = API.load(graph)
@@ -325,22 +322,26 @@ def names_only(side, graph, rows_top, organism):
         for q, r in zip(names, res):
             by[q] = frozenset(t.split(".")[0] for t in r.targets()) if r.status != "error" else frozenset()
         ans.append(dict(band=sorted(int(o) for o in si["band"]), read_at=str(rel), by=by))
-    published, sealed = judge(side, ans, rows_top, organism)
-    return dict(dating=[dict(band=x["band"], read_at=x["read_at"]) for x in ans], **published), sealed
+    return dict(dating=[dict(band=x["band"], read_at=x["read_at"]) for x in ans], **judge(side, ans, rows_top))
 
 
-def judge(side, ans, rows_top, organism):
-    """(published, sealed) of IDTrack's reading of the two lists by name (`ans`: per list its answer for each name,
-    `by`): `rows_a_to_b`, per half, how each row of the first list meets the second's rows (right when the rows met
-    carry the first row's own gene id); `pairs`, per half, the names of the largest differences that are one gene under
-    two names and how many IDTrack reads as one gene."""
+def judge(side, ans, rows_top):
+    """IDTrack's reading of the two lists by name (`ans`: per list its answer for each name, `by`), on the rows of the
+    open half (the instance is a case: no row of the sealed half or of both is written): `rows_a_to_b`, how each row
+    of the first list whose gene id is of the open half meets the second's rows (right when the rows met carry the
+    first row's own gene id); `pairs`, the names of the largest differences that are one gene under two names, every
+    gene id of the open half, and how many IDTrack reads as one gene."""
     a, b = side
     b_by_answer = collections.defaultdict(set)
     for i, n in b["feats"]:
         for g in ans[1]["by"].get(n, ()):
             b_by_answer[g].add(i)
-    rows_ = []
+    rows_ = collections.Counter()
+    units = set()
     for i, n in a["feats"]:
+        if FO.fold(i) != "open":
+            continue
+        units.add(i)
         got = ans[0]["by"].get(n, frozenset())
         partners = set().union(*(b_by_answer[g] for g in got)) if got else set()
         if not got:
@@ -355,33 +356,20 @@ def judge(side, ans, rows_top, organism):
             key = "meet_on_another_genes_row"
         if key != "no_answer" and not partners and i in b["name_of"]:
             key = "no_partner_though_the_gene_is_there"
-        rows_.append(dict(unit=i, key=key))
+        rows_[key] += 1
     pairs = []
     for r in {r["name"]: r for t in rows_top for r in t if r["one_gene_two_names"]}.values():
+        if any(f != "open" for f in r["folds"]):
+            continue
         n = r["name"]
         ga = ans[0]["by"].get(n) or frozenset().union(*(ans[0]["by"].get(o, frozenset()) for o in r["other_names"]))
         gb = ans[1]["by"].get(n) or frozenset().union(*(ans[1]["by"].get(o, frozenset()) for o in r["other_names"]))
-        ids = sorted(set().union(*r["ids"]))
-        # the pair's unit: its smallest sealed gene id, else its smallest gene id
-        unit = min(ids, key=lambda i: (FO.fold(i) != "sealed", i)) if ids else ""
-        pairs.append(dict(unit=unit, half="sealed" if "sealed" in r["folds"] else "open", name=n,
-                          other_names=r["other_names"], folds=r["folds"], read_as_one=bool(ga) and ga == gb))
-
-    def rows_summary(rs):
-        return dict(rows=dict(sorted(collections.Counter(r["key"] for r in rs).items())))
-
-    def pairs_summary(ps):
-        return dict(pairs_one_gene_two_names=len(ps), pairs_read_as_one_gene=sum(1 for p in ps if p["read_as_one"]),
-                    pairs_read=[dict(name=p["name"], other_names=p["other_names"], folds=p["folds"]) for p in ps])
-    unit = lambda r: r["unit"]  # noqa: E731
-    same = lambda r: organism  # noqa: E731
-    rows_pub, rows_sealed = H.summarise(rows_, rows_summary, unit_of=unit, organism_of=same)
-    pairs_pub, pairs_sealed = H.summarise(pairs, pairs_summary, unit_of=unit, organism_of=same,
-                                          half_of=lambda p: p["half"])
-    rule = ("a row of the first list meets the rows of the second whose names IDTrack reads to a gene it reads the "
-            "first row's name to; right when those rows carry the first row's own gene id")
-    return (dict(rows_a_to_b=rows_pub, pairs=pairs_pub, rule=rule),
-            dict(rows_a_to_b=rows_sealed, pairs=pairs_sealed, rule=rule))
+        pairs.append(dict(name=n, other_names=r["other_names"], read_as_one=bool(ga) and ga == gb))
+    return dict(half="open", rows_a_to_b=dict(sorted(rows_.items())), judged_units=len(units),
+                pairs_one_gene_two_names=len(pairs), pairs_read_as_one_gene=sum(1 for p in pairs if p["read_as_one"]),
+                pairs_read=[dict(name=p["name"], other_names=p["other_names"]) for p in pairs],
+                rule="a row of the first list meets the rows of the second whose names IDTrack reads to a gene it "
+                     "reads the first row's name to; right when those rows carry the first row's own gene id")
 
 
 def main(argv=None):

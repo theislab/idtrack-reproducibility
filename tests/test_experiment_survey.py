@@ -614,7 +614,10 @@ def test_the_pilots_validation_is_written_on_every_half_and_its_held_out_rows_li
     _jsonl(os.path.join(rec, "stated.jsonl"), [dict(accession=a, **_stated(r)) for a, r in stated.items()])
     _jsonl(os.path.join(rec, "datings_homo_sapiens.jsonl"), [
         dict(list=f"L{a}", series=a, organism="homo_sapiens", content=f"c{a}", ids_band=[97, 98], ids_band_lo=97,
-             ids_band_hi=98, ids_band_n=2, ids_n=10, ids_not_found=0, ids_counts={"97": 9, "98": 10}) for a in accs])
+             ids_band_hi=98, ids_band_n=2, ids_n=10, ids_not_found=0, ids_counts={"97": 9, "98": 10}) for a in accs]
+        + [dict(list=f"M{a}", series=a, organism="homo_sapiens", content=f"d{a}", ids_band=[90, 91], ids_band_lo=90,
+                ids_band_hi=91, ids_band_n=2, ids_n=10, ids_not_found=0, ids_counts={"90": 10, "91": 10})
+           for a in (o1, s1)])  # two series whose lists date to more than one release
     for name in ("pilot_fetches.jsonl", "lists.jsonl", "range_trials.jsonl"):
         _jsonl(os.path.join(rec, name), [])
     out = SU.main([])
@@ -624,14 +627,20 @@ def test_the_pilots_validation_is_written_on_every_half_and_its_held_out_rows_li
         sealed = json.load(fh)
     v = published["validation"]
     assert (v["half"], v["judged_units"], v["units_left_out"]) == ("open", 2, 0)
-    assert v["of"]["ids"] == 2 and v["held"]["ids"] == 1 and v["disagreements"][0]["series"] == o2
+    assert v["of"]["ids"] == 3 and v["held"]["ids"] == 1 and {d["series"] for d in v["disagreements"]} == {o1, o2}
     assert out["validation"]["judged_units"] == 2 and "validation_both" not in published
     assert not any(a in json.dumps(published["validation"]) for a in (s1, s2, s3))
-    assert set(sealed) == {"validation", "validation_both"}
+    assert set(sealed) == {"validation", "validation_both", "dating_within_series_disagreeing"}
     sv, bv = sealed["validation"], sealed["validation_both"]
     assert (sv["half"], sv["judged_units"], sv["units_left_out"]) == ("sealed", 2, 1)
-    assert sv["of"]["ids"] == 2 and sv["held"]["ids"] == 1 and s3 not in json.dumps(sv)
-    assert (bv["half"], bv["judged_units"], bv["units_left_out"], bv["of"]["ids"]) == ("both", 4, 1, 4)
+    assert sv["of"]["ids"] == 3 and sv["held"]["ids"] == 1 and s3 not in json.dumps(sv)
+    assert (bv["half"], bv["judged_units"], bv["units_left_out"], bv["of"]["ids"]) == ("both", 4, 1, 6)
+    # the series whose lists date to more than one release, listed with IDTrack's bands: a sealed series that states a
+    # release lies in the sealed file; the count stays over both halves
+    within = published["dating"]["within_series"]
+    assert within["series"] == 2 and [d["series"] for d in within["disagreeing"]] == [o1]
+    assert [d["series"] for d in sealed["dating_within_series_disagreeing"]] == [s1]
+    assert s1 not in json.dumps(published["dating"])
 
 
 class _Codes:
@@ -750,42 +759,88 @@ def test_the_census_judges_idtracks_dating_on_every_half_and_writes_the_held_out
     assert not any(a in text for a in (s1, s2, s3, o3))
 
 
-def test_the_first_figures_table_leaves_idtracks_release_of_a_held_out_series_to_its_twin(data_root):
+def test_a_series_listed_with_idtracks_band_lies_in_the_sealed_file_when_it_is_held_out_and_states_a_release():
+    from idtrack_reproducibility.experiments.survey import halves as H
+    (o1, _, _), (s1, s2, _) = _accessions()
+    stated_by = {o1: _stated(98), s1: _stated(98), s2: dict(stated=False, releases={})}
+    rows_ = [dict(series=a, organism=o, band=[97, 98]) for a, o in
+             ((o1, "homo_sapiens"), (s1, "homo_sapiens"), (s2, "homo_sapiens"), (o1, "danio_rerio"))]
+    shown, apart = H.listed(rows_, stated_by)
+    # an open series of an organism on which nothing was developed states no release for that organism: published
+    assert [(r["series"], r["organism"]) for r in shown] == [(o1, "homo_sapiens"), (s2, "homo_sapiens"),
+                                                              (o1, "danio_rerio")]
+    assert [r["series"] for r in apart] == [s1]
+    assert H.states_release(dict(stated=True, releases={"_unknown": {"98": []}}), "mus_musculus")
+    assert not H.states_release(None, "homo_sapiens")
+
+
+def test_no_published_row_gives_idtracks_band_for_a_held_out_series_that_a_summary_judges(data_root, monkeypatch):
+    """The census's tables that list IDTrack's dating series by series (the first figure's table, the mixed series by
+    IDTrack's dating) publish no row of a series held out that states a release: the validation judges it, so its band
+    lies in the sealed file; a sealed series that states no release, and every count, stay published."""
     from idtrack_reproducibility.experiments.survey import analysis as AN
     from idtrack_reproducibility.experiments.survey import census as CE
-    (o1, _, _), (s1, _, _) = _accessions()
-    srel = AN.series_releases([dict(series=a, organism="homo_sapiens", content=a, ids_band=[97, 98]) for a in (o1, s1)])
-    series_by = {a: dict(pdat="2025-03-01") for a in (o1, s1)}
-    os.makedirs(CE.rec(""), exist_ok=True)
-    AN.figure_table(srel, series_by, {}, {98: (2019, 9)}, {}, {}, srel)
+    (o1, _, _), (s1, s2, _) = _accessions()
+    stated = {o1: _stated(98), s1: _stated(98), s2: dict(stated=False, releases={})}
+    label = "idtrack-9.9.9"
+    _jsonl(os.path.join(S.records_root(), "universe_2026-11-30.jsonl"), [dict(accession=a) for a in stated])
+    _jsonl(CE.rec("series.jsonl"), [dict(accession=a, pdat="2025-03-01", reach="alone", every_sample=True)
+                                    for a in stated])
+    _jsonl(CE.rec("stated.jsonl"), [dict(accession=a, **st) for a, st in stated.items()])
+    lists_ = [(a, k, band) for a in stated for k, band in (("L", [97, 98]), ("M", [90, 91]))]
+    _jsonl(CE.rec("lists.jsonl"), [dict(list=f"{k}{a}", series=a, form="ensembl") for a, k, _ in lists_])
+    _jsonl(CE.rec("fetches.jsonl"), [])
+    _jsonl(CE.rec("readings.jsonl"), [dict(list=f"{k}{a}", series=a, where=a, organism="homo_sapiens",
+                                           content_file=f"{k}{a}") for a, k, _ in lists_])
+    _jsonl(CE.rec("overlap.jsonl"), [dict(content=f"{k}{a}", organism="homo_sapiens", ids_band=band, ids_n=3,
+                                          ids_coding_share=1.0, ids_counts={str(r): 3 for r in band}, ids_found_any=3)
+                                     for a, k, band in lists_])
+    _jsonl(os.path.join(CE.rec("datings"), label, "all.jsonl"), [
+        dict(list=f"{k}{a}", series=a, organism="homo_sapiens", content=f"{k}{a}", ids_band=band, ids_band_lo=band[0],
+             ids_band_hi=band[-1], ids_n=3, ids_counts={str(r): 3 for r in band}) for a, k, band in lists_])
+    dates = data_root / "release_dates.json"
+    dates.write_text(json.dumps({"releases": [dict(release=r, year=2019, month=1) for r in (90, 91, 97, 98)]}))
+    monkeypatch.setattr(AN, "content", lambda sha: dict(ids=["G1", "G2", "G3"], symbols=["A", "B", "C"]))
+    AN.main(["--label", label, "--release-dates", str(dates), "--parts", "mixtures,figure"])
+    with open(CE.rec(f"analysis_{label}.json")) as fh:
+        published = json.load(fh)
+    with open(CE.rec(f"analysis_{label}_sealed.json")) as fh:
+        sealed = json.load(fh)
+    for name in ("all", "every_sample"):
+        m = published["mixtures_idtrack"][name]
+        assert m["series"] == 3 and m["mixed"]["k"] == 3  # the counts stay over both halves
+        assert {r["series"] for r in m["mixed_series"]} == {o1, s2}
+        assert [r["series"] for r in sealed["mixtures_idtrack"][name]["mixed_series"]] == [s1]
+        assert {r["series"] for r in published["mixtures"][name]["mixed_series"]} == {o1, s1, s2}  # by overlap
     with open(CE.rec("figure1_series.tsv")) as fh:
         shown = {r["series"]: r for r in csv.DictReader(fh, delimiter="\t")}
     with open(CE.rec("figure1_series_sealed.tsv")) as fh:
         apart = {r["series"]: r for r in csv.DictReader(fh, delimiter="\t")}
-    assert shown[o1]["release_idtrack"] == "98" and shown[s1]["release_idtrack"] == "" and shown[s1]["release"] == "98"
-    assert set(apart) == {s1} and apart[s1]["release_idtrack"] == "98"
+    assert set(shown) == {o1, s1, s2} and set(apart) == {s1}
+    assert shown[s1]["release_idtrack"] == "" and shown[s1]["release_mixed"] == apart[s1]["release_idtrack"] == "98"
+    assert shown[o1]["release_idtrack"] == shown[s2]["release_idtrack"] == "98"
+    # what would be published gives no band of IDTrack's for the series a summary judges
+    text = json.dumps({k: v for k, v in published.items() if "idtrack" in k})
+    assert s1 not in text
 
 
-def test_the_instances_reading_by_name_is_judged_on_every_half_by_the_rows_gene_ids(monkeypatch):
+def test_the_instance_is_a_case_of_the_open_half_and_its_reading_by_name_is_judged_there(monkeypatch):
+    """The instance is a case, of the open half by its nature: IDTrack's reading of its lists is judged on the rows
+    and pairs whose gene ids are of the open half; no row of the sealed half or of both is written."""
     from idtrack_reproducibility.experiments.survey import instance as IN
     from idtrack_reproducibility.experiments import fold as FO
     ids = [f"ENSG{i:011d}" for i in range(1, 60)]
     o = [i for i in ids if FO.fold(i) == "open"][:2]
-    s = [i for i in ids if FO.fold(i) == "sealed"][:3]
-    _seen(monkeypatch, [s[2]])
-    a = dict(feats=[(o[0], "A"), (o[1], "B"), (s[0], "C"), (s[1], "D"), (s[2], "E")])
-    b = dict(feats=[(o[0], "A"), (o[1], "B2"), (s[0], "C"), (s[1], "D2"), (s[2], "E")])
+    s = [i for i in ids if FO.fold(i) == "sealed"][:2]
+    a = dict(feats=[(o[0], "A"), (o[1], "B"), (s[0], "C"), (s[1], "D")])
+    b = dict(feats=[(o[0], "A"), (o[1], "B2"), (s[0], "C"), (s[1], "D2")])
     b["name_of"] = {i: n for i, n in b["feats"]}
     by = {n: frozenset([i]) for i, n in a["feats"]}
     ans = [dict(by=by), dict(by=dict(by, B2=frozenset([o[1]]), D2=frozenset([s[1]])))]
     top = [[dict(name="B", one_gene_two_names=True, other_names=["B2"], ids=[[o[1]], [o[1]]], folds=["open"]),
             dict(name="D", one_gene_two_names=True, other_names=["D2"], ids=[[s[1]], [s[1]]], folds=["sealed"])]]
-    published, sealed = IN.judge([a, b], ans, top, "homo_sapiens")
-    assert set(published["rows_a_to_b"]) == {"open"} and published["rows_a_to_b"]["open"]["judged_units"] == 2
-    assert published["rows_a_to_b"]["open"]["rows"] == {"meet_same_gene": 2}
-    assert published["pairs"]["open"]["pairs_read_as_one_gene"] == 1
-    assert [p["name"] for p in published["pairs"]["open"]["pairs_read"]] == ["B"]
-    r = sealed["rows_a_to_b"]
-    assert (r["sealed"]["judged_units"], r["sealed"]["units_left_out"], r["both"]["judged_units"]) == (2, 1, 4)
-    assert sealed["pairs"]["sealed"]["pairs_read_as_one_gene"] == 1 and "open" not in sealed["pairs"]
-    assert not any(x in json.dumps(published) for x in s)
+    out = IN.judge([a, b], ans, top)
+    assert out["half"] == "open" and out["judged_units"] == 2 and out["rows_a_to_b"] == {"meet_same_gene": 2}
+    assert (out["pairs_one_gene_two_names"], out["pairs_read_as_one_gene"]) == (1, 1)
+    assert [p["name"] for p in out["pairs_read"]] == ["B"]
+    assert not any(x in json.dumps(out) for x in s) and "D" not in [p["name"] for p in out["pairs_read"]]

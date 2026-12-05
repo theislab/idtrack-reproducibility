@@ -487,8 +487,7 @@ def test_every_sealed_twin_is_declared_sealed_and_no_step_reading_idtracks_answe
                    ("crossmodal", "scores/{label}/network/edges_sealed.tsv"),
                    ("survey", "records/census/analysis_idtrack-{label}_sealed.json"),
                    ("survey", "records/census/figure1_series_sealed.tsv"),
-                   ("survey", "records/census/guessers_compared_sealed.jsonl"),
-                   ("survey", "records/census/instance_*_sealed.json")):
+                   ("survey", "records/census/guessers_compared_sealed.jsonl")):
         assert pat in S.declaration(n).SEALED, (n, pat)
 
 
