@@ -147,3 +147,9 @@ def test_tables_give_three_halves_leave_out_the_seen_and_publish_no_held_out_row
     assert b.right.tolist() == [1, 2, 3] and b.idtrack_right.isna().tolist() == [False, True, True]
     assert pd.read_csv(tmp_path / "blocks_sealed.tsv", sep="\t").idtrack_right.tolist() == [5, 6]
     assert set(pd.read_csv(tmp_path / "blocks_idtrack.tsv", sep="\t").half) == {"open"}
+
+
+def test_the_steps_that_read_idtracks_outcomes_are_made_again_with_the_package():
+    # `score` reads IDTrack's routes; `blocks` reads IDTrack's outcomes on family G's lines
+    from idtrack_reproducibility.experiments.tools import steps as ST
+    assert {s.name for s in ST.STEPS if s.package} >= {"idtrack_routes", "score", "blocks"}

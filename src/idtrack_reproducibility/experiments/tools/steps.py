@@ -37,7 +37,7 @@ STEPS = [
          measured="9:36 minutes, 6.6 GB at most (one run, 2026-11-30)"),
     Step("blocks", ".blocks", "every tool of family G by kind of question and block",
          writes=("tables/blocks.tsv", "tables/blocks_idtrack.tsv", "tables/blocks_sealed.tsv",
-                 "tables/blocks_idtrack_sealed.tsv"), after=("follow",), memory_gb=4, hours=1,
+                 "tables/blocks_idtrack_sealed.tsv"), after=("follow",), package=True, memory_gb=4, hours=1,
          reads=("families/g",), measured="27:44 minutes, 3.1 GB at most (one run, 2026-11-30)"),
     Step("equivalence", ".equivalence", "the service's records against the query its code runs on the stored dump",
          writes=("tables/equivalence.tsv",), after=("follow",), memory_gb=4, hours=0.5,
