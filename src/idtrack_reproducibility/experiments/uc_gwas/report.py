@@ -3,10 +3,10 @@ does not hold, but for the self-dating's distances).
 
 Usage: python -m idtrack_reproducibility.experiments.uc_gwas.report [--version 0.1.3]
 
-Writes `scores/<version>/summary.txt`.
+Writes `scores/<version>/summary.txt`. What the readings cost (the graph's load, the seconds of every reading and of
+each route) is in the answers' record, `answers/<version>/manifest.json`, and not in the summary.
 """
 import argparse
-import json
 import os
 
 import pandas as pd
@@ -89,8 +89,6 @@ def main(argv=None):
                f"({min(r for r, _ in gtf)} to {max(r for r, _ in gtf)}), {sum(b for _, b in gtf) / 1e9:.2f} GB as GTF files; "
                f"the transcript and translation history of the target's core database; the committee's file; NCBI's gene_info, "
                f"gene_history and gene2ensembl")
-    m = json.load(open(P.answers(a.version, "manifest.json")))
-    out.append(f"== cost: graph load {m['load_seconds']} s; every reading {m['seconds']} s; per route {m['route_seconds']}")
     open(os.path.join(s, "summary.txt"), "w").write("\n".join(out) + "\n")
     print("\n".join(out))
 

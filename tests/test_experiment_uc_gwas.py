@@ -230,3 +230,43 @@ def test_summaries_give_three_halves_leave_out_the_seen_papers_and_publish_no_he
     assert set(pd.read_csv(tmp_path / "rates.tsv", sep="\t").query("route == 'committee'").scope) == {
         "every_unit", "added_2021_on", "open", "sealed", "both"}
 
+
+
+def test_the_summary_says_no_cost_of_the_readings(tmp_path, monkeypatch):
+    """`summary.txt` is published: it is written from the scores without the answers' record, and says nothing of what
+    the readings cost (the record keeps the times)."""
+    import gzip
+
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.uc_gwas import paths as P
+    from idtrack_reproducibility.experiments.uc_gwas import report as RE
+
+    def at(*parts):
+        p = tmp_path.joinpath(*[str(x) for x in parts])
+        p.parent.mkdir(parents=True, exist_ok=True)
+        return str(p)
+    monkeypatch.setattr(P, "scores", lambda v, *parts: at("scores", v, *parts))
+    monkeypatch.setattr(P, "answers", lambda v, *parts: at("answers", v, *parts))
+    monkeypatch.setattr(P, "tables", lambda *parts: at("tables", *parts))
+    monkeypatch.setattr(P, "truth", lambda *parts: at("truth", *parts))
+    rate = dict(units=3, papers=2, right_1mb_share=0.5, right_1mb_lo=0.4, right_1mb_hi=0.6, right_nearest_share=0.5,
+                right_nearest_lo=0.4, right_nearest_hi=0.6, right_on_share=0.5, far=1, tie=0, none=0, ncbi_right=1,
+                ncbi_wrong=0, ncbi_judged=1, ncbi_independent=True)
+    pd.DataFrame([dict(scope="open", subset=s, route=r, **rate) for s in ("changed", "all") for r in RE.PANEL]).to_csv(
+        P.scores("v9", "rates.tsv"), sep="\t", index=False)
+    pd.DataFrame(columns=["scope", "subset", "a", "b"]).to_csv(P.scores("v9", "paired.tsv"), sep="\t", index=False)
+    for f in ("chance.tsv", "papers.tsv", "tiers.tsv"):
+        pd.DataFrame([dict(scope="open", n=1)]).to_csv(P.scores("v9", f), sep="\t", index=False)
+    pd.DataFrame([dict(scope="open", truth="right_1mb", year=2010, route="exact", share=0.5)]).to_csv(
+        P.scores("v9", "years.tsv"), sep="\t", index=False)
+    with gzip.open(P.answers("v9", "self_dating.tsv.gz"), "wt") as fh:
+        fh.write("pmid\trelease_read\trelease_at_date\tband\n1\t60\t59\t59|60\n")
+    with gzip.open(P.tables("papers.tsv.gz"), "wt") as fh:
+        fh.write("pmid\tfold\tpart\n1\topen\tthrough_2020\n")
+    with open(P.truth("SOURCES.tsv"), "w") as fh:
+        fh.write("path\twhat\tbytes\ngtf/60\tgenes\t1000\n")
+    RE.main(["--version", "v9"])
+    text = open(P.scores("v9", "summary.txt")).read()
+    assert "== self-dating of the open papers: 1 papers, 1 dated" in text
+    assert "cost" not in text and "seconds" not in text
