@@ -3,16 +3,17 @@
 half an hour (`measured` names the run). The fetching steps append to one index of the store (`raw/index.jsonl`), so
 they run one after another. Every step but `answers` and the steps after it is independent of IDTrack.
 
-`imports` moves into the store the files that earlier studies fetched (Europe PMC's two searches, Ensembl 115's
-transcript sequences, the hub's gene map of GENCODE 36), with their first fetch's record; where those studies'
-folders are not at hand, it fetches Ensembl's and the hub's files from their addresses (archived files, the same
-bytes again), and the search pages, a search's answer of its day, come only from the mirror of the stores (the
+`imports` moves into the store the files that earlier studies fetched (Europe PMC's two searches, the target
+release's transcript sequences, the hub's gene map of GENCODE 36), with their first fetch's record; where those
+studies' folders are not at hand, it fetches Ensembl's and the hub's files from their addresses (archived files, the
+same bytes again), and the search pages, a search's answer of its day, come only from the mirror of the stores (the
 committed manifest `fetched.tsv` holds their addresses and checksums).
 
 Two tables of this package are read by hand from stored texts and are inputs, not outputs: `methods_reading.tsv`
 (the second reading of the methods of the seeded sample that `readings export` writes) and `published.tsv` (the
 published hazard ratio of each chosen signature). No module makes them; `readings agree` and `report` read them."""
 from idtrack_reproducibility.experiments.spine import Step
+from idtrack_reproducibility.experiments.uc_lncrna.paths import FASTAS
 
 _PILOT = "the pilot's run on the open half (login node, 2026-11-30)"
 
@@ -20,8 +21,7 @@ STEPS = [
     Step("imports", ".fetch", "the files earlier studies fetched, moved in with their records",
          args=("imports",),
          writes=("raw/epmc/search/rp_p000.json", "raw/epmc/search/acc_p000.json",
-                 "raw/ensembl/release-115/Homo_sapiens.GRCh38.cdna.all.fa.gz",
-                 "raw/ensembl/release-115/Homo_sapiens.GRCh38.ncrna.fa.gz",
+                 f"raw/{FASTAS[0]}", f"raw/{FASTAS[1]}",
                  "raw/xena/gencode.v36.annotation.gtf.gene.probemap"),
          fetches=True, memory_gb=1, hours=0.5, measured=f"{_PILOT}: 13 files, 210 MB, under a minute"),
     Step("papers", ".papers", "the papers whose title or abstract names a gene by a clone or accession name, with the fold",
@@ -35,7 +35,7 @@ STEPS = [
          writes=("tables/text_names.tsv", "tables/printed_ids.tsv", "tables/primers.tsv", "tables/statements.tsv",
                  "tables/coefficients.tsv", "tables/texts.tsv"),
          after=("fulltext_fetch",), memory_gb=1, hours=0.5, measured=f"{_PILOT}: 24 s, 0.4 GB"),
-    Step("primers", ".primers", "each primer pair matched exactly to Ensembl 115's transcripts",
+    Step("primers", ".primers", "each primer pair matched exactly to the target release's transcripts",
          writes=("tables/primer_genes.tsv", "tables/primer_hits.tsv.gz"), after=("fulltext",), memory_gb=1.5,
          hours=0.5, reads=("truth/homo_sapiens/gtf",), measured=f"{_PILOT}: 525 s, 1.10 GB"),
     Step("truth", ".truth", "the questions with the papers' two truths, the controls, the stated releases",
@@ -112,7 +112,7 @@ SOURCES = [
     ("epmc/fulltext/*", "Europe PMC's full-text service", "stored", "a publisher may correct an article"),
     ("ncbi/pmc/*", "NCBI's E-utilities, PubMed Central's full texts", "stored",
      "a publisher may correct an article; a batch's answer is of its day"),
-    ("ensembl/release-115/*", "Ensembl's FTP site, release 115", "exact", "an archived release"),
+    ("ensembl/release-*", "Ensembl's FTP site, a numbered release", "exact", "an archived release"),
     ("xena/gencode.v36*", "UCSC Xena's GDC hub", "exact", "the hub's gene map of GENCODE 36"),
     ("xena/TCGA-*", "UCSC Xena's GDC hub", "stored", "the hub may rebuild a matrix at the same address"),
     ("*.failed-*", "a failed or refused request", "stored", "kept as answered"),

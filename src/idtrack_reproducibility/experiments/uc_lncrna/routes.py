@@ -3,30 +3,31 @@
 Usage: python -m idtrack_reproducibility.experiments.uc_lncrna.routes
 
 Reads `tables/questions.tsv` (and, for the release found by hand, every name of each paper) and writes
-`routes/answers.tsv`, one row per question and route (`COLUMNS`): the answer as Ensembl gene ids of 115
-(`answer`, `|`-joined; several is a tie), `status` (`one`, `several`, `none`: read but the record ends;
+`routes/answers.tsv`, one row per question and route (`COLUMNS`): the answer as Ensembl gene ids of the target
+release (`answer`, `|`-joined; several is a tie), `status` (`one`, `several`, `none`: read but the record ends;
 `not_a_name`: the table read holds no such name), the record's `tier` that carried the answer (`same`: the id lives
-at 115; `gene`; `product`; `none`), and the release read (`release`). Also `routes/readings.tsv`: every name's
+at the target; `gene`; `product`; `none`), and the release read (`release`). Also `routes/readings.tsv`: every name's
 readings over the releases (the distinct gene sets it named on the primary assembly, with the releases of each) and
 `routes/by_hand.tsv`: the release found by hand per paper, with how many releases were compared.
 
 The routes (`ROUTES`), each as its documentation or common practice gives it:
 
-- `exact_115`: the name in Ensembl 115's gene table (GENCODE 49), exactly as written.
+- `exact_target`: the name in the target release's gene table (GENCODE's release of it), exactly as written.
 - `hgnc`: HGNC's current set, the way its multi-symbol checker reads a name: an approved symbol, else a previous
   symbol, else an alias (letter case ignored), to the Ensembl gene id HGNC gives.
 - `ncbi`: NCBI's gene_info: a symbol, else a synonym, to the Ensembl ids of its cross-references.
 - `two_line`: the two-line recipe for a list without ids: the updated symbol (HGNC) where the updater knows the name,
   else the exact name.
 - `stated`: the archive table of the release the paper's methods state, read there and Ensembl's record walked to
-  115 (`names.Walk`); `stated_next` and `stated_prev`: one release off (the next or previous release of the store).
+  the target (`names.Walk`); `stated_next` and `stated_prev`: one release off (the next or previous release of the
+  store).
 - `era`: the archive table of the newest release at least a year before the paper (`names.era_release`).
 - `newest`: the newest table that holds the name (the careful reader without the release: GENCODE's newest file that
   still knows it).
 - `by_hand`: the release found by hand: the release whose table holds the most of the paper's clone-based and
   accession-based names (all tables compared; a tie goes to the newest of the tied releases).
 - `release_aware`: the release-aware baseline: the stated release where the paper states one, else the release found
-  by hand; read there, walked to 115.
+  by hand; read there, walked to the target.
 """
 import collections
 import csv
@@ -37,7 +38,7 @@ from idtrack_reproducibility.experiments.uc_lncrna import names as N
 from idtrack_reproducibility.experiments.uc_lncrna import paths as P
 from idtrack_reproducibility.experiments.uc_lncrna import truth as T
 
-ROUTES = ("exact_115", "hgnc", "ncbi", "two_line", "stated", "stated_next", "stated_prev", "era", "newest",
+ROUTES = ("exact_target", "hgnc", "ncbi", "two_line", "stated", "stated_next", "stated_prev", "era", "newest",
           "by_hand", "release_aware")
 COLUMNS = ("unit", "name", "route", "release", "answer", "status", "tier")
 
@@ -145,7 +146,7 @@ def main(argv=None):
     for q in qs:
         u, n = q["unit"], q["name"]
         g = tables.genes(n, P.SNAPSHOT)
-        out.append(answer_row(u, n, "exact_115", P.SNAPSHOT, g, "same", bool(g)))
+        out.append(answer_row(u, n, "exact_target", P.SNAPSHOT, g, "same", bool(g)))
         h = hg(n)
         out.append(answer_row(u, n, "hgnc", "", h, "same", bool(h)))
         c = nc(n)

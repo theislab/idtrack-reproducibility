@@ -7,12 +7,12 @@ Usage:
 
 - `imports`: the files that earlier studies of this programme fetched and that this experiment reads, moved into the
   store with their first fetch's record (`IMPORTS`: the origin's record file, the stored name, the address): Europe
-  PMC's search pages of the clone-name and accession-name queries, Ensembl 115's transcript sequences, the Xena GDC
-  hub's gene map of GENCODE 36. Each origin is a folder with a record file (`SOURCES.tsv`) of address, time, bytes
-  and sha256; the sha256 is checked on the bytes. An origin is given by `--from <origin>=<folder>` or by its
-  variable (`ORIGIN_ENV`). Without either, the files of an archived release (Ensembl's sequences, the hub's gene map:
-  `REFETCH`) are fetched from their addresses, and the search pages, a search's answer of its day, must already be
-  in the store (from the mirror of the stores).
+  PMC's search pages of the clone-name and accession-name queries, the target release's transcript sequences, the Xena
+  GDC hub's gene map of GENCODE 36. Each origin is a folder with a record file (`SOURCES.tsv`) of address, time, bytes
+  and sha256; the sha256 is checked on the bytes. An origin is given by `--from <origin>=<folder>` or by its variable
+  (`ORIGIN_ENV`). Without either, the files of an archived release (Ensembl's sequences, the hub's gene map: `REFETCH`)
+  are fetched from their addresses, and the search pages, a search's answer of its day, must already be in the store
+  (from the mirror of the stores).
 - `fulltext`: the full text of every paper of `tables/papers.tsv` that Europe PMC lists in open access, the open half
   first; the sealed half's are stored and not read until the complete run. Asked of NCBI's E-utilities (`efetch`,
   database `pmc`, forty PMCIDs a request, `BATCH`), whose PubMed Central serves the same JATS files as Europe PMC
@@ -39,10 +39,8 @@ IMPORTS = [
     ("noncoding", f"epmc/{q}_p{i:03d}.json", f"epmc/search/{q}_p{i:03d}.json")
     for q, n in (("rp", 5), ("acc", 5)) for i in range(n)
 ] + [
-    ("sequence", "release-115/fasta/homo_sapiens/cdna/Homo_sapiens.GRCh38.cdna.all.fa.gz",
-     "ensembl/release-115/Homo_sapiens.GRCh38.cdna.all.fa.gz"),
-    ("sequence", "release-115/fasta/homo_sapiens/ncrna/Homo_sapiens.GRCh38.ncrna.fa.gz",
-     "ensembl/release-115/Homo_sapiens.GRCh38.ncrna.fa.gz"),
+    ("sequence", f"release-{P.SNAPSHOT}/fasta/homo_sapiens/cdna/Homo_sapiens.GRCh38.cdna.all.fa.gz", P.FASTAS[0]),
+    ("sequence", f"release-{P.SNAPSHOT}/fasta/homo_sapiens/ncrna/Homo_sapiens.GRCh38.ncrna.fa.gz", P.FASTAS[1]),
     ("cancer", "xena_gdc_gencode.v36.annotation.gtf.gene.probemap", "xena/gencode.v36.annotation.gtf.gene.probemap"),
 ]
 
@@ -71,10 +69,10 @@ ORIGIN_ENV = {"noncoding": "IDTRACK_UC_LNCRNA_FROM_NONCODING", "sequence": "IDTR
 
 # The imported files an address serves again byte for byte: {stored name here: address}.
 REFETCH = {
-    "ensembl/release-115/Homo_sapiens.GRCh38.cdna.all.fa.gz":
-        "https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/cdna/Homo_sapiens.GRCh38.cdna.all.fa.gz",
-    "ensembl/release-115/Homo_sapiens.GRCh38.ncrna.fa.gz":
-        "https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/ncrna/Homo_sapiens.GRCh38.ncrna.fa.gz",
+    P.FASTAS[0]: f"https://ftp.ensembl.org/pub/release-{P.SNAPSHOT}/fasta/homo_sapiens/cdna/"
+                 "Homo_sapiens.GRCh38.cdna.all.fa.gz",
+    P.FASTAS[1]: f"https://ftp.ensembl.org/pub/release-{P.SNAPSHOT}/fasta/homo_sapiens/ncrna/"
+                 "Homo_sapiens.GRCh38.ncrna.fa.gz",
     "xena/gencode.v36.annotation.gtf.gene.probemap": f"{XENA}gencode.v36.annotation.gtf.gene.probemap",
 }
 
