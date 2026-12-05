@@ -117,8 +117,8 @@ NOT_EXERCISED = {
 """The experiments neither exercise runs, and why."""
 NOT_RUN = {"uc_models": ("finetune_arms", "finetune_exact_1", "finetune_exact_2", "finetune_exact_3", "finetune_read_1",
                          "finetune_read_2", "finetune_read_3", "finetune_evaluate")}
-"""Steps that read IDTrack's answers and that neither exercise runs: the fine-tuning runs on a GPU, whose tables have
-no half."""
+"""Steps that read IDTrack's answers and that neither exercise runs: the fine-tuning, whose runs need a GPU (its tables
+are written by the screen's half, as the experiment's other summaries)."""
 
 EXERCISES = {}
 """{experiment: Exercise}, filled below; `_standins/` sets each `standin`."""

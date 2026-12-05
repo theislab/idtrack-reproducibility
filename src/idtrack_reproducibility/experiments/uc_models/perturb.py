@@ -19,7 +19,10 @@ the release its overlap dating gives).
 `score` writes `tables/perturb_genes.tsv.gz` (each gene, its truth, each route's token), `tables/perturb_routes.tsv`
 (per route: genes fed, share of expression, among the genes exact matching pads: restored, right, wrong and unjudged by
 the truth; targets fed; perturbed cells whose target is fed; scored pairs whose gene is fed) and
-`tables/perturb_targets.tsv` (every target and each route's token, in scGPT's and GEARS's lists).
+`tables/perturb_targets.tsv` (every target and each route's token, in scGPT's and GEARS's lists). Both tables carry the
+screen's half (`fold`, of the unit `UNIT`); where the screen is held out (`fold.held_out`), the rows of IDTrack's routes
+lie in the sealed twin `tables/perturb_routes_sealed.tsv` with every other route's, and `perturb_targets.tsv` keeps
+IDTrack's columns empty, its rows whole in `tables/perturb_targets_sealed.tsv` (`portal.write_halves`).
 
 The truth of a gene's token is the model's own id table read with the data's own Ensembl id: the token whose id in
 `gene_info.csv` is the gene's id (two tables IDTrack did not write); a gene whose id the table does not hold is
@@ -155,6 +158,7 @@ def score(L, label):
             cells_of[t] = cells_of.get(t, 0) + int(c["cells"])
     perturbed = sum(int(c["cells"]) for c in conds if c["targets"])
     exact_lost = [i for i in range(len(genes)) if not tok[(i, "exact")]]
+    half = meta["fold"]
     out = []
     for r in routes:
         fed = [i for i in range(len(genes)) if tok[(i, r)] and len(tok[(i, r)].split()) == 1]
@@ -167,7 +171,8 @@ def score(L, label):
         tfed = [t for t in targets_all if t in line_of_symbol and line_of_symbol[t] in fedset]
         pairs = [d for d in de if d["gene_id"] in line_of_id]
         pfed = sum(1 for d in pairs if line_of_id[d["gene_id"]] in fedset)
-        out.append(dict(route=r, genes=len(genes), fed=len(fed), expression_share=round(sum(expr[i] for i in fed) / total, 5),
+        out.append(dict(route=r, fold=half, genes=len(genes), fed=len(fed),
+                        expression_share=round(sum(expr[i] for i in fed) / total, 5),
                         exact_lost=len(exact_lost), restored=len(restored),
                         restored_expression_share=round(sum(expr[i] for i in restored) / total, 5),
                         restored_right=right, restored_wrong=wrong, restored_unjudged=len(restored) - right - wrong,
@@ -178,23 +183,27 @@ def score(L, label):
                         scored_pairs=len(pairs), scored_pairs_fed=pfed,
                         conditions_with_a_padded_pair=len({d["condition"] for d in pairs
                                                            if line_of_id[d["gene_id"]] not in fedset})))
-    PO._write(L.derived("tables", label, "perturb_routes.tsv"), out)
+    PO.write_halves(L.derived("tables", label, "perturb_routes.tsv"), out, lambda x: x["route"].startswith("idtrack"))
     # the targets in scGPT's vocabulary and in GEARS's perturbable genes
     gl = "perturb__adamson__gears"
     gmeta, glines, gtargets = RT.read_list(L, gl)
+    if gmeta["fold"] != half:
+        raise SystemExit(f"{gl} and {lid} are lists of one screen ({UNIT}) and must lie in one half")
     GR = PO.read_routes(L, gl)
     GI = _idtrack(L, gl, label, gmeta, gtargets)
     groutes = ["exact", "updater", "release_dated", "two_line"] + sorted({k[1] for k in GI})
     trows = []
     for j, (t, g) in enumerate(glines):
         i = line_of_symbol.get(t)
-        row = dict(target=t, gene_id=g, cells=cells_of.get(t, 0), scgpt_truth=truth[i] if i is not None else "")
+        row = dict(target=t, fold=half, gene_id=g, cells=cells_of.get(t, 0),
+                   scgpt_truth=truth[i] if i is not None else "")
         for r in routes:
             row[f"scgpt_{r}"] = tok[(i, r)] if i is not None else ""
         for r in groutes:
             row[f"gears_{r}"] = GR.get((j, r), "") if not r.startswith("idtrack") else GI.get((j, r), "")
         trows.append(row)
-    PO._write(L.derived("tables", label, "perturb_targets.tsv"), trows)
+    PO.write_halves(L.derived("tables", label, "perturb_targets.tsv"), trows, lambda x: True,
+                    blank=lambda c: "idtrack" in c)
 
 
 def _idtrack(L, lid, label, meta, targets):

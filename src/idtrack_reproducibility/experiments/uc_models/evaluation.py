@@ -24,7 +24,15 @@ metric, `HEADLINE` first:
 
 Tables, under `derived/tables/<label>/`: `finetune_conditions.tsv` (per run and test condition, every metric),
 `finetune_endpoint.tsv` (per set of conditions, metric and seed, and over seeds), `finetune_targets.tsv`,
-`finetune_runs.tsv` (per run: the tutorial's printed test metrics, epochs, seconds, peak memory, the GPU).
+`finetune_runs.tsv` (per run: the tutorial's printed test metrics beside those recomputed, the epochs, the genes fed).
+What a run cost and where it ran (seconds of training and of the test, peak GPU memory, the GPU's name) lie in
+`derived/finetune/<label>/runs_cost.tsv`, which is not published.
+
+The three published tables carry the screen's half (`fold`, of the unit `perturb.UNIT`). Where the screen is held out
+(`fold.held_out`), every row of `finetune_endpoint.tsv` (each compares the arms) and the rows of the arm `read` in
+`finetune_runs.tsv` lie in sealed twins (`<name>_sealed.tsv`), and `finetune_targets.tsv` keeps the columns of the arm
+`read` and of the difference empty, its rows whole in `finetune_targets_sealed.tsv` (`portal.write_halves`). Which
+targets the arm `read` pads is read from `finetune_inputs_targets.tsv` with its sealed twin.
 """
 import csv
 import json
@@ -32,9 +40,13 @@ import math
 import os
 import random
 
+from idtrack_reproducibility.experiments.uc_models import layout as LY
+
 METRICS = ("pearson_de_delta", "pearson_delta", "pearson_de", "pearson", "pearson_delta_top20_de_non_dropout",
            "pearson_top20_de_non_dropout")
 HEADLINE = "pearson_de_delta"
+COST = ("seconds_epochs", "seconds_test", "peak_gpu_gb", "gpu")
+"""The fields of a run's record (`done.json`) that say what it cost and where it ran: in `runs_cost.tsv` only."""
 SETS = ("padded_exact", "all", "fed_both")
 DRAWS = 10000
 DRAW_SEED = 20261201
@@ -169,8 +181,8 @@ def condition_rows(L, label, runs):
     adata = pert_data.adata
     ctrl = adata[adata.obs["condition"] == "ctrl"]
     cells = adata.obs["condition"].astype(str).value_counts().to_dict()
-    with open(L.derived("tables", label, "finetune_inputs_targets.tsv")) as fh:
-        tg = {r["target"]: r for r in csv.DictReader(fh, delimiter="\t")}
+    from idtrack_reproducibility.experiments.uc_models import portal as PO
+    tg = {r["target"]: r for r in PO.read_halves(L.derived("tables", label, "finetune_inputs_targets.tsv"), "target")}
     rows, whole = [], []
     for arm, seed, d in runs:
         z = np.load(os.path.join(d, "test.npz"), allow_pickle=False)
@@ -200,30 +212,48 @@ def finished_runs(L, label):
     return out
 
 
-def run(L, label):
-    from idtrack_reproducibility.experiments.uc_models import finetune as FT
-    runs = finished_runs(L, label)
-    missing = [(a, s) for a in ("exact", "read") for s in FT.SEEDS if not any(r[:2] == (a, s) for r in runs)]
-    if missing:
-        raise SystemExit(f"runs not finished: {missing}")
-    rows, whole = condition_rows(L, label, runs)
-    _write(L.derived("tables", label, "finetune_conditions.tsv"), rows)
-    ep = endpoint(rows, sorted(FT.SEEDS))
-    _write(L.derived("tables", label, "finetune_endpoint.tsv"), ep)
-    _write(L.derived("tables", label, "finetune_targets.tsv"), targets(rows))
-    rr = []
+def run_rows(runs, whole, half=""):
+    """(rows of `finetune_runs.tsv`, rows of `runs_cost.tsv`) from each run's record (`done.json`) and the metrics
+    recomputed from its stored predictions; `half` the screen's (`fold`)."""
+    rr, cost = [], []
     for (arm, seed, d), (_a, _s, m) in zip(runs, whole):
         with open(os.path.join(d, "done.json")) as fh:
             done = json.load(fh)
         # the tutorial's printed test metrics (its cell 16), and the same metrics recomputed from the stored
         # predictions: equal, or the stored predictions are not those the run evaluated
-        rr.append(dict(arm=arm, seed=seed, split_seed=done["split_seed"], train_seed=done["train_seed"],
+        rr.append(dict(arm=arm, seed=seed, fold=half, split_seed=done["split_seed"], train_seed=done["train_seed"],
                        epochs_run=done["epochs_run"], best_epoch=done["best_epoch"], genes_fed=done["genes_fed"],
                        **{f"test_{k}": _r(done["test_metrics"][k]) for k in METRICS[:4]},
-                       **{f"recomputed_{k}": _r(m[k]) for k in METRICS[:4]},
-                       seconds_epochs=done["seconds_epochs"], seconds_test=done["seconds_test"],
-                       peak_gpu_gb=done["peak_gpu_gb"], gpu=done["gpu"]))
-    _write(L.derived("tables", label, "finetune_runs.tsv"), rr)
-    for r in ep:
+                       **{f"recomputed_{k}": _r(m[k]) for k in METRICS[:4]}))
+        cost.append(dict(arm=arm, seed=seed, **{k: done[k] for k in COST}))
+    return rr, cost
+
+
+def write_tables(L, label, rows, ep, rr, half):
+    """The published tables of the runs under `derived/tables/<label>/`, by the screen's half `half`; returns the
+    published rows of `finetune_endpoint.tsv`."""
+    from idtrack_reproducibility.experiments.uc_models import portal as PO
+
+    tables = lambda name: L.derived("tables", label, name)  # noqa: E731
+    pub = PO.write_halves(tables("finetune_endpoint.tsv"), [dict(r, fold=half) for r in ep], lambda r: True)
+    PO.write_halves(tables("finetune_targets.tsv"), [dict(r, fold=half) for r in targets(rows)], lambda r: True,
+                    blank=lambda c: c.endswith(("_read", "_difference")))
+    PO.write_halves(tables("finetune_runs.tsv"), rr, lambda r: r["arm"] == "read")
+    return pub
+
+
+def run(L, label):
+    from idtrack_reproducibility.experiments.uc_models import finetune as FT
+    from idtrack_reproducibility.experiments.uc_models import perturb as PT
+    runs = finished_runs(L, label)
+    missing = [(a, s) for a in ("exact", "read") for s in FT.SEEDS if not any(r[:2] == (a, s) for r in runs)]
+    if missing:
+        raise SystemExit(f"runs not finished: {missing}")
+    half = LY.fold_of(PT.UNIT)
+    rows, whole = condition_rows(L, label, runs)
+    _write(L.derived("tables", label, "finetune_conditions.tsv"), rows)
+    rr, cost = run_rows(runs, whole, half)
+    _write(L.derived("finetune", label, "runs_cost.tsv"), cost)
+    for r in write_tables(L, label, rows, endpoint(rows, sorted(FT.SEEDS)), rr, half):
         if r["metric"] == HEADLINE:
             print(r)

@@ -24,6 +24,11 @@ genes in the AnnData file's order) and the splits `finetune prepare` made (`fine
   from the `exact` arm's;
 - `finetune_inputs_targets.tsv`: per target, its token in each arm and whether it is padded;
 - `finetune_splits.tsv`: per split seed, the test conditions and those whose target `exact` pads (endpoint (a)).
+
+The two tables of the arms carry the screen's half (`fold`, of the unit `perturb.UNIT`). Where the screen is held out
+(`fold.held_out`), the row of the arm `read` lies in the sealed twin `finetune_inputs_sealed.tsv` with the arm
+`exact`'s, and `finetune_inputs_targets.tsv` keeps the columns of the arm `read` (`READ_COLUMNS`) empty, its rows whole
+in `finetune_inputs_targets_sealed.tsv` (`portal.write_halves`); `finetune_splits.tsv` reads no answer of IDTrack.
 """
 import argparse
 import csv
@@ -34,6 +39,8 @@ from idtrack_reproducibility.experiments.uc_models import layout as LY
 
 READ_ROUTE = "idtrack_inferred:given"
 ARMS = ("exact", "read")
+READ_COLUMNS = ("read", "read_from", "padded_read")
+"""The columns of `finetune_inputs_targets.tsv` that the arm `read`, and so IDTrack's answers, gives."""
 
 
 def _tsv(path):
@@ -73,8 +80,8 @@ def build(genes, conditions):
     return rows
 
 
-def inputs(rows):
-    """`finetune_inputs.tsv`: what each arm feeds."""
+def inputs(rows, half=""):
+    """`finetune_inputs.tsv`: what each arm feeds; `half` the screen's (`fold`)."""
     total = sum(float(r["expression"]) for r in rows) or 1.0
     out = []
     for arm in ARMS:
@@ -84,7 +91,7 @@ def inputs(rows):
             count[r[arm]] = count.get(r[arm], 0) + 1
         targets = [r for r in rows if r["target"] == "yes"]
         padded_t = [r for r in targets if not r[arm]]
-        out.append(dict(arm=arm, genes=len(rows), fed=len(fed), padded=len(rows) - len(fed),
+        out.append(dict(arm=arm, fold=half, genes=len(rows), fed=len(fed), padded=len(rows) - len(fed),
                         expression_share_fed=round(sum(float(r["expression"]) for r in fed) / total, 5),
                         tokens_fed_by_two_or_more=sum(1 for n in count.values() if n > 1),
                         fed_wrong_by_truth=sum(1 for r in fed if r["truth"] and r[arm] != r["truth"]),
@@ -96,10 +103,10 @@ def inputs(rows):
     return out
 
 
-def targets_table(rows):
-    return [dict(target=r["symbol"], gene_id=r["gene_id"], cells=r["cells"], truth=r["truth"], exact=r["exact"],
-                 read=r["read"], read_from=r["read_from"], padded_exact="yes" if not r["exact"] else "no",
-                 padded_read="yes" if not r["read"] else "no")
+def targets_table(rows, half=""):
+    return [dict(target=r["symbol"], fold=half, gene_id=r["gene_id"], cells=r["cells"], truth=r["truth"],
+                 exact=r["exact"], read=r["read"], read_from=r["read_from"],
+                 padded_exact="yes" if not r["exact"] else "no", padded_read="yes" if not r["read"] else "no")
             for r in sorted(rows, key=lambda r: r["symbol"]) if r["target"] == "yes"]
 
 
@@ -115,17 +122,27 @@ def splits_table(rows, splits):
     return out
 
 
+def write_tables(L, label, rows, splits, half):
+    """The arms' tables under `derived/tables/<label>/`, by the screen's half `half`; returns the published rows of
+    `finetune_inputs.tsv`."""
+    from idtrack_reproducibility.experiments.uc_models import portal as PO
+
+    pub = PO.write_halves(L.derived("tables", label, "finetune_inputs.tsv"), inputs(rows, half),
+                          lambda r: r["arm"] == "read")
+    PO.write_halves(L.derived("tables", label, "finetune_inputs_targets.tsv"), targets_table(rows, half),
+                    lambda r: True, blank=lambda c: c in READ_COLUMNS)
+    _write(L.derived("tables", label, "finetune_splits.tsv"), splits_table(rows, splits))
+    return pub
+
+
 def run(L, label):
+    from idtrack_reproducibility.experiments.uc_models import perturb as PT
+
     genes = _tsv(L.derived("tables", label, "perturb_genes.tsv.gz"))
     conditions = _tsv(L.derived("perturb", "conditions.tsv"))
     rows = build(genes, conditions)
-    base = L.derived("finetune", label, "arms.tsv")
-    _write(base, rows)
-    _write(L.derived("tables", label, "finetune_inputs.tsv"), inputs(rows))
-    _write(L.derived("tables", label, "finetune_inputs_targets.tsv"), targets_table(rows))
-    _write(L.derived("tables", label, "finetune_splits.tsv"),
-           splits_table(rows, _tsv(L.derived("finetune", "splits.tsv"))))
-    for r in inputs(rows):
+    _write(L.derived("finetune", label, "arms.tsv"), rows)
+    for r in write_tables(L, label, rows, _tsv(L.derived("finetune", "splits.tsv")), LY.fold_of(PT.UNIT)):
         print(r)
 
 

@@ -422,6 +422,146 @@ def test_endpoint_interval_over_seeds_is_students_t():
     assert m["difference"] == 0.2 and abs(m["low"] - (0.2 - h)) < 1e-6 and abs(m["high"] - (0.2 + h)) < 1e-6
 
 
+def _tsv_rows(path):
+    with open(path) as fh:
+        return list(csv.DictReader(fh, delimiter="\t"))
+
+
+def _screen(tmp_path, monkeypatch, half):
+    """A screen of three genes and two targets with every input of `perturb.score` made up, in the half `half`."""
+    from idtrack_reproducibility.experiments.uc_models import perturb as PT
+    from idtrack_reproducibility.experiments.uc_models import portal as PO
+
+    L = LY.Layout(experiments=str(tmp_path / "experiments"), truth=str(tmp_path / "truth"))
+    for name, text in (("genes.tsv", "gene_id\tsymbol\texpression\nG0\tAARS\t2\nG1\tTP53\t1\nG2\tXYZ\t1\n"),
+                       ("conditions.tsv", "condition\ttargets\tcells\nAARS+ctrl\tAARS\t10\nTP53+ctrl\tTP53\t5\n"
+                                          "ctrl\t\t50\n"),
+                       ("de20.tsv", "condition\trank\tgene_id\nAARS+ctrl\t1\tG0\nTP53+ctrl\t1\tG2\n")):
+        with open(L.derived("perturb", name), "w") as fh:
+            fh.write(text)
+    lists = {"perturb__adamson__scgpt": [("AARS", "G0"), ("TP53", "G1"), ("XYZ", "G2")],
+             "perturb__adamson__gears": [("AARS", "G0"), ("TP53", "G1")]}
+    monkeypatch.setattr(RT, "read_list", lambda L_, lid: (dict(fold=half, unit=PT.UNIT), lists[lid], ["AARS1", "TP53"]))
+    monkeypatch.setattr(PT, "scgpt_id_table", lambda L_: {"G0": "AARS1", "G1": "TP53"})
+    monkeypatch.setattr(PO, "read_routes", lambda L_, lid: {(1, "exact"): "TP53", (1, "updater"): "TP53",
+                                                            (0, "updater"): "AARS1"})
+    monkeypatch.setattr(PT, "_idtrack", lambda L_, lid, label, meta, targets: {
+        (0, "idtrack_inferred:given"): "AARS1", (1, "idtrack_inferred:given"): "TP53"})
+    return L
+
+
+def test_the_screens_tables_hold_idtracks_routes_only_where_the_screen_is_not_held_out(tmp_path, monkeypatch):
+    """`perturb.score` writes IDTrack's rows and columns of the one screen by its half: in the published tables where
+    the screen is open, in their sealed twins where it is held out, and the routes without IDTrack in both cases."""
+    from idtrack_reproducibility.experiments.uc_models import perturb as PT
+
+    for half in ("open", "sealed"):
+        L = _screen(tmp_path / half, monkeypatch, half)
+        PT.score(L, "v9")
+        routes = _tsv_rows(L.derived("tables", "v9", "perturb_routes.tsv"))
+        twin = _tsv_rows(L.derived("tables", "v9", "perturb_routes_sealed.tsv"))
+        targets = _tsv_rows(L.derived("tables", "v9", "perturb_targets.tsv"))
+        targets_twin = _tsv_rows(L.derived("tables", "v9", "perturb_targets_sealed.tsv"))
+        every = ["exact", "updater", "release_dated", "release_union", "release_latest", "release_off", "two_line",
+                 "idtrack_inferred:given"]
+        assert {r["fold"] for r in routes + targets} == {half}
+        idtrack = [c for c in targets[0] if "idtrack" in c]
+        assert idtrack == ["scgpt_idtrack_inferred:given", "gears_idtrack_inferred:given"]
+        if half == "open":
+            assert [r["route"] for r in routes] == every and twin == [] and targets_twin == []
+            assert [r["gears_idtrack_inferred:given"] for r in targets] == ["AARS1", "TP53"]
+        else:
+            assert [r["route"] for r in routes] == every[:-1] and [r["route"] for r in twin] == every
+            assert all(r[c] == "" for r in targets for c in idtrack)
+            assert [r["gears_idtrack_inferred:given"] for r in targets_twin] == ["AARS1", "TP53"]
+            assert [r["gears_updater"] for r in targets] == ["AARS1", "TP53"]
+        restored = {r["route"]: r["restored"] for r in routes}
+        assert restored["updater"] == "1" and restored["exact"] == "0"
+
+
+def test_the_arms_tables_hold_the_arm_read_only_where_the_screen_is_not_held_out(tmp_path):
+    from idtrack_reproducibility.experiments.uc_models import arms as AR
+
+    genes = [_gene(0, "AARS", "", "AARS1", "AARS1"), _gene(1, "TP53", "TP53", "TP53", "TP53")]
+    rows = AR.build(genes, [{"condition": "AARS+ctrl", "targets": "AARS", "cells": "10"}])
+    splits = [{"seed": "1", "set": "test", "target": "AARS"}]
+    for half in ("open", "sealed"):
+        L = LY.Layout(experiments=str(tmp_path / half), truth=str(tmp_path / "truth"))
+        pub = AR.write_tables(L, "v9", rows, splits, half)
+        t = lambda name: _tsv_rows(L.derived("tables", "v9", name))  # noqa: E731
+        assert {r["fold"] for r in t("finetune_inputs.tsv") + t("finetune_inputs_targets.tsv")} == {half}
+        (target,) = t("finetune_inputs_targets.tsv")
+        if half == "open":
+            assert [r["arm"] for r in pub] == ["exact", "read"] and t("finetune_inputs_sealed.tsv") == []
+            assert (target["read"], target["padded_read"]) == ("AARS1", "no")
+        else:
+            assert [r["arm"] for r in pub] == ["exact"] == [r["arm"] for r in t("finetune_inputs.tsv")]
+            assert [r["arm"] for r in t("finetune_inputs_sealed.tsv")] == ["exact", "read"]
+            assert [target[c] for c in AR.READ_COLUMNS] == ["", "", ""] and target["padded_exact"] == "yes"
+            (whole,) = t("finetune_inputs_targets_sealed.tsv")
+            assert (whole["read"], whole["read_from"], whole["padded_read"]) == ("AARS1", "idtrack", "no")
+        assert t("finetune_splits.tsv")[0]["test_conditions_target_padded_exact"] == "1"
+
+
+def test_the_runs_tables_hold_the_arm_read_by_the_screens_half_and_no_cost(tmp_path):
+    """`finetune_runs.tsv` holds no cost of a run and no device (they lie in `runs_cost.tsv`); where the screen is
+    held out, the published tables of the runs hold nothing of the arm `read`."""
+    import json
+
+    from idtrack_reproducibility.experiments.uc_models import evaluation as EV
+
+    rows = []
+    for seed in (1, 2):
+        rows += [_cond("exact", seed, "A+ctrl", 0.5), _cond("read", seed, "A+ctrl", 0.6)]
+    runs, whole = [], []
+    for arm in ("exact", "read"):
+        for seed in (1, 2):
+            d = tmp_path / "runs" / f"{arm}_s{seed}"
+            d.mkdir(parents=True)
+            done = dict(split_seed=seed, train_seed=41 + seed, epochs_run=15, best_epoch=9, genes_fed=4,
+                        test_metrics={m: 0.5 for m in EV.METRICS[:4]}, seconds_epochs=7000.0, seconds_test=170.0,
+                        peak_gpu_gb=17.0, gpu="a device")
+            (d / "done.json").write_text(json.dumps(done))
+            runs.append((arm, seed, str(d)))
+            whole.append((arm, seed, {m: 0.5 for m in EV.METRICS[:4]}))
+    for half in ("open", "sealed"):
+        rr, cost = EV.run_rows(runs, whole, half)
+        assert not set(EV.COST) & set(rr[0]) and all(set(EV.COST) <= set(c) for c in cost)
+        assert [(c["arm"], c["seed"], c["gpu"]) for c in cost][:1] == [("exact", 1, "a device")]
+        L = LY.Layout(experiments=str(tmp_path / half), truth=str(tmp_path / "truth"))
+        pub = EV.write_tables(L, "v9", rows, EV.endpoint(rows, [1, 2]), rr, half)
+        t = lambda name: _tsv_rows(L.derived("tables", "v9", name))  # noqa: E731
+        (target,) = t("finetune_targets.tsv")
+        assert {r["fold"] for r in t("finetune_runs.tsv") + [target]} == {half}
+        assert not set(EV.COST) & set(t("finetune_runs.tsv")[0])
+        if half == "open":
+            assert len(pub) == len(t("finetune_endpoint.tsv")) > 0 and t("finetune_endpoint_sealed.tsv") == []
+            assert [r["arm"] for r in t("finetune_runs.tsv")] == ["exact", "exact", "read", "read"]
+            assert float(target[f"{EV.HEADLINE}_difference"]) == 0.1
+        else:
+            assert pub == [] and t("finetune_endpoint.tsv") == [] and len(t("finetune_endpoint_sealed.tsv")) > 0
+            assert [r["arm"] for r in t("finetune_runs.tsv")] == ["exact", "exact"]
+            assert [r["arm"] for r in t("finetune_runs_sealed.tsv")] == ["exact", "exact", "read", "read"]
+            assert target[f"{EV.HEADLINE}_exact"] == "0.5"
+            assert all(target[c] == "" for c in target if c.endswith(("_read", "_difference")))
+            assert float(t("finetune_targets_sealed.tsv")[0][f"{EV.HEADLINE}_difference"]) == 0.1
+
+
+def test_a_gzip_table_of_the_experiment_is_the_same_bytes_from_the_same_rows(tmp_path):
+    import time
+
+    from idtrack_reproducibility.experiments.uc_models import portal as PO
+
+    rows = [dict(a="x", b=1), dict(a="y", b=2)]
+    for root in ("one", "two"):  # two data roots, a second apart
+        (tmp_path / root).mkdir()
+        PO._write(str(tmp_path / root / "t.tsv.gz"), rows)
+        time.sleep(1.1)
+    assert (tmp_path / "one" / "t.tsv.gz").read_bytes() == (tmp_path / "two" / "t.tsv.gz").read_bytes()
+    with gzip.open(tmp_path / "one" / "t.tsv.gz", "rt") as fh:
+        assert fh.read() == "a\tb\nx\t1\ny\t2\n"
+
+
 def test_drive_folder_page_names_the_model_files(tmp_path):
     page = tmp_path / "folder"
     page.write_text('<div data-id="AAA111" jsname="x" data-tooltip="best_model.pt Compressed archive"></div>'

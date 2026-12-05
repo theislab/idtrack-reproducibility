@@ -126,7 +126,8 @@ STEPS = [
     Step("score_perturb", ".perturb", "the tutorial's input, targets and scored pairs by route",
          args=("score", "--label", "{label}"),
          writes=("derived/tables/{label}/perturb_routes.tsv", "derived/tables/{label}/perturb_genes.tsv.gz",
-                 "derived/tables/{label}/perturb_targets.tsv"), after=("idtrack_answers",), package=True,
+                 "derived/tables/{label}/perturb_targets.tsv", "derived/tables/{label}/perturb_routes_sealed.tsv",
+                 "derived/tables/{label}/perturb_targets_sealed.tsv"), after=("idtrack_answers",), package=True,
          memory_gb=2, hours=0.5, measured=_LOGIN),
     Step("finetune_prepare", ".finetune", "GEARS's data folder from the store, its cell graphs with the tutorial's "
          "seed, and the splits of the three seeds by GEARS's splitter", args=("prepare",),
@@ -135,7 +136,9 @@ STEPS = [
     Step("finetune_arms", ".arms", "the two arms' inputs: which genes get a token as the tutorial matches them and "
          "as IDTrack reads them", args=("--label", "{label}"),
          writes=("derived/finetune/{label}/arms.tsv", "derived/tables/{label}/finetune_inputs.tsv",
-                 "derived/tables/{label}/finetune_inputs_targets.tsv", "derived/tables/{label}/finetune_splits.tsv"),
+                 "derived/tables/{label}/finetune_inputs_targets.tsv", "derived/tables/{label}/finetune_splits.tsv",
+                 "derived/tables/{label}/finetune_inputs_sealed.tsv",
+                 "derived/tables/{label}/finetune_inputs_targets_sealed.tsv"),
          after=("score_perturb", "finetune_prepare"), package=True, memory_gb=1, hours=0.5, measured=_LOGIN),
     Step("finetune_arms_compare", ".arms_compare", f"the arms' inputs against those of the stored runs ({STORED_RUNS}), "
          "row by row: the genes whose token in the arm `read` differs",
@@ -155,7 +158,10 @@ STEPS = [
          "advance: the arms' paired difference on the conditions whose target exact matching pads",
          args=("evaluate", "--label", "{label}"),
          writes=("derived/tables/{label}/finetune_conditions.tsv", "derived/tables/{label}/finetune_endpoint.tsv",
-                 "derived/tables/{label}/finetune_targets.tsv", "derived/tables/{label}/finetune_runs.tsv"),
+                 "derived/tables/{label}/finetune_targets.tsv", "derived/tables/{label}/finetune_runs.tsv",
+                 "derived/tables/{label}/finetune_endpoint_sealed.tsv",
+                 "derived/tables/{label}/finetune_targets_sealed.tsv",
+                 "derived/tables/{label}/finetune_runs_sealed.tsv", "derived/finetune/{label}/runs_cost.tsv"),
          after=tuple(f"finetune_{arm}_{seed}" for arm in ("exact", "read") for seed in (1, 2, 3)), package=True,
          env="exp_uc_models_gpu", memory_gb=FT_EVAL_GB, hours=FT_EVAL_H, measured=FT_EVAL_MEASURED),
     Step("score_tokens", ".geneformer", "Geneformer V2's input by route; IDTrack's tokens against the careful route's",
@@ -191,6 +197,13 @@ SEALED = {
     "derived/tables/{label}/portal_paired_sealed.tsv": "IDTrack against every other route on the sealed half and both",
     "derived/tables/{label}/tokens_routes_sealed.tsv": "Geneformer V2's input by route on the libraries held out",
     "derived/tables/{label}/tokens_lines.tsv.gz": "every column's token under every route, IDTrack's on both halves",
+    "derived/tables/{label}/perturb_routes_sealed.tsv": "the tutorial's input by route where the screen is held out",
+    "derived/tables/{label}/perturb_targets_sealed.tsv": "the screen's targets, IDTrack's tokens, where it is held out",
+    "derived/tables/{label}/finetune_inputs_sealed.tsv": "the arms' inputs where the screen is held out",
+    "derived/tables/{label}/finetune_inputs_targets_sealed.tsv": "each target in each arm where the screen is held out",
+    "derived/tables/{label}/finetune_endpoint_sealed.tsv": "the arms' endpoint where the screen is held out",
+    "derived/tables/{label}/finetune_targets_sealed.tsv": "each padded target in each arm where the screen is held out",
+    "derived/tables/{label}/finetune_runs_sealed.tsv": "every run of both arms where the screen is held out",
 }
 
 ENVIRONMENTS = {"exp_uc_models": "environments/exp_uc_models.yml",

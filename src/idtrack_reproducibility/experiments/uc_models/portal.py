@@ -30,6 +30,7 @@ table), `never_named` (in no release's table), and `other`.
 import argparse
 import csv
 import gzip
+import io
 import json
 import os
 
@@ -261,7 +262,8 @@ def write_halves(path, rows, uses_idtrack, blank=None, organism="homo_sapiens"):
     """The published file and its sealed twin `<name>_sealed.<ext>` (docs/fold.md): the twin holds every held-out row
     whole; the published file every row not held out, and the held-out rows of the routes that use no answer of
     IDTrack (`uses_idtrack(row)`), or, with `blank`, every row with the columns `blank(column)` names emptied on the
-    held-out rows (one row that holds IDTrack's columns beside those of the routes without it)."""
+    held-out rows (one row that holds IDTrack's columns beside those of the routes without it). Returns the published
+    rows."""
     cols = list(dict.fromkeys(k for r in rows for k in r))
     pub, twin = [], []
     for r in rows:
@@ -277,6 +279,7 @@ def write_halves(path, rows, uses_idtrack, blank=None, organism="homo_sapiens"):
     _write(path, pub, cols)
     root, ext = (path[:-7], ".tsv.gz") if path.endswith(".tsv.gz") else os.path.splitext(path)
     _write(root + "_sealed" + ext, twin, cols)
+    return pub
 
 
 def read_halves(path, key):
@@ -297,7 +300,8 @@ def _write(path, rows, columns=None):
         for k in r:
             if k not in cols:
                 cols.append(k)
-    op = gzip.open if path.endswith(".gz") else open
+    # a gzip header without the time of writing: the same rows give the same bytes
+    op = (lambda p, m: io.TextIOWrapper(gzip.GzipFile(p, "wb", mtime=0))) if path.endswith(".gz") else open
     with op(path, "wt") as fh:
         w = csv.DictWriter(fh, cols, delimiter="\t", lineterminator="\n", restval="")
         w.writeheader()
