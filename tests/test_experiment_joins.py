@@ -31,18 +31,65 @@ def test_classify_place_classes():
     assert PA.classify(set(), set(), "gene", "a", {"a"}, set(), "", gene_there) == "lost_no_symbol"
 
 
-def test_idtracks_rows_of_the_sealed_half_are_written_apart(hist):
+def _halves(monkeypatch, seen=()):
+    """The fixture's lineages are one sealed lineage (ENSSSCG...001) and G's own (ENSSSCG...007): G is made open, and
+    `seen` the units seen before the freeze."""
+    from idtrack_reproducibility.experiments import fold as FO
+    monkeypatch.setattr(FO, "fold", lambda u, salt=FO.SALT: "open" if u == G else "sealed")
+    monkeypatch.setattr(FO, "seen", lambda experiment, path=None: frozenset(seen))
+
+
+def test_every_route_is_written_on_three_halves_with_its_units(hist, monkeypatch):
+    _halves(monkeypatch)
+    P = PA.Pairs(hist, None, None, None)
+    cont = P.conts(1)
+    rows, _, _ = P.pair(1, 3, cont, P.info(1, cont, {}))
+    by = {r["stratum"]: r for r in rows if r["route"] == "id" and r["list"] == "all" and r["gene_set"] == "all"}
+    assert (by["fold:open"]["genes"], by["fold:open"]["units"], by["fold:open"]["left_out"]) == (1, 1, 0)
+    assert (by["fold:sealed"]["genes"], by["fold:sealed"]["units"]) == (3, 1)
+    assert (by["fold:both"]["genes"], by["fold:both"]["units"], by["all:all"]["genes"]) == (4, 2, 4)
+
+
+def test_the_units_seen_are_left_out_of_the_sealed_half_and_both(hist, monkeypatch):
+    _halves(monkeypatch, seen=(A,))  # A's lineage unit: the fixture's one sealed lineage
+    P = PA.Pairs(hist, None, None, None)
+    cont = P.conts(1)
+    rows, _, _ = P.pair(1, 3, cont, P.info(1, cont, {}))
+    by = {r["stratum"]: r for r in rows if r["route"] == "id" and r["list"] == "all" and r["gene_set"] == "all"}
+    assert "fold:sealed" not in by
+    assert (by["fold:both"]["genes"], by["fold:both"]["units"], by["fold:both"]["left_out"]) == (1, 1, 1)
+    assert by["all:all"]["genes"] == 4
+
+
+def test_idtracks_rows_of_the_sealed_half_are_written_apart(hist, monkeypatch, tmp_path):
     assert PA.sealed_row(dict(route="idtrack", stratum="all:all"))
     assert PA.sealed_row(dict(route="idtrack_recorded", stratum="fold:sealed"))
+    assert PA.sealed_row(dict(route="idtrack", stratum="fold:both"))
     assert not PA.sealed_row(dict(route="idtrack", stratum="fold:open"))
+    assert PA.sealed_row(dict(route="idtrack", stratum="fold:open"), "an_organism_nothing_was_developed_on")
     assert not PA.sealed_row(dict(route="symbol", stratum="fold:sealed"))
     import gzip
     import os
+    from conftest import write_gz
     from idtrack_reproducibility.experiments.record import history as HI
-    PA.run(hist, None, None, log=lambda *a: None, label="t")
+    _halves(monkeypatch)
+    ans = tmp_path / "answers"
+    ans.mkdir()
+    for mode in ("bridges", "recorded"):
+        write_gz(str(ans / f"R1_T3_{mode}.tsv.gz"), ["query", "status", "read_at", "fallback", "best", "tie",
+                                                     "bridges"], [(A, "converted", 1, 0, D, 0, ""),
+                                                                  (G, "converted", 1, 0, D, 0, "")])
+    PA.run(hist, None, str(ans), log=lambda *a: None, label="t")
     d = HI.out_dir("joins", hist.org, "t")
-    with gzip.open(os.path.join(d, "pairs.tsv.gz"), "rt") as fh:
-        rows = [dict(zip(PA.PAIR_COLS, x.rstrip("\n").split("\t"))) for x in list(fh)[1:]]
-    with gzip.open(os.path.join(d, "sealed_pairs.tsv.gz"), "rt") as fh:
-        assert fh.readline().rstrip("\n").split("\t") == PA.PAIR_COLS
-    assert rows and not any(PA.sealed_row(r) for r in rows)
+
+    def read(name):
+        with gzip.open(os.path.join(d, name), "rt") as fh:
+            head = fh.readline().rstrip("\n").split("\t")
+            assert head == PA.PAIR_COLS
+            return [dict(zip(head, x.rstrip("\n").split("\t"))) for x in fh]
+    pub, sealed = read("pairs.tsv.gz"), read("pairs_sealed.tsv.gz")
+    assert pub and not any(PA.sealed_row(r) for r in pub)
+    assert {r["stratum"] for r in pub if r["route"] == "idtrack"} == {"fold:open"}
+    assert sealed and all(PA.sealed_row(r) for r in sealed)
+    assert {"fold:sealed", "fold:both", "all:all"} <= {r["stratum"] for r in sealed}
+    assert {r["stratum"] for r in pub if r["route"] == "symbol"} >= {"fold:open", "fold:sealed", "fold:both"}
