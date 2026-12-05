@@ -20,7 +20,8 @@ finding it: it reads each linked file's time of change against the one recorded 
 - `split`: the steps that summarise IDTrack's answers (`Exercise.summaries`) run again with the sealed half withheld
   and the open half split by the second salt (`fold.EXERCISE_SALT`), with the steps that write a half into a table
   that a later step reads, and IDTrack's own answer steps whose questions follow the half (`Exercise.split_also`).
-  With `--sealed-empty`, the answer steps of the exercise run first; then `exercise empty` rewrites the files of
+  With `--sealed-empty`, the units of the exercise that are not summaries and the units they wait for run first
+  (`first_units`); then `exercise empty` rewrites the files of
   IDTrack's answers and datings that the summaries read, of every experiment whose answers they read (`answering`),
   with the answer of every question whose units all lie outside the half the code publishes left empty
   (`Exercise.emptier`, `Emptier`; `_standins/`); then the summaries run. Every file the experiments publish is then
@@ -255,6 +256,21 @@ def is_outcome(rel, patterns=None, kept=None):
                + [FAMILY_G + "/*"])
 
 
+def first_units(units):
+    """The units of a split that run before IDTrack's answers are emptied: every unit that is not a summary (the
+    steps that write the halves into tables, which the emptiers read the units from, and IDTrack's own answer steps
+    whose questions follow the half) and every unit of the exercise they wait for, at any remove."""
+    by_id = {u.id: u for u in units}
+    keep = {u.id for u in units if u.step.name not in EXERCISES[u.experiment].summaries}
+    todo = list(keep)
+    while todo:
+        for d in by_id[todo.pop()].after:
+            if d in by_id and d not in keep:
+                keep.add(d)
+                todo.append(d)
+    return [u for u in units if u.id in keep]
+
+
 def answering(units, names):
     """The experiments whose answers to IDTrack an exercise's units read: those exercised that ask IDTrack, and those
     whose answer steps a unit waits for (in the second run of `split`, each has its answers emptied)."""
@@ -403,7 +419,7 @@ def build(mode, root, names, organisms=None, sealed_empty=False, out=print):
         for name in names:
             out(f"{env} exercise standin {name}")
     if mode == "split" and sealed_empty:  # the answers are emptied once the steps that ask follow the half
-        first = [u for u in units if u.step.name not in EXERCISES[u.experiment].summaries]
+        first = first_units(units)
         if first:
             out(f"{env} submit --only " + " ".join(u.id for u in first))
         for name in answering(units, names):
@@ -634,6 +650,9 @@ def empty(name, organisms=None, out=print):
     rows = manifest()
     if not organisms:
         organisms = [o for o in next((r["value"] for r in rows if r["what"] == "organisms"), "").split(",") if o]
+    if not organisms:  # as `standin`: the organisms of the experiment's answer steps
+        organisms = sorted({o for s in S.declaration(name).STEPS if s.name in EXERCISES[name].asks
+                            for o in s.organisms})
     lst = os.path.join(CFG.get().root, EMPTIED, "_".join([name] + list(organisms)) + ".tsv")
     if os.path.exists(lst):
         raise SystemExit(f"{lst} exists: the answers of {name} are emptied")

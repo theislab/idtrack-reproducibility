@@ -400,6 +400,12 @@ def test_the_second_split_empties_idtracks_answers_outside_the_published_half(ru
     said = []
     EX.build("split", tmp_path / "b", ["joins"], organisms=[O], sealed_empty=True, out=said.append)
     assert any(s.endswith("exercise empty record") for s in said) and said[-1].endswith(f"joins:pairs:{O}")
+    # the units that are not summaries run before the answers are emptied, with every unit they wait for
+    for n in EX.EXERCISES:
+        us = EX.exercise_units([n], "split")
+        first = {u.id for u in EX.first_units(us)}
+        assert {u.id for u in us if u.step.name not in EX.EXERCISES[n].summaries} <= first
+        assert not {d for u in us if u.id in first for d in u.after if d in {v.id for v in us}} - first, n
     use(tmp_path / "a" / "idtrack-repro.toml")
     with pytest.raises(SystemExit, match="built with --sealed-empty"):
         EX.empty("record", out=lambda s: None)
