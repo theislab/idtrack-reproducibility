@@ -1,11 +1,20 @@
-"""The steps of the sequence experiment (scope `full`: the five development organisms), its headline tables and its
-sources (docs/reproduce.md; the spine, `experiments/spine.py`). Cores, memory and time limits: the measured peak plus
-a quarter, and twice the measured time, at least half an hour (`measured` names the run). The steps that write the
-store (`fetch`, `paralogs`) run one after another and each handles every organism in one unit."""
+"""The steps of the sequence experiment (scope `full`: its twelve organisms, `pipeline.ORGANISMS`), its headline tables
+and its sources (docs/reproduce.md; the spine, `experiments/spine.py`). Cores, memory and time limits: the measured
+peak plus a quarter, and twice the measured time, at least half an hour (`measured` names the run). The steps that
+write the store (`fetch`, `paralogs`) run one after another and each handles every organism in one unit.
+
+The accuracy harness's sets are asked (`harness`, `harness_score`) and read by the score (`--harness-run`) for the
+organisms that have the families' question sets (`HARNESS_ORGANISMS`: the organisms development used,
+`config.ORGANISMS`); the others are scored without them (`score_no_harness`: the same module and outputs, without
+the harness's undetermined lines). A step declares one argument list and one `after` for all its organisms, so the
+score is two steps."""
+from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments.sequence.pipeline import ORGANISMS
 from idtrack_reproducibility.experiments.spine import Step
 from idtrack_reproducibility.target import TARGET
 
-ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis")
+HARNESS_ORGANISMS = tuple(o for o in ORGANISMS if o in CFG.ORGANISMS)  # the organisms with the families' sets
+NO_HARNESS = tuple(o for o in ORGANISMS if o not in HARNESS_ORGANISMS)
 ALL = tuple(a for o in ORGANISMS for a in ("--organism", o))
 FULL = ("--scope", "full")
 P = "products/full/{organism}"
@@ -15,12 +24,17 @@ HARNESS_GB, HARNESS_SCORE_GB = 4.5, 5.3
 HARNESS_MEASURED = ("IDTrack 0.1.3 on 2026-12-05: human 5:34 minutes and 3.6 GB at most, mouse 10:16 and 3.2 GB (the "
                     "other organisms' sets are smaller)")
 HARNESS_SCORE_MEASURED = "the same run: human 1:08 minutes and 4.1 GB at most, mouse 0:59 and 4.3 GB"
+SCORES = tuple(f"{P}/scores_{{label}}/{t}.tsv" for t in ("headlines", "answers", "links", "answers_summary"))
+SCORE_MEASURED = ("human 13:57 minutes and 14.4 GB at most, mouse 4:45 and 10.3 GB (the spine's runs of 2026-11-30; "
+                  "human ran out of memory at 10 GB)")
 
 STEPS = [
     Step("fetch", ".cli", "Ensembl's cDNA and ncRNA files and GTFs of every release, the genome of every assembly",
          args=("fetch",) + FULL + ALL, writes=("raw/SOURCES.tsv", "raw/release-*"), fetches=True, memory_gb=1,
-         hours=2.5, reads=("truth/homo_sapiens/gtf",),
-         measured="the store's index: 1,489 files, 29 GB for the five organisms in 70 minutes on one connection"),
+         hours=6, reads=tuple(f"truth/{o}/gtf" for o in ORGANISMS),
+         measured="the store's index: 1,489 files, 29 GB for the five development organisms in 70 minutes on one "
+                  "connection; the other seven projected at 29 to 41 GB from the sizes Ensembl's folder listings "
+                  "state (2026-12-05), 70 to 100 minutes at the same rate"),
     Step("units", ".cli", "the retired ids, the recorded links, the controls (Ensembl's tables only)",
          args=("units",) + FULL + ("--organism", "{organism}"), organisms=ORGANISMS,
          writes=(f"{P}/queries.tsv.gz", f"{P}/links.tsv.gz", f"{P}/controls.tsv.gz"), after=("fetch",),
@@ -64,22 +78,22 @@ STEPS = [
     Step("harness", "idtrack_reproducibility.families.runner", "the accuracy harness's sets asked of IDTrack",
          args=("--family", "harness", "--organism", "{organism}", "--clone", "{idtrack_source}", "--graph", "{graph}",
                "--out", "{root}/" + H),
-         organisms=ORGANISMS, writes=(H + "/answers/*.parquet",), package=True, env="idtrack", memory_gb=HARNESS_GB,
-         hours=0.5, reads=("harness/queries/{organism}",), measured=HARNESS_MEASURED),
+         organisms=HARNESS_ORGANISMS, writes=(H + "/answers/*.parquet",), package=True, env="idtrack",
+         memory_gb=HARNESS_GB, hours=0.5, reads=("harness/queries/{organism}",), measured=HARNESS_MEASURED),
     Step("harness_score", "idtrack_reproducibility.families.scorer", "the harness's answers judged",
-         args=("--family", "harness", "--organism", "{organism}", "--run", "{root}/" + H), organisms=ORGANISMS,
-         writes=(H + "/outcomes/*.parquet",), after=("harness",), package=True, memory_gb=HARNESS_SCORE_GB,
-         hours=0.5, reads=("harness/queries/{organism}",), measured=HARNESS_SCORE_MEASURED),
+         args=("--family", "harness", "--organism", "{organism}", "--run", "{root}/" + H),
+         organisms=HARNESS_ORGANISMS, writes=(H + "/outcomes/*.parquet",), after=("harness",), package=True,
+         memory_gb=HARNESS_SCORE_GB, hours=0.5, reads=("harness/queries/{organism}",),
+         measured=HARNESS_SCORE_MEASURED),
     Step("score", ".score", "controls, links, answers of every route, paired comparisons, place, headlines",
          args=FULL + ("--organism", "{organism}", "--label", "{label}", "--harness-run", "{root}/" + H),
-         organisms=ORGANISMS, writes=(f"{P}/scores_{{label}}/headlines.tsv", f"{P}/scores_{{label}}/answers.tsv",
-                                      f"{P}/scores_{{label}}/links.tsv",
-                                      f"{P}/scores_{{label}}/answers_summary.tsv",
-                                      f"{P}/scores_{{label}}/undetermined.tsv"),
+         organisms=HARNESS_ORGANISMS, writes=SCORES + (f"{P}/scores_{{label}}/undetermined.tsv",),
          after=("evaluate", "paralogs", "answers", "harness_score"), package=True, memory_gb=18, hours=0.5,
-         reads=TRUTH,
-         measured="human 13:57 minutes and 14.4 GB at most, mouse 4:45 and 10.3 GB (the spine's runs of "
-                  "2026-11-30; human ran out of memory at 10 GB)"),
+         reads=TRUTH, measured=SCORE_MEASURED),
+    Step("score_no_harness", ".score", "the same, for an organism without the families' question sets",
+         args=FULL + ("--organism", "{organism}", "--label", "{label}"), organisms=NO_HARNESS, writes=SCORES,
+         after=("evaluate", "paralogs", "answers"), package=True, memory_gb=18, hours=0.5, reads=TRUTH,
+         measured=SCORE_MEASURED),
     Step("score_ensembl", ".score", "the same scores at Ensembl's mapping thresholds",
          args=FULL + ("--thresholds", "ensembl", "--organism", "{organism}", "--label", "{label}"),
          organisms=ORGANISMS, writes=(f"{P}/thresholds_ensembl/scores_{{label}}/headlines.tsv",),
@@ -92,7 +106,7 @@ STEPS = [
                  "products/full/summary_{label}/item4_c_precision.tsv",
                  "products/full/summary_{label}/item4_c_kinds.tsv", "products/full/summary_{label}/item4_counts.tsv",
                  "products/full/summary_{label}/item4_check_single_high_parts.tsv"),
-         after=("score", "record:fetch"), package=True, memory_gb=1, hours=0.5,
+         after=("score", "score_no_harness", "record:fetch"), package=True, memory_gb=1, hours=0.5,
          reads=tuple(f"truth/{o}/gtf" for o in ORGANISMS),
          measured="1:22 minutes and 0.21 GB at most with the named cases and the tables of precision, counts, kinds and "
                   "the single successor's parts (measured 2026-12-01)"),
@@ -122,9 +136,12 @@ HELPERS = {"__main__": "the same command line as `cli.py`, for the pilot scope a
 # The store's index is its SOURCES.tsv (path, address, time, bytes, sha256, status `ok`).
 STORE_INDEX = ("SOURCES.tsv",)
 
-# The store of record (raw/ 28 GB) and the derived tables kept (2 GB: transcript and exon tables; the genome indexes,
-# about 10 to 12 GB each, are removed after their alignment), as measured on 2026-11-30.
-DISK_GB = 31
+# The store of record and the derived tables kept (transcript and exon tables; the genome indexes, about 10 to 12 GB
+# each, are removed after their alignment): for the five development organisms raw/ 28 GB and derived 2 GB, as
+# measured on 2026-11-30; for the other seven raw/ 29 to 41 GB and derived 1 to 5 GB, projected from the sizes
+# Ensembl's folder listings state (2026-12-05: the genomes exactly, the cDNA, ncRNA and GTF files of every release by
+# the five's ratio of stored to listed size).
+DISK_GB = 77
 
 # (pattern of a stored path, source, reproducible, why): the first that matches (experiments/sources.py).
 SOURCES = [
