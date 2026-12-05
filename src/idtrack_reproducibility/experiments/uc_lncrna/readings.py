@@ -7,13 +7,15 @@ Usage:
 
 - `export` writes the texts a reader reads, under the store's `readings/`: `methods/<unit>.txt` (the methods
   sections, or the whole body where no section is marked as methods) of `SAMPLE` papers of the open half with a full
-  text, drawn with `SEED` from the papers ordered by unit; `signatures/<unit>.txt` (the whole text) of each chosen
-  signature (`tables/signature_choice.tsv`).
+  text, drawn with `SEED` from the papers ordered by unit; `signatures/<unit>.txt` (the whole text, then its tables)
+  of each chosen signature of both halves (`tables/signature_choice.tsv` and `signature_choice_sealed.tsv`).
 - The reader fills two tables, kept in this package: `methods_reading.tsv` (`unit`, `annotation`: what the
   paper says it used to name its genes, as `gencode:<n>`, `ensembl:<n>`, `refseq`, `array:<platform>`,
   `tcga:<pipeline>` or `none`; `release`: the Ensembl release it implies, empty where it implies none; `quote`) and
-  `published.tsv` (`unit`, `cohort`, `training_is_tcga`, `endpoint`, `hr_kind` (`continuous` or `high_vs_low`),
-  `hr`, `hr_lo`, `hr_hi`, `p`, `km_p`, `expression`, `quote`).
+  `published.tsv`, one row per chosen signature of both halves (`unit`, `cohort`, `training_is_tcga`, `split`,
+  `endpoint`, `hr_kind` (`continuous`, `high_vs_low` or `continuous_multivariate`), `hr`, `hr_lo`, `hr_hi`, `p`,
+  `km_p`, `direction`, `expression`, `annotation`, `n_terms`, `terms` (`label:coefficient`, `;`-joined, as printed),
+  `quote`, `notes`; a value the paper does not print in its text or tables is left empty).
 - `agree` compares the first reading (`truth.stated`, the rules on the methods' words) with the second, per paper, and
   writes `tables/methods_agreement.tsv` and its counts.
 """
@@ -48,6 +50,27 @@ def methods_text(a):
     return "\n\n".join(FT.text_of(s) for s in top) if top else FT.text_of(body)
 
 
+def signature_choices():
+    """The chosen signatures of both halves: `tables/signature_choice.tsv`, then `signature_choice_sealed.tsv` where
+    the sealed half's choice has run."""
+    rows = T.read("signature_choice.tsv")
+    if os.path.exists(P.tables("signature_choice_sealed.tsv")):
+        rows += T.read("signature_choice_sealed.tsv")
+    return rows
+
+
+def published(path=None):
+    """{unit: row} of `published.tsv` (this package's, or the one at `path`)."""
+    with open(path or os.path.join(HERE, "published.tsv"), encoding="utf-8") as fh:
+        return {r["unit"]: r for r in csv.DictReader(fh, delimiter="\t")}
+
+
+def unread(choices, rows):
+    """The chosen signatures (`choices`, rows with `unit`) that `published.tsv`'s `rows` ({unit: row}) do not hold, in
+    the order chosen: each must be read from its text before its computation is set beside a published value."""
+    return [c["unit"] for c in choices if c["unit"] not in rows]
+
+
 def export():
     units, papers, stored = sample_units()
     for u in units:
@@ -57,7 +80,7 @@ def export():
                 path = P.ensure(P.store("readings", "methods", u.replace(":", "_") + ".txt"))
                 with open(path, "w") as fh:
                     fh.write(f"{u} {pid} {papers[u]['first_published']}\n{papers[u]['title']}\n\n{methods_text(a)}\n")
-    for c in T.read("signature_choice.tsv"):
+    for c in signature_choices():
         pid = papers[c["unit"]]["pmcid"]
         for p, a in FT._articles_of(stored[pid]):
             if p == pid:
