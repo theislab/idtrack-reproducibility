@@ -12,7 +12,7 @@ Per organism:
 | the weakness hunts | every reproducer of the organism | all ([the weakness hunts](hunts.md#reproducing)) |
 | each family (A*, A, B, C, D, E) | up to 500 lines per stratum of the family's own sets, and the family's hunt lines | a seeded stratified sample: in every stratum the lines with the smallest hash of (seed, family, organism, qid); all of a stratum that is smaller. It does not depend on the order of reading and is the same in every build |
 
-A family's part is a published selection of qids, `<families>/<family>/panels/<organism>/modest_v<k>.parquet` with its manifest (counts per stratum, seed, sha256), built by the panel machinery (`idtrack_reproducibility.families.panel`, kind `modest`: no failure lines, only the sample and the hunt lines). The truth of a line is always the latest line of its qid in the family's sets, so a revision of the truth published later applies.
+A family's part is a published selection of qids, `<families>/<family>/panels/<organism>/modest_v<k>.parquet` with its manifest (counts per stratum, seed, sha256), built by the panel machinery (`idtrack_reproducibility.families.panel`, kind `modest`: no failure lines, only the sample and the hunt lines). The truth of a line is always the latest line of its qid in the family's sets, so a revision of the truth published later applies. A family that declares the strata it measures (`MEASURED`, `families/measured.py`; family D: [the strata its generators make](families/d.md)) has its selection drawn from those strata only, and its part asks and scores those only (the runner's and the scorer's `--strata`), whatever else a published selection or set holds.
 
 ## Where the runs lie
 
@@ -29,10 +29,10 @@ A tree's run is a folder `<out>` (the `--out` of `modest run`, [Commands](#comma
 | A | 15,000 | 22,159 | 30,862 | 18,283 | 17,604 | 103,908 | 33,745 |
 | B (`modest_v2`) | 19,349 | 23,390 | 24,159 | 20,974 | 12,242 | 100,114 | 0 |
 | C | 32,052 | 8,000 | 7,625 | 27,333 | 23,505 | 98,515 | 0 |
-| D | 12,859 | 16,560 | 21,528 | 4,500 | 4,500 | 59,947 | 0 |
+| D (the strata D measures) | 9,855 | 13,540 | 13,546 | 4,500 | 4,500 | 45,941 | 0 |
 | E (`modest_v2`) | 57,864 | 61,280 | 60,164 | 57,096 | 54,740 | 291,144 | 38 |
 | hunt reproducers | | | | | | every finding of the hunts' table (29 in the runs of `d4c2dda`, `71690ab` and `next`, 34 in those of `r1`, `r1b` and `r2`; 51 from 2026-11-27) | |
-| **total** | | | | | | **3,587,243 lines** | |
+| **total** | | | | | | **3,573,237 lines** | |
 
 `modest_v2` of B and E (2026-11-21; one job, 5 minutes) adds the strata of the sets published for the attack on IDTrack's next version: B9's `b9_*` (pig 8,792 lines in 19 strata, mouse 10,314 in 27, human 10,789 in 28, rhesus 10,142 in 24, cynomolgus 3,000 in 6) and E8's `e8_batch_*` and `e8_onerelease_*` (pig 6,838, mouse 8,177, human 8,379, rhesus 6,133, cynomolgus 4,543 lines in 10 or 11 strata, their reference lines among them); every qid of `modest_v1` is in it (the sample is a hash of the qid). A relation line is judged against the line it names, so a selection now holds that line too (reason `relation`: E pig 3,269, mouse 4,031, human 4,169, rhesus 2,973, cynomolgus 2,533, for E8's earlier pairs as well; in `modest_v1` a sampled pair whose partner was not sampled had no outcome). A line of `e8_batch` names a whole-release list, converted once per list and arguments: the E part converts up to every list of the organism twice (68 lists of up to 77,000 names in human and mouse).
 
@@ -61,7 +61,7 @@ Reading the losses found the judge lagging rules built in this round, and the re
 | pig | a | 0 · 0 · 12 | 36 | 0 · 0 · 6 | 918 |
 | pig | b | 0 · 0 · 16 | 2,713 | 2 · 0 · 16 | 2,146 |
 | pig | c | 2 · 0 · 190 | 963 | 8 · 0 · 188 | 2,295 |
-| pig | d | 0 · 0 · 4 | 42 | 25 · 0 · 2 | 1,666 |
+| pig | d | 0 · 0 · 4 | 42 | 25 · 0 · 2 | 1,652 |
 | pig | e now | 7 · 0 · 0 | 383 | 7 · 806 · 2 | 2 |
 | pig | e decided | 0 · 0 · 0 | 390 | 0 · 0 · 2 | 12,470 |
 | mouse | harness | 9 · 0 · 935 | 727 | 6 · 0 · 851 | 1,685 |
@@ -69,7 +69,7 @@ Reading the losses found the judge lagging rules built in this round, and the re
 | mouse | a | 4 · 0 · 14 | 6 | 0 · 0 · 16 | 140 |
 | mouse | b | 0 · 0 · 80 | 4,619 | 9 · 0 · 65 | 2,107 |
 | mouse | c | 26 · 0 · 87 | 800 | 26 · 0 · 87 | 834 |
-| mouse | d | 0 · 0 · 4 | 23 | 0 · 0 · 2 | 2,015 |
+| mouse | d | 0 · 0 · 4 | 22 | 0 · 0 · 2 | 1,998 |
 | mouse | e now | 9 · 0 · 0 | 232 | 142 · 783 · 2 | 8 |
 | mouse | e decided | 2 · 0 · 0 | 239 | 0 · 0 · 2 | 12,548 |
 | human | harness | 3 · 0 · 41 | 111 | 3 · 0 · 39 | 2,939 |
@@ -77,7 +77,7 @@ Reading the losses found the judge lagging rules built in this round, and the re
 | human | a | 2 · 0 · 14 | 262 | 0 · 0 · 12 | 486 |
 | human | b | 2 · 0 · 34 | 4,071 | 2 · 0 · 8 | 2,053 |
 | human | c | 10 · 0 · 66 | 690 | 11 · 0 · 66 | 712 |
-| human | d | 0 · 0 · 0 | 11 | 6 · 0 · 0 | 2,560 |
+| human | d | 0 · 0 · 0 | 9 | 3 · 0 · 0 | 2,531 |
 | human | e now | 7 · 0 · 0 | 785 | 8 · 789 · 2 | 8 |
 | human | e decided | 0 · 0 · 0 | 792 | 0 · 0 · 2 | 12,617 |
 | rhesus | harness | 0 · 0 · 61 | 607 | 0 · 0 · 49 | 2,817 |
@@ -97,7 +97,7 @@ Reading the losses found the judge lagging rules built in this round, and the re
 | cynomolgus | e now | 7 · 0 · 0 | 139 | 9 · 755 · 2 | 0 |
 | cynomolgus | e decided | 0 · 0 · 0 | 146 | 0 · 0 · 2 | 12,140 |
 
-Against `d4c2dda` E's judge `now` counts the expected errors of the decided rules as errors (about 790 per organism, all expected under the judge `decided`), and pig's D2 lists of 500 names (25), human's D (6), pig's `c2_oldver` accessions (row I140, the accession versions: round 2) and B8's `S100A10;` (stray punctuation in Ensembl's value) are the losses `next` had already (the reading of `next`'s modest run). The new sets of the round, before (`next`) and after (`r1`), the rate right / (right + wrong + error) over their strata: B9 (every display name at its own release) pig 0.864 -> 0.999, mouse 0.730 -> 0.951, human 0.797 -> 0.984, rhesus 0.841 -> 0.999, cynomolgus 1.000 -> 1.000; E8's batch against single pig 0.986 -> 0.997, mouse 0.983 -> 0.997, human 0.902 -> 1.000, rhesus 0.974 -> 1.000, cynomolgus 0.977 -> 1.000; E8's one-release pairs pig 0.794, mouse 0.927, human 0.891, rhesus 0.848, cynomolgus 0.777 -> 1.000 everywhere. The known limitations the round closes, measured on the modest selection of `r1` (`results/limitations/`, `b_r1`, `e_r1`): `L-display-name-not-held` 2 answers in a stratum of 1,000 (pig, human, rhesus; on `next`, exhaustive: pig 98,738, mouse 27,394, human 32,295, rhesus 89,181), `L-one-release-reading` none, `L-batch-copies` pig 16, mouse 20, human 2 answers (made-unique copies of a list whose single call reads otherwise). Mouse's B9 lines of UniProt names at early releases keep answering other genes as on `next` (`L-display-name-other`, mouse 972 answers of 7,074).
+Against `d4c2dda` E's judge `now` counts the expected errors of the decided rules as errors (about 790 per organism, all expected under the judge `decided`), and pig's D2 lists of 500 names (25), human's D (3), pig's `c2_oldver` accessions (row I140, the accession versions: round 2) and B8's `S100A10;` (stray punctuation in Ensembl's value) are the losses `next` had already (the reading of `next`'s modest run). The new sets of the round, before (`next`) and after (`r1`), the rate right / (right + wrong + error) over their strata: B9 (every display name at its own release) pig 0.864 -> 0.999, mouse 0.730 -> 0.951, human 0.797 -> 0.984, rhesus 0.841 -> 0.999, cynomolgus 1.000 -> 1.000; E8's batch against single pig 0.986 -> 0.997, mouse 0.983 -> 0.997, human 0.902 -> 1.000, rhesus 0.974 -> 1.000, cynomolgus 0.977 -> 1.000; E8's one-release pairs pig 0.794, mouse 0.927, human 0.891, rhesus 0.848, cynomolgus 0.777 -> 1.000 everywhere. The known limitations the round closes, measured on the modest selection of `r1` (`results/limitations/`, `b_r1`, `e_r1`): `L-display-name-not-held` 2 answers in a stratum of 1,000 (pig, human, rhesus; on `next`, exhaustive: pig 98,738, mouse 27,394, human 32,295, rhesus 89,181), `L-one-release-reading` none, `L-batch-copies` pig 16, mouse 20, human 2 answers (made-unique copies of a list whose single call reads otherwise). Mouse's B9 lines of UniProt names at early releases keep answering other genes as on `next` (`L-display-name-other`, mouse 972 answers of 7,074).
 
 What is left, by cause (the families' known limitations):
 
@@ -120,7 +120,7 @@ Reading the losses found family C's judge lagging rule `accession_versions` and 
 | pig | a | 0 · 0 · 0 | 0 | 0 · 0 · 6 | 918 |
 | pig | b | 1 · 0 · 0 | 49 | 3 · 0 · 16 | 2,162 |
 | pig | c | 0 · 0 · 0 | 1,969 | 2 · 0 · 188 | 4,258 |
-| pig | d | 0 · 0 · 0 | 0 | 25 · 0 · 2 | 1,666 |
+| pig | d | 0 · 0 · 0 | 0 | 25 · 0 · 2 | 1,652 |
 | pig | e now | 0 · 0 · 0 | 0 | 7 · 806 · 2 | 2 |
 | pig | e decided | 0 · 0 · 0 | 0 | 0 · 0 · 2 | 12,470 |
 | mouse | harness | 0 · 0 · 0 | 373 | 6 · 0 · 851 | 2,058 |
@@ -128,7 +128,7 @@ Reading the losses found family C's judge lagging rule `accession_versions` and 
 | mouse | a | 0 · 0 · 0 | 0 | 0 · 0 · 16 | 140 |
 | mouse | b | 0 · 0 · 0 | 186 | 8 · 0 · 55 | 2,160 |
 | mouse | c | 0 · 0 · 0 | 1,962 | 26 · 0 · 87 | 2,796 |
-| mouse | d | 0 · 0 · 0 | 5 | 0 · 0 · 2 | 2,020 |
+| mouse | d | 0 · 0 · 0 | 4 | 0 · 0 · 2 | 2,002 |
 | mouse | e now | 0 · 0 · 0 | 1 | 141 · 783 · 2 | 8 |
 | mouse | e decided | 0 · 0 · 0 | 1 | 0 · 0 · 2 | 12,549 |
 | human | harness | 0 · 0 · 0 | 121 | 3 · 0 · 39 | 3,060 |
@@ -136,7 +136,7 @@ Reading the losses found family C's judge lagging rule `accession_versions` and 
 | human | a | 0 · 0 · 0 | 0 | 0 · 0 · 12 | 486 |
 | human | b | 0 · 0 · 0 | 215 | 2 · 0 · 6 | 2,099 |
 | human | c | 0 · 0 · 0 | 1,150 | 10 · 0 · 66 | 1,864 |
-| human | d | 0 · 0 · 0 | 9 | 5 · 0 · 0 | 2,568 |
+| human | d | 0 · 0 · 0 | 2 | 3 · 0 · 0 | 2,533 |
 | human | e now | 1 · 0 · 0 | 0 | 9 · 789 · 2 | 8 |
 | human | e decided | 1 · 0 · 0 | 0 | 1 · 0 · 2 | 12,617 |
 | rhesus | harness | 0 · 0 · 0 | 46 | 0 · 0 · 49 | 2,863 |
@@ -181,7 +181,7 @@ Reading the losses found family C's judge lagging rule `database_filing`: the ve
 | pig | a | 0 · 0 · 0 | 72 | 0 · 0 · 6 | 990 |
 | pig | b | 0 · 0 · 0 | 11 | 2 · 0 · 16 | 2,172 |
 | pig | c | 0 · 0 · 2 | 916 | 2 · 0 · 186 | 5,170 |
-| pig | d | 0 · 0 · 0 | 2 | 25 · 0 · 0 | 1,666 |
+| pig | d | 0 · 0 · 0 | 2 | 25 · 0 · 0 | 1,652 |
 | pig | e now | 0 · 0 · 0 | 0 | 7 · 806 · 2 | 2 |
 | pig | e decided | 0 · 0 · 0 | 0 | 0 · 0 · 2 | 12,470 |
 | mouse | harness | 50 · 0 · 187 | 13 | 53 · 0 · 1,041 | 2,071 |
@@ -189,7 +189,7 @@ Reading the losses found family C's judge lagging rule `database_filing`: the ve
 | mouse | a | 0 · 0 · 2 | 16 | 0 · 0 · 16 | 154 |
 | mouse | b | 4 · 0 · 11 | 8 | 11 · 0 · 57 | 2,164 |
 | mouse | c | 0 · 0 · 6 | 1,400 | 20 · 0 · 95 | 3,396 |
-| mouse | d | 1 · 0 · 0 | 0 | 0 · 0 · 2 | 2,019 |
+| mouse | d | 1 · 0 · 0 | 0 | 0 · 0 · 2 | 2,001 |
 | mouse | e now | 2 · 0 · 0 | 0 | 141 · 783 · 2 | 8 |
 | mouse | e decided | 2 · 0 · 0 | 0 | 0 · 0 · 2 | 12,549 |
 | human | harness | 15 · 0 · 15 | 22 | 13 · 0 · 42 | 3,065 |
@@ -197,7 +197,7 @@ Reading the losses found family C's judge lagging rule `database_filing`: the ve
 | human | a | 4 · 0 · 21 | 210 | 1 · 0 · 14 | 674 |
 | human | b | 0 · 0 · 20 | 4 | 2 · 0 · 6 | 2,082 |
 | human | c | 0 · 0 · 4 | 120 | 5 · 0 · 71 | 1,816 |
-| human | d | 0 · 0 · 0 | 1 | 5 · 0 · 0 | 2,569 |
+| human | d | 0 · 0 · 0 | 0 | 3 · 0 · 0 | 2,533 |
 | human | e now | 0 · 0 · 0 | 1 | 8 · 789 · 2 | 8 |
 | human | e decided | 0 · 0 · 0 | 1 | 0 · 0 · 2 | 12,617 |
 | rhesus | harness | 0 · 0 · 0 | 0 | 0 · 0 · 49 | 2,863 |
@@ -239,16 +239,15 @@ Its modest run (2026-11-29, the selections and jobs of `r2`'s) took 55 minutes (
 
 **The answers.** Every answer line of the run equals `r2`'s, compared column by column but the time (qid and view joined; the five organisms, every part): 4,272,843 lines, of which five of family E differ only in a memory address an answer prints. The hunts' reproducers that both runs hold give the same results (52 equal, one by a printed address only; 27, the attack's second round and the readings, added to the hunts after `r2`'s run, are in this run only).
 
-**The outcomes.** Against `r2` (`<modest>/v013/compare_vs_r2.tsv`, `<organism>/<part>/moved_vs_r2.tsv`) no line went from right to wrong or error in any part of any organism. 1,917 lines changed their outcome with the same answer, because today's judge applies revision sets published after `r2`'s stored scoring (family B: `b_r1`, `copies_apart_early`, `b6_dec`, `b_r1_dec`, `support_from_xrefs`, `places`, `exceptions`, `mirbase_genes`; family D: `names_broad`, `name_several_set`):
+**The outcomes.** Against `r2` (`<modest>/v013/compare_vs_r2.tsv`, `<organism>/<part>/moved_vs_r2.tsv`) no line went from right to wrong or error in any part of any organism. 1,820 lines changed their outcome with the same answer, because today's judge applies revision sets published after `r2`'s stored scoring (family B: `b_r1`, `copies_apart_early`, `b6_dec`, `b_r1_dec`, `support_from_xrefs`, `places`, `exceptions`, `mirbase_genes`; family D: `names_broad`):
 
 | organism | part | lines | undetermined -> right | wrong -> right | wrong -> undetermined | undetermined -> wrong |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | pig | b | 285 | 261 | 4 | 18 | 2 |
-| pig | d | 6 | 0 | 0 | 6 | 0 |
 | mouse | b | 147 | 105 | 13 | 25 | 4 |
-| mouse | d | 30 | 0 | 0 | 30 | 0 |
+| mouse | d | 17 | 0 | 0 | 17 | 0 |
 | human | b | 669 | 125 | 512 | 28 | 4 |
-| human | d | 107 | 0 | 0 | 107 | 0 |
+| human | d | 29 | 0 | 0 | 29 | 0 |
 | rhesus | b | 386 | 377 | 5 | 4 | 0 |
 | cynomolgus | b | 287 | 282 | 0 | 5 | 0 |
 
