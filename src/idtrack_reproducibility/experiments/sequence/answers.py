@@ -9,17 +9,18 @@ the number of events of Ensembl's history on its path (`words.history_steps`), w
 0.2.0), how its target is attached (`final_confidence`), whether the identifier is the display name of its entry gene
 (`display_name`, `display_rank`), the kinds of its path's steps and the history steps of its path (Ensembl's score of
 each), and the bridges taken with the identifiers they went through;
-`answers_<label>.json` records IDTrack's version, the graph file and its size.
+`answers_<label>.json` records the version and commit of the IDTrack installed in the step's environment
+(`idtrack_import.py`), the graph file and its size.
 """
 import gzip
 import json
 import os
-import subprocess
 import time
 
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.sequence import pipeline as P
 from idtrack_reproducibility.harness import harness_lib as H
+from idtrack_reproducibility.idtrack_import import import_idtrack
 
 TARGET = P.TARGET
 
@@ -58,7 +59,7 @@ def answers_path(org, label):
 
 
 def run(org, graph, label):
-    import idtrack
+    idtrack, imported = import_idtrack("", label)
 
     if not graph:
         raise SystemExit("answers: --graph <IDTrack graph file of the organism>")
@@ -76,9 +77,7 @@ def run(org, graph, label):
                 fo.write(json.dumps(rec) + "\n")
                 n += 1
     os.replace(out + ".tmp", out)
-    src = os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__)))
-    commit = subprocess.run(["git", "-C", src, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    meta = dict(organism=org, idtrack=getattr(idtrack, "__version__", ""), idtrack_commit=commit,
+    meta = dict(organism=org, idtrack=imported["version"], idtrack_commit=imported["commit"],
                 graph=os.path.basename(graph), graph_bytes=os.path.getsize(graph), load_seconds=round(load, 2),
                 calls=n, seconds=round(time.time() - t0, 1), time=time.strftime("%Y-%m-%dT%H:%M:%S"))
     meta["label"] = label

@@ -13,7 +13,9 @@ transcript). Lines are grouped by release and converted with `convert_many`. One
 answer's genes without version (`targets`), the status, the codes of the notes, how the identifier matched, whether it was read at
 another release than asked, the bridges on the best paths and an error. Nothing here judges an answer: the scoring
 (`score.py`) does, on the open half of the fold, the sealed half and both. This module imports nothing of the benchmark package beyond
-itself, so that it runs in IDTrack's own environment.
+itself and `idtrack_import.py` (which needs the standard library alone), so that it runs in IDTrack's own environment.
+Each row's `idtrack_version` is the version of the IDTrack installed in the step's environment, whose commit the step
+prints (`idtrack_import.py`).
 """
 import argparse
 import collections
@@ -23,6 +25,8 @@ import os
 import resource
 import sys
 import time
+
+from idtrack_reproducibility.idtrack_import import import_idtrack
 
 COLUMNS = ["qid", "route", "idtrack_version", "status", "notes", "match", "read_elsewhere", "targets", "n_targets",
            "bridges", "bridge_databases", "error"]
@@ -88,33 +92,15 @@ def links(res, best):
                 for c in best), default=0)
 
 
-def checkout_version(idtrack):
-    """IDTrack's version: the installed distribution's, else (a checkout on the path) the checkout's `pyproject.toml`
-    version and its commit, as `<version>+<commit>`."""
-    v = getattr(idtrack, "__version__", "") or "unknown"
-    if v != "unknown":
-        return v
-    import subprocess
-    import tomllib
-    root = os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__)))
-    with open(os.path.join(root, "pyproject.toml"), "rb") as fh:
-        v = tomllib.load(fh)["project"]["version"]
-    try:
-        c = subprocess.run(["git", "-C", root, "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        c = ""
-    return f"{v}+{c}" if c else v
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--graph", required=True)
     ap.add_argument("--queries", required=True)
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
-    import idtrack
+    _, imported = import_idtrack()
     from idtrack import API
-    version = checkout_version(idtrack)
+    version = imported["version"]
     t0 = time.time()
     api = API.load(a.graph)
     print(f"loaded {a.graph} in {time.time() - t0:.0f} s, IDTrack {version}", file=sys.stderr, flush=True)

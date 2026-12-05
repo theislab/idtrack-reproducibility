@@ -7,22 +7,22 @@ the old release of its step to the new release of the step and to the target rel
 default) and with Ensembl's history alone (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0),
 `explain=True`. One JSON line per (id, target, mode) in `products/<organism>/answers_<version>.jsonl.gz`: the status,
 the codes of the notes, the release read and whether at another than given, the best genes, every candidate
-with its bridges, and the bridges taken with what they went through; `answers_<version>.json` records IDTrack's
-version and commit, the graph file and its size.
+with its bridges, and the bridges taken with what they went through; `answers_<version>.json` records the version
+and commit of the IDTrack installed in the step's environment (`idtrack_import.py`), the graph file and its size.
 
-    PYTHONPATH=<idtrack checkout>:$PYTHONPATH python -m idtrack_reproducibility.experiments.rebuild.answers \
-        --organism homo_sapiens --graph <graph file>
+    python -m idtrack_reproducibility.experiments.rebuild.answers --organism homo_sapiens --graph <graph file>
+    (in IDTrack's environment)
 """
 import argparse
 import glob
 import gzip
 import json
 import os
-import subprocess
 import time
 
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.rebuild import step as ST
+from idtrack_reproducibility.idtrack_import import import_idtrack
 from idtrack_reproducibility.target import TARGET
 
 
@@ -64,16 +64,8 @@ def questions(organism):
 
 
 def run(organism, graph):
-    import idtrack
-
-    version = getattr(idtrack, "__version__", "") or "unknown"
-    if version == "unknown":  # a checkout on the path, not installed: the version its pyproject.toml states
-        import re
-
-        src = os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__)))
-        with open(os.path.join(src, "pyproject.toml")) as fh:
-            m = re.search(r'^version = "([^"]+)"', fh.read(), re.M)
-        version = m.group(1) if m else version
+    idtrack, imported = import_idtrack()
+    version = imported["version"]
     out = os.path.join(ST.products(organism), f"answers_{version}.jsonl.gz")
     q = questions(organism)
     t0 = time.time()
@@ -90,9 +82,7 @@ def run(organism, graph):
                     fo.write(json.dumps(rec) + "\n")
                     n += 1
     os.replace(out + ".tmp", out)
-    src = os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__)))
-    commit = subprocess.run(["git", "-C", src, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    meta = dict(organism=organism, idtrack=version, idtrack_commit=commit, graph=os.path.basename(graph),
+    meta = dict(organism=organism, idtrack=version, idtrack_commit=imported["commit"], graph=os.path.basename(graph),
                 graph_bytes=os.path.getsize(graph), load_seconds=round(load, 2), ids=int(len(q)), calls=n,
                 seconds=round(time.time() - t0, 1), time=time.strftime("%Y-%m-%dT%H:%M:%S"))
     with open(os.path.join(ST.products(organism), f"answers_{version}.json"), "w") as fo:

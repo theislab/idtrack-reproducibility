@@ -36,7 +36,7 @@ python -m idtrack_reproducibility.experiments.rebuild.step --organism homo_sapie
 python -m idtrack_reproducibility.experiments.rebuild.score --organism homo_sapiens
 python -m idtrack_reproducibility.experiments.rebuild.gap --organism homo_sapiens
 python -m idtrack_reproducibility.experiments.rebuild.answers --organism homo_sapiens --export
-PYTHONPATH=<idtrack checkout>:$PYTHONPATH python -m idtrack_reproducibility.experiments.rebuild.answers --organism homo_sapiens --graph <graph file>
+python -m idtrack_reproducibility.experiments.rebuild.answers --organism homo_sapiens --graph <graph file>   # in IDTrack's environment
 python -m idtrack_reproducibility.experiments.rebuild.compare --organism homo_sapiens --version 0.1.3
 python -m idtrack_reproducibility.experiments.rebuild.judge --organism homo_sapiens --sequence <the sequence experiment's sequence.tsv.gz>
 ```

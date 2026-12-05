@@ -21,12 +21,12 @@ candidate; on IDTrack 0.2.0, 1 where one rests on an inferred link: `words.most_
 `from_databases`, `decided_by`, `fallback`, `notes` (the codes of the result's notes),
 `other_readings` (their number); `answers/<label>/<task>__dating_<organism>.tsv` (per, table and reading: the number of
 distinct strings, the band of releases, its margin, the release read, the strings counted nowhere); and
-`answers/<label>/<task>__manifest_<organism>.json` (graph, version, commit, seconds).
+`answers/<label>/<task>__manifest_<organism>.json` (graph, the version and commit of the IDTrack installed in the step's
+environment (`idtrack_import.py`), seconds).
 """
 import gzip
 import json
 import os
-import subprocess
 import sys
 import time
 
@@ -35,6 +35,7 @@ import pandas as pd
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.crossmodal import common as C
 from idtrack_reproducibility.experiments.crossmodal import tasks as T
+from idtrack_reproducibility.idtrack_import import import_idtrack
 
 COLUMNS = ("task", "table", "row", "reading", "member", "string", "from_release", "to_release", "status", "best", "all",
            "bridges", "match", "read_release", "from_databases", "decided_by", "fallback", "notes",
@@ -86,15 +87,13 @@ def main(argv=None):
         sys.exit(__doc__)
     organism, graph, label = argv[:3]
     tasks = argv[3:] or [t for t in T.TASKS if os.path.exists(C.queries_file(t))]
-    import idtrack
+    _, imported = import_idtrack("", label)
     from idtrack import API
 
     t0 = time.time()
     api = API.load(graph)
     of = W.interface_of(api)
     load_s = time.time() - t0
-    pkg = os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__)))
-    commit = subprocess.run(["git", "-C", pkg, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     os.makedirs(C.answers(label), exist_ok=True)
     for task in tasks:
         t1 = time.time()
@@ -130,7 +129,7 @@ def main(argv=None):
         pd.DataFrame([v[1] for v in dated.values()], columns=DATING).to_csv(
             C.answers(label, f"{task}__dating_{organism}.tsv"), sep="\t", index=False)
         json.dump(dict(graph=os.path.basename(graph), graph_bytes=os.path.getsize(graph),
-                       version=getattr(idtrack, "__version__", ""), label=label, commit=commit,
+                       version=imported["version"], label=label, commit=imported["commit"],
                        load_seconds=round(load_s, 1), seconds=round(time.time() - t1, 1), groups=secs,
                        questions=len(q)), open(C.answers(label, f"{task}__manifest_{organism}.json"), "w"), indent=1)
         print(task, organism, len(q), "questions", round(time.time() - t1), "s")

@@ -11,7 +11,7 @@ the inferred links on the best path, the genes on alternative loci set aside, an
 Writes ``derived/answers/<label>/<organism>.tsv.gz`` (with ``--controls``: the identifiers the last release's own
 table attaches, read at that release, ``derived/answers/<label>/controls_<organism>.tsv.gz``), where ``<label>`` is
 IDTrack's version label of the run (the spine's ``{label}``), so that the answers of one version are never read or
-overwritten by a run of another; each row also carries the installed package's own version (``package_version``).
+overwritten by a run of another; each row also carries the version of the IDTrack installed in the step's environment (``package_version``).
 Needs IDTrack.
 """
 import os
@@ -22,29 +22,15 @@ import pandas as pd
 
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.connected import common as C
+from idtrack_reproducibility.idtrack_import import import_idtrack
 
 MODES = {"inferred": True, "recorded": False}
 
 
 def package_version():
-    """IDTrack's version: the installed distribution's, else the ``pyproject.toml`` of the checkout that runs, with
-    its commit where git can tell it (``0.1.3+ac7fd58``)."""
-    import subprocess
-    import tomllib
-
-    import idtrack
-
-    if idtrack.__version__ != "unknown":
-        return idtrack.__version__
-    top = os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__)))
-    with open(os.path.join(top, "pyproject.toml"), "rb") as fh:
-        version = tomllib.load(fh)["project"]["version"]
-    try:
-        commit = subprocess.run(["git", "-C", top, "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
-                                check=True).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        return version
-    return f"{version}+{commit}"
+    """The version of the IDTrack installed in the step's environment; the step stops where the IDTrack imported is
+    not at that installation's commit, which it prints (`idtrack_import.py`)."""
+    return import_idtrack()[1]["version"]
 
 
 def answer_rows(api, identifiers, database, last, from_release=None):
