@@ -13,13 +13,18 @@ the sealed half and both in its twin `<name>_sealed.tsv` (`contest.write_twins`)
   one other gene with equal votes; other dissent; not flagged), and whether the gene moved to is the one content
   names;
 - `first_exception_authorities.tsv`: the ids of the two classes by what the committee's own dated files pair the id's
-  record with today (per half of the committee identifier; the ids with no dated reading, of no half of it, in rows with
-  an empty `half` in the published file) and what NCBI's own pairing pairs the id's NCBI gene of the release read with
-  today: two printed columns that judge nothing;
+  record with today (per half of the committee identifier; the ids with no dated reading per half of the gene id, the
+  molecules' unit) and what NCBI's own pairing pairs the id's NCBI gene of the release read with today: two printed
+  columns that judge nothing;
 - `record_one_successor.tsv`: every retired id whose record names one gene, per organism, relation and truth, by what
   the identical place and content say of that gene;
-- `first_speaks.tsv`: every retired id at the first statement of the order that names a gene for it, both halves, with
-  the share right per truth on each half of that truth.
+- `first_speaks.tsv`: the retired ids at the first statement of the order that names a gene for them, with the share
+  right per truth on each half of that truth.
+
+No unit of the sealed half shapes a published file: a table whose cells are fixed in advance prints every one of them
+(`right_copy_paired`, `first_exception_detector`, `first_speaks`, the first exception on fresh genes); a table whose
+cells are read from the units has a row of the open half only where units of the open half show the cell. The ids of
+both halves per cell are the counts' (`counts.py`), published as the instrument's measure.
 """
 import csv
 import gzip
@@ -71,7 +76,10 @@ def right_copy_paired(reference, tables):
                 t = _truth(tables, tname, org, u)
                 if t is not None:
                     cells[(u["relation"], tname)].append((u, t))
-        for (rel, tname), pairs in sorted(cells.items()):
+        grid = [(rel, tname) for rel in sorted(CT.RELATIONS) for tname in ("committees", "sequence")
+                if tables.get((tname, org)) is not None]  # every relation and truth, whatever units there are
+        for rel, tname in grid:
+            pairs = cells[(rel, tname)]
             for half, part, left in _halves(tables, tname, org, pairs):
                 k = Counter()
                 for u, t in part:
@@ -99,6 +107,9 @@ def right_copy_paired(reference, tables):
                                  place_exact_score_not=k["place_exact_score_not"],
                                  score_exact_place_not=k["score_exact_place_not"]))
     return rows
+
+
+FLAG_CLASSES = ("record_names_another", "flagged", "equal_votes", "other_dissent", "not_flagged")
 
 
 def flag_class(u):
@@ -135,7 +146,8 @@ def first_exception_detector(reference, tables):
             groups = defaultdict(list)
             for (rel, g), u in best.items():
                 groups[(rel, flag_class(u))].append(u)
-            for (rel, cls), us in sorted(groups.items()):
+            for rel, cls in sorted((r, c) for r in CT.RELATIONS for c in FLAG_CLASSES):  # whatever units there are
+                us = groups[(rel, cls)]
                 for half, part, left, _ in CT.halves(us, t, key=lambda u: u.key)[0]:
                     k, judged = Counter(), []
                     for u in part:
@@ -212,8 +224,8 @@ def first_exception_authorities(reference, committees_folder, truth_store):
             if g in dated:
                 gene, unit, half = dated[g]
                 committee = _side({gene} - {""}, g, h)
-            else:
-                unit, half, committee = "", "", "no dated reading"
+            else:  # no committee unit: the gene id is the unit, the molecules' (`truths.BY`)
+                unit, half, committee = g, FO.fold(g), "no dated reading"
             if u["read"] not in xrefs:
                 xrefs[u["read"]] = _xrefs(os.path.join(truth_store, org, "core_xref", f"{u['read']}.tsv.gz"),
                                           (NCBI_DATABASE,))
@@ -232,10 +244,11 @@ def first_exception_authorities(reference, committees_folder, truth_store):
         for (rel, cls, committee, ncbi), xs in sorted(cells.items()):
             key = dict(organism=org, relation=rel, statements=cls, committee_dated_reading=committee,
                        ncbi_own_pairing=ncbi)
-            if committee == "no dated reading":  # no committee unit: of no half of it, published
-                rows.append(dict(key, half="", genes=len(xs), note="no dated reading: no committee unit, no half"))
-                continue
-            for half, part, left in FO.halves(xs, "authority_record", lambda x: x[0], lambda x: x[1]):
+            dated_unit = committee != "no dated reading"
+            for half, part, left in FO.halves(xs, "authority_record" if dated_unit else TR.EXPERIMENTS["molecules"],
+                                              lambda x: x[0], lambda x: x[1]):
+                if half == "open" and not part:  # a row of the open half only where its genes show the cell
+                    continue
                 rows.append(dict(key, half=half, genes=len(part), judged_units=FO.judged_units(part, lambda x: x[0]),
                                  left_out_seen=left))
     return rows
@@ -256,53 +269,61 @@ def _content_state(u, r):
 
 
 def record_one_successor(reference, tables):
+    """Every retired id whose record names one gene, per organism, relation, what the identical place and content say
+    of that gene, and truth, on each half of the truth; a row of the open half only where ids of the open half show
+    the cell (the ids of both halves per cell are the counts', `counts.py`)."""
     rows = []
     for org, units in sorted(reference.items()):
-        both, cells = Counter(), defaultdict(list)
+        cells = defaultdict(list)
         for u in units:
             if u["set"] != "retired" or len(u["record"]) != 1:
                 continue
             r = u["record"][0]
             ps, cs = _place_state(u, r), _content_state(u, r)
-            both[(u["relation"], ps, cs)] += 1
             for tname in ("sequence", "committees"):
                 t = _truth(tables, tname, org, u)
                 if t is not None:
                     cells[(u["relation"], ps, cs, tname)].append((u, t))
         for (rel, ps, cs, tname), pairs in sorted(cells.items()):
             for half, part, left in _halves(tables, tname, org, pairs):
+                if half == "open" and not part:
+                    continue
                 n, right = len(part), sum(int(t.gene == u["record"][0]) for u, t in part)
                 lo, hi = BAR.wilson(right, n)
                 rows.append(dict(organism=org, relation=rel, place=ps, content=cs, truth=tname, half=half,
-                                 ids_both_halves=both[(rel, ps, cs)], judged=n, judged_units=_units(part),
-                                 left_out_seen=left, record_right=right, share=round(right / n, 4) if n else "",
-                                 low=round(lo, 4) if n else "", high=round(hi, 4) if n else ""))
+                                 judged=n, judged_units=_units(part), left_out_seen=left, record_right=right,
+                                 share=round(right / n, 4) if n else "", low=round(lo, 4) if n else "",
+                                 high=round(hi, 4) if n else ""))
     return rows
+
+
+RUNGS = tuple(f"{k}_{n}" for k in ("record", "content", "place", "keys") for n in ("one_gene", "several"))
+"""The first statement of the order that names a gene for an id, and whether it names one gene or several."""
+
+
+def first_rung(u):
+    """(rung, the genes it names) of a unit: the first statement of the order (record, content, place, keys) that
+    names a gene; ("none", []) where none does."""
+    for k in ("record", "content", "place", "keys"):
+        if u[k]:
+            return f"{k}_{'one_gene' if len(u[k]) == 1 else 'several'}", u[k]
+    return "none", []
 
 
 def first_speaks(reference, tables, committee_db=None):
     """Every retired id at the first statement of the order that names a gene for it (record, content, place, keys),
-    both halves, with its share right by sequence and the committees where the matrix allows (keys through the
-    committee's own record, `committee_db`: {organism: database}, never by the committees), on each half of each
-    truth: a row per half, each truth's columns of that half of its own units."""
+    with its share right by sequence and the committees where the matrix allows (keys through the committee's own
+    record, `committee_db`: {organism: database}, never by the committees), on each half of each truth: a row per
+    relation, statement (`RUNGS`, whatever ids there are) and half, each truth's columns of that half of its own units.
+    The ids of both halves per statement are the counts' (`counts.py`)."""
     rows = []
     for org, units in sorted(reference.items()):
         committee = (committee_db or {}).get(org, "")
-        both, cells = Counter(), defaultdict(list)
+        cells = defaultdict(list)
         for u in units:
             if u["set"] != "retired":
                 continue
-            if u["record"]:
-                rung, genes = ("record_one_gene" if len(u["record"]) == 1 else "record_several"), u["record"]
-            elif u["content"]:
-                rung, genes = ("content_one_gene" if len(u["content"]) == 1 else "content_several"), u["content"]
-            elif u["place"]:
-                rung, genes = ("place_one_gene" if len(u["place"]) == 1 else "place_several"), u["place"]
-            elif u["keys"]:
-                rung, genes = ("keys_one_gene" if len(u["keys"]) == 1 else "keys_several"), u["keys"]
-            else:
-                rung, genes = "none", []
-            both[(u["relation"], rung)] += 1
+            rung, genes = first_rung(u)
             for tname in ("sequence", "committees"):
                 t = _truth(tables, tname, org, u)
                 if t is not None and genes:
@@ -328,10 +349,10 @@ def first_speaks(reference, tables, committee_db=None):
                     c[f"{tname}_right"] += BAR.score(genes, t.gene)[0]
                     c[f"{tname}_use_{use}"] = 1
                 c[f"{tname}_judged_units"] += _units(judged)
-        for (rel, rung), n_ids in sorted(both.items()):
+        for rel, rung in sorted((r, g) for r in CT.RELATIONS for g in RUNGS):
             for half in FO.HALVES:
                 c = k[(rel, rung, half)]
-                row = dict(organism=org, relation=rel, first_speaks=rung, half=half, ids_both_halves=n_ids)
+                row = dict(organism=org, relation=rel, first_speaks=rung, half=half)
                 for tname in ("sequence", "committees"):
                     n = c[f"{tname}_judged"]
                     row[f"{tname}_judged"] = n
@@ -491,10 +512,8 @@ def first_exception_fresh(reference, tables, before, organisms, lineages=None):
         old_genes = {k[0] for k in before.get(org, set())}
         for wording in WORDINGS:
             best = fresh_class(reference.get(org, ()), t, old_genes, wording)
-            for rel in CT.RELATIONS:
+            for rel in CT.RELATIONS:  # every relation, whatever units there are: no half shapes the rows
                 members = [(u, holder) for (r_, _g), (u, holder) in sorted(best.items()) if r_ == rel]
-                if not members:
-                    continue
                 for half, part, left, _ in CT.halves(members, t, key=lambda m: m[0].key)[0]:
                     c, clusters, judged = Counter(), [], []
                     for u, holder in part:
@@ -696,6 +715,8 @@ def scheme_rules(readings, units_path, genes=None):
     rows = []
     for (rel, cls), all_xs in sorted(per.items()):
         for half, xs, left in FO.halves(all_xs, "uc_gwas", lambda x: x["pmid"], lambda x: x["half"]):
+            if half == "open" and not xs:  # a row of the open half only where its papers hold readings of the cell
+                continue
             one = [x for x in xs if x["outcome"] not in ("none", "tie", "no_place")]
             row = dict(relation=rel, cls=cls, truth="lead_variant", half=half, units=len(xs),
                        papers=len({x["pmid"] for x in xs}), judged_units=FO.judged_units(one, lambda x: x["pmid"]),
@@ -729,7 +750,8 @@ def keys_by_database(reference, tables, committee_db=None, separator_units=()):
     with at least `bar.MIN_UNITS` judged units on the open half (every half of them printed); (2) keys as a separator of
     recorded successors, the units the contest judged (`separator_units`: its judged units of the open and the sealed
     half, those seen included, each with its `half` and `unit`), every database. The committees never judge a unit whose
-    gene the committee's own record names (the matrix)."""
+    gene the committee's own record names (the matrix). A cell has a row of the open half only where the open half
+    judged units in it, so that no unit of the sealed half makes a published row."""
     from idtrack_reproducibility.experiments.contests import truths as TRS
 
     cells = defaultdict(list)  # (statement, organism, relation, truth, database) -> [(unit, half, right, alone)]
@@ -767,6 +789,8 @@ def keys_by_database(reference, tables, committee_db=None, separator_units=()):
         if what == "keys_first" and len(parts[0][1]) < BAR.MIN_UNITS:  # the cell is printed by its open half's size
             continue
         for half, part, left in parts:
+            if half == "open" and not part:  # a separator's cell has a row of the open half where it judged units
+                continue
             n, right = len(part), sum(x[2] for x in part)
             lo, hi = BAR.wilson(right, n)
             rows.append(dict(statement=what, organism=org, relation=rel, truth=tname, database=d, half=half,

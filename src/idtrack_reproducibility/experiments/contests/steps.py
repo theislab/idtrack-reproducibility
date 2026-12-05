@@ -29,7 +29,7 @@ _TWINS = ("{label}/sizes_sealed.tsv", "{label}/outcomes/*_sealed.tsv", "{label}/
 JUDGED_BEFORE = "{experiments}/contests/git-8984615/truths.tsv"  # the run of 2026-12-01: its molecules' libraries
 RETIRED = "{experiments}/recount/retired/{label}"  # the recount's retired units of the same run
 SCHEME_UNITS = "{experiments}/uc_gwas/tables/units.tsv.gz"
-COUNTS = ("speaks", "patterns", "sizes", "listed", "forks")
+COUNTS = ("speaks", "patterns", "sizes", "listed", "forks", "first_speaks", "record_one_successor")
 _EVERY = tuple(x for o in ORGANISMS for x in ("--organism", o))
 
 STEPS = [
@@ -111,9 +111,11 @@ PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"] + l
            + [f"{_HO}/units.tsv"] + [f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS])
 
 # The published files that measure the data over both halves with the package as the instrument (no truth judges
-# IDTrack in them; docs/fold.md, "Which half each stated number reads", point 4): where each statement can speak, by
-# the pattern of the four, and the size of every contest, read from the reference's look-ups in IDTrack's graph.
-INSTRUMENT = ("{label}/counts/speaks.tsv", "{label}/counts/patterns.tsv", "{label}/counts/sizes.tsv")
+# IDTrack in them; docs/fold.md, "Which half each stated number reads", point 4): every count of the step `counts`,
+# read from the reference's look-ups in IDTrack's graph; what a key is, from the graph alone; and the units of each
+# rule on the organism held out, written before any is judged.
+INSTRUMENT = tuple(f"{{label}}/counts/{c}.tsv" for c in COUNTS) + ("{label}/tables/key_continuity.tsv",
+                                                                   f"{_HO}/units.tsv")
 
 # IDTrack's outcomes on the sealed half and both (and on every half of the organism held out, on which nothing was
 # developed), written by the steps and read by no published table until the fold is opened (`idtrack-repro

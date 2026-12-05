@@ -22,7 +22,9 @@ judges a statement; writes under `<experiments>/contests/<label>/`:
 
 Every file that holds outcomes is written twice (`split`): the published file holds the open half and the rows that
 judge nothing; its twin `<name>_sealed.tsv` holds the sealed half and both (and every half of an organism on which
-nothing was developed, `fold.held_out`), declared sealed and unpublished until the fold is opened.
+nothing was developed, `fold.held_out`), declared sealed and unpublished until the fold is opened. No unit of the
+sealed half shapes a published file: an outcome file has a row for every class the contest declares
+(`Contest.classes`), organism and truth, and its columns are those of its own rows (`write_twins`).
 """
 import argparse
 import csv
@@ -212,6 +214,11 @@ def identical_place(u):
     return "place_where_record_silent", u["place"][0], [], ("place",)
 
 
+PLACE_CLASSES = ("identical", "half", "overlap", "apart", "not_comparable")
+"""The classes of place of a gene against the gene read (`statements.Statements.nearest`; `not_comparable` where the
+places cannot be compared)."""
+
+
 def content_where_record_silent(u):
     """The record names no gene and content names one: by the class of place of content's gene against the gene read
     (`identical`, `half`, `overlap`; `apart`, places compared and no shared base; `not_comparable`)."""
@@ -281,6 +288,7 @@ class Contest:
     waits: str = ""
     line_class: str = ""  # a class judged by the line written beforehand (`line_verdict`) in every cell of 30 units
     could_name: object = None  # the genes the statement could name: units whose truth's gene is not among them counted
+    classes: tuple = ("-",)  # every class `cls` can return: the rows of the outcome files, whatever units there are
 
 
 def _bar_words(decides, tie, default):
@@ -293,52 +301,60 @@ CONTESTS = [
             "whose transcripts of the release read are mostly another gene's", CHALLENGER, first_exception,
             {"same": ("molecules", "expression"), "chain": ("molecules",)},
             {"same": _bar_words("holder", "tie", "record"), "chain": "record", "none": "record"},
-            "the gene that holds the transcripts", "the record stands, contested", sets=dict(_RETIRED)),
+            "the gene that holds the transcripts", "the record stands, contested", sets=dict(_RETIRED),
+            classes=("id_listed",)),
     Contest("content_against_retired_record", "content against the gene record, the id retired", CHALLENGER,
             content_against_retired_record, {"same": ("sequence", "molecules", "expression")},
             {"same": _bar_words("content", "tie", "record"), "chain": "record", "none": "record"},
-            "the gene content names", "the record stands, contested", sets=dict(_RETIRED)),
+            "the gene content names", "the record stands, contested", sets=dict(_RETIRED), classes=("id_retired",)),
     Contest("first_holder", "the holder at the target against the first holder", CHALLENGER, first_holder,
             {r: _BOTH for r in RELATIONS}, {r: _bar_words("first", "tie", "target") for r in RELATIONS},
-            "the first holder, walked by its record", "the holder at the target", sets=dict(_RETIRED)),
+            "the first holder, walked by its record", "the holder at the target", sets=dict(_RETIRED),
+            classes=("retired",)),
     Contest("content_as_separator", "separation among recorded successors by content", RULE, content_as_separator,
             {r: _BOTH for r in RELATIONS}, {r: "no" for r in RELATIONS}, "content's gene",
-            "a tie of the record's genes", sets=dict(_RETIRED), as_challenger=True),
+            "a tie of the record's genes", sets=dict(_RETIRED), as_challenger=True,
+            classes=("as_worded", "content_alone")),
     Contest("nearest_place_as_separator", "separation among recorded successors by the nearest place", WITHDRAWN,
             nearest_place_as_separator, {"same": ("committees",), "chain": ("committees", "molecules")},
             {"same": "no", "chain": "no", "none": "no"}, "the gene at the nearest place",
-            "a tie of the record's genes", sets=dict(_RETIRED), agreement={"chain": ("sequence",)}, as_challenger=True),
+            "a tie of the record's genes", sets=dict(_RETIRED), agreement={"chain": ("sequence",)}, as_challenger=True,
+            classes=("nearest_place",)),
     Contest("content_and_place_differ", "content and the nearest place each select a recorded successor and differ",
             MEASUREMENT, content_and_place_differ, {"same": ("committees",), "chain": ("committees",)},
             {"same": "tie", "chain": "tie", "none": "tie"}, "content's gene (the place's gene is the other side)",
             "a tie of the record's genes: no statement separates", sets=dict(_RETIRED),
-            agreement={"chain": ("sequence",)}),
+            agreement={"chain": ("sequence",)}, classes=("differ",)),
     Contest("keys_as_separator", "separation among recorded successors by keys", NOT_SHOWN, keys_as_separator,
             {r: ("sequence", "committees", "molecules") for r in RELATIONS}, {r: "no" for r in RELATIONS},
-            "the gene keys name", "a tie of the record's genes", sets=dict(_RETIRED), as_challenger=True),
+            "the gene keys name", "a tie of the record's genes", sets=dict(_RETIRED), as_challenger=True,
+            classes=("keys",)),
     Contest("top_score", "the unique top score of a fork where nothing separates", CHALLENGER, top_score,
             {r: _BOTH for r in RELATIONS}, {r: _bar_words("score", "tie", "no") for r in RELATIONS},
-            "Ensembl's unique top score", "a tie of the record's genes", sets=dict(_RETIRED)),
+            "Ensembl's unique top score", "a tie of the record's genes", sets=dict(_RETIRED),
+            classes=("unique_top_score",)),
     Contest("identical_place", "identical place where the record and the content are silent", RULE, identical_place,
             {"same": _PLACE_SAME, "chain": _PLACE_CHAIN}, {"same": "yes", "chain": "yes", "none": "cannot speak"},
             "the gene at the identical place", "no answer", sets=dict(_RETIRED), agreement={"chain": ("sequence",)},
-            no_bar=("same",), as_challenger=True),
+            no_bar=("same",), as_challenger=True, classes=("place_where_record_silent",)),
     Contest("content_where_record_silent", "content where the record is silent, by the class of place of content's gene "
             "against the gene read", RULE, content_where_record_silent,
             {r: ("committees", "molecules") for r in RELATIONS}, {r: "yes" for r in RELATIONS}, "content's gene",
             "the statements below content (identical place, then keys), or no answer", sets=dict(_RETIRED),
-            agreement={r: ("sequence",) for r in RELATIONS}, line_class="apart", could_name=content_could_name),
+            agreement={r: ("sequence",) for r in RELATIONS}, line_class="apart", could_name=content_could_name,
+            classes=PLACE_CLASSES),
     Contest("record_one_successor", "the record's one successor (rule A)", RULE, record_one_successor,
             {r: _BOTH for r in RELATIONS}, {r: "record" for r in RELATIONS}, "the record's gene", "",
-            sets=dict(_RETIRED)),
+            sets=dict(_RETIRED), classes=("record_one_gene",)),
     Contest("second_origin_against_record", "content and a second origin (identical place or keys) against the record",
             CHALLENGER, second_origin, {r: ("sequence", "committees", "molecules") for r in RELATIONS},
             {r: _bar_words("content", "tie", "record") for r in RELATIONS}, "content's gene",
-            "the record stands, contested", sets=dict(_RETIRED)),
+            "the record stands, contested", sets=dict(_RETIRED),
+            classes=("with_place", "with_keys", "with_place_and_keys")),
     Contest("place_and_keys_against_record", "identical place and keys together against the record, content silent",
             CHALLENGER, place_and_keys, {r: ("sequence", "committees", "molecules") for r in RELATIONS},
             {r: _bar_words("place and keys", "tie", "record") for r in RELATIONS}, "the gene place and keys name",
-            "the record stands; the gene at the old place listed", sets=dict(_RETIRED)),
+            "the record stands; the gene at the old place listed", sets=dict(_RETIRED), classes=("place_and_keys",)),
     Contest("scheme_rules", "a string read as the identifier its form embeds, by the schemes the graph measures",
             CHALLENGER, no_unit, {}, {r: "read" for r in RELATIONS}, "the scheme's reading", "read", run=False,
             waits="its units are the association catalogue's strings, not the reference's gene ids: run with "
@@ -386,12 +402,19 @@ def split(rows, organisms):
     return [r for r in rows if not held(r, organisms)], [r for r in rows if held(r, organisms)]
 
 
-def write_twins(path, rows, organisms):
-    """The published file and its sealed twin `<name>_sealed.tsv` beside it, in the same columns."""
+JUDGES_NOTHING = ("contest", "relation", "cls", "organism", "truth", "note")
+"""The columns of an outcome's row that judges nothing (a contest not run, a relation no truth judges)."""
+
+
+def write_twins(path, rows, organisms, columns=()):
+    """The published file and its sealed twin `<name>_sealed.tsv` beside it. The published file's columns are those
+    of its own rows (`columns` where it has none), so that no row of the twin adds one; the twin has the same columns
+    first, then any its rows add."""
     pub, sealed = split(rows, organisms)
     keys = []
-    for r in rows:
+    for r in pub:
         keys += [k for k in r if k not in keys]
+    keys = keys or list(columns)
     write_tsv(path, pub, keys)
     write_tsv(path[:-len(".tsv")] + "_sealed.tsv", sealed, keys)
     return pub, sealed
@@ -480,12 +503,13 @@ def run_contest(spec, reference, tables, lineages, command, commit, label, commi
         for u in units:
             found = spec.cls(u)
             for cls, side, other, statements in (found if isinstance(found, list) else [found] if found else []):
+                if cls not in spec.classes:
+                    raise ValueError(f"{spec.name}: class {cls!r} is not declared")
                 members[u["relation"]][cls][org].append((u, side, other, statements))
     out, listed, written, judged_all = {}, [], [], []
     for rel in RELATIONS:
         rows = []
-        classes = sorted(members[rel]) or ["-"]
-        for cls in classes:
+        for cls in sorted(spec.classes):  # the declared classes, whatever units there are: no half shapes the rows
             cells, measured = defaultdict(list), defaultdict(list)
             accuracy = spec.truths.get(rel, ())
             agreement = spec.agreement.get(rel, ())
@@ -494,8 +518,8 @@ def run_contest(spec, reference, tables, lineages, command, commit, label, commi
                 names.append(WIDER)
             for org in sorted(reference):
                 ms = members[rel][cls].get(org, [])
-                if not spec.run or not names:
-                    rows.append(dict(contest=spec.name, relation=rel, cls=cls, organism=org, truth="", units=len(ms),
+                if not spec.run or not names:  # a row that judges nothing: no count of units (`counts/sizes.tsv`)
+                    rows.append(dict(contest=spec.name, relation=rel, cls=cls, organism=org, truth="",
                                      note=("not run: " + spec.waits) if not spec.run else "no truth judges this relation"))
                     continue
                 for tname in names:
@@ -528,7 +552,8 @@ def run_contest(spec, reference, tables, lineages, command, commit, label, commi
                         lo, hi = BAR.wilson(right, n)
                         blo, bhi = BAR.lineage_interval(clusters, seed=f"{spec.name}:{rel}:{cls}:{org}:{tname}")
                         row = dict(contest=spec.name, relation=rel, cls=cls, organism=org, truth=tname,
-                                   use=MX.LABELS[use], half=half, units=len(part), no_unit=no_unit,
+                                   use=MX.LABELS[use], half=half, units=len(part),
+                                   **({"no_unit": no_unit} if half == "both" else {}),  # in no half: with both alone
                                    **{k: c[k] for k in DROPS}, judged=n,
                                    judged_units=FO.judged_units(judged, lambda j: j[3].unit), left_out_seen=left,
                                    right=right, other_right=round(c["other_right_expected"], 2), neither=c["neither"],
@@ -632,28 +657,35 @@ def _state(genes):
     return "0" if not genes else ("1" if len(genes) == 1 else "n")
 
 
+STATEMENTS = ("record", "content", "place", "keys")
+SIZE_COUNTS = ("no_truth", "truth_one", "truth_several", "truth_none") + tuple(
+    f"{k}_{v}" for k in STATEMENTS for v in ("right", "another_gene", "agrees", "disagrees", "not_judged_forbidden"))
+"""The counts of a row of the sizing table, each an integer in every row."""
+
+
 def sizes(reference, tables, lineages=None):
-    """Per organism, relation and pattern of the four statements (each silent `0`, one gene `1`, several `n`): the
-    retired ids of both halves, then on each half of the sequence truth (`half`, `halves`) where sequence names one
-    gene, each statement that names one gene: right, another gene, or not judged (a forbidden cell; place through a
-    chain as agreement)."""
+    """Per organism, relation and pattern of the four statements (each silent `0`, one gene `1`, several `n`) of the
+    retired ids, on each half of the sequence truth (`half`, `halves`): the ids, and where sequence names one gene,
+    each statement that names one gene: right, another gene, or not judged (a forbidden cell; place through a chain as
+    agreement). A pattern has a row of the open half only where ids of the open half show it, so that no statement of
+    a sealed unit makes a published row; the retired ids of both halves by pattern are the counts' (`counts.py`)."""
     groups = defaultdict(list)
     for org, units in reference.items():
         for u in units:
             if u["set"] != "retired":
                 continue
-            pattern = "".join(_state(u[k]) for k in ("record", "content", "place", "keys"))
-            singles = {k: u[k][0] for k in ("record", "content", "place", "keys") if len(u[k]) == 1}
+            pattern = "".join(_state(u[k]) for k in STATEMENTS)
+            singles = {k: u[k][0] for k in STATEMENTS if len(u[k]) == 1}
             agree = "-" if len(singles) < 2 else ("agree" if len(set(singles.values())) == 1 else "differ")
             groups[(org, u["relation"], pattern, agree)].append((u, singles))
     rows = []
     for (org, rel, pattern, agree), us in sorted(groups.items()):
         seq = tables.get(("sequence", org))
         if seq is None:
-            rows.append(dict(organism=org, relation=rel, pattern=pattern, single_statements=agree,
-                             retired_both_halves=len(us)))
             continue
         for half, part, left, _ in halves(us, seq, (lineages or {}).get(org), key=lambda m: m[0].key)[0]:
+            if half == "open" and not part:
+                continue
             c, judged = Counter(), []
             for u, singles in part:
                 t = seq.get(u.key)
@@ -674,9 +706,9 @@ def sizes(reference, tables, lineages=None):
                         continue
                     tag = "agrees" if cell == MX.AGREEMENT else "right"
                     c[f"{k}_{tag if g == t.gene else ('disagrees' if cell == MX.AGREEMENT else 'another_gene')}"] += 1
-            rows.append(dict(organism=org, relation=rel, pattern=pattern, single_statements=agree,
-                             retired_both_halves=len(us), half=half, ids=len(part),
-                             judged_units=FO.judged_units(judged, lambda t: t.unit), left_out_seen=left, **c))
+            rows.append(dict(organism=org, relation=rel, pattern=pattern, single_statements=agree, half=half,
+                             ids=len(part), judged_units=FO.judged_units(judged, lambda t: t.unit),
+                             left_out_seen=left, **{k: c[k] for k in SIZE_COUNTS}))
     return rows
 
 
@@ -910,11 +942,11 @@ def _committee_units(path):
 def held_out(label, organism, committees, units_only=False):
     """The contests on an organism held out of development: every unit judged once, the committees the one judge;
     `held_out/<organism>/units.tsv` first (the units of each rule and relation, and those that carried a committee
-    record, before any is judged), then the outcome files and `line_sealed.tsv`: per rule of place and relation, the
-    share right on both halves with its interval and the line written before (`line_verdict`). Nothing was developed
-    on the organism, so every half of its outcomes is held out (`fold.held_out`): the outcomes lie in the sealed
-    twins, the listed and judged units and the line in sealed files alone; the published outcome files hold the rows
-    that judge nothing."""
+    record, before any is judged: a measure over every half with the package as the instrument), then the outcome
+    files and `line_sealed.tsv`: per rule of place and relation, the share right on both halves with its interval and
+    the line written before (`line_verdict`). Nothing was developed on the organism, so every half of its outcomes is
+    held out (`fold.held_out`): the outcomes lie in the sealed twins, the listed and judged units and the line in
+    sealed files alone; the published outcome files hold the rows that judge nothing, with no count of units."""
     base = os.path.join(CFG.get().experiments, "contests", label)
     out = os.path.join(base, "held_out", organism)
     units = read_reference(os.path.join(base, "reference", f"{organism}.tsv.gz"))
@@ -961,7 +993,7 @@ def held_out(label, organism, committees, units_only=False):
         per_relation, chosen = run_contest(spec, reference, tables, {}, command, commit, label,
                                            {organism: committee})
         for rel, rows in per_relation.items():
-            write_twins(os.path.join(out, "outcomes", f"{spec.name}_{rel}.tsv"), rows, [organism])
+            write_twins(os.path.join(out, "outcomes", f"{spec.name}_{rel}.tsv"), rows, [organism], JUDGES_NOTHING)
             for name, cls, which in HELD_OUT_RULES:
                 if spec.name != name:
                     continue

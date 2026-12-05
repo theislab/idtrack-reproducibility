@@ -16,7 +16,11 @@ counts/`:
 - `listed.tsv`: per organism and release read, the ids it lists read to the snapshot: the record-against-
   content classes, and the living, unchanged ids a lower statement would mark contested, by statement;
 - `forks.tsv`: per organism, level (gene, transcript, translation) and relation of the step, the events' groups
-  of one old stable id at one release step: how many, how many name more than one new id, the largest.
+  of one old stable id at one release step: how many, how many name more than one new id, the largest;
+- `first_speaks.tsv`: per organism and relation, the retired ids by the first statement of the order that names a
+  gene for them (`tables.first_rung`), as the table of the same name judges them by halves;
+- `record_one_successor.tsv`: per organism and relation, the retired ids whose record names one gene, by what the
+  identical place and content say of that gene, as the table of the same name judges them by halves.
 """
 import argparse
 import csv
@@ -26,6 +30,7 @@ from collections import Counter, defaultdict
 
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments.contests import contest as CT
+from idtrack_reproducibility.experiments.contests import tables as TB
 
 STATEMENTS = ("record", "content", "place", "keys")
 
@@ -38,16 +43,21 @@ def _read(path):
 def run(label, organisms):
     base = os.path.join(CFG.get().experiments, "contests", label)
     ref = os.path.join(base, "reference")
-    speaks, patterns, sizes, listed, forks = [], [], [], [], []
+    speaks, patterns, sizes, listed, forks, first, one = [], [], [], [], [], [], []
     for org in organisms:
         units = CT.read_reference(os.path.join(ref, f"{org}.tsv.gz"))
         with open(os.path.join(ref, f"{org}_census.json")) as f:
             census = json.load(f)["census"]["relations"]
         by_rel = defaultdict(Counter)
         pat = defaultdict(Counter)
+        rungs, states = Counter(), Counter()
         for u in units:
             if u["set"] != "retired":
                 continue
+            rungs[(u["relation"], TB.first_rung(u)[0])] += 1
+            if len(u["record"]) == 1:
+                r = u["record"][0]
+                states[(u["relation"], TB._place_state(u, r), TB._content_state(u, r))] += 1
             c = by_rel[u["relation"]]
             c["retired"] += 1
             bits = "".join("1" if u[k] else "0" for k in STATEMENTS)
@@ -76,6 +86,10 @@ def run(label, organisms):
             for p in sorted(set(pat.get(rel, {})) | set(cen["patterns"])):
                 patterns.append(dict(organism=org, relation=rel, pattern=p, retired=pat.get(rel, Counter())[p],
                                      census=cen["patterns"].get(p, 0)))
+        first += [dict(organism=org, relation=rel, first_speaks=rung, retired=n)
+                  for (rel, rung), n in sorted(rungs.items())]
+        one += [dict(organism=org, relation=rel, place=ps, content=cs, retired=n)
+                for (rel, ps, cs), n in sorted(states.items())]
         for spec in CT.CONTESTS:
             c = Counter()
             for u in units:
@@ -103,7 +117,7 @@ def run(label, organisms):
                                   largest=big.get(k, 0)))
     out = os.path.join(base, "counts")
     for name, rows in (("speaks", speaks), ("patterns", patterns), ("sizes", sizes), ("listed", listed),
-                       ("forks", forks)):
+                       ("forks", forks), ("first_speaks", first), ("record_one_successor", one)):
         CT.write_tsv(os.path.join(out, f"{name}.tsv"), rows)
 
 
