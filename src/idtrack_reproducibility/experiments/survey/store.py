@@ -18,7 +18,8 @@ to (docs/experiments/survey.md, "The store").
   its documented three requests per second without a key, NCBI's file server at one request per second (no rate
   documented). The User-Agent is the generic client name of family G; no contact address is sent.
 - **Hours**: `in_ncbi_hours()` tells whether now lies in the hours NCBI asks large jobs to keep to (weekends, or 9 pm
-  to 5 am US Eastern on weekdays); a pass told to keep them waits for them (`wait_for_ncbi_hours`).
+  to 5 am US Eastern on weekdays); a pass told to keep them waits for them (`wait_for_ncbi_hours`) before each request
+  it asks, never before an answer the store holds.
 """
 import datetime
 import hashlib
@@ -185,13 +186,15 @@ class Fetcher:
         self.keep_ncbi_hours = keep_ncbi_hours
 
     def get(self, url, name, accession, *, params=None, byte_range=None, ext="bin"):
-        """The stored row of `url` under `name` (fetched only when the store has no answer to it)."""
-        if self.keep_ncbi_hours:
-            wait_for_ncbi_hours()
+        """The stored row of `url` under `name` (fetched only when the store has no answer to it). A fetcher told to
+        keep NCBI's hours waits for them only when the request is going to be asked: a stored answer is read at any
+        hour."""
         headers, salt = None, None
         if byte_range is not None:
             a, b = byte_range
             headers, salt = {"Range": f"bytes={a}-{b}"}, f"range={a}-{b}"
+        if self.keep_ncbi_hours and self.store.done(K.request_id("GET", url, params, None, salt)) is None:
+            wait_for_ncbi_hours()
         row = self.client.fetch(self.store, "GET", url, params=params, qids=[accession], endpoint=name, ext=ext,
                                 headers=headers, salt=salt)
         if row.get("http_status") in REFUSED:

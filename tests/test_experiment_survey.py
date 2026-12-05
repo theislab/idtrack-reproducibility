@@ -101,6 +101,22 @@ def test_ncbi_hours():
     assert S.in_ncbi_hours(datetime.datetime(2026, 12, 5, 12, 0, tzinfo=e))  # Saturday
 
 
+def test_a_fetcher_keeping_ncbis_hours_waits_only_for_a_request_it_asks(tmp_path, monkeypatch):
+    waits = []
+    monkeypatch.setattr(S, "wait_for_ncbi_hours", lambda: waits.append(1))
+    f, sess = fetcher_with(tmp_path, {URL: Resp(200, b"abc", {"Content-Length": "3"}),
+                                      (URL, "bytes=0-1"): Resp(206, b"ab")})
+    f.keep_ncbi_hours = True
+    f.get(URL, "GSE1000/a", "GSE1000")
+    f.get(URL, "GSE1000/a.range-0-1", "GSE1000", byte_range=(0, 1))
+    assert len(waits) == 2 and len(sess.calls) == 2  # each asked: each waited for
+    f.get(URL, "GSE1000/a", "GSE1000")
+    f.get(URL, "GSE1000/a.range-0-1", "GSE1000", byte_range=(0, 1))
+    assert len(waits) == 2 and len(sess.calls) == 2  # both stored: read without waiting
+    f.get(URL, "GSE1000/a.range-0-2", "GSE1000", byte_range=(0, 2))
+    assert len(waits) == 3  # a range not stored is a request of its own
+
+
 # ---------------------------------------------------------------------------------------------------------- frame
 
 LISTING = """<pre>Name    Last modified   Size  <hr><a href="/geo/series/GSE1nnn/GSE1000/">Parent Directory</a>   -
