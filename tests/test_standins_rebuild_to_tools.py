@@ -309,22 +309,71 @@ def test_the_survey_standin_dates_by_overlap_and_converts_nothing(made_root, mon
 # --- tools ----------------------------------------------------------------------------------------------------------
 
 
-def test_the_tools_standin_is_the_walk_then_the_recipe_read_as_score_reads_idtrack(made_root, monkeypatch):
+TOOL_LINES = [dict(qid="a", id=f"{SEALED}.3", from_release=90, strategy="both"), dict(qid="b", id=OPEN),
+              dict(qid="c", id=OPEN2, from_release=95)]
+NAMES = [f"NAME{i}" for i in range(40)]
+G_LINES = TOOL_LINES + [dict(qid="d", id=next(n for n in NAMES if FO.drawn(n) == "sealed"), tier="local"),
+                        dict(qid="e", id=next(n for n in NAMES if FO.drawn(n) == "open"), tier="local")]
+
+
+def made_tools(made_root, monkeypatch):
+    """The tools experiment's inputs: G's id lines `a` (sealed lineage), `b` (open), `c` (open by the gene events,
+    sealed by the Truth's lineage `score` reads) and its local lines `d` (a sealed name) and `e` (an open name), each
+    judged by the rule `safe`; Ensembl REST's scored folder of G, which answers `a`, `b` and `c` (another gene) and
+    does not support `d` and `e`. Returns REST's folder."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
     from idtrack_reproducibility.experiments.tools import lines as LN
     from idtrack_reproducibility.experiments.tools import record as RC
     from idtrack_reproducibility.experiments.tools import routes as RT
-    from idtrack_reproducibility.experiments.tools import score as TS
+    from idtrack_reproducibility.families import common as C
     from idtrack_reproducibility.families import runner as R
+    from idtrack_reproducibility.families import scorer as S
+    from idtrack_reproducibility.families.g import fetch as F
+    from idtrack_reproducibility.harness import harness_lib as H
     from idtrack_reproducibility.harness import make_queries as M
+    from idtrack_reproducibility.harness import score as HS
 
-    lines = [dict(qid="a", id=f"{SEALED}.3", from_release=90, strategy="both"), dict(qid="b", id=OPEN),
-             dict(qid="c", id=OPEN2, from_release=95)]
-    monkeypatch.setattr(LN, "id_lines", lambda org: lines)
+    monkeypatch.setattr(LN, "id_lines", lambda org: TOOL_LINES)
     monkeypatch.setattr(M, "Truth", lambda org, release: None)
-    monkeypatch.setattr(RC, "lineage_units", lambda truth: {OPEN2: SEALED})  # OPEN2's lineage is sealed
+    # the Truth's lineages (`score`) seal OPEN2's; the gene events' (`blocks`) leave it its own
+    monkeypatch.setattr(RC, "lineage_units", lambda truth=None, gene_events=None, sessions=None:
+                        {OPEN2: SEALED} if gene_events is None else {OPEN2: OPEN2})
+    monkeypatch.setattr(RC, "events", lambda org, release, level: [])
+    monkeypatch.setattr(H, "core_tables", lambda org, release: (None, None, {}))
+    monkeypatch.setattr(HS, "Places", lambda org: None)
+    monkeypatch.setattr(F, "g_lines", lambda org, tier: [dict(q, rule="safe", expect=["G1"]) for q in G_LINES])
     monkeypatch.setattr(RT, "walk", lambda ls, truth: {"a": dict(got=["W"]), "b": dict(got=[]), "c": dict(got=["V"])})
     monkeypatch.setattr(RT, "recipe", lambda ls, truth: {"a": dict(got=["X"]), "b": dict(got=["Y"]),
                                                          "c": dict(got=[])})
+    rest = made_root.parent / "families" / "g" / "runs" / "ensembl_rest" / "stated" / O
+    (rest / "outcomes").mkdir(parents=True)
+    (rest / "answers").mkdir()
+    (rest / "run.json").write_text(json.dumps(dict(parts=1, subject=dict(name="ensembl_rest"), n_rows=6)))
+
+    def out(q, v, o, why, got):
+        r = dict.fromkeys(S.OUT_COLS)
+        return dict(r, qid=q, view=v, family="g", unit=q, outcome=o, reason=why, n_got=len(got), got=",".join(got),
+                    seconds=0.5, calls=1, status="converted" if got else None)
+
+    answered = [("a", "best"), ("a", "all"), ("b", "best"), ("c", "best")]
+    pq.write_table(pa.Table.from_pylist([out(q, v, "wrong", "another gene: X", ["X"]) for q, v in answered],
+                                        schema=S.out_schema()), rest / "outcomes" / "part_0_of_1.parquet")
+    pq.write_table(pa.Table.from_pylist([out(q, "best", "not_supported", "no such input", []) for q in "de"],
+                                        schema=S.out_schema()), rest / "outcomes" / "part_not_supported_of_1.parquet")
+    rows = [dict(dict.fromkeys(R.answer_schema().names), qid=q, h=C.crc(q), view=v, outcome="answer", got=["X"],
+                 apart=[], status="converted", tie=False, fallback=False, flags=C.dumps(dict(release=116)),
+                 seconds=0.5, calls=1) for q, v in answered]
+    pq.write_table(pa.Table.from_pylist(rows, schema=R.answer_schema()), rest / "answers" / "shard_0_of_1.0.parquet")
+    return rest
+
+
+def test_the_tools_standin_is_the_walk_then_the_recipe_read_as_score_reads_idtrack(made_root, monkeypatch):
+    from idtrack_reproducibility.experiments.tools import score as TS
+    from idtrack_reproducibility.families import runner as R
+
+    made_tools(made_root, monkeypatch)
     out = both_passes("tools", organisms=(O, "danio_rerio"))
     for route, want in (("inferred", {"a": ["W"], "b": ["Y"], "c": ["V"]}), ("recorded", {"a": ["W"], "b": [],
                                                                                           "c": ["V"]})):
@@ -336,7 +385,57 @@ def test_the_tools_standin_is_the_walk_then_the_recipe_read_as_score_reads_idtra
         assert {r["qid"]: r["got"] for r in rows} == want
         emptied = out[True][p]
         assert [r["got"] for r in emptied if r["qid"] != "b"] == [[], [], []] and emptied[2] == rows[2]
-    assert len(out[False]) == 2  # an organism outside the experiment's is not written
+    assert len(out[False]) == 6  # the two routes and G's four files; an organism outside the experiment's: none
     ctx = EX.Standin("tools", (O,), False)
     EX.EXERCISES["tools"].standin(ctx)
     assert TS.idtrack_answers(EX.LABEL, "inferred", O)[("b", "best")]["status"] == "converted"
+
+
+def test_the_tools_standin_puts_ensembl_rest_in_idtracks_place_in_family_g(made_root, monkeypatch):
+    from idtrack_reproducibility.experiments.tools import score as TS
+    from idtrack_reproducibility.families.g import report as GR
+
+    rest = str(made_tools(made_root, monkeypatch))
+    g = str(made_root.parent / "families" / "g" / "runs" / "idtrack" / "stated" / O)
+    out = both_passes("tools")
+    files = {os.path.relpath(p, g) for p in out[False] if p.startswith(g + os.sep)}
+    assert files == {"run.json", "outcomes/part_0_of_1.parquet", "outcomes/part_not_supported_of_1.parquet",
+                     "answers/shard_0_of_1.0.parquet"}
+    run = json.loads(out[False][os.path.join(g, "run.json")])
+    assert run["commit"] == EX.LABEL and run["parts"] == 1 and run["standin_of"].endswith("ensembl_rest/stated/" + O)
+    for f in files - {"run.json"}:  # as drawn: REST's rows as they are
+        assert out[False][os.path.join(g, f)] == read(os.path.join(rest, f))
+    # with the sealed units empty: `a` (sealed lineage), `c` (sealed as `score` reads it) and `d` (a sealed name) are
+    # answered with nothing and judged by G's scorer (rule `safe`: nothing is right); `b` and `e` stay as they are
+    o = {(r["qid"], r["view"]): r for f in ("part_0_of_1", "part_not_supported_of_1")
+         for r in out[True][os.path.join(g, "outcomes", f + ".parquet")]}
+    d = {(r["qid"], r["view"]): r for f in ("part_0_of_1", "part_not_supported_of_1")
+         for r in out[False][os.path.join(g, "outcomes", f + ".parquet")]}
+    for k in o:
+        if k[0] in "acd":
+            assert (o[k]["outcome"], o[k]["reason"], o[k]["got"], o[k]["n_got"]) == ("right", "nothing", "", 0)
+        else:
+            assert o[k] == d[k]
+    a = {(r["qid"], r["view"]): r for r in out[True][os.path.join(g, "answers", "shard_0_of_1.0.parquet")]}
+    assert [k for k in a if a[k]["got"]] == [("b", "best")] and a[("a", "all")]["flags"] == C_DUMPS_116
+    assert out[True][os.path.join(g, "run.json")] == out[False][os.path.join(g, "run.json")]
+    # the summaries' readers read it; two runs as drawn write the same bytes
+    blobs = []
+    for _ in range(2):
+        ctx = EX.Standin("tools", (O,), False)
+        EX.EXERCISES["tools"].standin(ctx)
+        blobs.append({p: open(p, "rb").read() for p in ctx.written})
+        if not _:
+            idt, commit = TS.idtrack_g(O)
+            assert commit == EX.LABEL and idt == {"a": ("wrong", "another gene: X", "X")}  # the view `all`
+            fr = GR.frame(GR.scored(O)[("idtrack", "stated")])
+            assert set(fr["release"].dropna()) == {116} and len(fr) == 6
+        for p in ctx.written:
+            os.remove(p)
+    assert blobs[0] == blobs[1]
+    os.remove(os.path.join(rest, "run.json"))
+    with pytest.raises(SystemExit, match="stand-in's source"):
+        EX.EXERCISES["tools"].standin(EX.Standin("tools", (O,), False))
+
+
+C_DUMPS_116 = '{"release":116}'
