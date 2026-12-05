@@ -14,13 +14,13 @@ Usage:
   are fetched from their addresses, and the search pages, a search's answer of its day, must already be in the store
   (from the mirror of the stores).
 - `fulltext`: the full text of every paper of `tables/papers.tsv` that Europe PMC lists in open access, the open half
-  first; the sealed half's are stored and not read until the complete run. Asked of NCBI's E-utilities (`efetch`,
+  first. Asked of NCBI's E-utilities (`efetch`,
   database `pmc`, forty PMCIDs a request, `BATCH`), whose PubMed Central serves the same JATS files as Europe PMC
   (Europe PMC's own full-text service answers one article a request, in ten to fifty seconds each when this was
   written); a paper that the batch does not return whole (no body) is asked of Europe PMC
   (`/<PMCID>/fullTextXML`) with `--europepmc`.
-- `cohorts`: for each TCGA project that a chosen signature names (`tables/signature_choice.tsv`), the GDC hub's
-  STAR FPKM matrix and its survival table.
+- `cohorts`: for each TCGA project that a chosen signature of either half names (`tables/signature_choice.tsv`,
+  `tables/signature_choice_sealed.tsv`), the GDC hub's STAR FPKM matrix and its survival table.
 """
 import argparse
 import csv
@@ -146,8 +146,9 @@ def fulltext(half="open", limit=None, europepmc=False):
 
 def cohorts():
     f = ST.Fetcher()
-    projects = sorted({r["project"] for r in csv.DictReader(open(P.tables("signature_choice.tsv")), delimiter="\t")
-                       if r["project"]})
+    choices = [p for p in (P.tables("signature_choice.tsv"), P.tables("signature_choice_sealed.tsv"))
+               if os.path.exists(p)]
+    projects = sorted({r["project"] for c in choices for r in csv.DictReader(open(c), delimiter="\t") if r["project"]})
     for p in projects:
         for kind in ("star_fpkm.tsv.gz", "survival.tsv.gz"):
             name = f"xena/TCGA-{p}.{kind}"

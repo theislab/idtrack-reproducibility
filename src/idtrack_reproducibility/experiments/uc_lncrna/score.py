@@ -1,18 +1,25 @@
-"""The scoring of every route against the papers' own truths, on the open half.
+"""The scoring of every route against the papers' own truths, for the open half, the sealed half and both.
 
 Usage: python -m idtrack_reproducibility.experiments.uc_lncrna.score --label <version>
 
 Reads `tables/questions.tsv`, `routes/answers.tsv`, `routes/readings.tsv` and `answers/<label>/answers.tsv`; writes
 under `scores/<label>/`:
 
-- `lines.tsv`: one row per question, truth and route (`unit`, `name`, `kind`, `truth`, `truth_genes`, `route`,
-  `answer`, `outcome`, `reused`, `stated`, `region`): every answer paired with its truth, to be scored again;
-- `rates.tsv`: per truth, stratum and route, the counts of each outcome, the share right with its Wilson interval,
-  the share wrong (harm) with its interval, and the number of papers;
-- `paired.tsv`: per truth and stratum, IDTrack's routes against each other route on the same questions: the
+- `lines.tsv`: one row per question, truth and route (`unit`, `fold`, `name`, `kind`, `truth`, `truth_genes`, `route`,
+  `answer`, `outcome`, `reused`, `stated`, `region`): every answer paired with its truth, to be scored again (both
+  halves: a file declared sealed);
+- `rates.tsv`: per half, truth, stratum and route, the counts of each outcome, the share right with its Wilson
+  interval, the share wrong (harm) with its interval, and the number of papers;
+- `paired.tsv`: per half, truth and stratum, IDTrack's routes against each other route on the same questions: the
   difference in share right and in share wrong, with a 95 % interval from a bootstrap over papers (`N_BOOT`,
-  `SEED`);
-- `coverage.tsv`: per route, the share of all questions (with or without a truth) answered at all.
+  `SEED`, drawn afresh for each half);
+- `coverage.tsv`: per half and route, the share of all questions (with or without a truth) answered at all.
+
+The halves are `fold.halves` over the papers (column `fold`: `open`, `sealed`, `both`); each row carries its judged
+units (`judged_units`, the papers) and the papers of the sealed half left out as seen (`seen_left_out`). The rows of
+IDTrack's routes held out (`fold.held_out`), with those of every route compared with them, lie in the sealed twins
+`rates_sealed.tsv`, `paired_sealed.tsv` and `coverage_sealed.tsv`; the published files hold the open half and the
+routes without IDTrack.
 
 **One rule scores one answer** (`outcome`), fixed before reading any answer. With the truth a set T of genes of the
 target (one gene, or several where the paper's primers measure several) and the answer a set A: `right` when A is not
@@ -34,6 +41,7 @@ import math
 import random
 import sys
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.uc_lncrna import answers as A
 from idtrack_reproducibility.experiments.uc_lncrna import paths as P
 from idtrack_reproducibility.experiments.uc_lncrna import routes as R
@@ -43,6 +51,30 @@ N_BOOT = 2000
 SEED = 20261130
 OUTCOMES = ("right", "tie", "wrong", "none")
 IDTRACK = ("idtrack_undated", "idtrack_self_dated", "idtrack_given")
+EXPERIMENT = "uc_lncrna"
+ORGANISM = "homo_sapiens"
+
+
+def uses_idtrack(row):
+    """Whether a row of a summary rests on IDTrack's answers: its route, or the route a pair holds as `idtrack`."""
+    return str(row.get("route", "")).startswith("idtrack") or "idtrack" in row
+
+
+def held(row):
+    return row.get("fold") in FO.HALVES and FO.held_out(row["fold"], ORGANISM)
+
+
+def write_halves(path, rows, uses=uses_idtrack, cols=None):
+    """The published file (every row not held out, and the held-out rows of the routes without IDTrack) and its sealed
+    twin `<name>_sealed.tsv` (every held-out row)."""
+    cols = cols or list(dict.fromkeys(k for r in rows for k in r))
+    T.write_to(path, [r for r in rows if not held(r) or not uses(r)], cols)
+    T.write_to(path[: -len(".tsv")] + "_sealed.tsv", [r for r in rows if held(r)], cols)
+
+
+def halves(rows):
+    """`fold.halves` over rows that carry their paper (`unit`) and its half (`fold`)."""
+    return FO.halves(rows, EXPERIMENT, lambda r: r["unit"], lambda r: r["fold"])
 
 
 def outcome(answer, truth):
@@ -95,7 +127,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--label", required=True)
     args = ap.parse_args(argv)
-    qs = {(q["unit"], q["name"]): q for q in T.read("questions.tsv") if q["fold"] == "open"}
+    qs = {(q["unit"], q["name"]): q for q in T.read("questions.tsv")}
     reused = {r["name"]: int(r["n_readings"]) > 1 for r in read_tsv(P.routes("readings.tsv"))}
     ans = collections.defaultdict(dict)
     for r in read_tsv(P.routes("answers.tsv")) + read_tsv(P.answers(args.label, "answers.tsv")):
@@ -111,13 +143,32 @@ def main(argv=None):
             rg = "primary" if all(reg.get(g) == "primary" for g in genes.split("|")) else "other"
             for route in routes:
                 a = ans[key].get(route, "")
-                lines.append(dict(unit=q["unit"], name=q["name"], kind=q["kind"], truth=truth, truth_genes=genes,
+                lines.append(dict(unit=q["unit"], fold=q["fold"], name=q["name"], kind=q["kind"], truth=truth,
+                                  truth_genes=genes,
                                   route=route, answer=a, outcome=outcome(a, genes),
                                   reused=int(reused.get(q["name"], False)), stated=int(bool(q["stated_release"])),
                                   region=rg))
     out = P.scores(args.label, "lines.tsv")
     T.write_to(out, lines)
-    # rates
+    rates, paired, cov = [], [], []
+    for half, part, left in halves(lines):
+        extra = dict(fold=half, seen_left_out=left)
+        rates += [dict(r, **extra, judged_units=r["papers"]) for r in rate_rows(part)]
+        paired += [dict(r, **extra, judged_units=r["papers"]) for r in paired_rows(part, routes)]
+    for half, part, left in halves(list(qs.values())):
+        cov += [dict(r, fold=half, judged_units=len({q["unit"] for q in part}), seen_left_out=left)
+                for r in coverage_rows(part, ans, routes)]
+    write_halves(P.scores(args.label, "rates.tsv"), rates)
+    write_halves(P.scores(args.label, "paired.tsv"), paired)
+    write_halves(P.scores(args.label, "coverage.tsv"), cov)
+    print(len(lines), "scored lines;", out)
+    for r in rates:  # printed: the open half only
+        if r["stratum"] == "all" and r["fold"] == "open":
+            print(r["truth"], r["route"], r["n"], r["right"], r["tie"], r["wrong"], r["none"], r["right_share"])
+
+
+def rate_rows(lines):
+    """Per truth, stratum and route of the lines: the counts of each outcome and the shares with their intervals."""
     cells = collections.defaultdict(lambda: collections.Counter())
     papers = collections.defaultdict(set)
     for ln in lines:
@@ -133,8 +184,12 @@ def main(argv=None):
                           **{o: c[o] for o in OUTCOMES}, right_share=round(c["right"] / n, 4),
                           right_lo=round(lo, 4), right_hi=round(hi, 4), wrong_share=round(c["wrong"] / n, 4),
                           wrong_lo=round(wlo, 4), wrong_hi=round(whi, 4)))
-    T.write_to(P.scores(args.label, "rates.tsv"), rates)
-    # paired differences, bootstrap over papers
+    return rates
+
+
+def paired_rows(lines, routes):
+    """Per truth and stratum of the lines: IDTrack's routes against each other route on the same questions, with a
+    bootstrap over papers (one generator from `SEED` for the lines given)."""
     by = collections.defaultdict(lambda: collections.defaultdict(dict))  # (truth, stratum) -> unit -> (name) -> route
     for ln in lines:
         for s in strata(ln):
@@ -171,20 +226,19 @@ def main(argv=None):
                 paired.append(dict(truth=truth, stratum=s, idtrack=a, route=b, n=n, papers=len(us),
                                    right_diff=round(d_r, 4), right_lo=q(br, 0.025), right_hi=q(br, 0.975),
                                    wrong_diff=round(d_w, 4), wrong_lo=q(bw, 0.025), wrong_hi=q(bw, 0.975)))
-    T.write_to(P.scores(args.label, "paired.tsv"), paired)
+    return paired
+
+
+def coverage_rows(questions, ans, routes):
+    """Per route: the share of the questions (with or without a truth) answered at all."""
     cov = collections.Counter()
-    tot = 0
-    for key in qs:
-        tot += 1
+    for q in questions:
         for route in routes:
-            if ans[key].get(route):
+            if ans[(q["unit"], q["name"])].get(route):
                 cov[route] += 1
-    T.write_to(P.scores(args.label, "coverage.tsv"),
-            [dict(route=r, questions=tot, answered=cov[r], share=round(cov[r] / tot, 4)) for r in routes])
-    print(len(lines), "scored lines;", out)
-    for r in rates:
-        if r["stratum"] == "all":
-            print(r["truth"], r["route"], r["n"], r["right"], r["tie"], r["wrong"], r["none"], r["right_share"])
+    tot = len(questions)
+    return [dict(route=r, questions=tot, answered=cov[r], share=round(cov[r] / tot, 4) if tot else "")
+            for r in routes]
 
 
 if __name__ == "__main__":
