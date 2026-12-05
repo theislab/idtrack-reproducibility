@@ -22,6 +22,7 @@ FT_TRAIN_GB, FT_TRAIN_H, FT_TRAIN_MEASURED = 15, 4.5, (
     "and seed, one attempt each, A100 80GB): 2:08:19 to 2:11:57 each, 15 epochs, 17.0 GB of GPU memory at most; "
     "exact_1, read_1 and exact_2 at the priority quality of service, read_2, exact_3 and read_3 at the normal one")
 FT_EVAL_GB, FT_EVAL_H, FT_EVAL_MEASURED = 13, 0.5, "measured 2026-12-02: 6:33 minutes, 10.4 GiB at most"
+STORED_RUNS = "0.1.3"  # the label of IDTrack's version whose six fine-tuning runs are stored (arms_compare.py)
 
 STEPS = [
     Step("fetch_imported", ".fetch", "the addresses an earlier fetch held (the screen, GEARS's and Geneformer's files, "
@@ -123,6 +124,13 @@ STEPS = [
          writes=("derived/finetune/{label}/arms.tsv", "derived/tables/{label}/finetune_inputs.tsv",
                  "derived/tables/{label}/finetune_inputs_targets.tsv", "derived/tables/{label}/finetune_splits.tsv"),
          after=("score_perturb", "finetune_prepare"), package=True, memory_gb=1, hours=0.5, measured=_LOGIN),
+    Step("finetune_arms_compare", ".arms_compare", f"the arms' inputs against those of the stored runs ({STORED_RUNS}), "
+         "row by row: the genes whose token in the arm `read` differs",
+         args=("--stored", STORED_RUNS, "--label", "{label}"),
+         writes=(f"derived/finetune/{{label}}/arms_against_{STORED_RUNS}.tsv",
+                 f"derived/finetune/{{label}}/arms_against_{STORED_RUNS}_summary.tsv"),
+         after=("finetune_arms",), memory_gb=1, hours=0.5, measured="the stored table against a copy of itself (5,060 rows) on the login node: 0.1 s, 20 MB "
+                  "(2026-12-05)"),
     *[Step(f"finetune_{arm}_{seed}", ".finetune", f"the tutorial's fine-tuning and test evaluation in the arm `{arm}`, "
            f"seed {seed}", args=("train", "--label", "{label}", "--arm", arm, "--seed", str(seed)),
            writes=(f"derived/finetune/{{label}}/runs/{arm}_s{seed}/test.npz",
