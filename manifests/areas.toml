@@ -104,7 +104,8 @@ rules = [
 [[area]]
 name = "families/g"
 folders = ["families/g/queries", "families/g/likeforlike", "families/g/raw", "families/g/runs", "families/g/report"]
-exclude = ['/_cache/', '\.tmp$', '\.part$', '\.log$']
+# the area holds the comparison sets of the strata G measures (`families/g/__init__.py`, `MEASURED`)
+exclude = ['/_cache/', '\.tmp$', '\.part$', '\.log$', '^families/g/queries/[^/]+/g_d1_']
 rebuild = "generate: python -m idtrack_reproducibility.families.g.score / report (from the stored responses)"
 rules = [
   ['/queries/', "generate: python -m idtrack_reproducibility.families.g.sets (seeded; a published set is fixed)"],
