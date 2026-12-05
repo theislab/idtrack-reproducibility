@@ -77,7 +77,7 @@ On IDTrack 0.1.3 and its released graphs; IDTrack on the open half only. Shares 
 - Deposits read by order (row identity), human (one series, 1,467 rows at issue of 38,512): `exact_115` 0, `updater_115` 16.7 %, the right release's file (`table_right`) 78.5 %, with the record's two tiers (`table_right_tiers`) 79.5 %, IDTrack dated by itself 89.4 %; mouse (four series, 11,999 of 129,653): 0, 68.5 %, 95.2 %, 96.6 %, 97.8 % (IDTrack against `table_right_tiers` +1.2 points, 0.2 to 2.2).
 - Deposits read by set: human (two series, 6,628 of 309,522) `table_right_tiers` 99.7 %, IDTrack 99.7 %; mouse (three series, 13,117 of 237,426) 99.9 % and 99.7 %.
 - The vendor's lists stripped of their ids, human (two lists, 25,139 of 64,593): `updater_115` 13.1 %, `table_right_tiers` 99.7 %, IDTrack 98.5 % (paired −1.2 points, −1.3 to −1.1).
-- The release found by hand is in the reference's band for 34 of 34 open and 20 of 23 sealed lists (`dating.tsv`, `hand_in_band`); IDTrack's own dating for 33 of 34 open lists.
+- The release found by hand is in the reference's band for 34 of 34 open and 20 of 23 sealed lists (`dating.tsv`, `hand_in_band`); IDTrack's own band meets the reference's band for 34 of 34 open lists (`idtrack_band_holds`).
 - The end-to-end deposit (GSE163837, a 2023 deposit counted on the vendor's reference of Ensembl 84): molecules on the right gene of the portal's pin 95.8 % without re-keying (`exact_pin`), 99.4 % after the committee's updater, 99.98 % by `table_right_tiers` and IDTrack; of 360 markers of 18 labelled cell types, 352, 350, 360 and 360 under the right id (`derived/endtoend/0.1.3/GSE163837/summary.tsv`, `markers.tsv`).
 
 ## What is stored
