@@ -9,6 +9,10 @@ its own name (`<path>.failed-<time>`), so nothing fetched is ever removed. An an
 (BioMart's `Query ERROR: ...` with HTTP status 200) is such a failed attempt too, and stops the step with the answer's
 first line: it is never stored as data nor asked again. Directory listings are fetched files like any other
 (`<folder>/index.html`).
+
+Only a process that fetches asks the network (`allow_network`: the cli allows it for the steps declared to fetch and
+for the commands that size a fetch from Ensembl's listings); every other step reads the store, and a file or listing
+the store lacks stops it with the name of the step that fetches it.
 """
 import datetime
 import hashlib
@@ -25,6 +29,12 @@ AGENT = "python-urllib"  # a generic client name, no contact address
 PAUSE = 1.0  # seconds between two requests to the host
 COLUMNS = ["address", "path", "time", "bytes", "sha256", "status", "check"]
 _last = [0.0]
+NETWORK = dict(allowed=False)  # whether this process may ask the network (`allow_network`)
+
+
+def allow_network(allowed=True):
+    """Let this process ask the network for what the store lacks (only the steps that fetch do)."""
+    NETWORK["allowed"] = bool(allowed)
 
 
 def root():
@@ -90,7 +100,7 @@ def bsd_sum(path):
     return int(out[0]), int(out[1])
 
 
-def fetch(address, checksums=None, tries=4, path=None, check=None):
+def fetch(address, checksums=None, tries=4, path=None, check=None, step="fetch"):
     """The local file of `address`, fetched once into the store (a stored file is returned as it is).
 
     `checksums`: {file name: (sum, blocks)} of the folder's `CHECKSUMS`; the file is checked against it and an
@@ -98,7 +108,8 @@ def fetch(address, checksums=None, tries=4, path=None, check=None):
     Ensembl's FTP (a query of a service), chosen by the caller and unique to the question asked. `check`: a function
     of the arrived file's path that says why the answer is not what was asked (a service's answer that names an
     error), else None; such an answer is kept as failed and stops the fetch at once, since asking again gets the same
-    answer."""
+    answer. `step`: the experiment's step that fetches the file, named when a process that may not ask the network
+    lacks it."""
     rel = path or path_of(address)
     dest = os.path.join(raw_dir(), rel)
     known = read_index()
@@ -108,6 +119,9 @@ def fetch(address, checksums=None, tries=4, path=None, check=None):
         return dest
     if os.path.exists(dest):
         raise SystemExit(f"{rel}: on disk but not in the index {index_path()}; resolve by hand")
+    if not NETWORK["allowed"]:
+        raise SystemExit(f"{rel}: not in the store {raw_dir()}; this step reads the store only: run the sequence "
+                         f"experiment's step `{step}` first (it fetches {address})")
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     err = None
     for i in range(tries):
