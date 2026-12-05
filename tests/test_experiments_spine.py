@@ -405,6 +405,54 @@ def test_the_sealed_halfs_files_are_declared_outputs_that_no_table_publishes():
     assert "{organism}/{label}/sealed_pairs.tsv.gz" in S.declaration("joins").SEALED
 
 
+def _twin_of(pat):
+    """The published file a sealed twin (`<name>_sealed.<ext>`) stands beside, or None for a file that is no twin."""
+    head, base = pat.rsplit("/", 1) if "/" in pat else ("", pat)
+    for ext in (".tsv.gz", ".tsv", ".md", ".json", ".txt"):
+        if base.endswith("_sealed" + ext):
+            return (head + "/" if head else "") + base[:-len("_sealed" + ext)] + ext
+    return None
+
+
+def test_every_sealed_twin_is_declared_sealed_and_no_step_reading_idtracks_answers_publishes_one():
+    """A step that reads IDTrack's answers writes the rows of its held-out halves into a sealed twin beside the
+    published summary: each twin of a published file is declared in `SEALED` and in no `PUBLISH`, and no file such a
+    step publishes is declared sealed or is the sealed twin of a published file."""
+    import fnmatch
+
+    def matches(a, pats):
+        return any(fnmatch.fnmatch(a, p) or fnmatch.fnmatch(p, a) for p in pats)
+    twins = 0
+    for n in S.experiment_names():
+        decl = S.declaration(n)
+        sealed, publish = getattr(decl, "SEALED", {}), list(getattr(decl, "PUBLISH", ()))
+        for s in decl.STEPS:
+            if not s.package:
+                continue
+            for w in s.writes:
+                twin = _twin_of(w)
+                if twin and (twin in s.writes or matches(twin, publish)):
+                    twins += 1
+                    assert w in sealed and not matches(w, publish), (n, s.name, w)
+            for p in publish:
+                if any(fnmatch.fnmatch(p, w) for w in s.writes):
+                    assert not matches(p, sealed), (n, s.name, p)
+                    assert not (_twin_of(p) and matches(_twin_of(p), publish)), (n, s.name, p)
+    assert twins >= 40
+    # the twins of the experiments that judge the sealed half beside the open half
+    for n, pat in (("recount", "truth/*/*/*/scores_{label}_sealed.tsv"), ("recount", "tables/{label}/routes_sealed.tsv"),
+                   ("recount", "retired/{label}/{organism}_summary_sealed.tsv"),
+                   ("portal", "scored_{label}/policies_sealed.tsv"), ("portal", "scored_{label}/paired_sealed.tsv"),
+                   ("expression_twice", "score/idtrack-{label}/rates_sealed.tsv"),
+                   ("vocabularies", "derived/scores/inputs_sealed.tsv"),
+                   ("vocabularies", "derived/scores/coverage_sealed.tsv"),
+                   ("authority_record", "results/summary_symbols_{organism}_sealed.tsv"),
+                   ("authority_record", "results/score_retired_{organism}_sealed.md"),
+                   ("crossmodal", "scores/{label}/rates_sealed.tsv"),
+                   ("crossmodal", "scores/{label}/network/edges_sealed.tsv")):
+        assert pat in S.declaration(n).SEALED, (n, pat)
+
+
 def test_publish_sealed_opens_the_sealed_half_once_and_writes_the_fold_log(root, monkeypatch):
     decl = _fixture(root, monkeypatch, _steps())
     decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's outcomes"}
