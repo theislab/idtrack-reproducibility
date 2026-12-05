@@ -28,6 +28,7 @@ Without the data root (e.g. in CI) the data checks are reported as skipped, neve
 """
 import argparse
 import csv
+import functools
 import glob
 import hashlib
 import os
@@ -55,6 +56,41 @@ FORBIDDEN = [
                                r"\b[A-H]\*?-\d{1,2}\b|\([f]inding\)"),
     ("private plan stage", r"\bS2[ab]\b|\bstage S\d\b|\bgate G\d\b"),
 ]
+# Names the repository does not publish (an unpublished project's name and its datasets' keys), held by the first 16
+# hexadecimal digits of their sha256 so that this file does not name them either: a lower-case word token, two adjacent
+# tokens joined by a space, or a dataset key (`<author><year>_<words>`, or its prefix up to an underscore).
+UNPUBLISHED = {
+    "0ef66664554ab107", "135fbd0d15665c5b", "1da9c980efe0291d", "207d517b8c9ed8f6", "252ae7bdafa17b3e", "27c3d3b047672ba2",
+    "28d898fe42473323", "2a022708bc9325f2", "2db3c258626c788e", "378024f3c8b4e021", "3933276d5ba6b421", "3d93df5c3beae99a",
+    "3f46d0912ebbb4c2", "4046968fbd0ed295", "447880dfa4415886", "488f8cebea35a9e5", "504391b6febac329", "51867214cf40b5fa",
+    "54582ea1ede4769b", "54f8000cf505314c", "6866d47002d5f1cb", "7964143ef35e6fcc", "91932a1dc6fa2344", "9ae94f6bd040495a",
+    "9b52aa456c853445", "ac57f8acd38dafd3", "b35b2ea38c8d2bbf", "bcadd4b6d6097ab1", "be72fb7c66f5200c", "c2a1ad8f0aa90b3d",
+    "c8127ae798039eb4", "d0fbc6c4f1a23290", "d4da5bc542523332", "d6efc001eb847c81", "d93372a444fc9fa3", "db1ed67e1b1d8c94",
+    "e063437bdbfb5f25", "f2fe28538b71ff90", "f8f4f386b17183ff", "fe0be389f9161673",
+}
+WORD = re.compile(r"[a-z0-9]+")
+DATASET_KEY = re.compile(r"\b[a-z]+\d{4}_[a-z0-9_]+")
+
+
+@functools.lru_cache(maxsize=1 << 20)
+def _unpublished(s):
+    return hashlib.sha256(s.encode()).hexdigest()[:16] in UNPUBLISHED
+
+
+def unpublished_name(line):
+    """The first name of `UNPUBLISHED` the line holds (a word, two adjacent words, a dataset key or its prefix), or
+    None."""
+    low = line.lower()
+    words = WORD.findall(low)
+    for i, w in enumerate(words):
+        if _unpublished(w) or (i + 1 < len(words) and _unpublished(f"{w} {words[i + 1]}")):
+            return w if _unpublished(w) else f"{w} {words[i + 1]}"
+    for m in DATASET_KEY.finditer(low):
+        parts = m.group(0).split("_")
+        for i in range(2, len(parts) + 1):
+            if _unpublished("_".join(parts[:i])):
+                return "_".join(parts[:i])
+    return None
 # The columns of a committed manifest of fetched files (`experiments/<name>/fetched.tsv*`) that hold the names a source
 # gave (stored paths, addresses, parameters, ids): they are no text of this repository, so they are read for this
 # machine's traces only (these rules), not for the private record's wording, which a deposited file's name can match
@@ -96,6 +132,10 @@ def check_text(files, problems):
                 m = next((m for m in map(p.search, parts) if m), None)
                 if m:
                     problems.append(("text", f"{f}:{i}", f"{n}: {m.group(0)!r}"))
+            # (a source's names in a manifest of fetched files are its own, as for the private record's wording)
+            k = unpublished_name(line if cells is None else "\t".join(c for j, c in enumerate(cells) if j not in names))
+            if k:
+                problems.append(("text", f"{f}:{i}", f"a name the repository does not publish ({len(k)} characters)"))
 
 
 def anchors_of(path):
