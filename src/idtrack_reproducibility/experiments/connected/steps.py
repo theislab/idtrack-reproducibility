@@ -136,8 +136,9 @@ STEPS = [
          hours=0.5, measured=f"the three steps of the pairs under 5 minutes (the pilot's report); {_PEAK}"),
     Step("pairs_support", ".pairs", "the protein-RNA support of each route's pairs: agreed, paralogue null, bounds",
          args=("support", "{label}"),
-         writes=("derived/pairs/pairs_{label}.tsv.gz", "derived/pairs/references.tsv.gz",
-                 "derived/pairs/support_{label}.tsv", "derived/pairs/support_{label}_sealed.tsv"),
+         writes=("derived/pairs/pairs_{label}.tsv.gz", "derived/pairs/references_{label}.tsv.gz",
+                 "derived/pairs/references_{label}_sealed.tsv.gz", "derived/pairs/support_{label}.tsv",
+                 "derived/pairs/support_{label}_sealed.tsv"),
          after=("pairs_answers", "pairs_paralogues"), package=True, memory_gb=7, hours=0.5,
          reads=("truth/homo_sapiens/uniprot", f"truth/homo_sapiens/biomart/{TARGET}"),
          measured=f"the three steps of the pairs under 5 minutes (the pilot's report); {_PEAK}"),
@@ -173,6 +174,8 @@ SEALED = {
         "the second readings' sealed half and both halves",
     "derived/controls/{label}/counts_{organism}_sealed.tsv": "the negative controls' counts on the sealed half and both",
     "derived/pairs/support_{label}_sealed.tsv": "the support of each route's private pairs on the sealed half and both",
+    "derived/pairs/references_{label}_sealed.tsv.gz":
+        "the references of the pairs (agreed, paralogue null, random) drawn within the sealed half and within both",
 }
 
 ENVIRONMENTS = {"exp_connected": "environments/exp_connected.yml"}

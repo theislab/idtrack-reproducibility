@@ -32,6 +32,9 @@ Usage:
   sha256. The load record says what was taken from where (`reused`).
 - The tree's Python is the configuration's (`[trees.<name>] python`, common.python_for); the scoring jobs run in this
   package's Python. Jobs go through the configured runner (jobs.submit).
+- `--label <label>` (an experiment's step, whose run is named by the version label of the installed IDTrack): the
+  clone must be at the commit of the IDTrack installed in the environment that runs the shard, or the shard stops
+  (`idtrack_import.py`); the load record holds what was imported (`idtrack`: label, version and commit).
 """
 import argparse
 import glob
@@ -165,6 +168,10 @@ def reuse(a, todo, shas, info, family=None):
 
 
 def run(a):
+    imported = None
+    if getattr(a, "label", None):
+        from idtrack_reproducibility.idtrack_import import import_idtrack
+        _, imported = import_idtrack(a.clone, a.label)
     i, n = (int(x) for x in a.shard.split("/"))
     mine, shas, excluded = L.load(a.family, a.organism, a.sets, a.strata, a.kinds, shard=(i, n), limit=a.limit)
     os.makedirs(os.path.join(a.out, "answers"), exist_ok=True)
@@ -176,6 +183,8 @@ def run(a):
     ad = adapter.Adapter(a.clone, a.graph, a.organism, a.release, a.out, timeout=a.timeout)
     info = dict(ad.info, shard=a.shard, sets=shas, host=os.uname().nodename, slurm_job=os.environ.get("SLURM_JOB_ID"),
                 started=time.strftime("%Y-%m-%d %H:%M:%S"), n_lines=len(mine), n_todo=len(todo))
+    if imported:
+        info["idtrack"] = imported
     if a.again:
         info["again"], info["reused"] = a.again, {}
     else:
@@ -208,7 +217,8 @@ def submit(a):
     sel = ((f" --sets {','.join(a.sets)}" if a.sets else "") + (f" --strata {','.join(a.strata)}" if a.strata else "")
            + (f" --kinds {','.join(a.kinds)}" if a.kinds else "") + (f" --limit {a.limit}" if a.limit else ""))
     common = (f"--family {a.family} --organism {a.organism} --clone {a.clone} --graph {a.graph} --out {a.out} "
-              f"--timeout {a.timeout} --release {a.release} --flush {a.flush}" + sel)
+              f"--timeout {a.timeout} --release {a.release} --flush {a.flush}" + sel
+              + (f" --label {a.label}" if a.label else ""))
     py = C.python_for(a.clone)
     mem = a.mem or jobs.memory_for(a.organism)
     tag = a.tag or f"{a.family}_{os.path.basename(os.path.dirname(a.out))}_{a.organism}"
@@ -266,6 +276,8 @@ def main():
     ap.add_argument("--time", default="12:00:00")
     ap.add_argument("--score-time", default="12:00:00")
     ap.add_argument("--tag", default=None, help="the run's part of the job names (default <family>_<run>_<organism>)")
+    ap.add_argument("--label", default=None, help="the run's version label of IDTrack: the clone must be at the "
+                    "installed IDTrack's commit")
     a = ap.parse_args()
     if os.environ.get("PYTHONHASHSEED") != "0" and not (a.submit or a.score):
         os.environ["PYTHONHASHSEED"] = "0"

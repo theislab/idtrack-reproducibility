@@ -8,8 +8,8 @@ Usage: python -m idtrack_reproducibility.experiments.authority_record.fetch [lis
   quarterly}/tsv/hgnc_complete_set_<date>.{txt,tsv}`), every dated withdrawn list (`withdrawn_<date>`) and every
   quarterly list of symbol changes (`symbol-changes-*`); an object whose md5 another chosen object has is not fetched
   (the same bytes under two names: the `.txt` and `.tsv` of one date, a quarterly file also kept as monthly), and the
-  choice is written beside (`raw/hgnc/choice.tsv`: every listed object, the one fetched for its bytes); and the
-  archive's README;
+  choice is written beside (`raw/hgnc/choice.tsv`: every listed object, the one fetched for its bytes; it takes its
+  name anew only where the listing changed it, and the stored file is never written into); and the archive's README;
 - `vgnc`: VGNC's gene sets of the organisms the truth store lacks (pig), as listed;
 - `mgi`: the index page of MGI's reports (what MGI publishes; the reports themselves are in the truth store);
 - `zfin`: the zebrafish committee's current files, for the organism held out for every rule of place: its gene records
@@ -106,13 +106,26 @@ def object_url(name):
     return f"https://storage.googleapis.com/{BUCKET}/{name}"
 
 
+def write_choice(path, ch):
+    """`choice.tsv` of the choice `ch`, written only where the stored table differs: the new table goes to a file of
+    its own and then takes the name (`os.replace`), so that a stored file is never opened for writing."""
+    text = "name\tsize\tmd5\tupdated\tfetched\n" + "".join(
+        f"{o['name']}\t{o['size']}\t{o['md5Hash']}\t{o['updated']}\t{int(c)}\n" for o, c in ch)
+    if os.path.exists(path):
+        with open(path) as fh:
+            if fh.read() == text:
+                return False
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w") as fh:
+        fh.write(text)
+    os.replace(tmp, path)
+    return True
+
+
 def hgnc(polite, dry=False, log=print):
     ch = choose_hgnc(listed())
     os.makedirs(S.raw_dir("hgnc"), exist_ok=True)
-    with open(os.path.join(S.raw_dir("hgnc"), "choice.tsv"), "w") as fh:
-        fh.write("name\tsize\tmd5\tupdated\tfetched\n")
-        for o, c in ch:
-            fh.write(f"{o['name']}\t{o['size']}\t{o['md5Hash']}\t{o['updated']}\t{int(c)}\n")
+    write_choice(os.path.join(S.raw_dir("hgnc"), "choice.tsv"), ch)
     todo = [o for o, c in ch if c] + [o for o in listed() if o["name"] in HGNC_README]
     log(f"hgnc: {len(ch)} archive files listed, {len(todo)} distinct by md5, {sum(int(o['size']) for o in todo):,} bytes")
     if dry:

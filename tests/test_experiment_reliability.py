@@ -25,9 +25,45 @@ def _answer(gene, decided, relation="same", genes="B", s="retired", agreement="s
 
 
 def test_the_reach_counts_what_decided_and_no_answer():
-    rows = RT.reach({"org": [_answer("A", "record"), _answer("B", "content"), _answer("C", "")]})
-    (row,) = rows
-    assert (row["units"], row["record"], row["content"], row["no_answer"]) == (3, 1, 1, 1)
+    (a, b, c), _ = _units(3)
+    rows = RT.reach({"org": [_answer(a, "record"), _answer(b, "content"), _answer(c, "")]})
+    by = {r["half"]: r for r in rows}
+    assert set(by) == set(FO.HALVES)
+    row = by["open"]
+    assert (row["units"], row["record"], row["content"], row["no_answer"], row["judged_units"]) == (3, 1, 1, 1, 3)
+    assert by["sealed"]["units"] == 0 and by["both"]["units"] == 3
+
+
+def test_the_reach_is_split_by_the_fold_of_the_truths_that_judge_each_set(monkeypatch):
+    """Retired ids by the sequence experiment's lineage, listed ids by their gene id, sealed where either listed truth
+    seals it; the units seen of the sets' experiments leave the sealed half and both."""
+    opened, sealed = _units(6)
+    seen = {"sequence": {sealed[0]}, "recount": {sealed[3]}, "expression_twice": {sealed[4]}}
+    monkeypatch.setattr(FO, "seen", lambda e, path=None: frozenset(seen.get(e, ())))
+    lineages = {"org": {opened[1]: sealed[1]}}  # an open id of a sealed lineage is sealed
+    molecules = TR.Table("molecules", {}, collections.Counter(), {(opened[2], 3, 9)})  # a stored fold says sealed
+    expression = TR.Table("expression", {}, collections.Counter())
+    answers = {"org": [_answer(u, "record") for u in (opened[0], opened[1], sealed[0], sealed[2])]
+               + [_answer(u, "content", s="listed") for u in (opened[2], opened[3], sealed[3], sealed[4], sealed[5])]}
+    rows = RT.reach(answers, {("molecules", "org"): molecules, ("expression", "org"): expression}, lineages)
+    by = {(r["set"], r["half"]): r for r in rows}
+    assert [by[("retired", h)]["units"] for h in FO.HALVES] == [1, 2, 3]
+    assert (by[("retired", "sealed")]["judged_units"], by[("retired", "sealed")]["left_out_seen"]) == (2, 1)
+    assert [by[("listed", h)]["content"] for h in FO.HALVES] == [1, 2, 3]
+    assert by[("listed", "both")]["left_out_seen"] == 2
+
+
+def test_a_sealed_units_answer_changes_nothing_in_the_published_reach(tmp_path):
+    opened, sealed = _units(4)
+    org = "homo_sapiens"
+    before = {org: [_answer(u, "record") for u in opened + sealed]}
+    after = {org: [_answer(u, "record") for u in opened + sealed[1:]] + [_answer(sealed[0], "place", genes="C")]}
+    for name, answers in (("before", before), ("after", after)):
+        RT.write(str(tmp_path / name), {"reach": RT.reach(answers)}, [org])
+    published = [(tmp_path / n / "reach.tsv").read_text() for n in ("before", "after")]
+    assert published[0] == published[1] and "\topen\t" in published[0] and "\tsealed\t" not in published[0]
+    twins = [(tmp_path / n / "reach_sealed.tsv").read_text() for n in ("before", "after")]
+    assert twins[0] != twins[1]
 
 
 def test_the_matrix_decides_which_truth_judges_a_class():

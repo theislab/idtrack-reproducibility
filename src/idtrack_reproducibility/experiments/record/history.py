@@ -218,7 +218,7 @@ class History:
     def lineages(self):
         if not hasattr(self, "_lineages"):
             _, ev, sessions = H.core_tables(self.org, self.T)
-            self._lineages = Lineages(ev, sessions)
+            self._lineages = Lineages(ev, sessions, FO.drawn_pairs(self.org))
         return self._lineages
 
     def fold(self, gid):
@@ -398,10 +398,11 @@ REGIONS = ("primary", "par_x", "par_y", "hap", "patch_fix", "patch_novel", "nonp
 
 class Lineages:
     """The fold's lineage units of the gene ids that recorded links join (`fold.lineage_units`: the smallest id of
-    the lineage as drawn with the fold); an id no event names is its own unit."""
+    the lineage as drawn with the fold on the `drawn` record, `fold.drawn_pairs`, with the core's `sessions`); an id
+    no event names is its own unit."""
 
-    def __init__(self, ev, sessions):
-        self.p = FO.lineage_units((o, n, H.rel_int(sessions[s]["old_release"])) for o, ov, n, nv, s, sc in ev)
+    def __init__(self, ev, sessions, drawn):
+        self.p = FO.lineage_units(((o, n, H.rel_int(sessions[s]["new_release"])) for o, ov, n, nv, s, sc in ev), drawn)
 
     def find(self, x):
         return self.p.get(x, x)
