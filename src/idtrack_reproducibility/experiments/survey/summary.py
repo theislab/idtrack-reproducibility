@@ -11,10 +11,12 @@ the series' first public date (`age_months.from_newest`); the age from the band'
 projection of the full survey multiplies the pilot's means per series by the universe's size, at the store's rates
 (survey.store.HOSTS).
 
-**The fold** (the series accession is the unit; `experiments/fold.py`): the validation of IDTrack's dating against
-the releases deposits state is computed on the open half (`validation`); the sealed half's is written apart
-(`records/summary_sealed.json`) and read by no table until the fold is opened (docs/reproduce.md, "The sealed half").
-The instrument's own measures (the reach, the statements, the datings' ages and agreement) use both halves.
+**The fold** (the series accession is the unit; `experiments/fold.py`, `survey.halves`): the validation of IDTrack's
+dating against the releases deposits state is computed for the open half, the sealed half (the survey's series seen
+before the freeze left out) and both, each with its judged series and the series left out. The open half is
+published (`validation`); the sealed half (`validation`) and both (`validation_both`) lie in
+`records/summary_sealed.json`, read by no table until the fold is opened (docs/reproduce.md, "The sealed half"). The
+instrument's own measures (the reach, the statements, the datings' ages and agreement) use both halves.
 """
 import argparse
 import collections
@@ -23,8 +25,8 @@ import os
 import statistics
 
 from idtrack_reproducibility.experiments import bands as B
-from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.survey import frame as F
+from idtrack_reproducibility.experiments.survey import halves as H
 from idtrack_reproducibility.experiments.survey import store as S
 
 
@@ -211,15 +213,16 @@ def main(argv=None):
             if not band:
                 continue
             counts = d.get(f"{kind}_counts") or {}
-            checks.append(dict(list=d["list"], series=d["series"], kind=kind, stated=stated_set,
+            checks.append(dict(list=d["list"], series=d["series"], organism=d["organism"], kind=kind,
+                               stated=stated_set,
                                band_lo=d[f"{kind}_band_lo"], band_hi=d[f"{kind}_band_hi"],
                                held=any(B.holds(band, r) for r in stated_set),
                                all_held=all(B.holds(band, r) for r in stated_set),
                                count_at_newest=counts.get(str(d[f"{kind}_band_hi"])), n=d.get(f"{kind}_n"),
                                count_at_stated={r: counts.get(str(r)) for r in stated_set},
                                evidence={r: rel[str(r)][:2] for r in stated_set}))
-    halves = {h: [c for c in checks if FO.fold(c["series"]) == h] for h in ("open", "sealed")}
-    out["validation"] = validation(halves["open"])
+    published, sealed = H.summarise(checks, validation)
+    out["validation"] = published["open"]
     out["range_trials"] = [t for t in trials if t["kind"] != "table"]
     out["table_heads"] = table_orientation([t for t in trials if t["kind"] == "table"])
     # ----- projection
@@ -238,10 +241,16 @@ def main(argv=None):
     with open(rec("summary.json"), "w") as fh:
         json.dump(out, fh, indent=1, sort_keys=True, default=str)
     with open(rec("summary_sealed.json"), "w") as fh:
-        json.dump(dict(fold="sealed", validation=validation(halves["sealed"])), fh, indent=1, sort_keys=True,
-                  default=str)
+        json.dump(sealed_summary(sealed), fh, indent=1, sort_keys=True, default=str)
     print(json.dumps({k: out[k] for k in ("universe", "reach", "fetches", "requests")}, indent=1, default=str))
     return out
+
+
+def sealed_summary(sealed):
+    """The sealed file's validation: `validation` the sealed half (the key path of the published file's open half),
+    `validation_both` both halves, and `validation_open` the open half of an organism on which nothing was developed
+    where one has rows."""
+    return {("validation" if h == "sealed" else f"validation_{h}"): v for h, v in sealed.items()}
 
 
 def validation(checks):
