@@ -1,5 +1,6 @@
 """The truth readers and the history walk on an invented history (conftest.truth_store)."""
 import math
+import os
 
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.harness import make_queries as M
@@ -78,3 +79,38 @@ def test_wilson_interval():
     assert all(math.isnan(x) for x in H.wilson(0, 0))  # no interval without lines
     lo, hi = H.wilson(10, 10)
     assert round(hi, 9) == 1.0 and 0.72 < lo < 0.73
+
+
+def test_a_biomart_table_is_whole_when_it_holds_every_gene_of_its_release(data_root):
+    from idtrack_reproducibility.harness import check_biomart as CB
+    from idtrack_reproducibility.harness import harness_lib as H
+
+    d = os.path.join(H.truth_dir("sus_scrofa"), "biomart", "116")
+    os.makedirs(d)
+    tables = {
+        "genes": "ensembl_gene_id\tgene_biotype\nG1\tprotein_coding\nG2\tlncRNA\nG3\tprotein_coding\n",
+        "transcripts": "ensembl_gene_id\tensembl_transcript_id\tensembl_peptide_id\nG1\tT1\tP1\nG2\tT2\t\nG3\tT3\tP3\n",
+        "hgnc": "ensembl_gene_id\thgnc_symbol\nG1\tA\nG2\t\nG3\tC\n",  # a row for every gene, empty or not
+        "swissprot": "ensembl_gene_id\tuniprotswissprot\nG1\tQ1\nG3\t\n",  # the genes with a peptide
+        "synonym": "ensembl_gene_id\texternal_synonym\nG1\tX\nG2\tY\n",  # cut at the end of a row
+        "rfam": "ensembl_gene_id\trfam\nG1\t\nG2\t\nG3\tRF1\tRF2\n",  # a row of another width
+        "entrez": "ensembl_gene_id\tentrezgene_id\nG1\t1\nG2\t2\nG3\t3",  # no newline at the end
+        "wikigene": "ensembl_gene_id\twikigene_name\nG1\tA\nG2\t\nG3\tC\nG4\tD\n",  # a gene the release has not
+    }
+    for t, body in tables.items():
+        open(os.path.join(d, f"{t}.tsv"), "w").write(body)
+    open(os.path.join(d, "vgnc.tsv.unavailable"), "w").write("attributes not in the archive\n")
+    got = {r["table"]: r for r in CB.check("sus_scrofa", 116)}
+    assert set(got) == set(tables)
+    assert {t for t, r in got.items() if r["verdict"] == "whole"} == {"genes", "transcripts", "hgnc", "swissprot"}
+    assert (got["synonym"]["missing"], got["rfam"]["bad_width"], got["entrez"]["newline"], got["wikigene"]["extra"]) == (
+        1, 1, False, 1)
+    assert CB.releases("sus_scrofa") == [116]
+    assert CB.main(["--organism", "sus_scrofa"]) == 1
+    for t in ("synonym", "rfam", "entrez", "wikigene"):
+        os.remove(os.path.join(d, f"{t}.tsv"))
+    assert CB.main(["--organism", "sus_scrofa", "--releases", "116"]) == 0
+    os.remove(os.path.join(d, "transcripts.tsv"))  # a protein table without its reference is not judged
+    assert CB.check("sus_scrofa", 116)[-1]["table"] == "swissprot" and CB.check("sus_scrofa", 116)[-1]["verdict"] == (
+        CB.UNJUDGED)
+    assert CB.main(["--organism", "sus_scrofa"]) == 0
