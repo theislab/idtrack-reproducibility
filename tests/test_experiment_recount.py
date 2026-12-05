@@ -612,3 +612,22 @@ def _fake_inputs(read_csv):
             return pd.DataFrame(columns=["gene_id", "release", "target", "place_class"], dtype=str)
         return read_csv(path, *a, **k)
     return fake
+
+
+def test_the_costs_are_written_beside_the_tables_and_published_nowhere(tmp_path, monkeypatch):
+    """A cost of a step is no measure of the units: `costs.tsv` is written, left out of `PUBLISH` and of the report."""
+    from idtrack_reproducibility.experiments.recount import layout as LYT
+    from idtrack_reproducibility.experiments.recount import sources as SRC
+    from idtrack_reproducibility.experiments.recount import steps as STS
+    from idtrack_reproducibility.experiments.recount import tables as TB
+
+    monkeypatch.setattr(SRC, "LIBRARIES", {"lib": {"organism": "homo_sapiens"}})
+    monkeypatch.setattr(SRC, "pairs", lambda org: [])
+    monkeypatch.setattr(LYT, "path", lambda *parts: str(tmp_path.joinpath(*parts)))
+    (tmp_path / "costs").mkdir()
+    (tmp_path / "costs" / "lib.tsv").write_text("kind\twhat\twall_seconds\nalign\tlib\t12\n")
+    out = TB.write(str(tmp_path / "tables"), "x")
+    assert (tmp_path / "tables" / "costs.tsv").exists()
+    assert "costs" not in (tmp_path / "tables" / "report.md").read_text()
+    assert "## vendor" in (tmp_path / "tables" / "report.md").read_text() and out
+    assert not any("costs" in p for p in STS.PUBLISH)

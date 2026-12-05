@@ -150,7 +150,9 @@ PUBLISH = ("retired/{label}/homo_sapiens_summary_open.tsv", "retired/{label}/mus
            "retired/{label}/homo_sapiens_by_place_class_open.tsv", "retired/{label}/mus_musculus_by_place_class_open.tsv",
            "tables/{label}/routes.tsv", "tables/{label}/pairs.tsv", "tables/{label}/kept_id_moved_open.tsv",
            "tables/{label}/kept_id_moved_evidence_sealed_half.tsv", "tables/{label}/named.tsv",
-           "tables/{label}/vendor.tsv", "tables/{label}/costs.tsv", FIGURE_SCORES)
+           "tables/{label}/vendor.tsv", FIGURE_SCORES)
+"""The headline tables. `tables/{label}/costs.tsv` (the steps' seconds, processor hours and memory, and IDTrack's
+seconds of a conversion) is written beside them and published nowhere: a cost of a step is no measure of the units."""
 
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").

@@ -61,7 +61,7 @@ The vendor's 2016 series of sorted blood populations is not among the candidates
 | `score` | every route scored against the truth table; the class of ids kept while their molecules moved; the genes only counting again repairs | the truth, the routes, the vendor's markers |
 | `vendor` | the check against the vendor's own files at the vendor's release | the molecules, the vendor's files |
 | `cost` | per library: the cost of each step beside the seconds IDTrack takes to convert the release's gene list (`costs/<library>.tsv`) | the steps' records |
-| `tables` | the report's tables (`tables/`) | the scores, the checks, the costs |
+| `tables` | the report's tables (`tables/`); the costs of every library in one table, `tables/<label>/costs.tsv`, written beside them and published nowhere (a cost of a step is no measure of the units) | the scores, the checks, the costs |
 | `manifest` | the repository's manifest of the store, `fetched.tsv` beside the code: address, bytes, sha256, date, Ensembl's checksum verdict, and whether the file can be fetched again byte for byte | `raw/INDEX.tsv` |
 
 IDTrack's answers are made by `idtrack_answers.py` in a tree's environment (it imports IDTrack and the standard library only, so the expensive tables never depend on IDTrack's tree), named by the package's version (`idtrack_<version>.tsv`, ...); the symbol updaters' by `updaters.R` in family G's R environment (`environments/g_r.yml`). Each step writes only its own outputs, skips what is complete (keeping its recorded cost), and records its wall time, processor time, peak memory and the bytes it wrote in `logs/<step>_<what>.json`.
