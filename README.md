@@ -4,7 +4,7 @@
 
 Reproducibility material for [IDTrack](https://github.com/theislab/idtrack): the benchmarks that measure its accuracy, robustness and speed against independent truth, and the results a manuscript cites. Every expected answer is read from Ensembl's own files, never from IDTrack; the authorities' own files (HGNC, MGI, VGNC, NCBI, UniProt, ...) are kept beside that truth to measure where they differ from Ensembl, never to judge an answer. The code that makes the manuscript's numbers, tables and figures from these results lives here too ([docs/paper.md](docs/paper.md)).
 
-**Reproducing the paper**: every experiment, from the sources' files to its published tables, is made again by one command, `idtrack-repro experiments submit` (or `run`, in one process); [docs/reproduce.md](docs/reproduce.md) gives the configuration, every step with its command, outputs and limits, what needs the network and what needs the deposited stores, and how to check the paper's numbers.
+**Reproducing the paper**: every experiment, from the sources' files to its published tables, is made again by one command, `idtrack-repro experiments submit` (or `run`, in one process); [docs/reproduce.md](docs/reproduce.md) gives the configuration, every step with its command, outputs and limits, what needs the network and what needs the deposited stores, and how to check the paper's numbers. Every experiment holds out half of its units by a salted hash; [docs/fold.md](docs/fold.md) says what each experiment's unit is, what of the held-out half was seen before IDTrack was frozen, the rules adopted since with their evidence, and which half each stated number reads.
 
 ## What is here
 
