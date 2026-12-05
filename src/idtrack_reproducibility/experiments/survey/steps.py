@@ -60,8 +60,10 @@ STEPS += [
     Step("census_read", ".census", "every fetched list read; each distinct content stored once",
          args=("read", "--day", DAY), force="--force",
          writes=("records/census/readings.jsonl", "records/census/lists.jsonl"), after=("census_fetch",),
-         memory_gb=8, hours=8,
-         measured="the four offline steps and the dating by overlap in one run: 6:39 hours, 3.9 GB (2026-12-02)"),
+         memory_gb=8, hours=16,
+         measured="the four offline steps and the dating by overlap in one run: 6:39 hours, 3.9 GB (2026-12-02); "
+                  "the read alone, 2026-12-05: 1,426 lists in 15 minutes (0.53 s of reading a list), about 8 hours "
+                  "for the 42,846 lists"),
     Step("census_stated", ".census", "every census series' statement and dates",
          args=("stated", "--day", DAY), force="--force", writes=("records/census/stated.jsonl",),
          after=("census_fetch",), memory_gb=4, hours=4, measured="within the run above"),
