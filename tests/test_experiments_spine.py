@@ -2,6 +2,7 @@
 a run, a dry submission, the stale list, the manifests, the check of a store and the mirror, on small invented cases
 (no data root needed)."""
 import ast
+import fnmatch
 import gzip
 import hashlib
 import json
@@ -90,6 +91,24 @@ def test_the_graph_has_no_cycle_and_every_after_names_a_step():
             for a in s.after:
                 if ":" not in a:
                     assert a in names, (n, s.name, a)
+
+
+def test_a_step_that_reads_another_experiments_declared_output_waits_for_its_writer():
+    """A read of another experiment's file that a step of that experiment declares among its outputs is a wait on
+    that step, so that a submission chains the two and the reader's stamp rests on the writer's."""
+    def pattern(p):
+        return re.sub(r"\{[^}]*\}", "*", p)
+
+    for n in S.experiment_names():
+        for s in S.declaration(n).STEPS:
+            for r in s.reads:
+                loc, _, rest = r.partition("/")
+                other, _, path = rest.partition("/")
+                if loc != "experiments" or other == n or other not in S.experiment_names():
+                    continue
+                writers = {f"{other}:{t.name}" for t in S.declaration(other).STEPS
+                           if any(fnmatch.fnmatch(pattern(path), pattern(w)) for w in t.writes)}
+                assert not writers or writers & set(s.after), (n, s.name, r, sorted(writers))
 
 
 def test_a_package_step_waits_for_its_graphs():

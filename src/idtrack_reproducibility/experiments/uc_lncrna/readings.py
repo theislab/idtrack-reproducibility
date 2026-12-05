@@ -71,6 +71,19 @@ def unread(choices, rows):
     return [c["unit"] for c in choices if c["unit"] not in rows]
 
 
+def paper_terms(choices, rows):
+    """The terms of the chosen signatures as their papers print them, from `published.tsv`'s `rows` ({unit: row}):
+    one dict per term (`unit`, `label`, `label_kind` by `fulltext.label_kind`, `coefficient` as printed, empty where
+    the paper prints none), in the paper's order; the chosen signatures without a row are left out (`unread`)."""
+    out = []
+    for c in choices:
+        r = rows.get(c["unit"])
+        for t in (r["terms"].split(";") if r else []):
+            label, coefficient = t.rsplit(":", 1)
+            out.append(dict(unit=c["unit"], label=label, label_kind=FT.label_kind(label), coefficient=coefficient))
+    return out
+
+
 def export():
     units, papers, stored = sample_units()
     for u in units:
