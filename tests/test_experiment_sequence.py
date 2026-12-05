@@ -344,3 +344,24 @@ def test_precision_where_the_record_ends(monkeypatch):
 def test_the_undetermined_lines_need_the_harness_run_of_the_version_scored(tmp_path):
     with pytest.raises(SystemExit, match="harness_score"):
         SC.undetermined(None, "homo_sapiens", str(tmp_path))
+
+
+def test_the_families_and_the_harness_keep_their_five_organisms():
+    from idtrack_reproducibility import config as CFG
+    from idtrack_reproducibility.families import common as FC
+    from idtrack_reproducibility.families.h import common as FH
+    from idtrack_reproducibility.harness import harness_lib as H
+    five = {"homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis"}
+    assert set(CFG.ORGANISMS) == set(FC.ORGANISMS) == set(FH.ORGANISMS) == set(H.ORGANISMS) == five
+    assert list(H.ORGANISMS) == list(CFG.ORGANISMS)
+    assert all(H.ORGANISMS[o][:2] == H.ENSEMBL_NAMES[o] for o in five)
+
+
+def test_the_chain_files_of_the_twelve():
+    from idtrack_reproducibility.harness import fetch_tables as FT
+    assert set(FT.CHAINS) <= set(FT.H.ENSEMBL_NAMES)
+    assert set(FT.CHAINS) - set(FT.H.ORGANISMS) == {"rattus_norvegicus", "danio_rerio"}
+    for org, (folder, names) in FT.CHAINS.items():
+        assert folder.endswith(f"/assembly_chain/{org}")
+        pairs = {tuple(n.split("_to_")) for n in names}
+        assert all(len(p) == 2 for p in pairs) and pairs == {(b, a) for a, b in pairs}, org  # both directions

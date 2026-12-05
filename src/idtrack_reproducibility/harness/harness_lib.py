@@ -16,14 +16,26 @@ from idtrack_reproducibility.target import TARGET
 
 csv.field_size_limit(1 << 30)
 
-ORGANISMS = {
-    # name: (BioMart dataset, gene id prefix, the release scored: the target, target.py)
-    "sus_scrofa": ("sscrofa_gene_ensembl", "ENSSSCG", TARGET),
-    "mus_musculus": ("mmusculus_gene_ensembl", "ENSMUSG", TARGET),
-    "homo_sapiens": ("hsapiens_gene_ensembl", "ENSG", TARGET),
-    "macaca_mulatta": ("mmulatta_gene_ensembl", "ENSMMUG", TARGET),
-    "macaca_fascicularis": ("mfascicularis_gene_ensembl", "ENSMFAG", TARGET),
+# Ensembl's names of an organism: (its BioMart dataset, the prefix of its gene ids), for every organism a fetcher of
+# the truth store may be asked for. The dataset is BioMart's name, the first letter of the genus and the species
+# (`<g><species>_gene_ensembl`); the prefix is the one of every gene id of the organism's core database at the target.
+ENSEMBL_NAMES = {
+    "sus_scrofa": ("sscrofa_gene_ensembl", "ENSSSCG"),
+    "mus_musculus": ("mmusculus_gene_ensembl", "ENSMUSG"),
+    "homo_sapiens": ("hsapiens_gene_ensembl", "ENSG"),
+    "macaca_mulatta": ("mmulatta_gene_ensembl", "ENSMMUG"),
+    "macaca_fascicularis": ("mfascicularis_gene_ensembl", "ENSMFAG"),
+    "rattus_norvegicus": ("rnorvegicus_gene_ensembl", "ENSRNOG"),
+    "callithrix_jacchus": ("cjacchus_gene_ensembl", "ENSCJAG"),
+    "pan_troglodytes": ("ptroglodytes_gene_ensembl", "ENSPTRG"),
+    "gorilla_gorilla": ("ggorilla_gene_ensembl", "ENSGGOG"),
+    "oryctolagus_cuniculus": ("ocuniculus_gene_ensembl", "ENSOCUG"),
+    "microcebus_murinus": ("mmurinus_gene_ensembl", "ENSMICG"),
+    "danio_rerio": ("drerio_gene_ensembl", "ENSDARG"),
 }
+# The organisms of the accuracy harness and the families (the organisms development used, `config.ORGANISMS`):
+# name -> (BioMart dataset, gene id prefix, the release scored: the target, target.py).
+ORGANISMS = {o: ENSEMBL_NAMES[o] + (TARGET,) for o in CFG.ORGANISMS}
 
 
 # Queries of published sets that ask for something the organism's graphs do not offer at all. They stay in the set
