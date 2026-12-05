@@ -133,7 +133,75 @@ def test_controls_and_support_are_counted_for_three_halves():
                              rho=[0.5, 0.1, 0.4, 0.3, 0.9]))
     long = made.assign(route="idtrack")[["accession", "fold", "route"]]
     th = dict(min_private_pairs=30)
-    sup = pairs.support_rows(made, long, np.array([0.6]), np.array([0.1]), th)
+    sup = pairs.support_rows(made, long, th, {h: (np.array([0.6]), np.array([0.1])) for h in FO.HALVES})
     idt = sup[sup.route == "idtrack"]
     assert list(idt.fold) == ["open", "sealed", "both"] and list(idt.private_with_rho) == [2, 2, 4]
     assert list(idt.pairs_made) == [2, 2, 4] and list(idt.seen_left_out) == [0, 1, 1]
+
+
+def _cell_lines(idtrack_column_of=None):
+    """Made pairs of three open and three sealed accessions (one protein row each): every main route pairs row i with
+    column `C<i>` (IDTrack with `idtrack_column_of[accession]` where given), the symbol also with `C<i+10>` alone;
+    rho is a fixed function of the row and the column."""
+    import pandas as pd
+
+    opens = [f"P{i}" for i in range(400) if FO.fold(f"P{i}") == "open"][:3]
+    seals = [f"P{i}" for i in range(400) if FO.fold(f"P{i}") == "sealed"][:3]
+    accessions = np.array(opens + seals)
+    rows = []
+    for i, a in enumerate(accessions):
+        for route in pairs.ROUTES:
+            column = (idtrack_column_of or {}).get(a, f"C{i}") if route == "idtrack" else f"C{i}"
+            rows.append(dict(row=i, accession=a, route=route, column=column, fold=FO.fold(a)))
+        rows.append(dict(row=i, accession=a, route="symbol", column=f"C{i + 10}", fold=FO.fold(a)))
+    long = pd.DataFrame(rows)
+
+    def rho_of(rs, cs):
+        return np.array([((int(r) * 7 + int(str(c)[1:]) * 3) % 10) / 10 for r, c in zip(rs, cs)], dtype=float)
+
+    made = pairs.made_pairs(long, accessions, rho_of)
+    paralogue_column = {a: f"C{(i + 1) % len(accessions)}" for i, a in enumerate(accessions)}
+    columns = [f"C{i}" for i in range(20)]
+    return made, long, paralogue_column, columns, rho_of, opens, seals
+
+
+def test_the_references_of_the_pairs_are_drawn_within_each_half():
+    made, long, paralogue_column, columns, rho_of, opens, seals = _cell_lines()
+    summ, refs = pairs.support_and_references(made, long, paralogue_column, columns, rho_of, dict(min_private_pairs=1))
+    agreed = refs[refs.group == "agreed"]
+    assert dict(agreed.fold.value_counts()) == {"open": 3, "sealed": 3, "both": 6}
+    # the open half's agreed pairs are its own: their rho is that of the open rows alone
+    open_rho = sorted(made[made.agreed & (made.fold == "open")].rho)
+    assert sorted(agreed[agreed.fold == "open"].rho) == open_rho
+    # each half's random pairs are drawn from its own rows, with its own seed
+    assert len({pairs.half_seed(h) for h in FO.HALVES}) == 3 and pairs.half_seed("open") == pairs.half_seed("open")
+    k = made[made.agreed & (made.fold == "open")]
+    _, _, rand = pairs.references(k, paralogue_column, columns, rho_of, "open")
+    assert list(refs[(refs.group == "random") & (refs.fold == "open")].rho) == list(rand)
+    # every half's private pairs are bounded against that half's references
+    for half in FO.HALVES:
+        row = summ[(summ.route == "symbol") & (summ.fold == half)].iloc[0]
+        folds = ("open", "sealed") if half == "both" else (half,)
+        private = made[(made.private_to == "symbol") & made.fold.isin(folds)]
+        own = [refs[(refs.fold == half) & (refs.group == g)].rho.to_numpy() for g in ("agreed", "paralogue_null")]
+        assert row.judged and row.private == 3 * (2 if half == "both" else 1)
+        np.testing.assert_equal((row.wrong_low, row.wrong_mid, row.wrong_high), pairs.bounds(private.rho, *own))
+
+
+def test_a_sealed_units_idtrack_answer_changes_nothing_in_the_published_pairs_files(tmp_path):
+    import pandas as pd
+
+    th = dict(min_private_pairs=1)
+    before, after = tmp_path / "before", tmp_path / "after"
+    made, long, paralogue_column, columns, rho_of, opens, seals = _cell_lines()
+    other = _cell_lines({seals[0]: "C19"})  # IDTrack now answers another gene for one sealed accession
+    for out, (m, lg, *_rest) in ((before, (made, long)), (after, other[:2])):
+        out.mkdir()
+        pairs.write_support(m, lg, paralogue_column, columns, rho_of, th, str(out), "x")
+    for name in ("support_x.tsv", "references_x.tsv.gz"):
+        a, b = pd.read_csv(before / name, sep="\t"), pd.read_csv(after / name, sep="\t")
+        assert set(a.fold) == {"open"}
+        pd.testing.assert_frame_equal(a, b)
+    twin = "references_x_sealed.tsv.gz"
+    a, b = pd.read_csv(before / twin, sep="\t"), pd.read_csv(after / twin, sep="\t")
+    assert set(a.fold) == {"sealed", "both"} and not a.equals(b)  # the change is seen where the sealed half lies
