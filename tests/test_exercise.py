@@ -194,8 +194,11 @@ def test_a_standin_root_holds_no_outcome_of_idtrack_and_its_two_passes_publish_t
     _run_joins(use, tmp_path / "b")
     _run_joins(use, tmp_path / "a")
     said = []
+    monkeypatch.setitem(EX.EXERCISES, "joins", EX.Exercise(summaries=("pairs",), not_reached="the code of no tier"))
     assert EX.check(["joins"], against=tmp_path / "b", out=said.append) == []
     assert any("3 published files compared" in s for s in said)
+    assert "  not reached by the stand-in: the code of no tier" in said  # the record claims no more than it ran
+    assert "web tier" in EX.EXERCISES["tools"].not_reached
     _run_joins(use, tmp_path / "b", change=b"x\t1\n")
     use(tmp_path / "a" / "idtrack-repro.toml")
     problems = EX.check(["joins"], against=tmp_path / "b", out=lambda s: None)

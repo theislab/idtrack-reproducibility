@@ -84,7 +84,9 @@ class Exercise:
     - `kept`: files of its folder that rest on a step reading the package but that a summary reads for something
       else (paths under the experiment's folder), kept in the stand-in's data root;
     - `standin`: writes the files of IDTrack's answers that its summaries read (`Standin`); None for an experiment
-      that asks nothing, or whose stand-in is not written yet (the exercise `standin` refuses it)."""
+      that asks nothing, or whose stand-in is not written yet (the exercise `standin` refuses it);
+    - `not_reached`: what of its summaries' code the stand-in's answers leave unrun, where its route answers fewer
+      questions than IDTrack asks (`check` prints it in `standin`, so that the exercise claims no more than it ran)."""
 
     asks: tuple = ()
     summaries: tuple = ()
@@ -93,6 +95,7 @@ class Exercise:
     units: tuple = ("unit",)
     kept: tuple = ()
     standin: object = None
+    not_reached: str = ""
 
 
 NOT_EXERCISED = {
@@ -145,7 +148,12 @@ _x("sequence", asks=("answers", "harness"), summaries=("harness_score", "score",
    split_also=("units", "evaluate", "evaluate_ensembl"), units=("lineage",))
 _x("survey", asks=("dating", "census_dating", "census_conversions", "instance_opening"),
    summaries=("summary", "census_conversions_plan", "census_analysis"), units=("series", "accession"))
-_x("tools", asks=("idtrack_routes",), summaries=("score", "blocks"), units=("lineage", "unit"))
+_x("tools", asks=("idtrack_routes",), summaries=("score", "blocks"), units=("lineage", "unit"),
+   not_reached="`blocks` reads family G's scored folder of IDTrack, which the stand-in fills from Ensembl REST's: "
+               "REST answers G's web tier only (10.6 to 12.8 % of G's kept lines by organism, measured on G's "
+               "stored runs on 2026-12-05), so on the local tier's lines IDTrack's columns of `blocks.tsv` count every line "
+               "as `missing` (no right, wrong, undetermined or error is counted there) and `blocks_idtrack.tsv` "
+               "holds no row of the local tier; `score` and `blocks`' rows of the other subjects run on every line")
 _x("uc_gwas", asks=("answers", "control_answers"), summaries=("score", "examples", "enrich", "control_score", "report"),
    split_also=("units", "control_routes"), units=("pmid", "gene_id"))
 _x("uc_lists", asks=("answers",), summaries=("score", "endtoend"), split_also=("vendor", "published", "reference"),
@@ -726,6 +734,8 @@ def check(names, against=None, out=print):
             else:
                 ran += 1
         out(f"{n}: {ran} of {len(units)} units ran in the exercise and are current")
+        if mode == "standin" and ex.not_reached:
+            out(f"  not reached by the stand-in: {ex.not_reached}")
         written = _written(data, n, rows)
         declared = {os.path.realpath(p) for u in units for ps in S.outputs(u).values() for p in ps}
         for p in written:

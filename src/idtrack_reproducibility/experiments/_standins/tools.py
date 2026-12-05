@@ -53,7 +53,8 @@ def family_g(ctx, org, id_lines, units):
     and written again in its own schema. With the sealed units empty, every row of a line whose unit is sealed is
     scored by family G's scorer as the empty answer (`emptied`): the unit is the line's lineage as `blocks` reads it
     (`record.lineage_units` of the gene events, applied to `lines.unit_of`) or, for the id lines `score` reads, as
-    `score.line_info` reads it (the Truth's lineage of the id without version); a line sealed by either is emptied."""
+    `score.line_info` reads it (the Truth's lineage of the id without version); a line sealed by either is emptied.
+    REST answers G's web tier only: what `blocks` leaves unrun is the exercise's `not_reached` (`exercise.py`)."""
     import glob
     import json
     import os
