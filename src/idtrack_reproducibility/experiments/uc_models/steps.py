@@ -67,11 +67,12 @@ STEPS = [
                                   "derived/lists/perturb__adamson__gears.json"),
          after=("perturb_prepare", "vocabularies:fetch", "vocabularies:profiles"), memory_gb=2, hours=0.5,
          measured=_LOGIN),
-    Step("deposits_read", ".deposits", "the open deposits read into one form (the sealed half is not read)",
-         args=("read",), writes=("derived/deposits/index.tsv",), after=("fetch_tenx", "fetch_geo"), memory_gb=4,
-         hours=0.5, measured="the pilot, 2026-11-30: 6:23 minutes, 2.6 GB at most "
-                             "(the vendor's libraries, read before, take a minute)"),
-    Step("deposits_lists", ".deposits", "each open deposit against the default model and Geneformer V2's tokens",
+    Step("deposits_read", ".deposits", "the deposits of both halves read into one form",
+         args=("read",), writes=("derived/deposits/index.tsv",), after=("fetch_tenx", "fetch_geo"), memory_gb=8,
+         hours=0.5, measured="the pilot, 2026-11-30, the open half (13 deposits): 6:23 minutes, 2.6 GB at most "
+                             "(the vendor's libraries, read before, take a minute); the sealed half's 11 deposits "
+                             "(280 MB of stored files) not measured: the memory limit doubled for them"),
+    Step("deposits_lists", ".deposits", "each deposit against the default model and Geneformer V2's tokens",
          args=("lists",), writes=("derived/lists/classify__naive_t__Immune_All_Low.json",),
          after=("deposits_read", "models", "vocabularies:lists", "vocabularies:profiles"), memory_gb=2, hours=0.5,
          measured=_LOGIN),
@@ -82,31 +83,38 @@ STEPS = [
          memory_gb=10, hours=1, reads=TRUTH,
          measured="the pilot, 2026-11-30, in two parts: 67 lists in 11:03 minutes, 8.0 GB at most; 11 lists in "
                   "3:02, 4.3 GB"),
-    Step("idtrack_answers", ".idtrack_answers", "IDTrack's answers to the open lists' questions, recorded links only "
+    Step("idtrack_answers", ".idtrack_answers", "IDTrack's answers to every list's questions, recorded links only "
          "and inferred", args=("--graph", "homo_sapiens={graph:homo_sapiens}", "--graph",
                                "mus_musculus={graph:mus_musculus}", "--label", "{label}"),
-         writes=("derived/answers/{label}/perturb__adamson__scgpt.tsv.gz",), after=("routes",), cores=2,
-         memory_gb=6, hours=1, package=True, env="idtrack",
-         measured="four parts in the pilot, 2026-11-30: 4:36 to 18:09 minutes, 4.2 GB at most"),
-    Step("classify", ".classify", "the classifier with majority voting on every open deposit under every route and "
-         "control seed", args=("--label", "{label}"), writes=("derived/labels/{label}/naive_t__Immune_All_Low.tsv.gz",),
-         after=("idtrack_answers", "fetch_models"), cores=2, memory_gb=17, hours=2, package=True, env="exp_uc_models",
+         writes=("derived/answers/{label}/perturb__adamson__scgpt.tsv.gz", "derived/answers/{label}/*.tsv.gz"),
+         after=("routes",), cores=2, memory_gb=6, hours=3, package=True, env="idtrack",
+         measured="four parts in the pilot, 2026-11-30, the open lists: 4:36 to 18:09 minutes, 4.2 GB at most; the "
+                  "lists of both halves are about twice as many (the time limit from the sum of the parts, doubled)"),
+    Step("classify", ".classify", "the classifier with majority voting on every deposit under every route and "
+         "control seed", args=("--label", "{label}"),
+         writes=("derived/labels/{label}/naive_t__Immune_All_Low.tsv.gz", "derived/labels/{label}/*.tsv.gz",
+                 "derived/labels/{label}/*.features.tsv"),
+         after=("idtrack_answers", "fetch_models"), cores=2, memory_gb=17, hours=4, package=True, env="exp_uc_models",
          measured="one run per deposit in the pilot, 2026-11-30: 2:16 to 8:56 minutes each, "
-                  "13.0 GB at most (GSE162335, 55,931 cells); in one process the thirteen deposits take about an hour"),
+                  "13.0 GB at most (GSE162335, 55,931 cells); in one process the thirteen open deposits take about "
+                  "an hour, the 24 of both halves about two"),
     Step("score_classify", ".score", "labels against the deposits' own labels, harm beside gain, controls, pooled",
          args=("--label", "{label}"),
          writes=("derived/tables/{label}/classify_routes.tsv", "derived/tables/{label}/classify_controls.tsv",
-                 "derived/tables/{label}/classify_pooled.tsv"), after=("classify",), package=True, memory_gb=4,
+                 "derived/tables/{label}/classify_pooled.tsv", "derived/tables/{label}/classify_routes_sealed.tsv",
+                 "derived/tables/{label}/classify_pooled_sealed.tsv"), after=("classify",), package=True, memory_gb=4,
          hours=0.5, measured=_LOGIN),
     Step("score_portal", ".portal", "every model against the portal's names, by class of absent gene and route",
          args=("score", "--label", "{label}"),
          writes=("derived/tables/{label}/portal_models.tsv", "derived/tables/{label}/portal_features.tsv.gz",
-                 "derived/tables/{label}/portal_cell_types.tsv.gz"), after=("idtrack_answers",), package=True,
+                 "derived/tables/{label}/portal_cell_types.tsv.gz", "derived/tables/{label}/portal_models_sealed.tsv"),
+         after=("idtrack_answers",), package=True,
          memory_gb=3, hours=0.5, measured=_LOGIN),
-    Step("score_portal_pooled", ".portal", "each route's reach pooled over the open models, with intervals over models; "
-                                           "IDTrack against every other route on the same models",
+    Step("score_portal_pooled", ".portal", "each route's reach pooled over each half's models, with intervals over "
+                                           "models; IDTrack against every other route on the same models",
          args=("pooled", "--label", "{label}"),
-         writes=("derived/tables/{label}/portal_pooled.tsv", "derived/tables/{label}/portal_paired.tsv"),
+         writes=("derived/tables/{label}/portal_pooled.tsv", "derived/tables/{label}/portal_paired.tsv",
+                 "derived/tables/{label}/portal_pooled_sealed.tsv", "derived/tables/{label}/portal_paired_sealed.tsv"),
          after=("score_portal",), package=True, memory_gb=1, hours=0.5,
          measured="15 s, under 0.1 GB (measured 2026-12-01)"),
     Step("score_perturb", ".perturb", "the tutorial's input, targets and scored pairs by route",
@@ -140,8 +148,10 @@ STEPS = [
     Step("score_tokens", ".geneformer", "Geneformer V2's input by route; IDTrack's tokens against the careful route's",
          args=("--label", "{label}"),
          writes=("derived/tables/{label}/tokens_routes.tsv", "derived/tables/{label}/tokens_lines.tsv.gz",
-                 "derived/tables/{label}/tokens_named.tsv"), after=("idtrack_answers",), package=True,
-         memory_gb=6, hours=1, measured="the pilot, on the login node: about 6 minutes; memory not measured apart"),
+                 "derived/tables/{label}/tokens_named.tsv", "derived/tables/{label}/tokens_routes_sealed.tsv"),
+         after=("idtrack_answers",), package=True, memory_gb=6, hours=1,
+         measured="the pilot, on the login node: about 6 minutes for the nine open libraries; memory not measured "
+                  "apart; the 17 libraries of both halves about twice that"),
 ]
 
 PUBLISH = ["derived/tables/{label}/portal_models.tsv", "derived/tables/{label}/portal_pooled.tsv",
@@ -152,6 +162,22 @@ PUBLISH = ["derived/tables/{label}/portal_models.tsv", "derived/tables/{label}/p
            "derived/tables/{label}/finetune_inputs.tsv", "derived/tables/{label}/finetune_inputs_targets.tsv",
            "derived/tables/{label}/finetune_splits.tsv", "derived/tables/{label}/finetune_endpoint.tsv",
            "derived/tables/{label}/finetune_targets.tsv", "derived/tables/{label}/finetune_runs.tsv"]
+
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "derived/answers/{label}/*.tsv.gz": "IDTrack's answers to every list's questions, both halves",
+    "derived/labels/{label}/*.tsv.gz": "the classifier's labels per cell under every route, IDTrack's on both halves",
+    "derived/labels/{label}/*.features.tsv": "the features each route feeds, IDTrack's on both halves",
+    "derived/tables/{label}/classify_routes_sealed.tsv": "the classifier's outcomes on the deposits held out",
+    "derived/tables/{label}/classify_pooled_sealed.tsv": "the classifier's outcomes pooled on the sealed half and both",
+    "derived/tables/{label}/portal_models_sealed.tsv": "each held-out model's absent features reached by every route",
+    "derived/tables/{label}/portal_features.tsv.gz": "every absent feature with each route's token, both halves",
+    "derived/tables/{label}/portal_pooled_sealed.tsv": "each route's reach pooled on the sealed half and both",
+    "derived/tables/{label}/portal_paired_sealed.tsv": "IDTrack against every other route on the sealed half and both",
+    "derived/tables/{label}/tokens_routes_sealed.tsv": "Geneformer V2's input by route on the libraries held out",
+    "derived/tables/{label}/tokens_lines.tsv.gz": "every column's token under every route, IDTrack's on both halves",
+}
 
 ENVIRONMENTS = {"exp_uc_models": "environments/exp_uc_models.yml",
                 "exp_uc_models_gpu": "environments/exp_uc_models_gpu.yml"}

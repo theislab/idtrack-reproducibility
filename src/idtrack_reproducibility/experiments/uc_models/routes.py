@@ -30,11 +30,9 @@ names an id by that table instead of the target release's names.
 - `two_line`: by the line's gene id in the target release's table (the id, or its name there); where the line has no id
   or the table does not hold it, the updater's symbol (the two-line recipe).
 
-The pieces write no list of a sealed deposit (its files are stored and read by no step); the lists of sealed models
-(the piece `portal`, which the design asks for every model of the registry) get every route here. Lines of a sealed
-list are never asked of IDTrack: `derived/questions/<list>.tsv` is written for the open lists only,
-one row per question (`QUESTION_COLUMNS`): the query, its kind, the release it is read at (`self` lets IDTrack date the
-list itself; empty asks it undated) and the target release.
+Every list of both halves gets every route here, and its lines are asked of IDTrack: `derived/questions/<list>.tsv`
+is written for every list, one row per question (`QUESTION_COLUMNS`): the query, its kind, the release it is read at
+(`self` lets IDTrack date the list itself; empty asks it undated) and the target release.
 """
 import argparse
 import csv
@@ -227,27 +225,24 @@ def run_list(L, list_id, walk, upd):
         w = csv.DictWriter(fh, COLUMNS, delimiter="\t", lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
-    # IDTrack's questions, open lists only
+    # IDTrack's questions, every list of both halves
     qp = L.derived("questions", f"{list_id}.tsv")
-    if meta["fold"] == "open":
-        given = meta.get("release_stated") or d["dated_release"]
-        with open(qp + ".tmp", "w") as fh:
-            w = csv.DictWriter(fh, QUESTION_COLUMNS, delimiter="\t", lineterminator="\n")
-            w.writeheader()
-            for i, (s, g) in enumerate(lines):
-                if s:
-                    for mode, fr in (("undated", ""), ("self", "self"), ("given", given)):
-                        w.writerow(dict(list_id=list_id, line=i, query=s, kind="symbol", mode=mode, from_release=fr,
-                                        to_release=V))
-                if g:
-                    w.writerow(dict(list_id=list_id, line=i, query=g, kind="gene_id", mode="given_id",
-                                    from_release=given, to_release=V))
-        if os.path.exists(qp) and open(qp).read() == open(qp + ".tmp").read():
-            os.unlink(qp + ".tmp")  # the same questions: the stored file (and IDTrack's answers to it) stand
-        else:
-            os.replace(qp + ".tmp", qp)
-    elif os.path.exists(qp):
-        os.unlink(qp)
+    given = meta.get("release_stated") or d["dated_release"]
+    with open(qp + ".tmp", "w") as fh:
+        w = csv.DictWriter(fh, QUESTION_COLUMNS, delimiter="\t", lineterminator="\n")
+        w.writeheader()
+        for i, (s, g) in enumerate(lines):
+            if s:
+                for mode, fr in (("undated", ""), ("self", "self"), ("given", given)):
+                    w.writerow(dict(list_id=list_id, line=i, query=s, kind="symbol", mode=mode, from_release=fr,
+                                    to_release=V))
+            if g:
+                w.writerow(dict(list_id=list_id, line=i, query=g, kind="gene_id", mode="given_id",
+                                from_release=given, to_release=V))
+    if os.path.exists(qp) and open(qp).read() == open(qp + ".tmp").read():
+        os.unlink(qp + ".tmp")  # the same questions: the stored file (and IDTrack's answers to it) stand
+    else:
+        os.replace(qp + ".tmp", qp)
     return len(rows)
 
 
@@ -260,9 +255,6 @@ def main(argv=None):
     walks, upds = {}, {}
     for lid in (a.only or all_lists(L)):
         meta, _, _ = read_list(L, lid)
-        if meta["fold"] == "sealed" and meta["piece"] != "portal":
-            print(lid, "sealed: not read", flush=True)
-            continue
         org = meta["organism"]
         if org not in walks:
             walks[org] = N.Walk(org)

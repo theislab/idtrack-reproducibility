@@ -11,7 +11,7 @@ configuration (`CFG.get().experiments`, `CFG.get().truth`).
             lists/            each list: its lines, its vocabulary, what it is (routes.py)
             dating/           the overlap dating of every list (no graph)
             routes/           per list: every route's token per line (one schema, routes.COLUMNS)
-            questions/        IDTrack's questions of the open lists
+            questions/        IDTrack's questions of every list
             answers/<label>/  IDTrack's answers, per list
             labels/           the classifier's labels per cell, route and control seed
             tables/           the experiment's tables

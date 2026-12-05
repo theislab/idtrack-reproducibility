@@ -1,4 +1,4 @@
-"""IDTrack's answers to the questions of the open lists (routes.py writes them), one file per list and package version.
+"""IDTrack's answers to the questions of every list (routes.py writes them), one file per list and package version.
 
     python -m idtrack_reproducibility.experiments.uc_models.idtrack_answers --graph <graph> [--label <v>]
 

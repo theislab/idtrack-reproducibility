@@ -174,16 +174,61 @@ def test_reach_pooled_over_models_with_paired_differences(tmp_path):
     PO._write(L.derived("tables", "v", "portal_features.tsv.gz"), feats)
     PO.pooled(L, "v", boot=200)
     with open(L.derived("tables", "v", "portal_pooled.tsv")) as fh:
-        pooled = {r["route"]: r for r in csv.DictReader(fh, delimiter="\t")}
-    p = pooled["idtrack_inferred:given"]
+        published = list(csv.DictReader(fh, delimiter="\t"))
+    with open(L.derived("tables", "v", "portal_pooled_sealed.tsv")) as fh:
+        twin = list(csv.DictReader(fh, delimiter="\t"))
+    assert {r["fold"] for r in published if r["route"].startswith("idtrack")} == {"open"}
+    assert {r["fold"] for r in published if r["route"] == "release_latest"} == {"open", "sealed", "both"}
+    assert {r["fold"] for r in twin} == {"sealed", "both"}
+    pooled = {(r["route"], r["fold"]): r for r in published + twin}
+    p = pooled[("idtrack_inferred:given", "open")]
     assert (p["models"], p["absent"], p["reached"], p["share"]) == ("2", "10", "10", "1.0")  # the sealed model apart
-    assert pooled["release_latest"]["share"] == "0.8"
+    assert (p["judged_units"], p["seen_left_out"]) == ("2", "0")
+    assert pooled[("release_latest", "open")]["share"] == "0.8"
+    assert [pooled[("idtrack_inferred:given", h)]["absent"] for h in ("sealed", "both")] == ["5", "15"]
     with open(L.derived("tables", "v", "portal_paired.tsv")) as fh:
         paired = [r for r in csv.DictReader(fh, delimiter="\t")
-                  if r["idtrack"] == "idtrack_inferred:given" and r["route"] == "release_latest"][0]
+                  if r["idtrack"] == "idtrack_inferred:given" and r["route"] == "release_latest"]
+    assert [r["fold"] for r in paired] == ["open"]
+    paired = paired[0]
     assert float(paired["difference"]) == 0.2 and paired["models_ahead"] == "2"
     assert (paired["both_same_name"], paired["both_other_name"], paired["only_idtrack"], paired["only_route"]) == \
         ("6", "2", "2", "0")
+
+
+def test_a_held_out_models_row_keeps_the_routes_without_idtrack_and_its_twin_holds_it_whole(tmp_path):
+    from idtrack_reproducibility.experiments.uc_models import portal as PO
+
+    path = str(tmp_path / "portal_models.tsv")
+    rows = [dict(model=m, organism="homo_sapiens", fold=f, absent=3, reached_updater=1,
+                 **{"reached_idtrack_inferred:given": 2}) for m, f in (("A", "open"), ("B", "sealed"))]
+    PO.write_halves(path, rows, lambda r: True, blank=lambda c: c.startswith("reached_") and "idtrack" in c)
+    pub = list(csv.DictReader(open(path), delimiter="\t"))
+    assert [(r["model"], r["reached_updater"], r["reached_idtrack_inferred:given"]) for r in pub] == [
+        ("A", "1", "2"), ("B", "1", "")]
+    twin = list(csv.DictReader(open(str(tmp_path / "portal_models_sealed.tsv")), delimiter="\t"))
+    assert [(r["model"], r["reached_idtrack_inferred:given"]) for r in twin] == [("B", "2")]
+    assert [r["reached_idtrack_inferred:given"] for r in PO.read_halves(path, "model")] == ["2", "2"]
+
+
+def test_the_classifier_is_pooled_for_three_halves_without_the_seen_deposits():
+    from idtrack_reproducibility.experiments import fold as FO
+
+    opens = [f"GSE{i}" for i in range(100, 400) if FO.fold(f"GSE{i}") == "open"][:2]
+    seals = [f"GSE{i}" for i in range(100, 400) if FO.fold(f"GSE{i}") == "sealed"][:2]
+    seen = sorted(FO.seen("uc_models"))[0]
+    per = []
+    for k, u in enumerate(opens + seals + [seen]):
+        for route, share in (("exact", 0.5), ("idtrack_inferred:given", 0.5 + 0.1 * (k + 1)), ("release_dated", 0.5)):
+            per.append(dict(unit=u, fold=FO.fold(u), reading="cell", level="lineage", route=route, share_right=share,
+                            reference="release_dated", gained=1, harmed=0, scored=10))
+    out = {}
+    for half, part, left in FO.halves(per, "uc_models", lambda x: x["unit"], lambda x: x["fold"]):
+        for r in SC.pool(pd.DataFrame(part), 50):
+            out[(r["route"], half)] = dict(r, seen_left_out=left)
+    i = [out[("idtrack_inferred:given", h)] for h in ("open", "sealed", "both")]
+    assert [x["judged_units"] for x in i] == [2, 2, 4] and [x["seen_left_out"] for x in i] == [0, 1, 1]
+    assert [x["minus_exact"] for x in i] == [0.15, 0.35, 0.25]
 
 def test_the_steps_without_idtracks_answers_run_without_a_label(monkeypatch):
     import pytest
