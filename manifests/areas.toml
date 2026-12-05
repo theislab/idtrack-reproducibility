@@ -103,11 +103,11 @@ rules = [
 
 [[area]]
 name = "families/g"
-folders = ["families/g/queries", "families/g/likeforlike", "families/g/raw", "families/g/runs", "families/g/report"]
-# the area holds the comparison sets of the strata G measures (`families/g/__init__.py`, `MEASURED`)
-exclude = ['/_cache/', '\.tmp$', '\.part$', '\.log$', '^families/g/queries/[^/]+/g_d1_']
+folders = ["families/g/queries", "families/g/likeforlike", "families/g/raw", "families/g/runs", "families/g/report", "families/g/replaced.tsv"]
+exclude = ['/_cache/', '\.tmp$', '\.part$', '\.log$']
 rebuild = "generate: python -m idtrack_reproducibility.families.g.score / report (from the stored responses)"
 rules = [
+  ['^families/g/replaced\.tsv$', "generate: python -m idtrack_reproducibility.families.replace (its record of the moves)"],
   ['/queries/', "generate: python -m idtrack_reproducibility.families.g.sets (seeded; a published set is fixed)"],
   ['/likeforlike/', "generate: python -m idtrack_reproducibility.families.g.likeforlike (from the truth store)"],
   ['/raw/', "none: a tool's response on the date asked (kept as fetched; a later pass answers for a later service)"],
@@ -185,12 +185,16 @@ rules = [
 
 [[area]]
 name = "families/d"
-folders = ["families/d/queries", "families/d/panels", "families/d/runs", "families/d/inputs", "families/d/truth", "families/d/checks"]
-# the parts D measures (D2, D3, D4; the place's check), the public marker lists and Ensembl's release dates D3 reads
-include = ['^families/d/(queries|panels|runs|truth|checks)/', '^families/d/inputs/[^/]+$', '^families/d/inputs/(panglaodb|cellmarker|msigdb)/']
+folders = ["families/d/queries", "families/d/panels", "families/d/runs", "families/d/inputs", "families/d/truth", "families/d/checks", "families/d/replaced.tsv"]
+# the parts D measures (D2, D3, D4; the place's check), the public marker lists and Ensembl's release dates D3 reads,
+# and the record of the sets and selections replaced by their subsets (families/replace.py)
+include = ['^families/d/(queries|panels|runs|truth|checks)/', '^families/d/inputs/[^/]+$', '^families/d/inputs/(panglaodb|cellmarker|msigdb)/', '^families/d/replaced\.tsv$']
 exclude = ['/logs/', '/repo/', '/tmp/', '\.tmp$', '\.part$', '\.log$', '_smoke', '/d1_', '^families/d/runs/(d4c2dda|main)/']
 rebuild = "generate: the family's generators, the common scorer and causes (docs/families/d.md)"
 rules = [
+  ['^families/d/replaced\.tsv$', "generate: python -m idtrack_reproducibility.families.replace (its record of the moves)"],
+  ['/queries/[^/]+/(d2_v3|d2_r[5-8]|d3_v2|d3_r[34])\.', "generate: python -m idtrack_reproducibility.families.replace subset (the lines of the set its manifest's subset_of names)"],
+  ['/panels/[^/]+/modest_v2\.', "generate: python -m idtrack_reproducibility.families.replace subset-selection (the rows of the selection its manifest's subset_of names)"],
   ['/panels/', "generate: idtrack-repro modest build (seeded; a published selection is fixed)"],
   ['/answers/', "run: the family's runner on the tree and its graphs (the same answers; other seconds)"],
   ['/explain_[a-z]+\.jsonl\.gz$', "run: idtrack-repro explain on the tree"],

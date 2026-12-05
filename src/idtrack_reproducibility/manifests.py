@@ -88,6 +88,10 @@ def walk(data, area):
         base = os.path.join(data, top)
         if not os.path.exists(base):
             continue
+        if os.path.isfile(base):  # an area may name a file of its own (a family's table beside its folders)
+            if not any(s.search(top) for s in skip) and (not keep or any(k.search(top) for k in keep)):
+                yield top, base
+            continue
         for d, dirs, files in os.walk(base, followlinks=True):
             dirs.sort()
             for f in sorted(files):
