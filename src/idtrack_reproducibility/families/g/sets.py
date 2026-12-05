@@ -1,7 +1,7 @@
-"""The comparison sets of family G: seeded samples of the published sets of A1, A*, B, C and D1, frozen as G's own
+"""The comparison sets of family G: seeded samples of the published sets of A1, A*, B and C, frozen as G's own
 published sets `g_<family>_v1` (docs/families/g.md, "The comparison sets").
 
-Usage: python -m idtrack_reproducibility.families.g.sets --organism <o> [--families a1,astar,b,c,d1] [--draft <folder>]
+Usage: python -m idtrack_reproducibility.families.g.sets --organism <o> [--families a1,astar,b,c] [--draft <folder>]
 
 Per organism and family, the lines are drawn from the latest line of every qid of the source family's sets (the base
 set and every revision set of it): the cells below, equal allocation over the cells (a cell smaller than its share is
@@ -16,7 +16,6 @@ taken whole and the rest is shared by the others), one seeded permutation per ce
   the ids, the local lines every id's.
 - `b` (family B: `b1_v1` with B2's strata, `b4_v1`, `b5_v1`, `b7_v1`): cells = the strata of B1, B2, B4, B5, B7.
 - `c` (family C: `c1_v1`, `c2_v1`, `c3_v1` where published): cells = the strata.
-- `d1` (family D, `d1_v1`): cells = the strata.
 
 A G line is the source line with: `family = g`, `stratum = g_<family>_<source stratum>`, `source_family`,
 `source_set`, `source_stratum`, `source_cmp`, `tier`, `task` (the comparison's task: `a` an old Ensembl id to its gene
@@ -47,7 +46,6 @@ FAMILIES = {
     "astar": ("astar", ["v1"], None),
     "b": ("b", ["b1_v1", "b4_v1", "b5_v1", "b7_v1"], ("b1_", "b2_", "b4_", "b5_", "b7_")),
     "c": ("c", ["c1_v1", "c2_v1", "c3_v1"], None),
-    "d1": ("d", ["d1_v1"], None),
 }
 
 
@@ -211,10 +209,8 @@ def base_list(xs):
 
 def task_of(line, src):
     st = L.stratum_of(line)
-    if src in ("a", "astar") or (src == "d" and line["kind"] == "d1_id"):
+    if src in ("a", "astar"):
         return "b" if line.get("from_release") == line.get("to_release") else "a"
-    if src == "d":
-        return "c"
     if src == "b":
         return "d" if st.startswith(("b4_", "b5_")) else "c"
     return "e"

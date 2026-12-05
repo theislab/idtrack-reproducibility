@@ -25,7 +25,7 @@ from idtrack_reproducibility.families import lines as L
 from idtrack_reproducibility.families.g import client as K
 from idtrack_reproducibility.families.g import tools as T
 
-G_FAMILIES = ("a1", "astar", "b", "c", "d1")
+G_FAMILIES = ("a1", "astar", "b", "c")
 # Hosts that failed a request after its retries in this pass (an archive of BioMart that answers 500): the rest of
 # the pass leaves their lines for the next pass instead of waiting out every request again.
 FAILED_HOSTS = set()

@@ -2,7 +2,7 @@
 its published sets hold a stratum it measures (s1) and one it does not (s2). Checks: the named strata of its sets
 are the measured ones; the panel and the modest selection draw none of s2 (also not from an earlier selection that
 holds them); a family without the declaration measures every stratum; sets that hold no measured stratum are refused;
-family D's declaration holds every stratum its generators make."""
+family D's declaration holds every stratum its generators make, and family G's those of the sets it draws."""
 import re
 
 import pytest
@@ -62,3 +62,10 @@ def test_family_d_measures_the_strata_its_generators_make():
     made += [f"d4_{c}" for c in list(gen_d4.CATEGORIES) + ["missing", "nothing", "issue85"]]
     assert all(p.fullmatch(s) for s in made), [s for s in made if not p.fullmatch(s)]
     assert not any(p.fullmatch(s) for s in ("d2_other", "d3_other_from", "d5_x"))
+
+
+def test_family_g_measures_the_strata_of_the_sets_it_draws():
+    from idtrack_reproducibility.families.g import sets
+    p = re.compile(M.importlib.import_module("idtrack_reproducibility.families.g").MEASURED)
+    assert all(p.fullmatch(f"g_{g}_any_stratum") for g in sets.FAMILIES)
+    assert not p.fullmatch("g_x_any_stratum")
