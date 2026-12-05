@@ -9,6 +9,7 @@ published by one set of commands (docs/reproduce.md).
     idtrack-repro experiments publish [<experiment> ...] [--sealed]       the headline tables into results/experiments/
     idtrack-repro experiments sources <experiment> [--store <raw folder>] the committed manifest of a store
     idtrack-repro experiments adopt --from <run> [<target> ...] [--dry-run]  a stamped run's stamps where outputs match
+    idtrack-repro experiments exercise build|units|check ...              the fold's exercises of the sealed code
 
 A target is an experiment (`portal`), a step (`portal:score`) or one organism of a step (`authority_record:lines:
 mus_musculus`); without one, every experiment. `run` and `submit` take the steps a target waits for too (they are
@@ -487,6 +488,7 @@ def sha256_file(path):
 
 # The modules that plan and check the steps and compute nothing a step writes: left out of every step's code.
 NOT_CODE_OF_STEPS = {f"{PACKAGE}.experiments.spine", f"{PACKAGE}.experiments.sources", f"{PACKAGE}.experiments.adopt",
+                     f"{PACKAGE}.experiments.exercise",
                      f"{PACKAGE}.check"}
 
 
@@ -1203,6 +1205,10 @@ def check_declarations(problems):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["exercise"]:  # its own commands (experiments/exercise.py)
+        from idtrack_reproducibility.experiments import exercise as EX
+        return EX.main(argv[1:])
     ap = argparse.ArgumentParser(prog="idtrack-repro experiments", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("plan", help="every step with its command, outputs, dependencies and limits")
@@ -1239,6 +1245,7 @@ def main(argv=None):
     p.add_argument("--dry-run", action="store_true", help="print each unit's class and what differs, write nothing")
     p.add_argument("--take-derived", action="store_true",
                    help="where a unit's stamp matches and outputs differ, copy the run's outputs (never raw/)")
+    sub.add_parser("exercise", help="the fold's exercises of the sealed code: build, units, check (docs/fold.md)")
     a = ap.parse_args(argv)
     if a.cmd == "plan":
         return cmd_plan(a.targets, a.json, a.markdown, a.write_docs)

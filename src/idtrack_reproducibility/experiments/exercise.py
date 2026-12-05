@@ -1,0 +1,748 @@
+"""The exercises of the sealed half's code (docs/fold.md, "The exercises of the sealed code"): the steps that summarise
+the sealed half run in a data root of their own, made from a run's data root, without reading an outcome of IDTrack on
+a sealed unit.
+
+    idtrack-repro experiments exercise build <standin|split> --root <folder> [--sealed-empty] [--organism <o> ...]
+        <experiment> ...
+    idtrack-repro experiments exercise standin <experiment> [--organism <o> ...]   (in the exercise's configuration)
+    idtrack-repro experiments exercise units <experiment> ...        (likewise)
+    idtrack-repro experiments exercise check [--against <folder>] <experiment> ...   (likewise)
+
+`build` reads the run named by the present configuration and writes `<folder>/idtrack-repro.toml` (that run's
+settings, its own data root `<folder>/data`, `[fold] exercise`) and the data root: a copy of the run's files (those
+larger than `COPY_BELOW` and each `raw/` store, the truth and the graphs are symbolic links to the run's: no step of an
+exercise fetches or builds, and none writes a large file it does not declare), the marker `FOLD_EXERCISE`, the list
+`EXERCISE.tsv` of what it made, and nothing that a step of the exercise writes (each is written anew). No step of an
+exercise can write into the run's data root through a link without `check` finding it: it reads each linked file's
+time of change against the time of the build.
+
+- `split`: the steps that summarise IDTrack's answers (`Exercise.summaries`) run again with the sealed half withheld
+  and the open half split by the second salt (`fold.EXERCISE_SALT`), with the steps that write a half into a table
+  that a later step reads, and IDTrack's own answer steps whose questions follow the half (`Exercise.split_also`).
+- `standin`: the same summaries run with the label `standin` in a data root that holds no outcome of IDTrack: every
+  output of a step that reads the package (but `Exercise.instruments`), under any label, is left out, and the files
+  the summaries read of IDTrack's answers (`Exercise.asks`) are written by `Exercise.standin` (`exercise standin`,
+  before the units run; `standins.py`) from a route of the experiment's own that asks no package, under the names of
+  IDTrack's routes. With `--sealed-empty` the stand-in
+  leaves its answers on the units sealed as drawn empty; every file the experiment publishes is then the same, byte
+  for byte, as in the exercise without it (`check --against`).
+
+An exercise's units wait only for its own units, for answer steps and for steps whose outputs rest on no answer of
+IDTrack (`closure_problems`): an experiment whose summaries read another's is exercised with it. `units` lists the
+units an exercise runs (for `experiments submit --only`); `check` checks what they wrote and prints counts and file
+names, never a row of a file that holds a sealed unit."""
+import csv
+import dataclasses
+import fnmatch
+import glob
+import gzip
+import json
+import os
+import shutil
+import sys
+import time
+
+from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import spine as S
+
+LABEL = "standin"
+"""IDTrack's label in the exercise `standin`: every output of a step that reads IDTrack's answers carries it."""
+MANIFEST = "EXERCISE.tsv"
+"""The data root's list of what `build` made: the exercise, the run's data root, the time of the build, each link,
+each copy (with its time of change) and each stand-in file."""
+COPY_BELOW = 64 * 2 ** 20
+"""Files of the run smaller than this (64 MiB) are copied into an exercise's data root; larger ones are linked."""
+WHOLE = ("truth", "graphs", "harness/queries", "families/d/inputs")
+"""Locations of a data root linked whole (with every folder named `raw`, a store of fetched files): no step of an
+exercise writes into them."""
+FRESH = ("cache",)
+"""Locations of a data root made empty: the caches of the truth readers, rebuilt where a step needs them."""
+
+
+@dataclasses.dataclass
+class Exercise:
+    """How one experiment is exercised.
+
+    - `asks`: its steps that ask IDTrack (their outputs, under any label, lie in no stand-in root);
+    - `summaries`: its steps that read IDTrack's answers and summarise them, run in both exercises;
+    - `split_also`: the steps run again in the split before them: those that write a half into a table a later step
+      reads, and IDTrack's own answer steps whose questions follow the half;
+    - `instruments`: its steps that read the package and neither ask it for an answer nor summarise one (they stay as
+      the run made them);
+    - `units`: the columns of its tables that hold its unit of the fold (`check` reads them);
+    - `standin`: writes the files of IDTrack's answers that the summaries read (`Standin`), or None where the
+      stand-in is not written yet (the exercise `standin` refuses the experiment)."""
+
+    asks: tuple = ()
+    summaries: tuple = ()
+    split_also: tuple = ()
+    instruments: tuple = ()
+    units: tuple = ("unit",)
+    standin: object = None
+
+
+NOT_EXERCISED = {
+    "integration": "its twelve datasets are of the open half and it has no sealed counterpart",
+    "practice": "IDTrack dates the articles' inputs as an instrument, on both halves; it judges no answer by half",
+}
+"""The experiments neither exercise runs, and why."""
+NOT_RUN = {"uc_models": ("finetune_arms", "finetune_exact_1", "finetune_exact_2", "finetune_exact_3", "finetune_read_1",
+                         "finetune_read_2", "finetune_read_3", "finetune_evaluate")}
+"""Steps that read IDTrack's answers and that neither exercise runs: the fine-tuning runs on a GPU, whose tables have
+no half."""
+
+EXERCISES = {}
+"""{experiment: Exercise}, filled below; `standins.py` sets each `standin`."""
+
+
+def _x(name, **kw):
+    EXERCISES[name] = Exercise(**kw)
+
+
+_x("authority_record", asks=("answers_retired", "answers_symbols"),
+   summaries=("score_retired", "score_symbols", "cases"),
+   split_also=("ensembl_ids", "lines", "answers_symbols"), instruments=("held_out",), units=("unit",))
+_x("connected", asks=("census", "answers", "answers_controls", "pairs_answers", "kinds"),
+   summaries=("score", "controls", "pairs_support"), units=("identifier", "accession"))
+_x("contests", asks=("reference", "scheme_readings", "key_continuity", "reference_held_out"),
+   summaries=("counts", "contests", "held_out"), units=("unit",))
+_x("crossmodal", asks=("answers",),
+   summaries=tuple(f"{t}_score" for t in ("legacy", "mutations", "arrays", "guides", "chromatin", "proteomes",
+                                          "network", "pqtl", "antibodies"))
+   + ("legacy_biotype", "mutations_breakdown", "chromatin_outcome", "network_dating", "network_edges", "pqtl_calls",
+      "report"),
+   split_also=tuple(f"{t}_units" for t in ("legacy", "mutations", "arrays", "guides", "chromatin", "proteomes",
+                                           "network", "pqtl", "antibodies")), units=("unit",))
+_x("expression_twice", asks=("routes_idtrack",), summaries=("score",), units=("id",))
+_x("joins", asks=(), summaries=("pairs",), units=("unit",))
+_x("knowledge", asks=("answers",), summaries=("score", "places_score", "signatures", "genesets", "checks", "report"),
+   units=("unit",))
+_x("portal", asks=("answers",), summaries=("score",), split_also=("truth",), units=("lineage_unit",))
+_x("rebuild", asks=("answers",), summaries=("compare", "judge"),
+   split_also=("step_homo_sapiens", "step_mus_musculus", "step_sus_scrofa"), units=("unit",))
+_x("record", asks=("answers",), summaries=("agree", "facts"), units=("unit",))
+_x("recount", asks=("answers",), summaries=("score", "retired", "tables"), split_also=("truth",),
+   units=("a_gene", "gene_id"))
+_x("reliability", asks=("answers",), summaries=("tables",), units=("unit",))
+_x("sequence", asks=("answers", "harness"), summaries=("harness_score", "score", "score_no_harness", "score_ensembl",
+                                                        "summary"),
+   split_also=("units", "evaluate", "evaluate_ensembl"), units=("lineage",))
+_x("survey", asks=("dating", "census_dating", "census_conversions", "instance_opening"),
+   summaries=("summary", "census_conversions_plan", "census_analysis"), units=("series", "accession"))
+_x("tools", asks=("idtrack_routes",), summaries=("score", "blocks"), units=("lineage", "unit"))
+_x("uc_gwas", asks=("answers", "control_answers"), summaries=("score", "examples", "enrich", "control_score", "report"),
+   split_also=("units", "control_routes"), units=("pmid", "gene_id"))
+_x("uc_lists", asks=("answers",), summaries=("score", "endtoend"), split_also=("vendor", "published", "reference"),
+   units=("content",))
+_x("uc_lncrna", asks=("answers", "signature_answers", "signature_answers_sealed"),
+   summaries=("score", "signature_scores", "signature_scores_sealed", "report"),
+   split_also=("papers", "truth", "signature_choice", "signature_choice_sealed", "signature_routes",
+               "signature_routes_sealed", "signature_answers", "signature_answers_sealed"), units=("unit",))
+_x("uc_models", asks=("idtrack_answers",),
+   summaries=("classify", "score_classify", "score_portal", "score_portal_pooled", "score_perturb", "score_tokens"),
+   split_also=("portal_lists", "perturb_lists", "deposits_lists"), units=("unit", "model"))
+_x("vocabularies", asks=("answers_idtrack",), summaries=("score",), split_also=("answers_walk", "answers_idtrack"),
+   units=("query",))
+
+
+# --- the steps of an exercise ---------------------------------------------------------------------------------------
+
+
+def steps_of(name, mode):
+    """The step names an exercise runs for an experiment, in the experiment's order."""
+    ex = EXERCISES[name]
+    want = set(ex.summaries) | (set(ex.split_also) if mode == "split" else set())
+    return [s.name for s in S.declaration(name).STEPS if s.name in want]
+
+
+def exercise_units(names, mode, organisms=None):
+    """The units an exercise runs: its steps, for `organisms` where a step runs once per organism (default: all)."""
+    us = S.units(sorted(set(names) | _read_by(names)))
+    out = []
+    for n in names:
+        want = set(steps_of(n, mode))
+        for u in us.values():
+            if u.experiment == n and u.step.name in want and (not organisms or not u.organism
+                                                              or u.organism in organisms):
+                out.append(u)
+    return out
+
+
+def _read_by(names):
+    """The experiments whose units `names`' units wait for (their declarations are needed to resolve the waits)."""
+    out = set()
+    for n in names:
+        for s in S.declaration(n).STEPS:
+            out.update(a.split(":")[0] for a in s.after if ":" in a)
+    return out
+
+
+def _patterns(unit, label):
+    """The data-root paths (glob patterns) of a unit's declared outputs, `label` filled (`*`: any label)."""
+    out = []
+    for w in unit.step.writes:
+        p = w.replace("{label}", label).replace("{organism}", unit.organism or "*")
+        out.append(os.path.join("experiments", unit.experiment, p))
+    return out
+
+
+def _asks_patterns(label="*"):
+    """The data-root patterns of every output of every step that asks IDTrack, in every experiment."""
+    out = []
+    for n, ex in EXERCISES.items():
+        for s in S.declaration(n).STEPS:
+            if s.name in ex.asks:
+                out += _patterns(S.Unit(n, s), label)
+    return out
+
+
+def _outcome_steps():
+    """{experiment: names of its steps whose outputs rest on IDTrack's answers}: every step that reads the package,
+    but the instruments."""
+    out = {}
+    for n in S.experiment_names():
+        inst = set(EXERCISES[n].instruments) if n in EXERCISES else set()
+        out[n] = {s.name for s in S.declaration(n).STEPS if s.package and s.name not in inst}
+    return out
+
+
+def _outcome_patterns():
+    """The data-root patterns of every output of every step whose outputs rest on IDTrack's answers, any label."""
+    steps = _outcome_steps()
+    return [p for n, names in steps.items() for s in S.declaration(n).STEPS if s.name in names
+            for p in _patterns(S.Unit(n, s), "*")]
+
+
+def closure_problems(units, names, mode):
+    """The waits of an exercise's units that it cannot meet: each unit waits only for units of the exercise, for
+    steps whose outputs rest on no answer of IDTrack, and for answer steps (in `standin`, of an experiment it writes
+    the stand-in of)."""
+    outcome = _outcome_steps()
+    ids = {u.id for u in units}
+    out = []
+    for u in units:
+        for d in u.after:
+            e, step = d.split(":")[:2]
+            if d in ids or step not in outcome.get(e, ()):
+                continue
+            if e in EXERCISES and step in EXERCISES[e].asks and (mode == "split" or e in names):
+                continue
+            out.append(f"{u.id} waits for {d}, which rests on IDTrack's answers: exercise {e} with it")
+    return out
+
+
+# --- build ----------------------------------------------------------------------------------------------------------
+
+
+def _toml(d, prefix=""):
+    """A TOML text of a nested dict of strings, numbers, booleans and lists of them."""
+    def val(v):
+        if isinstance(v, bool):
+            return "true" if v else "false"
+        if isinstance(v, (int, float)):
+            return repr(v)
+        if isinstance(v, list):
+            return "[" + ", ".join(val(x) for x in v) + "]"
+        return json.dumps(str(v))
+    lines, subs = [], []
+    for k, v in d.items():
+        (subs if isinstance(v, dict) else lines).append((k, v))
+    out = [f"[{prefix}]"] if prefix and lines else []
+    out += [f"{k} = {val(v)}" for k, v in lines]
+    for k, v in subs:
+        out += ([""] if out else []) + _toml(v, f"{prefix}.{k}" if prefix else k).splitlines()
+    return "\n".join(out) + "\n"
+
+
+def exercise_config(mode, source, label):
+    """The configuration of an exercise's data root (a dict): the run's settings of experiments, jobs and external
+    inputs, every path absolute, its own data root, `[fold] exercise`, and the label of IDTrack (`LABEL` in the
+    exercise `standin`, the run's `label` in the exercise `split`)."""
+    raw = source.raw
+    exp = {k: v for k, v in raw.get("experiments", {}).items() if k not in ("python", "label")}
+    exp["graphs"] = S.graphs_folder()
+    for key in ("idtrack_source", "rscript"):
+        if key in exp:
+            exp[key] = S._program(exp[key]) if key == "rscript" else S._from_config(exp[key])
+    exp["python"] = {k: S._program(v) for k, v in raw.get("experiments", {}).get("python", {}).items()}
+    exp["label"] = LABEL if mode == "standin" else label
+    jobs = json.loads(json.dumps(raw.get("jobs", {})))
+    if jobs.get("python"):
+        jobs["python"] = S._program(jobs["python"])
+    jobs["name_prefix"] = source.name_prefix + "ex_"
+    data = {"root": "data"}
+    for loc in CFG.LOCATIONS:  # a location the run keeps outside its data root is read where it is
+        if loc in raw.get("data", {}) and loc not in ("experiments", "cache"):
+            data[loc] = getattr(source, loc)
+    out = {"data": data, "fold": {"exercise": mode}, "experiments": exp, "jobs": jobs}
+    if raw.get("sources"):
+        out["sources"] = {k: source.source(k) for k in raw["sources"]}
+    return out
+
+
+def build(mode, root, names, organisms=None, sealed_empty=False, out=print):
+    """Make an exercise's data root from the run of the present configuration (module docstring)."""
+    if mode not in FO.EXERCISES:
+        raise SystemExit(f"an exercise is one of {', '.join(FO.EXERCISES)}")
+    if FO.exercise():
+        raise SystemExit("the present configuration is an exercise's: build from a run's configuration")
+    if sealed_empty and mode != "standin":
+        raise SystemExit("--sealed-empty is an option of the exercise standin")
+    bad = [n for n in names if n not in EXERCISES]
+    if bad:
+        raise SystemExit(f"not exercised: {', '.join(bad)}"
+                         + "".join(f" ({n}: {NOT_EXERCISED[n]})" for n in bad if n in NOT_EXERCISED))
+    if mode == "standin":
+        lacking = [n for n in names if EXERCISES[n].standin is None]
+        if lacking:
+            raise SystemExit(f"no stand-in is written for {', '.join(lacking)} yet")
+    source = CFG.get()
+    src = os.path.realpath(source.root)
+    root = os.path.abspath(root)
+    real = os.path.realpath(root)
+    if real == src or real.startswith(src + os.sep) or src.startswith(real + os.sep):
+        raise SystemExit("an exercise's folder lies neither inside the run's data root nor around it")
+    if os.path.exists(root) and os.listdir(root):
+        raise SystemExit(f"{root} is not empty: an exercise is built into a new folder")
+    units = exercise_units(names, mode, organisms)
+    fetching = [u.id for u in units if u.step.fetches or u.experiment == "idtrack"]
+    if fetching:
+        raise SystemExit(f"an exercise neither fetches nor builds: {', '.join(fetching)}")
+    waits = closure_problems(units, names, mode)
+    if waits:
+        raise SystemExit("; ".join(waits))
+    label = S.label()
+    config = exercise_config(mode, source, label)
+    leave = [p for u in units for p in _patterns(u, config["experiments"]["label"])]
+    if mode == "standin":
+        leave += _outcome_patterns()
+    data = os.path.join(root, "data")
+    os.makedirs(data, exist_ok=True)
+    made = time.time()
+    with open(os.path.join(root, "idtrack-repro.toml"), "w") as fh:
+        fh.write(f"# An exercise of the fold ({mode}{', sealed-empty' if sealed_empty else ''}) made from {source.path}"
+                 "\n" + _toml(config))
+    rows, left = _farm(src, data, leave)
+    with open(os.path.join(data, FO.MARKER), "w") as fh:
+        fh.write(mode + "\n")
+    with open(os.path.join(data, MANIFEST), "w") as fh:
+        fh.write("what\tpath\tvalue\n")
+        fh.write(f"exercise\t\t{mode}{' sealed-empty' if sealed_empty else ''}\n")
+        fh.write(f"source\t{src}\t{label}\n")
+        fh.write(f"made\t\t{made:.3f}\n")
+        fh.write(f"organisms\t\t{','.join(organisms or ())}\n")
+        for r in rows:
+            fh.write("\t".join(map(str, r)) + "\n")
+    n = {k: sum(1 for r in rows if r[0] == k) for k in ("link", "copy")}
+    out(f"{root}: {n['copy']} files copied, {n['link']} linked, {len(left)} files of the run left out")
+    env = f"IDTRACK_REPRO_CONFIG={os.path.join(root, 'idtrack-repro.toml')} idtrack-repro experiments"
+    if mode == "standin":
+        for name in names:
+            out(f"{env} exercise standin {name}")
+    out(f"{env} submit --only " + " ".join(u.id for u in units))
+    return units
+
+
+def _farm(src, data, leave):
+    """Copy and link the run's data root `src` into `data` (module docstring); the files matching `leave` are left out.
+    Returns (rows of the manifest: (`link` | `copy`, path, time of change in ns), files left out)."""
+    rows, left = [], []
+    for dp, dns, fns in os.walk(src):
+        rel = os.path.relpath(dp, src)
+        here = os.path.join(data, rel) if rel != "." else data
+        keep = []
+        for d in sorted(dns):
+            r = os.path.normpath(os.path.join(rel, d))
+            if r in FRESH:
+                os.makedirs(os.path.join(here, d), exist_ok=True)
+            elif d == "raw" or r in WHOLE or r.startswith("graphs") or os.path.islink(os.path.join(dp, d)):
+                os.symlink(os.path.realpath(os.path.join(dp, d)), os.path.join(here, d))
+                rows.append(("link", r, ""))
+            else:
+                os.makedirs(os.path.join(here, d), exist_ok=True)
+                keep.append(d)
+        dns[:] = keep
+        for f in sorted(fns):
+            r = os.path.normpath(os.path.join(rel, f))
+            if (rel == "." and f in (FO.MARKER, MANIFEST)) or any(fnmatch.fnmatch(r, p) for p in leave):
+                left.append(r)
+                continue
+            p = os.path.join(dp, f)
+            st = os.stat(p)
+            if os.path.islink(p) or st.st_size >= COPY_BELOW:
+                os.symlink(os.path.realpath(p), os.path.join(here, f))
+                rows.append(("link", r, st.st_mtime_ns))
+            else:
+                shutil.copy2(p, os.path.join(here, f))
+                rows.append(("copy", r, os.stat(os.path.join(here, f)).st_mtime_ns))
+    return rows, left
+
+
+def manifest(data=None):
+    """The rows of an exercise's data root's list (`MANIFEST`) and of its lists of stand-in files (`STANDINS`)."""
+    data = data or CFG.get().root
+    rows = read_tsv(os.path.join(data, MANIFEST))
+    for p in sorted(glob.glob(os.path.join(data, STANDINS, "*.tsv"))):
+        rows += read_tsv(p)
+    return rows
+
+
+def farm_problems(data=None):
+    """Writes into the run's data root through a link of the exercise's (a linked file changed after the build, a
+    link replaced), as (path, what)."""
+    data = data or CFG.get().root
+    rows = manifest(data)
+    made = float(next(r["value"] for r in rows if r["what"] == "made"))
+    out = []
+    for r in rows:
+        if r["what"] != "link":
+            continue
+        p = os.path.join(data, r["path"])
+        if not os.path.islink(p):
+            if r["value"]:
+                continue  # a linked file a step replaced by renaming (a stamp): the run's file is untouched
+            out.append((r["path"], "a linked folder is no longer a link"))
+            continue
+        target = os.path.realpath(p)
+        if r["value"] and os.path.exists(target) and os.stat(target).st_mtime_ns != int(r["value"]):
+            out.append((r["path"], "the run's file changed after the build (written through the link?)"))
+        elif not r["value"] and os.path.getmtime(target) > made:
+            out.append((r["path"], "the run's folder changed after the build"))
+    return out
+
+
+# --- stand-ins ------------------------------------------------------------------------------------------------------
+
+
+STANDINS = "EXERCISE_standins"
+"""The data root's folder of the lists of stand-in files, one per run of `exercise standin`."""
+
+
+@dataclasses.dataclass
+class Standin:
+    """What a stand-in writer is given: the experiment, the organisms to write, and whether to leave the answers on
+    units sealed as drawn empty. It reads the exercise's own data root (`path`) and writes there (`dst`)."""
+
+    experiment: str
+    organisms: tuple
+    sealed_empty: bool
+    written: list = dataclasses.field(default_factory=list)
+
+    def path(self, *parts):
+        return os.path.join(S.exp_root(self.experiment), *parts)
+
+    def dst(self, *parts):
+        p = self.path(*parts)
+        if os.path.lexists(p):
+            raise SystemExit(f"a stand-in would replace {p}")
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        self.written.append(p)
+        return p
+
+    def empty(self, unit):
+        """Whether the stand-in's answer for a question of `unit` is left empty (the second run, sealed units)."""
+        return self.sealed_empty and bool(unit) and FO.drawn(str(unit)) == "sealed"
+
+
+def standin(name, organisms=None, out=print):
+    """Write an experiment's stand-in files in the exercise's data root (`exercise standin`), and their list."""
+    if FO.exercise() != "standin":
+        raise SystemExit("exercise standin runs in the configuration of an exercise standin")
+    if name not in EXERCISES or EXERCISES[name].standin is None:
+        raise SystemExit(f"no stand-in is written for {name}")
+    rows = manifest()
+    sealed_empty = next(r["value"] for r in rows if r["what"] == "exercise").endswith("sealed-empty")
+    if not organisms:
+        organisms = [o for o in next((r["value"] for r in rows if r["what"] == "organisms"), "").split(",") if o]
+    if not organisms:
+        organisms = sorted({o for s in S.declaration(name).STEPS if s.name in EXERCISES[name].asks
+                            for o in s.organisms})
+    ctx = Standin(name, tuple(organisms), sealed_empty)
+    lst = os.path.join(CFG.get().root, STANDINS, "_".join([name] + list(organisms)) + ".tsv")
+    if os.path.exists(lst):
+        raise SystemExit(f"{lst} exists: the stand-in of {name} is written")
+    EXERCISES[name].standin(ctx)
+    os.makedirs(os.path.dirname(lst), exist_ok=True)
+    with open(lst + ".tmp", "w") as fh:
+        fh.write("what\tpath\tvalue\n")
+        for p in ctx.written:
+            fh.write(f"standin\t{os.path.relpath(p, CFG.get().root)}\t{os.path.getsize(p)}\n")
+    os.replace(lst + ".tmp", lst)
+    out(f"{name}: {len(ctx.written)} stand-in files{' (sealed units empty)' if sealed_empty else ''}")
+    return ctx.written
+
+
+def read_tsv(path):
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "rt", newline="") as fh:
+        return list(csv.DictReader(fh, delimiter="\t"))
+
+
+def write_tsv(path, rows, columns):
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "wt", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=columns, delimiter="\t", lineterminator="\n", extrasaction="ignore")
+        w.writeheader()
+        w.writerows(rows)
+
+
+# --- check ----------------------------------------------------------------------------------------------------------
+
+TEXT = (".tsv", ".tsv.gz", ".csv", ".json", ".jsonl", ".md", ".txt")
+HALF_COLUMNS = ("half", "fold", "scope", "members_half")
+COUNT_COLUMNS = ("judged_units", "units", "n_units")
+
+
+def _open_text(path):
+    return gzip.open(path, "rt", newline="") if path.endswith(".gz") else open(path, newline="")
+
+
+def scan(path, unit_columns):
+    """(cells reading `withheld`, cells of a unit column holding a unit sealed as drawn) of one file."""
+    withheld = sealed = 0
+
+    def unit_cell(v):
+        return sum(1 for x in str(v).replace("|", ";").split(";") if x and FO.drawn(x) == "sealed")
+
+    def walk(o, key=None):
+        nonlocal withheld, sealed
+        if isinstance(o, dict):
+            for k, v in o.items():
+                walk(v, k)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v, key)
+        elif o is not None:
+            withheld += str(o) == FO.WITHHELD
+            if key in unit_columns:
+                sealed += unit_cell(o)
+    if path.endswith(".parquet"):
+        import pandas as pd
+        df = pd.read_parquet(path)
+        withheld = int((df.astype(str) == FO.WITHHELD).to_numpy().sum())
+        for c in unit_columns:
+            if c in df.columns:
+                sealed += sum(unit_cell(v) for v in df[c].dropna())
+        return withheld, sealed
+    with _open_text(path) as fh:
+        if path.endswith((".tsv", ".tsv.gz", ".csv")):
+            rd = csv.DictReader(fh, delimiter="," if path.endswith(".csv") else "\t")
+            for r in rd:
+                walk(r)
+        elif path.endswith(".jsonl"):
+            for line in fh:
+                if line.strip():
+                    walk(json.loads(line))
+        elif path.endswith(".json"):
+            walk(json.load(fh))
+        else:
+            withheld += fh.read().count(FO.WITHHELD)
+    return withheld, sealed
+
+
+def _written(data, name, rows):
+    """The files of an experiment's folder in an exercise's data root that the exercise wrote: every real file that is
+    not a copy `build` made, or a copy changed since (`rows`: the manifest's)."""
+    copies = {r["path"]: int(r["value"]) for r in rows if r["what"] == "copy"}
+    out = []
+    for dp, dns, fns in os.walk(os.path.join(data, "experiments", name)):
+        dns[:] = [d for d in dns if not os.path.islink(os.path.join(dp, d))]
+        for f in fns:
+            p = os.path.join(dp, f)
+            rel = os.path.relpath(p, data)
+            if not os.path.islink(p) and (rel not in copies or os.stat(p).st_mtime_ns != copies[rel]):
+                out.append(p)
+    return sorted(out)
+
+
+def _header_rows(path):
+    if path.endswith(".parquet"):
+        import pandas as pd
+        df = pd.read_parquet(path)
+        return list(df.columns), len(df)
+    if not path.endswith((".tsv", ".tsv.gz", ".csv")):
+        return None, None
+    with _open_text(path) as fh:
+        rd = csv.reader(fh, delimiter="," if path.endswith(".csv") else "\t")
+        head = next(rd, [])
+        return head, sum(1 for _ in rd)
+
+
+def _sealed_files(name):
+    """The files an experiment declares sealed, as they lie in the present data root."""
+    out = []
+    for pat in getattr(S.declaration(name), "SEALED", {}):
+        p = os.path.join(S.exp_root(name), pat.replace("{label}", S.label()).replace("{organism}", "*"))
+        out += sorted(glob.glob(p))
+    return out
+
+
+def _published_files(name, root=None):
+    """{path in the experiment's folder: file} of the files `publish` would copy (`PUBLISH`), in a data root."""
+    base = os.path.join(root, "experiments", name) if root else S.exp_root(name)
+    out = {}
+    for pat in getattr(S.declaration(name), "PUBLISH", []):
+        for p in sorted(glob.glob(os.path.join(base, pat.replace("{label}", S.label()).replace("{organism}", "*")))):
+            out[os.path.relpath(p, base)] = p
+    return out
+
+
+def _halves_add_up(path, problems, name):
+    """Where a table has a half column and a count of judged units: both = open + sealed in each cell (the halves are
+    disjoint). Reads the published file with its twin, so that every half is there."""
+    rows = []
+    for p in (path, _twin(path)):
+        if p and os.path.exists(p) and p.endswith((".tsv", ".tsv.gz")):
+            rows += read_tsv(p)
+    if not rows:
+        return 0
+    half = next((c for c in HALF_COLUMNS if c in rows[0]), None)
+    count = next((c for c in COUNT_COLUMNS if c in rows[0]), None)
+    if not half or not count:
+        return 0
+
+    def number(v):
+        try:
+            float(v)
+            return True
+        except (TypeError, ValueError):
+            return v in ("", "nan", "NA")
+    keys = [c for c in rows[0] if c not in (half, count) and not all(number(r[c]) for r in rows)
+            and c not in ("left_out_seen", "seen_left_out", "units_left_out")]
+    cells = {}
+    for r in rows:
+        if r[half] in FO.HALVES and number(r[count]) and r[count] not in ("", "nan", "NA"):
+            cells.setdefault(tuple(r[k] for k in keys), {})[r[half]] = float(r[count])
+    bad = [k for k, c in cells.items() if set(c) == set(FO.HALVES) and abs(c["both"] - c["open"] - c["sealed"]) > 1e-9]
+    if bad:
+        problems.append((name, path, f"{len(bad)} cells where both is not open + sealed"))
+    return len(cells)
+
+
+def _twin(path):
+    for ext in (".tsv.gz", ".tsv"):
+        if path.endswith(ext):
+            return path[: -len(ext)] + "_sealed" + ext
+    return None
+
+
+def check(names, against=None, out=print):
+    """Check an exercise's outputs (module docstring); returns the problems as (experiment, file, what)."""
+    mode = FO.exercise()
+    if not mode:
+        raise SystemExit("check runs in an exercise's configuration ([fold] exercise)")
+    data = CFG.get().root
+    rows = manifest(data)
+    standins = {r["path"] for r in rows if r["what"] == "standin"}
+    organisms = [o for o in next((r["value"] for r in rows if r["what"] == "organisms"), "").split(",") if o] or None
+    problems = [("", where, what) for where, what in farm_problems(data)]
+    out(f"the run's data root: {len(problems)} files changed through a link since the build")
+    if mode == "standin":  # nothing that rests on IDTrack's answers but what the exercise wrote
+        ours = {os.path.realpath(p) for n in names for u in exercise_units([n], mode, organisms)
+                for ps in S.outputs(u).values()
+                for p in ps}
+        outcome = _outcome_patterns()
+        for dp, dns, fns in os.walk(os.path.join(data, "experiments")):
+            for f in fns:
+                p = os.path.join(dp, f)
+                rel = os.path.relpath(p, data)
+                if rel in standins or os.path.realpath(p) in ours or not any(fnmatch.fnmatch(rel, q) for q in outcome):
+                    continue
+                problems.append((rel.split(os.sep)[1], rel, "an outcome of IDTrack in the stand-in's data root"))
+    for n in names:
+        ex = EXERCISES[n]
+        if mode == "standin" and EXERCISES[n].asks and not glob.glob(os.path.join(data, STANDINS, n + "*.tsv")):
+            problems.append((n, STANDINS, "no stand-in written (exercise standin)"))
+        units = exercise_units([n], mode, organisms)
+        us = S.units(sorted({n} | _read_by([n])))
+        ran = 0
+        for u in units:
+            st, why = S.status(u, us)
+            if st != "current" or os.path.islink(S.stamp_path(u)):
+                problems.append((n, u.id, f"{st}: {why}" if st != "current" else "not run in the exercise"))
+            else:
+                ran += 1
+        out(f"{n}: {ran} of {len(units)} units ran in the exercise and are current")
+        written = _written(data, n, rows)
+        declared = {os.path.realpath(p) for u in units for ps in S.outputs(u).values() for p in ps}
+        for p in written:
+            rel = os.path.relpath(p, data)
+            if os.path.realpath(p) in declared or rel in standins or f"{os.sep}.stamps{os.sep}" in p \
+                    or f"{os.sep}logs{os.sep}" in p:
+                continue
+            problems.append((n, rel, "a file that no unit of the exercise declares"))
+        held = []
+        if mode == "split":
+            for p in written:
+                if p.endswith(TEXT + (".parquet",)):
+                    w, s = scan(p, ex.units)
+                    if w or s:
+                        held.append(p)
+                        out(f"  holds sealed units (not read): {os.path.relpath(p, data)}: {w} withheld cells, "
+                            f"{s} cells of a unit sealed as drawn")
+        for p in _sealed_files(n):
+            head, nrows = _header_rows(p)
+            out(f"  sealed file {os.path.relpath(p, data)}: {nrows} rows, {len(head or [])} columns")
+        published = _published_files(n)
+        cells = sum(_halves_add_up(p, problems, n) for p in published.values() if p not in held)
+        out(f"  {len(published)} published files; {cells} cells of their tables and twins hold both = open + sealed")
+        for rel, p in published.items():
+            if p in held:
+                problems.append((n, os.path.relpath(p, data), "a published file holds a unit sealed as drawn"))
+        if against:
+            other = _published_files(n, os.path.join(os.path.abspath(against), "data"))
+            for rel in sorted(set(published) | set(other)):
+                a, b = published.get(rel), other.get(rel)
+                if a is None or b is None or _bytes(a) != _bytes(b):
+                    problems.append((n, rel, "differs with the stand-in's answers on sealed units emptied"))
+            out(f"  {len(published)} published files compared with {against}")
+    for e, where, what in problems:
+        out(f"problem\t{e}\t{where}\t{what}")
+    out(f"{len(problems)} problems")
+    return problems
+
+
+def _bytes(path):
+    with open(path, "rb") as fh:
+        return fh.read()
+
+
+def main(argv):
+    import argparse
+    ap = argparse.ArgumentParser(prog="idtrack-repro experiments exercise", description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("build", help="an exercise's data root and configuration, from the present run's")
+    p.add_argument("mode", choices=FO.EXERCISES)
+    p.add_argument("experiments", nargs="+")
+    p.add_argument("--root", required=True)
+    p.add_argument("--organism", action="append", default=None)
+    p.add_argument("--sealed-empty", action="store_true")
+    p = sub.add_parser("standin", help="write an experiment's stand-in files (in the configuration of a standin)")
+    p.add_argument("experiment")
+    p.add_argument("--organism", action="append", default=None)
+    p = sub.add_parser("units", help="the units an exercise runs (in the exercise's configuration)")
+    p.add_argument("experiments", nargs="+")
+    p.add_argument("--organism", action="append", default=None)
+    p = sub.add_parser("check", help="check an exercise's outputs (in the exercise's configuration)")
+    p.add_argument("experiments", nargs="+")
+    p.add_argument("--against", default=None, help="the folder of the exercise standin run with --sealed-empty")
+    a = ap.parse_args(argv)
+    if a.cmd == "build":
+        build(a.mode, a.root, a.experiments, a.organism, a.sealed_empty)
+        return 0
+    if a.cmd == "standin":
+        standin(a.experiment, a.organism)
+        return 0
+    if a.cmd == "units":
+        if not FO.exercise():
+            raise SystemExit("units runs in an exercise's configuration ([fold] exercise)")
+        print(" ".join(u.id for u in exercise_units(a.experiments, FO.exercise(), a.organism)))
+        return 0
+    return 1 if check(a.experiments, a.against) else 0
+
+
+from idtrack_reproducibility.experiments import standins as _standins  # noqa: E402,F401  (sets each stand-in)
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

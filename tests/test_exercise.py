@@ -1,0 +1,233 @@
+"""The exercises of the sealed code (experiments/exercise.py, docs/fold.md): every step that reads the package is
+classified; an exercise's data root is made from a run's without writing into it, holds no outcome of IDTrack in the
+exercise `standin`, and is checked (current units, writes through a link, sealed units in a file read, byte equality
+of the published files between the two passes of the stand-in)."""
+import gzip
+import os
+
+import pytest
+
+from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments import exercise as EX
+from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import spine as S
+
+O = "homo_sapiens"
+GENES = [f"ENSG{i:011d}" for i in range(40)]
+
+
+def test_every_step_that_reads_the_package_is_classified():
+    for n in S.experiment_names():
+        steps = {s.name: s for s in S.declaration(n).STEPS}
+        package = {k for k, s in steps.items() if s.package}
+        if n not in EX.EXERCISES:
+            assert n in EX.NOT_EXERCISED or not package, n
+            continue
+        ex = EX.EXERCISES[n]
+        for field in ("asks", "summaries", "split_also", "instruments"):
+            assert set(getattr(ex, field)) <= set(steps), (n, field)
+        assert set(ex.asks) | set(ex.summaries) | set(ex.instruments) <= package, n
+        assert package <= set(ex.asks) | set(ex.summaries) | set(ex.instruments) | set(EX.NOT_RUN.get(n, ())), n
+        assert not set(ex.instruments) & (set(ex.asks) | set(ex.summaries)), n
+    assert set(EX.NOT_EXERCISED) <= set(S.experiment_names())
+
+
+def test_an_experiment_whose_summaries_read_anothers_is_exercised_with_it():
+    us = EX.exercise_units(["record"], "split")
+    waits = EX.closure_problems(us, ["record"], "split")
+    assert any("expression_twice:score" in w for w in waits) and any("joins:pairs" in w for w in waits)
+    us = EX.exercise_units(["joins"], "standin")
+    assert any("record:answers" in w for w in EX.closure_problems(us, ["joins"], "standin"))
+    assert not EX.closure_problems(us, ["joins"], "split")  # the split reads IDTrack's own answers
+
+
+def _gz(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.open(path, "wt") as fh:
+        fh.write(text)
+
+
+@pytest.fixture
+def run(tmp_path, monkeypatch):
+    """A made run: its configuration and data root, with files of the experiments joins and record; `use(path)` makes
+    a configuration the present one."""
+    for k in list(os.environ):
+        if k.startswith("IDTRACK_REPRO_"):
+            monkeypatch.delenv(k)
+    root = tmp_path / "run"
+    (root / "data").mkdir(parents=True)
+    (root / "idtrack-repro.toml").write_text('[data]\nroot = "data"\n[experiments]\nlabel = "v-made"\n'
+                                             '[jobs]\nname_prefix = "made_"\n')
+    d = root / "data"
+    e = d / "experiments"
+    _gz(e / "joins" / O / "updaters.tsv.gz", "gene\tupdated\n" + "".join(f"{g}\t{g}\n" for g in GENES))
+    (e / "joins" / O / "updaters.json").write_text("{}\n")
+    _gz(e / "joins" / O / "v-made" / "pairs.tsv.gz", "unit\tpair\n")  # the summary's output: made again
+    _gz(e / "record" / "answers" / "v-made" / O / "R100_T116_ids.tsv.gz", "query\tanswer\n")  # IDTrack's answers
+    (e / "record" / O).mkdir(parents=True)
+    (e / "record" / O / "agree_v-made_summary.tsv").write_text("half\tunits\n")  # an outcome of IDTrack
+    (e / "record" / O / "fates_summary.tsv").write_text("fate\tn\n" + "x" * 3000 + "\t1\n")  # larger: linked
+    (e / "record" / "raw").mkdir()
+    (e / "record" / "raw" / "index.tsv").write_text("path\n")
+    (d / "truth" / O).mkdir(parents=True)
+    (d / "truth" / O / "core.tsv").write_text("x\n")
+    (d / "cache").mkdir()
+    (d / "cache" / "reader.pkl").write_text("x")
+    monkeypatch.setattr(EX, "COPY_BELOW", 2000)
+
+    def standin_record(ctx):
+        rows = "".join(f"{g}\t{'' if ctx.empty(g) else g}\n" for g in GENES)
+        with gzip.open(ctx.dst("answers", EX.LABEL, O, "R100_T116_ids.tsv.gz"), "wt") as fh:
+            fh.write("query\tanswer\n" + rows)
+
+    monkeypatch.setitem(EX.EXERCISES, "joins", EX.Exercise(summaries=("pairs",), standin=lambda ctx: None))
+    monkeypatch.setitem(EX.EXERCISES, "record", EX.Exercise(asks=("answers",), standin=standin_record))
+
+    def use(path):
+        monkeypatch.setenv("IDTRACK_REPRO_CONFIG", str(path))
+        CFG.reset()
+        FO._EXERCISE.clear()
+
+    use(root / "idtrack-repro.toml")
+    yield root, use
+    CFG.reset()
+    FO._EXERCISE.clear()
+
+
+def _snapshot(folder):
+    out = {}
+    for dp, dns, fns in os.walk(folder):
+        for f in fns:
+            p = os.path.join(dp, f)
+            st = os.stat(p)
+            out[p] = (st.st_size, st.st_mtime_ns)
+    return out
+
+
+def test_a_split_root_is_the_runs_files_with_the_exercises_outputs_left_out(run, tmp_path):
+    root, use = run
+    before = _snapshot(root)
+    said = []
+    units = EX.build("split", tmp_path / "ex", ["joins"], organisms=[O], out=said.append)
+    assert [u.id for u in units] == [f"joins:pairs:{O}"]
+    assert _snapshot(root) == before  # nothing of the run is written
+    d = tmp_path / "ex" / "data"
+    e = d / "experiments"
+    assert (d / FO.MARKER).read_text() == "split\n"
+    assert not (e / "joins" / O / "v-made" / "pairs.tsv.gz").exists()
+    for rel in ("joins/homo_sapiens/updaters.tsv.gz", "record/answers/v-made/homo_sapiens/R100_T116_ids.tsv.gz"):
+        assert not os.path.islink(e / rel)
+        assert (e / rel).read_bytes() == (root / "data" / "experiments" / rel).read_bytes()
+    assert os.path.islink(e / "record" / O / "fates_summary.tsv")  # a large file is linked
+    assert os.path.islink(e / "record" / "raw") and os.path.islink(d / "truth")  # stores and truth are linked whole
+    assert os.path.isdir(d / "cache") and not os.listdir(d / "cache")
+    use(tmp_path / "ex" / "idtrack-repro.toml")
+    assert FO.exercise() == "split" and S.label() == "v-made" and CFG.get().name_prefix == "made_ex_"
+    assert CFG.get().root == str(d)
+    assert said[-1].endswith(f"submit --only joins:pairs:{O}")
+
+
+def test_an_exercise_is_built_only_where_it_cannot_reach_the_run(run, tmp_path):
+    root, use = run
+    (tmp_path / "full").mkdir()
+    (tmp_path / "full" / "x").write_text("x")
+    for kw, said in ((dict(mode="split", root=tmp_path / "full"), "not empty"),
+                     (dict(mode="split", root=root / "data" / "ex"), "neither inside"),
+                     (dict(mode="split", root=tmp_path, names=["joins"]), "neither inside"),
+                     (dict(mode="split", root=tmp_path / "a", sealed_empty=True), "--sealed-empty"),
+                     (dict(mode="split", root=tmp_path / "a", names=["integration"]), "not exercised"),
+                     (dict(mode="standin", root=tmp_path / "a", names=["portal"]), "no stand-in"),
+                     (dict(mode="standin", root=tmp_path / "a", names=["joins"]), "exercise record with it")):
+        names = kw.pop("names", ["joins"])
+        with pytest.raises(SystemExit, match=said):
+            EX.build(kw.pop("mode"), kw.pop("root"), names, organisms=[O], out=lambda s: None, **kw)
+    EX.build("split", tmp_path / "ex", ["joins"], organisms=[O], out=lambda s: None)
+    use(tmp_path / "ex" / "idtrack-repro.toml")
+    with pytest.raises(SystemExit, match="is an exercise's"):
+        EX.build("split", tmp_path / "b", ["joins"], out=lambda s: None)
+
+
+def _run_joins(use, folder, change=b""):
+    """Run the exercise's unit joins:pairs as a made step would: its outputs and its stamp."""
+    use(folder / "idtrack-repro.toml")
+    u = next(x for x in S.units(["joins"]).values() if x.id == f"joins:pairs:{O}")
+    for w in u.step.writes:
+        p = S.out_path(u, w)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with gzip.GzipFile(p, "wb", mtime=0) as fh:
+            fh.write(b"unit\tpair\n" + change)
+    S.write_stamp(u, S.units(["joins"]), 0)
+
+
+def test_a_standin_root_holds_no_outcome_of_idtrack_and_its_two_passes_publish_the_same(run, tmp_path):
+    root, use = run
+    EX.build("standin", tmp_path / "a", ["joins", "record"], organisms=[O], out=lambda s: None)
+    use(root / "idtrack-repro.toml")
+    EX.build("standin", tmp_path / "b", ["joins", "record"], organisms=[O], sealed_empty=True, out=lambda s: None)
+    for x in ("a", "b"):
+        use(tmp_path / x / "idtrack-repro.toml")
+        EX.standin("record", out=lambda s: None)
+        with pytest.raises(SystemExit, match="is written"):
+            EX.standin("record", out=lambda s: None)
+    for x in ("a", "b"):
+        e = tmp_path / x / "data" / "experiments" / "record"
+        assert not os.listdir(e / "answers" / "v-made" / O) and not (e / O / "agree_v-made_summary.tsv").exists()
+        assert (e / O / "fates_summary.tsv").exists()
+    read = {x: gzip.open(tmp_path / x / "data" / "experiments" / "record" / "answers" / EX.LABEL / O
+                         / "R100_T116_ids.tsv.gz", "rt").read().splitlines()[1:] for x in ("a", "b")}
+    sealed = [g for g in GENES if FO.drawn(g) == "sealed"]
+    assert sealed and all(f"{g}\t{g}" in read["a"] for g in GENES)
+    assert all(f"{g}\t" in read["b"] for g in sealed)
+    assert all(f"{g}\t{g}" in read["b"] for g in GENES if g not in sealed)
+    _run_joins(use, tmp_path / "b")
+    _run_joins(use, tmp_path / "a")
+    said = []
+    assert EX.check(["joins"], against=tmp_path / "b", out=said.append) == []
+    assert any("3 published files compared" in s for s in said)
+    _run_joins(use, tmp_path / "b", change=b"x\t1\n")
+    use(tmp_path / "a" / "idtrack-repro.toml")
+    problems = EX.check(["joins"], against=tmp_path / "b", out=lambda s: None)
+    assert {w for _, _, w in problems} == {"differs with the stand-in's answers on sealed units emptied"}
+    assert len(problems) == 3
+
+
+def test_check_finds_a_write_through_a_link_an_outcome_and_a_unit_not_run(run, tmp_path):
+    root, use = run
+    EX.build("standin", tmp_path / "a", ["joins", "record"], organisms=[O], out=lambda s: None)
+    use(tmp_path / "a" / "idtrack-repro.toml")
+    problems = EX.check(["joins", "record"], out=lambda s: None)
+    assert [(e, w) for e, _, w in problems] == [("joins", "missing: no output"),
+                                                ("record", "no stand-in written (exercise standin)")]
+    EX.standin("record", out=lambda s: None)
+    (root / "data" / "experiments" / "record" / O / "fates_summary.tsv").write_text("written through the link\n")
+    os.utime(root / "data" / "experiments" / "record" / O / "fates_summary.tsv", ns=(1, 1))
+    e = tmp_path / "a" / "data" / "experiments"
+    (e / "record" / O / "agree_standin_summary.tsv").write_text("half\tunits\n")
+    _run_joins(use, tmp_path / "a")
+    (e / "joins" / O / "stray.tsv").write_text("x\n")
+    problems = EX.check(["joins"], out=lambda s: None)
+    whats = sorted((os.path.basename(p), w) for _, p, w in problems)
+    assert whats == [("agree_standin_summary.tsv", "an outcome of IDTrack in the stand-in's data root"),
+                     ("fates_summary.tsv", "the run's file changed after the build (written through the link?)"),
+                     ("stray.tsv", "a file that no unit of the exercise declares")]
+
+
+def test_check_counts_the_sealed_units_of_a_split_and_holds_both_open_and_sealed(tmp_path):
+    sealed = next(g for g in GENES if FO.drawn(g) == "sealed")
+    opened = next(g for g in GENES if FO.drawn(g) == "open")
+    p = tmp_path / "t.tsv"
+    p.write_text(f"unit\thalf\n{sealed}\topen\n{opened}\t{FO.WITHHELD}\n{opened};{sealed}\topen\n")
+    assert EX.scan(str(p), ("unit",)) == (1, 2)
+    t = tmp_path / "s.tsv"
+    t.write_text("route\thalf\tunits\trate\nA\topen\t3\t0.5\nA\tsealed\t2\t0.1\nA\tboth\t5\t0.3\n"
+                 "B\topen\t3\t0.5\nB\tsealed\t2\t0.1\nB\tboth\t6\t0.3\n")
+    problems = []
+    assert EX._halves_add_up(str(t), problems, "x") == 2
+    assert problems == [("x", str(t), "1 cells where both is not open + sealed")]
+
+
+def test_the_spine_hands_the_exercise_its_arguments(run):
+    with pytest.raises(SystemExit, match="an exercise's configuration"):
+        S.main(["exercise", "units", "joins"])
+    with pytest.raises(SystemExit, match="an exercise's configuration"):
+        S.main(["exercise", "check", "joins"])

@@ -55,7 +55,8 @@ COMMANDS = {
     "graph-stored": ("idtrack_reproducibility.graphs.stored", "a copy of a graph file with every member stored (load layouts)"),
     # the experiments
     "experiments": ("idtrack_reproducibility.experiments.spine",
-                    "the experiments' steps: plan, run, submit (Slurm), fetch (checked), stale, publish, sources, adopt"),
+                    "the experiments' steps: plan, run, submit (Slurm), fetch (checked), stale, publish, sources, adopt, "
+                    "exercise"),
     "recount": ("idtrack_reproducibility.experiments.recount",
                 "the recount experiment: the same reads counted under several releases, the molecules' truth table"),
     # results, data, tidiness
