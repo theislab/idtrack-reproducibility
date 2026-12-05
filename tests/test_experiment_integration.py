@@ -114,7 +114,7 @@ def ds(acc, rows):
     full = []
     for r in rows:
         full.append(dict(dict(truth="one", tier="gene", molecules=1.0, idtrack="-", hybrid="-", release_aware="-",
-                              idtrack_names="-", idtrack_names_undated="-"), **r))
+                              idtrack_names="-", idtrack_names_selfdated="-"), **r))
     return SP.Dataset(acc, full, 100)
 
 
@@ -160,8 +160,17 @@ def test_names_arm_keys_judged_as_genes():
     assert out["name"]["right"] == 1 and out["name"]["lost"] == 1
 
 
+def test_a_tie_of_the_harmonizer_is_several_genes_in_either_version_s_word():
+    """0.2.0's status `tie` and 0.1.3's `ambiguous` are both several genes; a converted row is its gene; any other
+    status no key. Fails if 0.2.0's ties are read as no key."""
+    assert SP.key_of(dict(status="converted", gene="G1")) == "G1"
+    assert SP.key_of(dict(status="converted_no_final_id", gene="G1")) == "G1"
+    assert SP.key_of(dict(status="tie", gene="")) == "several" == SP.key_of(dict(status="ambiguous", gene=""))
+    assert SP.key_of(dict(status="unresolved", gene="")) == "-" == SP.key_of(dict(status="not_in_graph", gene=""))
+
+
 def test_answers_folders():
     from idtrack_reproducibility.experiments.integration import answers as AN
     assert AN.answers_folder("ids", "ids", "0.1.3") == "idtrack_0.1.3"
     assert AN.answers_folder("names", "names", "0.1.3") == "idtrack_names_0.1.3"
-    assert AN.answers_folder("names", "none", "0.1.3") == "idtrack_names_undated_0.1.3"
+    assert AN.answers_folder("names", "infer", "0.2.0") == "idtrack_names_selfdated_0.2.0"

@@ -5,8 +5,9 @@ Usage: python -m idtrack_reproducibility.experiments.integration.space --label <
            [--orders 20] [--markers <PanglaoDB's markers file>]
 
 Routes: `name`, `id`, `hybrid`, `release_aware` (step `rows`) and `idtrack`, `idtrack_names`,
-`idtrack_names_undated` (steps `answers`, `answers_names`, `answers_names_undated`: a row of status `converted` or
-`converted_no_final_id` is its gene; `ambiguous` several; anything else no key). The declared endpoint of the names
+`idtrack_names_selfdated` (steps `answers`, `answers_names`, `answers_names_selfdated`: a row of status `converted`
+or `converted_no_final_id` is its gene; `tie` (`ambiguous` before IDTrack 0.2.0, read through `words.status`)
+several; anything else no key). The declared endpoint of the names
 arm (`ENDPOINT`): per pair of datasets, one route's named protein-coding genes lost and keys joining two genes minus
 another's, the mean over pairs with the bootstrap over datasets (`summary.json`, `paired`). For datasets 1..k of
 an order, a route's shared features are the keys every dataset holds; a key's rows (one or more per dataset) are
@@ -36,20 +37,30 @@ import random
 import statistics
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.integration import layout as L
 from idtrack_reproducibility.experiments.record import history as HI
 from idtrack_reproducibility.experiments.survey import overlap as OV
 
-ROUTES = ("name", "id", "hybrid", "release_aware", "idtrack", "idtrack_names", "idtrack_names_undated")
-GENE_KEYED = ("hybrid", "release_aware", "idtrack", "idtrack_names", "idtrack_names_undated")
+ROUTES = ("name", "id", "hybrid", "release_aware", "idtrack", "idtrack_names", "idtrack_names_selfdated")
+GENE_KEYED = ("hybrid", "release_aware", "idtrack", "idtrack_names", "idtrack_names_selfdated")
 # IDTrack's routes: the answers' folder (step `answers`) and the row's value the query must equal
 IDTRACK_ROUTES = {"idtrack": ("idtrack_{label}", "gene_id"), "idtrack_names": ("idtrack_names_{label}", "name"),
-                  "idtrack_names_undated": ("idtrack_names_undated_{label}", "name")}
+                  "idtrack_names_selfdated": ("idtrack_names_selfdated_{label}", "name")}
 # The declared endpoint of the names arm: per pair of datasets, this route minus that route
-ENDPOINT = (("idtrack_names", "name"), ("idtrack_names_undated", "name"), ("idtrack_names", "idtrack_names_undated"))
+ENDPOINT = (("idtrack_names", "name"), ("idtrack_names_selfdated", "name"),
+            ("idtrack_names", "idtrack_names_selfdated"))
 ONE = ("converted", "converted_no_final_id")
-SEVERAL = ("ambiguous",)
+SEVERAL = ("tie",)
 MARKER_ORGANS = ("Blood", "Immune system")
+
+
+def key_of(a):
+    """The key a row of the harmonizer's report gives: its gene where converted to one gene, `several` for a tie (the
+    harmonizer's status `tie`; `ambiguous` before IDTrack 0.2.0, read as today's word by `words.status`), else `-`."""
+    if a["status"] in ONE and a["gene"]:
+        return a["gene"]
+    return "several" if W.status(a["status"]) in SEVERAL else "-"
 
 
 def read_rows(acc, label):
@@ -61,7 +72,7 @@ def read_rows(acc, label):
         if len(ans) != len(rows) or any(a["query"] != r[column] for a, r in zip(ans, rows)):
             raise SystemExit(f"{acc}: IDTrack's report ({route}) does not follow the dataset's rows")
         for r, a in zip(rows, ans):
-            r[route] = a["gene"] if a["status"] in ONE and a["gene"] else ("several" if a["status"] in SEVERAL else "-")
+            r[route] = key_of(a)
             r[f"{route}_status"] = a["status"]
     for r in rows:
         r["molecules"] = float(r["molecules"])
