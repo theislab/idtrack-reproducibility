@@ -34,7 +34,7 @@ STEPS = [
          memory_gb=4, hours=0.5, measured="human 2:03 minutes, 2.7 GB at most; mouse 2:02, 1.9 GB (jobs)"),
     Step("summary", ".summary", "the pilot's tables from its records",
          args=("--day", DAY, "--release-dates", "{idtrack_package}/default_config/ensembl_release_dates.json"),
-         writes=("records/summary.json",), after=("dating", "stated", "ranges"), package=True, env="idtrack",
+         writes=("records/summary.json", "records/summary_sealed.json"), after=("dating", "stated", "ranges"), package=True, env="idtrack",
          memory_gb=2, hours=0.5, measured="not measured apart; seconds"),
 ]
 
@@ -125,6 +125,12 @@ STEPS += [
 ]
 
 PUBLISH = ["records/summary.json", "records/census/analysis_idtrack-{label}.json", "records/census/figure1_series.tsv"]
+
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "records/summary_sealed.json": "IDTrack's dating against the stated releases on the sealed series",
+}
 
 ENVIRONMENTS = {"survey_guessers": "environments/survey_guessers.yml"}
 

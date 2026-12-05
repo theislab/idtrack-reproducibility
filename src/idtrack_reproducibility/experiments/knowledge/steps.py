@@ -73,7 +73,8 @@ STEPS = [
          reads=("truth/homo_sapiens/hgnc", "truth/homo_sapiens/gtf"),
          measured="the pilot's job of the remaining scoring steps: 4:49 minutes, 9.6 GB at most"),
     Step("signatures", ".signatures", "PAM50 calls on genefu's two cohorts with only the join varied",
-         args=("--version", "{label}"), writes=("scores/{label}/pam50_calls.tsv", "scores/{label}/pam50_summary.tsv"),
+         args=("--version", "{label}"), writes=("scores/{label}/pam50_calls.tsv", "scores/{label}/pam50_summary.tsv",
+                                       "scores/{label}/pam50_calls_sealed.tsv", "scores/{label}/pam50_summary_sealed.tsv"),
          after=("score",), package=True, memory_gb=1, hours=0.5,
          reads=("truth/homo_sapiens/hgnc", "truth/homo_sapiens/ncbi"), measured=f"{_SCORING}: 8 s, 0.57 GB at most"),
     Step("genesets", ".genesets", "MSigDB 6.0's sets whose genes are 2026.2's, read back by each route",
@@ -103,6 +104,15 @@ PUBLISH = ["scores/{label}/rates.tsv", "scores/{label}/genesets.tsv", "scores/{l
 
 # `{rscript}` ([experiments] rscript) is the Rscript of environments/g_r.yml: HGNChelper, limma and org.Hs.eg.db for
 # `updaters` (updaters.R), Seurat for the export of the cell-cycle lists (seurat_cc.R).
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "scores/{label}/lines.tsv.gz": "every unit's class under every route, IDTrack's on both halves",
+    "scores/{label}/places_lines.tsv.gz": "every entry's gene placed by every route, IDTrack's on both halves",
+    "scores/{label}/pam50_calls_sealed.tsv": "PAM50 calls with IDTrack's own join of every centroid gene",
+    "scores/{label}/pam50_summary_sealed.tsv": "the same calls' genes joined, lost and wrong, patients reassigned, kappa",
+}
+
 ENVIRONMENTS = {}
 
 # The store of record (raw/ 1.3 GB), the tables (0.16 GB), the updaters' answers, IDTrack's answers and the scores

@@ -52,6 +52,12 @@ PUBLISH = ["{organism}/facts_{label}_cohorts.tsv", "{organism}/facts_{label}_joi
            "{organism}/facts_{label}_studied_changed.tsv", "{organism}/facts_{label}_agree.tsv",
            "{organism}/contradictions.tsv", "{organism}/events_per_release.tsv", "{organism}/fates_summary.tsv"]
 
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "{organism}/agree_{label}_lines.tsv.gz": "every line of Ensembl's record against IDTrack's answer",
+}
+
 ENVIRONMENTS = {}
 
 # The modules with a __main__ that no step runs alone: `tables` runs them in one process (all.py).

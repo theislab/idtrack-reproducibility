@@ -29,3 +29,20 @@ def test_classify_place_classes():
     assert PA.classify(set(), set(), "none", "a", set(), set(), "n", gene_there) == "lost_retired_gene_there"
     assert PA.classify(set(), set(), "none", "a", set(), {"z"}, "n", gene_there) == "lost_left_out_by_filter"
     assert PA.classify(set(), set(), "gene", "a", {"a"}, set(), "", gene_there) == "lost_no_symbol"
+
+
+def test_idtracks_rows_of_the_sealed_half_are_written_apart(hist):
+    assert PA.sealed_row(dict(route="idtrack", stratum="all:all"))
+    assert PA.sealed_row(dict(route="idtrack_recorded", stratum="fold:sealed"))
+    assert not PA.sealed_row(dict(route="idtrack", stratum="fold:open"))
+    assert not PA.sealed_row(dict(route="symbol", stratum="fold:sealed"))
+    import gzip
+    import os
+    from idtrack_reproducibility.experiments.record import history as HI
+    PA.run(hist, None, None, log=lambda *a: None, label="t")
+    d = HI.out_dir("joins", hist.org, "t")
+    with gzip.open(os.path.join(d, "pairs.tsv.gz"), "rt") as fh:
+        rows = [dict(zip(PA.PAIR_COLS, x.rstrip("\n").split("\t"))) for x in list(fh)[1:]]
+    with gzip.open(os.path.join(d, "sealed_pairs.tsv.gz"), "rt") as fh:
+        assert fh.readline().rstrip("\n").split("\t") == PA.PAIR_COLS
+    assert rows and not any(PA.sealed_row(r) for r in rows)

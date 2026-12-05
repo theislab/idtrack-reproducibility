@@ -309,6 +309,45 @@ def test_a_forced_submission_forces_its_jobs(root, monkeypatch):
     assert len(sb) == 3 and all("--only --force" in x for x in sb)
 
 
+
+def test_the_sealed_halfs_files_are_declared_outputs_that_no_table_publishes():
+    import fnmatch
+    named = 0
+    for n in S.experiment_names():
+        decl = S.declaration(n)
+        for pat, what in getattr(decl, "SEALED", {}).items():
+            named += 1
+            assert what and any(fnmatch.fnmatch(pat, w) for s in decl.STEPS for w in s.writes), (n, pat)
+            assert not any(fnmatch.fnmatch(pat, p) or fnmatch.fnmatch(p, pat) for p in decl.PUBLISH), (n, pat)
+    assert named >= 19
+    # the three steps that once published the sealed half write it apart
+    assert "scores/{label}/pam50_summary_sealed.tsv" in S.declaration("knowledge").SEALED
+    assert "records/summary_sealed.json" in S.declaration("survey").SEALED
+    assert "{organism}/{label}/sealed_pairs.tsv.gz" in S.declaration("joins").SEALED
+
+
+def test_publish_sealed_opens_the_sealed_half_once_and_writes_the_fold_log(root, monkeypatch):
+    decl = _fixture(root, monkeypatch, _steps())
+    decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's outcomes"}
+    monkeypatch.setattr(S, "ROOT", str(root / "repo"))
+    S.cmd_run([])
+    assert S.cmd_publish(["demo"], out=lambda *a: None) == 0
+    pub = root / "repo" / "results" / "experiments"
+    assert not (pub / "sealed").exists() and not (pub / S.FOLD_LOG).exists()
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True) == 0
+    assert sorted(os.listdir(pub / "sealed" / "demo" / "out")) == ["a_cow.tsv", "a_pig.tsv"]
+    log = (pub / S.FOLD_LOG).read_text().splitlines()
+    assert log[0].split("\t") == S.FOLD_LOG_COLS and log[1].split("\t")[1:] == ["9.9.9", "demo", "2"]
+    with pytest.raises(SystemExit, match="opened for IDTrack 9.9.9 already"):
+        S.cmd_publish(["demo"], out=lambda *a: None, sealed=True)
+    # publishing the headline tables again keeps the opened files and their provenance
+    assert S.cmd_publish(["demo"], out=lambda *a: None) == 0
+    assert (pub / "sealed" / "demo" / "out" / "a_pig.tsv").exists() and (pub / "demo" / "out" / "b.tsv").exists()
+    problems = []
+    S.check_published(problems)
+    assert problems == []
+
 # --- adopting a stamped run -------------------------------------------------------------------------------------
 
 

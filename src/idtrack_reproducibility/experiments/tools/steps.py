@@ -26,7 +26,7 @@ STEPS = [
          measured="the three organisms in one job: 6:14 minutes, 2.6 GB at most"),
     Step("score", ".score", "every route on the same lines, scored by the common scorer; the experiment's tables",
          args=("--idtrack-version", "{label}"),
-         writes=tuple(f"tables/{t}.tsv" for t in _TABLES) + ("tables/checks.json",),
+         writes=tuple(f"tables/{t}.tsv" for t in _TABLES) + ("tables/checks.json", "runs/*/*/outcomes.parquet"),
          after=("follow", "idtrack_routes", "geneslator"), package=True, memory_gb=9, hours=0.5,
          reads=_G + ("truth/homo_sapiens/core",),
          measured="9:36 minutes, 6.6 GB at most (one job)"),
@@ -45,6 +45,12 @@ STEPS = [
 PUBLISH = [f"tables/{t}.tsv" for t in _TABLES] + ["tables/checks.json", "tables/equivalence.tsv", "tables/blocks.tsv",
                                                   "tables/blocks_idtrack.tsv", "tables/repeat_cost.tsv",
                                                   "tables/repeat_cost_hosts.tsv"]
+
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "runs/idtrack*/*/outcomes.parquet": "IDTrack's outcome on every line, by the common scorer",
+}
 
 ENVIRONMENTS = {}
 

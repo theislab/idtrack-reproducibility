@@ -130,3 +130,17 @@ def test_a_refused_source_is_kept_and_no_error_while_a_broken_transfer_is():
     assert _outcome({"a": {"status": "200"}, "b": {"status": "500"}, "c": {"status": "404"}}) == 0
     msg = _outcome({"a": {"status": "200"}, "b": {"status": "500"}, "d": {"status": "error:TimeoutError"}})
     assert msg and msg.endswith("['d']")
+
+
+def test_pam50_joins_a_sealed_gene_as_the_truth_for_idtrack_until_the_fold_is_opened():
+    import pandas as pd
+    ln = pd.DataFrame({"symbol": ["AAA", "BBB"], "fold": ["open", "sealed"],
+                       "idtrack_date_answer": ["ENSG1", "ENSG9"], "exact_answer": ["AAA", "BBB"]}).set_index("symbol")
+    hg = type("H", (), {"by_ensembl": {"ENSG1": "HGNC:1", "ENSG9": "HGNC:9"}})()
+    truth, best = {"AAA": "HGNC:1", "BBB": "HGNC:2"}, {"HGNC:1": "p1", "HGNC:2": "p2", "HGNC:9": "p9"}
+    sealed = {"BBB"}
+    shut = SG.route_join("idtrack_date", ["AAA", "BBB"], ln, truth, best, hg, sealed)
+    assert shut == ({"AAA": "HGNC:1", "BBB": "HGNC:2"}, 1)  # the sealed gene's answer is not read
+    opened = SG.route_join("idtrack_date", ["AAA", "BBB"], ln, truth, best, hg, sealed, opened=True)
+    assert opened == ({"AAA": "HGNC:1", "BBB": "HGNC:9"}, 0)
+    assert SG.route_join("truth", ["AAA", "BBB"], ln, truth, best, hg, sealed) == ({"AAA": "HGNC:1", "BBB": "HGNC:2"}, 0)

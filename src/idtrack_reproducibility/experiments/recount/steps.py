@@ -136,6 +136,14 @@ PUBLISH = ("retired/{label}/homo_sapiens_summary_open.tsv", "retired/{label}/mus
            "tables/{label}/kept_id_moved_sealed.tsv", "tables/{label}/named.tsv", "tables/{label}/vendor.tsv",
            "tables/{label}/costs.tsv")
 
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "retired/{label}/{organism}_units_sealed.tsv": "every retired id where the record ends, by place and sequence",
+    "retired/{label}/{organism}_summary_sealed.tsv": "the same counted per library and group",
+    "retired/{label}/{organism}_by_place_class_sealed.tsv": "the same counted per place class",
+}
+
 ENVIRONMENTS = {"exp_recount": "environments/exp_recount.yml"}
 
 # Modules with a `__main__` that no step runs itself: {module: what runs it}.

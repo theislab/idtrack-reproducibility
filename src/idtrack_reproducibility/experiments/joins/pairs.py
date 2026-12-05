@@ -35,15 +35,20 @@ partner the route missed), `lost_retired_gene_there`, `lost_retired_no_gene_ther
 tier) whose id is not in R2's list; `harm`: the genes it puts in a wrong row (swapped in any form, kept_with_others).
 
 **Strata**: `all:all` (every gene of the list), `names:<class>`, `studied:<stratum>`, `region:<class>` (primary,
-pseudoautosomal copies), `fold:<open|sealed>` (the lineage's fold: IDTrack's rates are read on `open` only); each for
-all genes and protein-coding genes.
+pseudoautosomal copies), `fold:<open|sealed>` (the lineage's fold); each for all genes and protein-coding genes.
+
+**The fold**: IDTrack's routes are read on the open half only. Their rows of every stratum but `fold:open` count genes
+of the sealed half, so they are written apart (`sealed_pairs.tsv.gz`, read by no table until the fold is opened:
+docs/reproduce.md, "The sealed half"); `pairs.tsv.gz` holds every other route on every stratum and IDTrack's routes on
+`fold:open`.
 
 **Lists alone** (no tool, no record): the names written in both lists under disjoint sets of gene ids, split by whether
 an older id is still in the newer list (with another name, or with none) or absent from it; by the name's class
 (history.name_class) and the older gene's biotype.
 
 Reads IDTrack's answers from `experiments/record/answers/<label>/<organism>/`. Writes
-`experiments/joins/<organism>/<label>/`: `pairs.tsv.gz` (one row per pair, list, gene set, stratum and route),
+`experiments/joins/<organism>/<label>/`: `pairs.tsv.gz` (one row per pair, list, gene set, stratum and route;
+IDTrack's routes on `fold:open` only) and `sealed_pairs.tsv.gz` (IDTrack's routes on the other strata),
 `lines.tsv.gz` (one line per gene of R1's list for the pairs among `NAMED_RELEASES` and every pair to the target, list
 `all`: the truth's tier and ids and every route's class and answer), `lists_alone.tsv.gz`, `lists_alone_symbols.tsv.gz`
 (the symbols themselves for the pairs among `NAMED_RELEASES`), `run.json`.
@@ -62,6 +67,13 @@ from idtrack_reproducibility.experiments.record import history as HI
 NAMED_RELEASES = (75, 84, 93, 98, 110, 115)
 ROUTES = ("id", "vid", "symbol", "upd_hgnchelper", "upd_limma", "release_aware", "hybrid", "recipe", "idtrack",
           "idtrack_recorded")
+IDTRACK_ROUTES = ("idtrack", "idtrack_recorded")
+OPEN = "fold:open"  # the one stratum on which IDTrack's routes are written into pairs.tsv.gz
+
+
+def sealed_row(row):
+    """Whether a row of the pairs counts IDTrack's answers on genes of the sealed half (module docstring, The fold)."""
+    return row["route"] in IDTRACK_ROUTES and row["stratum"] != OPEN
 CLASSES = ("kept", "kept_with_others", "swapped", "kept_t2", "kept_with_others_t2", "swapped_t2",
            "matched_same_place", "swapped_by_place", "matched_undecided", "lost_left_out_by_filter", "lost_renamed",
            "lost_other_version",
@@ -366,9 +378,10 @@ def run(h, studied, answers_dir=None, log=print, only=None, shard="1/1", label="
     P = Pairs(h, studied, answers_dir, upd)
     upd_by_rel = {u: {r: P.updated(u, r) for r in h.rels} for u in UP.UPDATERS if upd and upd.get(u)}
     t0 = time.time()
-    names = tuple(f"{n}{suffix}.tsv.gz" for n in ("pairs", "lists_alone", "lists_alone_symbols", "lines"))
-    fp, fa, fs, fl = (gzip.open(os.path.join(d, n + ".tmp"), "wt", compresslevel=1) for n in names)
-    for f, cols in ((fp, PAIR_COLS), (fa, ALONE_COLS), (fs, ALONE_SYM_COLS), (fl, LINE_COLS)):
+    names = tuple(f"{n}{suffix}.tsv.gz" for n in ("pairs", "lists_alone", "lists_alone_symbols", "lines",
+                                                   "sealed_pairs"))
+    fp, fa, fs, fl, fz = (gzip.open(os.path.join(d, n + ".tmp"), "wt", compresslevel=1) for n in names)
+    for f, cols in ((fp, PAIR_COLS), (fa, ALONE_COLS), (fs, ALONE_SYM_COLS), (fl, LINE_COLS), (fz, PAIR_COLS)):
         f.write("\t".join(cols) + "\n")
     n_pairs = 0
     for i, r1 in enumerate(h.rels):
@@ -381,13 +394,14 @@ def run(h, studied, answers_dir=None, log=print, only=None, shard="1/1", label="
                 continue
             per_line = (r1 in NAMED_RELEASES and r2 in NAMED_RELEASES) or r2 == h.T
             rows, alone, syms = P.pair(r1, r2, cont, info, fl if per_line else None)
-            for f, cols, rr in ((fp, PAIR_COLS, rows), (fa, ALONE_COLS, alone), (fs, ALONE_SYM_COLS, syms)):
+            for f, cols, rr in ((fp, PAIR_COLS, [r for r in rows if not sealed_row(r)]), (fa, ALONE_COLS, alone),
+                                (fs, ALONE_SYM_COLS, syms), (fz, PAIR_COLS, [r for r in rows if sealed_row(r)])):
                 for r in rr:
                     f.write("\t".join("" if r[c] is None else str(r[c]) for c in cols) + "\n")
             n_pairs += 1
         P._place.clear()
         log(f"joins {h.org} r1={r1}: done, {n_pairs} pairs, {time.time() - t0:.0f} s")
-    for f in (fp, fa, fs, fl):
+    for f in (fp, fa, fs, fl, fz):
         f.close()
     for name in names:
         os.replace(os.path.join(d, name + ".tmp"), os.path.join(d, name))

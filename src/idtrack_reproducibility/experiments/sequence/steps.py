@@ -57,7 +57,8 @@ STEPS = [
     Step("score", ".score", "controls, links, answers of every route, paired comparisons, ranking, place, headlines",
          args=FULL + ("--organism", "{organism}", "--label", "{label}", "--harness-tree", "r2"),
          organisms=ORGANISMS, writes=(f"{P}/scores_{{label}}/headlines.tsv", f"{P}/scores_{{label}}/answers.tsv",
-                                      f"{P}/scores_{{label}}/links.tsv", f"{P}/scores_{{label}}/ranking.tsv"),
+                                      f"{P}/scores_{{label}}/links.tsv", f"{P}/scores_{{label}}/ranking.tsv",
+                                      f"{P}/scores_{{label}}/answers_summary.tsv"),
          after=("evaluate", "paralogs", "answers"), package=True, memory_gb=18, hours=0.5,
          reads=TRUTH + ("modest/r2/{organism}/harness",),
          measured="human 13:57 minutes and 14.4 GB at most, mouse 4:45 and 10.3 GB (the spine's jobs; human ran out "
@@ -88,6 +89,13 @@ PUBLISH = ["products/full/summary_{label}/item4_check_single_high.tsv",
            "products/full/summary_{label}/item4_cases.tsv", "products/full/summary_{label}/item4_a_calibration.tsv", "products/full/summary_{label}/item4_b_tiers.tsv",
            "products/full/summary_{label}/item4_c_record_ends.tsv", "products/full/summary_{label}/item4_c_biotypes.tsv",
            "products/full/summary_{label}/item4_controls.tsv", "products/full/summary_{label}/item4_ranking.tsv"]
+
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "products/full/{organism}/scores_{label}/answers.tsv": "IDTrack's best answer for every retired id with its verdict",
+    "products/full/{organism}/scores_{label}/answers_summary.tsv": "the verdicts counted by fold, mode and record",
+}
 
 ENVIRONMENTS = {"exp_sequence": "environments/exp_sequence.yml"}
 

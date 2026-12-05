@@ -8,6 +8,11 @@ for N / n); counts of the pilot itself are given unweighted beside them. The age
 months from the first day of the month of its best release (Ensembl's release dates, the file IDTrack ships) to the
 series' first public date. The projection of the full survey multiplies the pilot's means per series by the universe's
 size, at the store's rates (survey.store.HOSTS).
+
+**The fold** (the series accession is the unit; `experiments/fold.py`): the validation of IDTrack's dating against
+the releases deposits state is computed on the open half (`validation`); the sealed half's is written apart
+(`records/summary_sealed.json`) and read by no table until the fold is opened (docs/reproduce.md, "The sealed half").
+The instrument's own measures (the reach, the statements, the datings' ages and agreement) use both halves.
 """
 import argparse
 import collections
@@ -15,6 +20,7 @@ import json
 import os
 import statistics
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.survey import frame as F
 from idtrack_reproducibility.experiments.survey import store as S
 
@@ -215,11 +221,8 @@ def main(argv=None):
                                count_best=d.get(f"{kind}_count_best"), n=d.get(f"{kind}_n"),
                                count_at_stated={r: (d.get(f"{kind}_counts") or {}).get(str(r)) for r in stated_set},
                                evidence={r: rel[str(r)][:2] for r in stated_set}))
-    out["validation"] = dict(
-        checks=len(checks),
-        held={k: sum(1 for c in checks if c["kind"] == k and c["held"]) for k in ("ids", "symbols")},
-        of={k: sum(1 for c in checks if c["kind"] == k) for k in ("ids", "symbols")},
-        disagreements=[c for c in checks if not c["held"]])
+    halves = {h: [c for c in checks if FO.fold(c["series"]) == h] for h in ("open", "sealed")}
+    out["validation"] = validation(halves["open"])
     out["range_trials"] = [t for t in trials if t["kind"] != "table"]
     out["table_heads"] = table_orientation([t for t in trials if t["kind"] == "table"])
     # ----- projection
@@ -237,8 +240,19 @@ def main(argv=None):
     out["projection"] = projection(universe, series, asked, rows)
     with open(rec("summary.json"), "w") as fh:
         json.dump(out, fh, indent=1, sort_keys=True, default=str)
+    with open(rec("summary_sealed.json"), "w") as fh:
+        json.dump(dict(fold="sealed", validation=validation(halves["sealed"])), fh, indent=1, sort_keys=True,
+                  default=str)
     print(json.dumps({k: out[k] for k in ("universe", "reach", "fetches", "requests")}, indent=1, default=str))
     return out
+
+
+def validation(checks):
+    """IDTrack's dating against the stated releases: the lists checked and held, by kind, and the disagreements."""
+    return dict(checks=len(checks),
+                held={k: sum(1 for c in checks if c["kind"] == k and c["held"]) for k in ("ids", "symbols")},
+                of={k: sum(1 for c in checks if c["kind"] == k) for k in ("ids", "symbols")},
+                disagreements=[c for c in checks if not c["held"]])
 
 
 def table_orientation(heads):

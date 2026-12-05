@@ -58,6 +58,12 @@ PUBLISH = ["scores/{label}/rates.tsv", "scores/{label}/paired.tsv", "scores/{lab
            "scores/{label}/chance.tsv", "scores/{label}/tiers.tsv", "scores/{label}/examples.tsv",
            "scores/{label}/control.tsv", "scores/{label}/summary.txt", "tables/units_counts.tsv"]
 
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "scores/{label}/lines.tsv.gz": "every unit's answer, place and NCBI outcome under every route",
+}
+
 ENVIRONMENTS = {}
 
 DISK_GB = 0.5  # not measured apart: the store's raw/ and the derived tables

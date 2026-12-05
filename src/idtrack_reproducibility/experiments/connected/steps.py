@@ -150,6 +150,15 @@ PUBLISH = [f"derived/score/{t}_{o}_idtrack-{{label}}.tsv" for o in ORGANISMS
     + [f"derived/services/uniprot_idmapping_{o}.tsv.gz" for o in ORGANISMS] \
     + ["derived/pairs/support_{label}.tsv", "derived/kinds/kinds.tsv"]
 
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "derived/score/answers_{organism}_idtrack-{label}.tsv.gz": "every unit's answer and class under every route",
+    "derived/score/units_{organism}_idtrack-{label}.tsv.gz": "every unit with its truth and every route's class",
+    "derived/controls/differences_{organism}.tsv.gz": "every unit where IDTrack at 115 differs from the last release's table",
+    "derived/pairs/pairs_{label}.tsv.gz": "every protein-mRNA pair each route makes, with its support",
+}
+
 ENVIRONMENTS = {"exp_connected": "environments/exp_connected.yml"}
 
 # Modules with a `__main__` that no step runs itself: {module: what runs it}.

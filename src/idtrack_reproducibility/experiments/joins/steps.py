@@ -18,7 +18,8 @@ STEPS = [
     Step("pairs", ".pairs", "every pair of releases joined by ten routes; the swap counted from the lists alone",
          args=("--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
          writes=("{organism}/{label}/pairs.tsv.gz", "{organism}/{label}/lines.tsv.gz",
-                 "{organism}/{label}/lists_alone.tsv.gz", "{organism}/{label}/lists_alone_symbols.tsv.gz"),
+                 "{organism}/{label}/lists_alone.tsv.gz", "{organism}/{label}/lists_alone_symbols.tsv.gz",
+                 "{organism}/{label}/sealed_pairs.tsv.gz"),
          after=("updaters", "record:answers", "record:fetch"), package=True, memory_gb=9, hours=4, reads=TRUTH,
          measured="human in four shards of 28 to 31 minutes and 6.84 GB at most (jobs 44129828 to 44129831 of round "
                   "4); one job holds all four"),
@@ -26,6 +27,13 @@ STEPS = [
 
 PUBLISH = ["{organism}/{label}/pairs.tsv.gz", "{organism}/{label}/lists_alone.tsv.gz",
            "{organism}/{label}/lists_alone_symbols.tsv.gz"]
+
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "{organism}/{label}/sealed_pairs.tsv.gz": "IDTrack's routes on every stratum but `fold:open` of every pair",
+    "{organism}/{label}/lines.tsv.gz": "every gene's class under every route for the named pairs",
+}
 
 ENVIRONMENTS = {}
 
