@@ -596,8 +596,68 @@ def test_the_truth_store_stops_at_a_biomart_answer_that_names_an_error(data_root
         FT.biomart("rattus_norvegicus", [FT.TARGET], only=["genes"])
     assert asked == ["attributes", "query"]  # stopped at the first answer, not asked again
     d = os.path.join(H.truth_dir("rattus_norvegicus"), "biomart", str(FT.TARGET))
-    assert sorted(os.listdir(d)) == ["_attributes.txt"]  # no table, no marker of an archive that did not answer
+    # no table and no marker of an archive that did not answer; each refusal is kept under its own name
+    assert sorted(os.listdir(d)) == ["_attributes.txt", "_attributes.txt.refused", "genes.tsv.refused"]
+    assert open(os.path.join(d, "genes.tsv.refused"), "rb").read() == BIOMART_NOT_FOUND
+    assert H.biomart("rattus_norvegicus", FT.TARGET, "genes") is None
     assert H.biomart_error("Gene stable ID\tx") is None and H.biomart_error(b"") is None
+
+
+ATTRIBUTES = b"ensembl_gene_id\tGene stable ID\tfeature_page\nexternal_gene_name\tGene name\tfeature_page\n"
+
+
+def test_the_truth_store_keeps_a_biomart_answer_cut_short_or_missing_under_its_own_name(data_root, monkeypatch):
+    from idtrack_reproducibility.harness import fetch_tables as FT
+    from idtrack_reproducibility.harness import harness_lib as H
+    monkeypatch.setattr(FT.time, "sleep", lambda s: None)
+    org, rel = "rattus_norvegicus", FT.TARGET
+    d = os.path.join(H.truth_dir(org), "biomart", str(rel))
+    answers = [OSError("reset by peer"), b"ENSRNOG1\tA\nENSRNOG2\t", b"ENSRNOG1\tA\nENSRNOG2\tB\n"]
+
+    def http_get(url, data=None, **kw):
+        if data is None:
+            return ATTRIBUTES
+        a = answers.pop(0)
+        if isinstance(a, Exception):
+            raise a
+        return a
+
+    monkeypatch.setattr(H, "http_get", http_get)
+    FT.biomart(org, [rel], only=["genes"])
+    # three tries, none whole: no table; the error text and each answer without the stamp kept, none replaced
+    assert sorted(os.listdir(d)) == ["_attributes.txt", "genes.tsv.failed", "genes.tsv.partial", "genes.tsv.partial.2"]
+    assert open(os.path.join(d, "genes.tsv.partial"), "rb").read() == b"ENSRNOG1\tA\nENSRNOG2\t"
+    assert H.biomart(org, rel, "genes") is None and H.biomart_releases(org) == []
+    sources = [r["what"] for r in H.read_tsv(os.path.join(H.truth_dir(org), "SOURCES.tsv"))]
+    assert sources == [f"biomart/{rel}/genes.tsv.failed", f"biomart/{rel}/genes.tsv.partial",
+                       f"biomart/{rel}/genes.tsv.partial.2"]
+    # a rerun asks again; a whole answer becomes the table, and what was kept stays as it was
+    answers[:] = [b"ENSRNOG1\tA\nENSRNOG2\t", b"ENSRNOG1\tA\n[success]\n"]
+    FT.biomart(org, [rel], only=["genes"])
+    assert open(os.path.join(d, "genes.tsv.partial"), "rb").read() == b"ENSRNOG1\tA\nENSRNOG2\t"
+    assert "genes.tsv.partial.3" in os.listdir(d)
+    assert H.biomart(org, rel, "genes") == (["ensembl_gene_id", "external_gene_name"], [["ENSRNOG1", "A"]])
+    assert not [f for f in os.listdir(d) if f.endswith((".tmp", ".part"))]
+
+
+def test_the_truth_store_never_writes_over_or_through_a_stored_name(data_root, monkeypatch):
+    from idtrack_reproducibility import rawfile as RF
+    from idtrack_reproducibility.harness import fetch_tables as FT
+    from idtrack_reproducibility.harness import harness_lib as H
+    org = "rattus_norvegicus"
+    other = data_root / "elsewhere.txt"
+    other.parent.mkdir(parents=True, exist_ok=True)
+    other.write_bytes(b"not ours")
+    d = os.path.join(H.truth_dir(org), "core")
+    os.makedirs(d)
+    os.symlink(other, os.path.join(d, "x.tsv"))
+    os.symlink(other, os.path.join(d, "y.tsv.tmp"))  # the fixed temporary name a writer once used
+    with pytest.raises(RF.Taken):
+        FT.save(org, "core/x.tsv", b"new", "https://example.org/x")
+    FT.save(org, "core/y.tsv", b"new", "https://example.org/y")
+    assert other.read_bytes() == b"not ours"
+    assert open(os.path.join(d, "y.tsv"), "rb").read() == b"new"
+    assert os.path.islink(os.path.join(d, "x.tsv")) and os.path.islink(os.path.join(d, "y.tsv.tmp"))
 
 
 def test_the_chain_files_of_the_twelve():

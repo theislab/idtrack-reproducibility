@@ -12,6 +12,12 @@ Writes into `<work>/truth/<organism>/core/`, `biomart/<release>/<group>.tsv`, `v
 per file in SOURCES.tsv.
 Resumable: existing files are skipped. A BioMart group whose attributes the archive lacks gets a `.unavailable` file;
 an archive that does not answer gets `biomart/<release>/_archive_unavailable`.
+
+A file is written under a temporary name of its own and never replaces a stored file (`rawfile`). An answer of BioMart
+that is not a whole table is kept under its own name beside the table it was asked for, with a SOURCES.tsv line, and
+is never read as one: `<group>.tsv.partial` (a table without BioMart's completion stamp), `<group>.tsv.refused` (an
+answer that names an error; the fetch stops), `<group>.tsv.failed` (no answer: the error text). A second such answer
+takes the next free name (`<name>.2`, ...). A group without its table is asked again by a rerun.
 """
 import argparse
 import bz2
@@ -24,6 +30,7 @@ import sys
 import time
 import urllib.parse
 
+from idtrack_reproducibility import rawfile as RF
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.target import TARGET
 
@@ -69,10 +76,19 @@ def now():
 def save(org, rel_path, data, url):
     dst = os.path.join(H.truth_dir(org), rel_path)
     os.makedirs(os.path.dirname(dst), exist_ok=True)
-    with open(dst + ".tmp", "wb") as fo:
-        fo.write(data)
-    os.replace(dst + ".tmp", dst)
+    RF.write_new(dst, data)
     H.add_source(org, rel_path, url, len(data), hashlib.md5(data).hexdigest(), now())
+
+
+def keep(org, rel_path, data, url, why):
+    """An answer that is not the file asked for (`why`), kept under the first free name of `rel_path` (`rawfile.keep`)
+    with a SOURCES.tsv line that says why; the path kept, relative to the organism's truth."""
+    dst = os.path.join(H.truth_dir(org), rel_path)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    kept = os.path.relpath(RF.write_kept(dst, data), H.truth_dir(org))
+    H.add_source(org, kept, f"{url} ({why})", len(data), hashlib.md5(data).hexdigest(), now())
+    print("kept", kept, why, flush=True)
+    return kept
 
 
 def core(org, rel):
@@ -89,11 +105,13 @@ def core(org, rel):
         print("saved", rp, flush=True)
 
 
-def refused(base, ds, answer):
+def refused(org, rel_path, base, ds, answer, url):
     """Stop at an answer of BioMart that names an error (an unknown dataset among them: `H.biomart_error`), with its
-    first line: it is neither stored nor asked again, whatever the organism."""
+    first line: it is kept as `<rel_path>.refused` (`keep`), not stored as a table and not asked again, whatever the
+    organism."""
     why = H.biomart_error(answer)
     if why:
+        keep(org, f"{rel_path}.refused", answer, url, f"refused: {why}")
         raise SystemExit(f"{base} (dataset {ds}): {why}")
 
 
@@ -104,19 +122,22 @@ def biomart(org, rels, only=None):
         d = os.path.join(H.truth_dir(org), "biomart", str(rel))
         os.makedirs(d, exist_ok=True)
         apath = os.path.join(d, "_attributes.txt")
+        rp = f"biomart/{rel}/_attributes.txt"
         if not os.path.exists(apath):
+            aurl = f"{base}?type=attributes&dataset={ds}"
             try:
-                txt = H.http_get(f"{base}?type=attributes&dataset={ds}", tries=3, timeout=300)
+                txt = H.http_get(aurl, tries=3, timeout=300)
             except Exception as e:  # noqa: BLE001
-                open(os.path.join(d, "_archive_unavailable"), "w").write(f"{base}: {e!r} at {now()}\n")
+                RF.write_kept(os.path.join(d, "_archive_unavailable"), f"{base}: {e!r} at {now()}\n".encode())
                 print(rel, "archive unavailable", e, flush=True)
                 continue
-            refused(base, ds, txt)
+            refused(org, rp, base, ds, txt, aurl)
             if b"\t" not in txt[:2000]:
-                open(os.path.join(d, "_archive_unavailable"), "w").write(f"{base}: no attribute list for {ds}\n")
+                keep(org, f"{rp}.failed", txt, aurl, "failed: no attribute list")
+                RF.write_kept(os.path.join(d, "_archive_unavailable"), f"{base}: no attribute list for {ds}\n".encode())
                 print(rel, "no dataset", flush=True)
                 continue
-            open(apath, "wb").write(txt)
+            RF.write_new(apath, txt)
         avail = {line.split("\t")[0] for line in open(apath) if line.strip()}
         for group, slots in GROUPS.items():
             if only and group not in only:
@@ -126,7 +147,7 @@ def biomart(org, rels, only=None):
                 continue
             chosen = [next(a for a in slot if a in avail) for slot in slots if any(a in avail for a in slot)]
             if len(chosen) < 2 or chosen[0] != "ensembl_gene_id":
-                open(dst + ".unavailable", "w").write(f"attributes not in archive: {slots}\n")
+                RF.write_new(dst + ".unavailable", f"attributes not in archive: {slots}\n".encode())
                 continue
             attrs = "".join(f'<Attribute name="{a}"/>' for a in chosen)
             xml = ('<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE Query><Query virtualSchemaName="default" '
@@ -134,24 +155,28 @@ def biomart(org, rels, only=None):
                    f'<Dataset name="{ds}" interface="default">{attrs}</Dataset></Query>')
             ok = False
             lines = ["(no answer)"]
+            rp = f"biomart/{rel}/{group}.tsv"
+            url = f"{base} (dataset {ds}; attributes {','.join(chosen)})"
             for attempt in range(3):
                 try:
                     txt = H.http_get(base, data=urllib.parse.urlencode({"query": xml}).encode(), timeout=1800)
                 except Exception as e:  # noqa: BLE001  a failing table is skipped; a rerun tries it again
                     lines = [repr(e)]
+                    keep(org, f"{rp}.failed", f"{e!r}\n".encode(), url, "failed: no answer")
                     time.sleep(30)
                     continue
-                refused(base, ds, txt)
+                refused(org, rp, base, ds, txt, url)
                 lines = txt.decode("utf-8", "replace").rstrip("\n").split("\n")
                 if lines and lines[-1].strip() == "[success]":
                     ok = True
                     break
+                keep(org, f"{rp}.partial", txt, url, "partial: no completion stamp")
                 time.sleep(30)
             if not ok:
                 print(rel, group, "INCOMPLETE", lines[-1][:200], flush=True)
                 continue
             body = ("\t".join(chosen) + "\n" + "\n".join(lines[:-1]) + "\n").encode()
-            save(org, f"biomart/{rel}/{group}.tsv", body, f"{base} (dataset {ds}; attributes {','.join(chosen)})")
+            save(org, rp, body, url)
             print(rel, group, len(lines) - 1, flush=True)
 
 
