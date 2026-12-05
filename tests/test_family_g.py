@@ -490,6 +490,7 @@ def test_idtracks_wrong_lines_of_the_sample_become_rows_of_the_limitations_table
         ("homo_sapiens", "idtrack", "b7|W", new, "g_b_b7_date"),
         ("sus_scrofa", "idtrack", "b7|V", new, "g_b_b7_date"),
         ("homo_sapiens", "idtrack", "c9|T|75", new, "g_c_c9_invented"),
+        ("homo_sapiens", "idtrack", "b1|U|70|70", new, "g_b_b1_atr_shared"),  # its explained path not read
         ("sus_scrofa", "tool", "b1|V|60|115", "truly wrong", "g_b_b1_to115_shared")]
     p = tmp_path / "reading.tsv"
     with open(p, "w", newline="") as fo:
@@ -501,11 +502,13 @@ def test_idtracks_wrong_lines_of_the_sample_become_rows_of_the_limitations_table
     # G's map and a row with empty texts, of an invented stratum: a new cause the reading finds to be a known limitation
     known = dict(limitation="L-known", strata="^g_c_c9_", organisms="", when="another gene", **{k: "" for k in LG.TEXTS})
     gmap = LG.read_map() + [dict(known, rx=re.compile(known["strata"]), orx=re.compile(".*"))]
-    got = LG.rows(str(p), [str(tmp_path / o) for o in ("sus_scrofa", "homo_sapiens")], gmap=gmap, texts=texts)
+    read = {(org, qid) for org, side, qid, cls, st in rows if qid != "b1|U|70|70"}
+    got = LG.rows(str(p), [str(tmp_path / o) for o in ("sus_scrofa", "homo_sapiens")], gmap=gmap, texts=texts, read=read)
     out = {(r["limitation"], r["organism"]): r for r in got}
     assert set(out) == {("L-bridges", "sus_scrofa"), ("L-old-name-bridge", "sus_scrofa"), ("T-copy-display-name", "sus_scrofa"),
                         ("L-mirna-host-name", "sus_scrofa"), ("L-copy-name-other-gene", "homo_sapiens"),
-                        ("L-bare-numbers", "homo_sapiens"), ("UNMAPPED", "sus_scrofa"), ("L-known", "homo_sapiens")}
+                        ("L-bare-numbers", "homo_sapiens"), ("UNMAPPED", "sus_scrofa"), ("L-known", "homo_sapiens"),
+                        ("UNREAD", "homo_sapiens")}
     b = out[("L-bridges", "sus_scrofa")]
     assert b["answers"] == 1 and b["of_answers"] == 5 and b["share"] == "0.20000" and b["title"] == "bridges"
     assert out[("T-copy-display-name", "sus_scrofa")]["family"] == "g" and out[("T-copy-display-name", "sus_scrofa")]["group"] == "truth"
@@ -514,3 +517,7 @@ def test_idtracks_wrong_lines_of_the_sample_become_rows_of_the_limitations_table
     assert out[("L-known", "homo_sapiens")]["title"] == "a known limitation"
     assert out[("L-known", "homo_sapiens")]["what"] == "its family's"
     assert out[("UNMAPPED", "sus_scrofa")]["title"] == "UNMAPPED"
+    # a line of a new cause whose explained path is not read is UNREAD, though a row of the map would hold it
+    u = out[("UNREAD", "homo_sapiens")]
+    assert u["answers"] == 1 and u["cause"] == "another gene" and u["title"].startswith("UNREAD")
+    assert out[("L-copy-name-other-gene", "homo_sapiens")]["answers"] == 1
