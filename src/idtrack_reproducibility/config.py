@@ -29,12 +29,6 @@ Trees (an IDTrack checkout at a commit, the Python that runs it, its graphs per 
     [trees.d4c2dda.graphs]
     sus_scrofa = "graphs/d4c2dda/sus_scrofa/graph_sus_scrofa_assembly11_min56_max115_narrow.npz"
 
-External inputs a family reads (family D: the atlas project's checkout and its per-feature tables):
-
-    [sources]
-    rosetta = "<checkout of the atlas project>"
-    rosetta_m02 = "<its per-feature locus tables (m02)>"
-
 The iterations (`idtrack-repro iterate`, docs/iterate.md): the trees in the order they were made; a tree's previous
 iteration is the tree before it, the reference the one every iteration is also compared with:
 
@@ -146,16 +140,6 @@ class Config:
         if len(set(order)) != len(order):
             raise SystemExit(f"[iterations] order names a tree twice: {order}")
         self.iteration = dict(order=order, reference=it.get("reference") or (order[0] if order else None))
-
-    def source(self, name):
-        """An external input named in `[sources]` (e.g. the atlas project's checkout and its feature tables that family D
-        reads), or an error that says how to configure it."""
-        s = self.raw.get("sources", {})
-        if name not in s:
-            raise SystemExit(f"external input {name!r} is not configured: add [sources] {name} = <path> to "
-                             f"{self.path or 'idtrack-repro.toml'}")
-        base = os.path.dirname(os.path.abspath(self.path)) if self.path else os.getcwd()
-        return os.path.normpath(os.path.join(base, os.path.expanduser(s[name])))
 
     def tree(self, name):
         if name not in self.trees:

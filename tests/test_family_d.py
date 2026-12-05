@@ -1,5 +1,5 @@
-"""Family D (real-world inputs): the reduction of the matrices' features, the place truth and its chain mapping, the
-release of a list, the mixed lists, D's revisions and its limitations of open lines, on invented models and lists."""
+"""Family D (real-world inputs): the place of a gene model and its chain mapping, the release of a list, the marker
+lists, the mixed lists, D's revisions and its limitations of open lines, on invented models and lists."""
 import datetime
 import importlib
 import itertools
@@ -8,24 +8,17 @@ import types
 import numpy as np
 import pytest
 
-from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.families.d import gen_d2 as G2
 from idtrack_reproducibility.families.d import gen_d4 as G4
 from idtrack_reproducibility.families.d import limits_d as LD
 from idtrack_reproducibility.families.d import place as P
-from idtrack_reproducibility.families.d import revise_d1 as RD1
 from idtrack_reproducibility.families.d import revise_d4 as RD4
 
 
 @pytest.fixture
-def sources(tmp_path, monkeypatch):
-    """A configuration naming the atlas project's inputs (read when D1's and D3's generators are imported)."""
-    cfg = tmp_path / "idtrack-repro.toml"
-    cfg.write_text('[data]\nroot = "data"\n[sources]\nrosetta = "atlas"\nrosetta_m02 = "atlas_m02"\n')
-    monkeypatch.setenv("IDTRACK_REPRO_CONFIG", str(cfg))
-    CFG.reset()
-    yield lambda name: importlib.import_module(f"idtrack_reproducibility.families.d.{name}")
-    CFG.reset()
+def modules(data_root):
+    """D's modules that read the data root's place when they are imported."""
+    return lambda name: importlib.import_module(f"idtrack_reproducibility.families.d.{name}")
 
 
 def models(genes):
@@ -43,17 +36,6 @@ def place(target, exons):
     loc = object.__new__(P.Locus)
     loc.asm, loc.T, loc.target = {100: "GRCh38", 115: "GRCh38"}, 115, models(target)
     return loc._of(dict(seq="1", strand="+", exons=exons, bases=sum(e - s + 1 for s, e in exons), multi=False), 100)
-
-
-def test_features_are_reduced_as_the_atlas_project_reduces_them(sources):
-    G1 = sources("gen_d1")
-    g = dict(type="ensembl_gene_versioned", collapse_suffix=r"_PAR_Y$", other_features=["EGFP"])
-    assert G1.reduce("EGFP", g) is None
-    assert G1.reduce("ENSG00000141510.17", g) == ("ENSG00000141510", "id", "ENSG00000141510.17")
-    assert G1.reduce("ENSG00000002586.20_PAR_Y", g) == ("ENSG00000002586", "id", "ENSG00000002586.20")
-    assert G1.reduce("TP53", dict(type="symbol_else_id")) == ("TP53", "symbol", None)
-    assert G1.reduce("ENSG00000141510", dict(type="symbol_else_id")) == ("ENSG00000141510", "id", None)
-    assert G1.reduce("ENSG00000141510", dict(type="symbol")) == ("ENSG00000141510", "symbol", None)
 
 
 def test_the_place_of_a_model_names_one_gene_a_dominant_gene_or_none():
@@ -90,24 +72,6 @@ def test_models_of_another_assembly_are_mapped_exon_by_exon_through_the_chain():
     res, why = P.map_exons(short, "1", "+", [(101, 200), (301, 1300)], 1100)
     assert res is None and "aligned" in why  # under half of the model's bases
     assert P.map_exons(fwd, "9", "+", [(1, 10)], 10)[0] is None
-
-
-def test_a_symbol_of_several_genes_a_made_unique_name_and_an_unknown_name(sources):
-    G1 = sources("gen_d1")
-    per = {"G1": dict(cls="one", expect=["T1"], open_within=None, hits={"T1": 900}),
-           "G2": dict(cls="dominant", expect=["T2"], open_within=None, hits={"T2": 600, "T3": 10}),
-           "G3": dict(cls="several", expect=[], open_within=["T4", "T5"], hits={"T4": 300, "T5": 300})}
-    names = {"MALAT1": ["G1", "G2"], "MIX": ["G1", "G3"], "SOLO": ["G1"]}
-    loc = types.SimpleNamespace(source=lambda R: types.SimpleNamespace(names=names, lower={k.lower(): v for k, v in names.items()}),
-                                of=lambda g, R: per[g])
-    cls, E, within, genes, match, _ = G1.symbol_truth(loc, "MALAT1", 77)
-    assert (cls, E, within, genes, match) == ("name_several", ["T1", "T2"], None, ["G1", "G2"], "exact")
-    assert G1.symbol_truth(loc, "Solo", 77)[:5] == ("one", ["T1"], None, ["G1"], "case")
-    cls, E, within, genes, match, _ = G1.symbol_truth(loc, "MIX", 77)
-    assert (cls, E, within) == ("name_mixed", [], ["T1", "T4", "T5"])
-    cls, E, within, genes, match, _ = G1.symbol_truth(loc, "SOLO.1", 77)
-    assert (cls, E, within, genes) == ("made_unique", [], ["T1"], ["G1"])
-    assert G1.symbol_truth(loc, "NOPE", 77)[:3] == ("name_not_at_source", [], None)
 
 
 def presence(rels, kinds):
@@ -166,10 +130,10 @@ def test_within_band_accepts_the_tie_and_the_band_and_nothing_else():
     assert S.score_line(line, "best", ans(["10", "11", "13"]), None) == ("wrong", "outside the band: 13")
 
 
-def test_a_blank_is_an_error_of_its_own_item(sources):
+def test_a_blank_is_an_error_of_its_own_item(modules):
     """Revision d4_r3: the items of a list holding a blank expect their own truth again; the blank keeps the error.
     Fails if an item keeps the whole list's error, or the blank loses it."""
-    R4 = sources("revise_d4")
+    R4 = modules("revise_d4")
     first = {"d4|1|0": dict(qid="d4|1|0", id="TP53", expect=["ENSG00000141510"]), "d4|1|1": dict(qid="d4|1|1", id=" ", expect=[], expect_error=R4.ERR),
              "d4|1|2": dict(qid="d4|1|2", id="nan", expect=[], expect_error="MissingValueError")}
     latest = [dict(first["d4|1|0"], expect=[], expect_alone=["ENSG00000141510"], expect_error=R4.ERR, revised_by=["blank_refuses_batch"]),
@@ -181,8 +145,8 @@ def test_a_blank_is_an_error_of_its_own_item(sources):
     assert out["d4|1|2"]["expect_error"] == "MissingValueError" and out["d4|1|2"]["open"] == R4.OPEN_52
 
 
-def test_a_marker_list_is_read_at_the_latest_release_published_before_its_date(sources):
-    G3 = sources("gen_d3")
+def test_a_marker_list_is_read_at_the_latest_release_published_before_its_date(modules):
+    G3 = modules("gen_d3")
     dates = {98: datetime.date(2019, 9, 1), 99: datetime.date(2020, 1, 1), 100: datetime.date(2020, 4, 1)}
     assert G3.release_at(datetime.date(2020, 3, 27), dates, [98, 99, 100]) == 99
     assert G3.release_at(datetime.date(2020, 4, 1), dates, [98, 99, 100]) == 100
@@ -211,9 +175,7 @@ def test_mixed_list_items_keep_their_harness_truth_and_their_place_in_the_list()
     assert lines[0]["qid"] == f"d4|{k}|0" and lines[0]["call"] == "convert_many" and lines[0]["kind"] == f"d4_{xs[0]['category']}"
 
 
-def test_revisions_of_d1_and_d4():
-    assert RD1.name_several_set(dict(truth_class="name_several", rule="set_exact"))["rule"] == "set"
-    assert RD1.name_several_set(dict(truth_class="one", rule="set")) is None
+def test_revisions_of_d4():
     lines = [dict(qid="1", id="nan", expect_error="E"), dict(qid="2", id=" NA ", expect_error="E"),
              dict(qid="3", id="", expect_error="E"), dict(qid="4", id="TP53", expect=["G"]),
              dict(qid="5", id="null", expect_error="E", open="already open")]
@@ -222,13 +184,9 @@ def test_revisions_of_d1_and_d4():
     assert all(x["open"] == RD4.OPEN_52 and x["expect_error"] == "E" and len(x["revised_by"]) == 1 for x in out)
 
 
-def test_the_open_reasons_of_the_truth_map_to_their_limitations(sources):
-    G1 = sources("gen_d1")
-    want = {"several": "L-place-several", "below_share": "L-place-shrunk", "none": "L-place-empty",
-            "unmapped": "L-place-unmapped", "patch_at_source": "L-patch-source", "not_at_source": "L-id-not-at-source",
-            "name_not_at_source": "L-name-not-at-source", "made_unique": "L-made-unique", "name_mixed": "L-name-several-place"}
-    for cls, lim in want.items():
-        assert LD.classify(G1.OPEN_TEXT[cls])[0] == lim, cls
+def test_the_open_reasons_of_the_truth_map_to_their_limitations():
+    assert LD.classify("no gene carries the symbol as its Ensembl name at 98")[0] == "L-marker-not-a-name"
+    assert LD.classify("Ensembl's history ends for the genes the symbol names at 98")[0] == "L-marker-retired"
     assert LD.classify(RD4.OPEN_52)[0] == "L-missing-values"
     assert LD.classify("a reason no row names")[0] == "L-undetermined-other"
 
@@ -243,26 +201,26 @@ class _History:
         return set(self._walks.get(g, ()))
 
 
-def test_names_in_other_name_sources_are_broad_in_d1_and_d3():
+def test_names_in_other_name_sources_are_broad_in_d3(modules):
     """The corrected judge's `names_broad`: a symbol other genes carry as a name in another name source at the release
-    read puts the genes they become at 115 into `broad`, or within the place of an open line; synonyms and the
-    truth's own genes change nothing."""
+    read puts the genes they become at 115 into `broad`, or within the genes of an open line; synonyms and the truth's
+    own genes change nothing."""
+    R3 = modules("revise_d3")
     tr = _History({101: {"G1": {}, "G2": {}, "G3": {}}}, {"G2": ["H2"], "G3": ["H3"]})
     names = {101: {"SYM": {"G1", "G2"}, "OPEN": {"G3"}}}
-    one = dict(qid="d1|ds|symbol|SYM|101", kind="d1_symbol", id="SYM", from_release=101, to_release=115,
-               genes_at_source=["G1"], expect=["H1"], broad=None, stratum="d1_symbol_same_one")
-    opened = dict(qid="d1|ds|symbol|OPEN|101", kind="d1_symbol", id="OPEN", from_release=101, to_release=115,
-                  genes_at_source=["G4"], expect=[], open="several", open_within=["H4"], stratum="d1_symbol_same_open")
-    none = dict(one, qid="d1|ds|symbol|OTHER|101", id="OTHER")
-    ident = dict(qid="d1|ds|id|G1|101", kind="d1_id", id="SYM", from_release=101, to_release=115, expect=["H1"])
-    out = {q["qid"]: q for q in RD1.names_broad("sus_scrofa", [one, opened, none, ident], "d1_symbol", "genes_at_source",
-                                                "from_release", log=lambda *a: None, tr=tr, names_of=names.get)}
+    one = dict(qid="d3|panglaodb|SYM|101|from", kind="d3_symbol", id="SYM", from_release=101, read_at=101, to_release=115,
+               genes_at_read=["G1"], expect=["H1"], broad=None, stratum="d3_panglaodb_from")
+    opened = dict(qid="d3|panglaodb|OPEN|101|from", kind="d3_symbol", id="OPEN", from_release=101, read_at=101,
+                  to_release=115, genes_at_read=["G4"], expect=[], open="history ends", open_within=["H4"],
+                  stratum="d3_panglaodb_from")
+    none = dict(one, qid="d3|panglaodb|OTHER|101|from", id="OTHER")
+    out = {q["qid"]: q for q in R3.names_broad("sus_scrofa", [one, opened, none], log=lambda *a: None, tr=tr,
+                                                names_of=names.get)}
     assert set(out) == {one["qid"], opened["qid"]}
     assert out[one["qid"]]["broad"] == ["H1", "H2"] and out[one["qid"]]["expect"] == ["H1"]
     assert out[opened["qid"]]["open_within"] == ["H3", "H4"] and "names_broad" in out[opened["qid"]]["revised_by"]
-    # D3's lines read without a release name their release in `read_at`
+    # a line read without a release names its release in `read_at`
     d3 = dict(qid="d3|panglaodb|SYM|101|default", kind="d3_symbol", id="SYM", from_release=None, read_at=101,
               to_release=115, genes_at_read=["G1"], expect=["H1"], broad=["H1", "H9"], stratum="d3_panglaodb_default")
-    got = RD1.names_broad("homo_sapiens", [d3], "d3_symbol", "genes_at_read", "read_at", log=lambda *a: None, tr=tr,
-                          names_of=names.get)
+    got = R3.names_broad("homo_sapiens", [d3], log=lambda *a: None, tr=tr, names_of=names.get)
     assert [q["broad"] for q in got] == [["H1", "H2", "H9"]]

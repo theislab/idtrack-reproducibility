@@ -48,12 +48,6 @@ macaca_fascicularis = "data/graphs/macaca_fascicularis/graph_macaca_fascicularis
 order = ["d4c2dda", "71690ab"]
 # reference = "d4c2dda"
 
-# External inputs a family reads that are not in the data root's areas (family D: the atlas project's checkout and its
-# per-feature locus tables, for regenerating D's sets; the copies D read are in <families>/d/inputs/, docs/families/d.md).
-[sources]
-# rosetta = "<a checkout of the atlas project>"
-# rosetta_m02 = "<its per-feature locus tables (m02)>"
-
 # The experiments of the paper (docs/reproduce.md, "Storage and configuration"): IDTrack's graphs at Ensembl 115, a
 # checkout of IDTrack at the installed version, an R with HGNChelper, the Slurm partition of the steps that need a GPU,
 # and the Python of each environment the steps run in. `label` names IDTrack's version in the outputs; unset, it is the

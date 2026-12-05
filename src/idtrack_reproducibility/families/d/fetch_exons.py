@@ -1,9 +1,10 @@
-"""Gene models (merged exons) of Ensembl's GTF of given releases, for family D1's locus truth. Imports nothing of `idtrack`.
+"""Gene models (merged exons) of Ensembl's GTF of given releases, for family D's place (place.py). Imports nothing of
+`idtrack`.
 
 Usage: fetch_exons.py <organism>:<release>[,<release>...] ...
 
 For every (organism, release): the main GTF of the release (`<Species>.<Assembly>.<release>.gtf.gz`, the file Cell
-Ranger and rosetta's references are made from: chromosomes and unplaced scaffolds, no patches) is fetched over HTTPS
+Ranger's references are made from: chromosomes and unplaced scaffolds, no patches) is fetched over HTTPS
 from Ensembl's FTP, one file at a time (one connection to the host), its size and md5 taken and its BSD `sum` checked
 against the release folder's CHECKSUMS; then written to the one truth store:
 

@@ -1,6 +1,6 @@
 """Family D's runner for the lines that are not one `convert` call (D2 `infer_source`, D4 `convert_many`): F0's runner
 (`../runner.py`: sharded, resumable, Parquet answers) with family E's adapter (`../e/adapter_e.py`, which asks every
-call of the API on both generations; imported, never copied). D1's lines are plain `convert` lines: F0's runner.
+call of the API on both generations; imported, never copied). D3's lines are plain `convert` lines: F0's runner.
 
 Usage:
   run_d.py --organism <o> --clone <clone> --graph <graph file> --out <run folder>/<organism> --sets d2_v1 [--shard i/n]
