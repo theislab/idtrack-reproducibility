@@ -1,5 +1,5 @@
-"""Step `contests`: the rules in force measured and the challengers judged by the one bar, on the open half of each
-truth, per relation of the assemblies (docs/experiments/contests.md).
+"""Step `contests`: the rules in force measured and the challengers judged by the one bar, on the open half, the sealed
+half and both of each truth, per relation of the assemblies (docs/experiments/contests.md).
 
     python -m idtrack_reproducibility.experiments.contests.contest --label <label> --organism <o> [--organism ...]
         --sequence <sequence products folder> --committees <committees tables folder>
@@ -10,13 +10,19 @@ Reads the reference's rows (`<experiments>/contests/<label>/reference/<organism>
 judges a statement; writes under `<experiments>/contests/<label>/`:
 
 - `outcomes/<contest>_<relation>.tsv`, one per contest and relation of the assemblies (`same`, one assembly; `chain`,
-  through Ensembl's chain; `none`, a change with no chain): per class, organism and truth the units, what was dropped
-  and why, the judged units, the side's share right with Wilson's interval and an interval by lineage, the units
-  whose record does not hold the truth's gene; then a row `all` per class with the kind of row (a rule in force,
-  measured; a challenger at the bar), the word the engine copies, the outcome of the bar, the judges, the command and
-  the commit;
-- `listed/<contest>.tsv`: ten judged units per class, chosen by a seeded hash of the unit;
+  through Ensembl's chain; `none`, a change with no chain): per class, organism, truth and half (`half`: `open`,
+  `sealed`, `both`, by `fold.halves` on the truth's own unit, without the units of the truth's experiment on the list
+  of what was seen) the units, what was dropped and why, the judged units, the side's share right with Wilson's
+  interval and an interval by lineage, the units whose record does not hold the truth's gene; then a row `all` per
+  class and half with the kind of row (a rule in force, measured; a challenger at the bar), the word the engine copies
+  (the open half's), the outcome of the bar on that half, the judges, the command and the commit;
+- `listed/<contest>.tsv`: ten judged units of the open half per class, chosen by a seeded hash of the unit;
+- `units/<contest>.tsv`: every judged unit of the open half;
 - `sizes.tsv`, `matrix.tsv`, `truths.tsv`, and the tables of `tables.py`.
+
+Every file that holds outcomes is written twice (`split`): the published file holds the open half and the rows that
+judge nothing; its twin `<name>_sealed.tsv` holds the sealed half and both (and every half of an organism on which
+nothing was developed, `fold.held_out`), declared sealed and unpublished until the fold is opened.
 """
 import argparse
 import csv
@@ -28,6 +34,7 @@ import subprocess
 from collections import Counter, defaultdict
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.contests import bar as BAR
 from idtrack_reproducibility.experiments.contests import matrix as MX
 from idtrack_reproducibility.experiments.contests import truths as TR
@@ -312,10 +319,9 @@ CONTESTS = [
             {"same": "tie", "chain": "tie", "none": "tie"}, "content's gene (the place's gene is the other side)",
             "a tie of the record's genes: no statement separates", sets=dict(_RETIRED),
             agreement={"chain": ("sequence",)}),
-    Contest("keys_as_separator", "separation among recorded successors by keys", CHALLENGER, keys_as_separator,
-            {r: ("sequence", "committees", "molecules") for r in RELATIONS},
-            {r: _bar_words("keys", "tie", "no") for r in RELATIONS}, "the gene keys name",
-            "a tie of the record's genes", sets=dict(_RETIRED)),
+    Contest("keys_as_separator", "separation among recorded successors by keys", NOT_SHOWN, keys_as_separator,
+            {r: ("sequence", "committees", "molecules") for r in RELATIONS}, {r: "no" for r in RELATIONS},
+            "the gene keys name", "a tie of the record's genes", sets=dict(_RETIRED), as_challenger=True),
     Contest("top_score", "the unique top score of a fork where nothing separates", CHALLENGER, top_score,
             {r: _BOTH for r in RELATIONS}, {r: _bar_words("score", "tie", "no") for r in RELATIONS},
             "Ensembl's unique top score", "a tie of the record's genes", sets=dict(_RETIRED)),
@@ -355,8 +361,55 @@ BY_NAME = {c.name: c for c in CONTESTS}
 # --- judging -----------------------------------------------------------------------------------------------------
 
 
+def halves(members, truth, lineage=None, key=lambda m: m[0].key):
+    """[(half, its members, units left out as seen, the members left out)] of `members` under one truth, by
+    `fold.halves` on the truth's own unit (`Table.unit_of`) and the list of what was seen of the truth's experiment;
+    and the number of members with no unit under the truth (in no half)."""
+    tagged, no_unit = [], 0
+    for m in members:
+        unit, half = truth.unit_of(key(m), lineage)
+        if unit:
+            tagged.append((m, unit, half))
+        else:
+            no_unit += 1
+    out = []
+    for half, rows, left in FO.halves(tagged, truth.experiment, lambda x: x[1], lambda x: x[2]):
+        kept = {id(x) for x in rows}
+        gone = [x[0] for x in tagged if half == "sealed" and x[2] != "open" and id(x) not in kept]
+        out.append((half, [x[0] for x in rows], left, gone))
+    return out, no_unit
+
+
+def held(row, organisms):
+    """Whether a row holds an outcome of IDTrack held out (`fold.held_out`): a row with a half, on the sealed half or
+    both, or on any half of an organism on which nothing was developed (a row `all` is held where any organism it sums
+    is). A row without a half judges nothing."""
+    half = row.get("half", "")
+    if not half:
+        return False
+    org = row.get("organism", "")
+    orgs = organisms if org in ("all", "") else [org]
+    return any(FO.held_out(half, o) for o in orgs) if orgs else FO.held_out(half)
+
+
+def split(rows, organisms):
+    """(published rows, sealed rows) of an outcome file (`held`)."""
+    return [r for r in rows if not held(r, organisms)], [r for r in rows if held(r, organisms)]
+
+
+def write_twins(path, rows, organisms):
+    """The published file and its sealed twin `<name>_sealed.tsv` beside it, in the same columns."""
+    pub, sealed = split(rows, organisms)
+    keys = []
+    for r in rows:
+        keys += [k for k in r if k not in keys]
+    write_tsv(path, pub, keys)
+    write_tsv(path[:-len(".tsv")] + "_sealed.tsv", sealed, keys)
+    return pub, sealed
+
+
 def evaluate(members, truth, judge_cell, lineage, could_name=None):
-    """Judge class members [(unit, side, other)] against one truth (open rows only): counts, the judged rows, and
+    """Judge class members [(unit, side, other)] of one half against one truth: counts, the judged rows, and
     [(lineage, right)] for the interval by lineage."""
     c, judged, clusters = Counter(), [], []
     for u, side, other in members:
@@ -364,9 +417,6 @@ def evaluate(members, truth, judge_cell, lineage, could_name=None):
         reason = judge_cell(u, side)
         if reason:
             c[reason] += 1
-            continue
-        if u.key in truth.sealed:
-            c["dropped_sealed"] += 1
             continue
         t = truth.get(u.key)
         if t is None:
@@ -392,13 +442,13 @@ def evaluate(members, truth, judge_cell, lineage, could_name=None):
 
 
 def dedupe_earliest(members, truth):
-    """One unit per gene id: the earliest release read among the class members the truth holds a row for (sealed rows
-    counted as held), else the earliest release read."""
+    """One unit per gene id: the earliest release read among the class members the truth holds a row for (of either
+    half), else the earliest release read."""
     best = {}
     for m in members:
         u = m[0]
-        held = u.key in truth.rows or u.key in truth.sealed
-        rank = (not held, u["read"])
+        has = u.key in truth.rows or u.key in truth.sealed
+        rank = (not has, u["read"])
         if u["gene_id"] not in best or rank < best[u["gene_id"]][0]:
             best[u["gene_id"]] = (rank, m)
     return [m for _, m in best.values()]
@@ -413,8 +463,8 @@ def commit_of(path):
         return "unknown"
 
 
-DROPS = ("dropped_forbidden_cell", "dropped_judged_by_another_truth", "dropped_sealed", "dropped_no_truth",
-         "dropped_truth_several", "dropped_truth_none")
+DROPS = ("dropped_forbidden_cell", "dropped_judged_by_another_truth", "dropped_no_truth", "dropped_truth_several",
+         "dropped_truth_none")
 
 
 def _word(spec, relation, outcome):
@@ -422,20 +472,32 @@ def _word(spec, relation, outcome):
     return w.get(outcome, "") if isinstance(w, dict) else w
 
 
+def _unit_row(spec, rel, cls, org, tname, use, half, u, side, other, t):
+    return dict(contest=spec.name, relation=rel, cls=cls, organism=org, truth=tname, use=MX.LABELS[use], half=half,
+                unit=t.unit, gene_id=u["gene_id"], read=u["read"], target=u["target"], side=side,
+                other=";".join(other), truth_gene=t.gene, truth_detail=t.detail, record=";".join(u["record"]),
+                content=";".join(u["content"]), votes=";".join(f"{g}:{k}" for g, k in sorted(u["votes"].items())),
+                place=";".join(u["place"]))
+
+
 def run_contest(spec, reference, tables, lineages, command, commit, label, committee_db=None):
-    """{relation: rows of its outcome file} and the listed units of one contest."""
+    """{relation: rows of its outcome file} and the listed units of one contest. Every cell is judged on the three
+    halves of its truth (`halves`); the bar is computed on each half as on the open one. The word the engine copies is
+    the open half's on every half's row `all`. `run_contest.units`: the judged units of the open and the sealed half
+    (the units seen left out); `run_contest.judged`: every judged unit, those seen included (for the tables that split
+    them again)."""
     members = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))  # relation -> class -> organism -> [...]
     for org, units in reference.items():
         for u in units:
             found = spec.cls(u)
             for cls, side, other, statements in (found if isinstance(found, list) else [found] if found else []):
                 members[u["relation"]][cls][org].append((u, side, other, statements))
-    out, listed = {}, []
+    out, listed, written, judged_all = {}, [], [], []
     for rel in RELATIONS:
         rows = []
         classes = sorted(members[rel]) or ["-"]
         for cls in classes:
-            cells, measured = [], []
+            cells, measured = defaultdict(list), defaultdict(list)
             accuracy = spec.truths.get(rel, ())
             agreement = spec.agreement.get(rel, ())
             names = list(accuracy) + [t for t in agreement if t not in accuracy]
@@ -469,89 +531,108 @@ def run_contest(spec, reference, tables, lineages, command, commit, label, commi
 
                     if base in ("molecules", "expression"):
                         pool = dedupe_earliest(pool, table)
-                    c, judged, clusters = evaluate([m[:3] for m in pool], table, cell, lineages.get(org, {}),
-                                               spec.could_name)
-                    n, right = c["judged"], c["right"]
-                    lo, hi = BAR.wilson(right, n)
-                    blo, bhi = BAR.lineage_interval(clusters, seed=f"{spec.name}:{rel}:{cls}:{org}:{tname}")
-                    row = dict(contest=spec.name, relation=rel, cls=cls, organism=org, truth=tname, use=MX.LABELS[use],
-                               units=len(pool), **{k: c[k] for k in DROPS}, judged=n, right=right,
-                               other_right=round(c["other_right_expected"], 2), neither=c["neither"],
-                               record_lacks_truth=c["record_lacks_truth"],
-                               **({"statement_could_not_name": c["statement_could_not_name"]} if spec.could_name else {}),
-                               share=round(right / n, 4) if n else "",
-                               low=round(lo, 4) if n else "", high=round(hi, 4) if n else "",
-                               lineage_low=round(blo, 4) if n else "", lineage_high=round(bhi, 4) if n else "",
-                               lineages=len({x for x, _ in clusters}))
-                    barred = use == MX.ACCURACY and rel not in spec.no_bar and tname != WIDER
-                    if use == MX.ACCURACY and tname != WIDER:
-                        measured.append((right, n))
-                    if barred and (spec.kind == CHALLENGER or spec.as_challenger):
-                        for b in BAR.BARS:
-                            row[f"cell_{b:.2f}"] = BAR.outcome([(right, n)], bar=b)
-                        cells.append((right, n))
-                    elif tname == WIDER:
-                        row["note"] = "printed beside: the wider rule for duplicates"
-                    elif use == MX.AGREEMENT:
-                        row["note"] = "agreement of two alignments, never accuracy"
-                    elif rel in spec.no_bar:
-                        row["note"] = "reported without a bar"
-                    rows.append(row)
-                    if tname != WIDER:
-                        for u, side, other, t in judged:
-                            h = hashlib.sha256(f"{SEED}:{org}:{u['gene_id']}:{u['read']}:{u['target']}".encode()).hexdigest()
-                            listed.append(((rel, cls), (h, tname), dict(
-                                contest=spec.name, relation=rel, cls=cls, organism=org, truth=tname, use=MX.LABELS[use],
-                                gene_id=u["gene_id"], read=u["read"], target=u["target"], side=side,
-                                other=";".join(other), truth_gene=t.gene, truth_detail=t.detail,
-                                record=";".join(u["record"]), content=";".join(u["content"]),
-                                votes=";".join(f"{g}:{k}" for g, k in sorted(u["votes"].items())),
-                                place=";".join(u["place"]))))
-            total = dict(contest=spec.name, relation=rel, cls=cls, organism="all", truth="all", kind=spec.kind,
-                         judged=sum(n for _, n in measured), right=sum(r for r, _ in measured),
-                         cells_with_30=sum(1 for _, n in measured if n >= BAR.MIN_UNITS))
-            if spec.run and (spec.kind == CHALLENGER or spec.as_challenger) and rel not in spec.no_bar:
-                prefix = "outcome" if spec.kind == CHALLENGER else "as_challenger"
-                for b in BAR.BARS:
-                    total[f"{prefix}_{b:.2f}"] = BAR.outcome(cells, bar=b) if cells else "not_run"
-            outcome = total.get("outcome_0.90", "not_run")
-            total.update(word=_word(spec, rel, outcome), judges=";".join(spec.truths.get(rel, ())),
-                         agreement=";".join(spec.agreement.get(rel, ())), side=spec.side, default=spec.default,
-                         command=command, commit=commit, label=label)
-            if not spec.run:
-                total["note"] = "not run: " + spec.waits
-            elif spec.kind == RULE:
-                total["note"] = "a rule in force: its word is the reading of the shares measured above"
-            elif spec.kind == WITHDRAWN:
-                total["note"] = "withdrawn: the organism held out fails the line written before it was judged"
-            elif spec.kind == NOT_SHOWN:
-                total["note"] = ("not shown to hold on the organism held out against the line written before it was "
-                                 "judged: it does not separate in any relation; the open organisms' cells are printed "
-                                 "as measured")
-            elif spec.kind == MEASUREMENT:
-                total["note"] = "a measurement: no statement separates the record's genes, so the answer is their tie"
-            rows.append(total)
+                    lineage = lineages.get(org, {})
+                    by_half, no_unit = halves([m[:3] for m in pool], table, lineage)
+                    for half, part, left, gone in by_half:
+                        c, judged, clusters = evaluate(part, table, cell, lineage, spec.could_name)
+                        n, right = c["judged"], c["right"]
+                        lo, hi = BAR.wilson(right, n)
+                        blo, bhi = BAR.lineage_interval(clusters, seed=f"{spec.name}:{rel}:{cls}:{org}:{tname}")
+                        row = dict(contest=spec.name, relation=rel, cls=cls, organism=org, truth=tname,
+                                   use=MX.LABELS[use], half=half, units=len(part), no_unit=no_unit,
+                                   **{k: c[k] for k in DROPS}, judged=n,
+                                   judged_units=FO.judged_units(judged, lambda j: j[3].unit), left_out_seen=left,
+                                   right=right, other_right=round(c["other_right_expected"], 2), neither=c["neither"],
+                                   record_lacks_truth=c["record_lacks_truth"],
+                                   **({"statement_could_not_name": c["statement_could_not_name"]}
+                                      if spec.could_name else {}),
+                                   share=round(right / n, 4) if n else "",
+                                   low=round(lo, 4) if n else "", high=round(hi, 4) if n else "",
+                                   lineage_low=round(blo, 4) if n else "", lineage_high=round(bhi, 4) if n else "",
+                                   lineages=len({x for x, _ in clusters}))
+                        barred = use == MX.ACCURACY and rel not in spec.no_bar and tname != WIDER
+                        if use == MX.ACCURACY and tname != WIDER:
+                            measured[half].append((right, n))
+                        if barred and (spec.kind == CHALLENGER or spec.as_challenger):
+                            for b in BAR.BARS:
+                                row[f"cell_{b:.2f}"] = BAR.outcome([(right, n)], bar=b)
+                            cells[half].append((right, n))
+                        elif tname == WIDER:
+                            row["note"] = "printed beside: the wider rule for duplicates"
+                        elif use == MX.AGREEMENT:
+                            row["note"] = "agreement of two alignments, never accuracy"
+                        elif rel in spec.no_bar:
+                            row["note"] = "reported without a bar"
+                        rows.append(row)
+                        if tname == WIDER or half == "both":
+                            continue
+                        mine = [_unit_row(spec, rel, cls, org, tname, use, half, u, side, other, t)
+                                for u, side, other, t in judged]
+                        written += mine
+                        judged_all.extend(mine)
+                        if gone:
+                            judged_all.extend(_unit_row(spec, rel, cls, org, tname, use, half, u, side, other, t)
+                                              for u, side, other, t in evaluate(gone, table, cell, lineage)[1])
+                        if half == "open":
+                            for x in mine:
+                                h = hashlib.sha256(f"{SEED}:{org}:{x['gene_id']}:{x['read']}:{x['target']}".encode())
+                                listed.append(((rel, cls), (h.hexdigest(), tname), x))
+            word = None
+            for half in FO.HALVES:
+                ms_ = measured[half]
+                total = dict(contest=spec.name, relation=rel, cls=cls, organism="all", truth="all", half=half,
+                             kind=spec.kind, judged=sum(n for _, n in ms_), right=sum(r for r, _ in ms_),
+                             cells_with_30=sum(1 for _, n in ms_ if n >= BAR.MIN_UNITS))
+                if spec.run and (spec.kind == CHALLENGER or spec.as_challenger) and rel not in spec.no_bar:
+                    prefix = "outcome" if spec.kind == CHALLENGER else "as_challenger"
+                    for b in BAR.BARS:
+                        total[f"{prefix}_{b:.2f}"] = BAR.outcome(cells[half], bar=b) if cells[half] else "not_run"
+                if word is None:  # the open half's, first: the word the engine copies
+                    word = _word(spec, rel, total.get("outcome_0.90", "not_run"))
+                total.update(word=word, judges=";".join(spec.truths.get(rel, ())),
+                             agreement=";".join(spec.agreement.get(rel, ())), side=spec.side, default=spec.default,
+                             command=command, commit=commit, label=label)
+                if not spec.run:
+                    total["note"] = "not run: " + spec.waits
+                elif spec.kind == RULE:
+                    total["note"] = "a rule in force: its word is the reading of the shares measured above"
+                elif spec.kind == WITHDRAWN:
+                    total["note"] = "withdrawn: the organism held out fails the line written before it was judged"
+                elif spec.kind == NOT_SHOWN:
+                    total["note"] = ("not shown to hold on the organism held out against the line written before it "
+                                     "was judged: it does not separate in any relation; the open organisms' cells are "
+                                     "printed as measured")
+                elif spec.kind == MEASUREMENT:
+                    total["note"] = ("a measurement: no statement separates the record's genes, so the answer is "
+                                     "their tie")
+                rows.append(total)
         out[rel] = rows
     if spec.line_class:
-        verdicts = []
+        verdicts = defaultdict(list)
         for rows in out.values():
             for r in rows:
                 if (r.get("cls") == spec.line_class and r.get("organism") != "all" and r.get("use") == MX.LABELS[MX.ACCURACY]
                         and r.get("truth") != WIDER and r.get("judged", 0) >= BAR.MIN_UNITS):
                     r["line"] = line_verdict(r["right"], r["judged"])
-                    verdicts.append(r["line"])
-        word = "no" if "fails" in verdicts else "yes"
+                    verdicts[r["half"]].append(r["line"])
+        word = "no" if "fails" in verdicts["open"] else "yes"
         for rows in out.values():
             for r in rows:
                 if r.get("organism") == "all" and r.get("cls") == spec.line_class:
                     r["word"] = word
-                    r["line"] = ";".join(sorted(set(verdicts))) or "no cell of 30 judged units"
+                    r["line"] = ";".join(sorted(set(verdicts[r["half"]]))) or "no cell of 30 judged units"
     chosen = []
     for key in sorted({k for k, _, _ in listed}):
         hs = sorted(((h, r) for k, h, r in listed if k == key), key=lambda x: x[0])
         chosen += [r for _, r in hs[:LISTED]]
-    run_contest.units = [r for _, _, r in sorted(listed, key=lambda x: (x[0], x[2]["organism"], x[2]["truth"],
-                                                                         x[2]["gene_id"], x[2]["read"]))]
+    order = {h: i for i, h in enumerate(FO.HALVES)}
+
+    def ranked(xs):
+        return sorted(xs, key=lambda x: (order[x["half"]], x["relation"], x["cls"], x["organism"], x["truth"],
+                                         x["gene_id"], x["read"]))
+
+    run_contest.units = ranked(written)
+    run_contest.judged = ranked(judged_all)
     return out, chosen
 
 
@@ -563,7 +644,7 @@ SHARED_STEP_KINDS = ("bridge_near", "bridge_far", "shared_identifier")
 def released_shared_identifier_answers(path, keys):
     """{(gene id, release): genes} of the released package's best answers that pass through a shared identifier, read
     from the sequence experiment's stored answers (`answers_<label>.jsonl.gz`, inferred links allowed) for the keys
-    given only (the open half's: a line of another key is skipped before its answer is used)."""
+    given only (a line of another key is skipped before its answer is used)."""
     import json
 
     out = {}
@@ -579,41 +660,52 @@ def released_shared_identifier_answers(path, keys):
     return out
 
 
-def keys_against_shared_identifiers(reference, sequence_tables, released):
+def keys_against_shared_identifiers(reference, sequence_tables, released, lineages=None):
     """Where record and content are silent, keys against the released links through a shared identifier, by sequence,
-    per organism and relation: right, another gene and none for each (an answer of several genes by the one scoring
-    rule). The links are deleted when, in every cell with at least `bar.MIN_UNITS` judged units, keys give at least
-    nine tenths of their right answers and no more wrong ones. `released`: {organism: {(gene id, release): genes}}."""
-    rows, verdicts = [], []
+    per organism, relation and half of the sequence truth (`halves`): right, another gene and none for each (an answer
+    of several genes by the one scoring rule). The links are deleted when, in every cell of a half with at least
+    `bar.MIN_UNITS` judged units, keys give at least nine tenths of their right answers and no more wrong ones; a row
+    `all` per half gives that half's outcome. `released`: {organism: {(gene id, release): genes}}."""
+    rows, verdicts = [], defaultdict(list)
     for org, units in sorted(reference.items()):
         table = sequence_tables.get(org)
-        cs = defaultdict(Counter)
+        if table is None:
+            continue
+        by_rel = defaultdict(list)
         for u in units:
-            if u["set"] != "retired" or u["record"] or u["content"]:
-                continue
-            if table is None or u.key in table.sealed:
-                continue
-            t = table.get(u.key)
-            if t is None or t.kind != "one":
-                continue
-            MX.judge("sequence", "keys", how="other")
-            c = cs[u["relation"]]
-            c["judged"] += 1
-            for side, genes in (("keys", u["keys"]), ("shared", released.get(org, {}).get((u["gene_id"], u["read"]), []))):
-                right, wrong, none = BAR.score(genes, t.gene)
-                c[f"{side}_right"] += right
-                c[f"{side}_another_gene"] += wrong
-                c[f"{side}_none"] += none
-        for rel, c in sorted(cs.items()):
-            row = dict(organism=org, relation=rel, **{k: round(v, 2) for k, v in c.items()})
-            if c["judged"] >= BAR.MIN_UNITS:
-                ok = c["keys_right"] >= 0.9 * c["shared_right"] and c["keys_another_gene"] <= c["shared_another_gene"]
-                row["verdict"] = "keys_suffice" if ok else "shared_identifiers_stay"
-                verdicts.append(ok)
-            rows.append(row)
-    outcome = ("not_run" if not verdicts else
-               "delete_shared_identifiers" if all(verdicts) else "keep_shared_identifiers_one_release")
-    return rows, outcome
+            if u["set"] == "retired" and not u["record"] and not u["content"]:
+                by_rel[u["relation"]].append(u)
+        for rel, us in sorted(by_rel.items()):
+            for half, part, left, _ in halves(us, table, (lineages or {}).get(org), key=lambda u: u.key)[0]:
+                c, judged = Counter(), []
+                for u in part:
+                    t = table.get(u.key)
+                    if t is None or t.kind != "one":
+                        continue
+                    MX.judge("sequence", "keys", how="other")
+                    c["judged"] += 1
+                    judged.append(t)
+                    for side, genes in (("keys", u["keys"]),
+                                        ("shared", released.get(org, {}).get((u["gene_id"], u["read"]), []))):
+                        right, wrong, none = BAR.score(genes, t.gene)
+                        c[f"{side}_right"] += right
+                        c[f"{side}_another_gene"] += wrong
+                        c[f"{side}_none"] += none
+                if not c["judged"]:
+                    continue
+                row = dict(organism=org, relation=rel, half=half,
+                           judged_units=FO.judged_units(judged, lambda t: t.unit), left_out_seen=left,
+                           **{k: round(v, 2) for k, v in c.items()})
+                if c["judged"] >= BAR.MIN_UNITS:
+                    ok = (c["keys_right"] >= 0.9 * c["shared_right"]
+                          and c["keys_another_gene"] <= c["shared_another_gene"])
+                    row["verdict"] = "keys_suffice" if ok else "shared_identifiers_stay"
+                    verdicts[half].append(ok)
+                rows.append(row)
+    outcomes = {h: ("not_run" if not verdicts[h] else
+                    "delete_shared_identifiers" if all(verdicts[h]) else "keep_shared_identifiers_one_release")
+                for h in FO.HALVES}
+    return rows, outcomes
 
 
 # --- the sizing table: every statement against sequence ----------------------------------------------------------
@@ -623,52 +715,57 @@ def _state(genes):
     return "0" if not genes else ("1" if len(genes) == 1 else "n")
 
 
-def sizes(reference, tables):
+def sizes(reference, tables, lineages=None):
     """Per organism, relation and pattern of the four statements (each silent `0`, one gene `1`, several `n`): the
-    retired ids of both halves, then on the open half where sequence names one gene, each statement that names one
-    gene: right, another gene, or not judged (a forbidden cell; place through a chain as agreement)."""
-    out = defaultdict(Counter)
+    retired ids of both halves, then on each half of the sequence truth (`half`, `halves`) where sequence names one
+    gene, each statement that names one gene: right, another gene, or not judged (a forbidden cell; place through a
+    chain as agreement)."""
+    groups = defaultdict(list)
     for org, units in reference.items():
-        seq = tables.get(("sequence", org))
         for u in units:
             if u["set"] != "retired":
                 continue
             pattern = "".join(_state(u[k]) for k in ("record", "content", "place", "keys"))
             singles = {k: u[k][0] for k in ("record", "content", "place", "keys") if len(u[k]) == 1}
             agree = "-" if len(singles) < 2 else ("agree" if len(set(singles.values())) == 1 else "differ")
-            c = out[(org, u["relation"], pattern, agree)]
-            c["retired_both_halves"] += 1
-            if seq is None:
-                continue
-            if u.key in seq.sealed:
-                c["sealed"] += 1
-                continue
-            t = seq.get(u.key)
-            if t is None:
-                c["no_truth"] += 1
-                continue
-            c[f"truth_{t.kind}"] += 1
-            if t.kind != "one":
-                continue
-            for k, g in singles.items():
-                if k == "place" and u["relation"] == "none":
-                    continue
-                rel = u["relation"] if k == "place" else None
-                cell = MX.allowed("sequence", k, rel, "other" if k == "keys" else None, MX.AGREEMENT)
-                if cell is None:
-                    c[f"{k}_not_judged_forbidden"] += 1
-                    continue
-                tag = "agrees" if cell == MX.AGREEMENT else "right"
-                c[f"{k}_{tag if g == t.gene else ('disagrees' if cell == MX.AGREEMENT else 'another_gene')}"] += 1
+            groups[(org, u["relation"], pattern, agree)].append((u, singles))
     rows = []
-    for (org, rel, pattern, agree), c in sorted(out.items()):
-        rows.append(dict(organism=org, relation=rel, pattern=pattern, single_statements=agree, **c))
+    for (org, rel, pattern, agree), us in sorted(groups.items()):
+        seq = tables.get(("sequence", org))
+        if seq is None:
+            rows.append(dict(organism=org, relation=rel, pattern=pattern, single_statements=agree,
+                             retired_both_halves=len(us)))
+            continue
+        for half, part, left, _ in halves(us, seq, (lineages or {}).get(org), key=lambda m: m[0].key)[0]:
+            c, judged = Counter(), []
+            for u, singles in part:
+                t = seq.get(u.key)
+                if t is None:
+                    c["no_truth"] += 1
+                    continue
+                c[f"truth_{t.kind}"] += 1
+                if t.kind != "one":
+                    continue
+                judged.append(t)
+                for k, g in singles.items():
+                    if k == "place" and u["relation"] == "none":
+                        continue
+                    r_ = u["relation"] if k == "place" else None
+                    cell = MX.allowed("sequence", k, r_, "other" if k == "keys" else None, MX.AGREEMENT)
+                    if cell is None:
+                        c[f"{k}_not_judged_forbidden"] += 1
+                        continue
+                    tag = "agrees" if cell == MX.AGREEMENT else "right"
+                    c[f"{k}_{tag if g == t.gene else ('disagrees' if cell == MX.AGREEMENT else 'another_gene')}"] += 1
+            rows.append(dict(organism=org, relation=rel, pattern=pattern, single_statements=agree,
+                             retired_both_halves=len(us), half=half, ids=len(part),
+                             judged_units=FO.judged_units(judged, lambda t: t.unit), left_out_seen=left, **c))
     return rows
 
 
-def write_tsv(path, rows):
+def write_tsv(path, rows, keys=None):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    keys = []
+    keys = list(keys or [])
     for r in rows:
         for k in r:
             if k not in keys:
@@ -736,26 +833,13 @@ def fresh_continued(label, organism, molecules, judged_before, judge=False):
         write_tsv(os.path.join(base, "units", "first_exception_fresh_continued.tsv"), judged)
 
 
-def _held_out_verdicts(base):
-    """{rule: verdict over every relation} of the organisms held out (`held_out/<organism>/line.tsv`), where judged."""
-    out = {}
-    root = os.path.join(base, "held_out")
-    for o in sorted(os.listdir(root)) if os.path.isdir(root) else ():
-        path = os.path.join(root, o, "line.tsv")
-        if os.path.exists(path):
-            with open(path, newline="") as f:
-                for r in csv.DictReader(f, delimiter="\t"):
-                    if r["relation"] == "every relation":
-                        out[r["rule"]] = r["verdict"] if out.get(r["rule"]) in (None, "holds") else out[r["rule"]]
-    return out
-
-
 def _readings(base, organisms):
-    """The rows of the step `scheme_readings` of every organism that has them."""
+    """The rows of the step `scheme_readings` of every organism that has them, both halves."""
     out = []
     for o in organisms:
-        path = os.path.join(base, "schemes", f"{o}.tsv")
-        if os.path.exists(path):
+        for path in (os.path.join(base, "schemes", f"{o}{x}.tsv") for x in ("", "_sealed")):
+            if not os.path.exists(path):
+                continue
             with open(path, newline="") as f:
                 out += [dict(r, organism=o) for r in csv.DictReader(f, delimiter="\t")]
     return out
@@ -790,13 +874,12 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
                + " --sequence <sequence products> --committees <committees tables> --molecules <recount truth> "
                  "--expression <expression truth> --truth <truth store>")
     commit = commit_of(os.path.dirname(os.path.abspath(__file__)))
-    write_tsv(os.path.join(base, "sizes.tsv"), sizes(reference, tables))
+    write_twins(os.path.join(base, "sizes.tsv"), sizes(reference, tables, lineages), organisms)
     write_tsv(os.path.join(base, "matrix.tsv"), MX.table())
     if sizes_only:
         return
     committee_db = {o: TR.committee_database(os.path.join(committees, f"ensembl_ids_{o}.tsv.gz")) for o in organisms}
     readings = _readings(base, organisms) if schemes else None
-    held = _held_out_verdicts(base)
     separator_units = []
     first_run = dict(tables)
     if judged_before:  # the first exception keeps the libraries it was first judged with; fresh genes are judged apart
@@ -808,8 +891,6 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
     for spec in CONTESTS:
         if spec.name == "scheme_rules" and readings is not None:
             continue
-        if spec.name == KEYS_RULE and held.get(KEYS_RULE) == "does not hold":
-            spec = dataclasses.replace(spec, kind=NOT_SHOWN, words={r: "no" for r in RELATIONS}, as_challenger=True)
         per_relation, chosen = run_contest(spec, reference, first_run if spec.name == "first_exception" else tables,
                                            lineages, command, commit, label, committee_db)
         if spec.name == "first_exception" and judged_before:
@@ -820,14 +901,14 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
                                      "judged decide, by the bar on their own, whether the tie becomes the gene that "
                                      "holds the transcripts (`first_exception_fresh_<relation>.tsv`)")
         for rel, rows in per_relation.items():
-            write_tsv(os.path.join(base, "outcomes", f"{spec.name}_{rel}.tsv"), rows)
-            print(spec.name, rel, [(r["cls"], r["word"]) for r in rows if r["organism"] == "all"])
-        write_tsv(os.path.join(base, "listed", f"{spec.name}.tsv"), chosen)
-        write_tsv(os.path.join(base, "units", f"{spec.name}.tsv"), run_contest.units)
+            write_twins(os.path.join(base, "outcomes", f"{spec.name}_{rel}.tsv"), rows, organisms)
+            print(spec.name, rel, sorted({(r["cls"], r["word"]) for r in rows if r["organism"] == "all"}))
+        write_tsv(os.path.join(base, "listed", f"{spec.name}.tsv"), split(chosen, organisms)[0])
+        write_twins(os.path.join(base, "units", f"{spec.name}.tsv"), run_contest.units, organisms)
         if spec.name == KEYS_RULE:
-            separator_units = run_contest.units
-    write_tsv(os.path.join(base, "tables", "keys_by_database.tsv"),
-              TB.keys_by_database(reference, tables, committee_db, separator_units))
+            separator_units = run_contest.judged
+    write_twins(os.path.join(base, "tables", "keys_by_database.tsv"),
+                TB.keys_by_database(reference, tables, committee_db, separator_units), organisms)
     write_tsv(os.path.join(base, "tables", "key_continuity.tsv"), TB.key_continuity(base, organisms))
     if judged_before:
         cells, units = TB.first_exception_fresh(reference, tables, _old_keys(judged_before, organisms, reference,
@@ -835,9 +916,9 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
         for r in cells:
             r.update(command=command + " --judged-before <the earlier run's truths table>", commit=commit, label=label)
         for rel in RELATIONS:
-            write_tsv(os.path.join(base, "outcomes", f"first_exception_fresh_{rel}.tsv"),
-                      [r for r in cells if r["relation"] == rel])
-        write_tsv(os.path.join(base, "units", "first_exception_fresh.tsv"), units)
+            write_twins(os.path.join(base, "outcomes", f"first_exception_fresh_{rel}.tsv"),
+                        [r for r in cells if r["relation"] == rel], organisms)
+        write_twins(os.path.join(base, "units", "first_exception_fresh.tsv"), units, organisms)
     if readings is not None:
         rows, units = TB.scheme_rules(readings, schemes)
         spec = BY_NAME["scheme_rules"]
@@ -845,24 +926,26 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
             mine = [dict(contest=spec.name, **r, kind=spec.kind, side=spec.side, default=spec.default,
                          command=command + " --schemes <the association experiment's units>", commit=commit,
                          label=label) for r in rows if r["relation"] == rel]
-            write_tsv(os.path.join(base, "outcomes", f"scheme_rules_{rel}.tsv"), mine or [dict(
+            write_twins(os.path.join(base, "outcomes", f"scheme_rules_{rel}.tsv"), mine or [dict(
                 contest=spec.name, relation=rel, units=0, word="read", note="no unit: no string read at a release of "
-                                                                            "this relation to the target")])
+                                                                            "this relation to the target")], [])
         write_tsv(os.path.join(base, "listed", "scheme_rules.tsv"), [])
-        write_tsv(os.path.join(base, "units", "scheme_rules.tsv"), units)
+        write_twins(os.path.join(base, "units", "scheme_rules.tsv"), units, [])
     if retired:
         recs = {}
         for o in organisms:
-            path = os.path.join(retired, f"{o}_units_open.tsv")
-            if os.path.exists(path):
-                with open(path, newline="") as f:
-                    recs[o] = list(csv.DictReader(f, delimiter="\t"))
+            for fold in ("open", "sealed"):  # the recount's retired units of each half (its own files)
+                path = os.path.join(retired, f"{o}_units_{fold}.tsv")
+                if os.path.exists(path):
+                    with open(path, newline="") as f:
+                        recs.setdefault(o, []).extend(csv.DictReader(f, delimiter="\t"))
         rows, units = TB.place_where_record_ends_by_molecules(reference, recs, tables, lineages)
         for r in rows:
             r.update(command=command + " --retired <the recount's retired units>", commit=commit, label=label)
-        write_tsv(os.path.join(base, "tables", "place_where_record_ends_by_molecules.tsv"), rows)
-        write_tsv(os.path.join(base, "units", "place_where_record_ends_by_molecules.tsv"), units)
-    TB.write_all(base, reference, tables, lineages, committees, truth_store or CFG.get().truth, committee_db)
+        write_twins(os.path.join(base, "tables", "place_where_record_ends_by_molecules.tsv"), rows, organisms)
+        write_twins(os.path.join(base, "units", "place_where_record_ends_by_molecules.tsv"), units, organisms)
+    TB.write_all(base, reference, tables, lineages, committees, truth_store or CFG.get().truth, committee_db,
+                 organisms)
     if released and any(u["keys"] for units in reference.values() for u in units):
         answers = {}
         for org in organisms:
@@ -870,10 +953,12 @@ def run(label, organisms, sequence, committees, molecules, expression, released=
             seq = tables[("sequence", org)]
             if os.path.exists(path):
                 answers[org] = released_shared_identifier_answers(path, {k[:2] for k in seq.rows})
-        rows, outcome = keys_against_shared_identifiers(reference, {o: tables[("sequence", o)] for o in organisms},
-                                                        answers)
-        rows.append(dict(organism="all", outcome=outcome, command=command, commit=commit, label=label))
-        write_tsv(os.path.join(base, "outcomes", "keys_against_shared_identifiers_by_sequence.tsv"), rows)
+        rows, outcomes = keys_against_shared_identifiers(reference, {o: tables[("sequence", o)] for o in organisms},
+                                                         answers, lineages)
+        rows += [dict(organism="all", half=h, outcome=outcomes[h], command=command, commit=commit, label=label)
+                 for h in FO.HALVES]
+        write_twins(os.path.join(base, "outcomes", "keys_against_shared_identifiers_by_sequence.tsv"), rows,
+                    organisms)
 
 
 # --- an organism held out of development: the rules of place judged once, against a line written beforehand ------
@@ -919,10 +1004,13 @@ def _committee_units(path):
 
 
 def held_out(label, organism, committees, units_only=False):
-    """The contests on an organism held out of development: every unit judged once (both halves), the committees the
-    one judge; `held_out/<organism>/units.tsv` first (the units of each rule and relation, and those that carried a
-    committee record, before any is judged), then the outcome files and `line.tsv`: per rule of place and relation,
-    the share right with its interval and the line written before (`line_verdict`)."""
+    """The contests on an organism held out of development: every unit judged once, the committees the one judge;
+    `held_out/<organism>/units.tsv` first (the units of each rule and relation, and those that carried a committee
+    record, before any is judged), then the outcome files and `line_sealed.tsv`: per rule of place and relation, the
+    share right on both halves with its interval and the line written before (`line_verdict`). Nothing was developed
+    on the organism, so every half of its outcomes is held out (`fold.held_out`): the outcomes lie in the sealed
+    twins, the listed and judged units and the line in sealed files alone; the published outcome files hold the rows
+    that judge nothing."""
     base = os.path.join(CFG.get().experiments, "contests", label)
     out = os.path.join(base, "held_out", organism)
     units = read_reference(os.path.join(base, "reference", f"{organism}.tsv.gz"))
@@ -954,8 +1042,8 @@ def held_out(label, organism, committees, units_only=False):
     if units_only:
         return
     b = max(u["target"] for u in units if u["set"] == "retired")
-    tables = {("committees", organism): TR.committees(path, b, "named", held_out=True),
-              (WIDER, organism): TR.committees(path, b, "any", held_out=True)}
+    tables = {("committees", organism): TR.committees(path, b, "named"),
+              (WIDER, organism): TR.committees(path, b, "any")}
     write_tsv(os.path.join(out, "truths.tsv"),
               [dict(truth=t, organism=o, rows=len(tb.rows), **tb.counts) for (t, o), tb in sorted(tables.items())])
     command = f"python -m {MODULE} --label {label} --organism {organism} --committees <committees tables> --held-out"
@@ -969,33 +1057,34 @@ def held_out(label, organism, committees, units_only=False):
         per_relation, chosen = run_contest(spec, reference, tables, {}, command, commit, label,
                                            {organism: committee})
         for rel, rows in per_relation.items():
-            write_tsv(os.path.join(out, "outcomes", f"{spec.name}_{rel}.tsv"), rows)
+            write_twins(os.path.join(out, "outcomes", f"{spec.name}_{rel}.tsv"), rows, [organism])
             for name, cls, which in HELD_OUT_RULES:
                 if spec.name != name:
                     continue
                 for r in rows:
-                    if r.get("truth") != "committees" or r.get("cls") != cls or r.get("organism") != organism:
+                    if r.get("truth") != "committees" or r.get("cls") != cls or r.get("organism") != organism \
+                            or r.get("half") != "both":
                         continue
                     n = r["judged"]
                     right = r["right"] if which == "side" else int(round(r["other_right"]))
                     lo, hi = BAR.wilson(right, n)
-                    lines.append(dict(rule=name, relation=rel, judge="committees", judged=n, right=right,
+                    lines.append(dict(rule=name, relation=rel, organism=organism, half="both", judge="committees",
+                                      judged=n, right=right,
                                       share=round(right / n, 4) if n else "", low=round(lo, 4) if n else "",
                                       high=round(hi, 4) if n else "", line=LINE, verdict=line_verdict(right, n),
                                       side="the place's gene" if which == "other" else spec.side,
                                       record_lacks_truth=r["record_lacks_truth"],
                                       dropped_forbidden_cell=r["dropped_forbidden_cell"], command=command,
                                       commit=commit, label=label))
-        write_tsv(os.path.join(out, "listed", f"{spec.name}.tsv"), chosen)
-        write_tsv(os.path.join(out, "units", f"{spec.name}.tsv"), run_contest.units)
-    lines.append(dict(rule=KEYS_RULE, relation="every relation", judge="committees",
+        write_tsv(os.path.join(out, "listed", f"{spec.name}_sealed.tsv"), split(chosen, [organism])[1])
+        write_tsv(os.path.join(out, "units", f"{spec.name}_sealed.tsv"), split(run_contest.units, [organism])[1])
+    lines.append(dict(rule=KEYS_RULE, relation="every relation", organism=organism, half="both", judge="committees",
                       judged=sum(x["judged"] for x in lines if x["rule"] == KEYS_RULE),
                       right=sum(x["right"] for x in lines if x["rule"] == KEYS_RULE), line=LINE,
                       verdict=organism_line(lines), side=BY_NAME[KEYS_RULE].side, command=command, commit=commit,
                       label=label))
-    write_tsv(os.path.join(out, "line.tsv"), lines)
-    for x in lines:
-        print(x["rule"], x["relation"], f"{x['right']}/{x['judged']}", x["verdict"])
+    write_tsv(os.path.join(out, "line_sealed.tsv"), split(lines, [organism])[1])
+    print(f"{organism}: {len(lines)} lines of the rules judged, in the sealed files")
 
 
 def main(argv=None):

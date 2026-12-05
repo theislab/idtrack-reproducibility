@@ -18,7 +18,8 @@ STEPS = [
          writes=("routes/mutations.tsv.gz", "queries/mutations.tsv.gz"), after=("mutations_units",), reads=TRUTH,
          memory_gb=1, hours=0.5, measured="the pilot of 2026-12-01 (with units): 0.45 GB, 44 s"),
     Step("mutations_breakdown", ".mutations.breakdown", "the classes by what a row carries (an id, or a symbol only) "
-         "and by the study's year", args=("{label}",), writes=("scores/{label}/mutations/breakdown.tsv",),
+         "and by the study's year", args=("{label}",), writes=("scores/{label}/mutations/breakdown.tsv",
+                                                        "scores/{label}/mutations/breakdown_sealed.tsv"),
          after=("mutations_score", "mutations_units"), package=True, memory_gb=2, hours=0.5,
          measured="the pilot on the login node: under 2 GB, seconds"),
 ]
@@ -35,3 +36,8 @@ DISK_GB = 0.35  # the store's 309 MB and the units
 
 # the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
 PUBLISH = ["tables/mutations/studies.tsv", "scores/{label}/mutations/breakdown.tsv"]
+
+# IDTrack's outcomes on the sealed half of the fold (the sealed twins of the task's tables), gathered by
+# `crossmodal/steps.py` into the experiment's `SEALED`: unpublished until the fold is opened.
+SEALED = {"scores/{label}/mutations/breakdown_sealed.tsv": "`mutations`: IDTrack's classes by what a row carries "
+          "and by year, on the sealed half and on both"}

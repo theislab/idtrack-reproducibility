@@ -4,12 +4,15 @@ Usage:
     python -m idtrack_reproducibility.experiments.crossmodal.report <label>
 
 Gathers `scores/<label>/<task>/<table>` of every task into `scores/<label>/<table>` (`rates.tsv`, `paired.tsv`,
-`graph_only_summary.tsv`, `withdrawn.tsv`, `denominator.tsv`, `cases.tsv`), the dating of every table read
-(`dating.tsv`, from IDTrack's answers), and writes `summary.txt`: per task, one table on the open half (each route
-with its role: units judged, right, tie, another gene with those at the same place, none, with the Wilson interval of
-right and of another), the paired differences of IDTrack's readings with the coalesced route (bootstrap intervals over
-the task's clusters and over units), the rows only IDTrack answers and only the coalesced route answers, the
-identifiers their database replaced, withdrew or deleted; then across tasks the denominator of kinds.
+`graph_only_summary.tsv`, `withdrawn.tsv`, `denominator.tsv`, `cases.tsv`, `panel.tsv`), and each summary's sealed
+twin likewise (`<table>_sealed.tsv`: the rows of IDTrack's readings on the sealed half and on both, declared in
+`steps.SEALED` and unpublished until the fold is opened), the dating of every table read (`dating.tsv`, from IDTrack's
+answers), and writes `summary.txt`, which reads the published tables only: per task, one table on the open half (each
+route with its role: units judged, right, tie, another gene with those at the same place, none, with the Wilson
+interval of right and of another), the paired differences of IDTrack's readings with the coalesced route on the open
+half (bootstrap intervals over the task's clusters and over units), the rows only IDTrack answers and only the
+coalesced route answers, the identifiers their database replaced, withdrew or deleted; then across tasks the
+denominator of kinds (both halves; no answer of IDTrack).
 """
 import glob
 import os
@@ -22,13 +25,14 @@ from idtrack_reproducibility.experiments.crossmodal import tasks as T
 
 TABLES = ("rates.tsv", "paired.tsv", "graph_only_summary.tsv", "withdrawn.tsv", "denominator.tsv", "cases.tsv",
           "panel.tsv")
+TWINS = tuple(C.sealed_twin(x) for x in TABLES if x != "cases.tsv")  # gathered, never read into `summary.txt`
 ROLE_ORDER = ("usual", "usual_fair", "own_key", "source", "coalesced", "coalesced_other", "ceiling", "idtrack", "idtrack_dated",
               "idtrack_recorded", "idtrack_extra")
 
 
 def gather(label):
     out = {}
-    for name in TABLES:
+    for name in TABLES + TWINS:
         frames = [C.read_tsv(p) for t in T.TASKS if os.path.exists(p := C.scores(label, t, name))
                   and os.path.getsize(p) > 1]
         frames = [f for f in frames if len(f.columns)]
@@ -67,7 +71,8 @@ def task_block(task, t):
                      f"{pct(x['another_share'])}\t[{pct(x['another_low'])}, {pct(x['another_high'])}]\t"
                      f"{pct(x['right_expected_share'])}\t{pct(x['another_expected_share'])}")
     p = t["paired.tsv"]
-    p = p[(p["task"] == task) & (p["table"] == "all") & p["other_role"].isin(("coalesced", "coalesced_other"))]
+    p = p[(p["task"] == task) & (p["table"] == "all") & (p["half"] == "open")
+          & p["other_role"].isin(("coalesced", "coalesced_other"))] if len(p) else p
     if len(p):
         lines += ["", "paired (open; IDTrack minus the other, points of the share; [cluster bootstrap] [unit bootstrap])"]
         for _, x in p.iterrows():
@@ -81,7 +86,7 @@ def task_block(task, t):
                 f"vs {x['none_other']}; restored {x['restored']}, harm {x['harm']}, harm of the other "
                 f"{x['harm_of_other']}; clusters {x['clusters']}")
     g = t["graph_only_summary.tsv"]
-    g = g[(g["task"] == task) & (g["table"] == "all")] if len(g) else g
+    g = g[(g["task"] == task) & (g["table"] == "all") & (g["half"] == "open")] if len(g) else g
     if len(g):
         lines += ["", "rows only one answers (open): which, rows, judged, right, tie, another, indeterminate, "
                   "undecided, right % [95%]"]
@@ -90,7 +95,7 @@ def task_block(task, t):
                          f"{x['indeterminate']}, {x['undecided']}, {pct(x['right_share'])} "
                          f"[{pct(x['right_low'])}, {pct(x['right_high'])}]")
     w = t["withdrawn.tsv"]
-    w = w[w["task"] == task] if len(w) else w
+    w = w[(w["task"] == task) & (w["half"] == "open")] if len(w) else w
     if len(w):
         lines += ["", "identifiers their database replaced, withdrew or deleted (open): database, status, route, "
                   "units, answered, right, another, answered where the truth names none, undecided"]
@@ -110,6 +115,7 @@ def main(argv=None):
     for task in T.TASKS:
         out += task_block(task, t)
     pn = t["panel.tsv"]
+    pn = pn[pn["half"] == "open"] if len(pn) else pn
     if len(pn):
         out += ["## What comes back, countable before joining (per table)", "",
                 "task\ttable\ttarget release\tusual route\tunits\tnot attached by the target's own table %\t"
@@ -117,13 +123,13 @@ def main(argv=None):
                 "default call on another gene"]
         for _, x in pn.iterrows():
             out.append(f"{x['task']}\t{x['table']}\t{x['target_release']}\t{x['usual']}\t{x['units']}\t"
-                       f"{pct(x['not_attached_share'])}\t{x['open_judged']}\t{x['usual_not_right']}\t"
+                       f"{pct(x['not_attached_share'])}\t{x['judged']}\t{x['usual_not_right']}\t"
                        f"{x['usual_another']}\t{pct(x['read_back_share'])}\t{x['idtrack_another']}")
         out.append("")
     d = t["denominator.tsv"]
     if len(d):
-        d = d[(d["table"] == "all") & (d["column"] == "id")]
-        out += ["## The denominator: distinct identifier strings by kind (all units)", "",
+        d = d[(d["table"] == "all") & (d["column"] == "id") & (d["half"] == "both")]
+        out += ["## The denominator: distinct identifier strings by kind (both halves)", "",
                 "task\tkind\tread by the package\tstrings\tshare %"]
         for _, x in d.iterrows():
             out.append(f"{x['task']}\t{x['kind']}\t{x['read']}\t{x['strings']}\t{pct(x['share'])}")

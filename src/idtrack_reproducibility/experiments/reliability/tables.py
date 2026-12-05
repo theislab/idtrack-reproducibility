@@ -8,14 +8,17 @@
 relation of the assemblies, how many units each kind of statement answers where the kinds above it are silent (the
 tree's `decided_by`, in the order the tree reads them), how many end in a tie, and how many get no answer.
 
-**Reliability** (`<label>/tables/reliability.tsv`, `<label>/tables/reliability_by_kind.tsv`; the open half of every truth, the fold
-applied in `truths.py` before a truth is joined): for each class of answer (what decided it, the agreement, the relation
-of the assemblies, a fork among its evidence) and each truth the matrix allows for what decided it, the judged units,
-the expected share right by the one scoring rule (an answer of k genes scores 1/k where the truth's gene is among them),
-its Wilson interval and an interval by lineage. A tie is judged as the statement that spoke first (the gene record or
-the content: one origin, Ensembl's mapping); an answer through a shared identifier as keys through a committee's record
-(the committees never judge it, since the identifier may be the committee's own). Molecules and expression keep one
-unit per gene, its earliest release read, as the contests do. A cell under 30 judged units is printed and marked.
+**Reliability** (`<label>/tables/reliability.tsv`, `<label>/tables/reliability_by_kind.tsv`, the open half; their twins
+`reliability_sealed.tsv` and `reliability_by_kind_sealed.tsv`, the sealed half and both, unpublished until the fold is
+opened): for each class of answer (what decided it, the agreement, the relation of the assemblies, a fork among its
+evidence), each truth the matrix allows for what decided it, and each half of that truth (`half`: the fold applied in
+`truths.py`, split by `fold.halves` on the truth's own unit without the units of its experiment on the list of what was
+seen, `left_out_seen`), the judged units, the expected share right by the one scoring rule (an answer of k genes scores
+1/k where the truth's gene is among them), its Wilson interval and an interval by lineage. A tie is judged as the
+statement that spoke first (the gene record or the content: one origin, Ensembl's mapping); an answer through a shared
+identifier as keys through a committee's record (the committees never judge it, since the identifier may be the
+committee's own). Molecules and expression keep one unit per gene, its earliest release read, as the contests do. A cell
+under 30 judged units is printed and marked.
 """
 import argparse
 import csv
@@ -24,6 +27,7 @@ import os
 from collections import Counter, defaultdict
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.contests import bar as BAR
 from idtrack_reproducibility.experiments.contests import contest as CT
 from idtrack_reproducibility.experiments.contests import matrix as MX
@@ -99,40 +103,41 @@ def judge(answers, tables, lineages, keys=("decided_by", "agreement", "relation"
             best = {}
             for r in rs:
                 k = (r["gene_id"], int(r["read"]), int(r["target"]))
-                held = k in t.rows or k in t.sealed
-                rank = (not held, int(r["read"]))
+                has = k in t.rows or k in t.sealed
+                rank = (not has, int(r["read"]))
                 if r["gene_id"] not in best or rank < best[r["gene_id"]][0]:
                     best[r["gene_id"]] = (rank, r)
             rs = [r for _, r in best.values()]
-        c, clusters = Counter(), []
-        for r in rs:
-            k = (r["gene_id"], int(r["read"]), int(r["target"]))
-            c["units"] += 1
-            if k in t.sealed:
-                c["sealed"] += 1
-                continue
-            x = t.get(k)
-            if x is None or x.kind != "one":
-                c["no_truth_one_gene"] += 1
-                continue
-            genes = [g for g in r["genes"].split(";") if g]
-            right, wrong, none = BAR.score(genes, x.gene)
-            c["judged"] += 1
-            c["right"] += right
-            c["another_gene"] += wrong
-            c["none"] += none
-            clusters.append((lineages.get(org, {}).get(r["gene_id"], r["gene_id"]), right))
-        n = c["judged"]
-        lo, hi = BAR.wilson(c["right"], n)
-        blo, bhi = _lineage(clusters, f"reliability:{org}:{'/'.join(cls)}:{tname}")
-        rows.append(dict(organism=org, **dict(zip(keys, cls)), truth=tname,
-                         use=MX.LABELS[MX.ACCURACY], units=c["units"], sealed=c["sealed"],
-                         no_truth_one_gene=c["no_truth_one_gene"], judged=n, right=round(c["right"], 2),
-                         another_gene=round(c["another_gene"], 2), none=round(c["none"], 2),
-                         share=round(c["right"] / n, 4) if n else "", low=round(lo, 4) if n else "",
-                         high=round(hi, 4) if n else "", lineage_low=round(blo, 4) if n else "",
-                         lineage_high=round(bhi, 4) if n else "",
-                         note="" if n >= BAR.MIN_UNITS else f"under {BAR.MIN_UNITS} judged units"))
+        lineage = lineages.get(org, {})
+        parts, no_unit = CT.halves(rs, t, lineage, key=lambda r: (r["gene_id"], int(r["read"]), int(r["target"])))
+        for half, part, left, _ in parts:
+            c, clusters, judged = Counter(), [], []
+            for r in part:
+                c["units"] += 1
+                x = t.get((r["gene_id"], int(r["read"]), int(r["target"])))
+                if x is None or x.kind != "one":
+                    c["no_truth_one_gene"] += 1
+                    continue
+                genes = [g for g in r["genes"].split(";") if g]
+                right, wrong, none = BAR.score(genes, x.gene)
+                c["judged"] += 1
+                c["right"] += right
+                c["another_gene"] += wrong
+                c["none"] += none
+                judged.append(x)
+                clusters.append((lineage.get(r["gene_id"], r["gene_id"]), right))
+            n = c["judged"]
+            lo, hi = BAR.wilson(c["right"], n)
+            blo, bhi = _lineage(clusters, f"reliability:{org}:{'/'.join(cls)}:{tname}")
+            rows.append(dict(organism=org, **dict(zip(keys, cls)), truth=tname, half=half,
+                             use=MX.LABELS[MX.ACCURACY], units=c["units"], no_unit=no_unit,
+                             no_truth_one_gene=c["no_truth_one_gene"], judged=n,
+                             judged_units=FO.judged_units(judged, lambda x: x.unit), left_out_seen=left,
+                             right=round(c["right"], 2), another_gene=round(c["another_gene"], 2),
+                             none=round(c["none"], 2), share=round(c["right"] / n, 4) if n else "",
+                             low=round(lo, 4) if n else "", high=round(hi, 4) if n else "",
+                             lineage_low=round(blo, 4) if n else "", lineage_high=round(bhi, 4) if n else "",
+                             note="" if n >= BAR.MIN_UNITS else f"under {BAR.MIN_UNITS} judged units"))
     return rows
 
 
@@ -181,7 +186,11 @@ def run(label, reference_label, organisms, sequence, committees, molecules, expr
     for name, rows in out.items():
         for r in rows:
             r.update(command=command, commit=commit, label=label, reference=reference_label)
-        CT.write_tsv(os.path.join(base, "tables", f"{name}.tsv"), rows)
+        path = os.path.join(base, "tables", f"{name}.tsv")
+        if name == "reach":  # no truth: both halves, published
+            CT.write_tsv(path, rows)
+        else:
+            CT.write_twins(path, rows, organisms)
     return out
 
 

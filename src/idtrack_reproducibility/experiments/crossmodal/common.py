@@ -30,6 +30,7 @@ import math
 import os
 import re
 
+import numpy as np
 import pandas as pd
 
 from idtrack_reproducibility import config as CFG
@@ -140,6 +141,79 @@ def base(ensembl_id):
 
 def fold_of(unit):
     return FOLD.fold_or_none(unit)
+
+
+# --- the three halves --------------------------------------------------------------------------------------------
+
+IDT_ROLES = ("idtrack", "idtrack_dated", "idtrack_recorded", "idtrack_extra")
+"""The roles of IDTrack's readings: every route of these roles uses an answer of IDTrack."""
+
+
+def half_masks(df, unit="unit", fold="fold"):
+    """({half: a boolean mask of `df`'s rows} for `fold.HALVES`, the mask of the rows left out as seen), by
+    `fold.halves` (the one way of splitting, applied once to the whole table): the open half; the sealed half without
+    the experiment's units seen before the freeze; both. A row without a unit (`fold` = `none`) is of no half. A
+    summary takes its cell's rows under a half's mask, and counts the units its cell leaves out under the second."""
+    units, folds = df[unit].to_numpy(), df[fold].to_numpy()
+    idx = [i for i in range(len(df)) if folds[i] != "none"]
+    out = {}
+    for half, rows, _left in FOLD.halves(idx, NAME, lambda i: units[i], lambda i: folds[i]):
+        m = np.zeros(len(df), dtype=bool)
+        m[rows] = True
+        out[half] = m
+    left = np.zeros(len(df), dtype=bool)
+    left[idx] = True
+    left &= ~out["both"]
+    return out, left
+
+
+def left_out(df, cell, left, unit="unit"):
+    """The units of a cell (a boolean mask of `df`) left out of its sealed half and both as seen (`half_masks`)."""
+    return int(df.loc[cell & left, unit].nunique())
+
+
+def held(half, organisms=()):
+    """Whether a summary row of IDTrack's readings on `half` lies in the sealed twin (`fold.held_out`): the sealed
+    half and both always; the open half too where the row's units include an organism nothing was developed on."""
+    return any(FOLD.held_out(half, o) for o in organisms) if len(organisms) else FOLD.held_out(half)
+
+
+def split_sealed(df, uses_idtrack, half="half", organisms=None):
+    """(the published rows, the sealed twin's rows) of a summary: a row goes to the twin where `uses_idtrack` (a
+    boolean mask) holds and `held` holds of its half and its organisms (`organisms`: a sequence aligned with the rows,
+    each the organisms of the row's units, `;`-joined; None where every unit's organism was developed on)."""
+    orgs = [""] * len(df) if organisms is None else list(organisms)
+    sealed = np.array([bool(u) and held(h, [o for o in str(g).split(";") if o])
+                       for u, h, g in zip(uses_idtrack, df[half], orgs)], dtype=bool)
+    return df[~sealed], df[sealed]
+
+
+def organisms_of(units, key="table"):
+    """{a value of `key` and `all`: the organisms of its units, `;`-joined}: the organisms a summary's cell reads."""
+    out = {k: ";".join(sorted(set(g))) for k, g in units.groupby(key)["organism"]}
+    out["all"] = ";".join(sorted(set(units["organism"])))
+    return out
+
+
+def sealed_twin(path):
+    """The sealed twin of a summary's path: `<name>_sealed.<ext>` beside it."""
+    for ext in (".tsv.gz", ".tsv", ".txt"):
+        if path.endswith(ext):
+            return path[:-len(ext)] + "_sealed" + ext
+    raise ValueError(path)
+
+
+def write_halves(df, path, uses_idtrack, half="half", organisms=None):
+    """Write a summary of the three halves as two files: the published one (`path`) and its sealed twin
+    (`sealed_twin(path)`), in the same columns (`split_sealed`)."""
+    if df.empty:
+        write_tsv(df, path)
+        write_tsv(df, sealed_twin(path))
+        return df, df
+    pub, sealed = split_sealed(df, uses_idtrack, half, organisms)
+    write_tsv(pub, path)
+    write_tsv(sealed, sealed_twin(path))
+    return pub, sealed
 
 
 # --- the design: routes, roles, coalesced orders -----------------------------------------------------------------

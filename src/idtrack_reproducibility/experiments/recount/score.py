@@ -13,10 +13,14 @@ The endpoints are the molecule-weighted shares `right` and `another_gene` over a
 (of the called cells); co-primary with them, the genes detected in a tenth of cells (`DETECTED`) by their verdict:
 the route's single answer is the ceiling's gene (`right`), another gene (`misplaced`), none or several (`lost`), or b
 gives the gene's molecules to no single gene (`no_gene_at_b`). One rule scores every route: one answer is placed, none
-or several is dropped. IDTrack's routes (`IDTRACK_PREFIX`) are scored on the open half of the genes only
-(`truth.fold`); the others on the open half and on both. `paired.tsv`: each route against each baseline
-(`BASELINES`: the release-aware baseline, the two-line recipe, the exact joins), the paired difference on the open
-half with a 95 % interval from a bootstrap over genes. The ceiling (`oracle`) answers, for each gene of a, the gene of b that receives most of its
+or several is dropped. Every route is scored on the open half of the genes, the sealed half and both (`FOLDS`,
+`fold.halves`: the sealed half leaves out the genes on the list of what was seen, and each row counts its judged
+genes, `judged_units`, and the genes it left out, `left_out_seen`). `paired.tsv`: each route against each baseline
+(`BASELINES`: the release-aware baseline, the two-line recipe, the exact joins), the paired difference on each half
+with a 95 % interval from a bootstrap over genes. The rows of IDTrack's routes (`IDTRACK_PREFIX`) on the sealed half
+and on both lie in the sealed twins (`scores_<label>_sealed.tsv`, `paired_<label>_sealed.tsv`), and their genes'
+table of the sealed half in `genes_<route>_sealed.tsv`; the published tables and `genes_<route>.tsv` hold IDTrack's
+open half and every other route on every half. The ceiling (`oracle`) answers, for each gene of a, the gene of b that receives most of its
 molecules: no relabelling of a's matrix places more molecules right. Outputs in the truth folder: `scores.tsv` (one
 row per route: molecules in each fate, the shares, genes in each fate, genes the route answers with several genes and
 whether the right one is among them; per fold and part, `PARTS`; with a version label `scores_<label>.tsv`),
@@ -31,11 +35,14 @@ import os
 import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
+
 DETECTED = 0.1  # "detected in a tenth of cells": the co-primary endpoint counts these genes
-# Routes that are IDTrack's answers: scored on the open half of the genes only until the package is frozen
-# (`truth.fold`); every other route, the instrument's own controls and baselines, on both halves.
+# Routes that are IDTrack's answers: their rows of the held-out halves (`fold.held_out`) lie in the sealed twins;
+# every other route, the instrument's own controls and baselines, is published on every half.
 IDTRACK_PREFIX = "idtrack"
-FOLDS = ("open", "both")
+EXPERIMENT = "recount"  # the fold's list of what was seen (`fold.seen`) is read for this experiment's units
+FOLDS = FO.HALVES
 NO_GENE = ("several", "none", "unaligned")
 # Rows of `scores.tsv` per part of the genes: `main` (the headline: genes outside the pseudoautosomal regions), `par`
 # (the pseudoautosomal genes, rows of their own), `kept_id_moved` (genes whose id b keeps while their molecules moved
@@ -82,7 +89,6 @@ def score_route(t, answers, classes=None):
             if col in c:
                 df[col] = c[col].reindex(df.index)
     if "fold" not in df:
-        from idtrack_reproducibility.experiments import fold as FO
         df["fold"] = [FO.fold(g) for g in df.index]
     # the gene-level verdict: the route's single answer is the ceiling's gene (`right`), another gene (`misplaced`),
     # or none or several (`lost`); `no_gene_at_b` where b gives the gene's molecules to no single gene at all
@@ -136,9 +142,39 @@ def part(df, name, markers=()):
     return df[df["a_gene"].isin(set(markers))]
 
 
-def write(truth_dir, routes_dir, markers=None, label=None):
+def halves(df):
+    """[(half, its rows, genes left out)] of a per-gene table (`fold.halves`; the unit is the gene of a)."""
+    genes, folds = df["a_gene"].tolist(), df["fold"].tolist()
+    out = FO.halves(range(len(df)), EXPERIMENT, lambda i: genes[i], lambda i: folds[i])
+    return [(h, df.iloc[list(i)], n) for h, i, n in out]
+
+
+def is_idtrack(route):
+    return str(route).startswith(IDTRACK_PREFIX)
+
+
+def held(t, organism=None, col="fold", route="route"):
+    """The rows of `t` that lie in the sealed twin: IDTrack's routes on a half held out (`fold.held_out`); `organism`
+    is one organism, or a sequence of the rows' organisms."""
+    if not len(t):
+        return pd.Series(False, index=t.index, dtype=bool)
+    orgs = [organism] * len(t) if organism is None or isinstance(organism, str) else list(organism)
+    out = [is_idtrack(r) and FO.held_out(h, o) for r, h, o in zip(t[route], t[col], orgs)]
+    return pd.Series(out, index=t.index, dtype=bool)
+
+
+def write_twins(t, path, organism=None, col="fold", route="route"):
+    """`t` into `path` (IDTrack's open half and every other route on every half) and its sealed twin beside it,
+    `<name>_sealed.tsv` (IDTrack's routes on the halves held out), in the same columns."""
+    h = held(t, organism, col, route)
+    t[~h].to_csv(path, sep="\t", index=False)
+    t[h].to_csv(path[:-4] + "_sealed.tsv", sep="\t", index=False)
+
+
+def write(truth_dir, routes_dir, markers=None, label=None, organism=None):
     """Score every route of a pair; with `label`, IDTrack's routes of that version only, and the tables that hold them
-    named by it (`scores_<label>.tsv`, `paired_<label>.tsv`, `kept_id_moved_<label>.tsv`)."""
+    named by it (`scores_<label>.tsv`, `paired_<label>.tsv`, `kept_id_moved_<label>.tsv`), each summary beside its
+    sealed twin. Returns every row of the scores, the twin's included."""
     sfx = f"_{label}" if label else ""
     t = pd.read_parquet(os.path.join(truth_dir, "table.parquet"))
     classes = pd.read_csv(os.path.join(truth_dir, "classes.tsv"), sep="\t", keep_default_na=False)
@@ -146,30 +182,35 @@ def write(truth_dir, routes_dir, markers=None, label=None):
     routes = {}
     for p in sorted(glob.glob(os.path.join(routes_dir, "*.tsv"))):
         name = os.path.basename(p)[:-4]
-        if name == "a_genes" or (label and name.startswith(IDTRACK_PREFIX) and not name.endswith(f"_{label}")):
+        if name == "a_genes" or (label and is_idtrack(name) and not name.endswith(f"_{label}")):
             continue
         routes[name] = read_answers(p)
     routes["oracle"] = oracle(t)
     rows, per_gene = [], {}
     for name, ans in routes.items():
         df = score_route(t, ans, classes)
-        if name.startswith(IDTRACK_PREFIX):
-            df = df[df["fold"] == "open"]
-        df.to_csv(os.path.join(truth_dir, f"genes_{name}.tsv"), sep="\t", index=False)
         per_gene[name] = df
-        for f in FOLDS:
-            if f == "both" and name.startswith(IDTRACK_PREFIX):
+        if is_idtrack(name):
+            # the genes' table of IDTrack's answers: the open half published, the sealed half in its twin
+            df[df["fold"] == "open"].to_csv(os.path.join(truth_dir, f"genes_{name}.tsv"), sep="\t", index=False)
+            df[df["fold"] != "open"].to_csv(os.path.join(truth_dir, f"genes_{name}_sealed.tsv"), sep="\t",
+                                            index=False)
+        else:
+            df.to_csv(os.path.join(truth_dir, f"genes_{name}.tsv"), sep="\t", index=False)
+        for pt in PARTS:
+            y = part(df, pt, markers or ())
+            if not len(y) and pt != "main":
                 continue
-            x = df if f == "both" else df[df["fold"] == "open"]
-            for pt in PARTS:
-                y = part(x, pt, markers or ())
-                if len(y) or pt == "main":
-                    rows.append(dict(fold=f, part=pt, **summarize(name, y)))
+            for f, x, left in halves(y):
+                rows.append(dict(fold=f, part=pt, **summarize(name, x), judged_units=FO.judged_units(
+                    x["a_gene"], str), left_out_seen=left))
     out = pd.DataFrame(rows)
-    out.to_csv(os.path.join(truth_dir, f"scores{sfx}.tsv"), sep="\t", index=False)
-    paired({k: part(v, "main") for k, v in per_gene.items()}).to_csv(os.path.join(truth_dir, f"paired{sfx}.tsv"),
-                                                                   sep="\t", index=False)
-    kept_moved(truth_dir, classes, per_gene, t, sfx)
+    write_twins(out, os.path.join(truth_dir, f"scores{sfx}.tsv"), organism)
+    write_twins(paired({k: part(v, "main") for k, v in per_gene.items()}),
+                os.path.join(truth_dir, f"paired{sfx}.tsv"), organism)
+    # the class's table names each route's verdict: IDTrack's on the open half only (a case is of the open half)
+    kept_moved(truth_dir, classes, {k: v[v["fold"] == "open"] if is_idtrack(k) else v for k, v in per_gene.items()},
+               t, sfx)
     if markers:
         pd.DataFrame([(g, ",".join(c)) for g, c in sorted(markers.items())], columns=["gene", "clusters"]).to_csv(
             os.path.join(truth_dir, "markers.tsv"), sep="\t", index=False)
@@ -182,33 +223,37 @@ BASELINES = ("release_aware", "release_aware_tiers", "hybrid_hgnchelper", "hybri
 
 
 def paired(per_gene, n_boot=2000, seed=20261130):
-    """Paired differences on the open half: each route against each baseline, in the share of molecules placed right
-    and placed on another gene, with a 95 % interval from a bootstrap over genes (the cluster within one library)."""
+    """Paired differences on each half (`fold`: open, sealed, both): each route against each baseline, in the share of
+    molecules placed right and placed on another gene, with a 95 % interval from a bootstrap over genes (the cluster
+    within one library); each row counts its genes (`genes`, its judged units) and the genes left out as seen."""
     rng = np.random.default_rng(seed)
     rows = []
     names = [n for n in per_gene if n not in BASELINES]
-    for base in BASELINES:
-        if base not in per_gene:
-            continue
-        b = per_gene[base]
-        b = b[b["fold"] == "open"].set_index("a_gene")
-        idx = None
-        for name in names + [x for x in BASELINES if x != base and x in per_gene]:
-            r = per_gene[name]
-            r = r[r["fold"] == "open"].set_index("a_gene").reindex(b.index)
-            m = b["molecules"].to_numpy(dtype=float)
-            if not len(m) or m.sum() == 0:
+    for f in FOLDS:
+        for base in BASELINES:
+            if base not in per_gene:
                 continue
-            if idx is None:
-                idx = rng.integers(0, len(m), size=(n_boot, len(m)))
-            for k in ("right", "another_gene"):
-                d = r[k].fillna(0).to_numpy(dtype=float) - b[k].to_numpy(dtype=float)
-                est = d.sum() / m.sum()
-                boot = d[idx].sum(axis=1) / m[idx].sum(axis=1)
-                lo, hi = np.percentile(boot, [2.5, 97.5])
-                rows.append(dict(route=name, baseline=base, endpoint=k, difference=est, low=lo, high=hi,
-                                 genes_differing=int((d != 0).sum()), genes=int(len(d))))
-    return pd.DataFrame(rows)
+            b, left = {h: (x, n) for h, x, n in halves(per_gene[base])}[f]
+            b = b.set_index("a_gene")
+            idx = None
+            for name in names + [x for x in BASELINES if x != base and x in per_gene]:
+                r = per_gene[name].set_index("a_gene").reindex(b.index)
+                m = b["molecules"].to_numpy(dtype=float)
+                if not len(m) or m.sum() == 0:
+                    continue
+                if idx is None:
+                    idx = rng.integers(0, len(m), size=(n_boot, len(m)))
+                for k in ("right", "another_gene"):
+                    d = r[k].fillna(0).to_numpy(dtype=float) - b[k].to_numpy(dtype=float)
+                    est = d.sum() / m.sum()
+                    boot = d[idx].sum(axis=1) / m[idx].sum(axis=1)
+                    lo, hi = np.percentile(boot, [2.5, 97.5])
+                    rows.append((f, name, base, k, est, lo, hi, int((d != 0).sum()), int(len(d)), int(len(d)), left))
+    return pd.DataFrame(rows, columns=PAIRED_COLUMNS)
+
+
+PAIRED_COLUMNS = ["fold", "route", "baseline", "endpoint", "difference", "low", "high", "genes_differing", "genes",
+                  "judged_units", "left_out_seen"]
 
 
 def kept_moved(truth_dir, classes, per_gene, t=None, sfx=""):

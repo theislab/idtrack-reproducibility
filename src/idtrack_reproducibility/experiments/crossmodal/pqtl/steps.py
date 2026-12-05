@@ -17,7 +17,8 @@ STEPS = [
          reads=TRUTH + ("truth/homo_sapiens/core_xref", "truth/homo_sapiens/hgnc"), memory_gb=4, hours=0.5,
          measured="the pilot on the login node: 3 minutes"),
     Step("pqtl_calls", ".pqtl.calls", "the cis and trans calls by each route against the truth's call",
-         args=("{label}",), writes=("scores/{label}/pqtl/calls.tsv",), after=("pqtl_score",), package=True,
+         args=("{label}",), writes=("scores/{label}/pqtl/calls.tsv", "scores/{label}/pqtl/calls_sealed.tsv"),
+         after=("pqtl_score",), package=True,
          reads=("truth/homo_sapiens/gtf",), memory_gb=2, hours=0.5, measured="the pilot on the login node: 1 minute"),
 ]
 
@@ -29,3 +30,8 @@ SOURCES = [
 
 # the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
 PUBLISH = ["scores/{label}/pqtl/calls.tsv"]
+
+# IDTrack's outcomes on the sealed half of the fold (the sealed twins of the task's tables), gathered by
+# `crossmodal/steps.py` into the experiment's `SEALED`: unpublished until the fold is opened.
+SEALED = {"scores/{label}/pqtl/calls_sealed.tsv": "`pqtl`: IDTrack's cis and trans calls on the sealed half and on "
+          "both"}

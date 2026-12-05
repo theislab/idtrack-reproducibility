@@ -1,21 +1,52 @@
-"""The mutation tables' classes on the open half, by what a row carries and by the study's year.
+"""The mutation tables' classes by what a row carries and by the study's year, on the open half, the sealed half and
+both.
 
 Usage:
     python -m idtrack_reproducibility.experiments.crossmodal.mutations.breakdown <label>
 
 Reads `scores/<label>/mutations/lines.tsv.gz` and the units; writes `scores/<label>/mutations/breakdown.tsv`: per
-route, on the open units the truth decides, the classes by `carries` (`id`: the row carries an NCBI gene id; `symbol`:
-the table left the id out, so every route reads the symbol) and by `year` (the study's year). The rows that carry no
+route and half (`fold.halves`: the sealed half without the units seen, with `judged_units` and `left_out_seen`), on
+the units the truth decides, the classes by `carries` (`id`: the row carries an NCBI gene id; `symbol`: the table left
+the id out, so every route reads the symbol) and by `year` (the study's year). The rows of IDTrack's readings on the
+sealed half and on both lie in its sealed twin `breakdown_sealed.tsv` (`common.write_halves`). The rows that carry no
 id are where IDTrack reads the symbol, so this table says how much of each route's result rests on each kind.
 """
 import sys
 
+import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.crossmodal import common as C
 
 TASK = "mutations"
 KEEP = ("right", "tie", "another", "none")
+C_HALVES = FO.HALVES
+
+
+def breakdown(lines, units):
+    """The rows of the table: per `by` (`carries`, `year`), its value, route and half."""
+    lines = lines.join(units.set_index(["table", "row"])[["id", "year"]], on=["table", "row"])
+    lines["carries"] = ["id" if x else "symbol" for x in lines["id"]]
+    masks, left = C.half_masks(lines)
+    keep = lines["class"].isin(KEEP).to_numpy()
+    rows = []
+    for by in ("carries", "year"):
+        for (route, role, key), g in lines.groupby(["route", "role", by]):
+            cell = np.zeros(len(lines), dtype=bool)
+            cell[lines.index.get_indexer(g.index)] = True
+            for half in C_HALVES:
+                d = lines[cell & keep & masks[half]]
+                c = d["class"].value_counts()
+                n = len(d)
+                lo, hi = C.wilson(int(c.get("right", 0)), n)
+                rows.append(dict(by=by, value=key, route=route, role=role, half=half, units=n,
+                                 **{k: int(c.get(k, 0)) for k in KEEP},
+                                 another_near=int(d.loc[d["class"] == "another", "near_flag"].astype(int).sum()),
+                                 right_share=c.get("right", 0) / n if n else np.nan, right_low=lo, right_high=hi,
+                                 judged_units=int(d["unit"].nunique()),
+                                 left_out_seen=0 if half == "open" else C.left_out(lines, cell, left)))
+    return pd.DataFrame(rows)
 
 
 def main(argv=None):
@@ -24,23 +55,11 @@ def main(argv=None):
         sys.exit(__doc__)
     label = argv[0]
     units = C.read_tsv(C.tables(TASK, "units.tsv.gz"))
-    lines = C.read_tsv(C.scores(label, TASK, "lines.tsv.gz"))
-    lines = lines[(lines["fold"] == "open") & lines["class"].isin(KEEP)]
-    u = units.set_index(["table", "row"])[["id", "year"]]
-    lines = lines.join(u, on=["table", "row"])
-    lines["carries"] = ["id" if x else "symbol" for x in lines["id"]]
-    rows = []
-    for by in ("carries", "year"):
-        for (route, key), g in lines.groupby(["route", by]):
-            c = g["class"].value_counts()
-            n = len(g)
-            lo, hi = C.wilson(int(c.get("right", 0)), n)
-            rows.append(dict(by=by, value=key, route=route, units=n, **{k: int(c.get(k, 0)) for k in KEEP},
-                             another_near=int(g.loc[g["class"] == "another", "near_flag"].astype(int).sum()),
-                             right_share=c.get("right", 0) / n, right_low=lo, right_high=hi))
-    out = pd.DataFrame(rows)
-    C.write_tsv(out, C.scores(label, TASK, "breakdown.tsv"))
-    print(out[out["by"] == "carries"].to_string(index=False))
+    lines = C.read_tsv(C.scores(label, TASK, "lines.tsv.gz")).reset_index(drop=True)
+    out = breakdown(lines, units)
+    pub, _ = C.write_halves(out, C.scores(label, TASK, "breakdown.tsv"), out["role"].isin(C.IDT_ROLES).to_numpy(),
+                            organisms=[C.organisms_of(units)["all"]] * len(out))
+    print(pub[(pub["by"] == "carries") & (pub["half"] == "open")].to_string(index=False))
 
 
 if __name__ == "__main__":

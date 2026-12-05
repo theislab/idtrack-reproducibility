@@ -182,3 +182,44 @@ def test_ncbi_info_reads_crossreferences(tmp_path):
         fh.write("9606\t1\tA1BG\t-\tA1B\tMIM:138670|HGNC:HGNC:5|Ensembl:ENSG00000121410\t19\t19q\td\tprotein-coding\tA1BG\n")
     r = K.ncbi_info(str(p))["1"]
     assert r["ensembl"] == ["ENSG00000121410"] and r["committee"] == ["HGNC:5"]
+
+
+def test_scores_on_three_halves_and_idtracks_held_out_rows_in_the_twins(tmp_path, monkeypatch):
+    import csv
+    units = [f"HGNC:{i}" for i in range(60)]
+    sealed = [u for u in units if FO.fold(u) == "sealed"]
+    n_open = len(units) - len(sealed)
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset(sealed[:2]) if e == "authority_record" else frozenset())
+    monkeypatch.setattr(SC.S, "exp_dir", lambda: str(tmp_path))
+    monkeypatch.setattr(SC.S, "results_dir", lambda: str(tmp_path / "results"))
+    lines = [dict(qid=f"S:2021-01-01:G{i}", task="symbols", fold=FO.fold(u), unit=u, identifier=f"G{i}",
+                  date="2021-01-01", stratum="changed", weight=1, truth=f"ENSG{i}", truth_cls="approved")
+             for i, u in enumerate(units)]
+    SY.write_tsv(str(tmp_path / "lines" / "symbols_homo_sapiens.tsv.gz"), list(lines[0]), lines)
+    routes = [dict(qid=ln["qid"], route=r, targets=ln["truth"] if r != "exact_symbol" else "")
+              for ln in lines for r in ("exact_symbol", "updater", "release_aware")]
+    SY.write_tsv(str(tmp_path / "routes" / "symbols_homo_sapiens.tsv.gz"), ["qid", "route", "targets"], routes)
+    ans = [dict(qid=ln["qid"], route=r, targets=ln["truth"], idtrack_version="9.9.9", status="ok", bridges="",
+                bridge_databases="") for ln in lines for r in ("idtrack_recorded", "idtrack_inferred")]
+    SY.write_tsv(str(tmp_path / "answers.tsv.gz"), list(ans[0]), ans)
+    SC.main(["--organism", "homo_sapiens", "--task", "symbols", "--answers", str(tmp_path / "answers.tsv.gz")])
+    rd = lambda n: list(csv.DictReader(open(tmp_path / "results" / n), delimiter="\t"))  # noqa: E731
+    pub, twin = rd("summary_symbols_homo_sapiens.tsv"), rd("summary_symbols_homo_sapiens_sealed.tsv")
+    every = {(r["table"], r["route"], r["half"]): r for r in pub + twin if r["table"] == "all"}
+    for route in ("idtrack_inferred", "updater"):
+        assert every[("all", route, "open")]["judged_units"] == str(n_open)
+        assert every[("all", route, "sealed")]["judged_units"] == str(len(sealed) - 2)
+        assert every[("all", route, "both")]["left_out_seen"] == "2" and every[("all", route, "both")]["right"] == "1.0"
+    assert {r["half"] for r in pub if r["route"].startswith("idtrack")} == {"open"}
+    assert {r["half"] for r in pub if r["route"] == "updater"} == {"open", "sealed", "both"}
+    assert {r["half"] for r in twin} == {"sealed", "both"} and all(r["route"].startswith("idtrack") for r in twin)
+    assert {r["half"] for r in twin if r["table"] == "paired"} == {"sealed", "both"}
+    page = (tmp_path / "results" / "score_symbols_homo_sapiens.md").read_text()
+    assert "## The open half" in page and "## The sealed half" not in page and "Both halves" not in page
+    hidden = (tmp_path / "results" / "score_symbols_homo_sapiens_sealed.md").read_text()
+    assert "## The sealed half" in hidden and "## Both halves" in hidden
+    with gzip.open(tmp_path / "scores" / "symbols_homo_sapiens.tsv.gz", "rt") as fh:
+        per_line = list(csv.DictReader(fh, delimiter="\t"))
+    assert {r["fold"] for r in per_line if r["route"].startswith("idtrack")} == {"open"}
+    with gzip.open(tmp_path / "scores" / "symbols_homo_sapiens_sealed.tsv.gz", "rt") as fh:
+        assert {r["fold"] for r in csv.DictReader(fh, delimiter="\t")} == {"sealed"}

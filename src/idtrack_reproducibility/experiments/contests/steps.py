@@ -23,6 +23,10 @@ _OUTCOMES = tuple(f"{{label}}/outcomes/{c}_{r}.tsv" for c in CONTESTS + ("first_
 _UNITS = tuple(f"{{label}}/units/{c}.tsv" for c in CONTESTS + ("first_exception_fresh",
                                                                "place_where_record_ends_by_molecules"))
 _OWN_TABLES = ("place_where_record_ends_by_molecules", "keys_by_database", "key_continuity")
+# The sealed twin `<name>_sealed.tsv` beside each file of outcomes, units and tables (`contest.write_twins`; the key
+# continuity, read from the graph alone, has none).
+_TWINS = ("{label}/sizes_sealed.tsv", "{label}/outcomes/*_sealed.tsv", "{label}/units/*_sealed.tsv",
+          "{label}/tables/*_sealed.tsv")
 JUDGED_BEFORE = "{experiments}/contests/git-8984615/truths.tsv"  # the run of 2026-12-01: its molecules' libraries
 RETIRED = "{experiments}/recount/retired/v0.1.3"
 SCHEME_UNITS = "{experiments}/uc_gwas/tables/units.tsv.gz"
@@ -43,7 +47,8 @@ STEPS = [
                                                 "form embeds, by the schemes the graph measures, and the genes it names",
          args=("--organism", "homo_sapiens", "--graph", "{graph:homo_sapiens}", "--label", "{label}", "--units",
                SCHEME_UNITS, "--idtrack-path", "{idtrack_path}"),
-         writes=("{label}/schemes/homo_sapiens.tsv",), after=("uc_gwas:units",), package=True, env="idtrack",
+         writes=("{label}/schemes/homo_sapiens.tsv", "{label}/schemes/homo_sapiens_sealed.tsv"),
+         after=("uc_gwas:units",), package=True, env="idtrack",
          cores=1, memory_gb=2, hours=0.5, measured="18 seconds (measured 2026-12-02)"),
     Step("key_continuity", ".keys_continuity", "what a key is, from the graph alone: per database of keys, how its "
                                                "accessions pass between genes, and two properties of its rows",
@@ -58,7 +63,8 @@ STEPS = [
          cores=1, memory_gb=8, hours=0.5,
          measured="on graphs of format 7, 1:17 and 4.4 GB at most; a run limited to 5.6 GB ran out of memory "
                   "(both 2026-12-02)"),
-    Step("contests", ".contest", "the contests on the open half of each truth, judged by the one bar",
+    Step("contests", ".contest", "the contests on the open half, the sealed half and both of each truth, judged by the "
+                                 "one bar",
          args=("--label", "{label}") + _EVERY + (
              "--sequence", "{experiments}/sequence/products/full", "--committees",
              "{experiments}/authority_record/tables", "--molecules", MOLECULES, "--expression", EXPRESSION,
@@ -66,8 +72,8 @@ STEPS = [
              "--schemes", SCHEME_UNITS),
          writes=("{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv") + _OUTCOMES + _UNITS
          + tuple(f"{{label}}/listed/{c}.tsv" for c in CONTESTS)
-         + tuple(f"{{label}}/tables/{t}.tsv" for t in TABLES + _OWN_TABLES),
-         after=("reference", "scheme_readings", "held_out", "key_continuity", "sequence:evaluate", "authority_record:ensembl_ids",
+         + tuple(f"{{label}}/tables/{t}.tsv" for t in TABLES + _OWN_TABLES) + _TWINS,
+         after=("reference", "scheme_readings", "key_continuity", "sequence:evaluate", "authority_record:ensembl_ids",
                 "expression_twice:score", "uc_gwas:units"),
          reads=("experiments/recount/truth", "experiments/recount/retired", "experiments/contests/git-8984615")
          + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions"))
@@ -89,12 +95,12 @@ STEPS += [
          force="--force", cores=1, memory_gb=2.5, hours=0.75,
          measured="on the graph of format 7, 21:16 and 1.7 GB at most (measured 2026-12-02)"),
     Step("held_out", ".contest", "the rules of place on the organism held out, judged once by its committee against "
-                                 "the line written beforehand",
+                                 "the line written beforehand; every half held out",
          args=("--label", "{label}", "--organism", HELD_OUT, "--committees", "{experiments}/authority_record/tables",
                "--held-out"),
-         writes=(f"{_HO}/units.tsv", f"{_HO}/truths.tsv", f"{_HO}/line.tsv")
+         writes=(f"{_HO}/units.tsv", f"{_HO}/truths.tsv", f"{_HO}/line_sealed.tsv")
          + tuple(f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS)
-         + tuple(f"{_HO}/units/{c}.tsv" for c in CONTESTS),
+         + tuple(f"{_HO}/{k}/*_sealed.tsv" for k in ("outcomes", "units", "listed")),
          after=("reference_held_out", "authority_record:held_out"), package=True, cores=1, memory_gb=2, hours=0.5,
          measured="27 seconds (measured 2026-12-02)"),
 ]
@@ -102,7 +108,23 @@ STEPS += [
 PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"] + list(_OUTCOMES) + list(_UNITS)
            + [f"{{label}}/listed/{c}.tsv" for c in CONTESTS] + [f"{{label}}/tables/{t}.tsv" for t in TABLES + _OWN_TABLES]
            + [f"{{label}}/counts/{c}.tsv" for c in COUNTS]
-           + [f"{_HO}/units.tsv", f"{_HO}/line.tsv", f"{_HO}/units/keys_as_separator.tsv"] + [f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS])
+           + [f"{_HO}/units.tsv"] + [f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS])
+
+# IDTrack's outcomes on the sealed half and both (and on every half of the organism held out, on which nothing was
+# developed), written by the steps and read by no published table until the fold is opened (`idtrack-repro
+# experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "{label}/schemes/homo_sapiens_sealed.tsv": "the scheme rules' readings of the units the association experiment "
+                                               "holds out",
+    "{label}/sizes_sealed.tsv": "each statement against sequence per pattern, on the sealed half and both",
+    "{label}/outcomes/*_sealed.tsv": "every contest's cells and its bar on the sealed half and both",
+    "{label}/units/*_sealed.tsv": "every judged unit of the sealed half, with its truth",
+    "{label}/tables/*_sealed.tsv": "the tables beside the outcomes, on the sealed half and both",
+    f"{_HO}/outcomes/*_sealed.tsv": "the organism held out: every contest's cells on each half",
+    f"{_HO}/units/*_sealed.tsv": "the organism held out: every judged unit, with its truth",
+    f"{_HO}/listed/*_sealed.tsv": "the organism held out: the listed units",
+    f"{_HO}/line_sealed.tsv": "the organism held out: each rule of place and keys against the line written first",
+}
 
 ENVIRONMENTS = {}
 

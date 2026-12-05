@@ -8,14 +8,22 @@ Writes to `<out>` (default `<experiments>/portal/scored_<version>/`):
     removed_ids.tsv      one row per removed human and mouse id (`TABLE_COLUMNS`): class, evidence, every policy's
                          answer and its judgement by place, the committees' record, what the id held in the Census
     classes.tsv          per migration, organism and record class: ids, share with its Wilson interval, by biotype,
-                         non-zero cells and dataset pairs held in the Census build before the migration
+                         non-zero cells and dataset pairs held in the Census build before the migration (no answer of
+                         IDTrack: both halves, and the open half apart)
     policies.tsv         per migration, organism, region, half and policy: answers by judgement, by ids and by non-zero
-                         cells (IDTrack's on the open half only)
-    paired.tsv           IDTrack's policies against each other on the open half, primary assembly, paired by id, with
-                         a bootstrap over lineages
+                         cells, on the open half, the sealed half and both
+    paired.tsv           IDTrack's policies against each other policy on each half, primary assembly, paired by id,
+                         with a bootstrap over lineages
     renamed.tsv          the curators' renames, with what the record, the place, the portal's rule and IDTrack say
     named_cases.tsv      the named cases by the rules fixed in the document (`NAMED_RULES`)
     counted_only.tsv     the listed ids of organisms not judged here (rat, fly): counts only
+
+The halves are `fold.halves` over the lineage units: the sealed half leaves out the units on the fold's list of what
+was seen, and every row of `policies.tsv` and `paired.tsv` counts its judged lineages (`judged_units`) and the units
+it left out (`left_out_seen`). IDTrack's rows of the halves held out (`fold.held_out`) lie in sealed twins written
+beside the tables and declared sealed: `policies_sealed.tsv`, `paired_sealed.tsv`, and `removed_ids_sealed.tsv` and
+`renamed_sealed.tsv` (the held-out ids with IDTrack's answers); in the published `removed_ids.tsv`, `renamed.tsv` and
+`named_cases.tsv` IDTrack's columns of those ids read `sealed`.
 """
 import argparse
 import collections
@@ -23,6 +31,7 @@ import gzip
 import math
 import os
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.portal import fetch as F
 from idtrack_reproducibility.experiments.portal import lists as L
 from idtrack_reproducibility.experiments.portal import store as P
@@ -30,6 +39,7 @@ from idtrack_reproducibility.experiments.portal import store as P
 POLICIES = ("portal", "remove", "two_file", "two_file_any", "sum_recorded", "sum_recorded_tiers", "symbol_exact",
             "idtrack_recorded", "idtrack_inferred")
 IDTRACK = ("idtrack_recorded", "idtrack_inferred")
+EXPERIMENT = "portal"  # the fold's list of what was seen (`fold.seen`) is read for this experiment's units
 JUDGES = ("right_by_place", "other_gene_at_place", "elsewhere", "lost", "at_place_undecided", "none_right")
 BEFORE = {m: b for b, x in F.CENSUS_BUILDS.items() for m in [x.split(":")[0]] if x.endswith(":before")}
 AFTER = {m: b for b, x in F.CENSUS_BUILDS.items() for m in [x.split(":")[0]] if x.endswith(":after")}
@@ -144,12 +154,6 @@ def table(version):
                 x = a.get(mode)
                 r[f"idtrack_{mode}_status"] = (x["status"] + (f" ({x['best']})" if int(x["tie"]) else "")) if x else ""
             r["idtrack_inferred_bridges"] = a["inferred"]["best_bridges"] if "inferred" in a else ""
-            if t["fold"] == "sealed":
-                # IDTrack's answers of the sealed half are stored (answers_<version>_<organism>.tsv), never scored
-                # before the freeze
-                for p in IDTRACK:
-                    r[f"{p}_answer"] = r[f"{p}_judge"] = "sealed"
-                r["idtrack_recorded_status"] = r["idtrack_inferred_status"] = r["idtrack_inferred_bridges"] = "sealed"
             r["census_build"], r["census_build_after"] = BEFORE[mig], AFTER[mig]
             c = (before or {}).get(t["feature_id"])
             r["census_nnz"] = c["nnz"] if c else ("" if before is None else "absent")
@@ -173,9 +177,29 @@ def num(x):
         return 0
 
 
+IDTRACK_COLUMNS = [f"{p}_{k}" for p in IDTRACK for k in ("answer", "judge")] + [
+    "idtrack_recorded_status", "idtrack_inferred_status", "idtrack_inferred_bridges"]
+
+
+def held(row, half=None):
+    """Whether a row of IDTrack's answers lies in the sealed files (`fold.held_out`), by its half (default: the id's
+    fold) and its organism."""
+    return FO.held_out(half or row["fold"], row.get("organism"))
+
+
+def masked(row):
+    """The row as the published tables hold it: IDTrack's columns of an id held out read `sealed`."""
+    return dict(row, **{c: "sealed" for c in IDTRACK_COLUMNS}) if held(row) else row
+
+
+def halves(rows):
+    """`fold.halves` over the lineage units (the fold's unit)."""
+    return FO.halves(rows, EXPERIMENT, lambda r: r["lineage_unit"], lambda r: r["fold"])
+
+
 def summaries(rows):
     """Class counts (no answer of IDTrack: both halves, and the open half apart), per region; the policies judged by
-    place on the open half (every policy, paired) and on both halves (the policies that are not IDTrack's)."""
+    place on the open half, the sealed half and both (`halves`), every policy on the same ids."""
     classes, policies = [], []
     groups = collections.defaultdict(list)
     for r in rows:
@@ -198,33 +222,40 @@ def summaries(rows):
                                 census_nnz=nnz, census_nnz_share=round(nnz / tot_nnz, 4) if tot_nnz else "",
                                 census_dataset_pairs=sum(num(r["census_n_datasets"]) for r in sub),
                                 census_ids_measured=sum(1 for r in sub if num(r["census_n_datasets"]) > 0)))
-        for p in POLICIES:
-            if half == "both" and p in IDTRACK:
-                continue
-            cnt = collections.Counter(r[f"{p}_judge"] for r in rr)
-            w = collections.Counter()
-            for r in rr:
-                w[r[f"{p}_judge"]] += num(r["census_nnz"])
-            row = dict(migration=mig, organism=o, region=region, half=half, policy=p, ids=n,
-                       answered=sum(1 for r in rr if r[f"{p}_answer"]))
-            for j in JUDGES:
-                row[j] = cnt[j]
-                row[f"{j}_lo"], row[f"{j}_hi"] = wilson(cnt[j], n)
-                row[f"{j}_nnz"] = w[j]
-            policies.append(row)
+    cells = collections.defaultdict(list)
+    for r in rows:
+        cells[(r["migration"], r["organism"], r["region"])].append(r)
+    for (mig, o, region), cell in sorted(cells.items()):
+        for half, rr, left in halves(cell):
+            n = len(rr)
+            for p in POLICIES:
+                cnt = collections.Counter(r[f"{p}_judge"] for r in rr)
+                w = collections.Counter()
+                for r in rr:
+                    w[r[f"{p}_judge"]] += num(r["census_nnz"])
+                row = dict(migration=mig, organism=o, region=region, half=half, policy=p, ids=n,
+                           answered=sum(1 for r in rr if r[f"{p}_answer"]))
+                for j in JUDGES:
+                    row[j] = cnt[j]
+                    row[f"{j}_lo"], row[f"{j}_hi"] = wilson(cnt[j], n)
+                    row[f"{j}_nnz"] = w[j]
+                row.update(judged_units=FO.judged_units(rr, lambda r: r["lineage_unit"]), left_out_seen=left)
+                policies.append(row)
     return classes, policies
 
 
 def paired(rows, reps=2000, seed=20261130):
-    """IDTrack's policies against each other policy on the open half of the primary assembly, paired by id: the
+    """IDTrack's policies against each other policy on each half (`halves`) of the primary assembly, paired by id: the
     difference of the shares right by place and elsewhere, with a bootstrap over lineages (the fold's unit)."""
     import random
     out = []
-    groups = collections.defaultdict(list)
+    cells = collections.defaultdict(list)
     for r in rows:
-        if r["fold"] == "open" and r["region"] == "primary":
-            groups[(r["migration"], r["organism"])].append(r)
-    for (mig, o), rr in sorted(groups.items()):
+        if r["region"] == "primary":
+            cells[(r["migration"], r["organism"])].append(r)
+    groups = {(mig, o, half): (rr, left) for (mig, o), cell in cells.items() for half, rr, left in halves(cell)}
+    for (mig, o, half), (rr, left) in sorted(groups.items(), key=lambda kv: (kv[0][0], kv[0][1],
+                                                                             FO.HALVES.index(kv[0][2]))):
         clusters = collections.defaultdict(list)
         for r in rr:
             clusters[r["lineage_unit"]].append(r)
@@ -238,14 +269,18 @@ def paired(rows, reps=2000, seed=20261130):
                         n = sum(len(clusters[k]) for k in sample)
                         d = sum((r[f"{a}_judge"] == j) - (r[f"{b}_judge"] == j) for k in sample for r in clusters[k])
                         return d / n if n else 0.0
+                    if not keys:
+                        continue
                     est = diff(keys)
-                    rng = random.Random(f"{seed}:{mig}:{o}:{a}:{b}:{j}")
+                    # the open half keeps the seed it was drawn with; the other halves name theirs
+                    rng = random.Random(f"{seed}:{mig}:{o}:{a}:{b}:{j}" + ("" if half == "open" else f":{half}"))
                     boots = sorted(diff([rng.choice(keys) for _ in keys]) for _ in range(reps))
-                    out.append(dict(migration=mig, organism=o, a=a, b=b, judge=j, ids=len(rr), lineages=len(keys),
-                                    a_count=sum(r[f"{a}_judge"] == j for r in rr),
+                    out.append(dict(migration=mig, organism=o, half=half, a=a, b=b, judge=j, ids=len(rr),
+                                    lineages=len(keys), a_count=sum(r[f"{a}_judge"] == j for r in rr),
                                     b_count=sum(r[f"{b}_judge"] == j for r in rr),
                                     difference=round(est, 4), lo=round(boots[int(0.025 * reps)], 4),
-                                    hi=round(boots[int(0.975 * reps) - 1], 4)))
+                                    hi=round(boots[int(0.975 * reps) - 1], 4), judged_units=len(keys),
+                                    left_out_seen=left))
     return out
 
 
@@ -263,6 +298,20 @@ def named(rows):
     return out
 
 
+PAIRED_COLUMNS = ["migration", "organism", "half", "a", "b", "judge", "ids", "lineages", "a_count", "b_count",
+                  "difference", "lo", "hi", "judged_units", "left_out_seen"]
+
+
+def write_twins(path, rows, idtrack, columns=None):
+    """`rows` into `path` and its sealed twin `<name>_sealed.tsv`, in the same columns: a row of IDTrack's (`idtrack`)
+    on a half held out (`fold.held_out`, by the row's half and organism) goes to the twin."""
+    twin = [r for r in rows if idtrack(r) and held(r, r["half"])]
+    keep = [r for r in rows if not (idtrack(r) and held(r, r["half"]))]
+    cols = columns or (list(rows[0]) if rows else None)
+    L.write_tsv(path, keep, cols)
+    L.write_tsv(path[:-4] + "_sealed.tsv", twin, cols)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--idtrack", required=True, help="the IDTrack version whose answers are scored")
@@ -270,13 +319,18 @@ def main(argv=None):
     a = ap.parse_args(argv)
     out = a.out or os.path.join(os.path.dirname(P.derived_root()), f"scored_{a.idtrack}")
     rows = table(a.idtrack)
-    L.write_tsv(os.path.join(out, "removed_ids.tsv"), rows, TABLE_COLUMNS)
+    shown = [masked(r) for r in rows]
+    L.write_tsv(os.path.join(out, "removed_ids.tsv"), shown, TABLE_COLUMNS)
+    L.write_tsv(os.path.join(out, "removed_ids_sealed.tsv"), [r for r in rows if held(r)], TABLE_COLUMNS)
     classes, policies = summaries(rows)
     L.write_tsv(os.path.join(out, "classes.tsv"), classes)
-    L.write_tsv(os.path.join(out, "policies.tsv"), policies)
-    L.write_tsv(os.path.join(out, "paired.tsv"), paired(rows))
-    L.write_tsv(os.path.join(out, "renamed.tsv"), [r for r in rows if r["renamed_to"]], TABLE_COLUMNS)
-    L.write_tsv(os.path.join(out, "named_cases.tsv"), named(rows))
+    write_twins(os.path.join(out, "policies.tsv"), policies, lambda r: r["policy"] in IDTRACK)
+    # every row of the paired table compares one of IDTrack's policies
+    write_twins(os.path.join(out, "paired.tsv"), paired(rows), lambda r: True, PAIRED_COLUMNS)
+    L.write_tsv(os.path.join(out, "renamed.tsv"), [r for r in shown if r["renamed_to"]], TABLE_COLUMNS)
+    L.write_tsv(os.path.join(out, "renamed_sealed.tsv"), [r for r in rows if r["renamed_to"] and held(r)],
+                TABLE_COLUMNS)
+    L.write_tsv(os.path.join(out, "named_cases.tsv"), named(shown))
     counted = [c for c in L.read_tsv(os.path.join(P.derived_root(), "lists_check.tsv"))
                if c["organism"] not in L.ORGANISMS]
     L.write_tsv(os.path.join(out, "counted_only.tsv"), counted)

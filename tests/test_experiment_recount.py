@@ -246,7 +246,7 @@ def test_scores(truth_case, tmp_path):
     RT.write("renamer", {"X": ["Y"], "S": ["S1", "S2"], "N": ["N"], "K": ["K"], "M": ["Q"]}, str(routes))
     allf = SC.write(truth_case, str(routes))
     out = allf[allf["fold"] == "both"].set_index("route")
-    assert set(allf["fold"]) == {"open", "both"}
+    assert set(allf["fold"]) == {"open", "sealed", "both"}
     e = out.loc["exact_id"]
     assert (e["right"], e["another_gene"], e["placed_no_gene"]) == (29, 3, 8)
     assert (e["dropped_had_gene"], e["dropped_no_gene"]) == (40, 20)
@@ -267,15 +267,43 @@ def test_fold_is_the_salted_hash():
     assert {FO.fold(f"ENSG{i:011d}") for i in range(20)} == {"open", "sealed"}
 
 
-def test_idtrack_routes_scored_on_the_open_half_only(truth_case, tmp_path):
+def test_every_route_scored_on_three_halves_and_idtracks_held_out_rows_in_the_twins(truth_case, tmp_path,
+                                                                                    monkeypatch):
     routes = tmp_path / "r2"
     routes.mkdir()
     RT.write("idtrack", {g: [g] for g in "XSNKM"}, str(routes))
-    out = SC.write(truth_case, str(routes))
-    assert set(out.loc[out["route"] == "idtrack", "fold"]) == {"open"}
+    RT.write("exact_id", {g: [g] for g in "XSNKM"}, str(routes))
+    sealed = sorted(g for g in "XSNKM" if FO.fold(g) == "sealed")
+    opened = sorted(g for g in "XSNKM" if FO.fold(g) == "open")
+    assert sealed and opened
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset({sealed[0]}) if e == "recount" else frozenset())
+    out = SC.write(truth_case, str(routes), organism="homo_sapiens")
+    main = out[out["part"] == "main"].set_index(["route", "fold"])
+    for route in ("idtrack", "oracle"):
+        assert {f for r, f in main.index if r == route} == {"open", "sealed", "both"}
+        assert main.loc[(route, "open"), "judged_units"] == len(opened)
+        assert main.loc[(route, "sealed"), "judged_units"] == len(sealed) - 1
+        assert main.loc[(route, "both"), "judged_units"] == len(opened) + len(sealed) - 1
+        assert main.loc[(route, "sealed"), "left_out_seen"] == main.loc[(route, "both"), "left_out_seen"] == 1
+        assert main.loc[(route, "open"), "left_out_seen"] == 0
+    pub = pd.read_csv(os.path.join(truth_case, "scores.tsv"), sep="\t")
+    twin = pd.read_csv(os.path.join(truth_case, "scores_sealed.tsv"), sep="\t")
+    assert set(pub.loc[pub["route"] == "idtrack", "fold"]) == {"open"}
+    assert set(pub.loc[pub["route"] == "oracle", "fold"]) == {"open", "sealed", "both"}
+    assert set(twin["route"]) == {"idtrack"} and set(twin["fold"]) == {"sealed", "both"}
+    assert list(twin.columns) == list(pub.columns)
+    pp = pd.read_csv(os.path.join(truth_case, "paired.tsv"), sep="\t")
+    pt = pd.read_csv(os.path.join(truth_case, "paired_sealed.tsv"), sep="\t")
+    assert set(pp.loc[pp["route"] == "idtrack", "fold"]) == {"open"} and set(pt["fold"]) == {"sealed", "both"}
+    assert set(pt["route"]) == {"idtrack"}
     genes = pd.read_csv(os.path.join(truth_case, "genes_idtrack.tsv"), sep="\t")
-    assert set(genes["fold"]) <= {"open"}
-    assert len(genes) == sum(FO.fold(g) == "open" for g in "XSNKM")
+    assert sorted(genes["a_gene"]) == opened and set(genes["fold"]) == {"open"}
+    gs = pd.read_csv(os.path.join(truth_case, "genes_idtrack_sealed.tsv"), sep="\t")
+    assert sorted(gs["a_gene"]) == sealed
+    # an organism nothing was developed on: IDTrack's open half is held out too
+    out = SC.write(truth_case, str(routes), organism="danio_rerio")
+    pub = pd.read_csv(os.path.join(truth_case, "scores.tsv"), sep="\t")
+    assert "idtrack" not in set(pub["route"])
 
 
 def test_routes_exact_and_overlap():
@@ -523,9 +551,50 @@ def test_retired_reach_and_rightness_apart():
                       dict(base, gene_id="G2", molecules=20, top_gene="P", place_gene="Q", to_place=2),
                       dict(base, gene_id="G3", molecules=20, top_gene="P", place_gene="", to_place=0),
                       dict(base, gene_id="G4", molecules=4, judged=False, top_gene="P", place_gene="P", to_place=4)])
-    s = RE.summary(u).set_index("group")
-    r = s.loc["record_ends"]
+    s = RE.summary(u)
+    r = s[s["fold"] == "open"].set_index("group").loc["record_ends"]
     assert (r["units_judged"], r["place_names"], r["place_top"], r["place_half"]) == (3, 2, 1, 1)
     assert r["place_share_molecules"] == 17 / 60
     c = RE.summary(u, by=("library", "group", "place_class"))
-    assert list(c["place_class"]) == ["one"]
+    assert set(c["place_class"]) == {"one"} and list(c["fold"]) == ["open", "sealed", "both"]
+
+
+def test_retired_summaries_on_three_halves_and_idtracks_sealed_answers_in_the_sealed_files(tmp_path, monkeypatch):
+    from idtrack_reproducibility.experiments.recount import retired as RE
+    ids = [f"ENSG{i:011d}" for i in range(40)]
+    sealed = [g for g in ids if FO.fold(g) == "sealed"]
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset(sealed[:2]) if e == "recount" else frozenset())
+    base = dict(library="L", judged=True, record="none", to_recorded=0, to_no_gene=0, to_several=0, sequence_gene="",
+                to_sequence=0, place_class="one", molecules=20, top_gene="P", place_gene="P", to_place=20)
+    u = pd.DataFrame([dict(base, gene_id=g, fold=FO.fold(g), idtrack_answer="P", to_idtrack=20) for g in ids])
+    s = RE.summary(u).set_index("fold")
+    n_open = sum(FO.fold(g) == "open" for g in ids)
+    assert s.loc["open", "judged_units"] == n_open and s.loc["open", "left_out_seen"] == 0
+    assert s.loc["sealed", "judged_units"] == len(sealed) - 2 and s.loc["sealed", "left_out_seen"] == 2
+    assert s.loc["both", "judged_units"] == len(ids) - 2 and s.loc["both", "idtrack_top"] == len(ids) - 2
+    # the files: the open ones hold the open half only; the sealed ones the sealed half and both, IDTrack included
+    out = tmp_path / "retired"
+    monkeypatch.setattr(RE.LY, "path", lambda *p: str(out.joinpath(*p[1:])) if p[0] == "retired" else str(tmp_path))
+    monkeypatch.setattr(RE, "units", lambda *a, **k: u.copy())
+    (tmp_path / "table.parquet").write_text("")
+    monkeypatch.setattr(RE.RN, "truth_dir", lambda *a: str(tmp_path))
+    monkeypatch.setattr(RE.pd, "read_csv", _fake_inputs(RE.pd.read_csv))
+    RE.main(["--organism", "homo_sapiens", "--label", "v9", "--answers", "a.tsv", "--place", "p.tsv"])
+    rd = lambda n: pd.read_csv(out / "v9" / n, sep="\t")  # noqa: E731
+    assert set(rd("homo_sapiens_summary_open.tsv")["fold"]) == {"open"}
+    assert set(rd("homo_sapiens_summary_sealed.tsv")["fold"]) == {"sealed", "both"}
+    assert set(rd("homo_sapiens_units_open.tsv")["fold"]) == {"open"}
+    us = rd("homo_sapiens_units_sealed.tsv")
+    assert set(us["fold"]) == {"sealed"} and (us["idtrack_answer"] == "P").all()
+    assert us.drop_duplicates("gene_id")["seen"].sum() == 2
+
+
+def _fake_inputs(read_csv):
+    """The two inputs of `retired.main` as made tables (the units are given)."""
+    def fake(path, *a, **k):
+        if path == "a.tsv":
+            return pd.DataFrame(columns=list(k.get("usecols") or ()), dtype=str)
+        if path == "p.tsv":
+            return pd.DataFrame(columns=["gene_id", "release", "target", "place_class"], dtype=str)
+        return read_csv(path, *a, **k)
+    return fake

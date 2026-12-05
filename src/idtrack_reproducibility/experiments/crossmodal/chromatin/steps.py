@@ -12,6 +12,12 @@ TRUTH = ("truth/homo_sapiens/gtf", "truth/homo_sapiens/ncbi", "truth/homo_sapien
          "truth/mus_musculus/gtf", "truth/mus_musculus/ncbi", "truth/mus_musculus/mgi", "truth/mus_musculus/core_xref")
 _LOGIN = "the pilot's run on the login node (2026-12-01): under a minute and 2 GB"
 
+# the outcome's tables that hold IDTrack's readings, each with its sealed twin (`common.write_halves`)
+_TWINS = {"outcome_routes": "IDTrack's pairings and their correlations",
+          "outcome_differences": "IDTrack's pairings against the routes compared with them",
+          "outcome_features": "the variable genes IDTrack's readings pair with their own score",
+          "ncbi_unpaired": "IDTrack's classes where NCBI's record pairs no RNA gene"}
+
 STEPS = [
     Step("chromatin_fetch", ".chromatin.fetch", "the chromatin tool's gene annotations at their commit; 10x's "
          "multiome datasets (the human one's matrix and fragments, the mouse one's matrix)",
@@ -42,7 +48,7 @@ STEPS = [
          "with nothing", args=("{label}",),
          writes=tuple(f"scores/{{label}}/chromatin/{f}" for f in (
              "outcome_routes.tsv", "outcome_differences.tsv", "outcome_controls.tsv", "outcome_features.tsv",
-             "ncbi_unpaired.tsv")),
+             "ncbi_unpaired.tsv") + tuple(f"{x}_sealed.tsv" for x in _TWINS)),
          after=("chromatin_gene_scores", "chromatin_score", "chromatin_units"), package=True, memory_gb=2, hours=0.5,
          reads=("truth/homo_sapiens/gtf",), measured="the pilot's run on the login node (2026-12-01): 30 s, 0.75 GB"),
 ]
@@ -63,3 +69,8 @@ DISK_GB = 0.65
 # the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
 PUBLISH = [f"scores/{{label}}/chromatin/{f}" for f in (
     "outcome_routes.tsv", "outcome_differences.tsv", "outcome_controls.tsv", "outcome_features.tsv", "ncbi_unpaired.tsv")]
+
+# IDTrack's outcomes on the sealed half of the fold (the sealed twins of the task's tables), gathered by
+# `crossmodal/steps.py` into the experiment's `SEALED`: unpublished until the fold is opened.
+SEALED = {f"scores/{{label}}/chromatin/{x}_sealed.tsv": f"`chromatin`: {what}, on the sealed half and on both"
+          for x, what in _TWINS.items()}

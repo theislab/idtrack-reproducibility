@@ -1,4 +1,5 @@
-"""The named cases, judged by the truth tables (and, on the open half, by IDTrack's stored answers).
+"""The named cases, judged by the truth tables (and, on the open half, by IDTrack's stored answers: a case shows
+IDTrack's answer for a unit of the open half only).
 
 Usage: python -m idtrack_reproducibility.experiments.authority_record.cases --organism homo_sapiens --label <version>
        (writes `results/cases_<organism>.md`; IDTrack's answers are those of `answers/retired_<organism>_idtrack-<version>`)
@@ -19,6 +20,7 @@ import argparse
 import collections
 import os
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.authority_record import store as S
 from idtrack_reproducibility.experiments.authority_record.lines import read_gz
 
@@ -71,8 +73,8 @@ def main(argv=None):
             out.append(f"- {x}")
         for r in by_label.get(sym, []):
             q = answers.get(f"R:{r['gene_id']}", {})
-            ans = "; ".join(f"{k}: {v['targets'] or 'none'}" for k, v in sorted(q.items())) if r["fold"] == "open" else \
-                "sealed half: IDTrack's answer not read"
+            ans = "; ".join(f"{k}: {v['targets'] or 'none'}" for k, v in sorted(q.items())) if not FO.held_out(r["fold"], org) \
+                else "sealed half: IDTrack's answer not shown"
             out.append(f"- Ensembl {r['gene_id']} ({r['first_release']} to {r['last_release']}, {r['biotype_at_last']}, "
                        f"retired {r['retired']}): attached {r['a_id']} -> {r['a_gene'] or '-'} ({r['a_cls']}); dated "
                        f"{r['d_id'] or '-'} -> {r['d_gene'] or '-'} ({r['d_cls']}); record {r['record_tier']}: "
@@ -88,8 +90,8 @@ def main(argv=None):
         out.append(f"### {name}: {len(pick):,} protein-coding ids\n")
         for rank, r in enumerate(pick[:3], 1):
             q = answers.get(f"R:{r['gene_id']}", {})
-            ans = "; ".join(f"{k}: {v['targets'] or 'none'}" for k, v in sorted(q.items())) if r["fold"] == "open" else \
-                "sealed half: IDTrack's answer not read"
+            ans = "; ".join(f"{k}: {v['targets'] or 'none'}" for k, v in sorted(q.items())) if not FO.held_out(r["fold"], org) \
+                else "sealed half: IDTrack's answer not shown"
             out.append(f"{rank}. {r['a_label']} {r['gene_id']} (last {r['last_release']}, {r['assembly_at_last']}): "
                        f"{r['a_id']} -> {r['a_gene']} (first listed {r['a_gene_first']}, {r['a_gene_biotype_target']}); record "
                        f"{r['record_tier']}: {r['record_walk'] or r['record_tx_genes'] or 'nothing'}; place {r['a_place']}; "

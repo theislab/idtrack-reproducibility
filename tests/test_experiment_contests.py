@@ -4,6 +4,7 @@ graph layer and nothing else, so the tests need no IDTrack; it holds what today'
 transcripts whose id changes, the records of other databases) so that the code for both is tested before the graphs
 that fill them exist."""
 import collections
+import csv
 import dataclasses
 import gzip
 import hashlib
@@ -379,12 +380,13 @@ def _reference_unit(gene, record, content, read=3, target=9, relation="same", ow
     return u
 
 
-def _sequence_table(tmp_path, opened, sealed=(), gene="C", name="sequence.tsv.gz"):
+def _sequence_table(tmp_path, opened, sealed=(), gene="C", name="sequence.tsv.gz", sealed_class="INVALID",
+                    sealed_gene="SEALED_GENE"):
     header = ["gene_id", "release", "target", "roles", "region", "lineage", "fold", "class", "named"]
     rows = [dict(gene_id=u, release=3, target=9, roles="retired", region="primary", lineage=u, fold="open",
                  **{"class": "one"}, named=gene) for u in opened]
     rows += [dict(gene_id=u, release=3, target=9, roles="retired", region="primary", lineage=u, fold="sealed",
-                  **{"class": "INVALID"}, named="SEALED_GENE") for u in sealed]
+                  **{"class": sealed_class}, named=sealed_gene) for u in sealed]
     path = os.path.join(tmp_path, name)
     _write(path, header, rows)
     return TR.sequence(path, 9)
@@ -398,24 +400,58 @@ def _run(name, reference, tables, lineages=None):
     return CT.run_contest(CT.BY_NAME[name], reference, tables, lineages or {}, "cmd", "commit", "label")
 
 
-def test_a_sealed_unit_cannot_reach_a_contest(tmp_path):
-    """Sealed rows of a truth are never read beyond their unit and never reach a contest's table or its listing."""
+def _seen(monkeypatch, units, experiment="sequence"):
+    """The list of what was seen, made: `units` of `experiment`."""
+    monkeypatch.setattr(FO, "seen", lambda e, path=None: frozenset(units) if e == experiment else frozenset())
+
+
+def test_every_cell_is_judged_on_three_halves_without_the_units_seen(tmp_path, monkeypatch):
+    """Both halves of a truth are read; each cell is judged on the open half, the sealed half without the units seen
+    and both, with its judged units; the listed units are of the open half; the sealed half and both go to the twins,
+    and the published files hold no row of them."""
     opened, sealed = _units(40)
-    table = _sequence_table(tmp_path, opened, sealed)
-    assert set(k[0] for k in table.rows) == set(opened) and table.sealed == {(u, 3, 9) for u in sealed}
-    assert all(t.gene != "SEALED_GENE" for t in table.rows.values())
+    _seen(monkeypatch, sealed[:4])
+    table = _sequence_table(tmp_path, opened, sealed, sealed_class="one", sealed_gene="B")
+    assert set(k[0] for k in table.rows) == set(opened + sealed) and table.sealed == {(u, 3, 9) for u in sealed}
+    assert {t.half for k, t in table.rows.items() if k[0] in sealed} == {"sealed"}
     assert table.counts["sealed"] == 40 and table.counts["open"] == 40
     reference = {"org": [_reference_unit(u, ["B"], ["C"]) for u in opened + sealed]}
     out, listed = _run("content_against_retired_record", reference, {("sequence", "org"): table})
-    cell = next(r for r in out["same"] if r["truth"] == "sequence")
-    assert cell["dropped_sealed"] == 40 and cell["judged"] == 40 and cell["right"] == 40
-    assert cell["record_lacks_truth"] == 40 and cell["lineages"] == 40 and cell["lineage_low"] == 1.0
-    assert total_of(out["same"])["judged"] == 40
-    assert not {r["gene_id"] for r in listed} & set(sealed) and len(listed) == CT.LISTED
-    assert "SEALED_GENE" not in repr(out) + repr(listed)
-    total = next(r for r in out["same"] if r["organism"] == "all")
-    assert total["outcome_0.90"] == "decides" and total["outcome_0.95"] == "tie" and total["word"] == "content"
-    assert total["kind"] == CT.CHALLENGER
+    cells = {r["half"]: r for r in out["same"] if r["truth"] == "sequence"}
+    assert set(cells) == set(FO.HALVES)
+    o, s_, b = cells["open"], cells["sealed"], cells["both"]
+    assert (o["judged"], o["right"], o["judged_units"], o["left_out_seen"]) == (40, 40, 40, 0)
+    assert (s_["judged"], s_["right"], s_["judged_units"], s_["left_out_seen"]) == (36, 0, 36, 4)
+    assert (b["judged"], b["right"], b["judged_units"], b["left_out_seen"]) == (76, 40, 76, 4)
+    assert o["record_lacks_truth"] == 40 and o["lineages"] == 40 and o["lineage_low"] == 1.0
+    totals = {r["half"]: r for r in out["same"] if r["organism"] == "all"}
+    assert totals["open"]["outcome_0.90"] == "decides" and totals["open"]["outcome_0.95"] == "tie"
+    assert totals["sealed"]["outcome_0.90"] == "default" and totals["both"]["judged"] == 76
+    assert {t["word"] for t in totals.values()} == {"content"}  # the open half's word, the one the engine copies
+    assert totals["open"]["kind"] == CT.CHALLENGER
+    assert {r["half"] for r in listed} == {"open"} and len(listed) == CT.LISTED
+    units = CT.run_contest.units
+    assert {r["half"] for r in units} == {"open", "sealed"} and not {r["gene_id"] for r in units} & set(sealed[:4])
+    assert {r["gene_id"] for r in CT.run_contest.judged} == set(opened + sealed)  # the seen ones, for a split again
+    path = os.path.join(tmp_path, "outcomes", "c_same.tsv")
+    monkeypatch.setattr(FO, "developed_on", lambda o: o == "org")  # the made-up organism is one development read
+    pub, twin = CT.write_twins(path, out["same"], ["org"])
+    assert {r["half"] for r in pub} == {"open"} and {r["half"] for r in twin} == {"sealed", "both"}
+    with open(path) as f:
+        published = list(csv.DictReader(f, delimiter="\t"))
+    with open(path[:-4] + "_sealed.tsv") as f:
+        assert {r["half"] for r in csv.DictReader(f, delimiter="\t")} == {"sealed", "both"}
+    assert {r["half"] for r in published} == {"open"}
+
+
+def test_an_organism_on_which_nothing_was_developed_is_held_out_on_every_half():
+    """Development read the families' organisms; a row of any other organism is held out on every half."""
+    rows = [dict(organism="danio_rerio", half="open"), dict(organism="all", half="open"), dict(organism="x", truth="")]
+    pub, twin = CT.split(rows, ["danio_rerio"])
+    assert pub == [rows[2]] and twin == rows[:2]
+    pub, twin = CT.split([dict(organism="homo_sapiens", half="open"), dict(organism="all", half="both")],
+                         ["homo_sapiens"])
+    assert [r["half"] for r in pub] == ["open"] and [r["half"] for r in twin] == ["both"]
 
 
 def test_a_stored_fold_that_says_sealed_is_obeyed(tmp_path):
@@ -425,7 +461,8 @@ def test_a_stored_fold_that_says_sealed_is_obeyed(tmp_path):
            [dict(gene_id=opened[0], release=3, target=9, roles="retired", region="primary", lineage=opened[0],
                  fold="sealed", **{"class": "one"}, named="X")])
     t = TR.sequence(path, 9)
-    assert not t.rows and t.counts["fold_disagrees"] == 1
+    assert t.rows[(opened[0], 3, 9)].half == "sealed" and t.sealed == {(opened[0], 3, 9)}
+    assert t.counts["fold_disagrees"] == 1 and t.unit_of((opened[0], 3, 9)) == (opened[0], "sealed")
 
 
 def test_the_named_duplicate_is_the_rule_and_the_wider_one_is_printed_beside(tmp_path):
@@ -523,9 +560,9 @@ def test_place_through_a_chain_is_judged_by_the_committees_and_the_sequence_agre
     assert next(r for r in out["none"] if r["organism"] == "all")["word"] == "cannot speak"
 
 
-def test_keys_against_shared_identifiers_reads_the_open_half_only(tmp_path):
-    """The released answers are read for the open keys only; keys suffice where they give nine tenths of the right
-    answers and no more wrong ones."""
+def test_keys_against_shared_identifiers_on_three_halves(tmp_path):
+    """The released answers are read for the keys given only; keys suffice where they give nine tenths of the right
+    answers and no more wrong ones, on each half."""
     import json
 
     opened, sealed = _units(40)
@@ -544,11 +581,14 @@ def test_keys_against_shared_identifiers_reads_the_open_half_only(tmp_path):
         x = _reference_unit(u, [], [])
         x["votes"], x["keys"] = {}, ["C"]
         reference["org"].append(x)
-    rows, outcome = CT.keys_against_shared_identifiers(reference, {"org": seq}, {"org": found})
-    assert rows[0]["judged"] == 40 and rows[0]["keys_right"] == 40 and outcome == "delete_shared_identifiers"
+    rows, outcomes = CT.keys_against_shared_identifiers(reference, {"org": seq}, {"org": found})
+    by = {r["half"]: r for r in rows}
+    assert set(by) == {"open", "both"}  # the sealed keys hold no truth row here: no judged unit, no row
+    assert by["open"]["judged"] == 40 and by["open"]["keys_right"] == 40 and by["open"]["judged_units"] == 40
+    assert outcomes == {"open": "delete_shared_identifiers", "sealed": "not_run", "both": "delete_shared_identifiers"}
     for x in reference["org"]:
         x["keys"] = ["B"]
-    assert CT.keys_against_shared_identifiers(reference, {"org": seq}, {"org": found})[1] == \
+    assert CT.keys_against_shared_identifiers(reference, {"org": seq}, {"org": found})[1]["open"] == \
         "keep_shared_identifiers_one_release"
 
 
@@ -619,30 +659,74 @@ def test_the_tables_from_made_up_units(tmp_path):
         x = _reference_unit(u, ["B", "C"], [], relation="chain")
         x["votes"], x["nearest"], x["top"] = {}, {"B": "identical"}, ("top", "C" if i < 4 else "B")
         reference["org"].append(x)
-    (paired,) = TB.right_copy_paired(reference, {("committees", "org"): com})
+    paired = {r["half"]: r for r in TB.right_copy_paired(reference, {("committees", "org"): com})}["open"]
     assert (paired["place_exact"], paired["score_exact"], paired["place_exact_score_not"],
             paired["score_exact_place_not"], paired["record_set_expected_right"]) == (6, 2, 4, 0, 3.0)
     one = {"org": [_reference_unit(u, ["B"], ["B"] if i % 2 else ["X"], relation="chain") for i, u in enumerate(opened)]}
     rows = TB.record_one_successor(one, {("committees", "org"): com})
-    by = {r["content"]: (r["judged"], r["record_right"]) for r in rows}
+    by = {r["content"]: (r["judged"], r["record_right"]) for r in rows if r["half"] == "open"}
     assert by == {"the record's gene": (3, 3), "another gene": (3, 3)}
-    speaks = {r["first_speaks"]: r for r in TB.first_speaks(reference, {("committees", "org"): com})}
+    speaks = {r["first_speaks"]: r for r in TB.first_speaks(reference, {("committees", "org"): com})
+              if r["half"] == "open"}
     assert speaks["record_several"]["committees_right"] == 3.0
     keyed = {"org": []}
     for i, u in enumerate(opened):
         x = _reference_unit(u, [], [])
         x["keys"], x["keys_by"] = ["B"], {"B": {"CommitteeDB" if i < 2 else "NCBI"}}
         keyed["org"].append(x)
-    (row,) = TB.first_speaks(keyed, {("committees", "org"): com}, {"org": "CommitteeDB"})
+    row = {r["half"]: r for r in TB.first_speaks(keyed, {("committees", "org"): com}, {"org": "CommitteeDB"})}["open"]
     assert row["first_speaks"] == "keys_one_gene" and (row["committees_judged"], row["committees_right"]) == (4, 4.0)
     # the detector: two listed ids, one whose molecules moved to the gene content names, one that stayed
     mol = TR.Table("molecules", {("G1", 3, 9): TR.Truth("one", "N", "G1"), ("G2", 3, 9): TR.Truth("one", "G2", "G2")},
                    collections.Counter())
     listed = {"org": [_reference_unit("G1", ["G1"], ["N"], own=True, kind="listed"),
                       _reference_unit("G2", ["G2"], ["G2"], own=True, kind="listed")]}
-    det = {r["statements"]: r for r in TB.first_exception_detector(listed, {("molecules", "org"): mol})}
+    det = {r["statements"]: r for r in TB.first_exception_detector(listed, {("molecules", "org"): mol})
+           if r["half"] == "both"}
     assert det["flagged"]["moved_to_the_gene_content_names"] == 1 and det["not_flagged"]["stayed"] == 1
     assert TB.flag_class(_reference_unit("G3", ["G3"], ["G3", "N"], own=True)) == "equal_votes"
+
+
+def test_the_tables_are_written_on_three_halves_and_publish_the_open_half_alone(tmp_path, monkeypatch):
+    """Each table of `tables.py` has open, sealed and both rows with judged units, leaves the units seen out of the
+    sealed half and both, and its published file holds no row of them: those lie in its twin."""
+    import csv
+
+    from idtrack_reproducibility.experiments.contests import tables as TB
+
+    opened, sealed = _units(10)
+    _seen(monkeypatch, sealed[:2], "authority_record")
+    monkeypatch.setattr(FO, "developed_on", lambda o: o == "org")
+    rows = {(u, 3, 9): TR.Truth("one", "B", u, half=FO.fold(u)) for u in opened + sealed}
+    com = TR.Table("committees", rows, collections.Counter(), {(u, 3, 9) for u in sealed})
+    reference = {"org": []}
+    for u in opened + sealed:
+        x = _reference_unit(u, ["B", "C"], [], relation="chain")
+        x["votes"], x["nearest"], x["top"] = {}, {"B": "identical"}, ("top", "C")
+        reference["org"].append(x)
+    by = {r["half"]: r for r in TB.right_copy_paired(reference, {("committees", "org"): com})}
+    assert {h: (r["judged"], r["judged_units"], r["left_out_seen"]) for h, r in by.items()} == {
+        "open": (10, 10, 0), "sealed": (8, 8, 2), "both": (18, 18, 2)}
+    TB.write_all(str(tmp_path), reference, {("committees", "org"): com}, {}, str(tmp_path), str(tmp_path), {}, ["org"])
+    for name in ("right_copy_paired", "first_speaks", "record_one_successor"):
+        with open(os.path.join(tmp_path, "tables", f"{name}.tsv")) as f:
+            assert {r["half"] for r in csv.DictReader(f, delimiter="\t")} <= {"open", ""}, name
+        with open(os.path.join(tmp_path, "tables", f"{name}_sealed.tsv")) as f:
+            assert {r["half"] for r in csv.DictReader(f, delimiter="\t")} <= {"sealed", "both"}, name
+    # the recount's retired units of both halves, each by its own `fold`
+    recs = [dict(library="L1", a="3", b="9", gene_id=g, fold=FO.fold(g), judged="True", record="none", top_gene="P",
+                 place_gene="P", molecules="50") for g in opened[:3] + sealed[:3]]
+    ref = {"org": []}
+    for g in opened[:3] + sealed[:3]:
+        u = _reference_unit(g, [], [], kind="listed", relation="chain")
+        u["place"] = ["P"]
+        ref["org"].append(u)
+    _seen(monkeypatch, sealed[:1], "recount")
+    out, units = TB.place_where_record_ends_by_molecules(ref, {"org": recs})
+    l1 = {r["half"]: r for r in out if r["library"] == "L1"}
+    assert {h: (r["units"], r["rule_top"], r["left_out_seen"]) for h, r in l1.items()} == {
+        "open": (3, 3, 0), "sealed": (2, 2, 1), "both": (5, 5, 1)}
+    assert {u["half"] for u in units} == {"open", "sealed"} and sealed[0] not in {u["gene_id"] for u in units}
 
 
 # --- an organism held out ----------------------------------------------------------------------------------------
@@ -664,9 +748,46 @@ def test_a_held_out_organism_judges_both_halves_once(tmp_path):
     rows = [dict(base, gene_id=f"G{i}", a_id=u, fold=FO.fold(u)) for i, u in enumerate(opened + sealed)]
     path = os.path.join(tmp_path, "ensembl_ids_org.tsv.gz")
     _write(path, header, rows)
-    assert len(TR.committees(path, 9).rows) == 2 and len(TR.committees(path, 9, held_out=True).rows) == 4
-    halves = sorted(t.detail.rsplit(":", 1)[1] for t in TR.committees(path, 9, held_out=True).rows.values())
-    assert halves == ["open", "open", "sealed", "sealed"]
+    t = TR.committees(path, 9)
+    assert len(t.rows) == 4 and sorted(x.half for x in t.rows.values()) == ["open", "open", "sealed", "sealed"]
+    assert {(x.unit, x.half) for x in t.rows.values()} == {(u, FO.fold(u)) for u in opened + sealed}
+
+
+def test_the_organism_held_out_writes_its_outcomes_into_sealed_files_alone(tmp_path, monkeypatch):
+    """Nothing was developed on the organism held out: every half of its outcomes, its judged and listed units and its
+    line lie in the sealed files; its published outcome files hold the rows that judge nothing."""
+    import csv
+    import types
+
+    opened, sealed = _units(20)
+    monkeypatch.setattr(CT.CFG, "get", lambda: types.SimpleNamespace(experiments=str(tmp_path)))
+    ref = os.path.join(tmp_path, "contests", "L", "reference")
+    os.makedirs(ref)
+    cols = ["gene_id", "read", "target", "set", "relation", "own_listed", "record", "content", "candidates", "place",
+            "keys", "first_reach", "votes", "nearest", "keys_by", "top", "transcripts", "place_compared"]
+    _write(os.path.join(ref, "danio_rerio.tsv.gz"), cols,
+           [dict(gene_id=u, read=3, target=9, set="retired", relation="chain", own_listed=0, record="B;C",
+                 content="", candidates="", place="", keys="", first_reach="", votes="", nearest="B:identical",
+                 keys_by="", top="one_gene:", transcripts=0, place_compared=1) for u in opened + sealed])
+    header = ["gene_id", "fold", "last_release", "retired", "reference_at_last", "committee", "d_id", "a_id"] + [
+        f"{x}_{c}" for x in "da" for c in ("status", "gene", "gene_alive", "coexist", "coexist_named")]
+    base = dict(last_release=3, retired=1, reference_at_last=1, committee="ZFIN_ID", d_id="", a_status="approved",
+                a_gene="B", a_gene_alive=1, a_coexist=0, a_coexist_named=0)
+    _write(os.path.join(tmp_path, "ensembl_ids_danio_rerio.tsv.gz"), header,
+           [dict(base, gene_id=u, a_id=f"Z{u}", fold=FO.fold(f"Z{u}")) for u in opened + sealed])
+    CT.held_out("L", "danio_rerio", str(tmp_path))
+    out = os.path.join(tmp_path, "contests", "L", "held_out", "danio_rerio")
+    assert not os.path.exists(os.path.join(out, "line.tsv"))
+    with open(os.path.join(out, "line_sealed.tsv")) as f:
+        lines = list(csv.DictReader(f, delimiter="\t"))
+    near = next(x for x in lines if x["rule"] == "nearest_place_as_separator" and x["relation"] == "chain")
+    assert (near["half"], near["judged"], near["right"]) == ("both", "40", "40")
+    for name in os.listdir(os.path.join(out, "outcomes")):
+        with open(os.path.join(out, "outcomes", name)) as f:
+            halves = {r.get("half", "") for r in csv.DictReader(f, delimiter="\t")}
+        assert halves <= {""} if not name.endswith("_sealed.tsv") else halves <= set(FO.HALVES) | {""}, name
+    assert sorted(os.listdir(os.path.join(out, "units"))) == sorted(f"{c.name}_sealed.tsv" for c in CT.CONTESTS)
+    assert all(n.endswith("_sealed.tsv") for n in os.listdir(os.path.join(out, "listed")))
 
 
 def test_the_committee_s_merges_are_followed_and_a_deletion_is_withdrawn():
@@ -729,7 +850,7 @@ def test_keys_through_a_committee_s_record_are_never_judged_by_the_committees(tm
                                 "commit", "label", {"org": "CommitteeDB"})
         row = next(r for r in out["same"] if r["organism"] == "org" and r["truth"] == "committees")
         assert row["judged"] == judged and row["dropped_forbidden_cell"] == 40 - judged
-    assert total_of(out["same"])["outcome_0.90"] == "decides"
+    assert total_of(out["same"])["as_challenger_0.90"] == "decides"  # measured; the word is `no`
 
 
 def test_the_second_and_third_exceptions_are_read_from_the_statements():
@@ -767,17 +888,20 @@ def test_the_first_exception_on_fresh_genes_by_both_wordings():
     before = {"org": {(opened[0], 1, 9)}}  # judged by a library of the earlier measurement: not fresh
     cells, units = TB.first_exception_fresh(reference, {("molecules", "org"): t}, before, ["org"])
     for wording in TB.WORDINGS:
-        row = next(r for r in cells if r["organism"] == "org" and r["wording"] == wording)
-        assert (row["units"], row["sealed"], row["judged"], row["holder_right"]) == (47, 3, 44, 44)
-        total = next(r for r in cells if r["organism"] == "all" and r["wording"] == wording and r["relation"] == "same")
-        assert total["outcome_0.90"] == "decides" and total["word"] == "holder"
-    assert opened[0] not in {x["gene_id"] for x in units}
+        row = {r["half"]: r for r in cells if r["organism"] == "org" and r["wording"] == wording}
+        assert (row["open"]["units"], row["open"]["judged"], row["open"]["holder_right"]) == (44, 44, 44)
+        assert (row["sealed"]["units"], row["sealed"]["judged"], row["both"]["units"]) == (3, 0, 47)
+        total = {r["half"]: r for r in cells
+                 if r["organism"] == "all" and r["wording"] == wording and r["relation"] == "same"}
+        assert total["open"]["outcome_0.90"] == "decides" and total["sealed"]["outcome_0.90"] == "not_run"
+        assert {x["word"] for x in total.values()} == {"holder"}
+    assert opened[0] not in {x["gene_id"] for x in units} and {x["half"] for x in units} == {"open"}
     # (ii) alone: H holds exactly half -> not more than half; (i) holds where H holds more than the id
     reference = {"org": _fresh_reference(opened[:40], 2, transcripts=4)}
     for u in reference["org"]:
         u["votes"]["X"], u["votes"][u["gene_id"]] = 0, 1
     cells, _ = TB.first_exception_fresh(reference, {("molecules", "org"): t}, {}, ["org"])
-    got = {r["wording"]: r.get("units") for r in cells if r["organism"] == "org"}
+    got = {r["wording"]: r.get("units") for r in cells if r["organism"] == "org" and r["half"] == "open"}
     assert got == {"strictly_more_than_the_id": 40}
 
 
@@ -797,11 +921,11 @@ def test_the_identical_place_where_the_record_ends_judged_by_molecules_through_a
                      top_gene="P", place_gene="P", molecules="5"))
     t = TR.Table("molecules", {(g, 3, 9): TR.Truth("one", "P", g) for g in opened}, collections.Counter())
     rows, units = TB.place_where_record_ends_by_molecules(reference, {"org": recs}, {("molecules", "org"): t})
-    l1 = {r["relation"]: r for r in rows if r["library"] == "L1"}
+    l1 = {r["relation"]: r for r in rows if r["library"] == "L1" and r["half"] == "open"}
     assert (l1["chain"]["units"], l1["chain"]["rule_speaks"], l1["chain"]["rule_top"]) == (3, 2, 1)
     assert l1["chain"]["recount_place_names"] == 2 and l1["chain"]["recount_place_top"] == 1
     assert l1["same"]["rule_speaks"] == 1 and l1["same"]["rule_top"] == ""  # within one assembly: reach only
-    distinct = {r["relation"]: r for r in rows if r["library"].startswith("distinct")}
+    distinct = {r["relation"]: r for r in rows if r["library"].startswith("distinct") and r["half"] == "open"}
     assert distinct["chain"]["units"] == 3 and distinct["chain"]["rule_right"] == 2  # not 2 libraries added
     assert len(units) == 8
 
@@ -823,7 +947,7 @@ def test_content_where_the_record_is_silent_by_the_place_of_its_gene_and_the_lin
     assert CT.content_where_record_silent(x)[0] == "not_comparable"
 
 
-def test_the_scheme_rules_are_judged_by_the_lead_variants_of_the_units_not_held_out(tmp_path):
+def test_the_scheme_rules_are_judged_by_the_lead_variants_on_three_halves(tmp_path, monkeypatch):
     from idtrack_reproducibility.experiments.contests import tables as TB
     from idtrack_reproducibility.experiments.uc_gwas import score as GS
 
@@ -837,11 +961,17 @@ def test_the_scheme_rules_are_judged_by_the_lead_variants_of_the_units_not_held_
                      genes="ON" if i < 30 else "NEAR" if i < 35 else "FAR" if i < 38 else "") for i in range(40)]
     readings.append(dict(pmid="SEALED", string="LOC99", relation="same", scheme="NCBI_label", database="EntrezGene",
                          genes="ON"))
+    _seen(monkeypatch, [], "uc_gwas")
     out, units = TB.scheme_rules(readings, path, genes)
-    row = next(r for r in out if r["cls"] == "every reading")
-    assert (row["units"], row["judged"], row["names_none"]) == (40, 38, 2)
+    rows = {r["half"]: r for r in out if r["cls"] == "every reading"}
+    row = rows["open"]
+    assert (row["units"], row["judged"], row["names_none"], row["judged_units"]) == (40, 38, 2, 38)
     assert (row["right_on"], row["right_nearest"], row["right_within_1mb"]) == (30, 30, 35)
-    assert row["word"] == "read" and "SEALED" not in {u["pmid"] for u in units}
+    assert (rows["sealed"]["units"], rows["sealed"]["right_on"], rows["both"]["units"]) == (1, 1, 41)
+    assert row["word"] == "read" and {u["half"] for u in units if u["pmid"] == "SEALED"} == {"sealed"}
+    _seen(monkeypatch, ["SEALED"], "uc_gwas")
+    rows = {r["half"]: r for r in TB.scheme_rules(readings, path, genes)[0] if r["cls"] == "every reading"}
+    assert (rows["sealed"]["units"], rows["sealed"]["left_out_seen"], rows["both"]["units"]) == (0, 1, 40)
 
 
 def test_keys_on_the_organism_held_out_hold_only_where_every_relation_of_thirty_holds():
@@ -887,5 +1017,6 @@ def test_each_database_is_judged_as_a_key_where_the_matrix_allows():
         x["keys"], x["keys_by"] = ["K"], {"K": {"CommitteeDB", "NCBI"} if i < 5 else {"NCBI"}}
         reference["org"].append(x)
     rows = TB.keys_by_database(reference, {("committees", "org"): com}, {"org": "CommitteeDB"})
-    (row,) = rows  # the committee's own record is never judged by the committees; NCBI's where it is not there
+    assert [r["half"] for r in rows] == list(FO.HALVES)
+    row = rows[0]  # the committee's own record is never judged by the committees; NCBI's where it is not there
     assert (row["database"], row["judged"], row["alone_judged"]) == ("NCBI", 35, 35)

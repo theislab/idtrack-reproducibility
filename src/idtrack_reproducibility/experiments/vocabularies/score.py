@@ -19,9 +19,16 @@ Routes of the coverage (per-line in `answers.py`, joined here):
 
 A route feeds a column to a token when its answer is one gene whose id (a gene-id vocabulary) or whose name at the
 vocabulary's release (a symbol vocabulary) is a token. The three classes of input, by the model's own rule against a
-reference route X (walk, or IDTrack on the open half of the fold only): `dropped` (no token), `false_zero` (a token
-the own rule leaves unfed although X feeds it from a measured column), `other_gene` (the own rule feeds the column to
-a token while X gives one gene that is not that token's gene).
+reference route X (walk, or IDTrack): `dropped` (no token), `false_zero` (a token the own rule leaves unfed although X
+feeds it from a measured column), `other_gene` (the own rule feeds the column to a token while X gives one gene that
+is not that token's gene).
+
+The fates, the coverage and the classes of input are written for the open half, the sealed half and both (`half`;
+`fold.halves` over the identifier strings, the fold's unit: the sealed half leaves out the strings on the fold's list
+of what was seen), each row with its judged strings (`judged_units`) and the strings it left out (`left_out_seen`).
+The rows of IDTrack's routes on the halves held out (`fold.held_out`) lie in sealed twins beside the tables
+(`fates_sealed.tsv`, `coverage_sealed.tsv`, `inputs_sealed.tsv`, `merged_tokens_sealed.tsv.gz`), declared sealed; the
+published tables, the cards and the doubled genes hold IDTrack's open half and every other route on every half.
 """
 import argparse
 import collections
@@ -44,6 +51,29 @@ OWN_RULE = {"gf_v1": "exact_id", "gf_v2": "exact_id", "nicheformer": "exact_id",
             "uce": "casefold_symbol"}
 ZERO_FILL = {"scfoundation", "hlca_scarches"}  # unmatched vocabulary genes enter as zeros (their code, as read)
 SMALL = set(roster.design()["doubled"]["small_rna_biotypes"])
+EXPERIMENT = "vocabularies"  # the fold's list of what was seen (`fold.seen`) is read for this experiment's units
+ORGANISM = "homo_sapiens"  # the lists IDTrack is asked about (`answers.py`)
+
+
+def halves(items, unit_of, half_of):
+    """[(half, its items, units left out)] (`fold.halves`)."""
+    return FO.halves(items, EXPERIMENT, unit_of, half_of)
+
+
+def held(row, route="route"):
+    """Whether a summary row lies in the sealed twin: IDTrack's route on a half held out (`fold.held_out`)."""
+    return row[route].startswith("idtrack") and FO.held_out(row["half"], ORGANISM)
+
+
+def write_twins(path, rows, route="route", cols=None):
+    """`rows` into `path` and its sealed twin (`<name>_sealed.<ext>`, the rows `held`), in the same columns; returns
+    the published rows."""
+    ext = ".tsv.gz" if path.endswith(".tsv.gz") else ".tsv"
+    keep = [r for r in rows if not held(r, route)]
+    cols = cols or (list(rows[0]) if rows else None)
+    write_tsv(path, keep, cols)
+    write_tsv(path[:-len(ext)] + "_sealed" + ext, [r for r in rows if held(r, route)], cols)
+    return keep
 
 
 def clopper_pearson(k, n, alpha=0.05):
@@ -171,8 +201,9 @@ def fates(ctx):
     for (lid, route), rs in sorted(by.items()):
         id_rs = [r for r in rs if r["query"].startswith("ENSG")]
         sym_rs = [r for r in rs if not r["query"].startswith("ENSG")]
-        for half in (("both", "open") if route == "walk" else ("open",)):
-            sel = [r for r in id_rs if half == "both" or r["fold"] == "open"]
+        query, fold_of = (lambda r: r["query"]), (lambda r: r["fold"])
+        sym_halves = {h: (sel, left) for h, sel, left in halves(sym_rs, query, fold_of)}
+        for half, sel, left in halves(id_rs, query, fold_of):
             c = collections.Counter()
             for r in sel:
                 ans = r["answer"].split()
@@ -202,9 +233,10 @@ def fates(ctx):
             rows.append(dict(list_id=lid, route=route, half=half, kind="gene_id", n=len(sel), **{k: c[k] for k in
                              ("same_id", "replaced", "several", "none")},
                              genes_with_two_tokens=sum(gcause.values()),
-                             **{f"two_tokens_{k}": gcause[k] for k in ORDER}))
+                             **{f"two_tokens_{k}": gcause[k] for k in ORDER},
+                             judged_units=FO.judged_units(sel, query), left_out_seen=left))
             if sym_rs and route != "walk":
-                sel = [r for r in sym_rs if half == "both" or r["fold"] == "open"]
+                sel, left = sym_halves[half]
                 id2n_target, n2id_target = ctx.names(TARGET)
                 c = collections.Counter()
                 for r in sel:
@@ -224,7 +256,8 @@ def fates(ctx):
                         c["several"] += 1
                     else:
                         c["none"] += 1
-                rows.append(dict(list_id=lid, route=route, half=half, kind="symbol", n=len(sel), **c))
+                rows.append(dict(list_id=lid, route=route, half=half, kind="symbol", n=len(sel), **c,
+                                 judged_units=FO.judged_units(sel, query), left_out_seen=left))
     sym_present = []
     for lid in A.VOCABS:
         toks = [t["token"] for t in ctx.tokens(lid) if t["kind"] == "symbol"]
@@ -232,9 +265,10 @@ def fates(ctx):
             n2 = ctx.names(TARGET)[1]
             sym_present.append(dict(list_id=lid, n=len(toks), name_at_target=sum(1 for t in toks if t in n2),
                                     not_a_name_at_target=sum(1 for t in toks if t not in n2)))
-    write_tsv(os.path.join(ctx.out, "fates.tsv"), rows, cols=["list_id", "route", "half", "kind", "n", "same_id",
-              "replaced", "several", "none", "same_symbol", "renamed", "unnamed_at_target", "symbol_now_another_gene",
-              "genes_with_two_tokens"] + [f"two_tokens_{k}" for k in ORDER])
+    rows = write_twins(os.path.join(ctx.out, "fates.tsv"), rows, cols=[
+        "list_id", "route", "half", "kind", "n", "same_id", "replaced", "several", "none", "same_symbol", "renamed",
+        "unnamed_at_target", "symbol_now_another_gene", "genes_with_two_tokens"] + [f"two_tokens_{k}" for k in ORDER] + [
+        "judged_units", "left_out_seen"])
     write_tsv(os.path.join(ctx.out, "doubled_genes.tsv.gz"), pairs)
     write_tsv(os.path.join(ctx.out, "symbols_at_target.tsv"), sym_present)
     return rows, pairs
@@ -278,6 +312,11 @@ def own_feed(ctx, lid, gid, sym, ids, syms, casefold, gf_dict):
         t = gf_dict.get(gid.upper())
         return {t} if t in ids else set()
     return set()
+
+
+def gid_of(col):
+    """The unit of a dataset's column (gene id, name): its gene id, the identifier string."""
+    return col[0]
 
 
 def coverage(ctx):
@@ -354,8 +393,8 @@ def coverage(ctx):
                             f[gid] = feed_from_answer(ctx, lid, a, ids, syms, tok_of)
                     feeds[route] = f
                 for route, f in feeds.items():
-                    for half in ("both", "open"):
-                        sel = [g for g, _ in cols if half == "both" or (fold.get(g) or FO.fold(g)) == "open"]
+                    for half, part, left in halves(cols, gid_of, lambda c: fold.get(c[0]) or FO.fold(c[0])):
+                        sel = [g for g, _ in part]
                         reached = set().union(*(f[g] for g in sel)) if sel else set()
                         matched = sum(1 for g in sel if f[g])
                         inv = collections.defaultdict(list)
@@ -367,8 +406,9 @@ def coverage(ctx):
                                          route=route, half=half, columns=len(sel), columns_fed=matched,
                                          vocab_size=len(vocab), tokens_reached=len(reached),
                                          share_vocab=round(len(reached) / len(vocab), 6) if vocab else "",
-                                         tokens_fed_by_two_or_more=sum(1 for v in tok_cols.values() if v > 1)))
-                        if half == "both" or route.startswith("idtrack"):
+                                         tokens_fed_by_two_or_more=sum(1 for v in tok_cols.values() if v > 1),
+                                         judged_units=len(set(sel)), left_out_seen=left))
+                        if half == "both" or (route.startswith("idtrack") and half == "open"):
                             for t, k in tok_cols.items():
                                 if k > 1:
                                     src = inv[t]
@@ -378,9 +418,9 @@ def coverage(ctx):
                 print("coverage", R, lid, dname, flush=True)
                 if dname in counts:
                     inputs.extend(input_classes(ctx, lid, dname, cols, feeds, counts[dname], fold, vocab))
-    write_tsv(os.path.join(ctx.out, "coverage.tsv"), rows)
-    write_tsv(os.path.join(ctx.out, "inputs.tsv"), inputs)
-    write_tsv(os.path.join(ctx.out, "merged_tokens.tsv.gz"), merged_rows)
+    rows = write_twins(os.path.join(ctx.out, "coverage.tsv"), rows)
+    inputs = write_twins(os.path.join(ctx.out, "inputs.tsv"), inputs, route="reference")
+    write_twins(os.path.join(ctx.out, "merged_tokens.tsv.gz"), merged_rows)
     return rows, inputs
 
 
@@ -392,8 +432,8 @@ def input_classes(ctx, lid, dname, cols, feeds, cnt, fold, vocab):
     cells = int(next(iter(cnt.values()))["cells"])
     for ref in ("walk", "idtrack_recorded", "idtrack_inferred"):
         X = feeds[ref]
-        for half in (("both", "open") if ref == "walk" else ("open",)):
-            sel = [g for g, _ in cols if half == "both" or (fold.get(g) or FO.fold(g)) == "open"]
+        for half, part, left in halves(cols, gid_of, lambda c: fold.get(c[0]) or FO.fold(c[0])):
+            sel = [g for g, _ in part]
             measured = [g for g in sel if int(cnt[g]["counts"]) > 0]
             dropped = [g for g in measured if not own[g]]
             restorable = [g for g in dropped if X[g]]
@@ -434,7 +474,8 @@ def input_classes(ctx, lid, dname, cols, feeds, cnt, fold, vocab):
                             top_false_zero=" ".join(f"{t}<-{cnt[x_tokens[t]]['symbol']}:{cnt[x_tokens[t]]['counts']}"
                                                     for t in sorted(false_zero, key=lambda t: -int(cnt[x_tokens[t]]["counts"]))[:8]),
                             top_other_gene=" ".join(f"{cnt[g]['symbol']}->{'/'.join(sorted(own[g]))}(ref:{'/'.join(sorted(X[g]))}):{cnt[g]['counts']}"
-                                                    for g in sorted(other, key=lambda g: -int(cnt[g]["counts"]))[:8])))
+                                                    for g in sorted(other, key=lambda g: -int(cnt[g]["counts"]))[:8]),
+                            judged_units=len(set(sel)), left_out_seen=left))
     return out
 
 

@@ -69,12 +69,16 @@ STEPS = [
     Step("score_retired", ".score", "every route scored on the retired ids",
          args=("--organism", "{organism}", "--task", "retired",
                "--answers", "{root}/answers/retired_{organism}_idtrack-{label}.tsv.gz"), organisms=ORGANISMS,
-         writes=("scores/retired_{organism}.tsv.gz", "results/score_retired_{organism}.md"),
+         writes=("scores/retired_{organism}.tsv.gz", "results/score_retired_{organism}.md",
+                 "results/summary_retired_{organism}.tsv", "scores/retired_{organism}_sealed.tsv.gz",
+                 "results/score_retired_{organism}_sealed.md", "results/summary_retired_{organism}_sealed.tsv"),
          after=("answers_retired",), package=True, memory_gb=9, hours=0.5, measured=_ALL),
     Step("score_symbols", ".score", "every route scored on the symbols at their dates",
          args=("--organism", "{organism}", "--task", "symbols",
                "--answers", "{root}/answers/symbols_{organism}_idtrack-{label}.tsv.gz"), organisms=ORGANISMS,
-         writes=("scores/symbols_{organism}.tsv.gz", "results/score_symbols_{organism}.md"),
+         writes=("scores/symbols_{organism}.tsv.gz", "results/score_symbols_{organism}.md",
+                 "results/summary_symbols_{organism}.tsv", "scores/symbols_{organism}_sealed.tsv.gz",
+                 "results/score_symbols_{organism}_sealed.md", "results/summary_symbols_{organism}_sealed.tsv"),
          after=("answers_symbols",), package=True, memory_gb=9, hours=0.5, measured=_ALL),
     Step("cases", ".cases", "the named cases of human",
          args=("--organism", "homo_sapiens", "--label", "{label}"), writes=("results/cases_homo_sapiens.md",),
@@ -83,7 +87,24 @@ STEPS = [
 
 PUBLISH = ["results/retired_2x2_{organism}.tsv", "results/symbol_changes_{organism}.tsv",
            "results/reassigned_{organism}.tsv", "results/measure_{organism}.md",
-           "results/score_retired_{organism}.md", "results/score_symbols_{organism}.md", "results/cases_homo_sapiens.md"]
+           "results/score_retired_{organism}.md", "results/score_symbols_{organism}.md", "results/cases_homo_sapiens.md",
+           "results/summary_retired_{organism}.tsv", "results/summary_symbols_{organism}.tsv"]
+
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "scores/retired_{organism}_sealed.tsv.gz": "IDTrack's answers to the retired ids of the sealed half, line by line, "
+                                               "against the committees' truth",
+    "results/score_retired_{organism}_sealed.md": "every route's rates on the retired ids, sealed half and both",
+    "results/summary_retired_{organism}_sealed.tsv": "IDTrack's rates and paired differences on the retired ids, "
+                                                     "sealed half and both",
+    "scores/symbols_{organism}_sealed.tsv.gz": "IDTrack's answers to the symbols of the sealed half, line by line, "
+                                               "against the committees' truth",
+    "results/score_symbols_{organism}_sealed.md": "every route's rates on the symbols at their dates, sealed half and "
+                                                  "both",
+    "results/summary_symbols_{organism}_sealed.tsv": "IDTrack's rates and paired differences on the symbols, sealed "
+                                                     "half and both",
+}
 
 ENVIRONMENTS = {}
 

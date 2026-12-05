@@ -106,7 +106,9 @@ STEPS = [
     Step("score", _CLI, env=_ENV, what="every route scored against every truth table; the class of ids kept while molecules moved",
          args=("score", "--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
          after=("truth", "routes", "answers"), package=True, memory_gb=16, hours=12,
-         writes=("truth/*/exon50/*/scores_{label}.tsv", "truth/*/exon50/*/kept_id_moved_{label}.tsv"),
+         writes=("truth/*/exon50/*/scores_{label}.tsv", "truth/*/exon50/*/kept_id_moved_{label}.tsv",
+                 "truth/*/*/*/scores_{label}_sealed.tsv", "truth/*/*/*/paired_{label}_sealed.tsv",
+                 "truth/*/*/*/genes_idtrack*_{label}_sealed.tsv"),
          measured="the same truths runs as `truth` (each pair's score after its truth table)"),
     Step("retired", ".retired", "retired ids where the record ends, judged by molecules across the change of assembly",
          args=("--organism", "{organism}", "--label", "{label}", "--answers",
@@ -130,7 +132,8 @@ STEPS = [
          args=("tables", "--label", "{label}"), after=("cost",), package=True, memory_gb=8, hours=1,
          writes=("tables/{label}/routes.tsv", "tables/{label}/pairs.tsv", "tables/{label}/kept_id_moved_open.tsv",
                  "tables/{label}/kept_id_moved_sealed.tsv", "tables/{label}/named.tsv", "tables/{label}/vendor.tsv",
-                 "tables/{label}/costs.tsv", "tables/{label}/report.md"),
+                 "tables/{label}/costs.tsv", "tables/{label}/report.md", "tables/{label}/par.tsv",
+                 "tables/{label}/routes_sealed.tsv", "tables/{label}/par_sealed.tsv"),
          measured="minutes (it reads the stored scores)"),
 ]
 
@@ -147,9 +150,18 @@ PUBLISH = ("retired/{label}/homo_sapiens_summary_open.tsv", "retired/{label}/mus
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
-    "retired/{label}/{organism}_units_sealed.tsv": "every retired id where the record ends, by place and sequence",
-    "retired/{label}/{organism}_summary_sealed.tsv": "the same counted per library and group",
+    "retired/{label}/{organism}_units_sealed.tsv": "every retired id of the sealed half where the record ends, by "
+                                                   "place, sequence and IDTrack's answer",
+    "retired/{label}/{organism}_summary_sealed.tsv": "the same counted per library and group, sealed half and both",
     "retired/{label}/{organism}_by_place_class_sealed.tsv": "the same counted per place class",
+    "truth/*/*/*/scores_{label}_sealed.tsv": "IDTrack's routes scored by molecules on the sealed half and on both",
+    "truth/*/*/*/paired_{label}_sealed.tsv": "IDTrack's routes against each baseline, paired on the sealed half and "
+                                             "on both",
+    "truth/*/*/*/genes_idtrack*_{label}_sealed.tsv": "IDTrack's answer and its molecules' fates for every gene of the "
+                                                     "sealed half",
+    "tables/{label}/routes_sealed.tsv": "the report's rows of IDTrack's routes on the sealed half and on both",
+    "tables/{label}/par_sealed.tsv": "the pseudoautosomal genes' rows of IDTrack's routes on the sealed half and on "
+                                     "both",
 }
 
 ENVIRONMENTS = {"exp_recount": "environments/exp_recount.yml"}

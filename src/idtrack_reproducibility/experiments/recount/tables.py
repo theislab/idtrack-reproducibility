@@ -1,10 +1,11 @@
 """The report's tables of the recount experiment, made from the stored scores of every library and pair (`tables/`).
 
-- `routes.tsv`: per library, rule, pair and route, on the open half outside the pseudoautosomal regions (IDTrack's
-  routes are scored on the open half only): the molecule-weighted shares placed right and on another gene, the
-  genes detected in a tenth of cells by verdict, the cluster markers by verdict, and the paired difference in the share
-  placed right against the release-aware baseline on three tiers and against the two-line recipe (HGNChelper), with
-  the 95 % interval of the bootstrap over genes;
+- `routes.tsv`: per library, rule, pair, route and half (`fold`: open, sealed, both), outside the pseudoautosomal
+  regions: the molecule-weighted shares placed right and on another gene, the genes detected in a tenth of cells by
+  verdict, the cluster markers by verdict, and the paired difference in the share placed right against the
+  release-aware baseline on three tiers and against the two-line recipe (HGNChelper), with the 95 % interval of the
+  bootstrap over genes, and the genes judged and left out as seen (`judged_units`, `left_out_seen`); IDTrack's
+  routes on the sealed half and on both lie in its sealed twin `routes_sealed.tsv`;
 - `pairs.tsv`: per library, rule and pair: the molecules by fate, the genes judged and their classes, the genes whose
   id the later release keeps while their molecules moved, the evaluable ids at issue (judged genes whose id is absent
   at b, or whose symbol differs at b), and on the open half those whose id is absent;
@@ -14,9 +15,10 @@
   the judgement of a later engine and never read into the report;
 - `named.tsv`: by one rule, the genes behind each route's largest shortfall from the ceiling (molecules the ceiling
   places right and the route does not), the three most counted per library, pair against the target and route;
-- `par.tsv`: the pseudoautosomal genes' rows of the scores;
+- `par.tsv`: the pseudoautosomal genes' rows of the scores (IDTrack's on the sealed half and on both in
+  `par_sealed.tsv`);
 - `vendor.tsv`, `costs.tsv`: the checks against the vendor's files and the costs, per library;
-- `report.md`: the same, as one page (the sealed half's table left out).
+- `report.md`: the published tables, as one page (no sealed twin enters it).
 
 The tables are of one version of IDTrack's answers (`--label`) and lie in `tables/<label>/`.
 """
@@ -27,6 +29,7 @@ import pandas as pd
 
 from idtrack_reproducibility.experiments.recount import layout as LY
 from idtrack_reproducibility.experiments.recount import run as RN
+from idtrack_reproducibility.experiments.recount import score as SC
 from idtrack_reproducibility.experiments.recount import sources as S
 
 BASES = ("release_aware_tiers", "hybrid_hgnchelper")
@@ -61,6 +64,13 @@ TRUTH_COLUMNS = ("library", "rule", "a", "b", "across_assemblies", "a_gene", "ge
                  "a_biotype", "top_biotype", "region", "fold")
 
 
+def _with_twin(path):
+    """A summary of the scores and its sealed twin (`score.write_twins`) read as one table."""
+    twin = path[:-4] + "_sealed.tsv"
+    parts = [pd.read_csv(p, sep="\t") for p in (path, twin) if os.path.exists(p) and os.path.getsize(p) > 1]
+    return pd.concat(parts, ignore_index=True)
+
+
 def write(out=None, label=None):
     if not label:
         raise SystemExit("tables: give --label (the version of IDTrack's answers the scores hold)")
@@ -78,23 +88,24 @@ def write(out=None, label=None):
                 cross = S.assembly_of(org, a) != S.assembly_of(org, b)
                 key = dict(library=lib, rule=rule, a=a, b=b, across_assemblies=cross)
                 s = json.load(open(os.path.join(td, "summary.json")))
-                sc = pd.read_csv(os.path.join(td, f"scores{sfx}.tsv"), sep="\t")
-                pp = pd.read_csv(os.path.join(td, f"paired{sfx}.tsv"), sep="\t")
+                sc, pp = (_with_twin(os.path.join(td, f"{x}{sfx}.tsv")) for x in ("scores", "paired"))
                 cl = pd.read_csv(os.path.join(td, "classes.tsv"), sep="\t", keep_default_na=False)
                 na, nb = _names(org, a), _names(org, b)
-                main = sc[(sc["fold"] == "open") & (sc["part"] == "main")]
-                mk = sc[(sc["fold"] == "open") & (sc["part"] == "markers")].set_index("route")
+                main = sc[sc["part"] == "main"]
+                mk = sc[sc["part"] == "markers"].set_index(["fold", "route"])
                 for r in main.itertuples():
-                    row = dict(key, route=r.route, right=r.right_share, another_gene=r.another_gene_share,
-                               detected=r.detected_genes, detected_right=r.detected_right,
-                               detected_lost=r.detected_lost, detected_misplaced=r.detected_misplaced,
-                               detected_no_gene_at_b=r.detected_no_gene_at_b)
-                    if r.route in mk.index:
-                        m = mk.loc[r.route]
+                    row = dict(key, fold=r.fold, route=r.route, right=r.right_share,
+                               another_gene=r.another_gene_share, detected=r.detected_genes,
+                               detected_right=r.detected_right, detected_lost=r.detected_lost,
+                               detected_misplaced=r.detected_misplaced, detected_no_gene_at_b=r.detected_no_gene_at_b,
+                               judged_units=r.judged_units, left_out_seen=r.left_out_seen)
+                    if (r.fold, r.route) in mk.index:
+                        m = mk.loc[(r.fold, r.route)]
                         row.update(markers=int(m["genes"]), markers_right=int(m["verdict_right"]),
                                    markers_lost=int(m["verdict_lost"]), markers_misplaced=int(m["verdict_misplaced"]))
                     for base in BASES:
-                        x = pp[(pp["route"] == r.route) & (pp["baseline"] == base) & (pp["endpoint"] == "right")]
+                        x = pp[(pp["fold"] == r.fold) & (pp["route"] == r.route) & (pp["baseline"] == base) &
+                               (pp["endpoint"] == "right")]
                         if len(x):
                             row[f"vs_{base}"] = float(x["difference"].iloc[0])
                             row[f"vs_{base}_low"] = float(x["low"].iloc[0])
@@ -168,6 +179,11 @@ def write(out=None, label=None):
             costs.append(c)
     tabs["vendor"] = pd.DataFrame(vend)
     tabs["costs"] = pd.concat(costs) if costs else pd.DataFrame()
+    for name in ("routes", "par"):  # IDTrack's rows of the halves held out go to the sealed twin
+        t = tabs[name]
+        h = SC.held(t, [S.LIBRARIES[x]["organism"] for x in t["library"]] if len(t) else None)
+        tabs[name][h].to_csv(os.path.join(out, f"{name}_sealed.tsv"), sep="\t", index=False)
+        tabs[name] = tabs[name][~h]
     for name, t in tabs.items():
         t.to_csv(os.path.join(out, f"{name}.tsv"), sep="\t", index=False)
     with open(os.path.join(out, "report.md"), "w") as fh:

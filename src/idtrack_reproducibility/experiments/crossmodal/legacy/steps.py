@@ -22,8 +22,9 @@ STEPS = [
          writes=("routes/legacy.tsv.gz", "queries/legacy.tsv.gz"), after=("legacy_units", "uc_lncrna:imports"),
          reads=TRUTH, memory_gb=10, hours=0.5, measured=_UNITS),
     Step("legacy_biotype", ".legacy.biotype", "the rows only IDTrack or only the coalesced route answers, by biotype",
-         args=("{label}",), writes=("scores/{label}/legacy/graph_only_biotype.tsv",), after=("legacy_score",),
-         package=True, reads=("truth/homo_sapiens/gtf",), memory_gb=1, hours=0.5,
+         args=("{label}",), writes=("scores/{label}/legacy/graph_only_biotype.tsv",
+                                    "scores/{label}/legacy/graph_only_biotype_sealed.tsv"),
+         after=("legacy_score",), package=True, reads=("truth/homo_sapiens/gtf",), memory_gb=1, hours=0.5,
          measured="the pilot of 2026-12-01 (with the score): under 3 GB, seconds"),
 ]
 
@@ -39,3 +40,8 @@ DISK_GB = 0.8  # the store's 131 MB and the per-cohort truths' 620 MB
 
 # the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
 PUBLISH = ["tables/legacy/instrument.tsv", "scores/{label}/legacy/graph_only_biotype.tsv"]
+
+# IDTrack's outcomes on the sealed half of the fold (the sealed twins of the task's tables), gathered by
+# `crossmodal/steps.py` into the experiment's `SEALED`: unpublished until the fold is opened.
+SEALED = {"scores/{label}/legacy/graph_only_biotype_sealed.tsv": "`legacy`: the rows only IDTrack or only the "
+          "coalesced route answers by biotype, on the sealed half and on both"}

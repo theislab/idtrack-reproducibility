@@ -11,16 +11,22 @@ hold IDTrack's answers in `score/idtrack-<version>/`):
 - `instrument.tsv`: the instrument's own check on both halves: the positive control's false negatives and the hard
   null's false acceptance per kind, by expression decile, and the control by biotype;
 - `answers.tsv`: every route's answer for every evaluable row (one schema: `route`, `old_row`, `fold`, `rows`,
-  `ids`, `outside`, `s_within` of each row named, `class`); IDTrack's routes for rows of the open half only;
-- `rates.tsv`: per route, fold (`open`, `sealed`, `both`; IDTrack's routes `open` only), stratum and decile (`all`
-  or 1 to 10): the count and share of each class with its Wilson interval, and harm;
-- `paired.tsv`: on the open half, each route against the release-aware baseline and against the two-line recipe:
+  `ids`, `outside`, `s_within` of each row named, `class`);
+- `rates.tsv`: per route, fold (`open`, `sealed`, `both`), stratum and decile (`all` or 1 to 10): the count and share
+  of each class with its Wilson interval, and harm, with the genes judged (`judged_units`) and those left out as seen
+  (`left_out_seen`);
+- `paired.tsv`: on each half (`fold`), each route against the release-aware baseline and against the two-line recipe:
   the paired difference of the shares right and wrong, with a bootstrap interval over genes;
 - `mapping_score.tsv`: Ensembl's recorded gene events between the two releases from each evaluable earlier gene, with
   their score and the similarity of the two genes;
 - `cases.tsv`: the named cases by the rules of `thresholds.toml` (from the routes that use no answer of IDTrack; the
   columns of IDTrack's answers only for rows of the open half);
 - `score.json`: the headline numbers.
+
+The halves are `fold.halves` over the earlier table's unversioned gene ids: the sealed half leaves out the genes on the
+fold's list of what was seen. IDTrack's rows of the halves held out (`fold.held_out`) lie in sealed twins beside
+`answers.tsv`, `rates.tsv` and `paired.tsv` (`<name>_sealed.tsv`, same columns), declared sealed; the published files
+hold IDTrack's open half and every other route on every half.
 
 One rule scores one answer of any route (no row, one or several) against a truth of one, several or no partners:
 right (every row named is a partner), partly (some are), wrong (none is), lost (no row named), and, where the gene has
@@ -46,6 +52,7 @@ CORE = f"homo_sapiens_core_{TARGET}_38"  # Ensembl's core tables of the target r
 
 TABLE_ROUTES = ["vid", "id", "sym", "upd", "recipe", "walk", "walk_tiers"]
 IDTRACK_ROUTES = ["idtrack_strict", "idtrack"]
+EXPERIMENT = "expression_twice"  # the fold's list of what was seen (`fold.seen`) is read for this experiment's units
 CLASSES = ["right", "partly", "wrong", "lost", "undecided_answered", "undecided_silent"]
 DECIDED = ["right", "partly", "wrong", "lost"]
 
@@ -144,10 +151,8 @@ def read_route(path):
     return r
 
 
-def classify(truth, route, threshold, rows=None):
+def classify(truth, route, threshold):
     ev = truth[truth["evaluable"]].set_index("row")
-    if rows is not None:
-        ev = ev.loc[ev.index.intersection(rows)]
     r = route.set_index("old_row").loc[ev.index]
     pairs = [(o, int(x)) for o, rows_ in zip(r.index, r["rows"]) for x in rows_.split(";") if x]
     sw = {}
@@ -188,15 +193,29 @@ def rate_row(cl, base, **key):
     return row
 
 
+def unit(gene_id):
+    """The fold's unit of a row: its unversioned gene id of the earlier table (`fold`)."""
+    return gene_id.replace("_PAR_Y", "")
+
+
+def halves(e):
+    """[(half, its rows, genes left out)] of evaluable rows indexed by row (`fold.halves`; their `fold` column)."""
+    ids, folds = [unit(x) for x in e["id"]], e["fold"].tolist()
+    return [(h, e.iloc[list(i)], n) for h, i, n in
+            FO.halves(range(len(e)), EXPERIMENT, lambda k: ids[k], lambda k: folds[k])]
+
+
+def judged(e):
+    return FO.judged_units(e["id"], unit)
+
+
 def rates(truth, answers):
     ev = truth[truth["evaluable"]].set_index("row")
     base = answers["id"].set_index("old_row")["class"]
     recs = []
     for route, a in answers.items():
         a = a.set_index("old_row")
-        folds = ["open"] if route in IDTRACK_ROUTES else ["open", "sealed", "both"]
-        for fd in folds:
-            e = ev.loc[a.index] if fd == "both" else ev.loc[a.index][ev.loc[a.index, "fold"] == fd]
+        for fd, e, left in halves(ev.loc[a.index]):
             for stratum in ["all"] + sorted(ev["stratum"].unique()):
                 es = e if stratum == "all" else e[e["stratum"] == stratum]
                 for dec in ["all"] + list(range(1, 11)):
@@ -204,37 +223,56 @@ def rates(truth, answers):
                     if dec != "all" and stratum not in ("all", "absent", "renamed"):
                         continue
                     recs.append(rate_row(a.loc[ed.index, "class"], base.loc[ed.index], route=route, fold=fd,
-                                         stratum=stratum, decile=dec))
+                                         stratum=stratum, decile=dec, judged_units=judged(ed), left_out_seen=left))
     return pd.DataFrame(recs)
 
 
 def paired(truth, answers, boot, seed):
-    """On the open half: each route against the baseline and the recipe, over the genes both decide
-    (partners present), the paired difference of the share right and of the share wrong; bootstrap over genes."""
-    ev = truth[truth["evaluable"] & (truth["fold"] == "open") & (truth["partners"] > 0)].set_index("row")
+    """On each half: each route against the baseline and the recipe, over the genes both decide (partners present),
+    the paired difference of the share right and of the share wrong; bootstrap over genes. The open half is drawn
+    first, so its draws do not depend on the other halves."""
+    evaluable = truth[truth["evaluable"] & (truth["partners"] > 0)].set_index("row")
     rng = np.random.default_rng(seed)
     recs = []
-    for ref in ("walk", "recipe"):
-        if ref not in answers:
-            continue
-        rc = answers[ref].set_index("old_row")["class"]
-        for route, a in answers.items():
-            if route in (ref, "nothing"):
+    for fd, ev, left in halves(evaluable):
+        for ref in ("walk", "recipe"):
+            if ref not in answers:
                 continue
-            ac = a.set_index("old_row")["class"]
-            for stratum in ["all"] + sorted(ev["stratum"].unique()):
-                idx = ev.index if stratum == "all" else ev.index[ev["stratum"] == stratum]
-                idx = idx.intersection(ac.index).intersection(rc.index)
-                if not len(idx):
+            rc = answers[ref].set_index("old_row")["class"]
+            for route, a in answers.items():
+                if route in (ref, "nothing"):
                     continue
-                for c in ("right", "wrong"):
-                    x = (ac.loc[idx] == c).to_numpy(float) - (rc.loc[idx] == c).to_numpy(float)
-                    bs = [x[rng.integers(0, len(x), len(x))].mean() for _ in range(boot)] if len(x) > 1 else [x.mean()]
-                    recs.append(dict(route=route, against=ref, stratum=stratum, measure=c, genes=len(x),
-                                     difference=x.mean(), lo=float(np.quantile(bs, 0.025)),
-                                     hi=float(np.quantile(bs, 0.975)), route_share=float((ac.loc[idx] == c).mean()),
-                                     against_share=float((rc.loc[idx] == c).mean())))
+                ac = a.set_index("old_row")["class"]
+                for stratum in ["all"] + sorted(evaluable["stratum"].unique()):
+                    idx = ev.index if stratum == "all" else ev.index[ev["stratum"] == stratum]
+                    idx = idx.intersection(ac.index).intersection(rc.index)
+                    if not len(idx):
+                        continue
+                    for c in ("right", "wrong"):
+                        x = (ac.loc[idx] == c).to_numpy(float) - (rc.loc[idx] == c).to_numpy(float)
+                        bs = ([x[rng.integers(0, len(x), len(x))].mean() for _ in range(boot)] if len(x) > 1
+                              else [x.mean()])
+                        recs.append(dict(fold=fd, route=route, against=ref, stratum=stratum, measure=c, genes=len(x),
+                                         difference=x.mean(), lo=float(np.quantile(bs, 0.025)),
+                                         hi=float(np.quantile(bs, 0.975)),
+                                         route_share=float((ac.loc[idx] == c).mean()),
+                                         against_share=float((rc.loc[idx] == c).mean()),
+                                         judged_units=judged(ev.loc[idx]), left_out_seen=left))
     return pd.DataFrame(recs)
+
+
+def held(t):
+    """The rows of a table of IDTrack's routes on a half held out (`fold.held_out`): they lie in the sealed twin."""
+    if not len(t):
+        return pd.Series(False, index=t.index, dtype=bool)
+    return t["route"].isin(IDTRACK_ROUTES) & t["fold"].map(lambda h: FO.held_out(h, sources.ORGANISM)).astype(bool)
+
+
+def write_twins(t, path, **kw):
+    """`t` into `path` and its sealed twin `<name>_sealed.tsv` (the rows `held`), in the same columns."""
+    h = held(t)
+    t[~h].to_csv(path, sep="\t", index=False, **kw)
+    t[h].to_csv(path[:-4] + "_sealed.tsv", sep="\t", index=False, **kw)
 
 
 def mapping_score(truth, new):
@@ -307,25 +345,22 @@ def main(argv=None):
         if os.path.exists(path):
             answers[route] = classify(truth, read_route(path), threshold)
     if a.idtrack:
-        open_rows = truth.loc[truth["fold"] == "open", "row"]
         for route in IDTRACK_ROUTES:
             answers[route] = classify(truth, read_route(os.path.join(store.base(), "routes", sub, f"{route}.tsv")),
-                                      threshold, rows=open_rows)
+                                      threshold)
     ev = truth[truth["evaluable"]]
     answers["nothing"] = pd.DataFrame({"old_row": ev["row"], "fold": ev["fold"], "rows": "", "ids": "", "outside": "",
                                        "s_within": "", "class": np.where(ev["partners"] > 0, "lost",
                                                                          "undecided_silent")})
-    pd.concat([x.assign(route=k) for k, x in answers.items()])[
-        ["route", "old_row", "fold", "rows", "ids", "outside", "s_within", "class"]].to_csv(
-        out(sub, "answers.tsv"), sep="\t", index=False)
-    rates(truth, answers).to_csv(out(sub, "rates.tsv"), sep="\t", index=False, float_format="%.5f")
-    paired(truth, answers, a.boot, th["null"]["seed"]).to_csv(out(sub, "paired.tsv"), sep="\t", index=False,
-                                                               float_format="%.5f")
+    write_twins(pd.concat([x.assign(route=k) for k, x in answers.items()])[
+        ["route", "old_row", "fold", "rows", "ids", "outside", "s_within", "class"]], out(sub, "answers.tsv"))
+    write_twins(rates(truth, answers), out(sub, "rates.tsv"), float_format="%.5f")
+    write_twins(paired(truth, answers, a.boot, th["null"]["seed"]), out(sub, "paired.tsv"), float_format="%.5f")
     mapping_score(truth, new).to_csv(out(None, "mapping_score.tsv"), sep="\t", index=False, float_format="%.5f")
     cs = cases(truth, answers, th["score"]["cases"])
-    for route in IDTRACK_ROUTES:  # IDTrack's answers are shown for rows of the open half only
+    for route in IDTRACK_ROUTES:  # IDTrack's answers are shown for rows of the open half only (a case is open)
         for c in [c for c in cs.columns if c.startswith(route + "_")]:
-            cs.loc[cs["fold"] != "open", c] = ""
+            cs.loc[cs["fold"].map(lambda h: FO.held_out(h, sources.ORGANISM)).astype(bool), c] = ""
     cs.to_csv(out(sub, "cases.tsv"), sep="\t", index=False, float_format="%.4f")
     summary = dict(threshold=threshold, rows_old=len(old), evaluable_old=int(truth["evaluable"].sum()),
                    folds=truth.loc[truth["evaluable"], "fold"].value_counts().to_dict(),

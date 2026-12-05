@@ -12,7 +12,7 @@ that the databases through which an inferred link passed are kept (`bridge_datab
 transcript). Lines are grouped by release and converted with `convert_many`. One row per line and route: the best
 answer's genes without version (`targets`), the status, the codes of the notes, how the identifier matched, whether it was read at
 another release than asked, the bridges on the best paths and an error. Nothing here judges an answer: the scoring
-(`score.py`) does, and only on the open half of the fold. This module imports nothing of the benchmark package beyond
+(`score.py`) does, on the open half of the fold, the sealed half and both. This module imports nothing of the benchmark package beyond
 itself, so that it runs in IDTrack's own environment.
 """
 import argparse
