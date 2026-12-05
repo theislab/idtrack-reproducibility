@@ -140,6 +140,44 @@ def test_the_fixed_tables_cover_the_default_model():
         assert set(acc.split(";")) <= labels
 
 
+def test_every_authors_label_is_a_row_of_the_fixed_table(monkeypatch):
+    import pytest
+    made = {"populations.tsv": [],
+            "authors.tsv": [dict(unit="GSE1", label="T cells", lineages="T_CD4;T_CD8;T_other"),
+                            dict(unit="GSE1", label="Others", lineages=""),
+                            dict(unit="GSE2", label="Hepatocyte", lineages="")]}
+    monkeypatch.setattr(SC, "table", lambda name: made[name])
+    # a label with lineages is scored against them; a label with none, and a cell with no label, are not scored
+    assert SC.truths("GSE1", ["T cells", "Others", ""]) == (None, ["T_CD4;T_CD8;T_other", "", ""])
+    assert SC.truths("pbmc", ["", ""]) == (None, ["", ""])  # a library without labels
+    # a label the table lacks stops the scoring, even where another deposit lists it
+    with pytest.raises(ValueError, match="Hepatocyte"):
+        SC.truths("GSE1", ["T cells", "Hepatocyte"])
+
+
+def test_the_authors_table_reads_each_label_once_as_the_models_immune_lineages():
+    here = os.path.dirname(CL.__file__)
+    lin = pd.read_csv(os.path.join(here, "lineages.tsv"), sep="\t")
+    au = pd.read_csv(os.path.join(here, "authors.tsv"), sep="\t", dtype=str, keep_default_na=False)
+    assert list(au.columns) == ["unit", "label", "lineages"]
+    assert not au.duplicated(["unit", "label"]).any()
+    immune = set(lin.lineage) - {"non_immune"}
+    for x in au.lineages[au.lineages != ""]:
+        assert set(x.split(";")) <= immune, x
+
+
+def test_the_fixed_files_are_those_the_document_states():
+    import hashlib
+    import re
+    here = os.path.dirname(CL.__file__)
+    doc = open(os.path.join(os.path.dirname(__file__), "..", "docs", "experiments", "uc_models.md"),
+               encoding="utf-8").read()
+    fixed = re.findall(r"^\| `([a-z_]+\.tsv)` \| `([0-9a-f]{64})` \|$", doc.split("## Fixed files", 1)[1], re.M)
+    assert [f for f, _ in fixed] == ["populations.tsv", "lineages.tsv", "authors.tsv"]
+    for name, digest in fixed:
+        assert hashlib.sha256(open(os.path.join(here, name), "rb").read()).hexdigest() == digest, name
+
+
 def test_dense_tables_are_read_in_blocks_and_joined_by_gene(tmp_path):
     a = tmp_path / "a.txt.gz"
     with gzip.open(a, "wt") as fh:  # R's write.table: the header without the row names' field, text in quotes

@@ -18,12 +18,46 @@ GSE115469	gamma-delta_T_Cells_1	T_other
 GSE115469	gamma-delta_T_Cells_2	T_other
 GSE115469	Mature_B_Cells	B
 GSE115469	Erythroid_Cells	erythroid
+GSE115469	Hepatocyte_1	
+GSE115469	Hepatocyte_2	
+GSE115469	Hepatocyte_3	
+GSE115469	Hepatocyte_4	
+GSE115469	Periportal_LSECs	
+GSE115469	Central_venous_LSECs	
+GSE115469	Portal_endothelial_Cells	
+GSE115469	Hepatocyte_5	
+GSE115469	Hepatocyte_6	
+GSE115469	Cholangiocytes	
+GSE115469	Hepatic_Stellate_Cells	
+GSE124731	CD4	T_CD4
+GSE124731	Vd2	T_other
+GSE124731	iNKT	T_other
+GSE124731	CD8	T_CD8
+GSE124731	MAIT	T_other
+GSE124731	NK	NK
+GSE124731	Vd1	T_other
 GSE162335	tcells	T_CD4;T_CD8;T_other
 GSE162335	bcells_gc_f	B
 GSE162335	bcells_plasma	plasma
 GSE162335	mcells_monomac	monocyte;macrophage;DC
 GSE162335	bcells_cycling	B
 GSE162335	mcells_mast	mast
+GSE185427	Mem B cells	B
+GSE185427	PB/PCs 1	plasma
+GSE185427	PB/PCs 2	plasma
+GSE185427	PB/PCs 4	plasma
+GSE185427	Naive B cells	B
+GSE185427	PB/PCs 3	plasma
+GSE185427	Act. Mem B Cells	B
+GSE182434	B cells	B
+GSE182434	T cells CD8	T_CD8
+GSE182434	T cells CD4	T_CD4
+GSE182434	Tregs	T_CD4
+GSE182434	TFH	T_CD4
+GSE182434	Monocytes and Macrophages	monocyte;macrophage
+GSE182434	NK cells	NK
+GSE182434	Plasma cells	plasma
+GSE182434	Others	
 GSE267033	Neutrophil	granulocyte
 GSE267033	Memory CD4+ T-cells and Treg	T_CD4
 GSE267033	CD14+ Monocyte	monocyte
