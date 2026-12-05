@@ -23,12 +23,15 @@ or answered nothing.
 `idtrack_date_recorded`. Routes that read the committee's table are judged by it too: `committee` is listed for what
 the record says, not as an independent result.
 
-**The fold**: every unit carries `fold` (`experiments/fold.py`, of its truth's HGNC id). IDTrack's rates are computed on the open
-half only; the other routes and the classes, which use no answer of IDTrack, on both.
+**The fold**: every unit carries `fold` (`experiments/fold.py`, of its truth's HGNC id, else its second identifier).
+Every route's rates are written for the open half, the sealed half and both (`fold.halves`; column `fold`), each row
+with its judged units and the units left out of the sealed half as seen (`seen_left_out`).
 
 Writes `scores/<version>/lines.tsv.gz` (one row per unit: its class, fold, publications, each route's answer and
-outcome) and `scores/<version>/rates.tsv` (per collection, route and stratum: counts and shares with Wilson
-intervals, and a bootstrap over symbols for the headline shares).
+outcome) and `scores/<version>/rates.tsv` (per collection, route, half and stratum: counts and shares with Wilson
+intervals, and a bootstrap over symbols for the headline shares). The rates of IDTrack's routes on the sealed half
+and both, with those of every route compared with them, lie in its sealed twin `rates_sealed.tsv`
+(`experiments/sealed_twin.py`); `rates.tsv` holds the rest.
 """
 import argparse
 import collections
@@ -39,6 +42,7 @@ import numpy as np
 import pandas as pd
 
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.knowledge import paths as P
 from idtrack_reproducibility.harness.harness_lib import wilson
@@ -50,6 +54,13 @@ ENSEMBL_ROUTES = ("release_aware", "idtrack_none", "idtrack_date", "idtrack_date
 IDTRACK = ("idtrack_none", "idtrack_date", "idtrack_date_recorded")
 ROUTES = SYMBOL_ROUTES + ENSEMBL_ROUTES
 N_BOOT, SEED = 1000, 20261130
+EXPERIMENT = "knowledge"
+ORGANISM = "homo_sapiens"
+
+
+def unit_of(df):
+    """The fold's unit of each row: the truth's committee identifier, else the entry's second identifier."""
+    return df["truth"].where(df["truth"] != "", df["second"])
 
 
 def _read(path):
@@ -183,37 +194,47 @@ def boot(df, flag, cluster="symbol", seed=SEED, n=N_BOOT):
     return float(np.quantile(sh, 0.025)), float(np.quantile(sh, 0.975))
 
 
-def rates(df, version):
+def rates(df, version=None):
+    """Per collection, route, half (`fold.halves`) and stratum: the counts and shares of the judged units; written,
+    with `version`, as `rates.tsv` and its sealed twin."""
+    df = df.assign(unit=unit_of(df))
     out = []
     for coll, d0 in df.groupby("collection"):
         for route in ROUTES:
-            d = d0[d0["fold"] == "open"] if route in IDTRACK else d0
-            d = d[d[f"{route}_out"] != "undecided"]
-            n = len(d)
-            for stratum_kind, strata in (("all", [("all", d)]), ("cls", list(d.groupby("cls"))),
-                                         ("pub_stratum", list(d.groupby("pub_stratum")))):
-                for st, ds in strata:
-                    m = len(ds)
-                    if not m:
-                        continue
-                    rec = dict(collection=coll, route=route, fold="open" if route in IDTRACK else "both", stratum_kind=stratum_kind,
-                               stratum=st, n=m)
-                    for o in ("right", "tie_right", "wrong", "none"):
-                        c = int((ds[f"{route}_out"] == o).sum())
-                        lo, hi = wilson(c, m)
-                        rec[o], rec[f"{o}_share"], rec[f"{o}_lo"], rec[f"{o}_hi"] = c, c / m, lo, hi
-                    for f in ("restored", "harm"):
-                        c = int(ds[f"{route}_{f}"].sum())
-                        lo, hi = wilson(c, m)
-                        rec[f], rec[f"{f}_share"], rec[f"{f}_lo"], rec[f"{f}_hi"] = c, c / m, lo, hi
-                    if stratum_kind == "all" and m > 1:
-                        for f in ("harm", "restored"):
-                            rec[f"{f}_boot_lo"], rec[f"{f}_boot_hi"] = boot(ds, f"{route}_{f}")
-                    out.append(rec)
-            del n
+            judged_rows = d0[d0[f"{route}_out"] != "undecided"]
+            for half, d, left in ST.frame_halves(judged_rows, EXPERIMENT, "unit", "fold"):
+                for stratum_kind, strata in (("all", [("all", d)]), ("cls", list(d.groupby("cls"))),
+                                             ("pub_stratum", list(d.groupby("pub_stratum")))):
+                    for st, ds in strata:
+                        m = len(ds)
+                        if not m:
+                            continue
+                        rec = dict(collection=coll, route=route, fold=half, stratum_kind=stratum_kind, stratum=st,
+                                   n=m, judged_units=ST.judged(ds, "unit"), seen_left_out=left)
+                        for o in ("right", "tie_right", "wrong", "none"):
+                            c = int((ds[f"{route}_out"] == o).sum())
+                            lo, hi = wilson(c, m)
+                            rec[o], rec[f"{o}_share"], rec[f"{o}_lo"], rec[f"{o}_hi"] = c, c / m, lo, hi
+                        for f in ("restored", "harm"):
+                            c = int(ds[f"{route}_{f}"].sum())
+                            lo, hi = wilson(c, m)
+                            rec[f], rec[f"{f}_share"], rec[f"{f}_lo"], rec[f"{f}_hi"] = c, c / m, lo, hi
+                        if stratum_kind == "all" and m > 1:
+                            for f in ("harm", "restored"):
+                                rec[f"{f}_boot_lo"], rec[f"{f}_boot_hi"] = boot(ds, f"{route}_{f}")
+                        out.append(rec)
     r = pd.DataFrame(out)
-    r.to_csv(P.scores(version, "rates.tsv"), sep="\t", index=False, float_format="%.6g")
+    if version is not None:
+        write_halves(r, P.scores(version, "rates.tsv"))
     return r
+
+
+def write_halves(r, path, float_format="%.6g", half="fold"):
+    """The published file and its sealed twin of a table with a column `route` and a column of the half (one
+    organism)."""
+    return ST.write_pair(r, path, r.route.isin(IDTRACK), lambda d, p: d.to_csv(p, sep="\t", index=False,
+                                                                                float_format=float_format),
+                         half=half, organism=ORGANISM)
 
 
 def main(argv=None):

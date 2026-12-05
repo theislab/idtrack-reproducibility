@@ -146,15 +146,86 @@ def test_a_refused_source_is_kept_and_no_error_while_a_broken_transfer_is():
     assert msg and msg.endswith("['d']")
 
 
-def test_pam50_joins_a_sealed_gene_as_the_truth_for_idtrack_until_the_fold_is_opened():
+def test_pam50_joins_a_gene_outside_the_half_as_the_truth():
     import pandas as pd
     ln = pd.DataFrame({"symbol": ["AAA", "BBB"], "fold": ["open", "sealed"],
                        "idtrack_date_answer": ["ENSG1", "ENSG9"], "exact_answer": ["AAA", "BBB"]}).set_index("symbol")
     hg = type("H", (), {"by_ensembl": {"ENSG1": "HGNC:1", "ENSG9": "HGNC:9"}})()
     truth, best = {"AAA": "HGNC:1", "BBB": "HGNC:2"}, {"HGNC:1": "p1", "HGNC:2": "p2", "HGNC:9": "p9"}
-    sealed = {"BBB"}
-    shut = SG.route_join("idtrack_date", ["AAA", "BBB"], ln, truth, best, hg, sealed)
-    assert shut == ({"AAA": "HGNC:1", "BBB": "HGNC:2"}, 1)  # the sealed gene's answer is not read
-    opened = SG.route_join("idtrack_date", ["AAA", "BBB"], ln, truth, best, hg, sealed, opened=True)
-    assert opened == ({"AAA": "HGNC:1", "BBB": "HGNC:9"}, 0)
-    assert SG.route_join("truth", ["AAA", "BBB"], ln, truth, best, hg, sealed) == ({"AAA": "HGNC:1", "BBB": "HGNC:2"}, 0)
+    shut = SG.route_join("idtrack_date", ["AAA", "BBB"], ln, truth, best, hg, own={"AAA"})
+    assert shut == ({"AAA": "HGNC:1", "BBB": "HGNC:2"}, 1)  # the other half's answer is not read
+    sealed = SG.route_join("idtrack_date", ["AAA", "BBB"], ln, truth, best, hg, own={"BBB"})
+    assert sealed == ({"AAA": "HGNC:1", "BBB": "HGNC:9"}, 1)
+    assert SG.route_join("truth", ["AAA", "BBB"], ln, truth, best, hg) == ({"AAA": "HGNC:1", "BBB": "HGNC:2"}, 0)
+
+
+def _units(n_open=2, n_sealed=2):
+    """HGNC-like units of both halves and the first seen unit of the experiment (sealed, to be left out)."""
+    opens = [f"HGNC:{i}" for i in range(1, 400) if FO.fold(f"HGNC:{i}") == "open"][:n_open]
+    seals = [f"HGNC:{i}" for i in range(1, 400) if FO.fold(f"HGNC:{i}") == "sealed"
+             and f"HGNC:{i}" not in FO.seen("knowledge")][:n_sealed]
+    return opens, seals, sorted(FO.seen("knowledge"))[0]
+
+
+def test_rates_give_three_halves_leave_out_the_seen_and_publish_no_held_out_row_of_idtrack(tmp_path):
+    opens, seals, seen = _units()
+    units = opens + seals + [seen]
+    df = pd.DataFrame(dict(collection="c", truth=units, second="", fold=[FO.fold(u) for u in units], cls="current",
+                           pub_stratum="p", symbol=[f"S{i}" for i in range(5)]))
+    for r in S.ROUTES:
+        df[f"{r}_out"] = ["right", "wrong", "right", "right", "right"]
+        df[f"{r}_restored"], df[f"{r}_harm"] = 0, 0
+    r = S.rates(df)
+    a = r[(r.route == "idtrack_date") & (r.stratum_kind == "all")].set_index("fold")
+    assert a.loc["open", ["n", "judged_units", "seen_left_out", "right"]].tolist() == [2, 2, 0, 1]
+    assert a.loc["sealed", ["n", "judged_units", "seen_left_out", "right"]].tolist() == [2, 2, 1, 2]
+    assert a.loc["both", ["n", "judged_units", "seen_left_out", "right"]].tolist() == [4, 4, 1, 3]
+    path = str(tmp_path / "rates.tsv")
+    S.write_halves(r, path)
+    pub, twin = pd.read_csv(path, sep="\t"), pd.read_csv(str(tmp_path / "rates_sealed.tsv"), sep="\t")
+    assert set(pub[pub.route.isin(S.IDTRACK)].fold) == {"open"}
+    assert set(pub[pub.route == "seurat_today"].fold) == {"open", "sealed", "both"}
+    assert set(twin.fold) == {"sealed", "both"} and set(S.IDTRACK) < set(twin.route) and "exact" in set(twin.route)
+    # the places' rates, by the same halves
+    pl = df[["collection", "fold"]].assign(place_genes=1, n=[1, 1, 2, 1, 1], unit=units)
+    for route in PL.ROUTES:
+        pl[route] = ["on", "off", "on", "on", "on"]
+    pr = PL.places_rates(pl, PL.ROUTES)
+    b = pr[pr.route == "idtrack_none"].set_index("fold")
+    assert b["n"].tolist() == [2, 3, 5] and b["judged_units"].tolist() == [2, 2, 4] and b["on"].tolist() == [1, 3, 4]
+    assert b["seen_left_out"].tolist() == [0, 1, 1]
+
+
+def test_genesets_are_scored_on_the_members_of_each_half():
+    from idtrack_reproducibility.experiments.knowledge import genesets as GS
+    opens, seals, seen = _units()
+    fixed = {"SET1": [("A", "1", opens[0]), ("B", "2", seals[0]), ("K", "9", seen)],
+             "SET2": [("C", "3", seals[1])]}
+    outs = {r: {("A", "NCBI:1"): "right", ("B", "NCBI:2"): "wrong", ("C", "NCBI:3"): "right",
+                ("K", "NCBI:9"): "wrong"} for r in ("exact", "idtrack_date")}
+    sm, per_set = GS.score_sets(fixed, outs, ["exact", "idtrack_date"])
+    i = sm[sm.route == "idtrack_date"].set_index("members_half")
+    assert i["sets"].tolist() == [1, 2, 2] and i["kept"].tolist() == [1, 1, 1]
+    assert i["members_wrong"].tolist() == [0, 1, 1] and i["seen_left_out"].tolist() == [0, 1, 1]
+    assert i["judged_units"].tolist() == [1, 2, 3]
+
+
+def test_pam50_is_called_for_each_half_with_the_other_genes_joined_as_the_truth():
+    opens, seals, seen = _units(3, 2)
+    genes = opens + seals + [seen]
+    syms = [f"G{i}" for i in range(len(genes))]
+    ln = pd.DataFrame(dict(symbol=syms, truth=genes, second="", fold=[FO.fold(g) for g in genes])).set_index("symbol")
+    for r in S.ROUTES:
+        ln[f"{r}_answer"] = syms
+    ln["exact_answer"] = ["", "", "", "", "", ""]  # exact loses every gene of every half
+    hg = type("H", (), {"by_ensembl": {}, "approved": dict(zip(syms, genes)), "approved_upper": {}})()
+    truth = dict(zip(syms, genes))
+    rng = np.random.default_rng(1)
+    cen = pd.DataFrame(rng.normal(size=(6, 2)), index=syms, columns=["LumA", "Basal"])
+    data = pd.DataFrame(rng.normal(size=(8, 6)), columns=[f"p{i}" for i in range(6)])
+    best = {g: f"p{i}" for i, g in enumerate(genes)}
+    calls, summary = SG.run(cen, ln, truth, {"nkis": (data, best)}, hg)
+    e = summary[summary.route == "exact"].set_index("fold")
+    assert e["genes_in_half"].tolist() == [3, 2, 5] and e["seen_left_out"].tolist() == [0, 1, 1]
+    assert e["genes_joined"].tolist() == [3, 4, 1] and e["joined_as_truth"].tolist() == [3, 4, 1]
+    assert set(calls.fold) == {"open", "sealed", "both"}

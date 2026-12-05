@@ -23,8 +23,10 @@ overlapping it) give the stratum `place_genes` (0, 1, 2 or more: `ambiguous by p
 `scores/<version>/places_lines.tsv.gz` and `scores/<version>/places_rates.tsv` (units that ask the same question, one
 symbol at one release for one place, are scored once and counted with their number `n`; the shares are of units, the
 intervals Wilson's of units, which treats the repeated submissions of one variant as independent: a first count);
-IDTrack's rates on the open half of the fold (by the unit's committee gene as `committee` reads the symbol; a symbol
-the committee does not read: by the symbol).
+every route's rates for the open half, the sealed half and both of the fold (`fold.halves` of the unit: the committee
+gene as `committee` reads the symbol; a symbol the committee does not read, the symbol), each row with its judged
+units and the units left out as seen. The rates of IDTrack's routes on the sealed half and both, with those of every
+route compared with them, lie in its sealed twin `places_rates_sealed.tsv`; `places_rates.tsv` holds the rest.
 """
 import argparse
 import collections
@@ -37,6 +39,7 @@ import zipfile
 import pandas as pd
 
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.knowledge import paths as P
 from idtrack_reproducibility.experiments.knowledge import score as S
@@ -167,8 +170,7 @@ def score(version):
     ans = pd.read_csv(P.answers(version, "answers.tsv.gz"), sep="\t", dtype=str, keep_default_na=False)
     idt = {(r, s, int(x) if x else None): tuple(y for y in b.split("|") if y)
            for r, s, x, b in zip(ans["route"], ans["symbol"], ans["from_release"], ans["best"])}
-    routes = ("exact", "upper", "hgnchelper", "limma_table", "seurat_today", "committee", "two_line", "release_aware",
-              "idtrack_none", "idtrack_date", "idtrack_date_recorded")
+    routes = ROUTES
     cache = {}
 
     def genes_of(route, s, rel):
@@ -192,9 +194,9 @@ def score(version):
         c, a, b, rel = u.chrom, int(u.start), int(u.end), int(u.release_at_date)
         own = sp.overlapping(c, a, b)
         ch, _ = hg.authority(u.symbol)
-        unit_fold = FO.fold(sorted(ch)[0]) if len(ch) == 1 else FO.fold(u.symbol)
+        unit = sorted(ch)[0] if len(ch) == 1 else u.symbol
         row = dict(collection=u.collection, symbol=u.symbol, year=u.year, chrom=c, start=a, end=b, n=u.n,
-                   release_at_date=rel, place_genes=min(len(own), 2), fold=unit_fold)
+                   release_at_date=rel, place_genes=min(len(own), 2), unit=unit, fold=FO.fold(unit))
         for route in routes:
             g = genes_of(route, u.symbol, rel)
             if not g:
@@ -215,20 +217,30 @@ def score(version):
     df = pd.DataFrame(rows)
     os.makedirs(P.scores(version), exist_ok=True)
     df.to_csv(P.scores(version, "places_lines.tsv.gz"), sep="\t", index=False)
-    out = []
-    for (coll, pg), d0 in df.groupby(["collection", "place_genes"]):
-        for route in routes:
-            d = d0[d0["fold"] == "open"] if route.startswith("idtrack") else d0
-            n = int(d["n"].sum())
-            rec = dict(collection=coll, place_genes=pg, route=route, fold="open" if route.startswith("idtrack") else "both", n=n,
-                       questions=len(d))
-            for o in ("on", "near", "off", "tie_on", "tie_off", "none", "no_place"):
-                k = int(d.loc[d[route] == o, "n"].sum())
-                lo, hi = wilson(k, n)
-                rec[o], rec[f"{o}_share"], rec[f"{o}_lo"], rec[f"{o}_hi"] = k, k / n if n else 0, lo, hi
-            out.append(rec)
-    pd.DataFrame(out).to_csv(P.scores(version, "places_rates.tsv"), sep="\t", index=False, float_format="%.6g")
+    S.write_halves(places_rates(df, ROUTES), P.scores(version, "places_rates.tsv"))
     print(len(df), "units")
+
+
+ROUTES = ("exact", "upper", "hgnchelper", "limma_table", "seurat_today", "committee", "two_line", "release_aware",
+          "idtrack_none", "idtrack_date", "idtrack_date_recorded")
+
+
+def places_rates(df, routes):
+    """Per collection, genes at the place, route and half (`fold.halves`): the units' outcomes, counted with their
+    number `n`, Wilson's intervals; the questions, the judged units and the units left out as seen."""
+    out = []
+    for (coll, pg), whole in df.groupby(["collection", "place_genes"]):
+        for half, d, left in ST.frame_halves(whole, S.EXPERIMENT, "unit", "fold"):
+            n = int(d["n"].sum())
+            for route in routes:
+                rec = dict(collection=coll, place_genes=pg, route=route, fold=half, n=n, questions=len(d),
+                           judged_units=ST.judged(d, "unit"), seen_left_out=left)
+                for o in ("on", "near", "off", "tie_on", "tie_off", "none", "no_place"):
+                    k = int(d.loc[d[route] == o, "n"].sum())
+                    lo, hi = wilson(k, n)
+                    rec[o], rec[f"{o}_share"], rec[f"{o}_lo"], rec[f"{o}_hi"] = k, k / n if n else 0, lo, hi
+                out.append(rec)
+    return pd.DataFrame(out)
 
 
 def main(argv=None):
