@@ -85,3 +85,21 @@ def test_no_tracked_file_shows_a_machine_path_the_account_or_a_work_order_name()
                        ("cluster account or work folder", "idtrack_upgrade_" + "work"),
                        ("agent or work-order name", "cleanup_" + "repro")):
         assert any(n == name and __import__("re").search(p, text) for n, p in K.FORBIDDEN), (name, text)
+
+
+def test_a_fetched_files_name_is_read_for_machine_traces_only(tmp_path, monkeypatch):
+    """A manifest of fetched files holds the names its sources gave: a sample named by a letter, a dash and a number
+    is no review finding, but a machine path in any column is still found."""
+    sample, decided = "C" + "-2", "decision" + " 7"
+    from idtrack_reproducibility import check as K
+    d = tmp_path / "experiments" / "x"
+    d.mkdir(parents=True)
+    (d / "fetched.tsv").write_text("path\turl\tsource\n"
+                                   f"GSM1/GSM1_{sample}.tsv\thttps://host/GSM1_{sample}.tsv\ta file\n"
+                                   f"GSM2/a.tsv\thttps://host/a.tsv\tread in {decided}\n"
+                                   "GSM3/b.tsv\t/" + "home/someone/b.tsv\ta file\n")
+    monkeypatch.setattr(K, "ROOT", str(tmp_path))
+    problems = []
+    K.check_text(["experiments/x/fetched.tsv"], problems)
+    assert [(p[1], p[2].split(":")[0]) for p in problems] == [("experiments/x/fetched.tsv:3", "private decision number"),
+                                                               ("experiments/x/fetched.tsv:4", "machine path")]

@@ -3,7 +3,8 @@
 Fails (exit 1) on any of:
 
 - text: a machine path, a mention of how the work was produced or of a private working record, a private review's
-  finding or decision number, in any tracked file (`FORBIDDEN`);
+  finding or decision number, in any tracked file (`FORBIDDEN`; in a manifest of fetched files, the names its sources
+  gave are read for a machine path, the account and a mention of how the work was produced only);
 - links: a relative Markdown link to a file that does not exist, or to a section (`#anchor`) the file does not have;
 - families: a family package without its methods document (`docs/families/<family>.md`), its tests
   (`tests/test_family_<family>.py`) or, for a family with runs in `results.toml` that judges answers, its rows in the
@@ -54,6 +55,12 @@ FORBIDDEN = [
                                r"\b[A-H]\*?-\d{1,2}\b|\([f]inding\)"),
     ("private plan stage", r"\bS2[ab]\b|\bstage S\d\b|\bgate G\d\b"),
 ]
+# The columns of a committed manifest of fetched files (`experiments/<name>/fetched.tsv*`) that hold the names a source
+# gave (stored paths, addresses, parameters, ids): they are no text of this repository, so they are read for this
+# machine's traces only (these rules), not for the private record's wording, which a deposited file's name can match
+# by chance (a sample named by a letter, a dash and a number).
+SOURCE_NAME_COLUMNS = ("path", "index", "request_id", "url", "params")
+SOURCE_NAME_RULES = ("machine path", "cluster account or work folder", "production mention")
 TEXT_SUFFIXES = (".py", ".md", ".toml", ".yml", ".yaml", ".tsv", ".json", ".txt", ".sh", ".cfg", ".ini")
 NAME_RULES = {
     "family": r"^[a-z][a-z0-9]*$",
@@ -77,9 +84,16 @@ def check_text(files, problems):
             text = (gzip.open if gz else open)(os.path.join(ROOT, f), "rt", encoding="utf-8").read()
         except UnicodeDecodeError:
             continue
-        for i, line in enumerate(text.splitlines(), 1):
+        lines = text.splitlines()
+        names = set()  # the columns of names a source gave, in a manifest of fetched files
+        if os.path.basename(f).startswith("fetched.tsv") and lines:
+            names = {j for j, c in enumerate(lines[0].split("\t")) if c in SOURCE_NAME_COLUMNS}
+        for i, line in enumerate(lines, 1):
+            cells = line.split("\t") if names and i > 1 else None
             for n, p in pats:
-                m = p.search(line)
+                parts = [line] if cells is None else (
+                    cells if n in SOURCE_NAME_RULES else [c for j, c in enumerate(cells) if j not in names])
+                m = next((m for m in map(p.search, parts) if m), None)
                 if m:
                     problems.append(("text", f"{f}:{i}", f"{n}: {m.group(0)!r}"))
 
