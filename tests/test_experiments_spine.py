@@ -16,6 +16,7 @@ import pytest
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility import target as TG
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import misses as MI
 from idtrack_reproducibility.experiments import sources as SO
 from idtrack_reproducibility.experiments import spine as S
 
@@ -982,3 +983,111 @@ def test_the_paths_each_fetcher_names_from_its_own_code_match_its_sources():
         assert ps, name
         missing = [p for p in ps if SO.classify(name, p, rules) is None]
         assert missing == [], (name, missing[:5])
+
+
+# --- what the steps that fetch would still ask ---------------------------------------------------------------------
+
+
+_PROBE = '''import socket, sys, time, urllib.request
+t = time.monotonic()
+try:
+    urllib.request.urlopen("https://example.org/a?b=1", timeout=5)
+except OSError as e:
+    print("refused:", e)
+try:
+    socket.create_connection(("example.org", 21), timeout=5)
+except OSError as e:
+    print("refused:", e)
+time.sleep(60)
+try:
+    open(sys.argv[1], "a").write("through the link")
+except PermissionError as e:
+    print("refused:", e)
+open(sys.argv[2], "w").write("a new file")
+print("seconds", round(time.monotonic() - t))
+'''
+
+
+def test_the_network_guard_records_and_refuses_requests_waits_and_writes_through_links(tmp_path):
+    mods = tmp_path / "mods"
+    mods.mkdir()
+    (mods / "probe_net.py").write_text(_PROBE)
+    store = tmp_path / "store.tsv"
+    store.write_text("stored\n")
+    link = tmp_path / "link.tsv"
+    link.symlink_to(store)
+    misses = tmp_path / "misses.tsv"
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(mods), os.path.dirname(os.path.dirname(S.HERE))]),
+               IDTRACK_REPRO_MISSES=str(misses))
+    r = subprocess.run([sys.executable, "-m", "idtrack_reproducibility.netguard", "probe_net", str(link),
+                        str(tmp_path / "new.tsv")], env=env, capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.count("refused:") == 3 and "seconds 0" in r.stdout  # the wait of 60 s ended at once
+    rows = [x.split("\t") for x in misses.read_text().splitlines()]
+    assert rows == [["request", "GET https://example.org/a?b=1", "probe_net"],
+                    ["connect", "example.org:21", "probe_net"], ["write", str(link), "probe_net"]]
+    assert store.read_text() == "stored\n" and (tmp_path / "new.tsv").read_text() == "a new file"
+
+
+_FETCHY = '''import os, shutil, sys, urllib.request
+src, out = sys.argv[1], sys.argv[2]
+if not os.path.exists(src):  # a store's file asked for when it is not held
+    data = urllib.request.urlopen("https://example.org/" + os.path.basename(src)).read()
+    open(src, "wb").write(data)
+with open(os.path.join(os.path.dirname(src), "index.tsv"), "a") as fh:
+    fh.write(os.path.basename(src) + "\\tread\\n")
+if len(sys.argv) > 3:
+    open(src, "w").write("rewritten")  # a step that writes over a stored file
+os.makedirs(os.path.dirname(out), exist_ok=True)
+shutil.copyfile(src, out)
+'''
+
+
+def test_misses_runs_the_steps_that_fetch_in_a_scratch_root_and_lists_what_they_ask(root, monkeypatch):
+    steps = [
+        S.Step("prep", "fixture_steps.write", "made before", args=("{root}/out/prep.tsv",), writes=("out/prep.tsv",),
+               measured="t"),
+        S.Step("get", "fixture_steps.fetchy", "the answer under its new name",
+               args=("{root}/raw/answer_new.tsv", "{root}/out/get.tsv"), writes=("out/get.tsv",), after=("prep",),
+               fetches=True, measured="t"),
+        S.Step("old", "fixture_steps.fetchy", "the answer under its old name",
+               args=("{root}/raw/answer_old.tsv", "{root}/out/old.tsv"), writes=("out/old.tsv",), fetches=True,
+               measured="t"),
+        S.Step("bad", "fixture_steps.fetchy", "writes over a stored file",
+               args=("{root}/raw/answer_new.tsv", "{root}/out/bad.tsv", "rewrite"), writes=("out/bad.tsv",),
+               fetches=True, measured="t"),
+    ]
+    _fixture(root, monkeypatch, steps)
+    (root / "mods" / "fixture_steps" / "fetchy.py").write_text(_FETCHY)
+    raw = root / "data" / "experiments" / "demo" / "raw"
+    raw.mkdir(parents=True)
+    (raw / "answer_new.tsv").write_text("new\n")
+    (raw / "answer_old.tsv").write_text("old\n")  # kept, no longer read by `get`
+    (raw / "index.tsv").write_text("path\tstatus\n")
+    before = {p.name: p.read_text() for p in raw.iterdir()}
+    lines = []
+    # everything held: nothing asked, the store only read, the scratch root removed
+    assert MI.cmd_misses(["demo:get", "demo:old"], scratch=str(root / "scr"), out=lines.append) == 0
+    rows = {x.split("\t")[0]: x.split("\t") for x in lines if x.startswith("demo:")}
+    assert rows["demo:get"][1:3] == ["complete", "0"] and rows["demo:old"][1:3] == ["complete", "0"]
+    assert rows["demo:get"][4] == "demo:prep"  # checked against what `prep` has not made yet
+    assert "demo:prep" not in rows and os.listdir(root / "scr") == []
+    # the kept old answer left out: the step that reads the new name alone stays complete; one that reads the old
+    # name asks for it
+    lines = []
+    assert MI.cmd_misses(["demo:get", "demo:old"], scratch=str(root / "scr"), out=lines.append,
+                         without=["experiments/demo/raw/answer_old.tsv"]) == 1
+    rows = {x.split("\t")[0]: x.split("\t") for x in lines if x.startswith("demo:")}
+    assert rows["demo:get"][1] == "complete"
+    assert rows["demo:old"][1:4] == ["asks", "1", "GET https://example.org/answer_old.tsv"]
+    kept = [x for x in lines if x.startswith("# the scratch root is kept")][0].split(": ", 1)[1]
+    assert open(os.path.join(kept, "experiments", "demo", "raw", "index.tsv")).read().count("\tread") == 1
+    # a step that would write over a stored file is refused and named
+    lines = []
+    assert MI.cmd_misses(["demo:bad"], scratch=str(root / "scr2"), out=lines.append) == 1
+    row = [x.split("\t") for x in lines if x.startswith("demo:bad")][0]
+    assert row[1] == "writes through a link" and row[3].endswith("raw/answer_new.tsv")
+    # the configured store is as it was: no answer written, no line added to its index, no output
+    assert {p.name: p.read_text() for p in raw.iterdir()} == before
+    assert not (root / "data" / "experiments" / "demo" / "out").exists()
+    assert CFG.get().root == str(root / "data")
