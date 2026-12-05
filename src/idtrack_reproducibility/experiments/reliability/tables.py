@@ -66,7 +66,8 @@ def read_answers(path):
 
 def reach_unit(r, org, tables, lineages):
     """(unit, half) of an answer's row for the reach: the unit under the first truth of its set (`REACH_UNITS`;
-    `truths.Table.unit_of`, the lineage from `lineages`), sealed where any of the set's truths seals it, open where one
+    `truths.Table.unit_of`, the lineage from `lineages`), withheld where any of the set's truths withholds it (the
+    exercise `split`: `fold.halves` then leaves the row in no half), else sealed where any seals it, open where one
     gives it a unit and none seals it, `none` where none gives it a unit. Without a truth's table, the unit is that
     truth's kind of unit (`truths.BY`) and its half the fold of it."""
     key = (r["gene_id"], int(r["read"]), int(r["target"]))
@@ -81,7 +82,10 @@ def reach_unit(r, org, tables, lineages):
             h = FO.fold(u)
         unit = unit or u
         halves_.add(h)
-    return unit, "sealed" if "sealed" in halves_ else "open" if "open" in halves_ else "none"
+    for h in (FO.WITHHELD, "sealed", "open"):
+        if h in halves_:
+            return unit, h
+    return unit, "none"
 
 
 def reach_halves(tagged, experiments):
@@ -123,7 +127,11 @@ def reach(answers, tables=None, lineages=None):
 
 
 def judge(answers, tables, lineages, keys=("decided_by", "agreement", "relation", "fork")):
-    """Rows of the reliability of each class of answer (the tuple `keys`) and truth."""
+    """Rows of the reliability of each class of answer (the tuple `keys`) and truth. A cell is formed over the answers
+    of every half, but a half has a row of it only where it holds an answer of the cell or leaves a unit of it out as
+    seen, so that which rows of a half exist never depends on IDTrack's answers on another. The answers of a cell to
+    which the truth gives no unit lie in no half: their number (`no_unit`) is written in the rows held out alone
+    (`fold.held_out`), empty in a published row."""
     cells = defaultdict(list)  # (organism, class, truth) -> [(unit key, genes, lineage)]
     for org, rs in answers.items():
         for r in rs:
@@ -156,6 +164,8 @@ def judge(answers, tables, lineages, keys=("decided_by", "agreement", "relation"
         lineage = lineages.get(org, {})
         parts, no_unit = CT.halves(rs, t, lineage, key=lambda r: (r["gene_id"], int(r["read"]), int(r["target"])))
         for half, part, left, _ in parts:
+            if not part and not left:
+                continue
             c, clusters, judged = Counter(), [], []
             for r in part:
                 c["units"] += 1
@@ -175,7 +185,8 @@ def judge(answers, tables, lineages, keys=("decided_by", "agreement", "relation"
             lo, hi = BAR.wilson(c["right"], n)
             blo, bhi = _lineage(clusters, f"reliability:{org}:{'/'.join(cls)}:{tname}")
             rows.append(dict(organism=org, **dict(zip(keys, cls)), truth=tname, half=half,
-                             use=MX.LABELS[MX.ACCURACY], units=c["units"], no_unit=no_unit,
+                             use=MX.LABELS[MX.ACCURACY], units=c["units"],
+                             no_unit=no_unit if FO.held_out(half, org) else "",
                              no_truth_one_gene=c["no_truth_one_gene"], judged=n,
                              judged_units=FO.judged_units(judged, lambda x: x.unit), left_out_seen=left,
                              right=round(c["right"], 2), another_gene=round(c["another_gene"], 2),

@@ -89,7 +89,7 @@ def test_reliability_by_truth_on_three_halves_with_the_one_scoring_rule(monkeypa
     by = {(r["decided_by"], r["relation"], r["truth"], r["half"]): r for r in out}
     assert ("place", "same", "sequence", "open") not in by  # within one assembly sequence may not judge place
     assert by[("place", "same", "committees", "open")]["judged"] == 40
-    assert by[("place", "same", "committees", "sealed")]["judged"] == 0  # no committee truth of the sealed units
+    assert ("place", "same", "committees", "sealed") not in by  # no committee unit of the sealed answers: no row
     tie = {h: by[("tie", "chain", "sequence", h)] for h in FO.HALVES}
     assert (tie["open"]["judged"], tie["open"]["right"], tie["open"]["judged_units"]) == (40, 20.0, 40)
     assert (tie["sealed"]["judged"], tie["sealed"]["right"], tie["sealed"]["left_out_seen"]) == (35, 17.5, 5)
@@ -115,3 +115,43 @@ def test_the_published_tables_hold_the_open_half_alone(tmp_path, monkeypatch):
 def test_the_interval_by_lineage_reads_a_tie_s_fraction():
     lo, hi = RT._lineage([(f"L{i}", 0.5) for i in range(40)], "seed")
     assert lo == hi == 0.5
+
+
+def test_a_class_on_the_sealed_half_alone_adds_no_published_row_and_no_unit_stays_in_the_twin(tmp_path):
+    """A class of answer given on sealed units alone gives the open half no row of zeros; the answers of a cell with
+    no unit under its truth are counted in the twin's rows alone: the published tables are the same bytes."""
+    opened, sealed = _units(4)
+    org = "homo_sapiens"
+    rows = {(u, 3, 9): TR.Truth("one", "B", u) for u in opened + sealed}
+    seq = TR.Table("sequence", rows, collections.Counter(), {(u, 3, 9) for u in sealed})
+    seq.units[("NOUNIT", 3, 9)] = ("", "none")
+    tables = {("sequence", org): seq}
+    base = [_answer(u, "record") for u in opened]
+    variants = {"a": base + [_answer(u, "record") for u in sealed],
+                "b": base + [_answer(u, "content") for u in sealed] + [_answer("NOUNIT", "record")]}
+    for name, answers in variants.items():
+        out = RT.judge({org: answers}, tables, {}, keys=("decided_by", "relation"))
+        assert all(r["no_unit"] == "" for r in out if r["half"] == "open")
+        RT.write(str(tmp_path / name), {"reliability_by_kind": out}, [org])
+    published = [(tmp_path / n / "reliability_by_kind.tsv").read_text() for n in variants]
+    assert published[0] == published[1] and "content" not in published[0]
+    twin = (tmp_path / "b" / "reliability_by_kind_sealed.tsv").read_text()
+    assert "content" in twin
+
+
+def test_a_withheld_unit_lies_in_no_half_of_the_reach(monkeypatch):
+    """In the exercise `split`, a listed id that one truth withholds and another opens is withheld, not open."""
+    (a, b), _ = _units(2)
+    molecules = TR.Table("molecules", {}, collections.Counter())
+    molecules.units[(a, 3, 9)] = (a, FO.WITHHELD)
+    molecules.units[(b, 3, 9)] = (b, "open")
+    expression = TR.Table("expression", {}, collections.Counter())
+    expression.units[(a, 3, 9)] = (a, "open")
+    expression.units[(b, 3, 9)] = (b, "open")
+    tables = {("molecules", "org"): molecules, ("expression", "org"): expression}
+    assert RT.reach_unit(_answer(a, "record", s="listed"), "org", tables, {}) == (a, FO.WITHHELD)
+    monkeypatch.setattr(FO, "exercise", lambda: "split")
+    monkeypatch.setattr(FO, "_drawn_sealed", lambda unit: False)
+    rows = RT.reach({"org": [_answer(u, "record", s="listed") for u in (a, b)]}, tables, {})
+    by = {r["half"]: r for r in rows}
+    assert by["open"]["units"] == 1 and by["open"]["no_unit"] == 0
