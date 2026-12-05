@@ -67,8 +67,8 @@ order = ["d4c2dda", "71690ab"]
 # gpu_qos = "<quality of service>"
 # gpu_extra = []
 [experiments.python]
-# idtrack = "<prefix>/bin/python"           # this package's environment with IDTrack installed
-# exp_portal = "<prefix>/bin/python"        # environments/exp_portal.yml, and so for every exp_* environment
+# One line `<environment> = "<prefix>/bin/python"` per environment: `idtrack` (this package's environment with IDTrack
+# installed), `exp_portal` (environments/exp_portal.yml), and so for every other environment the steps name.
 
 [jobs]
 # `local` runs every job at once in this process's environment; `slurm` submits it with sbatch.
