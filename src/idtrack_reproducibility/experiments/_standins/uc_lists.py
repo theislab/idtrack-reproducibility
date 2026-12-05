@@ -28,6 +28,20 @@ def members(d, vendor, published):
     return published[d["content"]]
 
 
+def unit_tables(ctx):
+    """({content: [unit]} of the vendor's whole lists, of the published tables): the units `members` reads."""
+    import os
+
+    from idtrack_reproducibility.experiments.uc_lists import design as D
+
+    def table(*parts):
+        p = ctx.path("derived", *parts)
+        return D.read_tsv(p) if os.path.exists(p) else []
+
+    return ({v["content"]: [v["whole"]] for v in table("vendor", "lists.tsv")},
+            {v["content"]: [v["file_sha256"]] for v in table("published", "lists.tsv")})
+
+
 @SI.register("uc_lists")
 def uc_lists(ctx):
     """IDTrack's answers of `uc_lists/answers.py` for every input of `deposits.tsv` are the experiment's own routes of
@@ -45,13 +59,9 @@ def uc_lists(ctx):
     from idtrack_reproducibility.experiments import fold as FO
     from idtrack_reproducibility.experiments.uc_lists import design as D
 
-    def table(*parts):
-        p = ctx.path("derived", *parts)
-        return D.read_tsv(p) if os.path.exists(p) else []
-
-    vendor = {v["content"]: [v["whole"]] for v in table("vendor", "lists.tsv")}
-    published = {v["content"]: [v["file_sha256"]] for v in table("published", "lists.tsv")}
-    releases = {r["content"]: r for r in table("routes", "releases.tsv")}
+    vendor, published = unit_tables(ctx)
+    rp = ctx.path("derived", "routes", "releases.tsv")
+    releases = {r["content"]: r for r in (D.read_tsv(rp) if os.path.exists(rp) else [])}
     out = ("derived", "answers", f"idtrack_{EX.LABEL}")
     for d in D.read_tsv(ctx.path("derived", "reference", "deposits.tsv")):
         c = d["content"]
@@ -92,3 +102,35 @@ def uc_lists(ctx):
             w = csv.DictWriter(fh, COLUMNS, delimiter="\t", lineterminator="\n")
             w.writeheader()
             w.writerows(rows)
+
+
+@SI.register_emptier("uc_lists")
+def uc_lists_emptier(ctx):
+    """Empties IDTrack's answers that `score.py` and `endtoend.py` read, under the run's label, for every input of
+    `deposits.tsv` whatever organisms are given (the summaries read every input): `<content>.tsv.gz` and
+    `dating/<content>.tsv`. An input is the unit; its half is `fold.of_units` of its members (`members`), so it lies
+    outside the published half where any member does, and then every answer is empty (no gene: the status `none`, no
+    detail; the release a self-dated route reads, empty) and so is its dating (no band, margin, top or release read;
+    no token found)."""
+    import os
+
+    from idtrack_reproducibility.experiments import spine as S
+    from idtrack_reproducibility.experiments._standins.uc_gwas import rewrite_tsv
+    from idtrack_reproducibility.experiments.uc_lists import design as D
+
+    vendor, published = unit_tables(ctx)
+    out = ("derived", "answers", f"idtrack_{S.label()}")
+    for d in D.read_tsv(ctx.path("derived", "reference", "deposits.tsv")):
+        c = d["content"]
+        if not any(ctx.empty(u) for u in members(d, vendor, published)):
+            continue
+        p = ctx.path(*out, f"{c}.tsv.gz")
+        if os.path.exists(p):
+            rewrite_tsv(p, ctx.out(p), lambda r: dict(answer="", status="none", detail="", **(
+                {"release_read": ""} if r["route"].startswith("idtrack_selfdated") else {})), quoted=True)
+        p = ctx.path(*out, "dating", f"{c}.tsv")
+        if os.path.exists(p):
+            trows = D.read_tsv(ctx.path("derived", "reference", "rows", f"{c}.tsv.gz"))
+            distinct = len(dict.fromkeys(t["token"] for t in trows))
+            rewrite_tsv(p, ctx.out(p), lambda r: dict(band="", margin="", found=0, not_found=distinct, top="",
+                                                      read=""), quoted=True)

@@ -66,3 +66,42 @@ def uc_lncrna(ctx):
         write(ctx.dst(*path), answer_rows(ctx, read(*questions), own))
     SI.write_json(ctx.dst("answers", EX.LABEL, "manifest.json"), idtrack_version=EX.LABEL, graph="", graph_bytes=0,
                   target=P.SNAPSHOT, load_seconds=0, answer_seconds=0, route=dict(OWN))
+
+
+ANSWERS = (("answers", "answers.tsv", "manifest.json"), ("signatures", "idtrack.tsv", "idtrack.tsv.json"),
+           ("signatures", "idtrack_sealed.tsv", "idtrack_sealed.tsv.json"))
+"""IDTrack's three answer files (folder, the table under the run's label, its record) as `answers.py` writes them."""
+
+
+@SI.register_emptier("uc_lncrna")
+def uc_lncrna_emptier(ctx):
+    """Empties IDTrack's answers that `score.py` and `signatures.py compute` read, under the run's label: `answers.tsv`
+    and the two runs on the signatures' terms, `idtrack.tsv` and `idtrack_sealed.tsv`; and each paper's own dating in
+    their records (`manifest.json`, `idtrack{,_sealed}.tsv.json`, `self_dated`), which no summary reads. A question's
+    unit is its paper (the column `unit`). On a paper outside the published half, every route that was asked answers
+    nothing (no gene, the status `none`, no tier, match, release read, inferred link or other reading; 0 seconds, as
+    the stand-in writes), the route dated by IDTrack itself also loses the release its dating gave, a route that was
+    not asked stays as it is, and the paper's dating is null (no name counts)."""
+    import os
+
+    from idtrack_reproducibility.experiments import spine as S
+    from idtrack_reproducibility.experiments._standins.uc_gwas import rewrite_json
+    from idtrack_reproducibility.experiments._standins.uc_gwas import rewrite_tsv
+
+    def answer(r):
+        if not ctx.empty(r["unit"]) or r["status"] == "not_asked":
+            return None
+        return dict(answer="", status="none", tier="", match="", read_at="", inferred="", other_readings="",
+                    seconds=0, **({"release": ""} if r["route"] == "idtrack_self_dated" else {}))
+
+    def dating(record):
+        for u in record.get("self_dated", {}):
+            if ctx.empty(u):
+                record["self_dated"][u] = None
+
+    for folder, table, record in ANSWERS:
+        for name, rewrite in ((table, lambda p: rewrite_tsv(p, ctx.out(p), answer, quoted=True)),
+                              (record, lambda p: rewrite_json(p, ctx.out(p), dating, indent=1, default=str))):
+            p = ctx.path(folder, S.label(), name)
+            if os.path.exists(p):
+                rewrite(p)

@@ -20,6 +20,80 @@ def _gz(path):
     return io.TextIOWrapper(gzip.GzipFile(path, "wb", mtime=0), newline="")
 
 
+def askers(papers, self_read):
+    """{(IDTrack's route, string, release): the papers that ask it} as `uc_gwas/answers.py` asks: without a release,
+    every paper that reports the string; given the release, the papers whose release at their date it is; dated by
+    itself, the papers whose own dating reads that release (`self_read`: {PubMed id: the release read, as written}).
+    A paper is the fold's unit (`score.halves`: `fold.halves` by paper)."""
+    import collections
+
+    out = collections.defaultdict(set)
+    for p in papers:
+        for s in p["strings"]:
+            out[("idtrack_none", s, "")].add(p["pmid"])
+            out[("idtrack_date", s, p["release_at_date"])].add(p["pmid"])
+            out[("idtrack_date_recorded", s, p["release_at_date"])].add(p["pmid"])
+            out[("idtrack_self", s, self_read.get(p["pmid"], ""))].add(p["pmid"])
+    return out
+
+
+def read_papers(ctx):
+    """The papers of `tables/papers.tsv.gz`, each with its list of reported strings."""
+    import csv
+    import gzip
+
+    with gzip.open(ctx.path("tables", "papers.tsv.gz"), "rt", newline="") as fh:
+        return [dict(p, strings=p["strings"].split("|")) for p in csv.DictReader(fh, delimiter="\t")]
+
+
+def rewrite_tsv(src, dst, change, quoted):
+    """Copy the tab-separated table `src` (gzipped where its name ends in .gz) to `dst` (compressed likewise, with no
+    time in its header): the header and every row as they are, but the rows for which `change(row)` gives new values
+    ({column: value}), written with them in the same manner. `quoted`: the table was written by Python's csv module
+    (a field quoted where it needs it), else by joining the fields with tabs. Returns the number of rows changed."""
+    import contextlib
+    import csv
+    import gzip
+    import io
+
+    gz = src.endswith(".gz")
+    n = 0
+    with contextlib.ExitStack() as st:
+        fi = st.enter_context(gzip.open(src, "rt", encoding="utf-8", newline="") if gz
+                              else open(src, encoding="utf-8", newline=""))
+        raw = st.enter_context(open(dst, "wb"))
+        fo = st.enter_context(io.TextIOWrapper(gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) if gz
+                                               else raw, encoding="utf-8", newline=""))
+        head = fi.readline()
+        fo.write(head)
+        end = "\r\n" if head.endswith("\r\n") else "\n"
+        cols = head.rstrip("\r\n").split("\t")
+        w = csv.writer(fo, delimiter="\t", lineterminator=end)
+        for item in csv.reader(fi, delimiter="\t") if quoted else fi:
+            fields = item if quoted else item.rstrip("\r\n").split("\t")
+            new = change(dict(zip(cols, fields)))
+            if new:
+                n += 1
+                fields = [str(new.get(c, f)) for c, f in zip(cols, fields)] + fields[len(cols):]
+            if quoted:
+                w.writerow(fields)
+            else:
+                fo.write("\t".join(fields) + end if new else item)
+    return n
+
+
+def rewrite_json(src, dst, change, **dump):
+    """Copy the JSON file `src` to `dst` with `change(content)` applied (it changes the content in place), written as
+    the answer step writes it (`json.dump` with `dump`, the same indent)."""
+    import json
+
+    with open(src) as fh:
+        obj = json.load(fh)
+    change(obj)
+    with open(dst, "w") as fh:
+        json.dump(obj, fh, **dump)
+
+
 @SI.register("uc_gwas")
 def uc_gwas(ctx):
     """IDTrack's answers of `uc_gwas/answers.py` are the routes of `routes/answers.tsv.gz` (`OWN`): undated, the
@@ -38,8 +112,7 @@ def uc_gwas(ctx):
 
     from idtrack_reproducibility.experiments.uc_gwas import answers as A
 
-    with gzip.open(ctx.path("tables", "papers.tsv.gz"), "rt", newline="") as fh:
-        papers = [dict(p, strings=p["strings"].split("|")) for p in csv.DictReader(fh, delimiter="\t")]
+    papers = read_papers(ctx)
     own_routes = {r for r, _ in OWN.values()}
     own = {}
     with gzip.open(ctx.path("routes", "answers.tsv.gz"), "rt", newline="") as fh:
@@ -47,16 +120,11 @@ def uc_gwas(ctx):
             if r["route"] in own_routes:
                 own[(r["route"], r["string"], r["release"])] = tuple(x for x in r["answer"].split("|") if x)
     empty_paper = {p["pmid"]: ctx.empty(p["pmid"]) for p in papers}
-    asked = collections.defaultdict(set)  # (undated or dated, string, release) -> the papers that ask it
-    for p in papers:
-        for s in p["strings"]:
-            asked[("undated", s, "")].add(p["pmid"])
-            asked[("dated", s, p["release_at_date"])].add(p["pmid"])
+    asked = askers(papers, {p["pmid"]: p["release_at_date"] for p in papers})  # the stand-in dates at the date
 
     def answer(route, s, rel):
         source, kind = OWN[route]
-        key = ("undated" if kind == "undated" else "dated", s, rel)
-        genes = () if all(empty_paper[x] for x in asked[key]) else own.get((source, s, rel), ())
+        genes = () if all(empty_paper[x] for x in asked[(route, s, rel)]) else own.get((source, s, rel), ())
         best = "|".join(sorted(set(genes)))
         return (route, s, rel, _status(set(genes)), best, best, 0 if genes else "", "", "", "", source, 0, "", 0)
 
@@ -90,3 +158,48 @@ def uc_gwas(ctx):
         out[f"{route}_status"] = [_status([x for x in a.split("|") if x]) for a in out[route]]
     with _gz(ctx.dst(*base, "control.tsv.gz")) as fh:
         pd.DataFrame(dict(gene_id=d["gene_id"], gene=d["gene"], **out)).to_csv(fh, sep="\t", index=False)
+
+
+EMPTY = dict(status="unresolved", best="", all="", bridges="", match="", graph_id="", from_databases="", decided_by="",
+             fallback=0, notes="", other_readings=0)
+"""An answer of `answers.tsv.gz` left empty: no gene, the status of an identifier that leads to no gene."""
+
+
+@SI.register_emptier("uc_gwas")
+def uc_gwas_emptier(ctx):
+    """Empties IDTrack's answers that `score.py`, `report.py` and `control.py score` read, under the run's label:
+    `answers.tsv.gz` (a question, a string at a release, is asked by the papers `askers` gives, the paper being the
+    fold's unit; its answer is left empty, `EMPTY`, only where every such paper lies outside the published half),
+    `self_dating.tsv.gz` (each paper's own dating: band, margin and release read empty, as for a list that no release
+    counts) and `control.tsv.gz` (a row's unit is its gene id: both genes empty, the status `unresolved`). The
+    questions dated by IDTrack itself are found by the papers' datings as the run wrote them. `manifest.json` holds no
+    answer and stays."""
+    import csv
+    import gzip
+    import os
+
+    from idtrack_reproducibility.experiments import spine as S
+
+    base = ("answers", S.label())
+    papers = read_papers(ctx)
+    with gzip.open(ctx.path(*base, "self_dating.tsv.gz"), "rt", newline="") as fh:
+        read = {r["pmid"]: r["release_read"] for r in csv.DictReader(fh, delimiter="\t")}
+    asked = askers(papers, read)
+    empty = {p["pmid"]: ctx.empty(p["pmid"]) for p in papers}
+
+    def answer(r):
+        ps = asked.get((r["route"], r["string"], r["release"]))
+        return EMPTY if ps and all(empty[x] for x in ps) else None
+
+    def dating(r):
+        return dict(band="", margin="", release_read="") if ctx.empty(r["pmid"]) else None
+
+    def control(r):
+        return dict(idtrack_id="", idtrack_id_status="unresolved", idtrack_symbol="",
+                    idtrack_symbol_status="unresolved") if ctx.empty(r["gene_id"]) else None
+
+    for name, change, quoted in (("answers.tsv.gz", answer, False), ("self_dating.tsv.gz", dating, False),
+                                 ("control.tsv.gz", control, True)):
+        p = ctx.path(*base, name)
+        if os.path.exists(p):
+            rewrite_tsv(p, ctx.out(p), change, quoted)

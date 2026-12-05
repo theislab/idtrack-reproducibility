@@ -80,3 +80,38 @@ def vocabularies(ctx):
         w.writeheader()
         w.writerows(rows)
 
+
+@SI.register_emptier("vocabularies")
+def vocabularies_emptier(ctx):
+    """Empties IDTrack's answers under the run's label: the fates `fate_idtrack_<label>.tsv.gz` and the coverage
+    `coverage_<R>_idtrack_<label>.tsv.gz`, which `score.py` reads, and the batches `parts_idtrack_<label>/` they are
+    joined from, which no summary reads (a question's unit is its identifier string, `fold.fold(<query>)` as the
+    files' `fold`: on a string outside the published half, no gene, the status `none`, no detail); and IDTrack's
+    dating of every list `dating_idtrack_<label>.tsv`, whose unit is the list (`fold.fold(<list_id>)` on the roster's
+    list id: on a list outside the published half, no band, margin, counts or top releases, as the stand-in's null
+    rule writes it)."""
+    import glob
+    import os
+
+    from idtrack_reproducibility.experiments import spine as S
+    from idtrack_reproducibility.experiments._standins.uc_gwas import rewrite_tsv
+    from idtrack_reproducibility.experiments.vocabularies import roster
+
+    ans = ("derived", "answers")
+    label = S.label()
+
+    def answer(r):
+        return dict(answer="", status="none", detail="") if ctx.empty(r["query"]) else None
+
+    def dating(r):
+        return dict(band="", margin="", found="", not_found="", top="") if ctx.empty(r["list_id"]) else None
+
+    tables = [ctx.path(*ans, f"fate_idtrack_{label}.tsv.gz")]
+    tables += [ctx.path(*ans, f"coverage_{R}_idtrack_{label}.tsv.gz") for R in roster.design()["coverage"]["releases"]]
+    tables += sorted(glob.glob(os.path.join(glob.escape(ctx.path(*ans, f"parts_idtrack_{label}")), "*.tsv.gz")))
+    for p in tables:
+        if os.path.exists(p):
+            rewrite_tsv(p, ctx.out(p), answer, quoted=False)
+    p = ctx.path(*ans, f"dating_idtrack_{label}.tsv")
+    if os.path.exists(p):
+        rewrite_tsv(p, ctx.out(p), dating, quoted=True)

@@ -14,6 +14,20 @@ def _gz(path):
     return io.TextIOWrapper(gzip.GzipFile(path, "wb", mtime=0), newline="")
 
 
+def list_unit(ctx, lid):
+    """The fold's unit of a list (`derived/lists/<list>.json`, `unit`: `routes.write_list` draws the list's `fold` from
+    it, which the summaries split by)."""
+    import json
+
+    from idtrack_reproducibility.experiments import fold as FO
+
+    with open(ctx.path("derived", "lists", f"{lid}.json")) as fh:
+        meta = json.load(fh)
+    if FO.fold(meta["unit"]) != meta["fold"]:
+        raise SystemExit(f"uc_models: the half of {lid} is not that of its unit {meta['unit']}")
+    return meta["unit"], meta
+
+
 @SI.register("uc_models")
 def uc_models(ctx):
     """IDTrack's answers of `uc_models/idtrack_answers.py` to every list's questions (`derived/questions/<list>.tsv`)
@@ -27,19 +41,14 @@ def uc_models(ctx):
     import csv
     import glob
     import gzip
-    import json
     import os
 
-    from idtrack_reproducibility.experiments import fold as FO
     from idtrack_reproducibility.experiments.uc_models import idtrack_answers as IA
 
     for qpath in sorted(glob.glob(ctx.path("derived", "questions", "*.tsv"))):
         lid = os.path.basename(qpath)[:-4]
-        with open(ctx.path("derived", "lists", f"{lid}.json")) as fh:
-            meta = json.load(fh)
-        if FO.fold(meta["unit"]) != meta["fold"]:
-            raise SystemExit(f"uc_models: the half of {lid} is not that of its unit {meta['unit']}")
-        empty = ctx.empty(meta["unit"])
+        unit, meta = list_unit(ctx, lid)
+        empty = ctx.empty(unit)
         own = {}
         with gzip.open(ctx.path("derived", "routes", f"{lid}.tsv.gz"), "rt", newline="") as fh:
             for r in csv.DictReader(fh, delimiter="\t"):
@@ -67,3 +76,39 @@ def uc_models(ctx):
             w = csv.DictWriter(fh, IA.COLUMNS, delimiter="\t", lineterminator="\n")
             w.writeheader()
             w.writerows(rows)
+
+
+@SI.register_emptier("uc_models")
+def uc_models_emptier(ctx):
+    """Empties IDTrack's answers that `classify.py`, `portal.py`, `perturb.py` and `geneformer.py` read, under the
+    run's label, of every list whatever organisms are given (the summaries read every list): `<list>.tsv.gz`, and the
+    list's own dating `<list>.dating.json`, which no summary reads. A list is one unit (`list_unit`); on a list outside
+    the published half every answer is empty (no gene id, the status `unresolved`, no notes; the mode `self` loses the
+    release its dating gave) and so is its dating (no band, nothing found, no release read: as `idtrack_answers.py`
+    writes it where no symbol counts; a list without symbols keeps its empty dating)."""
+    import csv
+    import glob
+    import os
+
+    from idtrack_reproducibility.experiments import spine as S
+    from idtrack_reproducibility.experiments._standins.uc_gwas import rewrite_json
+    from idtrack_reproducibility.experiments._standins.uc_gwas import rewrite_tsv
+
+    def answer(r):
+        return dict(ids="", status="unresolved", notes="", **({"from_release": ""} if r["mode"] == "self" else {}))
+
+    for p in sorted(glob.glob(os.path.join(glob.escape(ctx.path("derived", "answers", S.label())), "*.tsv.gz"))):
+        lid = os.path.basename(p)[:-len(".tsv.gz")]
+        if not ctx.empty(list_unit(ctx, lid)[0]):
+            continue
+        rewrite_tsv(p, ctx.out(p), answer, quoted=True)
+        dp = ctx.path("derived", "answers", S.label(), f"{lid}.dating.json")
+        if os.path.exists(dp):
+            with open(ctx.path("derived", "questions", f"{lid}.tsv"), newline="") as fh:
+                symbols = {q["query"] for q in csv.DictReader(fh, delimiter="\t") if q["kind"] == "symbol"}
+
+            def dating(d):
+                if d:
+                    d.clear()
+                    d.update(band=[], found=0, not_found=len(symbols), read=None)
+            rewrite_json(dp, ctx.out(dp), dating, indent=1)

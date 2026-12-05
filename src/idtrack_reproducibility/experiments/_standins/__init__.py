@@ -19,6 +19,13 @@ def register(name):
     return put
 
 
+def register_emptier(name):
+    def put(fn):
+        EX.EXERCISES[name].emptier = fn
+        return fn
+    return put
+
+
 def gzip_text(path):
     """A compressed text file to write, with no time in its header, so that both passes write the same bytes."""
     return io.TextIOWrapper(gzip.GzipFile(path, "wb", mtime=0), encoding="utf-8", newline="")
