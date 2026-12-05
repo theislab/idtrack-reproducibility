@@ -92,9 +92,11 @@ STEPS += [
          organisms=FIVE, writes=("records/census/conversions/idtrack-{label}/{organism}/none.json.gz",),
          after=("census_conversions_plan",), package=True, env="idtrack", memory_gb=7, hours=24,
          measured="human and mouse in six shards (one run each), rhesus in three: under two hours each (2026-12-02)"),
-    Step("census_analysis", ".analysis", "the census's numbers with their intervals, open and sealed halves apart",
+    Step("census_analysis", ".analysis", "the census's numbers with their intervals, on every half of the fold",
          args=("--label", "idtrack-{label}", "--release-dates", RELEASE_DATES),
-         writes=("records/census/analysis_idtrack-{label}.json", "records/census/figure1_series.tsv"),
+         writes=("records/census/analysis_idtrack-{label}.json", "records/census/analysis_idtrack-{label}_sealed.json",
+                 "records/census/figure1_series.tsv", "records/census/figure1_series_sealed.tsv",
+                 "records/census/guessers_compared_sealed.jsonl"),
          after=("census_conversions", "census_guessers", "census_stated", "census_fields", "census_labels",
                 "arrayexpress_overlap", "bulk_overlap"), package=True, env="idtrack", memory_gb=24, hours=8,
          measured="all parts but the conversions' 4:22 hours (the pairs most of it); the conversions' parts 0:28 "
@@ -103,7 +105,8 @@ STEPS += [
          args=("choose",), writes=("records/census/instance.json",), after=("census_overlap",), memory_gb=4, hours=1,
          measured="minutes"),
     Step("instance_opening", ".instance", "the instance's two samples fetched and joined by name and by id",
-         args=("opening", "--graph", "{graph:homo_sapiens}"), writes=("records/census/instance_*.json",),
+         args=("opening", "--graph", "{graph:homo_sapiens}"),
+         writes=("records/census/instance_*.json", "records/census/instance_*_sealed.json"),
          after=("instance_choose",), fetches=True, package=True, env="idtrack", memory_gb=12, hours=4,
          measured="GSE243981: two matrices (446 MB) and the table in under an hour"),
     Step("arrayexpress_fetch", ".arrayexpress", "the second frame: ArrayExpress's single-cell studies",
@@ -137,6 +140,15 @@ PUBLISH = ["records/summary.json", "records/census/analysis_idtrack-{label}.json
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
     "records/summary_sealed.json": "IDTrack's dating against the stated releases on the sealed half and on both",
+    "records/census/analysis_idtrack-{label}_sealed.json": "IDTrack's dating judged on the sealed half and on both: "
+    "its validation against the stated releases, the guessers compared, the cost of a band, the reading by the "
+    "year of deposit and the checks before deposit",
+    "records/census/figure1_series_sealed.tsv": "the first figure's rows of the series held out, with IDTrack's "
+    "release beside the dating by overlap",
+    "records/census/guessers_compared_sealed.jsonl": "each whole list of a series held out, with IDTrack's dating "
+    "beside the guessers' answers and the stated releases",
+    "records/census/instance_*_sealed.json": "IDTrack's reading by name of the instance's two lists on the sealed half "
+    "and both",
 }
 
 ENVIRONMENTS = {"survey_guessers": "environments/survey_guessers.yml"}

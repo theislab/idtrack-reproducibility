@@ -32,6 +32,16 @@ Definitions (each number of the output says its n and its unit):
   band's newest release is 75 or earlier in human are their own class (`grch37`).
 - **Coverage by reference**: lists are keyed by their set of ids (or of symbols where they have no ids); the fewest keys
   that cover a share of the dated series (each step the key that covers most of the series not yet covered).
+- **The fold** (`experiments/fold.py`, `survey.halves`; the unit is the series accession, a pair of lists sealed when
+  either list's series is): every part that judges IDTrack's dating or answers (its validation against the stated
+  releases, the guessers compared, the cost of a band, the reading by the year of deposit, the checks before deposit)
+  is computed for the open half, the sealed half (the survey's units seen before the freeze left out) and both, each
+  with its judged series and the series left out. The open half is published (`<part>_open`, IDTrack's `idtrack_open`
+  among the guessers); the sealed half and both lie in `analysis_<label>_sealed.json` (`<part>_sealed`,
+  `<part>_both`), unpublished until the fold is opened. The parts that hold no answer of IDTrack (the dating by
+  overlap, the guessers without IDTrack, the instrument's measures) are published on every half; the parts that use
+  IDTrack's dating as the instrument (the releases in use, the ages and the mixtures by IDTrack's dating) on both
+  halves, as the dating by overlap (docs/fold.md, "Which half each number reads").
 """
 import argparse
 import bisect
@@ -48,7 +58,10 @@ import re
 import statistics
 
 from idtrack_reproducibility.experiments import bands as B
+from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import stricter as SP
 from idtrack_reproducibility.experiments.survey import census as CE
+from idtrack_reproducibility.experiments.survey import halves as H
 from idtrack_reproducibility.experiments.survey import pairs as PA
 from idtrack_reproducibility.experiments.survey import stated as ST
 from idtrack_reproducibility.experiments.survey import store as S
@@ -82,16 +95,6 @@ def datings(label):
         for r in CE.read_rows(p):
             out[r["list"]] = r
     return list(out.values())
-
-
-def sealed(unit):
-    """The sealed half of the development data (a series accession is the survey's unit; a pair is sealed if either
-    member is): IDTrack's dating and answers are scored only on the open half until the freeze."""
-    return int(hashlib.sha256(("idtrack-fold-2026-11-30:" + unit).encode()).hexdigest()[:8], 16) % 2 == 1
-
-
-def fold(unit):
-    return "sealed" if sealed(unit) else "open"
 
 
 def overlap_datings(frame="census"):
@@ -232,7 +235,9 @@ def figure_table(srel, series_by, stated_by, rdates, key_of, key_series, srel_id
     release (the newest of its band; empty for a mixed series, which is placed at `release_mixed`) and band, IDTrack's
     release beside it (the same rule on IDTrack's dating), the reference its lists are (a key shared by at least
     `SHARED` series: a packaged reference; named by its deposits' statements where they name one), its age (from
-    `release`, else `release_mixed`; from the band's oldest release beside it), its fold."""
+    `release`, else `release_mixed`; from the band's oldest release beside it), its fold. IDTrack's release of a row
+    whose half is held out (`fold.held_out`) is left empty in `figure1_series.tsv` and the row lies whole in its sealed
+    twin `figure1_series_sealed.tsv` (`stricter.split`)."""
     rows_ = []
     for (acc, org), r in sorted(srel.items()):
         s = series_by.get(acc) or {}
@@ -251,14 +256,18 @@ def figure_table(srel, series_by, stated_by, rdates, key_of, key_series, srel_id
                           release_idtrack=series_release(idt) if idt else None,
                           reference="packaged" if shared else "other", reference_key=(shared or keys or [None])[0],
                           named=";".join(vend)[:80], age_months=B.age_months(rel, s["pdat"], rdates),
-                          age_months_from_oldest=B.age_months(r["release_oldest"], s["pdat"], rdates), fold=fold(acc)))
+                          age_months_from_oldest=B.age_months(r["release_oldest"], s["pdat"], rdates),
+                          fold=FO.fold(acc)))
     path = CE.rec("figure1_series.tsv")
     cols = list(rows_[0]) if rows_ else []
-    with open(path + ".tmp", "w") as fh:
-        fh.write("\t".join(cols) + "\n")
-        for r in rows_:
-            fh.write("\t".join("" if r[c] is None else str(r[c]) for c in cols) + "\n")
-    os.replace(path + ".tmp", path)
+    published, held = SP.split(rows_, of_idtrack=lambda r: r["release_idtrack"] is not None,
+                               columns=lambda k: k == "release_idtrack")
+    for p, rs in ((path, published), (SP.sealed_name(path), held)):
+        with open(p + ".tmp", "w") as fh:
+            fh.write("\t".join(cols) + "\n")
+            for r in rs:
+                fh.write("\t".join("" if r[c] is None else str(r[c]) for c in cols) + "\n")
+        os.replace(p + ".tmp", p)
     pk = [r for r in rows_ if r["reference"] == "packaged"]
     return dict(series=len(rows_), packaged=wilson(len(pk), len(rows_)),
                 packaged_keys=len({r["reference_key"] for r in pk}),
@@ -320,7 +329,9 @@ def reading_lists(stated, series, n=300, seed=SEED):
                 a = s["accession"]
                 texts = sorted({e["text"] for rl in (s.get("releases") or {}).values() for ev in rl.values() for e in ev})
                 soft = f"raw/{a}/{a}_family.soft.gz.range-0-4194303"
-                fh.write(f"{a}\t{fold(a)}\t{classify_statement(s) if not (classify_statement(s) == 'neither' and s.get('assemblies')) else 'assembly_only'}"
+                cls = classify_statement(s)
+                cls = "assembly_only" if cls == "neither" and s.get("assemblies") else cls
+                fh.write(f"{a}\t{FO.fold(a)}\t{cls}"
                          f"\t{';'.join(sorted(s.get('assemblies') or {}))}\t{' | '.join(texts)[:300]}\t{soft}\n")
         os.replace(path + ".tmp", path)
         out[name] = dict(pool=len(pool), listed=len(pick), path=path)
@@ -381,6 +392,10 @@ def vendor_dates():
 
 
 def part_age(srel, series_by, stated_by, rdates, readmonths):
+    """The age of each dated series' annotation on the day of deposit, by its dating's release (`series_release`),
+    over every series and per half of the fold (`all_open`, `all_sealed`, `all_both`: `halves.every_half`). The ages
+    by IDTrack's dating use IDTrack as the instrument, which states no outcome of it (docs/fold.md, "Which half each
+    number reads"): they are published on every half, as the ages by overlap."""
     vend = vendor_releases()
     vdates = sorted((d, p) for p, d in vendor_dates().items())
     rows_ = []
@@ -402,10 +417,10 @@ def part_age(srel, series_by, stated_by, rdates, readmonths):
                           embargo_months=embargo, at_vendor_release=rel in vend.get(org, set()),
                           newest_vendor_release=newest_rel, at_newest_vendor=rel == newest_rel, mixed=r["mixed"]))
     from_oldest = [x["age_from_oldest"] for x in rows_ if x["age_from_oldest"] is not None]
+    by_half = H.every_half(rows_, lambda xs: years(median_ci([x["age"] for x in xs])))
     out = dict(all=years(median_ci([x["age"] for x in rows_])), mixed=sum(1 for x in rows_ if x["mixed"]),
                all_from_oldest=years(median_ci(from_oldest)),
-               all_open=years(median_ci([x["age"] for x in rows_ if not sealed(x["series"])])),
-               all_sealed=years(median_ci([x["age"] for x in rows_ if sealed(x["series"])])),
+               **{f"all_{half}": v for half, v in by_half.items()},
                to_submission=median_ci([x["age_submitted"] for x in rows_ if x["age_submitted"] is not None]),
                without_embargo_over_12_months=median_ci([x["age"] for x in rows_ if x["embargo_months"] is not None
                                                          and x["embargo_months"] <= 12]),
@@ -446,6 +461,14 @@ def stated_releases_of(st, org):
 
 
 def part_validation(dated, stated_by):
+    """The dating against the stated releases (module docstring, Validation): `validation_summary` of
+    `validation_checks`."""
+    return validation_summary(validation_checks(dated, stated_by))
+
+
+def validation_checks(dated, stated_by):
+    """One check per dated list of a stated series and organism and per stated release (`held` None where the stated
+    release is above the target release: not scored)."""
     checks = []
     for d in dated:
         st = stated_by.get(d["series"])
@@ -484,10 +507,17 @@ def part_validation(dated, stated_by):
             vend = [e["text"] for e in ev if e["pattern"] in REFERENCE_PATTERNS]
             reference = (f"vendor:{vend[0].lower()}" if vend else f"release:{r}")
             checks.append(dict(list=d["list"], series=d["series"], organism=d["organism"], stated=r, cls=cls,
-                               fold=fold(d["series"]), reference=reference, patterns=sorted(set(pats)), by_kind=by_kind,
+                               fold=FO.fold(d["series"]), reference=reference, patterns=sorted(set(pats)),
+                               by_kind=by_kind,
                                length=length_bin(d.get("ids_n") or d.get("symbols_n") or 0),
                                held=held, band_lo=band[0], band_hi=band[-1], band_n=len(band),
                                texts=texts[:3], fields=sorted({e["field"] for e in ev})[:3], counts=counts))
+    return checks
+
+
+def validation_summary(checks):
+    """The checks counted: lists held, series all held or contradicted, by class, reference, kind and length, and
+    the disagreements."""
     scored = [c for c in checks if c["held"] is not None]
     by_series = collections.defaultdict(list)
     for c in scored:
@@ -662,22 +692,34 @@ def length_bin(n):
             return f"{lo}-{hi if hi < 10 ** 9 else 'more'}"
 
 
-def part_band_cost(dated, label):
+def contents_by_organism(cells_):
+    """{organism: {content: the first dated list of it}} over every cell: each content is read once for all cells."""
+    by_org = collections.defaultdict(dict)
+    for _, _, dated, _ in cells_:
+        for d in dated:
+            by_org[d["organism"]].setdefault(d["content"], d)
+    return by_org
+
+
+def distinct(dated):
+    """The (organism, content) of each distinct list among `dated`, in order."""
+    return list(dict.fromkeys((d["organism"], d["content"]) for d in dated))
+
+
+def part_band_cost(cells_, label):
+    """What the band costs, for each cell of the fold (`halves.cells`: the lists IDTrack dated, by half): per distinct
+    list and kind, the share of its identifiers whose answer at the target release differs between the releases of its
+    band. Each content is computed once, organism by organism (one organism's tables in memory at a time), and every
+    cell is summarised from those rows."""
     import numpy as np
-    rows_ = []
-    by_org = collections.defaultdict(list)
-    for d in dated:
-        by_org[d["organism"]].append(d)
-    for org, ds in by_org.items():
+    costs = {}  # (organism, content): its rows, one per kind
+    for org, ds in contents_by_organism(cells_).items():
         tab = tables(label, org)
         if not tab:
             continue
-        done = set()
-        for d in sorted(ds, key=lambda d: (B.newest(list_band(d)) or 0, d["content"])):
-            if d["content"] in done:
-                continue
-            done.add(d["content"])
-            doc = content(d["content"])
+        for sha, d in sorted(ds.items(), key=lambda kv: (B.newest(list_band(kv[1])) or 0, kv[0])):
+            doc = content(sha)
+            rows_ = costs.setdefault((org, sha), [])
             for kind in ("ids", "symbols"):
                 band = [r for r in d.get(f"{kind}_band") or [] if r in tab]
                 vals = doc.get(kind) or []
@@ -697,6 +739,10 @@ def part_band_cost(dated, label):
                     differs |= tab.col(r)[ix] != first
                 rows_.append(dict(organism=org, kind=kind, width=len(band), n=len(ix), share=float(differs.mean())))
         print(f"band_cost: {org} done", flush=True)
+    return [band_cost_summary([r for key in distinct(dated) for r in costs.get(key, ())]) for _, _, dated, _ in cells_]
+
+
+def band_cost_summary(rows_):
     out = {}
     for kind in ("ids", "symbols"):
         rs = [r for r in rows_ if r["kind"] == kind]
@@ -709,54 +755,76 @@ def part_band_cost(dated, label):
     return out
 
 
-def part_year_reading(dated, srel, pdat, label):
-    """Learned on half the series (the releases in use per organism and year, `series_release`), judged on the other:
-    a list's identifiers read at its year's commonest release (and at the year's releases by their shares, and without
-    a release) against the conversion of the list at its own band's newest release (the conversion tables are of one
-    release each); `mode_in_band`: the year's commonest release lies in the list's band."""
-    half = lambda acc: int(hashlib.sha256(f"{SEED}:{acc}".encode()).hexdigest()[:8], 16) % 2  # noqa: E731
-    dist = collections.defaultdict(collections.Counter)
-    for (acc, org), r in srel.items():
-        if acc in pdat and half(acc) == 0:
-            dist[(org, pdat[acc][:4])][series_release(r)] += 1
-    out = collections.defaultdict(list)
-    by_org = collections.defaultdict(list)
-    for d in dated:
-        if d["series"] in pdat and half(d["series"]) == 1:
-            by_org[d["organism"]].append(d)
-    for org, ds in by_org.items():
+def learning_half(acc):
+    """0 for a series the reading by year learns from, 1 for one it is judged on (a seeded split of the series, apart
+    from the fold)."""
+    return int(hashlib.sha256(f"{SEED}:{acc}".encode()).hexdigest()[:8], 16) % 2
+
+
+def part_year_reading(cells_, pdat, label):
+    """For each cell of the fold (`halves.cells`), learned on half the cell's series (the releases in use per organism
+    and year, `series_release` of IDTrack's dating, `learning_half`), judged on the other: a list's identifiers read at
+    its year's commonest release (and at the year's releases by their shares, and without a release) against the
+    conversion of the list at its own band's newest release (the conversion tables are of one release each);
+    `mode_in_band`: the year's commonest release lies in the list's band. Each content is read once, organism by
+    organism, and each agreement of two releases on it computed once for every cell."""
+    dists = []
+    for _, _, dated, _ in cells_:
+        dist = collections.defaultdict(collections.Counter)
+        for (acc, org), r in series_releases(dated).items():
+            if acc in pdat and learning_half(acc) == 0:
+                dist[(org, pdat[acc][:4])][series_release(r)] += 1
+        dists.append(dist)
+    uses = collections.defaultdict(lambda: collections.defaultdict(list))  # organism: content: [(cell, list)]
+    for k, (_, _, dated, _) in enumerate(cells_):
+        for d in dated:
+            if d["series"] in pdat and learning_half(d["series"]) == 1:
+                uses[d["organism"]][d["content"]].append((k, d))
+    out = [collections.defaultdict(list) for _ in cells_]
+    for org, by_content in uses.items():
         tab = tables(label, org)
         if not tab or "none" not in tab:
             continue
-        memo = {}  # (content, year): the result of a list's content read in a year (lists of one content are many)
-        for d in sorted(ds, key=lambda d: (B.newest(list_band(d)) or 0, d["content"])):
-            y = pdat[d["series"]][:4]
-            dst = dist.get((org, y))
-            band = list_band(d)
-            newest = B.newest(band)
-            if not dst or newest not in tab:
-                continue
-            key = (d["content"], y, newest)
-            if key not in memo:
-                mode = max(dst.items(), key=lambda rc: (rc[1], -rc[0]))[0]
-                doc = content(d["content"])
-                res = {}
-                for kind in ("ids", "symbols"):
-                    ix = tab.idx(doc.get(kind) or [])
-                    if not len(ix):
-                        continue
-                    truth = tab.col(newest)[ix]
+        for sha, xs in sorted(by_content.items(), key=lambda kv: (B.newest(list_band(kv[1][0][1])) or 0, kv[0])):
+            memo, ixs, agreed = {}, {}, {}  # (cell, year, newest): result; kind: its indices; (kind, newest, r)
 
-                    def agree(r):
-                        return float((tab.col(r)[ix] == truth).mean()) if r in tab else None
-                    tot = sum(c for r, c in dst.items() if r in tab)
-                    expected = sum(c * agree(r) for r, c in dst.items() if r in tab) / tot if tot else None
-                    res[kind] = dict(year_mode=agree(mode), year_expected=expected, today=agree("none"),
-                                     mode_in_band=B.holds(band, mode))
-                memo[key] = res
-            for kind, r_ in memo[key].items():
-                out[kind].append(r_)
+            def agree(kind, newest, r):
+                if r not in tab:
+                    return None
+                if (kind, newest, r) not in agreed:
+                    ix = ixs[kind]
+                    agreed[(kind, newest, r)] = float((tab.col(r)[ix] == tab.col(newest)[ix]).mean())
+                return agreed[(kind, newest, r)]
+            for k, d in xs:
+                y = pdat[d["series"]][:4]
+                dst = dists[k].get((org, y))
+                band = list_band(d)
+                newest = B.newest(band)
+                if not dst or newest not in tab:
+                    continue
+                key = (k, y, newest)
+                if key not in memo:
+                    if not ixs:
+                        doc = content(sha)
+                        ixs.update({kind: tab.idx(doc.get(kind) or []) for kind in ("ids", "symbols")})
+                    mode = max(dst.items(), key=lambda rc: (rc[1], -rc[0]))[0]
+                    res = {}
+                    for kind in ("ids", "symbols"):
+                        if not len(ixs[kind]):
+                            continue
+                        tot = sum(c for r, c in dst.items() if r in tab)
+                        expected = sum(c * agree(kind, newest, r) for r, c in dst.items() if r in tab) / tot if tot \
+                            else None
+                        res[kind] = dict(year_mode=agree(kind, newest, mode), year_expected=expected,
+                                         today=agree(kind, newest, "none"), mode_in_band=B.holds(band, mode))
+                    memo[key] = res
+                for kind, r_ in memo[key].items():
+                    out[k][kind].append(r_)
         print(f"year_reading: {org} done", flush=True)
+    return [year_reading_summary(o) for o in out]
+
+
+def year_reading_summary(out):
     res = {}
     for kind, rs in out.items():
         res[kind] = dict(lists=len(rs), year_mode=median_ci([r["year_mode"] for r in rs if r["year_mode"] is not None]),
@@ -797,7 +865,7 @@ def part_pairs(dated, key_series):
         per_pair.append(dict(stratum=stratum, a=a["key"], b=b["key"], a_band=list(a["band"]), b_band=list(b["band"]),
                              distance=B.distance(a["band"], b["band"]),
                              a_series=sa[:5], b_series=sb[:5],
-                             fold="sealed" if any(sealed(x) for x in sa + sb) else "open", counts=c))
+                             fold="sealed" if any(FO.fold(x) == "sealed" for x in sa + sb) else "open", counts=c))
         for k, v in ex.items():
             if len(examples[k]) < 10:
                 examples[k].extend(v[:2])
@@ -831,88 +899,115 @@ def part_pairs(dated, key_series):
 DATE_NAME = re.compile(r"^(?:\d{1,2}-(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|"
                        r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\d{1,2}|\d{4}-\d{2}-\d{2})$", re.I)
 UNIQUE_SUFFIX = re.compile(r"^(.+)[.-](\d{1,2})$")
+RECENT = ("2024", "2025", "2026")  # the years of deposit the checks before deposit are counted on
 
 
-def part_flags(dated, srel, pdat, label):
+def part_flags(cells_, pdat, label):
     """The checks before deposit on the series of 2024 to 2026 (docs: each flag, when it fires and how it is judged by
-    the list's own two columns)."""
-    recent = {acc for acc, p in pdat.items() if p[:4] in ("2024", "2025", "2026")}
-    out = {}
-    # mixed releases in a series: right when two of its lists give one id two symbols, or their id sets differ
-    mixed = [(k, r) for k, r in srel.items() if k[0] in recent and r["lists"] >= 2]
-    fired = [(k, r) for k, r in mixed if r["mixed"]]
-    right = 0
-    for (acc, org), r in fired:
-        docs = [content(d["content"]) for d in dated if d["series"] == acc and d["organism"] == org]
-        maps_ = [dict((i, s) for i, s in doc.get("pairs") or []) for doc in docs]
-        idsets = [set(doc.get("ids") or doc.get("symbols") or []) for doc in docs]
-        renamed = any(m1[i] != m2[i] for m1, m2 in zip(maps_, maps_[1:]) for i in set(m1) & set(m2))
-        right += int(renamed or any(a != b for a, b in zip(idsets, idsets[1:])))
-    out["mixed_releases"] = dict(series=len(mixed), fired=wilson(len(fired), len(mixed)), right=wilson(right, len(fired)))
-    # row-level flags, per distinct list of the recent series
+    the list's own two columns), for each cell of the fold (`halves.cells`: the lists IDTrack dated, by half). What a
+    flag finds in one list's content or in one series is the same in every cell that holds it: each content is read
+    once, organism by organism (one organism's tables in memory at a time), and every cell is counted from those
+    findings."""
+    recent = {acc for acc, p in pdat.items() if p[:4] in RECENT}
+    firsts = [first_lists(dated, recent) for _, _, dated, _ in cells_]
+    by_org = collections.defaultdict(lambda: collections.defaultdict(set))  # organism: content: its releases read
+    for lists_ in firsts:
+        for sha, d in lists_.items():
+            by_org[d["organism"]][sha].add(B.newest(d.get("ids_band")))
+    names, rows_ = {}, {}  # content: the name flags' counts; (organism, content, release): (rows fired, right)
+    for org, xs in by_org.items():
+        tab = tables(label, org)
+        for sha, ats in xs.items():
+            doc = content(sha)
+            names[sha] = name_flags(doc)
+            for at in ats:
+                if tab and at in tab:
+                    rows_[(org, sha, at)] = id_symbol_flags(doc, tab, at)
+    print("flags: done", flush=True)
+    mixed_right = {}  # (series, organism): whether a fired series is right
+    return [flags_summary(dated, lists_, recent, names, rows_, mixed_right)
+            for (_, _, dated, _), lists_ in zip(cells_, firsts)]
+
+
+def first_lists(dated, recent):
+    """{content: its first list} among the lists of the recent series."""
     lists_ = {}
     for d in dated:
         if d["series"] in recent:
             lists_.setdefault(d["content"], d)
-    n_lists = len(lists_)
-    date_f = date_r = uniq_f = uniq_r = 0
-    lists_date = lists_uniq = 0
-    for sha, d in lists_.items():
-        doc = content(sha)
-        pairs = doc.get("pairs") or []
-        syms = [s for _, s in pairs] if pairs else (doc.get("symbols") or [])
-        ids_of = collections.defaultdict(set)
-        for i, s in pairs:
-            ids_of[s].add(i)
-        f1 = [s for s in syms if DATE_NAME.match(s)]
-        if f1:
-            lists_date += 1
-            date_f += len(f1)
-            date_r += sum(1 for s in f1 if ids_of.get(s))  # the row has an Ensembl id: a gene's name made a date
-        symset = set(syms)
-        f2 = [s for s in syms if UNIQUE_SUFFIX.match(s) and UNIQUE_SUFFIX.match(s).group(1) in symset]
-        if f2:
-            lists_uniq += 1
-            uniq_f += len(f2)
-            uniq_r += sum(1 for s in f2 if ids_of.get(s) and ids_of.get(UNIQUE_SUFFIX.match(s).group(1))
-                          and ids_of[s] != ids_of[UNIQUE_SUFFIX.match(s).group(1)])
-    out["date_shaped_names"] = dict(lists=n_lists, lists_fired=wilson(lists_date, n_lists), rows_fired=date_f,
-                                    rows_right=wilson(date_r, date_f))
-    out["names_made_unique"] = dict(lists=n_lists, lists_fired=wilson(lists_uniq, n_lists), rows_fired=uniq_f,
-                                    rows_right=wilson(uniq_r, uniq_f))
-    # an id and a symbol of one row naming different genes at the list's release (by the conversion tables at the
-    # newest release of the list's ids' band: a table is of one release); right when the list itself holds the
-    # symbol's gene on another row
-    fired_rows = right_rows = lists_fired = 0
-    by_org = collections.defaultdict(list)
-    for sha, d in lists_.items():
-        by_org[d["organism"]].append((sha, d))
-    for org, xs in by_org.items():
-        tab = tables(label, org)
-        if not tab:
+    return lists_
+
+
+def name_flags(doc):
+    """(rows fired, right) of the date-shaped names and of the names made unique, in one list's content."""
+    pairs = doc.get("pairs") or []
+    syms = [s for _, s in pairs] if pairs else (doc.get("symbols") or [])
+    ids_of = collections.defaultdict(set)
+    for i, s in pairs:
+        ids_of[s].add(i)
+    f1 = [s for s in syms if DATE_NAME.match(s)]
+    date_r = sum(1 for s in f1 if ids_of.get(s))  # the row has an Ensembl id: a gene's name made a date
+    symset = set(syms)
+    f2 = [s for s in syms if UNIQUE_SUFFIX.match(s) and UNIQUE_SUFFIX.match(s).group(1) in symset]
+    uniq_r = sum(1 for s in f2 if ids_of.get(s) and ids_of.get(UNIQUE_SUFFIX.match(s).group(1))
+                 and ids_of[s] != ids_of[UNIQUE_SUFFIX.match(s).group(1)])
+    return (len(f1), date_r), (len(f2), uniq_r)
+
+
+def id_symbol_flags(doc, tab, at):
+    """(rows fired, right) of an id and a symbol of one row naming different genes at the release `at` (by the
+    conversion tables: a table is of one release); right when the list itself holds the symbol's gene on another
+    row."""
+    ids_in = set(doc.get("ids") or [])
+    f = right = 0
+    for i, s in doc.get("pairs") or []:
+        ai = tab.answer(at, tab.index[i]) if i in tab.index else None
+        as_ = tab.answer(at, tab.index[s]) if s in tab.index else None
+        if not ai or not as_ or ai.split("#")[0] == "" or as_.split("#")[0] == "":
             continue
-        for sha, d in xs:
-            at = B.newest(d.get("ids_band"))
-            if at not in tab:
-                continue
-            doc = content(sha)
-            ids_in = set(doc.get("ids") or [])
-            f = 0
-            for i, s in doc.get("pairs") or []:
-                ai = tab.answer(at, tab.index[i]) if i in tab.index else None
-                as_ = tab.answer(at, tab.index[s]) if s in tab.index else None
-                if not ai or not as_ or ai.split("#")[0] == "" or as_.split("#")[0] == "":
-                    continue
-                gi, gs = set(ai.split("#")[0].split("|")), set(as_.split("#")[0].split("|"))
-                if not gi & gs:
-                    f += 1
-                    others = {x.split(".")[0] for x in gs}
-                    right_rows += int(bool(others & {x for x in ids_in if x != i}))
-            fired_rows += f
-            lists_fired += int(f > 0)
-    print("flags: done", flush=True)
-    out["row_id_symbol_disagree"] = dict(lists=n_lists, lists_fired=wilson(lists_fired, n_lists), rows_fired=fired_rows,
-                                         rows_right=wilson(right_rows, fired_rows))
+        gi, gs = set(ai.split("#")[0].split("|")), set(as_.split("#")[0].split("|"))
+        if not gi & gs:
+            f += 1
+            others = {x.split(".")[0] for x in gs}
+            right += int(bool(others & {x for x in ids_in if x != i}))
+    return f, right
+
+
+def flags_summary(dated, lists_, recent, names, rows_, mixed_right):
+    """The flags of one cell: `dated` its lists, `lists_` the first list of each content of its recent series, with
+    the findings of each content (`names`, `rows_`) and of each fired series (`mixed_right`, filled as it is read)."""
+    out = {}
+    # mixed releases in a series: right when two of its lists give one id two symbols, or their id sets differ
+    srel = series_releases(dated)
+    mixed = [(k, r) for k, r in srel.items() if k[0] in recent and r["lists"] >= 2]
+    fired = [(k, r) for k, r in mixed if r["mixed"]]
+    of_series = collections.defaultdict(list)
+    for d in dated:
+        of_series[(d["series"], d["organism"])].append(d)
+    right = 0
+    for key, r in fired:
+        if key not in mixed_right:
+            docs = [content(d["content"]) for d in of_series[key]]
+            maps_ = [dict((i, s) for i, s in doc.get("pairs") or []) for doc in docs]
+            idsets = [set(doc.get("ids") or doc.get("symbols") or []) for doc in docs]
+            renamed = any(m1[i] != m2[i] for m1, m2 in zip(maps_, maps_[1:]) for i in set(m1) & set(m2))
+            mixed_right[key] = renamed or any(a != b for a, b in zip(idsets, idsets[1:]))
+        right += int(mixed_right[key])
+    out["mixed_releases"] = dict(series=len(mixed), fired=wilson(len(fired), len(mixed)), right=wilson(right, len(fired)))
+    # row-level flags, per distinct list of the recent series
+    n_lists = len(lists_)
+    found = [names[sha] for sha in lists_]
+    for name, k in (("date_shaped_names", 0), ("names_made_unique", 1)):
+        fired_rows = sum(x[k][0] for x in found)
+        out[name] = dict(lists=n_lists, lists_fired=wilson(sum(1 for x in found if x[k][0]), n_lists),
+                         rows_fired=fired_rows, rows_right=wilson(sum(x[k][1] for x in found), fired_rows))
+    # an id and a symbol of one row naming different genes at the list's release (the newest of its ids' band)
+    rows_found = [rows_[key] for key in ((d["organism"], sha, B.newest(d.get("ids_band"))) for sha, d in lists_.items())
+                  if key in rows_]
+    fired_rows = sum(f for f, _ in rows_found)
+    out["row_id_symbol_disagree"] = dict(lists=n_lists, lists_fired=wilson(sum(1 for f, _ in rows_found if f), n_lists),
+                                         rows_fired=fired_rows, rows_right=wilson(sum(r for _, r in rows_found),
+                                                                                  fired_rows))
     return out
 
 
@@ -943,16 +1038,24 @@ def export_pairs(dated):
     return out
 
 
+IDTRACK = "idtrack"
+"""IDTrack's route among the guessers compared."""
+
+
 def part_guessers(ov, idt, stated_by):
     """The two published guessers beside the dating by overlap and IDTrack's, on the same whole lists. A guesser's
     answer is one release (genevintage with its tie); the overlap's and IDTrack's answer is a band. Each answer against
     a stated release: `stated_exact` (a guesser's one release is the stated release; a band states no one release),
     `stated_in_answer_set` (the stated release is in the answer's set: genevintage's tie, a band's span); and its
-    agreement with the overlap's band (`in_overlap_band`: a guesser's release lies in it, a band meets it). IDTrack's
-    own column on the open half only."""
+    agreement with the overlap's band (`in_overlap_band`: a guesser's release lies in it, a band meets it).
+
+    Returns (published, sealed): published `guessers` (the routes without IDTrack over every whole list, IDTrack's as
+    `idtrack_open` on the open half) and `guessers_by_half` (every half of the fold, `halves.every_half`, for the
+    routes without IDTrack; IDTrack's route on the open half); sealed `guessers_by_half`, every route on the sealed
+    half and both (`halves.cells`). Each list's answers are in `guessers_compared.jsonl`, IDTrack's answer on a list
+    whose half is held out (`fold.held_out`) only in its sealed twin `guessers_compared_sealed.jsonl`."""
     g = {(r["content"], r["organism"]): r for r in rows("guessers.jsonl")}
     idt_by = {d["list"]: d for d in idt}
-    res = collections.defaultdict(lambda: collections.Counter())
     rows_ = []
     for d in ov:
         gr = g.get((d["content"], d["organism"]))
@@ -969,45 +1072,73 @@ def part_guessers(ov, idt, stated_by):
         if band:
             answers["overlap"] = (None, B.ends(band))
         i = idt_by.get(d["list"])
-        if i and not sealed(d["series"]) and list_band(i):
-            answers["idtrack_open"] = (None, B.ends(list_band(i)))
+        if i and list_band(i):
+            answers[IDTRACK] = (None, B.ends(list_band(i)))
         st = stated_by.get(d["series"]) or {}
         rel = stated_releases_of(st, d["organism"]) if st.get("stated") else {}
-        stated = [int(r) for r in rel if int(r) <= MAX_RELEASE]
-        for name, (one, of) in answers.items():
+        rows_.append(dict(list=d["list"], series=d["series"], organism=d["organism"], fold=FO.fold(d["series"]),
+                          band=band, stated=[int(r) for r in rel if int(r) <= MAX_RELEASE], answers=answers))
+    others = lambda name: name != IDTRACK  # noqa: E731
+    published = dict(guessers=guessers_summary(rows_, others))
+    open_, sealed = H.summarise(rows_, guessers_summary)
+    if IDTRACK in open_["open"]:
+        published["guessers"]["idtrack_open"] = open_["open"][IDTRACK]
+    published["guessers_by_half"] = H.every_half(rows_, lambda rs: guessers_summary(rs, others))
+    published["guessers_by_half"]["open"].update({k: v for k, v in open_["open"].items() if k == IDTRACK})
+    path = CE.rec("guessers_compared.jsonl")
+    held = [r for r in rows_ if IDTRACK in r["answers"] and FO.held_out(r["fold"], r["organism"])]
+    shown = [dict(r, answers={k: v for k, v in r["answers"].items() if k != IDTRACK})
+             if IDTRACK in r["answers"] and FO.held_out(r["fold"], r["organism"]) else r for r in rows_]
+    for p, rs in ((path, shown), (SP.sealed_name(path), held)):
+        with open(p + ".tmp", "w") as fh:
+            for r in rs:
+                fh.write(json.dumps(dict({k: v for k, v in r.items() if k != "band"},
+                                         answers={k: one if one is not None else list(of)
+                                                  for k, (one, of) in r["answers"].items()}), sort_keys=True) + "\n")
+        os.replace(p + ".tmp", p)
+    return published, dict(guessers_by_half=sealed)
+
+
+def guessers_summary(rows_, route=lambda name: True):
+    """Each route's answers on `rows_` (the routes `route` keeps): the lists it answered and the series among them,
+    its agreement with the overlap's band, and against the stated releases (`part_guessers`)."""
+    res = collections.defaultdict(collections.Counter)
+    series = collections.defaultdict(set)
+    for row in rows_:
+        band, stated = row["band"], row["stated"]
+        for name, (one, of) in row["answers"].items():
+            if not route(name):
+                continue
             in_set = (lambda r, of=of: r in of) if one is not None else (lambda r, of=of: B.holds(of, r))
             res[name]["lists"] += 1
+            series[name].add(row["series"])
             res[name]["in_overlap_band"] += int(B.holds(band, one) if one is not None else B.meet(band, of))
             if stated:
                 res[name]["stated_lists"] += 1
                 res[name]["stated_exact"] += int(one is not None and any(one == r for r in stated))
                 res[name]["stated_in_answer_set"] += int(any(in_set(r) for r in stated))
                 res[name]["stated_answer_set_size"] += len(of) if one is not None else of[1] - of[0] + 1
-        rows_.append(dict(list=d["list"], series=d["series"], organism=d["organism"], fold=fold(d["series"]),
-                          stated=stated, answers={k: one if one is not None else list(of)
-                                                  for k, (one, of) in answers.items()}))
     out = {}
     for name, c in res.items():
-        banded = name in ("overlap", "idtrack_open")  # a band states no one release
-        out[name] = dict(lists=c["lists"], in_overlap_band=wilson(c["in_overlap_band"], c["lists"]),
+        banded = name in ("overlap", IDTRACK)  # a band states no one release
+        out[name] = dict(lists=c["lists"], series=len(series[name]),
+                         in_overlap_band=wilson(c["in_overlap_band"], c["lists"]),
                          stated_exact=None if banded else wilson(c["stated_exact"], c["stated_lists"]),
                          stated_in_answer_set=wilson(c["stated_in_answer_set"], c["stated_lists"]),
-                         mean_answer_set=round(c["stated_answer_set_size"] / c["stated_lists"], 2) if c["stated_lists"] else None)
-    path = CE.rec("guessers_compared.jsonl")
-    with open(path + ".tmp", "w") as fh:
-        for r in rows_:
-            fh.write(json.dumps(r, sort_keys=True) + "\n")
-    os.replace(path + ".tmp", path)
+                         mean_answer_set=round(c["stated_answer_set_size"] / c["stated_lists"], 2)
+                         if c["stated_lists"] else None)
     return out
 
 
 def halves(keyed, test):
-    """{all, open, sealed}: wilson(k, n) over the units `keyed` ({series accession: value}) for which `test(value)`."""
-    out = {}
-    for name, keep in (("all", lambda a: True), ("open", lambda a: not sealed(a)), ("sealed", lambda a: sealed(a))):
-        xs = [v for a, v in keyed.items() if keep(a)]
-        out[name] = wilson(sum(1 for v in xs if test(v)), len(xs))
-    return out
+    """{all, open, sealed, both}: wilson(k, n) over the units `keyed` ({series accession: value}) for which
+    `test(value)`: every unit (`all`), and each half of the fold (`halves.every_half`: the sealed half and both without
+    the survey's series seen before the freeze), each with its judged units and the units left out."""
+    items = [dict(series=a, value=v) for a, v in keyed.items()]
+
+    def count(xs):
+        return wilson(sum(1 for x in xs if test(x["value"])), len(xs))
+    return dict(all=count(items), **H.every_half(items, count))
 
 
 def list_form(l):
@@ -1080,15 +1211,14 @@ def part_front(series_by, stated_by, lists, ov_all, ov, srel, key_series, key_of
             scored.append(dict(series=d["series"], list=d["list"], key=idset_key(d), stated=r,
                                held=B.holds(band, r) or (g37 and B.holds(band, 75)), width=len(band),
                                band_lo=band[0], band_hi=band[-1]))
-    lh = {}
-    for name, keep in (("all", lambda a: True), ("open", lambda a: not sealed(a)), ("sealed", lambda a: sealed(a))):
-        xs = [c for c in scored if keep(c["series"])]
-        lh[name] = dict(lists_held=wilson(sum(1 for c in xs if c["held"]), len(xs)),
-                        width_of_hits=dict(sorted(collections.Counter(c["width"] for c in xs if c["held"]).items())),
-                        width_of_misses=dict(sorted(collections.Counter(c["width"] for c in xs if not c["held"]).items())),
-                        series=len({c["series"] for c in xs}),
-                        series_contradicted=wilson(len({c["series"] for c in xs if not c["held"]}), len({c["series"] for c in xs})))
-    out["blind_check"] = lh
+    def blind(xs):
+        return dict(lists_held=wilson(sum(1 for c in xs if c["held"]), len(xs)),
+                    width_of_hits=dict(sorted(collections.Counter(c["width"] for c in xs if c["held"]).items())),
+                    width_of_misses=dict(sorted(collections.Counter(c["width"] for c in xs if not c["held"]).items())),
+                    series=len({c["series"] for c in xs}),
+                    series_contradicted=wilson(len({c["series"] for c in xs if not c["held"]}),
+                                               len({c["series"] for c in xs})))
+    out["blind_check"] = dict(all=blind(scored), **H.every_half(scored, blind))
     # the arbiter: a contradicted list whose id set is a packaged reference that other deposits name as a vendor's package
     miss = [c for c in scored if not c["held"]]
     arb = agrees = 0
@@ -1231,7 +1361,7 @@ def main(argv=None):
     ov = [d for d in ov_all if whole(d) and not grch37_frozen(d)]  # dating is claimed for whole lists only
     whole_lists = {d["list"] for d in ov}
     idt = [d for d in datings(a.label) if d["series"] in series_by and d["list"] in whole_lists]
-    idt_open = [d for d in idt if not sealed(d["series"])]
+    idt_cells = H.cells(idt)  # IDTrack's dating by half: the published file's open half, the sealed file's others
     pdat = {acc: s["pdat"] for acc, s in series_by.items() if s.get("pdat")}
     with open(a.release_dates) as fh:
         rdates = {r["release"]: (r["year"], r["month"]) for r in json.load(fh)["releases"]}
@@ -1240,7 +1370,13 @@ def main(argv=None):
     out = dict(label=a.label, series=len(series), lists=len(lists), dated_by_overlap=len(ov_all), whole_lists=len(ov),
                dated_by_idtrack=len(idt), contents_by_overlap=len({d["content"] for d in ov}),
                dated_series=len({k[0] for k in srel}), lists_fetched=sum(1 for _ in rows("fetches.jsonl")),
-               fold_rule="sealed when int(sha256('idtrack-fold-2026-11-30:' + series)[:8], 16) is odd")
+               fold_rule=f"sealed when int(sha256('{FO.SALT}' + series)[:8], 16) is odd; the sealed half and both "
+                         "leave out the survey's units seen before the freeze")
+    sealed_out = {}  # the summaries of IDTrack's dating on the halves held out: analysis_<label>_sealed.json
+
+    def by_half(name, published, sealed):
+        out.update({f"{name}_{h}": v for h, v in published.items()})
+        sealed_out.update({f"{name}_{h}": v for h, v in sealed.items()})
     want = lambda p: parts is None or p in parts  # noqa: E731
     if want("reach"):
         out["reach"] = part_reach(series, universe)
@@ -1254,9 +1390,13 @@ def main(argv=None):
         out["age"], _ = part_age(srel, series_by, stated_by, rdates, None)
         out["age_idtrack"], _ = part_age(srel_idt, series_by, stated_by, rdates, None)
     if want("validation"):
-        out["validation_overlap"] = part_validation(ov, stated_by)
-        out["validation_overlap_open"] = part_validation([d for d in ov if not sealed(d["series"])], stated_by)
-        out["validation_idtrack_open"] = part_validation(idt_open, stated_by)
+        scored = lambda c: c["held"] is not None  # noqa: E731
+        checks = validation_checks(ov, stated_by)
+        out["validation_overlap"] = validation_summary(checks)
+        out.update({f"validation_overlap_{h}": v for h, v in
+                    H.every_half(checks, validation_summary, judged=scored).items()})
+        by_half("validation_idtrack", *H.summarise(validation_checks(idt, stated_by), validation_summary,
+                                                   judged=scored))
     if want("mixtures"):
         out["mixtures"] = part_mixtures(srel, series_by)
         out["mixtures_idtrack"] = part_mixtures(srel_idt, series_by)
@@ -1268,19 +1408,23 @@ def main(argv=None):
     if want("partial"):
         out["partial"] = part_partial(ov_all, stated_by)
     if want("band_cost"):
-        out["band_cost_idtrack_open"] = part_band_cost(idt_open, a.label)
+        by_half("band_cost_idtrack", *H.collect(idt_cells, part_band_cost(idt_cells, a.label)))
     if want("year_reading"):
-        out["year_reading_open"] = part_year_reading(idt_open, series_releases(idt_open), pdat, a.label)
+        by_half("year_reading", *H.collect(idt_cells, part_year_reading(idt_cells, pdat, a.label),
+                                           judged=lambda d: d["series"] in pdat and learning_half(d["series"]) == 1))
     if want("pairs"):
         out["pairs"] = part_pairs(ov, key_series)
     if want("flags"):
-        out["flags_open"] = part_flags(idt_open, series_releases(idt_open), {k: v for k, v in pdat.items() if not sealed(k)}, a.label)
+        by_half("flags", *H.collect(idt_cells, part_flags(idt_cells, pdat, a.label),
+                                    judged=lambda d: pdat.get(d["series"], "")[:4] in RECENT))
     if want("front"):
         if not key_series:
             _, key_series, key_of = part_coverage(ov, srel, stated_by)
         out["front"] = part_front(series_by, stated_by, lists, ov_all, ov, srel, key_series, key_of, rdates)
     if want("guessers"):
-        out["guessers"] = part_guessers(ov, idt, stated_by)
+        published, sealed = part_guessers(ov, idt, stated_by)
+        out.update(published)
+        sealed_out.update(sealed)
     if want("classes"):
         out["classes"] = part_classes(lists)
     if want("labels"):
@@ -1294,13 +1438,13 @@ def main(argv=None):
     if want("export"):
         out["pairs_tables"] = export_pairs(ov)
     path = CE.rec(f"analysis_{a.label}.json")
-    if parts is not None and os.path.exists(path):  # a run of some parts updates the others' file
-        with open(path) as fh:
-            old = json.load(fh)
-        out = dict(old, **out)
-    with open(path + ".tmp", "w") as fh:
-        json.dump(out, fh, indent=1, sort_keys=True, default=str)
-    os.replace(path + ".tmp", path)
+    for p, o in ((path, out), (SP.sealed_name(path), dict(label=a.label, fold_rule=out["fold_rule"], **sealed_out))):
+        if parts is not None and os.path.exists(p):  # a run of some parts updates the others' file
+            with open(p) as fh:
+                o = dict(json.load(fh), **o)
+        with open(p + ".tmp", "w") as fh:
+            json.dump(o, fh, indent=1, sort_keys=True, default=str)
+        os.replace(p + ".tmp", p)
     print(path)
     return 0
 
