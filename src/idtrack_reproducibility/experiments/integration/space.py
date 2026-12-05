@@ -141,7 +141,7 @@ def step(ds, ids_at, rels_index, coding=frozenset()):
         right_genes, wrong_genes, wrong_keys = set(), set(), []
         mol_right = [0.0] * len(ds)
         mol_shared = [0.0] * len(ds)
-        for key in common:
+        for key in sorted(common, key=str):  # in a fixed order: the wrong keys' rows and the sums never follow a set's
             tiers = set()
             v, genes = judge(key, ds, rt, tiers)
             c[v] += 1

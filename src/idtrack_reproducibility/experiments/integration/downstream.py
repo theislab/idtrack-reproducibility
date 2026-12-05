@@ -17,7 +17,9 @@ Endpoint: per held-out dataset (mean over seeds), the harmonizer's score minus t
 id join's minus the name join's; the mean over held-out datasets with a 95 % interval by a bootstrap over them.
 
 Writes `<experiments>/integration/scored_<label>/downstream.tsv` (route, held-out, seed, cells scored, right, score,
-features, variable genes), `downstream_summary.json`. Runs in the environment `exp_integration`.
+features, variable genes, training classes; by route, held-out dataset and seed), `downstream_summary.json`, and
+`downstream_runs.tsv`, the runs as they end with each run's seconds (a cost of the step, published nowhere; a run
+already in it is not run again). Runs in the environment `exp_integration`.
 """
 import argparse
 import collections
@@ -135,6 +137,19 @@ def boot(values, b, seed):
                 n=len(v))
 
 
+def write_published(rows, path, cols, accs):
+    """The runs without their seconds, in the order of the routes (`ROUTES`), the held-out datasets (`accs`) and the
+    seeds, whatever order they ended in."""
+    def rank(r):
+        return (ROUTES.index(r["route"]) if r["route"] in ROUTES else len(ROUTES), r["route"],
+                accs.index(r["held_out"]) if r["held_out"] in accs else len(accs), r["held_out"], int(r["seed"]))
+
+    with open(path, "w") as fh:
+        fh.write("\t".join(cols) + "\n")
+        for r in sorted(rows, key=rank):
+            fh.write("\t".join(str(r[c]) for c in cols) + "\n")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--label", required=True)
@@ -151,7 +166,7 @@ def main(argv=None):
             cls[acc] = [class_of(r["label"], pats) for r in csv.DictReader(fh, delimiter="\t")]
     out_dir = os.path.join(L.root(), f"scored_{a.label}")
     os.makedirs(out_dir, exist_ok=True)
-    part = os.path.join(out_dir, "downstream.tsv")
+    part = os.path.join(out_dir, "downstream_runs.tsv")
     cols = ["route", "held_out", "seed", "scored", "right", "score", "features", "variable", "classes_train", "seconds"]
     done = set()
     if os.path.exists(part):
@@ -174,6 +189,7 @@ def main(argv=None):
                 print(json.dumps(r), flush=True)
     with open(part) as fh:
         rows = list(csv.DictReader(fh, delimiter="\t"))
+    write_published(rows, os.path.join(out_dir, "downstream.tsv"), cols[:-1], accs)
     by = collections.defaultdict(dict)
     for r in rows:
         if r["score"] not in ("", "None"):

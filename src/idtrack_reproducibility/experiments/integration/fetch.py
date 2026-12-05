@@ -93,11 +93,12 @@ class Fetch:
                 read.append(dict(file=t["file"], label_column=t["label_column"], name_column="index", rows=len(names),
                                  path=t["path"], names=names, labels=labels))
         for f in tables:
+            path = None
             try:
                 path = self.get(acc, f)
                 df = DP.read_table(path)
-            except Exception as e:  # a table the reader cannot parse is refused with its error
-                read.append(dict(file=f["name"], problem=f"unread: {type(e).__name__}: {str(e)[:120]}"))
+            except Exception as e:  # a table the reader cannot parse is refused with its error's class and the file
+                read.append(dict(file=f["name"], problem=unread(e, path)))
                 continue
             lab = DP.label_column(list(df.columns), lambda c: set(DP.text(df[c].unique())), self.design)
             if lab is None:
@@ -168,6 +169,13 @@ class Fetch:
         reason = (why.get("problem") if isinstance(why, dict) else "; ".join(sorted({t.get("problem", "") for t in why})))
         return dict(series=acc, verdict="refused", reason=reason or "no h5ad and no cell table read",
                     h5ad_tried=tried, detail=why)
+
+
+def unread(error, path):
+    """The reason a table is refused: the error's class and the file's path relative to the experiment's folder, never
+    the error's text (which may carry a path of the machine or a message of the day)."""
+    where = os.path.relpath(path, L.root()) if path else "not fetched"
+    return f"unread: {type(error).__name__} ({where})"
 
 
 def slots(order, n):

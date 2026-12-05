@@ -51,7 +51,8 @@ STEPS = [
          measured="measured 2026-12-03: 19:08 minutes, 1.5 GB at most (seven routes)"),
     Step("downstream", ".downstream", "the held-out labels predicted in three feature spaces, three seeds",
          args=("--label", "{label}"),
-         writes=("scored_{label}/downstream.tsv", "scored_{label}/downstream_summary.json"),
+         writes=("scored_{label}/downstream.tsv", "scored_{label}/downstream_summary.json",
+                 "scored_{label}/downstream_runs.tsv"),
          after=("rows", "answers"), package=True, env="exp_integration", cores=4, memory_gb=8, hours=7,
          measured="measured 2026-12-03: 3:13 hours on 4 cores, 6.2 GB at most (108 runs)"),
 ]

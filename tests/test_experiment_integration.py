@@ -174,3 +174,36 @@ def test_answers_folders():
     assert AN.answers_folder("ids", "ids", "0.1.3") == "idtrack_0.1.3"
     assert AN.answers_folder("names", "names", "0.1.3") == "idtrack_names_0.1.3"
     assert AN.answers_folder("names", "infer", "0.2.0") == "idtrack_names_selfdated_0.2.0"
+
+
+def test_the_wrong_keys_are_in_the_order_of_their_keys():
+    keys = [f"K{i}" for i in (5, 1, 9, 3, 7)]
+    a = ds("A", [dict(name=k, id=f"A{k}", gene=f"A{k}") for k in keys])
+    b = ds("B", [dict(name=k, id=f"B{k}", gene=f"B{k}") for k in keys])
+    out = {r["route"]: r for r in SP.step([a, b], {}, {100: 0})}
+    assert [w["key"] for w in out["name"]["_wrong_keys"]] == sorted(keys)
+
+
+def test_a_table_refused_unread_names_the_error_s_class_and_a_relative_path(tmp_path, monkeypatch):
+    from idtrack_reproducibility.experiments.integration import fetch as FE
+
+    monkeypatch.setattr(L, "root", lambda: str(tmp_path))
+    err = OSError(f"cannot read {tmp_path}/raw/GSE1/cells.tsv.gz: the disk said no at 10:31")
+    assert FE.unread(err, str(tmp_path / "raw" / "GSE1" / "cells.tsv.gz")) == \
+        "unread: OSError (raw/GSE1/cells.tsv.gz)"
+    assert FE.unread(ValueError("x"), None) == "unread: ValueError (not fetched)"
+
+
+def test_the_published_downstream_runs_hold_no_seconds_and_a_fixed_order(tmp_path):
+    from idtrack_reproducibility.experiments.integration import downstream as DS
+
+    cols = ["route", "held_out", "seed", "score", "seconds"]
+    rows = [dict(route=r, held_out=h, seed=str(s), score="0.5", seconds=str(t))
+            for t, (r, h, s) in enumerate([("id", "GSE2", 1), ("name", "GSE2", 0), ("name", "GSE1", 1),
+                                           ("name", "GSE1", 0), ("idtrack", "GSE1", 0)])]
+    DS.write_published(rows, str(tmp_path / "d.tsv"), cols[:-1], ["GSE1", "GSE2"])
+    lines = (tmp_path / "d.tsv").read_text().splitlines()
+    assert lines[0] == "route\theld_out\tseed\tscore"
+    assert [tuple(x.split("\t")[:3]) for x in lines[1:]] == [("name", "GSE1", "0"), ("name", "GSE1", "1"),
+                                                             ("name", "GSE2", "0"), ("idtrack", "GSE1", "0"),
+                                                             ("id", "GSE2", "1")]
