@@ -25,7 +25,8 @@ Writes into `scores/<label>/chromatin/`:
   of the half: per route and half, how many are paired with their own gene's score, how many with none, and how many
   with another gene's score;
 - `ncbi_unpaired.tsv`: the units the truth decides whose NCBI gene id NCBI's own record pairs with no RNA gene: every
-  route's classes there per half (IDTrack against Ensembl's table of the RNA's release).
+  route's classes there per half (IDTrack against Ensembl's table of the RNA's release), a column for every class of
+  `common.CLASSES`.
 """
 import json
 import sys
@@ -204,7 +205,9 @@ def main(argv=None):
 
 def unpaired(allines):
     """Per table, route and half: the classes of the units the truth decides whose NCBI gene id NCBI's own record
-    (`ncbi_record`) pairs with no RNA gene, with the units judged and the units left out as seen."""
+    (`ncbi_record`) pairs with no RNA gene, with the units judged and the units left out as seen. The classes are the
+    columns of `common.CLASSES`, in its order and as integers, whatever classes the rows hold, so that a class only
+    the sealed half holds adds no column to the open half's rows."""
     masks, left = C.half_masks(allines)
     nc = allines[(allines["route"] == "ncbi_record") & (allines["answer"] == "")][["table", "row"]]
     keys = pd.MultiIndex.from_frame(nc)
@@ -215,15 +218,14 @@ def unpaired(allines):
         sub = allines[on & masks[half]]
         for (table, route), g in sub.groupby(["table", "route"]):
             cell = on & (allines["table"] == table).to_numpy() & (allines["route"] == route).to_numpy()
-            rows.append(dict(table=table, route=route, half=half, **g["class"].value_counts().to_dict(),
+            counts = g["class"].value_counts()
+            unknown = sorted(set(counts.index) - set(C.CLASSES))
+            if unknown:
+                raise ValueError(f"classes outside common.CLASSES: {unknown}")
+            rows.append(dict(table=table, route=route, half=half, **{c: int(counts.get(c, 0)) for c in C.CLASSES},
                              judged_units=int(g["unit"].nunique()),
                              left_out_seen=0 if half == "open" else C.left_out(allines, cell, left)))
-    t = pd.DataFrame(rows)
-    if t.empty:
-        return t
-    classes = [c for c in t.columns if c not in ("table", "route", "half", "judged_units", "left_out_seen")]
-    t[classes] = t[classes].fillna(0).astype(int)
-    return t[["table", "route", "half"] + classes + ["judged_units", "left_out_seen"]]
+    return pd.DataFrame(rows, columns=["table", "route", "half", *C.CLASSES, "judged_units", "left_out_seen"])
 
 
 if __name__ == "__main__":

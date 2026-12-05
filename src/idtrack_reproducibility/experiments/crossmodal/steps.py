@@ -62,6 +62,11 @@ PUBLISH = ["scores/{label}/summary.txt", "scores/{label}/rates.tsv", "scores/{la
            "scores/{label}/cases.tsv", "scores/{label}/dating.tsv", "scores/{label}/panel.tsv"] + [
     x for p in _PARTS for x in getattr(p, "PUBLISH", [])]
 
+# The published tables that measure the data over both halves with the package as the instrument (docs/fold.md,
+# "Which half each stated number reads", point 4): IDTrack's dating of every table read, which holds nothing by halves
+# (a table is dated from all its strings), and the tasks' own.
+INSTRUMENT = ["scores/{label}/dating.tsv"] + [x for p in _PARTS for x in getattr(p, "INSTRUMENT", [])]
+
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 _SEALED_WHAT = {"rates.tsv": "every IDTrack reading's rates on the sealed half and on both",

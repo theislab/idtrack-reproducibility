@@ -6,7 +6,9 @@ For each table: the release or range IDTrack finds for the table's own protein i
 .tsv`, the reading `idtrack_dated`), its band and margin; Ensembl's translations of one release, the range's newest
 (`release_checked`; a file of translations is of one release; fetched once into `raw/network/ensembl/`); the table's
 proteins whose id is a translation of that release, and those whose translation there is the network's own sequence;
-the same at the target release. Writes `scores/<label>/network/dating.tsv`.
+the same at the target release. Writes `scores/<label>/network/dating.tsv`, published as a measure of the tables
+over both halves of the fold with IDTrack's dating as the instrument (`steps.INSTRUMENT`): a table is dated from all
+its ids, and its proteins are counted whatever their half.
 """
 import glob
 import sys
@@ -26,7 +28,7 @@ def main(argv=None):
     if len(argv) != 1:
         sys.exit(__doc__)
     label = argv[0]
-    dating = pd.concat([C.read_tsv(p) for p in glob.glob(C.answers(label, f"{TASK}__dating_*.tsv"))
+    dating = pd.concat([C.read_tsv(p) for p in sorted(glob.glob(C.answers(label, f"{TASK}__dating_*.tsv")))
                         if len(C.read_tsv(p))], ignore_index=True)
     tabs = C.read_tsv(C.tables(TASK, "tables.tsv"))
     out, cache = [], {}

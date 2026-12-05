@@ -7,7 +7,8 @@ Gathers `scores/<label>/<task>/<table>` of every task into `scores/<label>/<tabl
 `graph_only_summary.tsv`, `withdrawn.tsv`, `denominator.tsv`, `cases.tsv`, `panel.tsv`), and each summary's sealed
 twin likewise (`<table>_sealed.tsv`: the rows of IDTrack's readings on the sealed half and on both, declared in
 `steps.SEALED` and unpublished until the fold is opened), the dating of every table read (`dating.tsv`, from IDTrack's
-answers), and writes `summary.txt`, which reads the published tables only: per task, one table on the open half (each
+answers: a measure of the tables over both halves with IDTrack's dating as the instrument, `steps.INSTRUMENT`), and
+writes `summary.txt`, which reads the published tables only: per task, one table on the open half (each
 route with its role: units judged, right, tie, another gene with those at the same place, none, with the Wilson
 interval of right and of another), the paired differences of IDTrack's readings with the coalesced route on the open
 half (bootstrap intervals over the task's clusters and over units), the rows only IDTrack answers and only the

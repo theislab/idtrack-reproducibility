@@ -45,6 +45,10 @@ SOURCES = [
 # the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
 PUBLISH = ["scores/{label}/network/dating.tsv", "scores/{label}/network/edges.tsv"]
 
+# The published tables that measure the data over both halves with the package as the instrument, gathered by
+# `crossmodal/steps.py` into the experiment's `INSTRUMENT`: each table's dating, checked by sequence.
+INSTRUMENT = ["scores/{label}/network/dating.tsv"]
+
 # IDTrack's outcomes on the sealed half of the fold (the sealed twins of the task's tables), gathered by
 # `crossmodal/steps.py` into the experiment's `SEALED`: unpublished until the fold is opened.
 SEALED = {"scores/{label}/network/edges_sealed.tsv": "`network`: the links IDTrack's readings keep, on the sealed "

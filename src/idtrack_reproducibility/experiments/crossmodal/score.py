@@ -30,7 +30,7 @@ IDTrack are published on every half. Writes into `scores/<label>/<task>/` (`repo
 - `graph_only.tsv` (the rows IDTrack answers and no source of the coalesced route does, each with its class, the
   release it was read at, the decision, the bridges and the identifier's record status), `coalesced_only.tsv` (the
   reverse): the open half's rows, the others in their sealed twins; and `graph_only_summary.tsv` (their counts with
-  Wilson intervals, per task and half);
+  Wilson intervals, per task, table and half, on every table of the task's units);
 - `withdrawn.tsv`: per task, database and half, the units whose identifier its database replaced, withdrew or
   deleted: how many IDTrack and the coalesced route answer, and how many of those are right, on another gene or
   answered where the truth names no gene;
@@ -295,12 +295,19 @@ def _paired(task, op):
     return rows
 
 
+def compares_coalesced(task):
+    """Whether the task has IDTrack's default call and a coalesced route, the two sides of `graph_only` (its design,
+    whatever its rows)."""
+    roles = C.roles(task)
+    return "idtrack" in roles and any(ro == "coalesced" for ro in roles.values())
+
+
 def graph_only(task, units, lines):
     """(the rows IDTrack answers and the coalesced route does not, the reverse): one row per unit's row, every half,
     with the unit, its fold and organism (`write_lines` puts the held-out rows in the sealed twin)."""
     roles = C.roles(task)
     co = [r for r, ro in roles.items() if ro == "coalesced"]
-    if not co or "idtrack" not in roles:
+    if not compares_coalesced(task):
         return pd.DataFrame(), pd.DataFrame()
     i = lines[lines["route"] == "idtrack"].set_index(["table", "row"])
     c = lines[lines["route"] == co[0]].set_index(["table", "row"])
@@ -327,14 +334,19 @@ def write_lines(df, path):
     C.write_tsv(df[out], C.sealed_twin(path))
 
 
-def summary_of(task, df, which, key="class"):
-    """Per table (and `all`) and half: the rows of one side of `graph_only`, judged, by class, right with its
-    Wilson interval, the units judged and the units left out as seen."""
+def summary_of(task, df, which, tables, key="class"):
+    """Per table (`all` and each of `tables`, the task's tables as its units name them) and half: the rows of one side
+    of `graph_only`, judged, by class, right with its Wilson interval, the units judged and the units left out as
+    seen. Every table has its rows, whatever rows the side holds, so that which tables hold a row only one route
+    answers on the sealed half shows in no row of the open half; a task without both sides
+    (`compares_coalesced`) has none."""
     rows = []
-    if df.empty:
+    if not compares_coalesced(task):
         return rows
+    if df.empty:
+        df = pd.DataFrame(columns=["table", "unit", "fold", key])
     masks, left = C.half_masks(df)
-    for table_key in ["all"] + sorted(set(df["table"])):
+    for table_key in ["all"] + sorted(set(tables)):
         tm = np.ones(len(df), dtype=bool) if table_key == "all" else (df["table"] == table_key).to_numpy()
         for half in HALVES:
             d = df[tm & masks[half]]
@@ -537,8 +549,8 @@ def main(argv=None):
     go, oc = graph_only(task, units, lines)
     write_lines(go, o("graph_only.tsv"))
     write_lines(oc, o("coalesced_only.tsv"))
-    gos = halves_table(summary_of(task, go, "only_idtrack") + summary_of(
-        task, oc.assign(**{"class": oc["class_co"]}) if len(oc) else oc, "only_coalesced"))
+    gos = halves_table(summary_of(task, go, "only_idtrack", units["table"]) + summary_of(
+        task, oc.assign(**{"class": oc["class_co"]}) if len(oc) else oc, "only_coalesced", units["table"]))
     C.write_halves(gos, o("graph_only_summary.tsv"), np.ones(len(gos), dtype=bool), organisms=by_table(gos))
     w = halves_table(withdrawn(task, units, lines, masks), first=("task", "id_db", "id_status", "route"))
     C.write_halves(w, o("withdrawn.tsv"), (w["route"] == "idtrack").to_numpy() if len(w) else [],

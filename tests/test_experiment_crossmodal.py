@@ -305,6 +305,90 @@ def test_legacy_biotype_on_three_halves(monkeypatch):
     assert list(t["left_out_seen"]) == [0, 1, 1]
 
 
+def _open_rows(t):
+    """The rows a published file holds of a summary (the open half), as text, whatever the dtypes."""
+    return t[t["half"] == "open"].astype(str).reset_index(drop=True)
+
+
+def _sealed_rows_changed(lines, cls="another"):
+    """The same lines with IDTrack's rows on the sealed half moved to `cls` and to another gene."""
+    other = lines.copy()
+    on = (other["fold"] == "sealed") & (other["route"] == "idtrack")
+    other.loc[on, "class"] = cls
+    other.loc[on, "answer"] = "G999"
+    return other
+
+
+def test_the_rows_only_one_route_answers_are_counted_on_every_table_of_the_units():
+    lines = _lines(40)
+    lines["table"] = ["T1" if int(r) < 20 else "T2" for r in lines["row"]]
+    t2_open = lines[(lines["table"] == "T2") & (lines["fold"] == "open")].index
+    side = lines[lines["route"] == "idtrack"].drop(index=t2_open, errors="ignore")  # T2 holds sealed rows alone
+    got = pd.DataFrame(S.summary_of("legacy", side, "only_idtrack", ["T1", "T2", "T3"]))
+    assert sorted(set(zip(got["table"], got["half"]))) == sorted((t, h) for t in ("all", "T1", "T2", "T3")
+                                                                    for h in FO.HALVES)
+    without = pd.DataFrame(S.summary_of("legacy", side[side["fold"] == "open"], "only_idtrack", ["T1", "T2", "T3"]))
+    changed = pd.DataFrame(S.summary_of("legacy", _sealed_rows_changed(side), "only_idtrack", ["T1", "T2", "T3"]))
+    pd.testing.assert_frame_equal(_open_rows(got), _open_rows(without))
+    pd.testing.assert_frame_equal(_open_rows(got), _open_rows(changed))
+    assert int(got.loc[(got["table"] == "T2") & (got["half"] == "open"), "rows"].iloc[0]) == 0
+    empty = pd.DataFrame(S.summary_of("legacy", pd.DataFrame(), "only_coalesced", ["T1"]))
+    assert len(empty) == 2 * len(FO.HALVES) and (empty["rows"] == 0).all()
+
+
+def test_ncbi_unpaired_has_every_class_whatever_the_sealed_half_holds(monkeypatch):
+    from idtrack_reproducibility.experiments.crossmodal.chromatin import outcome as O
+
+    lines = _lines(routes=(("idtrack", "idtrack"), ("usual_route", "usual"), ("ncbi_record", "source")))
+    lines.loc[lines["route"] == "ncbi_record", "answer"] = ""
+    a, b = O.unpaired(lines), O.unpaired(_sealed_rows_changed(lines, "answered_none"))
+    assert list(a.columns) == ["table", "route", "half", *C.CLASSES, "judged_units", "left_out_seen"]
+    assert list(a.columns) == list(b.columns) and all(str(t) == "int64" for t in a[list(C.CLASSES)].dtypes)
+    pd.testing.assert_frame_equal(_open_rows(a), _open_rows(b))
+
+
+def test_legacy_biotype_publishes_the_open_halfs_grid_and_every_class(monkeypatch):
+    from idtrack_reproducibility.experiments.crossmodal.legacy import biotype as BT
+
+    lines = _lines(routes=(("idtrack", "idtrack"),))
+    bt = {f"G{i}": "protein_coding" for i in range(40)}
+    bt["G999"] = "processed_pseudogene"
+    a = BT.by_biotype({"only_idtrack": (lines, "answer", "class")}, bt)
+    b = BT.by_biotype({"only_idtrack": (_sealed_rows_changed(lines, "tie"), "answer", "class")}, bt)
+    assert list(a.columns) == ["side", "biotype", "half", "rows", *BT.CLASSES, "judged_units", "left_out_seen"]
+    assert all(str(t) == "int64" for t in b[list(BT.CLASSES)].dtypes)
+    assert set(b.loc[b["half"] == "open", "biotype"]) == {"protein_coding"}
+    assert "processed_pseudogene" in set(b.loc[b["half"] == "sealed", "biotype"])
+    pd.testing.assert_frame_equal(_open_rows(a), _open_rows(b))
+
+
+def test_a_network_link_stands_by_one_of_its_units_and_the_split_keeps_every_open_link(monkeypatch):
+    from idtrack_reproducibility.experiments.crossmodal.network import edges as E
+
+    opens = [u for u in (f"U{i}" for i in range(400)) if FO.drawn(u) == "open"][:30]
+    sealed = next(u for u in (f"U{i}" for i in range(400)) if FO.drawn(u) == "sealed")
+    assert E.link_unit(opens[0], sealed, frozenset()) == sealed == E.link_unit(sealed, opens[0], frozenset())
+    assert E.link_unit(opens[0], opens[1], frozenset()) == opens[0]
+    assert E.link_unit(sealed, opens[0], frozenset({opens[0]})) == opens[0]  # a unit seen first
+    # the exercise `split`: the drawn sealed unit is withheld, and the open units split by the second salt
+    monkeypatch.setattr(FO, "exercise", lambda: "split")
+    monkeypatch.setattr(FO, "seen", lambda experiment, path=None: frozenset())
+    rows = [str(i) for i in range(len(opens))] + ["s"]
+    unit_of = dict(zip(rows, opens + [sealed]))
+    fold_of = {r: FO.fold(u) for r, u in unit_of.items()}
+    assert fold_of["s"] == FO.WITHHELD and {fold_of[r] for r in rows[:-1]} == {"open", "sealed"}
+    links = [(a, b) for i, a in enumerate(rows) for b in rows[i + 1:]]
+    got = {h: hl for h, hl, _ in E.link_halves(links, fold_of, unit_of)}
+    every_open = [lk for lk in links if "s" not in lk]
+    assert sorted(got["both"]) == sorted(every_open)
+    assert sorted(got["open"]) == sorted(lk for lk in every_open if fold_of[lk[0]] == fold_of[lk[1]] == "open")
+
+
+def test_the_datings_are_the_experiments_instrument_tables():
+    assert set(ST.INSTRUMENT) == {"scores/{label}/dating.tsv", "scores/{label}/network/dating.tsv"}
+    assert set(ST.INSTRUMENT) <= set(ST.PUBLISH)
+
+
 def test_every_task_declares_the_failed_attempts_its_store_keeps():
     """The store keeps a response that was not a 200 under `<path>.failed-<time>` (`store.py`), for every task: a
     failed copy of any path a task's sources name has a row of the experiment's `SOURCES`."""

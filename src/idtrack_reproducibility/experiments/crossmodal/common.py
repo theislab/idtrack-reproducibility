@@ -113,7 +113,8 @@ def read_tsv(path, **kw):
 
 
 def write_tsv(df, path, columns=None):
-    """Write a table atomically (gzip by the name), with `columns` first where given."""
+    """Write a table atomically (gzip by the name, with no time in the gzip header, so that the same table is the same
+    bytes whenever it is written), with `columns` first where given."""
     ensure_dir(path)
     if columns:
         missing = [c for c in columns if c not in df.columns]
@@ -121,7 +122,8 @@ def write_tsv(df, path, columns=None):
             raise ValueError(f"{path}: missing columns {missing}")
         df = df[list(columns) + [c for c in df.columns if c not in columns]]
     tmp = path + ".tmp"
-    df.to_csv(tmp, sep="\t", index=False, compression="gzip" if path.endswith(".gz") else None,
+    df.to_csv(tmp, sep="\t", index=False,
+              compression={"method": "gzip", "mtime": 0} if path.endswith(".gz") else None,
               quoting=csv.QUOTE_MINIMAL, lineterminator="\n")
     os.replace(tmp, path)
     return path

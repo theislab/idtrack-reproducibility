@@ -23,16 +23,27 @@ from idtrack_reproducibility.experiments.crossmodal.network import fetch as F
 TASK = "network"
 
 
+def link_unit(u1, u2, gone):
+    """The unit that stands for a link of two proteins' units in `fold.halves`: a unit seen before the freeze where
+    the link names one (`gone`), so that the link is left out by it; else a unit sealed as the fold was drawn where
+    the link names one (`fold.drawn`), so that a link is sealed when either unit is; else the first. Always one of
+    the two units, never a string made of both."""
+    for u in (u1, u2):
+        if u in gone:
+            return u
+    return u2 if FO.drawn(u1) == "open" and FO.drawn(u2) == "sealed" else u1
+
+
 def link_halves(links, fold_of, unit_of):
     """[(half, its links, the units seen it leaves out)] of `fold.HALVES` (`fold.halves`): a link (two proteins) is
-    open when both are open, sealed when either is sealed; a link that names a seen unit is left out by that unit."""
+    open when both are open, sealed when either is sealed; a link that names a seen unit is left out by that unit. A
+    link's unit in the fold is one of its proteins' units (`link_unit`)."""
     gone = FO.seen(C.NAME)
     halves = ("open", "sealed")
     known = [lk for lk in links if fold_of.get(lk[0]) in halves and fold_of.get(lk[1]) in halves]
 
     def unit(lk):
-        u1, u2 = unit_of[lk[0]], unit_of[lk[1]]
-        return u1 if u1 in gone else u2 if u2 in gone else f"{u1}|{u2}"
+        return link_unit(unit_of[lk[0]], unit_of[lk[1]], gone)
 
     def half(lk):
         return "open" if fold_of[lk[0]] == "open" and fold_of[lk[1]] == "open" else "sealed"
