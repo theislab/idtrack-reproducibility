@@ -7,11 +7,11 @@ REST's `archive/id` (ensembl-rest release/116, `Controller/Archive.pm`) answers 
 `ArchiveStableId::get_all_successors`, that is `ArchiveStableIdAdaptor::fetch_successors_by_archive_id`: the new ids of
 the `stable_id_event` rows whose old id is the id and whose mapping session leaves the id's last database (ensembl
 release/116, `ArchiveStableIdAdaptor.pm`); the ID History Converter runs `IDmapper.pl`, which prints every
-`stable_id_event` row of the id (ensembl-tools release/116). Both read the core database of the site's release, 116,
-whose dump the truth store holds. For every record the two stores hold (G's and this experiment's), the same query is
-run on the dump: the successors of the id in the sessions whose old release is the record's `release`; agreement is
-counted on the replacement sets of retired ids and on `is_current` against the dump's gene table. Writes
-`<experiments>/tools/tables/equivalence.tsv`.
+`stable_id_event` row of the id (ensembl-tools release/116). Both read the core database of the site's release
+(`common.REST_RELEASE`), whose dump the truth store holds. For every record the two stores hold (G's and this
+experiment's), the same query is run on the dump: the successors of the id in the sessions whose old release is the
+record's `release`; agreement is counted on the replacement sets of retired ids and on `is_current` against the dump's
+gene table. Writes `<experiments>/tools/tables/equivalence.tsv`.
 """
 import argparse
 import collections
@@ -42,7 +42,7 @@ def current_genes(org, release):
     return f[0] if f else None
 
 
-def organism(org, release=116):
+def organism(org, release=E.REST_RELEASE):
     ss = sessions(org, release)
     succ = collections.defaultdict(lambda: collections.defaultdict(set))  # old id -> old release -> new ids
     for o, n, s, _ in RC.events(org, release, "gene"):

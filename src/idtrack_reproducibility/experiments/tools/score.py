@@ -4,12 +4,13 @@ Usage: python -m idtrack_reproducibility.experiments.tools.score --organisms <o,
                                                                 [--bootstrap 1000]
 
 The lines: G's id lines of the web tier that Ensembl REST can pose (`routes.posed`), each kept or left out once, by
-the rule of equal truth at REST's release (116; G's `likeforlike` table): a line left out is left out for every route
-and counted, so every route is scored on exactly the same lines. The routes: those of `routes` (from the stores and
-the stored tables), IDTrack as G scored it (`idtrack_g`: the tree `main`, the answers G's tables publish, read from
-G's scored folder), and IDTrack of the version asked by `idtrack_routes` with inferred links (`idtrack_<v>_inferred`)
-and recorded links only (`idtrack_<v>_recorded`). Each answer is judged by `families/scorer.score_line` under the view
-`all` (the answer must be exactly the truth's genes), as G's published table.
+the rule of equal truth at REST's release (`common.REST_RELEASE`; G's `likeforlike` table): a line left out is left out
+for every route and counted, so every route is scored on exactly the same lines. The routes: those of `routes` (from
+the stores and the stored tables), IDTrack as G scored it (`idtrack_g`: the tree `main`, the answers G's tables
+publish, read from G's scored folder), and IDTrack of the version asked by `idtrack_routes` with inferred links
+(`idtrack_<v>_inferred`) and recorded links only (`idtrack_<v>_recorded`). Each answer is judged by
+`families/scorer.score_line` under the view `all` (the answer must be exactly the truth's genes), as G's published
+table.
 
 Every line carries its lineage's unit (the cluster of every bootstrap) and its fold (`experiments/fold.py`): IDTrack's routes
 are summarised on the open half only; the other routes on the open half (the paired comparison) and on both halves.
@@ -111,14 +112,14 @@ def score_organism(organism, version, log=print):
     keep = {q["qid"]: (bool(lf.get(q["qid"], (False, ""))[0]) if q.get("to_release") == E.TARGET else True)
             for q in lines}
     left = {q["qid"]: lf.get(q["qid"], (False, "no table"))[1].split(":")[0] for q in lines if not keep[q["qid"]]}
-    log(organism, len(lines), "lines;", len(left), "left out by the rule of equal truth at 116")
+    log(organism, len(lines), "lines;", len(left), f"left out by the rule of equal truth at {RT.REST_RELEASE}")
     truth = Truth(organism, E.TARGET)
-    at115 = set(truth.genes[E.TARGET])
+    at_target = set(truth.genes[E.TARGET])
     units = RC.lineage_units(truth)
     gene_events = RC.events(organism, E.TARGET, "gene")
     scores = RT.scored_steps(truth, gene_events)
     answers = dict(rest_one=RT.rest_one(lines, organism), rest_followed=RT.rest_followed(lines, organism),
-                   rest_followed_115=RT.rest_followed(lines, organism, at115),
+                   rest_followed_target=RT.rest_followed(lines, organism, at_target),
                    converter_rows=RT.converter_rows(lines, truth), converter_all=RT.converter_all(lines, truth),
                    converter_best=RT.converter_best(lines, truth, scores), walk=RT.walk(lines, truth),
                    recipe=RT.recipe(lines, truth), hca_rule=RT.hca_rule(lines, truth, gene_events),
@@ -169,7 +170,8 @@ def score_organism(organism, version, log=print):
 
 def line_info(lines, truth, units, walked, log=print):
     """Per line: the lineage's unit and fold, the region of the id at its release, and the tier of Ensembl's record
-    that gives it a successor at 115 (tier 2 walked only where tier 1 gives none), with tier 2's genes."""
+    that gives it a successor at the target release (tier 2 walked only where tier 1 gives none), with tier 2's
+    genes."""
     from idtrack_reproducibility.families import common as C
     t2 = RC.Tier2(truth)
     out = {}
@@ -342,18 +344,20 @@ def paired(df, reference, reps, seed=20261130):
 
 
 def readings(df):
-    """The three readings of the gene-level record (the followed service at 115, the converter's tree, the plain walk):
+    """The three readings of the gene-level record (the followed service at the target, the converter's tree, the plain
+    walk):
     on how many kept lines their answers are the same gene sets (both halves: no answer of IDTrack)."""
     import pandas as pd
-    k = df[df.kept & df.route.isin(["rest_followed_115", "converter_all", "converter_best", "walk"])]
+    k = df[df.kept & df.route.isin(["rest_followed_target", "converter_all", "converter_best", "walk"])]
     w = k.pivot_table(index=["organism", "subset", "qid"], columns="route", values="got", aggfunc="first").reset_index()
     rows = []
     for (org, sub), g in w.groupby(["organism", "subset"]):
         rows.append(dict(organism=org, subset=sub, lines=len(g),
-                         followed_eq_walk=int((g.rest_followed_115 == g.walk).sum()),
+                         followed_eq_walk=int((g.rest_followed_target == g.walk).sum()),
                          converter_all_eq_walk=int((g.converter_all == g.walk).sum()),
                          converter_best_eq_walk=int((g.converter_best == g.walk).sum()),
-                         all_three_equal=int(((g.rest_followed_115 == g.walk) & (g.converter_all == g.walk)).sum())))
+                         all_three_equal=int(((g.rest_followed_target == g.walk)
+                                              & (g.converter_all == g.walk)).sum())))
     return pd.DataFrame(rows)
 
 

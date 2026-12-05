@@ -26,11 +26,11 @@ ENDPOINT = "archive/id@follow"
 BATCH = 400
 
 
-def g_store(organism, release="116"):
+def g_store(organism, release=str(E.REST_RELEASE)):
     return K.RawStore.of("ensembl_rest", release, organism)
 
 
-def own_store(organism, release="116"):
+def own_store(organism, release=str(E.REST_RELEASE)):
     return K.RawStore(E.raw_dir("ensembl_rest", release, organism), "ensembl_rest", release, organism)
 
 
@@ -134,8 +134,9 @@ def run(organism, dry=False, log=print):
         return dict(organism=organism, records=len(recs), open=len(todo), requests=0)
     client = K.Client(log=lambda *a: log(*a))
     release, _ = version_pass(client, organism)
-    if release != "116":
-        raise SystemExit(f"the service now serves release {release}: its records would not join G's store of 116")
+    if release != str(E.REST_RELEASE):
+        raise SystemExit(f"the service now serves release {release}: its records would not join G's store of "
+                         f"{E.REST_RELEASE}")
     mine = stores[1]
     started, n_req, n_ids, rounds = K.now(), 0, 0, 0
     while todo:

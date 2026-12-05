@@ -1,18 +1,18 @@
 """Ensembl's record in three tiers, the lineages, and the sealed fold (docs/experiments/tools.md, "The record" and
 "The fold").
 
-- **Lineage**: gene ids joined by a recorded link (an event of the release-115 core's `stable_id_event` between two
-  different gene ids), over every session; the lineage's unit is its smallest gene id, unversioned. An id no event
+- **Lineage**: gene ids joined by a recorded link (an event of the target release's core's `stable_id_event` between
+  two different gene ids), over every session; the lineage's unit is its smallest gene id, unversioned. An id no event
   joins is its own lineage.
 - **Fold**: a unit is sealed when `int(sha256("idtrack-fold-2026-11-30:" + unit)[:8], 16) % 2 == 1`, else open.
   IDTrack's accuracy is computed and read on the open half only; the routes that use no answer of IDTrack may be read on
   both.
-- **Tier 1**, the gene-level record: the gene's events walked from the line's release to 115 (`Truth.walk_fwd`,
+- **Tier 1**, the gene-level record: the gene's events walked from the line's release to the target (`Truth.walk_fwd`,
   strict). **Tier 2**, the transcript- and translation-level record: the transcripts the gene had at the line's
   release (Ensembl's GTF of that release), and their translations, walked through the transcript and translation
-  events of the same core (the same sessions, the same strict step) to 115; the genes of 115 whose transcripts or
-  translations they reach. A gene with no tier-1 successor and a tier-2 one has a successor that Ensembl's record
-  states one tier down; only a gene with neither is "without a recorded successor".
+  events of the same core (the same sessions, the same strict step) to the target; the genes of the target whose
+  transcripts or translations they reach. A gene with no tier-1 successor and a tier-2 one has a successor that
+  Ensembl's record states one tier down; only a gene with neither is "without a recorded successor".
 """
 import collections
 import copy
@@ -65,8 +65,9 @@ class Tier2:
     """The transcript- and translation-level record of one organism, walked as the gene-level one (`Truth`'s sessions
     and strict step), from a release to the target."""
 
-    def __init__(self, truth, release=115):
+    def __init__(self, truth, release=None):
         self.truth, self.T = truth, truth.T
+        release = self.T if release is None else release  # the core database whose events are walked
         self.walkers = {}
         tx_t = H.gtf_tx(truth.org, self.T) or []
         self.gene_of_tx = {r["transcript_id"]: r["gene_id"] for r in tx_t}

@@ -1,6 +1,7 @@
 """The lines of the experiment: family G's published lines, as the common scorer reads them.
 
-`id_lines(organism)`: G's lines of tasks a (an old Ensembl id to its gene at 115) and b (an id of 115 at 115) of the
+`id_lines(organism)`: G's lines of tasks a (an old Ensembl id to its gene at the target release) and b (an id of the
+target at the target) of the
 tier asked of the web services, the latest line of every qid over G's sets and their revision sets (the judge
 `revised`, as G scores them), without the lines their source family withdrew. Nothing is drawn here: the lines are
 G's, fixed on 2026-11-24, so every route is asked exactly the lines Ensembl REST was asked.
