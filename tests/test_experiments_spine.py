@@ -348,6 +348,20 @@ def test_publish_sealed_opens_the_sealed_half_once_and_writes_the_fold_log(root,
     S.check_published(problems)
     assert problems == []
 
+def test_a_new_version_of_idtrack_submits_every_unit_that_rests_on_it_again(root, monkeypatch):
+    _fixture(root, monkeypatch, _steps())
+    S.cmd_run([])
+    cfg = root / "idtrack-repro.toml"
+    cfg.write_text(cfg.read_text().replace('label = "9.9.9"', 'label = "10.0.0"'))
+    CFG.reset()
+    us = S.units()
+    assert S.status(us["demo:b"], us) == ("stale", "changed: label")
+    assert S.status(us["demo:a:pig"], us)[0] == "current"  # a step that reads no answer of IDTrack is kept
+    lines = []
+    S.cmd_submit([], dry=True, out=lines.append)
+    assert [x for x in lines if x.startswith("#")] == ["# demo:a:pig: current", "# demo:a:cow: current",
+                                                        "# 1 jobs (dry: nothing submitted)"]
+
 # --- adopting a stamped run -------------------------------------------------------------------------------------
 
 
