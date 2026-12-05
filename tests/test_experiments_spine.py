@@ -1,6 +1,7 @@
 """The spine of the experiments (experiments/spine.py, sources.py, fold.py): the declarations, the plan, the stamps,
 a run, a dry submission, the stale list, the manifests, the check of a store and the mirror, on small invented cases
 (no data root needed)."""
+import ast
 import gzip
 import hashlib
 import json
@@ -12,6 +13,7 @@ import sys
 import pytest
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import target as TG
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments import sources as SO
 from idtrack_reproducibility.experiments import spine as S
@@ -96,6 +98,76 @@ def test_a_package_step_waits_for_its_graphs():
         args = " ".join(u.step.args)
         if "{graph}" in args or "{graph:" in args:
             assert any(d.startswith("idtrack:graph:") for d in u.after), i
+
+
+_ARCHIVES = "Ensembl's archive site of every release: a table with one entry per release"
+_SERVICES = ("the release the web services answered at when family G's responses were fetched: a datum of the "
+             "stored responses")
+_G = "idtrack_reproducibility/families/g/"
+TARGET_DATA = {
+    ("idtrack_reproducibility/harness/fetch_tables.py",
+     'ARCHIVE = {116: "jun2026", 115: "sep2025", 114: "may2025", 113: "oct2024", 112: "may2024", 111: "jan2024",'):
+        _ARCHIVES,
+    (_G + "tools.py",
+     '111: "jan2024", 112: "may2024", 113: "oct2024", 114: "may2025", 115: "sep2025", 116: "jun2026"}'): _ARCHIVES,
+    ("idtrack_reproducibility/experiments/survey/stated.py",
+     "ENSEMBL_MIN, ENSEMBL_MAX = 19, 116  # the releases Ensembl has made with GTF files to name (19 to the current)"):
+        "the newest release Ensembl has made, against which the releases that deposits state are read",
+    ("idtrack_reproducibility/experiments/tools/common.py", "REST_RELEASE = 116"): _SERVICES,
+    (_G + "tools.py", "current = 116  # read again from info/data at every pass (version)"): _SERVICES,
+    (_G + "tools.py", "current = 116"): _SERVICES,
+    (_G + "adapters.py", "return mygene(store, lines, organism, release or 116)"): _SERVICES,
+    (_G + "adapters.py", "return uniprot(store, lines, organism, release or 116)"): _SERVICES,
+    (_G + "adapters.py", "return calls(store, lines, organism, release or 116)"): _SERVICES,
+}
+"""Lines of a step's code that hold the target's value as a datum, not as the target: {(file relative to the package's
+parent, the stripped line): why}. Each must still match a line, so that the list holds only what is there."""
+
+
+def _target_literals(path, target):
+    """(line, literal) of each literal of the target release in a module's source: an integer equal to it, or a
+    string that names it as a release folder (`release-<T>`), within a name (`_<T>`) or as a graph's last release
+    (`max<T>`)."""
+    words = re.compile(rf"(release-|_|max){target}(?![0-9])")
+    out = []
+    for node in ast.walk(ast.parse(open(path, encoding="utf-8").read(), path)):
+        if isinstance(node, ast.Constant) and not isinstance(node.value, bool):
+            if (isinstance(node.value, int) and node.value == target) or (
+                    isinstance(node.value, str) and words.search(node.value)):
+                out.append((node.lineno, node.value))
+    return out
+
+
+def test_no_steps_code_holds_the_target_as_a_literal():
+    # the modules every unit runs and imports, each experiment's declaration and the paper's code: the target is read
+    # from target.py, so that moving it is one edit there (the test reads the target, so it holds after a move)
+    files = {p for u in S.units().values() for p in S.code_files(u.module) if p.endswith(".py")}
+    files |= {os.path.join(S.HERE, n, "steps.py") for n in S.experiment_names()}
+    paper = os.path.join(S.SRC, S.PACKAGE, "paper")
+    files |= {os.path.join(d, f) for d, _, fs in os.walk(paper) for f in fs if f.endswith(".py")}
+    files.discard(os.path.join(S.SRC, S.PACKAGE, "target.py"))
+    found, used = [], set()
+    for p in sorted(files):
+        rel = os.path.relpath(p, S.SRC)
+        lines = open(p, encoding="utf-8").read().splitlines()
+        for n, value in _target_literals(p, TG.TARGET):
+            key = (rel, lines[n - 1].strip())
+            if key in TARGET_DATA:
+                used.add(key)
+            else:
+                found.append(f"{rel}:{n}: {value!r}")
+    assert found == [], "the target written as a literal (read it from target.py):\n" + "\n".join(found)
+    assert used == set(TARGET_DATA), f"exceptions that no longer match a line: {set(TARGET_DATA) - used}"
+
+
+def test_the_spine_and_the_harness_ask_the_target():
+    from idtrack_reproducibility.harness import harness_lib as H
+    assert S.SNAPSHOT == TG.TARGET
+    assert {o[2] for o in H.ORGANISMS.values()} == {TG.TARGET}
+    (graph,) = S._IdtrackDeclaration.steps(["sus_scrofa"])
+    assert graph.args[-2:] == ("--snapshot", str(TG.TARGET))
+    assert graph.writes == (f"{{graphs}}/graph_{{organism}}_*_max{TG.TARGET}.npz",)
+    assert _target_literals(os.path.join(S.HERE, "spine.py"), TG.TARGET) == []
 
 
 def test_the_documents_tables_are_the_declarations():
