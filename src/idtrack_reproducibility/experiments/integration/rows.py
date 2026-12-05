@@ -1,7 +1,7 @@
 """The truth and the routes without IDTrack, per row of every dataset (docs/experiments/integration.md, "The truth"
 and "The routes").
 
-Usage: python -m idtrack_reproducibility.experiments.integration.rows [--target 115]
+Usage: python -m idtrack_reproducibility.experiments.integration.rows [--target <release>]
 
 **The truth** of a row is its own gene id (without version) judged at the target release by Ensembl's record alone,
 read from the release the dataset is dated to by overlap (`datasets`): the gene-level record walked
@@ -39,6 +39,7 @@ from idtrack_reproducibility.experiments.integration import deposits as DP
 from idtrack_reproducibility.experiments.integration import layout as L
 from idtrack_reproducibility.experiments.joins import updaters as UP
 from idtrack_reproducibility.experiments.record import history as HI
+from idtrack_reproducibility.target import TARGET
 
 ROUTES = ("name", "id", "hybrid", "release_aware")
 
@@ -108,7 +109,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     design = L.design()
     org = design["frame"]["organism"]
-    T = a.target or design["features"]["target"]
+    T = a.target or TARGET
     with open(L.derived("datasets", "datasets.tsv")) as fh:
         metas = list(csv.DictReader(fh, delimiter="\t"))
     tr = Truth(org, T)
