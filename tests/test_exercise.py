@@ -32,6 +32,10 @@ def test_every_step_that_reads_the_package_is_classified():
     assert set(EX.NOT_EXERCISED) <= set(S.experiment_names())
 
 
+def test_every_experiment_that_asks_idtrack_has_its_standin():
+    assert not [n for n, ex in EX.EXERCISES.items() if ex.asks and ex.standin is None]
+
+
 def test_an_experiment_whose_summaries_read_anothers_is_exercised_with_it():
     us = EX.exercise_units(["record"], "split")
     waits = EX.closure_problems(us, ["record"], "split")
