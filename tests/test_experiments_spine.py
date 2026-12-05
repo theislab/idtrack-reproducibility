@@ -296,6 +296,103 @@ def test_publish_copies_the_headline_tables_with_provenance(root, monkeypatch):
     assert problems and "edited after it was published" in problems[0][2]
 
 
+
+def test_a_forced_submission_forces_its_jobs(root, monkeypatch):
+    _fixture(root, monkeypatch, _steps())
+    S.cmd_run([])
+    lines = []
+    S.cmd_submit([], dry=True, out=lines.append)
+    assert lines[-1] == "# 0 jobs (dry: nothing submitted)"
+    lines = []
+    S.cmd_submit([], force=True, dry=True, out=lines.append)
+    sb = [x for x in lines if x.startswith("sbatch")]
+    assert len(sb) == 3 and all("--only --force" in x for x in sb)
+
+
+# --- adopting a stamped run -------------------------------------------------------------------------------------
+
+
+def _target(root, monkeypatch, name="target"):
+    """The configuration of a second data root (the store a run is adopted into)."""
+    cfg = root / f"{name}.toml"
+    cfg.write_text(f'[data]\nroot = "{root / name}"\n[experiments]\nlabel = "9.9.9"\n'
+                   f'graphs = "{root / "graphs"}"\n[jobs]\nname_prefix = "t_"\n')
+    monkeypatch.setenv("IDTRACK_REPRO_CONFIG", str(cfg))
+    CFG.reset()
+    return root / name / "experiments" / "demo"
+
+
+def test_adopt_writes_a_runs_stamps_only_where_every_output_is_the_same(root, monkeypatch):
+    from idtrack_reproducibility.experiments import adopt as AD
+    _fixture(root, monkeypatch, _steps())
+    S.cmd_run([])
+    run = root / "data" / "experiments"
+    store = _target(root, monkeypatch)
+    (store / "out").mkdir(parents=True)
+    for f in ("a_pig.tsv", "a_cow.tsv"):
+        (store / "out" / f).write_bytes((run / "demo" / "out" / f).read_bytes())
+    (store / "out" / "b.tsv").write_text("made otherwise\n")
+    with pytest.raises(SystemExit, match="--from"):
+        AD.cmd_adopt([], None)
+    with pytest.raises(SystemExit, match="no stamp"):
+        AD.cmd_adopt([], str(root / "graphs"))
+    lines = []
+    AD.cmd_adopt([], str(root / "data"), dry=True, out=lines.append)
+    assert lines[:2] == ["demo:a:pig\tadopted", "demo:a:cow\tadopted"]
+    assert lines[2] == "demo:b\tdiffers\tdemo/out/b.tsv: content"
+    assert lines[-1] == "# 0 current, 2 adopted, 1 differs, 0 absent of 3 units (dry run: nothing written)"
+    assert not (store / ".stamps").exists()  # a dry run writes nothing
+    lines = []
+    AD.cmd_adopt([], str(run), out=lines.append)
+    us = S.units()
+    assert {i: S.status(u, us)[0] for i, u in us.items()} == {"demo:a:pig": "current", "demo:a:cow": "current",
+                                                              "demo:b": "unstamped"}
+    assert S.read_stamp(us["demo:a:pig"])["adopted"]["run"] == str(run)
+    assert (store / "out" / "b.tsv").read_text() == "made otherwise\n"  # a unit that differs is not touched
+    # the run's derived files, asked for: copied over the store's and stamped
+    lines = []
+    AD.cmd_adopt([], str(run), take_derived=True, out=lines.append)
+    assert lines[:3] == ["demo:a:pig\tcurrent", "demo:a:cow\tcurrent", "demo:b\ttaken\tdemo/out/b.tsv: content"]
+    assert (store / "out" / "b.tsv").read_text() == "9.9.9\n"
+    us = S.units()
+    assert S.status(us["demo:b"], us)[0] == "current"
+
+
+def test_adopt_lists_a_changed_stamp_a_wait_and_an_absent_stamp(root, monkeypatch):
+    from idtrack_reproducibility.experiments import adopt as AD
+    _fixture(root, monkeypatch, _steps())
+    S.cmd_run([])
+    run = root / "data" / "experiments"
+    os.remove(run / "demo" / ".stamps" / "demo__a__cow.json")
+    store = _target(root, monkeypatch)
+    (store / "out").mkdir(parents=True)
+    for f in ("a_pig.tsv", "a_cow.tsv", "b.tsv"):
+        (store / "out" / f).write_bytes((run / "demo" / "out" / f).read_bytes())
+    lines = []
+    AD.cmd_adopt([], str(run), take_derived=True, out=lines.append)
+    assert lines[1] == "demo:a:cow\tabsent\tno stamp in the run"
+    assert lines[2] == "demo:b\tdiffers\twaits for demo:a:cow (not current in the store)"
+    # the present code computes another stamp (here: another label): nothing is adopted, whatever the outputs
+    (root / "target.toml").write_text((root / "target.toml").read_text().replace("9.9.9", "10.0.0"))
+    CFG.reset()
+    lines = []
+    AD.cmd_adopt(["demo:b"], str(run), out=lines.append)
+    assert lines[-2].startswith("demo:b\tdiffers\tstamp: label;")
+
+
+def test_adopt_compares_compressed_files_by_content_and_never_writes_fetched_files(tmp_path):
+    from idtrack_reproducibility.experiments import adopt as AD
+    a, b, c = tmp_path / "a.tsv.gz", tmp_path / "b.tsv.gz", tmp_path / "c.tsv.gz"
+    with gzip.GzipFile(a, "wb", mtime=1) as fh:
+        fh.write(b"x\ty\n")
+    with gzip.GzipFile(b, "wb", mtime=2, compresslevel=1) as fh:
+        fh.write(b"x\ty\n")
+    with gzip.GzipFile(c, "wb", mtime=1) as fh:
+        fh.write(b"x\tz\n")
+    assert a.read_bytes() != b.read_bytes() and AD.same_content(a, b) and not AD.same_content(a, c)
+    assert AD._in_raw(os.path.join("demo", "raw", "f.txt")) and not AD._in_raw(os.path.join("demo", "out", "raw"))
+    assert not AD._take(None, {}, str(tmp_path), [os.path.join("demo", "raw", "f.txt") + ": content"])
+
 # --- manifests, the check of a store, the mirror --------------------------------------------------------------
 
 

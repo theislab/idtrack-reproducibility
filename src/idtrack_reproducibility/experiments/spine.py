@@ -8,6 +8,7 @@ published by one set of commands (docs/reproduce.md).
     idtrack-repro experiments stale [<target> ...]                        stored results the present code did not make
     idtrack-repro experiments publish [<experiment> ...]                  the headline tables into results/experiments/
     idtrack-repro experiments sources <experiment> [--store <raw folder>] the committed manifest of a store
+    idtrack-repro experiments adopt --from <run> [<target> ...] [--dry-run]  a stamped run's stamps where outputs match
 
 A target is an experiment (`portal`), a step (`portal:score`) or one organism of a step (`authority_record:lines:
 mus_musculus`); without one, every experiment. `run` and `submit` take the steps a target waits for too (they are
@@ -483,7 +484,8 @@ def sha256_file(path):
 
 
 # The modules that plan and check the steps and compute nothing a step writes: left out of every step's code.
-NOT_CODE_OF_STEPS = {f"{PACKAGE}.experiments.spine", f"{PACKAGE}.experiments.sources", f"{PACKAGE}.check"}
+NOT_CODE_OF_STEPS = {f"{PACKAGE}.experiments.spine", f"{PACKAGE}.experiments.sources", f"{PACKAGE}.experiments.adopt",
+                     f"{PACKAGE}.check"}
 
 
 def module_file(name):
@@ -718,9 +720,10 @@ def _hours(h):
 GPU_UNSET = "<gpu_partition>"  # a GPU step's partition where the configuration names none (a dry plan shows it)
 
 
-def sbatch_line(unit, after_ids, log_dir):
+def sbatch_line(unit, after_ids, log_dir, force=False):
     """The `sbatch` command of one unit: the job runs `idtrack-repro experiments run <unit> --only` with this package's
-    Python, which runs the step in its own environment and writes its stamp."""
+    Python, which runs the step in its own environment and writes its stamp (with `--force` where the submission was
+    forced, so that the job runs a unit that is current too)."""
     cfg = CFG.get()
     e = _env_for("repro")
     exports = " ".join(f"{k}={shlex.quote(v)}" for k, v in sorted(e.items()))
@@ -741,6 +744,8 @@ def sbatch_line(unit, after_ids, log_dir):
         cmd.append(f"--dependency=afterok:{':'.join(after_ids)}")
         cmd.append("--kill-on-invalid-dep=yes")
     run = f"cd {shlex.quote(os.getcwd())} && {shlex.quote(cfg.python)} -m {PACKAGE}.cli experiments run {unit.id} --only"
+    if force:
+        run += " --force"
     cmd.append(f"--wrap=export {exports}; {run}")
     return cmd
 
@@ -756,7 +761,7 @@ def cmd_submit(targets, only=False, force=False, dry=False, out=print):
             continue
         after = [ids[d] for d in u.after if d in ids]
         log_dir = os.path.join(exp_root(u.experiment), "logs")
-        line = sbatch_line(u, after, log_dir)
+        line = sbatch_line(u, after, log_dir, force)
         n += 1
         if dry:
             ids[i] = f"dry_{n}"
@@ -1131,6 +1136,12 @@ def main(argv=None):
     p = sub.add_parser("sources", help="write an experiment's committed manifest from its store")
     p.add_argument("experiment")
     p.add_argument("--store", default=None, help="the store's folder (default <experiments>/<experiment>/raw)")
+    p = sub.add_parser("adopt", help="write a stamped run's stamps into the store where the outputs are the same")
+    p.add_argument("targets", nargs="*")
+    p.add_argument("--from", dest="source", default=None, help="the experiments location (or data root) of the run")
+    p.add_argument("--dry-run", action="store_true", help="print each unit's class and what differs, write nothing")
+    p.add_argument("--take-derived", action="store_true",
+                   help="where a unit's stamp matches and outputs differ, copy the run's outputs (never raw/)")
     a = ap.parse_args(argv)
     if a.cmd == "plan":
         return cmd_plan(a.targets, a.json, a.markdown, a.write_docs)
@@ -1142,6 +1153,9 @@ def main(argv=None):
         return cmd_stale(a.targets)
     if a.cmd == "publish":
         return cmd_publish(a.experiments)
+    if a.cmd == "adopt":
+        from idtrack_reproducibility.experiments import adopt as AD
+        return AD.cmd_adopt(a.targets, a.source, dry=a.dry_run, take_derived=a.take_derived)
     from idtrack_reproducibility.experiments import sources as SO
     if a.cmd == "fetch":
         return SO.cmd_fetch(a.experiments or experiment_names(), compare_only=a.compare)
