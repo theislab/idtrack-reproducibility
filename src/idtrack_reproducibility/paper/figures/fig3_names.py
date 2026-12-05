@@ -40,7 +40,7 @@ def primers(fig, src: Sources, top: float, bottom: float, right: float) -> None:
                       bare="truth: by the primers each paper prints; names of long\nnon-coding "
                            "RNAs (one paper, one name); before each label: when the\nroute reads "
                            "the name (today, at one release, at every release)"))
-    routes = (Route("Ensembl’s current table", "usual", {"route": "exact_115"}, False, "today"),
+    routes = (Route("Ensembl’s current table", "usual", {"route": "exact_target"}, False, "today"),
               Route("the committee’s table", "usual", {"route": "hgnc"}, False, "today"),
               Route("the newest archived table", "careful", {"route": "newest"}, True, "dated",
                     sub="that holds the name"),

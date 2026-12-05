@@ -19,13 +19,14 @@ from idtrack_reproducibility.paper import cases as C
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures.panels import Route, Sources, framed, routes_panel
+from idtrack_reproducibility.target import TARGET
 
 __all__ = ["across", "draw", "opening", "repair", "symbol_loss", "unseen", "within"]
 
 HEIGHT = 6.45
 LEFT = style.MARGIN
-RECOUNT = "results/experiments/recount/truth/pbmc_1k_v3/genome_sjunion/exon50/93_115/scores.tsv"
-"""The pilot's library, releases 93 and 115 of one assembly (docs/experiments/recount.md)."""
+RECOUNT = f"results/experiments/recount/truth/pbmc_1k_v3/genome_sjunion/exon50/93_{TARGET}/scores.tsv"
+"""The pilot's library, release 93 and the target release of one assembly (docs/experiments/recount.md)."""
 RATES = "results/experiments/knowledge/scores/{label}/rates.tsv"
 OPEN = {"fold": "open"}
 ROUTES = (
@@ -45,9 +46,9 @@ def within(fig, src: Sources, top: float, bottom: float, right: float) -> None:
         "within one assembly a join by gene id is nearly safe: it places\n{fig2.within.exact_id} of molecules "
         "on the right gene; a join by symbol, {fig2.within.symbol}",
         bare="within one assembly a join by gene id is nearly safe;\na join by symbol is not"), LEFT, top,
-        src.words("truth: by recounting, the same reads counted at releases 93 and 115;\n{fig2.within.molecules} "
-                  "molecules of one library (the pilot); awaiting: six libraries",
-                  bare="truth: by recounting, the same reads counted at releases 93 and 115;\none library (the "
+        src.words(f"truth: by recounting, the same reads counted at releases 93 and {TARGET};\n"
+                  "{fig2.within.molecules} molecules of one library (the pilot); awaiting: six libraries",
+                  bare=f"truth: by recounting, the same reads counted at releases 93 and {TARGET};\none library (the "
                        "pilot); awaiting: six libraries"))
     best = src.values.values.get("fig2.within.best")
     routes_panel(fig, src, (LEFT, bottom + 0.27, right - LEFT, y - bottom - 0.42), RECOUNT, ROUTES,
