@@ -9,21 +9,22 @@ Usage:
 
 - ClinVar: a submission (SCV) of `submission_summary` with a submitted gene symbol; its variant's GRCh38 interval from
   `variant_summary` (rows of assembly GRCh38; a variant without one is left out and counted); its date: the
-  submission's `DateLastEvaluated` (the file carries no date of submission; `-` is `undated`, read at 115);
+  submission's `DateLastEvaluated` (the file carries no date of submission; `-` is `undated`, read at the target);
 - the GWAS Catalog: an association with one lead variant placed on GRCh38 (`CHR_ID`, `CHR_POS`; associations of
   several variants are left out and counted) and each gene of its `REPORTED GENE(S)` (`intergenic`, `NR` and `NA`
   excluded); its date: the publication's `DATE`.
 
 `score` reads every route's answer from the knowledge store (`updaters/`, `answers/<version>/`) and places each
-answered gene by Ensembl 115's GTF (primary assembly): a symbol route's gene through the committee's Ensembl column.
-Outcome: `on` (the gene's span overlaps the variant), `near` (within 5 kb; ClinVar), `off` (elsewhere; for GWAS: on
-another chromosome or more than 5 Mb away, `far`, with `within_5mb` apart), `none`, `no_place` (an answered gene
-without a span at 115), ties as `tie_on` / `tie_off`. The variant's own genes at 115 (spans overlapping it) give the
-stratum `place_genes` (0, 1, 2 or more: `ambiguous by place`). Writes `scores/<version>/places_lines.tsv.gz` and
-`scores/<version>/places_rates.tsv` (units that ask the same question, one symbol at one release for one place, are
-scored once and counted with their number `n`; the shares are of units, the intervals Wilson's of units, which treats
-the repeated submissions of one variant as independent: a first count); IDTrack's rates on the open half of the fold (by the unit's committee gene as
-`committee` reads the symbol; a symbol the committee does not read: by the symbol).
+answered gene by the target release's GTF (primary assembly): a symbol route's gene through the committee's Ensembl
+column. Outcome: `on` (the gene's span overlaps the variant), `near` (within 5 kb; ClinVar), `off` (elsewhere; for
+GWAS: on another chromosome or more than 5 Mb away, `far`, with `within_5mb` apart), `none`, `no_place` (an answered
+gene without a span at the target), ties as `tie_on` / `tie_off`. The variant's own genes at the target (spans
+overlapping it) give the stratum `place_genes` (0, 1, 2 or more: `ambiguous by place`). Writes
+`scores/<version>/places_lines.tsv.gz` and `scores/<version>/places_rates.tsv` (units that ask the same question, one
+symbol at one release for one place, are scored once and counted with their number `n`; the shares are of units, the
+intervals Wilson's of units, which treats the repeated submissions of one variant as independent: a first count);
+IDTrack's rates on the open half of the fold (by the unit's committee gene as `committee` reads the symbol; a symbol
+the committee does not read: by the symbol).
 """
 import argparse
 import collections
@@ -42,6 +43,7 @@ from idtrack_reproducibility.experiments.knowledge import score as S
 from idtrack_reproducibility.experiments.knowledge import tables as T
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.harness.harness_lib import wilson
+from idtrack_reproducibility.target import TARGET
 
 COLUMNS = ("collection", "unit", "symbol", "date", "release_at_date", "chrom", "start", "end")
 NEAR, FAR = 5_000, 5_000_000
@@ -91,7 +93,7 @@ def build():
                     continue
                 d = _date(f[ix["DateLastEvaluated"]])
                 counts["clinvar_units"] += 1
-                out.write("\t".join(("clinvar", f[ix["SCV"]], s, d, str(T.release_at(d, dates) if d else 115), *map(str, v))) + "\n")
+                out.write("\t".join(("clinvar", f[ix["SCV"]], s, d, str(T.release_at(d, dates) if d else TARGET), *map(str, v))) + "\n")
         with zipfile.ZipFile(P.raw("gwas-catalog-associations-full.zip")) as z:
             name = z.namelist()[0]
             with z.open(name) as raw:
@@ -114,7 +116,7 @@ def build():
                         counts["gwas_no_reported_gene"] += 1
                     for g in genes:
                         counts["gwas_units"] += 1
-                        out.write("\t".join(("gwas", f"{i}:{f[ix['PUBMEDID']]}", g, d, str(T.release_at(d, dates) if d else 115),
+                        out.write("\t".join(("gwas", f"{i}:{f[ix['PUBMEDID']]}", g, d, str(T.release_at(d, dates) if d else TARGET),
                                              c, p, p)) + "\n")
     with open(P.tables("places_counts.tsv"), "w") as fh:
         for k, v in counts.items():
@@ -126,7 +128,7 @@ class Spans:
     def __init__(self):
         self.span = {}
         self.by_chrom = collections.defaultdict(list)
-        for gid, r in H.gtf_genes("homo_sapiens", 115, "primary").items():
+        for gid, r in H.gtf_genes("homo_sapiens", TARGET, "primary").items():
             s = (r["seqname"], int(r["start"]), int(r["end"]))
             self.span[gid] = s
             self.by_chrom[s[0]].append((s[1], s[2], gid))
@@ -154,7 +156,7 @@ def distance(span, c, a, b):
 
 
 def score(version):
-    hg, h115 = N.Hgnc(), S.hgnc_115()
+    hg, h_target = N.Hgnc(), S.hgnc_target()
     sp = Spans()
     e = pd.read_csv(P.tables("places_entries.tsv.gz"), sep="\t", dtype=str, keep_default_na=False)
     e["year"] = e["date"].str[:4].replace("", "undated")
@@ -175,7 +177,7 @@ def score(version):
             return cache[key]
         if route in S.SYMBOL_ROUTES:
             hs = S.to_hgnc_symbols(sym[route].get(s, ()), hg, upper=(route == "upper"))
-            g = {h115.ensembl.get(h, "HGNC:" + h) for h in hs}
+            g = {h_target.ensembl.get(h, "HGNC:" + h) for h in hs}
         elif route == "release_aware":
             g = set(ens["release_aware"].get((s, rel), ()))
         elif route == "idtrack_none":

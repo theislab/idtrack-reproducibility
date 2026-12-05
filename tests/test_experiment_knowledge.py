@@ -95,7 +95,21 @@ def test_release_at():
              115: datetime.date(2025, 9, 1)}
     assert T.release_at("2016-04-08", dates) == 84
     assert T.release_at("2002-01-31", dates) == 48  # before the first release of the graph
-    assert T.release_at(None, dates) == 115
+    assert T.release_at(None, dates) == T.TARGET
+
+
+def test_the_committees_file_of_a_release_is_its_first_quarterly_file_after_the_releases_month():
+    from idtrack_reproducibility.experiments.knowledge import paths as P
+    from idtrack_reproducibility.harness import fetch_tables as FT
+
+    q = P.HGNC_QUARTERLY + "hgnc_complete_set_{}.txt"
+    listing = {"items": [{"name": q.format(d)} for d in ("2025-07-01", "2025-10-07", "2026-01-06")]
+               + [{"name": q.format("2025-09-30").replace(".txt", ".tsv")}, {"name": "hgnc/other/file.txt"}]}
+    release = next(r for r, a in FT.ARCHIVE.items() if a == "sep2025")
+    assert P.month_after(release) == datetime.date(2025, 10, 1)
+    assert P.hgnc_target_name(listing, release) == "hgnc_complete_set_2025-10-07.txt"
+    with pytest.raises(SystemExit):
+        P.hgnc_target_name({"items": [{"name": q.format("2025-07-01")}]}, release)
 
 
 def test_msigdb_pairs_are_read_in_parallel(tmp_path, monkeypatch):

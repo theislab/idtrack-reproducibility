@@ -7,8 +7,8 @@ Writes into `scores/<version>/tables/`:
 
 - `red_rows_<collection>.tsv`: every unit of a dangerous class (`another_gene`, `renamed_other`, `renamed_shared`) or
   that some route answers with another gene: the entry, its class, its gene (symbol today, HGNC id, cytogenetic band,
-  Ensembl 115 span), and per route the gene given with its band and span; IDTrack's columns are filled on the open
-  half of the fold only (`sealed` otherwise);
+  the target release's span), and per route the gene given with its band and span; IDTrack's columns are filled on the
+  open half of the fold only (`sealed` otherwise);
 - `markers_another_gene.tsv`: every marker entry (CellMarker 2.0, PanglaoDB) that today names another gene;
 - `census_changed_by_updaters.tsv`: every approved symbol of today that an updater turns into another gene's symbol.
 """
@@ -21,25 +21,26 @@ from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.knowledge import paths as P
 from idtrack_reproducibility.experiments.knowledge import score as S
 from idtrack_reproducibility.harness import harness_lib as H
+from idtrack_reproducibility.target import TARGET
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", default="0.1.3")
     v = ap.parse_args(argv).version
-    hg, h115 = N.Hgnc(), S.hgnc_115()
-    g115 = H.gtf_genes("homo_sapiens", 115, "primary")
+    hg, h_target = N.Hgnc(), S.hgnc_target()
+    g_target = H.gtf_genes("homo_sapiens", TARGET, "primary")
 
     def where_hgnc(h):
-        e = h115.ensembl.get(h)
-        r = g115.get(e) if e else None
+        e = h_target.ensembl.get(h)
+        r = g_target.get(e) if e else None
         span = f"chr{r['seqname']}:{r['start']}-{r['end']}" if r else ""
         return f"{hg.symbol.get(h, h)} ({h}; {hg.location.get(h, '')}; {span})"
 
     def where_ens(e):
-        r = g115.get(e)
-        h = h115.by_ensembl.get(e)
-        span = f"chr{r['seqname']}:{r['start']}-{r['end']}" if r else "no span at 115"
+        r = g_target.get(e)
+        h = h_target.by_ensembl.get(e)
+        span = f"chr{r['seqname']}:{r['start']}-{r['end']}" if r else "no span at the target"
         return f"{hg.symbol.get(h, '') if h else ''} ({e}; {span})"
 
     d = pd.read_csv(P.scores(v, "lines.tsv.gz"), sep="\t", dtype=str, keep_default_na=False)

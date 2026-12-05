@@ -4,14 +4,15 @@ Usage: python -m idtrack_reproducibility.experiments.knowledge.score [--version 
 
 **One rule scores one answer.** Every route's answer is read as a set of committee genes (HGNC ids of today): a
 returned symbol through today's approved symbols (an answer that is no approved symbol of today is no gene); an
-Ensembl gene id through the committee's own Ensembl column (`ensembl_gene_id`) of its file of 2025-10-07, the first
-after Ensembl 115, so that the column names 115's genes (today's file names some genes by ids made after 115).
-`approved_2025_10` marks the units whose symbol the committee already approved for its gene then: a symbol approved
-after 115 cannot be read at 115 by any route that reads Ensembl. Against the
+Ensembl gene id through the committee's own Ensembl column (`ensembl_gene_id`) of its quarterly file dated first
+after the target release (`paths.hgnc_target_name`), so that the column names the target's genes (today's file names
+some genes by ids made after it). `approved_at_target` marks the units whose symbol the committee already approved for
+its gene then: a symbol approved after the target cannot be read at the target by any route that reads Ensembl. Against
+the
 unit's truth (one HGNC id), the outcome is `right` (the set is the truth), `tie_right` (several, the truth among
 them), `wrong` (one or several, the truth not among them), `none` (no gene), `undecided` (the truth cannot be carried
 to today; for a route answering Ensembl ids also when the truth has no Ensembl id in the committee's file, or one that
-is no gene of Ensembl 115).
+is no gene of the target release).
 `restored`: the route is right where exact matching is not. `harm`: the route is wrong where exact matching was right
 or answered nothing.
 
@@ -41,6 +42,7 @@ from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.knowledge import paths as P
 from idtrack_reproducibility.harness.harness_lib import wilson
+from idtrack_reproducibility.target import TARGET
 
 SYMBOL_ROUTES = ("exact", "upper", "hgnchelper", "limma_table", "limma_all", "seurat_today", "seurat_2019", "committee",
                  "two_line")
@@ -108,15 +110,15 @@ def outcome(got, truth):
     return "wrong"
 
 
-def hgnc_115():
-    return N.Hgnc(P.raw("hgnc_complete_set_2025-10-07.txt"))
+def hgnc_target():
+    return N.Hgnc(P.hgnc_target_path())
 
 
 def lines(version):
     from idtrack_reproducibility.harness import harness_lib as H
 
-    hg, h115 = N.Hgnc(), hgnc_115()
-    at115 = set(H.gtf_genes("homo_sapiens", 115) or {})
+    hg, h_target = N.Hgnc(), hgnc_target()
+    at_target = set(H.gtf_genes("homo_sapiens", TARGET) or {})
     pubs = N.publications()
     e = _read(P.tables("entries.tsv.gz"))
     sym = symbol_answers(hg)
@@ -128,16 +130,16 @@ def lines(version):
     rows = []
     for u in e.itertuples(index=False):
         truth = u.truth or None
-        truth_ens = h115.ensembl.get(truth) if truth else None
-        if truth_ens not in at115:
-            truth_ens = None  # the committee's Ensembl id of the gene is no gene of 115: Ensembl routes cannot be judged
+        truth_ens = h_target.ensembl.get(truth) if truth else None
+        if truth_ens not in at_target:
+            truth_ens = None  # the committee's Ensembl id of the gene is no gene of the target: no Ensembl route is judged
         cls = N.classify(u.symbol, truth, hg)
         other = hg.synonym_of_other(u.symbol)
         k = pubs.get(hg.entrez.get(truth)) if truth else None
         row = dict(collection=u.collection, symbol=u.symbol, second=u.second, date=u.date,
                    release_at_date=u.release_at_date, truth=u.truth, truth_how=u.truth_how, uniprot_vote=u.uniprot_vote,
                    n_lists=u.n_lists, fold=FO.fold(u.truth or u.second), cls=cls,
-                   approved_2025_10=int(bool(truth) and h115.approved.get(u.symbol) == truth),
+                   approved_at_target=int(bool(truth) and h_target.approved.get(u.symbol) == truth),
                    exposed=int(cls == "current" and bool(other)),
                    other_genes="|".join(sorted(hg.symbol[h] for h in other)),
                    pubs="" if k is None else k, pub_stratum=N.pub_stratum(k) if truth else "unknown")
@@ -156,7 +158,7 @@ def lines(version):
                     a = idt.get(("idtrack_none", u.symbol, None), ())
                 else:
                     a = idt.get((route, u.symbol, rel), ())
-                got = {h115.by_ensembl.get(x, "ENS:" + x) for x in a}
+                got = {h_target.by_ensembl.get(x, "ENS:" + x) for x in a}
                 out = "undecided" if truth is not None and not truth_ens else outcome(got, truth)
             row[f"{route}_answer"] = "|".join(a)
             row[f"{route}_out"] = out

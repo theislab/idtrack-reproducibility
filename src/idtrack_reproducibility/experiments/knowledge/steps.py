@@ -16,8 +16,8 @@ _SCORING = "the pilot's last scoring run (2026-11-30)"
 STEPS = [
     Step("fetch", ".fetch", "the cell-cycle objects and records, the casebook, HGNC's dated sets, genefu, MSigDB, "
                             "gene2pubmed, ClinVar, the GWAS Catalog, Ensembl's FTP listings",
-         writes=("raw/hgnc_complete_set_2020-07-01.txt", "raw/hgnc_complete_set_2025-10-07.txt",
-                 "raw/msigdb.v*.gmt", "raw/gene2pubmed.gz", "raw/clinvar_submission_summary.txt.gz",
+         writes=("raw/hgnc_complete_set_2020-07-01.txt", "raw/hgnc_quarterly_listing.json",
+                 "raw/hgnc_complete_set_*.txt", "raw/msigdb.v*.gmt", "raw/gene2pubmed.gz", "raw/clinvar_submission_summary.txt.gz",
                  "raw/clinvar_variant_summary.txt.gz", "raw/gwas-catalog-associations-full.zip",
                  "raw/genefu_2.46.0.tar.gz", "raw/ensembl_ftp_release-*_gtf_homo_sapiens.html"),
          fetches=True, memory_gb=1, hours=0.5,
@@ -52,7 +52,7 @@ STEPS = [
          after=("fetch",), fetches=True, memory_gb=1, hours=0.5, reads=("truth/homo_sapiens/hgnc",),
          measured="the store's index: 527 requests in 5:26 minutes; memory not measured apart (the reader of HGNC's "
                   "set that `updaters` measured at 0.11 GB)"),
-    Step("baseline", ".baseline", "the release-aware baseline: each symbol in Ensembl's GTF of its date, walked to 115",
+    Step("baseline", ".baseline", "the release-aware baseline: each symbol in Ensembl's GTF of its date, walked to the target",
          writes=("updaters/release_aware.tsv.gz",), after=("tables", "places"), memory_gb=8, hours=0.5,
          reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core"),
          measured=f"{_PILOT}: 1:50 minutes, 5.9 GB at most"),
@@ -66,7 +66,7 @@ STEPS = [
          after=("tables", "updaters", "baseline", "answers"), package=True, memory_gb=3, hours=0.5,
          reads=("truth/homo_sapiens/hgnc", "truth/homo_sapiens/gtf"),
          measured=f"{_SCORING}: 4:30 minutes, 2.1 GB at most"),
-    Step("places_score", ".places", "every route's gene placed against the variant at Ensembl 115",
+    Step("places_score", ".places", "every route's gene placed against the variant at the target release",
          args=("score", "--version", "{label}"),
          writes=("scores/{label}/places_lines.tsv.gz", "scores/{label}/places_rates.tsv"),
          after=("places", "updaters", "baseline", "answers"), package=True, memory_gb=12, hours=0.5,
