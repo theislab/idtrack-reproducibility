@@ -994,8 +994,9 @@ PROV_COLS = ["file", "sha256", "experiment", "unit", "source", "source_sha256", 
 
 
 SEALED_DIR = "sealed"  # results/experiments/sealed/<experiment>/: the sealed half's files, once the fold is opened
-FOLD_LOG = "fold_log.tsv"  # results/experiments/fold_log.tsv: the opening of the sealed half
-FOLD_LOG_COLS = ["opened", "idtrack", "experiment", "files"]
+FOLD_LOG = "fold_log.tsv"  # results/experiments/fold_log.tsv: the fold's dated log (docs/fold.md)
+FOLD_LOG_COLS = ["when", "event", "what", "idtrack", "experiment", "files"]
+FOLD_EVENTS = ("declared", "opened")  # a rule written before a result; the opening of an experiment's sealed half
 
 
 def _is_sealed_file(rel):
@@ -1003,13 +1004,15 @@ def _is_sealed_file(rel):
 
 
 def opened_before(label):
-    """{experiment} whose sealed half the fold's log records as opened for IDTrack's version `label`."""
+    """{experiment} whose sealed half the fold's log records as opened for IDTrack's version `label` (its `opened`
+    rows; a `declared` row opens nothing)."""
     import csv
     p = os.path.join(published_root(), FOLD_LOG)
     if not os.path.exists(p):
         return set()
     with open(p) as fh:
-        return {r["experiment"] for r in csv.DictReader(fh, delimiter="\t") if r["idtrack"] == label}
+        return {r["experiment"] for r in csv.DictReader(fh, delimiter="\t")
+                if r["event"] == "opened" and r["idtrack"] == label}
 
 
 def cmd_publish(names, out=print, sealed=False):
@@ -1018,9 +1021,10 @@ def cmd_publish(names, out=print, sealed=False):
 
     With `sealed`, the opening of the sealed half (docs/reproduce.md, "The sealed half"): the files each experiment
     declares in `SEALED` (IDTrack's outcomes on the sealed units, which no published table holds) are published into
-    `results/experiments/sealed/<name>/` the same way, and the opening is appended to the fold's log
-    (`results/experiments/fold_log.tsv`: when, IDTrack's version, the experiment, the files). It is done once per
-    version of IDTrack: an experiment the log already records as opened for this version is refused."""
+    `results/experiments/sealed/<name>/` the same way, and the opening is appended to the fold's dated log
+    (`results/experiments/fold_log.tsv`: an `opened` row per experiment with when, IDTrack's version and the number of
+    files, after the `declared` rows written before any result). It is done once per version of IDTrack: an experiment
+    the log already records as opened for this version is refused."""
     import csv
     names = names or experiment_names()
     us = units()
@@ -1074,8 +1078,8 @@ def cmd_publish(names, out=print, sealed=False):
             if new_log:
                 w.writeheader()
             for n in names:
-                w.writerow(dict(opened=when, idtrack=label(), experiment=n,
-                                files=sum(1 for r in mine if r["experiment"] == n)))
+                w.writerow(dict(when=when, event="opened", what="the sealed half's files published", idtrack=label(),
+                                experiment=n, files=sum(1 for r in mine if r["experiment"] == n)))
         out(f"the opening is written into {os.path.relpath(log_p, ROOT)}")
     return 1 if problems else 0
 
@@ -1129,11 +1133,24 @@ def _publish(n, writer, pat, dest, us):
 
 
 def check_published(problems):
-    """`idtrack-repro check`: every file of results/experiments/ has its provenance row with its sha256."""
+    """`idtrack-repro check`: every file of results/experiments/ has its provenance row with its sha256 (the
+    provenance table and the fold's log apart: the log is no published table, and has its columns and events)."""
     import csv
     root = published_root()
     if not os.path.isdir(root):
         return
+    log_p = os.path.join(root, FOLD_LOG)
+    if os.path.exists(log_p):
+        rel = os.path.relpath(log_p, ROOT)
+        with open(log_p, newline="") as fh:
+            rd = csv.reader(fh, delimiter="\t")
+            if next(rd, None) != FOLD_LOG_COLS:
+                problems.append(("experiments", rel, f"the fold's log has not the columns {FOLD_LOG_COLS}"))
+            else:
+                for i, r in enumerate(rd, 2):
+                    if len(r) != len(FOLD_LOG_COLS) or r[1] not in FOLD_EVENTS or not r[0] or not r[2]:
+                        problems.append(("experiments", f"{rel}:{i}", "a row of the fold's log without its when, "
+                                         f"its event ({', '.join(FOLD_EVENTS)}) or what it says"))
     prov_p = os.path.join(root, "provenance.tsv")
     prov = {}
     if os.path.exists(prov_p):

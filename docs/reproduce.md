@@ -659,7 +659,7 @@ Every experiment that judges IDTrack holds out half of its units: the fold (`exp
 | uc_gwas | `scores/{label}/lines.tsv.gz` | `score` | every unit's answer, place and NCBI outcome under every route |
 <!-- end of steps -->
 
-The complete run opens the sealed half once, when the package is frozen and every step is current: `idtrack-repro experiments publish --sealed` copies each experiment's `SEALED` files into `results/experiments/sealed/<experiment>/`, each with its row in `results/experiments/provenance.tsv`, and appends the opening to the fold's log, `results/experiments/fold_log.tsv` (when, IDTrack's version, the experiment, the number of files). It refuses an experiment that the log already records as opened for the same version of IDTrack. The steps of the experiments of the first two kinds ask or judge the open half only, so `publish --sealed` opens nothing of them.
+The complete run opens the sealed half once, when the package is frozen and every step is current: `idtrack-repro experiments publish --sealed` copies each experiment's `SEALED` files into `results/experiments/sealed/<experiment>/`, each with its row in `results/experiments/provenance.tsv`, and appends the opening to the fold's dated log, `results/experiments/fold_log.tsv`: an `opened` row per experiment (when, IDTrack's version, the experiment, the number of files) after the `declared` rows, the rules written there before any result they bear on. It refuses an experiment that the log already records as opened for the same version of IDTrack; a `declared` row opens nothing. The steps of the experiments of the first two kinds ask or judge the open half only, so `publish --sealed` opens nothing of them.
 
 ## Adopting a stamped run
 
