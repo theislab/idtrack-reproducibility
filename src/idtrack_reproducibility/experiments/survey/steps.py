@@ -106,7 +106,7 @@ STEPS += [
          measured="minutes"),
     Step("instance_opening", ".instance", "the instance's two samples fetched and joined by name and by id",
          args=("opening", "--graph", "{graph:homo_sapiens}"),
-         writes=("records/census/instance_*.json", "records/census/instance_*_sealed.json"),
+         writes=("records/census/instance_*.json",),
          after=("instance_choose",), fetches=True, package=True, env="idtrack", memory_gb=12, hours=4,
          measured="GSE243981: two matrices (446 MB) and the table in under an hour"),
     Step("arrayexpress_fetch", ".arrayexpress", "the second frame: ArrayExpress's single-cell studies",
@@ -147,8 +147,6 @@ SEALED = {
     "release beside the dating by overlap",
     "records/census/guessers_compared_sealed.jsonl": "each whole list of a series held out, with IDTrack's dating "
     "beside the guessers' answers and the stated releases",
-    "records/census/instance_*_sealed.json": "IDTrack's reading by name of the instance's two lists on the sealed half "
-    "and both",
 }
 
 ENVIRONMENTS = {"survey_guessers": "environments/survey_guessers.yml"}

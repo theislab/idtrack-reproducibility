@@ -41,7 +41,10 @@ Definitions (each number of the output says its n and its unit):
   `<part>_both`), unpublished until the fold is opened. The parts that hold no answer of IDTrack (the dating by
   overlap, the guessers without IDTrack, the instrument's measures) are published on every half; the parts that use
   IDTrack's dating as the instrument (the releases in use, the ages and the mixtures by IDTrack's dating) on both
-  halves, as the dating by overlap (docs/fold.md, "Which half each number reads").
+  halves, as the dating by overlap (docs/fold.md, "Which half each stated number reads"), except the rows of a table
+  that lists IDTrack's dating series by series (the first figure's table, the mixed series by IDTrack's dating) for a
+  series held out that states a release: its band beside its stated release is the sealed outcome, so the row lies in
+  the sealed file (`halves.listed`).
 """
 import argparse
 import bisect
@@ -235,9 +238,9 @@ def figure_table(srel, series_by, stated_by, rdates, key_of, key_series, srel_id
     release (the newest of its band; empty for a mixed series, which is placed at `release_mixed`) and band, IDTrack's
     release beside it (the same rule on IDTrack's dating), the reference its lists are (a key shared by at least
     `SHARED` series: a packaged reference; named by its deposits' statements where they name one), its age (from
-    `release`, else `release_mixed`; from the band's oldest release beside it), its fold. IDTrack's release of a row
-    whose half is held out (`fold.held_out`) is left empty in `figure1_series.tsv` and the row lies whole in its sealed
-    twin `figure1_series_sealed.tsv` (`stricter.split`)."""
+    `release`, else `release_mixed`; from the band's oldest release beside it), its fold. IDTrack's release of a series
+    held out that states a release (`halves.listed`) is left empty in `figure1_series.tsv` and its row lies whole in
+    the sealed twin `figure1_series_sealed.tsv`."""
     rows_ = []
     for (acc, org), r in sorted(srel.items()):
         s = series_by.get(acc) or {}
@@ -260,8 +263,9 @@ def figure_table(srel, series_by, stated_by, rdates, key_of, key_series, srel_id
                           fold=FO.fold(acc)))
     path = CE.rec("figure1_series.tsv")
     cols = list(rows_[0]) if rows_ else []
-    published, held = SP.split(rows_, of_idtrack=lambda r: r["release_idtrack"] is not None,
-                               columns=lambda k: k == "release_idtrack")
+    _, held = H.listed([r for r in rows_ if r["release_idtrack"] is not None], stated_by)
+    apart = {(r["series"], r["organism"]) for r in held}
+    published = [dict(r, release_idtrack=None) if (r["series"], r["organism"]) in apart else r for r in rows_]
     for p, rs in ((path, published), (SP.sealed_name(path), held)):
         with open(p + ".tmp", "w") as fh:
             fh.write("\t".join(cols) + "\n")
@@ -569,6 +573,16 @@ def part_mixtures(srel, series_by):
                                             lists=r["lists"])
                                        for k, r in xs if r["mixed"]][:200])
     return res
+
+
+def mixtures_listed(mix, stated_by):
+    """(published, sealed) of the mixtures by IDTrack's dating: the counts stay published; of the mixed series listed
+    with their bands, a series held out that states a release lies in the sealed file (`halves.listed`)."""
+    published, sealed = {}, {}
+    for name, m in mix.items():
+        shown, apart = H.listed(m["mixed_series"], stated_by)
+        published[name], sealed[name] = dict(m, mixed_series=shown), dict(mixed_series=apart)
+    return published, sealed
 
 
 def idset_key(d):
@@ -1399,7 +1413,8 @@ def main(argv=None):
                                                    judged=scored))
     if want("mixtures"):
         out["mixtures"] = part_mixtures(srel, series_by)
-        out["mixtures_idtrack"] = part_mixtures(srel_idt, series_by)
+        out["mixtures_idtrack"], sealed_out["mixtures_idtrack"] = mixtures_listed(part_mixtures(srel_idt, series_by),
+                                                                                  stated_by)
     key_series, key_of = {}, {}
     if want("coverage") or want("pairs") or want("figure"):
         out["coverage"], key_series, key_of = part_coverage(ov, srel, stated_by)

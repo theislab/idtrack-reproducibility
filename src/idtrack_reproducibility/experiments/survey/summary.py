@@ -16,7 +16,9 @@ dating against the releases deposits state is computed for the open half, the se
 before the freeze left out) and both, each with its judged series and the series left out. The open half is
 published (`validation`); the sealed half (`validation`) and both (`validation_both`) lie in
 `records/summary_sealed.json`, read by no table until the fold is opened (docs/reproduce.md, "The sealed half"). The
-instrument's own measures (the reach, the statements, the datings' ages and agreement) use both halves.
+instrument's own measures (the reach, the statements, the datings' ages and agreement) use both halves; of the series
+whose lists date to more than one release, listed with their bands, a series held out that states a release lies in
+`summary_sealed.json` (`dating_within_series_disagreeing`; `survey.halves.listed`).
 """
 import argparse
 import collections
@@ -161,6 +163,7 @@ def main(argv=None):
             agree["disagreeing"].append(dict(series=k[0], organism=k[1], kind=kind,
                                              lists=[(d["list"], d.get(f"{kind}_band_lo"), d.get(f"{kind}_band_hi"))
                                                     for d in v]))
+    agree["disagreeing"], disagreeing_sealed = H.listed(agree["disagreeing"], stated)
     dat["within_series"] = agree
     # age on the day of deposit: from the band's newest release, and from its oldest beside it
     if a.release_dates:
@@ -241,7 +244,8 @@ def main(argv=None):
     with open(rec("summary.json"), "w") as fh:
         json.dump(out, fh, indent=1, sort_keys=True, default=str)
     with open(rec("summary_sealed.json"), "w") as fh:
-        json.dump(sealed_summary(sealed), fh, indent=1, sort_keys=True, default=str)
+        json.dump(dict(sealed_summary(sealed), dating_within_series_disagreeing=disagreeing_sealed), fh, indent=1,
+                  sort_keys=True, default=str)
     print(json.dumps({k: out[k] for k in ("universe", "reach", "fetches", "requests")}, indent=1, default=str))
     return out
 
