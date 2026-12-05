@@ -72,8 +72,9 @@ STEPS = [
     Step("frame_sharper", ".sharper", "a sharper frame tried on the articles read: what it keeps, drops and would cost",
          writes=("records/frame_sharper.json",), after=("agreement", "fulltext_fetch"), memory_gb=1, hours=0.5,
          measured=f"{_SECOND}: 2 s, 0.03 GB"),
-    Step("report", ".report", "the headline table and each joined article's losses and swaps",
-         args=("--label", "{label}"), writes=("records/{label}/headline.tsv", "records/{label}/joins_summary.json"),
+    Step("report", ".report", "the headline tables and each joined article's losses and swaps",
+         args=("--label", "{label}"), writes=("records/{label}/headline.tsv", "records/{label}/headline_dated.tsv",
+                                              "records/{label}/joins_summary.json"),
          after=("summary", "join"), package=True, memory_gb=1, hours=0.5,
          measured=f"{_PILOT}: under a second, 0.02 GB"),
 ]
@@ -99,8 +100,12 @@ HELPERS = {
 # The store of record (raw/: 0.43 GB of GEO files, 46 MB of full texts and searches) and the records, as measured.
 DISK_GB = 0.6
 
-PUBLISH = ("records/{label}/headline.tsv", "records/summary_r1.json", "records/coded_r1.tsv", "records/agreement.json",
-           "records/frame_sharper.json")
+PUBLISH = ("records/{label}/headline.tsv", "records/{label}/headline_dated.tsv", "records/summary_r1.json",
+           "records/coded_r1.tsv", "records/agreement.json", "records/frame_sharper.json")
+
+# The published files that measure the articles over both halves with IDTrack's dating of their inputs as the
+# instrument (docs/fold.md, "The exercises of the sealed code"; the experiment has no sealed file).
+INSTRUMENT = ("records/{label}/headline_dated.tsv",)
 
 SOURCES = [
     ("epmc/search/*", "Europe PMC's search service (counts and cursor pages)", "stored",

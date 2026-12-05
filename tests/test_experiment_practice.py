@@ -324,3 +324,31 @@ def test_the_sharper_frame_reads_tools_in_methods_and_accessions_anywhere():
     assert m["dropped_eligible"] == ["B"] and m["precision"]["share"] == 1
     c = SH.cost(0.5, 4, 2)
     assert c["100"]["articles"] == 200 and c["100"]["hours_per_reader_at_pilot_pace"] == round((400 + 200) / 60, 1)
+
+
+def test_the_numbers_that_rest_on_idtracks_dating_lie_in_the_instrument_file_alone(tmp_path, monkeypatch):
+    """`headline.tsv` rests on the readings and the lists alone: another dating of the inputs (a list dated at no
+    release, a join, a swap) changes `headline_dated.tsv` and never a byte of it."""
+    from idtrack_reproducibility.experiments.practice import report as RP
+    from idtrack_reproducibility.experiments.practice import steps as ST
+    from idtrack_reproducibility.experiments.survey import frame as SF
+
+    monkeypatch.setattr(S, "records_root", lambda: str(tmp_path))
+    one = SM.share(1, 3)
+    summary = dict(reading=dict(read_beyond_the_cut=[], precision=one, eligible=3),
+                   frame_v1=dict(precision=one),
+                   items=dict(matching_rule_stated=one, match={}, release_stated={}, release_human_mouse={},
+                              states_a_release_for_any_input=one, unshared={}, loss_reported={}, updater={}))
+    (tmp_path / "summary_r1.json").write_text(json.dumps(summary))
+    base = dict(gse=["GSE1", "GSE2"], with_list=["GSE1", "GSE2"], fold="open", organism="homo_sapiens",
+                joined_series=["GSE1", "GSE2"], releases=[], distance=0, lists_without_ids=0, match=["symbol"])
+    datings = {"a": [dict(base, pmcid="P1", not_joined="a list whose identifiers IDTrack dates at no release")],
+               "b": [dict(base, pmcid="P1", by_symbol=dict(swapped=2, joined=10))]}
+    out = {}
+    for name, joins in datings.items():
+        SF.write_jsonl(str(tmp_path / name / "joins.jsonl"), joins)
+        assert RP.main(["--label", name]) == 0
+        out[name] = [(tmp_path / name / f).read_text() for f in ("headline.tsv", "headline_dated.tsv")]
+    assert out["a"][0] == out["b"][0] and out["a"][1] != out["b"][1]
+    assert "joined" not in out["a"][0] and "dated at no release" in out["a"][1]
+    assert set(ST.INSTRUMENT) <= set(ST.PUBLISH) and "records/{label}/headline.tsv" not in ST.INSTRUMENT

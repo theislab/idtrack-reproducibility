@@ -3,9 +3,11 @@
     python -m idtrack_reproducibility.experiments.practice.report --label <label>
 
 Reads `records/summary_r1.json` and `records/<label>/joins.jsonl`; writes `records/<label>/headline.tsv` (one row per
-number: what, k, n, the share and its Wilson interval, the unit) and `records/<label>/joins_summary.json` (per joined
-article its inputs' dated releases and what its rule loses and swaps, by symbol and by gene id). Only articles of the
-sample enter (the readings beyond a year's cut do not).
+number: what, k, n, the share and its Wilson interval, the unit), `records/<label>/headline_dated.tsv` (the same for
+the numbers that rest on IDTrack's dating of the inputs: the articles with a list dated at no release, those joined,
+and the symbol joins that join two genes in one row; over every article, with the package as the instrument) and
+`records/<label>/joins_summary.json` (per joined article its inputs' dated releases and what its rule loses and swaps,
+by symbol and by gene id). Only articles of the sample enter (the readings beyond a year's cut do not).
 """
 import argparse
 import csv
@@ -28,10 +30,10 @@ def main(argv=None):
     beyond = set(s["reading"]["read_beyond_the_cut"])
     joins = [r for r in SF.read_jsonl(os.path.join(rec, a.label, "joins.jsonl")) if r["pmcid"] not in beyond]
     it, rd = s["items"], s["reading"]
-    rows = []
+    rows, dated = [], []
 
-    def add(what, d, unit):
-        rows.append(dict(what=what, k=d["k"], n=d["n"], share=d["share"], lo=d["lo"], hi=d["hi"], unit=unit))
+    def add(what, d, unit, to=rows):
+        to.append(dict(what=what, k=d["k"], n=d["n"], share=d["share"], lo=d["lo"], hi=d["hi"], unit=unit))
 
     add("frame v2: read articles that are eligible", rd["precision"], "an article read")
     add("frame v1: read articles that are eligible", s["frame_v1"]["precision"], "an article read")
@@ -64,12 +66,12 @@ def main(argv=None):
     add("of these, counted again from reads (their deposits' lists are not their inputs)",
         SM.share(len(recount), len(with_gse)), "an eligible article")
     add("of these, a list dated at no release (not joined)", SM.share(len(undated), len(with_gse)),
-        "an eligible article")
+        "an eligible article", dated)
     add("of these, two or more lists of one organism joined", SM.share(len(joined), len(with_gse)),
-        "an eligible article")
+        "an eligible article", dated)
     sw = [r for r in joined if (r.get("by_symbol") or {}).get("swapped")]
     add("of the joined, a symbol join that joins two genes in one row at least once",
-        SM.share(len(sw), sum(1 for r in joined if r.get("by_symbol"))), "a joined article")
+        SM.share(len(sw), sum(1 for r in joined if r.get("by_symbol"))), "a joined article", dated)
     per = []
     for r in joined:
         sym, gid = r.get("by_symbol") or {}, r.get("by_id") or {}
@@ -86,11 +88,12 @@ def main(argv=None):
     os.makedirs(os.path.join(rec, a.label), exist_ok=True)
     with open(os.path.join(rec, a.label, "joins_summary.json"), "w") as fh:
         json.dump(dict(label=a.label, articles=per), fh, indent=1, sort_keys=True)
-    with open(os.path.join(rec, a.label, "headline.tsv"), "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=["what", "k", "n", "share", "lo", "hi", "unit"], delimiter="\t")
-        w.writeheader()
-        w.writerows(rows)
-    for r in rows:
+    for name, table in (("headline.tsv", rows), ("headline_dated.tsv", dated)):
+        with open(os.path.join(rec, a.label, name), "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=["what", "k", "n", "share", "lo", "hi", "unit"], delimiter="\t")
+            w.writeheader()
+            w.writerows(table)
+    for r in rows + dated:
         print(f"{r['what']}: {r['k']}/{r['n']} = {r['share']} [{r['lo']}, {r['hi']}]")
     return 0
 
