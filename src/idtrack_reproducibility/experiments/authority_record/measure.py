@@ -6,13 +6,13 @@ Usage: python -m idtrack_reproducibility.experiments.authority_record.measure --
 1. **Retired named ids** (table (c)), on the reference assembly, for each reading (`d`: the committee's own dated
    files; `a`: Ensembl's display attachment): the two-by-two over every retired id the reading names, Ensembl's record
    (a successor at the gene level, only at the transcript or translation level, none) against the committee (its gene
-   alive at 115, or the committee's other classes, each a row); within "no recorded successor, the committee's gene
-   alive": coexisting duplicates (`coexist_named`: the committee's gene was listed and displayed the same committee id
-   at the retired id's last release), coexisting under another name, and a gene id created later; the place of the
-   committee's gene against the retired id's; by assembly of the last release and whether the next release changed
-   the assembly; the biotypes old against new. Ids last listed on a haplotype or a patch are counted apart. Shares
-   with a bootstrap over committee identifiers. The control: ids alive at 115, where the committee should name the id
-   itself.
+   alive at the target, or the committee's other classes, each a row); within "no recorded successor, the committee's
+   gene alive": coexisting duplicates (`coexist_named`: the committee's gene was listed and displayed the same
+   committee id at the retired id's last release), coexisting under another name, and a gene id created later; the
+   place of the committee's gene against the retired id's; by assembly of the last release and whether the next release
+   changed the assembly; the biotypes old against new. Ids last listed on a haplotype or a patch are counted apart.
+   Shares with a bootstrap over committee identifiers. The control: ids alive at the target, where the committee should
+   name the id itself.
 2. **Agreement of the two readings** where both name a retired id.
 3. **Symbols over time** (table (a) and NCBI's dated table): HGNC's events between consecutive archived files by
    year; renames by the year of `date_symbol_changed` in the current file (each record's latest change only, a lower
@@ -61,8 +61,8 @@ def retired(org, out, tsv):
     rows = list(read_gz(os.path.join(S.tables_dir(), f"ensembl_ids_{org}.tsv.gz")))
     ret = [r for r in rows if r["retired"] == "1"]
     out(f"## 1. Retired named ids ({org})\n")
-    out(f"Rows of table (c): {len(rows):,}; retired (not listed at 115): {len(ret):,}, of which on the reference "
-        f"assembly at their last release {sum(r['reference_at_last'] == '1' for r in ret):,} and on a haplotype or patch "
+    out(f"Rows of table (c): {len(rows):,}; retired (not listed at the target): {len(ret):,}, of which on the "
+        f"reference assembly at their last release {sum(r['reference_at_last'] == '1' for r in ret):,} and on a haplotype or patch "
         f"{sum(r['reference_at_last'] == '0' for r in ret):,} (counted apart below).\n")
     for p, name in (("d", "the committee's own dated files"), ("a", "Ensembl's display attachment")):
         for ref, where in (("1", "reference assembly"), ("0", "haplotypes and patches")):
@@ -101,7 +101,8 @@ def retired(org, out, tsv):
                 f"another name {ST.fmt_share(co['10'], len(silent))}; the committee's gene an id created later "
                 f"{ST.fmt_share(co['00'], len(silent))}.\n")
             pl = collections.Counter((r[f"{p}_coexist"] + r[f"{p}_coexist_named"], r[f"{p}_place"]) for r in silent)
-            out.table(["silent ids", "overlaps the retired id's place", "elsewhere", "no place at 115's assembly"],
+            out.table(["silent ids", "overlaps the retired id's place", "elsewhere",
+                       "no place at the target's assembly"],
                       [[lab] + [f"{pl[(k, v)]:,}" for v in ("overlaps", "elsewhere", "unmapped")]
                        for k, lab in (("11", "coexisting duplicate"), ("10", "coexisting, other name"), ("00", "created later"))])
             new = [r for r in silent if r[f"{p}_coexist"] == "0"]
@@ -116,17 +117,17 @@ def retired(org, out, tsv):
                        "silent, created later at the place"],
                       [[a, "yes" if b == "1" else "no", f"{era[(a, b)]:,}", f"{era_s[(a, b)]:,}", f"{era_n[(a, b)]:,}"]
                        for a, b in sorted(era)])
-            bt = collections.Counter((r["biotype_at_last"], r[f"{p}_gene_biotype_115"]) for r in silent)
-            out("Biotypes of the silent ids, old (at the last release) against new (the committee's gene at 115), the "
-                "twelve most counted pairs:\n")
+            bt = collections.Counter((r["biotype_at_last"], r[f"{p}_gene_biotype_target"]) for r in silent)
+            out("Biotypes of the silent ids, old (at the last release) against new (the committee's gene at the "
+                "target), the twelve most counted pairs:\n")
             out.table(["old biotype", "new biotype", "ids"], [[a, b, f"{v:,}"] for (a, b), v in bt.most_common(12)])
     # control
     for p in ("d", "a"):
         al = [r for r in rows if r["retired"] == "0" and r["reference_at_last"] == "1" and r[f"{p}_cls"] != "no_reading"]
         if al:
             c = collections.Counter(r[f"{p}_cls"] for r in al)
-            out(f"Control, reading `{p}`: of {len(al):,} ids alive at 115 on the reference assembly, the committee names "
-                f"the id itself for {ST.fmt_share(c['alive_same'], len(al))}; another gene alive at 115 for "
+            out(f"Control, reading `{p}`: of {len(al):,} ids alive at the target on the reference assembly, the "
+                f"committee names the id itself for {ST.fmt_share(c['alive_same'], len(al))}; another gene alive at the target for "
                 f"{c['alive_other']:,}; " + ", ".join(f"{k} {v:,}" for k, v in sorted(c.items()) if k not in ("alive_same", "alive_other")) + ".\n")
     both = [r for r in ret if r["reference_at_last"] == "1" and r["d_cls"] != "no_reading" and r["a_cls"] != "no_reading"]
     out(f"## 2. Agreement of the two readings ({org})\n")

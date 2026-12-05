@@ -91,7 +91,7 @@ def main(argv=None):
             ans = "; ".join(f"{k}: {v['targets'] or 'none'}" for k, v in sorted(q.items())) if r["fold"] == "open" else \
                 "sealed half: IDTrack's answer not read"
             out.append(f"{rank}. {r['a_label']} {r['gene_id']} (last {r['last_release']}, {r['assembly_at_last']}): "
-                       f"{r['a_id']} -> {r['a_gene']} (first listed {r['a_gene_first']}, {r['a_gene_biotype_115']}); record "
+                       f"{r['a_id']} -> {r['a_gene']} (first listed {r['a_gene_first']}, {r['a_gene_biotype_target']}); record "
                        f"{r['record_tier']}: {r['record_walk'] or r['record_tx_genes'] or 'nothing'}; place {r['a_place']}; "
                        f"fold {r['fold']}; {ans}")
         out.append("")

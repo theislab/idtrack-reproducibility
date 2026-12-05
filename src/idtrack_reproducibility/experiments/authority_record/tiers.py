@@ -1,13 +1,13 @@
 """The second tier of Ensembl's record: where a retired gene's transcripts and translations went.
 
-Ensembl's stable-id history (`stable_id_event` of the release-115 core database, in the truth store) records events
-of three kinds: gene, transcript and translation. A gene id whose own history ends may have transcripts or
+Ensembl's stable-id history (`stable_id_event` of the target release's core database, in the truth store) records
+events of three kinds: gene, transcript and translation. A gene id whose own history ends may have transcripts or
 translations whose ids continue (an event from the old transcript to a new one, or the same id kept) under a gene of
-115: Ensembl then itself records a successor, at the level of the gene's products. `TxRecord.genes(gene, L)` walks
-the transcripts and translations that the GTF of release L lists for the gene (`gtf/tx_<L>.tsv.gz`) through every
+the target: Ensembl then itself records a successor, at the level of the gene's products. `TxRecord.genes(gene, L)`
+walks the transcripts and translations that the GTF of release L lists for the gene (`gtf/tx_<L>.tsv.gz`) through every
 mapping session after L, in the order and at the places where the sessions take effect (`make_queries.Truth`), each
 id followed to every successor of an event and kept where a session records no event of it, and returns the genes of
-115 that list one of the ids reached. Nothing here reads IDTrack.
+the target that list one of the ids reached. Nothing here reads IDTrack.
 """
 import collections
 import gzip
@@ -15,12 +15,13 @@ import os
 
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.harness import harness_lib as H
+from idtrack_reproducibility.target import TARGET
 
 KINDS = ("transcript", "translation")
 
 
 class TxRecord:
-    def __init__(self, tr, target=115):
+    def __init__(self, tr, target=TARGET):
         self.tr, self.T = tr, target
         raw = os.path.join(H.truth_dir(tr.org), "core")
         f = [x for x in os.listdir(raw) if x.endswith(".stable_id_event.txt.gz") and f"_core_{target}_" in x]
@@ -36,7 +37,7 @@ class TxRecord:
                 if o:
                     self.succ[s][o].add(n)
         self._tx = {}
-        self._gene_of_115 = None
+        self._gene_of_target = None
 
     def products(self, rel):
         """{gene: {transcript and translation ids}} of the GTF of a release (no versions)."""
@@ -54,9 +55,9 @@ class TxRecord:
         return self._tx[rel]
 
     def gene_of_target(self):
-        if self._gene_of_115 is None:
-            self._gene_of_115 = {x: g for g, xs in self.products(self.T).items() for x in xs}
-        return self._gene_of_115
+        if self._gene_of_target is None:
+            self._gene_of_target = {x: g for g, xs in self.products(self.T).items() for x in xs}
+        return self._gene_of_target
 
     def walk(self, ids, L):
         fr = set(ids)
@@ -74,9 +75,9 @@ class TxRecord:
         return fr
 
     def genes(self, gene, L):
-        """(genes of 115 reached, the number of products walked) for a gene last listed at L."""
+        """(genes of the target reached, the number of products walked) for a gene last listed at L."""
         prods = self.products(L).get(gene, set())
         if not prods:
             return set(), 0
-        g115 = self.gene_of_target()
-        return {g115[x] for x in self.walk(prods, L) if x in g115}, len(prods)
+        g_target = self.gene_of_target()
+        return {g_target[x] for x in self.walk(prods, L) if x in g_target}, len(prods)

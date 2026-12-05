@@ -4,26 +4,27 @@ carried, and where that committee id sits today. Nothing here reads IDTrack.
 Usage: python -m idtrack_reproducibility.experiments.authority_record.ensembl_ids --organism <o>
        (writes `tables/ensembl_ids_<organism>.tsv.gz`)
 
-**Population.** Every gene id of Ensembl's GTF of any release from the first to 115 (`truth/<o>/gtf`; release 116 is
-not read) that one of two readings names (below). The counts of the experiment take the ids whose place at their last
-release is on the reference assembly (`reference_at_last`, `NonReference`: not on a sequence that Ensembl's assembly
-exceptions of that release name a haplotype or a patch; the GTF's own `region` marks patches only from release 82);
-an id last seen on a haplotype or a patch is kept with its place.
+**Population.** Every gene id of Ensembl's GTF of any release from the first to the target (`truth/<o>/gtf`; a later
+release is not read) that one of two readings names (below). The counts of the experiment take the ids whose place at
+their last release is on the reference assembly (`reference_at_last`, `NonReference`: not on a sequence that Ensembl's
+assembly exceptions of that release name a haplotype or a patch; the GTF's own `region` marks patches only from release
+82); an id last seen on a haplotype or a patch is kept with its place.
 
 **Two readings**, each in columns of its own (`d_*`, `a_*`): `d`, the committee's own dated files (`dated.py`: an HGNC
 record whose archived file names the gene id as its Ensembl gene; the record of the latest such file); `a`, Ensembl's
 attachment: the committee accession of the gene's display cross-reference (`core_display/<R>.tsv.gz`, Ensembl's
 `gene.display_xref_id`, `display_db`) at the last release where it had one. For each: the committee identifier and
 symbol, its status today (approved, withdrawn, merged), the committee's gene today (HGNC's `ensembl_gene_id`, MGI's
-`MRK_ENSEMBL.rpt`) and whether 115 lists it, its biotype at 115, the genes of 115 that Ensembl displays that identifier
-on, coexistence, place (`Place`: the committee's gene against the retired id's place: `overlaps`, `elsewhere`,
-`unmapped`) and the class. `fold`: the half of the committee identifier (`d`, else `a`).
+`MRK_ENSEMBL.rpt`) and whether the target lists it, its biotype at the target, the genes of the target that Ensembl
+displays that identifier on, coexistence, place (`Place`: the committee's gene against the retired id's place:
+`overlaps`, `elsewhere`, `unmapped`) and the class. `fold`: the half of the committee identifier (`d`, else `a`).
 
-**Ensembl's record**, in two tiers (`record_tier`): `record_walk`, every id of 115 the gene-level history reaches
-(walked as the harness walks it: every successor, an id present on both sides of a session kept;
+**Ensembl's record**, in two tiers (`record_tier`): `record_walk`, every id of the target the gene-level history
+reaches (walked as the harness walks it: every successor, an id present on both sides of a session kept;
 `make_queries.Truth.walk_fwd(strict=False, living=True)`; `record_one_step`: the ids of the first session after the
-last release); where it reaches none, `record_tx_genes`, the genes of 115 that the gene's transcripts and translations
-reach by Ensembl's transcript and translation events (`tiers.TxRecord`). `place_record`: the place verdict of each.
+last release); where it reaches none, `record_tx_genes`, the genes of the target that the gene's transcripts and
+translations reach by Ensembl's transcript and translation events (`tiers.TxRecord`). `place_record`: the place verdict
+of each.
 
 **Coexisting duplicates** (decided before any count): the committee's gene `G` coexisted with the retired id `X` when
 `G` is listed by the GTF of `X`'s last release; `coexist_named` adds that Ensembl displayed the same committee id on
@@ -34,12 +35,13 @@ lives on under the other id.
 **Classes of a retired id** (`cls`, fixed in advance): `committee_withdrawn`, `committee_merged` (the committee
 withdrew the record or merged it into another), `committee_absent` (the committee's current file does not hold the
 id: MGI writes no accession of a withdrawn marker), `committee_no_ensembl` (approved, the committee names no Ensembl
-gene), `committee_dead_id` (the committee names an id that 115 does not list), and, where the committee names a gene
-alive at 115: `agree` (the walk reaches it), `ensembl_silent` (the walk reaches no gene of 115), `disagree` (the walk
-reaches genes of 115, not the committee's). A record the committee merged into one other record takes that record's
-gene (its status stays `merged`); `committee_merged` is a merge into several records or into one without a gene. `coexisting` splits the last two. Ids alive at 115 are `alive_same`
-(the committee names the id itself), `alive_other` (another gene alive at 115), or one of the committee classes above:
-the instrument's control.
+gene), `committee_dead_id` (the committee names an id that the target does not list), and, where the committee names a
+gene alive at the target: `agree` (the walk reaches it), `ensembl_silent` (the walk reaches no gene of the target),
+`disagree` (the walk reaches genes of the target, not the committee's). A record the committee merged into one other
+record takes that record's gene (its status stays `merged`); `committee_merged` is a merge into several records or into
+one without a gene. `coexisting` splits the last two. Ids alive at the target are `alive_same` (the committee names the
+id itself), `alive_other` (another gene alive at the target), or one of the committee classes above: the instrument's
+control.
 """
 import argparse
 import collections
@@ -56,8 +58,9 @@ from idtrack_reproducibility.experiments.authority_record.tiers import TxRecord
 from idtrack_reproducibility.experiments.authority_record import store as S
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.harness import harness_lib as H
+from idtrack_reproducibility.target import TARGET
 
-T = 115
+T = TARGET  # the target release (target.py)
 COMMITTEE = {"homo_sapiens": "HGNC", "mus_musculus": "MGI"}
 DISPLAY_DB = re.compile(r"^(HGNC|MGI|VGNC)(?:_curated_gene|_automatic_gene)?$")
 BASE_COLUMNS = ["gene_id", "fold", "first_release", "last_release", "region_at_last", "reference_at_last",
@@ -65,8 +68,8 @@ BASE_COLUMNS = ["gene_id", "fold", "first_release", "last_release", "region_at_l
                 "record_one_step_session", "record_walk", "record_tx_genes", "record_tx_products", "record_tier",
                 "place_record"]
 READING_COLUMNS = ["id", "label", "first", "last", "source", "n_ids", "status", "symbol", "merged_into", "gene",
-                   "gene_alive", "gene_first", "gene_biotype_115", "ensembl_115_genes", "coexist", "coexist_named",
-                   "place", "cls"]
+                   "gene_alive", "gene_first", "gene_biotype_target", "ensembl_target_genes", "coexist",
+                   "coexist_named", "place", "cls"]
 COLUMNS = BASE_COLUMNS + [f"{p}_{c}" for p in ("d", "a") for c in READING_COLUMNS]
 
 
@@ -186,9 +189,9 @@ class NonReference:
 
 
 class Place:
-    """Rule `place` (the harness's): the retired id's span at its last release, mapped to the assembly of 115 through
-    Ensembl's chain files where the assemblies differ (`assembly_map.Mapper`), overlaps a gene of 115's span on the same
-    sequence and strand (`assembly_map.overlaps`)."""
+    """Rule `place` (the harness's): the retired id's span at its last release, mapped to the assembly of the target
+    through Ensembl's chain files where the assemblies differ (`assembly_map.Mapper`), overlaps a gene of the target's
+    span on the same sequence and strand (`assembly_map.overlaps`)."""
 
     def __init__(self, tr):
         from idtrack_reproducibility.harness import assembly_map as AM
@@ -207,7 +210,7 @@ class Place:
         return loc, ""
 
     def verdict(self, loc, why, gene):
-        """overlaps / elsewhere / unmapped (or no place) of one gene of 115."""
+        """overlaps / elsewhere / unmapped (or no place) of one gene of the target."""
         if loc is None:
             return why
         return "overlaps" if self.AM.overlaps(loc, self.tr.genes[T].get(gene)) else "elsewhere"
@@ -229,12 +232,12 @@ def build(org, log=print):
     com = Committee(org)
     disp = display_series(org, rels, db)
     log(f"{org}: {len(disp):,} gene ids with a {db} display at some release ({time.time() - t0:.0f} s)")
-    at115 = collections.defaultdict(set)
+    at_target = collections.defaultdict(set)
     for gid, ser in disp.items():
         for R, acc, lab in ser:
             if R == T:
-                at115[com.norm(acc)].add(gid)
-    alive115 = set(tr.genes[T])
+                at_target[com.norm(acc)].add(gid)
+    alive_target = set(tr.genes[T])
     place = Place(tr)
     nonref = NonReference(org)
     txr = TxRecord(tr, T)
@@ -290,14 +293,14 @@ def build(org, log=print):
             cid = rd["id"]
             st, csym, into, cgene = com.status(cid, rd["label"])
             cgene = C.base_id(cgene) if cgene else ""
-            alive = bool(cgene) and cgene in alive115
+            alive = bool(cgene) and cgene in alive_target
             coexist = bool(retired and cgene and cgene != gid and cgene in tr.genes[L])
             named = coexist and any(
                 R == L and com.norm(a) == cid for R, a, _ in disp.get(cgene, ()))
             rd.update(status=st, symbol=csym, merged_into=into, gene=cgene, gene_alive=int(alive),
                       gene_first=min(tr.present[cgene]) if cgene and tr.present.get(cgene) else "",
-                      gene_biotype_115=tr.genes[T][cgene]["gene_biotype"] if alive else "",
-                      ensembl_115_genes=",".join(sorted(at115.get(cid, ()))), coexist=int(coexist),
+                      gene_biotype_target=tr.genes[T][cgene]["gene_biotype"] if alive else "",
+                      ensembl_target_genes=",".join(sorted(at_target.get(cid, ()))), coexist=int(coexist),
                       coexist_named=int(bool(named)), place=place.verdict(loc, why, cgene) if retired and alive else "",
                       cls=classify(retired, st, cgene, alive, walk | txg, coexist))
             row.update({f"{p_}_{c}": rd[c] for c in READING_COLUMNS})
