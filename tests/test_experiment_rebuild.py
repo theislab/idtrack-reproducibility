@@ -239,3 +239,44 @@ def test_compare_and_judge_write_three_halves_and_publish_no_held_out_row_of_idt
         "open", "sealed", "both"}
     assert set(twin.fold) == {"sealed", "both"} and set(twin.route) == {"idtrack", "cascade"}
     assert set(JG.summary(links).fold) == {"open", "sealed", "both"}
+
+
+def test_a_class_or_cell_of_the_sealed_half_alone_changes_no_published_byte(tmp_path):
+    """IDTrack's answers on the sealed units alone vary (a class, a verdict, a cell seen only there): the published
+    summaries are the same bytes, their class columns every class as integers, and no open row of a sealed cell."""
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments import sealed_twin as SV
+    from idtrack_reproducibility.experiments.rebuild import compare as CP
+    from idtrack_reproducibility.experiments.rebuild import judge as JG
+
+    q = _rebuild_tables()["questions"]
+
+    def tsv(t, p):
+        t.to_csv(p, sep="\t", index=False)
+
+    def published(sealed_cls, sealed_verdict, sealed_tier, name):
+        cmp_rows = [dict(unit=u, fold=f, target="step", stratum="primary_within", tier="none", rule="cascade",
+                         cls=("same" if f == "open" else sealed_cls)) for u, f in zip(q.unit, q.fold)]
+        links = [dict(unit=u, fold=f, seq_kind="chromosome", assembly_change=False, route="idtrack",
+                      tier="tier1" if f == "open" else sealed_tier, judged_at_step=True,
+                      verdict="same" if f == "open" else sealed_verdict) for u, f in zip(q.unit, q.fold)]
+        links = pd.DataFrame(links)
+        out = tmp_path / name
+        out.mkdir()
+        SV.write_pair(CP.summary(pd.DataFrame(cmp_rows), "homo_sapiens"), str(out / "c.tsv"), True, tsv,
+                      organism="homo_sapiens")
+        JG.write_halves(JG.summary(links), str(out / "s.tsv"), "homo_sapiens")
+        JG.write_halves(JG.rates(links), str(out / "r.tsv"), "homo_sapiens")
+        return {f: (out / f).read_bytes() for f in ("c.tsv", "s.tsv", "r.tsv")}
+
+    a = published("same", "same", "tier1", "a")
+    b = published("only_idtrack", "elsewhere", "tier2_only", "b")
+    assert a == b
+    c = pd.read_csv(tmp_path / "a" / "c.tsv", sep="\t")
+    assert [k for k in CP.CLASSES if k in c.columns] == list(CP.CLASSES)
+    assert all(c[k].dtype.kind == "i" for k in CP.CLASSES)
+    s = pd.read_csv(tmp_path / "a" / "s.tsv", sep="\t")
+    assert all(s[k].dtype.kind == "i" for k in JG.VERDICTS)
+    r = pd.read_csv(tmp_path / "b" / "r.tsv", sep="\t")
+    assert set(r.tier) == {"tier1"} and set(r.fold) == {"open"}

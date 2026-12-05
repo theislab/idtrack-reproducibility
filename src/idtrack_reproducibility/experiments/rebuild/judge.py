@@ -80,11 +80,14 @@ def wilson(k, n, z=1.959964):
 
 
 JUDGED = ("same", "part", "copy", "touch", "elsewhere")
+VERDICTS = ("copy", "elsewhere", "no_sequence", "not_judged", "part", "same", "touch", "unaligned")
+"""Every verdict of a link (`verdict`), in the order of the summary's columns."""
 
 
 def rates(df):
     """The share right by sequence per half (`fold.halves` over the lineages), stratum, tier and route (module
-    docstring), from the judged links."""
+    docstring), from the judged links. A half has a row of a cell where it holds a link of the cell or leaves a lineage
+    of it out as seen: which rows of a half exist never depends on the links of another."""
     import pandas as pd
 
     d = df.assign(stratum=df["seq_kind"].map(lambda k: "primary" if k in ("chromosome", "scaffold") else "patch")
@@ -92,6 +95,8 @@ def rates(df):
     out = []
     for (s, t, r), cell in d.groupby(["stratum", "tier", "route"]):
         for half, g, left in SV.frame_halves(cell, "rebuild", "unit", "fold"):
+            if not len(g) and not left:
+                continue
             v = g["verdict"]
             judged = int(v.isin(JUDGED).sum())
             right = int(v.isin(["same", "part"]).sum())
@@ -105,16 +110,19 @@ def rates(df):
 
 def summary(df):
     """The links by verdict per half (`fold.halves` over the lineages), whether judged at the step, change of assembly,
-    kind of sequence, tier and route."""
+    kind of sequence, tier and route. The verdict columns are every verdict (`VERDICTS`), counted as integers, in every
+    half: which columns a half holds never depends on the links of another."""
     import pandas as pd
 
     keys = ["judged_at_step", "assembly_change", "seq_kind", "tier", "route"]
     parts = []
     for half, part, left in SV.frame_halves(df, "rebuild", "unit", "fold"):
         if len(part):
-            c = part.groupby(keys + ["verdict"]).size().unstack("verdict", fill_value=0).reset_index()
-            parts.append(c.assign(fold=half, seen_left_out=left))
-    return pd.concat(parts, ignore_index=True).fillna(0) if parts else pd.DataFrame()
+            c = part.groupby(keys + ["verdict"]).size().unstack("verdict", fill_value=0)
+            c = c.reindex(columns=list(VERDICTS), fill_value=0).astype(int)
+            c.columns.name = None
+            parts.append(c.reset_index().assign(fold=half, seen_left_out=left))
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
 
 
 def write_halves(table, path, organism):

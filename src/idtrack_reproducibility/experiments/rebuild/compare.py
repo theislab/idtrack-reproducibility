@@ -28,6 +28,8 @@ from idtrack_reproducibility.experiments.rebuild import step as ST
 # The cases the plan names as known harms or misses of IDTrack's inferred link (EXPERIMENTS.md and its sources),
 # with the step at which each id is retired; printed as checks, never used by a rule.
 NAMED = {"homo_sapiens": ["ENSG00000248671", "ENSG00000272446", "ENSG00000199004"]}
+CLASSES = ("both_none", "differ", "only_idtrack", "only_rule", "overlap", "same")
+"""Every class of a pair (`klass`), in the order of the summary's columns."""
 ROUTES = ["cascade", "record_tier2", "a_coordinates", "b_one_transcript", "c_overlap_1to1", "d_overlap_nm",
           "e_ensembl_published", "portal"]
 
@@ -107,7 +109,8 @@ def run(organism, version):
 
 def summary(df, organism):
     """Per half (`fold.halves` over the lineages), target, stratum, tier and rule: the ids of each class, the judged
-    units and the lineages left out as seen."""
+    units and the lineages left out as seen. The class columns are every class (`CLASSES`), counted as integers, in
+    every half: which columns a half holds never depends on the rows of another."""
     import pandas as pd
 
     keys = ["target", "stratum", "tier", "rule"]
@@ -115,10 +118,12 @@ def summary(df, organism):
     for half, part, left in SV.frame_halves(df, "rebuild", "unit", "fold"):
         if not len(part):
             continue
-        c = part.groupby(keys + ["cls"]).size().unstack("cls", fill_value=0)
+        c = part.groupby(keys + ["cls"]).size().unstack("cls", fill_value=0).reindex(columns=list(CLASSES),
+                                                                                    fill_value=0).astype(int)
+        c.columns.name = None
         c["judged_units"] = part.groupby(keys)["unit"].nunique()
         parts.append(c.reset_index().assign(organism=organism, fold=half, seen_left_out=left))
-    return pd.concat(parts, ignore_index=True).fillna(0) if parts else pd.DataFrame()
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
 
 
 def main(argv=None):
