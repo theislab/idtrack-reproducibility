@@ -114,3 +114,60 @@ def test_wilson_interval():
     lo, hi = S.wilson(5, 10)
     assert 0.23 < lo < 0.24 and 0.76 < hi < 0.77
     assert S.wilson(0, 0) == ("", "")
+
+
+def _scored_rows(n=40):
+    """Made rows of the removed ids' table: every policy right by place, one lineage per id."""
+    rows = []
+    for i in range(n):
+        g = f"ENSG{i:011d}"
+        r = dict({c: "" for c in S.TABLE_COLUMNS}, migration="m", organism="homo_sapiens", region="primary", feature_id=g, lineage_unit=g,
+                 fold=FO.fold(g), record_class="merged_into_present", biotype_group="lncRNA", renamed_to="",
+                 census_nnz="1", census_n_datasets="1")
+        for p in S.POLICIES:
+            r[f"{p}_answer"], r[f"{p}_judge"] = "G", "right_by_place"
+        r.update(idtrack_recorded_status="ok", idtrack_inferred_status="ok", idtrack_inferred_bridges="")
+        rows.append(r)
+    return rows
+
+
+def test_policies_and_paired_on_three_halves_without_the_units_seen(monkeypatch):
+    rows = _scored_rows()
+    sealed = [r["lineage_unit"] for r in rows if r["fold"] == "sealed"]
+    n_open = len(rows) - len(sealed)
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset(sealed[:3]) if e == "portal" else frozenset())
+    _, policies = S.summaries(rows)
+    for p in ("idtrack_inferred", "sum_recorded_tiers"):
+        got = {r["half"]: r for r in policies if r["policy"] == p}
+        assert set(got) == {"open", "sealed", "both"}
+        assert (got["open"]["judged_units"], got["open"]["left_out_seen"]) == (n_open, 0)
+        assert (got["sealed"]["judged_units"], got["sealed"]["left_out_seen"]) == (len(sealed) - 3, 3)
+        assert (got["both"]["ids"], got["both"]["left_out_seen"]) == (len(rows) - 3, 3)
+        assert got["both"]["right_by_place"] == len(rows) - 3
+    pr = S.paired(rows, reps=20)
+    assert {r["half"] for r in pr} == {"open", "sealed", "both"}
+    assert {r["judged_units"] for r in pr if r["half"] == "sealed"} == {len(sealed) - 3}
+
+
+def test_published_tables_hold_no_held_out_row_of_idtracks(tmp_path, monkeypatch):
+    rows = _scored_rows()
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset())
+    monkeypatch.setattr(S, "table", lambda version: [dict(r) for r in rows])
+    monkeypatch.setattr(S.P, "derived_root", lambda: str(tmp_path))
+    S.L.write_tsv(str(tmp_path / "lists_check.tsv"), [dict(organism="rattus_norvegicus", ids="1")])
+    out = tmp_path / "scored"
+    S.main(["--idtrack", "v9", "--out", str(out)])
+    rd = lambda n: S.L.read_tsv(str(out / n))  # noqa: E731
+    pol, twin = rd("policies.tsv"), rd("policies_sealed.tsv")
+    assert {r["half"] for r in pol if r["policy"] in S.IDTRACK} == {"open"}
+    assert {r["half"] for r in pol if r["policy"] == "portal"} == {"open", "sealed", "both"}
+    assert {r["half"] for r in twin} == {"sealed", "both"} and {r["policy"] for r in twin} == set(S.IDTRACK)
+    assert {r["half"] for r in rd("paired.tsv")} == {"open"}
+    assert {r["half"] for r in rd("paired_sealed.tsv")} == {"sealed", "both"}
+    pub = rd("removed_ids.tsv")
+    assert all(r["idtrack_inferred_judge"] == "sealed" for r in pub if r["fold"] == "sealed")
+    assert all(r["idtrack_inferred_judge"] == "right_by_place" for r in pub if r["fold"] == "open")
+    hidden = rd("removed_ids_sealed.tsv")
+    assert hidden and all(r["fold"] == "sealed" and r["idtrack_inferred_judge"] == "right_by_place" for r in hidden)
+    assert all(r["idtrack_inferred_answer"] in ("G", "sealed") for r in rd("named_cases.tsv"))
+    assert all(r["idtrack_inferred_answer"] == "sealed" for r in rd("named_cases.tsv") if r["fold"] == "sealed")

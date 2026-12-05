@@ -38,7 +38,9 @@ STEPS = [
          args=("--idtrack", "{label}"),
          writes=("scored_{label}/removed_ids.tsv", "scored_{label}/classes.tsv", "scored_{label}/policies.tsv",
                  "scored_{label}/paired.tsv", "scored_{label}/renamed.tsv", "scored_{label}/named_cases.tsv",
-                 "scored_{label}/counted_only.tsv"),
+                 "scored_{label}/counted_only.tsv", "scored_{label}/policies_sealed.tsv",
+                 "scored_{label}/paired_sealed.tsv", "scored_{label}/removed_ids_sealed.tsv",
+                 "scored_{label}/renamed_sealed.tsv"),
          after=("truth", "census", "answers"), package=True, memory_gb=1, hours=0.5,
          measured="1:07 minutes, 0.18 GB at most (the rehearsal's run, 2026-11-30)"),
     Step("intake", ".intake", "the first look at intake: what hosted copies lack of their depositors' lists",
@@ -53,6 +55,16 @@ STEPS = [
 PUBLISH = ["scored_{label}/classes.tsv", "scored_{label}/policies.tsv", "scored_{label}/paired.tsv",
            "scored_{label}/renamed.tsv", "scored_{label}/named_cases.tsv", "scored_{label}/counted_only.tsv",
            "scored_{label}/removed_ids.tsv", "derived/lists_check.tsv", "derived/intake_datasets.tsv"]
+
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "scored_{label}/policies_sealed.tsv": "IDTrack's policies judged by place on the sealed half and on both",
+    "scored_{label}/paired_sealed.tsv": "IDTrack's policies against every other, paired on the sealed half and on both",
+    "scored_{label}/removed_ids_sealed.tsv": "every removed id of the sealed half with IDTrack's answers and their "
+                                            "judgement",
+    "scored_{label}/renamed_sealed.tsv": "the curators' renames of the sealed half with IDTrack's answers",
+}
 
 ENVIRONMENTS = {"exp_portal": "environments/exp_portal.yml"}
 
