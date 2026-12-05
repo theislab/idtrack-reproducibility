@@ -69,10 +69,10 @@ STEPS = [
          args=("--family", "harness", "--organism", "{organism}", "--run", "{root}/" + H), organisms=ORGANISMS,
          writes=(H + "/outcomes/*.parquet",), after=("harness",), package=True, memory_gb=HARNESS_SCORE_GB,
          hours=0.5, reads=("harness/queries/{organism}",), measured=HARNESS_SCORE_MEASURED),
-    Step("score", ".score", "controls, links, answers of every route, paired comparisons, ranking, place, headlines",
+    Step("score", ".score", "controls, links, answers of every route, paired comparisons, place, headlines",
          args=FULL + ("--organism", "{organism}", "--label", "{label}", "--harness-run", "{root}/" + H),
          organisms=ORGANISMS, writes=(f"{P}/scores_{{label}}/headlines.tsv", f"{P}/scores_{{label}}/answers.tsv",
-                                      f"{P}/scores_{{label}}/links.tsv", f"{P}/scores_{{label}}/ranking.tsv",
+                                      f"{P}/scores_{{label}}/links.tsv",
                                       f"{P}/scores_{{label}}/answers_summary.tsv",
                                       f"{P}/scores_{{label}}/undetermined.tsv"),
          after=("evaluate", "paralogs", "answers", "harness_score"), package=True, memory_gb=18, hours=0.5,
@@ -104,7 +104,7 @@ PUBLISH = ["products/full/summary_{label}/item4_check_single_high.tsv",
            "products/full/summary_{label}/item4_c_chain.tsv",
            "products/full/summary_{label}/item4_cases.tsv", "products/full/summary_{label}/item4_a_calibration.tsv", "products/full/summary_{label}/item4_b_tiers.tsv",
            "products/full/summary_{label}/item4_c_record_ends.tsv", "products/full/summary_{label}/item4_c_biotypes.tsv",
-           "products/full/summary_{label}/item4_controls.tsv", "products/full/summary_{label}/item4_ranking.tsv"]
+           "products/full/summary_{label}/item4_controls.tsv"]
 
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").

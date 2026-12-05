@@ -15,8 +15,6 @@ lineages; per identifier first, per link beside it.
   answers where the sequence has no gene (harm).
 - `item4_c_biotypes.tsv`: those ids with one gene by sequence, the old biotype against the new.
 - `item4_controls.tsv`: the instrument's error per organism, every pair of control releases and both kinds pooled.
-- `item4_ranking.tsv`: the ranking among two or more recorded successors (open fold): Ensembl's highest score,
-  IDTrack's answer, the rule with the score before the support of a name, place.
 - `item4_check_single_high.tsv`: a single recorded successor at a score of 0.99 or more across a change of
   assembly, judged by sequence (`single_high`).
 - `item4_c_chain.tsv`: item (c) where place is independent of the instrument: across a change of assembly that a
@@ -176,25 +174,6 @@ def controls(org, label):
                                       "judged", "sens_right", "sens_same", "hard_judged", "hard_same", "hard_part",
                                       "hard_spec_right", "paralog_judged", "paralog_same", "antisense_judged",
                                       "antisense_same", "tandem_judged", "tandem_same")} | dict(organism=org))
-    return out
-
-
-def ranking(org, label):
-    rows = [r for r in _read(org, label, "ranking.tsv") if r["region"] == "primary" and r["idtrack_status"] != "not_asked"]
-    out = []
-    for change in CHANGES:
-        rr = [r for r in rows if change == "all" or r["change"] == change]
-        for field in ("top_status", "idtrack_status", "rule_status", "name_status", "place_status", "identical_status",
-                      "decided_by"):
-            for v, n in sorted(collections.Counter(r[field] for r in rr).items()):
-                out.append(dict(organism=org, scope=change, field=field, value=v, n=n, of=len(rr)))
-        for (a, b), n in sorted(collections.Counter((r["top_status"], r["idtrack_status"]) for r in rr).items()):
-            out.append(dict(organism=org, scope=change, field="top_status x idtrack_status", value=f"{a} x {b}", n=n,
-                            of=len(rr)))
-        diff = collections.Counter((r["idtrack_status"], r["rule_status"]) for r in rr
-                                   if r["idtrack_status"] != r["rule_status"])
-        for (a, b), n in sorted(diff.items()):
-            out.append(dict(organism=org, scope=change, field="idtrack_status -> rule_status", value=f"{a} -> {b}", n=n, of=len(rr)))
     return out
 
 
@@ -647,7 +626,6 @@ def run(organisms, label, pubmed=None):
         tables["item4_c_record_ends.tsv"] += ends
         tables["item4_c_biotypes.tsv"] += bt
         tables["item4_controls.tsv"] += controls(org, label)
-        tables["item4_ranking.tsv"] += ranking(org, label)
     for name, rows in tables.items():
         _write(os.path.join(folder, name), rows)
     print(f"summary of {len(organisms)} organisms written to {folder}", flush=True)

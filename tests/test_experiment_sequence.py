@@ -213,14 +213,6 @@ def test_built_transcript_joins_exons_and_reverses_the_minus_strand():
     assert GN.build(dict(seq="2", strand="+", exons=[(1, 2)]), genome) is None
 
 
-def test_ranking_rule_moves_the_score_before_the_support_of_a_name():
-    named = dict(gene="NAMED.1", display_rank=0, entry_support=3, score=0.5)
-    scored = dict(gene="SCORED.1", display_rank=2, entry_support=1, score=0.99)
-    assert SC.ranked_best([named, scored], score_first=False) == {"NAMED"}
-    assert SC.ranked_best([named, scored], score_first=True) == {"SCORED"}
-    assert SC.ranked_best([dict(gene="A.1", score=1.0), dict(gene="B.2", score=1.0)], True) == {"A", "B"}
-
-
 class _Step:
     def __init__(self, kind, reason="", weight=None):
         self.kind, self.reason, self.weight = kind, reason, weight
