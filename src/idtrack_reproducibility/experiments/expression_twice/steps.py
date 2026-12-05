@@ -41,13 +41,24 @@ STEPS = [
          writes=("score/truth.tsv", "score/instrument.tsv", "score/mapping_score.tsv",
                  "score/idtrack-{label}/answers.tsv", "score/idtrack-{label}/rates.tsv",
                  "score/idtrack-{label}/paired.tsv", "score/idtrack-{label}/cases.tsv",
-                 "score/idtrack-{label}/score.json"),
+                 "score/idtrack-{label}/score.json", "score/idtrack-{label}/answers_sealed.tsv",
+                 "score/idtrack-{label}/rates_sealed.tsv", "score/idtrack-{label}/paired_sealed.tsv"),
          after=("fingerprints", "routes_tables", "routes_record", "routes_idtrack"), package=True,
          memory_gb=7, hours=0.5, measured="9:05 minutes, 5.2 GB at most (the pilot, 2026-11-30)"),
 ]
 
 PUBLISH = ["score/instrument.tsv", "score/mapping_score.tsv", "score/idtrack-{label}/rates.tsv",
            "score/idtrack-{label}/paired.tsv", "score/idtrack-{label}/cases.tsv", "score/idtrack-{label}/score.json"]
+
+# IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+SEALED = {
+    "score/idtrack-{label}/answers_sealed.tsv": "IDTrack's answer and its class for every evaluable gene of the "
+                                                "sealed half",
+    "score/idtrack-{label}/rates_sealed.tsv": "IDTrack's rates by class on the sealed half and on both",
+    "score/idtrack-{label}/paired_sealed.tsv": "IDTrack's routes against the baseline and the recipe, paired on the "
+                                               "sealed half and on both",
+}
 
 ENVIRONMENTS = {}
 

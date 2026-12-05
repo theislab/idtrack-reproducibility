@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.expression_twice import fingerprints as F
 from idtrack_reproducibility.experiments.expression_twice import prepare as P
 from idtrack_reproducibility.experiments.expression_twice import routes as R
@@ -157,3 +158,36 @@ def test_steps_from_store_to_scores(toy, monkeypatch):
     assert set(truth["fold"]) <= {"open", "sealed"}
     inst = pd.read_csv(S.out(None, "instrument.tsv"), sep="\t")
     assert {"control", "hard_all", "random", "neighbour"} <= set(inst["set"])
+
+
+def _made_answers(n=40):
+    """Made truth and answers: every gene evaluable with one partner; the baseline right, IDTrack right."""
+    ids = [f"ENSG{i:011d}" for i in range(n)]
+    truth = pd.DataFrame(dict(row=range(n), id=ids, fold=[FO.fold(i) for i in ids], evaluable=True, partners=1,
+                              stratum="absent", decile=1))
+    cls = lambda c: pd.DataFrame(dict(old_row=range(n), fold=truth["fold"], rows="1", ids="x", outside="",  # noqa
+                                      s_within="0.9", **{"class": c}))
+    return truth, {"id": cls("lost"), "walk": cls("right"), "recipe": cls("right"), "idtrack": cls("right")}
+
+
+def test_rates_and_paired_on_three_halves_without_the_genes_seen(monkeypatch, tmp_path):
+    truth, answers = _made_answers()
+    sealed = [i for i, f in zip(truth["id"], truth["fold"]) if f == "sealed"]
+    n_open = len(truth) - len(sealed)
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset(sealed[:2]) if e == "expression_twice" else frozenset())
+    r = S.rates(truth, answers)
+    r = r[(r["stratum"] == "all") & (r["decile"] == "all")].set_index(["route", "fold"])
+    for route in ("idtrack", "walk"):
+        assert r.at[(route, "open"), "judged_units"] == n_open and r.at[(route, "open"), "left_out_seen"] == 0
+        assert r.at[(route, "sealed"), "judged_units"] == len(sealed) - 2
+        assert r.at[(route, "sealed"), "left_out_seen"] == r.at[(route, "both"), "left_out_seen"] == 2
+        assert r.at[(route, "both"), "right"] == len(truth) - 2
+    p = S.paired(truth, answers, boot=10, seed=1)
+    assert set(p["fold"]) == {"open", "sealed", "both"}
+    assert set(p.loc[p["fold"] == "sealed", "judged_units"]) == {len(sealed) - 2}
+    # the published file holds IDTrack's open half and every other route on every half; the twin the rest
+    S.write_twins(p, str(tmp_path / "paired.tsv"))
+    pub, twin = (pd.read_csv(tmp_path / f, sep="\t") for f in ("paired.tsv", "paired_sealed.tsv"))
+    assert set(pub.loc[pub["route"] == "idtrack", "fold"]) == {"open"}
+    assert set(pub.loc[pub["route"] == "id", "fold"]) == {"open", "sealed", "both"}
+    assert set(twin["route"]) == {"idtrack"} and set(twin["fold"]) == {"sealed", "both"}

@@ -4,7 +4,7 @@ When the makers of an expression compendium quantify the same RNA samples twice,
 
 ## State
 
-Built and run whole on GTEx v8 against v10 with IDTrack 0.1.3 ([the pilot](#the-pilot)); IDTrack's answers are scored on the open half of the genes only. The second resource named in the design (recount3's GTEx tables at GENCODE 26 and 29) is not fetched.
+Built and run whole on GTEx v8 against v10 with IDTrack 0.1.3 ([the pilot](#the-pilot)). Every route's answers, IDTrack's included, are scored on the open half of the genes, the sealed half and both. The second resource named in the design (recount3's GTEx tables at GENCODE 26 and 29) is not fetched.
 
 ## Data
 
@@ -43,7 +43,7 @@ Each step is `python -m idtrack_reproducibility.experiments.expression_twice.<st
 - **The positive control**: evaluable genes of v8 whose id and version are in v10 with the same collapsed exons. Its share below the threshold is the instrument's false-negative rate, by expression decile and biotype.
 - **Strata** of the evaluable genes of v8: `absent` (its id is not in v10), `renamed` (its id is in v10 under another symbol), `new_version` (same id and symbol, another version), `unchanged`.
 - **Partners** of a gene: every row of v10 whose `s_within` with it reaches the threshold; the truth of a gene is one, several or no partner.
-- **The fold**: a gene of v8 (its unversioned id) is sealed when the first eight hexadecimal digits of SHA-256 of `idtrack-fold-2026-11-30:<id>` are odd. IDTrack's answers are scored on the open half only until the package is frozen; the instrument's controls and the routes that use no answer of IDTrack, on both halves.
+- **The fold**: a gene of v8 (its unversioned id) is sealed when the first eight hexadecimal digits of SHA-256 of `idtrack-fold-2026-11-30:<id>` are odd. Every summary of the routes (`rates.tsv`, `paired.tsv`) is written for the open half, the sealed half and both (`fold` = `open`, `sealed`, `both`; `fold.halves`, [the fold](../fold.md)): the sealed half leaves out the genes on the fold's list of what was seen (`experiments/seen.tsv`, experiment `expression_twice`), and each row counts its judged genes (`judged_units`) and the genes it left out (`left_out_seen`). The instrument's controls, which use no answer of IDTrack, read both halves. The rows of IDTrack's routes on the sealed half and on both lie in sealed twins written by the same step, `score/idtrack-<label>/answers_sealed.tsv`, `rates_sealed.tsv` and `paired_sealed.tsv`, unpublished until the fold is opened (`publish --sealed`; [reproduce.md, "The sealed half"](../reproduce.md#the-sealed-half)); the published tables hold IDTrack's open half and every other route on every half, and the named cases show IDTrack's answers for genes of the open half only.
 - **Deciles**: of the mean TPM over the shared samples of v8's evaluable genes.
 
 ## Routes
@@ -65,7 +65,7 @@ GENCODE writes the copy on Y of a pseudo-autosomal gene as a row of its own (`_P
 
 ## Scoring
 
-One rule scores one answer of any route (no row, one or several) against a truth of one, several or no partner: *right* (every row named is a partner), *partly* (some are), *wrong* (none is: the gene is put in another gene's row), *lost* (no row named); where the gene has no partner the answer is *undecided* (answered or silent) and counted apart. *Harm* is a wrong answer for a gene that the gene-id join had right or did not answer. Shares of decided genes carry Wilson intervals; routes are compared pairwise on the same genes (the open half), with a bootstrap over genes (each gene its own cluster: the units are genes of one table, and a lineage of ids joins two of them only where a split or a merge is recorded). Every route's answer for every evaluable gene is stored (`score/answers.tsv`), so that any comparison can be made again from it.
+One rule scores one answer of any route (no row, one or several) against a truth of one, several or no partner: *right* (every row named is a partner), *partly* (some are), *wrong* (none is: the gene is put in another gene's row), *lost* (no row named); where the gene has no partner the answer is *undecided* (answered or silent) and counted apart. *Harm* is a wrong answer for a gene that the gene-id join had right or did not answer. Shares of decided genes carry Wilson intervals; routes are compared pairwise on the same genes of each half, with a bootstrap over genes (each gene its own cluster: the units are genes of one table, and a lineage of ids joins two of them only where a split or a merge is recorded). Every route's answer for every evaluable gene is stored (`score/answers.tsv`), so that any comparison can be made again from it.
 
 `score/` holds the truth (`truth.tsv`), the instrument's check (`instrument.tsv`), the answers, the rates (`rates.tsv`, per route, fold, stratum and decile), the paired differences (`paired.tsv`), Ensembl's mapping score of each recorded event against the similarity of its two genes (`mapping_score.tsv`) and the named cases (`cases.tsv`: the most expressed genes that the id join loses and that have exactly one partner; the most expressed genes that the symbol join puts in a row of another fingerprint).
 
