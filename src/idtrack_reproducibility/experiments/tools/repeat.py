@@ -21,6 +21,7 @@ import json
 import os
 import random
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.tools import common as E
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.families.g import client as K
@@ -39,6 +40,25 @@ def index_rows(base):
                 if x.strip():
                     r = json.loads(x)
                     yield tool, version, org, r
+
+
+def write_sample(out, groups, fraction, seed):
+    """The seeded sample of each (tool, organism, endpoint)'s requests, `<out>/sample_v1.tsv`, with its manifest. Each
+    file is written whole or not at all (a temporary name, then its own, `rawfile`): the manifest first, derived from
+    the sample and replaced where a run stopped before the sample; the sample last and never replaced (it is fixed:
+    a name it finds taken stops the step)."""
+    lines = ["store\ttool\tversion\torganism\trequest_id\tasked_at"]
+    for key in sorted(groups):
+        v = sorted(groups[key])
+        k = max(1, round(fraction * len(v)))
+        pick = random.Random(f"{seed}:{key[0]}:{key[1]}:{key[2]}").sample(v, k)
+        lines += ["\t".join(str(x) for x in p) for p in sorted(pick)]
+    body = ("\n".join(lines) + "\n").encode()
+    manifest = dict(file="sample_v1.tsv", sha256=hashlib.sha256(body).hexdigest(), requests=len(lines) - 1,
+                    fraction=fraction, seed=seed, made=K.now())
+    rawfile.write_new(os.path.join(out, "sample_v1.manifest.json"), json.dumps(manifest, indent=1).encode(),
+                      derived=True)
+    return rawfile.write_new(os.path.join(out, "sample_v1.tsv"), body)
 
 
 def main(argv=None):
@@ -83,18 +103,7 @@ def main(argv=None):
     if os.path.exists(path):
         print("the sample is fixed already:", path)
     else:
-        lines = ["store\ttool\tversion\torganism\trequest_id\tasked_at"]
-        for key in sorted(groups):
-            v = sorted(groups[key])
-            k = max(1, round(a.fraction * len(v)))
-            pick = random.Random(f"{a.seed}:{key[0]}:{key[1]}:{key[2]}").sample(v, k)
-            lines += ["\t".join(str(x) for x in p) for p in sorted(pick)]
-        body = ("\n".join(lines) + "\n").encode()
-        with open(path, "xb") as fh:
-            fh.write(body)
-        json.dump(dict(file="sample_v1.tsv", sha256=hashlib.sha256(body).hexdigest(), requests=len(lines) - 1,
-                       fraction=a.fraction, seed=a.seed, made=K.now()),
-                  open(os.path.join(out, "sample_v1.manifest.json"), "x"), indent=1)
+        write_sample(out, groups, a.fraction, a.seed)
     print(df.to_string(index=False))
     print(by_host.to_string(index=False))
 

@@ -64,7 +64,7 @@ In `<experiments>/tools/` (the variable `IDTRACK_REPRO_EXPERIMENTS`, else `<data
 - `raw/ensembl_rest/<REST's release>/<organism>/`: the followed chains' responses as G's client stores them (bodies under their sha256, `index.jsonl`, `headers.jsonl`, `passes.jsonl`; endpoint `archive/id@follow`), and the version calls in `raw/ensembl_rest/_versions/`; the folder joins G's store whole. `raw/geneslator/<record version>/`: the databases as fetched with `index.jsonl` (address, time, bytes, sha256, md5).
 - `runs/<route>/<organism>/outcomes.parquet`: every line's answer and verdict per route (rebuildable); `runs/idtrack_<version>_<route>/<organism>/answers/`: IDTrack's answers in the runner's schema.
 - `tables/`: `followed.tsv`, `followed_by_distance.tsv`, `followed_by_successor.tsv`, `followed_by_region.tsv`, `followed_by_tier.tsv`, `paired.tsv`, `readings.tsv`, `tiers.tsv`, `adds.tsv`, `requests.tsv`, `left_out.tsv`, `checks.json` (the service asked once equals G's published outcome on every line), `equivalence.tsv`, `blocks.tsv`, `blocks_idtrack.tsv`, `repeat_cost.tsv`.
-- `repeat/sample_v1.tsv` with its manifest (sha256 `5a2f9e788aa3b277ebfd42de6dd8e9522e955db875d5f31e7f92e575f8f7edc2`, 14,331 requests, seed 20261130).
+- `repeat/sample_v1.tsv` with its manifest, each written under a temporary name and then given its own (the sample, once there, is never written again; a run that stops before it leaves none) (sha256 `5a2f9e788aa3b277ebfd42de6dd8e9522e955db875d5f31e7f92e575f8f7edc2`, 14,331 requests, seed 20261130).
 
 The files fixed in advance: `documented_uses.tsv` and `classes.py` (their sha256 is recorded with the experiment's first published tables).
 

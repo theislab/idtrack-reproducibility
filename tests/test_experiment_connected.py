@@ -205,3 +205,26 @@ def test_a_sealed_units_idtrack_answer_changes_nothing_in_the_published_pairs_fi
     twin = "references_x_sealed.tsv.gz"
     a, b = pd.read_csv(before / twin, sep="\t"), pd.read_csv(after / twin, sep="\t")
     assert set(a.fold) == {"sealed", "both"} and not a.equals(b)  # the change is seen where the sealed half lies
+
+
+def _fake_diamond(tmp_path, fails):
+    """A DIAMOND whose `makedb` writes a part of a database at `-d`, then fails where `fails`."""
+    prog = tmp_path / "diamond"
+    prog.write_text("#!/bin/sh\nwhile [ \"$1\" != \"-d\" ]; do shift; done\nprintf 'half of a database' > \"$2\"\n"
+                    + ("exit 1\n" if fails else "exit 0\n"))
+    prog.chmod(0o755)
+    return str(prog)
+
+
+def test_the_diamond_database_is_whole_under_its_name_or_not_there(tmp_path, monkeypatch):
+    """`pairs_paralogues` reuses `pep_target.dmnd` wherever it is there: a stopped run leaves none under its name."""
+    import pytest
+    from idtrack_reproducibility.experiments.connected import sequence as SEQ
+    db = tmp_path / "pep_target"
+    monkeypatch.setenv("DIAMOND", _fake_diamond(tmp_path, fails=True))
+    with pytest.raises(Exception):
+        SEQ.makedb(str(tmp_path / "pep.fa"), str(db))
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["diamond"]  # no database, no temporary file left
+    monkeypatch.setenv("DIAMOND", _fake_diamond(tmp_path, fails=False))
+    assert SEQ.makedb(str(tmp_path / "pep.fa"), str(db)) == str(db) + ".dmnd"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["diamond", "pep_target.dmnd"]

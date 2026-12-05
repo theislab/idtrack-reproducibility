@@ -149,3 +149,26 @@ def test_tables_give_three_halves_leave_out_the_seen_and_publish_no_held_out_row
     assert b.right.tolist() == [1, 2, 3] and b.idtrack_right.isna().tolist() == [False, True, True]
     assert pd.read_csv(tmp_path / "blocks_sealed.tsv", sep="\t").idtrack_right.tolist() == [5, 6]
     assert set(pd.read_csv(tmp_path / "blocks_idtrack.tsv", sep="\t").half) == {"open"}
+
+
+def test_the_fixed_sample_is_written_whole_and_never_again(tmp_path):
+    """The seeded sample is kept for good: written whole under its name or not at all, never replaced; a manifest left
+    by a run that stopped before the sample is written again with it."""
+    import json
+    import os
+
+    import pytest
+
+    from idtrack_reproducibility import rawfile
+    from idtrack_reproducibility.experiments.tools import repeat as RP
+    groups = {("t", "o", "e"): [("g", "t", "1", "o", f"r{i}", "") for i in range(20)]}
+    (tmp_path / "sample_v1.manifest.json").write_text("{}")  # a run stopped after the manifest
+    RP.write_sample(str(tmp_path), groups, 0.1, 7)
+    body = (tmp_path / "sample_v1.tsv").read_bytes()
+    assert body.count(b"\n") == 3  # the header and a tenth of 20
+    man = json.loads((tmp_path / "sample_v1.manifest.json").read_text())
+    assert man["requests"] == 2 and man["seed"] == 7
+    with pytest.raises(rawfile.Taken):
+        RP.write_sample(str(tmp_path), groups, 0.5, 8)  # the sample is fixed: never replaced
+    assert (tmp_path / "sample_v1.tsv").read_bytes() == body
+    assert sorted(os.listdir(tmp_path))[:2] == ["sample_v1.manifest.json", "sample_v1.tsv"]

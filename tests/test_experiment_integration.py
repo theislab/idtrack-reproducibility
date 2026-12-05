@@ -174,3 +174,23 @@ def test_answers_folders():
     assert AN.answers_folder("ids", "ids", "0.1.3") == "idtrack_0.1.3"
     assert AN.answers_folder("names", "names", "0.1.3") == "idtrack_names_0.1.3"
     assert AN.answers_folder("names", "infer", "0.2.0") == "idtrack_names_selfdated_0.2.0"
+
+
+def test_the_downstream_log_drops_a_cut_last_line_and_its_run_is_made_again(tmp_path):
+    import pytest
+
+    from idtrack_reproducibility.experiments.integration import downstream as DS
+    cols = ["route", "held_out", "seed", "score"]
+    log = tmp_path / "downstream.tsv"
+    said = []
+    assert DS.resume_log(str(log), cols, said.append) == set() and log.read_text() == "route\theld_out\tseed\tscore\n"
+    assert said == []  # a new log is its header, nothing said
+    log.write_text("route\theld_out\tseed\tscore\nname\tGSE1\t0\t0.9\nname\tGSE1\t1\t0.")  # stopped while writing
+    assert DS.resume_log(str(log), cols, said.append) == {("name", "GSE1", "0")}
+    assert log.read_text() == "route\theld_out\tseed\tscore\nname\tGSE1\t0\t0.9\n" and "dropped (14 bytes)" in said[0]
+    log.write_text("route\theld_o")  # stopped while writing the header
+    assert DS.resume_log(str(log), cols, said.append) == set() and log.read_text().endswith("score\n")
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["downstream.tsv"]  # no temporary file left
+    log.write_text("other\tcolumns\n")
+    with pytest.raises(SystemExit, match="a log of other columns"):
+        DS.resume_log(str(log), cols, said.append)

@@ -29,6 +29,7 @@ import tomllib
 
 import pandas as pd
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.connected import common as C
 from idtrack_reproducibility.experiments.connected import store
 
@@ -38,6 +39,21 @@ SAMPLE_SALT = "connected-sequence-sample:"
 UNIPROT = "https://rest.uniprot.org/"
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
 TOOL = "gene-id-benchmark-client"
+
+
+def makedb(pep_path, db):
+    """DIAMOND's database of the translations `pep_path` as `<db>.dmnd`, made under a temporary name of its own and
+    then renamed (`rawfile`): a run that stops leaves no database under its name, which a later step reuses."""
+    dest = db + ".dmnd"
+    with rawfile.create(dest, ".dmnd") as fh:  # DIAMOND keeps a name that ends in .dmnd as it is
+        tmp = fh.name
+    try:
+        subprocess.run([os.environ.get("DIAMOND", "diamond"), "makedb", "--in", pep_path, "-d", tmp, "--quiet"],
+                       check=True)
+    except BaseException:
+        os.remove(tmp)
+        raise
+    return rawfile.publish(tmp, dest, derived=True)
 
 
 def thresholds():
@@ -200,8 +216,7 @@ def match(organism):
         with open(qfa, "w") as fo:
             for acc, (seq, _s) in rest.items():
                 fo.write(f">{acc}\n{seq}\n")
-        subprocess.run([os.environ.get("DIAMOND", "diamond"), "makedb", "--in", pep_path, "-d", db, "--quiet"],
-                       check=True)
+        makedb(pep_path, db)
         hits = os.path.join(work, "hits.tsv")
         subprocess.run([os.environ.get("DIAMOND", "diamond"), "blastp", "-q", qfa, "-d", db, "-o", hits,
                         "--very-sensitive", "--max-target-seqs", "25", "--threads", str(th.get("threads", 4)),

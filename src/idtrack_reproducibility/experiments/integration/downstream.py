@@ -17,7 +17,10 @@ Endpoint: per held-out dataset (mean over seeds), the harmonizer's score minus t
 id join's minus the name join's; the mean over held-out datasets with a 95 % interval by a bootstrap over them.
 
 Writes `<experiments>/integration/scored_<label>/downstream.tsv` (route, held-out, seed, cells scored, right, score,
-features, variable genes), `downstream_summary.json`. Runs in the environment `exp_integration`.
+features, variable genes), `downstream_summary.json`. Runs in the environment `exp_integration`. `downstream.tsv` is
+the log a rerun continues: a run's row is appended whole, with its line end, and a rerun skips the runs it holds; a
+last line without its line end (a run stopped while writing it) is dropped, with a message, by writing the log again
+under a temporary name, and its run is made again (seeded, so the same).
 """
 import argparse
 import collections
@@ -31,9 +34,27 @@ import re
 import statistics
 import time
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.integration import layout as L
 
 ROUTES = ("name", "idtrack", "id")
+
+
+def resume_log(path, cols, log=print):
+    """The runs the log `path` holds ({(route, held_out, seed)}), the log made whole first: a new log is its header; a
+    last line without its line end is dropped, the log written again under a temporary name (`rawfile`)."""
+    head = ("\t".join(cols) + "\n").encode()
+    data = open(path, "rb").read() if os.path.exists(path) else b""
+    whole = data[:data.rfind(b"\n") + 1] or head
+    if not whole.startswith(head):
+        raise SystemExit(f"{path}: its header is not {cols}: a log of other columns (remove it to start again)")
+    if whole != data:
+        if data:
+            log(f"{path}: a last line without its line end dropped ({len(data) - len(whole)} bytes): a run stopped "
+                "while writing it; its run is made again")
+        rawfile.write_new(path, whole, derived=True)
+    with open(path) as fh:
+        return {(r["route"], r["held_out"], r["seed"]) for r in csv.DictReader(fh, delimiter="\t")}
 
 
 def classes():
@@ -153,13 +174,7 @@ def main(argv=None):
     os.makedirs(out_dir, exist_ok=True)
     part = os.path.join(out_dir, "downstream.tsv")
     cols = ["route", "held_out", "seed", "scored", "right", "score", "features", "variable", "classes_train", "seconds"]
-    done = set()
-    if os.path.exists(part):
-        with open(part) as fh:
-            done = {(r["route"], r["held_out"], r["seed"]) for r in csv.DictReader(fh, delimiter="\t")}
-    else:
-        with open(part, "w") as fh:
-            fh.write("\t".join(cols) + "\n")
+    done = resume_log(part, cols)
     for route in a.routes.split(","):
         mats, shared = space(accs, route, a.label)
         for held in accs:

@@ -175,8 +175,8 @@ def paralogues():
                 fo.write(f">{a}\n{seqs[base]}\n")
     _by_seq, genes_of, pep = S.translations(ORG)
     db = os.path.join(C.derived_dir("sequence", ORG), "pep_target")
-    if not os.path.exists(db + ".dmnd"):
-        subprocess.run([os.environ.get("DIAMOND", "diamond"), "makedb", "--in", pep, "-d", db, "--quiet"], check=True)
+    if not os.path.exists(db + ".dmnd"):  # made whole or not at all (`sequence.makedb`)
+        S.makedb(pep, db)
     hits = os.path.join(work, "hits.tsv")
     subprocess.run([os.environ.get("DIAMOND", "diamond"), "blastp", "-q", qfa, "-d", db, "-o", hits, "--sensitive",
                     "--max-target-seqs", "50", "--threads", "8", "--quiet", "--outfmt", "6", "qseqid", "sseqid",
