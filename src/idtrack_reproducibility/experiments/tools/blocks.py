@@ -26,6 +26,7 @@ from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.tools import classes as K
 from idtrack_reproducibility.experiments.tools import common as E
 from idtrack_reproducibility.experiments.tools import record as RC
+from idtrack_reproducibility.harness import harness_lib as H
 
 COUNTED = ("right", "wrong", "error")
 EXPERIMENT = "tools"
@@ -54,7 +55,8 @@ def organism_tables(organism, log=print):
     idt = idt[idt.view == "all"]
     idt_o = dict(zip(idt.qid, idt.outcome))
     from idtrack_reproducibility.families import lines as L
-    units = RC.lineage_units(organism, gene_events=RC.events(organism, E.TARGET, "gene"))
+    units = RC.lineage_units(organism, gene_events=RC.events(organism, E.TARGET, "gene"),
+                             sessions=H.core_tables(organism, E.TARGET)[2])
     unit = {q: units.get(L.unit_of(line), L.unit_of(line)) for q, line in lines.items()}
     fold = {q: FO.fold(u) for q, u in unit.items()}
     places = HS.Places(organism)

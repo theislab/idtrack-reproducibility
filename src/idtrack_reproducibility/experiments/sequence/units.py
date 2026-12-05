@@ -108,8 +108,9 @@ class Units:
     def lineages(self):
         """{id: lineage key}: the fold's lineage units of the ids Ensembl's gene events name (`fold.lineage_units`:
         the smallest id of the lineage as drawn with the fold, on the record of `fold.RECORD_RELEASE`)."""
-        return FOLD.lineage_units(((x, y) for s in self.T.succ for x, ys in self.T.succ[s].items() for y in ys),
-                                  FOLD.drawn_pairs(self.org))
+        ses = self.T.sessions
+        return FOLD.lineage_units(((x, y, H.rel_int(ses[s]["new_release"])) for s in self.T.succ
+                                   for x, ys in self.T.succ[s].items() for y in ys), FOLD.drawn_pairs(self.org))
 
     def version_events(self, L, T):
         """(ids whose version an event changes, ids an event joins to another id) over the sessions crossed between

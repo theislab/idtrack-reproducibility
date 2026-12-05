@@ -43,8 +43,8 @@ SUMMARY_SEALED = ("item4_counts_sealed.tsv", "item4_c_precision_sealed.tsv", "it
 
 STEPS = [
     Step("fetch", ".cli", "Ensembl's cDNA and ncRNA files and GTFs of every release, the genome of every assembly",
-         args=("fetch",) + FULL + ALL, writes=("raw/SOURCES.tsv", "raw/release-*"), fetches=True, memory_gb=1,
-         hours=6, reads=tuple(f"truth/{o}/gtf" for o in ORGANISMS),
+         args=("fetch",) + FULL + ALL, writes=("raw/SOURCES.tsv", "raw/release-*"), after=("record:lineages",),
+         fetches=True, memory_gb=1, hours=6, reads=tuple(f"truth/{o}/gtf" for o in ORGANISMS),
          measured="the store's index: 1,489 files, 29 GB for the five development organisms in 70 minutes on one "
                   "connection; the other seven projected at 29 to 41 GB from the sizes Ensembl's folder listings "
                   "state (2026-12-05), 70 to 100 minutes at the same rate"),
