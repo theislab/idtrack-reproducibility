@@ -140,3 +140,21 @@ def test_a_fetched_files_name_is_read_for_machine_traces_only(tmp_path, monkeypa
     assert [(p[1], p[2].split(":")[0].split(" (")[0]) for p in problems] == [
         ("experiments/x/fetched.tsv:3", "private decision number"), ("experiments/x/fetched.tsv:4", "machine path"),
         ("experiments/x/fetched.tsv:6", "a name the repository does not publish")]
+
+
+def test_the_limitations_the_experiments_measure_name_their_tables():
+    """Each limitation measured by an experiment names a table its experiment's document describes; a partly measured
+    one says what is not covered; one measured nowhere is stated or leaves with its reason; methods.md shows them."""
+    import csv
+    from idtrack_reproducibility import check as K
+    p = os.path.join(K.ROOT, "src", "idtrack_reproducibility", "families", "limitations_experiments.tsv")
+    rows = list(csv.DictReader(open(p, newline=""), delimiter="\t", quoting=csv.QUOTE_NONE))
+    methods = open(os.path.join(K.ROOT, "docs", "methods.md")).read()
+    assert rows and len({r["limitation"] for r in rows}) == len(rows)
+    for r in rows:
+        assert r["coverage"] in ("full", "partly", "stated", "left"), r
+        if r["coverage"] in ("full", "partly"):
+            doc = open(os.path.join(K.ROOT, "docs", "experiments", f"{r['experiment']}.md")).read()
+            assert r["table"].split("<")[0] in doc and r["holds"], r
+        assert bool(r["note"]) == (r["coverage"] != "full"), r
+        assert (f"`{r['limitation']}`" in methods) == (r["coverage"] != "left"), r

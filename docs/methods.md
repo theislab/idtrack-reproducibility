@@ -335,6 +335,26 @@ Performance per family ([H's document](families/h.md)). Every family's answers c
 
 **Source and publication**: one table, `results/limitations/limitations.tsv`, generated from the families' causes and reports (`idtrack-repro limitations`, `idtrack_reproducibility.families.limitations` with each family's own map; no number typed by hand). Its columns: `limitation`, `group`, `title`, `what`, `organism`, `answers`, `units`, `of_answers` (the lines of those strata scored on the tree), `share`, `family`, `strata`, `run`, `commit`, `graph_digest`, `class`, `cause`, `rule`, `user_action`, `fixed_by`, `measured_by`, `since`. The same table is the source for IDTrack's documentation page of limitations and for the web application's About page (shipped beside the graphs), so that both name the release of IDTrack and the graphs their numbers come from.
 
+**Measured by the experiments**: the limitations of IDTrack that an experiment of the paper measures on public deposits take that experiment's table as their measure (`src/idtrack_reproducibility/families/limitations_experiments.tsv`); they are not rows of `limitations.tsv`, whose rows are the families'. A limitation that no table measures is stated without a count.
+
+| limitation | measured by | what the table holds |
+| --- | --- | --- |
+| `L-history-vs-place` Ensembl's history carries a gene to another place | [sequence](experiments/sequence.md), `item4_c_chain.tsv` | `differ`, `differ_place_right`: the ids where IDTrack's answer and the gene at the old place differ, and those where the sequence names the place's gene |
+| `L-new-id-no-event` Ensembl gave a gene a new id without an event | [sequence](experiments/sequence.md), `item4_c_record_ends.tsv` | `idtrack_nothing`, `place_reaches`: the ids with no recorded successor whose sequence names one gene, IDTrack answering nothing and the place reaching that gene |
+| `L-made-unique` names made unique by the matrix's maker (X.1, X-1) | [survey](experiments/survey.md), `analysis_<label>.json` | `flags_open.names_made_unique`: the census lists whose rows carry names made unique, and how many of those rows IDTrack answers right |
+| `L-place-empty` no gene of the target release at the old model's place | [sequence](experiments/sequence.md), `place_vs_sequence.tsv` | `place_class` `none` |
+| `L-place-several` a feature's model holds several genes of the target release | [sequence](experiments/sequence.md), `place_vs_sequence.tsv` | `place_class` `several` |
+| `L-place-shrunk` the one gene at the place holds under half of the old model | [sequence](experiments/sequence.md), `place_vs_sequence.tsv` | `place_class` `below_share` |
+| `L-place-unmapped` the old model does not map to the target assembly | [sequence](experiments/sequence.md), `place_vs_sequence.tsv` | `place_class` `unmapped` |
+| `L-split-best` `best` chooses a successor of a split away from the old place | [sequence](experiments/sequence.md), `ranking.tsv` | `idtrack_status` beside `place_status`: the successor IDTrack's best answer names against the successor at the old place |
+| `L-split-place` a split whose old place holds one successor | [sequence](experiments/sequence.md), `ranking.tsv` | `place_status` `place_is_gene` |
+| `L-name-several-place` a name of several genes, not all of them with one gene at the target | [uc_lists](experiments/uc_lists.md), `table.tsv` | `several`, `several_with_truth`: the rows whose name IDTrack answers with several genes |
+| `L-stated-release` a stated release that fits the list worse than another | [survey](experiments/survey.md), `analysis_<label>.json` | `validation_idtrack_open`: the census lists whose stated release IDTrack's dating of the identifiers checks |
+| `L-name-not-at-source` a symbol that no gene carries as its Ensembl name at the source release | [uc_lists](experiments/uc_lists.md), `deposits.tsv` (partly) | `not_held`: a deposit's names that no gene of its reference list's release holds; not covered: a list whose source release is not known has no release to test the name at |
+| `L-name-read-otherwise` a symbol answered with a gene it does not name in the source release's GTF | [uc_lists](experiments/uc_lists.md), `faults.tsv` (partly) | `answer_had_name`, `answer_name_115`: IDTrack's wrong answers and whether the gene answered carried the name; not covered: the names are read at release 115, not at a list's own source release |
+
+Stated, not measured: `L-name-not-in-graph` (a display name of the source release is not found): Ensembl's GTF names a gene so at the source release; IDTrack does not find the string there (miRBase names, names the graph's name databases lack); `L-successor-dropped` (a successor in Ensembl's history, no answer): a symbol read at its release as the GTF's gene, whose history has a successor; IDTrack answers nothing.
+
 ## Weakness hunts
 
 The families measure what was foreseen; the hunts look for what was not ([the weakness hunts](hunts.md)).
