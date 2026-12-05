@@ -193,10 +193,8 @@ def idtrack_rows(organism, tree):
 def score_folder(run, organism):
     from idtrack_reproducibility.families import scorer as S
     from idtrack_reproducibility.harness import score as HS
-    from idtrack_reproducibility.families import measured as M
-    a = types.SimpleNamespace(family="g", organism=organism, run=run, sets=None, within=None,
-                              strata=M.strata("g", organism), kinds=None, limit=None, judge="revised", scores_to=run,
-                              parts=1, part=None, merge=False)
+    a = types.SimpleNamespace(family="g", organism=organism, run=run, sets=None, within=None, strata=None, kinds=None,
+                              limit=None, judge="revised", scores_to=run, parts=1, part=None, merge=False)
     for old in glob.glob(os.path.join(run, "outcomes", "part_*")):
         os.remove(old)
     S.run_part(a, 0, HS.Places(organism))

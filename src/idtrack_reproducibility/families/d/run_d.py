@@ -3,10 +3,9 @@
 call of the API on both generations; imported, never copied). D3's lines are plain `convert` lines: F0's runner.
 
 Usage:
-  run_d.py --organism <o> --clone <clone> --graph <graph file> --out <run folder>/<organism> --sets d2_v1 [--shard i/n]
+  run_d.py --organism <o> --clone <clone> --graph <graph file> --out <run folder>/<organism> --sets d2_v3 [--shard i/n]
   run_d.py ... --submit <n> [--tag <tag>]     n shard jobs (the configured runner), named <name_prefix>d_<tag>_s<i>of<n>
-Without `--strata`, the strata family D measures (`families/measured.py`). Score with F0's scorer
-(`../scorer.py --family d ...`, with the same `--strata`). A resubmission asks only what has no answer. A line whose
+Score with F0's scorer (`../scorer.py --family d ...`). A resubmission asks only what has no answer. A line whose
 call the tree's API no longer has (`infer_source` on the trees of IDTrack 0.2.0 that removed it: `words.removed_calls`)
 is not asked, as family E's are not, and is counted in `<out>/answers/skipped_<i>_of_<n>.json`.
 """
@@ -106,9 +105,6 @@ def main():
     a.out, a.clone, a.graph = os.path.abspath(a.out), os.path.abspath(a.clone), os.path.abspath(a.graph)
     a.sets = a.sets.split(",") if a.sets else None
     a.strata = a.strata.split(",") if a.strata else None
-    if a.strata is None:
-        from idtrack_reproducibility.families import measured
-        a.strata = measured.strata(FAMILY, a.organism, a.sets)
     a.release = a.release or C.release_of_graph(a.graph)
     a.tag = a.tag or f"{'_'.join(a.sets or ['all'])}_{a.organism}"
     os.makedirs(a.out, exist_ok=True)

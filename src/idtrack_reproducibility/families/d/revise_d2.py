@@ -3,7 +3,9 @@
 Usage: revise_d2.py --organism <o> --set <new set name> [--dry]
 
 Every line is generated again by gen_d2.py (its current truth: synthetic, more) and every line whose truth
-(`expect`, `open`) differs from the latest published line of its qid is published in the revision set, with `revised_by`:
+(`expect`, `open`) differs from the latest published line of its qid is published in the revision set, with `revised_by`.
+The sets named below are published as their lines of D's strata, `d2_v1` as `d2_v3` and `d2_r1` to `d2_r4` as `d2_r5`
+to `d2_r8` (`families/replace.py`, the record `<families>/d/replaced.tsv`). The revisions:
 
 - `grch37_site` (2026-11-19): human releases 76 to 115 hold, beside the main GTF's genes, the genes of Ensembl's GRCh37
   site, which IDTrack's graph keeps as assembly 37 and release mode merges; the first truth read only the main GTFs, so
@@ -27,8 +29,6 @@ Every line is generated again by gen_d2.py (its current truth: synthetic, more) 
   rule `within_band` (all of the tie, nothing outside the band); the GRCh37 site no longer counts for human 76 to 115
   (what `d2_r1` added); a symbol counts where a symbol database of Ensembl's core cross-references names a gene with it
   at that release, beside the GTF's display name; each distinct item counts once.
-
-The lines read are those of the strata family D measures (`families/measured.py`).
 """
 import argparse
 import os
@@ -37,7 +37,6 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 from idtrack_reproducibility.families.d import gen_d2 as G
 from idtrack_reproducibility.families import lines as L
-from idtrack_reproducibility.families import measured as M
 
 
 def truth_kind(q):
@@ -86,7 +85,7 @@ def truth_only_lines(organism, revision):
     first, latest = {}, {}
     for s in d2_sets:
         for q in L.load("d", organism, [s])[0]:
-            if q["qid"].startswith("d2") and M.measures("d", L.stratum_of(q)):
+            if q["qid"].startswith("d2"):
                 first.setdefault(q["qid"], q)
                 latest[q["qid"]] = q
     P = G.Presence(organism)
@@ -114,7 +113,7 @@ def main():
     if a.truth_only:
         return main_truth_only(a)
     d2_sets = [s for s in L.set_names("d", a.organism) if s.startswith("d2")]
-    old = {q["qid"]: q for q in L.load("d", a.organism, d2_sets)[0] if q["qid"].startswith("d2") and M.measures("d", L.stratum_of(q))}
+    old = {q["qid"]: q for q in L.load("d", a.organism, d2_sets)[0] if q["qid"].startswith("d2")}
     P = G.Presence(a.organism)
     out = []
     import itertools

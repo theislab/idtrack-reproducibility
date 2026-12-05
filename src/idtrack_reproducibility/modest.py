@@ -40,7 +40,6 @@ import sys
 import time
 
 from . import config as CFG
-from .families import measured as M
 from .families import record_answer as RA
 
 FAMILIES = ["astar", "a", "b", "c", "d", "e"]
@@ -61,8 +60,7 @@ def selection(family, organism):
 
 
 def stratum_sizes(family, organism):
-    """{stratum: lines} of the family's sets (revision sets left out: they repeat qids), from their manifests; the
-    strata the family measures only (`families/measured.py`)."""
+    """{stratum: lines} of the family's sets (revision sets left out: they repeat qids), from their manifests."""
     from .families import lines as L
     d = L.query_dir(family, organism)
     sizes = {}
@@ -71,8 +69,7 @@ def stratum_sizes(family, organism):
         if m.get("revises"):
             continue
         for s, n in (m.get("counts") or {}).items():
-            if M.measures(family, s):
-                sizes[s] = sizes.get(s, 0) + n
+            sizes[s] = sizes.get(s, 0) + n
     return sizes
 
 
@@ -173,19 +170,16 @@ def organism_parts(tree, organism, out, families=FAMILIES, shards=None, selectio
             continue
         runner = RUNNER.get(f, "idtrack_reproducibility.families.runner")
         fam = "" if f in RUNNER else f"--family {f} "
-        st = M.strata(f, organism, [sel])  # the strata the family measures (families/measured.py), or None: every one
-        sel_st = f"--sets {sel}" + (f" --strata {','.join(st)}" if st else "")
-        cmds = [asked(f"{py_tree} -m {runner} {fam}{common} --out {base}/{f} {sel_st}", shards.get(f, 1))]
+        cmds = [asked(f"{py_tree} -m {runner} {fam}{common} --out {base}/{f} --sets {sel}", shards.get(f, 1))]
         if f == "e":  # family E is judged twice: its sets without the `_dec` revision sets, and with them
             from .families.e import score_e as SE
             for judge in ("now", "decided"):
                 sets = ",".join([sel] + SE.sets_for(organism, judge))
                 cmds.append(f"{py} -m idtrack_reproducibility.families.scorer --family e --organism {organism} "
-                            f"--run {base}/e --sets {sets} --scores-to {base}/e/scores_{judge}"
-                            + (f" --strata {','.join(st)}" if st else ""))
+                            f"--run {base}/e --sets {sets} --scores-to {base}/e/scores_{judge}")
         else:
             cmds.append(f"{py} -m idtrack_reproducibility.families.scorer --family {f} --organism {organism} "
-                        f"--run {base}/{f} {sel_st}")
+                        f"--run {base}/{f} --sets {sel}")
         if f in RECORD_PARTS:  # the record's own answer scored beside the answer, where the results carry it
             cmds.append(f"{py} -m idtrack_reproducibility.families.record_answer --family {f} --organism {organism} "
                         f"--run {base}/{f} --sets {sel}")

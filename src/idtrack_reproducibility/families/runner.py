@@ -12,8 +12,6 @@ Usage:
   `..._score`, `..._score<p>of<P>`, `..._merge<P>` (`--tag` replaces `<family>_<run>_<organism>`), one name per work
   unit, kept by a resubmission; every step resumes (a shard asks only what has no answer, a scoring is whole).
 
-- Without `--strata`, a family that declares the strata it measures asks those only (`families/measured.py`; the
-  shards and the scoring are given them explicitly, so that `run.json` names them).
 - A line belongs to shard `crc32(qid) % n` (as the harness's score.py); a shard skips every qid that has an answer in
   any answer file of the folder, whatever its sharding, so a resubmission (any n, or after a new set is published)
   asks only what is missing.
@@ -276,9 +274,6 @@ def main():
     a.scores_to = os.path.abspath(a.scores_to) if a.scores_to else None
     for k in ("sets", "strata", "kinds"):
         setattr(a, k, getattr(a, k).split(",") if getattr(a, k) else None)
-    if a.strata is None:
-        from idtrack_reproducibility.families import measured
-        a.strata = measured.strata(a.family, a.organism, a.sets)
     a.release = a.release or C.release_of_graph(a.graph)
     os.makedirs(a.out, exist_ok=True)
     if a.submit or a.score:  # --submit 0 --score: a rescoring of answers already there (the scoring jobs only)

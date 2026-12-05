@@ -18,15 +18,12 @@ the family's panel. The panel of an organism is the union of
 - **the lines the others are related to**: a line of rule `relation` is judged against the line it names (its
   `relation.with`), which joins the selection with it (reason `relation`), so that every relation chosen is scored.
 
-Every part reads the strata the family measures only (`families/measured.py`): a line of another stratum (in a
-published set, a scored folder or an earlier selection) joins no selection.
-
 A panel is a **selection of qids, not copies of lines**: `<families>/<family>/panels/<organism>/panel_v<k>.parquet` (`qid`,
 `h`, `stratum`, `why`: `failure`, `hunt`, `sample`, joined by `+`) with `panel_v<k>.manifest.json` (counts per stratum
 and reason, sha256, the scored folders with their commits and graph digests, seed, per-stratum size). It is published
-like a set: never rewritten (read-only); a new version `panel_v<k+1>` (a superset of the last's lines of the measured
-strata) when new trees add lines that were not right, and nothing when nothing changed. The truth of a panel line is
-always the latest line of its qid in the family's sets (a revision published after the panel applies): `lines.load(family, organism, sets=["panel_v1"])`
+like a set: never rewritten (read-only); a new version `panel_v<k+1>` (a superset of the last) when new trees add lines
+that were not right, and nothing when nothing changed. The truth of a panel line is always the latest line of its qid
+in the family's sets (a revision published after the panel applies): `lines.load(family, organism, sets=["panel_v1"])`
 gives the latest lines of the panel's qids over every set of the family, `sets=["panel_v1", <sets>]` over those sets
 only (e.g. a judge's); the runner, scorer and explain take `--sets panel_v1` as they take a set.
 """
@@ -42,7 +39,6 @@ import sys
 
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.families import lines as L
-from idtrack_reproducibility.families import measured as M
 from idtrack_reproducibility.families import report as RP
 
 NOT_RIGHT = ["wrong", "undetermined", "error", "timeout"]
@@ -190,20 +186,17 @@ def build(family, organism, folders=None, per_stratum=50_000, seed=C.SEED, dry=F
     strat = {}
     for src, d in (("failure", fail), ("hunt", hunt), ("sample", sample)):
         for q, st in d.items():
-            if M.measures(family, st):
-                why[q].add(src)
-                strat.setdefault(q, st)
+            why[q].add(src)
+            strat.setdefault(q, st)
     for q, st in relation_partners(family, organism, set(why)).items():
         why[q].add("relation")
         strat.setdefault(q, st)
     pdir = L.panel_dir(family, organism)
     prev = [n for n in L.panel_names(family, organism) if n.startswith(f"{kind}_v")]
     if prev:
-        import pyarrow.parquet as pq
-        t = pq.read_table(os.path.join(pdir, f"{prev[-1]}.parquet"), columns=["qid", "stratum"])
-        last = {q: st for q, st in zip(t.column("qid").to_pylist(), t.column("stratum").to_pylist())}
-        for q, st in last.items():  # a new version holds the last one's lines of the measured strata
-            if q not in why and M.measures(family, st):
+        last = L.panel_qids(family, organism, prev[-1])
+        for q in last:  # a new version holds the last one
+            if q not in why:
                 why[q].add("earlier_panel")
         old = set(last)
         if set(why) == old:
@@ -219,7 +212,7 @@ def build(family, organism, folders=None, per_stratum=50_000, seed=C.SEED, dry=F
             by_why[w] += 1
     man = dict(name=name, kind=kind, family=family, organism=organism, n=len(rows), counts=dict(sorted(counts.items())),
                by_reason=dict(sorted(by_why.items())), per_stratum=per_stratum, seed=seed,
-               lines_per_stratum=dict(sorted((k, v) for k, v in sizes.items() if M.measures(family, k))), failures_per_folder=per_folder,
+               lines_per_stratum=dict(sorted(sizes.items())), failures_per_folder=per_folder,
                scored=[run_info(d) for d in folders], previous=prev[-1] if prev else None,
                published=datetime.datetime.now().isoformat(timespec="seconds"), generator=os.path.abspath(__file__),
                generator_sha256=L.sha256(os.path.abspath(__file__)))

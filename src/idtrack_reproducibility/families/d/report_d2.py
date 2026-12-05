@@ -1,6 +1,6 @@
 """D2's own report (beside F0's report.tsv): source inference by list size and noise, and how the answers miss.
 
-Usage: report_d2.py <scored folder> --organism <o> [--sets d2_v1]
+Usage: report_d2.py <scored folder> --organism <o> [--sets d2_v3]
 
 Usage (the band's price): report_d2.py <scored folder> --organism <o> --price [--sets <sets>]
 
@@ -17,8 +17,7 @@ Writes `<scored>/d2/`:
 The answer of a right line is its expected set (F0 stores the answer of non-right rows only); `--price` reads the
 answers themselves. The first origin is the first release the call returned (the answer's `flags.order`, recorded since
 2026-11-20); for an answer stored without it, the documented order of `d4c2dda` and `71690ab` (the tied releases,
-ascending: the first is the lowest), else unknown (empty). The lines are those of the strata family D measures
-(`families/measured.py`).
+ascending: the first is the lowest), else unknown (empty).
 """
 import argparse
 import collections
@@ -27,7 +26,6 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 from idtrack_reproducibility.families import lines as L
-from idtrack_reproducibility.families import measured as M
 from idtrack_reproducibility.families import report as RP
 
 
@@ -42,7 +40,7 @@ def price(a):
     import pandas as pd
     from idtrack_reproducibility.families import common as C
     sets = a.sets.split(",") if a.sets else [x for x in L.set_names("d", a.organism) if x.startswith("d2")]
-    lines = {q["qid"]: q for q in L.load("d", a.organism, sets)[0] if q["qid"].startswith("d2") and M.measures("d", q["stratum"])}
+    lines = {q["qid"]: q for q in L.load("d", a.organism, sets)[0] if q["qid"].startswith("d2")}
     info = json.load(open(os.path.join(a.scored, "run.json")))
     ascending = any(str(info.get("commit") or "").startswith(t) for t in ASCENDING)
     ans = pd.concat([pd.read_parquet(f, columns=["qid", "view", "outcome", "got", "flags"]) for f in C.answer_files(a.scored)])
@@ -94,15 +92,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("scored")
     ap.add_argument("--organism", required=True)
-    ap.add_argument("--sets", default="d2_v1")
+    ap.add_argument("--sets", default="d2_v3")
     ap.add_argument("--price", action="store_true", help="the band's price: price.tsv and lines.tsv.gz")
     a = ap.parse_args()
     if a.price:
-        if a.sets == "d2_v1":
+        if a.sets == "d2_v3":
             a.sets = None  # every published D2 set
         return price(a)
     lines, _, _ = L.load("d", a.organism, a.sets.split(","))
-    by = {q["qid"]: q for q in lines if q["qid"].startswith("d2") and M.measures("d", q["stratum"])}
+    by = {q["qid"]: q for q in lines if q["qid"].startswith("d2")}
     df = RP.read_outcomes(a.scored)
     df = df[df["qid"].isin(by.keys())]
     out = os.path.join(a.scored, "d2")

@@ -2,6 +2,9 @@
 
 Usage: revise_d3.py --organism <o> --set <new set> [--revision par_shared_names|names_broad] [--dry]
 
+The sets named below are published, for human, as their lines of D's strata (`d3_v1` as `d3_v2`, `d3_r1` and `d3_r2`
+as `d3_r3` and `d3_r4`: `families/replace.py`, the record `<families>/d/replaced.tsv`); mouse's are published as made.
+
 - `par_shared_names` (2026-11-20, `d3_r1`; rule `par_shared_names`, decided, built from IDTrack's next version on): a
   marker symbol that the X and Y copies of a pseudoautosomal gene share (`CD99`) names the X gene, the Y copy reported
   apart: the accuracy harness's revision of the same name (`make_queries.rev_par_shared_names`: Ensembl's assembly
@@ -18,8 +21,6 @@ Usage: revise_d3.py --organism <o> --set <new set> [--revision par_shared_names|
   written, and only genes of the release's primary assembly count (copies on patches and haplotypes are rule
   `judge_copies_apart`'s). A carrier becomes at 115 what Ensembl's history walks it to (the broad walk with living
   ids, as the harness's `names_broad` walks it).
-
-The lines read are those of the strata family D measures (`families/measured.py`).
 """
 import argparse
 import collections
@@ -27,7 +28,6 @@ import os
 
 from idtrack_reproducibility.families import common as C_
 from idtrack_reproducibility.families import lines as L
-from idtrack_reproducibility.families import measured as MS
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.harness import make_queries as M
 
@@ -123,7 +123,7 @@ def main():
     ap.add_argument("--lines-to", default=None, help="with --dry: the revised lines, for reading before publishing")
     a = ap.parse_args()
     sets = [s for s in L.set_names("d", a.organism) if s.startswith("d3")]
-    lines = [dict(q) for q in L.load("d", a.organism, sets)[0] if q["qid"].startswith("d3|") and MS.measures("d", q["stratum"])]
+    lines = [dict(q) for q in L.load("d", a.organism, sets)[0] if q["qid"].startswith("d3|")]
     for q in lines:
         q.pop("set", None)
     if a.revision == "names_broad":

@@ -1,7 +1,9 @@
 """D3's own report (beside F0's report.tsv): IDTrack's answers to the marker lists' symbols read against the authority
 (HGNC, MGI: principle 2's second truth), and how often the authority and Ensembl's names differ.
 
-Usage: report_d3.py <scored folder> --organism <o> [--sets d3_v1]
+Usage: report_d3.py <scored folder> --organism <o> [--sets <sets>]
+
+The lines are those of the sets the folder is scored on (its `run.json`), or of `--sets`.
 
 Writes `<scored>/d3/authority.tsv`: per stratum and view, lines; with an authority reading (`authority` non-empty);
 `ensembl_vs_authority_differ` (lines with an Ensembl truth whose expected genes differ from the authority's);
@@ -9,17 +11,16 @@ IDTrack's answer equal to the authority's gene(s) (`agree`), another gene (`othe
 and apart on the lines Ensembl's names leave open (`open_*`: the string is no Ensembl name at the release read: aliases,
 old symbols, papers' spellings), by the authority's reading (`approved`, `previous`, `alias`, `withdrawn`, `synonym`).
 A right answer's genes are the expected ones (F0 stores the answer of non-right rows only; a `best` answer that is a
-part of several expected genes is counted as agreeing where the authority's gene is among them). The lines are those
-of the strata family D measures (`families/measured.py`).
+part of several expected genes is counted as agreeing where the authority's gene is among them).
 """
 import argparse
 import collections
+import json
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 from idtrack_reproducibility.families import lines as L
-from idtrack_reproducibility.families import measured as M
 from idtrack_reproducibility.families import report as RP
 
 
@@ -27,10 +28,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("scored")
     ap.add_argument("--organism", required=True)
-    ap.add_argument("--sets", default="d3_v1")
+    ap.add_argument("--sets", default=None, help="default: the sets the folder is scored on")
     a = ap.parse_args()
-    lines, _, _ = L.load("d", a.organism, a.sets.split(","))
-    by = {q["qid"]: q for q in lines if q["qid"].startswith("d3|") and M.measures("d", q["stratum"])}
+    sets = a.sets.split(",") if a.sets else list(json.load(open(os.path.join(a.scored, "run.json")))["sets"])
+    lines, _, _ = L.load("d", a.organism, sets)
+    by = {q["qid"]: q for q in lines if q["qid"].startswith("d3|")}
     df = RP.read_outcomes(a.scored)
     df = df[df["qid"].isin(by.keys())]
     c = collections.defaultdict(collections.Counter)
