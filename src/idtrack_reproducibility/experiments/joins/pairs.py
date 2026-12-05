@@ -53,11 +53,14 @@ Reads IDTrack's answers from `experiments/record/answers/<label>/<organism>/`. W
 IDTrack's routes on `fold:open` only) and `pairs_sealed.tsv.gz` (IDTrack's routes on the other strata),
 `lines.tsv.gz` (one line per gene of R1's list for the pairs among `NAMED_RELEASES` and every pair to the target, list
 `all`: the truth's tier and ids and every route's class and answer), `lists_alone.tsv.gz`, `lists_alone_symbols.tsv.gz`
-(the symbols themselves for the pairs among `NAMED_RELEASES`), `run.json`.
+(the symbols themselves for the pairs among `NAMED_RELEASES`), `run.json`. Within a pair, the rows follow the genes,
+the strata and the symbols in sorted order, and no gzip header holds a time: two runs on the same data write the same
+bytes.
 """
 import argparse
 import collections
 import gzip
+import io
 import json
 import os
 import time
@@ -230,7 +233,7 @@ class Pairs:
             reached = set()
             cnt, full = collections.Counter(), collections.Counter()
             asked = collections.Counter()
-            for a in LA:
+            for a in sorted(LA):  # in a fixed order: the lines and the rows never follow a set's order
                 c = cont.get(a)
                 if c is None:
                     C1, C2 = {a} & B.all, set()
@@ -289,7 +292,7 @@ class Pairs:
                         if k in CLASSES:
                             asked[key] += n
             cnt = full
-            for key, n in asked.items():
+            for key, n in sorted(asked.items(), key=lambda kv: (kv[0][:2], tuple(map(str, kv[0][2])), kv[0][3])):
                 which_, gs, st, route = key
                 left = len(info["seen"][(which_, gs)]) if st[0] == "fold" and st[1] != "open" else 0
                 rows.append(dict(organism=h.org, r1=r1, r2=r2, releases_apart=r2 - r1, years_apart=dist_y,
@@ -301,7 +304,7 @@ class Pairs:
             # the swap counted from the two lists alone
             nameA = by_string(LA, lambda x: A.name[x])
             ac = collections.Counter()
-            for s in set(nameA) & set(nameB):
+            for s in sorted(set(nameA) & set(nameB)):
                 ia, ib = nameA[s], nameB[s]
                 if ia & ib:
                     kind = None
@@ -392,6 +395,11 @@ class Pairs:
         return out, region, fold, gone
 
 
+def gz_text(path):
+    """A gzip text file to write whose bytes depend on its content alone (no time stamped in its header)."""
+    return io.TextIOWrapper(gzip.GzipFile(path, "wb", compresslevel=1, mtime=0), encoding="utf-8")
+
+
 def run(h, studied, answers_dir=None, log=print, only=None, shard="1/1", label="none"):
     """All pairs (or those among `only`); with `shard` i/n, the pairs whose R1 is the i-th of every n releases, into
     files named `<name>.part<i>of<n>.tsv.gz` (readers take every part)."""
@@ -404,7 +412,7 @@ def run(h, studied, answers_dir=None, log=print, only=None, shard="1/1", label="
     t0 = time.time()
     names = tuple(f"{n}{suffix}.tsv.gz" for n in ("pairs", "lists_alone", "lists_alone_symbols", "lines",
                                                    "pairs_sealed"))
-    fp, fa, fs, fl, fz = (gzip.open(os.path.join(d, n + ".tmp"), "wt", compresslevel=1) for n in names)
+    fp, fa, fs, fl, fz = (gz_text(os.path.join(d, n + ".tmp")) for n in names)
     for f, cols in ((fp, PAIR_COLS), (fa, ALONE_COLS), (fs, ALONE_SYM_COLS), (fl, LINE_COLS), (fz, PAIR_COLS)):
         f.write("\t".join(cols) + "\n")
     n_pairs = 0

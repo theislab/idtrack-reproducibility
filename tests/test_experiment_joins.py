@@ -93,3 +93,33 @@ def test_idtracks_rows_of_the_sealed_half_are_written_apart(hist, monkeypatch, t
     assert sealed and all(PA.sealed_row(r) for r in sealed)
     assert {"fold:sealed", "fold:both", "all:all"} <= {r["stratum"] for r in sealed}
     assert {r["stratum"] for r in pub if r["route"] == "symbol"} >= {"fold:open", "fold:sealed", "fold:both"}
+
+
+def test_the_published_tables_stamp_no_time_and_follow_a_sorted_order(hist, monkeypatch):
+    """No gzip header holds a time, and the rows of a pair follow the sorted strata and symbols, never a set's order."""
+    import gzip
+    import os
+
+    from idtrack_reproducibility.experiments.record import history as HI
+    _halves(monkeypatch)
+    PA.run(hist, None, None, log=lambda *a: None, label="t")
+    d = HI.out_dir("joins", hist.org, "t")
+    for name in ("pairs.tsv.gz", "lists_alone.tsv.gz", "lists_alone_symbols.tsv.gz", "pairs_sealed.tsv.gz"):
+        with open(os.path.join(d, name), "rb") as fh:
+            assert fh.read(8)[4:8] == b"\0\0\0\0", name
+    with gzip.open(os.path.join(d, "pairs.tsv.gz"), "rt") as fh:
+        head = fh.readline().rstrip("\n").split("\t")
+        rows = [dict(zip(head, x.rstrip("\n").split("\t"))) for x in fh]
+    for pair in {(r["r1"], r["r2"]) for r in rows}:
+        keys = [(r["list"], r["gene_set"], r["stratum"], r["route"]) for r in rows if (r["r1"], r["r2"]) == pair]
+        assert len(keys) > 1
+        by_list = collections.defaultdict(list)
+        for k in keys:
+            by_list[k[0]].append(k[1:])
+        assert all(v == sorted(v, key=lambda x: (x[0], tuple(x[1].split(":", 1)), x[2])) for v in by_list.values())
+    P = PA.Pairs(hist, None, None, None)
+    cont = P.conts(1)
+    _, _, syms = P.pair(1, 3, cont, P.info(1, cont, {}))
+    for which in ("all", "vendor"):
+        got = [r["symbol"] for r in syms if r["list"] == which]
+        assert got == sorted(got)
