@@ -2,16 +2,18 @@
 
     python -m idtrack_reproducibility.experiments.crossmodal.network.dating <label>
 
-For each table: the release IDTrack finds for the table's own protein ids (`answers/<label>/network__dating_*.tsv`,
-the reading `idtrack_dated`), its band and margin; Ensembl's translations of that release (fetched once into
-`raw/network/ensembl/`); the table's proteins whose id is a translation of that release, and those whose translation
-there is the network's own sequence; the same at release 115. Writes `scores/<label>/network/dating.tsv`.
+For each table: the release or range IDTrack finds for the table's own protein ids (`answers/<label>/network__dating_*
+.tsv`, the reading `idtrack_dated`), its band and margin; Ensembl's translations of one release, the range's newest
+(`release_checked`; a file of translations is of one release; fetched once into `raw/network/ensembl/`); the table's
+proteins whose id is a translation of that release, and those whose translation there is the network's own sequence;
+the same at release 115. Writes `scores/<label>/network/dating.tsv`.
 """
 import glob
 import sys
 
 import pandas as pd
 
+from idtrack_reproducibility.experiments import bands as B
 from idtrack_reproducibility.experiments.crossmodal import common as C
 from idtrack_reproducibility.experiments.crossmodal.network import units as U
 from idtrack_reproducibility.experiments.crossmodal.proteomes import sequence as SQ
@@ -35,9 +37,10 @@ def main(argv=None):
             continue
         d = d.iloc[0]
         seqs = {C.base(p): SQ.norm(s) for p, s in U.sequences(v, org).items()}
+        checked = B.newest(d["release"])  # the range's newest release: translations are of one release
         row = dict(table=table, version=v, organism=org, proteins=len(seqs), band=d["band"], margin=d["margin"],
-                   release=d["release"])
-        for key, rel in (("found", d["release"]), ("target", str(C.TARGET))):
+                   release=d["release"], release_checked=checked)
+        for key, rel in (("found", checked), ("target", str(C.TARGET))):
             if not rel:
                 continue
             rel = int(rel)

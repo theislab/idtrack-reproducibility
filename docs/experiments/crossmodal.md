@@ -141,7 +141,7 @@ A pooled knockout screen reports genes by its library's labels, written at the l
 
 **Routes**: `id_115` (the protein id as a translation of Ensembl 115, its gene) is what people do; sources `alias_gene` (the network's alias file: its Ensembl gene id for the protein, where a gene of 115), `committee` (the preferred name through the committee's checker), `name_exact`; coalesced in the order `id_115`, `alias_gene`, `committee`, `name_exact`.
 
-**Dating, checked by sequence** (`network.dating`): the release IDTrack finds for a table's own ids (`answers`), and the share of the table's proteins whose id is a translation of that release with the network's own sequence, beside the same share at release 115.
+**Dating, checked by sequence** (`network.dating`): the release or range IDTrack finds for a table's own ids (`answers`), and the share of the table's proteins whose id is a translation of the range's newest release (`release_checked`: Ensembl's translations are fetched one release at a time) with the network's own sequence, beside the same share at release 115.
 
 **Edges** (`network.edges`): the links of score 700 or more, each kept by a route when both its proteins are answered (right when both are right by the truth); for IDTrack only the links whose two proteins are on the fold's open half.
 
