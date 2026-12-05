@@ -3,21 +3,21 @@
 Usage:
     python -m idtrack_reproducibility.experiments.crossmodal.mutations.routes
 
-Each route gives a set of genes of Ensembl 115 per unit (`symbol|gene id` of a study): `symbol_exact` (the symbol as a
-gene name of release 115's primary assembly), `ncbi_record` (NCBI's `gene_history` to the current id, then
-`gene2ensembl`), `ensembl_release` (Ensembl 115's own NCBI gene cross-references), `committee` (HGNC's checker), and
-the coalesced routes in the orders of `design.tsv`. IDTrack is asked, as a user asks it, the table's identifier
-column: the NCBI gene id where the row carries one (`from_database` the NCBI gene database), else the symbol (a row
-whose table left the id out is a row of symbols); undated, dated by the study's own list, with recorded links only;
-and from the symbol, undated.
+Each route gives a set of genes of the target release per unit (`symbol|gene id` of a study): `symbol_exact` (the
+symbol as a gene name of the target release's primary assembly), `ncbi_record` (NCBI's `gene_history` to the current
+id, then `gene2ensembl`), `ensembl_release` (the target release's own NCBI gene cross-references), `committee` (HGNC's
+checker), and the coalesced routes in the orders of `design.tsv`. IDTrack is asked, as a user asks it, the table's
+identifier column: the NCBI gene id where the row carries one (`from_database` the NCBI gene database), else the symbol
+(a row whose table left the id out is a row of symbols); undated, dated by the study's own list, with recorded links
+only; and from the symbol, undated.
 """
 import pandas as pd
 
 from idtrack_reproducibility.experiments.crossmodal import common as C
+from idtrack_reproducibility.target import TARGET
 
 TASK = "mutations"
 ORG = "homo_sapiens"
-TARGET = 115
 
 
 def sources(syms, gids):

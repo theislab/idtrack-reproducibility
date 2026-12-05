@@ -7,16 +7,16 @@ A unit is an antibody of the study's 3' panel (the table's first sheet, `#protei
 isotype controls left out. Its identifier is the name a user looks up: the feature name, with a trailing `-<n>` removed
 where it marks a second clone of one target (every feature of that base name states one specificity, and the base
 occurs at least twice). Fold unit: that name; cluster: the panel (one: intervals are over antibodies). Target: the
-genes of Ensembl 115 (primary assembly).
+genes of the target release (primary assembly).
 
-**The truth** is the authors' own gene per antibody (their Ensembl gene id, at 115), checked against the two curated
-lists of CD designations: the committee's `cd` column (HGNC) and UniProt's `cdlist.txt` (each entry's Ensembl genes by
-UniProt's own mapping), a name written without its last letter or digit (`CD16`) taking the designations it heads
-(`CD16a`, `CD16b`). An antibody is `decided` when the authors name one gene of 115 and the curated lists name no gene
-or name that gene among theirs; `undecided` (truth_by `records_disagree`) when the curated lists name other genes only;
-`undecided` (truth_by `no_single_gene`) when the authors name no gene or several (a complex, a T-cell receptor
-segment or chain pair): the names that no gene-identifier route can read, counted apart. `near` holds the curated
-genes and the authors' genes together.
+**The truth** is the authors' own gene per antibody (their Ensembl gene id, at the target), checked against the two
+curated lists of CD designations: the committee's `cd` column (HGNC) and UniProt's `cdlist.txt` (each entry's Ensembl
+genes by UniProt's own mapping), a name written without its last letter or digit (`CD16`) taking the designations it
+heads (`CD16a`, `CD16b`). An antibody is `decided` when the authors name one gene of the target and the curated lists
+name no gene or name that gene among theirs; `undecided` (truth_by `records_disagree`) when the curated lists name
+other genes only; `undecided` (truth_by `no_single_gene`) when the authors name no gene or several (a complex, a T-cell
+receptor segment or chain pair): the names that no gene-identifier route can read, counted apart. `near` holds the
+curated genes and the authors' genes together.
 """
 import collections
 import gzip
@@ -27,10 +27,11 @@ import xml.etree.ElementTree as ET
 import pandas as pd
 
 from idtrack_reproducibility.experiments.crossmodal import common as C
+from idtrack_reproducibility.target import TARGET
 
 TASK = "antibodies"
 TABLE = "hao2021_3p"
-ORG, TARGET = "homo_sapiens", 115
+ORG = "homo_sapiens"
 CONTROL = re.compile(r"^(Rat|Rag|Mouse|Armenian|Hamster)?-?Ig[GMAE]?\d?[a-c]?(-\d)?$|^Ig[GA]\d", re.I)
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
       "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
@@ -117,7 +118,7 @@ def build():
         raise ValueError("the panel's feature names differ from its table")
     spec = dict(zip(sheet["#protein"], sheet["Specificity"].astype(str)))
     q = lookup_names(feats, spec)
-    g115 = set(C.ensembl_genes(ORG, TARGET)["gene_id"])
+    g_target = set(C.ensembl_genes(ORG, TARGET)["gene_id"])
     hg, up = curated()
     rows = []
     for i, r in sheet.reset_index(drop=True).iterrows():
@@ -131,15 +132,15 @@ def build():
             cur |= hg[k]
         for k in heads(query, set(up)):
             cur |= up[k]
-        a115 = [e for e in authors if e in g115]
+        a_target = [e for e in authors if e in g_target]
         if len(authors) != 1:
             status, truth, by = "undecided", "", "no_single_gene"
-        elif not a115:
+        elif not a_target:
             status, truth, by = "undecided", "", "authors_gene_not_at_target"
-        elif cur and a115[0] not in cur:
+        elif cur and a_target[0] not in cur:
             status, truth, by = "undecided", "", "records_disagree"
         else:
-            status, truth, by = "decided", a115[0], "record" if not cur else "record_and_curated"
+            status, truth, by = "decided", a_target[0], "record" if not cur else "record_and_curated"
         rows.append(dict(task=TASK, table=TABLE, row=str(i), unit=query, fold=C.fold_of(query), cluster=TABLE,
                          organism=ORG, target_release=str(TARGET), id=query, id_db="name", id_kind=C.kind(query),
                          id_status="", name=str(r["Specificity"]), truth=truth, truth_status=status, truth_by=by,

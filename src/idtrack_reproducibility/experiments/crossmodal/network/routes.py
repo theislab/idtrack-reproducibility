@@ -2,12 +2,12 @@
 
     python -m idtrack_reproducibility.experiments.crossmodal.network.routes
 
-Every route answers genes of Ensembl 115's primary assembly (`design.tsv`): `id_115` (the protein id, without its
-version, as a translation of 115), `alias_gene` (every alias of the protein in the network's alias file that is an
-Ensembl gene id of 115), `committee` and `name_exact` (the preferred name); the coalesced routes; and
+Every route answers genes of the target release's primary assembly (`design.tsv`): `id_target` (the protein id, without
+its version, as a translation of the target), `alias_gene` (every alias of the protein in the network's alias file that
+is an Ensembl gene id of the target), `committee` and `name_exact` (the preferred name); the coalesced routes; and
 `current_version` (the network's newest version of the organism that the store holds: its proteins that carry the
 protein id as their own id or as an alias, then those proteins' Ensembl gene ids in that version's alias file, else
-their own ids as translations of 115). Writes
+their own ids as translations of the target). Writes
 `routes/network.tsv.gz` and `queries/network.tsv.gz` (the protein id: `idtrack`, `idtrack_dated`, `idtrack_recorded`).
 """
 import re
@@ -81,7 +81,7 @@ def main(argv=None):
         newest = max(set(uo["version"]), key=lambda x: tuple(int(n) for n in x.split(".")))
         for (table, v), d in uo.groupby(["table", "version"]):
             al = alias_genes(v, org, prim)
-            src = {"id_115": [frozenset([trans.tr[C.base(p)][0]]) & prim if C.base(p) in trans.tr else frozenset()
+            src = {"id_target": [frozenset([trans.tr[C.base(p)][0]]) & prim if C.base(p) in trans.tr else frozenset()
                               for p in d["row"]],
                    "alias_gene": [frozenset(al.get(p, ())) for p in d["row"]],
                    "committee": [com.checker(n) & prim for n in d["name"]],

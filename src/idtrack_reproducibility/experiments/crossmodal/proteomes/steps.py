@@ -1,8 +1,8 @@
 """The steps of the task `proteomes` (gathered by `crossmodal/steps.py`).
 
 The trials' files are taken into the store by the helper `proteomes.trials` (not a step: a reproduction takes them from
-the deposited store, `IDTRACK_REPRO_RAW_MIRROR`). The connected experiment's store holds Ensembl 115's translations,
-UniProt's current entries of human and mouse and UniSave's responses it fetched: read where they lie.
+the deposited store, `IDTRACK_REPRO_RAW_MIRROR`). The connected experiment's store holds the target release's
+translations, UniProt's current entries of human and mouse and UniSave's responses it fetched: read where they lie.
 """
 from idtrack_reproducibility.experiments.spine import Step
 

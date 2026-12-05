@@ -1,4 +1,4 @@
-"""The guides of every library of an organism, matched exactly against Ensembl 115's transcripts
+"""The guides of every library of an organism, matched exactly against the target release's transcripts
 (`arrays.seqmatch`; the transcripts are the task `arrays`' files).
 
 Usage:

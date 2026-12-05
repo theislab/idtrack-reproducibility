@@ -7,7 +7,7 @@ The rule (docs/experiments/crossmodal.md, `guides`) rests on Europe PMC's articl
 (`EPMC`, stored); the libraries' files come from the plasmid repository's library pages (each page stored, the
 library's file read from the address the page links), those fetched before by the trials taken in with their address,
 time and sha256 (`IMPORTED`). The dependency map's guide table is the `connected` experiment's (read where it lies).
-Ensembl 115's transcripts are the task `arrays`' (`raw/arrays/ensembl/`).
+The target release's transcripts are the task `arrays`' (`raw/arrays/ensembl/release-<target>/`).
 """
 import re
 

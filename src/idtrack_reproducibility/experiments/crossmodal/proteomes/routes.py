@@ -2,8 +2,8 @@
 
     python -m idtrack_reproducibility.experiments.crossmodal.proteomes.routes
 
-Every route answers genes of Ensembl 115's primary assembly (`design.tsv` for what each is). A route that reads the
-group's members takes the first member, in the group's order, that it answers. Writes `routes/proteomes.tsv.gz` and
+Every route answers genes of the target release's primary assembly (`design.tsv` for what each is). A route that reads
+the group's members takes the first member, in the group's order, that it answers. Writes `routes/proteomes.tsv.gz` and
 `queries/proteomes.tsv.gz`: per group, every member as written (`idtrack`, `idtrack_dated` at the release IDTrack
 finds for the table's own strings, `idtrack_recorded`), every member with the suffix removed and a header read
 (`idtrack_workaround`, the labelled work-around), and the first gene name (`idtrack_name`).

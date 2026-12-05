@@ -5,9 +5,9 @@
 One unit per protein of every table (`tables/network/tables.tsv`: a version and an organism): the table is
 `v<version>:<organism>`, the row and the fold's unit the protein id (the network's name without its taxon prefix),
 the cluster the table; `id` the network's name as written, `name` its preferred name; `id_status`, for an Ensembl
-protein id: `live` (a translation of 115), else from Ensembl 115's record of retired ids (`stable_id_event`):
-`replaced` (a later id is recorded for it) or `withdrawn` (none is), `unknown` for an id Ensembl's record does not
-hold. The truth (`proteomes/sequence.py`) of the network's sequence of the protein. Writes
+protein id: `live` (a translation of the target), else from the target release's record of retired ids
+(`stable_id_event`): `replaced` (a later id is recorded for it) or `withdrawn` (none is), `unknown` for an id Ensembl's
+record does not hold. The truth (`proteomes/sequence.py`) of the network's sequence of the protein. Writes
 `tables/network/units.tsv.gz` (with `version`); DIAMOND's files in `tables/network/diamond/<organism>/`.
 """
 import argparse
@@ -40,7 +40,7 @@ def sequences(v, org):
 
 
 def retired(org):
-    """{retired stable id: `replaced` or `withdrawn`} from Ensembl 115's record of the organism."""
+    """{retired stable id: `replaced` or `withdrawn`} from the target release's record of the organism."""
     p = glob.glob(C.truth(org, "core", f"{org}_core_{C.TARGET}_*.stable_id_event.txt.gz"))
     out = {}
     if not p:

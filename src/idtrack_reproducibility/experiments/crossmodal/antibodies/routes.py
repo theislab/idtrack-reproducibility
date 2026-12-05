@@ -3,12 +3,13 @@
 Usage:
     python -m idtrack_reproducibility.experiments.crossmodal.antibodies.routes
 
-Each route reads the name a user looks up (`units.py`) and answers genes of Ensembl 115's primary assembly
-(`design.tsv`): `name_exact` (the name as a gene name of 115), `committee` (the committee's checker: approved symbol,
-else the one record with it as a previous symbol, else the one record with it as an alias; with letter case ignored
-where the name as written finds none, as the committee's own checker matches), `ncbi_synonym` (NCBI's gene table: the
-one gene with it as official symbol, else the one gene with it as a synonym, letter case likewise; then NCBI's
-`gene2ensembl`), the coalesced routes in their orders. Questions to IDTrack: the name, undated, and with recorded links only.
+Each route reads the name a user looks up (`units.py`) and answers genes of the target release's primary assembly
+(`design.tsv`): `name_exact` (the name as a gene name of the target), `committee` (the committee's checker: approved
+symbol, else the one record with it as a previous symbol, else the one record with it as an alias; with letter case
+ignored where the name as written finds none, as the committee's own checker matches), `ncbi_synonym` (NCBI's gene
+table: the one gene with it as official symbol, else the one gene with it as a synonym, letter case likewise; then
+NCBI's `gene2ensembl`), the coalesced routes in their orders. Questions to IDTrack: the name, undated, and with
+recorded links only.
 """
 import pandas as pd
 

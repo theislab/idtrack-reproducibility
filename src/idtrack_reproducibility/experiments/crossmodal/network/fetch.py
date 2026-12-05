@@ -5,8 +5,8 @@
 The download site's listing (`frame/download_listing.html`) names the versions served per organism (a folder
 `protein.info.v<version>/`); each version's listing of protein tables names the organisms it holds. For every version
 and every organism of `common.TAXON` it holds: `protein.info`, `protein.sequences`, `protein.aliases` and
-`protein.links` (`string/<taxon>.protein.<kind>.v<version>.<ext>`). Then Ensembl 115's translations of the organisms
-beyond human and mouse (whose translations the connected experiment's store holds).
+`protein.links` (`string/<taxon>.protein.<kind>.v<version>.<ext>`). Then the target release's translations of the
+organisms beyond human and mouse (whose translations the connected experiment's store holds).
 """
 import re
 import sys

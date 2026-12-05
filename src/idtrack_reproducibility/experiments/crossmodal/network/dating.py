@@ -5,7 +5,7 @@
 For each table: the release IDTrack finds for the table's own protein ids (`answers/<label>/network__dating_*.tsv`,
 the reading `idtrack_dated`), its band and margin; Ensembl's translations of that release (fetched once into
 `raw/network/ensembl/`); the table's proteins whose id is a translation of that release, and those whose translation
-there is the network's own sequence; the same at release 115. Writes `scores/<label>/network/dating.tsv`.
+there is the network's own sequence; the same at the target release. Writes `scores/<label>/network/dating.tsv`.
 """
 import glob
 import sys
