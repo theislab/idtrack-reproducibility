@@ -17,7 +17,8 @@ mus_musculus`); without one, every experiment. `run` and `submit` take the steps
 skipped where current) unless `--only` is given.
 
 **The declaration.** Each experiment's package has a module `steps.py` whose `STEPS` is an ordered list of `Step`s
-(below); `PUBLISH` lists its headline tables, `SOURCES` how far each of its sources can be fetched again
+(below); `PUBLISH` lists its headline tables (`INSTRUMENT` those of them that measure the data over both halves
+with the package as the instrument; docs/fold.md), `SOURCES` how far each of its sources can be fetched again
 (`sources.py`), `ENVIRONMENTS` the environments its steps need beside the package's own. The experiment `idtrack` is
 declared here: the graphs of IDTrack that every step reading IDTrack's answers asks (`graph.py`).
 

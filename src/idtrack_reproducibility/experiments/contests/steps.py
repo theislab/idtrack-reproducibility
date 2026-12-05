@@ -110,6 +110,11 @@ PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"] + l
            + [f"{{label}}/counts/{c}.tsv" for c in COUNTS]
            + [f"{_HO}/units.tsv"] + [f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS])
 
+# The published files that measure the data over both halves with the package as the instrument (no truth judges
+# IDTrack in them; docs/fold.md, "Which half each stated number reads", point 4): where each statement can speak, by
+# the pattern of the four, and the size of every contest, read from the reference's look-ups in IDTrack's graph.
+INSTRUMENT = ("{label}/counts/speaks.tsv", "{label}/counts/patterns.tsv", "{label}/counts/sizes.tsv")
+
 # IDTrack's outcomes on the sealed half and both (and on every half of the organism held out, on which nothing was
 # developed), written by the steps and read by no published table until the fold is opened (`idtrack-repro
 # experiments publish --sealed`; docs/reproduce.md, "The sealed half").

@@ -25,7 +25,8 @@ finding it: it reads each linked file's time of change against the one recorded 
   before the units run; `_standins/`) from a route of the experiment's own that asks no package, under the names of
   IDTrack's routes. With `--sealed-empty` the stand-in
   leaves its answers on the units sealed as drawn empty; every file the experiment publishes is then the same, byte
-  for byte, as in the exercise without it (`check --against`).
+  for byte, as in the exercise without it (`check --against`), but a file the experiment declares an instrument's
+  measure over both halves (`INSTRUMENT`), which `check` lists where it differs.
 
 An exercise's units wait only for its own units, for answer steps and for steps whose outputs rest on no answer of
 IDTrack, and in `split` for none that writes the halves (`closure_problems`): an experiment whose summaries or halves
@@ -639,6 +640,14 @@ def _published_files(name, root=None):
     return out
 
 
+def instrument_patterns(name):
+    """The published files the experiment declares an instrument's measure over both halves (`INSTRUMENT` in its
+    `steps.py`), as patterns of paths in its folder: the only published files whose bytes may move between the two
+    passes of the stand-in (`check --against`)."""
+    return [pat.replace("{label}", S.label()).replace("{organism}", "*")
+            for pat in getattr(S.declaration(name), "INSTRUMENT", ())]
+
+
 def _halves_add_up(path, problems, name):
     """Where a table has a half column and a count of judged units: both = open + sealed in each cell (the halves are
     disjoint). Reads the published file with its twin, so that every half is there."""
@@ -745,11 +754,18 @@ def check(names, against=None, out=print):
                 problems.append((n, os.path.relpath(p, data), "a published file holds a unit sealed as drawn"))
         if against:
             other = _published_files(n, os.path.join(os.path.abspath(against), "data"))
+            measures = instrument_patterns(n)
+            moved = []
             for rel in sorted(set(published) | set(other)):
                 a, b = published.get(rel), other.get(rel)
                 if a is None or b is None or _bytes(a) != _bytes(b):
-                    problems.append((n, rel, "differs with the stand-in's answers on sealed units emptied"))
+                    if a is not None and b is not None and any(fnmatch.fnmatch(rel, m) for m in measures):
+                        moved.append(rel)
+                    else:
+                        problems.append((n, rel, "differs with the stand-in's answers on sealed units emptied"))
             out(f"  {len(published)} published files compared with {against}")
+            for rel in moved:
+                out(f"  differs, declared an instrument's measure over both halves (INSTRUMENT): {rel}")
     for e, where, what in problems:
         out(f"problem\t{e}\t{where}\t{what}")
     out(f"{len(problems)} problems")

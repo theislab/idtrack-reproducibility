@@ -34,6 +34,12 @@ Each unit carries the relation of the assemblies serving its two releases (`same
 - **Forks** (`forks.tsv`): per level (gene, transcript, translation) and relation of the step, the groups of events of one old stable id at one release step, those that name more than one new id, and the largest.
 - **The record keys** (that a label and its record sit on one row at every release, and how many keys the own-record rule keeps) were counted by the graph's builder on Ensembl's raw tables of every release and are not counted again here.
 
+Three of these files are published as measures of the data over both halves, with the package as the instrument and no truth judging it (`INSTRUMENT`; docs/fold.md, "The exercises of the sealed code"):
+
+- `counts/speaks.tsv` measures how many retired ids each statement can speak for, per organism and relation, as the package's graph reads Ensembl's record: the package is the instrument.
+- `counts/patterns.tsv` measures how the same retired ids fall into the patterns of the four statements, with the package as the instrument.
+- `counts/sizes.tsv` measures how many units each contest holds per class, organism, set of units and relation, as the package's look-ups sort them into classes: the package is the instrument.
+
 ## Which truth may judge which statement
 
 A truth made of one of a statement's origins cannot judge that statement; the rule is code (`matrix.py`): every contest asks `matrix.judge` before a truth judges a side, and a forbidden cell raises (`ForbiddenCell`). The origins: Ensembl's stable-id mapping (record and content, one origin at two levels), coordinates (place), the attachment of another database's record (keys).

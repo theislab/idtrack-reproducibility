@@ -170,7 +170,8 @@ def _run_joins(use, folder, change=b""):
     S.write_stamp(u, S.units(["joins"]), 0)
 
 
-def test_a_standin_root_holds_no_outcome_of_idtrack_and_its_two_passes_publish_the_same(run, tmp_path):
+def test_a_standin_root_holds_no_outcome_of_idtrack_and_its_two_passes_publish_the_same(run, tmp_path,
+                                                                                         monkeypatch):
     root, use = run
     EX.build("standin", tmp_path / "a", ["joins", "record"], organisms=[O], out=lambda s: None)
     use(root / "idtrack-repro.toml")
@@ -200,6 +201,33 @@ def test_a_standin_root_holds_no_outcome_of_idtrack_and_its_two_passes_publish_t
     problems = EX.check(["joins"], against=tmp_path / "b", out=lambda s: None)
     assert {w for _, _, w in problems} == {"differs with the stand-in's answers on sealed units emptied"}
     assert len(problems) == 3
+    # a file declared an instrument's measure over both halves may differ, and is listed; the others still fail
+    monkeypatch.setattr(S.declaration("joins"), "INSTRUMENT", ("{organism}/{label}/pairs.tsv.gz",), raising=False)
+    said = []
+    problems = EX.check(["joins"], against=tmp_path / "b", out=said.append)
+    assert sorted(rel for _, rel, _ in problems) == [f"{O}/{EX.LABEL}/lists_alone.tsv.gz",
+                                                     f"{O}/{EX.LABEL}/lists_alone_symbols.tsv.gz"]
+    assert any(s.endswith(f"(INSTRUMENT): {O}/{EX.LABEL}/pairs.tsv.gz") for s in said)
+
+
+def test_the_instrument_files_are_published_and_named_in_the_fold_document():
+    """Each experiment's `INSTRUMENT` (the published files over both halves with the package as the instrument, the
+    only ones that may move between the stand-in's two passes) lies within its `PUBLISH`, and docs/fold.md lists the
+    same files under the stand-in's exercise; each is named in the experiment's own document."""
+    import re
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    declared = {(n, f) for n in S.experiment_names() for f in getattr(S.declaration(n), "INSTRUMENT", ())}
+    assert declared
+    for n, f in declared:
+        assert f in S.declaration(n).PUBLISH, (n, f)
+        with open(os.path.join(here, "docs", "experiments", f"{n}.md")) as fh:
+            assert f"`{f.split('/', 1)[1] if f.startswith('{label}/') else f}` measures" in fh.read(), (n, f)
+    with open(os.path.join(here, "docs", "fold.md")) as fh:
+        text = fh.read()
+    block = text.split("These files, and no others, are:\n", 1)[1].split("\n- ", 1)[0]
+    listed = {(m.group(1), f) for m in re.finditer(r"^  - (\w+): (.+)$", block, re.M)
+              for f in re.findall(r"`([^`]+)`", m.group(2))}
+    assert listed == declared
 
 
 def test_check_finds_a_write_through_a_link_an_outcome_and_a_unit_not_run(run, tmp_path):
