@@ -218,6 +218,17 @@ BIOMART_QUERY = ('<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE Query><Query v
                  '<Attribute name="{ds}_paralog_perc_id_r1"/></Dataset></Query>')
 DATASET = {"homo_sapiens": "hsapiens", "sus_scrofa": "sscrofa", "mus_musculus": "mmusculus",
            "macaca_mulatta": "mmulatta", "macaca_fascicularis": "mfascicularis"}
+PARALOG_HEADER = "Gene stable ID"  # the first column's name in BioMart's header of the table asked
+
+
+def paralog_answer(path):
+    """Why a stored answer of BioMart is not the table of paralogues asked (`store.fetch`'s check), else None."""
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        head = fh.readline().rstrip("\n")
+    error = H.biomart_error(head)
+    if error:
+        return f"BioMart: {error}"
+    return None if head.startswith(PARALOG_HEADER) else f"not a BioMart table: {head[:200]}"
 
 
 def step_paralogs(org, scope, batch=None):
@@ -238,10 +249,11 @@ def step_paralogs(org, scope, batch=None):
         q = BIOMART_QUERY.format(ds=ds, ids=",".join(part))
         digest = hashlib.sha256(q.encode()).hexdigest()[:16]
         f = S.fetch(BIOMART + "?query=" + urllib.parse.quote(q),
-                    path=f"biomart/release-{TARGET}/{org}/paralogs_{i // batch:03d}_{digest}.tsv")
+                    path=f"biomart/release-{TARGET}/{org}/paralogs_{i // batch:03d}_{digest}.tsv",
+                    check=paralog_answer)
         with open(f) as fh:
             head = fh.readline()
-            if not head.startswith("Gene stable ID"):
+            if not head.startswith(PARALOG_HEADER):
                 raise SystemExit(f"{f}: not a BioMart table ({head[:80]!r})")
             for line in fh:
                 x = line.rstrip("\n").split("\t")

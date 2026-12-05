@@ -89,6 +89,14 @@ def core(org, rel):
         print("saved", rp, flush=True)
 
 
+def refused(base, ds, answer):
+    """Stop at an answer of BioMart that names an error (an unknown dataset among them: `H.biomart_error`), with its
+    first line: it is neither stored nor asked again, whatever the organism."""
+    why = H.biomart_error(answer)
+    if why:
+        raise SystemExit(f"{base} (dataset {ds}): {why}")
+
+
 def biomart(org, rels, only=None):
     ds = H.ENSEMBL_NAMES[org][0]
     for rel in rels:
@@ -103,6 +111,7 @@ def biomart(org, rels, only=None):
                 open(os.path.join(d, "_archive_unavailable"), "w").write(f"{base}: {e!r} at {now()}\n")
                 print(rel, "archive unavailable", e, flush=True)
                 continue
+            refused(base, ds, txt)
             if b"\t" not in txt[:2000]:
                 open(os.path.join(d, "_archive_unavailable"), "w").write(f"{base}: no attribute list for {ds}\n")
                 print(rel, "no dataset", flush=True)
@@ -132,6 +141,7 @@ def biomart(org, rels, only=None):
                     lines = [repr(e)]
                     time.sleep(30)
                     continue
+                refused(base, ds, txt)
                 lines = txt.decode("utf-8", "replace").rstrip("\n").split("\n")
                 if lines and lines[-1].strip() == "[success]":
                     ok = True

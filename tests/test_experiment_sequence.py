@@ -2,6 +2,7 @@
 and pair verdicts, the biotype groups, the nearest neighbour of a control, the FASTA headers, the store's listing,
 the scoring's bins and correction; on invented alignments, models and files (no data root, no aligner)."""
 import gzip
+import os
 
 import pytest
 
@@ -355,6 +356,73 @@ def test_the_families_and_the_harness_keep_their_five_organisms():
     assert set(CFG.ORGANISMS) == set(FC.ORGANISMS) == set(FH.ORGANISMS) == set(H.ORGANISMS) == five
     assert list(H.ORGANISMS) == list(CFG.ORGANISMS)
     assert all(H.ORGANISMS[o][:2] == H.ENSEMBL_NAMES[o] for o in five)
+
+
+class _Answer:
+    def __init__(self, body):
+        self.body = [body, b""]
+
+    def read(self, n=-1):
+        return self.body.pop(0)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+BIOMART_NOT_FOUND = (b"Query ERROR: caught BioMart::Exception::Usage: Dataset xyz_gene_ensembl NOT FOUND\n"
+                     b"more text\n")
+
+
+def test_a_biomart_answer_that_names_an_error_is_never_stored_as_data(tmp_path, monkeypatch):
+    from idtrack_reproducibility.experiments.sequence import pipeline as P
+    monkeypatch.setattr(S, "raw_dir", lambda: str(tmp_path))
+    monkeypatch.setattr(S, "PAUSE", 0)
+    asked = []
+
+    def urlopen(req, timeout=None):
+        asked.append(req.full_url)
+        return _Answer(BIOMART_NOT_FOUND)
+
+    monkeypatch.setattr(S.urllib.request, "urlopen", urlopen)
+    path = "biomart/release-1/x/paralogs_000_abc.tsv"
+    with pytest.raises(SystemExit, match="Query ERROR: caught BioMart::Exception::Usage: Dataset xyz_gene_ensembl"):
+        S.fetch("https://example.org/biomart/martservice?query=q", path=path, check=P.paralog_answer)
+    assert len(asked) == 1  # not asked again
+    assert S.read_index() == {}  # nothing stored as data
+    rows = open(S.index_path()).read().splitlines()
+    assert len(rows) == 2 and "\tfailed: BioMart: Query ERROR" in rows[1]
+    assert [f for f in os.listdir(tmp_path / "biomart/release-1/x") if ".failed-" in f]  # what arrived is kept
+    assert not (tmp_path / path).exists()
+
+
+def test_the_truth_store_stops_at_a_biomart_answer_that_names_an_error(data_root, monkeypatch):
+    from idtrack_reproducibility.harness import fetch_tables as FT
+    from idtrack_reproducibility.harness import harness_lib as H
+    monkeypatch.setattr(FT.time, "sleep", lambda s: None)
+    asked = []
+
+    def answers(attributes):
+        def http_get(url, data=None, **kw):
+            asked.append("query" if data else "attributes")
+            return attributes if data is None else BIOMART_NOT_FOUND
+        return http_get
+
+    monkeypatch.setattr(H, "http_get", answers(BIOMART_NOT_FOUND))
+    with pytest.raises(SystemExit, match="dataset rnorvegicus_gene_ensembl.*Query ERROR"):
+        FT.biomart("rattus_norvegicus", [FT.TARGET])
+    assert asked == ["attributes"]
+    asked.clear()
+    monkeypatch.setattr(H, "http_get", answers(b"ensembl_gene_id\tGene stable ID\tfeature_page\n"
+                                                b"external_gene_name\tGene name\tfeature_page\n"))
+    with pytest.raises(SystemExit, match="Query ERROR"):
+        FT.biomart("rattus_norvegicus", [FT.TARGET], only=["genes"])
+    assert asked == ["attributes", "query"]  # stopped at the first answer, not asked again
+    d = os.path.join(H.truth_dir("rattus_norvegicus"), "biomart", str(FT.TARGET))
+    assert sorted(os.listdir(d)) == ["_attributes.txt"]  # no table, no marker of an archive that did not answer
+    assert H.biomart_error("Gene stable ID\tx") is None and H.biomart_error(b"") is None
 
 
 def test_the_chain_files_of_the_twelve():

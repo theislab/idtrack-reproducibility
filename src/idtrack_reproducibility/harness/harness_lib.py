@@ -99,6 +99,20 @@ def http_get(url, data=None, tries=5, timeout=600, headers=None):
     raise err
 
 
+BIOMART_ERROR = re.compile(r"^(Query ERROR|.*BioMart::Exception)")
+
+
+def biomart_error(text):
+    """The first line of a BioMart answer that names an error, else None. BioMart answers a query it cannot run (an
+    unknown dataset, filter or attribute among them) with HTTP status 200 and a text such as `Query ERROR: caught
+    BioMart::Exception::Usage: Dataset x_gene_ensembl NOT FOUND`: such an answer is no table, and asking again gets
+    the same answer."""
+    if isinstance(text, bytes):
+        text = text[:4096].decode("utf-8", "replace")
+    first = text.lstrip().split("\n", 1)[0].strip()
+    return first if BIOMART_ERROR.match(first) else None
+
+
 def write_tsv_gz(path, header, rows):
     tmp = path + ".tmp"
     with gzip.open(tmp, "wt") as fo:

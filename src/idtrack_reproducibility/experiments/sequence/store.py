@@ -5,8 +5,10 @@ Every file is fetched over HTTPS into `<experiments>/sequence/raw/<path>` of the
 client name. The index `raw/SOURCES.tsv` gets one appended row per attempt: address, path, time, bytes, sha256,
 status (`ok`, or `failed: <why>`) and the check made against the release folder's `CHECKSUMS` where there is one.
 A file in the index with status `ok` is never fetched again or overwritten; a failed attempt keeps what arrived under
-its own name (`<path>.failed-<time>`), so nothing fetched is ever removed. Directory listings are fetched files like
-any other (`<folder>/index.html`).
+its own name (`<path>.failed-<time>`), so nothing fetched is ever removed. An answer of a service that names an error
+(BioMart's `Query ERROR: ...` with HTTP status 200) is such a failed attempt too, and stops the step with the answer's
+first line: it is never stored as data nor asked again. Directory listings are fetched files like any other
+(`<folder>/index.html`).
 """
 import datetime
 import hashlib
@@ -88,12 +90,15 @@ def bsd_sum(path):
     return int(out[0]), int(out[1])
 
 
-def fetch(address, checksums=None, tries=4, path=None):
+def fetch(address, checksums=None, tries=4, path=None, check=None):
     """The local file of `address`, fetched once into the store (a stored file is returned as it is).
 
     `checksums`: {file name: (sum, blocks)} of the folder's `CHECKSUMS`; the file is checked against it and an
     attempt whose sum differs is kept as failed. `path`: the store's path of an address that is not a file of
-    Ensembl's FTP (a query of a service), chosen by the caller and unique to the question asked."""
+    Ensembl's FTP (a query of a service), chosen by the caller and unique to the question asked. `check`: a function
+    of the arrived file's path that says why the answer is not what was asked (a service's answer that names an
+    error), else None; such an answer is kept as failed and stops the fetch at once, since asking again gets the same
+    answer."""
     rel = path or path_of(address)
     dest = os.path.join(raw_dir(), rel)
     known = read_index()
@@ -129,7 +134,14 @@ def fetch(address, checksums=None, tries=4, path=None):
                          status=f"failed: {err}".replace("\t", " ")))
             time.sleep(10 * (i + 1))
             continue
-        check = ""
+        why = check(part) if check else None
+        if why:
+            why = " ".join(str(why).split())
+            os.replace(part, f"{dest}.failed-{stamp.replace(':', '')}")
+            _append(dict(address=address, path=rel, time=stamp, bytes=n, sha256=h.hexdigest(),
+                         status=f"failed: {why}"))
+            raise SystemExit(f"{address}: {why}")
+        checked = ""
         name = address.rsplit("/", 1)[1]
         if checksums and name in checksums and not path:
             got = bsd_sum(part)
@@ -140,9 +152,9 @@ def fetch(address, checksums=None, tries=4, path=None):
                              status=f"failed: CHECKSUMS sum {got} != {checksums[name]}"))
                 err = "checksum"
                 continue
-            check = f"CHECKSUMS sum {got[0]} {got[1]}"
+            checked = f"CHECKSUMS sum {got[0]} {got[1]}"
         os.replace(part, dest)
-        _append(dict(address=address, path=rel, time=stamp, bytes=n, sha256=h.hexdigest(), status="ok", check=check))
+        _append(dict(address=address, path=rel, time=stamp, bytes=n, sha256=h.hexdigest(), status="ok", check=checked))
         return dest
     raise SystemExit(f"{address}: not fetched ({err})")
 
