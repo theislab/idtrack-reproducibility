@@ -1,6 +1,6 @@
 """The steps of the committees' records experiment, its headline tables and its sources (docs/reproduce.md; the spine,
 `experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
-time, at least half an hour (`measured` names the jobs)."""
+time, at least half an hour (`measured` names the run and its date)."""
 from idtrack_reproducibility.experiments.spine import Step
 
 ORGANISMS = ("homo_sapiens", "mus_musculus")
@@ -9,10 +9,11 @@ _ALL = "the pilot: every step under 3 minutes and 7 GB (docs/experiments/authori
 STEPS = [
     Step("fetch", ".fetch", "the bucket's listing, HGNC's archived sets and withdrawn lists, VGNC's pig set, MGI's index",
          args=("listing", "hgnc", "vgnc", "mgi"), writes=("raw/SOURCES.tsv", "raw/hgnc/index.jsonl"),
-         fetches=True, memory_gb=1, hours=0.5, measured="2:49 minutes, 39 MB at most (one job)"),
+         fetches=True, memory_gb=1, hours=0.5, measured="2:49 minutes, 39 MB at most (one run, 2026-11-30)"),
     Step("fetch_bioc", ".fetch", "NCBI Gene's table as packaged by Bioconductor, every release from 2.1 to 3.22",
          args=("bioc",), writes=("raw/bioc/index.jsonl",), after=("fetch",),
-         fetches=True, memory_gb=1, hours=0.5, measured="3:54 minutes, 43 MB at most, 4.5 GB fetched (one job)"),
+         fetches=True, memory_gb=1, hours=0.5, measured="3:54 minutes, 43 MB at most, 4.5 GB fetched "
+                  "(one run, 2026-11-30)"),
     Step("fetch_zfin", ".fetch", "the zebrafish committee's current files: its records with their Ensembl genes, its merges",
          args=("zfin",), writes=("raw/zfin/index.jsonl",), after=("fetch_bioc",), fetches=True, memory_gb=1, hours=0.5,
          measured="seconds, two files of 1.6 MB (by hand, 2026-12-01)"),
@@ -20,12 +21,12 @@ STEPS = [
          args=("--organism", "danio_rerio", "--graph", "{graph:danio_rerio}", "--committee", "ZFIN_ID",
                "--snapshot", "115"),
          writes=("tables/ensembl_ids_danio_rerio.tsv.gz",), after=("fetch_zfin",), package=True,
-         memory_gb=1, hours=0.5, measured="1:24 minutes, 0.43 GB at most (job 44147761)"),
+         memory_gb=1, hours=0.5, measured="1:24 minutes, 0.43 GB at most (measured 2026-12-01)"),
     Step("symbols", ".symbols", "truth (a): a symbol at a date by HGNC's archive; MGI's undated record",
          writes=("tables/symbol_periods_homo_sapiens.tsv.gz", "tables/symbol_events_homo_sapiens.tsv.gz",
                  "tables/reassigned_homo_sapiens.tsv", "tables/symbol_periods_mus_musculus.tsv.gz"),
          after=("fetch",), memory_gb=4, hours=0.5, reads=("truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi"),
-         measured="1:45 minutes, 2.6 GB at most (the rehearsal's jobs)"),
+         measured="1:45 minutes, 2.6 GB at most (the rehearsal's runs, 2026-11-30)"),
     Step("dated", ".dated", "reading d: the Ensembl gene ids that HGNC's dated files link to a record",
          args=("--organism", "{organism}"), organisms=ORGANISMS, writes=("tables/dated_links_{organism}.tsv.gz",),
          after=("fetch",), memory_gb=9, hours=0.5, measured=_ALL),
@@ -40,7 +41,8 @@ STEPS = [
          args=("--organism", "{organism}"), organisms=ORGANISMS, writes=("tables/ensembl_ids_{organism}.tsv.gz",),
          after=("dated",), memory_gb=10, hours=0.5,
          reads=("truth/{organism}/gtf", "truth/{organism}/core", "truth/{organism}/core_display"),
-         measured="human 1:48 minutes, 6.8 GB at most (the pilot's job); 1:37, 7.6 GB (the rehearsal's)"),
+         measured="human 1:48 minutes, 6.8 GB at most (the pilot's run); 1:37, 7.6 GB (the rehearsal's); both "
+                  "2026-11-30"),
     Step("measure", ".measure", "the 2x2 of retired named ids, symbol changes, reassigned symbols",
          args=("--organism", "{organism}"), organisms=ORGANISMS,
          writes=("results/measure_{organism}.md", "results/retired_2x2_{organism}.tsv",

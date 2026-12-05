@@ -88,7 +88,7 @@ STEPS = [
                                              "scores/{label}/dated.tsv", "scores/{label}/dated_crossed.tsv",
                                              "signatures/{label}/headline.tsv"),
          after=("score", "signature_scores", "readings_agree"), package=True, memory_gb=1, hours=0.5,
-         measured="5 s with the dated readings (idtrack_ms_values1_lncreport)"),
+         measured="5 s with the dated readings (measured 2026-12-01)"),
 ]
 
 # Tables of this package read by hand from stored texts: inputs of the steps, made by no step.

@@ -1,7 +1,7 @@
 """The steps of the contests experiment, its published tables and its sources (docs/reproduce.md; the spine,
 `experiments/spine.py`). It fetches nothing: it reads IDTrack's graphs through the graph layer of the tree in the
 `idtrack` environment, and the truths other experiments stored. Cores, memory and time limits: the measured peak plus a
-quarter, and twice the measured time, at least half an hour (`measured` names the jobs).
+quarter, and twice the measured time, at least half an hour (`measured` names the run and its date).
 
 The recount experiment's truth tables are read where they lie (`reads`): that experiment is not yet declared for the
 spine, so no step of it can be waited for."""
@@ -38,26 +38,26 @@ STEPS = [
          after=("expression_twice:score",), reads=("experiments/recount/truth",), organisms=ORGANISMS,
          package=True, env="idtrack", force="--force", cores=1, memory_gb=5, hours=2.5,
          measured="on graphs of format 7: human 1:03:15 and 3.4 GB at most, mouse 43:53 and 2.6 GB, rhesus 25:49 and "
-                  "1.2 GB, pig 11:28 and 1.2 GB, cynomolgus 11:24 and 0.6 GB (jobs 44166096 to 44166100)"),
+                  "1.2 GB, pig 11:28 and 1.2 GB, cynomolgus 11:24 and 0.6 GB (measured 2026-12-02)"),
     Step("scheme_readings", ".scheme_readings", "the association catalogue's strings that read as one identifier their "
                                                 "form embeds, by the schemes the graph measures, and the genes it names",
          args=("--organism", "homo_sapiens", "--graph", "{graph:homo_sapiens}", "--label", "{label}", "--units",
                SCHEME_UNITS, "--idtrack-path", "{idtrack_path}"),
          writes=("{label}/schemes/homo_sapiens.tsv",), after=("uc_gwas:units",), package=True, env="idtrack",
-         cores=1, memory_gb=2, hours=0.5, measured="18 seconds (job 44166246)"),
+         cores=1, memory_gb=2, hours=0.5, measured="18 seconds (measured 2026-12-02)"),
     Step("key_continuity", ".keys_continuity", "what a key is, from the graph alone: per database of keys, how its "
                                                "accessions pass between genes, and two properties of its rows",
          args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}", "--idtrack-path",
                "{idtrack_path}"),
          writes=("{label}/keys/{organism}.tsv",), organisms=ORGANISMS, package=True, env="idtrack",
          cores=1, memory_gb=4.5, hours=0.5,
-         measured="human 45 seconds and 3.3 GB at most (job 44167083)"),
+         measured="human 45 seconds and 3.3 GB at most (measured 2026-12-02)"),
     Step("counts", ".counts", "where each statement can speak, the sizes of the contests, the contested, the forks",
          args=("--label", "{label}") + _EVERY,
          writes=tuple(f"{{label}}/counts/{c}.tsv" for c in COUNTS), after=("reference",), package=True,
          cores=1, memory_gb=8, hours=0.5,
-         measured="on graphs of format 7, 1:17 and 4.4 GB at most (job 44166734); a job of 5.6 GB ran out of memory "
-                  "(job 44166729)"),
+         measured="on graphs of format 7, 1:17 and 4.4 GB at most; a run limited to 5.6 GB ran out of memory "
+                  "(both 2026-12-02)"),
     Step("contests", ".contest", "the contests on the open half of each truth, judged by the one bar",
          args=("--label", "{label}") + _EVERY + (
              "--sequence", "{experiments}/sequence/products/full", "--committees",
@@ -73,8 +73,8 @@ STEPS = [
          + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions"))
          + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("core_xref", "ncbi")),
          package=True, cores=1, memory_gb=16, hours=0.5,
-         measured="on graphs of format 7, 5:05 and 10.2 GB at most (job 44166735); a job of 8 GB ran out of memory "
-                  "(job 44166730)"),
+         measured="on graphs of format 7, 5:05 and 10.2 GB at most; a run limited to 8 GB ran out of memory "
+                  "(both 2026-12-02)"),
 ]
 
 HELD_OUT = "danio_rerio"  # held out of development for every rule of place: judged once by its committee
@@ -87,7 +87,7 @@ STEPS += [
                                                                      "_census.json")),
          after=("expression_twice:score",), reads=("experiments/recount/truth",), package=True, env="idtrack",
          force="--force", cores=1, memory_gb=2.5, hours=0.75,
-         measured="on the graph of format 7, 21:16 and 1.7 GB at most (job 44166101)"),
+         measured="on the graph of format 7, 21:16 and 1.7 GB at most (measured 2026-12-02)"),
     Step("held_out", ".contest", "the rules of place on the organism held out, judged once by its committee against "
                                  "the line written beforehand",
          args=("--label", "{label}", "--organism", HELD_OUT, "--committees", "{experiments}/authority_record/tables",
@@ -96,7 +96,7 @@ STEPS += [
          + tuple(f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS)
          + tuple(f"{_HO}/units/{c}.tsv" for c in CONTESTS),
          after=("reference_held_out", "authority_record:held_out"), package=True, cores=1, memory_gb=2, hours=0.5,
-         measured="27 seconds (job 44166332)"),
+         measured="27 seconds (measured 2026-12-02)"),
 ]
 
 PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"] + list(_OUTCOMES) + list(_UNITS)

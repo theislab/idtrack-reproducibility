@@ -13,10 +13,10 @@ STEPS = [
     Step("mutations_units", ".mutations.units", "one unit per study, symbol and gene id, with its truth by place",
          writes=("tables/mutations/units.tsv.gz", "tables/mutations/studies.tsv", "tables/mutations/dropped.tsv"),
          after=("mutations_fetch",), reads=TRUTH, memory_gb=1, hours=0.5,
-         measured="job idtrack_ms_crossmodal_mutations_units (with routes): 0.45 GB, 44 s"),
+         measured="the pilot of 2026-12-01 (with routes): 0.45 GB, 44 s"),
     Step("mutations_routes", ".mutations.routes", "the routes without IDTrack and the questions to IDTrack",
          writes=("routes/mutations.tsv.gz", "queries/mutations.tsv.gz"), after=("mutations_units",), reads=TRUTH,
-         memory_gb=1, hours=0.5, measured="job idtrack_ms_crossmodal_mutations_units (with units): 0.45 GB, 44 s"),
+         memory_gb=1, hours=0.5, measured="the pilot of 2026-12-01 (with units): 0.45 GB, 44 s"),
     Step("mutations_breakdown", ".mutations.breakdown", "the classes by what a row carries (an id, or a symbol only) "
          "and by the study's year", args=("{label}",), writes=("scores/{label}/mutations/breakdown.tsv",),
          after=("mutations_score", "mutations_units"), package=True, memory_gb=2, hours=0.5,

@@ -3,7 +3,7 @@
 release, a pair; `cli.items`), each item as its own process that records its own cost in `logs/`; an item whose
 outputs are there is skipped, and `--force` writes them again. Cores, memory and time limits: the measured peak of
 the step's largest item plus a quarter, and twice the measured time of all its items, at least half an hour
-(`measured` names the jobs; the costs per item are `costs/<library>.tsv`).
+(`measured` names the run and its date; the costs per item are `costs/<library>.tsv`).
 
 The two fetches append to one index of the store (`raw/INDEX.tsv`), so they run one after another. The vendor's
 barcode lists are not fetched: they come with its installed counting software and are added to the store by hand
@@ -33,77 +33,80 @@ STEPS = [
          args=("genes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force",
          after=("fetch_homo_sapiens", "fetch_mus_musculus"), reads=("truth/{organism}/exceptions",),
          writes=("genes/*/*.genes.parquet", "genes/*/*.exons.parquet", "genes/*/*.tx.parquet"), memory_gb=5, hours=0.5,
-         measured="job 44129448: both organisms' 20 releases in 13:46 minutes; 1.9 GB at most per release"),
+         measured="the pilot, 2026-11-30: both organisms' 20 releases in 13:46 minutes; 1.9 GB at most per release"),
     Step("index", _CLI, env=_ENV, what="each assembly's aligner index, Y's pseudoautosomal copies masked by Ensembl's exceptions",
          args=("index", "--organism", "{organism}", "--threads", "16"), organisms=ORGANISMS, force="--force",
          after=("genes",), reads=("truth/{organism}/exceptions",), cores=16, memory_gb=38, hours=2,
          writes=("reference/*/SAindex", "reference/*/done.json"),
-         measured="jobs 44129359, 44129360 (human: 33:00 and 18:06 minutes), 44129446, 44129447 (mouse: 21:39 and "
-                  "16:50 minutes); 30.0 GB at most"),
+         measured="one run per assembly in the pilot, 2026-11-30 (human: 33:00 and 18:06 minutes; mouse: 21:39 "
+                  "and 16:50 minutes); 30.0 GB at most"),
     Step("prepare", _CLI, env=_ENV, what="each library's cDNA reads named by their corrected barcode and molecular identifier",
          args=("prepare", "--organism", "{organism}", "--threads", "4"), organisms=ORGANISMS, force="--force",
          after=("fetch_homo_sapiens", "fetch_mus_musculus"), cores=6, memory_gb=2, hours=8,
          writes=("reads/*/cdna.fastq.gz", "reads/*/cdna.summary.json"),
-         measured=("the libraries' jobs: human 9 to 95 minutes per library, 3:50 hours in all (pbmc_10k_v3 94:30, "
-                  "human_brain_3k from its BAM 81:52), 0.7 GB at most; mouse 11 and 13 minutes (costs/<library>.tsv)")),
+         measured=("the libraries' runs of 2026-11-30 to 2026-12-01: human 9 to 95 minutes per library, 3:50 "
+                  "hours in all (pbmc_10k_v3 94:30, human_brain_3k from its BAM 81:52), 0.7 GB at most; mouse 11 "
+                  "and 13 minutes (costs/<library>.tsv)")),
     Step("align", _CLI, env=_ENV, what="each library's alignment to each assembly, guided by the union of its releases' introns",
          args=("align", "--organism", "{organism}", "--threads", "8"), organisms=ORGANISMS, force="--force",
          after=("index", "prepare", "genes"), cores=8, memory_gb=48, hours=16,
          writes=("align/*/GRC*/Aligned.out.bam", "align/*/GRC*/Log.final.out"),
-         measured=("the libraries' jobs: human 7:32 hours in all for ten alignments (pbmc_10k_v3 3:42 hours on two "
-                  "assemblies), mouse 58 minutes for four; 37.8 GB at most (costs/<library>.tsv)")),
+         measured=("the libraries' runs of 2026-11-30 to 2026-12-01: human 7:32 hours in all for ten alignments "
+                  "(pbmc_10k_v3 3:42 hours on two assemblies), mouse 58 minutes for four; 37.8 GB at most "
+                  "(costs/<library>.tsv)")),
     Step("assign", _CLI, env=_ENV, what="every aligned read's genes under every release by three rules (featureCounts)",
          args=("assign", "--organism", "{organism}", "--threads", "8"), organisms=ORGANISMS, force="--force",
          after=("align", "genes"), cores=8, memory_gb=5, hours=40,
          writes=("assign/*/GRC*/exon50/*.parquet", "assign/*/GRC*/genebody50/*.parquet",
                  "assign/*/GRC*/antisense_genebody50/*.parquet"),
-         measured=("the libraries' jobs: human 19:45 hours in all (pbmc_10k_v3 17.6 minutes per pass, 36 passes), mouse "
-                  "1:24 hours; 3.8 GB at most (costs/<library>.tsv). A release's passes and molecule tables depend only "
-                  "on the alignment: run them as one job per release side by side (`cli assign --library L --release R`, "
-                  "then `molecules`), the largest library's eleven releases in eight jobs of about 1.5 hours instead of one "
-                  "of twelve")),
+         measured=("the libraries' runs of 2026-11-30 to 2026-12-01: human 19:45 hours in all (pbmc_10k_v3 17.6 "
+                  "minutes per pass, 36 passes), mouse 1:24 hours; 3.8 GB at most (costs/<library>.tsv). A release's "
+                  "passes and molecule tables depend only on the alignment: run them side by side, one run per "
+                  "release (`cli assign --library L --release R`, then `molecules`), the largest library's eleven "
+                  "releases in eight runs of about 1.5 hours instead of one of twelve")),
     Step("classes", _CLI, env=_ENV, what="every aligned read's class under every release: exonic, intronic, antisense, intergenic",
          args=("classes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("assign",),
          memory_gb=8, hours=4, writes=("assign/*/GRC*/classes/*.parquet", "assign/*/GRC*/classes/*.json"),
-         measured="the pilot: under a minute per release of pbmc_1k_v3, 6 GB at most (job 44127315)"),
+         measured="the pilot of 2026-11-30: under a minute per release of pbmc_1k_v3, 6 GB at most"),
     Step("molecules", _CLI, env=_ENV, what="every molecule's genes under every release (two rules), in ranges of barcodes; the cells",
          args=("molecules", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("assign",),
          memory_gb=19, hours=20, writes=("molecules/*/GRC*/exon50/*.parquet", "molecules/*/GRC*/genebody50/*.parquet",
                                          "molecules/*/GRC*/cells.tsv"),
-         measured=("the libraries' jobs: human about 10 hours in all (pbmc_10k_v3 16.4 minutes per table), mouse about "
-                  "an hour; 15.1 GB at most (costs/<library>.tsv); like `assign`, one job per release after it")),
+         measured=("the libraries' runs of 2026-11-30 to 2026-12-01: human about 10 hours in all (pbmc_10k_v3 16.4 "
+                  "minutes per table), mouse about an hour; 15.1 GB at most (costs/<library>.tsv); like "
+                  "`assign`, one run per release after it")),
     Step("names", _CLI, env=_ENV, what="every pair's genes of the older release with the names a matrix holds",
          args=("names", "--organism", "{organism}"), organisms=ORGANISMS, after=("genes",), memory_gb=2, hours=0.5,
          writes=("routes/{organism}/*/a_genes.tsv",),
-         measured="jobs 44129475, 44129476: a few seconds per pair"),
+         measured="the pilot, 2026-11-30: a few seconds per pair"),
     Step("updaters", ".rtools", "the symbol updaters' answers of every pair (HGNChelper, limma)",
          args=("--organism", "{organism}", "--rscript", "{rscript}"), organisms=ORGANISMS, force="--force",
          after=("names",), memory_gb=2, hours=1, writes=("routes/{organism}/*/updaters/versions.tsv",),
-         measured="jobs 44129475, 44129476: under a minute per pair"),
+         measured="the pilot, 2026-11-30: under a minute per pair"),
     Step("routes", _CLI, env=_ENV, what="every pair's routes from the GTFs, Ensembl's record on three tiers, chain files, HGNC's file",
          args=("routes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force",
          after=("updaters", "genes"), reads=_TRUTH + ("truth/homo_sapiens/hgnc",), memory_gb=6, hours=2,
          writes=("routes/{organism}/*/exact_id.tsv", "routes/{organism}/*/release_aware_tiers.tsv",
                  "routes/{organism}/*/overlap.tsv", "routes/{organism}/*/hybrid_limma.tsv", "genes/*/sequences.tsv"),
-         measured="jobs 44129475 (human, 24 pairs with IDTrack: 1:13:54) and 44129476 (mouse, 15 pairs: 39:52); "
+         measured="the pilot, 2026-11-30: human, 24 pairs with IDTrack, 1:13:54; mouse, 15 pairs, 39:52; "
                   "45 to 51 seconds and 4.3 GB at most per human pair; the four genomes' sequence checksums, once: "
-                  "3:22 (job 44163177)"),
+                  "3:22 (2026-12-02)"),
     Step("answers", ".idtrack_answers", "IDTrack's answers for every pair: recorded links, inferred links, symbols",
          args=("--graph", "{graph}", "--routes", "{root}/routes", "--organism", "{organism}", "--label", "{label}"),
          organisms=ORGANISMS, force="--force", after=("names",), package=True, env="idtrack", cores=2, memory_gb=3,
          hours=2, writes=("routes/{organism}/*/idtrack_{label}.tsv", "routes/{organism}/*/idtrack_meta_{label}.json"),
-         measured="jobs 44129475, 44129476: 30 to 52 seconds per conversion of a release's gene list; 2.4 GB at most "
-                  "(the pilot's job 44125796)"),
+         measured="the pilot, 2026-11-30: 30 to 52 seconds per conversion of a release's gene list; 2.4 GB at "
+                  "most (another run of the pilot that day)"),
     Step("truth", _CLI, env=_ENV, what="every library's truth table of every pair and rule, across assemblies first",
          args=("truth", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("molecules",),
          memory_gb=16, hours=12, writes=("truth/*/exon50/*/table.parquet", "truth/*/genebody50/*/table.parquet"),
-         measured=("the truths jobs (truth and score of every pair and rule): pbmc_10k_v3 5:40 hours, human_brain_3k "
-                  "2:26, pbmc3k 1:03; 12.5 GB at most (jobs 44138444, 44129949, 44129559)")),
+         measured=("the truths runs of 2026-12-01 (truth and score of every pair and rule): pbmc_10k_v3 5:40 hours, "
+                  "human_brain_3k 2:26, pbmc3k 1:03; 12.5 GB at most")),
     Step("score", _CLI, env=_ENV, what="every route scored against every truth table; the class of ids kept while molecules moved",
          args=("score", "--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
          after=("truth", "routes", "answers"), package=True, memory_gb=16, hours=12,
          writes=("truth/*/exon50/*/scores_{label}.tsv", "truth/*/exon50/*/kept_id_moved_{label}.tsv"),
-         measured="the same truths jobs as `truth` (each pair's score after its truth table)"),
+         measured="the same truths runs as `truth` (each pair's score after its truth table)"),
     Step("retired", ".retired", "retired ids where the record ends, judged by molecules across the change of assembly",
          args=("--organism", "{organism}", "--label", "{label}", "--answers",
                "{experiments}/sequence/products/full/{organism}/scores_{label}/answers.tsv", "--place",
@@ -117,8 +120,8 @@ STEPS = [
     Step("vendor", _CLI, env=_ENV, what="each library against the vendor's own per-molecule file and matrix at its release",
          args=("vendor", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("molecules",),
          memory_gb=66, hours=2, writes=("vendor/*.json",),
-         measured=("jobs 44161853 (pbmc_10k_v3: 7:24 minutes, 52.6 GB at most), 44142567 (human_brain_3k: 11.4 GB), "
-                  "44135488 (neuron_1k_v3: 8.5 GB)")),
+         measured=("pbmc_10k_v3: 7:24 minutes, 52.6 GB at most (2026-12-01); human_brain_3k: 11.4 GB "
+                  "(2026-12-01); neuron_1k_v3: 8.5 GB (2026-11-30)")),
     Step("cost", _CLI, env=_ENV, what="each library's cost of counting again beside the seconds of a conversion",
          args=("cost", "--organism", "{organism}"), organisms=ORGANISMS, after=("score", "vendor"), memory_gb=1,
          hours=0.5, writes=("costs/*.tsv",), measured="seconds"),

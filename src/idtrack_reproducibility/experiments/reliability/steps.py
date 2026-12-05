@@ -17,7 +17,7 @@ STEPS = [
          writes=("{label}/answers/{organism}.tsv.gz", "{label}/answers/{organism}.json"), organisms=ORGANISMS,
          after=("contests:reference",), reads=("experiments/recount/truth",), package=True, env="idtrack",
          cores=1, memory_gb=12, hours=1,
-         measured="human 17:45 and 9.1 GB at most (job 44200267); a job of 6 GB ran out of memory (job 44198188)"),
+         measured="human 17:45 and 9.1 GB at most; a run limited to 6 GB ran out of memory (both 2026-12-02)"),
     Step("tables", ".tables", "the reach of each kind of statement and the reliability of each class of answer",
          args=("--label", "{label}", "--reference-label", "{label}") + _EVERY + (
              "--sequence", "{experiments}/sequence/products/full", "--committees",
@@ -25,7 +25,8 @@ STEPS = [
          writes=tuple(f"{{label}}/tables/{t}.tsv" for t in TABLES),
          after=("answers", "sequence:evaluate", "authority_record:ensembl_ids", "expression_twice:score"),
          reads=("experiments/recount/truth",) + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions")),
-         package=True, cores=1, memory_gb=32, hours=1, measured="a job of 12 GB ran out of memory (job 44200270)"),
+         package=True, cores=1, memory_gb=32, hours=1,
+         measured="a run limited to 12 GB ran out of memory (2026-12-02)"),
 ]
 
 PUBLISH = [f"{{label}}/tables/{t}.tsv" for t in TABLES]

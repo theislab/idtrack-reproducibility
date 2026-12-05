@@ -1,6 +1,6 @@
 """The steps of the expression experiment, its headline tables and its sources (docs/reproduce.md; the spine,
 `experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
-time, at least half an hour (`measured` names the jobs)."""
+time, at least half an hour (`measured` names the run and its date)."""
 from idtrack_reproducibility.experiments.spine import Step
 
 STEPS = [
@@ -23,17 +23,19 @@ STEPS = [
          args=("--tables", "--rscript", "{rscript}"),
          writes=("routes/vid.tsv", "routes/id.tsv", "routes/sym.tsv", "routes/upd.tsv", "routes/recipe.tsv",
                  "routes/tables.json"),
-         after=("prepare",), memory_gb=5, hours=0.5, measured="the routes in one job: 1:21 minutes, 3.9 GB at most"),
+         after=("prepare",), memory_gb=5, hours=0.5, measured="the routes in one run of the pilot "
+                  "(2026-11-30): 1:21 minutes, 3.9 GB at most"),
     Step("routes_record", ".routes", "the release-aware walk of Ensembl's record, in one and in three tiers",
          args=("--record",), writes=("routes/walk.tsv", "routes/walk_tiers.tsv"), after=("prepare",),
          memory_gb=5, hours=0.5, reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core"),
-         measured="the routes in one job: 1:21 minutes, 3.9 GB at most"),
+         measured="the routes in one run of the pilot (2026-11-30): 1:21 minutes, 3.9 GB at most"),
     Step("routes_idtrack", ".routes", "IDTrack's answers from 88 to 105, recorded links only and inferred",
          args=("--idtrack", "--graph", "{graph:homo_sapiens}", "--idtrack-python", "{idtrack_python}",
                "--idtrack-path", "{idtrack_path}"),
          writes=("routes/idtrack-{label}/idtrack.tsv", "routes/idtrack-{label}/idtrack_strict.tsv"),
          after=("prepare",), package=True, memory_gb=5, hours=0.5,
-         measured="the routes in one job: 1:21 minutes, 3.9 GB at most (IDTrack's two routes 36 s)"),
+         measured="the routes in one run of the pilot (2026-11-30): 1:21 minutes, 3.9 GB at most (IDTrack's "
+                  "two routes 36 s)"),
     Step("score", ".score", "the truth, the instrument, every route's answers, rates, paired differences, cases",
          args=("--idtrack", "{label}"),
          writes=("score/truth.tsv", "score/instrument.tsv", "score/mapping_score.tsv",
@@ -41,7 +43,7 @@ STEPS = [
                  "score/idtrack-{label}/paired.tsv", "score/idtrack-{label}/cases.tsv",
                  "score/idtrack-{label}/score.json"),
          after=("fingerprints", "routes_tables", "routes_record", "routes_idtrack"), package=True,
-         memory_gb=7, hours=0.5, measured="9:05 minutes, 5.2 GB at most (one job)"),
+         memory_gb=7, hours=0.5, measured="9:05 minutes, 5.2 GB at most (the pilot, 2026-11-30)"),
 ]
 
 PUBLISH = ["score/instrument.tsv", "score/mapping_score.tsv", "score/idtrack-{label}/rates.tsv",

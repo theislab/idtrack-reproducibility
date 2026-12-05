@@ -19,7 +19,7 @@ STEPS = [
          args=("units",) + FULL + ("--organism", "{organism}"), organisms=ORGANISMS,
          writes=(f"{P}/queries.tsv.gz", f"{P}/links.tsv.gz", f"{P}/controls.tsv.gz"), after=("fetch",),
          memory_gb=5, hours=0.5, reads=TRUTH,
-         measured="human 0:49 minutes and 4.0 GB at most, mouse 0:41 and 3.4 GB (the spine's jobs of 2026-11-30)"),
+         measured="human 0:49 minutes and 4.0 GB at most, mouse 0:41 and 3.4 GB (the spine's runs of 2026-11-30)"),
     Step("paralogs", ".cli", "the controls' paralogues by Ensembl's homology (BioMart of release 115)",
          args=("paralogs",) + FULL + ALL, writes=("products/full/*/paralogs.tsv.gz",
                                                   "raw/biomart/release-115"),
@@ -29,31 +29,32 @@ STEPS = [
          args=("sequences",) + FULL + ("--organism", "{organism}"), organisms=ORGANISMS,
          writes=("derived/{organism}/transcripts/*.tsv.gz", "derived/{organism}/full/queries_*.fa",
                  f"{P}/sequences.json"), after=("units",), memory_gb=8, hours=1.5, force="--force",
-         measured="human 16:36 minutes and 0.66 GB at most with its tables stored (the spine's job); about 40 minutes "
-                  "when the tables are made (the job idtrack_ms_sequence_full_homo_sapiens); building the transcripts "
-                  "Ensembl's files lack holds the needed chromosomes in memory: mouse ran out of memory at 2 GB, "
-                  "and ran in the whole jobs of 28 to 34 GB (not measured apart)"),
+         measured="human 16:36 minutes and 0.66 GB at most with its tables stored (the spine's run of 2026-11-30); "
+                  "about 40 minutes when the tables are made (the whole run of the organism's steps, the same "
+                  "day); building the transcripts Ensembl's files lack holds the needed chromosomes in memory: "
+                  "mouse ran out of memory at 2 GB, and ran in the whole runs of 28 to 34 GB (not measured apart)"),
     Step("align", ".cli", "minimap2 of the transcripts to the genome of every target assembly (indexes removed after)",
          args=("align",) + FULL + ("--organism", "{organism}", "--threads", "8", "--drop-index"),
          organisms=ORGANISMS, writes=("derived/{organism}/full/alignments_*.paf", f"{P}/align.json"), force="--force",
          after=("sequences",), env="exp_sequence", cores=8, memory_gb=37, hours=0.5,
-         measured="the jobs idtrack_ms_sequence_full_<organism>: an index 80 to 100 s and 18.5 GB at most (29.5 GB "
-                  "for the NCBI36 and NCBIM37 toplevel genomes), an alignment under 2 minutes; seconds where stored"),
+         measured="the whole runs of each organism's steps, 2026-11-30: an index 80 to 100 s and 18.5 GB at most "
+                  "(29.5 GB for the NCBI36 and NCBIM37 toplevel genomes), an alignment under 2 minutes; seconds "
+                  "where stored"),
     Step("evaluate", ".cli", "the instrument and the place for every (old gene, release, target)",
          args=("evaluate",) + FULL + ("--organism", "{organism}"), organisms=ORGANISMS,
          writes=(f"{P}/sequence.tsv.gz", f"{P}/place.tsv.gz", f"{P}/product.json"), after=("align",),
          memory_gb=2, hours=0.5, reads=TRUTH,
-         measured="human 4:14 minutes and 1.2 GB at most, mouse 2:56 and 0.7 GB (the spine's jobs)"),
+         measured="human 4:14 minutes and 1.2 GB at most, mouse 2:56 and 0.7 GB (the spine's runs of 2026-11-30)"),
     Step("evaluate_ensembl", ".cli", "the same at Ensembl's own mapping thresholds (a sensitivity analysis)",
          args=("evaluate",) + FULL + ("--thresholds", "ensembl", "--organism", "{organism}"), organisms=ORGANISMS,
          writes=(f"{P}/thresholds_ensembl/sequence.tsv.gz", f"{P}/thresholds_ensembl/place.tsv.gz"),
          after=("align",), memory_gb=2, hours=0.5, reads=TRUTH,
-         measured="human 4:41 minutes and 1.2 GB at most (the spine's job)"),
+         measured="human 4:41 minutes and 1.2 GB at most (the spine's run of 2026-11-30)"),
     Step("answers", ".answers", "IDTrack's answers for every retired id, with and without bridges, explained",
          args=FULL + ("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"),
          organisms=ORGANISMS, writes=(f"{P}/answers_{{label}}.jsonl.gz",), after=("units",), package=True,
          env="idtrack", memory_gb=3, hours=0.5,
-         measured="human 1:18 minutes and 2.2 GB at most, mouse 2:49 and 1.6 GB (the spine's jobs)"),
+         measured="human 1:18 minutes and 2.2 GB at most, mouse 2:49 and 1.6 GB (the spine's runs of 2026-11-30)"),
     Step("score", ".score", "controls, links, answers of every route, paired comparisons, ranking, place, headlines",
          args=FULL + ("--organism", "{organism}", "--label", "{label}", "--harness-tree", "r2"),
          organisms=ORGANISMS, writes=(f"{P}/scores_{{label}}/headlines.tsv", f"{P}/scores_{{label}}/answers.tsv",
@@ -61,13 +62,13 @@ STEPS = [
                                       f"{P}/scores_{{label}}/answers_summary.tsv"),
          after=("evaluate", "paralogs", "answers"), package=True, memory_gb=18, hours=0.5,
          reads=TRUTH + ("modest/r2/{organism}/harness",),
-         measured="human 13:57 minutes and 14.4 GB at most, mouse 4:45 and 10.3 GB (the spine's jobs; human ran out "
-                  "of memory at 10 GB)"),
+         measured="human 13:57 minutes and 14.4 GB at most, mouse 4:45 and 10.3 GB (the spine's runs of "
+                  "2026-11-30; human ran out of memory at 10 GB)"),
     Step("score_ensembl", ".score", "the same scores at Ensembl's mapping thresholds",
          args=FULL + ("--thresholds", "ensembl", "--organism", "{organism}", "--label", "{label}"),
          organisms=ORGANISMS, writes=(f"{P}/thresholds_ensembl/scores_{{label}}/headlines.tsv",),
          after=("evaluate_ensembl", "paralogs", "answers"), package=True, memory_gb=18, hours=0.5, reads=TRUTH,
-         measured="human 13:31 minutes and 14.4 GB at most (the spine's job)"),
+         measured="human 13:31 minutes and 14.4 GB at most (the spine's run of 2026-11-30)"),
     Step("summary", ".summary", "the tables of Ensembl's record judged by sequence, across the organisms",
          args=FULL + ALL + ("--label", "{label}", "--pubmed", "{experiments}/record/raw/gene2pubmed.gz"),
          writes=("products/full/summary_{label}/item4_a_calibration.tsv", "products/full/summary_{label}/item4_b_tiers.tsv",
@@ -78,7 +79,7 @@ STEPS = [
          after=("score", "record:fetch"), package=True, memory_gb=1, hours=0.5,
          reads=tuple(f"truth/{o}/gtf" for o in ORGANISMS),
          measured="1:22 minutes and 0.21 GB at most with the named cases and the tables of precision, counts, kinds and "
-                  "the single successor's parts (idtrack_ms_values1_seqsummary)"),
+                  "the single successor's parts (measured 2026-12-01)"),
 ]
 
 PUBLISH = ["products/full/summary_{label}/item4_check_single_high.tsv",

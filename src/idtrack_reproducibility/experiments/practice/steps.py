@@ -51,7 +51,7 @@ STEPS = [
          writes=("records/{label}/input_datings_{organism}.jsonl",), after=("inputs_read",), package=True,
          env="idtrack", memory_gb=4, hours=0.5,
          measured=f"{_PILOT}: human 52 lists, mouse 11, under 20 minutes together; 2.9 GB at most in the survey's "
-                  "jobs of the same module"),
+                  "runs of the same module"),
     Step("join", ".inputs", "each article's lists joined by symbol and by gene id, losses and swaps by Ensembl's tables",
          args=("join", "--label", "{label}", "--last-release", "115",
                "--datings", "{root}/records/{label}/input_datings_homo_sapiens.jsonl",

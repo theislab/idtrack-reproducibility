@@ -18,12 +18,12 @@ STEPS = [
          "entries; UniSave's last versions of deleted leading entries",
          writes=("raw/proteomes/index.tsv", "tables/proteomes/deposits.tsv"),
          after=CONNECTED, fetches=True, reads=UNIPROT + GENES, memory_gb=1, hours=1,
-         measured="job idtrack_ms_crossmodal_proteomes_fetch: 19 min (the scan, 9 deposits, 404 UniSave "
+         measured="the pilot of 2026-12-01: 19 min (the scan, 9 deposits, 404 UniSave "
          "entries), 0.7 GB"),
     Step("proteomes_units", ".proteomes.units", "the protein groups of every table and their truth by the leading "
          "protein's sequence (DIAMOND)", args=("--threads", "8"), writes=("tables/proteomes/units.tsv.gz",),
          after=("proteomes_fetch",) + CONNECTED, cores=8, env="exp_connected", reads=UNIPROT + GENES, memory_gb=3,
-         hours=0.5, measured="job idtrack_ms_crossmodal_proteomes_units (with routes): 1.7 GB, 13 min"),
+         hours=0.5, measured="the pilot of 2026-12-01 (with routes): 1.7 GB, 13 min"),
     Step("proteomes_routes", ".proteomes.routes", "the routes without IDTrack (any member) and the questions to "
          "IDTrack",
          writes=("routes/proteomes.tsv.gz", "queries/proteomes.tsv.gz"), after=("proteomes_units",),
@@ -31,7 +31,7 @@ STEPS = [
                                   "truth/sus_scrofa/core_xref", "truth/homo_sapiens/ncbi", "truth/mus_musculus/ncbi",
                                   "truth/sus_scrofa/ncbi", "truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi",
                                   "truth/sus_scrofa/vgnc"), memory_gb=3, hours=0.5,
-         measured="job idtrack_ms_crossmodal_proteomes_units (with units): 1.7 GB, 13 min"),
+         measured="the pilot of 2026-12-01 (with units): 1.7 GB, 13 min"),
 ]
 
 ENVIRONMENTS = {"exp_connected": "environments/exp_connected.yml"}

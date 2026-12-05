@@ -1,6 +1,6 @@
 """The steps of the experiment uc_lists, in order, its headline tables and its sources (docs/experiments/uc_lists.md,
 "Reproduce"; the spine, `experiments/spine.py`, docs/reproduce.md). Memory is the measured peak plus a quarter,
-rounded up; time twice the measured time, at least half an hour (`measured` names the run: the pilot's jobs and
+rounded up; time twice the measured time, at least half an hour (`measured` names the run: the pilot's queued and
 login-node runs of 2026-11-30, each timed with its peak resident memory)."""
 from idtrack_reproducibility.experiments.spine import Step
 
@@ -26,7 +26,8 @@ STEPS = [
     Step("frame", ".frame", "the survey's stored lists read again: the symbol-only deposits and the reference library",
          after=("survey:fetch",), reads=("experiments/survey/records", "experiments/survey/raw"),
          writes=("derived/frame/lists.tsv", "derived/frame/meta.json", "derived/frame/rows/*.tsv.gz"),
-         memory_gb=1, hours=1, measured="job 44131040: 27:34 minutes, 0.34 GB at most (3,341 files of the survey's store)"),
+         memory_gb=1, hours=1,
+         measured="the pilot, 2026-11-30: 27:34 minutes, 0.34 GB at most (3,341 files of the survey's store)"),
     Step("vendor", ".vendor", "the vendor's lists with their counts: whole, detected, variable, random",
          after=("fetch",), writes=("derived/vendor/lists.tsv", "derived/vendor/genes/*.tsv.gz",
                                    "derived/vendor/rows/*.tsv.gz"),
@@ -38,18 +39,19 @@ STEPS = [
     Step("reference", ".reference", "truth T1: each deposit's reference list, each row's gene id, the reference's release",
          after=("frame", "vendor", "published", "tables"),
          writes=("derived/reference/deposits.tsv", "derived/reference/candidates.tsv", "derived/reference/rows/*.tsv.gz"),
-         memory_gb=2, hours=0.5, measured="job 44131040: 2:01 minutes, 1.1 GB at most"),
+         memory_gb=2, hours=0.5, measured="the pilot, 2026-11-30: 2:01 minutes, 1.1 GB at most"),
     Step("routes", ".routes", "every route without IDTrack per row, the truth at 115 in three tiers, T2",
          after=("reference", "tables", "gencode", "authority_record:fetch", "survey:fetch"), reads=HISTORY,
          writes=("derived/routes/releases.tsv", "derived/routes/*.tsv.gz"), memory_gb=11, hours=0.5,
-         measured="job 44131040: 4:04 minutes, 8.6 GB at most"),
+         measured="the pilot, 2026-11-30: 4:04 minutes, 8.6 GB at most"),
     Step("answers", ".answers", "IDTrack's answers on the open half: undated, dated by itself, given the release",
          args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"), organisms=ORGANISMS,
          after=("reference",), package=True, env="idtrack",
          writes=("derived/answers/idtrack_{label}/*.tsv.gz", "derived/answers/idtrack_{label}/dating/*.tsv"),
          memory_gb=3, hours=1,
-         measured="job 44131912: the largest deposit (55,494 rows, six calls of convert_many) in 2:47 minutes, 2.0 GB at "
-                  "most; about 470,000 rows of human and 400,000 of mouse: under 25 minutes each at that rate"),
+         measured="the pilot, 2026-11-30: the largest deposit (55,494 rows, six calls of convert_many) in 2:47 "
+                  "minutes, 2.0 GB at most; about 470,000 rows of human and 400,000 of mouse: under 25 minutes "
+                  "each at that rate"),
     Step("score", ".score", "every route scored per row; pooled shares, paired differences, dating, T1 against T2, "
                             "named examples, IDTrack's faults",
          args=("--label", "{label}"), after=("routes", "answers"), package=True,
@@ -57,12 +59,13 @@ STEPS = [
                  "derived/scores/{label}/pooled.tsv", "derived/scores/{label}/paired.tsv",
                  "derived/scores/{label}/dating.tsv", "derived/scores/{label}/agreement.tsv",
                  "derived/scores/{label}/examples.tsv", "derived/scores/{label}/faults.tsv"),
-         memory_gb=24, hours=0.5, measured="job 44131850: 3:28 minutes, 18.7 GB at most (every row of every route)"),
+         memory_gb=24, hours=0.5,
+         measured="the pilot, 2026-11-30: 3:28 minutes, 18.7 GB at most (every row of every route)"),
     Step("endtoend", ".endtoend", "one deposit joined to the portal's pinned genes: genes, molecules, markers",
          args=("--label", "{label}"), after=("score", "fetch", "vocabularies:fetch"), package=True,
          writes=("derived/endtoend/{label}/GSE163837/summary.tsv", "derived/endtoend/{label}/GSE163837/markers.tsv",
                  "derived/endtoend/{label}/GSE163837/genes.tsv.gz"),
-         memory_gb=3, hours=0.5, measured="job 44131851: 38 s, 1.8 GB at most"),
+         memory_gb=3, hours=0.5, measured="the pilot, 2026-11-30: 38 s, 1.8 GB at most"),
 ]
 
 PUBLISH = ["derived/scores/{label}/pooled.tsv", "derived/scores/{label}/table.tsv", "derived/scores/{label}/paired.tsv",

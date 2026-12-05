@@ -1,6 +1,6 @@
 """The steps of the rebuilding experiment, its headline tables and its sources (docs/reproduce.md; the spine,
 `experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
-time, at least half an hour (`measured` names the jobs).
+time, at least half an hour (`measured` names the run and its date).
 
 The fetch and the rebuilding of the steps take a range of releases that differs by organism (an organism's releases
 in the store), so each is declared once per organism; the fetches append to one index (`raw/SOURCES.tsv`), so they
@@ -38,16 +38,16 @@ STEPS = [
          args=("--organism", "{organism}", "--first", "75", "--last", "115"), organisms=("homo_sapiens",),
          writes=_STEP_WRITES, after=("fetch_homo_sapiens",), memory_gb=9, hours=0.7, force="--force",
          reads=TRUTH + ("truth/{organism}/chain",),
-         measured="19:49 minutes, 6.6 GiB at most (job 44127203; the steps' own record of their peak)"),
+         measured="19:49 minutes, 6.6 GiB at most (the pilot, 2026-11-30; the steps' own record of their peak)"),
     Step("step_mus_musculus", ".step", "mouse's steps from 67: questions, the record's tiers, every rule's links, control",
          args=("--organism", "{organism}", "--first", "67", "--last", "115"), organisms=("mus_musculus",),
          writes=_STEP_WRITES, after=("fetch_mus_musculus",), memory_gb=6, hours=0.5, force="--force",
          reads=TRUTH + ("truth/{organism}/chain",),
-         measured="13:43 minutes, 4.7 GiB at most (job 44127204; the steps' own record of their peak)"),
+         measured="13:43 minutes, 4.7 GiB at most (the pilot, 2026-11-30; the steps' own record of their peak)"),
     Step("step_sus_scrofa", ".step", "pig's steps from 89: questions, the record's tiers, every rule's links, control",
          args=("--organism", "{organism}", "--first", "89", "--last", "115"), organisms=("sus_scrofa",),
          writes=_STEP_WRITES, after=("fetch_sus_scrofa",), memory_gb=3, hours=0.5, force="--force",
-         reads=TRUTH + ("truth/{organism}/chain",), measured="1:38 minutes, 2.3 GiB at most (job 44127205)"),
+         reads=TRUTH + ("truth/{organism}/chain",), measured="1:38 minutes, 2.3 GiB at most (the pilot, 2026-11-30)"),
     Step("score", ".score", "recall, agreement, outcomes per retired id, the steps, the control, seeded samples",
          args=("--organism", "{organism}"), organisms=ORGANISMS,
          writes=("products/{organism}/scores/tiers.tsv", "products/{organism}/scores/rules.tsv",
@@ -56,11 +56,11 @@ STEPS = [
                  "products/{organism}/scores/samples_silent.tsv", "products/{organism}/scores/samples_elsewhere.tsv",
                  "products/{organism}/scores/samples_missed.tsv", "products/{organism}/scores/summary.json"),
          after=REBUILT, memory_gb=9, hours=0.5, reads=("truth/{organism}/gtf",),
-         measured=_BY_HAND + "; the limit of the step job, whose tables it reads"),
+         measured=_BY_HAND + "; the limit of the rebuilding step, whose tables it reads"),
     Step("gap", ".gap", "the coordinates rule across a gap: a retired gene brought back under a new id later",
          args=("--organism", "{organism}"), organisms=ORGANISMS, writes=("products/{organism}/scores/gap.tsv",),
          after=REBUILT, memory_gb=9, hours=0.5, reads=("truth/{organism}/gtf", "truth/{organism}/SOURCES.tsv"),
-         measured=_BY_HAND + "; it holds every release's gene table, as the step job does"),
+         measured=_BY_HAND + "; it holds every release's gene table, as the rebuilding step does"),
     Step("queries", ".answers", "the ids to ask IDTrack: the open half's retired ids without a gene-level successor",
          args=("--organism", "{organism}", "--export"), organisms=ORGANISMS,
          writes=("products/{organism}/answer_queries.tsv",), after=REBUILT, memory_gb=2, hours=0.5,
@@ -69,22 +69,22 @@ STEPS = [
          args=("--organism", "{organism}", "--graph", "{graph}"), organisms=ORGANISMS,
          writes=("products/{organism}/answers_{label}.jsonl.gz", "products/{organism}/answers_{label}.json"),
          after=("queries",), package=True, env="idtrack", memory_gb=4, hours=0.5,
-         measured="human 28 s, mouse 36 s and 1.6 GB at most, pig 18 s (jobs 44127557, 44127507, 44127416; the "
-                  "human and pig jobs ended before a peak was sampled); a graph of human loaded and asked: 2.7 GB "
-                  "at most (the survey's dating jobs)"),
+         measured="human 28 s, mouse 36 s and 1.6 GB at most, pig 18 s (the pilot, 2026-11-30; the human and pig "
+                  "runs ended before a peak was sampled); a graph of human loaded and asked: 2.7 GB at most "
+                  "(the survey's dating runs of 2026-11-30)"),
     Step("compare", ".compare", "the rebuilt links beside IDTrack's best genes per id, at the step and at 115",
          args=("--organism", "{organism}", "--version", "{label}"), organisms=ORGANISMS,
          writes=("products/{organism}/scores/compare_{label}.tsv", "products/{organism}/scores/compare_{label}_summary.tsv",
                  "products/{organism}/scores/named_checks_{label}.tsv"),
          after=REBUILT + ("answers",), package=True, memory_gb=9, hours=0.5, reads=TRUTH,
-         measured=_BY_HAND + "; it holds the same record as the step job"),
+         measured=_BY_HAND + "; it holds the same record as the rebuilding step"),
     Step("judge", ".judge", "every route's links judged by sequence (the sequence experiment's table of retired genes)",
          args=("--organism", "{organism}", "--sequence", "{experiments}/" + SEQUENCE, "--version", "{label}"),
          organisms=JUDGED, writes=("products/{organism}/scores/judged.tsv", "products/{organism}/scores/judged_summary.tsv",
                                  "products/{organism}/scores/judged_rates.tsv"),
          after=REBUILT + ("answers", "sequence:evaluate"), package=True, memory_gb=7, hours=0.5, reads=TRUTH,
          measured="human 1:50 minutes and 5.0 GB at most, mouse 2:00 and 3.9 GB, pig 0:39 and 1.5 GB "
-                  "(idtrack_ms_sequence_rebuild_judge_<organism>)"),
+                  "(measured 2026-12-01)"),
 ]
 
 PUBLISH = [f"products/{o}/scores/{t}" for o in ORGANISMS for t in (

@@ -53,6 +53,13 @@ def test_every_experiment_declares_its_steps():
                 assert not os.path.isabs(w) or w.startswith("{"), (n, s.name, w)
 
 
+def test_no_declaration_names_a_job():
+    """A step's `measured` says which run and when, never a scheduler's job by its name or number."""
+    job = re.compile(r"idtrack_ms_|\b4\d{7}\b|\bjobs?\b")
+    named = [(n, s.name, s.measured) for n, steps in S.all_steps().items() for s in steps if job.search(s.measured)]
+    assert not named, named
+
+
 def test_every_declared_module_exists_and_every_main_is_declared():
     us = S.units()
     declared = {u.module for u in us.values()}

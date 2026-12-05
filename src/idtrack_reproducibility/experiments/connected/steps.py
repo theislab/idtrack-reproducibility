@@ -21,8 +21,8 @@ STEPS = [
                  "raw/ensembl/release-115/fasta/mus_musculus/pep/Mus_musculus.GRCm39.pep.all.fa.gz",
                  "raw/ensembl/release-115/fasta/mus_musculus/pep/CHECKSUMS"),
          fetches=True, memory_gb=1, hours=0.5,
-         measured="the store's index: 4 requests, 31 MB in 3 s; memory not measured apart (the store's fetch jobs: "
-                  "0.53 GB at most)"),
+         measured="the store's index: 4 requests, 31 MB in 3 s; memory not measured apart (the store's fetch runs "
+                  "of 2026-11-30: 0.53 GB at most)"),
     Step("census", ".census", "every identifier of the five databases the graph holds, its releases and last genes",
          args=("{organism}", "{graph}"), organisms=ORGANISMS, writes=("derived/census/{organism}.tsv.gz",),
          package=True, env="idtrack", memory_gb=7, hours=0.5,
@@ -50,23 +50,23 @@ STEPS = [
          args=("fetch_uniprot", "homo_sapiens"),
          writes=("raw/uniprot/proteome/homo_sapiens_current.fasta.gz", "raw/uniprot/unisave"),
          after=("fetch", "truth"), fetches=True, memory_gb=1, hours=1.1,
-         measured="the pilot's UniProt fetch job (stopped once and resumed): 1,441 requests, 77 MB in 30.5 "
-                  "minutes by the store's index; 0.53 GB at most"),
+         measured="the pilot's UniProt fetch of 2026-11-30 (stopped once and resumed): 1,441 requests, 77 MB "
+                  "in 30.5 minutes by the store's index; 0.53 GB at most"),
     Step("fetch_uniprot_mus_musculus", ".sequence", "UniProt's current mouse entries; UniSave for a sample",
          args=("fetch_uniprot", "mus_musculus"),
          writes=("raw/uniprot/proteome/mus_musculus_current.fasta.gz", "raw/uniprot/unisave"),
          after=("fetch_uniprot_homo_sapiens", "truth"), fetches=True, memory_gb=1, hours=0.7,
-         measured="the pilot's UniProt fetch job: 1,025 requests, 56 MB in 18:20 minutes by the store's "
+         measured="the pilot's UniProt fetch of 2026-11-30: 1,025 requests, 56 MB in 18:20 minutes by the store's "
                   "index; 0.39 GB at most"),
     Step("fetch_refseq_homo_sapiens", ".sequence", "NCBI's summaries of the human RefSeq units; a sample's sequences",
          args=("fetch_refseq", "homo_sapiens"), writes=("raw/ncbi/esummary", "raw/ncbi/efetch"),
          after=("fetch_uniprot_mus_musculus", "truth"), fetches=True, memory_gb=1, hours=0.8,
-         measured="the pilot's RefSeq fetch job: 375 requests, 63 MB in 21:17 minutes by the store's "
+         measured="the pilot's RefSeq fetch of 2026-11-30: 375 requests, 63 MB in 21:17 minutes by the store's "
                   "index; 0.40 GB at most"),
     Step("fetch_refseq_mus_musculus", ".sequence", "NCBI's summaries of the mouse RefSeq units; a sample's sequences",
          args=("fetch_refseq", "mus_musculus"), writes=("raw/ncbi/esummary", "raw/ncbi/efetch"),
          after=("fetch_refseq_homo_sapiens", "truth"), fetches=True, memory_gb=1, hours=0.5,
-         measured="the pilot's RefSeq fetch job: 294 requests, 50 MB in 14:57 minutes by the store's "
+         measured="the pilot's RefSeq fetch of 2026-11-30: 294 requests, 50 MB in 14:57 minutes by the store's "
                   "index; 0.40 GB at most"),
     Step("match", ".sequence", "the sequence truth: an identical translation of 115, else DIAMOND's best hits",
          args=("match", "{organism}"), organisms=ORGANISMS,

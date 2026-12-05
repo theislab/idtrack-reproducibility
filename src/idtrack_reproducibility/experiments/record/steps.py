@@ -1,6 +1,6 @@
 """The steps of experiment `record`, its headline tables and its sources (docs/reproduce.md; the spine,
 `experiments/spine.py`). Memory: the measured peak plus a quarter; time: twice the measured time, at least half an
-hour (`measured` names the jobs of the pilot, 2026-11-30). The step `tables` runs the four table steps of the
+hour (`measured` names the pilot's runs, 2026-11-30). The step `tables` runs the four table steps of the
 experiment in one process (`all.py`), which reads the organism's gene sets and history once."""
 from idtrack_reproducibility.experiments.spine import Step
 
@@ -22,27 +22,27 @@ STEPS = [
     Step("tables", ".all", "fates of ids and symbols in three tiers, events, contradictions, the census, churn",
          args=("--organism", "{organism}", "--steps", "fates,events,census,churn"), organisms=ORGANISMS,
          writes=tuple("{organism}/" + t for t in TABLES), after=("fetch",), memory_gb=10, hours=0.5, reads=TRUTH,
-         measured="human 14:34 minutes and 7.96 GB at most with the agreement step (job 44128962); mouse 20:20 and "
-                  "6.38 GB (44128963); the others under 7 minutes and 3.5 GB"),
+         measured="human 14:34 minutes and 7.96 GB at most with the agreement step; mouse 20:20 and 6.38 GB; the "
+                  "others under 7 minutes and 3.5 GB (the pilot, 2026-11-30)"),
     Step("answers", ".answers", "IDTrack's answers: every primary gene id of every release to 115 (both modes) and "
          "to 75, 84, 93, 98, 110 (inferred links)",
          args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"), organisms=ORGANISMS,
          writes=("answers/{label}/{organism}/R*_T*_*.tsv.gz",), package=True, env="idtrack", memory_gb=3, hours=7,
          reads=("truth/{organism}/gtf",),
-         measured="human in three shards of 59 to 65 minutes and 2.38 GB at most (jobs 44126125 to 44126127); mouse "
+         measured="human in three shards of 59 to 65 minutes and 2.38 GB at most (the pilot, 2026-11-30); mouse "
                   "three of 66 to 68 minutes, 1.86 GB; pig 47 minutes, 0.73 GB; rhesus 58 minutes, 0.67 GB"),
     Step("agree", ".agree", "Ensembl's record read from the tables against IDTrack's answers, open half",
          args=("--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
          writes=("{organism}/agree_{label}_lines.tsv.gz", "{organism}/agree_{label}_summary.tsv",
                  "{organism}/agree_{label}_disagreements.tsv.gz"),
          after=("answers",), package=True, memory_gb=10, hours=0.5, reads=TRUTH,
-         measured="human 7:22 minutes with the census and churn (job 44130761); the History it reads is the peak of "
-                  "`tables`"),
+         measured="human 7:22 minutes with the census and churn (the pilot, 2026-11-30); the History it reads is "
+                  "the peak of `tables`"),
     Step("facts", ".facts", "the statements read back from the tables of record and joins, IDTrack on the open half",
          args=("--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
          writes=tuple("{organism}/facts_{label}_" + f + ".tsv" for f in FACTS),
          after=("tables", "agree", "joins:pairs"), package=True, memory_gb=2, hours=0.5,
-         measured="job 44128838: 1:05 minutes for the five organisms, 0.42 GB at most"),
+         measured="the pilot, 2026-11-30: 1:05 minutes for the five organisms, 0.42 GB at most"),
 ]
 
 # The headline tables: copied into results/experiments/record/ by `idtrack-repro experiments publish`.

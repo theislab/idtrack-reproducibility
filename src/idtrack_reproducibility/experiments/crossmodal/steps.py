@@ -31,8 +31,8 @@ STEPS = [s for p in _PARTS for s in p.STEPS] + [
              "lines.tsv.gz", "rates.tsv", "paired.tsv", "graph_only.tsv", "coalesced_only.tsv",
              "graph_only_summary.tsv", "withdrawn.tsv", "denominator.tsv", "cases.tsv", "panel.tsv")),
          after=("answers", f"{t}_routes", f"{t}_units"), package=True, memory_gb=_SCORE_GB.get(t, 6), hours=0.5,
-         measured="the pilot's runs of 2026-12-01 (job idtrack_ms_crossmodal_network_score 44139547, the largest: 10 min, "
-         "4.5 GB; the others under 5 min and 3 GB)")
+         measured="the pilot's runs of 2026-12-01 (the largest, the task network's: 10 min, 4.5 GB; the "
+         "others under 5 min and 3 GB)")
     for t in T.TASKS
 ] + [
     Step("report", ".report", "the tables a reader sees, per task and across tasks", args=("{label}",),

@@ -10,8 +10,7 @@ ORGANISMS = ("homo_sapiens", "mus_musculus")
 _TRUTH = tuple(f"truth/{o}/{p}" for o in ORGANISMS for p in ("gtf", "ncbi", "core_xref")) + (
     "truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi")
 _FETCH = "the login node, 2026-12-01: 75 s with the R export of the probe packages; under 2 GB"
-_MATCH = ("jobs idtrack_ms_crossmodal_arrays_match_<organism> 44139039 (human: 9 min, 4.06 GB) and 44139040 "
-          "(mouse: 4 min, 2.74 GB)")
+_MATCH = "the pilot of 2026-12-01, one run per organism: human 9 min, 4.06 GB; mouse 4 min, 2.74 GB"
 
 STEPS = [
     Step("arrays_fetch", ".arrays.fetch", "GEO's platform records, the platforms chosen by the rule, their annotation "

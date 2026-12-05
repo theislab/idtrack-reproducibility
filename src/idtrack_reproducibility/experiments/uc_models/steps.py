@@ -2,9 +2,9 @@
 "How to run"; the spine, `experiments/spine.py`, docs/reproduce.md).
 
 Cores, memory and time limits: the measured peak plus a quarter and twice the measured time, at least half an hour
-(`measured` names the pilot's job). The fetching steps append to one index of the store (`raw/INDEX.tsv`), so they run
-one after another. The modules read their places from the configuration; the vocabularies experiment's readers they
-call take the folder above the experiments location (layout.py).
+(`measured` names the run and its date). The fetching steps append to one index of the store (`raw/INDEX.tsv`), so
+they run one after another. The modules read their places from the configuration; the vocabularies experiment's
+readers they call take the folder above the experiments location (layout.py).
 """
 from idtrack_reproducibility.experiments.spine import Step
 
@@ -14,16 +14,14 @@ TRUTH = ("truth/homo_sapiens/gtf", "truth/homo_sapiens/core", "truth/mus_musculu
 UNIVERSE_DAY = "2026-11-30"  # the survey's universe of GEO series the deposits are chosen from (sources.py)
 # The fine-tuning steps' limits, from the pilot and the runs (finetune.py; docs/experiments/uc_models.md).
 FT_CORES = 8
-FT_PREPARE_GB, FT_PREPARE_H, FT_PREPARE_MEASURED = 9.3, 0.5, ("idtrack_ms_gpu_models_exp_uc_models_finetune_prepare "
-                                                   "(44149973): 7:14 minutes, 7.4 GiB at most")
+FT_PREPARE_GB, FT_PREPARE_H, FT_PREPARE_MEASURED = 9.3, 0.5, "measured 2026-12-01: 7:14 minutes, 7.4 GiB at most"
 FT_TRAIN_GB, FT_TRAIN_H, FT_TRAIN_MEASURED = 15, 4.5, (
-    "the pilot (idtrack_ms_gpu_models_pilot, 44150719; `finetune pilot --epochs 2` on one A100 80GB, quality of service "
-    "gpu_priority): 455 s per epoch, 181 s for the test evaluation, about 610 s of loading; a run of 15 epochs about 2.1 "
-    "hours; 16.4 GB of GPU memory and 12.0 GiB of host memory at most. The six runs (idtrack_ms_gpu_models_<arm>_<seed>, "
-    "44153189 to 44153194, one attempt each, A100 80GB): 2:08:19 to 2:11:57 each, 15 epochs, 17.0 GB of GPU memory at "
-    "most; exact_1, read_1 and exact_2 on quality of service gpu_priority, read_2, exact_3 and read_3 on gpu_normal")
-FT_EVAL_GB, FT_EVAL_H, FT_EVAL_MEASURED = 13, 0.5, ("idtrack_ms_gpu_models_exp_uc_models_finetune_evaluate (44165307): "
-                                             "6:33 minutes, 10.4 GiB at most")
+    "the pilot of 2026-12-01 (`finetune pilot --epochs 2` on one A100 80GB, at the scheduler's priority quality "
+    "of service): 455 s per epoch, 181 s for the test evaluation, about 610 s of loading; a run of 15 epochs about "
+    "2.1 hours; 16.4 GB of GPU memory and 12.0 GiB of host memory at most. The six runs of 2026-12-01 (one per arm "
+    "and seed, one attempt each, A100 80GB): 2:08:19 to 2:11:57 each, 15 epochs, 17.0 GB of GPU memory at most; "
+    "exact_1, read_1 and exact_2 at the priority quality of service, read_2, exact_3 and read_3 at the normal one")
+FT_EVAL_GB, FT_EVAL_H, FT_EVAL_MEASURED = 13, 0.5, "measured 2026-12-02: 6:33 minutes, 10.4 GiB at most"
 
 STEPS = [
     Step("fetch_imported", ".fetch", "the addresses an earlier fetch held (the screen, GEARS's and Geneformer's files, "
@@ -71,7 +69,7 @@ STEPS = [
          measured=_LOGIN),
     Step("deposits_read", ".deposits", "the open deposits read into one form (the sealed half is not read)",
          args=("read",), writes=("derived/deposits/index.tsv",), after=("fetch_tenx", "fetch_geo"), memory_gb=4,
-         hours=0.5, measured="idtrack_ms_uc_models_deposits_geo (44130387): 6:23 minutes, 2.6 GB at most "
+         hours=0.5, measured="the pilot, 2026-11-30: 6:23 minutes, 2.6 GB at most "
                              "(the vendor's libraries, read before, take a minute)"),
     Step("deposits_lists", ".deposits", "each open deposit against the default model and Geneformer V2's tokens",
          args=("lists",), writes=("derived/lists/classify__naive_t__Immune_All_Low.json",),
@@ -82,18 +80,18 @@ STEPS = [
          after=("portal_lists", "perturb_lists", "deposits_lists", "fetch_gencode", "vocabularies:profiles",
                 "authority_record:symbols"),
          memory_gb=10, hours=1, reads=TRUTH,
-         measured="idtrack_ms_uc_models_routes_2 (44130391): 67 lists in 11:03 minutes, 8.0 GB at most; routes_1 "
-                  "(44130390): 11 lists in 3:02, 4.3 GB"),
+         measured="the pilot, 2026-11-30, in two parts: 67 lists in 11:03 minutes, 8.0 GB at most; 11 lists in "
+                  "3:02, 4.3 GB"),
     Step("idtrack_answers", ".idtrack_answers", "IDTrack's answers to the open lists' questions, recorded links only "
          "and inferred", args=("--graph", "homo_sapiens={graph:homo_sapiens}", "--graph",
                                "mus_musculus={graph:mus_musculus}", "--label", "{label}"),
          writes=("derived/answers/{label}/perturb__adamson__scgpt.tsv.gz",), after=("routes",), cores=2,
          memory_gb=6, hours=1, package=True, env="idtrack",
-         measured="four jobs (idtrack_ms_uc_models_idtrack_a to d): 4:36 to 18:09 minutes, 4.2 GB at most"),
+         measured="four parts in the pilot, 2026-11-30: 4:36 to 18:09 minutes, 4.2 GB at most"),
     Step("classify", ".classify", "the classifier with majority voting on every open deposit under every route and "
          "control seed", args=("--label", "{label}"), writes=("derived/labels/{label}/naive_t__Immune_All_Low.tsv.gz",),
          after=("idtrack_answers", "fetch_models"), cores=2, memory_gb=17, hours=2, package=True, env="exp_uc_models",
-         measured="one job per deposit in the pilot (idtrack_ms_uc_models_classify_<unit>): 2:16 to 8:56 minutes each, "
+         measured="one run per deposit in the pilot, 2026-11-30: 2:16 to 8:56 minutes each, "
                   "13.0 GB at most (GSE162335, 55,931 cells); in one process the thirteen deposits take about an hour"),
     Step("score_classify", ".score", "labels against the deposits' own labels, harm beside gain, controls, pooled",
          args=("--label", "{label}"),
@@ -110,7 +108,7 @@ STEPS = [
          args=("pooled", "--label", "{label}"),
          writes=("derived/tables/{label}/portal_pooled.tsv", "derived/tables/{label}/portal_paired.tsv"),
          after=("score_portal",), package=True, memory_gb=1, hours=0.5,
-         measured="15 s, under 0.1 GB (idtrack_ms_values1_modelspooled)"),
+         measured="15 s, under 0.1 GB (measured 2026-12-01)"),
     Step("score_perturb", ".perturb", "the tutorial's input, targets and scored pairs by route",
          args=("score", "--label", "{label}"),
          writes=("derived/tables/{label}/perturb_routes.tsv", "derived/tables/{label}/perturb_genes.tsv.gz",

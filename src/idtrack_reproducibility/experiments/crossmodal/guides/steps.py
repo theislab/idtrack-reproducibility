@@ -9,8 +9,7 @@ from idtrack_reproducibility.experiments.spine import Step
 ORGANISMS = ("homo_sapiens", "mus_musculus")
 _TRUTH = tuple(f"truth/{o}/{p}" for o in ORGANISMS for p in ("gtf", "ncbi", "core_xref")) + (
     "truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi")
-_MATCH = ("jobs idtrack_ms_crossmodal_guides_match_<organism> 44139052 (human: 12 min, 3.72 GB) and 44139053 "
-          "(mouse: 3 min, 1.82 GB)")
+_MATCH = "the pilot of 2026-12-01, one run per organism: human 12 min, 3.72 GB; mouse 3 min, 1.82 GB"
 
 STEPS = [
     Step("guides_fetch", ".guides.fetch", "the literature counts of the rule, the libraries' pages and files",

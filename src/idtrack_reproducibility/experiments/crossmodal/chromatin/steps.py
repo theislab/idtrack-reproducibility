@@ -2,7 +2,7 @@
 
 Measured on the pilot's runs (2026-12-01): `fetch` (about 600 MB, under a minute at the sources' pace), `export`
 (seconds), `units` (41 s, under 1 GB), `routes` (18 s, under 2 GB) on the login node; `gene_scores` and `outcome` as
-the jobs named; IDTrack's answers for the task (the shared `answers`) took 79 s and 2.7 GB (human), 59 s and 1.2 GB
+`measured` states; IDTrack's answers for the task (the shared `answers`) took 79 s and 2.7 GB (human), 59 s and 1.2 GB
 (mouse). The outcome waits for the shared `chromatin_score` (its answers cut to the RNA's genes).
 """
 from idtrack_reproducibility.experiments.spine import Step
@@ -36,8 +36,8 @@ STEPS = [
          writes=("tables/chromatin/outcome_scores.npz", "tables/chromatin/outcome_rna.npz",
                  "tables/chromatin/outcome_meta.json"),
          after=("chromatin_fetch", "chromatin_export"), memory_gb=4, hours=0.5,
-         measured="job idtrack_ms_crossmodal_chromatin_gene_scores 44139066: 59 s, 1.49 GB; the spine's run of the "
-         "same step (44139947) ran out of 2 GB, so twice that"),
+         measured="the pilot of 2026-12-01: 59 s, 1.49 GB; the spine's run of the same step that day ran out "
+         "of 2 GB, so twice that"),
     Step("chromatin_outcome", ".chromatin.outcome", "the outcome by route with its controls; the genes NCBI pairs "
          "with nothing", args=("{label}",),
          writes=tuple(f"scores/{{label}}/chromatin/{f}" for f in (

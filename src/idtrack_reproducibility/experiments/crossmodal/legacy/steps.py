@@ -7,7 +7,7 @@ from idtrack_reproducibility.experiments.spine import Step
 ORGANISMS = ("homo_sapiens",)
 TRUTH = ("truth/homo_sapiens/ncbi", "truth/homo_sapiens/hgnc", "truth/homo_sapiens/core_xref",
          "truth/homo_sapiens/gtf")
-_UNITS = "job idtrack_ms_crossmodal_legacy_units 44138878 (units and routes together): 7.9 GB, 14.5 minutes"
+_UNITS = "the pilot of 2026-12-01 (units and routes together): 7.9 GB, 14.5 minutes"
 
 STEPS = [
     Step("legacy_fetch", ".legacy.fetch", "the cohorts' legacy matrices and the harmonized matrices `uc_lncrna` lacks",
@@ -24,7 +24,7 @@ STEPS = [
     Step("legacy_biotype", ".legacy.biotype", "the rows only IDTrack or only the coalesced route answers, by biotype",
          args=("{label}",), writes=("scores/{label}/legacy/graph_only_biotype.tsv",), after=("legacy_score",),
          package=True, reads=("truth/homo_sapiens/gtf",), memory_gb=1, hours=0.5,
-         measured="job idtrack_ms_crossmodal_legacy_score 44139302 (with the score): under 3 GB, seconds"),
+         measured="the pilot of 2026-12-01 (with the score): under 3 GB, seconds"),
 ]
 
 SOURCES = [

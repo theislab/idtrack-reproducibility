@@ -1,6 +1,6 @@
 """The steps of experiment `joins` (part A), its headline tables (docs/reproduce.md; the spine,
 `experiments/spine.py`). Memory: the measured peak plus a quarter; time: twice the measured time, at least half an
-hour (`measured` names the jobs of the pilot, 2026-11-30). It fetches nothing; it reads the gene tables and the history
+hour (`measured` names the pilot's runs, 2026-11-30). It fetches nothing; it reads the gene tables and the history
 of the truth location, IDTrack's answers made by `record:answers` and the publications fetched by `record:fetch`."""
 from idtrack_reproducibility.experiments.spine import Step
 
@@ -14,15 +14,15 @@ STEPS = [
          args=("--organism", "{organism}", "--rscript", "{rscript}"), organisms=ORGANISMS,
          writes=("{organism}/updaters.tsv.gz", "{organism}/updaters.json"), memory_gb=1, hours=0.5,
          reads=("truth/{organism}/gtf",),
-         measured="job 44126144: 4:31 minutes for four organisms, 0.79 GB at most"),
+         measured="the pilot, 2026-11-30: 4:31 minutes for four organisms, 0.79 GB at most"),
     Step("pairs", ".pairs", "every pair of releases joined by ten routes; the swap counted from the lists alone",
          args=("--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
          writes=("{organism}/{label}/pairs.tsv.gz", "{organism}/{label}/lines.tsv.gz",
                  "{organism}/{label}/lists_alone.tsv.gz", "{organism}/{label}/lists_alone_symbols.tsv.gz",
                  "{organism}/{label}/sealed_pairs.tsv.gz"),
          after=("updaters", "record:answers", "record:fetch"), package=True, memory_gb=9, hours=4, reads=TRUTH,
-         measured="human in four shards of 28 to 31 minutes and 6.84 GB at most (jobs 44129828 to 44129831 of round "
-                  "4); one job holds all four"),
+         measured="human in four shards of 28 to 31 minutes and 6.84 GB at most (the pilot, 2026-11-30); one run "
+                  "holds all four"),
 ]
 
 PUBLISH = ["{organism}/{label}/pairs.tsv.gz", "{organism}/{label}/lists_alone.tsv.gz",

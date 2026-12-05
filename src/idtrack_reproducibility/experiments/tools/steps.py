@@ -1,6 +1,6 @@
 """The steps of the tools experiment, its headline tables and its sources (docs/reproduce.md; the spine,
 `experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
-time, at least half an hour (`measured` names the jobs)."""
+time, at least half an hour (`measured` names the run and its date)."""
 from idtrack_reproducibility.experiments.spine import Step
 
 ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa")  # the pilot's organisms (`common.ORGANISMS`)
@@ -23,16 +23,16 @@ STEPS = [
          writes=("runs/idtrack_{label}_inferred/{organism}/answers/shard_0_of_1.0.parquet",
                  "runs/idtrack_{label}_recorded/{organism}/answers/shard_0_of_1.0.parquet"),
          package=True, env="idtrack", memory_gb=4, hours=0.5, reads=_G,
-         measured="the three organisms in one job: 6:14 minutes, 2.6 GB at most"),
+         measured="the three organisms in one run (2026-11-30): 6:14 minutes, 2.6 GB at most"),
     Step("score", ".score", "every route on the same lines, scored by the common scorer; the experiment's tables",
          args=("--idtrack-version", "{label}"),
          writes=tuple(f"tables/{t}.tsv" for t in _TABLES) + ("tables/checks.json", "runs/*/*/outcomes.parquet"),
          after=("follow", "idtrack_routes", "geneslator"), package=True, memory_gb=9, hours=0.5,
          reads=_G + ("truth/homo_sapiens/core",),
-         measured="9:36 minutes, 6.6 GB at most (one job)"),
+         measured="9:36 minutes, 6.6 GB at most (one run, 2026-11-30)"),
     Step("blocks", ".blocks", "every tool of family G by kind of question and block",
          writes=("tables/blocks.tsv", "tables/blocks_idtrack.tsv"), after=("follow",), memory_gb=4, hours=1,
-         reads=("families/g",), measured="27:44 minutes, 3.1 GB at most (one job)"),
+         reads=("families/g",), measured="27:44 minutes, 3.1 GB at most (one run, 2026-11-30)"),
     Step("equivalence", ".equivalence", "the service's records against the query its code runs on the stored dump",
          writes=("tables/equivalence.tsv",), after=("follow",), memory_gb=4, hours=0.5,
          reads=_G, measured="not measured apart"),

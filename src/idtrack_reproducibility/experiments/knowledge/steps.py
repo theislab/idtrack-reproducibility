@@ -10,8 +10,8 @@ from the Seurat of `environments/g_r.yml`, the R of `{rscript}`) and `tables/gen
 genefu's stored tarball extracted into `tables/genefu_extract/`); `tables` and `signatures` read them."""
 from idtrack_reproducibility.experiments.spine import Step
 
-_PILOT = "the pilot's run on the dated tables (one job)"
-_SCORING = "the pilot's last scoring job"
+_PILOT = "the pilot's run on the dated tables, all in one (2026-11-30)"
+_SCORING = "the pilot's last scoring run (2026-11-30)"
 
 STEPS = [
     Step("fetch", ".fetch", "the cell-cycle objects and records, the casebook, HGNC's dated sets, genefu, MSigDB, "
@@ -71,7 +71,7 @@ STEPS = [
          writes=("scores/{label}/places_lines.tsv.gz", "scores/{label}/places_rates.tsv"),
          after=("places", "updaters", "baseline", "answers"), package=True, memory_gb=12, hours=0.5,
          reads=("truth/homo_sapiens/hgnc", "truth/homo_sapiens/gtf"),
-         measured="the pilot's job of the remaining scoring steps: 4:49 minutes, 9.6 GB at most"),
+         measured="the pilot's run of the remaining scoring steps (2026-11-30): 4:49 minutes, 9.6 GB at most"),
     Step("signatures", ".signatures", "PAM50 calls on genefu's two cohorts with only the join varied",
          args=("--version", "{label}"), writes=("scores/{label}/pam50_calls.tsv", "scores/{label}/pam50_summary.tsv",
                                        "scores/{label}/pam50_calls_sealed.tsv", "scores/{label}/pam50_summary_sealed.tsv"),

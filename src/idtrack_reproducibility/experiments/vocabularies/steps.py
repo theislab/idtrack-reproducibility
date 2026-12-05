@@ -77,7 +77,7 @@ STEPS = [
                                                               for r in COVERAGE),
          after=("lists", "profiles", "date"), memory_gb=6, hours=0.5,
          reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core"),
-         measured="the pilot's job 44127189: 1:47 minutes, 4,124,568 KiB (4.2 GB) at most"),
+         measured="the pilot, 2026-11-30: 1:47 minutes, 4,124,568 KiB (4.2 GB) at most"),
     Step("answers_idtrack", ".answers", "IDTrack's answers, recorded links only and inferred: the fates, the coverage, "
                                         "its own dating of every list",
          args=("idtrack", "--data", DATA, "--graph", "{graph:homo_sapiens}", "--workers", "6"),
@@ -85,7 +85,7 @@ STEPS = [
          writes=("derived/answers/fate_idtrack_{label}.tsv.gz", "derived/answers/dating_idtrack_{label}.tsv")
          + tuple(f"derived/answers/coverage_{r}_idtrack_{{label}}.tsv.gz" for r in COVERAGE),
          after=("lists", "profiles", "date"), package=True, env="idtrack", cores=6, memory_gb=20, hours=1,
-         measured="the pilot's job 44127246, six workers: 27:37 minutes, 15,385,328 KiB (15.8 GB) at most"),
+         measured="the pilot, 2026-11-30, six workers: 27:37 minutes, 15,385,328 KiB (15.8 GB) at most"),
     Step("score", ".score", "the table of lists, the validation, the cards, fates, doubled genes, the portal's "
                             "releases, coverage and the inputs a dataset feeds each model",
          args=("--data", DATA, "--truth", TRUTH, "--label", "{label}"),
@@ -95,7 +95,7 @@ STEPS = [
                  "derived/scores/merged_tokens.tsv.gz", "derived/scores/cards/*.json"),
          after=("lists", "profiles", "date", "datasets", "answers_walk", "answers_idtrack"), package=True,
          memory_gb=8, hours=0.5, reads=("truth/homo_sapiens/gtf",),
-         measured="the pilot's scoring jobs 44127786, 44127975, 44128137: 7:38, 6:32 and 6:33 minutes, "
+         measured="the pilot's three scoring runs, 2026-11-30: 7:38, 6:32 and 6:33 minutes, "
                   "5,914,608 KiB (6.1 GB) at most"),
 ]
 

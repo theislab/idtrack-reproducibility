@@ -23,29 +23,30 @@ STEPS = [
          args=("--organisms", "{organism}"), organisms=ORGANISMS,
          writes=("derived/truth_{organism}.tsv",), after=("lists", "fetch_ensembl"), memory_gb=7, hours=0.5,
          reads=("truth/{organism}/gtf", "truth/{organism}/core"),
-         measured="human 1:46 minutes, 5.2 GB at most; mouse 1:21, 4.2 GB (the rehearsal's jobs)"),
+         measured="human 1:46 minutes, 5.2 GB at most; mouse 1:21, 4.2 GB (the rehearsal's runs, 2026-11-30)"),
     Step("census", ".census", "the Census builds' genes, presence and datasets, read with TileDB-SOMA",
          writes=("derived/census_genes_*.tsv", "derived/census_presence_*.tsv.gz", "derived/census_datasets_*.tsv"),
          after=("fetch_census",), env="exp_portal", memory_gb=8, hours=0.5,
-         measured="6:08 minutes and 4.8 GB at most in one job of the rehearsal; another ran out of memory at 6 GB, "
-                  "6.3 GB its last sample"),
+         measured="6:08 minutes and 4.8 GB at most in one run of the rehearsal (2026-11-30); another ran out of "
+                  "memory at 6 GB, 6.3 GB its last sample"),
     Step("answers", ".answers", "IDTrack's answers for every removed id, recorded links only and inferred",
          args=("--graph", "homo_sapiens={graph:homo_sapiens}", "--graph", "mus_musculus={graph:mus_musculus}"),
          writes=("derived/answers_{label}_homo_sapiens.tsv", "derived/answers_{label}_mus_musculus.tsv"),
          after=("lists",), package=True, env="idtrack", memory_gb=4, hours=0.5,
-         measured="0:34 minutes, 2.5 GB at most (the rehearsal's job)"),
+         measured="0:34 minutes, 2.5 GB at most (the rehearsal's run, 2026-11-30)"),
     Step("score", ".score", "the removed ids' table, classes, policies, paired comparisons, named cases",
          args=("--idtrack", "{label}"),
          writes=("scored_{label}/removed_ids.tsv", "scored_{label}/classes.tsv", "scored_{label}/policies.tsv",
                  "scored_{label}/paired.tsv", "scored_{label}/renamed.tsv", "scored_{label}/named_cases.tsv",
                  "scored_{label}/counted_only.tsv"),
          after=("truth", "census", "answers"), package=True, memory_gb=1, hours=0.5,
-         measured="1:07 minutes, 0.18 GB at most (the rehearsal's job)"),
+         measured="1:07 minutes, 0.18 GB at most (the rehearsal's run, 2026-11-30)"),
     Step("intake", ".intake", "the first look at intake: what hosted copies lack of their depositors' lists",
          writes=("derived/intake_datasets.tsv", "derived/intake_absent.tsv"), after=("census", "truth"),
          fetches=True, memory_gb=8, hours=1, reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core"),
-         measured="the store's index: 60 collections, 25 ranges and 39 GEO files in 8 minutes; a job of 4 GB ran out "
-                  "of memory in the rehearsal (it reads Ensembl's record as `truth` does: 5.2 GB at most there)"),
+         measured="the store's index: 60 collections, 25 ranges and 39 GEO files in 8 minutes; a run limited to 4 GB "
+                  "ran out of memory in the rehearsal of 2026-11-30 (it reads Ensembl's record as `truth` does: "
+                  "5.2 GB at most there)"),
 ]
 
 # The headline tables: copied into results/experiments/portal/ by `idtrack-repro experiments publish`.
