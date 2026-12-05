@@ -92,7 +92,7 @@ STEPS = [
          measured="human 1:18 minutes and 2.2 GB at most, mouse 2:49 and 1.6 GB (the spine's runs of 2026-11-30)"),
     Step("harness", "idtrack_reproducibility.families.runner", "the accuracy harness's sets asked of IDTrack",
          args=("--family", "harness", "--organism", "{organism}", "--clone", "{idtrack_source}", "--graph", "{graph}",
-               "--out", "{root}/" + H),
+               "--out", "{root}/" + H, "--label", "{label}"),
          organisms=HARNESS_ORGANISMS, writes=(H + "/answers/*.parquet",), package=True, env="idtrack",
          memory_gb=HARNESS_GB, hours=0.5, reads=("harness/queries/{organism}",), measured=HARNESS_MEASURED),
     Step("harness_score", "idtrack_reproducibility.families.scorer", "the harness's answers judged",

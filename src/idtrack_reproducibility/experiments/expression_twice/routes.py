@@ -34,7 +34,9 @@ import sys
 
 import pandas as pd
 
+from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments.expression_twice import fingerprints as F
+from idtrack_reproducibility.experiments.expression_twice import idtrack_answers as IA
 from idtrack_reproducibility.experiments.expression_twice import sources, store
 from idtrack_reproducibility.target import TARGET
 
@@ -140,7 +142,6 @@ def tx_walk(truth_dir, a, b, sessions):
 
 def record(old, new):
     from idtrack_reproducibility.harness import make_queries as MQ
-    from idtrack_reproducibility import config as CFG
     a, b = sources.RELEASES[sources.OLD]["ensembl"], sources.RELEASES[sources.NEW]["ensembl"]
     T = MQ.Truth(sources.ORGANISM, TARGET)
     by_id = by_key(new, "id")
@@ -202,9 +203,11 @@ def idtrack(old, new, graph, python, path, label):
     os.makedirs(folder, exist_ok=True)
     q = pd.DataFrame({"old_row": old["row"], "query": old["gene"].str.replace("_PAR_Y", "", regex=False)})
     q.to_csv(os.path.join(folder, "queries.tsv"), sep="\t", index=False)
-    env = dict(os.environ, PYTHONPATH=path, PYTHONDONTWRITEBYTECODE="1", IDTRACK_ENSEMBL_ACCESS="https")
+    # IDTrack's environment imports the helper from this package's source, and IDTrack from the checkout where one is
+    # given (`idtrack_import.py`: it must be the installed IDTrack's commit, which the label names)
+    env = dict(os.environ, PYTHONPATH=CFG.SRC, PYTHONDONTWRITEBYTECODE="1", IDTRACK_ENSEMBL_ACCESS="https")
     a, b = sources.RELEASES[sources.OLD]["ensembl"], sources.RELEASES[sources.NEW]["ensembl"]
-    subprocess.run([python, os.path.join(HERE, "idtrack_answers.py"), graph, folder, str(a), str(b), label],
+    subprocess.run([python, "-m", IA.__name__, graph, folder, str(a), str(b), label] + ([path] if path else []),
                    check=True, env=env)
     read_answers(old, new, folder, label)
 
