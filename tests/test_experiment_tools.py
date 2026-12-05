@@ -43,11 +43,13 @@ def test_fold_is_fixed_by_the_unit():
     assert 800 < folds["sealed"] < 1200
 
 
-def test_lineage_unit_is_the_smallest_id_joined_by_events():
+def test_lineage_unit_is_the_smallest_id_joined_by_events(monkeypatch):
     succ = {1: {"B": {"A"}}, 2: {"C": {"B", None}}, 3: {"X": {None}}}
     truth = types.SimpleNamespace(succ=succ, present={"A": {1}, "B": {1}, "C": {1}, "X": {1}, "Y": {1}},
-                                  sessions={s: dict(old_release=str(80 + s)) for s in (1, 2, 3)})
-    u = RC.lineage_units(truth)
+                                  sessions={s: dict(old_release=str(80 + s), new_release=str(81 + s))
+                                            for s in (1, 2, 3)})
+    monkeypatch.setattr(FO, "drawn_pairs", lambda organism: [("B", "A"), ("C", "B"), ("C", None), ("X", None)])
+    u = RC.lineage_units("made", truth)
     assert u["A"] == u["B"] == u["C"] == "A" and u["X"] == "X" and u["Y"] == "Y"
 
 

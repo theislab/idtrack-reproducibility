@@ -3,8 +3,8 @@
 `idtrack` environment, and the truths other experiments stored. Cores, memory and time limits: the measured peak plus a
 quarter, and twice the measured time, at least half an hour (`measured` names the run and its date).
 
-The recount experiment's truth tables are read where they lie (`reads`): that experiment is not yet declared for the
-spine, so no step of it can be waited for."""
+The recount experiment's truth tables and retired units are read where they lie (`reads`), after the steps that
+write them (`recount:truth`, `recount:retired`)."""
 from idtrack_reproducibility.experiments.spine import Step
 
 ORGANISMS = ("homo_sapiens", "mus_musculus", "macaca_fascicularis", "macaca_mulatta", "sus_scrofa")
@@ -14,12 +14,11 @@ EXPRESSION = "{experiments}/expression_twice/score/truth.tsv"
 CONTESTS = ("first_exception", "content_against_retired_record", "first_holder", "content_as_separator",
             "nearest_place_as_separator", "content_and_place_differ", "keys_as_separator", "top_score",
             "identical_place", "content_where_record_silent", "record_one_successor", "second_origin_against_record",
-            "place_and_keys_against_record", "keys_against_shared_identifiers", "scheme_rules")
+            "place_and_keys_against_record", "scheme_rules")
 RELATIONS = ("same", "chain", "none")
 TABLES = ("right_copy_paired", "first_exception_detector", "first_exception_authorities", "record_one_successor",
           "first_speaks")
-_OUTCOMES = tuple(f"{{label}}/outcomes/{c}_{r}.tsv" for c in CONTESTS + ("first_exception_fresh",) for r in RELATIONS) + (
-    "{label}/outcomes/keys_against_shared_identifiers_by_sequence.tsv",)
+_OUTCOMES = tuple(f"{{label}}/outcomes/{c}_{r}.tsv" for c in CONTESTS + ("first_exception_fresh",) for r in RELATIONS)
 _UNITS = tuple(f"{{label}}/units/{c}.tsv" for c in CONTESTS + ("first_exception_fresh",
                                                                "place_where_record_ends_by_molecules"))
 _OWN_TABLES = ("place_where_record_ends_by_molecules", "keys_by_database", "key_continuity")
@@ -28,9 +27,8 @@ _OWN_TABLES = ("place_where_record_ends_by_molecules", "keys_by_database", "key_
 _TWINS = ("{label}/sizes_sealed.tsv", "{label}/outcomes/*_sealed.tsv", "{label}/units/*_sealed.tsv",
           "{label}/tables/*_sealed.tsv")
 JUDGED_BEFORE = "{experiments}/contests/git-8984615/truths.tsv"  # the run of 2026-12-01: its molecules' libraries
-RETIRED = "{experiments}/recount/retired/v0.1.3"
+RETIRED = "{experiments}/recount/retired/{label}"  # the recount's retired units of the same run
 SCHEME_UNITS = "{experiments}/uc_gwas/tables/units.tsv.gz"
-RELEASED = "git-ac7fd58"  # the sequence experiment's stored answers of the released package (0.1.3)
 COUNTS = ("speaks", "patterns", "sizes", "listed", "forks")
 _EVERY = tuple(x for o in ORGANISMS for x in ("--organism", o))
 
@@ -39,7 +37,8 @@ STEPS = [
          args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}", "--molecules", MOLECULES,
                "--expression", EXPRESSION, "--idtrack-path", "{idtrack_path}"),
          writes=(REFERENCE + ".tsv.gz", REFERENCE + "_listed.tsv", REFERENCE + "_forks.tsv", REFERENCE + "_census.json"),
-         after=("expression_twice:score",), reads=("experiments/recount/truth",), organisms=ORGANISMS,
+         after=("expression_twice:score", "recount:truth"), reads=("experiments/recount/truth",),
+         organisms=ORGANISMS,
          package=True, env="idtrack", force="--force", cores=1, memory_gb=5, hours=2.5,
          measured="on graphs of format 7: human 1:03:15 and 3.4 GB at most, mouse 43:53 and 2.6 GB, rhesus 25:49 and "
                   "1.2 GB, pig 11:28 and 1.2 GB, cynomolgus 11:24 and 0.6 GB (measured 2026-12-02)"),
@@ -68,13 +67,13 @@ STEPS = [
          args=("--label", "{label}") + _EVERY + (
              "--sequence", "{experiments}/sequence/products/full", "--committees",
              "{experiments}/authority_record/tables", "--molecules", MOLECULES, "--expression", EXPRESSION,
-             "--truth", "{truth}", "--judged-before", JUDGED_BEFORE, "--retired", RETIRED, "--released", RELEASED,
+             "--truth", "{truth}", "--judged-before", JUDGED_BEFORE, "--retired", RETIRED,
              "--schemes", SCHEME_UNITS),
          writes=("{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv") + _OUTCOMES + _UNITS
          + tuple(f"{{label}}/listed/{c}.tsv" for c in CONTESTS)
          + tuple(f"{{label}}/tables/{t}.tsv" for t in TABLES + _OWN_TABLES) + _TWINS,
          after=("reference", "scheme_readings", "key_continuity", "sequence:evaluate", "authority_record:ensembl_ids",
-                "expression_twice:score", "uc_gwas:units"),
+                "expression_twice:score", "uc_gwas:units", "recount:truth", "recount:retired"),
          reads=("experiments/recount/truth", "experiments/recount/retired", "experiments/contests/git-8984615")
          + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions"))
          + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("core_xref", "ncbi")),
@@ -91,7 +90,8 @@ STEPS += [
                MOLECULES, "--expression", EXPRESSION, "--idtrack-path", "{idtrack_path}"),
          writes=tuple(f"{{label}}/reference/{HELD_OUT}{x}" for x in (".tsv.gz", "_listed.tsv", "_forks.tsv",
                                                                      "_census.json")),
-         after=("expression_twice:score",), reads=("experiments/recount/truth",), package=True, env="idtrack",
+         after=("expression_twice:score", "recount:truth"), reads=("experiments/recount/truth",),
+         package=True, env="idtrack",
          force="--force", cores=1, memory_gb=2.5, hours=0.75,
          measured="on the graph of format 7, 21:16 and 1.7 GB at most (measured 2026-12-02)"),
     Step("held_out", ".contest", "the rules of place on the organism held out, judged once by its committee against "

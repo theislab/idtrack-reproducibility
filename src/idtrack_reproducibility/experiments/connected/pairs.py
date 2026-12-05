@@ -27,13 +27,17 @@ bootstrap over cell lines. Correlation is support, never the truth of one pair.
 The support is written for the open half, the sealed half and both (``fold.halves`` over the accessions; column
 ``fold``, with the judged units and the units left out as seen). A route's private pairs are private against IDTrack's
 pairs too, so every row rests on IDTrack's answers: ``support_<version>.tsv`` holds the open half, its sealed twin
-``support_<version>_sealed.tsv`` the sealed half and both. The references are drawn on both halves.
+``support_<version>_sealed.tsv`` the sealed half and both. A pair is agreed only where IDTrack makes it too, so the
+references rest on IDTrack's answers as well and are drawn within the half whose rows they serve (``references``):
+the agreed pairs of the half, the null of paralogues of those pairs and random pairs on their rows, seeded per half
+(``half_seed``). ``references_<version>.tsv.gz`` holds the open half's, its sealed twin the sealed half's and both's.
 
     python -m idtrack_reproducibility.experiments.connected.pairs answers <graph.npz>   (needs IDTrack)
     python -m idtrack_reproducibility.experiments.connected.pairs paralogues
     python -m idtrack_reproducibility.experiments.connected.pairs support <idtrack version>
 """
 import gzip
+import hashlib
 import os
 import re
 import subprocess
@@ -56,6 +60,7 @@ MODEL = "ccle/depmap_24q4/Model.csv"
 ROUTES = ("symbol", "uniprot_geneid", "ensembl_table", "idtrack")
 SENSITIVITY = ("idtrack_base",)  # IDTrack given the accession without its isoform suffix (``P04637-2`` as ``P04637``)
 SEED = 20261130
+"""The fixed seed of the random pairs; each half draws with its own seed derived from it (`half_seed`)."""
 
 
 def load_protein():
@@ -255,16 +260,7 @@ def support(version):
                                   "column": sel[f"{route}_pair"], "fold": sel.fold}))
     long = pd.concat(long, ignore_index=True)
     long = long[iqr_ok[long.row.to_numpy()]]
-    made = long.groupby(["row", "column"]).route.apply(frozenset).rename("routes").reset_index()
-    made["rho"] = rho_of(made.row, made.column)
-    main_routes = [r & frozenset(ROUTES) for r in made.routes]
-    made["agreed"] = [len(r) == len(ROUTES) for r in main_routes]
-    made["private_to"] = [next(iter(r)) if len(r) == 1 else "" for r in main_routes]
-    made["private_base"] = ["idtrack_base" in r and not m for r, m in zip(made.routes, main_routes)]
-    made["accession"] = meta.Uniprot_Acc.to_numpy()[made.row.to_numpy()]
-    made["fold"] = [FO.fold(a) for a in made.accession]
-    # the references
-    agreed = made[made.agreed]
+    made = made_pairs(long, meta.Uniprot_Acc.to_numpy(), rho_of)
     par = C.read_tsv(os.path.join(C.derived_dir("pairs"), "paralogues.tsv.gz"))
     par_gene = dict(zip(par.accession, par.paralogue))
     from idtrack_reproducibility.experiments.connected.score import biomart_table
@@ -274,42 +270,95 @@ def support(version):
     for c, gid in zip(rcols.column, rcols.geneid):
         for g in ent.get(gid, ()):
             cols_of_gene.setdefault(g, set()).add(c)
+    paralogue_column = {a: single(cols_of_gene.get(g, ())) for a, g in par_gene.items()}
+    refs_pub, support_pub = write_support(made, long, paralogue_column, list(col_index), rho_of, th,
+                                          C.derived_dir("pairs"), version)
+    iso = made[(made.private_to == "symbol") & (made.fold == "open")]
+    print("open-half symbol-private pairs whose accession is an isoform accession:",
+          int(iso.accession.str.contains("-").sum()), "of", len(iso))
+    # printed: the data's sizes, the open half's references and support (the published files)
+    print("lines", len(lines), "protein rows", len(meta))
+    for group in ("paralogue_null", "random"):
+        rho = refs_pub[(refs_pub.fold == "open") & (refs_pub.group == group)].rho.to_numpy(dtype=float)
+        print("open half's references: %s median rho %.3f (n=%d)" % (
+            group, np.nanmedian(rho) if np.isfinite(rho).any() else np.nan, np.isfinite(rho).sum()))
+    print(support_pub[support_pub.fold == "open"].to_string(index=False))
+
+
+def made_pairs(long, accessions, rho_of):
+    """Every pair (protein row, RNA column) a route makes (``long``: one row per route and pair): its routes, its rho,
+    whether every main route makes it (``agreed``), the one main route that makes it alone (``private_to``), whether
+    IDTrack given the accession without its isoform suffix makes it where no main route does (``private_base``), the
+    row's accession (``accessions``, by protein row) and its half."""
+    made = long.groupby(["row", "column"]).route.apply(frozenset).rename("routes").reset_index()
+    made["rho"] = rho_of(made.row, made.column)
+    main_routes = [r & frozenset(ROUTES) for r in made.routes]
+    made["agreed"] = [len(r) == len(ROUTES) for r in main_routes]
+    made["private_to"] = [next(iter(r)) if len(r) == 1 else "" for r in main_routes]
+    made["private_base"] = ["idtrack_base" in r and not m for r, m in zip(made.routes, main_routes)]
+    made["accession"] = np.asarray(accessions)[made.row.to_numpy()]
+    made["fold"] = [FO.fold(a) for a in made.accession]
+    return made
+
+
+def write_support(made, long, paralogue_column, columns, rho_of, th, out, version):
+    """Write every pair (sealed whole), the references and the support, each as its published file and its sealed
+    twin (`sealed_twin.write_pair`); returns the published references and support."""
+    summ, refs = support_and_references(made, long, paralogue_column, columns, rho_of, th)
+    C.write_tsv(made.assign(routes=made.routes.apply(lambda r: ";".join(sorted(r)))),
+                os.path.join(out, f"pairs_{version}.tsv.gz"))
+    refs_pub = ST.write_pair(refs, os.path.join(out, f"references_{version}.tsv.gz"), True, C.write_tsv, half="fold",
+                             organism=ORG)
+    support_pub = ST.write_pair(summ, os.path.join(out, f"support_{version}.tsv"), True, C.write_tsv, half="fold",
+                                organism=ORG)
+    return refs_pub, support_pub
+
+
+def half_seed(half, seed=SEED):
+    """The seed of a half's random pairs: the first 16 hexadecimal digits of SHA-256 of `<seed>:<half>` (`open`,
+    `sealed`, `both`), so that no half's draw depends on another half's rows."""
+    return int(hashlib.sha256(f"{seed}:{half}".encode()).hexdigest()[:16], 16)
+
+
+def references(agreed, paralogue_column, columns, rho_of, half):
+    """The references of one half, drawn from its agreed pairs alone: (their rho, the paralogue null, random pairs).
+    The null pairs each agreed protein row with the RNA column of its closest paralogue (`paralogue_column`:
+    accession to one column, empty where none), where that column is not the pair's own; the random pairs are
+    min(5,000, agreed pairs) rows drawn from the agreed pairs' rows, each with an RNA column drawn from `columns`, by a
+    generator seeded with `half_seed(half)`. `rho_of(rows, columns)` gives the rho of protein rows with RNA columns."""
     nrows, ncols = [], []
     for r in agreed.itertuples():
-        c = single(cols_of_gene.get(par_gene.get(r.accession, ""), ()))
+        c = paralogue_column.get(r.accession, "")
         if c and c != r.column:
             nrows.append(r.row)
             ncols.append(c)
     null = rho_of(nrows, ncols)
-    rng = np.random.default_rng(SEED)
+    rng = np.random.default_rng(half_seed(half))
     k = min(5000, len(agreed))
     rrows = rng.choice(agreed.row.to_numpy(), size=k)
-    rcols_ = rng.choice(np.array(list(col_index)), size=k)
-    rand = rho_of(rrows, rcols_)
-    refs = pd.concat([pd.DataFrame({"group": "agreed", "rho": agreed.rho}),
-                      pd.DataFrame({"group": "paralogue_null", "rho": null}),
-                      pd.DataFrame({"group": "random", "rho": rand})])
-    out = C.derived_dir("pairs")
-    C.write_tsv(made.assign(routes=made.routes.apply(lambda r: ";".join(sorted(r)))),
-                os.path.join(out, f"pairs_{version}.tsv.gz"))
-    C.write_tsv(refs, os.path.join(out, "references.tsv.gz"))
-    summ = support_rows(made, long, agreed.rho, null, th)
-    support_pub = ST.write_pair(summ, os.path.join(out, f"support_{version}.tsv"), True, C.write_tsv, half="fold",
-                                organism=ORG)
-    iso = made[(made.private_to == "symbol") & (made.fold == "open")]
-    print("open-half symbol-private pairs whose accession is an isoform accession:",
-          int(iso.accession.str.contains("-").sum()), "of", len(iso))
-    # printed: the data's sizes, the references that hold no answer of IDTrack, the open half's support
-    print("lines", len(lines), "protein rows", len(meta))
-    print("references: median rho paralogue null %.3f (n=%d), random %.3f (n=%d)" % (
-        np.nanmedian(null), np.isfinite(null).sum(), np.nanmedian(rand), np.isfinite(rand).sum()))
-    print(support_pub[support_pub.fold == "open"].to_string(index=False))
+    rcols = rng.choice(np.asarray(columns), size=k)
+    return agreed.rho.to_numpy(dtype=float), null, rho_of(rrows, rcols)
 
 
-def support_rows(made, long, agreed_rho, null, th, experiment="connected"):
+def support_and_references(made, long, paralogue_column, columns, rho_of, th, experiment="connected"):
+    """(the support rows, the references) of every half (`fold.halves` over the accessions): each half's references
+    are drawn from its own pairs (`references`) and its private pairs are bounded against them alone (open rows read
+    the open half's, sealed rows the sealed half's, both read both). The references: columns `group` (`agreed`,
+    `paralogue_null`, `random`), `rho`, `fold`."""
+    refs, by_half = [], {}
+    for half, part, _left in ST.frame_halves(made.reset_index(drop=True), experiment, "accession", "fold"):
+        agreed_rho, null, rand = references(part[part.agreed], paralogue_column, columns, rho_of, half)
+        by_half[half] = (agreed_rho, null)
+        refs += [pd.DataFrame({"group": g, "rho": x, "fold": half})
+                 for g, x in (("agreed", agreed_rho), ("paralogue_null", null), ("random", rand))]
+    return support_rows(made, long, th, by_half, experiment), pd.concat(refs, ignore_index=True)
+
+
+def support_rows(made, long, th, refs, experiment="connected"):
     """Per half (``fold.halves`` over the accessions) and route: the pairs made, the private pairs and those with a
     correlation, and, where at least ``min_private_pairs`` have one, the bounds on the share wrong against the
-    references (``agreed_rho``, ``null``: both halves); the judged units (accessions) and the units left out as seen."""
+    references of the same half (``refs``: {half: (the agreed pairs' rho, the paralogue null)}, `references`); the
+    judged units (accessions) and the units left out as seen."""
     made = made.reset_index(drop=True)
     long_by_half = {h: rows for h, rows, _ in ST.frame_halves(long.reset_index(drop=True), experiment, "accession",
                                                                "fold")}
@@ -324,7 +373,7 @@ def support_rows(made, long, agreed_rho, null, th, experiment="connected"):
                        judged_units=ST.judged(pv[pv.rho.notna()], "accession"), seen_left_out=left,
                        judged=n >= th["min_private_pairs"], median_rho=float(np.nanmedian(pv.rho)) if n else np.nan)
             if n >= th["min_private_pairs"]:
-                lo, mid, hi = bounds(pv.rho, agreed_rho, null)
+                lo, mid, hi = bounds(pv.rho, *refs[half])
                 row.update(wrong_low=lo, wrong_mid=mid, wrong_high=hi)
             summ.append(row)
     return pd.DataFrame(summ)

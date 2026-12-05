@@ -3,6 +3,7 @@
 hour (`measured` names the pilot's runs, 2026-11-30). The step `tables` runs the four table steps of the
 experiment in one process (`all.py`), which reads the organism's gene sets and history once."""
 from idtrack_reproducibility.experiments import stricter as ST
+from idtrack_reproducibility.experiments.sequence.pipeline import ORGANISMS as FOLDED
 from idtrack_reproducibility.experiments.spine import Step
 
 ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis")
@@ -19,8 +20,17 @@ FACTS_SEALED = ("agree", "joins_safety", "joins_named", "joins_curve", "joins_ma
 """The statements of IDTrack's answers read per half: each with its sealed twin (`facts.write_part`)."""
 
 STEPS = [
+    # The fold's rule of which ids existed when it was drawn, its code against its meaning (docs/fold.md, "The
+    # lineages as drawn"), for every organism a step draws a lineage unit of (the sequence experiment's twelve): every
+    # step whose code draws one waits for it (tests/test_fold.py).
+    Step("lineages", "idtrack_reproducibility.experiments.lineage_check",
+         "the fold's reading of the ids that existed at 115 against Ensembl's gene tables; fails where they differ",
+         args=("--organism", "{organism}", "--out", "{root}/{organism}/lineages.tsv"), organisms=FOLDED,
+         writes=("{organism}/lineages.tsv",), memory_gb=1, hours=0.5, reads=("truth/{organism}/core",),
+         measured="25 seconds and 0.62 GB at most for human, 20 seconds and 0.64 GB for mouse, under 12 seconds and "
+                  "0.48 GB for each other organism (one run at 116, 2026-12-05)"),
     Step("fetch", ".fetch", "NCBI's gene2pubmed, once, into the store with its index row",
-         writes=("raw/gene2pubmed.gz", "raw/index.tsv"), fetches=True, memory_gb=1, hours=0.5,
+         writes=("raw/gene2pubmed.gz", "raw/index.tsv"), after=("lineages",), fetches=True, memory_gb=1, hours=0.5,
          measured="the store's index: 292,550,625 bytes in under a minute (2026-11-30)"),
     Step("tables", ".all", "fates of ids and symbols in three tiers, events, contradictions, the census, churn",
          args=("--organism", "{organism}", "--steps", "fates,events,census,churn"), organisms=ORGANISMS,
@@ -31,7 +41,8 @@ STEPS = [
          "IDTrack's answers: every primary gene id of every release to the target (both modes) and "
          "to 75, 84, 93, 98, 110 (inferred links)",
          args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"), organisms=ORGANISMS,
-         writes=("answers/{label}/{organism}/R*_T*_*.tsv.gz",), package=True, env="idtrack", memory_gb=3, hours=7,
+         writes=("answers/{label}/{organism}/R*_T*_*.tsv.gz",), after=("lineages",), package=True, env="idtrack",
+         memory_gb=3, hours=7,
          reads=("truth/{organism}/gtf",),
          measured="human in three shards of 59 to 65 minutes and 2.38 GB at most (the pilot, 2026-11-30); mouse "
                   "three of 66 to 68 minutes, 1.86 GB; pig 47 minutes, 0.73 GB; rhesus 58 minutes, 0.67 GB"),

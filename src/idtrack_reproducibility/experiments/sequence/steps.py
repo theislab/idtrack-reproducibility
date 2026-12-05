@@ -43,8 +43,8 @@ SUMMARY_SEALED = ("item4_counts_sealed.tsv", "item4_c_precision_sealed.tsv", "it
 
 STEPS = [
     Step("fetch", ".cli", "Ensembl's cDNA and ncRNA files and GTFs of every release, the genome of every assembly",
-         args=("fetch",) + FULL + ALL, writes=("raw/SOURCES.tsv", "raw/release-*"), fetches=True, memory_gb=1,
-         hours=6, reads=tuple(f"truth/{o}/gtf" for o in ORGANISMS),
+         args=("fetch",) + FULL + ALL, writes=("raw/SOURCES.tsv", "raw/release-*"), after=("record:lineages",),
+         fetches=True, memory_gb=1, hours=6, reads=tuple(f"truth/{o}/gtf" for o in ORGANISMS),
          measured="the store's index: 1,489 files, 29 GB for the five development organisms in 70 minutes on one "
                   "connection; the other seven projected at 29 to 41 GB from the sizes Ensembl's folder listings "
                   "state (2026-12-05), 70 to 100 minutes at the same rate"),
@@ -78,10 +78,12 @@ STEPS = [
          writes=(f"{P}/sequence.tsv.gz", f"{P}/place.tsv.gz", f"{P}/product.json"), after=("align",),
          memory_gb=2, hours=0.5, reads=TRUTH,
          measured="human 4:14 minutes and 1.2 GB at most, mouse 2:56 and 0.7 GB (the spine's runs of 2026-11-30)"),
+    # both evaluations read the exon tables that the first reader makes in `derived/` (`place.exon_table`): this one
+    # waits for `evaluate`, so that one step makes them
     Step("evaluate_ensembl", ".cli", "the same at Ensembl's own mapping thresholds (a sensitivity analysis)",
          args=("evaluate",) + FULL + ("--thresholds", "ensembl", "--organism", "{organism}"), organisms=ORGANISMS,
          writes=(f"{P}/thresholds_ensembl/sequence.tsv.gz", f"{P}/thresholds_ensembl/place.tsv.gz"),
-         after=("align",), memory_gb=2, hours=0.5, reads=TRUTH,
+         after=("align", "evaluate"), memory_gb=2, hours=0.5, reads=TRUTH,
          measured="human 4:41 minutes and 1.2 GB at most (the spine's run of 2026-11-30)"),
     Step("answers", ".answers", "IDTrack's answers for every retired id, with and without bridges, explained",
          args=FULL + ("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"),
@@ -90,7 +92,7 @@ STEPS = [
          measured="human 1:18 minutes and 2.2 GB at most, mouse 2:49 and 1.6 GB (the spine's runs of 2026-11-30)"),
     Step("harness", "idtrack_reproducibility.families.runner", "the accuracy harness's sets asked of IDTrack",
          args=("--family", "harness", "--organism", "{organism}", "--clone", "{idtrack_source}", "--graph", "{graph}",
-               "--out", "{root}/" + H),
+               "--out", "{root}/" + H, "--label", "{label}"),
          organisms=HARNESS_ORGANISMS, writes=(H + "/answers/*.parquet",), package=True, env="idtrack",
          memory_gb=HARNESS_GB, hours=0.5, reads=("harness/queries/{organism}",), measured=HARNESS_MEASURED),
     Step("harness_score", "idtrack_reproducibility.families.scorer", "the harness's answers judged",

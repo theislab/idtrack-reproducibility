@@ -9,6 +9,7 @@ published by one set of commands (docs/reproduce.md).
     idtrack-repro experiments publish [<experiment> ...] [--sealed]       the headline tables into results/experiments/
     idtrack-repro experiments sources <experiment> [--store <raw folder>] the committed manifest of a store
     idtrack-repro experiments adopt --from <run> [<target> ...] [--dry-run]  a stamped run's stamps where outputs match
+    idtrack-repro experiments lineages [--organism <o> ...] [--stored <experiments>]  the fold's units at the target
 
 A target is an experiment (`portal`), a step (`portal:score`) or one organism of a step (`authority_record:lines:
 mus_musculus`); without one, every experiment. `run` and `submit` take the steps a target waits for too (they are
@@ -38,9 +39,11 @@ and no stamp (made before the spine, or by hand) is `unstamped`: it is not curre
 `idtrack` (the same with IDTrack installed: `pip install -e ".[idtrack]"`, the version this repository carries), or
 one an experiment declares in `ENVIRONMENTS` (`exp_portal`: `environments/exp_portal.yml`). Its Python is
 `[experiments.python] <env>` of the configuration or the variable `IDTRACK_REPRO_PYTHON_<ENV>`; `repro` and `idtrack`
-default to `[jobs] python` (the Python of this process). `[experiments] idtrack_source`, a checkout of IDTrack, is put
-first on the path of the `idtrack` steps; `[experiments] graphs` (variable `IDTRACK_REPRO_EXPERIMENT_GRAPHS`) is the
-folder of IDTrack's graphs, default `<experiments>/idtrack/graphs`.
+default to `[jobs] python` (the Python of this process). `[experiments] idtrack_source`, a checkout of IDTrack, is
+passed to the steps that name it (`{idtrack_source}`, `{idtrack_path}`); a step that imports IDTrack from it stops
+unless it is at the commit of the IDTrack installed in the `idtrack` environment (`idtrack_import.py`); `[experiments]
+graphs` (variable `IDTRACK_REPRO_EXPERIMENT_GRAPHS`) is the folder of IDTrack's graphs, default
+`<experiments>/idtrack/graphs`.
 """
 from __future__ import annotations
 
@@ -59,6 +62,7 @@ import subprocess
 import sys
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import free_space as FS
 from idtrack_reproducibility import jobs as J
 from idtrack_reproducibility.target import TARGET
 
@@ -487,7 +491,7 @@ def sha256_file(path):
 
 # The modules that plan and check the steps and compute nothing a step writes: left out of every step's code.
 NOT_CODE_OF_STEPS = {f"{PACKAGE}.experiments.spine", f"{PACKAGE}.experiments.sources", f"{PACKAGE}.experiments.adopt",
-                     f"{PACKAGE}.check"}
+                     f"{PACKAGE}.check", f"{PACKAGE}.free_space"}
 
 
 def module_file(name):
@@ -726,7 +730,9 @@ PARTITION_UNSET = "<partition>"  # the jobs' partition where the configuration n
 def sbatch_line(unit, after_ids, log_dir, force=False):
     """The `sbatch` command of one unit: the job runs `idtrack-repro experiments run <unit> --only` with this package's
     Python, which runs the step in its own environment and writes its stamp (with `--force` where the submission was
-    forced, so that the job runs a unit that is current too)."""
+    forced, so that the job runs a unit that is current too). Before it, the job checks the free space of the step's
+    folder (`free_space.py`, `[jobs] min_free_gb`; 0 leaves the check out) and stops there, before the step writes
+    anything and with no stamp written, where it is under the minimum."""
     cfg = CFG.get()
     e = _env_for("repro")
     exports = " ".join(f"{k}={shlex.quote(v)}" for k, v in sorted(e.items()))
@@ -746,9 +752,14 @@ def sbatch_line(unit, after_ids, log_dir, force=False):
     if after_ids:
         cmd.append(f"--dependency=afterok:{':'.join(after_ids)}")
         cmd.append("--kill-on-invalid-dep=yes")
-    run = f"cd {shlex.quote(os.getcwd())} && {shlex.quote(cfg.python)} -m {PACKAGE}.cli experiments run {unit.id} --only"
+    run = f"{shlex.quote(cfg.python)} -m {PACKAGE}.cli experiments run {unit.id} --only"
     if force:
         run += " --force"
+    min_gb = FS.min_free_gb()
+    if min_gb:
+        folder = shlex.quote(exp_root(unit.experiment))
+        run = f"{shlex.quote(cfg.python)} -m {PACKAGE}.free_space {folder} {min_gb} && {run}"
+    run = f"cd {shlex.quote(os.getcwd())} && {run}"
     cmd.append(f"--wrap=export {exports}; {run}")
     return cmd
 
@@ -1220,6 +1231,11 @@ def main(argv=None):
     p.add_argument("experiments", nargs="*")
     p.add_argument("--sealed", action="store_true",
                    help="open the sealed half: publish each experiment's SEALED files and write the fold's log")
+    p = sub.add_parser("lineages", help="whether every gene id of the stored runs keeps its lineage unit and half at "
+                                        "the target release (docs/fold.md)")
+    p.add_argument("--organism", action="append", default=[])
+    p.add_argument("--stored", default=None, help="the experiments location of the stored runs (default: the "
+                                                   "configured one)")
     p = sub.add_parser("sources", help="write an experiment's committed manifest from its store")
     p.add_argument("experiment")
     p.add_argument("--store", default=None, help="the store's folder (default <experiments>/<experiment>/raw)")
@@ -1240,6 +1256,9 @@ def main(argv=None):
         return cmd_stale(a.targets)
     if a.cmd == "publish":
         return cmd_publish(a.experiments, sealed=a.sealed)
+    if a.cmd == "lineages":
+        from idtrack_reproducibility.experiments import lineage_check as LC
+        return LC.cmd_lineages(a.organism, a.stored)
     if a.cmd == "adopt":
         from idtrack_reproducibility.experiments import adopt as AD
         return AD.cmd_adopt(a.targets, a.source, dry=a.dry_run, take_derived=a.take_derived)

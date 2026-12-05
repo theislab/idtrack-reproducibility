@@ -2,8 +2,8 @@
 "The fold").
 
 - **Lineage**: gene ids joined by a recorded link (an event of the target release's core's `stable_id_event` between
-  two different gene ids), over every session; the lineage's unit is its smallest gene id, unversioned. An id no event
-  joins is its own lineage.
+  two different gene ids), over every session; the lineage's unit is its smallest gene id, unversioned, as drawn with
+  the fold on Ensembl's record of `fold.RECORD_RELEASE` (`lineage_units`). An id no event joins is its own lineage.
 - **Fold**: a unit is sealed when `int(sha256("idtrack-fold-2026-11-30:" + unit)[:8], 16) % 2 == 1`, else open.
   IDTrack's accuracy is computed and read on the open half only; the routes that use no answer of IDTrack may be read on
   both.
@@ -39,10 +39,11 @@ def events(org, release, kind):
     return out
 
 
-def lineage_units(truth=None, gene_events=None, sessions=None):
+def lineage_units(organism, truth=None, gene_events=None, sessions=None):
     """{gene id: its lineage's unit} over every id the history (or a GTF, with `truth`) names: the fold's lineage
-    units of the gene events (`fold.lineage_units`), a `Truth`'s or the rows of `events(org, release, "gene")` with
-    the core's `sessions` (default: the `Truth`'s); an id no event names is its own unit."""
+    units (`fold.lineage_units`, drawn on the organism's record of `fold.RECORD_RELEASE`) of the gene events, a
+    `Truth`'s or the rows of `events(org, release, "gene")` with the core's `sessions` (default: the `Truth`'s); an
+    id no event names is its own unit."""
     from idtrack_reproducibility.experiments import fold as FO
 
     sessions = sessions if sessions is not None else truth.sessions
@@ -50,7 +51,8 @@ def lineage_units(truth=None, gene_events=None, sessions=None):
         rows = ((o, n, s) for s in truth.succ for o, ns in truth.succ[s].items() for n in ns)
     else:
         rows = ((o, n, s) for o, n, s, _ in gene_events)
-    units = FO.lineage_units((o, n, H.rel_int(sessions[s]["old_release"])) for o, n, s in rows)
+    units = FO.lineage_units(((o, n, H.rel_int(sessions[s]["new_release"])) for o, n, s in rows),
+                             FO.drawn_pairs(organism))
     ids = (set(truth.present) if truth is not None else set()) | set(units)
     return {x: units.get(x, x) for x in ids}
 

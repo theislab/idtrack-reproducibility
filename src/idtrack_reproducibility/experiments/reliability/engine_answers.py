@@ -10,20 +10,20 @@ default: every retired id, and the listed ids of the pairs a stored truth reads 
 expression's truth holds (open or sealed: only the key is read, never a verdict). Per unit: the status, the answer's
 genes (`targets("best")`, stable ids), whether it is a tie, the kind that decided (`decided_by`), the agreement, the
 relation of the assemblies, whether a fork is among its evidence, and the class of the answer. Nothing is judged here.
-Writes `<label>/answers/<organism>.tsv.gz` and `<organism>.json` (IDTrack's commit, the graph, the time).
+Writes `<label>/answers/<organism>.tsv.gz` and `<organism>.json` (the IDTrack imported: label, version and commit; the
+graph, the time). The checkout of `--idtrack-path` must be at the installed IDTrack's commit (`idtrack_import.py`).
 """
 import argparse
 import csv
 import gzip
 import json
 import os
-import subprocess
-import sys
 import time
 
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments.contests import contest as CT
 from idtrack_reproducibility.experiments.contests import truths as TR
+from idtrack_reproducibility.idtrack_import import import_idtrack
 
 COLUMNS = ("set", "gene_id", "read", "target", "relation", "status", "genes", "tie", "decided_by", "agreement",
            "assembly_relation", "fork", "answer_class", "error")
@@ -47,8 +47,8 @@ def ask(api, u):
                 fork="" if r.fork is None else int(bool(r.fork)), answer_class=r.answer_class or "", error="")
 
 
-def run(organism, graph, label, molecules, expression, reference_label, limit=None):
-    import idtrack
+def run(organism, graph, label, molecules, expression, reference_label, limit=None, checkout=""):
+    idtrack, imported = import_idtrack(checkout, label)
 
     from idtrack_reproducibility.experiments.expression_twice import sources as EXS
 
@@ -77,10 +77,9 @@ def run(organism, graph, label, molecules, expression, reference_label, limit=No
             if i % 20000 == 0:
                 print(f"{i} of {len(asked)} in {time.time() - t0:.0f} s", flush=True)
     os.replace(path + ".part", path)
-    src = os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__)))
-    commit = subprocess.run(["git", "-C", src, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    meta = dict(organism=organism, idtrack_commit=commit, reference=reference_label, graph=os.path.basename(graph), units=len(asked),
-                load_seconds=round(load, 1), seconds=round(time.time() - t0), time=time.strftime("%Y-%m-%dT%H:%M:%S"))
+    meta = dict(organism=organism, idtrack=imported, reference=reference_label, graph=os.path.basename(graph),
+                units=len(asked), load_seconds=round(load, 1), seconds=round(time.time() - t0),
+                time=time.strftime("%Y-%m-%dT%H:%M:%S"))
     with open(out_path(label, organism, "json"), "w") as f:
         json.dump(meta, f, indent=1)
     print(json.dumps(meta), flush=True)
@@ -95,11 +94,10 @@ def main(argv=None):
     ap.add_argument("--limit", type=int, help="ask the first units only (a trial)")
     ap.add_argument("--molecules", required=True)
     ap.add_argument("--expression", required=True)
-    ap.add_argument("--idtrack-path", default="", help="a tree of IDTrack put first on the import path")
+    ap.add_argument("--idtrack-path", default="", help="a checkout of IDTrack put first on the import path (empty: "
+                    "the installed one); it must be at the installed IDTrack's commit")
     a = ap.parse_args(argv)
-    if a.idtrack_path:
-        sys.path.insert(0, a.idtrack_path)
-    run(a.organism, a.graph, a.label, a.molecules, a.expression, a.reference_label, a.limit)
+    run(a.organism, a.graph, a.label, a.molecules, a.expression, a.reference_label, a.limit, a.idtrack_path)
 
 
 if __name__ == "__main__":

@@ -13,16 +13,19 @@ experiment does not hold out: its fold by paper is open and its part is the cata
 release read, relation of the assemblies, the reading (database, accession, the scheme's database and the identifiers
 it rests on), and the genes named (`;`-joined, empty where the graph holds no record of that identifier). A suffix is
 read only off an accession the graph holds (`schemes.readings`).
+
+The checkout of `--idtrack-path` must be at the commit of the installed IDTrack, whose version is the label
+(`idtrack_import.py`); what was imported is printed into the step's log.
 """
 import argparse
 import csv
 import gzip
 import os
-import sys
 
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments.contests import schemes as SC
 from idtrack_reproducibility.experiments.contests import statements as S
+from idtrack_reproducibility.idtrack_import import import_idtrack
 
 COLUMNS = ("pmid", "string", "kind", "read", "target", "relation", "database", "accession", "scheme", "rows", "genes")
 
@@ -75,10 +78,10 @@ def main(argv=None):
     ap.add_argument("--graph", required=True)
     ap.add_argument("--label", required=True)
     ap.add_argument("--units", required=True)
-    ap.add_argument("--idtrack-path", default="", help="a tree of IDTrack put first on the import path")
+    ap.add_argument("--idtrack-path", default="", help="a checkout of IDTrack put first on the import path (empty: "
+                    "the installed one); it must be at the installed IDTrack's commit")
     a = ap.parse_args(argv)
-    if a.idtrack_path:
-        sys.path.insert(0, a.idtrack_path)
+    import_idtrack(a.idtrack_path, a.label)  # the IDTrack imported is printed into the step's log
     run(a.organism, a.graph, a.label, a.units)
 
 
