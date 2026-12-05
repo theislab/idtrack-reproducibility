@@ -519,10 +519,8 @@ def table_and_cards(ctx, fate_rows, pairs):
                and (kind == "any" or r["stated_kind"] == kind)]
         k = sum(1 for r in sel if r["stated_in_range"] == "yes")
         lo, hi = clopper_pearson(k, len(sel))
-        best = sum(1 for r in sel if r["stated"].isdigit() and r["stated"] in r.get("best_releases", "").split())
         narrow = sum(1 for r in sel if r.get("dated") == "yes" and r["stated_in_range"] == "yes")
-        val.append(dict(statement=kind, n=len(sel), holds=k, lo=round(lo, 4), hi=round(hi, 4), stated_is_a_best=best,
-                        dated_and_holds=narrow,
+        val.append(dict(statement=kind, n=len(sel), holds=k, lo=round(lo, 4), hi=round(hi, 4), dated_and_holds=narrow,
                         disagree=" ".join(r["list_id"] for r in sel if r["stated_in_range"] == "no")))
     write_tsv(os.path.join(ctx.out, "validation.tsv"), val)
     return table
