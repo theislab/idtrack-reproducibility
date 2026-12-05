@@ -118,6 +118,28 @@ def test_hgnc_archive_choice_fetches_each_content_once():
                       "hgnc/archive/archive/monthly/tsv/hgnc_complete_set_2021-02-01.tsv"]
 
 
+def test_hgnc_choice_never_writes_into_the_stored_file(tmp_path, monkeypatch):
+    objs = [dict(name="hgnc/archive/archive/quarterly/tsv/hgnc_complete_set_2021-01-01.txt", md5Hash="a", size="1",
+                 updated="2021-01-02")]
+    monkeypatch.setattr(F.S, "raw_dir", lambda source: str(tmp_path / "raw" / source))
+    monkeypatch.setattr(F, "listed", lambda: objs)
+    (tmp_path / "raw" / "hgnc").mkdir(parents=True)
+    kept = tmp_path / "elsewhere.tsv"
+    kept.write_text("an older choice\n")
+    path = tmp_path / "raw" / "hgnc" / "choice.tsv"
+    path.symlink_to(kept)
+    F.hgnc(polite=None, dry=True, log=lambda *a: None)
+    assert kept.read_text() == "an older choice\n"  # the file the name pointed to is untouched
+    assert not path.is_symlink()
+    assert path.read_text().splitlines()[1].endswith("\t1")
+    stored = path.read_text()
+    kept.write_text(stored)
+    path.unlink()
+    path.symlink_to(kept)
+    assert F.write_choice(str(path), F.choose_hgnc(objs)) is False  # the same table: nothing is written
+    assert path.is_symlink() and kept.read_text() == stored
+
+
 class _Tr:
     """A history of three sessions for the transcript tier (effective releases 2, 3, 4)."""
     org = "x"
