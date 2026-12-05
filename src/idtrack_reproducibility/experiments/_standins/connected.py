@@ -13,6 +13,25 @@ PAIR_COLUMNS = ["side", "identifier", "status", "best_genes", "bridges", "packag
 """The columns of `pairs.answers`' file."""
 
 
+def of_base(accessions):
+    """{accession without its isoform suffix: the accessions that have it}: the question `protein_base` of the pairs
+    is asked for every one of them (`pairs.route_pairs` reads it for each protein row of that base)."""
+    import collections
+
+    out = collections.defaultdict(list)
+    for a in accessions:
+        out[a.split("-")[0]].append(a)
+    return out
+
+
+def pair_empty(side, q, bases, empty):
+    """Whether the pairs' answer to `q` is left empty: an accession where its unit (the accession as written) is, an
+    accession without its isoform suffix where every accession of it is (`bases`, `of_base`); an RNA column's gene id
+    is no unit and never."""
+    return (empty(q) if side == "protein" else
+            all(empty(a) for a in bases[q]) if side == "protein_base" else False)
+
+
 def _write(df, path):
     """A table as `common.write_tsv` writes it, its gzip stream without a time."""
     df.to_csv(path, sep="\t", index=False,
@@ -48,7 +67,6 @@ def connected(ctx):
     `pairs_support`: the protein accession as written). An accession without its isoform suffix is the question of
     every accession that has it: its answer is empty only where all of them are sealed; an RNA column's gene id is no
     unit."""
-    import collections
     import os
 
     import pandas as pd
@@ -86,18 +104,63 @@ def connected(ctx):
     sp, tr = SC.biomart_table(PA.ORG, "uniprot_reviewed"), SC.biomart_table(PA.ORG, "uniprot_unreviewed")
     ent = SC.biomart_table(PA.ORG, "ncbi_gene")
     accessions = sorted(set(meta.Uniprot_Acc))
-    of_base = collections.defaultdict(list)
-    for a in accessions:
-        of_base[a.split("-")[0]].append(a)
+    bases = of_base(accessions)
     rows = []
-    for side, ids in (("protein", accessions), ("protein_base", sorted(of_base)),
+    for side, ids in (("protein", accessions), ("protein_base", sorted(bases)),
                       ("rna", sorted(set(g for g in rcols.geneid if g)))):
         for q in ids:
             genes = ent.get(q, set()) if side == "rna" else sp.get(q, set()) | tr.get(q, set())
-            empty = (ctx.empty(q) if side == "protein" else
-                     all(ctx.empty(a) for a in of_base[q]) if side == "protein_base" else False)
-            genes = [] if empty else sorted(genes)
+            genes = [] if pair_empty(side, q, bases, ctx.empty) else sorted(genes)
             rows.append(dict(side=side, identifier=q, status="converted" if len(genes) == 1 else
                              "tie" if genes else "unresolved", best_genes=";".join(genes),
                              bridges=0 if genes else "", package_version=EX.LABEL))
     _write(pd.DataFrame(rows, columns=PAIR_COLUMNS), ctx.dst("derived", "pairs", f"idtrack_{EX.LABEL}.tsv.gz"))
+
+
+EMPTY = dict(status="unresolved", read_at="", best_genes="", all_genes="", best_bridges="", entry_genes="",
+             alternative_locus_genes="", tie="False", notes="", error="")
+"""The fields of an emptied answer of `answers.py`'s files, as the stand-in writes one: no gene, not read at a
+release, no note or error; the question (identifier, database, mode, family) and the version stay."""
+PAIR_EMPTY = dict(status="unresolved", best_genes="", bridges="")
+"""The fields of an emptied answer of the pairs' file, as the stand-in writes one."""
+
+
+@SI.register_emptier("connected")
+def connected_emptier(ctx):
+    """IDTrack's answers that the summaries read, each with the answers outside the half the code publishes left empty
+    and every other row as it is:
+
+    - `derived/answers/<label>/<organism>.tsv.gz` (`score`): the unit is the identifier, as written;
+    - `derived/answers/<label>/controls_<organism>.tsv.gz` (`controls`): the identifier without its version;
+    - `derived/pairs/idtrack_<label>.tsv.gz` (`pairs_support`): an accession is its own unit, an accession without
+      its isoform suffix is emptied where every accession of it is (`pair_empty`), an RNA column's gene id never.
+
+    An empty answer is the stand-in's (`EMPTY`, `PAIR_EMPTY`): status `unresolved`, no gene. The census (the graph's
+    identifiers and the genes its own links attach them to at their last release, which the release-aware baseline
+    walks) and the kinds (read by no summary) are not answers and stay."""
+    import os
+
+    from idtrack_reproducibility.experiments import spine as S
+    from idtrack_reproducibility.experiments.connected import common as C
+    from idtrack_reproducibility.experiments.connected import steps as ST
+
+    label = S.label()
+
+    def rewrite(path, empty, fields):
+        df = C.read_tsv(path)
+        rows = [i for i, e in enumerate(empty(df)) if e]
+        for c, v in fields.items():
+            df.loc[df.index[rows], c] = v
+        df.to_csv(ctx.out(path), sep="\t", index=False, compression={"method": "gzip", "mtime": 0})
+
+    for org in ctx.organisms or ST.ORGANISMS:
+        for name, unit in ((f"{org}.tsv.gz", lambda x: x), (f"controls_{org}.tsv.gz", lambda x: x.split(".")[0])):
+            path = ctx.path("derived", "answers", label, name)
+            if os.path.exists(path):
+                rewrite(path, lambda df, unit=unit: [ctx.empty(unit(x)) for x in df.identifier], EMPTY)
+    path = ctx.path("derived", "pairs", f"idtrack_{label}.tsv.gz")
+    if os.path.exists(path):
+        def empty(df):
+            bases = of_base(sorted(set(df.identifier[df.side == "protein"])))
+            return [pair_empty(s, q, bases, ctx.empty) for s, q in zip(df.side, df.identifier)]
+        rewrite(path, empty, PAIR_EMPTY)

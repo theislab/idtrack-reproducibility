@@ -109,34 +109,53 @@ def _units(h, organism, committees, experiments):
     return out
 
 
-def _sealed(organism, rows, ctx, experiments, committees, held_out):
-    """The keys of the rows each of whose units under the truths the contests judge it by is sealed as drawn
-    (`truths.Table.unit_of`, the truths loaded as `contest.load_truths` loads them; the organism held out: its
-    committees alone, as `contest.held_out` reads them)."""
+def emptied_keys(organism, rows, empty, experiments, committees, held_out):
+    """The keys (gene id, read, target) of the reference's rows each of whose units under the truths the contests
+    judge it by satisfies `empty` (`truths.Table.unit_of`, the truths loaded as `contest.load_truths` loads them; the
+    organism held out: its committees alone, as `contest.held_out` reads them). A listed id that the target lists,
+    read to the target, has one unit more where the committee dates a record for it: the committee identifier of that
+    reading (`truths.committee_dated_living`), by which `tables.first_exception_authorities` splits it."""
     import os
 
     from idtrack_reproducibility.experiments.contests import contest as CT
     from idtrack_reproducibility.experiments.contests import truths as TT
 
     reference = [dict(r, read=int(r["read"]), target=int(r["target"])) for r in rows]
+    path = os.path.join(committees, f"ensembl_ids_{organism}.tsv.gz")
+    snapshot = max((r["target"] for r in reference if r["set"] == "retired"), default=None)
     if held_out:
-        path = os.path.join(committees, f"ensembl_ids_{organism}.tsv.gz")
-        b = max(r["target"] for r in reference if r["set"] == "retired")
-        tables = [TT.committees(path, b, "named"), TT.committees(path, b, "any")]
-        lineage = {}
+        tables = [TT.committees(path, snapshot, "named"), TT.committees(path, snapshot, "any")]
+        lineage, dated = {}, {}
     else:
         sequence = os.path.join(experiments, "sequence", "products", "full")
         tables = list(CT.load_truths([organism], {organism: reference}, sequence, committees,
                                      os.path.join(experiments, "recount", "truth"),
                                      os.path.join(experiments, "expression_twice", "score", "truth.tsv")).values())
         lineage = TT.lineages(os.path.join(sequence, organism, "queries.tsv.gz"))
+        dated = TT.committee_dated_living(path)
     out = set()
     for r in reference:
         key = (r["gene_id"], r["read"], r["target"])
         units = [u for u in (t.unit_of(key, lineage)[0] for t in tables) if u]
-        if units and all(ctx.empty(u) for u in units):
+        if r["set"] == "listed" and r["own_listed"] in (True, 1, "1") and r["target"] == snapshot \
+                and r["gene_id"] in dated:
+            units.append(dated[r["gene_id"]][1])
+        if units and all(empty(u) for u in units):
             out.add(key)
     return out
+
+
+STATEMENT_COLUMNS = ("record", "record_forked", "top", "content", "votes", "transcripts", "how", "candidates", "place",
+                     "place_compared", "keys", "keys_by", "nearest", "first_holder", "first_release", "first_reach")
+"""The columns of a reference's row that hold the graph's statements of its unit; the others are the question."""
+
+
+def emptied(row):
+    """A reference's row with its statements empty, as the stand-in writes a row it leaves empty: no gene named by any
+    statement (`_row` with no gene)."""
+    e = _row(row["set"], row["gene_id"], str(row["versions"]).split(";"), row["read"], row["target"],
+             row["relation"], row["own_listed"], [])
+    return dict(row, **{k: e[k] for k in STATEMENT_COLUMNS})
 
 
 @SI.register("contests")
@@ -157,8 +176,8 @@ def contests(ctx):
 
     A row is the question of one unit per truth that judges it (`truths.Table.unit_of`: the lineage for sequence, the
     committee identifier, the gene id for molecules and expression): its four statements are empty where every one of
-    those units is sealed (`_sealed`). The census, the listed counts and the forks are the graph's own and stay. The
-    files of one unit (the organism held out, the schemes) are written once."""
+    those units is sealed (`emptied_keys`). The census, the listed counts and the forks are the graph's own and stay.
+    The files of one unit (the organism held out, the schemes) are written once."""
     import csv
     import json
     import os
@@ -181,14 +200,13 @@ def contests(ctx):
         h = History(org, TARGET)
         rows = [_row(kind, g, vs, a, b, h.relation(a, b), g in h.t.genes.get(b, ()), h.record(g, a, b))
                 for kind, g, vs, a, b in _units(h, org, committees, experiments)]
-        sealed = _sealed(org, rows, ctx, experiments, committees, held_out) if ctx.sealed_empty else set()
+        sealed = emptied_keys(org, rows, ctx.empty, experiments, committees, held_out) if ctx.sealed_empty else set()
         with _gz(ctx.dst(*base, f"{org}.tsv.gz")) as fh:
             w = csv.DictWriter(fh, fieldnames=RF.COLUMNS, delimiter="\t", lineterminator="\n")
             w.writeheader()
             for r in rows:
                 key = (r["gene_id"], r["read"], r["target"])
-                w.writerow(_row(r["set"], r["gene_id"], r["versions"].split(";"), r["read"], r["target"],
-                                r["relation"], r["own_listed"], []) if key in sealed else r)
+                w.writerow(emptied(r) if key in sealed else r)
         if held_out:
             continue
         census = {}
@@ -233,3 +251,59 @@ def contests(ctx):
         if not os.path.lexists(ctx.path(EX.LABEL, "schemes", name)):
             with open(ctx.dst(EX.LABEL, "schemes", name), "w") as fh:
                 fh.write("\t".join(SR.COLUMNS) + "\n")
+
+
+@SI.register_emptier("contests")
+def contests_emptier(ctx):
+    """The graph's statements the contests read, with those of every unit outside the half the code publishes left
+    empty and every other row as it is:
+
+    - `<label>/reference/<organism>.tsv.gz` (the steps `reference` and `reference_held_out`; read by `counts`,
+      `contests` and `held_out`): a row is the question of one unit per truth that judges it (`emptied_keys`); its
+      statements are emptied (`emptied`, the stand-in's empty row) where every one of those units is outside the half;
+    - `<label>/schemes/homo_sapiens.tsv` and its twin `homo_sapiens_sealed.tsv` (the step `scheme_readings`; read by
+      `contests` through `tables.scheme_rules`): the unit of a reading is its paper (`pmid`, the association
+      experiment's fold); an emptied reading names no gene (`genes` empty, as the step writes where the graph holds no
+      record of the identifier read).
+
+    The census, the listed counts and the forks beside each reference, and the key continuity (`keys/<organism>.tsv`),
+    are the graph's own counts with no unit, and stay."""
+    import csv
+    import gzip
+    import os
+
+    from idtrack_reproducibility import config as CFG
+    from idtrack_reproducibility.experiments import spine as S
+    from idtrack_reproducibility.experiments.contests import reference as RF
+    from idtrack_reproducibility.experiments.contests import scheme_readings as SR
+    from idtrack_reproducibility.experiments.contests import steps as ST
+
+    label = S.label()
+    experiments = CFG.get().experiments
+    committees = os.path.join(experiments, "authority_record", "tables")
+    for org in tuple(ctx.organisms or ST.ORGANISMS) + (ST.HELD_OUT,):
+        path = ctx.path(label, "reference", f"{org}.tsv.gz")
+        if not os.path.exists(path) or path in ctx.written:
+            continue
+        with gzip.open(path, "rt", newline="") as fh:
+            rd = csv.DictReader(fh, delimiter="\t")
+            rows = list(rd)
+        assert rd.fieldnames == RF.COLUMNS, rd.fieldnames
+        gone = emptied_keys(org, rows, ctx.empty, experiments, committees, org == ST.HELD_OUT)
+        with _gz(ctx.out(path)) as fh:
+            w = csv.DictWriter(fh, fieldnames=RF.COLUMNS, delimiter="\t", lineterminator="\n")
+            w.writeheader()
+            for r in rows:
+                w.writerow(emptied(r) if (r["gene_id"], int(r["read"]), int(r["target"])) in gone else r)
+    for name in ("homo_sapiens.tsv", "homo_sapiens_sealed.tsv"):
+        path = ctx.path(label, "schemes", name)
+        if not os.path.exists(path):
+            continue
+        with open(path, newline="") as fh:
+            rd = csv.DictReader(fh, delimiter="\t")
+            rows = list(rd)
+        assert tuple(rd.fieldnames) == SR.COLUMNS, rd.fieldnames
+        with open(ctx.out(path), "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=SR.COLUMNS, delimiter="\t", lineterminator="\n")
+            w.writeheader()
+            w.writerows(dict(r, genes="") if ctx.empty(r["pmid"]) else r for r in rows)
