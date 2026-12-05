@@ -21,6 +21,10 @@ FT_TRAIN_GB, FT_TRAIN_H, FT_TRAIN_MEASURED = 15, 4.5, (
     "2.1 hours; 16.4 GB of GPU memory and 12.0 GiB of host memory at most. The six runs of 2026-12-01 (one per arm "
     "and seed, one attempt each, A100 80GB): 2:08:19 to 2:11:57 each, 15 epochs, 17.0 GB of GPU memory at most; "
     "exact_1, read_1 and exact_2 at the priority quality of service, read_2, exact_3 and read_3 at the normal one")
+# The arm `read` is the one run again under another version of IDTrack (its tokens are IDTrack's): its runs take 3 h 15
+# min each at most, the measured 2.1 hours with room, so that its three runs together take at most 9.75 GPU hours; a
+# run that ends at its limit continues from its last checkpoint when submitted again.
+FT_TRAIN_H_OF = {"exact": FT_TRAIN_H, "read": 3.25}
 FT_EVAL_GB, FT_EVAL_H, FT_EVAL_MEASURED = 13, 0.5, "measured 2026-12-02: 6:33 minutes, 10.4 GiB at most"
 STORED_RUNS = "0.1.3"  # the label of IDTrack's version whose six fine-tuning runs are stored (arms_compare.py)
 
@@ -144,7 +148,7 @@ STEPS = [
            writes=(f"derived/finetune/{{label}}/runs/{arm}_s{seed}/test.npz",
                    f"derived/finetune/{{label}}/runs/{arm}_s{seed}/done.json"),
            after=("finetune_arms", "fetch_scgpt"), package=True, env="exp_uc_models_gpu", gpus=1, cores=FT_CORES,
-           memory_gb=FT_TRAIN_GB, hours=FT_TRAIN_H, measured=FT_TRAIN_MEASURED)
+           memory_gb=FT_TRAIN_GB, hours=FT_TRAIN_H_OF[arm], measured=FT_TRAIN_MEASURED)
       for arm in ("exact", "read") for seed in (1, 2, 3)],
     Step("finetune_evaluate", ".finetune", "the tutorial's metrics per test condition and the endpoint fixed in "
          "advance: the arms' paired difference on the conditions whose target exact matching pads",
