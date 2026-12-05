@@ -362,7 +362,7 @@ def score(library, a, b, rule, every=1, tag="", label=None):
     from idtrack_reproducibility.experiments.recount import score as SC
     org = S.LIBRARIES[library]["organism"]
     return SC.write(truth_dir(library, a, b, rule, every, tag), routes_dir(org, a, b), markers=markers(library),
-                    label=label)
+                    label=label, organism=org)
 
 
 def vendor(library, force=False):

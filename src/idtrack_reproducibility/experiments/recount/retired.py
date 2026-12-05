@@ -11,7 +11,7 @@ sequence experiment's per-id table (`answers.tsv`; its last release, the record'
 `transcript_or_translation` or `none`; the gene its transcripts align to at the target, `seq_named`; the gene at its
 place carried by Ensembl's chain file, `place_rule`; the record's successors, `walk` and `tier2`) is read; its IDTrack
 answers are not: IDTrack's answer is this experiment's own (`routes/<organism>/<a>_<target>/idtrack_<label>.tsv`), read
-on the open half only.
+for every unit.
 
 For each route (the gene at the unit's place, `place_rule`, the place instrument's gene for its classes `one` and
 `dominant`, read from `--place`: the old model's exons carried by the chain, overlapping one gene of the target by exon
@@ -24,10 +24,14 @@ several genes, and for the units whose record names a successor, the share its r
 judged when it holds at least `--threshold` molecules (20, the experiment's floor for a gene, fixed before any of these
 units was looked at).
 
-Writes, per fold, `retired/<label>/<organism>_units_<fold>.tsv` (one row per library and unit),
-`<organism>_summary_<fold>.tsv` (per library and group) and `<organism>_by_place_class_<fold>.tsv` (the same per
-place class). The open half holds every route; the sealed half's files hold place and sequence only and are written
-for the judgement after the package is frozen, never read into a report (place is a rule of the engine).
+Every summary is written for the open half, the sealed half and both (`fold`; `fold.halves`: the sealed half leaves
+out the units on the list of what was seen, and each row counts its judged units, `judged_units`, and the units it
+left out, `left_out_seen`). Writes `retired/<label>/<organism>_units_<half>.tsv` (one row per library and unit; the
+sealed file marks the units seen, `seen`), `<organism>_summary_<half>.tsv` (per library and group) and
+`<organism>_by_place_class_<half>.tsv` (the same per place class): the `open` files hold the open half, the `sealed`
+files the sealed half and both. Every route is in every file, IDTrack's included; a row states the routes side by
+side on the same units, so the rows of the sealed half and of both lie in the sealed files, unpublished until the fold
+is opened.
 """
 import argparse
 import os
@@ -41,6 +45,7 @@ from idtrack_reproducibility.experiments.recount import run as RN
 from idtrack_reproducibility.experiments.recount import sources as S
 
 COLUMNS = ("gene_id", "release", "record", "seq_class", "seq_named", "place_rule", "walk", "tier2")  # no IDTrack column
+EXPERIMENT = "recount"  # the fold's list of what was seen (`fold.seen`) is read for this experiment's units
 NO_GENE = ("none", "unaligned")
 
 
@@ -78,7 +83,7 @@ def units(library, organism, label, answers, threshold, place_classes=None):
         pclass = place_classes.get((g, int(r["release"])), "") if (place_classes is not None and r is not None) else ""
         seq = _genes(r["seq_named"]) if r is not None else []
         rec = (_genes(r["walk"]) + _genes(r["tier2"])) if r is not None else []
-        it = _genes(idt.get(g, "")) if fold == "open" else None
+        it = _genes(idt.get(g, ""))
         row = dict(library=library, a=a, b=S.TARGET, gene_id=g, fold=fold, molecules=n, judged=n >= threshold,
                    in_sequence_table=r is not None, last_release=r["release"] if r is not None else "",
                    record=r["record"] if r is not None else "", seq_class=r["seq_class"] if r is not None else "",
@@ -89,8 +94,7 @@ def units(library, organism, label, answers, threshold, place_classes=None):
                    to_no_gene=int(x.loc[x["b"].isin(NO_GENE), "molecules"].sum()),
                    to_several=int(x.loc[x["b"] == "several", "molecules"].sum()),
                    top_gene=x[~x["b"].isin(NO_GENE + ("several",))].sort_values("molecules").tail(1)["b"].tolist()[:1],
-                   idtrack_answer=";".join(it) if it is not None else "",
-                   to_idtrack=(share(x, it) if it is not None and len(it) == 1 else 0) if it is not None else None)
+                   idtrack_answer=";".join(it), to_idtrack=share(x, it) if len(it) == 1 else 0)
         row["top_gene"] = row["top_gene"][0] if row["top_gene"] else ""
         rows.append(row)
     return pd.DataFrame(rows)
@@ -117,26 +121,37 @@ def judge(u, routes=ROUTES):
 
 
 def summary(u, routes=ROUTES, by=("library", "group")):
-    """Per library and group of judged units (and per `by`): reach (units where a route names one gene), rightness
-    (units where that gene is the molecules' top gene; where it receives at least half), and the shares of molecules
-    the routes' genes, no gene and several genes receive."""
+    """Per library and group of judged units (and per `by`), for each half (`fold`: open, sealed, both;
+    `fold.halves`): reach (units where a route names one gene), rightness (units where that gene is the molecules' top
+    gene; where it receives at least half), and the shares of molecules the routes' genes, no gene and several genes
+    receive; the units judged (`judged_units`) and those left out as seen (`left_out_seen`)."""
     out = []
     u = judge(u, routes)
     for name, m in GROUPS.items():
         y = u[m(u) & u["judged"].astype(bool)].assign(group=name)
-        for key, j in y.groupby(list(by)):
-            mol = j["molecules"].sum()
-            row = dict(zip(by, key if isinstance(key, tuple) else (key,)), units_judged=int(len(j)),
-                       molecules_judged=int(mol))
-            for r, _, mcol in routes:
-                row[f"{r}_names"] = int(j[f"{r}_names"].sum())
-                row[f"{r}_top"] = int(j[f"{r}_top"].sum())
-                row[f"{r}_half"] = int(j[f"{r}_half"].sum())
-                row[f"{r}_share_molecules"] = float(pd.to_numeric(j[mcol], errors="coerce").fillna(0).sum() / mol) if mol else np.nan
-            for k in ("to_recorded", "to_no_gene", "to_several"):
-                row[k.replace("to_", "share_")] = float(j[k].sum() / mol) if mol else np.nan
-            out.append(row)
+        for key, cell in y.groupby(list(by)):
+            ids, folds = cell["gene_id"].tolist(), cell["fold"].tolist()
+            for half, i, left in FO.halves(range(len(cell)), EXPERIMENT, lambda k: ids[k], lambda k: folds[k]):
+                j = cell.iloc[list(i)]
+                row = dict(zip(by, key if isinstance(key, tuple) else (key,)), fold=half, **_counts(j, routes),
+                           judged_units=FO.judged_units(j["gene_id"], str), left_out_seen=left)
+                out.append(row)
     return pd.DataFrame(out)
+
+
+def _counts(j, routes):
+    """The counts and shares of one cell's judged units."""
+    mol = j["molecules"].sum()
+    row = dict(units_judged=int(len(j)), molecules_judged=int(mol))
+    for r, _, mcol in routes:
+        row[f"{r}_names"] = int(j[f"{r}_names"].sum())
+        row[f"{r}_top"] = int(j[f"{r}_top"].sum())
+        row[f"{r}_half"] = int(j[f"{r}_half"].sum())
+        row[f"{r}_share_molecules"] = (float(pd.to_numeric(j[mcol], errors="coerce").fillna(0).sum() / mol)
+                                       if mol else np.nan)
+    for k in ("to_recorded", "to_no_gene", "to_several"):
+        row[k.replace("to_", "share_")] = float(j[k].sum() / mol) if mol else np.nan
+    return row
 
 
 def main(argv=None):
@@ -160,16 +175,15 @@ def main(argv=None):
                   ignore_index=True)
     out = LY.path("retired", a.label)
     os.makedirs(out, exist_ok=True)
-    # the open half: every route, IDTrack's included; the sealed half: place and sequence only, written, not read
-    for fold in ("open", "sealed"):
-        f = u[u["fold"] == fold]
-        routes = ROUTES if fold == "open" else ROUTES[:2]
-        if fold == "sealed":
-            f = f.drop(columns=["idtrack_answer", "to_idtrack"])
-        f.to_csv(os.path.join(out, f"{a.organism}_units_{fold}.tsv"), sep="\t", index=False)
-        summary(f, routes).to_csv(os.path.join(out, f"{a.organism}_summary_{fold}.tsv"), sep="\t", index=False)
-        summary(f, routes, by=("library", "group", "place_class")).to_csv(
-            os.path.join(out, f"{a.organism}_by_place_class_{fold}.tsv"), sep="\t", index=False)
+    # every route on every half; the open files hold the open half, the sealed files the halves held out
+    # (`fold.held_out`: the sealed half and both, and the open half too of an organism nothing was developed on)
+    u["seen"] = u["gene_id"].isin(FO.seen(EXPERIMENT)) & (u["fold"] != "open")
+    for name, s in (("summary", summary(u)), ("by_place_class", summary(u, by=("library", "group", "place_class"))),
+                    ("units", u)):
+        h = s["fold"].map(lambda x: FO.held_out(x, a.organism)).astype(bool) if len(s) else pd.Series(dtype=bool)
+        s[~h].drop(columns=["seen"], errors="ignore").to_csv(os.path.join(out, f"{a.organism}_{name}_open.tsv"),
+                                                             sep="\t", index=False)
+        s[h].to_csv(os.path.join(out, f"{a.organism}_{name}_sealed.tsv"), sep="\t", index=False)
     print(out)
 
 
