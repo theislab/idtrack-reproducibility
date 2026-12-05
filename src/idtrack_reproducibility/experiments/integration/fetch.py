@@ -73,7 +73,8 @@ class Fetch:
         return None, tried
 
     def coding_share(self, ids):
-        """The share of the protein-coding genes of the release that the ids date to by overlap (survey.overlap)."""
+        """The share of the protein-coding genes of the release with most of the ids by overlap (the earliest where
+        tied, survey.overlap's `best`: the release a coding share is of)."""
         if self._tables is None:
             self._tables = OV.tables(self.organism)
         rels, ids_m, _, pc_ids, _ = self._tables

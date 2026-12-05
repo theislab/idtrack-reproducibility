@@ -107,7 +107,7 @@ def dating(L, meta, lines):
             out[kind] = d
     # the release a person would date the list to: by its ids where it has them, else by its symbols
     src = out.get("gene_id") or out.get("symbol")
-    out["dated_release"] = max(src["best_releases"]) if src and src["best_releases"] else None
+    out["dated_release"] = N.dated_release(src)
     return out
 
 

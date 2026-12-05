@@ -29,7 +29,7 @@ Each answer is a set of Ensembl genes of the target release (several genes: a ti
 | `idtrack_none` | IDTrack without a release |
 | `idtrack_date` | IDTrack given the release at the paper's date |
 | `idtrack_date_recorded` | the same with Ensembl's recorded history only (inferred links off, `inference=False` (`allow_bridges=False` before IDTrack 0.2.0)) |
-| `idtrack_self` | IDTrack dated by itself: where `API.date_list` places the paper's whole list of reported strings, read at its range (on a tree with `API.source_inference`, the first origin of its band), the list read there |
+| `idtrack_self` | IDTrack dated by itself: where `API.date_list` places the paper's whole list of reported strings, read at its range (on a tree with `API.source_inference`, the first origin of its band), the list read there; the report gives the distance of the self-dating from the release at the paper's date from the range's newest release, and from its oldest beside it (`self_dating.tsv.gz`, `release_read`) |
 
 ## The truths
 

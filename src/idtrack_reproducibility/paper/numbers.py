@@ -58,14 +58,18 @@ def _published(reg: V.Registry, key: str, path: str, fmt: V.Format, *, keys: lis
                column: str | None = None, where: dict | None = None, reduce: str | None = None,
                note: str = "") -> None:
     """Register a value of an experiment's table by its published path (`sources.locate`): read from the repository
-    where the table is published, else from its source in the data root; a table that is awaited registers
-    nothing, and the figures print `___` for its numbers."""
+    where the table is published, else from its source in the data root; a table that is awaited, or a field that
+    the stored table does not hold yet (a table written before the field was), registers nothing, and the figures
+    print `___` for its numbers."""
     try:
         root, file = sources.locate(path, reg.repository, reg.data)
     except sources.Awaited:
         return
     if keys is not None:
-        reg.add(key, V.Source(file, keys, root), fmt, note)
+        try:
+            reg.add(key, V.Source(file, keys, root), fmt, note)
+        except (KeyError, IndexError):  # the stored file lacks the field: awaited
+            return
     else:
         reg.tsv(key, file, fmt, column=column, where=where, reduce=reduce, root=root, note=note)
 
@@ -81,18 +85,20 @@ def figure_values(reg: V.Registry) -> None:
     pub("fig1.instance.newer.high", V.count(), *one, "lists", 2, 2, note="the last release its ids fit, newer list")
     case = ("validation", "disagreements", 0)
     pub("fig1.dates.ids", V.count(), *case, "n", note="the gene ids of the list that states another release")
-    pub("fig1.dates.best", V.count(), *case, "best", note="the release at which every id of that list is found")
+    pub("fig1.dates.newest", V.count(), *case, "band_hi",
+        note="the newest release of that list's band: the releases at which its ids fit best")
+    pub("fig1.dates.oldest", V.count(), *case, "band_lo", note="the oldest release of that list's band")
     pub("fig1.dates.stated", V.count(), *case, "stated", 0, note="the release that deposit states")
     pub("fig1.dates.at_stated", V.count(), *case, "count_at_stated", "97",
         note="the ids of that list found at the release its deposit states")
     pub("fig1.census.sampled", V.count(), "stated", "series", note="the series of the pilot's sample")
     pub("fig1.census.universe", V.count(), "universe", "series", note="the series of the survey's universe")
-    pub("fig1.census.dated", V.count(), "dating", "age_months", "ids_one_per_series", "n",
-        note="the sampled series with a list of gene ids dated")
-    pub("fig1.census.age.median", V.count(), "dating", "age_months", "ids_one_per_series", "p50",
-        note="months from the list's release to the deposit, median over series")
-    pub("fig1.census.age.p90", V.count(), "dating", "age_months", "ids_one_per_series", "p90",
-        note="months from the list's release to the deposit, ninth decile over series")
+    age = ("dating", "age_months", "from_newest", "ids_one_per_series")
+    pub("fig1.census.dated", V.count(), *age, "n", note="the sampled series with a list of gene ids dated")
+    pub("fig1.census.age.median", V.count(), *age, "p50",
+        note="months from the newest release of the list's band to the deposit, median over series")
+    pub("fig1.census.age.p90", V.count(), *age, "p90",
+        note="months from the newest release of the list's band to the deposit, ninth decile over series")
     pub("fig1.stated.series", V.count(), "stated", "stated", note="sampled series that state a release")
     pub("fig1.stated.share", V.percent(0), "stated", "weighted_share_stated", "true",
         note="the share of the universe that states a release, weighted by stratum")

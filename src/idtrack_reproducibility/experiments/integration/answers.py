@@ -21,8 +21,9 @@ the adapter of a later version maps these. Runs in the environment `idtrack` (ID
 With `--features names` the `.h5ad`'s features are the names as written, made unique in file order as the route
 `name` makes them (the harmonizer refuses repeated names and reads a numbered suffix as a copy), and no id is written.
 `--release names` gives each dataset the release its names date it to by overlap with every release's gene names
-(`survey.overlap`, the census's dating of symbols; the dating of its ids only where no name is a name of any release,
-said so in `meta.json`); `--release infer` gives the harmonizer's own default (`from_release_by_dataset="infer"`,
+(`survey.overlap`, the census's dating of symbols: the newest release of the band, as the ids' route reads at the
+newest release of the ids' band; the dating of its ids only where no name is a name of any release, said so in
+`meta.json`); `--release infer` gives the harmonizer's own default (`from_release_by_dataset="infer"`,
 IDTrack 0.2.0): it dates each dataset from its own features (`API.date_list`) and reads them at the range found, or,
 where the dataset cannot be dated, as without a release; what it read and its dating's sentence per dataset are kept
 in `meta.json` (`harmonizer_dating`, from the merged object's `uns["idtrack"]["datasets"]`).
@@ -104,8 +105,8 @@ def main(argv=None):
             rels, _, names_m, _, _ = tables
             d = OV.date([r["symbol"] for r in f if r["symbol"]], names_m, len(rels))
             if d:
-                dating[acc] = dict(by="names", release=rels[d["best"]], band_lo=rels[min(d["band"])],
-                                   band_hi=rels[max(d["band"])], found=int(d["counts"][d["best"]]), n=d["n"])
+                dating[acc] = dict(by="names", release=rels[max(d["band"])], band_lo=rels[min(d["band"])],
+                                   band_hi=rels[max(d["band"])], found=int(d["counts"][max(d["band"])]), n=d["n"])
             else:  # no name of the list is a name of any release: the dating of its ids, said so in the meta
                 dating[acc] = dict(by="ids", release=int(m["release"]))
         obs = pd.DataFrame(index=[f"{acc}_{i}" for i in range(x.shape[0])])

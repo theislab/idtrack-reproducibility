@@ -117,7 +117,7 @@ def lists(L):
     gg = gears_genes(L)
     d = N.date_list(L, "homo_sapiens", [x for x in gg if not RT.is_clone(x)], "symbol")
     RT.write_list(L, dict(list_id="perturb__adamson__gears", piece="perturb", organism="homo_sapiens", unit=UNIT,
-                          release_stated=None, target_release=max(d["best_releases"]), target_kind="symbol",
+                          release_stated=None, target_release=N.dated_release(d), target_kind="symbol",
                           target_name="gears_pert_genes"), [(t, sym.get(t, "")) for t in targets], gg)
 
 

@@ -33,6 +33,7 @@ import math
 import os
 import random
 
+from idtrack_reproducibility.experiments import bands as B
 from idtrack_reproducibility.experiments.uc_lists import design as D
 from idtrack_reproducibility.target import TARGET
 
@@ -298,8 +299,10 @@ def examples(rows_out):
 
 
 def dating(version):
-    """Per input: the reference's band (the truth of its release), the release found by hand and whether the band
-    holds it; on the open half IDTrack's own dating (the first release of its band) and whether the band holds it."""
+    """Per input: the reference's band (the truth of its release), the release found by hand, whether the band holds
+    it and how many releases it lies outside (`bands.distance`); on the open half IDTrack's own band (its oldest and
+    newest release, its width and margin) and whether it meets the reference's band (`idtrack_band_holds`: the two
+    bands share a release, `bands.meet`). No one release of IDTrack's band is compared."""
     rel = {r["content"]: r for r in D.read_tsv(D.derived("routes", "releases.tsv"))}
     deposits = {d["content"]: d for d in D.read_tsv(D.derived("reference", "deposits.tsv"))}
     idt = {}
@@ -313,13 +316,14 @@ def dating(version):
         band = [int(x) for x in d["band"].split()]
         hand = int(r["hand"])
         row = dict(input=d["input"], content=c, series=d["series"], organism=d["organism"], fold=d["fold"],
-                   rows=d["rows"], band=d["band"], r_star=d["r_star"], hand=hand, hand_in_band=int(hand in band) if band else "",
-                   hand_off=(min(abs(hand - b) for b in band) if band else ""))
+                   rows=d["rows"], band=d["band"], r_star=d["r_star"], hand=hand,
+                   hand_in_band=int(B.holds(band, hand)) if band else "",
+                   hand_off=B.distance(band, hand) if band else "")
         if d["fold"] == "open" and c in idt:
             ib = [int(x) for x in idt[c]["band"].split()]
-            row.update(idtrack_first=ib[0] if ib else "", idtrack_band_width=len(ib), idtrack_margin=idt[c]["margin"],
-                       idtrack_in_band=int(bool(ib) and ib[0] in band) if band else "",
-                       idtrack_band_holds=int(bool(set(ib) & set(band))) if band else "")
+            row.update(idtrack_band_lo=B.oldest(ib) if ib else "", idtrack_band_hi=B.newest(ib) if ib else "",
+                       idtrack_band_width=len(ib), idtrack_margin=idt[c]["margin"],
+                       idtrack_band_holds=int(B.meet(ib, band)) if band else "")
         out.append(row)
     return out
 

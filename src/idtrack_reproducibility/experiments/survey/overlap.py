@@ -6,15 +6,16 @@ Usage: python -m idtrack_reproducibility.experiments.survey.overlap [--frame cen
 For each organism of the five, the gene tables of the truth store (`<truth>/<organism>/gtf/genes_<release>.tsv.gz`,
 one per release from Ensembl's GTF of the release, releases up to the target release, `target.py`) give, per release,
 the set of gene ids (unversioned) and the set of gene names. A list's ids (and, apart, its symbols) are counted at
-every release: the count of distinct values found in that release's table. The best release is the one with the most; a
-release belongs to the band unless the values found at the best and not at it outnumber those found at it and not at
-the best by a one-sided sign test at the level `LEVEL` (the rule IDTrack's dating of a list states, applied here to
-the tables). One row per distinct content and organism (`SCHEMA`) to `records/<frame>/overlap.jsonl`, appended (a
-content there is done); `--force` dates every content again into a new file that replaces the old one when
-complete (the releases read are part of a row, so rows of other releases are never kept beside new ones).
+every release: the count of distinct values found in that release's table. The release with the most (`best`, the
+earliest where tied) is the one the coding share is of; a release belongs to the band unless the values found at the
+best and not at it outnumber those found at it and not at the best by a one-sided sign test at the level `LEVEL` (the
+rule IDTrack's dating of a list states, applied here to the tables). One row per distinct content and organism
+(`SCHEMA`) to `records/<frame>/overlap.jsonl`, appended (a content there is done); `--force` dates every content again
+into a new file that replaces the old one when complete (the releases read are part of a row, so rows of other
+releases are never kept beside new ones).
 
-This dating is the basis of every distance, weight and stratum of the survey; IDTrack's dating stands beside it as a
-sensitivity.
+This dating is the basis of every distance, weight and stratum of the survey, each read from the band
+(`experiments/bands.py`); IDTrack's dating stands beside it as a sensitivity.
 """
 import argparse
 import collections
@@ -39,8 +40,9 @@ SCHEMA = [("content", "the content's sha256 (census.put_content)"), ("organism",
           ("releases", "the releases of the organism's gene tables used"),
           ("{kind}_n", "distinct ids (kind `ids`) or symbols (`symbols`)"),
           ("{kind}_counts", "{release: distinct values found in that release's table}"),
-          ("{kind}_best", "the release with most (the earliest where tied, as IDTrack ranks)"),
-          ("{kind}_band", "the releases not significantly fewer than the best (sorted)"),
+          ("{kind}_best", "the release with most (the earliest where tied, as IDTrack ranks): the release the coding "
+                          "share is of, and nothing else; the list's dating is its band"),
+          ("{kind}_band", "the releases not significantly fewer than the release with most (sorted)"),
           ("{kind}_found_any", "distinct values found in some release's table"),
           ("{kind}_coding_share", "the share of the best release's protein-coding genes (primary assembly) the list holds: "
                                   "a list is whole when it holds at least `WHOLE` of them")]

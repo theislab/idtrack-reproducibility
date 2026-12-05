@@ -16,6 +16,9 @@ joined to are read on the same releases:
 - e and f, one band on one release axis: the deposits' lists by year of deposit (`census`) over the lists that
   data are joined to (`joined`), placed by `band`.
 
+A dated list is a band of releases; where a panel places a list at one release, it is the band's newest
+(`experiments/bands.py`).
+
 Each panel is a function of its own that takes the figure, the place of its heading and of its plot, and the
 sources, so that the composition (`draw`) can change without a panel's code. Sources: the survey's records and the
 dated lists of the experiment `vocabularies` (docs/experiments), read by their published paths (`paper.sources`).
@@ -28,6 +31,7 @@ from pathlib import Path
 from matplotlib.patches import Rectangle
 
 from idtrack_reproducibility import words as W
+from idtrack_reproducibility.experiments import bands as B
 from idtrack_reproducibility.paper import cases as C
 from idtrack_reproducibility.paper import numbers, sources
 from idtrack_reproducibility.paper.figures import blank, place, style
@@ -138,14 +142,16 @@ def _floor(n: int) -> float:
 
 def dates(fig, src: Sources, top: float, bottom: float) -> None:
     """One deposit's list against every release: how many of its identifiers are not found at each (gene ids in
-    ink, names in the hue of names), on the shelf strip with the release its identifiers tell drawn out in ink
-    and the release its deposit states drawn out open; beside it what the dating has been checked against, as
-    unit charts (each list one mark, in ink where the dated range holds the release stated for it), and which side
-    is right where a stated release and the dated list disagree."""
+    ink, names in the hue of names), on the shelf strip with the band its identifiers tell (the releases they fit
+    best, its oldest to its newest) drawn out in ink and the release its deposit states drawn out open; beside it
+    what the dating has been checked against, as unit charts (each list one mark, in ink where the dated range holds
+    the release stated for it), and which side is right where a stated release and the dated list disagree: the
+    count at the band's newest release against the counts at the stated release (awaiting where the stored summary
+    does not hold that count)."""
     values = src.values.values
     y = D.heading(fig, "d", src.words(
-        "a whole list tells its date: all {fig1.dates.ids} gene ids exist at release {fig1.dates.best}, not at the "
-        "stated {fig1.dates.stated}",
+        "a whole list tells its date: all {fig1.dates.ids} gene ids exist at release {fig1.dates.newest}, not at "
+        "the stated {fig1.dates.stated}",
         bare="a whole list tells its date: its gene ids all exist at one release"), LEFT, top)
     # what the dating is checked against: one mark per list
     side = blank(fig, 0.0, bottom, AX0 - 0.3, y - bottom, xlim=(0, AX0 - 0.3), ylim=(0, y - bottom))
@@ -165,8 +171,9 @@ def dates(fig, src: Sources, top: float, bottom: float) -> None:
         apart = []
     if "fig1.stated.held" in values:
         k, n = values["fig1.stated.held"].raw, values["fig1.stated.checked"].raw
-        lacking = apart and len(apart) == n - k and \
-            all(d["count_best"] > max(d["count_at_stated"].values()) for d in apart)
+        counted = apart and all(d.get("count_at_newest") is not None for d in apart)
+        lacking = counted and len(apart) == n - k and \
+            all(d["count_at_newest"] > max(d["count_at_stated"].values()) for d in apart)
         _, foot = D.units(side, LEFT + 0.16, at, ((k, "ink", f"of {n} deposits"), (n - k, "open", "")),
                           columns=12, pitch=0.05, size=0.036, sheet=True, key=None)
         number = side.text(LEFT + 0.16 + 12 * 0.05 + 0.16, at - 0.025, str(k), fontsize=style.SIZE["tick"],
@@ -178,6 +185,10 @@ def dates(fig, src: Sources, top: float, bottom: float) -> None:
             side.text(LEFT + 0.16, foot - 0.03, f"the {n - k} others hold gene ids that the\nstated release lacks",
                       fontsize=style.SIZE["note"], color=style.SECONDARY, ha="left", va="top", linespacing=1.18)
             foot -= 0.19
+        elif apart and not counted:
+            side.text(LEFT + 0.16, foot - 0.03, "awaiting: the counts at the dated band",
+                      fontsize=style.SIZE["note"], color=style.SECONDARY, ha="left", va="top")
+            foot -= 0.12
         at = foot - 0.05
     side.text(LEFT + 0.16, at - 0.02, "awaiting: blind, on the census; two guessers", fontsize=style.SIZE["note"],
               color=style.SECONDARY, ha="left", va="top")
@@ -196,9 +207,9 @@ def dates(fig, src: Sources, top: float, bottom: float) -> None:
         D.ground(ax, FIRST, LAST, y=-1.35, organism=None, labels="none")
         D.awaiting(ax, e.what)
         return
-    best, stated_at = case["best"], case["stated"][0]
+    low, high, stated_at = case["band_lo"], case["band_hi"], case["stated"][0]
     scale = D.ground(ax, FIRST, LAST, y=-1.35, organism=None, labels="none",
-                     marked={best: "dated", stated_at: "stated"})
+                     marked={**{r: "dated" for r in range(low, high + 1)}, stated_at: "stated"})
     D._break_mark(ax, scale.span[0], -0.4, style.SECONDARY)
     for kind, color, shape, words in (("symbols", style.EXTERNAL, "careful", "names"),
                                       ("ids", style.INK, "idtrack", "gene ids")):
@@ -211,14 +222,21 @@ def dates(fig, src: Sources, top: float, bottom: float) -> None:
         ax.annotate(words, (scale.x(109), _floor(missing[at_])), xytext=(0, 3.4 if kind == "symbols" else -3.4),
                     textcoords="offset points", ha="center", va="bottom" if kind == "symbols" else "top",
                     fontsize=style.SIZE["tick"], color=style.INK, annotation_clip=False)
-    for release, text, ha in ((best, f"dated: release {best}", "right"),
+    dated = f"dated: release {low}" if low == high else f"dated: releases {low}–{high}"
+    # the band: a line at its oldest and at its newest release (one line where it is one release wide), and every
+    # release of it marked on the strip
+    for release, text, ha in ((low, dated, "right"), (high, None, "right"),
                               (stated_at, f"stated: release {stated_at}", "left")):
         x = scale.x(release)
         ax.plot([x, x], [-1.35, 4.1], color=style.SECONDARY, linewidth=style.LINE, zorder=1)
-        ax.annotate(text, (x, 4.1), xytext=(0, 1.2), textcoords="offset points", ha=ha, va="bottom",
-                    fontsize=style.SIZE["tick"], color=style.INK, annotation_clip=False)
-    ax.annotate("every gene id found", (scale.x(best), -0.8), xytext=(-5, 0), textcoords="offset points",
-                ha="right", va="center", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
+        if text:
+            ax.annotate(text, (x, 4.1), xytext=(0, 1.2), textcoords="offset points", ha=ha, va="bottom",
+                        fontsize=style.SIZE["tick"], color=style.INK, annotation_clip=False)
+    ids = {int(r): int(n) for r, n in row["ids_counts"].items()}
+    if ids.get(high) == row["ids_n"]:
+        ax.annotate("every gene id found", (scale.x(low), -0.8), xytext=(-5, 0), textcoords="offset points",
+                    ha="right", va="center", fontsize=style.SIZE["small"], color=style.SECONDARY,
+                    annotation_clip=False)
     fig.text(AX0 / style.WIDTH, (y - 0.012) / HEIGHT, "identifiers not found (a mouse series)",
              fontsize=style.SIZE["note"], color=style.SECONDARY, ha="left", va="top")
 
@@ -238,15 +256,14 @@ def _months(release: int, deposited: str) -> int:
     """Months from a release's date to a deposit's date (`pdat`, year/month/day)."""
     from idtrack import releases
 
-    d = releases.release_dates()[release]
-    year, month = int(deposited[:4]), int(deposited[5:7])
-    return (year - d.year) * 12 + month - d.month
+    return B.age_months(release, deposited, releases.release_dates())
 
 
 def census(fig, src: Sources, ax, scale, top: float, bottom: float) -> None:
-    """The releases of the deposits' gene lists by year of deposit, drawn on `ax` (its x the band's releases): in
-    each year's row a bar at every release, as tall as that release's share of the year's series (solid: the
-    deposits that state a release; open: those that state none). The grey ground of a row is the releases that did
+    """The releases of the deposits' gene lists by year of deposit, drawn on `ax` (its x the band's releases): one
+    list per series placed at the newest release of its ids' band; in each year's row a bar at every release, as tall
+    as that release's share of the year's series (solid: the deposits that state a release; open: those that state
+    none). The grey ground of a row is the releases that did
     not exist by the end of that year, so that a bar's distance from it is the age of the lists. The heading stands
     at the left of the band, from `top`."""
     y = D.heading(fig, "e", src.words(
@@ -282,20 +299,23 @@ def census(fig, src: Sources, ax, scale, top: float, bottom: float) -> None:
     by_year: dict[int, list] = {}
     ages = []
     for series, r in first.items():
-        if r.get("ids_best") is not None and series in deposits:
+        if r.get("ids_band") and series in deposits:
             by_year.setdefault(int(deposits[series]["pdat"][:4]), []).append(r)
-            ages.append(_months(r["ids_best"], deposits[series]["pdat"]))
+            age = _months(B.newest(r["ids_band"]), deposits[series]["pdat"])
+            if age is not None:
+                ages.append(age)
     for year, lists in by_year.items():
         solid: dict[int, int] = {}
         hollow: dict[int, int] = {}
         for r in lists:
             into = solid if states.get(r["series"], False) else hollow
-            into[r["ids_best"]] = into.get(r["ids_best"], 0) + 1
+            at = B.newest(r["ids_band"])
+            into[at] = into.get(at, 0) + 1
         D.tally(ax, scale, row_of[year], solid, hollow, 0.88 / len(lists))
     # the age of a list, shown once: from the commonest release of a year's lists to the newest release of the year
     shown_year = max((yr for yr in by_year if scale.x(newest(yr)) + 0.5 < scale.span[1]), default=None)
     if shown_year is not None:
-        releases_of = [r["ids_best"] for r in by_year[shown_year]]
+        releases_of = [B.newest(r["ids_band"]) for r in by_year[shown_year]]
         mode = max(set(releases_of), key=releases_of.count)
         a, b, yy = scale.x(mode) + 0.55, scale.x(newest(shown_year)) + 0.5, row_of[shown_year] + 0.62
         ax.plot([a, b], [yy, yy], color=style.INK, linewidth=style.LINE, zorder=4, solid_capstyle="butt")
@@ -353,8 +373,8 @@ def _pack(lists: list[dict]) -> list[list[dict]]:
 
 def joined(fig, src: Sources, ax, scale, top: float) -> None:
     """The lists that data are joined to, drawn on `ax` (its x the band's releases, standing on the shelf strip):
-    each list as the range of releases its identifiers fit and a page mark at its best release (filled where its
-    makers state one), in lanes by kind of list; the oldest list of each lane is named (the list its lane's
+    each list as the range of releases its identifiers fit and a page mark at the range's newest release (filled
+    where its makers state one), in lanes by kind of list; the oldest list of each lane is named (the list its lane's
     "oldest" number is read from), in a room that no other list's line enters. The heading stands in one line over
     the lanes, from `top`."""
     D.heading(fig, "f", src.words(
@@ -368,7 +388,6 @@ def joined(fig, src: Sources, ax, scale, top: float) -> None:
         return
     for r in table:
         r["low"], r["high"] = _range(r["dated_range"])
-        r["best"] = int(r["best_releases"].split()[0])
         r["named"] = False
     members_of = [(words, [r for r in table if r["cls"] in classes]) for words, classes in LANES]
     for _, members in members_of:  # the oldest list of each lane is named
@@ -392,7 +411,7 @@ def joined(fig, src: Sources, ax, scale, top: float) -> None:
             for r in line:
                 a, b = max(r["low"], FIRST), min(r["high"], LAST)
                 D.span(ax, scale, a, b, at(here), color=style.MUTED, weight=0.7)
-                D.mark(ax, scale.x(min(max(r["best"], FIRST), LAST)), at(here), "list",
+                D.mark(ax, scale.x(min(max(r["high"], FIRST), LAST)), at(here), "list",
                        r["stated_kind"] in ("stated", "pin"), 1.9)
                 if r["named"]:
                     ax.annotate(_short(r["name"]), (scale.x(b), at(lane_top)), xytext=(4.5, -0.5),

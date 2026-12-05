@@ -37,13 +37,13 @@ SCHEMA = [
     ("{kind}_n", "distinct ids (kind `ids`) or symbols (kind `symbols`) given"),
     ("{kind}_found", "distinct identifiers counted at one release at least"),
     ("{kind}_not_found", "distinct strings counted at no release"),
-    ("{kind}_best", "the release with most identifiers (the band's first)"),
-    ("{kind}_count_best", "identifiers found at the best release"),
-    ("{kind}_band", "the releases the list cannot tell apart from the best (sorted)"),
-    ("{kind}_band_lo", "the band's first release"),
-    ("{kind}_band_hi", "the band's last release"),
+    ("{kind}_band", "the releases that fit the list best: the releases it cannot tell apart (sorted; on IDTrack 0.2.0 "
+                    "every release of the dated range)"),
+    ("{kind}_band_lo", "the band's oldest release"),
+    ("{kind}_band_hi", "the band's newest release"),
     ("{kind}_band_n", "the band's size in releases"),
-    ("{kind}_margin", "the best count minus the count of the best release outside the band (None: every release in it)"),
+    ("{kind}_margin", "the best count in the band minus the count of the best release outside it (None: every release "
+                      "in it)"),
     ("{kind}_seconds", "seconds of the inference"),
     ("{kind}_counts", "every release with the identifiers found there ({release: count})"),
     ("{kind}_error", "the error's type and message where the inference raised"),
@@ -73,14 +73,10 @@ def date_one(api, values):
         return dict(n=len(values), error="none of the strings counts at any release",
                     seconds=round(time.monotonic() - t0, 2))
     band = sorted(d["band"])
-    counts = d["counts"]
-    # the best release: the one release source inference reads at; where the dating is a range (`date_list`), the
-    # range's first release stands for it
-    best = int(d["read"]) if isinstance(d["read"], int) else band[0]
-    out.update(n=len(values), found=d["found"], not_found=d["not_found"], best=best,
-               count_best=dict(counts).get(best, 0), band=band, band_lo=band[0], band_hi=band[-1],
-               band_n=len(band), margin=d["margin"], seconds=round(time.monotonic() - t0, 2),
-               counts={str(int(o)): int(c) for o, c in counts})
+    # the band is the datum: no one release stands for it (experiments/bands.py)
+    out.update(n=len(values), found=d["found"], not_found=d["not_found"], band=band, band_lo=band[0],
+               band_hi=band[-1], band_n=len(band), margin=d["margin"], seconds=round(time.monotonic() - t0, 2),
+               counts={str(int(o)): int(c) for o, c in d["counts"]})
     return out
 
 
@@ -145,8 +141,8 @@ def main(argv=None):
                 by_content[(org, content)] = row
             out.write(json.dumps(row, sort_keys=True) + "\n")
             out.flush()
-            print(rd["list"], row.get("ids_best"), row.get("ids_band_n"), row.get("symbols_best"),
-                  row.get("symbols_band_n"), row.get("ids_seconds"), row.get("symbols_seconds"), flush=True)
+            print(rd["list"], row.get("ids_band_lo"), row.get("ids_band_hi"), row.get("symbols_band_lo"),
+                  row.get("symbols_band_hi"), row.get("ids_seconds"), row.get("symbols_seconds"), flush=True)
     return 0
 
 

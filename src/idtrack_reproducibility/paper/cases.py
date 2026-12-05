@@ -205,7 +205,8 @@ def _page(data: Path) -> dict[str, Any]:
     window_counts = {"rows": len(out_rows), "by_name_right": sum(r["by_name"] == "right" for r in out_rows),
                      "by_id_right": sum(r["by_id"] == "right" for r in out_rows),
                      "first_line": out_rows[0]["older"]["line"], "last_line": out_rows[-1]["older"]["line"]}
-    series = {"with_several_lists": within["series"], "lists_of_one_release": within["same_best"],
+    # a series whose lists date to one release: their bands meet (experiments/bands.py)
+    series = {"with_several_lists": within["series"], "lists_of_one_release": within["one_release"],
               "lists_of_several_releases": len(within["disagreeing"])}
     return {"series": FIG1["series"], "gene": FIG1["gene"], "organism": pair["organism"], "lists": lists,
             "stated": stated, "rows": out_rows, "window": window_counts, "whole": whole,

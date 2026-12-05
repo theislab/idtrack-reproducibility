@@ -37,8 +37,9 @@ from idtrack_reproducibility.target import TARGET
 COLUMNS = ["piece", "list_id", "route", "query", "from_release", "to_release", "answer", "status", "detail", "fold"]
 
 # The vocabularies whose tokens are carried to the target release and which the coverage feeds; `release` is the
-# maker's stated release where the roster's kind is "stated", else the overlap dating's best release; a mixed
-# vocabulary gets the two releases of its best union of two (`targets`).
+# maker's stated release where the roster's kind is "stated", else the newest of the releases that fit it best by the
+# overlap dating (`best_releases`: those with the best count; one release, as a vocabulary is read in one release's
+# table); a mixed vocabulary gets the two releases of its best union of two (`targets`).
 VOCABS = ["gf_v1", "gf_v2", "scgpt_vocab", "scfoundation", "nicheformer", "tahoe_x1", "transcriptformer_sapiens", "uce",
           "cellfm", "hlca_scarches", "celltypist_immune_low", "gene2vec"]
 COVERAGE_VOCABS = [v for v in VOCABS if v != "gene2vec"]

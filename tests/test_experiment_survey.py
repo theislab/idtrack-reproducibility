@@ -350,8 +350,9 @@ class FakeAPI:
 
 def test_a_dating_row():
     row = D.date_one(FakeAPI(), ["a", "b"])
-    assert row["best"] == 98 and row["band"] == [97, 98, 99] and row["band_lo"] == 97 and row["band_n"] == 3
-    assert row["count_best"] == 10 and row["not_found"] == 1 and row["margin"] == 4
+    assert row["band"] == [97, 98, 99] and row["band_lo"] == 97 and row["band_hi"] == 99 and row["band_n"] == 3
+    assert "best" not in row and "count_best" not in row  # the band is the datum
+    assert row["counts"] == {"98": 10, "97": 10, "99": 9} and row["not_found"] == 1 and row["margin"] == 4
     assert D.date_one(FakeAPI(), ["nothing"])["error"].startswith("ValueError")
     assert D.date_one(FakeAPI(), []) == {"n": 0}
     assert D.content_of({"ids": ["a"], "symbols": ["b"]}) != D.content_of({"ids": ["a", "b"], "symbols": []})
@@ -466,17 +467,42 @@ def test_two_lists_compared_by_their_own_columns():
 
 def test_series_bands_and_mixtures():
     from idtrack_reproducibility.experiments.survey import analysis as AN
-    d = [dict(series="S1", organism="o", content="a", ids_band=[83, 84], symbols_band=[84], ids_best=83, symbols_best=84),
-         dict(series="S1", organism="o", content="a", ids_band=[83, 84], symbols_band=[84], ids_best=83, symbols_best=84),
-         dict(series="S2", organism="o", content="b", ids_band=[83, 84], ids_best=83),
-         dict(series="S2", organism="o", content="c", ids_band=[92, 93], ids_best=93)]
-    assert AN.list_band(d[0]) == ([84], 83)
+    d = [dict(series="S1", organism="o", content="a", ids_band=[83, 84], symbols_band=[84]),
+         dict(series="S1", organism="o", content="a", ids_band=[83, 84], symbols_band=[84]),
+         dict(series="S2", organism="o", content="b", ids_band=[83, 84]),
+         dict(series="S2", organism="o", content="c", ids_band=[92, 93]),
+         dict(series="S3", organism="o", content="d", ids_band=[80, 81, 82, 83]),
+         dict(series="S3", organism="o", content="e", ids_band=[83, 84, 85])]
+    assert AN.list_band(d[0]) == [84]
     sr = AN.series_releases(d)
-    assert sr[("S1", "o")]["release"] == 83 and not sr[("S1", "o")]["mixed"] and sr[("S1", "o")]["band"] == [84]
-    assert sr[("S2", "o")]["mixed"]
+    assert sr[("S1", "o")]["release"] == 84 and not sr[("S1", "o")]["mixed"] and sr[("S1", "o")]["band"] == [84, 84]
+    # two bands that meet: the series' release is the newest of their intersection, its oldest beside it
+    s3 = sr[("S3", "o")]
+    assert not s3["mixed"] and (s3["release"], s3["release_oldest"]) == (83, 83) and AN.series_release(s3) == 83
+    # two bands that do not meet: no release; the tables place it at the newest release of its lists' bands
+    s2 = sr[("S2", "o")]
+    assert s2["mixed"] and s2["release"] is None and s2["release_mixed"] == 93 and AN.series_release(s2) == 93
+    assert s2["spread"] == 8 and s2["bands"] == [(83, 84), (92, 93)]
+    # the class of GRCh37 by the newest release of the ids' band
+    assert AN.grch37_frozen(dict(organism="homo_sapiens", ids_band=[74, 75]))
+    assert not AN.grch37_frozen(dict(organism="homo_sapiens", ids_band=[75, 76]))
     w = AN.wilson(5, 10)
     assert w["share"] == 0.5 and w["lo"] < 0.5 < w["hi"]
     assert AN.DATE_NAME.match("1-Mar") and AN.DATE_NAME.match("Sep-2") and not AN.DATE_NAME.match("MARCH1")
+
+
+def test_pairs_are_ordered_and_stratified_by_their_bands():
+    from idtrack_reproducibility.experiments.survey import pairs as PA
+    lists = [dict(key=k, organism="o", series={k}, band=band, shared=True)
+             for k, band in (("a", (90, 92)), ("b", (92, 98)), ("c", (90, 92)), ("d", (100, 100)))]
+    got = PA.sample_pairs(lists)
+    drawn = {(st.split(":")[1], x["key"], y["key"]) for st, x, y in got}
+    # a and c have equal bands: never ordered, never drawn
+    assert not any({x, y} == {"a", "c"} for _, x, y in drawn)
+    shared = {(x, y) for st, x, y in drawn if st == "shared"}
+    assert shared == {("a", "b"), ("c", "b"), ("a", "d"), ("c", "d"), ("b", "d")}  # every pair, the older first
+    expect = {("a", "b"): "0-0", ("c", "b"): "0-0", ("a", "d"): "5-9", ("c", "d"): "5-9", ("b", "d"): "1-4"}
+    assert all(expect[(x, y)] == st for st, x, y in drawn if st != "shared")
 
 
 def test_the_dating_by_overlap_uses_the_tables_alone():

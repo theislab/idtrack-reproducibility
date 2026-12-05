@@ -11,6 +11,7 @@ import os
 
 import pandas as pd
 
+from idtrack_reproducibility.experiments import bands as B
 from idtrack_reproducibility.experiments.uc_gwas import paths as P
 
 PANEL = ("exact", "committee", "ncbi_today", "release_aware", "release_prev", "archive_nearest", "loc_ncbi",
@@ -58,11 +59,16 @@ def main(argv=None):
     u = pd.read_csv(P.tables("papers.tsv.gz"), sep="\t", dtype=str, keep_default_na=False).set_index("pmid")
     sd = sd[sd["pmid"].map(lambda x: u.at[x, "fold"] == "open" and u.at[x, "part"] == "through_2020")]
     ok = sd[sd["release_read"] != ""]
-    dist = (ok["release_read"].astype(int) - ok["release_at_date"].astype(int))
+    # the release read is a release or a range (`a-b`): measured from its newest release, its oldest beside
+    at_date = ok["release_at_date"].astype(int)
+    dist = ok["release_read"].map(B.newest) - at_date
+    dist_oldest = ok["release_read"].map(B.oldest) - at_date
     width = ok["band"].map(lambda b: len(b.split("|")))
-    out.append(f"== self-dating of the open papers: {len(sd)} papers, {len(ok)} dated; release read minus release at "
-               f"the date: median {dist.median():.0f}, within 5 releases {int((dist.abs() <= 5).sum())}, after the date by "
-               f"more than 5 {int((dist > 5).sum())}, before by more than 5 {int((dist < -5).sum())}; band width median "
+    out.append(f"== self-dating of the open papers: {len(sd)} papers, {len(ok)} dated; the newest release read minus "
+               f"the release at the date: median {dist.median():.0f}, within 5 releases "
+               f"{int((dist.abs() <= 5).sum())}, after the date by more than 5 {int((dist > 5).sum())}, before by more "
+               f"than 5 {int((dist < -5).sum())}; "
+               f"from the oldest release read: median {dist_oldest.median():.0f}; band width median "
                f"{width.median():.0f}, one release {int((width == 1).sum())}")
     e = os.path.join(s, "enrich", "summary.tsv")
     if os.path.exists(e):

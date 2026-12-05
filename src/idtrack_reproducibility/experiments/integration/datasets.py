@@ -1,6 +1,8 @@
 """The datasets, from the store alone: per accepted series its matrix's gene-expression features (gene id and symbol
 as written, in row order), its labelled cells, a seeded subsample of at most `cells` of them with their counts, and
-its dating by overlap of its own gene ids with every release's gene table (survey.overlap's rule, no graph)
+its dating by overlap of its own gene ids with every release's gene table (survey.overlap's rule, no graph): its band
+(`band_lo`, `band_hi`), the release it is read at (`release`: the band's newest, `experiments/bands.py`) and the
+share of protein-coding genes it holds (`coding_share`, of the release with most of its ids, the earliest where tied)
 (design.toml, `[dataset]`; docs/experiments/integration.md, "The datasets").
 
 Usage: python -m idtrack_reproducibility.experiments.integration.datasets [--force]
@@ -148,7 +150,7 @@ def main(argv=None):
         meta = dict(series=acc, census_release=r["release"], rank=r["rank"], kind=r["kind"],
                     label_column=r["label_column"], cells_labelled=labelled, cells=m.shape[0], features=m.shape[1],
                     ids=len(unv), labels=len(set(labels)), molecules=int(round(mol.sum())),
-                    release=rels[dt["best"]], band_lo=rels[min(dt["band"])], band_hi=rels[max(dt["band"])],
+                    release=rels[max(dt["band"])], band_lo=rels[min(dt["band"])], band_hi=rels[max(dt["band"])],
                     coding_share=OV.coding_share(unv, pc_ids, dt["best"]))
         with open(meta_p + ".tmp", "w") as fh:
             json.dump(meta, fh, indent=1)

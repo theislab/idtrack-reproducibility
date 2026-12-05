@@ -1,9 +1,10 @@
 """Two deposits' lists compared by their own two columns, with no tool (docs/experiments/survey.md, "Two lists, no
 tool").
 
-For a pair of distinct lists of one organism, both with an id and a symbol column, the older list A (by the best
-release of its ids; the dating orders the pair and stratifies the sample, nothing else of IDTrack is used) and the
-newer B:
+For a pair of distinct lists of one organism, both with an id and a symbol column, the older list A (by the bands of
+their ids, `experiments/bands.py`: the one whose newest release is lower, then whose oldest is lower; a pair whose two
+bands are equal has no older list and is not drawn; the dating orders the pair and stratifies the sample, nothing else
+of IDTrack is used) and the newer B:
 
 - **one symbol, two ids**: the symbols present in both lists whose ids differ (as sets: a symbol written on two rows
   has two ids); a **provable swap** when an id A gives that symbol is present in B under another symbol (not the same
@@ -20,13 +21,17 @@ A **placeholder** (`PLACEHOLDER`) is a name that no naming authority gave a gene
 (`0610005C13Rik`). Every other name is a named gene.
 
 The sample (`sample_pairs`): for each organism, pairs of lists of different series, stratified by the distance between
-their best releases (`STRATA`), `PER_STRATUM` drawn by the seed in each; and every pair among the shared reference
-lists (a list whose (id, symbol) content is found in at least `SHARED` series: a reference package many deposits used).
+their bands (`STRATA`; `bands.distance`: zero where the bands meet, else from the newer band's oldest release to the
+older band's newest), `PER_STRATUM` drawn by the seed in each; and every pair among the shared reference lists (a list
+whose (id, symbol) content is found in at least `SHARED` series: a reference package many deposits used) whose bands
+differ.
 """
 import collections
 import itertools
 import random
 import re
+
+from idtrack_reproducibility.experiments import bands as B
 
 SEED = 20261202
 STRATA = ((0, 0), (1, 4), (5, 9), (10, 19), (20, 200))
@@ -94,8 +99,15 @@ def compare(a_pairs, b_pairs):
     return dict(out), dict(examples)
 
 
+def ordered(a, b):
+    """(older, newer) of two lists by their bands (`bands.older`), or None where the bands are equal."""
+    o = B.older(a["band"], b["band"])
+    return None if o is None else ((a, b) if o < 0 else (b, a))
+
+
 def sample_pairs(lists, seed=SEED):
-    """lists: [dict(key, organism, series, best, shared)] (one per distinct list content). [(stratum, a, b)]."""
+    """lists: [dict(key, organism, series, band, shared)] (one per distinct list content; `band` its ids' (oldest,
+    newest)). [(stratum, older, newer)]."""
     rng = random.Random(seed)
     out = []
     by_org = collections.defaultdict(list)
@@ -116,13 +128,18 @@ def sample_pairs(lists, seed=SEED):
             a, b = xs[i], xs[j]
             if a["series"] & b["series"]:
                 continue  # lists of one series: not two deposits
-            d = abs(a["best"] - b["best"])
+            pair = ordered(a, b)
+            if pair is None:
+                continue  # equal bands: no older list
+            d = B.distance(a["band"], b["band"])
             for lo, hi in STRATA:
                 if lo <= d <= hi and len(strata[(lo, hi)]) < PER_STRATUM:
-                    strata[(lo, hi)].append((a, b))
+                    strata[(lo, hi)].append(pair)
         for st, ps in sorted(strata.items()):
-            out.extend((f"{org}:{st[0]}-{st[1]}", *sorted(p, key=lambda x: (x["best"], x["key"]))) for p in ps)
+            out.extend((f"{org}:{st[0]}-{st[1]}", *p) for p in ps)
         shared = [x for x in xs if x["shared"]]
-        for a, b in itertools.combinations(sorted(shared, key=lambda x: (x["best"], x["key"])), 2):
-            out.append((f"{org}:shared", a, b))
+        for a, b in itertools.combinations(sorted(shared, key=lambda x: x["key"]), 2):
+            pair = ordered(a, b)
+            if pair is not None:
+                out.append((f"{org}:shared", *pair))
     return out

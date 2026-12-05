@@ -3,9 +3,10 @@ by gene id (docs/experiments/survey.md, "One series, two references").
 
 Usage: python -m idtrack_reproducibility.experiments.survey.instance choose | fetch | compare
 
-- `choose` (no network): among the census series whose whole lists date (by overlap) to two releases or more, the one
-  with the most cells, read as the bytes of its samples' matrices in its listings (`frame.series_files` from the
-  store); of it, the two samples of different releases with the most cells -> `records/census/instance.json`.
+- `choose` (no network): among the census series two of whose whole lists date (by overlap) to bands that do not meet
+  (`experiments/bands.py`), the one with the most cells, read as the bytes of its samples' matrices in its listings
+  (`frame.series_files` from the store); of it, the two samples whose ids' bands do not meet with the most cells
+  together -> `records/census/instance.json`.
 - `fetch`: those two samples' barcode lists and matrices (`.mtx.gz`), as fetched, into the store.
 - `compare`: each sample's molecules per feature (the matrix's rows summed), joined by symbol and by gene id: the
   features of the largest differences (by molecules per million, both ways), and for each whether it is one gene
@@ -16,11 +17,13 @@ import argparse
 import collections
 import gzip
 import io
+import itertools
 import json
 import math
 import os
 import sys
 
+from idtrack_reproducibility.experiments import bands as B
 from idtrack_reproducibility.experiments.survey import analysis as AN
 from idtrack_reproducibility.experiments.survey import census as CE
 from idtrack_reproducibility.experiments.survey import frame as F
@@ -39,25 +42,25 @@ def choose():
     off = CE.Offline(S.Store())
     cands = []
     for (acc, org), ds in by.items():
-        bests = {d["ids_best"] for d in ds if d.get("ids_best") is not None}
-        if len(bests) < 2:
+        ids = [d for d in ds if d.get("ids_band")]
+        if not any(not B.meet(a["ids_band"], b["ids_band"]) for a, b in itertools.combinations(ids, 2)):
             continue
         files, _ = F.series_files(off, acc)
         bc = {f["where"]: f["bytes"] or 0 for f in files if f["kind"] == "mtx"}
-        per = [(bc.get(d["where"], 0), d) for d in ds]
+        per = [(bc.get(d["where"], 0), d) for d in ids]
         cands.append((sum(b for b, _ in per), acc, org, per))
     cands.sort(key=lambda c: -c[0])
     if not cands:
         return None
     total, acc, org, per = cands[0]
-    by_rel = collections.defaultdict(list)
-    for b, d in per:
-        by_rel[d["ids_best"]].append((b, d))
-    tops = sorted(((max(v, key=lambda x: x[0]), r) for r, v in by_rel.items()), key=lambda x: -x[0][0])[:2]
-    pick = [dict(sample=d["where"], list=d["list"], release=r, matrix_bytes=b, content=d["content"]) for (b, d), r in tops]
+    pairs = [(x, y) for x, y in itertools.combinations(per, 2) if not B.meet(x[1]["ids_band"], y[1]["ids_band"])]
+    two = max(pairs, key=lambda p: (p[0][0] + p[1][0], p[0][1]["list"], p[1][1]["list"]))
+    pick = [dict(sample=d["where"], list=d["list"], band=list(B.ends(d["ids_band"])), matrix_bytes=b,
+                 content=d["content"]) for b, d in sorted(two, key=lambda x: B.ends(x[1]["ids_band"])[::-1])]
     out = dict(series=acc, organism=org, matrix_bytes=total, candidates=[(c[1], c[2], c[0]) for c in cands[:10]],
-               samples=pick, rule="the series with most matrix bytes (molecules recorded) among those whose whole lists date to two releases "
-                                  "or more; its two samples of different releases with most matrix bytes")
+               samples=pick, rule="the series with most matrix bytes (molecules recorded) among those two of whose "
+                                  "whole lists' ids' bands do not meet; its two samples whose bands do not meet with "
+                                  "most matrix bytes together, the older first")
     with open(CE.rec("instance.json"), "w") as fh:
         json.dump(out, fh, indent=1)
     return out
@@ -113,7 +116,7 @@ def compare():
             by_id[i] += counts.get(k, 0)
             by_sym[sym] += counts.get(k, 0)
             sym_of[i] = sym
-        sides.append(dict(sample=s["sample"], release=s["release"], total=total, by_id=by_id, by_sym=by_sym,
+        sides.append(dict(sample=s["sample"], band=s["band"], total=total, by_id=by_id, by_sym=by_sym,
                           sym_of=sym_of, ids_of=collections.defaultdict(set)))
         for i, sym in feats:
             sides[-1]["ids_of"][sym].add(i)
@@ -144,7 +147,7 @@ def compare():
                                                                                for i in renamed})))
     id_top = [dict(id=k, molecules=[ca, cb], per_million=[pa, pb], symbols=[a["sym_of"].get(k), b["sym_of"].get(k)])
               for d, k, ca, cb, pa, pb in diffs("by_id")]
-    out = dict(series=inst["series"], samples=[(s["sample"], s["release"], s["total"]) for s in sides],
+    out = dict(series=inst["series"], samples=[(s["sample"], s["band"], s["total"]) for s in sides],
                by_symbol=dict(top=sym_top, one_gene_two_names=sum(1 for x in sym_top if x["one_gene_two_names"]),
                               remain_by_id=sum(1 for x in sym_top if x["remains_by_id"]),
                               remain_rule="joined by gene id over the same ids, the difference is at least half the "
@@ -206,8 +209,8 @@ def opening(series, samples, graph=None, organism="homo_sapiens", top=TOP):
     the `top` largest differences by the absolute difference of molecules per million; one gene under two names among
     them (judged by the rows' own gene ids); what remains joined by gene id; the whole lists joined by name and by id;
     and, with a graph, the two lists read by IDTrack from their names alone (ids removed, no release given, each list
-    dated by itself: `uc_lists`' route `idtrack_selfdated`), judged by the rows' own gene ids, IDTrack's accuracy on
-    the rows whose gene id is of the open half (`analysis.fold` of the gene id)."""
+    dated by itself and read at its dating: `uc_lists`' route `idtrack_selfdated`), judged by the rows' own gene ids,
+    IDTrack's accuracy on the rows whose gene id is of the open half (`analysis.fold` of the gene id)."""
     FO = AN  # the fold of the development data (analysis.fold: the salted hash every experiment uses)
     side = []
     for sample, lst, mtx in samples:
@@ -280,16 +283,19 @@ def overlap_of(side, organism):
         for kind, vals, masks, pcm in (("ids", [i for i, _ in x["feats"]], ids, pc_ids),
                                        ("names", [n for _, n in x["feats"]], names, pc_names)):
             d = OV.date(vals, masks, len(rels))
-            row[kind] = dict(best=rels[d["best"]], band=[rels[i] for i in d["band"]], n=d["n"],
-                             count_best=int(d["counts"][d["best"]]), coding_share=OV.coding_share(vals, pcm, d["best"]))
+            # the coding share is of the release with most identifiers (the earliest where tied), as the census's
+            row[kind] = dict(band=[rels[i] for i in d["band"]], n=d["n"],
+                             count_at_newest=int(d["counts"][max(d["band"])]),
+                             coding_share=OV.coding_share(vals, pcm, d["best"]))
         out.append(row)
     return out
 
 
 def names_only(side, graph, FO, rows_top):
     """IDTrack on the names alone of each list (no ids, no release): the list dated by IDTrack (`words.date` on the
-    distinct names), read at the band's first release, then `convert_many` to the target release (database `base_ensembl_gene`,
-    inferred links allowed)."""
+    distinct names), read at its dating (IDTrack 0.2.0's range, read whole: `from_release=<range>`; a tree with source
+    inference: the band's first release, the one release it reads at), then `convert_many` to the target release (database
+    `base_ensembl_gene`, inferred links allowed)."""
     from idtrack import API
     from idtrack_reproducibility import words as W
     api = API.load(graph)
@@ -300,14 +306,13 @@ def names_only(side, graph, FO, rows_top):
         si = W.date(api, names)
         if si is None:
             raise SystemExit("instance: no name of a list counts at any release")
-        # one release of the band: its first
-        rel = int(sorted(si["band"])[0])
+        rel = si["read"]  # the list read at its dating, as IDTrack reads it
         res = api.convert_many(names, from_release=rel, to_release=TARGET,
                                **W.arguments(dict(final_database="base_ensembl_gene"), of))
         by = {}
         for q, r in zip(names, res):
             by[q] = frozenset(t.split(".")[0] for t in r.targets()) if r.status != "error" else frozenset()
-        ans.append(dict(band=sorted(int(o) for o in si["band"]), read_at=rel, by=by))
+        ans.append(dict(band=sorted(int(o) for o in si["band"]), read_at=str(rel), by=by))
     a, b = side
     c = collections.Counter()
     # rows of A against rows of B, by IDTrack's answers; right when the two rows' own gene ids are the same

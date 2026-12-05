@@ -6,13 +6,18 @@ Usage: python -m idtrack_reproducibility.experiments.survey.analysis --label idt
 
 Definitions (each number of the output says its n and its unit):
 
-- **A list's band** is the intersection of its ids' band and its symbols' band where both are dated and they meet, else
-  the band of what is dated (ids first); its **best** is the ids' best, else the symbols'.
+- **A list's band** is the intersection of its ids' band and its symbols' band where both are dated and they share a
+  release, else the band of what is dated (ids first). A band is read as its span, from its oldest to its newest
+  release (`experiments/bands.py`).
 - **A series' release**, per organism of its dated lists: the series' band is the intersection of its lists' bands;
-  the series is **mixed** when that is empty; its release is the most common best of its lists inside its band (the
-  earliest where tied), or, mixed, the most common best of its lists.
+  its release is that band's newest release (`release`), its oldest beside it (`release_oldest`). The series is
+  **mixed** when two of its lists' bands do not meet: no single release is given to it (`release` empty); the tables
+  that place every series at a release (releases in use, ages, the first figure's table, the reading by year) place a
+  mixed series at the newest release of its lists' bands (`release_mixed`, the least age any of its lists has), and
+  say how many series are mixed.
 - **Age** on the day of deposit: months from the month of the series' release (Ensembl's release dates) to the month
-  of its first public date; also to its submission date (the SOFT file's `!Series_submission_date`).
+  of its first public date; also to its submission date (the SOFT file's `!Series_submission_date`); the age from the
+  band's oldest release beside it.
 - **Weights**: none: the census takes the universe in a seeded random order, so the series done at any moment are an
   equal-probability sample of it and every series weighs the same.
 - **Intervals**: a share's 95 % Wilson interval (the census taken as a draw of the process that makes deposits); a
@@ -24,7 +29,7 @@ Definitions (each number of the output says its n and its unit):
   dated list of a stated series and organism is scored: held when a stated release lies in the list's band; a stated
   release above the target release (`target.py`) is not scored; a GRCh37 reference (the statement's text names hg19 or
   GRCh37) counts as held when the band holds 75 (the release at which Ensembl froze that gene set), and lists whose ids'
-  band lies at or before 75 in human are their own class (`grch37`).
+  band's newest release is 75 or earlier in human are their own class (`grch37`).
 - **Coverage by reference**: lists are keyed by their set of ids (or of symbols where they have no ids); the fewest keys
   that cover a share of the dated series (each step the key that covers most of the series not yet covered).
 """
@@ -42,6 +47,7 @@ import random
 import re
 import statistics
 
+from idtrack_reproducibility.experiments import bands as B
 from idtrack_reproducibility.experiments.survey import census as CE
 from idtrack_reproducibility.experiments.survey import pairs as PA
 from idtrack_reproducibility.experiments.survey import stated as ST
@@ -99,8 +105,8 @@ def overlap_datings(frame="census"):
             continue
         row = dict(list=r["list"], series=r["series"], where=r["where"], organism=r["organism"], content=r["content_file"])
         for kind in ("ids", "symbols"):
-            if o.get(f"{kind}_best") is not None:
-                row.update({f"{kind}_{k}": o.get(f"{kind}_{k}") for k in ("n", "counts", "best", "band", "found_any",
+            if o.get(f"{kind}_band"):
+                row.update({f"{kind}_{k}": o.get(f"{kind}_{k}") for k in ("n", "counts", "band", "found_any",
                                                                           "coding_share")})
                 row[f"{kind}_band_lo"], row[f"{kind}_band_hi"] = o[f"{kind}_band"][0], o[f"{kind}_band"][-1]
                 row[f"{kind}_band_n"] = len(o[f"{kind}_band"])
@@ -148,47 +154,59 @@ def median_ci(values, seed=SEED, b=2000):
 # ------------------------------------------------------------------------------------------------------------ bands
 
 def list_band(d):
+    """The list's band (sorted releases): its ids' and its symbols' releases where both are dated and share one, else
+    the band of what is dated (ids first) (module docstring)."""
     ids = set(d.get("ids_band") or [])
     sym = set(d.get("symbols_band") or [])
     if ids and sym and ids & sym:
         band = ids & sym
     else:
         band = ids or sym
-    best = d.get("ids_best") if d.get("ids_best") is not None else d.get("symbols_best")
-    return sorted(band), best
+    return sorted(band)
 
 
 def series_releases(dated):
-    """{(series, organism): dict(band, release, mixed, lists)} (module docstring)."""
+    """{(series, organism): dict(band, release, release_oldest, mixed, release_mixed, bands, spread, lists,
+    contents)} (module docstring): `band` the [oldest, newest] of the intersection of its lists' bands (empty where
+    mixed), `bands` its lists' distinct bands as [oldest, newest], `spread` the largest distance between two of them
+    (`bands.spread`)."""
     by = collections.defaultdict(list)
     for d in dated:
-        band, best = list_band(d)
+        band = list_band(d)
         if band:
-            by[(d["series"], d["organism"])].append((d, set(band), best))
+            by[(d["series"], d["organism"])].append((d, B.ends(band)))
     out = {}
     for key, xs in by.items():
-        inter = set.intersection(*(b for _, b, _ in xs))
-        bests = collections.Counter(best for _, _, best in xs)
-        inside = [(c, -r) for r, c in bests.items() if r in inter]
-        release = (-max(inside)[1]) if inside else max(bests.items(), key=lambda rc: (rc[1], -rc[0]))[0]
-        out[key] = dict(band=sorted(inter), release=release, mixed=not inter, lists=len(xs),
-                        bests=sorted(bests), contents=len({d["content"] for d, _, _ in xs}))
+        spans = [span for _, span in xs]
+        inter = B.intersection(spans)
+        out[key] = dict(band=list(inter) if inter else [], release=inter[1] if inter else None,
+                        release_oldest=inter[0] if inter else None, mixed=inter is None,
+                        release_mixed=None if inter else max(hi for _, hi in spans),
+                        bands=sorted(set(spans)), spread=B.spread(spans), lists=len(xs),
+                        contents=len({d["content"] for d, _ in xs}))
     return out
+
+
+def series_release(r):
+    """The release a table places a series at: its release, or for a mixed series the newest release of its lists'
+    bands (`release_mixed`) (module docstring)."""
+    return r["release_mixed"] if r["mixed"] else r["release"]
 
 
 WHOLE = 0.9
 
 
 def whole(d):
-    """A whole list: it holds at least `WHOLE` of the protein-coding genes (primary assembly) of its best release, by
-    its ids, else by its symbols (survey.overlap). Dating is claimed for whole lists only."""
-    c = d.get("ids_coding_share") if d.get("ids_best") is not None else d.get("symbols_coding_share")
+    """A whole list: it holds at least `WHOLE` of the protein-coding genes (primary assembly) of the release at which
+    the most of its identifiers are found (the earliest where tied: the release `survey.overlap` gives its coding share
+    of), by its ids, else by its symbols. Dating is claimed for whole lists only."""
+    c = d.get("ids_coding_share") if d.get("ids_band") else d.get("symbols_coding_share")
     return c is not None and c >= WHOLE
 
 
 def grch37_frozen(d):
-    """A human list of the older assembly: its ids' best release by overlap is 75 or earlier."""
-    return d["organism"] == "homo_sapiens" and d.get("ids_best") is not None and d["ids_best"] <= 75
+    """A human list of the older assembly: its ids' band by overlap ends at 75 or earlier (its newest release)."""
+    return d["organism"] == "homo_sapiens" and bool(d.get("ids_band")) and B.newest(d["ids_band"]) <= 75
 
 
 def part_partial(ov, stated_by):
@@ -199,7 +217,7 @@ def part_partial(ov, stated_by):
                        ("partial_or_filtered", lambda d: not whole(d) and not grch37_frozen(d)),
                        ("grch37_after_freeze", lambda d: grch37_frozen(d))):
         xs = [d for d in ov if keep(d)]
-        widths = [len(list_band(d)[0]) for d in xs if list_band(d)[0]]
+        widths = [len(list_band(d)) for d in xs if list_band(d)]
         sizes = [d.get("ids_n") or d.get("symbols_n") or 0 for d in xs]
         v = part_validation(xs, stated_by)
         out[name] = dict(lists=len(xs), series=len({d["series"] for d in xs}), size=median_ci(sizes),
@@ -211,12 +229,14 @@ def part_partial(ov, stated_by):
 
 def figure_table(srel, series_by, stated_by, rdates, key_of, key_series, srel_idt):
     """One row per dated series (whole lists, by overlap) for the first figure's panel c: its first public date, its
-    release and band, IDTrack's release beside it, the reference its lists are (a key shared by at least `SHARED`
-    series: a packaged reference; named by its deposits' statements where they name one), its age, its fold."""
+    release (the newest of its band; empty for a mixed series, which is placed at `release_mixed`) and band, IDTrack's
+    release beside it (the same rule on IDTrack's dating), the reference its lists are (a key shared by at least
+    `SHARED` series: a packaged reference; named by its deposits' statements where they name one), its age (from
+    `release`, else `release_mixed`; from the band's oldest release beside it), its fold."""
     rows_ = []
     for (acc, org), r in sorted(srel.items()):
         s = series_by.get(acc) or {}
-        rel = r["release"]
+        rel = series_release(r)
         if not s.get("pdat"):
             continue
         keys = key_of.get((acc, org), [])
@@ -224,12 +244,14 @@ def figure_table(srel, series_by, stated_by, rdates, key_of, key_series, srel_id
         st = stated_by.get(acc) or {}
         vend = sorted({e["text"] for rl in (st.get("releases") or {}).values() for ev in rl.values() for e in ev
                        if e["pattern"] in REFERENCE_PATTERNS})
-        age = (month_of(s["pdat"]) - (rdates[rel][0] * 12 + rdates[rel][1] - 1)) if rel in rdates else None
-        rows_.append(dict(series=acc, organism=org, pdat=s["pdat"], release=rel, band_lo=r["band"][0] if r["band"] else None,
+        idt = srel_idt.get((acc, org))
+        rows_.append(dict(series=acc, organism=org, pdat=s["pdat"], release=r["release"],
+                          release_mixed=r["release_mixed"], band_lo=r["band"][0] if r["band"] else None,
                           band_hi=r["band"][-1] if r["band"] else None, mixed=r["mixed"],
-                          release_idtrack=(srel_idt.get((acc, org)) or {}).get("release"),
+                          release_idtrack=series_release(idt) if idt else None,
                           reference="packaged" if shared else "other", reference_key=(shared or keys or [None])[0],
-                          named=";".join(vend)[:80], age_months=age, fold=fold(acc)))
+                          named=";".join(vend)[:80], age_months=B.age_months(rel, s["pdat"], rdates),
+                          age_months_from_oldest=B.age_months(r["release_oldest"], s["pdat"], rdates), fold=fold(acc)))
     path = CE.rec("figure1_series.tsv")
     cols = list(rows_[0]) if rows_ else []
     with open(path + ".tmp", "w") as fh:
@@ -324,10 +346,11 @@ def part_stated(stated, series):
 
 
 def part_releases(srel, pdat):
+    """The releases in use by year of deposit and organism: one release per series (`series_release`)."""
     by_year = collections.defaultdict(collections.Counter)
     for (acc, org), r in srel.items():
         if acc in pdat:
-            by_year[(pdat[acc][:4], org)][r["release"]] += 1
+            by_year[(pdat[acc][:4], org)][series_release(r)] += 1
     out = {}
     for (y, org), c in sorted(by_year.items()):
         n = sum(c.values())
@@ -337,7 +360,9 @@ def part_releases(srel, pdat):
             cum += k
             if k80 is None and cum >= 0.8 * n:
                 k80 = i
-        out[f"{y}:{org}"] = dict(series=n, distinct_releases=len(c), releases_for_80pct=k80,
+        out[f"{y}:{org}"] = dict(series=n, mixed=sum(1 for (a, o), r in srel.items() if o == org and a in pdat
+                                                     and pdat[a][:4] == y and r["mixed"]),
+                                 distinct_releases=len(c), releases_for_80pct=k80,
                                  top=[(r, k) for r, k in top[:5]], all=dict(sorted(c.items())))
     return out
 
@@ -361,22 +386,24 @@ def part_age(srel, series_by, stated_by, rdates, readmonths):
     rows_ = []
     for (acc, org), r in srel.items():
         s = series_by.get(acc)
-        rel = r["release"]
+        rel = series_release(r)
         if not s or not s.get("pdat") or rel not in rdates:
             continue
         st = (stated_by.get(acc) or {}).get("dates") or {}
-        y, m = rdates[rel]
-        age = month_of(s["pdat"]) - (y * 12 + m - 1)
+        age = B.age_months(rel, s["pdat"], rdates)
         sub = st.get("submitted")
-        age_sub = month_of(sub) - (y * 12 + m - 1) if sub else None
+        age_sub = B.age_months(rel, sub, rdates) if sub else None
         embargo = (month_of(s["pdat"]) - month_of(sub)) if sub else None
         newest = [p for d, p in vdates if d <= s["pdat"]]
         newest_pkg = newest[-1] if newest else None
         newest_rel = max((rr for o, a, rr in ST.VENDOR.get(newest_pkg, []) if o == org), default=None) if newest_pkg else None
-        rows_.append(dict(series=acc, organism=org, year=int(s["pdat"][:4]), release=rel, age=age, age_submitted=age_sub,
+        rows_.append(dict(series=acc, organism=org, year=int(s["pdat"][:4]), release=rel, age=age,
+                          age_from_oldest=B.age_months(r["release_oldest"], s["pdat"], rdates), age_submitted=age_sub,
                           embargo_months=embargo, at_vendor_release=rel in vend.get(org, set()),
                           newest_vendor_release=newest_rel, at_newest_vendor=rel == newest_rel, mixed=r["mixed"]))
-    out = dict(all=years(median_ci([x["age"] for x in rows_])),
+    from_oldest = [x["age_from_oldest"] for x in rows_ if x["age_from_oldest"] is not None]
+    out = dict(all=years(median_ci([x["age"] for x in rows_])), mixed=sum(1 for x in rows_ if x["mixed"]),
+               all_from_oldest=years(median_ci(from_oldest)),
                all_open=years(median_ci([x["age"] for x in rows_ if not sealed(x["series"])])),
                all_sealed=years(median_ci([x["age"] for x in rows_ if sealed(x["series"])])),
                to_submission=median_ci([x["age_submitted"] for x in rows_ if x["age_submitted"] is not None]),
@@ -427,10 +454,10 @@ def part_validation(dated, stated_by):
         rel = stated_releases_of(st, d["organism"])
         if not rel:
             continue
-        band, best = list_band(d)
+        band = list_band(d)
         if not band:
             continue
-        grch37_list = d["organism"] == "homo_sapiens" and max(d.get("ids_band") or band) <= 75
+        grch37_list = d["organism"] == "homo_sapiens" and B.newest(d.get("ids_band") or band) <= 75
         for r, ev in rel.items():
             r = int(r)
             texts = [e["text"] for e in ev]
@@ -439,18 +466,19 @@ def part_validation(dated, stated_by):
                 cls, held = "after_graphs", None
             else:
                 cls = "grch37" if (grch37_list or grch37_ref) else "grch38"
-                held = r in band or (grch37_ref and 75 in band)
+                held = B.holds(band, r) or (grch37_ref and B.holds(band, 75))
             by_kind = {}
             for kind in ("ids", "symbols"):
                 kb = d.get(f"{kind}_band") or []
                 if kb:
-                    by_kind[kind] = dict(held=(r in kb or (grch37_ref and 75 in kb)) if r <= MAX_RELEASE else None,
+                    by_kind[kind] = dict(held=(B.holds(kb, r) or (grch37_ref and B.holds(kb, 75))) if r <= MAX_RELEASE
+                                         else None,
                                          width=len(kb))
             counts = {}
             for kind in ("ids", "symbols"):
                 c = d.get(f"{kind}_counts") or {}
                 if c:
-                    counts[kind] = dict(at_stated=c.get(str(r)), at_best=c.get(str(d.get(f"{kind}_best"))),
+                    counts[kind] = dict(at_stated=c.get(str(r)), at_newest=c.get(str(B.newest(d.get(f"{kind}_band")))),
                                         n=d.get(f"{kind}_n"))
             pats = [e["pattern"] for e in ev]
             vend = [e["text"] for e in ev if e["pattern"] in REFERENCE_PATTERNS]
@@ -458,7 +486,7 @@ def part_validation(dated, stated_by):
             checks.append(dict(list=d["list"], series=d["series"], organism=d["organism"], stated=r, cls=cls,
                                fold=fold(d["series"]), reference=reference, patterns=sorted(set(pats)), by_kind=by_kind,
                                length=length_bin(d.get("ids_n") or d.get("symbols_n") or 0),
-                               held=held, band_lo=band[0], band_hi=band[-1], band_n=len(band), best=best,
+                               held=held, band_lo=band[0], band_hi=band[-1], band_n=len(band),
                                texts=texts[:3], fields=sorted({e["field"] for e in ev})[:3], counts=counts))
     scored = [c for c in checks if c["held"] is not None]
     by_series = collections.defaultdict(list)
@@ -507,7 +535,8 @@ def part_mixtures(srel, series_by):
     for name, keep in (("every_sample", lambda acc: acc in every), ("all", lambda acc: True)):
         xs = [(k, r) for k, r in srel.items() if keep(k[0]) and r["lists"] >= 2]
         res[name] = dict(series=len(xs), mixed=wilson(sum(1 for _, r in xs if r["mixed"]), len(xs)),
-                         mixed_series=[dict(series=k[0], organism=k[1], bests=r["bests"], lists=r["lists"])
+                         mixed_series=[dict(series=k[0], organism=k[1], bands=r["bands"], spread=r["spread"],
+                                            lists=r["lists"])
                                        for k, r in xs if r["mixed"]][:200])
     return res
 
@@ -523,14 +552,15 @@ def part_coverage(dated, srel, stated_by):
     key_info = {}
     key_of = collections.defaultdict(list)
     for d in dated:
-        band, best = list_band(d)
+        band = list_band(d)
         if not band:
             continue
         k = idset_key(d)
         key_series[k].add(d["series"])
         if k not in key_of[(d["series"], d["organism"])]:
             key_of[(d["series"], d["organism"])].append(k)
-        info = key_info.setdefault(k, dict(organism=d["organism"], best=best, n=d.get("ids_n") or d.get("symbols_n"),
+        info = key_info.setdefault(k, dict(organism=d["organism"], band=list(B.ends(band)),
+                                           n=d.get("ids_n") or d.get("symbols_n"),
                                            texts=collections.Counter()))
         st = stated_by.get(d["series"]) or {}
         for rel in (st.get("releases") or {}).values():
@@ -557,7 +587,7 @@ def part_coverage(dated, srel, stated_by):
     top = []
     for k, g, c in steps[:25]:
         i = key_info[k]
-        top.append(dict(key=k, organism=i["organism"], best=i["best"], genes=i["n"], series=len(key_series[k]),
+        top.append(dict(key=k, organism=i["organism"], band=i["band"], genes=i["n"], series=len(key_series[k]),
                         new_series=g, cumulative_share=round(c / n, 4), statements=i["texts"].most_common(3)))
     return dict(dated_series=n, distinct_lists=len(key_series), keys_for_50pct=keys_for(0.5), keys_for_80pct=keys_for(0.8),
                 keys_for_90pct=keys_for(0.9), top=top,
@@ -643,7 +673,7 @@ def part_band_cost(dated, label):
         if not tab:
             continue
         done = set()
-        for d in sorted(ds, key=lambda d: (list_band(d)[1] or 0, d["content"])):
+        for d in sorted(ds, key=lambda d: (B.newest(list_band(d)) or 0, d["content"])):
             if d["content"] in done:
                 continue
             done.add(d["content"])
@@ -680,11 +710,15 @@ def part_band_cost(dated, label):
 
 
 def part_year_reading(dated, srel, pdat, label):
+    """Learned on half the series (the releases in use per organism and year, `series_release`), judged on the other:
+    a list's identifiers read at its year's commonest release (and at the year's releases by their shares, and without
+    a release) against the conversion of the list at its own band's newest release (the conversion tables are of one
+    release each); `mode_in_band`: the year's commonest release lies in the list's band."""
     half = lambda acc: int(hashlib.sha256(f"{SEED}:{acc}".encode()).hexdigest()[:8], 16) % 2  # noqa: E731
     dist = collections.defaultdict(collections.Counter)
     for (acc, org), r in srel.items():
         if acc in pdat and half(acc) == 0:
-            dist[(org, pdat[acc][:4])][r["release"]] += 1
+            dist[(org, pdat[acc][:4])][series_release(r)] += 1
     out = collections.defaultdict(list)
     by_org = collections.defaultdict(list)
     for d in dated:
@@ -695,13 +729,14 @@ def part_year_reading(dated, srel, pdat, label):
         if not tab or "none" not in tab:
             continue
         memo = {}  # (content, year): the result of a list's content read in a year (lists of one content are many)
-        for d in sorted(ds, key=lambda d: (list_band(d)[1] or 0, d["content"])):
+        for d in sorted(ds, key=lambda d: (B.newest(list_band(d)) or 0, d["content"])):
             y = pdat[d["series"]][:4]
             dst = dist.get((org, y))
-            band, best = list_band(d)
-            if not dst or best not in tab:
+            band = list_band(d)
+            newest = B.newest(band)
+            if not dst or newest not in tab:
                 continue
-            key = (d["content"], y, best)
+            key = (d["content"], y, newest)
             if key not in memo:
                 mode = max(dst.items(), key=lambda rc: (rc[1], -rc[0]))[0]
                 doc = content(d["content"])
@@ -710,14 +745,14 @@ def part_year_reading(dated, srel, pdat, label):
                     ix = tab.idx(doc.get(kind) or [])
                     if not len(ix):
                         continue
-                    truth = tab.col(best)[ix]
+                    truth = tab.col(newest)[ix]
 
                     def agree(r):
                         return float((tab.col(r)[ix] == truth).mean()) if r in tab else None
                     tot = sum(c for r, c in dst.items() if r in tab)
                     expected = sum(c * agree(r) for r, c in dst.items() if r in tab) / tot if tot else None
                     res[kind] = dict(year_mode=agree(mode), year_expected=expected, today=agree("none"),
-                                     mode_is_best=mode == best)
+                                     mode_in_band=B.holds(band, mode))
                 memo[key] = res
             for kind, r_ in memo[key].items():
                 out[kind].append(r_)
@@ -729,7 +764,7 @@ def part_year_reading(dated, srel, pdat, label):
                          today=median_ci([r["today"] for r in rs if r["today"] is not None]),
                          mean_year_mode=round(statistics.fmean([r["year_mode"] for r in rs if r["year_mode"] is not None] or [0]), 5),
                          mean_today=round(statistics.fmean([r["today"] for r in rs if r["today"] is not None] or [0]), 5),
-                         mode_is_best=wilson(sum(1 for r in rs if r["mode_is_best"]), len(rs)))
+                         mode_in_band=wilson(sum(1 for r in rs if r["mode_in_band"]), len(rs)))
     return res
 
 
@@ -739,7 +774,7 @@ def part_pairs(dated, key_series):
     lists = []
     seen = set()
     for d in dated:
-        if d["content"] in seen or d.get("ids_best") is None:
+        if d["content"] in seen or not d.get("ids_band"):
             continue
         doc = content(d["content"])
         if not doc.get("pairs"):
@@ -747,7 +782,7 @@ def part_pairs(dated, key_series):
         seen.add(d["content"])
         k = idset_key(d)
         series = {x["series"] for x in dated if x["content"] == d["content"]}
-        lists.append(dict(key=d["content"], organism=d["organism"], series=series, best=d["ids_best"],
+        lists.append(dict(key=d["content"], organism=d["organism"], series=series, band=B.ends(d["ids_band"]),
                           shared=len(key_series.get(k, ())) >= PA.SHARED))
     sample = PA.sample_pairs(lists)
     agg = collections.defaultdict(collections.Counter)
@@ -759,7 +794,8 @@ def part_pairs(dated, key_series):
         agg[stratum].update(c)
         npairs[stratum] += 1
         sa, sb = sorted(a["series"]), sorted(b["series"])
-        per_pair.append(dict(stratum=stratum, a=a["key"], b=b["key"], a_best=a["best"], b_best=b["best"],
+        per_pair.append(dict(stratum=stratum, a=a["key"], b=b["key"], a_band=list(a["band"]), b_band=list(b["band"]),
+                             distance=B.distance(a["band"], b["band"]),
                              a_series=sa[:5], b_series=sb[:5],
                              fold="sealed" if any(sealed(x) for x in sa + sb) else "open", counts=c))
         for k, v in ex.items():
@@ -845,7 +881,8 @@ def part_flags(dated, srel, pdat, label):
     out["names_made_unique"] = dict(lists=n_lists, lists_fired=wilson(lists_uniq, n_lists), rows_fired=uniq_f,
                                     rows_right=wilson(uniq_r, uniq_f))
     # an id and a symbol of one row naming different genes at the list's release (by the conversion tables at the
-    # list's best release); right when the list itself holds the symbol's gene on another row
+    # newest release of the list's ids' band: a table is of one release); right when the list itself holds the
+    # symbol's gene on another row
     fired_rows = right_rows = lists_fired = 0
     by_org = collections.defaultdict(list)
     for sha, d in lists_.items():
@@ -855,15 +892,15 @@ def part_flags(dated, srel, pdat, label):
         if not tab:
             continue
         for sha, d in xs:
-            best = d.get("ids_best")
-            if best not in tab:
+            at = B.newest(d.get("ids_band"))
+            if at not in tab:
                 continue
             doc = content(sha)
             ids_in = set(doc.get("ids") or [])
             f = 0
             for i, s in doc.get("pairs") or []:
-                ai = tab.answer(best, tab.index[i]) if i in tab.index else None
-                as_ = tab.answer(best, tab.index[s]) if s in tab.index else None
+                ai = tab.answer(at, tab.index[i]) if i in tab.index else None
+                as_ = tab.answer(at, tab.index[s]) if s in tab.index else None
                 if not ai or not as_ or ai.split("#")[0] == "" or as_.split("#")[0] == "":
                     continue
                 gi, gs = set(ai.split("#")[0].split("|")), set(as_.split("#")[0].split("|"))
@@ -907,50 +944,53 @@ def export_pairs(dated):
 
 
 def part_guessers(ov, idt, stated_by):
-    """The two published guessers beside the dating by overlap and IDTrack's, on the same whole lists: each one's
-    answer against a stated release (held: the answer is the stated release; genevintage also with its tie), and its
-    agreement with the overlap dating's best and band. IDTrack's own column on the open half only."""
+    """The two published guessers beside the dating by overlap and IDTrack's, on the same whole lists. A guesser's
+    answer is one release (genevintage with its tie); the overlap's and IDTrack's answer is a band. Each answer against
+    a stated release: `stated_exact` (a guesser's one release is the stated release; a band states no one release),
+    `stated_in_answer_set` (the stated release is in the answer's set: genevintage's tie, a band's span); and its
+    agreement with the overlap's band (`in_overlap_band`: a guesser's release lies in it, a band meets it). IDTrack's
+    own column on the open half only."""
     g = {(r["content"], r["organism"]): r for r in rows("guessers.jsonl")}
     idt_by = {d["list"]: d for d in idt}
     res = collections.defaultdict(lambda: collections.Counter())
     rows_ = []
     for d in ov:
         gr = g.get((d["content"], d["organism"]))
-        band, best = list_band(d)
-        answers = {}
+        band = list_band(d)
+        answers = {}  # name: (one release or None, the answer's set: a tie's releases or a band's (oldest, newest))
         if gr:
             gv = gr.get("genevintage") or {}
-            answers["genevintage"] = (gv.get("ensembl"), set(gv.get("tie_ensembl") or []))
+            if gv.get("ensembl") is not None:
+                answers["genevintage"] = (gv["ensembl"], set(gv.get("tie_ensembl") or []))
             for kind in ("ids", "symbols"):
                 cb = gr.get(f"cbgenes_{kind}") or {}
                 if cb.get("ensembl"):
                     answers[f"cbgenes_{kind}"] = (cb["ensembl"], {cb["ensembl"]})
-        answers["overlap"] = (best, set(band))
+        if band:
+            answers["overlap"] = (None, B.ends(band))
         i = idt_by.get(d["list"])
-        if i and not sealed(d["series"]):
-            ib, ibest = list_band(i)
-            answers["idtrack_open"] = (ibest, set(ib))
+        if i and not sealed(d["series"]) and list_band(i):
+            answers["idtrack_open"] = (None, B.ends(list_band(i)))
         st = stated_by.get(d["series"]) or {}
         rel = stated_releases_of(st, d["organism"]) if st.get("stated") else {}
         stated = [int(r) for r in rel if int(r) <= MAX_RELEASE]
-        for name, (ans, tie) in answers.items():
-            if ans is None:
-                continue
+        for name, (one, of) in answers.items():
+            in_set = (lambda r, of=of: r in of) if one is not None else (lambda r, of=of: B.holds(of, r))
             res[name]["lists"] += 1
-            res[name]["equal_overlap_best"] += int(ans == best)
-            res[name]["in_overlap_band"] += int(ans in set(band))
+            res[name]["in_overlap_band"] += int(B.holds(band, one) if one is not None else B.meet(band, of))
             if stated:
                 res[name]["stated_lists"] += 1
-                res[name]["stated_exact"] += int(any(ans == r for r in stated))
-                res[name]["stated_in_answer_set"] += int(any(r in tie for r in stated))
-                res[name]["stated_answer_set_size"] += len(tie)
+                res[name]["stated_exact"] += int(one is not None and any(one == r for r in stated))
+                res[name]["stated_in_answer_set"] += int(any(in_set(r) for r in stated))
+                res[name]["stated_answer_set_size"] += len(of) if one is not None else of[1] - of[0] + 1
         rows_.append(dict(list=d["list"], series=d["series"], organism=d["organism"], fold=fold(d["series"]),
-                          stated=stated, answers={k: v[0] for k, v in answers.items()}))
+                          stated=stated, answers={k: one if one is not None else list(of)
+                                                  for k, (one, of) in answers.items()}))
     out = {}
     for name, c in res.items():
-        out[name] = dict(lists=c["lists"], equal_overlap_best=wilson(c["equal_overlap_best"], c["lists"]),
-                         in_overlap_band=wilson(c["in_overlap_band"], c["lists"]),
-                         stated_exact=wilson(c["stated_exact"], c["stated_lists"]),
+        banded = name in ("overlap", "idtrack_open")  # a band states no one release
+        out[name] = dict(lists=c["lists"], in_overlap_band=wilson(c["in_overlap_band"], c["lists"]),
+                         stated_exact=None if banded else wilson(c["stated_exact"], c["stated_lists"]),
                          stated_in_answer_set=wilson(c["stated_in_answer_set"], c["stated_lists"]),
                          mean_answer_set=round(c["stated_answer_set_size"] / c["stated_lists"], 2) if c["stated_lists"] else None)
     path = CE.rec("guessers_compared.jsonl")
@@ -985,13 +1025,14 @@ def list_form(l):
 def part_front(series_by, stated_by, lists, ov_all, ov, srel, key_series, key_of, rdates):
     """The numbers the first page asks of the census (each with its denominator, its interval, the halves apart)."""
     out = {}
-    # 1. series whose samples date to more than one release, and how far apart
+    # 1. series whose samples date to more than one release (two of their lists' bands do not meet), and how far
+    # apart (the series' distance: the largest distance between two of its lists' bands, `bands.spread`)
     multi = {acc: r for (acc, org), r in srel.items() if r["lists"] >= 2}
     out["mixed_series"] = dict(halves=halves(multi, lambda r: r["mixed"]),
                                every_sample=halves({a: r for a, r in multi.items() if (series_by.get(a) or {}).get("every_sample")},
                                                    lambda r: r["mixed"]),
-                               releases_apart=dict(sorted(collections.Counter(max(r["bests"]) - min(r["bests"])
-                                                                              for r in multi.values() if r["mixed"]).items())))
+                               releases_apart=dict(sorted(collections.Counter(r["spread"] for r in multi.values()
+                                                                              if r["mixed"]).items())))
     # 2. forms of the lists, per series (a series with lists of two forms counts under each)
     forms_by = collections.defaultdict(set)
     for l in lists:
@@ -1016,7 +1057,7 @@ def part_front(series_by, stated_by, lists, ov_all, ov, srel, key_series, key_of
             txt = collections.Counter(e["text"] for a in ser for rl in ((stated_by.get(a) or {}).get("releases") or {}).values()
                                       for ev in rl.values() for e in ev[:1] if e["pattern"] in REFERENCE_PATTERNS)
             d = next(d for d in ov if d["series"] in ser and idset_key(d) == k)
-            names[k] = dict(series=len(ser), organism=d["organism"], release=list_band(d)[1],
+            names[k] = dict(series=len(ser), organism=d["organism"], band=list(B.ends(list_band(d))),
                             genes=d.get("ids_n") or d.get("symbols_n"), named_by_deposits=txt.most_common(3))
     dated_series = {a for (a, o) in srel}
     packaged = {a for a in dated_series if any(len(key_series.get(k, ())) >= PA.SHARED for o in ("homo_sapiens", "mus_musculus",
@@ -1024,19 +1065,21 @@ def part_front(series_by, stated_by, lists, ov_all, ov, srel, key_series, key_of
     out["packaged_references"] = dict(series=halves({a: a in packaged for a in dated_series}, bool), keys=len(names),
                                       top=sorted(names.values(), key=lambda x: -x["series"])[:25])
     # 4. widths, the blind check with its widths, the arbiter, the lists not dated
-    out["widths_all_lists"] = dict(sorted(collections.Counter(len(list_band(d)[0]) for d in ov_all if list_band(d)[0]).items()))
+    out["widths_all_lists"] = dict(sorted(collections.Counter(len(list_band(d)) for d in ov_all
+                                                              if list_band(d)).items()))
     scored = []
     for d in ov:
         stx = stated_by.get(d["series"]) or {}
         rel = stated_releases_of(stx, d["organism"]) if stx.get("stated") else {}
-        band, best = list_band(d)
+        band = list_band(d)
         for r, ev in rel.items():
             r = int(r)
             if r > MAX_RELEASE or not band:
                 continue
             g37 = any(GRCH37.search(e["text"]) for e in ev)
-            scored.append(dict(series=d["series"], list=d["list"], key=idset_key(d), stated=r, held=r in band or (g37 and 75 in band),
-                               width=len(band), best=best))
+            scored.append(dict(series=d["series"], list=d["list"], key=idset_key(d), stated=r,
+                               held=B.holds(band, r) or (g37 and B.holds(band, 75)), width=len(band),
+                               band_lo=band[0], band_hi=band[-1]))
     lh = {}
     for name, keep in (("all", lambda a: True), ("open", lambda a: not sealed(a)), ("sealed", lambda a: sealed(a))):
         xs = [c for c in scored if keep(c["series"])]
@@ -1061,8 +1104,8 @@ def part_front(series_by, stated_by, lists, ov_all, ov, srel, key_series, key_of
                 r = ST.releases_of(name_, groups, [org]).get(org)
                 rs.update(r if isinstance(r, list) else ([r] if r else []))
             band = [d for d in ov if d["list"] == c["list"]]
-            b = list_band(band[0])[0] if band else []
-            agrees += int(any(x in b for x in rs))
+            b = list_band(band[0]) if band else []
+            agrees += int(any(B.holds(b, x) for x in rs))
     out["arbiter"] = dict(contradicted_lists=len(miss), contradicted_series=len({c["series"] for c in miss}),
                           with_a_packaged_reference=sum(1 for c in miss if c["key"] in names),
                           with_a_vendor_named_reference=arb,
@@ -1137,7 +1180,8 @@ def part_frame2(label):
     return dict(studies=len(st), geo_imports=len(st) - len(own), own=len(own), reach=dict(c),
                 reachable=wilson(c["alone"] + c["range"], len(own)), lists=len(CE.read_rows(rec("lists.jsonl"))),
                 stated=wilson(sum(1 for x in stated if x.get("stated")), len(stated)),
-                dated_series=len(srel), releases=dict(collections.Counter(r["release"] for r in srel.values()).most_common()))
+                dated_series=len(srel), mixed_series=sum(1 for r in srel.values() if r["mixed"]),
+                releases=dict(collections.Counter(series_release(r) for r in srel.values()).most_common()))
 
 
 def part_bulk(rdates):
@@ -1153,9 +1197,8 @@ def part_bulk(rdates):
     ages = []
     for (acc, org), r in srel.items():
         p = (ser.get(acc) or {}).get("pdat")
-        if p and r["release"] in rdates:
-            y, m = rdates[r["release"]]
-            ages.append(month_of(p) - (y * 12 + m - 1))
+        if p and series_release(r) in rdates:
+            ages.append(B.age_months(series_release(r), p, rdates))
     return dict(series=len(ser), with_count_table=wilson(sum(1 for s in ser.values() if s.get("tables")), len(ser)),
                 fetched=sum(1 for s in ser.values() if s.get("fetched")),
                 forms=dict(collections.Counter(l.get("form") for l in lists).most_common()),
@@ -1163,9 +1206,11 @@ def part_bulk(rdates):
                 states_release=wilson(sum(1 for s in st.values() if classify_statement(s) == "states_release"), len(st)),
                 names_reference=wilson(sum(1 for s in st.values() if classify_statement(s) == "names_reference"), len(st)),
                 age=years(median_ci(ages)),
-                releases=dict(sorted(collections.Counter(r["release"] for r in srel.values()).items())),
-                age_by_year={y: years(median_ci([month_of(ser[a]["pdat"]) - (rdates[r["release"]][0] * 12 + rdates[r["release"]][1] - 1)
-                                                for (a, o), r in srel.items() if ser[a].get("pdat", "")[:4] == y and r["release"] in rdates]))
+                mixed_series=sum(1 for r in srel.values() if r["mixed"]),
+                releases=dict(sorted(collections.Counter(series_release(r) for r in srel.values()).items())),
+                age_by_year={y: years(median_ci([B.age_months(series_release(r), ser[a]["pdat"], rdates)
+                                                for (a, o), r in srel.items() if ser[a].get("pdat", "")[:4] == y
+                                                and series_release(r) in rdates]))
                              for y in sorted({ser[a]["pdat"][:4] for (a, o) in srel if ser[a].get("pdat")})})
 
 

@@ -99,7 +99,7 @@ STEPS += [
                 "arrayexpress_overlap", "bulk_overlap"), package=True, env="idtrack", memory_gb=24, hours=8,
          measured="all parts but the conversions' 4:22 hours (the pairs most of it); the conversions' parts 0:28 "
                   "hours, 10 GB, each table read once"),
-    Step("instance_choose", ".instance", "the instance by rule among the series whose lists date to two releases",
+    Step("instance_choose", ".instance", "the instance by rule among the series two of whose lists' bands do not meet",
          args=("choose",), writes=("records/census/instance.json",), after=("census_overlap",), memory_gb=4, hours=1,
          measured="minutes"),
     Step("instance_opening", ".instance", "the instance's two samples fetched and joined by name and by id",

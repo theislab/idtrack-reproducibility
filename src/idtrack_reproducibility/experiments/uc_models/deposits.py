@@ -302,7 +302,7 @@ def lists(L):
         for model in CLASSIFIER_MODELS:
             z = np.load(L.derived("models", f"{model}.npz"))
             feats = [str(x) for x in z["features"]]
-            V = max(N.date_list(L, "homo_sapiens", [f for f in feats if not RT.is_clone(f)], "symbol")["best_releases"])
+            V = N.dated_release(N.date_list(L, "homo_sapiens", [f for f in feats if not RT.is_clone(f)], "symbol"))
             RT.write_list(L, dict(list_id=f"classify__{unit}__{model}", piece="classify", organism="homo_sapiens",
                                   unit=unit, release_stated=stated, target_release=V, target_kind="symbol",
                                   target_name=model), lines, [str(x) for x in z["features"]])
