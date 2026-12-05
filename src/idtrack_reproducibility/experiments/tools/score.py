@@ -289,7 +289,7 @@ def adds(df, version):
     import pandas as pd
     a = df[(df.route == f"idtrack_{version}_inferred") & df.kept].set_index(["organism", "qid"])
     b = df[(df.route == f"idtrack_{version}_recorded") & df.kept].set_index(["organism", "qid"])
-    joined = a.join(b[["outcome", "got"]], rsuffix="_recorded", how="inner").reset_index()
+    joined = a.join(b[["outcome", "got"]].add_suffix("_recorded"), how="inner").reset_index()
     rows = []
     for half, j, left in ST.frame_halves(joined, EXPERIMENT, "unit", "fold"):
         ch = j[j.got != j.got_recorded]
