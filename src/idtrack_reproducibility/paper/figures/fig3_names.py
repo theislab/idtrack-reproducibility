@@ -48,7 +48,7 @@ def primers(fig, src: Sources, top: float, bottom: float, right: float) -> None:
               Route("IDTrack, the list dated", "idtrack", {"route": "idtrack_self_dated"}, True, "dated",
                     sub="by its own names"))  # noqa: E501
     routes_panel(fig, src, (LEFT, bottom + 0.27, right - LEFT, y - bottom - 0.42), PRIMERS, routes,
-                 awaited="the experiment uc_lncrna", base={"truth": "primer", "stratum": "all"},
+                 awaited="the experiment uc_lncrna", base={"truth": "primer", "stratum": "all", "fold": "open"},
                  value="right_share", harm="wrong_share", label_width=1.5, columns_width=0.64, decimals=0,
                  limits=(0, 1), ticks=(0, 1), xlabel="names read as the right gene",
                  columns={"value": (22, "right"), "harm": (48, "another\ngene")})
@@ -85,7 +85,7 @@ def places(fig, src: Sources, top: float, bottom: float, left: float) -> None:
         for route, kind, dated, words in (("committee", "usual", False, "the committee’s\nchecker"),
                                           ("composite", "careful", True, "a recipe of five"),
                                           ("idtrack_date", "idtrack", True, "IDTrack")):
-            rows = sorted(src.table(YEARS, route=route, truth="right_1mb"), key=lambda r: int(r["year"]))
+            rows = sorted(src.table(YEARS, route=route, truth="right_1mb", scope="open"), key=lambda r: int(r["year"]))
             xs, ys = [int(r["year"]) for r in rows], [float(r["share"]) for r in rows]
             D.series(ax, xs, ys, kind, dated, size=2.6)
             ends.append((xs[-1], ys[-1], words))
@@ -138,7 +138,7 @@ def signatures(fig, src: Sources, top: float, bottom: float) -> None:
               ("IDTrack, no release given", "idtrack", "idtrack_undated", False, "every"))
     ax = place(fig, LEFT + 1.75, bottom + 0.08, 1.6, y - bottom - 0.2)
     try:
-        table = [r for r in src.table(SIGNATURES) if r["stratum"] in ("clone", "cited|clone")]
+        table = [r for r in src.table(SIGNATURES, fold="open") if r["stratum"] in ("clone", "cited|clone")]
     except sources.Awaited as e:
         D.awaiting(ax, e.what)
         return

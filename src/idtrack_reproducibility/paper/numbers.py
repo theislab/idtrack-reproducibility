@@ -59,8 +59,8 @@ def _published(reg: V.Registry, key: str, path: str, fmt: V.Format, *, keys: lis
                note: str = "") -> None:
     """Register a value of an experiment's table by its published path (`sources.locate`): read from the repository
     where the table is published, else from its source in the data root; a table that is awaited, or a field that
-    the stored table does not hold yet (a table written before the field was), registers nothing, and the figures
-    print `___` for its numbers."""
+    the stored table does not hold yet (a table written before the field or the column was), registers nothing, and the
+    figures print `___` for its numbers."""
     try:
         root, file = sources.locate(path, reg.repository, reg.data)
     except sources.Awaited:
@@ -71,6 +71,10 @@ def _published(reg: V.Registry, key: str, path: str, fmt: V.Format, *, keys: lis
         except (KeyError, IndexError):  # the stored file lacks the field: awaited
             return
     else:
+        try:
+            sources.table(path, reg.repository, reg.data, **(where or {}))
+        except sources.Awaited:  # the stored table lacks a column the value selects by: awaited
+            return
         reg.tsv(key, file, fmt, column=column, where=where, reduce=reduce, root=root, note=note)
 
 
@@ -201,7 +205,7 @@ def figure_values(reg: V.Registry) -> None:
         **census)
     # Figure 3: names in papers
     primers = "results/experiments/uc_lncrna/scores/{label}/headline.tsv"
-    by_primer = {"truth": "primer", "stratum": "all"}
+    by_primer = {"truth": "primer", "stratum": "all", "fold": "open"}
     tsv("fig3.primers.names", primers, V.count(), "n", "names judged by the primers papers print",
         route="exact_target", **by_primer)
     tsv("fig3.primers.today", primers, V.percent(0), "right_share", "names read right by Ensembl's current table",
@@ -218,7 +222,7 @@ def figure_values(reg: V.Registry) -> None:
         tsv(f"fig3.places.{key}", places, V.percent(1), "right_1mb_share",
             f"names read as a gene at the place of the paper's lead variant, {route}", route=route, **changed)
     signatures = "results/experiments/uc_lncrna/signatures/{label}/headline.tsv"
-    clone = {"stratum": ["clone", "cited|clone"]}
+    clone = {"stratum": ["clone", "cited|clone"], "fold": "open"}
     tsv("fig3.signatures.n", signatures, V.count(), "complete", "signatures with a clone-based name", "count",
         route="exact_v36", **clone)
     tsv("fig3.signatures.newest", signatures, V.count(), "complete",
@@ -227,7 +231,7 @@ def figure_values(reg: V.Registry) -> None:
         route="idtrack_undated", **clone)
     # Figure 4: Ensembl's record
     outcomes = "results/experiments/rebuild/products/homo_sapiens/scores/outcomes.tsv"
-    tier = {"stratum": "primary_within", "rule": "record_tier2"}
+    tier = {"stratum": "primary_within", "rule": "record_tier2", "fold": "both"}
     tsv("fig4.tier.human", outcomes, V.percent(0), "proposes",
         "human ids without a gene-tier successor that the second tier gives one", **tier)
     tsv("fig4.tier.agree", outcomes, V.percent(1), "recorded_found",
@@ -239,7 +243,7 @@ def figure_values(reg: V.Registry) -> None:
     tsv("fig4.readings.lines", followed, V.count(), "lines", "the old human gene ids asked", route="rest_followed",
         **old)
     steps = "results/experiments/rebuild/products/homo_sapiens/scores/by_step.tsv"
-    last = {"new_release": [str(r) for r in range(TARGET - 9, TARGET + 1)]}
+    last = {"new_release": [str(r) for r in range(TARGET - 9, TARGET + 1)], "fold": "both"}
     tsv("fig4.rebuilt.found", steps, V.count(), "primary_ids_found",
         "recorded successions of the last ten human steps found again from two gene sets", "sum", **last)
     tsv("fig4.rebuilt.recorded", steps, V.count(), "primary_ids_with_tier1",

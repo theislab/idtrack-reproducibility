@@ -13,7 +13,8 @@ the label of its stored tables in the data root (`LABELS`). A figure that reads 
 table (a route named `idtrack_<label>`) takes the same label from `label`.
 
 A table that is neither published nor in the data root is awaited (`Awaited`): a figure draws the panel's frame with
-the note "awaiting: <what>", and a number of it is not registered.
+the note "awaiting: <what>", and a number of it is not registered. So is a table that does not yet hold a column its
+reader selects rows by (a table written before the column was, such as a summary written before its halves).
 """
 from __future__ import annotations
 
@@ -154,12 +155,13 @@ def _open(full: Path):
 
 def table(path: str, repository: str | Path, data: str | Path | None = None, **where: Any) -> list[dict[str, str]]:
     """The rows of the published table `path` (tab-separated) whose columns equal the values of `where` (compared as
-    text; a tuple or a list of values: any of them)."""
+    text; a tuple or a list of values: any of them). Raises `Awaited` where the table does not hold a column of
+    `where` yet."""
     with _open(_full(path, repository, data)) as fh:
         rows = list(csv.DictReader(fh, delimiter="\t"))
     for column, value in where.items():
         if rows and column not in rows[0]:
-            raise ValueError(f"{path} has no column {column!r}")
+            raise Awaited(f"{path}: its column {column!r}")
         wanted = {str(v) for v in value} if isinstance(value, (tuple, list, set)) else {str(value)}
         rows = [r for r in rows if r[column] in wanted]
     return rows

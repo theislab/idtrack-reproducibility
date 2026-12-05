@@ -58,7 +58,8 @@ def second_tier(fig, src: Sources, top: float, bottom: float, left: float) -> No
     items = []
     try:
         for words, organism in ORGANISMS:
-            row = src.table(OUTCOMES.format(organism=organism), stratum="primary_within", rule="record_tier2")[0]
+            row = src.table(OUTCOMES.format(organism=organism), stratum="primary_within", rule="record_tier2",
+                            fold="both")[0]
             share = float(row["proposes"])
             items.append(D.Row(words, None, share, parts=((share, "record"),), n=D.count(int(row["without_record"]))))
     except sources.Awaited as e:
@@ -120,7 +121,7 @@ def rebuilt(fig, src: Sources, top: float, bottom: float) -> None:
     ax.set_axis_off()
     scale = D.ground(ax, TARGET - 10, TARGET, y=0.0, organism=None, labels="all")
     try:
-        steps = [r for r in src.table(STEPS) if TARGET - 9 <= int(r["new_release"]) <= TARGET]
+        steps = [r for r in src.table(STEPS, fold="both") if TARGET - 9 <= int(r["new_release"]) <= TARGET]
     except sources.Awaited as e:
         D.awaiting(ax, e.what, frame=False)
         return
