@@ -5,13 +5,14 @@ identifier names by the keys statement's own rule (`statements.Statements.genes_
     python -m idtrack_reproducibility.experiments.contests.scheme_readings --organism homo_sapiens --graph <graph>
         --label <label> --units <the association catalogue's units.tsv.gz> --idtrack-path <tree>
 
-Only the units the association experiment does not hold out are read (its fold by paper is open and its part is the
-catalogue through 2020): the readings of the others are never computed. The string is read at the paper's release
+Every unit is read, of both halves of the association experiment's fold. The string is read at the paper's release
 (`release_at_date`, at least the graph's first release). Nothing is judged here; the step `contests` judges the
-readings by the paper's own lead variants. Writes `<label>/schemes/<organism>.tsv`: per unit its paper, string, release
-read, relation of the assemblies, the reading (database, accession, the scheme's database and the identifiers it rests
-on), and the genes named (`;`-joined, empty where the graph holds no record of that identifier). A suffix is read only
-off an accession the graph holds (`schemes.readings`).
+readings by the paper's own lead variants. Writes `<label>/schemes/<organism>.tsv` (the units the association
+experiment does not hold out: its fold by paper is open and its part is the catalogue through 2020) and
+`<organism>_sealed.tsv` (the units it holds out, unpublished until the fold is opened): per unit its paper, string,
+release read, relation of the assemblies, the reading (database, accession, the scheme's database and the identifiers
+it rests on), and the genes named (`;`-joined, empty where the graph holds no record of that identifier). A suffix is
+read only off an accession the graph holds (`schemes.readings`).
 """
 import argparse
 import csv
@@ -26,8 +27,9 @@ from idtrack_reproducibility.experiments.contests import statements as S
 COLUMNS = ("pmid", "string", "kind", "read", "target", "relation", "database", "accession", "scheme", "rows", "genes")
 
 
-def out_path(label, organism):
-    return os.path.join(CFG.get().experiments, "contests", label, "schemes", f"{organism}.tsv")
+def out_path(label, organism, sealed=False):
+    name = f"{organism}_sealed.tsv" if sealed else f"{organism}.tsv"
+    return os.path.join(CFG.get().experiments, "contests", label, "schemes", name)
 
 
 def run(organism, graph_file, label, units):
@@ -44,28 +46,27 @@ def run(organism, graph_file, label, units):
     def known(database, accession):
         return bool(graph.key_releases(RecordKey(database, accession)))
 
-    rows = []
+    rows = {False: [], True: []}
     with gzip.open(units, "rt", newline="") as f:
         for u in csv.DictReader(f, delimiter="\t"):
-            if u["held_out"] != "0":
-                continue
             found = SC.scheme_class(u["string"], schemes, known)
             if not found:
                 continue
             database, accession, scheme, n = found
             a = max(int(u["release_at_date"]), first)
             genes = sorted(st.genes_of_key(RecordKey(database, accession), a, b))
-            rows.append(dict(pmid=u["pmid"], string=u["string"], kind=u["kind"], read=a, target=b,
+            rows[u["held_out"] != "0"].append(dict(pmid=u["pmid"], string=u["string"], kind=u["kind"], read=a, target=b,
                              relation=st.relation(a, b), database=database, accession=accession, scheme=scheme,
                              rows=n, genes=";".join(genes)))
-    path = out_path(label, organism)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path + ".part", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=COLUMNS, delimiter="\t", lineterminator="\n")
-        w.writeheader()
-        w.writerows(rows)
-    os.replace(path + ".part", path)
-    print(f"{organism}: {len(rows)} units read by a scheme; {sum(1 for r in rows if r['genes'])} name a gene")
+    for sealed, mine in rows.items():
+        path = out_path(label, organism, sealed)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + ".part", "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=COLUMNS, delimiter="\t", lineterminator="\n")
+            w.writeheader()
+            w.writerows(mine)
+        os.replace(path + ".part", path)
+    print(f"{organism}: {len(rows[False])} units of the open half and {len(rows[True])} held out read by a scheme")
 
 
 def main(argv=None):
