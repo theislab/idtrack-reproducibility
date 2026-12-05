@@ -31,8 +31,9 @@ with its judged units (units whose truth decides) and the units left out of the 
 (``<name>_sealed.tsv``), the open half's rows in the published file (``experiments/sealed_twin.py``): the units are
 the census's, drawn from IDTrack's graph, so a summary's file holds the open half alone and no row over both halves.
 The truths' own crossing (record against sequence, ``crossing_<organism>.tsv``), which uses no answer of IDTrack,
-counts the census's units on both halves, with the graph as the instrument. Intervals: Wilson for shares; a bootstrap over the clusters (the gene the identifier was last
-attached to; 1,000 draws, seed 20261130, one stream per half).
+counts the census's units on both halves, with the graph as the instrument. Intervals: Wilson for shares; a
+bootstrap over the clusters (the gene the identifier was last attached to; 1,000 draws, seed 20261130, one stream per
+half).
 
     python -m idtrack_reproducibility.experiments.connected.score <organism> <idtrack version>
 """
