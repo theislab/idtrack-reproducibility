@@ -1,30 +1,45 @@
-"""Experiment `record`: Ensembl's record read from the tables against IDTrack 0.1.3's answers, every primary gene id of
-every release to the target (docs/experiments/record.md, "The tables against IDTrack").
+"""Experiment `record`: Ensembl's record read from the tables against IDTrack's answers, every primary gene id of every
+release to the target (docs/experiments/record.md, "The tables against IDTrack").
 
 Usage: python -m idtrack_reproducibility.experiments.record.agree --organism <o> --label <IDTrack's version label>
 
 Per line: the gene-level record's continuation (history.History.walk), the transcript-level record's where the first is
-empty (history.TierTwo), IDTrack's best answer with recorded links only (inferred links off (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0)) and with inferred links.
-Classes of the recorded-links answer against the gene-level record: `agree`, `idtrack_more` (a superset), `idtrack_fewer`
-(a subset, not empty), `differ` (other genes), `idtrack_none` (record has genes, IDTrack none), `record_none` (IDTrack
-has genes, the record none). Rates are summed on the open half of the fold only (experiments/fold.py, by the lineage: history.History.fold); every line keeps its
-`fold`.
+empty (history.TierTwo), IDTrack's best answer with recorded links only (inferred links off: `inference=False`) and
+with inferred links. Classes of the recorded-links answer against the gene-level record: `agree`, `idtrack_more` (a
+superset), `idtrack_fewer` (a subset, not empty), `differ` (other genes), `idtrack_none` (record has genes, IDTrack
+none), `record_none` (IDTrack has genes, the record none). Every line keeps its lineage unit (`unit`,
+history.History.lineages) and its `fold`.
+
+The summary counts the classes per release, per half (`stricter.halves`: `open`, `sealed`, `both`, and the stricter
+row `sealed_strict`) and per gene set, each with its total, its Wilson interval, its judged lineages (`units`) and the
+half's units left out as seen (`left_out`) and out of the stricter row (`strict_left_out`); per release (`step`
+`last_step` for the release just before the target, the last step into it; `earlier` for the others) and over every
+release (`release` and `step` `all`).
 
 Reads `answers/<label>/<organism>/` (record/answers.py). Writes `experiments/record/<organism>/`:
-`agree_<label>_lines.tsv.gz` (every line), `agree_<label>_summary.tsv` (open half), `agree_<label>_disagreements.tsv.gz`
-(every line of the open half that is not `agree`).
+`agree_<label>_lines.tsv.gz` (every line), `agree_<label>_summary.tsv` (the rows of the open half; every row of an
+organism on which nothing was developed is held out) and its sealed twin `agree_<label>_summary_sealed.tsv` (the rows
+of the halves held out, `stricter.split`), `agree_<label>_strict_sealed.tsv` (the sealed lineages left out of the
+stricter row), `agree_<label>_disagreements.tsv.gz` (every line of the open half that is not `agree`, where the open
+half is not held out).
 """
 import argparse
 import collections
+import itertools
 import os
 
+from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import stricter as ST
 from idtrack_reproducibility.experiments.joins import pairs as PA
 from idtrack_reproducibility.experiments.record import fates as FA
 from idtrack_reproducibility.experiments.record import history as HI
 from idtrack_reproducibility.harness import harness_lib as H
 
-COLS = ["release", "gene_id", "group", "fold", "record", "record_t2", "idtrack_recorded", "idtrack_bridges",
+COLS = ["release", "gene_id", "unit", "group", "fold", "record", "record_t2", "idtrack_recorded", "idtrack_bridges",
         "recorded_vs_record", "bridges_vs_record"]
+SUMMARY_COLS = ["organism", "release", "step", "fold", "gene_set", "comparison", "verdict", "n", "total", "units",
+                "left_out", "strict_left_out", "share", "lo", "hi"]
+COMPARISONS = (("recorded_vs_record", "recorded_vs_record"), ("bridges_vs_record_both_tiers", "bridges_vs_record"))
 
 
 def compare(a, b):
@@ -41,10 +56,39 @@ def compare(a, b):
     return "differ"
 
 
+def gene_sets(r):
+    return ("all",) + (("protein_coding",) if r["group"] == "protein_coding" else ())
+
+
+def summarize(org, lines, strict, last):
+    """The summary's rows (module docstring) of the lines (ordered by release)."""
+    out = []
+
+    def emit(release, step, half, rows, gone, sleft):
+        cnt, tot, units = collections.Counter(), collections.Counter(), collections.defaultdict(set)
+        for r in rows:
+            for gs in gene_sets(r):
+                tot[gs] += 1
+                units[gs].add(r["unit"])
+                for what, col in COMPARISONS:
+                    cnt[(gs, what, r[col])] += 1
+        for (gs, what, k), n in sorted(cnt.items()):
+            lo, hi = H.wilson(n, tot[gs])
+            out.append(dict(organism=org, release=release, step=step, fold=half, gene_set=gs, comparison=what,
+                            verdict=k, n=n, total=tot[gs], units=len(units[gs]), left_out=gone, strict_left_out=sleft,
+                            share=round(n / tot[gs], 6), lo=round(lo, 6), hi=round(hi, 6)))
+
+    for half, rows, gone, sleft in ST.halves(lines, "record", lambda r: r["unit"], strict):
+        emit("all", "all", half, rows, gone, sleft)
+        for R, rr in itertools.groupby(rows, key=lambda r: r["release"]):
+            emit(R, ST.LAST_STEP if R == last else "earlier", half, list(rr), gone, sleft)
+    return out
+
+
 def run(h, answers, label, log=print):
     d = HI.out_dir("record", h.org)
     T = h.T
-    lines, summ = [], collections.Counter()
+    lines = []
     for R in h.rels:
         if R >= T:
             continue
@@ -60,31 +104,24 @@ def run(h, answers, label, log=print):
             w1 = w1 & h.primary[T] if x not in h.genes[T] else ({x} & h.primary[T])
             w2 = w2 & h.primary[T]
             a, b = rec.get(x, set()), bri.get(x, set())
-            f = h.fold(x)
-            k1, k2 = compare(w1, a), compare(w1 or w2, b)
+            u = h.lineages().find(x)
             g = HI.biotype_group(h.genes[R][x]["gene_biotype"])
-            lines.append(dict(release=R, gene_id=x, group=g, fold=f, record=";".join(sorted(w1)),
+            lines.append(dict(release=R, gene_id=x, unit=u, group=g, fold=FO.fold(u), record=";".join(sorted(w1)),
                               record_t2=";".join(sorted(w2)), idtrack_recorded=";".join(sorted(a)),
-                              idtrack_bridges=";".join(sorted(b)), recorded_vs_record=k1, bridges_vs_record=k2))
-            if f == "open":
-                for gs in ("all",) + (("protein_coding",) if g == "protein_coding" else ()):
-                    summ[(R, gs, "recorded_vs_record", k1)] += 1
-                    summ[(R, gs, "bridges_vs_record_both_tiers", k2)] += 1
-                    summ[(R, gs, "_n", "")] += 1
+                              idtrack_bridges=";".join(sorted(b)), recorded_vs_record=compare(w1, a),
+                              bridges_vs_record=compare(w1 or w2, b)))
         log(f"agree {h.org} {R}: {len(ids)} ids")
+    ex = ST.excluded(h.lineages().find, {r["unit"] for r in lines if r["fold"] == "sealed"}, ST.open_judged(h.org))
+    FA.write_tsv(os.path.join(d, f"agree_{label}_strict_sealed.tsv"), ST.excluded_rows(h.org, ex), ST.EXCLUDED_COLS)
     H.write_tsv_gz(os.path.join(d, f"agree_{label}_lines.tsv.gz"), COLS, ([r[c] for c in COLS] for r in lines))
+    open_out = not FO.held_out("open", h.org)
     H.write_tsv_gz(os.path.join(d, f"agree_{label}_disagreements.tsv.gz"), COLS,
-                   ([r[c] for c in COLS] for r in lines if r["fold"] == "open" and r["recorded_vs_record"] != "agree"))
-    out = []
-    for (R, gs, what, k), n in sorted(summ.items()):
-        if what == "_n":
-            continue
-        tot = summ[(R, gs, "_n", "")]
-        lo, hi = H.wilson(n, tot)
-        out.append(dict(organism=h.org, release=R, fold="open", gene_set=gs, comparison=what, verdict=k, n=n,
-                        total=tot, share=round(n / tot, 6), lo=round(lo, 6), hi=round(hi, 6)))
-    FA.write_tsv(os.path.join(d, f"agree_{label}_summary.tsv"), out,
-                 ["organism", "release", "fold", "gene_set", "comparison", "verdict", "n", "total", "share", "lo", "hi"])
+                   ([r[c] for c in COLS] for r in lines
+                    if open_out and r["fold"] == "open" and r["recorded_vs_record"] != "agree"))
+    pub, sealed = ST.split(summarize(h.org, lines, ex, ST.release_before(h.rels, T)))
+    path = os.path.join(d, f"agree_{label}_summary.tsv")
+    FA.write_tsv(path, pub, SUMMARY_COLS)
+    FA.write_tsv(ST.sealed_name(path), sealed, SUMMARY_COLS)
 
 
 def main(argv=None):

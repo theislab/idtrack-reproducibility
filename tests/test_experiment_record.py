@@ -153,3 +153,47 @@ def test_contradictions_list_their_examples_in_the_order_of_the_ids(hist):
     found = EV.contradictions(hist, [])
     got = [x for x, _ in found["chromosome_changed_same_assembly"]]
     assert got == sorted(got) and set(ids) <= set(got)
+
+
+def test_the_agreement_is_summarised_on_every_half_and_its_held_out_rows_lie_apart(hist, monkeypatch, tmp_path):
+    import csv
+
+    from conftest import write_gz
+    from idtrack_reproducibility.experiments import fold as FO
+    from idtrack_reproducibility.experiments import stricter as ST
+    from idtrack_reproducibility.experiments.record import agree as AG
+    from idtrack_reproducibility.experiments.record import facts as FC
+
+    # G's lineage open, the fixture's other lineage (A's) sealed; B judged open by another truth
+    monkeypatch.setattr(FO, "fold", lambda u, salt=FO.SALT: "open" if u == G else "sealed")
+    monkeypatch.setattr(FO, "seen", lambda experiment, path=None: frozenset())
+    monkeypatch.setattr(ST, "open_judged", lambda organism, experiments=None: {B: {"recount"}})
+    for R in (1, 2):
+        for mode in ("recorded", "bridges"):
+            write_gz(str(tmp_path / f"R{R}_T3_{mode}.tsv.gz"), ["query", "status", "read_at", "fallback", "best",
+                                                               "tie", "bridges"], [(A, "converted", R, 0, B, 0, "")])
+    AG.run(hist, str(tmp_path), "t", log=lambda *a: None)
+    d = HI.out_dir("record", hist.org)
+
+    def read(name):
+        with open(os.path.join(d, name)) as fh:
+            return list(csv.DictReader(fh, delimiter="\t"))
+    pub, sealed = read("agree_t_summary.tsv"), read("agree_t_summary_sealed.tsv")
+    # pig is an organism development read: its open rows are published, the rest lie in the twin
+    assert pub and {r["fold"] for r in pub} == {"open"}
+    assert {r["fold"] for r in sealed} == {"sealed", "both"}
+    assert {(r["release"], r["step"]) for r in pub} == {("all", "all"), ("1", "earlier"), ("2", "last_step")}
+    tot = {(r["fold"], r["release"]): int(r["total"]) for r in pub + sealed
+           if r["gene_set"] == "all" and r["comparison"] == "recorded_vs_record"}
+    assert tot[("open", "all")] == 2 and tot[("sealed", "all")] == 6 and tot[("both", "all")] == 8
+    # the stricter row leaves out the sealed lineage that holds B: nothing of the sealed half is left in it
+    assert not [r for r in sealed if r["fold"] == "sealed_strict"]
+    assert read("agree_t_strict_sealed.tsv")[0]["truths"] == "recount"
+    units = {r["fold"]: r["units"] for r in pub + sealed if r["release"] == "all" and r["gene_set"] == "all"}
+    assert units == {"open": "1", "sealed": "1", "both": "2"}
+    # the statements read both files and publish the open half alone
+    out = FC.part_agree(d, "t")
+    assert set(out.fold) == {"open", "sealed", "both"} and set(out.step) == {"all", "last_step"}
+    got = FC.write_part(d, "t", "agree", out, hist.org)
+    assert set(got.fold) == {"open"}
+    assert set(read("facts_t_agree_sealed.tsv")[0]) == set(FC.AGREE_COLS)
