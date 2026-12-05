@@ -191,3 +191,22 @@ def test_rates_and_paired_on_three_halves_without_the_genes_seen(monkeypatch, tm
     assert set(pub.loc[pub["route"] == "idtrack", "fold"]) == {"open"}
     assert set(pub.loc[pub["route"] == "id", "fold"]) == {"open", "sealed", "both"}
     assert set(twin["route"]) == {"idtrack"} and set(twin["fold"]) == {"sealed", "both"}
+
+
+def test_idtracks_routes_are_read_from_the_runs_label_only(tmp_path, monkeypatch):
+    monkeypatch.setattr(store, "base", lambda: str(tmp_path))
+    old = pd.DataFrame({"row": [0, 1], "gene": ["ENSG01", "ENSG02_PAR_Y"]})
+    new = pd.DataFrame({"row": [5, 6, 7], "id": ["ENSG01", "ENSG02", "ENSG02_PAR_Y"]}).set_index("row", drop=False)
+    folder = tmp_path / "routes" / "idtrack_queries"
+    for sub, best in (("idtrack-9.9.9", ("ENSG01", "ENSG02")), ("idtrack-9.9.8-1-gabc", ("ENSG09", ""))):
+        (folder / sub).mkdir(parents=True)
+        for route in ("idtrack_strict", "idtrack"):
+            pd.DataFrame({"old_row": [0, 1], "query": ["ENSG01", "ENSG02"], "status": "", "notes": "",
+                          "best": list(best), "all": list(best)}).to_csv(folder / sub / f"{route}.tsv", sep="\t",
+                                                                         index=False)
+    R.read_answers(old, new, str(folder), "9.9.9")
+    t = pd.read_csv(tmp_path / "routes" / "idtrack-9.9.9" / "idtrack.tsv", sep="\t", dtype=str,
+                    keep_default_na=False)
+    assert list(t["rows"]) == ["5", "7"]  # the row on Y answers with the later row on Y
+    assert not (tmp_path / "routes" / "idtrack-9.9.8-1-gabc").exists()  # another label's answers are not read
+
