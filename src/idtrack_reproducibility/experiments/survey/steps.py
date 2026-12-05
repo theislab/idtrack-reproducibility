@@ -35,7 +35,8 @@ STEPS = [
          measured="human 2:03 minutes, 2.7 GB at most; mouse 2:02, 1.9 GB (the pilot, 2026-11-30)"),
     Step("summary", ".summary", "the pilot's tables from its records",
          args=("--day", DAY, "--release-dates", "{idtrack_package}/default_config/ensembl_release_dates.json"),
-         writes=("records/summary.json", "records/summary_sealed.json"), after=("dating", "stated", "ranges"), package=True, env="idtrack",
+         writes=("records/summary.json", "records/summary_sealed.json"), after=("dating", "stated", "ranges"),
+         package=True, env="idtrack",
          memory_gb=2, hours=0.5, measured="not measured apart; seconds"),
 ]
 
@@ -45,7 +46,8 @@ RELEASE_DATES = "{idtrack_package}/default_config/ensembl_release_dates.json"
 STEPS += [
     Step("census_fetch", ".census", "the census: every series of the universe, its listing, SOFT head and lists",
          args=("fetch", "--day", DAY, "--max-hours", "23.2"), writes=("records/census/series.jsonl",
-                                                                   "records/census/fetches.jsonl"),
+                                                                   "records/census/fetches.jsonl",
+                                                                   "records/census/range_lists/*/*"),
          after=("universe",), fetches=True, memory_gb=5, hours=24,
          measured="35,430 series in about 2.5 days at one request a second (2026-11-30 to 2026-12-02: three "
                   "runs of one stream, then three streams at 0.6 a second for 14 hours); 1.5 GB sampled, a burst "

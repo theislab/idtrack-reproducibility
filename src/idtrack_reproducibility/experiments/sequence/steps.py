@@ -9,6 +9,11 @@ ALL = tuple(a for o in ORGANISMS for a in ("--organism", o))
 FULL = ("--scope", "full")
 P = "products/full/{organism}"
 TRUTH = ("truth/{organism}/gtf", "truth/{organism}/core", "truth/{organism}/exceptions")
+H = "harness/{label}/{organism}"  # the accuracy harness asked of the version scored: its undetermined lines
+HARNESS_GB, HARNESS_SCORE_GB = 4.5, 5.3
+HARNESS_MEASURED = ("IDTrack 0.1.3 on 2026-12-05: human 5:34 minutes and 3.6 GB at most, mouse 10:16 and 3.2 GB (the "
+                    "other organisms' sets are smaller)")
+HARNESS_SCORE_MEASURED = "the same run: human 1:08 minutes and 4.1 GB at most, mouse 0:59 and 4.3 GB"
 
 STEPS = [
     Step("fetch", ".cli", "Ensembl's cDNA and ncRNA files and GTFs of every release, the genome of every assembly",
@@ -55,13 +60,23 @@ STEPS = [
          organisms=ORGANISMS, writes=(f"{P}/answers_{{label}}.jsonl.gz",), after=("units",), package=True,
          env="idtrack", memory_gb=3, hours=0.5,
          measured="human 1:18 minutes and 2.2 GB at most, mouse 2:49 and 1.6 GB (the spine's runs of 2026-11-30)"),
+    Step("harness", "idtrack_reproducibility.families.runner", "the accuracy harness's sets asked of IDTrack",
+         args=("--family", "harness", "--organism", "{organism}", "--clone", "{idtrack_source}", "--graph", "{graph}",
+               "--out", "{root}/" + H),
+         organisms=ORGANISMS, writes=(H + "/answers/*.parquet",), package=True, env="idtrack", memory_gb=HARNESS_GB,
+         hours=0.5, reads=("harness/queries/{organism}",), measured=HARNESS_MEASURED),
+    Step("harness_score", "idtrack_reproducibility.families.scorer", "the harness's answers judged",
+         args=("--family", "harness", "--organism", "{organism}", "--run", "{root}/" + H), organisms=ORGANISMS,
+         writes=(H + "/outcomes/*.parquet",), after=("harness",), package=True, memory_gb=HARNESS_SCORE_GB,
+         hours=0.5, reads=("harness/queries/{organism}",), measured=HARNESS_SCORE_MEASURED),
     Step("score", ".score", "controls, links, answers of every route, paired comparisons, ranking, place, headlines",
-         args=FULL + ("--organism", "{organism}", "--label", "{label}", "--harness-tree", "r2"),
+         args=FULL + ("--organism", "{organism}", "--label", "{label}", "--harness-run", "{root}/" + H),
          organisms=ORGANISMS, writes=(f"{P}/scores_{{label}}/headlines.tsv", f"{P}/scores_{{label}}/answers.tsv",
                                       f"{P}/scores_{{label}}/links.tsv", f"{P}/scores_{{label}}/ranking.tsv",
-                                      f"{P}/scores_{{label}}/answers_summary.tsv"),
-         after=("evaluate", "paralogs", "answers"), package=True, memory_gb=18, hours=0.5,
-         reads=TRUTH + ("modest/r2/{organism}/harness",),
+                                      f"{P}/scores_{{label}}/answers_summary.tsv",
+                                      f"{P}/scores_{{label}}/undetermined.tsv"),
+         after=("evaluate", "paralogs", "answers", "harness_score"), package=True, memory_gb=18, hours=0.5,
+         reads=TRUTH,
          measured="human 13:57 minutes and 14.4 GB at most, mouse 4:45 and 10.3 GB (the spine's runs of "
                   "2026-11-30; human ran out of memory at 10 GB)"),
     Step("score_ensembl", ".score", "the same scores at Ensembl's mapping thresholds",
@@ -96,6 +111,7 @@ PUBLISH = ["products/full/summary_{label}/item4_check_single_high.tsv",
 SEALED = {
     "products/full/{organism}/scores_{label}/answers.tsv": "IDTrack's best answer for every retired id with its verdict",
     "products/full/{organism}/scores_{label}/answers_summary.tsv": "the verdicts counted by fold, mode and record",
+    "products/full/{organism}/scores_{label}/undetermined.tsv": "the harness's undetermined answers judged by sequence",
 }
 
 ENVIRONMENTS = {"exp_sequence": "environments/exp_sequence.yml"}

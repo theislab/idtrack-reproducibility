@@ -24,7 +24,7 @@ STEPS = [
          writes=("derived/tables/{organism}/gencode/*.tsv.gz",), memory_gb=1, hours=0.5,
          measured="the pilot (login node): human 66 s, mouse 39 s, 0.05 GB at most"),
     Step("frame", ".frame", "the survey's stored lists read again: the symbol-only deposits and the reference library",
-         after=("survey:fetch",), reads=("experiments/survey/records", "experiments/survey/raw"),
+         after=("survey:fetch", "survey:census_fetch"), reads=("experiments/survey/records", "experiments/survey/raw"),
          writes=("derived/frame/lists.tsv", "derived/frame/meta.json", "derived/frame/rows/*.tsv.gz"),
          memory_gb=1, hours=1,
          measured="the pilot, 2026-11-30: 27:34 minutes, 0.34 GB at most (3,341 files of the survey's store)"),

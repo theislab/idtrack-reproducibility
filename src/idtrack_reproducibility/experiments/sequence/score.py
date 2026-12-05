@@ -17,8 +17,9 @@ and the place instrument beside the sequence, from the stored products (`pipelin
   judged by sequence, by route (`recorded`: Ensembl's history alone; `inferred`: a path with a bridge; `none`),
   Ensembl's history alone (IDTrack without bridges) and the benchmark's own walk of the history table
   (`harness.make_queries.Truth`, broad), and the instrument's class of the ids no route answers.
-- `undetermined.tsv`: the benchmark's undetermined answers of the released tree (the harness's lines in the modest
-  run of `r2`, whose answers the release gives) for the scope's ids asked to the target, judged by sequence.
+- `undetermined.tsv`: the benchmark's undetermined answers of the version scored (the accuracy harness's lines asked
+  of it by the steps `harness` and `harness_score`, `--harness-run`) for the scope's ids asked to the target, judged by
+  sequence.
 - `place_vs_sequence.tsv`: the two instruments' answers for every retired id at the target, side by side.
 """
 import collections
@@ -27,7 +28,6 @@ import gzip
 import json
 import os
 
-from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments.sequence import instrument as I
 from idtrack_reproducibility.experiments.sequence import pipeline as P
 from idtrack_reproducibility.experiments.sequence import place as PL
@@ -456,14 +456,15 @@ def answers(pr, org, units):
     return rows
 
 
-def undetermined(pr, org, tree):
-    """The harness's undetermined answers of a tree's modest run (`--harness-tree`: the released tree's) for the
-    scope's retired ids asked to the target."""
+def undetermined(pr, org, run_folder):
+    """The harness's undetermined answers of the version scored (`--harness-run`: the scored run folder of the harness
+    for this organism) for the scope's retired ids asked to the target."""
     import pandas as pd
 
-    files = sorted(glob.glob(os.path.join(CFG.get().modest, tree, org, "harness", "outcomes", "*.parquet")))
+    files = sorted(glob.glob(os.path.join(run_folder, "outcomes", "*.parquet")))
     if not files:
-        return []
+        raise SystemExit(f"no scored answers of the harness in {run_folder}/outcomes (the steps harness and "
+                         "harness_score write them)")
     ids = {}
     for (g, L, T), r in pr.seq.items():
         if T == P.TARGET and "retired" in r["roles"].split(";"):
@@ -839,7 +840,7 @@ def ranking(pr, org, link_rows, answer_rows, units):
     return rows
 
 
-def run(org, label, harness_tree=None):
+def run(org, label, harness_run=None):
     LABEL["label"] = label
     pr = Products(org)
     units = U.Units(org, P.TARGET)
@@ -849,8 +850,8 @@ def run(org, label, harness_tree=None):
     headlines(org, link_rows, answer_rows)
     paired(org, answer_rows)
     ranking(pr, org, link_rows, answer_rows, units)
-    if harness_tree:
-        undetermined(pr, org, harness_tree)
+    if harness_run:
+        undetermined(pr, org, harness_run.format(organism=org))
     place_vs_sequence(pr, org)
     print(f"{org}: scores written to {scores_dir(org)}", flush=True)
 
@@ -862,12 +863,13 @@ def main(argv=None):
     ap.add_argument("--organism", action="append", default=[], required=True)
     ap.add_argument("--scope", default="pilot", choices=sorted(P.SCOPES))
     ap.add_argument("--thresholds", default="primary", help="the thresholds file: primary, or ensembl")
-    ap.add_argument("--harness-tree", help="the tree of the modest run whose undetermined lines are scored again")
+    ap.add_argument("--harness-run", help="the harness's scored run folder whose undetermined lines are scored again "
+                                          "(`{organism}` stands for each organism)")
     ap.add_argument("--label", required=True, help="IDTrack's version label, which names the outputs")
     a = ap.parse_args(argv)
     P.configure(a.scope, a.thresholds)
     for org in a.organism:
-        run(org, a.label, harness_tree=a.harness_tree)
+        run(org, a.label, harness_run=a.harness_run)
 
 if __name__ == "__main__":
     main()

@@ -315,3 +315,8 @@ def test_precision_where_the_record_ends(monkeypatch):
         (16, 1, 15, 11)
     assert (counts["record_none_one_gene_open"], counts["idtrack_inferred_exact_open"],
             counts["idtrack_inferred_includes_open"]) == (10, 6, 1)
+
+
+def test_the_undetermined_lines_need_the_harness_run_of_the_version_scored(tmp_path):
+    with pytest.raises(SystemExit, match="harness_score"):
+        SC.undetermined(None, "homo_sapiens", str(tmp_path))
