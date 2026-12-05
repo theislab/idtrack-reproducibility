@@ -37,14 +37,15 @@ Definitions (each number of the output says its n and its unit):
   releases, the guessers compared, the cost of a band, the reading by the year of deposit, the checks before deposit)
   is computed for the open half, the sealed half (the survey's units seen before the freeze left out) and both, each
   with its judged series and the series left out. The open half is published (`<part>_open`, IDTrack's `idtrack_open`
-  among the guessers); the sealed half and both lie in `analysis_<label>_sealed.json` (`<part>_sealed`,
-  `<part>_both`), unpublished until the fold is opened. The parts that hold no answer of IDTrack (the dating by
-  overlap, the guessers without IDTrack, the instrument's measures) are published on every half; the parts that use
-  IDTrack's dating as the instrument (the releases in use, the ages and the mixtures by IDTrack's dating) on both
-  halves, as the dating by overlap (docs/fold.md, "Which half each stated number reads"), except the rows of a table
-  that lists IDTrack's dating series by series (the first figure's table, the mixed series by IDTrack's dating) for a
-  series held out that states a release: its band beside its stated release is the sealed outcome, so the row lies in
-  the sealed file (`halves.listed`).
+  among the guessers; `dated_by_idtrack_open`); the sealed half and both lie in `analysis_<label>_sealed.json`
+  (`<part>_sealed`, `<part>_both`), unpublished until the fold is opened. The parts that hold no answer of IDTrack (the
+  dating by overlap, the guessers without IDTrack, the instrument's measures) are published on every half. The parts
+  that use IDTrack's dating as the instrument over both halves, as the dating by overlap (docs/fold.md, "Which half
+  each stated number reads"), lie in a file of their own, `dating_<label>.json`: the releases in use, the ages and the
+  mixtures by IDTrack's dating (`releases_by_year_idtrack`, `age_idtrack`, `mixtures_idtrack`). A table that lists
+  IDTrack's dating series by series (the first figure's table `figure1_series.tsv`, the mixed series by IDTrack's
+  dating) publishes no row of a series held out that states a release: its band beside its stated release is the
+  sealed outcome, so the row lies in the sealed file (`halves.listed`).
 """
 import argparse
 import bisect
@@ -277,7 +278,7 @@ def figure_table(srel, series_by, stated_by, rdates, key_of, key_series, srel_id
                 packaged_keys=len({r["reference_key"] for r in pk}),
                 age_packaged=median_ci([r["age_months"] for r in pk if r["age_months"] is not None]),
                 age_other=median_ci([r["age_months"] for r in rows_ if r["reference"] == "other" and r["age_months"] is not None]),
-                path=path)
+                path=os.path.relpath(path, S.records_root()))
 
 
 def month_of(iso):
@@ -1382,15 +1383,17 @@ def main(argv=None):
     srel = series_releases(ov)  # the primary dating: by overlap, no graph
     srel_idt = series_releases(idt)
     out = dict(label=a.label, series=len(series), lists=len(lists), dated_by_overlap=len(ov_all), whole_lists=len(ov),
-               dated_by_idtrack=len(idt), contents_by_overlap=len({d["content"] for d in ov}),
+               contents_by_overlap=len({d["content"] for d in ov}),
                dated_series=len({k[0] for k in srel}), lists_fetched=sum(1 for _ in rows("fetches.jsonl")),
                fold_rule=f"sealed when int(sha256('{FO.SALT}' + series)[:8], 16) is odd; the sealed half and both "
                          "leave out the survey's units seen before the freeze")
     sealed_out = {}  # the summaries of IDTrack's dating on the halves held out: analysis_<label>_sealed.json
+    instrument = dict(label=a.label)  # IDTrack's dating as the instrument over both halves: dating_<label>.json
 
     def by_half(name, published, sealed):
         out.update({f"{name}_{h}": v for h, v in published.items()})
         sealed_out.update({f"{name}_{h}": v for h, v in sealed.items()})
+    by_half("dated_by_idtrack", *H.summarise(idt, lambda rs: dict(lists=len(rs))))
     want = lambda p: parts is None or p in parts  # noqa: E731
     if want("reach"):
         out["reach"] = part_reach(series, universe)
@@ -1399,10 +1402,10 @@ def main(argv=None):
         out["reading_lists"] = reading_lists(list(stated_by.values()), series)
     if want("releases"):
         out["releases_by_year"] = part_releases(srel, pdat)
-        out["releases_by_year_idtrack"] = part_releases(srel_idt, pdat)
+        instrument["releases_by_year_idtrack"] = part_releases(srel_idt, pdat)
     if want("age"):
         out["age"], _ = part_age(srel, series_by, stated_by, rdates, None)
-        out["age_idtrack"], _ = part_age(srel_idt, series_by, stated_by, rdates, None)
+        instrument["age_idtrack"], _ = part_age(srel_idt, series_by, stated_by, rdates, None)
     if want("validation"):
         scored = lambda c: c["held"] is not None  # noqa: E731
         checks = validation_checks(ov, stated_by)
@@ -1413,8 +1416,8 @@ def main(argv=None):
                                                    judged=scored))
     if want("mixtures"):
         out["mixtures"] = part_mixtures(srel, series_by)
-        out["mixtures_idtrack"], sealed_out["mixtures_idtrack"] = mixtures_listed(part_mixtures(srel_idt, series_by),
-                                                                                  stated_by)
+        instrument["mixtures_idtrack"], sealed_out["mixtures_idtrack"] = mixtures_listed(
+            part_mixtures(srel_idt, series_by), stated_by)
     key_series, key_of = {}, {}
     if want("coverage") or want("pairs") or want("figure"):
         out["coverage"], key_series, key_of = part_coverage(ov, srel, stated_by)
@@ -1453,7 +1456,8 @@ def main(argv=None):
     if want("export"):
         out["pairs_tables"] = export_pairs(ov)
     path = CE.rec(f"analysis_{a.label}.json")
-    for p, o in ((path, out), (SP.sealed_name(path), dict(label=a.label, fold_rule=out["fold_rule"], **sealed_out))):
+    for p, o in ((path, out), (SP.sealed_name(path), dict(label=a.label, fold_rule=out["fold_rule"], **sealed_out)),
+                 (CE.rec(f"dating_{a.label}.json"), instrument)):
         if parts is not None and os.path.exists(p):  # a run of some parts updates the others' file
             with open(p) as fh:
                 o = dict(json.load(fh), **o)

@@ -597,9 +597,10 @@ def _stated(release, organism="homo_sapiens"):
 
 
 def test_the_pilots_validation_is_written_on_every_half_and_its_held_out_rows_lie_apart(data_root, monkeypatch):
-    """The validation of IDTrack's dating against the stated releases: the open half in `summary.json`, the sealed
-    half without the series seen and both in `summary_sealed.json`, each with its judged series and the series left
-    out; the published file names no sealed series."""
+    """IDTrack's dating of the lists and its validation against the stated releases: the open half in
+    `summary.json`, the sealed half without the series seen and both in `summary_sealed.json`, each with its judged
+    series and the series left out; the published file names no sealed series. The instrument's measures over both
+    halves lie in `summary_dating.json`, the costs in `measures.json` alone."""
     from idtrack_reproducibility.experiments.survey import summary as SU
     (o1, o2, _), (s1, s2, s3) = _accessions()
     _seen(monkeypatch, [s3])
@@ -630,17 +631,33 @@ def test_the_pilots_validation_is_written_on_every_half_and_its_held_out_rows_li
     assert v["of"]["ids"] == 3 and v["held"]["ids"] == 1 and {d["series"] for d in v["disagreements"]} == {o1, o2}
     assert out["validation"]["judged_units"] == 2 and "validation_both" not in published
     assert not any(a in json.dumps(published["validation"]) for a in (s1, s2, s3))
-    assert set(sealed) == {"validation", "validation_both", "dating_within_series_disagreeing"}
+    assert set(sealed) == {"validation", "validation_both", "dating", "dating_both",
+                           "dating_within_series_disagreeing"}
     sv, bv = sealed["validation"], sealed["validation_both"]
     assert (sv["half"], sv["judged_units"], sv["units_left_out"]) == ("sealed", 2, 1)
     assert sv["of"]["ids"] == 3 and sv["held"]["ids"] == 1 and s3 not in json.dumps(sv)
     assert (bv["half"], bv["judged_units"], bv["units_left_out"], bv["of"]["ids"]) == ("both", 4, 1, 6)
+    # IDTrack's dating of the lists by halves
+    d, sd, bd = published["dating"], sealed["dating"], sealed["dating_both"]
+    assert (d["half"], d["judged_units"], d["ids"]["dated"], d["dated_series"], d["dated_and_stated"]) == (
+        "open", 2, 3, 2, 2)
+    assert (sd["half"], sd["units_left_out"], sd["ids"]["dated"], sd["dated_series"]) == ("sealed", 1, 3, 2)
+    assert (bd["half"], bd["ids"]["dated"], bd["dated_series"]) == ("both", 6, 4)
+    assert "within_series" not in d and "newest" not in d["ids"] and "dated_series" not in published["stated"]
     # the series whose lists date to more than one release, listed with IDTrack's bands: a sealed series that states a
-    # release lies in the sealed file; the count stays over both halves
-    within = published["dating"]["within_series"]
+    # release lies in the sealed file; the count stays over both halves, in the instrument's file
+    with open(os.path.join(rec, "summary_dating.json")) as fh:
+        instrument = json.load(fh)["dating"]
+    within = instrument["within_series"]
     assert within["series"] == 2 and [d["series"] for d in within["disagreeing"]] == [o1]
+    assert instrument["ids"]["newest"] == {"91": 2, "98": 5}
     assert [d["series"] for d in sealed["dating_within_series_disagreeing"]] == [s1]
-    assert s1 not in json.dumps(published["dating"])
+    assert s1 not in json.dumps(published) and s1 not in json.dumps(instrument)
+    # no time of a step in a published file: the costs lie in measures.json
+    assert "seconds" not in json.dumps(published) + json.dumps(instrument) and "projection" not in published
+    with open(os.path.join(rec, "measures.json")) as fh:
+        measures = json.load(fh)
+    assert {"per_series", "fetches", "reader", "dating", "range_trials", "projection"} <= set(measures)
 
 
 class _Codes:
@@ -806,8 +823,11 @@ def test_no_published_row_gives_idtracks_band_for_a_held_out_series_that_a_summa
         published = json.load(fh)
     with open(CE.rec(f"analysis_{label}_sealed.json")) as fh:
         sealed = json.load(fh)
+    with open(CE.rec(f"dating_{label}.json")) as fh:
+        instrument = json.load(fh)
+    assert "mixtures_idtrack" not in published
     for name in ("all", "every_sample"):
-        m = published["mixtures_idtrack"][name]
+        m = instrument["mixtures_idtrack"][name]
         assert m["series"] == 3 and m["mixed"]["k"] == 3  # the counts stay over both halves
         assert {r["series"] for r in m["mixed_series"]} == {o1, s2}
         assert [r["series"] for r in sealed["mixtures_idtrack"][name]["mixed_series"]] == [s1]
@@ -820,7 +840,7 @@ def test_no_published_row_gives_idtracks_band_for_a_held_out_series_that_a_summa
     assert shown[s1]["release_idtrack"] == "" and shown[s1]["release_mixed"] == apart[s1]["release_idtrack"] == "98"
     assert shown[o1]["release_idtrack"] == shown[s2]["release_idtrack"] == "98"
     # what would be published gives no band of IDTrack's for the series a summary judges
-    text = json.dumps({k: v for k, v in published.items() if "idtrack" in k})
+    text = json.dumps({k: v for k, v in published.items() if "idtrack" in k}) + json.dumps(instrument)
     assert s1 not in text
 
 

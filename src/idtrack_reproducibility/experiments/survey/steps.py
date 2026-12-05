@@ -35,7 +35,8 @@ STEPS = [
          measured="human 2:03 minutes, 2.7 GB at most; mouse 2:02, 1.9 GB (the pilot, 2026-11-30)"),
     Step("summary", ".summary", "the pilot's tables from its records",
          args=("--day", DAY, "--release-dates", "{idtrack_package}/default_config/ensembl_release_dates.json"),
-         writes=("records/summary.json", "records/summary_sealed.json"), after=("dating", "stated", "ranges"),
+         writes=("records/summary.json", "records/summary_sealed.json", "records/summary_dating.json",
+                 "records/measures.json"), after=("dating", "stated", "ranges"),
          package=True, env="idtrack",
          memory_gb=2, hours=0.5, measured="not measured apart; seconds"),
 ]
@@ -98,7 +99,8 @@ STEPS += [
     Step("census_analysis", ".analysis", "the census's numbers with their intervals, on every half of the fold",
          args=("--label", "idtrack-{label}", "--release-dates", RELEASE_DATES),
          writes=("records/census/analysis_idtrack-{label}.json", "records/census/analysis_idtrack-{label}_sealed.json",
-                 "records/census/figure1_series.tsv", "records/census/figure1_series_sealed.tsv",
+                 "records/census/dating_idtrack-{label}.json", "records/census/figure1_series.tsv",
+                 "records/census/figure1_series_sealed.tsv",
                  "records/census/guessers_compared_sealed.jsonl"),
          after=("census_conversions", "census_guessers", "census_stated", "census_fields", "census_labels",
                 "arrayexpress_overlap", "bulk_overlap"), package=True, env="idtrack", memory_gb=24, hours=8,
@@ -137,7 +139,16 @@ STEPS += [
          hours=2, measured="minutes"),
 ]
 
-PUBLISH = ["records/summary.json", "records/census/analysis_idtrack-{label}.json", "records/census/figure1_series.tsv"]
+PUBLISH = ["records/summary.json", "records/summary_dating.json", "records/census/analysis_idtrack-{label}.json",
+           "records/census/dating_idtrack-{label}.json", "records/census/figure1_series.tsv"]
+
+# The published files that measure the data over both halves with the package as the instrument (docs/fold.md, "Which
+# half each stated number reads", point 4): the pilot's datings by their newest release, their agreement within a
+# series, their ages and the releases by year of deposit; the census's releases in use, ages and mixtures by IDTrack's
+# dating; the first figure's table. A row that lists the band of a series held out that states a release lies in the
+# sealed twin (`halves.listed`). The pilot's costs (`records/measures.json`) are published in no file.
+INSTRUMENT = ("records/summary_dating.json", "records/census/dating_idtrack-{label}.json",
+              "records/census/figure1_series.tsv")
 
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").

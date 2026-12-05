@@ -16,10 +16,14 @@ from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.tables import Column, Table
 from idtrack_reproducibility.target import TARGET
 
-__all__ = ["CASES", "G_BY_DISTANCE", "SURVEY", "VOCABULARIES", "define", "figure_values", "registry", "tables"]
+__all__ = ["CASES", "G_BY_DISTANCE", "SURVEY", "SURVEY_DATING", "VOCABULARIES", "define", "figure_values", "registry",
+           "tables"]
 
 SURVEY = "results/experiments/survey/records/summary.json"
 """The survey's pilot: the tables of its 288 sampled series (docs/experiments/survey.md, "The pilot")."""
+SURVEY_DATING = "results/experiments/survey/records/summary_dating.json"
+"""The pilot's lists by IDTrack's dating over both halves, the instrument's measures: their ages on the day of deposit
+and their agreement within a series (docs/experiments/survey.md, "The pilot")."""
 VOCABULARIES = "results/experiments/vocabularies/derived/scores/"
 """The lists that data are joined to, each dated (docs/experiments/vocabularies.md)."""
 
@@ -82,11 +86,13 @@ def figure_values(reg: V.Registry) -> None:
     """The numbers that the figures' titles and notes state (keys `fig<n>.*`), each from its experiment's table."""
     # Figure 1: the survey's pilot and the lists that data are joined to
     pub = lambda key, fmt, *keys, note="": _published(reg, key, SURVEY, fmt, keys=list(keys), note=note)  # noqa: E731
+    dating = lambda key, fmt, *keys, note="": _published(  # noqa: E731
+        reg, key, SURVEY_DATING, fmt, keys=list(keys), note=note)
     one = ("dating", "within_series", "disagreeing", 0)
-    pub("fig1.instance.older.low", V.count(), *one, "lists", 0, 1, note="the first release its ids fit, older list")
-    pub("fig1.instance.older.high", V.count(), *one, "lists", 0, 2, note="the last release its ids fit, older list")
-    pub("fig1.instance.newer.low", V.count(), *one, "lists", 2, 1, note="the first release its ids fit, newer list")
-    pub("fig1.instance.newer.high", V.count(), *one, "lists", 2, 2, note="the last release its ids fit, newer list")
+    dating("fig1.instance.older.low", V.count(), *one, "lists", 0, 1, note="the first release its ids fit, older list")
+    dating("fig1.instance.older.high", V.count(), *one, "lists", 0, 2, note="the last release its ids fit, older list")
+    dating("fig1.instance.newer.low", V.count(), *one, "lists", 2, 1, note="the first release its ids fit, newer list")
+    dating("fig1.instance.newer.high", V.count(), *one, "lists", 2, 2, note="the last release its ids fit, newer list")
     case = ("validation", "disagreements", 0)
     pub("fig1.dates.ids", V.count(), *case, "n", note="the gene ids of the list that states another release")
     pub("fig1.dates.newest", V.count(), *case, "band_hi",
@@ -98,10 +104,10 @@ def figure_values(reg: V.Registry) -> None:
     pub("fig1.census.sampled", V.count(), "stated", "series", note="the series of the pilot's sample")
     pub("fig1.census.universe", V.count(), "universe", "series", note="the series of the survey's universe")
     age = ("dating", "age_months", "from_newest", "ids_one_per_series")
-    pub("fig1.census.dated", V.count(), *age, "n", note="the sampled series with a list of gene ids dated")
-    pub("fig1.census.age.median", V.count(), *age, "p50",
+    dating("fig1.census.dated", V.count(), *age, "n", note="the sampled series with a list of gene ids dated")
+    dating("fig1.census.age.median", V.count(), *age, "p50",
         note="months from the newest release of the list's band to the deposit, median over series")
-    pub("fig1.census.age.p90", V.count(), *age, "p90",
+    dating("fig1.census.age.p90", V.count(), *age, "p90",
         note="months from the newest release of the list's band to the deposit, ninth decile over series")
     pub("fig1.stated.series", V.count(), "stated", "stated", note="sampled series that state a release")
     pub("fig1.stated.share", V.percent(0), "stated", "weighted_share_stated", "true",

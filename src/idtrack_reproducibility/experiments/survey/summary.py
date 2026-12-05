@@ -11,14 +11,21 @@ the series' first public date (`age_months.from_newest`); the age from the band'
 projection of the full survey multiplies the pilot's means per series by the universe's size, at the store's rates
 (survey.store.HOSTS).
 
-**The fold** (the series accession is the unit; `experiments/fold.py`, `survey.halves`): the validation of IDTrack's
-dating against the releases deposits state is computed for the open half, the sealed half (the survey's series seen
-before the freeze left out) and both, each with its judged series and the series left out. The open half is
-published (`validation`); the sealed half (`validation`) and both (`validation_both`) lie in
+**The fold** (the series accession is the unit; `experiments/fold.py`, `survey.halves`): IDTrack's dating of the
+lists (`dating`: by kind the lists dated, the errors, the band widths, the share of ids not found; the lists dated by
+ids and symbols both; the series dated and of them those that state a release) and its validation against the
+releases deposits state (`validation`) are computed for the open half, the sealed half (the survey's series seen
+before the freeze left out) and both, each with its judged series and the series left out. The open half is published
+in `records/summary.json`; the sealed half (`dating`, `validation`) and both (`dating_both`, `validation_both`) lie in
 `records/summary_sealed.json`, read by no table until the fold is opened (docs/reproduce.md, "The sealed half"). The
-instrument's own measures (the reach, the statements, the datings' ages and agreement) use both halves; of the series
-whose lists date to more than one release, listed with their bands, a series held out that states a release lies in
-`summary_sealed.json` (`dating_within_series_disagreeing`; `survey.halves.listed`).
+measures that use IDTrack's dating as the instrument over both halves (the newest release of each kind's bands, the
+agreement within a series, the ages on the day of deposit, the newest release by year of deposit) lie in
+`records/summary_dating.json`, under the same keys (`dating.*`); of the series whose lists date to more than one
+release, listed with their bands, a series held out that states a release lies in `summary_sealed.json`
+(`dating_within_series_disagreeing`; `survey.halves.listed`). The reach, the fetches, the reader and the statements
+hold no answer of IDTrack and are published whole. The costs of the steps (seconds of the fetches, the reader, the
+dating and the range trials, and the projection of the full survey's time, bytes and requests) are not numbers about
+the units: they lie in `records/measures.json`, which no published table holds.
 """
 import argparse
 import collections
@@ -109,12 +116,12 @@ def main(argv=None):
         files=q([s["n_files"] for s in series]), list_files=q([s["n_list_files"] for s in series]),
         list_places=q([s["n_list_places"] for s in series if s["reach"] == "alone"]),
         list_bytes_listed=q([s["list_bytes_listed"] for s in series if s["reach"] == "alone"]),
-        bytes_listed=q([s["bytes_listed"] for s in series]), soft_bytes=q([s["soft_bytes"] for s in series]),
-        seconds=q([s["seconds"] for s in series]))
+        bytes_listed=q([s["bytes_listed"] for s in series]), soft_bytes=q([s["soft_bytes"] for s in series]))
+    measures = dict(per_series=dict(seconds=q([s["seconds"] for s in series])))
     # ----- the fetches
     ok = [f for f in fetches if f["status"] == 200 and not f["error"]]
+    measures["fetches"] = dict(seconds=q([f["seconds"] for f in ok]))
     out["fetches"] = dict(n=len(fetches), ok=len(ok), bytes=q([f["bytes"] for f in ok]),
-                          seconds=q([f["seconds"] for f in ok]),
                           failures=collections.Counter(f"{f['status']} {(f['error'] or '')[:60]}".strip()
                                                        for f in fetches if f not in ok).most_common())
     # ----- the reader
@@ -126,69 +133,16 @@ def main(argv=None):
                          header_lists=sum(1 for l in lists if l.get("header")),
                          set_apart=dict(sum((collections.Counter(l.get("set_apart") or {}) for l in lists),
                                             collections.Counter()).most_common()),
-                         lists_with_set_apart=sum(1 for l in lists if l.get("set_apart")),
-                         read_seconds=q([l.get("read_seconds") for l in lists]))
-    # ----- the dating
+                         lists_with_set_apart=sum(1 for l in lists if l.get("set_apart")))
+    measures["reader"] = dict(read_seconds=q([l.get("read_seconds") for l in lists]))
+    # ----- the dating: IDTrack's by halves; the instrument's measures over both halves
     rows = [d for d in datings.values()]
-    dat = {}
-    for kind in ("ids", "symbols"):
-        rs = [d for d in rows if d.get(f"{kind}_band")]
-        dat[kind] = dict(
-            dated=len(rs), errors=collections.Counter((d.get(f"{kind}_error") or "")[:80] for d in rows
-                                                      if d.get(f"{kind}_error")).most_common(),
-            newest=dict(sorted(collections.Counter(d[f"{kind}_band_hi"] for d in rs).items())),
-            band_n=q([d[f"{kind}_band_n"] for d in rs]),
-            band_n_counts=dict(sorted(collections.Counter(d[f"{kind}_band_n"] for d in rs).items())),
-            share_not_found=q([d[f"{kind}_not_found"] / max(1, d[f"{kind}_n"]) for d in rs]),
-            seconds=q([d.get(f"{kind}_seconds") for d in rs if not d.get("dated_as")]))
-    both = [d for d in rows if d.get("ids_band") and d.get("symbols_band")]
-    dat["ids_vs_symbols"] = dict(
-        lists=len(both), bands_meet=sum(1 for d in both if B.meet(d["ids_band"], d["symbols_band"])),
-        same_band=sum(1 for d in both if B.ends(d["ids_band"]) == B.ends(d["symbols_band"])),
-        symbols_narrower=sum(1 for d in both if d["symbols_band_n"] < d["ids_band_n"]))
-    # agreement within a series: its lists date to one release when their bands meet (`bands.intersection`)
-    per = collections.defaultdict(list)  # the dated lists of one series and organism
-    for d in rows:
-        if d.get("ids_band") or d.get("symbols_band"):
-            per[(d["series"], d["organism"])].append(d)
-    multi = {k: v for k, v in per.items() if len(v) > 1}
-    agree = dict(series=len(multi), same_content=0, one_release=0, disagreeing=[])
-    for k, v in multi.items():
-        if len({d["content"] for d in v}) == 1:
-            agree["same_content"] += 1
-        kind = "ids" if all(d.get("ids_band") for d in v) else "symbols"
-        if B.intersection([d.get(f"{kind}_band") for d in v]):
-            agree["one_release"] += 1
-        else:
-            agree["disagreeing"].append(dict(series=k[0], organism=k[1], kind=kind,
-                                             lists=[(d["list"], d.get(f"{kind}_band_lo"), d.get(f"{kind}_band_hi"))
-                                                    for d in v]))
-    agree["disagreeing"], disagreeing_sealed = H.listed(agree["disagreeing"], stated)
-    dat["within_series"] = agree
-    # age on the day of deposit: from the band's newest release, and from its oldest beside it
-    if a.release_dates:
-        with open(a.release_dates) as fh:
-            rd = {r["release"]: (r["year"], r["month"]) for r in json.load(fh)["releases"]}
-        pdat = {s["accession"]: s["pdat"] for s in series}
-        firsts = {}
-        for d in rows:  # one list per series: the first in its order
-            firsts.setdefault(d["series"], d)
-        ages = {}
-        for end, side in (("from_newest", "band_hi"), ("from_oldest", "band_lo")):
-            ages[end] = {kind: q([B.age_months(d[f"{kind}_{side}"], pdat[d["series"]], rd) for d in rows
-                                  if d.get(f"{kind}_{side}") in rd and d["series"] in pdat])
-                         for kind in ("ids", "symbols")}
-            ages[end]["ids_one_per_series"] = q([B.age_months(d[f"ids_{side}"], pdat[d["series"]], rd)
-                                                 for d in firsts.values() if d.get(f"ids_{side}") in rd
-                                                 and d["series"] in pdat])
-        dat["age_months"] = ages
-        # releases in use at once: the newest release of the ids' band per year of deposit (one list per series)
-        yr = collections.defaultdict(collections.Counter)
-        for d in firsts.values():
-            if d.get("ids_band") and d["series"] in pdat:
-                yr[pdat[d["series"]][:4]][d["ids_band_hi"]] += 1
-        dat["newest_by_year"] = {y: dict(sorted(c.items())) for y, c in sorted(yr.items())}
-    out["dating"] = dat
+    measures["dating"] = {kind: dict(seconds=q([d.get(f"{kind}_seconds") for d in rows
+                                                if d.get(f"{kind}_band") and not d.get("dated_as")]))
+                          for kind in ("ids", "symbols")}
+    dated, dated_sealed = H.summarise(rows, lambda rs: dating_summary(rs, stated))
+    out["dating"] = dated["open"]
+    instrument, disagreeing_sealed = dating_instrument(rows, series, stated, a.release_dates)
     # ----- stated releases
     st_rows = list(stated.values())
     out["stated"] = dict(series=len(st_rows), stated=sum(1 for s in st_rows if s.get("stated")),
@@ -201,9 +155,6 @@ def main(argv=None):
     sw, _ = weighted_shares([s for s in series if s["accession"] in stated],
                             lambda s: bool(stated[s["accession"]].get("stated")))
     out["stated"]["weighted_share_stated"] = sw
-    dated_series = {d["series"] for d in rows}
-    out["stated"]["dated_series"] = len(dated_series)
-    out["stated"]["dated_and_stated"] = sum(1 for k in dated_series if stated.get(k, {}).get("stated"))
     checks = []
     for d in rows:
         s = stated.get(d["series"]) or {}
@@ -226,7 +177,10 @@ def main(argv=None):
                                evidence={r: rel[str(r)][:2] for r in stated_set}))
     published, sealed = H.summarise(checks, validation)
     out["validation"] = published["open"]
-    out["range_trials"] = [t for t in trials if t["kind"] != "table"]
+    timed = ("seconds", "wall_seconds")
+    out["range_trials"] = [{k: v for k, v in t.items() if k not in timed} for t in trials if t["kind"] != "table"]
+    measures["range_trials"] = [dict({k: t.get(k) for k in ("kind", "series", "file", "member")},
+                                     **{k: t[k] for k in timed if k in t}) for t in trials]
     out["table_heads"] = table_orientation([t for t in trials if t["kind"] == "table"])
     # ----- projection
     n_univ = len(universe)
@@ -240,21 +194,101 @@ def main(argv=None):
         reqs[kind] += 1
     out["requests"] = dict(reqs)
     out["index_bytes"] = sum(r.get("bytes") or 0 for r in asked)
-    out["projection"] = projection(universe, series, asked, rows)
-    with open(rec("summary.json"), "w") as fh:
-        json.dump(out, fh, indent=1, sort_keys=True, default=str)
-    with open(rec("summary_sealed.json"), "w") as fh:
-        json.dump(dict(sealed_summary(sealed), dating_within_series_disagreeing=disagreeing_sealed), fh, indent=1,
-                  sort_keys=True, default=str)
+    measures["projection"] = projection(universe, series, asked, rows)
+    sealed_out = dict(sealed_summary(sealed), **sealed_summary(dated_sealed, "dating"),
+                      dating_within_series_disagreeing=disagreeing_sealed)
+    for name, o in (("summary.json", out), ("summary_sealed.json", sealed_out),
+                    ("summary_dating.json", dict(dating=instrument)), ("measures.json", measures)):
+        with open(rec(name), "w") as fh:
+            json.dump(o, fh, indent=1, sort_keys=True, default=str)
     print(json.dumps({k: out[k] for k in ("universe", "reach", "fetches", "requests")}, indent=1, default=str))
     return out
 
 
-def sealed_summary(sealed):
-    """The sealed file's validation: `validation` the sealed half (the key path of the published file's open half),
-    `validation_both` both halves, and `validation_open` the open half of an organism on which nothing was developed
-    where one has rows."""
-    return {("validation" if h == "sealed" else f"validation_{h}"): v for h, v in sealed.items()}
+def sealed_summary(sealed, name="validation"):
+    """The sealed file's summaries `name`: `name` the sealed half (the key path of the published file's open half),
+    `<name>_both` both halves, and `<name>_open` the open half of an organism on which nothing was developed where one
+    has rows."""
+    return {(name if h == "sealed" else f"{name}_{h}"): v for h, v in sealed.items()}
+
+
+def dating_summary(rows, stated):
+    """IDTrack's dating of the lists `rows`: by kind (ids, symbols) the lists dated, the errors, the band widths and
+    the share of a list's entries not found; the lists dated by both kinds (`ids_vs_symbols`: their bands meet, are
+    the same, the symbols' is narrower); the series dated and of them those whose deposit states a release."""
+    out = {}
+    for kind in ("ids", "symbols"):
+        rs = [d for d in rows if d.get(f"{kind}_band")]
+        out[kind] = dict(
+            dated=len(rs), errors=collections.Counter((d.get(f"{kind}_error") or "")[:80] for d in rows
+                                                      if d.get(f"{kind}_error")).most_common(),
+            band_n=q([d[f"{kind}_band_n"] for d in rs]),
+            band_n_counts=dict(sorted(collections.Counter(d[f"{kind}_band_n"] for d in rs).items())),
+            share_not_found=q([d[f"{kind}_not_found"] / max(1, d[f"{kind}_n"]) for d in rs]))
+    both = [d for d in rows if d.get("ids_band") and d.get("symbols_band")]
+    out["ids_vs_symbols"] = dict(
+        lists=len(both), bands_meet=sum(1 for d in both if B.meet(d["ids_band"], d["symbols_band"])),
+        same_band=sum(1 for d in both if B.ends(d["ids_band"]) == B.ends(d["symbols_band"])),
+        symbols_narrower=sum(1 for d in both if d["symbols_band_n"] < d["ids_band_n"]))
+    dated_series = {d["series"] for d in rows}
+    out["dated_series"] = len(dated_series)
+    out["dated_and_stated"] = sum(1 for k in dated_series if (stated.get(k) or {}).get("stated"))
+    return out
+
+
+def dating_instrument(rows, series, stated, release_dates=None):
+    """(measures, sealed rows): IDTrack's dating as the instrument over both halves: by kind the lists by the newest
+    release of their band (`<kind>.newest`); the agreement within a series (`within_series`: the series and organism
+    with more than one dated list, those whose lists hold the same content, those whose lists date to one release,
+    and the others listed with their bands, a series held out that states a release apart, `halves.listed`); with
+    Ensembl's release dates, the ages on the day of deposit (`age_months`) and the newest release of the ids' band by
+    year of deposit (`newest_by_year`, one list per series)."""
+    dat = {kind: dict(newest=dict(sorted(collections.Counter(d[f"{kind}_band_hi"] for d in rows
+                                                             if d.get(f"{kind}_band")).items())))
+           for kind in ("ids", "symbols")}
+    # agreement within a series: its lists date to one release when their bands meet (`bands.intersection`)
+    per = collections.defaultdict(list)  # the dated lists of one series and organism
+    for d in rows:
+        if d.get("ids_band") or d.get("symbols_band"):
+            per[(d["series"], d["organism"])].append(d)
+    multi = {k: v for k, v in per.items() if len(v) > 1}
+    agree = dict(series=len(multi), same_content=0, one_release=0, disagreeing=[])
+    for k, v in multi.items():
+        if len({d["content"] for d in v}) == 1:
+            agree["same_content"] += 1
+        kind = "ids" if all(d.get("ids_band") for d in v) else "symbols"
+        if B.intersection([d.get(f"{kind}_band") for d in v]):
+            agree["one_release"] += 1
+        else:
+            agree["disagreeing"].append(dict(series=k[0], organism=k[1], kind=kind,
+                                             lists=[(d["list"], d.get(f"{kind}_band_lo"), d.get(f"{kind}_band_hi"))
+                                                    for d in v]))
+    agree["disagreeing"], disagreeing_sealed = H.listed(agree["disagreeing"], stated)
+    dat["within_series"] = agree
+    # age on the day of deposit: from the band's newest release, and from its oldest beside it
+    if release_dates:
+        with open(release_dates) as fh:
+            rd = {r["release"]: (r["year"], r["month"]) for r in json.load(fh)["releases"]}
+        pdat = {s["accession"]: s["pdat"] for s in series}
+        firsts = {}
+        for d in rows:  # one list per series: the first in its order
+            firsts.setdefault(d["series"], d)
+        ages = {}
+        for end, side in (("from_newest", "band_hi"), ("from_oldest", "band_lo")):
+            ages[end] = {kind: q([B.age_months(d[f"{kind}_{side}"], pdat[d["series"]], rd) for d in rows
+                                  if d.get(f"{kind}_{side}") in rd and d["series"] in pdat])
+                         for kind in ("ids", "symbols")}
+            ages[end]["ids_one_per_series"] = q([B.age_months(d[f"ids_{side}"], pdat[d["series"]], rd)
+                                                 for d in firsts.values() if d.get(f"ids_{side}") in rd
+                                                 and d["series"] in pdat])
+        dat["age_months"] = ages
+        # releases in use at once: the newest release of the ids' band per year of deposit (one list per series)
+        yr = collections.defaultdict(collections.Counter)
+        for d in firsts.values():
+            if d.get("ids_band") and d["series"] in pdat:
+                yr[pdat[d["series"]][:4]][d["ids_band_hi"]] += 1
+        dat["newest_by_year"] = {y: dict(sorted(c.items())) for y, c in sorted(yr.items())}
+    return dat, disagreeing_sealed
 
 
 def validation(checks):

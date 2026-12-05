@@ -733,14 +733,14 @@ def test_a_field_a_stored_file_does_not_hold_yet_is_awaited(tmp_path):
     records = tmp_path / "experiments" / "survey" / "records"
     records.mkdir(parents=True)
     age = ["dating", "age_months", "from_newest", "ids_one_per_series", "p50"]
-    (records / "summary.json").write_text(json.dumps({"dating": {"age_months": {"ids_one_per_series": {"p50": 58}}}}))
+    stored = records / "summary_dating.json"
+    stored.write_text(json.dumps({"dating": {"age_months": {"ids_one_per_series": {"p50": 58}}}}))
     reg = V.Registry(ROOT, tmp_path)
-    numbers._published(reg, "fig1.census.age.median", numbers.SURVEY, V.count(), keys=age)
+    numbers._published(reg, "fig1.census.age.median", numbers.SURVEY_DATING, V.count(), keys=age)
     assert "fig1.census.age.median" not in reg.values
-    (records / "summary.json").write_text(json.dumps({"dating": {"age_months": {"from_newest": {
-        "ids_one_per_series": {"p50": 56}}}}}))
+    stored.write_text(json.dumps({"dating": {"age_months": {"from_newest": {"ids_one_per_series": {"p50": 56}}}}}))
     reg = V.Registry(ROOT, tmp_path)
-    numbers._published(reg, "fig1.census.age.median", numbers.SURVEY, V.count(), keys=age)
+    numbers._published(reg, "fig1.census.age.median", numbers.SURVEY_DATING, V.count(), keys=age)
     assert reg["fig1.census.age.median"].raw == 56
 
 

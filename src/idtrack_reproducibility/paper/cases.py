@@ -134,9 +134,8 @@ def _page(data: Path) -> dict[str, Any]:
     """The two lists of the instance: the window of rows, how each joins, the same over the whole lists, and how
     each list dates itself."""
     survey = data / "experiments" / "survey"
-    with open(survey / "records" / "summary.json", encoding="utf-8") as fh:
-        summary = json.load(fh)
-    within = summary["dating"]["within_series"]
+    with open(survey / "records" / "summary_dating.json", encoding="utf-8") as fh:
+        within = json.load(fh)["dating"]["within_series"]
     pair = [p for p in within["disagreeing"] if p["series"] == FIG1["series"]][0]
     older, newer = pair["lists"][0], pair["lists"][-1]
     stated = {}
@@ -211,7 +210,7 @@ def _page(data: Path) -> dict[str, Any]:
     return {"series": FIG1["series"], "gene": FIG1["gene"], "organism": pair["organism"], "lists": lists,
             "stated": stated, "rows": out_rows, "window": window_counts, "whole": whole,
             "series_of_the_pilot": series,
-            "read_from": ["experiments/survey/records/summary.json: dating.within_series",
+            "read_from": ["experiments/survey/records/summary_dating.json: dating.within_series",
                           f"experiments/survey/records/datings_{pair['organism']}.jsonl: ids_n, ids_counts, "
                           "ids_band_lo, ids_band_hi, symbols_band_lo, symbols_band_hi of the two lists",
                           "experiments/survey/records/stated.jsonl", lists[0]["file"], lists[1]["file"]]}
