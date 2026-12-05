@@ -255,3 +255,36 @@ def test_the_published_table_holds_both_halves_read_the_same_way():
             assert label and (coef == "" or float(coef) == float(coef)), u
         assert r["quote"] or not r["hr"], u  # a printed hazard ratio rests on its sentence or table row
         assert "\t" not in r["notes"], u
+
+
+def test_the_sealed_rows_of_the_published_table_stay_as_read():
+    import hashlib
+    from idtrack_reproducibility.experiments.uc_lncrna import readings as RD
+    with open(RD.HERE + "/published.tsv", encoding="utf-8") as fh:
+        lines = fh.read().split("\n")[1:-1]
+    sealed = [line for line in lines if F.fold_or_none(line.split("\t")[0]) == "sealed"]
+    digest = hashlib.sha256("".join(line + "\n" for line in sealed).encode()).hexdigest()
+    assert (len(sealed), digest) == (19, "d2b3d34f2ddf05a88e07f7a1bbb5940d824e86b955cb85ac41b650d8a1adad22")
+
+
+def test_the_terms_asked_and_scored_are_the_papers_own():
+    from idtrack_reproducibility.experiments.uc_lncrna import readings as RD
+    rows = {"PMID:1": dict(unit="PMID:1", terms="RP11-1A1.1:0.5;AC012345.2:-1.25;LINCO1210:0.1"),
+            "PMID:2": dict(unit="PMID:2", terms="AC016738.4:;CTXN1:")}
+    choices = [dict(unit="PMID:2", terms="38"), dict(unit="PMID:1", terms="2"), dict(unit="PMID:3", terms="4")]
+    got = RD.paper_terms(choices, rows)
+    assert [(t["unit"], t["label"], t["label_kind"], t["coefficient"]) for t in got] == [
+        ("PMID:2", "AC016738.4", "accession", ""), ("PMID:2", "CTXN1", "other", ""),
+        ("PMID:1", "RP11-1A1.1", "clone", "0.5"), ("PMID:1", "AC012345.2", "accession", "-1.25"),
+        ("PMID:1", "LINCO1210", "other", "0.1")]
+    assert RD.unread(choices, rows) == ["PMID:3"]
+    assert SG.unscored([t for t in got if t["unit"] == "PMID:2"]) == "coefficient not printed"
+    assert SG.unscored([t for t in got if t["unit"] == "PMID:1"]) == ""
+
+
+def test_every_chosen_signature_has_its_papers_terms_in_the_package_table():
+    from idtrack_reproducibility.experiments.uc_lncrna import readings as RD
+    rows = RD.published()
+    terms = RD.paper_terms(list(rows.values()), rows)
+    assert len(terms) == sum(int(r["n_terms"]) for r in rows.values())
+    assert sum(bool(SG.unscored([t for t in terms if t["unit"] == u])) for u in rows) == 1  # one prints none
