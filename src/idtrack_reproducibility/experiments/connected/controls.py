@@ -16,7 +16,9 @@ genes are compared with the table's:
 Every difference is listed (``derived/controls/<version>/differences_<organism>.tsv.gz``) and counted for the open half,
 the sealed half and both (``fold.halves``; column ``fold``, with the judged units and the units left out as seen):
 ``derived/controls/<version>/counts_<organism>.tsv`` holds the open half, its sealed twin
-``counts_<organism>_sealed.tsv`` the sealed half and both (every count is of IDTrack's answers).
+``counts_<organism>_sealed.tsv`` the sealed half and both (every count is of IDTrack's answers). The counts have a
+column for every class (``CLASSES``), in a fixed order, so that the classes the sealed half holds do not show in the
+open half's columns.
 
     python -m idtrack_reproducibility.experiments.connected.controls <organism> <idtrack version>
 """
@@ -29,6 +31,11 @@ from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.connected import common as C
 from idtrack_reproducibility.experiments.connected.score import EXPERIMENT, biomart_table
+
+CLASSES = ("identical", "table_genes_on_alternative_loci", "one_of_several", "tie_beyond_table", "other_gene",
+           "unanswered", "not_in_graph")
+"""Every class of a control (the module's text), in the order of the counts' columns: `compare`'s six and
+`not_in_graph`."""
 
 
 def compare(table_genes, best, alt):
@@ -83,14 +90,14 @@ def main(argv=None):
 
 
 def count_halves(df, organism):
-    """Per database, mode and half (``fold.halves``): the units of each class, their total, the judged units and the
-    units left out as seen."""
+    """Per database, mode and half (``fold.halves``): the units of each class (a column for every class of
+    ``CLASSES``, in its order, whatever classes the rows hold), their total, the judged units and the units left out as
+    seen."""
     rows = []
-    classes = sorted(set(df.control_class))
     for (fam, mode), whole in df.groupby(["family", "mode"]):
         for half, part, left in ST.frame_halves(whole, EXPERIMENT, "identifier", "fold"):
             row = dict(organism=organism, family=fam, mode=mode, fold=half)
-            row.update({c: int((part.control_class == c).sum()) for c in classes})
+            row.update({c: int((part.control_class == c).sum()) for c in CLASSES})
             row.update(total=len(part), judged_units=ST.judged(part, "identifier"), seen_left_out=left)
             rows.append(row)
     return pd.DataFrame(rows)

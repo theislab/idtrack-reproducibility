@@ -64,8 +64,11 @@ def open_text(path):
 
 
 def write_tsv(df, path):
+    """A table written as TSV, gzipped where the name ends with .gz with no time in the gzip header (``mtime`` 0), so
+    that the same table is the same bytes whenever it is written; written beside and moved into place."""
     tmp = path + ".tmp"
-    df.to_csv(tmp, sep="\t", index=False, compression="gzip" if path.endswith(".gz") else None)
+    df.to_csv(tmp, sep="\t", index=False,
+              compression={"method": "gzip", "mtime": 0} if path.endswith(".gz") else None)
     os.replace(tmp, path)
     return path
 

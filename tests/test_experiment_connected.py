@@ -110,8 +110,8 @@ def test_summaries_give_three_halves_leave_out_the_seen_and_publish_no_held_out_
     path = str(tmp_path / "summary_homo_sapiens_idtrack-x.tsv")
     score.write_halves(s, path)
     pub, twin = pd.read_csv(path, sep="\t"), pd.read_csv(path.replace(".tsv", "_sealed.tsv"), sep="\t")
-    assert set(pub[pub.route.str.startswith("idtrack")].fold) == {"open"}
-    assert set(pub[pub.route == "release_walk"].fold) == {"open", "sealed", "both"}
+    # the units are the census's (IDTrack's graph): the published file holds the open half of every route alone
+    assert set(pub.fold) == {"open"} and set(pub.route) == {"idtrack_inferred", "release_walk"}
     assert set(twin.fold) == {"sealed", "both"} and set(twin.route) == {"idtrack_inferred", "release_walk"}
     # the seen unit is left out of the second readings' sealed half too
     units["truth_kind"], units["family"] = "none", "uniprot_reviewed"
@@ -137,6 +137,59 @@ def test_controls_and_support_are_counted_for_three_halves():
     idt = sup[sup.route == "idtrack"]
     assert list(idt.fold) == ["open", "sealed", "both"] and list(idt.private_with_rho) == [2, 2, 4]
     assert list(idt.pairs_made) == [2, 2, 4] and list(idt.seen_left_out) == [0, 1, 1]
+
+
+def test_the_controls_counts_have_every_class_in_a_fixed_order_whatever_a_half_holds():
+    import pandas as pd
+
+    units = _units_of_both_halves()
+    seals = units.fold == "sealed"
+    for sealed_class in ("other_gene", "not_in_graph"):
+        df = pd.DataFrame(dict(family="ncbi_gene", mode="inferred", identifier=units.identifier, fold=units.fold,
+                               control_class=["identical"] * len(units)))
+        df.loc[seals, "control_class"] = sealed_class
+        c = controls.count_halves(df, "homo_sapiens")
+        opened = c[c.fold == "open"]
+        assert list(c.columns) == ["organism", "family", "mode", "fold", *controls.CLASSES, "total", "judged_units",
+                                   "seen_left_out"]
+        assert all(str(t) == "int64" for t in c[list(controls.CLASSES)].dtypes)
+        assert opened[list(controls.CLASSES)].iloc[0].tolist() == [2, 0, 0, 0, 0, 0, 0]
+    # every class `compare` gives is a column
+    assert {controls.compare(*a) for a in (("G1", "G1", ""), ("G1;P1", "G1", "P1"), ("G1;G2", "G1", ""),
+                                           ("G1", "G1;G2", ""), ("G1", "G2", ""), ("G1", "", ""))} \
+        == set(controls.CLASSES) - {"not_in_graph"}
+
+
+def test_a_gzipped_table_is_the_same_bytes_whenever_it_is_written(tmp_path, monkeypatch):
+    import gzip
+    import time
+
+    import pandas as pd
+
+    df = pd.DataFrame(dict(family=["uniprot_reviewed"], identifier=["P04637"]))
+    (tmp_path / "one").mkdir()
+    (tmp_path / "two").mkdir()
+    a = C.write_tsv(df, str(tmp_path / "one" / "t.tsv.gz"))  # the same file in two data roots, at two times
+    monkeypatch.setattr(time, "time", lambda: 2_000_000_000.0)
+    b = C.write_tsv(df, str(tmp_path / "two" / "t.tsv.gz"))
+    with open(a, "rb") as fa, open(b, "rb") as fb:
+        x, y = fa.read(), fb.read()
+    assert x == y and x[4:8] == b"\0\0\0\0"
+    assert gzip.decompress(x).decode() == "family\tidentifier\nuniprot_reviewed\tP04637\n"
+
+
+def test_the_instrument_files_are_the_crossings_the_service_and_the_kinds():
+    """The published files declared an instrument's measure over both halves are the truths crossed (`score`), UniProt's
+    service (`services`) and the kinds (`kinds`), and no file of IDTrack's numbers by halves."""
+    from idtrack_reproducibility.experiments.connected import steps
+
+    assert set(steps.INSTRUMENT) <= set(steps.PUBLISH)
+    writers = {w: s for s in steps.STEPS for w in s.writes}
+    for f in steps.INSTRUMENT:
+        step = writers.get(f) or writers[f.replace("homo_sapiens", "{organism}").replace("mus_musculus", "{organism}")]
+        assert step.name in ("score", "services_homo_sapiens", "services_mus_musculus", "kinds"), f
+    # no file of the summaries, the controls or the support (IDTrack's numbers by halves) is declared one
+    assert not [f for f in steps.INSTRUMENT if "idtrack" in f or "{label}" in f]
 
 
 def _cell_lines(idtrack_column_of=None):

@@ -5,7 +5,8 @@ Every string of a table's identifier column is classed by the schemes' own patte
 ``SYMBOL (GeneID)``, as DepMap writes its columns, is two strings, and GEO's ``///`` separates several), then looked up
 as a node of the released graph (exact string; a kind the graph holds may still be absent from it). The strings
 themselves are stored per table (``derived/kinds/strings_<table>.tsv.gz``), so that a gain measured on the census can
-be weighted by what real tables hold.
+be weighted by what real tables hold. The counts (``derived/kinds/kinds.tsv``) are published over every string of
+both halves of the fold, with the graph as the instrument (``steps.INSTRUMENT``).
 
     python -m idtrack_reproducibility.experiments.connected.kinds <human graph.npz>   (needs IDTrack, to read the graph)
 """

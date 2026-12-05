@@ -5,7 +5,9 @@ through its primary; a deleted entry is not mapped), so this experiment reads th
 files for every unit (``truth``), and asks the live service for a sample to check that reading: per organism and
 record status, the first ``SAMPLE`` units by a salted hash, in one job of UniProt's ID mapping
 (``idmapping/run``, from ``UniProtKB_AC-ID`` to ``Ensembl``), its status polled, its results streamed as TSV and
-the list of ids it could not map kept as answered. Everything is kept in the store.
+the list of ids it could not map kept as answered. Everything is kept in the store. The table of the sample
+(``derived/services/uniprot_idmapping_<organism>.tsv.gz``) holds no answer of IDTrack and is published over both
+halves of the fold: its units are drawn from the census of IDTrack's graph, the instrument (``steps.INSTRUMENT``).
 
     python -m idtrack_reproducibility.experiments.connected.services <organism>
 """

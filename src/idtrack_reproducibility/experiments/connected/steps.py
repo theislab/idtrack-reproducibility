@@ -157,6 +157,12 @@ PUBLISH = [f"derived/score/{t}_{o}_idtrack-{{label}}.tsv" for o in ORGANISMS
     + [f"derived/services/uniprot_idmapping_{o}.tsv.gz" for o in ORGANISMS] \
     + ["derived/pairs/support_{label}.tsv", "derived/kinds/kinds.tsv"]
 
+# The published tables that measure the data over both halves with the package as the instrument (docs/fold.md, "Which
+# half each stated number reads", point 4): the truths crossed and UniProt's service, on units the census draws from
+# IDTrack's graph, and the kinds of the public tables' strings looked up in the graph. No answer of IDTrack is read.
+INSTRUMENT = tuple(f"derived/score/crossing_{o}.tsv" for o in ORGANISMS) \
+    + tuple(f"derived/services/uniprot_idmapping_{o}.tsv.gz" for o in ORGANISMS) + ("derived/kinds/kinds.tsv",)
+
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {

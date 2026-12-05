@@ -27,10 +27,11 @@ record itself, which is the truth, so it is not scored against it.
 
 **Every summary is written for the open half, the sealed half and both** (``fold.halves``; column ``fold``), each cell
 with its judged units (units whose truth decides) and the units left out of the sealed half as seen
-(``seen_left_out``); the rows of IDTrack's routes held out (``fold.held_out``) lie in each summary's sealed twin
-(``<name>_sealed.tsv``, with the rows of the routes compared with them), the rest in the published file
-(``experiments/sealed_twin.py``). The truths' own crossing (record against sequence), which uses no answer of IDTrack,
-reads both halves. Intervals: Wilson for shares; a bootstrap over the clusters (the gene the identifier was last
+(``seen_left_out``); every row held out (``fold.held_out``), of every route, lies in each summary's sealed twin
+(``<name>_sealed.tsv``), the open half's rows in the published file (``experiments/sealed_twin.py``): the units are
+the census's, drawn from IDTrack's graph, so a summary's file holds the open half alone and no row over both halves.
+The truths' own crossing (record against sequence, ``crossing_<organism>.tsv``), which uses no answer of IDTrack,
+counts the census's units on both halves, with the graph as the instrument. Intervals: Wilson for shares; a bootstrap over the clusters (the gene the identifier was last
 attached to; 1,000 draws, seed 20261130, one stream per half).
 
     python -m idtrack_reproducibility.experiments.connected.score <organism> <idtrack version>
@@ -179,14 +180,11 @@ def summarise(units, routes, organism, by=("family", "stratum")):
     return pd.DataFrame(rows)
 
 
-def uses_idtrack(route):
-    """Whether a route of this experiment reads an answer of IDTrack."""
-    return route.startswith("idtrack")
-
-
 def write_halves(df, path):
-    """The published file and its sealed twin of a summary (``experiments/sealed_twin.py``); the published rows."""
-    return ST.write_pair(df, path, df.route.map(uses_idtrack), C.write_tsv, half="fold", organism="organism")
+    """The published file and its sealed twin of a summary (``experiments/sealed_twin.py``); the published rows. Every
+    route's held-out rows lie in the twin: the baselines' too, since their units are the census's (the module's
+    text)."""
+    return ST.write_pair(df, path, True, C.write_tsv, half="fold", organism="organism")
 
 
 def second_readings(units, routes, organism):
@@ -288,7 +286,7 @@ def main(argv=None):
     write_halves(summarise(main_units, ["idtrack_inferred", "idtrack_recorded", "release_walk"], organism,
                            by=("family", "record_status", "truth_source")),
                  os.path.join(sd, f"summary_by_record_{organism}_idtrack-{version}.tsv"))
-    # the truths crossed (no answer of IDTrack; both halves)
+    # the truths crossed (no answer of IDTrack; the census's units on both halves, the graph as the instrument)
     cross = units[units.family.isin(C.PROTEIN_FAMILIES)].copy()
     cross["seq_vs_record"] = [
         "no_sequence" if not m else (
