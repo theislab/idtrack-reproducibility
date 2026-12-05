@@ -314,9 +314,19 @@ class Inference:
     band, margin, identifiers, not_found, counts = (88, 87), 12, 900, 100, [(88, 900), (87, 880)]
 
 
+class KindFake:
+    """0.2.0's dating of one kind of identifier (`SourceInference`): counts per release, by descending count."""
+
+    def __init__(self, counts):
+        self.counts = counts
+
+
 class ListDateFake:
-    def __init__(self, rng):
+    def __init__(self, rng, rests_on="symbols"):
         self.range, self.margin, self.found, self.distinct, self.assembly, self.datable = rng, 5, 950, 1000, "GRCh38", True
+        self.rests_on = rests_on
+        self.by_kind = {"gene ids": KindFake(((75, 40), (74, 40), (80, 3))),
+                        "symbols": KindFake(((74, 910), (75, 900), (76, 2)))}
 
     def to_dict(self):
         return {"range": str(self.range)}
@@ -331,24 +341,38 @@ class ApiInference:
 
 
 class ApiDating:
-    def __init__(self, rng=None):
-        self.rng = rng
+    def __init__(self, rng=None, rests_on="symbols"):
+        self.rng, self.rests_on = rng, rests_on
 
     def date_list(self, strings):
-        return ListDateFake(self.rng)
+        return ListDateFake(self.rng, self.rests_on)
 
 
 def test_a_list_is_dated_alike_on_either_interface():
     """`words.date`: source inference read at the first origin of its band; the dating read at its range, the band its
-    releases, no counts per release; None where nothing counts. Fails if the range is cut to one release."""
+    releases, the counts per release of the kinds it rests on; None where nothing counts. Fails if the range is cut to
+    one release."""
     d = W.date(ApiInference(), ["A"])
     assert (d["read"], d["band"], d["margin"], d["found"], d["not_found"]) == (88, [88, 87], 12, 900, 100)
     assert d["counts"] == [(88, 900), (87, 880)] and W.date(ApiInference(), []) is None
     d = W.date(ApiDating(Range(74, 75)), ["A"])
-    assert str(d["read"]) == "74-75" and d["band"] == [74, 75] and d["counts"] is None and d["not_found"] == 50
+    assert str(d["read"]) == "74-75" and d["band"] == [74, 75] and d["not_found"] == 50
+    assert d["counts"] == [(74, 910), (75, 900), (76, 2)]
     assert W.date(ApiDating(None), ["A"]) is None
     assert sorted([Range(80), None, Range(74, 75)], key=W.first_release)[0].first == 74
     assert sorted([90, None, 74], key=W.first_release) == [74, 90, None]
+
+
+def test_the_counts_per_release_of_a_dating_are_those_of_the_kinds_it_rests_on():
+    """On 0.2.0 the counts per release are the package's per kind (`ListDate.by_kind[kind].counts`): those of the kind
+    the range rests on, summed over both where it rests on both, or over every kind when asked; by descending count,
+    then release. Fails if a kind the dating did not rest on is counted, or the counts are left empty."""
+    ids = W.date(ApiDating(Range(74, 75), "gene ids"), ["A"])["counts"]
+    assert ids == [(74, 40), (75, 40), (80, 3)]
+    both = [(74, 950), (75, 940), (80, 3), (76, 2)]
+    assert W.date(ApiDating(Range(74, 75), "gene ids and symbols"), ["A"])["counts"] == both
+    assert W.date(ApiDating(Range(74, 75), "symbols"), ["A"], every_kind=True)["counts"] == both
+    assert W.by_kind_counts(ListDateFake(None, "symbols")) == [(74, 910), (75, 900), (76, 2)]
 
 
 def test_a_list_dated_by_date_list_is_read_as_source_inference_is():

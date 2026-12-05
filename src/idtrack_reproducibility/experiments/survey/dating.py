@@ -1,4 +1,4 @@
-"""The dating: IDTrack's source inference on each list's ids and, apart, on its symbols (docs/experiments/survey.md,
+"""The dating: IDTrack's dating of each list by its ids and, apart, by its symbols (docs/experiments/survey.md,
 "The dating").
 
 Usage (in the environment of the IDTrack tree, its checkout on the path):
@@ -8,8 +8,8 @@ Usage (in the environment of the IDTrack tree, its checkout on the path):
 
 Each reading (one row of `readings.jsonl`, written by `survey.pilot read`) names the list's main organism, its
 unversioned Ensembl gene ids and its symbols. For a list whose organism has a graph, the list is dated once on the
-ids and once on the symbols (`words.date`: `source_inference(..., mode="release")`, or `date_list` on a tree without
-it, which states no count per release); a list with neither is recorded without a dating.
+ids and once on the symbols (`words.date`: `date_list`, its counts per release those of the kind dated; or
+`source_inference(..., mode="release")` on a tree that has it); a list with neither is recorded without a dating.
 Lists of the same content (the same ids and symbols, as the samples of one series often are) are dated once and the
 dating is given to each (`content`, the sha256 of the identifiers). The output has one row per list (`SCHEMA`); a run
 that is interrupted continues where it stopped (lists already in the output are skipped). Nothing is written beside the
@@ -73,11 +73,14 @@ def date_one(api, values):
         return dict(n=len(values), error="none of the strings counts at any release",
                     seconds=round(time.monotonic() - t0, 2))
     band = sorted(d["band"])
-    counts = d["counts"]  # None on a tree without source inference: date_list states no count per release
-    out.update(n=len(values), found=d["found"], not_found=d["not_found"], best=band[0] if counts is None else int(d["read"]),
-               count_best=None if counts is None else int(counts[0][1]), band=band, band_lo=band[0], band_hi=band[-1],
+    counts = d["counts"]
+    # the best release: the one release source inference reads at; where the dating is a range (`date_list`), the
+    # range's first release stands for it
+    best = int(d["read"]) if isinstance(d["read"], int) else band[0]
+    out.update(n=len(values), found=d["found"], not_found=d["not_found"], best=best,
+               count_best=dict(counts).get(best, 0), band=band, band_lo=band[0], band_hi=band[-1],
                band_n=len(band), margin=d["margin"], seconds=round(time.monotonic() - t0, 2),
-               counts=None if counts is None else {str(int(o)): int(c) for o, c in counts})
+               counts={str(int(o)): int(c) for o, c in counts})
     return out
 
 

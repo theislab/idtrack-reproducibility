@@ -232,15 +232,15 @@ def most_bridges(candidates, steps=None):
     return max(counts, default=None)
 
 
-def date(api, strings):
+def date(api, strings, every_kind=False):
     """A list dated by its identifiers, in one form for either interface, or None where nothing of it counts:
     `{"read": the release or range the list is read at, "band": the releases (ints, ascending on 0.2, the origins'
-    order on 0.1), "margin", "found", "not_found", "counts": [(release, count), ...] or None, "assembly"}`.
+    order on 0.1), "margin", "found", "not_found", "counts": [(release, count), ...], "assembly"}`.
 
     A tree with source inference (0.1 and 0.2.0 before the dating): `source_inference(strings, mode="release")`, read
     at the first origin of its band. A tree without it: `date_list(strings)`, read at its range (`from_release=<range>`:
-    a tie where the answers differ within it), the band the range's releases; the counts per release are not stated
-    there."""
+    a tie where the answers differ within it), the band the range's releases; the counts per release are those of
+    the kinds of identifier the range rests on (`by_kind_counts`), or of every kind with `every_kind`."""
     if hasattr(type(api), "source_inference"):
         try:
             inf = api.source_inference(strings, mode="release")
@@ -256,7 +256,20 @@ def date(api, strings):
     if d.range is None:
         return None
     return dict(read=d.range, band=list(d.range), margin=d.margin, found=d.found, not_found=d.distinct - d.found,
-                counts=None, assembly=d.assembly)
+                counts=by_kind_counts(d, every_kind), assembly=d.assembly)
+
+
+def by_kind_counts(dating, every_kind=False):
+    """The counts per release of a dating of IDTrack 0.2.0 (`ListDate`): each kind of identifier is counted apart
+    (`by_kind[kind].counts`, the distinct identifiers of that kind found at each release); the kinds summed are those
+    the dating rests on (`rests_on`: `gene ids`, `symbols`, or both), or every kind the list holds with `every_kind`.
+    `[(release, count), ...]` by descending count, then release, as 0.1's source inference ordered them."""
+    kinds = list(dating.by_kind) if every_kind else [k for k in dating.by_kind if k in dating.rests_on.split(" and ")]
+    total = {}
+    for kind in kinds:
+        for release, n in dating.by_kind[kind].counts:
+            total[int(release)] = total.get(int(release), 0) + int(n)
+    return sorted(total.items(), key=lambda rc: (-rc[1], rc[0]))
 
 
 def first_release(x):
