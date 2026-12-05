@@ -394,6 +394,20 @@ def test_pairs_and_assemblies():
     assert (102, 104) in S.pairs("mus_musculus")
 
 
+def test_updaters_run_every_pair_or_the_one_given(tmp_path, monkeypatch):
+    from idtrack_reproducibility.experiments.recount import rtools as RTO
+    ran = []
+    monkeypatch.setattr(RTO.RN, "routes_dir", lambda o, a, b: str(tmp_path / f"{a}_{b}"))
+    monkeypatch.setattr(RTO.subprocess, "run", lambda cmd, check: ran.append(os.path.basename(cmd[2])))
+    RTO.main(["--organism", "homo_sapiens", "--rscript", "Rscript", "--a", "93", "--b", str(TARGET)])
+    assert ran == [f"93_{TARGET}"]
+    (tmp_path / f"93_{TARGET}" / "updaters").mkdir(parents=True)
+    (tmp_path / f"93_{TARGET}" / "updaters" / "versions.tsv").write_text("tool\tversion\n")
+    ran.clear()
+    RTO.main(["--organism", "homo_sapiens", "--rscript", "Rscript"])
+    assert len(ran) == len(S.pairs("homo_sapiens")) - 1 and f"93_{TARGET}" not in ran  # a pair with its answers: kept
+
+
 def test_steps_are_declared_for_the_spine_and_the_items_fan_out():
     from idtrack_reproducibility.experiments.recount import cli as CL
     from idtrack_reproducibility.experiments.recount import steps as STP
