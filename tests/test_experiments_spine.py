@@ -870,6 +870,22 @@ def test_fetch_seeds_every_store_before_a_step_runs(root, monkeypatch):
     assert SO.cmd_fetch(["demo"], out=lambda *a: None) == 0
     assert calls[:2] == [("seed", "demo"), ("seed", "other")] and calls[2][0] == "run"
 
+
+def test_fetch_seed_takes_the_mirrors_files_and_runs_no_step(root, monkeypatch):
+    """`fetch --seed`: the named stores are taken from the mirror and checked; no step runs, nothing is asked."""
+    calls = []
+    monkeypatch.setattr(SO, "read_manifest", lambda n, path=None: [])
+    monkeypatch.setattr(SO, "seed", lambda n, out=print: calls.append(("seed", n)))
+    monkeypatch.setattr(SO, "compare", lambda n: calls.append(("compare", n)) or [])
+    monkeypatch.setattr(SO, "write_check", lambda n, res, out=print: None)
+    monkeypatch.setattr(S, "cmd_run", lambda ids, only=False, force=False: calls.append(("run", tuple(ids))))
+    monkeypatch.delenv("IDTRACK_REPRO_RAW_MIRROR", raising=False)
+    with pytest.raises(SystemExit, match="IDTRACK_REPRO_RAW_MIRROR"):
+        SO.cmd_fetch(["demo"], seed_only=True, out=lambda *a: None)
+    monkeypatch.setenv("IDTRACK_REPRO_RAW_MIRROR", str(root / "record"))
+    assert SO.cmd_fetch(["demo"], seed_only=True, out=lambda *a: None) == 0
+    assert calls == [("seed", "demo"), ("compare", "demo")]
+
 def test_the_command_group_is_wired():
     r = subprocess.run([sys.executable, "-m", "idtrack_reproducibility.cli", "experiments", "--help"],
                        capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=S.SRC))

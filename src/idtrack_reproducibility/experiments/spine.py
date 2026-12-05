@@ -4,7 +4,7 @@ published by one set of commands (docs/reproduce.md).
     idtrack-repro experiments plan [<target> ...] [--json | --markdown]   every step, its command, outputs and limits
     idtrack-repro experiments run [<target> ...] [--only] [--force]       the steps in one process, in dependency order
     idtrack-repro experiments submit [<target> ...] [--only] [--force] [--dry]   the same as a chain of Slurm jobs
-    idtrack-repro experiments fetch [<experiment> ...] [--compare]        every source, checked against its manifest
+    idtrack-repro experiments fetch [<experiment> ...] [--compare | --seed]   every source, checked against its manifest
     idtrack-repro experiments stale [<target> ...]                        stored results the present code did not make
     idtrack-repro experiments publish [<experiment> ...] [--sealed]       the headline tables into results/experiments/
     idtrack-repro experiments sources <experiment> [--store <raw folder>] the committed manifest of a store
@@ -1211,6 +1211,9 @@ def main(argv=None):
     p = sub.add_parser("fetch", help="every source of the experiments, checked against the committed manifests")
     p.add_argument("experiments", nargs="*")
     p.add_argument("--compare", action="store_true", help="compare the stores with the manifests only, fetch nothing")
+    p.add_argument("--seed", action="store_true",
+                   help="take from the mirror (IDTRACK_REPRO_RAW_MIRROR) what each store lacks, then compare; "
+                        "run no step")
     p = sub.add_parser("stale", help="stored results that the present code and inputs did not compute")
     p.add_argument("targets", nargs="*")
     p = sub.add_parser("publish", help="the experiments' headline tables into results/experiments/")
@@ -1242,7 +1245,7 @@ def main(argv=None):
         return AD.cmd_adopt(a.targets, a.source, dry=a.dry_run, take_derived=a.take_derived)
     from idtrack_reproducibility.experiments import sources as SO
     if a.cmd == "fetch":
-        return SO.cmd_fetch(a.experiments or experiment_names(), compare_only=a.compare)
+        return SO.cmd_fetch(a.experiments or experiment_names(), compare_only=a.compare, seed_only=a.seed)
     if a.cmd == "sources":
         return SO.cmd_manifest(a.experiment, a.store)
     return 2

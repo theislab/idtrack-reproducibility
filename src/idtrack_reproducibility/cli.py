@@ -16,6 +16,8 @@ COMMANDS = {
                      "core history tables, BioMart archives, chain files, assembly exceptions, VGNC, Vega, GRC alignments"),
     "fetch-rest": ("idtrack_reproducibility.harness.fetch_rest", "Ensembl REST archive/id records (a check of the history reading)"),
     "check-truth": ("idtrack_reproducibility.harness.check_truth", "the history reading against REST"),
+    "seed-truth": ("idtrack_reproducibility.harness.seed_truth",
+                   "the truth store's missing files taken from a deposited copy by the committed manifest"),
     # the accuracy harness
     "make-queries": ("idtrack_reproducibility.harness.make_queries", "publish the harness's query sets and revision sets"),
     "harness-score": ("idtrack_reproducibility.harness.score", "ask and score the harness's sets on a tree (sharded jobs)"),
