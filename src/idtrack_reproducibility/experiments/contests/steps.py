@@ -28,7 +28,7 @@ _OWN_TABLES = ("place_where_record_ends_by_molecules", "keys_by_database", "key_
 _TWINS = ("{label}/sizes_sealed.tsv", "{label}/outcomes/*_sealed.tsv", "{label}/units/*_sealed.tsv",
           "{label}/tables/*_sealed.tsv")
 JUDGED_BEFORE = "{experiments}/contests/git-8984615/truths.tsv"  # the run of 2026-12-01: its molecules' libraries
-RETIRED = "{experiments}/recount/retired/v0.1.3"
+RETIRED = "{experiments}/recount/retired/{label}"  # the recount's retired units of the same run
 SCHEME_UNITS = "{experiments}/uc_gwas/tables/units.tsv.gz"
 RELEASED = "git-ac7fd58"  # the sequence experiment's stored answers of the released package (0.1.3)
 COUNTS = ("speaks", "patterns", "sizes", "listed", "forks")
