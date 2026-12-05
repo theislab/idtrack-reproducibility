@@ -43,6 +43,10 @@ SHARED_OUT = "shared_identifier_out"
 # IDTrack's inference where Ensembl's record ends; the other routes rest on Ensembl's record.
 INFERRED_ROUTE = "inferred"
 
+# The kinds of the steps of an explained path that are events of Ensembl's gene id history (an event, a scored
+# re-mapping of a gene to itself): what 0.1's `Candidate.history_steps` counted.
+HISTORY_STEPS = ("history", "self_loop")
+
 # A step's reason: 0.1's and 8413d5a's word -> 4ed8ba9's (the side that leaves a gene, the side that enters another).
 STEP_REASONS = {"bridge_near": "shared_identifier_out", "bridge_far": "shared_identifier_in"}
 
@@ -200,6 +204,19 @@ def bridges_of(candidate, steps=None):
         return None if route is None else int(route == INFERRED_ROUTE)
     idx = list(getattr(candidate, "path", ()) or ()) + list(getattr(candidate, "final_path", ()) or ())
     return sum(1 for i in idx if steps[i].kind == "shared_identifier" and getattr(steps[i], "reason", "") == SHARED_OUT)
+
+
+def history_steps(candidate, steps=None):
+    """The events of Ensembl's gene id history on a candidate's path: 0.1's `history_steps` (history edges and
+    scored re-mappings of a gene to itself); from IDTrack 0.2.0 on, which removes the field, the steps of the
+    candidate's explained path (`steps`, the result's `path.steps`) of the kinds `HISTORY_STEPS`, or None without an
+    explained path."""
+    n = getattr(candidate, "history_steps", None)
+    if n is not None:
+        return n
+    if steps is None:
+        return None
+    return sum(1 for i in getattr(candidate, "path", ()) or () if steps[i].kind in HISTORY_STEPS)
 
 
 def bridge_gap_of(candidate):

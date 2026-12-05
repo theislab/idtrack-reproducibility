@@ -11,8 +11,8 @@ links only); `bridges` the default (inferred links allowed).
 
 Writes `experiments/record/answers/<label>/<organism>/R<R>_T<T>_<mode>.tsv.gz` (one row per id: the status, the
 release the id was read at, the best answer's genes without version, whether it is a tie, the fewest inferred links
-among the best candidates) and beside it `R<R>_T<T>_<mode>.json` (the label, the package's version and checkout
-commit, the graph file, seconds). An existing answer file is not made again unless `--force`.
+among the best candidates; `words.bridges_of`) and beside it `R<R>_T<T>_<mode>.json` (the label, the package's
+version and checkout commit, the graph file, seconds). An existing answer file is not made again unless `--force`.
 """
 import argparse
 import json
@@ -25,7 +25,7 @@ from idtrack_reproducibility.experiments.record import history as HI
 from idtrack_reproducibility.harness import harness_lib as H
 
 JOIN_TARGETS = (75, 84, 93, 98, 110, 115)
-COLS = ["query", "status", "read_at", "fallback", "best", "tie", "bridges", "history_steps"]
+COLS = ["query", "status", "read_at", "fallback", "best", "tie", "bridges"]
 
 
 def grid(org):
@@ -62,8 +62,7 @@ def answer(api, org, R, T, mode):
         genes = sorted({c.target.split(".")[0] for c in best})
         links = [W.bridges_of(c) for c in best]  # on 0.2.0, 1 where the candidate rests on an inferred link
         rows.append((x, r.status, "" if W.read_at(r, of) is None else W.read_at(r, of), int(W.fallback(r, of)),
-                     ";".join(genes), int(r.tie), "" if None in links else min(links, default=""),
-                     min((c.history_steps for c in best), default="")))
+                     ";".join(genes), int(r.tie), "" if None in links else min(links, default="")))
     return rows, time.time() - t0
 
 

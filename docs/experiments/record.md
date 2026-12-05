@@ -38,7 +38,7 @@ Release 116 is not read. Every count names the dump it rests on: the stable-id h
 | events (b, d) | `record.events` | `events_per_release.tsv` (from consecutive gene sets), `events_per_session.tsv` (from the dump), `contradictions.tsv` (one row per class, `events.CONTRA_RULES`), `contradiction_rows.tsv.gz` |
 | census (e) | `record.census` | `census_symbols.tsv.gz` (every name that named two or more lineages), `genes_per_symbol.tsv`, `symbols_per_gene.tsv`, `extremes.tsv` (named names and lineages only; family labels apart), `shared_names_per_release.tsv`, `name_class_check.tsv` |
 | churn (c) | `record.churn` | `churn_genes.tsv.gz`, `churn_strata.tsv`, `churn_groups.tsv` (human) |
-| IDTrack's answers | `record.answers` | `<experiments>/record/answers/<label>/<organism>/R<R>_T<T>_<mode>.tsv.gz` and `.json` |
+| IDTrack's answers | `record.answers` | `<experiments>/record/answers/<label>/<organism>/R<R>_T<T>_<mode>.tsv.gz` (per id: the status, the release read, whether at another release than given, the best genes, the tie, the fewest inferred links among the best candidates; the answers of IDTrack 0.1.3 also hold `history_steps`, a field IDTrack 0.2.0 removed and states only on an explained path, which this step does not ask for) and `.json` |
 | agreement | `record.agree` | `agree_<label>_lines.tsv.gz`, `agree_<label>_summary.tsv` (open half), `agree_<label>_disagreements.tsv.gz` |
 | facts | `record.facts` | `facts_<label>_<part>.tsv`: the statements read back from the tables of `record` and `joins` |
 

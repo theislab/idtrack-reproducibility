@@ -221,6 +221,38 @@ def test_ranking_rule_moves_the_score_before_the_support_of_a_name():
     assert SC.ranked_best([dict(gene="A.1", score=1.0), dict(gene="B.2", score=1.0)], True) == {"A", "B"}
 
 
+class _Step:
+    def __init__(self, kind, reason="", weight=None):
+        self.kind, self.reason, self.weight = kind, reason, weight
+        self.source = self.target = "G"
+        self.old_release = self.new_release = 100
+        self.splits = self.merges = 0
+        self.places = None
+
+
+class _Cand02:
+    """A candidate of IDTrack 0.2.0: no ranking fields, a route."""
+
+    def __init__(self, path, route):
+        self.gene, self.target, self.best, self.path, self.final_path = "G2.1", "G2.1", True, path, ()
+        self.route = route
+        self.final_confidence, self.display_name, self.display_rank = 0, False, 2
+
+
+def test_a_candidate_of_0_2_is_stored_without_the_fields_0_2_removed():
+    """The stored candidate holds what 0.2.0 states: bridges and history steps counted from the explained path, its
+    route; no field of 0.1's ranking. A candidate resting on an inference is an inferred answer, a bridge or not.
+    Fails if a removed field is read (an AttributeError on 0.2.0) or a place inference is called recorded."""
+    from idtrack_reproducibility.experiments.sequence import answers as SA
+    steps = [_Step("entry"), _Step("history", weight=0.9), _Step("same_coordinates"), _Step("final")]
+    c = SA._candidate(_Cand02((0, 1, 2), "inferred"), steps)
+    assert (c["bridges"], c["history_steps"], c["route"], c["kinds"]) == (0, 1, "inferred",
+                                                                           ["entry", "history", "same_coordinates"])
+    assert not {"score", "unscored", "own_version", "entry_support", "same_as_query", "annotation"} & set(c)
+    assert SC.inferred(c) and not SC.inferred(dict(c, route="gene_record"))
+    assert SC.inferred(dict(bridges=1)) and not SC.inferred(dict(bridges=0, score=1.0))
+
+
 def test_one_rule_for_every_route():
     assert SC.outcome(dict(walk_n=1, walk_verdict="same"), "walk") == "exact"
     assert SC.outcome(dict(walk_n=3, walk_verdict="same"), "walk") == "includes"

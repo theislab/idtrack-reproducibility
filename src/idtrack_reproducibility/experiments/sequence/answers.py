@@ -3,9 +3,12 @@ graph, so that the alignments and the instrument never depend on the package's t
 
 Every retired id is asked from its last release to the target, twice: as IDTrack answers by default (bridges
 allowed) and with Ensembl's history alone (inferred links off (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0), with `explain=True`. One JSON line per (id,
-mode) in `products/<scope>/<organism>/answers_<label>.jsonl.gz` (the label: IDTrack's version): the status, the codes of the notes (`reasons`), the tie, what decided, and per candidate the
-gene, whether it is best, every field the ranking compares (`idtrack.results.CRITERIA`) and the history steps of
-its path (Ensembl's score of each), and the bridges taken with the identifiers they went through;
+mode) in `products/<scope>/<organism>/answers_<label>.jsonl.gz` (the label: IDTrack's version): the status, the
+codes of the notes (`reasons`), the tie, what decided, and per candidate the gene, whether it is best, its bridges,
+the number of events of Ensembl's history on its path (`words.history_steps`), what it rests on (`route`, IDTrack
+0.2.0), how its target is attached (`final_confidence`), whether the identifier is the display name of its entry gene
+(`display_name`, `display_rank`), the kinds of its path's steps and the history steps of its path (Ensembl's score of
+each), and the bridges taken with the identifiers they went through;
 `answers_<label>.json` records IDTrack's version, the graph file and its size.
 """
 import gzip
@@ -26,12 +29,12 @@ def _candidate(c, steps):
                  splits=s.splits, merges=s.merges, places=s.places) for s in (steps[i] for i in c.path)
             if s.kind == "history"]
     kinds = [steps[i].kind for i in c.path]
-    # from 4ed8ba9 on the result has no `bridges` (counted here from the path) and no `bridge_gap` (None)
+    # from 4ed8ba9 on the result has no `bridges` (counted here from the path) and no `bridge_gap` (None); IDTrack
+    # 0.2.0 has no `history_steps` (counted here from the path) and states what the candidate rests on (`route`)
     return dict(gene=c.gene, target=c.target, best=c.best, bridges=W.bridges_of(c, steps), bridge_gap=W.bridge_gap_of(c),
-                score=c.score, unscored=c.unscored_steps, history_steps=c.history_steps, own_version=c.own_version,
+                history_steps=W.history_steps(c, steps), route=getattr(c, "route", None),
                 final_confidence=c.final_confidence, display_name=c.display_name, display_rank=c.display_rank,
-                entry_support=c.entry_support, same_as_query=c.same_as_query,
-                annotation=list(c.annotation) if c.annotation is not None else None, kinds=kinds, history=hist)
+                kinds=kinds, history=hist)
 
 
 def ask(api, gid, rel, bridges):

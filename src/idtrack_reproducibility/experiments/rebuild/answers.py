@@ -37,7 +37,8 @@ def ask(api, gid, rel, to, bridges):
              for b in W.shared_identifier_checks(r.path) if b.taken]
     return dict(status=r.status, notes=list(W.notes(r, of)), tie=r.tie, read_at=W.read_at(r, of),
                 fallback=W.fallback(r, of), best=sorted({c.gene for c in r.candidates if c.best}),
-                candidates=[dict(gene=c.gene, best=c.best, history_steps=c.history_steps,
+                candidates=[dict(gene=c.gene, best=c.best,
+                                 history_steps=W.history_steps(c, r.path.steps if r.path is not None else None),
                                  bridges=W.bridges_of(c, r.path.steps if r.path is not None else None))
                             for c in r.candidates], bridges_taken=taken, seconds=round(time.time() - t0, 4))
 

@@ -28,6 +28,7 @@ import gzip
 import json
 import os
 
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.sequence import instrument as I
 from idtrack_reproducibility.experiments.sequence import pipeline as P
 from idtrack_reproducibility.experiments.sequence import place as PL
@@ -352,6 +353,12 @@ def verdict_of_set(pr, g, L, T, genes):
     return min(vs, key=ORDER.index), vs
 
 
+def inferred(c):
+    """Whether a stored candidate rests on an inferred link: a bridge on its path, or (IDTrack 0.2.0) its route
+    `inferred`, which also covers the gene at the identical place."""
+    return bool(c.get("bridges")) or c.get("route") == W.INFERRED_ROUTE
+
+
 def bridge_via(a):
     """The kind of evidence of an answer's bridges: the databases of the identifiers they went through, sorted and
     joined (a bridge through several identifiers names each database once)."""
@@ -425,12 +432,11 @@ def answers(pr, org, units):
                 continue
             best = [c for c in a.get("candidates", []) if c["best"]]
             genes = sorted({base(c["gene"]) for c in best})
-            route = "none" if not best else ("inferred" if any(c["bridges"] for c in best) else "recorded")
+            route = "none" if not best else ("inferred" if any(inferred(c) for c in best) else "recorded")
             v, vs = verdict_of_set(pr, g, L, T, genes)
             row.update({f"{mode}_status": a.get("status", "error"), f"{mode}_route": route,
                         f"{mode}_best": ";".join(genes), f"{mode}_n": len(genes), f"{mode}_tie": int(bool(a.get("tie"))),
                         f"{mode}_verdict": v, f"{mode}_verdicts": ";".join(vs),
-                        f"{mode}_score": ";".join(str(round(c["score"], 4)) for c in best),
                         f"{mode}_place": ";".join(pr.place_verdict(g, L, T, x) for x in genes),
                         f"{mode}_via": bridge_via(a) if route == "inferred" else ""})
         rows.append(row)
@@ -439,7 +445,7 @@ def answers(pr, org, units):
             "walk_verdict", "tier2_next", "tier2", "tier2_n", "tier2_verdict", "symbol", "symbol_n", "symbol_verdict",
             "place_rule", "place_rule_n", "place_rule_verdict"] + [
         f"{m}_{f}" for m in ("idtrack", "history") for f in
-        ("status", "route", "best", "n", "tie", "verdict", "verdicts", "score", "place", "via")]
+        ("status", "route", "best", "n", "tie", "verdict", "verdicts", "place", "via")]
     _write(os.path.join(scores_dir(org), "answers.tsv"), cols, rows)
     summ = collections.Counter()
     for r in rows:

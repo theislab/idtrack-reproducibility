@@ -281,6 +281,19 @@ def test_an_inferred_link_is_read_from_the_route_where_no_path_is_explained():
     assert W.most_bridges([CandWithRoute("gene_record"), CandWithRoute(None)]) is None
 
 
+def test_the_history_steps_are_counted_from_the_explained_path_where_the_candidate_has_no_count():
+    """0.1's `history_steps` as stored; on 0.2.0 the events of Ensembl's history on the explained path (history and
+    scored re-mappings to itself, not the steps to the final database or through a shared identifier); None without a
+    path. Fails if another kind of step is counted, or the final path is."""
+    old = Cand("G1.1")
+    old.history_steps = 4
+    assert W.history_steps(old) == 4
+    steps = [Step("entry"), Step("history"), Step("self_loop"), Step("shared_identifier", W.SHARED_OUT),
+             Step("history"), Step("final")]
+    new = CandNoBridges(path=(0, 1, 2, 3, 4), final_path=(5,))
+    assert W.history_steps(new, steps) == 3 and W.history_steps(new) is None
+
+
 def test_the_class_and_agreement_are_kept_where_the_engine_states_them():
     r = Result02()
     assert W.answer_class(r) == (None, None)
