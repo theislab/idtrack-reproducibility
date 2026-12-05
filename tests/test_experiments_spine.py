@@ -1022,3 +1022,23 @@ def test_the_paths_each_fetcher_names_from_its_own_code_match_its_sources():
         assert ps, name
         missing = [p for p in ps if SO.classify(name, p, rules) is None]
         assert missing == [], (name, missing[:5])
+
+
+def test_sealed_peek_prints_a_files_header_and_row_count_and_nothing_else(tmp_path):
+    import gzip
+
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    secret = "ENSG00000000001\t97-98"
+    (tmp_path / "a.tsv").write_text("gene\tband\n" + secret + "\n" + secret + "\n")
+    with gzip.open(tmp_path / "b.tsv.gz", "wt") as fh:
+        fh.write("gene\tband\n" + secret + "\n")
+    pq.write_table(pa.table({"gene": ["ENSG00000000001"], "band": ["97-98"]}), tmp_path / "c.parquet")
+    (tmp_path / "d.json").write_text(json.dumps({"validation": {"held": 3}, "dating": [secret]}))
+    said = []
+    S.cmd_peek([str(tmp_path / n) for n in ("a.tsv", "b.tsv.gz", "c.parquet", "d.json")], out=said.append)
+    text = "\n".join(said)
+    assert "ENSG" not in text and "97" not in text and "held" not in text
+    assert [S.peek(str(tmp_path / n)) for n in ("a.tsv", "b.tsv.gz", "c.parquet", "d.json")] == [
+        ("gene\tband", 2), ("gene\tband", 1), ("gene\tband", 1), ("dating\tvalidation", None)]

@@ -11,6 +11,7 @@ published by one set of commands (docs/reproduce.md).
     idtrack-repro experiments adopt --from <run> [<target> ...] [--dry-run]  a stamped run's stamps where outputs match
     idtrack-repro experiments exercise build|units|check ...              the fold's exercises of the sealed code
     idtrack-repro experiments lineages [--organism <o> ...] [--stored <experiments>]  the fold's units at the target
+    idtrack-repro experiments sealed-peek <file> ...                      a file's header and row count, nothing else
 
 A target is an experiment (`portal`), a step (`portal:score`) or one organism of a step (`authority_record:lines:
 mus_musculus`); without one, every experiment. `run` and `submit` take the steps a target waits for too (they are
@@ -1208,6 +1209,31 @@ def check_declarations(problems):
 # --- the command -------------------------------------------------------------------------------------------------
 
 
+def peek(path):
+    """(header, rows) of a file, its only parts a sealed file may be opened for: a table's (text, gzipped or Parquet)
+    column names and number of rows, a JSON file's top-level keys (and the number of its items where it is a list)."""
+    import gzip
+    if path.endswith(".parquet"):
+        import pyarrow.parquet as pq
+        meta = pq.ParquetFile(path).metadata
+        return "\t".join(meta.schema.names), meta.num_rows
+    opener = gzip.open if path.endswith(".gz") else open
+    if path.endswith((".json", ".json.gz")):
+        with opener(path, "rt") as fh:
+            doc = json.load(fh)
+        return ("\t".join(sorted(doc)), None) if isinstance(doc, dict) else ("", len(doc))
+    with opener(path, "rt", newline="") as fh:
+        head = fh.readline().rstrip("\r\n")
+        return head, sum(1 for _ in fh)
+
+
+def cmd_peek(paths, out=print):
+    for p in paths:
+        head, n = peek(p)
+        out(f"{p}\n  header: {head}\n  rows: {'' if n is None else n}")
+    return 0
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv[:1] == ["exercise"]:  # its own commands (experiments/exercise.py)
@@ -1254,6 +1280,9 @@ def main(argv=None):
     p.add_argument("--dry-run", action="store_true", help="print each unit's class and what differs, write nothing")
     p.add_argument("--take-derived", action="store_true",
                    help="where a unit's stamp matches and outputs differ, copy the run's outputs (never raw/)")
+    p = sub.add_parser("sealed-peek", help="a file's header (column names, a JSON file's keys) and row count, and nothing "
+                                          "else: all a sealed file is opened for (docs/fold.md)")
+    p.add_argument("files", nargs="+")
     sub.add_parser("exercise", help="the fold's exercises of the sealed code: build, units, check (docs/fold.md)")
     a = ap.parse_args(argv)
     if a.cmd == "plan":
@@ -1266,6 +1295,8 @@ def main(argv=None):
         return cmd_stale(a.targets)
     if a.cmd == "publish":
         return cmd_publish(a.experiments, sealed=a.sealed)
+    if a.cmd == "sealed-peek":
+        return cmd_peek(a.files)
     if a.cmd == "lineages":
         from idtrack_reproducibility.experiments import lineage_check as LC
         return LC.cmd_lineages(a.organism, a.stored)
