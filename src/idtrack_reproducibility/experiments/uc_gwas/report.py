@@ -41,17 +41,20 @@ def main(argv=None):
                        + ("" if x.ncbi_independent else " (not independent)"))
     p = pd.read_csv(os.path.join(s, "paired.tsv"), sep="\t")
     out.append("== paired on the open units (difference a - b, bootstrap over papers)")
-    for x in p[p["subset"].isin(("changed", "all"))].itertuples():
+    for x in p[(p["scope"] == "open") & p["subset"].isin(("changed", "all"))].itertuples():
         out.append(f"{x.a} - {x.b} [{x.subset}]: within 1 Mb {pct(x.right_1mb_diff)} points [{pct(x.right_1mb_diff_lo)}, "
                    f"{pct(x.right_1mb_diff_hi)}] (a only {x.right_1mb_a_only} units / {x.right_1mb_a_only_papers} papers; "
                    f"b only {x.right_1mb_b_only} / {x.right_1mb_b_only_papers}); nearest {pct(x.right_nearest_diff)} "
                    f"[{pct(x.right_nearest_diff_lo)}, {pct(x.right_nearest_diff_hi)}]; harm of a: far {x.harm_far}, "
                    f"NCBI {x.harm_ncbi}; harm of b: far {x.harm_far_b}, NCBI {x.harm_ncbi_b}")
     for f in ("chance.tsv", "papers.tsv", "tiers.tsv"):
-        out.append(f"== {f}")
-        out.append(pd.read_csv(os.path.join(s, f), sep="\t").to_csv(sep="\t", index=False, float_format="%.4g"))
+        t = pd.read_csv(os.path.join(s, f), sep="\t")
+        out.append(f"== {f}" + (", open units" if "scope" in t.columns else ""))
+        t = t[t["scope"] == "open"] if "scope" in t.columns else t
+        out.append(t.to_csv(sep="\t", index=False, float_format="%.4g"))
     y = pd.read_csv(os.path.join(s, "years.tsv"), sep="\t")
-    y = y[y["truth"] == "right_1mb"].pivot_table(index="year", columns="route", values="share")
+    y = y[(y["scope"] == "open") & (y["truth"] == "right_1mb")].pivot_table(index="year", columns="route",
+                                                                             values="share")
     out.append("== changed open units within 1 Mb by year of publication")
     out.append(y.round(3).to_csv(sep="\t"))
     sd = pd.read_csv(P.answers(a.version, "self_dating.tsv.gz"), sep="\t", dtype=str, keep_default_na=False)

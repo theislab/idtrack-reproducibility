@@ -20,8 +20,10 @@ approved symbol today), `symbol_committee` (its checker), `id_same` (the v19 id 
 IDTrack).
 
 Writes `control/rows.tsv.gz` (the rows, truth and every non-IDTrack route), `answers/<version>/control.tsv.gz`, and
-`scores/<version>/control.tsv` (per route and stratum: right, wrong, tie, none, and the LOEUF agreement; every route on
-the open half, the routes without IDTrack also on both halves).
+`scores/<version>/control.tsv` (per route, stratum and half: right, wrong, tie, none, and the LOEUF agreement; every
+route for the open half, the sealed half and both, by `fold.halves` over the rows' gene ids, with the judged units and
+the units left out as seen); the rows of IDTrack's routes, and of the routes compared with them, on the sealed half and
+both lie in its sealed twin `control_sealed.tsv`.
 """
 import argparse
 import gzip
@@ -31,6 +33,7 @@ import numpy as np
 import pandas as pd
 
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.uc_gwas import paths as P
 from idtrack_reproducibility.experiments.uc_gwas import routes as R
@@ -131,23 +134,34 @@ def score(version):
               "id_not_truth": (d["truth"] != "") & (d["gene_id"] != d["truth"]),
               "symbol_not_approved_today": (d["truth"] != "") & ~d["gene"].isin(hg.approved.keys()),
               "no_truth": d["truth"] == ""}
+    rows = control_rows(d, strata, can)
+    os.makedirs(P.scores(version), exist_ok=True)
+    pub = ST.write_pair(rows, P.scores(version, "control.tsv"), rows.route.isin(IDTRACK),
+                        lambda t, p: t.to_csv(p, sep="\t", index=False, float_format="%.4g"), half="fold",
+                        organism=P.ORG)
+    print(pub[pub.fold == "open"].to_string())
+
+
+def control_rows(d, strata, can):
+    """Per stratum, half (`fold.halves` over the rows' gene ids) and route: the outcomes against gnomAD's truth and the
+    LOEUF agreement of the route's genes."""
     rows = []
     for name, m in strata.items():
-        for route, fold in [(r, "both") for r in ROUTES] + [(r, "open") for r in ROUTES + IDTRACK]:
-            x = d[m & ((d["fold"] == "open") if fold == "open" else True)]
-            o = [outcome(a, t) for a, t in zip(x[route], x["truth"])]
-            uniq = x[(x[route] != "") & ~x[route].str.contains("|", regex=False)]
-            l4 = uniq[route].map(can)
-            ok = (uniq["loeuf_v2"] != "NA") & l4.notna() & (l4 != "NA")
-            rho = (pd.Series(uniq.loc[ok, "loeuf_v2"].astype(float)).corr(l4[ok].astype(float), method="spearman")
-                   if ok.sum() > 10 else np.nan)
-            rows.append(dict(stratum=name, route=route, fold=fold, rows=len(x),
-                             right=o.count("right"), wrong=o.count("wrong"), tie=o.count("tie"), none=o.count("none"),
-                             answered_unjudged=int(((x[route] != "") & (x["truth"] == "")).sum()),
-                             loeuf_rho=rho, loeuf_pairs=int(ok.sum())))
-    os.makedirs(P.scores(version), exist_ok=True)
-    pd.DataFrame(rows).to_csv(P.scores(version, "control.tsv"), sep="\t", index=False, float_format="%.4g")
-    print(pd.DataFrame(rows).to_string())
+        for half, x, left in ST.frame_halves(d[m], "uc_gwas", "gene_id", "fold"):
+            for route in ROUTES + IDTRACK:
+                o = [outcome(a, t) for a, t in zip(x[route], x["truth"])]
+                uniq = x[(x[route] != "") & ~x[route].str.contains("|", regex=False)]
+                l4 = uniq[route].map(can)
+                ok = (uniq["loeuf_v2"] != "NA") & l4.notna() & (l4 != "NA")
+                rho = (pd.Series(uniq.loc[ok, "loeuf_v2"].astype(float)).corr(l4[ok].astype(float), method="spearman")
+                       if ok.sum() > 10 else np.nan)
+                rows.append(dict(stratum=name, route=route, fold=half, rows=len(x),
+                                 judged_units=ST.judged(x[x["truth"] != ""], "gene_id"), seen_left_out=left,
+                                 right=o.count("right"), wrong=o.count("wrong"), tie=o.count("tie"),
+                                 none=o.count("none"),
+                                 answered_unjudged=int(((x[route] != "") & (x["truth"] == "")).sum()),
+                                 loeuf_rho=rho, loeuf_pairs=int(ok.sum())))
+    return pd.DataFrame(rows)
 
 
 def main(argv=None):

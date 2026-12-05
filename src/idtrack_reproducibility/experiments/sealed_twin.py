@@ -32,9 +32,11 @@ def judged(df, unit_of):
 
 def held(df, half="fold", organism=None):
     """A boolean list: whether each row lies in the sealed twin (`fold.held_out` of its half and organism). `half` and
-    `organism` are column names; without an organism column, `organism` may be one organism for the whole table."""
+    `organism` are column names; without an organism column, `organism` may be one organism for the whole table. A
+    row whose half column names no half of the fold (`fold.HALVES`: a table's own scope beside them, such as every
+    unit of a route that reads no answer of IDTrack) is not held out."""
     orgs = df[organism].tolist() if organism in df.columns else [organism] * len(df)
-    return [FO.held_out(h, o) for h, o in zip(df[half], orgs)]
+    return [h in FO.HALVES and FO.held_out(h, o) for h, o in zip(df[half], orgs)]
 
 
 def split(df, uses_idtrack, half="fold", organism=None):

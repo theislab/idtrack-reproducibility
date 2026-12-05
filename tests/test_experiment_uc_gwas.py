@@ -190,3 +190,43 @@ def test_the_experiment_reads_and_writes_the_configured_experiments_location(tmp
         assert UP.authority_tables("t") == str(tmp_path / "elsewhere" / "authority_record" / "tables" / "t")
     finally:
         CFG.reset()
+
+
+def test_summaries_give_three_halves_leave_out_the_seen_papers_and_publish_no_held_out_row_of_idtrack(tmp_path,
+                                                                                                   monkeypatch):
+    import pandas as pd
+
+    opens = [str(i) for i in range(1000, 1400) if FO.fold(str(i)) == "open"][:3]
+    seals = [str(i) for i in range(1000, 1400) if FO.fold(str(i)) == "sealed"][:1]
+    seen = sorted(FO.seen("uc_gwas"))[0]
+    # two open papers, one sealed, one open paper of the later part (held out) and one seen paper (left out)
+    pm = opens[:2] + seals + [opens[2], seen]
+    later = [False, False, False, True, False]
+    held = [FO.fold(p) == "sealed" or lt for p, lt in zip(pm, later)]
+    df = pd.DataFrame(dict(pmid=pm, held_out=["1" if h else "0" for h in held], changed="1", kind="loc",
+                           part=["added_2021_on" if lt else "through_2020" for lt in later], year="2015",
+                           positions="1:150"))
+    for r in S.ALL_ROUTES:
+        df[r], df[f"{r}_how"] = "G1", ""
+        df[f"{r}_place"], df[f"{r}_ncbi"] = ["on", "far", "on", "on", "on"], "right"
+    genes = S.Genes({"G1": ("1", 100, 200)})
+    monkeypatch.setattr(S, "Genes", lambda: genes)
+    t = S.summaries(df)
+    r = t["rates"]
+    a = r[(r.route == "idtrack_date") & (r.subset == "all")].set_index("scope")
+    assert a.loc["open", ["units", "judged_units", "seen_left_out", "right_on"]].tolist() == [2, 2, 0, 1]
+    assert a.loc["sealed", ["units", "judged_units", "seen_left_out", "right_on"]].tolist() == [2, 2, 1, 2]
+    assert a.loc["both", ["units", "judged_units", "seen_left_out", "right_on"]].tolist() == [4, 4, 1, 3]
+    assert set(r[r.route == "idtrack_date"].scope) == {"open", "sealed", "both"}
+    assert {"every_unit", "added_2021_on"} < set(r[r.route == "committee"].scope)
+    assert set(t["paired"].scope) == set(t["years"].scope) == set(t["chance"].scope) == {"open", "sealed", "both"}
+    S.write_summaries(t, str(tmp_path))
+    for name in ("rates", "paired", "years", "chance", "papers"):
+        pub = pd.read_csv(tmp_path / f"{name}.tsv", sep="\t", dtype=str)
+        twin = pd.read_csv(tmp_path / f"{name}_sealed.tsv", sep="\t", dtype=str)
+        idt = S.uses_idtrack(pub)
+        assert set(pub[idt].scope) == {"open"}, name
+        assert set(twin.scope) == {"sealed", "both"}, name
+    assert set(pd.read_csv(tmp_path / "rates.tsv", sep="\t").query("route == 'committee'").scope) == {
+        "every_unit", "added_2021_on", "open", "sealed", "both"}
+
