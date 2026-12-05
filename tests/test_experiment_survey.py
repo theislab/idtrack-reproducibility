@@ -566,3 +566,68 @@ def test_a_name_made_unique_is_not_a_swap():
     b = [("G1", "POLR2J3"), ("G2", "POLR2J3.1")]
     c, _ = PA.compare(a, b)
     assert c.get("symbol_two_ids_swap_named", 0) == 0 and c["symbol_two_ids_other_named"] == 1
+
+
+# ---------------------------------------------------------------------------------------------------------- the fold
+
+def _accessions():
+    """Two open and three sealed series accessions (by the fold's own hash)."""
+    from idtrack_reproducibility.experiments import fold as FO
+    accs = [f"GSE{i}" for i in range(100000, 100100)]
+    return [a for a in accs if FO.fold(a) == "open"][:3], [a for a in accs if FO.fold(a) == "sealed"][:3]
+
+
+def _seen(monkeypatch, units):
+    """The list of what was seen, made: `units` of the survey."""
+    from idtrack_reproducibility.experiments import fold as FO
+    monkeypatch.setattr(FO, "seen", lambda e, path=None: frozenset(units) if e == "survey" else frozenset())
+
+
+def _jsonl(path, rows):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as fh:
+        for r in rows:
+            fh.write(json.dumps(r) + "\n")
+
+
+def _stated(release, organism="homo_sapiens"):
+    return dict(stated=True, releases={organism: {str(release): [dict(pattern="ensembl_release",
+                                                                      text=f"Ensembl {release}", field="x")]}})
+
+
+def test_the_pilots_validation_is_written_on_every_half_and_its_held_out_rows_lie_apart(data_root, monkeypatch):
+    """The validation of IDTrack's dating against the stated releases: the open half in `summary.json`, the sealed
+    half without the series seen and both in `summary_sealed.json`, each with its judged series and the series left
+    out; the published file names no sealed series."""
+    from idtrack_reproducibility.experiments.survey import summary as SU
+    (o1, o2, _), (s1, s2, s3) = _accessions()
+    _seen(monkeypatch, [s3])
+    rec = S.records_root()
+    accs = [o1, o2, s1, s2, s3]
+    _jsonl(os.path.join(rec, "universe_2026-11-30.jsonl"), [dict(accession=a, year=2020, suppfile=[]) for a in accs])
+    _jsonl(os.path.join(rec, "pilot_series.jsonl"), [
+        dict(accession=a, stratum="2020:homo_sapiens", stratum_size=10, stratum_drawn=5, reach="alone", year=2020,
+             kinds=["list"], n_files=1, n_list_files=1, n_list_places=1, list_bytes_listed=1, bytes_listed=1,
+             soft_bytes=1, seconds=1, listing="ok", lists_chosen=["x"], pdat="2020-05-01") for a in accs])
+    stated = {o1: 98, o2: 90, s1: 98, s2: 90, s3: 98}
+    _jsonl(os.path.join(rec, "stated.jsonl"), [dict(accession=a, **_stated(r)) for a, r in stated.items()])
+    _jsonl(os.path.join(rec, "datings_homo_sapiens.jsonl"), [
+        dict(list=f"L{a}", series=a, organism="homo_sapiens", content=f"c{a}", ids_band=[97, 98], ids_band_lo=97,
+             ids_band_hi=98, ids_band_n=2, ids_n=10, ids_not_found=0, ids_counts={"97": 9, "98": 10}) for a in accs])
+    for name in ("pilot_fetches.jsonl", "lists.jsonl", "range_trials.jsonl"):
+        _jsonl(os.path.join(rec, name), [])
+    out = SU.main([])
+    with open(os.path.join(rec, "summary.json")) as fh:
+        published = json.load(fh)
+    with open(os.path.join(rec, "summary_sealed.json")) as fh:
+        sealed = json.load(fh)
+    v = published["validation"]
+    assert (v["half"], v["judged_units"], v["units_left_out"]) == ("open", 2, 0)
+    assert v["of"]["ids"] == 2 and v["held"]["ids"] == 1 and v["disagreements"][0]["series"] == o2
+    assert out["validation"]["judged_units"] == 2 and "validation_both" not in published
+    assert not any(a in json.dumps(published["validation"]) for a in (s1, s2, s3))
+    assert set(sealed) == {"validation", "validation_both"}
+    sv, bv = sealed["validation"], sealed["validation_both"]
+    assert (sv["half"], sv["judged_units"], sv["units_left_out"]) == ("sealed", 2, 1)
+    assert sv["of"]["ids"] == 2 and sv["held"]["ids"] == 1 and s3 not in json.dumps(sv)
+    assert (bv["half"], bv["judged_units"], bv["units_left_out"], bv["of"]["ids"]) == ("both", 4, 1, 4)

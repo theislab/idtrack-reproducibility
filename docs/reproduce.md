@@ -804,7 +804,7 @@ Every experiment that judges IDTrack holds out half of its units: the fold (`exp
 | sequence | `products/full/summary_{label}/item4_c_chain_sealed.tsv` | `summary` | the rows of IDTrack's answers on the halves held out |
 | sequence | `products/full/summary_{label}/item4_c_record_ends_sealed.tsv` | `summary` | the rows of IDTrack's answers on the halves held out |
 | sequence | `products/full/summary_{label}/item4_strict_sealed.tsv` | `summary` | the rows of IDTrack's answers on the halves held out |
-| survey | `records/summary_sealed.json` | `summary` | IDTrack's dating against the stated releases on the sealed series |
+| survey | `records/summary_sealed.json` | `summary` | IDTrack's dating against the stated releases on the sealed half and on both |
 | tools | `runs/idtrack*/*/outcomes.parquet` | `score` | IDTrack's outcome on every line, by the common scorer |
 | uc_gwas | `scores/{label}/lines.tsv.gz` | `score` | every unit's answer, place and NCBI outcome under every route |
 | vocabularies | `derived/scores/fates_sealed.tsv` | `score` | the fates of the lists' tokens under IDTrack, on the sealed half and on both |

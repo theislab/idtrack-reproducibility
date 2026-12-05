@@ -136,7 +136,7 @@ PUBLISH = ["records/summary.json", "records/census/analysis_idtrack-{label}.json
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
-    "records/summary_sealed.json": "IDTrack's dating against the stated releases on the sealed series",
+    "records/summary_sealed.json": "IDTrack's dating against the stated releases on the sealed half and on both",
 }
 
 ENVIRONMENTS = {"survey_guessers": "environments/survey_guessers.yml"}
