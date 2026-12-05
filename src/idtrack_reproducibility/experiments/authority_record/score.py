@@ -1,7 +1,8 @@
-"""Every route's answers against the committees' truth, on the open half of the fold.
+"""Every route's answers against the committees' truth, on the open half of the fold, the sealed half and both.
 
 Usage: python -m idtrack_reproducibility.experiments.authority_record.score --organism <o> --answers <IDTrack answers>
-       [--task retired|symbols] (writes `scores/<task>_<organism>.tsv.gz` and `results/score_<task>_<organism>.md`)
+       [--task retired|symbols] (writes `scores/<task>_<organism>.tsv.gz`, `results/score_<task>_<organism>.md` and
+       `results/summary_<task>_<organism>.tsv`, each beside its sealed twin `<name>_sealed.<ext>`)
 
 **One rule scores one answer** (the genes of the target a route gives a line, without versions) against a truth of one
 gene: `right` (the answer is that gene alone), `tie_right` (the gene among several: a tie that holds it), `wrong`
@@ -15,8 +16,15 @@ made of).
 
 Rates: the share of lines right (and right or a tie that holds the truth) among the scored lines, weighted by the
 lines' sampling weights, with a bootstrap over committee identifiers; routes compared paired, line by line (the
-difference of two routes' right shares with the same bootstrap). Only lines of the open half are read: the scoring
-refuses a line of the sealed half.
+difference of two routes' right shares with the same bootstrap).
+
+**The halves**: every summary is made for the open half, the sealed half and both (`fold.halves` over the lines'
+committee identifiers, the fold's unit: the sealed half leaves out the identifiers on the fold's list of what was
+seen), each cell with its judged identifiers (`judged_units`) and the identifiers it left out (`left_out_seen`). The
+summary table (`summary_<task>_<organism>.tsv`, column `half`) holds IDTrack's routes on the open half and every other
+route on every half; its sealed twin holds IDTrack's routes on the halves held out (`fold.held_out`). The page
+(`score_<task>_<organism>.md`) states the open half, every route side by side; its sealed twin states the sealed half
+and both. The per-line scores hold IDTrack's lines of the open half; their twin, those held out.
 """
 import argparse
 import collections
@@ -24,6 +32,7 @@ import os
 import re
 import sys
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.authority_record import stats as ST
 from idtrack_reproducibility.experiments.authority_record import store as S
 from idtrack_reproducibility.experiments.authority_record import symbols as SY
@@ -34,6 +43,20 @@ SCORED = ("right", "tie_right", "wrong", "lost")
 ROUTES = {"retired": ["by_id", "release_aware", "record_tiers", "updater", "idtrack_recorded", "idtrack_inferred"],
           "symbols": ["exact_symbol", "updater", "release_aware", "idtrack_recorded", "idtrack_inferred"]}
 EXACT = {"retired": "by_id", "symbols": "exact_symbol"}
+EXPERIMENT = "authority_record"  # the fold's list of what was seen (`fold.seen`) is read for this experiment's units
+SUMMARY_COLUMNS = ["reading", "table", "group", "route", "against", "half", "lines", "judged_units", "left_out_seen",
+                   "right", "right_or_tie", "wrong", "harm", "lost", "right_lo", "right_hi", "difference",
+                   "difference_lo", "difference_hi", "right_only_route", "right_only_against", "answered",
+                   "unanswered", "truth_cls"]
+
+
+def halves(rows, unit=lambda r: r["unit"], half=lambda r: r["fold"]):
+    """{half: (its rows, units left out)} (`fold.halves` over the committee identifiers)."""
+    return {h: (rs, n) for h, rs, n in FO.halves(rows, EXPERIMENT, unit, half)}
+
+
+def is_idtrack(route):
+    return route.startswith("idtrack")
 
 
 def outcome(answer, truth):
@@ -48,9 +71,6 @@ def outcome(answer, truth):
 
 def load(task, org, answers):
     lines = {r["qid"]: r for r in read_gz(os.path.join(S.exp_dir(), "lines", f"{task}_{org}.tsv.gz"))}
-    for r in lines.values():
-        if r["fold"] != "open":
-            raise SystemExit(f"{r['qid']}: a line of the sealed half; the scoring reads the open half only")
     ans = collections.defaultdict(dict)
     for r in read_gz(os.path.join(S.exp_dir(), "routes", f"{task}_{org}.tsv.gz")):
         ans[r["qid"]][r["route"]] = dict(targets=set(filter(None, r["targets"].split(","))), name_bridge=False)
@@ -83,7 +103,9 @@ def score(task, lines, ans, truth_key="truth"):
     return rows
 
 
-def summary(rows, title, out, group=None, exclude_name_bridge=False):
+def summary(rows, title, out, half, table, group=None, exclude_name_bridge=False):
+    """The rates of every route per group on one half (each cell split by `halves`); appends the page's table to
+    `out` and returns the rows of the summary table."""
     by = collections.defaultdict(list)
     for r in rows:
         if r["outcome"] in SCORED:
@@ -91,55 +113,109 @@ def summary(rows, title, out, group=None, exclude_name_bridge=False):
                 continue
             by[(group(r) if group else "all", r["route"])].append(r)
     groups = sorted({g for g, _ in by})
-    head = ["group", "route", "lines", "right", "right or tie", "wrong (harm)", "lost", "right: 95 % interval"]
-    body = []
+    head = ["group", "route", "lines", "identifiers", "left out as seen", "right", "right or tie", "wrong (harm)",
+            "lost", "right: 95 % interval"]
+    body, table_rows = [], []
+    order = list(ROUTES["retired"] + ROUTES["symbols"])
     for g in groups:
-        for route in sorted({rt for gg, rt in by if gg == g}, key=lambda x: list(ROUTES["retired"] + ROUTES["symbols"]).index(x)):
-            rs = by[(g, route)]
+        for route in sorted({rt for gg, rt in by if gg == g}, key=order.index):
+            rs, left = halves(by[(g, route)])[half]
+            if not rs:
+                continue
             w = sum(r["weight"] for r in rs)
             c = collections.Counter()
             for r in rs:
                 c[r["outcome"]] += r["weight"]
                 c["harm"] += r["weight"] * r["harm"]
             est = ST.cluster_boot(rs, lambda r: r["unit"], lambda r: float(r["outcome"] == "right"), weight=lambda r: r["weight"], B=500)
-            body.append([g, route, f"{len(rs):,}", f"{100 * c['right'] / w:.1f} %", f"{100 * (c['right'] + c['tie_right']) / w:.1f} %",
+            units = FO.judged_units(rs, lambda r: r["unit"])
+            body.append([g, route, f"{len(rs):,}", f"{units:,}", f"{left:,}", f"{100 * c['right'] / w:.1f} %",
+                         f"{100 * (c['right'] + c['tie_right']) / w:.1f} %",
                          f"{100 * c['wrong'] / w:.1f} % ({100 * c['harm'] / w:.1f} %)", f"{100 * c['lost'] / w:.1f} %",
                          f"{100 * est[1]:.1f} to {100 * est[2]:.1f} %" if est and est[1] is not None else ""])
+            table_rows.append(dict(table=table, group=g, route=route, half=half, lines=len(rs), judged_units=units,
+                                   left_out_seen=left, right=round(c["right"] / w, 6),
+                                   right_or_tie=round((c["right"] + c["tie_right"]) / w, 6),
+                                   wrong=round(c["wrong"] / w, 6), harm=round(c["harm"] / w, 6),
+                                   lost=round(c["lost"] / w, 6),
+                                   right_lo=round(est[1], 6) if est and est[1] is not None else "",
+                                   right_hi=round(est[2], 6) if est and est[2] is not None else ""))
     out.append(f"### {title}\n")
     out.append("| " + " | ".join(head) + " |")
     out.append("| " + " | ".join("---" for _ in head) + " |")
     out.extend("| " + " | ".join(b) + " |" for b in body)
     out.append("")
+    return table_rows
 
 
-def paired(rows, a, b, out, title, exclude_name_bridge=False):
-    """The paired difference of the right shares of routes a and b on the lines both scored."""
+def paired(rows, a, b, out, title, half, exclude_name_bridge=False):
+    """The paired difference of the right shares of routes a and b on the lines both scored, on one half; appends
+    the page's line to `out` and returns the row of the summary table."""
     x = collections.defaultdict(dict)
     for r in rows:
         if r["outcome"] in SCORED:
             x[r["qid"]][r["route"]] = r
-    both = [(v[a], v[b]) for v in x.values() if a in v and b in v and not (exclude_name_bridge and (v[a]["name_bridge"] or v[b]["name_bridge"]))]
+    pairs = [(v[a], v[b]) for v in x.values() if a in v and b in v and not (exclude_name_bridge and (v[a]["name_bridge"] or v[b]["name_bridge"]))]
+    both, left = halves(pairs, lambda p: p[0]["unit"], lambda p: p[0]["fold"])[half]
     if not both:
-        return
+        return []
     rows2 = [dict(unit=ra["unit"], w=ra["weight"], d=float(ra["outcome"] == "right") - float(rb["outcome"] == "right"))
              for ra, rb in both]
     est = ST.cluster_boot(rows2, lambda r: r["unit"], lambda r: r["d"], weight=lambda r: r["w"], B=500)
     gain = sum(1 for ra, rb in both if ra["outcome"] == "right" and rb["outcome"] != "right")
     loss = sum(1 for ra, rb in both if rb["outcome"] == "right" and ra["outcome"] != "right")
-    out.append(f"{title}: `{a}` minus `{b}` on {len(both):,} paired lines: {100 * est[0]:+.2f} points (95 % interval "
+    units = FO.judged_units(rows2, lambda r: r["unit"])
+    out.append(f"{title}: `{a}` minus `{b}` on {len(both):,} paired lines ({units:,} identifiers, {left:,} left out as "
+               f"seen): {100 * est[0]:+.2f} points (95 % interval "
                f"{100 * est[1]:+.2f} to {100 * est[2]:+.2f}); right only by `{a}` {gain:,} lines, only by `{b}` {loss:,}.\n")
+    return [dict(table="paired" + ("_without_name_bridges" if exclude_name_bridge else ""), group="all", route=a,
+                 against=b, half=half, lines=len(both), judged_units=units, left_out_seen=left,
+                 difference=round(est[0], 6), difference_lo=round(est[1], 6), difference_hi=round(est[2], 6),
+                 right_only_route=gain, right_only_against=loss)]
 
 
-def classes(rows, out, title):
+def classes(rows, out, title, half):
+    rows, left = halves(rows)[half]
     c = collections.Counter((r["truth_cls"], r["route"], r["outcome"]) for r in rows if r["outcome"] in ("answered", "unanswered"))
     if not c:
-        return
+        return []
     out.append(f"### {title}: lines whose truth is no gene (not scored)\n")
     out.append("| truth class | route | answered | unanswered |")
     out.append("| --- | --- | --- | --- |")
+    table_rows = []
     for cls, route in sorted({(k[0], k[1]) for k in c}):
         out.append(f"| {cls} | {route} | {c[(cls, route, 'answered')]:,} | {c[(cls, route, 'unanswered')]:,} |")
+        table_rows.append(dict(table="no_gene", group=cls, truth_cls=cls, route=route, half=half,
+                               answered=c[(cls, route, "answered")], unanswered=c[(cls, route, "unanswered")],
+                               left_out_seen=left))
     out.append("")
+    return table_rows
+
+
+def report(task, rows, name, out, half):
+    """The page's sections and the summary table's rows of one reading on one half."""
+    t = []
+    t += summary(rows, f"{name}: all scored lines", out, half, "all")
+    if task == "retired":
+        t += summary(rows, f"{name}: by Ensembl's record (gene, transcript or translation, none)", out, half,
+                     "record", group=lambda r: r["stratum"])
+        t += summary(rows, f"{name}: inferred links through a name set apart", out, half, "without_name_bridges",
+                     exclude_name_bridge=True)
+        sel, _ = halves(rows)[half]
+        nb = sum(1 for r in sel if r["route"] == "idtrack_inferred" and r["name_bridge"] and r["outcome"] in SCORED)
+        out.append(f"Answers of `idtrack_inferred` through a name, not judged by the committee: {nb:,}.\n")
+        t += paired(rows, "idtrack_inferred", "record_tiers", out, name, half, exclude_name_bridge=True)
+        t += paired(rows, "idtrack_inferred", "release_aware", out, name, half, exclude_name_bridge=True)
+        t += paired(rows, "idtrack_recorded", "release_aware", out, name, half)
+    else:
+        t += summary(rows, f"{name}: by stratum", out, half, "stratum", group=lambda r: r["stratum"])
+        t += summary(rows, f"{name}: changed symbols by year of the date", out, half, "year",
+                     group=lambda r: r["year"] if r["stratum"] == "changed" else "unchanged (all years)")
+        t += paired(rows, "idtrack_inferred", "release_aware", out, name, half)
+        t += paired(rows, "idtrack_inferred", "updater", out, name, half)
+        t += paired(rows, "idtrack_inferred", "exact_symbol", out, name, half)
+    t += classes(rows, out, name, half)
+    return t
 
 
 def main(argv=None):
@@ -149,10 +225,15 @@ def main(argv=None):
     ap.add_argument("--answers", default="")
     a = ap.parse_args(argv)
     lines, ans, version = load(a.task, a.organism, a.answers)
-    out = [f"# Scores of the task `{a.task}` ({a.organism}; IDTrack {version or 'not asked'}; open half of the fold)\n"]
-    allrows = []
+    held = {h: FO.held_out(h, a.organism) for h in FO.HALVES}
+    pages = {k: [f"# Scores of the task `{a.task}` ({a.organism}; IDTrack {version or 'not asked'}; {what})\n"]
+             for k, what in ((False, "open half of the fold"), (True, "sealed half of the fold and both halves"))}
+    allrows, table = [], []
     readings = [("truth", "primary truth")] if a.task == "symbols" else [("d_truth", "reading d (the committee's dated files)"),
                                                                           ("a_truth", "reading a (Ensembl's display attachment)")]
+    for half in FO.HALVES:
+        pages[held[half]].append(f"## The {half} half" if half != "both" else "## Both halves")
+        pages[held[half]].append("")
     for key, name in readings:
         ck = "truth_cls" if key == "truth" else key.replace("truth", "cls")
         sub = {q: dict(ln, truth=ln[key], truth_cls=ln[ck]) for q, ln in lines.items() if ln[ck] != "no_reading"}
@@ -160,31 +241,27 @@ def main(argv=None):
         for r in rows:
             r["reading"] = key
         allrows += rows
-        summary(rows, f"{name}: all scored lines", out)
-        if a.task == "retired":
-            summary(rows, f"{name}: by Ensembl's record (gene, transcript or translation, none)", out, group=lambda r: r["stratum"])
-            summary(rows, f"{name}: inferred links through a name set apart", out, exclude_name_bridge=True)
-            nb = sum(1 for r in rows if r["route"] == "idtrack_inferred" and r["name_bridge"] and r["outcome"] in SCORED)
-            out.append(f"Answers of `idtrack_inferred` through a name, not judged by the committee: {nb:,}.\n")
-            paired(rows, "idtrack_inferred", "record_tiers", out, name, exclude_name_bridge=True)
-            paired(rows, "idtrack_inferred", "release_aware", out, name, exclude_name_bridge=True)
-            paired(rows, "idtrack_recorded", "release_aware", out, name)
-        else:
-            summary(rows, f"{name}: by stratum", out, group=lambda r: r["stratum"])
-            summary(rows, f"{name}: changed symbols by year of the date", out,
-                    group=lambda r: r["year"] if r["stratum"] == "changed" else "unchanged (all years)")
-            paired(rows, "idtrack_inferred", "release_aware", out, name)
-            paired(rows, "idtrack_inferred", "updater", out, name)
-            paired(rows, "idtrack_inferred", "exact_symbol", out, name)
-        classes(rows, out, name)
+        for half in FO.HALVES:
+            part = []
+            table += [dict(t, reading=key) for t in report(a.task, rows, f"{name} ({half})", part, half)]
+            pages[held[half]] += part
     cols = ["qid", "reading", "route", "outcome", "harm", "name_bridge", "targets", "truth", "truth_cls", "unit", "weight",
             "stratum", "year", "fold"]
-    SY.write_tsv(os.path.join(S.exp_dir(), "scores", f"{a.task}_{a.organism}.tsv.gz"), cols, allrows)
+    # IDTrack's lines and rows of the halves held out lie in the sealed twins; every other route's on every half not
+    late = [r for r in allrows if is_idtrack(r["route"]) and held[r["fold"]]]
+    SY.write_tsv(os.path.join(S.exp_dir(), "scores", f"{a.task}_{a.organism}.tsv.gz"), cols,
+                 [r for r in allrows if not (is_idtrack(r["route"]) and held[r["fold"]])])
+    SY.write_tsv(os.path.join(S.exp_dir(), "scores", f"{a.task}_{a.organism}_sealed.tsv.gz"), cols, late)
     os.makedirs(S.results_dir(), exist_ok=True)
-    p = os.path.join(S.results_dir(), f"score_{a.task}_{a.organism}.md")
-    with open(p, "w") as fh:
-        fh.write("\n".join(out) + "\n")
-    print(p, file=sys.stderr)
+    twin = [r for r in table if is_idtrack(r["route"]) and held[r["half"]]]
+    SY.write_tsv(os.path.join(S.results_dir(), f"summary_{a.task}_{a.organism}.tsv"), SUMMARY_COLUMNS,
+                 [r for r in table if not (is_idtrack(r["route"]) and held[r["half"]])])
+    SY.write_tsv(os.path.join(S.results_dir(), f"summary_{a.task}_{a.organism}_sealed.tsv"), SUMMARY_COLUMNS, twin)
+    for sealed, page in pages.items():
+        p = os.path.join(S.results_dir(), f"score_{a.task}_{a.organism}{'_sealed' if sealed else ''}.md")
+        with open(p, "w") as fh:
+            fh.write("\n".join(page) + "\n")
+        print(p, file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -4,8 +4,9 @@ Usage: python -m idtrack_reproducibility.experiments.authority_record.lines --or
        (writes `lines/<task>_<organism>.tsv.gz`, `queries/<task>_<organism>.tsv` for IDTrack, and
        `routes/<task>_<organism>.tsv.gz`; tasks `retired` and `symbols`)
 
-Only lines of the open half of the fold (`experiments/fold.py`) are asked: IDTrack's accuracy is computed on that half alone until
-the freeze. Nothing here reads IDTrack.
+Lines of both halves of the fold (`experiments/fold.py`) are asked, each with its `fold` (the half of its committee
+identifier, the unit); a line without a committee identifier is in no half and is not asked. The scoring summarises
+the open half, the sealed half and both. Nothing here reads IDTrack.
 
 **Task `retired`** (from table (c)): every retired gene id last listed on the reference assembly that a reading of
 table (c) names, asked from its last release to the target. Truth, in two readings kept apart: `d` (the committee's own
@@ -21,7 +22,8 @@ history to today, its committee identifier, the committee's Ensembl gene, else N
 gene's symbol today differs from the symbol asked (renamed, merged, withdrawn or discontinued); `unchanged` otherwise.
 A line whose gene has no Ensembl gene today (`no_ensembl_gene`), or one not listed at the target
 (`gene_not_at_target`), is asked and kept as a class of its own, never scored as right or wrong. Every changed line is
-asked, and of the unchanged ones a seeded sample of `--unchanged` per date, with its weight.
+asked, and of the unchanged ones a seeded sample of `--unchanged` per date and half, with its weight (each half
+draws from its own seeded generator, so that one half's sample does not depend on the other's).
 
 **Routes that are not IDTrack** (answers per line, never rates alone):
 
@@ -54,6 +56,7 @@ from idtrack_reproducibility.target import TARGET
 
 T = TARGET  # the target release (target.py)
 SEED = 20261130
+HALVES = ("open", "sealed")  # the halves a line belongs to (its committee identifier's `fold`)
 LINE_COLUMNS = ["qid", "task", "fold", "unit", "identifier", "date", "date_source", "from_release", "stratum", "weight",
                 "d_truth", "d_cls", "a_truth", "a_cls", "truth", "truth_cls", "symbol_today", "detail"]
 
@@ -117,7 +120,7 @@ def retired_lines(org, tr, up):
             continue
         if r["d_cls"] == "no_reading" and r["a_cls"] == "no_reading":
             continue
-        if r["fold"] != "open":
+        if r["fold"] not in HALVES:
             continue
         qid = f"R:{r['gene_id']}"
 
@@ -207,7 +210,7 @@ def symbol_lines(org, tr, up, rd, n_unchanged, log):
         else ncbi_symbol_sets(org)
     by_name = {}
     lines, queries, routes = [], [], []
-    rng = random.Random(SEED)
+    rngs = {h: random.Random(SEED if h == "open" else f"{SEED}:{h}") for h in HALVES}
     for date, src, sym in sorted(sets):
         R = SY.release_at(date, rd)
         if R is None or R not in tr.genes:
@@ -218,15 +221,18 @@ def symbol_lines(org, tr, up, rd, n_unchanged, log):
                 if g["gene_name"]:
                     idx[g["gene_name"]].add(gid)
             by_name[R] = idx
-        changed, unchanged = [], []
+        changed, unchanged = {h: [] for h in HALVES}, {h: [] for h in HALVES}
         for s, v in sym.items():
-            if FO.fold_or_none(v["unit"]) != "open":
-                continue
-            (unchanged if v["symbol_today"] == s else changed).append(s)
-        unchanged.sort()
-        take = unchanged if len(unchanged) <= n_unchanged else rng.sample(unchanged, n_unchanged)
-        w_un = len(unchanged) / len(take) if take else 0
-        for stratum, ss, w in (("changed", sorted(changed), 1.0), ("unchanged", sorted(take), w_un)):
+            half = FO.fold_or_none(v["unit"])
+            if half in HALVES:
+                (unchanged if v["symbol_today"] == s else changed)[half].append(s)
+        strata = []
+        for half in HALVES:
+            un = sorted(unchanged[half])
+            take = un if len(un) <= n_unchanged else rngs[half].sample(un, n_unchanged)
+            strata += [(half, "changed", sorted(changed[half]), 1.0),
+                       (half, "unchanged", sorted(take), len(un) / len(take) if take else 0)]
+        for half, stratum, ss, w in strata:
             for s in ss:
                 v = sym[s]
                 qid = f"S:{date}:{s}"
@@ -239,7 +245,7 @@ def symbol_lines(org, tr, up, rd, n_unchanged, log):
                     tcls = "no_ensembl_gene"
                 else:
                     tcls = v["cls"]
-                lines.append(dict(qid=qid, task="symbols", fold="open", unit=v["unit"], identifier=s, date=date,
+                lines.append(dict(qid=qid, task="symbols", fold=half, unit=v["unit"], identifier=s, date=date,
                                   date_source=src, from_release=R, stratum=stratum, weight=round(w, 4), d_truth=tgene,
                                   d_cls=tcls, a_truth="", a_cls="", truth=tgene, truth_cls=tcls,
                                   symbol_today=v["symbol_today"], detail=f"ncbi={v.get('ncbi', '')}"))
@@ -252,7 +258,9 @@ def symbol_lines(org, tr, up, rd, n_unchanged, log):
                 routes += [dict(qid=qid, route="release_aware", targets=",".join(sorted(walked))),
                            dict(qid=qid, route="exact_symbol", targets=",".join(sorted(exact))),
                            dict(qid=qid, route="updater", targets=",".join(sorted(up(s))))]
-        log(f"{org} {date} ({src}, release {R}): {len(changed):,} changed, {len(take):,} of {len(unchanged):,} unchanged")
+        log(f"{org} {date} ({src}, release {R}): " + "; ".join(
+            f"{h} half {len(changed[h]):,} changed, {sum(len(x) for k, _, x, _ in strata if k == h) - len(changed[h]):,} "
+            f"of {len(unchanged[h]):,} unchanged" for h in HALVES))
     return lines, queries, routes
 
 
@@ -289,7 +297,8 @@ def main(argv=None):
         write(os.path.join(base, "lines", f"{task}_{a.organism}.tsv.gz"), LINE_COLUMNS, ln)
         write(os.path.join(base, "queries", f"{task}_{a.organism}.tsv"), ["qid", "identifier", "from_release", "to_release"], q)
         write(os.path.join(base, "routes", f"{task}_{a.organism}.tsv.gz"), ["qid", "route", "targets"], ro)
-        log(f"{a.organism} {task}: {len(ln):,} lines (open half)")
+        log(f"{a.organism} {task}: {len(ln):,} lines (" + ", ".join(
+            f"{h} half {sum(x['fold'] == h for x in ln):,}" for h in HALVES) + ")")
 
 
 if __name__ == "__main__":
