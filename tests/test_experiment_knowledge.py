@@ -2,6 +2,7 @@
 dating, the pairing of MSigDB's two files, the place rule and the fixed classifier, on invented data."""
 import datetime
 import hashlib
+import os
 
 import numpy as np
 import pandas as pd
@@ -276,3 +277,38 @@ def test_every_path_the_fetcher_writes_matches_a_source_pattern(data_root, monke
     assert any(w.startswith("failed/") for w in written) and any(w.startswith("hgnc_rest/") for w in written)
     assert len(written) == len(F.SOURCES) + 2
     assert [w for w in written if SO.classify("knowledge", w, rules) is None] == []
+
+
+def test_the_reports_tables_publish_the_open_halfs_units_and_keep_the_held_out_in_twins(tmp_path, monkeypatch):
+    """The step `report` reads IDTrack's answers, so its tables of units (the red rows, the markers that name another
+    gene, the updaters' census) publish the units of the open half alone; the units held out lie in sealed twins with
+    every route's columns, IDTrack's included."""
+    import types
+
+    from idtrack_reproducibility.experiments.knowledge import paths as P
+    from idtrack_reproducibility.experiments.knowledge import report as R
+    monkeypatch.setenv("IDTRACK_KNOWLEDGE_STORE", str(tmp_path))
+    units = [f"HGNC:{i}" for i in range(1, 400)]
+    opened = next(u for u in units if FO.fold(u) == "open")
+    sealed = next(u for u in units if FO.fold(u) == "sealed")
+    hg = types.SimpleNamespace(symbol={}, location={}, approved={"A": opened, "B": sealed})
+    monkeypatch.setattr(R.N, "Hgnc", lambda: hg)
+    monkeypatch.setattr(R.S, "hgnc_target", lambda: types.SimpleNamespace(ensembl={}, by_ensembl={}))
+    monkeypatch.setattr(R.H, "gtf_genes", lambda *a: {})
+    rows = []
+    for coll, symbol, truth in (("cellmarker2", "A", opened), ("cellmarker2", "B", sealed),
+                                ("census_hgnc", "A", opened), ("census_hgnc", "B", sealed)):
+        row = dict(collection=coll, symbol=symbol, second="", date="2019", cls="another_gene", pubs="1", n_lists="1",
+                   truth=truth, fold=FO.fold(truth))
+        for r in S.ROUTES:
+            row[f"{r}_out"], row[f"{r}_answer"] = "wrong", "A"
+        rows.append(row)
+    os.makedirs(P.scores("v", ""), exist_ok=True)
+    pd.DataFrame(rows).to_csv(P.scores("v", "lines.tsv.gz"), sep="\t", index=False)
+    R.main(["--version", "v"])
+    for name in ("red_rows_cellmarker2", "markers_another_gene", "census_changed_by_updaters"):
+        pub = pd.read_csv(P.scores("v", "tables", f"{name}.tsv"), sep="\t", dtype=str)
+        twin = pd.read_csv(P.scores("v", "tables", f"{name}_sealed.tsv"), sep="\t", dtype=str)
+        assert set(pub["fold"]) == {"open"} and set(twin["fold"]) == {"sealed"}, name
+    twin = pd.read_csv(P.scores("v", "tables", "red_rows_cellmarker2_sealed.tsv"), sep="\t", dtype=str)
+    assert (twin[[f"{r}_out" for r in S.IDTRACK]] == "wrong").all().all()

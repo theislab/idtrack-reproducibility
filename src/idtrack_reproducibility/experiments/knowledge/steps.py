@@ -95,7 +95,9 @@ STEPS = [
     Step("report", ".report", "the red rows of every list, the markers that name another gene, the updaters' census",
          args=("--version", "{label}"),
          writes=("scores/{label}/tables/red_rows_*.tsv", "scores/{label}/tables/markers_another_gene.tsv",
-                 "scores/{label}/tables/census_changed_by_updaters.tsv"),
+                 "scores/{label}/tables/census_changed_by_updaters.tsv",
+                 "scores/{label}/tables/markers_another_gene_sealed.tsv",
+                 "scores/{label}/tables/census_changed_by_updaters_sealed.tsv"),
          after=("score",), package=True, memory_gb=1, hours=0.5,
          reads=("truth/homo_sapiens/hgnc", "truth/homo_sapiens/gtf"), measured=f"{_SCORING}: 6 s, 0.70 GB at most"),
 ]
@@ -122,6 +124,10 @@ SEALED = {
         "the sealed half's and both halves' genes joined, lost and wrong, patients reassigned, kappa",
     "scores/{label}/genesets_sealed.tsv": "the gene sets read back on the sealed half and both, every route",
     "scores/{label}/genesets_sets_sealed.tsv": "each gene set read back on the sealed half and both, every route",
+    "scores/{label}/tables/red_rows_*_sealed.tsv": "the red rows of the units held out, every route's gene",
+    "scores/{label}/tables/markers_another_gene_sealed.tsv": "the marker entries held out that name another gene",
+    "scores/{label}/tables/census_changed_by_updaters_sealed.tsv": "the approved symbols held out that an updater "
+    "turns into another gene's",
 }
 
 ENVIRONMENTS = {}
