@@ -267,6 +267,30 @@ def test_the_classifier_is_pooled_for_three_halves_without_the_seen_deposits():
     assert [x["judged_units"] for x in i] == [2, 2, 4] and [x["seen_left_out"] for x in i] == [0, 1, 1]
     assert [x["minus_exact"] for x in i] == [0.15, 0.35, 0.25]
 
+def test_a_deposit_whose_names_feed_no_feature_is_scored_as_labelled_by_no_exact_matching(tmp_path):
+    L = LY.Layout(experiments=str(tmp_path), truth=str(tmp_path))
+    base = L.derived("labels", "v", "naive_t__Immune_All_Low")  # an open unit
+    os.makedirs(os.path.dirname(base), exist_ok=True)
+    # classify writes no column of a route that feeds nothing: here `exact` (the deposit's names are ids)
+    pd.DataFrame({"cell": ["c1", "c2", "c3"], "label": ["", "", ""], "over_clustering": ["0", "0", "1"],
+                  "release_dated": ["Tcm/Naive helper T cells"] * 2 + ["Classical monocytes"],
+                  "release_dated|mv": ["Tcm/Naive helper T cells"] * 2 + ["Classical monocytes"]}).to_csv(
+        base + ".tsv.gz", sep="\t", index=False, compression="gzip")
+    pd.DataFrame({"route": ["release_dated"], "fed": [40], "columns_summed": [0],
+                  "reference": ["release_dated"]}).to_csv(base + ".features.tsv", sep="\t", index=False)
+    SC.score(L, "v", boot=20)
+    got = {(r["reading"], r["level"], r["route"]): r
+           for r in csv.DictReader(open(L.derived("tables", "v", "classify_routes.tsv")), delimiter="\t")}
+    ex = got[("cell", "population", "exact")]
+    assert (ex["fed"], ex["right"], ex["scored"]) == ("0", "0", "3")
+    rd = got[("cell", "population", "release_dated")]
+    assert (rd["right"], rd["gained"], rd["harmed"], rd["changed_vs_exact"]) == ("2", "2", "0", "3")
+    assert got[("mv", "lineage", "release_dated")]["gained"] == "2"
+    pooled = {(r["fold"], r["reading"], r["level"], r["route"]): r
+              for r in csv.DictReader(open(L.derived("tables", "v", "classify_pooled.tsv")), delimiter="\t")}
+    assert pooled[("open", "cell", "population", "release_dated")]["minus_exact"] == str(round(2 / 3, 5))
+
+
 def test_the_steps_without_idtracks_answers_run_without_a_label(monkeypatch):
     import pytest
     from idtrack_reproducibility.experiments.uc_models import perturb as PT
