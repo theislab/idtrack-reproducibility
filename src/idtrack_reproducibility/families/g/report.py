@@ -25,6 +25,9 @@ and the raw index (`<families>/g/raw/`), and writes into `--out` (default `<fami
                        sample of at most 200 per subject, task and organism stratified by the outcome pair (`sampled`)
   disagreement_classes.tsv  the classes counted: `idtrack wrong` (the subject right, IDTrack wrong), `the tool wrong`
                        (IDTrack right), `both wrong`, `the truth cannot decide` (either undetermined)
+
+A table's rows follow its content (the organisms in the order asked, then subject, form and task), never the order in
+which the file system lists the folders: every listing read is sorted by its paths.
 """
 import argparse
 import collections
@@ -50,9 +53,9 @@ def dist_bin(d):
 
 
 def scored(organism):
-    """{(subject, form): scored folder} of an organism."""
+    """{(subject, form): scored folder} of an organism, in the order of (subject, form)."""
     out = {}
-    for p in glob.glob(os.path.join(C.family_dir("g"), "runs", "*", "*", organism, "run.json")):
+    for p in sorted(glob.glob(os.path.join(C.family_dir("g"), "runs", "*", "*", organism, "run.json"))):
         d = os.path.dirname(p)
         subject, form = d.split(os.sep)[-3], d.split(os.sep)[-2]
         out[(subject, form)] = d
@@ -72,7 +75,7 @@ def frame(folder):
 def likeforlike(organism):
     import pandas as pd
     out = {}
-    for p in glob.glob(os.path.join(C.family_dir("g"), "likeforlike", organism, "release_*.parquet")):
+    for p in sorted(glob.glob(os.path.join(C.family_dir("g"), "likeforlike", organism, "release_*.parquet"))):
         t = pd.read_parquet(p)
         out[int(p.rsplit("_", 1)[1].split(".")[0])] = dict(zip(t["qid"], zip(t["equal"], t["reason"])))
     return out
@@ -159,8 +162,9 @@ def run(organisms, out):
             # speed: the raw index of the subject's stored responses
         for subj in per_subject:
             rows = []
-            for f in glob.glob(os.path.join(C.family_dir("g"), "raw", "ensembl_rest" if subj == "ensembl_rest_lookup" else subj,
-                                            "*", org, "index.jsonl")):
+            for f in sorted(glob.glob(os.path.join(C.family_dir("g"), "raw",
+                                                   "ensembl_rest" if subj == "ensembl_rest_lookup" else subj,
+                                                   "*", org, "index.jsonl"))):
                 if "/_versions/" in f:
                     continue
                 rows += [r for r in (json.loads(x) for x in open(f) if x.strip()) if "@" in r["endpoint"]]  # the passes, not the pilot
@@ -171,7 +175,7 @@ def run(organisms, out):
             speed.append(dict(subject=subj, organism=org, requests=len(rows), seconds=round(secs, 1), lines=nl,
                               seconds_per_1000_lines=round(1000 * secs / nl, 2) if nl else None))
         # forms
-        for (subj, form), folder in sc.items():
+        for (subj, form), folder in sorted(sc.items()):
             if form != "stated" or (subj, "best") not in sc:
                 continue
             from idtrack_reproducibility.families.g import tools as T

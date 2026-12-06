@@ -521,3 +521,40 @@ def test_idtracks_wrong_lines_of_the_sample_become_rows_of_the_limitations_table
     u = out[("UNREAD", "homo_sapiens")]
     assert u["answers"] == 1 and u["cause"] == "another gene" and u["title"].startswith("UNREAD")
     assert out[("L-copy-name-other-gene", "homo_sapiens")]["answers"] == 1
+
+
+def test_the_reports_tables_do_not_depend_on_the_order_the_file_system_lists(data_root, monkeypatch):
+    """Two listings of the scored folders and stores in different orders write the same bytes: every row order of
+    family G's tables is an order of their content."""
+    import glob as _glob
+    import pandas as pd
+    from idtrack_reproducibility.families.g import fetch as GF
+    from idtrack_reproducibility.families.g import report as REP
+    org = "sus_scrofa"
+    lines = [dict(qid=f"q{i}", task="a" if i % 2 else "c", tier="web", to_release=115, source_family="a",
+                  from_release=100 + i, expect=[f"G{i}"]) for i in range(6)]
+    folders = [("idtrack", "stated")] + [(s, f) for s in ("biomart", "mygene", "uniprot") for f in ("best", "stated")]
+    for subj, form in folders:
+        d = data_root / "families" / "g" / "runs" / subj / form / org
+        d.mkdir(parents=True)
+        (d / "run.json").write_text(json.dumps(dict(g=dict(tier="web"))))
+
+    def frame(folder):
+        subj, form = folder.split(os.sep)[-3:-1]
+        k = sum(map(ord, subj + form))
+        rows = [dict(qid=q["qid"], view=v, outcome=("right", "wrong", "undetermined")[(k + i) % 3], got=f"G{i}",
+                     reason="", release=115) for i, q in enumerate(lines) for v in ("all", "best")]
+        return pd.DataFrame(rows)
+
+    monkeypatch.setattr(REP, "frame", frame)
+    monkeypatch.setattr(GF, "g_lines", lambda organism, tier, *a, **k: [dict(q) for q in lines])
+    monkeypatch.setattr(T, "in_form", lambda ls, form: [q for q in ls if q["task"] == "a"])
+    real = _glob.glob
+    out = {}
+    for name, order in (("listed", lambda ps: ps), ("reversed", lambda ps: sorted(ps, reverse=True))):
+        monkeypatch.setattr(REP.glob, "glob", lambda p, *a, **k: order(sorted(real(p, *a, **k))))
+        o = data_root / name
+        REP.run([org], str(o))
+        out[name] = {f: (o / f).read_bytes() for f in sorted(os.listdir(o))}
+    assert out["listed"] == out["reversed"]
+    assert len(pd.read_csv(data_root / "listed" / "forms.tsv", sep="\t")) == 3
