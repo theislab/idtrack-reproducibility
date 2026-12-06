@@ -93,9 +93,11 @@ STEPS = [
                                "mus_musculus={graph:mus_musculus}", "--label", "{label}"),
          writes=("derived/answers/{label}/perturb__adamson__scgpt.tsv.gz", "derived/answers/{label}/*.tsv.gz",
                  "derived/answers/{label}/*.dating.json"),
-         after=("routes",), cores=2, memory_gb=6, hours=3, package=True, env="idtrack", force="--force",
-         measured="four parts in the pilot, 2026-11-30, the open lists: 4:36 to 18:09 minutes, 4.2 GB at most; the "
-                  "lists of both halves are about twice as many (the time limit from the sum of the parts, doubled)"),
+         after=("routes",), cores=2, memory_gb=9, hours=20, package=True, env="idtrack", force="--force",
+         measured="IDTrack 0.2.0 on the graphs to release 116 (2026-12-06), the 101 lists of both halves in two runs: "
+                  "94 lists in 8:57:23 hours and 6,484,180 KiB (6.6 GB) at most, the other seven in 47 minutes; the "
+                  "longest list, GSE267033's against the default model (757 copies of one name of 758 genes), 2:36:49 "
+                  "alone (the time limit from the sum of the two runs, doubled)"),
     Step("classify", ".classify", "the classifier with majority voting on every deposit under every route and "
          "control seed", args=("--label", "{label}"),
          writes=("derived/labels/{label}/naive_t__Immune_All_Low.tsv.gz", "derived/labels/{label}/*.tsv.gz",
