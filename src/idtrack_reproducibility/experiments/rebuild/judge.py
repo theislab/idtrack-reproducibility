@@ -204,7 +204,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--organism", required=True)
     ap.add_argument("--sequence", required=True, help="the sequence experiment's sequence.tsv.gz of the organism")
-    ap.add_argument("--version", default="0.1.3")
+    ap.add_argument("--version", required=True,
+                    help="the run's label of IDTrack whose answers are read: the label `answers` named its file by")
     a = ap.parse_args(argv)
     run(a.organism, a.sequence, a.version)
 

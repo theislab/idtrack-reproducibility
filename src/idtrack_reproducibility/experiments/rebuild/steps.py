@@ -71,7 +71,7 @@ STEPS = [
          measured=_BY_HAND + "; it reads the questions' tables alone"),
     Step("answers", ".answers",
          "IDTrack's answers to the step's new release and to the target, inferred and recorded links only",
-         args=("--organism", "{organism}", "--graph", "{graph}"), organisms=ORGANISMS,
+         args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"), organisms=ORGANISMS,
          writes=("products/{organism}/answers_{label}.jsonl.gz", "products/{organism}/answers_{label}.json"),
          after=("queries",), package=True, env="idtrack", memory_gb=4, hours=0.5,
          measured="the open half: human 28 s, mouse 36 s and 1.6 GB at most, pig 18 s (the pilot, 2026-11-30; the "

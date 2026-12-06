@@ -90,8 +90,10 @@ Run whole on GTEx v8 against v10 with IDTrack 0.1.3, the graph of human at 115, 
     python -m idtrack_reproducibility.experiments.expression_twice.fingerprints     # as a job: 8 cores
     python -m idtrack_reproducibility.experiments.expression_twice.routes --tables --rscript <Rscript with HGNChelper>
     python -m idtrack_reproducibility.experiments.expression_twice.routes --record --idtrack \
-        --graph <graph of human at the target release> --idtrack-python <Python of IDTrack> --idtrack-path <IDTrack checkout> --label 0.1.3
-    python -m idtrack_reproducibility.experiments.expression_twice.score --idtrack 0.1.3
+        --graph <graph of human at the target release> --idtrack-python <Python of IDTrack> --idtrack-path <IDTrack checkout> --label <IDTrack's version>
+    python -m idtrack_reproducibility.experiments.expression_twice.score --idtrack <IDTrack's version>
+
+The label is the installed IDTrack's version (the steps pass it as `{label}`): it names the folders of IDTrack's answers and scores (`routes/idtrack-<label>/`, `score/idtrack-<label>/`), which lie beside those of other versions.
 
 ## Reproduce
 

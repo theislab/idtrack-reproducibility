@@ -280,3 +280,59 @@ def test_a_class_or_cell_of_the_sealed_half_alone_changes_no_published_byte(tmp_
     assert all(s[k].dtype.kind == "i" for k in JG.VERDICTS)
     r = pd.read_csv(tmp_path / "b" / "r.tsv", sep="\t")
     assert set(r.tier) == {"tier1"} and set(r.fold) == {"open"}
+
+
+def test_no_command_of_the_records_experiments_has_a_default_that_names_a_version():
+    # a version or label is given (the steps pass the installed IDTrack's version): a default naming one would label
+    # another version's answers with it (an empty default, none given, is refused where it is needed)
+    import ast
+    import os
+    import re
+
+    root = os.path.join(os.path.dirname(__file__), "..", "src", "idtrack_reproducibility", "experiments")
+    options = {"--label", "--version", "--idtrack-version", "--idtrack"}
+    found = []
+    for e in ("record", "connected", "recount", "rebuild", "expression_twice", "integration", "vocabularies",
+              "authority_record"):
+        for name in sorted(os.listdir(os.path.join(root, e))):
+            if not name.endswith(".py"):
+                continue
+            tree = ast.parse(open(os.path.join(root, e, name)).read())
+            for n in ast.walk(tree):
+                if not (isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "add_argument"):
+                    continue
+                names = {a.value for a in n.args if isinstance(a, ast.Constant)}
+                for k in n.keywords:
+                    v = k.value.value if k.arg == "default" and isinstance(k.value, ast.Constant) else None
+                    if isinstance(v, str) and v and (names & options or re.match(r"v?\d+\.\d+\.\d+", v)):
+                        found.append(f"{e}/{name}:{n.lineno} {sorted(names)} default {v!r}")
+    assert not found, found
+
+
+def test_the_answers_are_named_by_the_label_compare_and_the_declaration_name(tmp_path, monkeypatch):
+    # the writer, the step's declaration and compare's `--version` name the file by the run's label; the installed
+    # version is recorded in its meta
+    import json
+    import os
+    import types
+
+    from idtrack_reproducibility.experiments.rebuild import answers as AN
+    from idtrack_reproducibility.experiments.rebuild import steps as STP
+
+    api = types.SimpleNamespace(load=lambda path: object())
+    monkeypatch.setattr(AN, "import_idtrack", lambda: (types.SimpleNamespace(API=api), dict(version="9.9.9",
+                                                                                            commit="c")))
+    monkeypatch.setattr(AN, "ask", lambda *a: dict(status="none"))
+    monkeypatch.setattr(AN.ST, "products", lambda organism: str(tmp_path))
+    (tmp_path / "answer_queries.tsv").write_text("session\tgene_id\told_release\tnew_release\tfold\n"
+                                                "1\tG1\t80\t81\topen\n")
+    (tmp_path / "g.npz").write_text("")
+    step = next(s for s in STP.STEPS if s.name == "answers")
+    sub = {"{organism}": "homo_sapiens", "{graph}": str(tmp_path / "g.npz"), "{label}": "run-label"}
+    args = [sub.get(a, a) for a in step.args]
+    AN.main(args)
+    declared = sorted(os.path.basename(w.replace("{label}", "run-label")) for w in step.writes)
+    assert sorted(x for x in os.listdir(tmp_path) if x.startswith("answers_")) == declared
+    assert json.load(open(tmp_path / "answers_run-label.json"))["idtrack"] == "9.9.9"
+    compare = next(s for s in STP.STEPS if s.name == "compare")
+    assert compare.args[compare.args.index("--version") + 1] == "{label}"

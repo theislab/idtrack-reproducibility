@@ -13,7 +13,10 @@ unit and fold), `compare_<version>_summary.tsv` (per half, `fold.halves` over th
 of each class, the judged units and the lineages left out as seen), whose sealed half and both lie in its sealed twin
 `compare_<version>_summary_sealed.tsv`, and `named_checks_<version>.tsv` (the named checks of the open half).
 
-    python -m idtrack_reproducibility.experiments.rebuild.compare --organism homo_sapiens --version 0.1.3
+    python -m idtrack_reproducibility.experiments.rebuild.compare --organism homo_sapiens --version <IDTrack's version>
+
+`--version` is the run's label of IDTrack whose answers are read (`answers_<version>.jsonl.gz`, named by `answers.py`
+by the same label: the installed IDTrack's version under a run of record).
 """
 import argparse
 import gzip
@@ -129,7 +132,8 @@ def summary(df, organism):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--organism", required=True)
-    ap.add_argument("--version", default="0.1.3")
+    ap.add_argument("--version", required=True,
+                    help="the run's label of IDTrack whose answers are read: the label `answers` named its file by")
     a = ap.parse_args(argv)
     run(a.organism, a.version)
 
