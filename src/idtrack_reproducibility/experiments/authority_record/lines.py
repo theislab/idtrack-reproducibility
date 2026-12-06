@@ -173,6 +173,11 @@ def hgnc_symbol_sets(log):
     return out
 
 
+def ncbi_unit(ncbi_gene_id, fate):
+    """The unit of an NCBI gene (`fate`: its row of `ncbi_fate`, or {}): its committee id today, else `NCBIGene:<id>`."""
+    return (fate.get("committee_id_today") or "").split(",")[0] or f"NCBIGene:{ncbi_gene_id}"
+
+
 def ncbi_symbol_sets(org, before=None):
     """[(date, {symbol: truth dict})] of the first NCBI package of each year (before `before`, where given)."""
     fate = {r["ncbi_gene_id"]: r for r in read_gz(os.path.join(S.tables_dir(), f"ncbi_fate_{org}.tsv.gz"))}
@@ -188,7 +193,7 @@ def ncbi_symbol_sets(org, before=None):
                 multi[d][r["symbol"]] += 1
                 f = fate.get(r["ncbi_gene_id"], {})
                 g = f.get("ensembl_committee_today") or f.get("ensembl_ncbi_today") or ""
-                unit = (f.get("committee_id_today") or "").split(",")[0] or f"NCBIGene:{r['ncbi_gene_id']}"
+                unit = ncbi_unit(r["ncbi_gene_id"], f)
                 by[d][r["symbol"]] = dict(unit=unit, truth=g if "," not in g else "", cls=f.get("fate", "unrecorded"),
                                           symbol_today=f.get("symbol_today", ""), ncbi=r["ncbi_gene_id"])
     out = []

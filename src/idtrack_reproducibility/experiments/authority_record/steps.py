@@ -25,7 +25,8 @@ STEPS = [
          memory_gb=1, hours=0.5, measured="1:24 minutes, 0.43 GB at most (measured 2026-12-01)"),
     Step("symbols", ".symbols", "truth (a): a symbol at a date by HGNC's archive; MGI's undated record",
          writes=("tables/symbol_periods_homo_sapiens.tsv.gz", "tables/symbol_events_homo_sapiens.tsv.gz",
-                 "tables/reassigned_homo_sapiens.tsv", "tables/symbol_periods_mus_musculus.tsv.gz"),
+                 "tables/reassigned_homo_sapiens.tsv", "tables/symbol_periods_mus_musculus.tsv.gz",
+                 "tables/inputs_symbols.tsv"),
          after=("fetch",), memory_gb=4, hours=0.5, reads=("truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi"),
          measured="1:45 minutes, 2.6 GB at most (the rehearsal's runs, 2026-11-30)"),
     Step("dated", ".dated", "reading d: the Ensembl gene ids that HGNC's dated files link to a record",
@@ -36,10 +37,12 @@ STEPS = [
          writes=("tables/ncbi_symbols_{organism}.tsv.gz", "tables/ncbi_packages_{organism}.tsv"),
          after=("fetch_bioc",), memory_gb=1, hours=0.5, measured="1:51 minutes, 0.34 GB at most (human)"),
     Step("ncbi", ".ncbi", "truth (b): an NCBI gene id's fate",
-         args=("--organism", "{organism}"), organisms=ORGANISMS, writes=("tables/ncbi_fate_{organism}.tsv.gz",),
+         args=("--organism", "{organism}"), organisms=ORGANISMS,
+         writes=("tables/ncbi_fate_{organism}.tsv.gz", "tables/inputs_ncbi_{organism}.tsv"),
          after=("bioc",), memory_gb=9, hours=0.5, reads=("truth/{organism}/ncbi",), measured=_ALL),
     Step("ensembl_ids", ".ensembl_ids", "truth (c): the Ensembl gene ids that carried a committee's name",
-         args=("--organism", "{organism}"), organisms=ORGANISMS, writes=("tables/ensembl_ids_{organism}.tsv.gz",),
+         args=("--organism", "{organism}"), organisms=ORGANISMS,
+         writes=("tables/ensembl_ids_{organism}.tsv.gz", "tables/inputs_ensembl_ids_{organism}.tsv"),
          after=("dated",), memory_gb=10, hours=0.5,
          reads=("truth/{organism}/gtf", "truth/{organism}/core", "truth/{organism}/core_display"),
          measured="human 1:48 minutes, 6.8 GB at most (the pilot's run); 1:37, 7.6 GB (the rehearsal's); both "
@@ -81,7 +84,8 @@ STEPS = [
                  "results/score_symbols_{organism}_sealed.md", "results/summary_symbols_{organism}_sealed.tsv"),
          after=("answers_symbols",), package=True, memory_gb=9, hours=0.5, measured=_ALL),
     Step("cases", ".cases", "the named cases of human",
-         args=("--organism", "homo_sapiens", "--label", "{label}"), writes=("results/cases_homo_sapiens.md",),
+         args=("--organism", "homo_sapiens", "--label", "{label}"),
+         writes=("results/cases_homo_sapiens.md", "results/cases_homo_sapiens_sealed.md"),
          after=("answers_retired", "measure"), package=True, memory_gb=9, hours=0.5, measured=_ALL),
 ]
 
@@ -104,6 +108,8 @@ SEALED = {
                                                   "both",
     "results/summary_symbols_{organism}_sealed.tsv": "IDTrack's rates and paired differences on the symbols, sealed "
                                                      "half and both",
+    "results/cases_homo_sapiens_sealed.md": "the named cases that name a unit of a half held out, with IDTrack's "
+                                            "answers",
 }
 
 ENVIRONMENTS = {}

@@ -205,7 +205,7 @@ def main(argv=None):
         _lib(a.library)
         print(ST.classes(a.library, a.release, a.every, a.tag, force=a.force))
     elif a.step == "genes":
-        ST.genes(a.organism, S.assembly_of(a.organism, a.release), a.release, force=a.force)
+        ST.genes(a.organism, S.assembly_of(a.organism, a.release), a.release, force=a.force, build=True)
     elif a.step == "truth":
         _lib(a.library)
         out = ST.truth_dir(a.library, a.a, a.b, a.rule, a.every, a.tag)

@@ -245,3 +245,79 @@ def test_scores_on_three_halves_and_idtracks_held_out_rows_in_the_twins(tmp_path
     assert {r["fold"] for r in per_line if r["route"].startswith("idtrack")} == {"open"}
     with gzip.open(tmp_path / "scores" / "symbols_homo_sapiens_sealed.tsv.gz", "rt") as fh:
         assert {r["fold"] for r in csv.DictReader(fh, delimiter="\t")} == {"sealed"}
+
+
+def test_each_step_records_the_truths_files_it_read_in_a_declared_file_of_its_own(tmp_path, monkeypatch):
+    # one appended file written by several steps is no step's output: each step writes its own, whole, and declares it
+    import ast
+    import os
+
+    from idtrack_reproducibility.experiments.authority_record import steps as STP
+    from idtrack_reproducibility.experiments.authority_record import store as S
+
+    calls = {}
+    for s in STP.STEPS:
+        path = os.path.join(os.path.dirname(S.__file__), s.module.lstrip(".") + ".py")
+        for n in ast.walk(ast.parse(open(path).read())):
+            if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "record_inputs":
+                assert len(n.args) == 2, s.name
+                name = ast.unparse(n.args[1]).strip("f'\"").replace("{a.organism}", "{organism}")
+                calls[s.name] = name
+                assert f"tables/inputs_{name}.tsv" in s.writes, s.name
+    assert set(calls) == {"symbols", "ncbi", "ensembl_ids"}
+    (tmp_path / "x").write_text("x")
+    monkeypatch.setattr(S, "tables_dir", lambda: str(tmp_path / "tables"))
+    monkeypatch.setattr(S, "truth_file", lambda org, rel: str(tmp_path / rel))
+    for _ in range(2):
+        S.record_inputs([("homo_sapiens", "x")], "ncbi_homo_sapiens")
+    lines = open(tmp_path / "tables" / "inputs_ncbi_homo_sapiens.tsv").read().splitlines()
+    assert len(lines) == 2 and lines[1].split("\t")[:3] == ["homo_sapiens", "x", "1"]
+    assert os.listdir(tmp_path / "tables") == ["inputs_ncbi_homo_sapiens.tsv"]
+
+
+def test_the_named_cases_publish_the_open_half_alone_and_lay_the_held_out_cases_in_their_sealed_twin(tmp_path,
+                                                                                                      monkeypatch):
+    # the cases read IDTrack's answers: a case that names a unit of a held-out half lies whole in the twin
+    import os
+
+    from idtrack_reproducibility.experiments.authority_record import cases as CA
+    from idtrack_reproducibility.experiments.authority_record import store as S
+    from idtrack_reproducibility.experiments.authority_record import steps as STP
+
+    def gz(name, cols, rows):
+        with gzip.open(tmp_path / name, "wt") as fh:
+            fh.write("\t".join(cols) + "\n" + "".join("\t".join(r) + "\n" for r in rows))
+
+    halves = {"HGNC:1": "open", "HGNC:2": "sealed", "HGNC:3": "open", "NCBIGene:9": "sealed"}
+    monkeypatch.setattr(FO, "fold", lambda u, salt=FO.SALT: halves.get(u, "open"))
+    monkeypatch.setitem(CA.NAMED, "homo_sapiens", ["OPEN1", "SEAL2", "SEAL9"])
+    for f in ("tables_dir", "exp_dir", "results_dir"):
+        monkeypatch.setattr(S, f, lambda: str(tmp_path))
+    gz("symbol_periods_homo_sapiens.tsv.gz", ["symbol", "strength", "committee_id", "valid_from", "valid_to",
+                                              "ends_by", "status_today", "symbol_today", "ensembl_today"],
+       [("OPEN1", "strong", "HGNC:1", "", "", "", "approved", "OPEN1", ""),
+        ("SEAL2", "strong", "HGNC:2", "", "", "", "approved", "SEAL2", "")])
+    gz("ncbi_symbols_homo_sapiens.tsv.gz", ["kind", "symbol", "ncbi_gene_id", "first_date", "last_date"],
+       [("symbol", "SEAL9", "9", "2010", "2020"), ("symbol", "OPEN1", "1", "2010", "2020")])
+    gz("ncbi_fate_homo_sapiens.tsv.gz", ["ncbi_gene_id", "committee_id_today"], [("1", "HGNC:1"), ("9", "")])
+    cols = ["gene_id", "a_label", "d_label", "first_release", "last_release", "biotype_at_last", "retired", "a_id",
+            "a_gene", "a_cls", "d_id", "d_gene", "d_cls", "record_tier", "record_walk", "record_tx_genes",
+            "a_coexist", "a_coexist_named", "a_place", "fold", "reference_at_last", "assembly_at_last",
+            "a_gene_first", "a_gene_biotype_target"]
+    row = dict(zip(cols, [""] * len(cols)), retired="1", reference_at_last="1", biotype_at_last="protein_coding",
+               a_cls="disagree", last_release="100", a_coexist="0", a_coexist_named="0")
+    gz("ensembl_ids_homo_sapiens.tsv.gz", cols, [
+        [dict(row, gene_id="ENSG1", a_label="OPEN1", a_id="HGNC:1", fold="open")[c] for c in cols],
+        [dict(row, gene_id="ENSG3", a_label="OPEN3", a_id="HGNC:3", fold="open")[c] for c in cols],
+        [dict(row, gene_id="ENSG2", a_label="SEAL2", a_id="HGNC:2", fold="sealed")[c] for c in cols]])
+    os.makedirs(tmp_path / "answers")
+    with gzip.open(tmp_path / "answers" / "retired_homo_sapiens_idtrack-t.tsv.gz", "wt") as fh:
+        fh.write("qid\troute\ttargets\nR:ENSG1\tidtrack_inferred\tG1\nR:ENSG2\tidtrack_inferred\tG2\n")
+    CA.main(["--organism", "homo_sapiens", "--label", "t"])
+    pub = open(tmp_path / "cases_homo_sapiens.md").read()
+    twin = open(tmp_path / "cases_homo_sapiens_sealed.md").read()
+    for unit in ("HGNC:2", "ENSG2", "SEAL2", "SEAL9"):
+        assert unit not in pub and unit in twin, unit
+    assert "ENSG1" in pub and "idtrack_inferred: G1" in pub and "ENSG3" in pub and "idtrack_inferred: G2" in twin
+    step = next(s for s in STP.STEPS if s.name == "cases")
+    assert "results/cases_homo_sapiens_sealed.md" in step.writes and "results/cases_homo_sapiens_sealed.md" in STP.SEALED

@@ -36,13 +36,18 @@ STEPS = [
          after=("prepare",), package=True, memory_gb=5, hours=0.5,
          measured="the routes in one run of the pilot (2026-11-30): 1:21 minutes, 3.9 GB at most (IDTrack's "
                   "two routes 36 s)"),
+    Step("mapping_score", ".score", "Ensembl's mapping score of each recorded gene event against the similarity",
+         args=("--mapping",), writes=("score/mapping_score.tsv",), after=("fingerprints",),
+         reads=("truth/homo_sapiens/core",), memory_gb=8, hours=0.5,
+         measured="not measured apart (a part of the step score's 14:19 minutes and 6.4 GB, 2026-12-05)"),
     Step("score", ".score", "the truth, the instrument, every route's answers, rates, paired differences, cases",
          args=("--idtrack", "{label}"),
-         writes=("score/truth.tsv", "score/instrument.tsv", "score/mapping_score.tsv",
+         writes=("score/truth.tsv", "score/instrument.tsv",
                  "score/idtrack-{label}/answers.tsv", "score/idtrack-{label}/rates.tsv",
                  "score/idtrack-{label}/paired.tsv", "score/idtrack-{label}/cases.tsv",
                  "score/idtrack-{label}/score.json", "score/idtrack-{label}/answers_sealed.tsv",
-                 "score/idtrack-{label}/rates_sealed.tsv", "score/idtrack-{label}/paired_sealed.tsv"),
+                 "score/idtrack-{label}/rates_sealed.tsv", "score/idtrack-{label}/paired_sealed.tsv",
+                 "score/idtrack-{label}/cases_sealed.tsv"),
          after=("fingerprints", "routes_tables", "routes_record", "routes_idtrack"), package=True,
          memory_gb=8, hours=0.5,
          measured="14:19 minutes, 6,229,920 KiB (6.4 GB) at most (IDTrack 0.2.0's answers at release 116, 2026-12-05)"),
@@ -59,6 +64,7 @@ SEALED = {
     "score/idtrack-{label}/rates_sealed.tsv": "IDTrack's rates by class on the sealed half and on both",
     "score/idtrack-{label}/paired_sealed.tsv": "IDTrack's routes against the baseline and the recipe, paired on the "
                                                "sealed half and on both",
+    "score/idtrack-{label}/cases_sealed.tsv": "the named cases of the halves held out, with every route's answer",
 }
 
 ENVIRONMENTS = {}

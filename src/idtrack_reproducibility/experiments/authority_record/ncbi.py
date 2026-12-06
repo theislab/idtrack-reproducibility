@@ -94,7 +94,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--organism", required=True, choices=sorted(FILES))
     a = ap.parse_args(argv)
-    S.record_inputs([(a.organism, p) for p in FILES[a.organism]])
+    S.record_inputs([(a.organism, p) for p in FILES[a.organism]], f"ncbi_{a.organism}")
     rows = build(a.organism)
     SY.write_tsv(os.path.join(S.tables_dir(), f"ncbi_fate_{a.organism}.tsv.gz"), COLUMNS, rows)
     print(f"{a.organism}: {len(rows):,} NCBI gene ids", file=sys.stderr)

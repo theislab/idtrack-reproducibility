@@ -79,7 +79,7 @@ Under the data root, `experiments/recount/` (`layout.py`):
 | `assign/<library>/<assembly>/<rule>/<release>.parquet` | per read: its genes | rebuildable (`assign`) |
 | `assign/<library>/<assembly>/classes/<release>.parquet` | per read: its class | kept |
 | `molecules/<library>/<assembly>/<rule>/<release>.parquet` | per molecule: its genes; `cells.tsv` | the stored product |
-| `genes/<assembly>/` | gene tables, merged exons, transcripts per release | rebuildable from `raw/` (`genes`) |
+| `genes/<assembly>/` | gene tables, merged exons, transcripts per release | rebuildable from `raw/` (`genes`, the one step that writes them; every other step reads them and stops where they are not there) |
 | `routes/<organism>/<a>_<b>/` | each route's answers, one line per gene of *a* | the answers of IDTrack and of the updaters are kept; the others rebuildable |
 | `truth/<library>/<rule>/<a>_<b>/` | `table.parquet`, `classes.tsv`, `summary.json`, `scores_<label>.tsv`, `paired_<label>.tsv`, `genes_<route>.tsv` (IDTrack's routes named by the label of its version: `genes_idtrack_<label>.tsv`), `kept_id_moved_<label>.tsv`, `markers.tsv`, `beyond_relabelling.tsv` | rebuildable from the molecules and the routes |
 | `vendor/<library>.json` | the check against the vendor's files | rebuildable (`vendor`) |

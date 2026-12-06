@@ -165,20 +165,20 @@ def sha256_of(path, chunk=1 << 20):
     return h.hexdigest()
 
 
-def record_inputs(paths):
-    """Append the inputs a step read from the truth store ([(organism, relative path)]) with size and sha256 to
-    `tables/inputs.tsv`; returns the rows."""
+def record_inputs(paths, name):
+    """Write the inputs a step read from the truth store ([(organism, relative path)]) with size and sha256 to
+    `tables/inputs_<name>.tsv`, whole, a file of the step's own (`name`: the step, and its organism where it runs per
+    organism), which the step declares; returns the rows."""
     rows = []
     for org, rel in paths:
         p = truth_file(org, rel)
         rows.append(dict(organism=org, path=rel, bytes=os.path.getsize(p), sha256=sha256_of(p),
                          read_at=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")))
     os.makedirs(tables_dir(), exist_ok=True)
-    out = os.path.join(tables_dir(), "inputs.tsv")
-    new = not os.path.exists(out)
-    with open(out, "a") as fh:
-        if new:
-            fh.write("organism\tpath\tbytes\tsha256\tread_at\n")
+    out = os.path.join(tables_dir(), f"inputs_{name}.tsv")
+    with open(out + ".tmp", "w") as fh:
+        fh.write("organism\tpath\tbytes\tsha256\tread_at\n")
         for r in rows:
             fh.write(f"{r['organism']}\t{r['path']}\t{r['bytes']}\t{r['sha256']}\t{r['read_at']}\n")
+    os.replace(out + ".tmp", out)
     return rows

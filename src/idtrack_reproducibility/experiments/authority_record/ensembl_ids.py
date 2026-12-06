@@ -324,7 +324,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--organism", required=True, choices=sorted(COMMITTEE))
     a = ap.parse_args(argv)
-    S.record_inputs([(a.organism, p) for p in committee_files(a.organism)])
+    S.record_inputs([(a.organism, p) for p in committee_files(a.organism)], f"ensembl_ids_{a.organism}")
     rows = build(a.organism, log=lambda *x: print(*x, file=sys.stderr, flush=True))
     out = os.path.join(S.tables_dir(), f"ensembl_ids_{a.organism}.tsv.gz")
     write(rows, out)
