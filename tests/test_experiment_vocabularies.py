@@ -364,3 +364,36 @@ def test_a_file_stored_without_its_row_is_recorded_from_its_bytes_and_not_asked_
     assert row["file"] == "v.txt" and row["bytes"] == "8" and row["sha256"] == hashlib.sha256(b"the list").hexdigest()
     assert "recovered" in row["note"]
     assert sorted(os.listdir(os.path.join(store.folder, "L"))) == ["v.txt"]
+
+
+def test_a_member_read_before_its_row_is_recorded_and_not_written_again(tmp_path, monkeypatch):
+    import io
+    import os
+    import tarfile as TF
+
+    from idtrack_reproducibility.experiments.vocabularies import fetch as VF
+    _offline(monkeypatch)
+    buf = io.BytesIO()
+    with TF.open(fileobj=buf, mode="w:gz") as tar:
+        info = TF.TarInfo("m/vocab.txt")
+        info.size = 2
+        tar.addfile(info, io.BytesIO(b"A\n"))
+    store = VF.Store(str(tmp_path / "data"))
+    os.makedirs(os.path.join(store.folder, "T"))
+    with open(os.path.join(store.folder, "T", "m__vocab.txt"), "wb") as fh:  # a stopped pass read it, no row
+        fh.write(b"A\n")
+
+    class Streamed:
+        status_code, headers = 200, {}
+
+        def __init__(self, data):
+            self.raw = io.BytesIO(data)
+
+        def close(self):
+            pass
+
+    assert VF.fetch_archive_head(_Asked(Streamed(buf.getvalue())), store, "T", "https://example.org/a.tar.gz") == \
+        "partial"
+    members = [r for r in store.rows() if r["status"] == "member"]
+    assert [(r["file"], "recovered" in r["note"]) for r in members] == [("m__vocab.txt", True)]
+    assert not any(f.startswith("m__vocab.txt.") for f in os.listdir(os.path.join(store.folder, "T")))

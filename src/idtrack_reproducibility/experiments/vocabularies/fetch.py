@@ -187,7 +187,9 @@ def fetch_archive_head(session, store, list_id, address):
                         break
                     if m.isfile() and m.size <= HEAD_STOP_MEMBER:
                         dest = store.held(list_id, m.name.replace("/", "__"))  # read before: not written again
-                        if dest is None:
+                        if dest is not None:
+                            store.recover(list_id, m.name.replace("/", "__"), address, "member", f"member {m.name}")
+                        else:
                             with tar.extractfile(m) as src:
                                 dest = store.put(list_id, m.name.replace("/", "__"), blocks_of(src))
                         members.append((m.name, dest))
