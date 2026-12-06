@@ -283,6 +283,24 @@ def test_the_farms_check_sees_a_folder_linked_whole_by_its_own_time_and_names_th
         assert "experiments fetch --compare`" in said and "check --data`" in said
 
 
+def test_a_link_of_the_run_whose_file_is_gone_is_linked_as_it_is_and_watched(run, tmp_path):
+    """A run's data root may hold a link to a file no longer there (a store's file moved): the build links it as it
+    is instead of stopping, and `check` reports the file if it is there after the build."""
+    root, use = run
+    gone = tmp_path / "store" / "queries.jsonl.gz"
+    (root / "data" / "families" / "g" / "queries").mkdir(parents=True)
+    os.symlink(gone, root / "data" / "families" / "g" / "queries" / "queries.jsonl.gz")
+    EX.build("split", tmp_path / "ex", ["joins"], organisms=[O], out=lambda s: None)
+    use(tmp_path / "ex" / "idtrack-repro.toml")
+    link = tmp_path / "ex" / "data" / "families" / "g" / "queries" / "queries.jsonl.gz"
+    assert os.path.islink(link) and os.readlink(link) == str(gone) and not os.path.exists(link)
+    assert EX.farm_problems() == []
+    gone.parent.mkdir()
+    gone.write_text("x\n")
+    assert EX.farm_problems() == [("families/g/queries/queries.jsonl.gz",
+                                   "the run's file, absent at the build, is there now (written through the link?)")]
+
+
 def test_check_counts_the_sealed_units_of_a_split_and_holds_both_open_and_sealed(tmp_path):
     sealed = next(g for g in GENES if FO.drawn(g) == "sealed")
     opened = next(g for g in GENES if FO.drawn(g) == "open")

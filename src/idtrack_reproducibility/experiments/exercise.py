@@ -75,6 +75,9 @@ linked."""
 WHOLE = ("truth", "graphs", "harness/queries", "families/d/inputs")
 """Locations of a data root linked whole (with every folder named `raw`, a store of fetched files): no step of an
 exercise writes into them."""
+GONE = "gone"
+"""The manifest's value of a link of the run whose file was gone at the build (a link to a file no longer there): it
+is linked as it is, and `check` reports the file if it is there later."""
 FRESH = ("cache",)
 """Locations of a data root made empty: the caches of the truth readers, rebuilt where a step needs them."""
 LABELLED = re.compile(r"(?:^|[/_-])(?:git-[0-9a-f]{7,}|\d+\.\d+\.\d+(?:-\d+-g[0-9a-f]{7,})?)(?=$|[/_.-])")
@@ -439,8 +442,9 @@ def build(mode, root, names, organisms=None, sealed_empty=False, out=print):
 
 def _farm(src, data, leave, copied, outcome=None):
     """Copy and link the run's data root `src` into `data` (module docstring): the small files of the experiments
-    `copied` are copied, every other file linked; the files matching `leave` or `outcome` are left out. Returns (rows
-    of the manifest: (`link` | `copy`, path, time of change in ns), files left out)."""
+    `copied` are copied, every other file linked (a link of the run whose file is gone, as it is: `GONE`); the files
+    matching `leave` or `outcome` are left out. Returns (rows of the manifest: (`link` | `copy`, path, time of change
+    in ns or `GONE`), files left out)."""
     rows, left = [], []
     for dp, dns, fns in os.walk(src):
         rel = os.path.relpath(dp, src)
@@ -466,6 +470,10 @@ def _farm(src, data, leave, copied, outcome=None):
                 left.append(r)
                 continue
             p = os.path.join(dp, f)
+            if not os.path.exists(p):  # a link of the run whose file is gone: linked as it is, its absence recorded
+                os.symlink(os.path.realpath(p), os.path.join(here, f))
+                rows.append(("link", r, GONE))
+                continue
             st = os.stat(p)
             parts = r.split(os.sep)
             mine = len(parts) > 2 and parts[0] == "experiments" and parts[1] in copied
@@ -517,7 +525,10 @@ def farm_problems(data=None):
             out.append((r["path"], "a linked folder is no longer a link"))
             continue
         target = os.path.realpath(p)
-        if r["value"] and os.path.exists(target) and os.stat(target).st_mtime_ns != int(r["value"]):
+        if r["value"] == GONE:
+            if os.path.lexists(target):
+                out.append((r["path"], "the run's file, absent at the build, is there now (written through the link?)"))
+        elif r["value"] and os.path.exists(target) and os.stat(target).st_mtime_ns != int(r["value"]):
             out.append((r["path"], "the run's file changed after the build (written through the link?)"))
         elif not r["value"] and os.path.getmtime(target) > made:
             out.append((r["path"], "the run's folder changed after the build"))
