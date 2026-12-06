@@ -627,3 +627,20 @@ def test_the_screens_genes_the_arms_inputs_and_the_conditions_metrics_are_declar
     for path in ("derived/tables/{label}/perturb_genes.tsv.gz", "derived/finetune/{label}/arms.tsv",
                  "derived/tables/{label}/finetune_conditions.tsv"):
         assert path in US.SEALED and path in writes and path not in US.PUBLISH
+
+
+def test_a_forced_fine_tuning_run_starts_again_and_one_not_forced_continues(data_root, monkeypatch):
+    """A run whose `done.json` is there is not made again: forced (the spine forces a run its present code did not
+    make), its folder goes first, with the checkpoint and the epochs; not forced, the run continues from them."""
+    from idtrack_reproducibility.experiments.uc_models import finetune as FT
+    L = LY.Layout()
+    seen = []
+    monkeypatch.setattr(FT, "train", lambda L, label, arm, seed, **kw: seen.append(
+        sorted(os.listdir(FT.run_dir(L, label, arm, seed))) if os.path.isdir(FT.run_dir(L, label, arm, seed)) else []))
+    out = FT.run_dir(L, "9.9.9", "read", 2)
+    os.makedirs(out, exist_ok=True)
+    for name in ("checkpoint.pt", "epochs.tsv", "done.json"):
+        open(os.path.join(out, name), "w").close()
+    FT.main(["train", "--label", "9.9.9", "--arm", "read", "--seed", "2"])
+    FT.main(["train", "--label", "9.9.9", "--arm", "read", "--seed", "2", "--force"])
+    assert seen == [["checkpoint.pt", "done.json", "epochs.tsv"], []]

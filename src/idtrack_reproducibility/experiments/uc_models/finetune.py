@@ -18,7 +18,10 @@ seed, condition, set, target, cells).
 (`arms.tsv` of the label), everything else is the tutorial's. It keeps a checkpoint after every epoch and continues
 from it when run again; at the end it runs the tutorial's test evaluation (its cell 16: `eval_perturb` on the test
 loader with the best model) and stores the predictions (`derived/finetune/<label>/runs/<arm>_s<k>/test.npz`) with the
-validation metrics of every epoch (`epochs.tsv`) and the run's record (`done.json`: GPU, seconds, peak memory).
+validation metrics of every epoch (`epochs.tsv`) and the run's record (`done.json`: GPU, seconds, peak memory). A run
+whose `done.json` is there is not made again; `--force` removes the run's folder first, so that the run is made anew
+(its steps declare it, `prepare` and `evaluate` too, which write their outputs whole: the spine adds it where a run's
+outputs are not the present code's, while a run that a job left without its outputs continues from its checkpoint).
 `pilot` is the same run in the arm `exact` and seed 1 for a few epochs, to measure the cost; it writes under
 `pilot/`.
 
@@ -376,7 +379,7 @@ def eval_perturb(loader, model, device, gene_ids, T):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", choices=["prepare", "train", "pilot", "evaluate"])
-    LY.add_arguments(ap)
+    LY.add_arguments(ap, force=True)
     ap.add_argument("--label", help="IDTrack's version label of the answers the arm `read` is made from")
     ap.add_argument("--arm", choices=["exact", "read"])
     ap.add_argument("--seed", type=int, choices=sorted(SEEDS))
@@ -388,10 +391,14 @@ def main(argv=None):
     elif a.what == "train":
         if not (a.label and a.arm and a.seed):
             ap.error("train needs --label, --arm and --seed")
+        if a.force:
+            shutil.rmtree(run_dir(L, a.label, a.arm, a.seed), ignore_errors=True)
         train(L, a.label, a.arm, a.seed)
     elif a.what == "pilot":
         if not (a.label and a.epochs):
             ap.error("pilot needs --label and --epochs")
+        if a.force:
+            shutil.rmtree(run_dir(L, a.label, PILOT[1], PILOT[0], a.epochs), ignore_errors=True)
         train(L, a.label, PILOT[1], PILOT[0], epochs=a.epochs, pilot=True)
     else:
         from idtrack_reproducibility.experiments.uc_models import evaluation as EV
