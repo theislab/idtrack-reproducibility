@@ -461,31 +461,38 @@ def test_cbgenes_downloads_by_rawfile(tmp_path, monkeypatch):
 
 
 def test_vocabularies_keeps_a_second_copy_and_never_writes_through_a_link(tmp_path):
-    """The vocabularies store: a second answer under a taken name gets `<name>.2`; the head of a streamed archive is
-    written beside a link at its old fixed name `<file>.partial`, never through it."""
+    """The vocabularies store: a second failed answer under a taken name gets `<name>.2`; a good file under its name
+    is never asked or written again; the head of a streamed archive is written beside a link at its old fixed name
+    `<file>.partial`, never through it."""
     import tarfile
     from idtrack_reproducibility.experiments.vocabularies import fetch as VF
     store = VF.Store(str(tmp_path / "data"))
     held = _held(tmp_path)
 
     class Plain:
-        def __init__(self, data):
-            self.status_code, self.headers, self.url, self.data = 200, {}, "https://example.org/v.txt", data
+        def __init__(self, data, status=200):
+            self.status_code, self.headers, self.url, self.data = status, {}, "https://example.org/v.txt", data
 
         def iter_content(self, n):
             yield self.data
 
     class Session:
         def __init__(self, answer):
-            self.answer = answer
+            self.answer, self.asked = answer, 0
 
         def get(self, *a, **k):
+            self.asked += 1
             return self.answer
 
+    assert VF.fetch_plain(Session(Plain(b"busy", 503)), store, "L", "https://example.org/v.txt") == 503
+    assert VF.fetch_plain(Session(Plain(b"busy again", 503)), store, "L", "https://example.org/v.txt") == 503
     assert VF.fetch_plain(Session(Plain(b"one")), store, "L", "https://example.org/v.txt") == 200
-    assert VF.fetch_plain(Session(Plain(b"two")), store, "L", "https://example.org/v.txt") == 200
+    again = Session(Plain(b"two"))
+    assert VF.fetch_plain(again, store, "L", "https://example.org/v.txt") == 200 and again.asked == 0
     folder = os.path.join(store.folder, "L")
-    assert [open(os.path.join(folder, f), "rb").read() for f in ("v.txt", "v.txt.2")] == [b"one", b"two"]
+    assert sorted(os.listdir(folder)) == ["v.txt", "v.txt.failed_503", "v.txt.failed_503.2"]
+    assert [open(os.path.join(folder, f), "rb").read() for f in sorted(os.listdir(folder))] == \
+        [b"one", b"busy", b"busy again"]
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
         info = tarfile.TarInfo("m/vocab.txt")

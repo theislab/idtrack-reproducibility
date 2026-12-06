@@ -7,8 +7,12 @@ The store is `<data root>/experiments/vocabularies/raw/<list_id>/`, one folder p
 Last-Modified, the HTTP status and the file. A list whose index has a row with status 200 (or `imported`) is never
 asked again. A failed or partial response is kept under its own name (`<file>.failed_<status>`, `<file>.head_<bytes>`)
 and its row says so. Nothing in the store is overwritten or removed: every file is written as
-`idtrack_reproducibility.rawfile` says, under a temporary name of its own and then renamed, and a name that is taken
-gives a second copy the first free `<name>.2`, `<name>.3`, ... (`Store.put`).
+`idtrack_reproducibility.rawfile` says, under a temporary name of its own. A good file (a whole answer, a member read
+from an archive) takes its name when it is whole, by a hard link that never replaces a file (`rawfile.publish`), so
+that a file under a good name is whole; a failed or partial answer takes the first free of its name, `<name>.2`,
+`<name>.3`, ... (`rawfile.keep`; `Store.put`). A good file found under its name with no row that names it (its writer
+stopped between the file and the row) is recorded from its bytes, its time and the address it was asked from, marked
+recovered in its note (`Store.recover`), and is not asked or written again.
 
 `--imports` names files another fetch of the same address already holds (a TSV: list_id, local path, the address it
 was fetched from, the time it was fetched): they are copied into the store with a row `imported`, so that no address
@@ -80,16 +84,35 @@ class Store:
         with open(self.index, "a") as fh:
             fh.write("\t".join(str(row.get(c, "")).replace("\t", " ") for c in INDEX_COLUMNS) + "\n")
 
-    def put(self, list_id, name, blocks):
-        """A new file of the list's folder from `blocks` (bytes), under `name` or, where that is taken, the first free
-        `<name>.2`, `<name>.3`, ...: never written into a file that is there (`rawfile`). Returns its path."""
+    def put(self, list_id, name, blocks, kept=False):
+        """A new file of the list's folder from `blocks` (bytes), never written into a file that is there: a good file
+        under `name` once it is whole (`rawfile.publish`); a failed or partial answer (`kept`) under the first free of
+        `name`, `<name>.2`, ... (`rawfile.keep`). Returns its path."""
         folder = os.path.join(self.folder, list_id)
         os.makedirs(folder, exist_ok=True)
         path = os.path.join(folder, name)
         with rawfile.create(path) as fh:
             for b in blocks:
                 fh.write(b)
-        return rawfile.keep(fh.name, path)
+        return rawfile.keep(fh.name, path) if kept else rawfile.publish(fh.name, path)
+
+    def held(self, list_id, name):
+        """The path of the file the list's folder holds under `name`, or None."""
+        path = os.path.join(self.folder, list_id, name)
+        return path if os.path.lexists(path) else None
+
+    def named(self, list_id, name):
+        return any(r["list_id"] == list_id and r["file"] == name for r in self.rows())
+
+    def recover(self, list_id, name, address, status, asked):
+        """The row of a good file the folder holds under `name` with no row that names it (module docstring)."""
+        if self.named(list_id, name):
+            return
+        path = os.path.join(self.folder, list_id, name)
+        t = datetime.datetime.fromtimestamp(os.path.getmtime(path), datetime.timezone.utc).isoformat(timespec="seconds")
+        self.add(list_id=list_id, address=address, asked=asked, time=t, bytes=os.path.getsize(path),
+                 sha256=sha256_of(path), status=status, file=name,
+                 note="recovered: recorded from the stored file's bytes; the pass that wrote it stopped before its row")
 
 
 def blocks_of(fh, size=1 << 22):
@@ -103,20 +126,27 @@ def file_name(address):
 
 
 def import_file(store, list_id, path, address, fetched_at):
+    name = file_name(address) if address.startswith("http") else os.path.basename(path)
+    asked = "imported from an earlier fetch of the same address"
+    if store.held(list_id, name):  # imported before, its row not written
+        store.recover(list_id, name, address, "imported", asked)
+        return
     with open(path, "rb") as src:
-        dest = store.put(list_id, file_name(address) if address.startswith("http") else os.path.basename(path),
-                         blocks_of(src))
-    store.add(list_id=list_id, address=address, asked="imported from an earlier fetch of the same address", time=fetched_at,
+        dest = store.put(list_id, name, blocks_of(src))
+    store.add(list_id=list_id, address=address, asked=asked, time=fetched_at,
               bytes=os.path.getsize(dest), sha256=sha256_of(dest), status="imported", file=os.path.basename(dest),
               note=f"copied {now()}")
 
 
 def fetch_plain(session, store, list_id, address):
+    name = file_name(address)
+    if store.held(list_id, name):  # fetched before, its row not written: nothing asked
+        store.recover(list_id, name, address, "200", "GET")
+        return 200
     t = now()
     r = session.get(address, timeout=(30, 600), stream=True, allow_redirects=True)
-    name = file_name(address)
-    dest = store.put(list_id, name if r.status_code == 200 else f"{name}.failed_{r.status_code}",
-                     r.iter_content(1 << 20))
+    ok = r.status_code == 200
+    dest = store.put(list_id, name if ok else f"{name}.failed_{r.status_code}", r.iter_content(1 << 20), kept=not ok)
     store.add(list_id=list_id, address=address, asked="GET", time=t, bytes=os.path.getsize(dest), sha256=sha256_of(dest),
               last_modified=r.headers.get("Last-Modified", ""), status=r.status_code, file=os.path.basename(dest),
               note=r.url if r.url != address else "")
@@ -156,8 +186,10 @@ def fetch_archive_head(session, store, list_id, address):
                     if m.isfile() and m.size > HEAD_STOP_MEMBER and seen_vocab:
                         break
                     if m.isfile() and m.size <= HEAD_STOP_MEMBER:
-                        with tar.extractfile(m) as src:
-                            dest = store.put(list_id, m.name.replace("/", "__"), blocks_of(src))
+                        dest = store.held(list_id, m.name.replace("/", "__"))  # read before: not written again
+                        if dest is None:
+                            with tar.extractfile(m) as src:
+                                dest = store.put(list_id, m.name.replace("/", "__"), blocks_of(src))
                         members.append((m.name, dest))
                         seen_vocab = seen_vocab or "vocab" in m.name.lower()
         except (tarfile.ReadError, EOFError, OSError) as e:  # the stream was cut on purpose or failed
@@ -170,6 +202,8 @@ def fetch_archive_head(session, store, list_id, address):
     for mname, dest in members:
         if mname == "<error>":
             store.add(list_id=list_id, address=address, asked="member", time=now(), status="stream_error", note=dest)
+            continue
+        if store.named(list_id, os.path.basename(dest)):
             continue
         store.add(list_id=list_id, address=address, asked=f"member {mname}", time=t, bytes=os.path.getsize(dest),
                   sha256=sha256_of(dest), status="member", file=os.path.basename(dest))
@@ -188,13 +222,17 @@ def continue_partial(session, store, list_id):
     asked = f"GET Range bytes={start}-"
     kept = [r for r in store.rows() if r["list_id"] == list_id and r["asked"] == asked and r["status"] == "206"
             and os.path.exists(os.path.join(folder, r["file"]))]
+    name = f"{file_name(head['address'])}.rest_from_{start}"
     if kept:  # the rest is stored: asked once, never again; the archive is joined from the stored parts
         dest = os.path.join(folder, kept[-1]["file"])
+    elif store.held(list_id, name):  # stored, its row not written: nothing asked
+        store.recover(list_id, name, head["address"], "206", asked)
+        dest = os.path.join(folder, name)
     else:
         r = session.get(head["address"], headers={"Range": f"bytes={start}-"}, timeout=(30, 600), stream=True)
-        name = f"{file_name(head['address'])}.rest_from_{start}"
-        dest = store.put(list_id, name if r.status_code == 206 else f"{name}.failed_{r.status_code}",
-                         r.iter_content(1 << 20))
+        ok = r.status_code == 206
+        dest = store.put(list_id, name if ok else f"{name}.failed_{r.status_code}", r.iter_content(1 << 20),
+                         kept=not ok)
         store.add(list_id=list_id, address=head["address"], asked=asked, time=t, bytes=os.path.getsize(dest),
                   sha256=sha256_of(dest), last_modified=r.headers.get("Last-Modified", ""), status=r.status_code,
                   file=os.path.basename(dest))
@@ -209,7 +247,11 @@ def continue_partial(session, store, list_id):
     os.replace(whole + ".tmp", whole)
     with tarfile.open(whole, "r:gz") as tar:
         for m in tar:
-            if m.isfile() and m.size <= HEAD_STOP_MEMBER and m.name.replace("/", "__") not in os.listdir(folder):
+            if not m.isfile() or m.size > HEAD_STOP_MEMBER:
+                continue
+            if store.held(list_id, m.name.replace("/", "__")):  # read before: recorded where its row is missing
+                store.recover(list_id, m.name.replace("/", "__"), head["address"], "member", f"member {m.name}")
+            else:
                 with tar.extractfile(m) as src:
                     out = store.put(list_id, m.name.replace("/", "__"), blocks_of(src))
                 store.add(list_id=list_id, address=head["address"], asked=f"member {m.name}", time=t,

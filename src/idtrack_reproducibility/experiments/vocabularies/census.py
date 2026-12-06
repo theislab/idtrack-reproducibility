@@ -27,6 +27,9 @@ def main(argv=None):
         lid = row["list_id"]
         if not lid.startswith("census_lts_") or store.done(lid):
             continue
+        if store.held(lid, "var.tsv"):  # read before, its row not written: recorded from its bytes, not read again
+            store.recover(lid, "var.tsv", row["address"], "200", "tiledbsoma DataFrame.read")
+            continue
         t = F.now()
         try:
             with tiledbsoma.DataFrame.open(row["address"], context=ctx) as var:
