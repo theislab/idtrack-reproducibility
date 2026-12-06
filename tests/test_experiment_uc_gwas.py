@@ -150,6 +150,15 @@ def test_enrichment_single_gene_tail_in_closed_form(monkeypatch):
     assert res[("q", "other")][1] == pytest.approx(hypergeom.sf(0, 12, 3, 3))
 
 
+def test_the_enrichment_step_declares_each_file_it_writes():
+    """A step's outputs are its files (a pattern stands for the files it matches), not the folder that holds them:
+    the enrichment step declares each file `enrich.main` writes into `scores/<label>/enrich/`."""
+    step = next(s for s in ST.STEPS if s.name == "enrich")
+    with open(E.__file__) as fh:
+        written = set(re.findall(r'os\.path\.join\(out, "([^"]+)"\)', fh.read()))
+    assert written and set(step.writes) == {f"scores/{{label}}/enrich/{f}" for f in written}
+
+
 def test_steps_are_ordered_and_importable():
     names = [s.name for s in ST.STEPS]
     assert len(names) == len(set(names))
