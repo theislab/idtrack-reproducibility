@@ -36,13 +36,14 @@ import gzip
 import os
 
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments.recount import steps as RC
 
 STRICT = "sealed_strict"
 HALVES = FO.HALVES + (STRICT,)
 """The halves of every summary of IDTrack's routes in the sequence and record experiments: `fold.HALVES` and the
 stricter row."""
 TRUTHS = ("authority_record", "recount", "expression_twice")
-AFTER = ("authority_record:lines", "recount:truth", "expression_twice:score")
+AFTER = ("authority_record:lines",) + RC.units_of("truth", experiment=True) + ("expression_twice:score",)
 """The steps that write the truths the stricter row reads."""
 LAST_STEP = "last_step"
 EXCLUDED_COLS = ["organism", "unit", "truths", "gene_ids"]

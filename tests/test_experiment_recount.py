@@ -231,7 +231,8 @@ def test_no_steps_force_removes_a_file_another_step_declares(tmp_path, monkeypat
             for org in step.organisms:
                 others = [w.replace("{organism}", org).replace("{label}", "*") for s in STP.STEPS
                           if s.name != step.name for w in s.writes]
-                for item in CLI.items(step.args[0], org):
+                lib = step.args[step.args.index("--library") + 1] if "--library" in step.args else None
+                for item in CLI.items(step.args[0], org, lib):
                     a = CLI.parser().parse_args([step.args[0], "--organism", org, *item])
                     for p in CLI.forced(a):
                         rel = os.path.relpath(p, base).split(os.sep)
@@ -243,6 +244,41 @@ def test_no_steps_force_removes_a_file_another_step_declares(tmp_path, monkeypat
         assert checked > 100
     finally:
         CFG.reset()
+
+
+FAMILY_WRITES = {
+    "align": {"align/*/GRC*/Aligned.out.bam", "align/*/GRC*/Log.final.out"},
+    "assign": {"assign/*/GRC*/exon50/*.parquet", "assign/*/GRC*/genebody50/*.parquet",
+               "assign/*/GRC*/antisense_genebody50/*.parquet"},
+    "molecules": {"molecules/*/GRC*/exon50/*.parquet", "molecules/*/GRC*/genebody50/*.parquet",
+                  "molecules/*/GRC*/cells.tsv"},
+    "truth": {f"truth/*/{rule}/*/{name}" for rule in ("exon50", "genebody50")
+              for name in ("table.parquet", "classes.tsv", "summary.json")},
+    "score": {"truth/*/exon50/*/scores_{label}.tsv", "truth/*/exon50/*/kept_id_moved_{label}.tsv",
+              "truth/*/*/*/scores_{label}_sealed.tsv", "truth/*/*/*/paired_{label}_sealed.tsv",
+              "truth/*/*/*/genes_idtrack*_{label}_sealed.tsv"},
+}
+"""What the one step of each family wrote for every library: its units together write the same."""
+
+
+def test_the_per_library_units_together_write_what_the_one_step_wrote_and_none_writes_anothers():
+    import fnmatch
+    from idtrack_reproducibility.experiments.recount import steps as STP
+    by_name = {s.name: s for s in STP.STEPS}
+    for family, single in FAMILY_WRITES.items():
+        assert family not in by_name, family  # the one step is gone: a dependant names the family's units
+        units = [by_name[f"{family}_{lib}"] for lib in S.LIBRARIES]
+        assert STP.units_of(family) == tuple(f"{family}_{lib}" for lib in S.LIBRARIES)
+        for lib, u in zip(S.LIBRARIES, units):
+            assert u.organisms == (S.LIBRARIES[lib]["organism"],) and u.args[u.args.index("--library") + 1] == lib
+            assert {w.replace(f"/{lib}/", "/*/", 1) for w in u.writes} == single, (family, lib)
+            # each pattern names its library in the library's place, so no file of one unit is another's
+            assert all(w.split("/")[1] == lib for w in u.writes), (family, lib)
+        for lib in S.LIBRARIES:
+            for other in S.LIBRARIES:
+                sample = [w.replace("*", "x").replace("{label}", "v") for w in by_name[f"{family}_{lib}"].writes]
+                theirs = [w.replace("{label}", "v") for w in by_name[f"{family}_{other}"].writes]
+                assert (lib == other) == any(fnmatch.fnmatch(x, t) for x in sample for t in theirs), (lib, other)
 
 
 def test_vendor_filters(gtf_file):
@@ -402,7 +438,7 @@ def test_every_file_of_a_truth_folder_is_declared_by_the_truth_step(truth_case):
     import fnmatch
 
     from idtrack_reproducibility.experiments.recount import steps as STP
-    step = next(s for s in STP.STEPS if s.name == "truth")
+    step = next(s for s in STP.STEPS if s.name == "truth_pbmc_1k_v3")
     for rule in ("exon50", "genebody50"):
         for name in os.listdir(truth_case):
             path = f"truth/pbmc_1k_v3/{rule}/75_{TARGET}/{name}"
