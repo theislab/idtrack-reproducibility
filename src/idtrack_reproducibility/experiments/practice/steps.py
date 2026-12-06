@@ -97,8 +97,9 @@ HELPERS = {
                                                           "(`codes check <reading.jsonl>`), run by a reader",
 }
 
-# The store of record (raw/: 0.43 GB of GEO files, 46 MB of full texts and searches) and the records, as measured.
-DISK_GB = 0.6
+# The store of record (raw/ 0.52 GB of GEO files, full texts and searches) and the records (0.89 GB), as measured at
+# the target release (2026-12-05).
+DISK_GB = 1.45
 
 PUBLISH = ("records/{label}/headline.tsv", "records/summary_r1.json", "records/coded_r1.tsv", "records/agreement.json",
            "records/frame_sharper.json")

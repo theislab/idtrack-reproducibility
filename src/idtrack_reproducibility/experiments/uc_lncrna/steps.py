@@ -162,8 +162,9 @@ SEALED = {
 
 ENVIRONMENTS = {}
 
-# The store of record and the derived tables, as measured (1.4 GB in all).
-DISK_GB = 1.4
+# The store of record (raw/ 1.48 GB), the files a run at the target release adds (its transcripts and five more
+# cohorts' matrices: 1.00 GB) and the derived tables (0.02 GB), as measured at the target release (2026-12-05).
+DISK_GB = 2.5
 
 PUBLISH = ("scores/{label}/headline.tsv", "scores/{label}/rates.tsv", "scores/{label}/dated.tsv",
            "scores/{label}/dated_crossed.tsv", "signatures/{label}/headline.tsv")

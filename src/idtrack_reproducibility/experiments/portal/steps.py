@@ -70,8 +70,8 @@ SEALED = {
 
 ENVIRONMENTS = {"exp_portal": "environments/exp_portal.yml"}
 
-# The store of record (raw/ 0.39 GB) and the derived tables (0.45 GB), as measured.
-DISK_GB = 0.85
+# The store of record (raw/ 0.41 GB) and the derived tables (0.46 GB), as measured at the target release (2026-12-05).
+DISK_GB = 0.9
 
 # (pattern of a stored path, source, reproducible, why): the first that matches (experiments/sources.py).
 SOURCES = [

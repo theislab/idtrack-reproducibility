@@ -187,8 +187,9 @@ ENVIRONMENTS = {"exp_connected": "environments/exp_connected.yml"}
 # Modules with a `__main__` that no step runs itself: {module: what runs it}.
 HELPERS = {}
 
-# The store of record (raw/ 0.81 GB) and the derived tables (0.37 GB), as measured.
-DISK_GB = 1.2
+# The store of record (raw/ 0.85 GB), the files the target release adds (0.18 GB) and the derived tables (0.63 GB),
+# as measured at the target release (2026-12-05).
+DISK_GB = 1.7
 
 # The store's index: a table of rows (experiments/sources.py).
 STORE_INDEX = ("SOURCES.tsv",)
