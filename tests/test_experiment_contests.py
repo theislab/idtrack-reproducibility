@@ -561,19 +561,49 @@ def test_place_through_a_chain_is_judged_by_the_committees_and_the_sequence_agre
     assert next(r for r in out["none"] if r["organism"] == "all")["word"] == "cannot speak"
 
 
-def test_no_step_writes_the_contest_of_keys_against_the_released_links():
-    """The contest of keys against the released package's links through a shared identifier compares answers of the
-    release its graphs end at with a truth at the run's target, so the plan runs it in no step: no argument names the
-    released answers and no declared file, published file or sealed twin is of that contest."""
+def test_keys_against_shared_identifiers_is_a_step_on_three_halves(tmp_path):
+    """The contest of keys against the run's own answers through a shared identifier is a step: the step passes the
+    run's label (`--released {label}`), waits for the sequence experiment's answers and declares the table and its
+    sealed twin. The answers are read for the keys given only; keys suffice where they give nine tenths of the right
+    answers and no more wrong ones, on each half; the published file holds the open half alone."""
+    import json
+
     from idtrack_reproducibility.experiments.contests import steps as CS
-    name = "keys_against_shared_identifiers"
-    assert name not in CT.BY_NAME and name not in CS.CONTESTS
-    for step in CS.STEPS:
-        assert "--released" not in step.args, step.name
-        assert not [w for w in step.writes if name in w], step.name
-    assert not [p for p in list(CS.PUBLISH) + list(CS.SEALED) if name in p]
-    import inspect
-    assert "--released" not in inspect.getsource(CT.main)
+    step = {s.name: s for s in CS.STEPS}["contests"]
+    assert step.args[step.args.index("--released") + 1] == "{label}"
+    assert "sequence:answers" in step.after
+    table = "{label}/outcomes/keys_against_shared_identifiers_by_sequence.tsv"
+    assert table in step.writes and table in CS.PUBLISH
+    opened, sealed = _units(40)
+    path = os.path.join(tmp_path, "answers.jsonl.gz")
+    with gzip.open(path, "wt") as f:
+        for u in opened + sealed:
+            for bridges in (True, False):
+                rec = dict(gene_id=u, release=3, bridges_allowed=bridges,
+                           candidates=[dict(gene="C.1", best=True, kinds=["entry", "shared_identifier", "final"])])
+                f.write(json.dumps(rec) + "\n")
+    keys = {(u, 3) for u in opened + sealed}
+    found = CT.released_shared_identifier_answers(path, {(u, 3) for u in opened})
+    assert set(k[0] for k in found) == set(opened) and found[(opened[0], 3)] == ["C"]
+    found = CT.released_shared_identifier_answers(path, keys)
+    seq = TR.Table("sequence", {(u, 3, 9): TR.Truth("one", "C", u) for u in opened + sealed}, collections.Counter(),
+                   {(u, 3, 9) for u in sealed})
+    reference = {"homo_sapiens": []}
+    for u in opened + sealed:
+        x = _reference_unit(u, [], [])
+        x["votes"], x["keys"] = {}, ["C"]
+        reference["homo_sapiens"].append(x)
+    rows, outcomes = CT.keys_against_shared_identifiers(reference, {"homo_sapiens": seq}, {"homo_sapiens": found})
+    by = {r["half"]: r for r in rows}
+    assert set(by) == {"open", "sealed", "both"}
+    assert by["open"]["judged"] == 40 and by["open"]["keys_right"] == 40 and by["open"]["judged_units"] == 40
+    assert set(outcomes) == set(FO.HALVES) and outcomes["open"] == "delete_shared_identifiers"
+    pub, held = CT.write_twins(os.path.join(tmp_path, "k.tsv"), rows, ["homo_sapiens"])
+    assert {r["half"] for r in pub} == {"open"} and {r["half"] for r in held} == {"sealed", "both"}
+    for x in reference["homo_sapiens"]:
+        x["keys"] = ["B"]
+    assert CT.keys_against_shared_identifiers(reference, {"homo_sapiens": seq}, {"homo_sapiens": found})[1]["open"] \
+        == "keep_shared_identifiers_one_release"
 
 
 def test_scheme_readings_come_from_the_measured_schemes_alone():

@@ -18,7 +18,11 @@ CONTESTS = ("first_exception", "content_against_retired_record", "first_holder",
 RELATIONS = ("same", "chain", "none")
 TABLES = ("right_copy_paired", "first_exception_detector", "first_exception_authorities", "record_one_successor",
           "first_speaks")
-_OUTCOMES = tuple(f"{{label}}/outcomes/{c}_{r}.tsv" for c in CONTESTS + ("first_exception_fresh",) for r in RELATIONS)
+# The contest of keys against IDTrack's own links through a shared identifier, by sequence: its own table
+# (`contest.keys_against_shared_identifiers`), of the run's label (`--released {label}`).
+KEYS_SHARED = "{label}/outcomes/keys_against_shared_identifiers_by_sequence.tsv"
+_OUTCOMES = tuple(f"{{label}}/outcomes/{c}_{r}.tsv" for c in CONTESTS + ("first_exception_fresh",)
+                  for r in RELATIONS) + (KEYS_SHARED,)
 _UNITS = tuple(f"{{label}}/units/{c}.tsv" for c in CONTESTS + ("first_exception_fresh",
                                                                "place_where_record_ends_by_molecules"))
 _OWN_TABLES = ("place_where_record_ends_by_molecules", "keys_by_database", "key_continuity")
@@ -69,12 +73,13 @@ STEPS = [
              "--sequence", "{experiments}/sequence/products/full", "--committees",
              "{experiments}/authority_record/tables", "--molecules", MOLECULES, "--expression", EXPRESSION,
              "--truth", "{truth}", "--judged-before", JUDGED_BEFORE, "--retired", RETIRED,
-             "--schemes", SCHEME_UNITS),
+             "--schemes", SCHEME_UNITS, "--released", "{label}"),
          writes=("{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv") + _OUTCOMES + _UNITS
          + tuple(f"{{label}}/listed/{c}.tsv" for c in CONTESTS)
          + tuple(f"{{label}}/tables/{t}.tsv" for t in TABLES + _OWN_TABLES) + _TWINS,
-         after=("reference", "scheme_readings", "key_continuity", "sequence:evaluate", "authority_record:ensembl_ids",
-                "expression_twice:score", "uc_gwas:units", "recount:truth", "recount:retired"),
+         after=("reference", "scheme_readings", "key_continuity", "sequence:evaluate", "sequence:answers",
+                "authority_record:ensembl_ids", "expression_twice:score", "uc_gwas:units", "recount:truth",
+                "recount:retired"),
          reads=("experiments/recount/truth", "experiments/recount/retired", "experiments/contests/git-8984615")
          + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions"))
          + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("core_xref", "ncbi")),

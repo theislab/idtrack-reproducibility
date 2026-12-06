@@ -3,7 +3,8 @@ half and both of each truth, per relation of the assemblies (docs/experiments/co
 
     python -m idtrack_reproducibility.experiments.contests.contest --label <label> --organism <o> [--organism ...]
         --sequence <sequence products folder> --committees <committees tables folder>
-        --molecules <recount truth folder> --expression <expression truth table> [--truth <truth store>] [--sizes-only]
+        --molecules <recount truth folder> --expression <expression truth table> [--truth <truth store>]
+        [--released <label>] [--sizes-only]
 
 Reads the reference's rows (`<experiments>/contests/<label>/reference/<organism>.tsv.gz`) and the truths, through
 `truths.py` alone (the fold applied there, before any row is joined to a unit); asks `matrix.judge` before a truth
@@ -18,6 +19,9 @@ judges a statement; writes under `<experiments>/contests/<label>/`:
   (the open half's), the outcome of the bar on that half, the judges, the command and the commit;
 - `listed/<contest>.tsv`: ten judged units of the open half per class, chosen by a seeded hash of the unit;
 - `units/<contest>.tsv`: every judged unit of the open half;
+- `outcomes/keys_against_shared_identifiers_by_sequence.tsv` (with `--released <label>`, the run's own label): where
+  record and content are silent, keys against IDTrack's best answers through a shared identifier that the sequence
+  experiment stored for the label (`answers_<label>.jsonl.gz`), by sequence (`keys_against_shared_identifiers`);
 - `sizes.tsv`, `matrix.tsv`, `truths.tsv`, and the tables of `tables.py`.
 
 With `--fresh-continued --judge` (step `fresh_continued`, `--molecules` and `--judged-before`), the first exception's
@@ -39,6 +43,7 @@ import subprocess
 from collections import Counter, defaultdict
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.contests import bar as BAR
 from idtrack_reproducibility.experiments.contests import matrix as MX
@@ -715,6 +720,77 @@ def sizes(reference, tables, lineages=None):
     return rows
 
 
+# --- keys against the run's own links through a shared identifier: its own rule -----------------------------------
+
+
+def released_shared_identifier_answers(path, keys):
+    """{(gene id, release): genes} of IDTrack's best answers that pass through a shared identifier, read from the
+    sequence experiment's stored answers of the run's own label (`answers_<label>.jsonl.gz`, inferred links allowed)
+    for the keys given only (a line of another key is skipped before its answer is used)."""
+    import json
+
+    out = {}
+    with gzip.open(path, "rt") as f:
+        for line in f:
+            r = json.loads(line)
+            k = (r["gene_id"], int(r["release"]))
+            if k not in keys or not r.get("bridges_allowed"):
+                continue
+            best = [c for c in r.get("candidates", ()) if c.get("best")]
+            if best and any(kind in W.SHARED_IDENTIFIER_STEPS for c in best for kind in c.get("kinds", ())):
+                out[k] = sorted({c["gene"].rsplit(".", 1)[0] for c in best})
+    return out
+
+
+def keys_against_shared_identifiers(reference, sequence_tables, released, lineages=None):
+    """Where record and content are silent, keys against IDTrack's links through a shared identifier, by sequence,
+    per organism, relation and half of the sequence truth (`halves`): right, another gene and none for each (an answer
+    of several genes by the one scoring rule). The links are deleted when, in every cell of a half with at least
+    `bar.MIN_UNITS` judged units, keys give at least nine tenths of their right answers and no more wrong ones; a row
+    `all` per half gives that half's outcome. `released`: {organism: {(gene id, release): genes}}; an organism without
+    stored answers is not judged (an empty side would hand the keys every cell)."""
+    rows, verdicts = [], defaultdict(list)
+    for org, units in sorted(reference.items()):
+        table = sequence_tables.get(org)
+        if table is None or org not in released:
+            continue
+        by_rel = defaultdict(list)
+        for u in units:
+            if u["set"] == "retired" and not u["record"] and not u["content"]:
+                by_rel[u["relation"]].append(u)
+        for rel, us in sorted(by_rel.items()):
+            for half, part, left, _ in halves(us, table, (lineages or {}).get(org), key=lambda u: u.key)[0]:
+                c, judged = Counter(), []
+                for u in part:
+                    t = table.get(u.key)
+                    if t is None or t.kind != "one":
+                        continue
+                    MX.judge("sequence", "keys", how="other")
+                    c["judged"] += 1
+                    judged.append(t)
+                    shared = released[org].get((u["gene_id"], u["read"]), [])
+                    for side, genes in (("keys", u["keys"]), ("shared", shared)):
+                        right, wrong, none = BAR.score(genes, t.gene)
+                        c[f"{side}_right"] += right
+                        c[f"{side}_another_gene"] += wrong
+                        c[f"{side}_none"] += none
+                if not c["judged"]:
+                    continue
+                row = dict(organism=org, relation=rel, half=half,
+                           judged_units=FO.judged_units(judged, lambda t: t.unit), left_out_seen=left,
+                           **{k: round(v, 2) for k, v in c.items()})
+                if c["judged"] >= BAR.MIN_UNITS:
+                    ok = (c["keys_right"] >= 0.9 * c["shared_right"]
+                          and c["keys_another_gene"] <= c["shared_another_gene"])
+                    row["verdict"] = "keys_suffice" if ok else "shared_identifiers_stay"
+                    verdicts[half].append(ok)
+                rows.append(row)
+    outcomes = {h: ("not_run" if not verdicts[h] else
+                    "delete_shared_identifiers" if all(verdicts[h]) else "keep_shared_identifiers_one_release")
+                for h in FO.HALVES}
+    return rows, outcomes
+
+
 def write_tsv(path, rows, keys=None):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     keys = list(keys or [])
@@ -818,8 +894,8 @@ def _old_keys(path, organisms, reference, molecules):
     return out
 
 
-def run(label, organisms, sequence, committees, molecules, expression, sizes_only=False, truth_store="",
-        judged_before="", retired="", schemes=""):
+def run(label, organisms, sequence, committees, molecules, expression, released="", sizes_only=False,
+        truth_store="", judged_before="", retired="", schemes=""):
     from idtrack_reproducibility.experiments.contests import tables as TB
 
     base = os.path.join(CFG.get().experiments, "contests", label)
@@ -868,6 +944,19 @@ def run(label, organisms, sequence, committees, molecules, expression, sizes_onl
     write_twins(os.path.join(base, "tables", "keys_by_database.tsv"),
                 TB.keys_by_database(reference, tables, committee_db, separator_units), organisms)
     write_tsv(os.path.join(base, "tables", "key_continuity.tsv"), TB.key_continuity(base, organisms))
+    if released:
+        answers = {}
+        for org in organisms:
+            path = os.path.join(sequence, org, f"answers_{released}.jsonl.gz")
+            if not os.path.exists(path):
+                raise SystemExit(f"contests: --released {released}: no stored answers {path}")
+            answers[org] = released_shared_identifier_answers(path, {k[:2] for k in tables[("sequence", org)].rows})
+        rows, outcomes = keys_against_shared_identifiers(reference, {o: tables[("sequence", o)] for o in organisms},
+                                                         answers, lineages)
+        rows += [dict(organism="all", half=h, outcome=outcomes[h], command=command + f" --released {released}",
+                      commit=commit, label=label) for h in FO.HALVES]
+        write_twins(os.path.join(base, "outcomes", "keys_against_shared_identifiers_by_sequence.tsv"), rows,
+                    organisms)
     if judged_before:
         cells, units = TB.first_exception_fresh(reference, tables, _old_keys(judged_before, organisms, reference,
                                                                            molecules), organisms, lineages)
@@ -1048,6 +1137,9 @@ def main(argv=None):
                                                   "identical place where the record ends judged by molecules")
     ap.add_argument("--schemes", default="", help="the association experiment's units: the scheme rules' readings "
                                                   "(step `scheme_readings`) judged by the papers' lead variants")
+    ap.add_argument("--released", default="", help="the label of IDTrack's stored answers in the sequence "
+                                                   "experiment (the run's own): keys against its links through a "
+                                                   "shared identifier")
     ap.add_argument("--fresh-continued", action="store_true", help="the first exception's fresh test continued over "
                                                                     "the recount's further libraries: the counts")
     ap.add_argument("--judge", action="store_true", help="with --fresh-continued: judge it where the counts stop")
@@ -1065,7 +1157,7 @@ def main(argv=None):
         for o in a.organism:
             held_out(a.label, o, a.committees, a.units_only)
         return
-    run(a.label, a.organism, a.sequence, a.committees, a.molecules, a.expression, a.sizes_only, a.truth,
+    run(a.label, a.organism, a.sequence, a.committees, a.molecules, a.expression, a.released, a.sizes_only, a.truth,
         a.judged_before, a.retired, a.schemes)
 
 
