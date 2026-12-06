@@ -173,3 +173,80 @@ def test_published_tables_hold_no_held_out_row_of_idtracks(tmp_path, monkeypatch
     assert {r["fold"] for r in rd("named_cases.tsv")} == {"open"}
     assert {r["fold"] for r in rd("named_cases_sealed.tsv")} == {"sealed"}
     assert {r["feature_id"] for r in rd("named_cases.tsv")} <= {r["feature_id"] for r in pub}
+
+
+# ---------- the store: a refused answer's body is kept, and a part is named where it lies ----------
+
+
+class _Streamed:
+    def __init__(self, status, body, cut=False):
+        self.status_code, self.content, self.cut = status, body, cut
+        self.headers = {"Content-Length": str(len(body))}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def iter_content(self, n):
+        yield self.content[: len(self.content) // 2]
+        if self.cut:
+            raise ConnectionError("the connection was cut")
+        yield self.content[len(self.content) // 2:]
+
+
+class _Client:
+    def __init__(self, answer):
+        self.answer = answer
+
+    def group_of(self, url):
+        return "ensembl_ftp"
+
+    def _wait_turn(self, group):
+        pass
+
+    def session(self, group):
+        return self
+
+    def get(self, url, **kw):
+        return self.answer
+
+
+def _offline(monkeypatch):
+    import socket
+
+    def refuse(*a, **k):
+        raise OSError("the network is not asked in this test")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)
+
+
+def test_store_keeps_a_refused_answers_body_whole(tmp_path, monkeypatch):
+    import os
+
+    from idtrack_reproducibility.experiments.portal import store as ST
+    _offline(monkeypatch)
+    st = ST.Store(str(tmp_path / "raw"))
+    url = ST.ENSEMBL + "release-1/gtf/x.gtf.gz"
+    page = b"<html>403 Forbidden: " + b"x" * 500 + b"</html>"
+    row = ST.Fetcher(st, client=_Client(_Streamed(403, page))).download(url, "ensembl/release-1/gtf/x.gtf.gz")
+    assert row["http_status"] == 403 and row["error"] == "HTTP 403"
+    assert row["file"].startswith("ensembl/release-1/gtf/x.gtf.gz.failed-")
+    assert open(st.path(row["file"]), "rb").read() == page  # the page the server sent, whole
+    assert not os.path.exists(st.path("ensembl/release-1/gtf/x.gtf.gz"))
+
+
+def test_store_names_a_cut_downloads_part_where_it_lies(tmp_path, monkeypatch):
+    import os
+
+    from idtrack_reproducibility.experiments.portal import store as ST
+    _offline(monkeypatch)
+    st = ST.Store(str(tmp_path / "raw"))
+    url = ST.ENSEMBL + "release-1/gtf/y.gtf.gz"
+    row = ST.Fetcher(st, client=_Client(_Streamed(200, b"0123456789", cut=True))).download(
+        url, "ensembl/release-1/gtf/y.gtf.gz")
+    assert row["error"] and row["file"].startswith("_downloads/")
+    assert open(st.path(row["file"]), "rb").read() == b"01234"
+    assert not os.path.exists(st.path("ensembl/release-1/gtf/y.gtf.gz"))

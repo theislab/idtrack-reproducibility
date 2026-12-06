@@ -11,8 +11,12 @@
   the server announced.
 - **Kept**: nothing here removes or overwrites a stored file, and every file is written as
   `idtrack_reproducibility.rawfile` says: under a temporary name of its own, then linked to its name, never into a file
-  that is there. A response that failed is recorded with its error, and a partial download stays as its part, which a
-  later fetch continues.
+  that is there. A file takes its name only when its size is the size the server announced (or its answer carries a
+  `Content-Encoding`, whose announced size is of the coded body): a refused answer is kept whole under
+  `<file>.failed_<status>-<time>`, a body of another size under `<file>.size_differs-<time>` (or the first free
+  `<name>.2`, ... where that is taken), each with its row (the row's `path` names the kept file), and the next fetch
+  asks again. A response that failed otherwise is recorded with its error, and a partial download stays as its part,
+  which a later fetch continues.
 - **Polite**: one connection, a generic client name (`USER_AGENT`) and no contact, a pause (`PAUSE` seconds) between
   two requests to a host.
 """
@@ -102,6 +106,20 @@ def sha256_of(path):
     return h.hexdigest()
 
 
+def _stamp():
+    return time.strftime("%Y%m%dT%H%M%S", time.gmtime())
+
+
+def _kept_row(row, kept, status, error, log):
+    """The row of an answer kept under a name of its own (`kept`): its path, bytes and sha256 are those of the kept
+    file, so that the next fetch asks again."""
+    row.update(path=os.path.relpath(kept, raw()), status=status, error=error, bytes=os.path.getsize(kept),
+               sha256=sha256_of(kept), fetched_at=now())
+    _append(row)
+    log(f"{row['path']}: {status}")
+    return row
+
+
 def fetch(url, session=None, log=print):
     """The stored row of `url`, fetching it first if the store lacks it (module docstring)."""
     import requests
@@ -127,11 +145,16 @@ def fetch(url, session=None, log=print):
             _wait(host)
             r = s.get(url, timeout=TIMEOUT)
             if not r.ok:
-                row.update(status=f"http_{r.status_code}", error=r.text[:300].replace("\t", " ").replace("\n", " "),
-                           fetched_at=now())
-                _append(row)
-                return row
-            rawfile.write_new(dest, r.content)
+                kept = rawfile.write_kept(f"{dest}.failed_{r.status_code}-{_stamp()}", r.content)
+                return _kept_row(row, kept, f"http_{r.status_code}",
+                                 r.text[:300].replace("\t", " ").replace("\n", " "), log)
+            with rawfile.create(dest) as fh:
+                fh.write(r.content)
+            got = len(r.content)
+            if size is not None and got != size and not r.headers.get("Content-Encoding"):
+                kept = rawfile.keep(fh.name, f"{dest}.size_differs-{_stamp()}")
+                return _kept_row(row, kept, "size_differs", f"{got} received, {size} announced", log)
+            rawfile.publish(fh.name, dest)  # the size announced, or a body decoded from the one announced
         else:
             fh, have = rawfile.resume(dest)
             copied = have
@@ -154,8 +177,6 @@ def fetch(url, session=None, log=print):
                 raise
             rawfile.publish(fh.name, dest)  # the bytes stay under `dest`
         row.update(status="complete", bytes=os.path.getsize(dest), sha256=sha256_of(dest), fetched_at=now())
-        if size is not None and row["bytes"] != size:
-            row.update(status="size_differs", error=f"{row['bytes']} stored, {size} announced")
     except Exception as e:  # recorded, never hidden: the next fetch asks again and resumes a partial file
         row.update(status="failed", error=f"{type(e).__name__}: {e}"[:300], fetched_at=now())
     _append(row)

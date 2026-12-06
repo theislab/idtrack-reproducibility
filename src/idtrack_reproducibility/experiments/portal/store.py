@@ -13,7 +13,9 @@ appended to (docs/experiments/portal.md, "The store").
   that failed or came short is kept under its own name; a stored file or a 404 is never asked again.
 - **Client**: family G's (`families/g/client.py`: one connection per host, the interval between requests, the backoff),
   with the hosts of this module (`HOSTS`); a large file (a GTF, a FASTA) is streamed by family G's `download` into a
-  part file and given its stored name when complete. The User-Agent is family G's generic client name; no contact
+  part file under `_downloads/` and given its stored name when complete; a refused answer's body is kept under its own
+  name like any other, and a download cut short keeps its part where it lies, its row naming `_downloads/<part>`.
+  The User-Agent is family G's generic client name; no contact
   address is sent.
 """
 import json
@@ -92,7 +94,12 @@ class _Named:
         return self.store.done(rid)
 
     def put(self, row, content, ext, headers):
-        if row.get("file") and not row.get("error"):
+        """A whole download takes its stored name; a refused answer's body (`content`) goes to the store, which keeps
+        it under a name of its own; a download cut short keeps its part where it lies, and its row names that path
+        (relative to the store, `_downloads/<part>`)."""
+        if row.get("file") and row.get("error"):
+            row["file"] = os.path.join(os.path.basename(self.folder), row["file"])
+        elif row.get("file"):
             src = os.path.join(self.folder, row["file"])
             dst = self.store.path(self.name)
             os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -105,7 +112,7 @@ class _Named:
             os.unlink(src)  # the download's own name only: the bytes lie under `target`
             row["file"] = target
         row["endpoint"] = self.name
-        return self.store.put(row, None, ext, headers)
+        return self.store.put(row, content if row.get("error") else None, ext, headers)
 
 
 class Fetcher:
