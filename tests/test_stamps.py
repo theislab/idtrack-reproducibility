@@ -98,3 +98,325 @@ def test_the_cross_modal_score_holds_every_tasks_own_judge():
     files = S.code_files(f"{S.PACKAGE}.experiments.crossmodal.score")
     assert {os.path.join(EXP, "crossmodal", d, "judge.py") for d in judges} <= set(files)
     assert os.path.join(EXP, "connected", "truth.py") in S.code_files(f"{S.PACKAGE}.experiments.connected.pairs")
+
+
+# --- what a step keeps of an earlier run ------------------------------------------------------------------------
+#
+# A step whose outputs the present code did not make is run again (`stale`, `unstamped`, `incomplete`); a step that
+# keeps what it finds written would then be stamped current on the old outputs. So a step that reads IDTrack's
+# answers writes under `{label}` (a new version starts new files) or declares `force`, and code that keeps what it
+# finds either takes `--force` (declared by its steps: test_experiments_spine.py) or keeps it only where a digest of
+# what it was made from is the same. The code that keeps what it finds is found by four signs, over the code of
+# experiments/ that a step reaches and the module each step runs (the code outside experiments/ that a step imports
+# is the stores' and the families', whose rules are their own): a test of a file's presence whose branch returns or
+# skips ("keeps"); a file opened for appending, or a call of a function of the package that does so ("appends"); one
+# path both read and written in one function ("rereads"); a file made only where it is absent ("makes_if_absent").
+# A function that names `force`, or a branch under a test that does, is told to write again and shows no sign. Each
+# place found is named below with what it keeps and why that is right (`KEPT`), or is a fault (`OPEN`).
+
+STORE = "a store of fetched files or its index: what was fetched is kept for good and never asked again"
+INPUT = "the file it finds is an input of the step (another step's output, a store's file, the truth), not its own"
+FORCE = "the command's `--force` (declared by its steps) writes it again: it is removed or not read first"
+NAMED = ("a cache named by every input it is made from (a stored file of a fixed release or assembly): the same name "
+         "is the same inputs")
+DIGEST = "kept only where a digest of what it was made from is the same"
+WHOLE = "it rewrites the file whole from what it read, the earlier content only compared or carried as an input"
+
+EXISTS = ("exists", "isfile", "isdir", "lexists", "getsize")
+WRITES = ("write", "dump", "save", "to_parquet", "to_csv")
+
+
+def _name(call):
+    return getattr(call.func, "attr", getattr(call.func, "id", ""))
+
+
+def _names_force(node):
+    return any(isinstance(x, ast.Name) and x.id == "force" or isinstance(x, ast.Attribute) and x.attr == "force"
+               for x in ast.walk(node))
+
+
+def _present(test):
+    """Whether a test asks a file's presence (an `exists`-like call not under a `not`)."""
+    def walk(n, negated):
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.Not):
+            negated = not negated
+        if isinstance(n, ast.Call) and _name(n) in EXISTS and not negated:
+            return True
+        return any(walk(c, negated) for c in ast.iter_child_nodes(n))
+    return walk(test, False)
+
+
+def _stops(body):
+    return any(isinstance(b, (ast.Continue, ast.Return)) or isinstance(b, ast.Call) and _name(b) == "exit"
+               for x in body for b in ast.walk(x))
+
+
+def _mode(call):
+    m = call.args[1] if len(call.args) > 1 else next((k.value for k in call.keywords if k.arg == "mode"), None)
+    return m.value if isinstance(m, ast.Constant) and isinstance(m.value, str) else "r"
+
+
+def _written(nodes):
+    """The texts of the paths a block writes: open for writing, os.replace's target, a writer's first argument."""
+    out = set()
+    for x in (b for n in nodes for b in ast.walk(n)):
+        if not isinstance(x, ast.Call) or not x.args:
+            continue
+        name = _name(x).lower()
+        if name == "open" and any(m in _mode(x) for m in "wax"):
+            out.add(ast.unparse(x.args[0]))
+        elif name == "replace" and len(x.args) == 2:
+            out.add(ast.unparse(x.args[1]))
+        elif name != "replace" and any(name.startswith(w) or name.endswith(w) for w in WRITES):
+            out.add(ast.unparse(x.args[0]))
+    return out
+
+
+def _read(nodes):
+    out = set()
+    for x in (b for n in nodes for b in ast.walk(n)):
+        if isinstance(x, ast.Call) and x.args:
+            name = _name(x).lower()
+            if (name == "open" and not any(m in _mode(x) for m in "wax")) or \
+                    (name != "open" and any(name.startswith(r) or name.endswith(r) for r in ("read", "load"))):
+                out.add(ast.unparse(x.args[0]))
+    return out
+
+
+def _module_name(path):
+    rel = os.path.relpath(path, S.SRC)[:-3].replace(os.sep, ".")
+    return rel[:-len(".__init__")] if rel.endswith(".__init__") else rel
+
+
+def _told(tree):
+    """The functions that name `force` (a parameter, `a.force`): told to, they write again what they keep."""
+    return {fn.name for fn in ast.walk(tree) if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) and
+            (_names_force(fn) or any(a.arg == "force" for a in ast.walk(fn) if isinstance(a, ast.arg)))}
+
+
+def _own_signs(tree):
+    """{function: {sign}} of a module's own code (module docstring of this section)."""
+    out = {}
+    told = _told(tree)
+
+    def add(fn, sign):
+        if fn not in told:  # a function that is told `force` writes again what it keeps
+            out.setdefault(fn, set()).add(sign)
+
+    def visit(node, fn, forced):
+        for c in ast.iter_child_nodes(node):
+            f = c.name if isinstance(c, (ast.FunctionDef, ast.AsyncFunctionDef)) else fn
+            if isinstance(c, ast.If):
+                told = forced or _names_force(c.test)
+                if not told:
+                    if _present(c.test) and _stops(c.body):
+                        add(f, "keeps")
+                    absent = {ast.unparse(x.args[0]) for x in ast.walk(c.test)
+                              if isinstance(x, ast.Call) and x.args and _name(x) in EXISTS}
+                    if isinstance(c.test, ast.UnaryOp) and any(a in w for a in absent for w in _written(c.body)):
+                        add(f, "makes_if_absent")
+                visit(c.test, f, forced)
+                for x in c.body:
+                    visit(ast.Module(body=[x], type_ignores=[]), f, forced)
+                for x in c.orelse:
+                    visit(ast.Module(body=[x], type_ignores=[]), f, told)
+                continue
+            if isinstance(c, ast.Call) and _name(c) == "open" and "a" in _mode(c):
+                add(f, "appends")
+            visit(c, f, forced)
+
+    visit(tree, "<module>", False)
+    for fn in ast.walk(tree):
+        if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) and _read([fn]) & _written([fn]):
+            add(fn.name, "rereads")
+    return out
+
+
+def _aliases(tree, path):
+    """{name: module of the package} that a module's imports bind."""
+    name = _module_name(path)
+    pkg = name if path.endswith("__init__.py") else name.rsplit(".", 1)[0]
+    out = {}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom):
+            base = pkg.split(".")[:len(pkg.split(".")) - n.level + 1] if n.level else []
+            mod = ".".join(base + ([n.module] if n.module else [])) if n.level else (n.module or "")
+            for a in n.names:
+                if S.module_file(f"{mod}.{a.name}"):
+                    out[a.asname or a.name] = f"{mod}.{a.name}"
+        elif isinstance(n, ast.Import):
+            for a in n.names:
+                if a.asname and S.module_file(a.name):
+                    out[a.asname] = a.name
+    return out
+
+
+def keeping_places(code):
+    """{"<file>:<function>": {sign}} of the code that keeps what it finds (this section's signs), over the files of
+    experiments/ in the steps' code and the module each step runs."""
+    runs = {S.module_file(u.module) for u in S.units().values()}
+    files = {p for fs in code.values() for p in fs if p.endswith(".py") and p.startswith(EXP + os.sep)} | runs
+    trees = {p: ast.parse(open(p, encoding="utf-8").read(), p) for p in files}
+    own = {p: _own_signs(t) for p, t in trees.items()}
+    appenders = {(_module_name(p), f) for p in own for f, k in own[p].items() if "appends" in k}
+    out = {}
+    for p, t in trees.items():
+        for f, signs in own[p].items():
+            out.setdefault(f"{_rel(p)}:{f}", set()).update(signs)
+        aliases, told = _aliases(t, p), _told(t)
+
+        def calls(node, fn):
+            for c in ast.iter_child_nodes(node):
+                f = c.name if isinstance(c, (ast.FunctionDef, ast.AsyncFunctionDef)) else fn
+                if f not in told and isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute) and \
+                        isinstance(c.func.value, ast.Name) and \
+                        (aliases.get(c.func.value.id), c.func.attr) in appenders:
+                    out.setdefault(f"{_rel(p)}:{f}", set()).add("appends")
+                calls(c, f)
+
+        calls(t, "<module>")
+    return out
+
+
+KEPT = {
+    "experiments/authority_record/cases.py:main": (INPUT, "the scores and the record's tables it reads"),
+    "experiments/authority_record/ensembl_ids.py:main": (STORE, "the inputs read, appended to `inputs.tsv`"),
+    "experiments/authority_record/fetch.py:write_choice": (WHOLE, "the choice is written again unless the same bytes"),
+    "experiments/authority_record/ncbi.py:main": (STORE, "the inputs read, appended to `inputs.tsv`"),
+    "experiments/authority_record/store.py:_append_sources": (STORE, "the store's index of fetched files"),
+    "experiments/authority_record/store.py:record_inputs": (STORE, "the log of the truth's files read, with sha256"),
+    "experiments/authority_record/symbols.py:main": (STORE, "the inputs read, appended to `inputs.tsv`"),
+    "experiments/connected/store.py:_append": (STORE, "the store's index"),
+    "experiments/crossmodal/arrays/routes.py:main": (INPUT, "Ensembl's probe sets, the output of `arrays_ensembl`"),
+    "experiments/crossmodal/proteomes/fetch.py:_keep": (STORE, "the store's index"),
+    "experiments/crossmodal/proteomes/sequence.py:truth_of": (DIGEST, "DIAMOND's database and hits, named by the "
+                                                              "translations' sha256, the options and the queries"),
+    "experiments/crossmodal/proteomes/sequence.py:uniprot_current_file": (STORE, "UniProt's stored current entries"),
+    "experiments/crossmodal/store.py:_append": (STORE, "the store's index"),
+    "experiments/expression_twice/store.py:_append": (STORE, "the store's index"),
+    "experiments/expression_twice/store.py:complete_row": (STORE, "a stored file's complete row"),
+    "experiments/integration/downstream.py:resume_log": (FORCE, "the log of runs, started again by `--force`"),
+    "experiments/integration/fetch.py:verdict": (DIGEST, "a verdict holds the digest of the code that gave it"),
+    "experiments/knowledge/fetch.py:_append": (STORE, "the store's index"),
+    "experiments/knowledge/fetch.py:get": (STORE, "a fetched file"),
+    "experiments/portal/truth.py:exons": (NAMED, "the exons of a stored annotation of one release"),
+    "experiments/practice/agreement.py:main": (WHOLE, "one handle's name for a file read and one written"),
+    "experiments/practice/summary.py:main": (WHOLE, "one handle's name for a file read and one written"),
+    "experiments/rebuild/store.py:_append": (STORE, "the store's index"),
+    "experiments/record/fetch.py:fetch": (STORE, "the store's index"),
+    "experiments/record/history.py:read_pubs": (NAMED, "the parsed publications, named by the stored file's size"),
+    "experiments/recount/align.py:align": (FORCE, "the alignment, removed by the command's `--force`"),
+    "experiments/recount/align.py:build_index": (FORCE, "the index, removed by the command's `--force`"),
+    "experiments/recount/assign.py:assign": (FORCE, "featureCounts' work folder, removed by a forced `assign`"),
+    "experiments/recount/cli.py:measured": (FORCE, "a measured item, made again by `--force`"),
+    "experiments/recount/run.py:_unpacked_gtf": (NAMED, "a stored annotation of one release, unpacked"),
+    "experiments/recount/run.py:align": (FORCE, "the reads with barcodes, removed by a forced `prepare`"),
+    "experiments/recount/run.py:assign": (FORCE, "an assignment, made again by `--force`"),
+    "experiments/recount/run.py:molecules": (FORCE, "the molecules, made again by `--force`"),
+    "experiments/recount/run.py:prepare": (FORCE, "the reads prepared, made again by `--force`"),
+    "experiments/recount/run.py:sequence_digests": (NAMED, "the digests of a stored assembly's sequences"),
+    "experiments/recount/store.py:add_local": (STORE, "a file of installed software, stored once"),
+    "experiments/recount/store.py:append": (STORE, "the store's index"),
+    "experiments/recount/store.py:fetch": (STORE, "a fetched file"),
+    "experiments/sequence/align.py:binary": (INPUT, "the aligner's program"),
+    "experiments/sequence/align.py:index": (NAMED, "minimap2's index of a stored assembly with one preset"),
+    "experiments/sequence/place.py:exon_table": (NAMED, "the exons of a stored annotation of one release"),
+    "experiments/sequence/store.py:_append": (STORE, "the store's index"),
+    "experiments/survey/analysis.py:main": (INPUT, "the census's records it reads; its tables are written whole"),
+    "experiments/survey/arrayexpress.py:fetch": (STORE, "the fetch's records"),
+    "experiments/survey/bulk.py:fetch": (STORE, "the fetch's records"),
+    "experiments/survey/census.py:append": (STORE, "the census's records of what was read"),
+    "experiments/survey/census.py:put_content": (DIGEST, "a list's content under its own sha256"),
+    "experiments/survey/guessers.py:run": (STORE, "the other tools' answers, kept for good"),
+    "experiments/survey/instance.py:stored": (STORE, "a stored file of a sample"),
+    "experiments/survey/pilot.py:main": (STORE, "the pilot's universe and sample, the fetch's records"),
+    "experiments/survey/pilot.py:step_fetch": (STORE, "the fetch's records"),
+    "experiments/survey/store.py:put": (STORE, "the store's index"),
+    "experiments/tools/follow.py:run": (STORE, "the record of the passes over the service"),
+    "experiments/tools/geneslator.py:fetch": (STORE, "the store's index"),
+    "experiments/uc_gwas/fetch.py:_append": (STORE, "the store's index"),
+    "experiments/uc_gwas/fetch.py:get": (STORE, "a fetched file"),
+    "experiments/uc_lists/committee.py:hgnc": (INPUT, "the committee's stored withdrawn symbols"),
+    "experiments/uc_lists/store.py:append": (STORE, "the store's index"),
+    "experiments/uc_lncrna/store.py:download": (STORE, "the store's index"),
+    "experiments/uc_lncrna/store.py:import_file": (STORE, "the store's index"),
+    "experiments/uc_models/deposits.py:read": (INPUT, "the rows of the sources not read again, kept as read"),
+    "experiments/uc_models/finetune.py:_gears_data": (NAMED, "GEARS's files unpacked from one stored archive"),
+    "experiments/uc_models/finetune.py:_record": (FORCE, "a run's epochs, in its folder that `--force` removes"),
+    "experiments/uc_models/finetune.py:train": (FORCE, "a run's record and checkpoint, removed by `--force`"),
+    "experiments/uc_models/perturb.py:prepare": (WHOLE, "a temporary file written and read back in one run"),
+    "experiments/uc_models/routes.py:run_list": (WHOLE, "the questions, replaced unless the same bytes"),
+    "experiments/uc_models/store.py:append": (STORE, "the store's index"),
+    "experiments/vocabularies/fetch.py:__init__": (STORE, "the store's index"),
+    "experiments/vocabularies/fetch.py:add": (STORE, "the store's index"),
+    "experiments/vocabularies/fetch.py:continue_partial": (STORE, "a stored partial response and its rest"),
+}
+"""{place: (kind, what it keeps)} of every place `keeping_places` finds."""
+
+OPEN = {
+    "experiments/survey/conversions.py:run": "a release's conversions found written are kept, of whatever code",
+    "experiments/survey/dating.py:main": "the datings found written are kept, of whatever code",
+}
+"""Places that keep what they find without `--force` or a digest: faults, each to be repaired by the rule above (the
+steps of the survey that date lists: `dating`, `census_dating`, `practice:dating`, and the conversions)."""
+
+FIRST = {
+    "idtrack:graph": (DIGEST, "a graph is kept where the catalogue's digest of what it was built from is the same"),
+    "survey:dating": (None, "the datings: `OPEN`"),
+    "survey:instance_opening": (STORE, "the fetch's records of what a sample's files hold"),
+}
+"""{step: (kind, why)} of the steps that read IDTrack's answers and write outside `{label}` without `force`, the
+steps that write their outputs whole apart (`WHOLE_STEPS`)."""
+
+WHOLE_STEPS = ("authority_record:held_out", "authority_record:score_retired", "authority_record:score_symbols",
+               "authority_record:cases", "connected:census", "connected:score", "connected:kinds",
+               "expression_twice:score", "rebuild:judge", "survey:summary", "survey:census_analysis", "tools:score",
+               "tools:blocks", "vocabularies:score")
+"""The steps that read IDTrack's answers and write outside `{label}`, each output written whole from what it reads:
+their module keeps nothing it finds (no place of its own file but an input's, or one written whole)."""
+
+
+@pytest.fixture(scope="module")
+def places(code):
+    return keeping_places(code)
+
+
+def test_every_place_that_keeps_what_it_finds_is_named_with_what_it_keeps(places):
+    unnamed = sorted(f"{p}\t{','.join(sorted(s))}" for p, s in places.items() if p not in KEPT and p not in OPEN)
+    assert unnamed == [], "code that keeps what it finds, not named in KEPT:\n" + "\n".join(unnamed)
+    gone = sorted(p for p in list(KEPT) + list(OPEN) if p not in places)
+    assert gone == [], f"named but no longer found (remove the entry): {gone}"
+    assert {k for k, _ in KEPT.values()} <= {STORE, INPUT, FORCE, NAMED, DIGEST, WHOLE}
+
+
+def test_code_written_again_by_force_is_reached_by_a_forced_step_and_its_own_steps_declare_force(code):
+    """A place that `--force` writes again is in the code of a step that declares `force`, and every step whose module
+    it is declares it (a fetching step apart: it keeps what it fetched, and runs no part that `--force` concerns)."""
+    forced = {p.split(":")[0] for p, (k, _) in KEPT.items() if k == FORCE}
+    us = S.units()
+    reached = {_rel(f) for i, fs in code.items() if us[i].step.force for f in fs}
+    assert sorted(forced - reached) == []
+    undeclared = sorted({i for i, u in us.items() if _rel(S.module_file(u.module)) in forced
+                         and not u.step.force and not u.step.fetches})
+    assert undeclared == []
+
+
+@pytest.mark.xfail(strict=True, reason="the places of OPEN keep what they find: each is a fault to repair")
+def test_no_code_keeps_what_it_finds_without_force_or_a_digest():
+    assert OPEN == {}
+
+
+def test_a_step_that_reads_answers_writes_under_its_label_or_declares_force(places):
+    """A step that reads IDTrack's answers (`package`) writes under `{label}` or declares `force`; the others are
+    named, with why what they find is not kept from an earlier version."""
+    found = sorted(f"{n}:{s.name}" for n, steps in S.all_steps().items() for s in steps
+                   if s.package and not s.force and any("{label}" not in w for w in s.writes))
+    assert found == sorted(list(FIRST) + list(WHOLE_STEPS)), found
+    keeping = {}
+    for n, steps in S.all_steps().items():
+        for s in steps:
+            if f"{n}:{s.name}" in WHOLE_STEPS:
+                own = _rel(S.module_file(S.Unit(n, s).module))
+                keeping[f"{n}:{s.name}"] = sorted(p for p in places if p.split(":")[0] == own
+                                                  and KEPT.get(p, ("",))[0] not in (INPUT, WHOLE))
+    assert {k: v for k, v in keeping.items() if v} == {}
