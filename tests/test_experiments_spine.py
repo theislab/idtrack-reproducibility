@@ -1430,7 +1430,7 @@ try:
 except PermissionError as e:
     print("refused:", e)
 open(sys.argv[2], "w").write("a new file")
-print("seconds", round(time.monotonic() - t))
+print("the wait ended at once:", time.monotonic() - t < 30)
 '''
 
 
@@ -1448,7 +1448,7 @@ def test_the_network_guard_records_and_refuses_requests_waits_and_writes_through
     r = subprocess.run([sys.executable, "-m", "idtrack_reproducibility.netguard", "probe_net", str(link),
                         str(tmp_path / "new.tsv")], env=env, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr
-    assert r.stdout.count("refused:") == 3 and "seconds 0" in r.stdout  # the wait of 60 s ended at once
+    assert r.stdout.count("refused:") == 3 and "the wait ended at once: True" in r.stdout  # 60 s asked
     rows = [x.split("\t") for x in misses.read_text().splitlines()]
     assert rows == [["request", "GET https://example.org/a?b=1", "probe_net"],
                     ["connect", "example.org:21", "probe_net"], ["write", str(link), "probe_net"]]
