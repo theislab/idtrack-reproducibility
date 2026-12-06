@@ -179,9 +179,10 @@ def test_a_file_moved_whole_is_written_again_by_its_command(data_root):
     p.write_text("old")
     with pytest.raises(SystemExit, match="--by"):
         R.move_file(rel, "")
-    row = R.move_file(rel, "the hunts' readings again")
+    row = R.move_file(rel, "the hunts' readings again", "a word of the record")
     assert not p.exists() and (data_root / "replaced" / rel).read_text() == "old"
     assert row["sha256"] == row["sha256_moved"] and row["replaced_by"] == "the hunts' readings again"
+    assert R.read_files_record(rel)[0]["note"] == "a word of the record"
     assert os.path.exists(data_root / "hunts" / "replaced_files.tsv")
     p.write_text("new")  # written again by its command: a second move does nothing
     assert R.move_file(rel, "the hunts' readings again") == R.read_files_record(rel)[0] and p.read_text() == "new"

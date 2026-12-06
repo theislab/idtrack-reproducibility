@@ -8,6 +8,7 @@ Usage:
     python -m idtrack_reproducibility.families.replace move --family <f> --organism <o> --kind set|selection --name <name>
     python -m idtrack_reproducibility.families.replace keep-rows --run <scored folder, relative to the data root>
     python -m idtrack_reproducibility.families.replace move-file --path <file, relative to the data root> --by <command>
+        [--note <text>]
 
 A family's sets are every set its folder `queries/<organism>/` holds (`lines.set_names`), and its selections every one
 `panels/<organism>/` holds; a set or a selection is never rewritten. When a published set holds lines of strata the
@@ -36,12 +37,14 @@ replaced the same way:
   the judge excludes too). A file that holds other rows is moved whole and unchanged to `replaced/<its path>` at the
   data root, outside every area, and its kept rows are written under its own name: the same rows in their order, the
   same schema and compression (a Parquet part), no time and no file name in the gzip header (an explain file).
-- `move-file` moves one file whole to `replaced/<its path>`, so that the command named by `--by` writes it again.
+- `move-file` moves one file whole to `replaced/<its path>`, so that the command named by `--by` writes it again;
+  `--note` says how the file written again differs from the one moved where that is not its purpose.
 
 Both refuse a file or a destination reached through a link (a file is moved only where it lies in the data root) and a
 destination that exists, record each file in `replaced_files.tsv` of its family's folder (`families/<family>/`; else of
 the data root's first folder, e.g. `hunts/`) with its sha256 before and after the move, which are equal, the rows and
-kept rows and the kept file's sha256 (`keep-rows`), and what replaces it; a file recorded and moved is not done again.
+kept rows and the kept file's sha256 (`keep-rows`), what replaces it and a note; a file recorded and moved is not done
+again.
 """
 import argparse
 import csv
@@ -62,7 +65,7 @@ RECORD_COLS = ("moved_at", "family", "organism", "kind", "name", "sha256", "move
                "pattern")
 GENERATOR = "idtrack_reproducibility.families.replace"
 FILE_COLS = ("moved_at", "path", "kind", "sha256", "moved_to", "sha256_moved", "rows", "rows_kept", "sha256_kept",
-             "replaced_by")
+             "replaced_by", "note")
 MOVED_TOP = "replaced"  # <data root>/replaced/<path>: no area of the manifests names it
 
 
@@ -272,7 +275,7 @@ def _record(rel, row):
     return row
 
 
-def move_file(rel, by):
+def move_file(rel, by, note=""):
     """Move one file whole out of every area, for `by` to write it again (module docstring); the record's row."""
     rel = os.path.normpath(rel)
     done = _done(rel, "file")
@@ -282,7 +285,7 @@ def move_file(rel, by):
         raise SystemExit(f"{rel}: name the command that writes it again (--by)")
     before, dst, after = _move_whole(rel)
     return _record(rel, dict(moved_at=_now(), path=rel, kind="file", sha256=before, moved_to=dst, sha256_moved=after,
-                             rows="", rows_kept="", sha256_kept="", replaced_by=by))
+                             rows="", rows_kept="", sha256_kept="", replaced_by=by, note=note))
 
 
 def published_qids(family, organism, sets):
@@ -344,7 +347,7 @@ def keep_rows(run_rel):
         os.chmod(p, mode)
         out.append(_record(frel, dict(moved_at=_now(), path=frel, kind="rows", sha256=before, moved_to=dst,
                                       sha256_moved=after, rows=n, rows_kept=k, sha256_kept=L.sha256(p),
-                                      replaced_by=by)))
+                                      replaced_by=by, note="")))
     return out
 
 
@@ -369,11 +372,12 @@ def main(argv=None):
     p = sub.add_parser("move-file")
     p.add_argument("--path", required=True, help="the file, relative to the data root")
     p.add_argument("--by", required=True, help="the command that writes it again")
+    p.add_argument("--note", default="", help="how the file written again differs, where that is not its purpose")
     a = ap.parse_args(argv)
     if a.cmd == "keep-rows":
         out = keep_rows(a.run)
     elif a.cmd == "move-file":
-        out = move_file(a.path, a.by)
+        out = move_file(a.path, a.by, a.note)
     elif a.cmd == "move":
         out = move(a.family, a.organism, a.kind, a.name)
     else:
