@@ -1,7 +1,8 @@
 """The scoring of the sequence experiment for one organism: the instrument's own error (controls), Ensembl's recorded
 links, IDTrack's answers (recorded and inferred links, unresolved ids, ties), the benchmark's undetermined lines,
 and the place instrument beside the sequence, from the stored products (`pipeline.py`) and IDTrack's answers
-(`answers.py`). Writes `products/<scope>/<organism>/scores/` (`thresholds_<name>/scores/` for another thresholds file):
+(`answers.py`). Writes `products/<scope>/<organism>/scores_<label>/` (`thresholds_<name>/scores_<label>/` for another
+thresholds file), every file below on every run but `undetermined.tsv`, which needs the harness's run:
 
 - `controls.tsv`: per release of the controls and biotype group: how the instrument judges a control's own gene at
   the target (positive) and its nearest neighbour and a random gene of its group (negative); sensitivity and

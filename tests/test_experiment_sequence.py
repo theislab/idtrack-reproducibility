@@ -451,6 +451,26 @@ def test_the_scores_write_three_halves_and_their_sealed_twins(monkeypatch, tmp_p
     assert {r["fold"] for r in head} == set(SC.ST.HALVES)
 
 
+def test_the_score_steps_declare_every_file_the_score_writes():
+    """Every file `score.run` writes into its scores folder is declared by each step that runs it: `score` and
+    `score_no_harness` in the primary tree, `score_ensembl` in the tree of Ensembl's thresholds; the undetermined
+    lines only where the harness's run is given."""
+    import inspect
+
+    from idtrack_reproducibility.experiments.sequence import steps as SS
+
+    src = inspect.getsource(SC)
+    written = set(re.findall(r'_write\(os\.path\.join\(scores_dir\(org\), "([\w.]+)"\)', src))
+    halves = set(re.findall(r'write_halves\(org, "([\w.]+)"', src))
+    written |= halves | {os.path.basename(SC.ST.sealed_name(n)) for n in halves}
+    assert {"controls.tsv", "links.tsv", "place_vs_sequence.tsv", "headlines_sealed.tsv"} <= written
+    steps = {s.name: s for s in SS.STEPS}
+    for name, tree, harness in (("score", "scores_{label}", True), ("score_no_harness", "scores_{label}", False),
+                                ("score_ensembl", "thresholds_ensembl/scores_{label}", False)):
+        want = {f"{SS.P}/{tree}/{f}" for f in written if harness or f != "undetermined.tsv"}
+        assert set(steps[name].writes) == want, (name, sorted(want ^ set(steps[name].writes)))
+
+
 def test_the_undetermined_lines_need_the_harness_run_of_the_version_scored(tmp_path):
     with pytest.raises(SystemExit, match="harness_score"):
         SC.undetermined(None, "homo_sapiens", str(tmp_path))
