@@ -5,10 +5,14 @@
 
 - **Once**: an address whose file is in the store with a `complete` row is never asked again (`fetch` returns that row).
 - **Large files** come in byte ranges into a part, a new file of its own (`<file>.<12 hex digits>.part`; a pause
-  between two ranges, one connection), so that a fetch that stops resumes where it stopped: from the largest part of
-  the file that is a regular file of this store with no other name (`<file>.part` or `<file>.<12 hex digits>.part`,
-  never a symbolic link), its bytes copied into the new part first; the part becomes the file when its size is the size
-  the server announced.
+  between two ranges, one connection), so that a fetch that stops resumes where it stopped, as
+  `idtrack_reproducibility.continued` says: from the part of the file written last whose validator (the answer's ETag,
+  else its Last-Modified) `raw/headers.jsonl` records and is the validator of the file the server holds now (its
+  HEAD), a regular file of this store with no other name (`<file>.part` or `<file>.<12 hex digits>.part`, never a
+  symbolic link), its bytes copied into the new part first; every range names that validator (`If-Range`), and an
+  answer that is not the range asked of that file stops the attempt. A part without a recorded validator, or of a file
+  the server no longer holds, is never continued. The part becomes the file when its size is the size the server
+  announced.
 - **Kept**: nothing here removes or overwrites a stored file, and every file is written as
   `idtrack_reproducibility.rawfile` says: under a temporary name of its own, then linked to its name, never into a file
   that is there. A file takes its name only when its size is the size the server announced (or its answer carries a
@@ -28,6 +32,7 @@ import time
 import urllib.parse
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import continued as CO
 from idtrack_reproducibility import rawfile
 
 USER_AGENT = "gene-id-benchmark-client/1.0"
@@ -156,16 +161,26 @@ def fetch(url, session=None, log=print):
                 return _kept_row(row, kept, "size_differs", f"{got} received, {size} announced", log)
             rawfile.publish(fh.name, dest)  # the size announced, or a body decoded from the one announced
         else:
-            fh, have = rawfile.resume(dest)
-            copied = have
+            now_valid = CO.validator(h.headers)  # the file the server holds now: only a part of it is continued
+            fh, have, valid = CO.resume(raw(), dest, want=now_valid)
+            valid = valid or now_valid
+            copied, noted = have, False
             try:
                 with fh:
                     while have < size:
                         end = min(size, have + CHUNK) - 1
                         _wait(host)
-                        r = s.get(url, headers={"Range": f"bytes={have}-{end}"}, timeout=TIMEOUT, stream=True)
-                        if r.status_code != 206:
-                            raise RuntimeError(f"range {have}-{end}: HTTP {r.status_code}")
+                        ask = {"Range": f"bytes={have}-{end}", **({"If-Range": valid} if valid else {})}
+                        r = s.get(url, headers=ask, timeout=TIMEOUT, stream=True)
+                        if r.status_code != 206 or not CO.agrees(r.headers, have, valid):
+                            raise RuntimeError(f"range {have}-{end}: HTTP {r.status_code} "
+                                               f"{r.headers.get('Content-Range', '')}".strip())
+                        if int(r.headers["Content-Range"].rsplit("/", 1)[1]) != size:
+                            raise RuntimeError(f"range {have}-{end}: {r.headers['Content-Range']}, {size} announced")
+                        if not noted:  # the part's validator, recorded before its first byte of this attempt
+                            valid = valid or CO.validator(r.headers)
+                            CO.note(raw(), url, fh.name, r.status_code, r.headers, valid)
+                            noted = True
                         for b in r.iter_content(1 << 22):
                             fh.write(b)
                         have = fh.tell()

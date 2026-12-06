@@ -99,6 +99,18 @@ def test_a_resume_copies_its_own_partial_file_and_never_reads_a_link_or_a_shared
     assert held.read_bytes() == b"abcdefg" and (other / "shared").read_bytes() == b"abcdef"
 
 
+def test_a_resume_continues_only_a_partial_file_its_caller_accepts(tmp_path):
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    (raw / "big.tar.0123456789ab.part").write_bytes(b"abcde")
+    (raw / "big.tar.part").write_bytes(b"abc")
+    fh, have = rawfile.resume(str(raw / "big.tar"), accept=lambda p: p.endswith("big.tar.part"))
+    assert have == 3  # the larger partial file is not one the caller accepts
+    assert rawfile.settle(fh, have) is None
+    fh, have = rawfile.resume(str(raw / "big.tar"), accept=lambda p: False)
+    assert have == 0 and rawfile.settle(fh, have) is None
+
+
 # ---------- every store: a file or a link under the old fixed temporary name is never written ----------
 
 
@@ -264,23 +276,28 @@ def test_uc_lists_keeps_two_failures_with_one_status(data_root, monkeypatch):
 
 
 class _RangeSession:
-    """Answers a GET with the body, or with its bytes from a range's start (206)."""
+    """Answers a GET with the body, or with its bytes from a range's start (206) where an `If-Range` that comes with
+    the range names the body's entity tag (else the whole body, 200); a range past the end gets a 416."""
 
-    def __init__(self, body):
-        self.body, self.asked, self.headers = body, [], {}
+    def __init__(self, body, etag='"one"'):
+        self.body, self.etag, self.asked, self.conditions, self.headers = body, etag, [], [], {}
 
     def get(self, url, headers=None, stream=True, timeout=None, **kw):
-        rng = (headers or {}).get("Range")
+        rng, cond = (headers or {}).get("Range"), (headers or {}).get("If-Range")
         self.asked.append(rng)
-        if rng:
+        self.conditions.append(cond)
+        tag = {"ETag": self.etag}
+        if rng and cond in (None, self.etag):
             start, _, end = rng.split("=")[1].partition("-")
+            if int(start) >= len(self.body):
+                return _Response(b"", 416, {"Content-Range": f"bytes */{len(self.body)}", **tag})
             stop = int(end) + 1 if end else len(self.body)
             part = self.body[int(start):stop]
-            return _Response(part, 206, {"Content-Range": f"bytes {start}-{stop - 1}/{len(self.body)}"})
-        return _Response(self.body, 200, {"Content-Length": str(len(self.body))})
+            return _Response(part, 206, {"Content-Range": f"bytes {start}-{stop - 1}/{len(self.body)}", **tag})
+        return _Response(self.body, 200, {"Content-Length": str(len(self.body)), **tag})
 
     def head(self, url, **kw):
-        r = _Response(b"", 200, {"Content-Length": str(len(self.body))})
+        r = _Response(b"", 200, {"Content-Length": str(len(self.body)), "ETag": self.etag})
         r.ok = True
         return r
 
@@ -326,17 +343,78 @@ def test_a_resume_from_a_linked_partial_never_writes_through_the_link(data_root,
     assert session.asked[0] in (None, "bytes=0-3")  # from the start: the link is not continued
 
 
+def _store_root(dest):
+    p = dest
+    while os.path.basename(p) != "raw":
+        p = os.path.dirname(p)
+    return p
+
+
+def _part(dest, data, valid=None, name=".part"):
+    """A partial file of `dest`; with `valid`, its line in the store's `headers.jsonl` names its validator."""
+    import json
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    with open(dest + name, "wb") as fh:
+        fh.write(data)
+    if valid is not None:
+        root = _store_root(dest)
+        with open(os.path.join(root, "headers.jsonl"), "a") as fh:
+            fh.write(json.dumps(dict(time="2026-01-01T00:00:00+00:00", url="https://example.org/", status=200,
+                                     part=os.path.relpath(dest + name, root), headers={"ETag": valid},
+                                     validator=valid)) + "\n")
+    return dest + name
+
+
 @pytest.mark.parametrize("store", RESUMERS, ids=[s.__name__[1:] for s in RESUMERS])
 def test_a_resume_continues_a_copy_of_its_own_partial_file(data_root, tmp_path, monkeypatch, store):
     session = _RangeSession(FULL)
     dest, fetch = store(tmp_path, monkeypatch, session)
-    os.makedirs(os.path.dirname(dest), exist_ok=True)
-    with open(dest + ".part", "wb") as fh:
-        fh.write(FULL[:3])
+    _part(dest, FULL[:3], '"one"')
     fetch()
     assert open(dest, "rb").read() == FULL
     assert session.asked[0].startswith("bytes=3-")  # continued from the partial file's end
+    assert session.conditions[0] == '"one"'  # of the file the partial file holds a head of, and of no other
     assert open(dest + ".part", "rb").read() == FULL[:3]  # read, never written: it stays as it is
+
+
+@pytest.mark.parametrize("store", RESUMERS, ids=[s.__name__[1:] for s in RESUMERS])
+def test_a_partial_file_without_a_validator_is_never_continued(data_root, tmp_path, monkeypatch, store):
+    session = _RangeSession(FULL)
+    dest, fetch = store(tmp_path, monkeypatch, session)
+    part = _part(dest, b"abc")  # of a file no record names
+    fetch()
+    assert open(dest, "rb").read() == FULL
+    assert session.asked[0] in (None, "bytes=0-3")  # from the start
+    assert open(part, "rb").read() == b"abc"  # it stays as it is
+
+
+@pytest.mark.parametrize("store", RESUMERS, ids=[s.__name__[1:] for s in RESUMERS])
+def test_a_changed_file_is_fetched_whole_never_joined_to_the_head_of_the_old_one(data_root, tmp_path, monkeypatch,
+                                                                                  store):
+    new = b"ABCDEFGHIJKLMN"
+    session = _RangeSession(new, etag='"two"')
+    dest, fetch = store(tmp_path, monkeypatch, session)
+    part = _part(dest, b"abc", '"one"')
+    fetch()
+    assert open(dest, "rb").read() == new  # the new file whole, not b"abc" + its tail
+    assert open(part, "rb").read() == b"abc"
+
+
+@pytest.mark.parametrize("store", RESUMERS[:2], ids=[s.__name__[1:] for s in RESUMERS[:2]])
+def test_a_416_gives_the_part_the_files_name_only_at_the_size_announced(data_root, tmp_path, monkeypatch, store):
+    session = _RangeSession(FULL)
+    dest, fetch = store(tmp_path, monkeypatch, session)
+    _part(dest, FULL, '"one"')
+    fetch()  # the part holds the whole file: the server answers 416 with its size, the part's
+    assert open(dest, "rb").read() == FULL and session.asked == [f"bytes={len(FULL)}-"]
+    session = _RangeSession(FULL)
+    dest, fetch = store(tmp_path / "other", monkeypatch, session)
+    _part(dest, FULL + b"zz", '"one"')
+    with pytest.raises(BaseException) as e:
+        fetch()  # the server's file is shorter than the part: a failed attempt, the part never the file
+    assert not isinstance(e.value, (AssertionError, KeyboardInterrupt))
+    assert not os.path.exists(dest)
+    assert open(dest + ".part", "rb").read() == FULL + b"zz"
 
 
 # ---------- the sources ----------

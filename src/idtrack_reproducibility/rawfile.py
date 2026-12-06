@@ -117,10 +117,11 @@ def _own(st):
     return stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and st.st_uid == os.getuid()
 
 
-def resume(dest):
+def resume(dest, accept=None):
     """(file, bytes): a new temporary file of `dest` (`create`) that holds the bytes of the largest partial file a
-    download may continue from (`partials`), opened for writing at their end; no bytes where there is none."""
-    found = partials(dest)
+    download may continue from (`partials`; with `accept`, of those `accept(path)` admits), opened for writing at
+    their end; no bytes where there is none."""
+    found = [(n, p) for n, p in partials(dest) if accept is None or accept(p)]
     fh = create(dest)
     try:
         for _, p in found:
