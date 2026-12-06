@@ -640,3 +640,25 @@ def test_the_sealed_halfs_evidence_of_a_kept_id_is_declared_sealed_and_published
     path = "tables/{label}/kept_id_moved_evidence_sealed_half.tsv"
     assert path in RS.SEALED and path not in RS.PUBLISH
     assert any(path in s.writes for s in RS.STEPS)
+
+
+def test_forced_prepare_and_assign_remove_what_was_made_from_their_outputs(tmp_path, monkeypatch):
+    """`--force` removes an item's outputs and what a later part made from them and would keep: the reads with their
+    barcodes (made from the prepared reads) and featureCounts' work folder (left by a stopped run)."""
+    from idtrack_reproducibility.experiments.recount import cli as CL
+    from idtrack_reproducibility.experiments.recount import layout as LYT
+    from idtrack_reproducibility.experiments.recount import run as RN
+    lib = sorted(S.LIBRARIES)[0]
+    monkeypatch.setattr(LYT, "raw", lambda: str(tmp_path / "raw"))
+    monkeypatch.setattr(CL, "measured", lambda step, what, outputs, fn, threads=1: None)
+    reads = str(tmp_path / "reads.fastq.gz")
+    work = str(tmp_path / "a_work")
+    monkeypatch.setattr(RN, "reads_path", lambda library, every=1: reads)
+    monkeypatch.setattr(RN, "assign_path", lambda *a: str(tmp_path / "a.parquet"))
+    for p in (reads, reads.replace(".fastq.gz", ".barcodes.fastq.gz"), str(tmp_path / "a.parquet")):
+        open(p, "w").close()
+    os.makedirs(work)
+    open(os.path.join(work, "done"), "w").close()
+    CL.main(["prepare", "--library", lib, "--force"])
+    CL.main(["assign", "--library", lib, "--release", str(TARGET), "--force"])
+    assert sorted(os.listdir(tmp_path)) == []

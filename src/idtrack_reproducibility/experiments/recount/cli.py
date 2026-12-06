@@ -3,7 +3,8 @@ declares them for the spine; docs/experiments/recount.md, "Steps").
 
 A step runs one item (a library, an assembly, a release, a pair) when the item's arguments are given, and every item
 of an organism when only `--organism` is (each item as its own process, so that each records its own cost): the form
-the spine's units run. `--force` writes an item's outputs again where they exist.
+the spine's units run. `--force` writes an item's outputs again where they exist, with what a later part made from
+them and would keep (the reads with their barcodes, featureCounts' work folder left by a stopped run).
 
     fetch      --organism O                     the organism's genomes and GTFs, then its libraries' files
     genes      --organism O [--release R]       the release's genes (regions, vendor filters), exons, transcripts
@@ -173,8 +174,9 @@ def main(argv=None):
     elif a.step == "prepare":
         _lib(a.library)
         out = ST.reads_path(a.library, a.every)
-        if a.force:
+        if a.force:  # the reads, and the reads with their barcodes made from them (`run.align`)
             _remove(out)
+            _remove(out.replace(".fastq.gz", ".barcodes.fastq.gz"))
         measured("prepare", a.library + sfx, [out], lambda: ST.prepare(a.library, a.every, a.threads), a.threads)
     elif a.step == "align":
         _lib(a.library)
@@ -187,8 +189,9 @@ def main(argv=None):
     elif a.step == "assign":
         _lib(a.library)
         out = ST.assign_path(a.library, a.release, a.rule, a.every, a.tag)
-        if a.force:
+        if a.force:  # the table, and featureCounts' work folder a stopped run left (`run.assign`)
             _remove(out)
+            _remove(out.replace(".parquet", "_work"))
         measured("assign", f"{a.library}_{a.rule}_{a.release}{sfx}", [out],
                  lambda: ST.assign(a.library, a.release, a.rule, a.threads, a.every, a.tag), a.threads)
     elif a.step == "molecules":
