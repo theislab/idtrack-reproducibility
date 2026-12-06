@@ -1035,6 +1035,24 @@ def test_the_first_exception_on_fresh_genes_by_both_wordings():
     assert got == {"strictly_more_than_the_id": 40, "more_than_half": 0}  # every relation, whatever units there are
 
 
+def test_every_contest_step_s_arguments_reach_its_mode(monkeypatch):
+    """Each step that runs `contest` parses with its declared arguments alone and reaches the mode it names: an
+    argument is required only by the modes that read it (the continued fresh test reads no committees' tables)."""
+    import re
+
+    from idtrack_reproducibility.experiments.contests import steps as CS
+
+    reached = []
+    for mode in ("fresh_continued", "held_out", "run"):
+        monkeypatch.setattr(CT, mode, lambda *a, _m=mode, **k: reached.append(_m))
+    for step in (s for s in CS.STEPS if s.module == ".contest"):
+        reached.clear()
+        CT.main([re.sub(r"\{[a-z_:]+\}", "x", a) for a in step.args])
+        assert reached and set(reached) == {step.name if step.name != "contests" else "run"}, step.name
+    with pytest.raises(SystemExit):
+        CT.main(["--label", "x", "--organism", "x"])  # the contests themselves read the committees' tables
+
+
 def test_the_fresh_test_continued_is_a_step_and_leaves_out_every_half_held_out(monkeypatch):
     """The continued fresh test is a declared step; its counts, which decide where it is judged, read the units of
     the open half alone (every half `fold.held_out` left out, the exercise's `withheld` with them); it is judged at

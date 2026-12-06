@@ -6,6 +6,9 @@ half and both of each truth, per relation of the assemblies (docs/experiments/co
         --molecules <recount truth folder> --expression <expression truth table> [--truth <truth store>]
         [--released <label>] [--sizes-only]
 
+The step `fresh_continued` (`--fresh-continued [--judge]`) reads the molecules and `--judged-before` and no
+committees' tables; `held_out` (`--held-out`) reads the committees' tables of the organism held out.
+
 Reads the reference's rows (`<experiments>/contests/<label>/reference/<organism>.tsv.gz`) and the truths, through
 `truths.py` alone (the fold applied there, before any row is joined to a unit); asks `matrix.judge` before a truth
 judges a statement; writes under `<experiments>/contests/<label>/`:
@@ -1126,7 +1129,8 @@ def main(argv=None):
     ap.add_argument("--label", required=True)
     ap.add_argument("--organism", action="append", required=True)
     ap.add_argument("--sequence", default="", help="the sequence experiment's products of the scope full")
-    ap.add_argument("--committees", required=True, help="the committees experiment's tables")
+    ap.add_argument("--committees", default="", help="the committees experiment's tables (read by the contests and "
+                                                     "by --held-out)")
     ap.add_argument("--molecules", default="", help="the recount experiment's truth folder")
     ap.add_argument("--expression", default="", help="the expression experiment's truth table")
     ap.add_argument("--truth", default="", help="the truth store (Ensembl's cross-references, NCBI's pairing); "
@@ -1149,6 +1153,8 @@ def main(argv=None):
                                                              "judge every unit once, against the line written before")
     ap.add_argument("--units-only", action="store_true", help="with --held-out: write the units of each rule and stop")
     a = ap.parse_args(argv)
+    if not a.fresh_continued and not a.committees:  # an argument is required by the modes that read it
+        ap.error("--committees is required but with --fresh-continued")
     if a.fresh_continued:
         for o in a.organism:
             fresh_continued(a.label, o, a.molecules, a.judged_before, a.judge)
