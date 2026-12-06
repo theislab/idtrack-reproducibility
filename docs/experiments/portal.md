@@ -4,7 +4,7 @@ The largest single-cell data portal, CZ CELLxGENE Discover, requires every hoste
 
 ## State
 
-Built and piloted on IDTrack 0.1.3 for human and mouse, both migrations whole ([the pilot](#the-pilot)). Rat's 7,306 ids and the fly's 42 are counted only: rat's judgement needs a graph of a held-out organism, and the fly is not an organism of the benchmarks.
+Human and mouse are judged, both migrations whole; the numbers of [the pilot](#the-pilot) are of IDTrack 0.1.3 with its graphs to release 115. Rat's 7,306 ids and the fly's 42 are counted only: rat's judgement needs a graph of a held-out organism, and the fly is not an organism of the benchmarks.
 
 ## The lists
 
@@ -64,7 +64,7 @@ Everything fetched lies in `<experiments>/portal/raw/`, as fetched, never overwr
 
 ## The pilot
 
-Run whole for human and mouse on IDTrack 0.1.3 and its released graphs.
+The pilot's numbers: IDTrack 0.1.3 with its released graphs to release 115, human and mouse, both migrations whole.
 
 - **Fetched**: 0.65 GB in under 15 minutes at the rates above (the Census arrays of four builds 109 MB; the six GTFs 273 MB; the portal's code and references 6 MB).
 - **The lists** are exactly the difference of the portal's two references, and at 7.0 exactly its own generated difference files: 147 human and 135 mouse ids at 5.0 (11 human renamed), 1,237 human, 549 mouse, 7,306 rat and 42 fly ids at 7.0 (3 human, 1 mouse and 10 fly renamed). The portal's rule computed here reproduces the 11 renames of 5.0 with the evidence its issue states for each, and the 2 matches the issue says the condition refuses.
