@@ -222,21 +222,44 @@ def test_a_standin_root_holds_no_outcome_of_idtrack_and_its_two_passes_publish_t
 def test_the_instrument_files_are_published_and_named_in_the_fold_document():
     """Each experiment's `INSTRUMENT` (the published files over both halves with the package as the instrument, the
     only ones that may move between the stand-in's two passes) lies within its `PUBLISH`, and docs/fold.md lists the
-    same files under the stand-in's exercise; each is named in the experiment's own document."""
+    same files of the exercised experiments under the stand-in's exercise (an experiment neither exercise runs takes
+    part in no pass); each is named in the experiment's own document."""
     import re
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    declared = {(n, f) for n in S.experiment_names() for f in getattr(S.declaration(n), "INSTRUMENT", ())}
+    every = {(n, f) for n in S.experiment_names() for f in getattr(S.declaration(n), "INSTRUMENT", ())}
+    declared = {(n, f) for n, f in every if n in EX.EXERCISES}
     assert declared
-    for n, f in declared:
+    for n, f in every:
         assert f in S.declaration(n).PUBLISH, (n, f)
         with open(os.path.join(here, "docs", "experiments", f"{n}.md")) as fh:
             assert f"`{f.split('/', 1)[1] if f.startswith('{label}/') else f}` measures" in fh.read(), (n, f)
     with open(os.path.join(here, "docs", "fold.md")) as fh:
         text = fh.read()
-    block = text.split("These files, and no others, are:\n", 1)[1].split("\n- ", 1)[0]
+    block = text.split("These files, and no others, are:\n", 1)[1].split("\n\n", 1)[0]
     listed = {(m.group(1), f) for m in re.finditer(r"^  - (\w+): (.+)$", block, re.M)
               for f in re.findall(r"`([^`]+)`", m.group(2))}
     assert listed == declared
+
+
+def test_what_the_exercises_leave_unrun_is_said_in_the_code_and_in_the_fold_document():
+    """A stand-in whose answer files answer nothing says so (`not_reached`, printed by `check`), and docs/fold.md names
+    the same experiments; it names every step neither exercise runs (`NOT_RUN`) and every experiment not exercised
+    (`NOT_EXERCISED`)."""
+    import re
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(here, "docs", "fold.md")) as fh:
+        text = fh.read()
+    section = text.split("### The exercises of the sealed code", 1)[1]
+    said = section.split("(`Exercise.not_reached`, printed by `check`):\n", 1)[1].split("\n\n", 1)[0]
+    named = set(re.findall(r"^  - (\w+): ", said, re.M))
+    reached = {n for n, ex in EX.EXERCISES.items() if ex.not_reached}
+    assert reached == {"contests", "crossmodal", "sequence", "survey", "tools", "vocabularies"}
+    assert named == reached
+    unrun = section.split("Neither exercise runs three things:\n", 1)[1].split("\n\n", 1)[0]
+    for n, steps in EX.NOT_RUN.items():
+        assert n in unrun and all(f"`{s}`" in unrun or s.rsplit("_", 1)[0] in unrun for s in steps), n
+    for n in EX.NOT_EXERCISED:
+        assert f"- {n} (`exercise.NOT_EXERCISED`)" in unrun, n
 
 
 def test_check_finds_a_write_through_a_link_an_outcome_and_a_unit_not_run(run, tmp_path):

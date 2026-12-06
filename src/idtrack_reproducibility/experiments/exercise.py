@@ -146,12 +146,19 @@ _x("connected", asks=("census", "answers", "answers_controls", "pairs_answers", 
 _x("contests", asks=("reference", "scheme_readings", "key_continuity", "reference_held_out"),
    summaries=("counts", "contests", "held_out"), units=("unit",),
    # the truths table of an earlier run, read for the molecules' libraries it judged
-   kept=(S.declaration("contests").JUDGED_BEFORE.replace("{experiments}/contests/", ""),))
+   kept=(S.declaration("contests").JUDGED_BEFORE.replace("{experiments}/contests/", ""),),
+   not_reached="the stand-in writes the key continuity (`<label>/keys/<organism>.tsv`) and the scheme readings "
+               "(`<label>/schemes/homo_sapiens.tsv` and its twin) as their header alone, so `contests` runs the "
+               "scheme rules (`tables.scheme_rules`) and the statement by keys on no reading, the same in both "
+               "passes; the split exercise runs them on IDTrack's own readings")
 _x("crossmodal", asks=("answers",),
    summaries=tuple(f"{t}_score" for t in ("legacy", "mutations", "arrays", "guides", "chromatin", "proteomes",
                                           "network", "pqtl", "antibodies"))
    + ("legacy_biotype", "mutations_breakdown", "chromatin_outcome", "network_dating", "network_edges", "pqtl_calls",
       "report"),
+   not_reached="the stand-in dates no table (each row of the self-dated tables has no band and every string not "
+               "found), so the dating's branches of `network_dating` and `report` run on no dating, the same in both "
+               "passes; the split exercise runs them on IDTrack's own datings",
    split_also=tuple(f"{t}_units" for t in ("legacy", "mutations", "arrays", "guides", "chromatin", "proteomes",
                                            "network", "pqtl", "antibodies")), units=("unit",))
 _x("expression_twice", asks=("routes_idtrack",), summaries=("score",), units=("id",))
@@ -167,9 +174,16 @@ _x("recount", asks=("answers",), summaries=("score", "retired", "tables"), split
 _x("reliability", asks=("answers",), summaries=("tables",), units=("unit",))
 _x("sequence", asks=("answers", "harness"), summaries=("harness_score", "score", "score_no_harness", "score_ensembl",
                                                         "summary"),
-   split_also=("units", "evaluate", "evaluate_ensembl"), units=("lineage",))
+   split_also=("units", "evaluate", "evaluate_ensembl"), units=("lineage",),
+   not_reached="the stand-in answers no line of the harness (`harness/<label>/<organism>/answers`: the null rule), "
+               "so `harness_score` and `score`'s reading of the harness lines run on no answer, the same in both "
+               "passes; the split exercise runs them on IDTrack's own answers")
 _x("survey", asks=("dating", "census_dating", "census_conversions", "instance_opening"),
-   summaries=("summary", "census_conversions_plan", "census_analysis"), units=("series", "accession"))
+   summaries=("summary", "census_conversions_plan", "census_analysis"), units=("series", "accession"),
+   not_reached="the stand-in answers no string of the census's conversion tables "
+               "(`records/census/conversions/idtrack-<label>/`: every answer null), so `census_analysis`'s analysis "
+               "of the conversions runs on no answer, the same in both passes; the split exercise runs it on "
+               "IDTrack's own conversions")
 _x("tools", asks=("idtrack_routes",), summaries=("score", "blocks"), units=("lineage", "unit"),
    not_reached="`blocks` reads family G's scored folder of IDTrack, which the stand-in fills from Ensembl REST's: "
                "REST answers G's web tier only (10.6 to 12.8 % of G's kept lines by organism, measured on G's "
@@ -189,7 +203,11 @@ _x("uc_models", asks=("idtrack_answers",),
    summaries=("classify", "score_classify", "score_portal", "score_portal_pooled", "score_perturb", "score_tokens"),
    split_also=("portal_lists", "perturb_lists", "deposits_lists"), units=("unit", "model"))
 _x("vocabularies", asks=("answers_idtrack",), summaries=("score",), split_also=("answers_walk", "answers_idtrack"),
-   units=("query",))
+   units=("query",),
+   not_reached="the stand-in's walk answers no symbol token (status `none`) and dates no list "
+               "(`dating_idtrack_<label>.tsv`: the null rule), so `score`'s rows of the symbol vocabularies and its "
+               "reading of IDTrack's dating run on no answer, the same in both passes; the split exercise runs them on "
+               "IDTrack's own answers")
 
 
 # --- the steps of an exercise ---------------------------------------------------------------------------------------
