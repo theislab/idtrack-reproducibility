@@ -6,6 +6,8 @@ Usage:
     python -m idtrack_reproducibility.families.replace subset-selection --family <f> --organism <o> --source <selection>
         --name <new> --strata <pattern>
     python -m idtrack_reproducibility.families.replace move --family <f> --organism <o> --kind set|selection --name <name>
+    python -m idtrack_reproducibility.families.replace keep-rows --run <scored folder, relative to the data root>
+    python -m idtrack_reproducibility.families.replace move-file --path <file, relative to the data root> --by <command>
 
 A family's sets are every set its folder `queries/<organism>/` holds (`lines.set_names`), and its selections every one
 `panels/<organism>/` holds; a set or a selection is never rewritten. When a published set holds lines of strata the
@@ -25,16 +27,33 @@ family does not measure, it is replaced:
   refuses where the destination exists, records the move in the family's table `replaced.tsv` (the source, its sha256
   before and after the move, which are equal, and the subset that replaces it, if any), and does nothing when the move
   is recorded and done.
+
+A file of the data root that holds rows of lines no published set holds (the answers asked with a replaced set) is
+replaced the same way:
+
+- `keep-rows` reads a scored folder's answer parts (`common.answer_files`) and `explain_*.jsonl.gz`, and keeps the rows
+  whose qid one of the sets the folder is judged on publishes (`run.json`'s `sets`: every line of those sets, the lines
+  the judge excludes too). A file that holds other rows is moved whole and unchanged to `replaced/<its path>` at the
+  data root, outside every area, and its kept rows are written under its own name: the same rows in their order, the
+  same schema and compression (a Parquet part), no time and no file name in the gzip header (an explain file).
+- `move-file` moves one file whole to `replaced/<its path>`, so that the command named by `--by` writes it again.
+
+Both refuse a file or a destination reached through a link (a file is moved only where it lies in the data root) and a
+destination that exists, record each file in `replaced_files.tsv` of its family's folder (`families/<family>/`; else of
+the data root's first folder, e.g. `hunts/`) with its sha256 before and after the move, which are equal, the rows and
+kept rows and the kept file's sha256 (`keep-rows`), and what replaces it; a file recorded and moved is not done again.
 """
 import argparse
 import csv
 import datetime
+import glob
 import gzip
 import json
 import os
 import re
 import sys
 
+from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.families import lines as L
 
@@ -42,6 +61,9 @@ FOLDER = {"set": ("queries", "sets_replaced"), "selection": ("panels", "panels_r
 RECORD_COLS = ("moved_at", "family", "organism", "kind", "name", "sha256", "moved_to", "sha256_moved", "replaced_by",
                "pattern")
 GENERATOR = "idtrack_reproducibility.families.replace"
+FILE_COLS = ("moved_at", "path", "kind", "sha256", "moved_to", "sha256_moved", "rows", "rows_kept", "sha256_kept",
+             "replaced_by")
+MOVED_TOP = "replaced"  # <data root>/replaced/<path>: no area of the manifests names it
 
 
 def record_path(family):
@@ -186,6 +208,146 @@ def move(family, organism, kind, name):
     return row
 
 
+def top_of(rel):
+    """The folder whose record names a replaced file: `families/<family>` for a family's file, else the data root's
+    first folder (`hunts`, ...)."""
+    parts = rel.split("/")
+    return "/".join(parts[:2]) if parts[0] == "families" else parts[0]
+
+
+def files_record_path(rel):
+    return os.path.join(CFG.get().root, top_of(rel), "replaced_files.tsv")
+
+
+def read_files_record(rel):
+    p = files_record_path(rel)
+    if not os.path.exists(p):
+        return []
+    with open(p, newline="") as fh:
+        return list(csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE))
+
+
+def _inside(rel):
+    """(the path relative to the data root, the path) of a file that lies in the data root, reached through no link."""
+    root = CFG.get().root
+    rel = os.path.normpath(rel)
+    if os.path.isabs(rel) or rel.split(os.sep)[0] == "..":
+        raise SystemExit(f"{rel}: not a path relative to the data root")
+    p = os.path.join(root, rel)
+    if os.path.realpath(p) != os.path.join(os.path.realpath(root), rel):
+        raise SystemExit(f"{rel}: reached through a link; a file is moved only where it lies in the data root")
+    return rel, p
+
+
+def _done(rel, kind):
+    rows = [r for r in read_files_record(rel) if (r["path"], r["kind"]) == (rel, kind)]
+    if rows and os.path.exists(os.path.join(CFG.get().root, rows[-1]["moved_to"])):
+        return rows[-1]
+    return None
+
+
+def _move_whole(rel):
+    """Move one file whole to `replaced/<rel>`: (sha256 before, the destination relative to the data root, after)."""
+    rel, src = _inside(rel)
+    dst_rel, dst = _inside(os.path.join(MOVED_TOP, rel))
+    if os.path.exists(dst):
+        raise SystemExit(f"{rel}: the destination {dst_rel} holds it already")
+    before = L.sha256(src)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    os.rename(src, dst)
+    after = L.sha256(dst)
+    if after != before:
+        raise SystemExit(f"{rel}: sha256 {before} before the move, {after} after")
+    return before, dst_rel, after
+
+
+def _record(rel, row):
+    p = files_record_path(rel)
+    new = not os.path.exists(p)
+    with open(p, "a", newline="") as fo:
+        w = csv.DictWriter(fo, fieldnames=FILE_COLS, delimiter="\t", quoting=csv.QUOTE_NONE, lineterminator="\n")
+        if new:
+            w.writeheader()
+        w.writerow(row)
+    return row
+
+
+def move_file(rel, by):
+    """Move one file whole out of every area, for `by` to write it again (module docstring); the record's row."""
+    rel = os.path.normpath(rel)
+    done = _done(rel, "file")
+    if done:
+        return done
+    if not by:
+        raise SystemExit(f"{rel}: name the command that writes it again (--by)")
+    before, dst, after = _move_whole(rel)
+    return _record(rel, dict(moved_at=_now(), path=rel, kind="file", sha256=before, moved_to=dst, sha256_moved=after,
+                             rows="", rows_kept="", sha256_kept="", replaced_by=by))
+
+
+def published_qids(family, organism, sets):
+    """Every qid the named sets publish (the lines the judge excludes too)."""
+    d = L.query_dir(family, organism)
+    out = set()
+    for s in sets:
+        p = L._set_file(d, s)
+        if p is None:
+            raise SystemExit(f"{family}/{organism}: the set {s} is not published in {d}")
+        out |= _qids(p)
+    return out
+
+
+def _rows(path, keep):
+    """(rows, kept rows, the writer of the kept rows to a path) of an answer part or an explain file."""
+    if path.endswith(".parquet"):
+        import pyarrow as pa
+        import pyarrow.compute as pc
+        import pyarrow.parquet as pq
+        pf = pq.ParquetFile(path)
+        comp = pf.metadata.row_group(0).column(0).compression.lower() if pf.metadata.num_row_groups else "none"
+        t = pf.read()
+        mask = pc.is_in(t.column("qid"), value_set=pa.array(sorted(keep), type=t.schema.field("qid").type))
+        sub = t.filter(mask)
+        return t.num_rows, sub.num_rows, lambda out: pq.write_table(
+            sub, out, compression="none" if comp == "uncompressed" else comp)
+    with gzip.open(path, "rt", encoding="utf-8", newline="") as fh:
+        raw = list(fh)
+    kept = [r for r in raw if json.loads(r)["qid"] in keep]
+
+    def write(out):
+        with open(out, "wb") as fo, gzip.GzipFile(filename="", mode="wb", fileobj=fo, mtime=0) as gz:
+            gz.write("".join(kept).encode("utf-8"))
+    return len(raw), len(kept), write
+
+
+def keep_rows(run_rel):
+    """Cut a scored folder's answer parts and explain files to the rows of its published lines (module docstring);
+    the record's rows of the files cut."""
+    rel, run = _inside(run_rel)
+    info = json.load(open(os.path.join(run, "run.json")))
+    sets = list(info["sets"])
+    keep = published_qids(info["family"], info["organism"], sets)
+    by = "the rows whose qid the folder's sets publish: " + ",".join(sets)
+    root = CFG.get().root
+    out = []
+    for p in C.answer_files(run) + sorted(glob.glob(os.path.join(run, "explain_*.jsonl.gz"))):
+        frel = os.path.relpath(p, root)
+        if _done(frel, "rows"):
+            continue
+        n, k, write = _rows(p, keep)
+        if k == n:
+            continue
+        mode = os.stat(p).st_mode & 0o777
+        write(p + ".tmp")
+        before, dst, after = _move_whole(frel)
+        os.replace(p + ".tmp", p)
+        os.chmod(p, mode)
+        out.append(_record(frel, dict(moved_at=_now(), path=frel, kind="rows", sha256=before, moved_to=dst,
+                                      sha256_moved=after, rows=n, rows_kept=k, sha256_kept=L.sha256(p),
+                                      replaced_by=by)))
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m idtrack_reproducibility.families.replace",
                                  description=__doc__.split("\n\n")[0])
@@ -202,8 +364,17 @@ def main(argv=None):
     p.add_argument("--organism", required=True)
     p.add_argument("--kind", choices=sorted(FOLDER), required=True)
     p.add_argument("--name", required=True)
+    p = sub.add_parser("keep-rows")
+    p.add_argument("--run", required=True, help="the scored folder, relative to the data root")
+    p = sub.add_parser("move-file")
+    p.add_argument("--path", required=True, help="the file, relative to the data root")
+    p.add_argument("--by", required=True, help="the command that writes it again")
     a = ap.parse_args(argv)
-    if a.cmd == "move":
+    if a.cmd == "keep-rows":
+        out = keep_rows(a.run)
+    elif a.cmd == "move-file":
+        out = move_file(a.path, a.by)
+    elif a.cmd == "move":
         out = move(a.family, a.organism, a.kind, a.name)
     else:
         f = subset if a.cmd == "subset" else subset_selection
