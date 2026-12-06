@@ -35,10 +35,11 @@ beside the outputs (`<experiments>/<experiment>/.stamps/<unit>.json`). The stamp
 step's module and of every module of this package it imports, transitively (`code_files`; the spine's own modules and
 the repository's checks left out), with the data files of its experiment's folder (tables and settings it reads beside
 its modules); the step's declared arguments; the files of the committed manifest of fetched files (each path with its
-sha256), for a step that fetches; IDTrack's version label, for a step that reads its answers; and the stamps the units
-it waits for would have now. A unit is current when its stamp file holds the stamp computed now and every output it
-recorded is there with the size it recorded; `stale` names every other unit with outputs and why. A unit with outputs
-and no stamp (made before the spine, or by hand) is `unstamped`: it is not current.
+sha256), for a step that fetches; IDTrack's version label, for a step that reads its answers; the exercise of the fold,
+for a step an exercise runs (`exercise_part`); and the stamps the units it waits for would have now. A unit is current
+when its stamp file holds the stamp computed now and every output it recorded is there with the size it recorded;
+`stale` names every other unit with outputs and why. A unit with outputs and no stamp (made before the spine, or by
+hand) is `unstamped`: it is not current.
 
 **Environments.** A step runs in the environment `env` names: `repro` (this package's, `environments/repro.yml`),
 `idtrack` (the same with IDTrack installed: `pip install -e ".[idtrack]"`, the version this repository carries), or
@@ -609,9 +610,26 @@ def stamp_parts(unit, us, memo=None):
         parts["sources"] = manifest_digest(unit.experiment)
     if s.package:
         parts["label"] = label()
+    if exercise_part(unit):
+        parts["exercise"] = exercise_part(unit)
     parts["after"] = {d: stamp_of(us[d], us, memo) for d in unit.after if d in us}
     memo[unit.id] = parts
     return parts
+
+
+def exercise_part(unit):
+    """The exercise of the configuration (`fold.exercise`) where the unit is of a step that the exercise runs
+    (`exercise.steps_of`: the summaries, and in `split` the steps that follow the half), else empty: a part of the
+    stamp, so that no stamp an exercise makes equals one of the fold as drawn. A unit the exercise carries over from
+    the run (an answer step, a step it waits for) keeps the run's stamp, as its outputs are the run's; a run without
+    an exercise has no such part."""
+    from idtrack_reproducibility.experiments import fold as FO
+    mode = FO.exercise()
+    if not mode:
+        return ""
+    from idtrack_reproducibility.experiments import exercise as EX
+    runs = unit.experiment in EX.EXERCISES and unit.step.name in EX.steps_of(unit.experiment, mode)
+    return mode if runs else ""
 
 
 def stamp_of(unit, us, memo=None):

@@ -931,6 +931,23 @@ def test_adopt_writes_a_runs_stamps_only_where_every_output_is_the_same(root, mo
     assert S.status(us["demo:b"], us)[0] == "current"
 
 
+def test_adopt_refuses_a_run_that_belongs_to_an_exercise(root, monkeypatch):
+    """An exercise's data root (its marker, its list of what it made), given as the data root or as its experiments
+    location, is no run to adopt from, whatever its stamps."""
+    from idtrack_reproducibility.experiments import adopt as AD
+    from idtrack_reproducibility.experiments import exercise as EX
+    _fixture(root, monkeypatch, _steps())
+    S.cmd_run([])
+    _target(root, monkeypatch)
+    for mark in (FO.MARKER, EX.MANIFEST):
+        (root / "data" / mark).write_text("split\n")
+        for given in (root / "data", root / "data" / "experiments"):
+            with pytest.raises(SystemExit, match=f"{mark}.*exercise"):
+                AD.cmd_adopt([], str(given), take_derived=True, out=lambda *a: None)
+        (root / "data" / mark).unlink()
+    assert not (root / "target").exists()
+
+
 def test_adopt_lists_a_changed_stamp_a_wait_and_an_absent_stamp(root, monkeypatch):
     from idtrack_reproducibility.experiments import adopt as AD
     _fixture(root, monkeypatch, _steps())
