@@ -1,8 +1,11 @@
 """The census's analysis, from its records alone (no network, no IDTrack): `records/census/analysis_<label>.json`
 (docs/experiments/survey.md, "The census").
 
-Usage: python -m idtrack_reproducibility.experiments.survey.analysis --label idtrack-0.1.3
+Usage: python -m idtrack_reproducibility.experiments.survey.analysis --label <label>
        --release-dates <IDTrack's default_config/ensembl_release_dates.json>
+
+`<label>` is the folder of IDTrack's version under test, `idtrack-<version>` (the step gives `idtrack-{label}`, the
+spine's label): the datings and conversion tables read, and the files written, carry it.
 
 Definitions (each number of the output says its n and its unit):
 
@@ -1377,7 +1380,7 @@ def part_bulk(rdates):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--label", default="idtrack-0.1.3")
+    ap.add_argument("--label", required=True, help="idtrack-<version>: the folder of IDTrack's version under test")
     ap.add_argument("--release-dates", required=True)
     ap.add_argument("--day", default="2026-11-30")
     ap.add_argument("--parts", default="all")

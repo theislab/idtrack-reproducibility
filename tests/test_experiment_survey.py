@@ -648,6 +648,18 @@ def test_a_cbgenes_run_that_times_out_is_that_lists_error(monkeypatch):
     assert set(out) == {"error"} and "TimeoutExpired" in out["error"]
 
 
+def test_the_census_commands_name_no_version_of_their_own(data_root):
+    """The analysis and the conversions take the label of IDTrack's version under test; neither has a default that
+    names a version."""
+    from idtrack_reproducibility.experiments.survey import analysis as AN
+    from idtrack_reproducibility.experiments.survey import conversions as CV
+    for main, args in ((AN.main, ["--release-dates", "dates.json"]), (CV.main, ["plan"])):
+        with pytest.raises(SystemExit) as e:
+            main(args)
+        assert e.value.code == 2  # the command line's error: --label is required
+    assert "0.1." not in AN.__doc__ + CV.__doc__
+
+
 def test_the_reader_keeps_each_rows_id_and_symbol():
     r = R.read_list(b"ENSG00000000003\tTSPAN6\nENSG00000000005\tTNMD\nENSG00000000003\tTSPAN6\n", "genes.tsv")
     assert r["pairs"] == {"homo_sapiens": [["ENSG00000000003", "TSPAN6"], ["ENSG00000000005", "TNMD"]]}
