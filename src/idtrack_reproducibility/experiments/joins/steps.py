@@ -1,7 +1,9 @@
 """The steps of experiment `joins` (part A), its headline tables (docs/reproduce.md; the spine,
 `experiments/spine.py`). Memory: the measured peak plus a quarter; time: twice the measured time, at least half an
 hour (`measured` names the pilot's runs, 2026-11-30). It fetches nothing; it reads the gene tables and the history
-of the truth location, IDTrack's answers made by `record:answers` and the publications fetched by `record:fetch`."""
+of the truth location, IDTrack's answers made by `record:answers` and the publications fetched by `record:fetch`.
+The count from the lists alone (`lists_alone`) reads no answer of IDTrack and waits for no step that does, so its
+files are independent of IDTrack by declaration and carry no version label."""
 from idtrack_reproducibility.experiments.spine import Step
 
 ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis")
@@ -16,18 +18,22 @@ STEPS = [
          hours=0.5,
          reads=("truth/{organism}/gtf",),
          measured="the pilot, 2026-11-30: 4:31 minutes for four organisms, 0.79 GB at most"),
-    Step("pairs", ".pairs", "every pair of releases joined by ten routes; the swap counted from the lists alone",
+    Step("lists_alone", ".alone", "the swap counted from the two lists alone (no answer of IDTrack)",
+         args=("--organism", "{organism}"), organisms=ORGANISMS,
+         writes=("{organism}/lists_alone.tsv.gz", "{organism}/lists_alone_symbols.tsv.gz"),
+         after=("record:lineages",), memory_gb=9, hours=1, reads=TRUTH,
+         measured="not measured apart: it reads the truth that `pairs` reads (6.84 GB at most for human) and follows "
+                  "the history from the named releases only; the time is that of the lists and those walks"),
+    Step("pairs", ".pairs", "every pair of releases joined by ten routes",
          args=("--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
          writes=("{organism}/{label}/pairs.tsv.gz", "{organism}/{label}/lines.tsv.gz",
-                 "{organism}/{label}/lists_alone.tsv.gz", "{organism}/{label}/lists_alone_symbols.tsv.gz",
                  "{organism}/{label}/pairs_sealed.tsv.gz"),
          after=("updaters", "record:answers", "record:fetch"), package=True, memory_gb=9, hours=4, reads=TRUTH,
          measured="human in four shards of 28 to 31 minutes and 6.84 GB at most (the pilot, 2026-11-30); one run "
                   "holds all four"),
 ]
 
-PUBLISH = ["{organism}/{label}/pairs.tsv.gz", "{organism}/{label}/lists_alone.tsv.gz",
-           "{organism}/{label}/lists_alone_symbols.tsv.gz"]
+PUBLISH = ["{organism}/{label}/pairs.tsv.gz", "{organism}/lists_alone.tsv.gz", "{organism}/lists_alone_symbols.tsv.gz"]
 
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").

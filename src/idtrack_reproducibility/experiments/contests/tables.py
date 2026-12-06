@@ -412,18 +412,30 @@ FRESH_ENOUGH = 35  # the judged fresh units of wording (i) within one assembly a
 FRESH_MOST = 4  # the further libraries after which it is judged in any case
 
 
-def fresh_continued(units, molecules, target, belongs, before, order, judge=False, lineages=None):
+def fresh_continued(units, molecules, target, belongs, before, order, judge=False, lineages=None, organism=None):
     """The first exception's fresh test continued over the libraries `order` (the first the library already judged,
     then the further ones in the order they are counted; only those whose truth exists). A gene is fresh where no
     library counted before it judges it (`before`: the first run's libraries); each fresh unit is judged by the
-    molecules of the libraries counted up to the one that made it fresh. Returns (counts, cells, judged units):
-    `counts`, per library in order, the fresh units and how many are judged, by wording and relation, with no verdict,
-    and whether the test is judged there (`judged_here`: the first library after which the judged units of wording
-    (i) within one assembly number at least `FRESH_ENOUGH`, or the `FRESH_MOST`-th further library); `cells` and the
-    judged units only where `judge` is given and the test is judged at the last library of `order` (else empty)."""
-    counted, pools, counts, stop = list(before), [], [], None
+    molecules of the libraries counted up to the one that made it fresh. Returns (counts, cells, judged units).
+
+    `counts`, per library in order: the fresh units of the open half and how many of them are judged, by wording and
+    relation, with no verdict, and whether the test is judged there (`judged_here`: the first library after which the
+    judged units of wording (i) within one assembly number at least `FRESH_ENOUGH`, or the `FRESH_MOST`-th further
+    library). The units of every half held out (`fold.held_out` of the molecules' own unit under `organism`) are in
+    no count, so no held-out unit decides where the test is judged; no library is counted after that one.
+
+    With `judge`: `cells`, per wording, relation and half (`fold.halves` on the molecules' unit, the units seen left
+    out of the sealed half and both), the holder's share right with both intervals and the bar's outcome at the
+    library where the test is judged (`judged_at`; every relation and half has its row, so no half shapes the rows;
+    where the libraries counted end before it, `judged_at` is empty and nothing is judged); the judged units of the
+    open and the sealed half."""
+    counted, counts, stop = list(before), [], None
     keep = defaultdict(dict)  # wording -> {(relation, gene): (unit, holder, library)}
     tables = {}
+
+    def held(lib, key):
+        return FO.held_out(tables[lib].unit_of(key)[1], organism)
+
     for i, lib in enumerate(order):
         old = TR.molecules(molecules, target, belongs, libraries_only=set(counted))
         old_genes = {k[0] for k in set(old.rows) | old.sealed}
@@ -436,59 +448,60 @@ def fresh_continued(units, molecules, target, belongs, before, order, judge=Fals
         row = dict(library=lib, position=i)
         for wording in WORDINGS:
             for rel in CT.RELATIONS:
-                xs = [(u, lb) for (r_, _), (u, _h, lb) in keep[wording].items() if r_ == rel]
-                n = sum(1 for u, lb in xs if u.key not in tables[lb].sealed and tables[lb].get(u.key) is not None
-                        and tables[lb].get(u.key).kind == "one")
+                xs = [(u, lb) for (r_, _), (u, _h, lb) in keep[wording].items() if r_ == rel and not held(lb, u.key)]
                 row[f"{wording}_{rel}_units"] = len(xs)
-                row[f"{wording}_{rel}_judged"] = n
+                row[f"{wording}_{rel}_judged"] = sum(1 for u, lb in xs if tables[lb].get(u.key) is not None
+                                                     and tables[lb].get(u.key).kind == "one")
         further = i  # the first library of `order` is the one already judged; the further ones follow it
-        here = stop is None and (row[f"{WORDINGS[0]}_same_judged"] >= FRESH_ENOUGH or further >= FRESH_MOST)
+        here = row[f"{WORDINGS[0]}_same_judged"] >= FRESH_ENOUGH or further >= FRESH_MOST
         row["judged_here"] = int(here)
+        counts.append(row)
         if here:
             stop = lib
-        counts.append(row)
+            break
     cells, judged = [], []
-    if judge and stop is not None and stop == order[-1]:
-        lineages = lineages or {}
-        for wording in WORDINGS:
-            for rel in CT.RELATIONS:
-                c, clusters = Counter(), []
-                for (r_, g), (u, holder, lib) in sorted(keep[wording].items()):
-                    if r_ != rel:
-                        continue
-                    t = tables[lib]
+    if not judge:
+        return counts, cells, judged
+    lineages = lineages or {}
+    last = tables[stop] if stop else TR.Table("molecules", {}, Counter())
+    for wording in WORDINGS:
+        for rel in CT.RELATIONS:
+            members = [(u, holder, lib) for (r_, _g), (u, holder, lib) in sorted(keep[wording].items())
+                       if r_ == rel] if stop else []
+            for half, part, left, _ in CT.halves(members, last, key=lambda m: m[0].key)[0]:
+                c, clusters, pairs = Counter(), [], []
+                for u, holder, lib in part:
+                    g = u["gene_id"]
                     c["units"] += 1
-                    if u.key in t.sealed:
-                        c["sealed"] += 1
-                        continue
-                    x = t.get(u.key)
+                    x = tables[lib].get(u.key)
                     if x is None or x.kind != "one":
                         c["truth_not_one_gene"] += 1
                         continue
                     c["judged"] += 1
+                    pairs.append((u, x))
                     right = x.gene == holder
                     c["holder_right"] += int(right)
                     c["id_right"] += int(x.gene == g)
                     clusters.append((lineages.get(g, g), right))
-                    judged.append(dict(relation=rel, wording=wording, library=lib, gene_id=g, read=u["read"],
-                                       target=u["target"], holder=holder, truth_gene=x.gene, truth_detail=x.detail,
-                                       holder_right=int(right)))
-                if not c["units"]:
-                    continue
+                    if half != "both":
+                        judged.append(dict(organism=organism, relation=rel, wording=wording, half=half, unit=x.unit,
+                                           library=lib, gene_id=g, read=u["read"], target=u["target"],
+                                           holder=holder, truth_gene=x.gene, truth_detail=x.detail,
+                                           holder_right=int(right)))
                 n, r = c["judged"], c["holder_right"]
-                lo, hi = BAR.wilson(r, n)
-                blo, bhi = BAR.lineage_interval(clusters, seed=f"first_exception_fresh_continued:{wording}:{rel}")
-                row = dict(relation=rel, wording=wording, judged_at=stop, units=c["units"], sealed=c["sealed"],
-                           truth_not_one_gene=c["truth_not_one_gene"], judged=n, holder_right=r,
-                           id_right=c["id_right"], share=round(r / n, 4) if n else "",
-                           low=round(lo, 4) if n else "", high=round(hi, 4) if n else "",
-                           lineage_low=round(blo, 4) if n else "", lineage_high=round(bhi, 4) if n else "")
+                row = dict(organism=organism, relation=rel, wording=wording, half=half, judged_at=stop or "",
+                           units=c["units"], left_out_seen=left, truth_not_one_gene=c["truth_not_one_gene"],
+                           judged=n, judged_units=_units(pairs), holder_right=r, id_right=c["id_right"],
+                           **_share_row(r, n, clusters, f"first_exception_fresh_continued:{wording}:{rel}"),
+                           lineages=len({x for x, _ in clusters}))
                 for b in BAR.BARS:
                     row[f"outcome_{b:.2f}"] = BAR.outcome([(r, n)], bar=b)
                 decisive = wording == WORDINGS[0] and rel == "same"
                 row["word"] = ("holder" if row["outcome_0.90"] == "decides" else "tie") if decisive else ""
-                row["note"] = ("the test: for a count matrix, whether the gene that holds the transcripts decides; a "
-                               "single identifier keeps the tie" if decisive else "printed beside the test")
+                row["note"] = ("not judged: the libraries counted end before the library where the test is judged"
+                               if not stop else "the test: for a count matrix, whether the gene that holds the "
+                               "transcripts decides; a single identifier keeps the tie" if decisive else
+                               "printed beside the test")
                 cells.append(row)
     return counts, cells, judged
 

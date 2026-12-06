@@ -1,6 +1,7 @@
 """Experiment `joins`, part A, on the invented history of test_experiment_record's store (no real data, no idtrack)."""
 import collections
 
+from idtrack_reproducibility.experiments.joins import alone as AL
 from idtrack_reproducibility.experiments.joins import pairs as PA
 
 from test_experiment_record import A, B, C, D, F, G, B0, hist, store  # noqa: F401  (fixtures)
@@ -10,7 +11,8 @@ def test_pair_routes(hist):
     P = PA.Pairs(hist, None, None, None)
     cont = P.conts(1)
     info = P.info(1, cont, {})
-    rows, alone, _ = P.pair(1, 3, cont, info)
+    rows = P.pair(1, 3, cont, info)
+    alone, _ = AL.count(P, 1, 3, cont)
     by = {(r["route"], r["list"]): r for r in rows if r["stratum"] == "all:all" and r["gene_set"] == "all"}
     sym = by[("symbol", "all")]
     assert sym["swapped"] == 1 and sym["kept"] == 1 and sym["lost_replaced"] == 1 and sym["lost_replaced_t2"] == 1
@@ -43,7 +45,7 @@ def test_every_route_is_written_on_three_halves_with_its_units(hist, monkeypatch
     _halves(monkeypatch)
     P = PA.Pairs(hist, None, None, None)
     cont = P.conts(1)
-    rows, _, _ = P.pair(1, 3, cont, P.info(1, cont, {}))
+    rows = P.pair(1, 3, cont, P.info(1, cont, {}))
     by = {r["stratum"]: r for r in rows if r["route"] == "id" and r["list"] == "all" and r["gene_set"] == "all"}
     assert (by["fold:open"]["genes"], by["fold:open"]["units"], by["fold:open"]["left_out"]) == (1, 1, 0)
     assert (by["fold:sealed"]["genes"], by["fold:sealed"]["units"]) == (3, 1)
@@ -54,7 +56,7 @@ def test_the_units_seen_are_left_out_of_the_sealed_half_and_both(hist, monkeypat
     _halves(monkeypatch, seen=(A,))  # A's lineage unit: the fixture's one sealed lineage
     P = PA.Pairs(hist, None, None, None)
     cont = P.conts(1)
-    rows, _, _ = P.pair(1, 3, cont, P.info(1, cont, {}))
+    rows = P.pair(1, 3, cont, P.info(1, cont, {}))
     by = {r["stratum"]: r for r in rows if r["route"] == "id" and r["list"] == "all" and r["gene_set"] == "all"}
     assert "fold:sealed" not in by
     assert (by["fold:both"]["genes"], by["fold:both"]["units"], by["fold:both"]["left_out"]) == (1, 1, 1)
@@ -103,8 +105,10 @@ def test_the_published_tables_stamp_no_time_and_follow_a_sorted_order(hist, monk
     from idtrack_reproducibility.experiments.record import history as HI
     _halves(monkeypatch)
     PA.run(hist, None, None, log=lambda *a: None, label="t")
+    AL.run(hist, log=lambda *a: None)
     d = HI.out_dir("joins", hist.org, "t")
-    for name in ("pairs.tsv.gz", "lists_alone.tsv.gz", "lists_alone_symbols.tsv.gz", "pairs_sealed.tsv.gz"):
+    assert not {"lists_alone.tsv.gz", "lists_alone_symbols.tsv.gz"} & set(os.listdir(d))
+    for name in ("pairs.tsv.gz", "pairs_sealed.tsv.gz", "../lists_alone.tsv.gz", "../lists_alone_symbols.tsv.gz"):
         with open(os.path.join(d, name), "rb") as fh:
             assert fh.read(8)[4:8] == b"\0\0\0\0", name
     with gzip.open(os.path.join(d, "pairs.tsv.gz"), "rt") as fh:
@@ -119,7 +123,24 @@ def test_the_published_tables_stamp_no_time_and_follow_a_sorted_order(hist, monk
         assert all(v == sorted(v, key=lambda x: (x[0], tuple(x[1].split(":", 1)), x[2])) for v in by_list.values())
     P = PA.Pairs(hist, None, None, None)
     cont = P.conts(1)
-    _, _, syms = P.pair(1, 3, cont, P.info(1, cont, {}))
+    _, syms = AL.count(P, 1, 3, cont)
     for which in ("all", "vendor"):
         got = [r["symbol"] for r in syms if r["list"] == which]
         assert got == sorted(got)
+
+
+def test_the_count_from_the_lists_alone_is_a_step_that_reads_no_answer_of_idtrack():
+    """The two files of the count from the lists alone are written by a step that reads no answer of IDTrack and waits
+    for none, so that they are independent of IDTrack by declaration (`spine.reads_package`); `pairs` writes neither."""
+    from idtrack_reproducibility.experiments import spine as S
+
+    d = S.declaration("joins")
+    us = S.units(["joins", "record"])
+    alone = [p for p in d.PUBLISH if "lists_alone" in p]
+    assert sorted(alone) == ["{organism}/lists_alone.tsv.gz", "{organism}/lists_alone_symbols.tsv.gz"]
+    for pat in alone:
+        writers = S.writers_of("joins", pat, us)
+        assert writers and {w.step.name for w in writers} == {"lists_alone"}
+        assert not any(S.reads_package(w, us) for w in writers)
+    pairs = next(s for s in d.STEPS if s.name == "pairs")
+    assert not any("lists_alone" in w for w in pairs.writes)

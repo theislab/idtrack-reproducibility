@@ -3,6 +3,8 @@ small invented cases (no data needed)."""
 import collections
 import types
 
+import pytest
+
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.tools import classes as K
 from idtrack_reproducibility.experiments.tools import follow as FW
@@ -186,3 +188,24 @@ def test_the_fixed_sample_is_written_whole_and_never_again(tmp_path):
         RP.write_sample(str(tmp_path), groups, 0.5, 8)  # the sample is fixed: never replaced
     assert (tmp_path / "sample_v1.tsv").read_bytes() == body
     assert sorted(os.listdir(tmp_path))[:2] == ["sample_v1.manifest.json", "sample_v1.tsv"]
+
+
+def test_no_command_of_the_lane_defaults_to_a_version_of_idtrack(monkeypatch):
+    """The version whose answers a command reads is asked (the step passes `{label}`), never a default that names a
+    version: tools' score refuses to run without it, and no module of these experiments holds such a default."""
+    import glob
+    import os
+    import re
+
+    from idtrack_reproducibility.experiments.tools import score as TS
+
+    asked = []
+    monkeypatch.setattr(TS, "score_organism", lambda o, v, log=None: asked.append(v) or 1 / 0)
+    with pytest.raises(SystemExit):
+        TS.main(["--organisms", "homo_sapiens"])
+    assert asked == [] and not re.search(r"\d+\.\d+\.\d+", TS.__doc__.split("\n\n")[1])
+    here = os.path.dirname(os.path.dirname(TS.__file__))
+    for n in ("contests", "sequence", "tools", "portal", "joins", "reliability"):
+        for p in glob.glob(os.path.join(here, n, "*.py")):
+            text = open(p).read()
+            assert not re.search(r"default=[\"'](?:git-[0-9a-f]{7}|\d+\.\d+\.\d+)", text), p

@@ -74,6 +74,8 @@ def run(tmp_path, monkeypatch):
     _gz(e / "joins" / O / "updaters.tsv.gz", "gene\tupdated\n" + "".join(f"{g}\t{g}\n" for g in GENES))
     (e / "joins" / O / "updaters.json").write_text("{}\n")
     _gz(e / "joins" / O / "v-made" / "pairs.tsv.gz", "unit\tpair\n")  # the summary's output: made again
+    for name in ("lists_alone.tsv.gz", "lists_alone_symbols.tsv.gz"):  # no answer of IDTrack: copied
+        _gz(e / "joins" / O / name, "pair\tnames\n")
     _gz(e / "record" / "answers" / "v-made" / O / "R100_T116_ids.tsv.gz", "query\tanswer\n")  # IDTrack's answers
     (e / "record" / O).mkdir(parents=True)
     (e / "record" / O / "agree_v-made_summary.tsv").write_text("half\tunits\n")  # an outcome of IDTrack
@@ -199,8 +201,11 @@ def test_a_standin_root_holds_no_outcome_of_idtrack_and_its_two_passes_publish_t
     _run_joins(use, tmp_path / "a")
     said = []
     monkeypatch.setitem(EX.EXERCISES, "joins", EX.Exercise(summaries=("pairs",), not_reached="the code of no tier"))
+    # a second published file that the summary writes (beside the count from the lists alone, copied from the run)
+    monkeypatch.setattr(S.declaration("joins"), "PUBLISH", S.declaration("joins").PUBLISH
+                        + ["{organism}/{label}/lines.tsv.gz"])
     assert EX.check(["joins"], against=tmp_path / "b", out=said.append) == []
-    assert any("3 published files compared" in s for s in said)
+    assert any("4 published files compared" in s for s in said)
     assert "  not reached by the stand-in: the code of no tier" in said  # the record claims no more than it ran
     assert "web tier" in EX.EXERCISES["tools"].not_reached
     _run_joins(use, tmp_path / "b", change=b"x\t1\n")
@@ -208,13 +213,12 @@ def test_a_standin_root_holds_no_outcome_of_idtrack_and_its_two_passes_publish_t
     problems = EX.check(["joins"], against=tmp_path / "b", out=lambda s: None)
     assert {w for _, _, w in problems} == {"differs with the answers emptied (the stand-in's on the units sealed as "
                                            "drawn)"}
-    assert len(problems) == 3
+    assert len(problems) == 2
     # a file declared an instrument's measure over both halves may differ, and is listed; the others still fail
     monkeypatch.setattr(S.declaration("joins"), "INSTRUMENT", ("{organism}/{label}/pairs.tsv.gz",), raising=False)
     said = []
     problems = EX.check(["joins"], against=tmp_path / "b", out=said.append)
-    assert sorted(rel for _, rel, _ in problems) == [f"{O}/{EX.LABEL}/lists_alone.tsv.gz",
-                                                     f"{O}/{EX.LABEL}/lists_alone_symbols.tsv.gz"]
+    assert sorted(rel for _, rel, _ in problems) == [f"{O}/{EX.LABEL}/lines.tsv.gz"]
     assert any(s.endswith(f"(INSTRUMENT): {O}/{EX.LABEL}/pairs.tsv.gz") for s in said)
 
 
@@ -284,6 +288,7 @@ def test_a_published_file_is_independent_of_idtrack_by_the_steps_declarations_al
             ("rebuild", "products/homo_sapiens/scores/gap.tsv",
              "products/homo_sapiens/scores/compare_v-x_summary.tsv"),
             ("portal", "derived/lists_check.tsv", "scored_v-x/removed_ids.tsv"),
+            ("joins", "*/lists_alone_symbols.tsv.gz", "*/v-x/pairs.tsv.gz"),
             ("recount", None, "tables/v-x/kept_id_moved_open.tsv"),
             ("knowledge", None, "scores/v-x/tables/red_rows_cc_genes_2016.tsv")):
         us = S.units([name])

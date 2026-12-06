@@ -25,9 +25,11 @@ HARNESS_GB, HARNESS_SCORE_GB = 4.5, 5.3
 HARNESS_MEASURED = ("IDTrack 0.1.3 on 2026-12-05: human 5:34 minutes and 3.6 GB at most, mouse 10:16 and 3.2 GB (the "
                     "other organisms' sets are smaller)")
 HARNESS_SCORE_MEASURED = "the same run: human 1:08 minutes and 4.1 GB at most, mouse 0:59 and 4.3 GB"
-SCORES = tuple(f"{P}/scores_{{label}}/{t}.tsv" for t in ("headlines", "answers", "links", "answers_summary"))
-SCORES_MORE = tuple(f"{P}/scores_{{label}}/{t}.tsv" for t in ("paired", "headlines_sealed", "paired_sealed",
-                                                                "strict_sealed"))
+# every file the score writes into its scores folder (`score.run`); `undetermined.tsv` only with the harness's run
+SCORE_FILES = tuple(f"{t}.tsv" for t in ("headlines", "answers", "links", "answers_summary", "controls",
+                                         "links_summary", "links_by_old_gene", "place_vs_sequence", "paired",
+                                         "headlines_sealed", "paired_sealed", "strict_sealed"))
+SCORES = tuple(f"{P}/scores_{{label}}/{f}" for f in SCORE_FILES)
 SCORE_MEASURED = ("human 13:57 minutes and 14.4 GB at most, mouse 4:45 and 10.3 GB (the spine's runs of 2026-11-30; "
                   "human ran out of memory at 10 GB); the halves added since run about four times the bootstraps of "
                   "IDTrack's rows: about 45 minutes projected for human")
@@ -102,18 +104,16 @@ STEPS = [
          measured=HARNESS_SCORE_MEASURED),
     Step("score", ".score", "controls, links, answers of every route, paired comparisons, place, headlines",
          args=FULL + ("--organism", "{organism}", "--label", "{label}", "--harness-run", "{root}/" + H),
-         organisms=HARNESS_ORGANISMS, writes=SCORES + (f"{P}/scores_{{label}}/undetermined.tsv",) + SCORES_MORE,
+         organisms=HARNESS_ORGANISMS, writes=SCORES + (f"{P}/scores_{{label}}/undetermined.tsv",),
          after=("evaluate", "paralogs", "answers", "harness_score") + ST.AFTER, package=True, memory_gb=18,
          hours=SCORE_HOURS, reads=TRUTH, measured=SCORE_MEASURED),
     Step("score_no_harness", ".score", "the same, for an organism without the families' question sets",
          args=FULL + ("--organism", "{organism}", "--label", "{label}"), organisms=NO_HARNESS,
-         writes=SCORES + SCORES_MORE, after=("evaluate", "paralogs", "answers") + ST.AFTER, package=True, memory_gb=18,
+         writes=SCORES, after=("evaluate", "paralogs", "answers") + ST.AFTER, package=True, memory_gb=18,
          hours=SCORE_HOURS, reads=TRUTH, measured=SCORE_MEASURED),
     Step("score_ensembl", ".score", "the same scores at Ensembl's mapping thresholds",
          args=FULL + ("--thresholds", "ensembl", "--organism", "{organism}", "--label", "{label}"),
-         organisms=ORGANISMS, writes=tuple(f"{P}/thresholds_ensembl/scores_{{label}}/{f}" for f in (
-             "headlines.tsv", "answers.tsv", "answers_summary.tsv", "headlines_sealed.tsv", "paired_sealed.tsv",
-             "strict_sealed.tsv")),
+         organisms=ORGANISMS, writes=tuple(f"{P}/thresholds_ensembl/scores_{{label}}/{f}" for f in SCORE_FILES),
          after=("evaluate_ensembl", "paralogs", "answers") + ST.AFTER, package=True, memory_gb=18,
          hours=SCORE_HOURS, reads=TRUTH,
          measured="human 13:31 minutes and 14.4 GB at most (the spine's run of 2026-11-30)"),

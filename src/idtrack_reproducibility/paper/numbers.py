@@ -257,7 +257,7 @@ def figure_values(reg: V.Registry) -> None:
         "recorded successions of the last ten human steps", "sum", **last)
     # Figure 5: in use
     migration = {"migration": "schema_7_0", "organism": "homo_sapiens", "region": "primary"}
-    classes = "results/experiments/portal/scored_{label}/classes.tsv"
+    classes = "results/experiments/portal/derived/classes.tsv"
     tsv("fig5.portal.removed", classes, V.count(), "of", "human gene ids a portal's change of release removed",
         half="both", record_class="merged_into_present", **migration)
     tsv("fig5.portal.merged", classes, V.count(), "ids", "of them, merged by the record into a gene still present",

@@ -561,19 +561,49 @@ def test_place_through_a_chain_is_judged_by_the_committees_and_the_sequence_agre
     assert next(r for r in out["none"] if r["organism"] == "all")["word"] == "cannot speak"
 
 
-def test_no_step_writes_the_contest_of_keys_against_the_released_links():
-    """The contest of keys against the released package's links through a shared identifier compares answers of the
-    release its graphs end at with a truth at the run's target, so the plan runs it in no step: no argument names the
-    released answers and no declared file, published file or sealed twin is of that contest."""
+def test_keys_against_shared_identifiers_is_a_step_on_three_halves(tmp_path):
+    """The contest of keys against the run's own answers through a shared identifier is a step: the step passes the
+    run's label (`--released {label}`), waits for the sequence experiment's answers and declares the table and its
+    sealed twin. The answers are read for the keys given only; keys suffice where they give nine tenths of the right
+    answers and no more wrong ones, on each half; the published file holds the open half alone."""
+    import json
+
     from idtrack_reproducibility.experiments.contests import steps as CS
-    name = "keys_against_shared_identifiers"
-    assert name not in CT.BY_NAME and name not in CS.CONTESTS
-    for step in CS.STEPS:
-        assert "--released" not in step.args, step.name
-        assert not [w for w in step.writes if name in w], step.name
-    assert not [p for p in list(CS.PUBLISH) + list(CS.SEALED) if name in p]
-    import inspect
-    assert "--released" not in inspect.getsource(CT.main)
+    step = {s.name: s for s in CS.STEPS}["contests"]
+    assert step.args[step.args.index("--released") + 1] == "{label}"
+    assert "sequence:answers" in step.after
+    table = "{label}/outcomes/keys_against_shared_identifiers_by_sequence.tsv"
+    assert table in step.writes and table in CS.PUBLISH
+    opened, sealed = _units(40)
+    path = os.path.join(tmp_path, "answers.jsonl.gz")
+    with gzip.open(path, "wt") as f:
+        for u in opened + sealed:
+            for bridges in (True, False):
+                rec = dict(gene_id=u, release=3, bridges_allowed=bridges,
+                           candidates=[dict(gene="C.1", best=True, kinds=["entry", "shared_identifier", "final"])])
+                f.write(json.dumps(rec) + "\n")
+    keys = {(u, 3) for u in opened + sealed}
+    found = CT.released_shared_identifier_answers(path, {(u, 3) for u in opened})
+    assert set(k[0] for k in found) == set(opened) and found[(opened[0], 3)] == ["C"]
+    found = CT.released_shared_identifier_answers(path, keys)
+    seq = TR.Table("sequence", {(u, 3, 9): TR.Truth("one", "C", u) for u in opened + sealed}, collections.Counter(),
+                   {(u, 3, 9) for u in sealed})
+    reference = {"homo_sapiens": []}
+    for u in opened + sealed:
+        x = _reference_unit(u, [], [])
+        x["votes"], x["keys"] = {}, ["C"]
+        reference["homo_sapiens"].append(x)
+    rows, outcomes = CT.keys_against_shared_identifiers(reference, {"homo_sapiens": seq}, {"homo_sapiens": found})
+    by = {r["half"]: r for r in rows}
+    assert set(by) == {"open", "sealed", "both"}
+    assert by["open"]["judged"] == 40 and by["open"]["keys_right"] == 40 and by["open"]["judged_units"] == 40
+    assert set(outcomes) == set(FO.HALVES) and outcomes["open"] == "delete_shared_identifiers"
+    pub, held = CT.write_twins(os.path.join(tmp_path, "k.tsv"), rows, ["homo_sapiens"])
+    assert {r["half"] for r in pub} == {"open"} and {r["half"] for r in held} == {"sealed", "both"}
+    for x in reference["homo_sapiens"]:
+        x["keys"] = ["B"]
+    assert CT.keys_against_shared_identifiers(reference, {"homo_sapiens": seq}, {"homo_sapiens": found})[1]["open"] \
+        == "keep_shared_identifiers_one_release"
 
 
 def test_scheme_readings_come_from_the_measured_schemes_alone():
@@ -1003,6 +1033,44 @@ def test_the_first_exception_on_fresh_genes_by_both_wordings():
     got = {r["wording"]: r.get("units") for r in cells
            if r["organism"] == "org" and r["half"] == "open" and r["relation"] == "same"}
     assert got == {"strictly_more_than_the_id": 40, "more_than_half": 0}  # every relation, whatever units there are
+
+
+def test_the_fresh_test_continued_is_a_step_and_leaves_out_every_half_held_out(monkeypatch):
+    """The continued fresh test is a declared step; its counts, which decide where it is judged, read the units of
+    the open half alone (every half `fold.held_out` left out, the exercise's `withheld` with them); it is judged at
+    that library, counts no library after it, and its cells lie on three halves for the twins."""
+    from idtrack_reproducibility.experiments.contests import steps as CS
+    from idtrack_reproducibility.experiments.contests import tables as TB
+
+    step = next(s for s in CS.STEPS if s.name == "fresh_continued")
+    assert "--fresh-continued" in step.args and "--judge" in step.args and step.package
+    assert all(w.startswith("{label}/fresh_continued/") for w in step.writes)
+    opened, sealed = _units(50)
+    withheld = sealed[10:20]  # in the exercise `split`, sealed units are withheld (as the molecules' table marks them)
+    units = _fresh_reference(opened[:40] + sealed[:10] + withheld, 3)
+    tables = {}
+
+    def molecules(folder, target, belongs, libraries_only=None):  # every unit judged from the second library on
+        n = len(libraries_only)
+        rows = {(u, 3, 9): TR.Truth("one", "H", u) for u in opened[:40] + sealed[:10] + withheld} if n > 2 else {}
+        halves = {(u, 3, 9): (u, "open" if u in opened else FO.WITHHELD if u in withheld else "sealed")
+                  for u, _r, _t in rows}
+        tables[n] = TR.Table("molecules", rows, collections.Counter(), {k for k, v in halves.items()
+                                                                          if v[1] == "sealed"}, halves)
+        return tables[n]
+    monkeypatch.setattr(TR, "molecules", molecules)
+    counts, cells, judged = TB.fresh_continued(units, "m", 9, None, ["B"], ["L0", "L1", "L2", "L3"], judge=True,
+                                               organism="homo_sapiens")
+    # the first library judges nothing; at the second the open half's 40 judged units reach 35: judged there
+    assert [r["library"] for r in counts] == ["L0", "L1"] and [r["judged_here"] for r in counts] == [0, 1]
+    assert (counts[1][f"{TB.WORDINGS[0]}_same_units"], counts[1][f"{TB.WORDINGS[0]}_same_judged"]) == (40, 40)
+    row = {(r["wording"], r["half"]): r for r in cells if r["relation"] == "same"}
+    # (outside the exercise `fold.halves` puts a unit of any half but the open one on the sealed side)
+    assert (row[(TB.WORDINGS[0], "open")]["judged"], row[(TB.WORDINGS[0], "sealed")]["judged"]) == (40, 20)
+    assert {r["judged_at"] for r in cells} == {"L1"} and {r["half"] for r in cells} == set(FO.HALVES)
+    pub, held = CT.split(cells, ["homo_sapiens"])
+    assert {r["half"] for r in pub} == {"open"} and {r["half"] for r in held} == {"sealed", "both"}
+    assert {u["gene_id"] for u in CT.split(judged, ["homo_sapiens"])[0]} == set(opened[:40])
 
 
 def test_the_identical_place_where_the_record_ends_judged_by_molecules_through_a_chain_only():

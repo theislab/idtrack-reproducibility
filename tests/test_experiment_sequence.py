@@ -368,6 +368,38 @@ def test_precision_where_the_record_ends(monkeypatch):
     assert counts[("last_step", "both")]["retired_primary"] == 17
 
 
+def test_one_rule_of_reaching_the_gene_where_the_record_ends(monkeypatch, tmp_path):
+    """IDTrack and the rule on gene models reach the sequence's gene by one rule: exactly that gene; an answer that
+    holds it among others is `includes`, for either route."""
+    import csv
+
+    from idtrack_reproducibility.experiments.sequence import summary as SU
+
+    _fold(monkeypatch)
+    # the open half's ten lines with one gene: six exact, one tie of two genes holding it, part, elsewhere, nothing;
+    # a tie of the rule on gene models (not one of its classes) is read the same way
+    rows = _lines() + [_line(50, n=2, place_n=2)]
+    monkeypatch.setattr(SU, "_read", lambda org, label, name: [dict(r) for r in rows])
+    op = {(r["scope"], r["fold"]): r for r in SU.record_ends("x", "v", set(), "75")[0]}[("all", "open")]
+    assert (op["idtrack_reaches"], op["idtrack_reaches_of"]) == (round(6 / 11, 4), 11)
+    assert op["idtrack_includes"] == round(2 / 11, 4) and op["place_includes"] == round(1 / 11, 4)
+    assert op["place_reaches"] == round(10 / 11, 4)
+    assert sum(op[f"idtrack_{k}"] for k in ("reaches", "includes", "part", "copy", "other_gene", "nothing")) == \
+        pytest.approx(1, abs=1e-3)
+    a = dict(idtrack_n=2, idtrack_verdict="same", place_rule_n=2, place_rule_verdict="same")
+    assert SC.reaches(a, "idtrack") is SC.reaches(a, "place_rule") is False
+    assert SC.reaches(dict(a, idtrack_n=1), "idtrack") and SC.reaches(dict(a, place_rule_n=1), "place_rule")
+    monkeypatch.setattr(SC, "scores_dir", lambda org: str(tmp_path))
+    lines = [dict(r, release=int(r["release"]), idtrack_n=int(r["idtrack_n"]), place_rule_n=int(r["place_rule_n"]),
+                  walk_n=0, tier2_n=0, symbol_n=0, history_n=0, idtrack_tie=0) for r in rows]
+    SC.headlines("homo_sapiens", [], lines, set(), 75)
+    with open(tmp_path / "headlines.tsv") as fh:
+        got = {r["name"]: r for r in csv.DictReader(fh, delimiter="\t")
+               if r["fold"] == "open" and r["scope"] == "all" and r["region"] == "primary"}
+    assert (got["idtrack_reaches_gene_where_record_ends"]["k"], got["place_rule_reaches_gene_where_record_ends"]["k"]) \
+        == ("6", "10")
+
+
 def test_the_summaries_publish_no_held_out_row_of_idtrack(monkeypatch):
     from idtrack_reproducibility.experiments import fold as FO
     from idtrack_reproducibility.experiments import stricter as ST
@@ -417,6 +449,26 @@ def test_the_scores_write_three_halves_and_their_sealed_twins(monkeypatch, tmp_p
     assert (cell["n"], cell["units"], cell["left_out"]) == ("2", "2", "1")
     head = [r for r in read("headlines.tsv") if r["of_idtrack"] == "0"]
     assert {r["fold"] for r in head} == set(SC.ST.HALVES)
+
+
+def test_the_score_steps_declare_every_file_the_score_writes():
+    """Every file `score.run` writes into its scores folder is declared by each step that runs it: `score` and
+    `score_no_harness` in the primary tree, `score_ensembl` in the tree of Ensembl's thresholds; the undetermined
+    lines only where the harness's run is given."""
+    import inspect
+
+    from idtrack_reproducibility.experiments.sequence import steps as SS
+
+    src = inspect.getsource(SC)
+    written = set(re.findall(r'_write\(os\.path\.join\(scores_dir\(org\), "([\w.]+)"\)', src))
+    halves = set(re.findall(r'write_halves\(org, "([\w.]+)"', src))
+    written |= halves | {os.path.basename(SC.ST.sealed_name(n)) for n in halves}
+    assert {"controls.tsv", "links.tsv", "place_vs_sequence.tsv", "headlines_sealed.tsv"} <= written
+    steps = {s.name: s for s in SS.STEPS}
+    for name, tree, harness in (("score", "scores_{label}", True), ("score_no_harness", "scores_{label}", False),
+                                ("score_ensembl", "thresholds_ensembl/scores_{label}", False)):
+        want = {f"{SS.P}/{tree}/{f}" for f in written if harness or f != "undetermined.tsv"}
+        assert set(steps[name].writes) == want, (name, sorted(want ^ set(steps[name].writes)))
 
 
 def test_the_undetermined_lines_need_the_harness_run_of_the_version_scored(tmp_path):

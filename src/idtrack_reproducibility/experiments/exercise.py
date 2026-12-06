@@ -136,7 +136,7 @@ _x("authority_record", asks=("answers_retired", "answers_symbols"),
 _x("connected", asks=("census", "answers", "answers_controls", "pairs_answers", "kinds"),
    summaries=("score", "controls", "pairs_support"), units=("identifier", "accession"))
 _x("contests", asks=("reference", "scheme_readings", "key_continuity", "reference_held_out"),
-   summaries=("counts", "contests", "held_out"), units=("unit",),
+   summaries=("counts", "contests", "fresh_continued", "held_out"), units=("unit",),
    # the truths table of an earlier run, read for the molecules' libraries it judged
    kept=(S.declaration("contests").JUDGED_BEFORE.replace("{experiments}/contests/", ""),))
 _x("crossmodal", asks=("answers",),

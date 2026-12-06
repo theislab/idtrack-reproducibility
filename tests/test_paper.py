@@ -646,7 +646,7 @@ def test_a_sealed_twin_is_read_from_the_repository_once_opened_and_awaited_befor
 def test_a_label_and_an_undeclared_table():
     from idtrack_reproducibility.paper import sources
 
-    assert sources.declared("portal", f"scored_{sources.LABELS['portal']}/classes.tsv") == "publish"
+    assert sources.declared("portal", f"scored_{sources.LABELS['portal']}/policies.tsv") == "publish"
     assert sources.declared("survey", "records/series_datings_mus_musculus.jsonl") == "publish"
     assert sources.declared("survey", "records/datings_mus_musculus.jsonl") is None
     assert sources.declared("survey", "records/readings.jsonl") is None
@@ -780,10 +780,10 @@ def test_a_published_experiment_is_read_at_the_label_its_provenance_names(tmp_pa
     from idtrack_reproducibility.paper import sources
     folder = tmp_path / "results" / "experiments" / "portal" / "scored_9.9.9"
     folder.mkdir(parents=True)
-    (folder / "classes.tsv").write_text("a\n1\n")
+    (folder / "policies.tsv").write_text("a\n1\n")
     (tmp_path / "results" / "experiments" / "provenance.tsv").write_text(
         "file\tsha256\texperiment\tunit\tsource\tsource_sha256\tstamp\tmade\tidtrack\n"
-        "results/experiments/portal/scored_9.9.9/classes.tsv\tx\tportal\tportal:score\ts\tx\tx\tt\t9.9.9\n")
-    assert sources.locate("results/experiments/portal/scored_{label}/classes.tsv", tmp_path) == (
-        "repository", "results/experiments/portal/scored_9.9.9/classes.tsv")
+        "results/experiments/portal/scored_9.9.9/policies.tsv\tx\tportal\tportal:score\ts\tx\tx\tt\t9.9.9\n")
+    assert sources.locate("results/experiments/portal/scored_{label}/policies.tsv", tmp_path) == (
+        "repository", "results/experiments/portal/scored_9.9.9/policies.tsv")
     assert sources.published_label("connected", tmp_path) is None  # not published: the stored label applies

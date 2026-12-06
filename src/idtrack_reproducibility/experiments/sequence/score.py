@@ -1,7 +1,8 @@
 """The scoring of the sequence experiment for one organism: the instrument's own error (controls), Ensembl's recorded
 links, IDTrack's answers (recorded and inferred links, unresolved ids, ties), the benchmark's undetermined lines,
 and the place instrument beside the sequence, from the stored products (`pipeline.py`) and IDTrack's answers
-(`answers.py`). Writes `products/<scope>/<organism>/scores/` (`thresholds_<name>/scores/` for another thresholds file):
+(`answers.py`). Writes `products/<scope>/<organism>/scores_<label>/` (`thresholds_<name>/scores_<label>/` for another
+thresholds file), every file below on every run but `undetermined.tsv`, which needs the harness's run:
 
 - `controls.tsv`: per release of the controls and biotype group: how the instrument judges a control's own gene at
   the target (positive) and its nearest neighbour and a random gene of its group (negative); sensitivity and
@@ -686,11 +687,11 @@ def headlines(org, link_rows, answer_rows, strict_out=None, last=None):
                     put(f"idtrack_recorded_{how}", change, region, rec, f("idtrack_verdict"))
                 one = [r for r in rows if r["record"] == "none" and r["seq_class"] in I.NAMED]
                 put("idtrack_reaches_gene_where_record_ends", change, region, one,
-                    lambda r: r.get("idtrack_verdict") == "same", "the gain of inferred links over the record")
+                    lambda r: reaches(r, "idtrack"), "exactly that gene: the gain of inferred links over the record")
                 put("idtrack_other_gene_where_record_ends", change, region, one,
                     lambda r: r.get("idtrack_verdict") in ("touch", "elsewhere", "no_gene"))
                 put("place_rule_reaches_gene_where_record_ends", change, region, one,
-                    lambda r: r.get("place_rule_verdict") == "same" and r.get("place_rule_n") == 1,
+                    lambda r: reaches(r, "place_rule"),
                     "the rule on gene models (place), no answer of IDTrack; the lines of IDTrack's rows of the half")
                 put("place_rule_other_gene_where_record_ends", change, region, one,
                     lambda r: r.get("place_rule_verdict") in ("touch", "elsewhere", "no_gene"))
@@ -721,6 +722,14 @@ def outcome(r, route):
     if v == "part":
         return "part"
     return "wrong"
+
+
+def reaches(r, route):
+    """One rule of reaching the gene for every route where the record ends: the answer is exactly the one gene the
+    sequence names (`outcome` `exact`); an answer that holds it among others is `includes`, not `reaches`. The rule on
+    gene models names one gene at most (family D's place: classes `one` and `dominant` name one gene, every other
+    class none), so its answer is never `includes`; IDTrack's tie can be."""
+    return outcome(r, route) == "exact"
 
 
 def paired_boot(rows, a, b, hit, seed=20261130, reps=1000):

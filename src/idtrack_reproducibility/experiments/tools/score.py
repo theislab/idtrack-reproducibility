@@ -1,6 +1,6 @@
 """Every route on the same lines, scored by the common scorer; the experiment's tables (no network).
 
-Usage: python -m idtrack_reproducibility.experiments.tools.score --organisms <o,...> [--idtrack-version 0.1.3]
+Usage: python -m idtrack_reproducibility.experiments.tools.score --idtrack-version <label> [--organisms <o,...>]
                                                                 [--bootstrap 1000]
 
 The lines: G's id lines of the web tier that Ensembl REST can pose (`routes.posed`), each kept or left out once, by
@@ -417,7 +417,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m idtrack_reproducibility.experiments.tools.score",
                                  description=__doc__.split("\n\n")[0])
     ap.add_argument("--organisms", default=",".join(E.ORGANISMS))
-    ap.add_argument("--idtrack-version", default="0.1.3")
+    ap.add_argument("--idtrack-version", required=True,
+                    help="the version label of IDTrack whose answers `idtrack_routes` wrote (the step's `{label}`)")
     ap.add_argument("--bootstrap", type=int, default=1000)
     a = ap.parse_args(argv)
     frames, checks = [], []
