@@ -10,7 +10,8 @@ Usage (in the environment `environments/survey_guessers.yml`, with this package 
   are kept as its tie.
 - **cbGenes guess** (UCSC Cell Browser 1.2.22): `cbGenes guess <file> <organism>` on a file of the list's ids, and
   apart on a file of its symbols, as its usage line says; its answer is the line `Best <organism> Gencode release`
-  (human and mouse only). Its signature files are downloaded by the tool itself into `$CBDATA`
+  (human and mouse only); a list on which it gives no answer, or that outlasts its time limit, has its error
+  recorded. Its signature files are downloaded by the tool itself into `$CBDATA`
   (`<experiments>/survey/raw/_tools/cellbrowserData/`), kept there; the tool runs through `cbgenes`, which writes those
   downloads as `idtrack_reproducibility.rawfile` says (never into a file that is there).
 
@@ -65,9 +66,17 @@ def _limit():
     resource.setrlimit(resource.RLIMIT_AS, (CB_MEMORY, CB_MEMORY))
 
 
+CB_SECONDS = 600  # the most one list is given; a list that outlasts it is that list's error
+
+
 def cb_guess(path, organism):
-    r = subprocess.run([sys.executable, "-m", "idtrack_reproducibility.experiments.survey.cbgenes", "guess", path,
-                        CB_ORG[organism]], capture_output=True, text=True, timeout=600, preexec_fn=_limit)
+    """cbGenes' answer on one list ({gencode, ensembl}), or {error}: the tool's own message where it gives no answer,
+    or the time limit (`CB_SECONDS`) where it outlasts it; an error is that list's row, never the step's end."""
+    try:
+        r = subprocess.run([sys.executable, "-m", "idtrack_reproducibility.experiments.survey.cbgenes", "guess", path,
+                            CB_ORG[organism]], capture_output=True, text=True, timeout=CB_SECONDS, preexec_fn=_limit)
+    except subprocess.TimeoutExpired:
+        return dict(error=f"TimeoutExpired: no answer within {CB_SECONDS} s")
     m = re.search(r"Best \S+ Gencode release\s+gencode-(\S+)", r.stdout)
     if not m:
         return dict(error=(r.stderr or r.stdout)[-300:])

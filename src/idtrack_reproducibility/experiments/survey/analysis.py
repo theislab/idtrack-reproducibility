@@ -1,8 +1,11 @@
 """The census's analysis, from its records alone (no network, no IDTrack): `records/census/analysis_<label>.json`
 (docs/experiments/survey.md, "The census").
 
-Usage: python -m idtrack_reproducibility.experiments.survey.analysis --label idtrack-0.1.3
+Usage: python -m idtrack_reproducibility.experiments.survey.analysis --label <label>
        --release-dates <IDTrack's default_config/ensembl_release_dates.json>
+
+`<label>` is the folder of IDTrack's version under test, `idtrack-<version>` (the step gives `idtrack-{label}`, the
+spine's label): the datings and conversion tables read, and the files written, carry it.
 
 Definitions (each number of the output says its n and its unit):
 
@@ -43,9 +46,11 @@ Definitions (each number of the output says its n and its unit):
   that use IDTrack's dating as the instrument over both halves, as the dating by overlap (docs/fold.md, "Which half
   each stated number reads"), lie in a file of their own, `dating_<label>.json`: the releases in use, the ages and the
   mixtures by IDTrack's dating (`releases_by_year_idtrack`, `age_idtrack`, `mixtures_idtrack`). A table that lists
-  IDTrack's dating series by series (the first figure's table `figure1_series.tsv`, the mixed series by IDTrack's
-  dating) publishes no row of a series held out: a series' band is IDTrack's answer on that unit, so the row lies in
-  the sealed file (`halves.listed`).
+  IDTrack's dating series by series (the mixed series by IDTrack's dating) publishes no row of a series held out: a
+  series' band is IDTrack's answer on that unit, so the row lies in the sealed file (`halves.listed`). The first
+  figure's table `figure1_series.tsv` lists every series dated by overlap (which rows it holds carries nothing of
+  IDTrack): it keeps every series' row and leaves IDTrack's release empty for a series held out, whose whole row lies
+  in its sealed twin (`figure_table`).
 """
 import argparse
 import bisect
@@ -65,6 +70,7 @@ from idtrack_reproducibility.experiments import bands as B
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments import stricter as SP
 from idtrack_reproducibility.experiments.survey import census as CE
+from idtrack_reproducibility.experiments.survey import guessers as GU
 from idtrack_reproducibility.experiments.survey import halves as H
 from idtrack_reproducibility.experiments.survey import pairs as PA
 from idtrack_reproducibility.experiments.survey import stated as ST
@@ -93,9 +99,18 @@ def last_by(rs, key):
     return out
 
 
+DATINGS_FILE = "_0of1.jsonl"
+"""The end of the name of the file of IDTrack's dating of one organism's census lists, `<organism>_0of1.jsonl`, the
+one file the step `census_dating` writes per organism (`steps.py`)."""
+
+
 def datings(label):
+    """IDTrack's dating of the census's lists: the rows of the files the step `census_dating` writes,
+    `records/census/datings/<label>/<organism>_0of1.jsonl` (`DATINGS_FILE`), and of no other file there (a run sharded
+    by hand under the same label writes files of other names, which are not read and never override the step's
+    rows); the last row of a list wins."""
     out = {}
-    for p in sorted(glob.glob(os.path.join(CE.rec("datings"), label, "*.jsonl"))):
+    for p in sorted(glob.glob(os.path.join(CE.rec("datings"), label, "*" + DATINGS_FILE))):
         for r in CE.read_rows(p):
             out[r["list"]] = r
     return list(out.values())
@@ -644,7 +659,8 @@ def part_coverage(dated, srel, stated_by):
 class Codes:
     """The conversion tables of one organism, each read once: per release an array of answer codes aligned with the
     organism's strings (`conversions.plan`), the answers interned across releases, so that every comparison of two
-    releases on a list is a comparison of two arrays."""
+    releases on a list is a comparison of two arrays. A table that lacks a string of the plan is refused (it was made
+    from another plan): a string is never read as answered by nothing."""
 
     def __init__(self, label, organism, log=print):
         import numpy as np
@@ -660,9 +676,13 @@ class Codes:
             t = CV.load_table(label, organism, r)
             if t is None:
                 continue
+            lacking = sum(1 for v in self.strings if v not in t)
+            if lacking:
+                raise ValueError(f"{organism}: the conversion table of release {r} lacks {lacking} of the plan's "
+                                 f"{len(self.strings)} strings: made from another plan (conversions.py)")
             col = np.empty(len(self.strings), dtype=np.int32)
             for k, v in enumerate(self.strings):
-                a = t.get(v)
+                a = t[v]
                 c = codes.get(a)
                 if c is None:
                     c = codes[a] = len(self.answers)
@@ -1055,20 +1075,50 @@ def export_pairs(dated):
 
 IDTRACK = "idtrack"
 """IDTrack's route among the guessers compared."""
+ROUTES = ("genevintage", "cbgenes_ids", "cbgenes_symbols", "overlap", IDTRACK)
+"""The routes compared on the census's whole lists: the two published guessers (cbGenes on the ids and, apart, on the
+symbols), the dating by overlap and IDTrack's."""
+
+
+def supports(route, organism):
+    """Whether a route answers lists of the organism: cbGenes human and mouse alone (`guessers.CB_ORG`); genevintage
+    (whose fingerprints cover every species of Ensembl), the dating by overlap and IDTrack's each of the census's
+    organisms."""
+    return organism in GU.CB_ORG if route.startswith("cbgenes_") else True
+
+
+def held_by(answer, stated):
+    """(in_set, exact) of an answer (one release or None, the answer's set) against the stated releases: a stated
+    release lies in the answer's set (a guesser's tie, a band's span); a guesser's one release is a stated release."""
+    one, of = answer
+    in_set = any((r in of) if one is not None else B.holds(of, r) for r in stated)
+    return in_set, one is not None and any(one == r for r in stated)
 
 
 def part_guessers(ov, idt, stated_by):
-    """The two published guessers beside the dating by overlap and IDTrack's, on the same whole lists. A guesser's
-    answer is one release (genevintage with its tie); the overlap's and IDTrack's answer is a band. Each answer against
-    a stated release: `stated_exact` (a guesser's one release is the stated release; a band states no one release),
-    `stated_in_answer_set` (the stated release is in the answer's set: genevintage's tie, a band's span); and its
-    agreement with the overlap's band (`in_overlap_band`: a guesser's release lies in it, a band meets it).
+    """The two published guessers beside the dating by overlap and IDTrack's, every route run on the same whole lists.
+    A guesser's answer is one release (genevintage with its tie); the overlap's and IDTrack's answer is a band. Each
+    answer against a stated release: `stated_exact` (a guesser's one release is the stated release; a band states no
+    one release), `stated_in_answer_set` (the stated release is in the answer's set: genevintage's tie, a band's span);
+    and its agreement with the overlap's band (`in_overlap_band`: a guesser's release lies in it, a band meets it).
 
-    Returns (published, sealed): published `guessers` (the routes without IDTrack over every whole list, IDTrack's as
-    `idtrack_open` on the open half) and `guessers_by_half` (every half of the fold, `halves.every_half`, for the
-    routes without IDTrack; IDTrack's route on the open half); sealed `guessers_by_half`, every route on the sealed
-    half and both (`halves.cells`). Each list's answers are in `guessers_compared.jsonl`, IDTrack's answer on a list
-    whose half is held out (`fold.held_out`) only in its sealed twin `guessers_compared_sealed.jsonl`."""
+    Each figure names its denominator (`n` of a rate, and `denominator` in words):
+    - `guessers`, `guessers_by_half` (and IDTrack's `idtrack_open`): each route over the lists it answered (`lists`;
+      against the stated releases, the stated lists it answered). A route that answers fewer lists (cbGenes: human and
+      mouse alone, and none where it fails or runs out of time) is scored on lists of its own, so two routes' rates of
+      this block are not compared with each other (`guessers_summary`).
+    - `guessers_common_by_half` (and IDTrack's `guessers_common_idtrack_open`), per organism: `common`, each pair of
+      routes that support the organism, and every such route together (`all`), on the stated lists that each of them
+      answered, one denominator for the routes compared; and `every_stated`, each route that supports the organism
+      over every stated list of the organism, a list it did not answer counted as not held (`guessers_common`).
+
+    Returns (published, sealed): published, the blocks of the routes without IDTrack over every whole list
+    (`guessers`) and on every half of the fold (`halves.every_half`: `guessers_by_half`, `guessers_common_by_half`),
+    and IDTrack's route with them on the open half of the published file (`halves.cells`: `guessers.idtrack_open`,
+    IDTrack's route in `guessers_by_half.open`, `guessers_common_idtrack_open`); sealed, every route on the sealed half
+    and both and on the held-out open half of an organism on which nothing was developed (`guessers_by_half`,
+    `guessers_common_by_half`). Each list's answers are in `guessers_compared.jsonl`, IDTrack's answer on a list whose
+    half is held out (`fold.held_out`) only in its sealed twin `guessers_compared_sealed.jsonl`."""
     g = {(r["content"], r["organism"]): r for r in rows("guessers.jsonl")}
     idt_by = {d["list"]: d for d in idt}
     rows_ = []
@@ -1100,6 +1150,9 @@ def part_guessers(ov, idt, stated_by):
         published["guessers"]["idtrack_open"] = open_["open"][IDTRACK]
     published["guessers_by_half"] = H.every_half(rows_, lambda rs: guessers_summary(rs, others))
     published["guessers_by_half"]["open"].update({k: v for k, v in open_["open"].items() if k == IDTRACK})
+    published["guessers_common_by_half"] = H.every_half(rows_, lambda rs: guessers_common(rs, others))
+    common_open, common_sealed = H.summarise(rows_, guessers_common)
+    published["guessers_common_idtrack_open"] = common_open["open"]
     path = CE.rec("guessers_compared.jsonl")
     held = [r for r in rows_ if IDTRACK in r["answers"] and FO.held_out(r["fold"], r["organism"])]
     shown = [dict(r, answers={k: v for k, v in r["answers"].items() if k != IDTRACK})
@@ -1111,12 +1164,13 @@ def part_guessers(ov, idt, stated_by):
                                          answers={k: one if one is not None else list(of)
                                                   for k, (one, of) in r["answers"].items()}), sort_keys=True) + "\n")
         os.replace(p + ".tmp", p)
-    return published, dict(guessers_by_half=sealed)
+    return published, dict(guessers_by_half=sealed, guessers_common_by_half=common_sealed)
 
 
 def guessers_summary(rows_, route=lambda name: True):
-    """Each route's answers on `rows_` (the routes `route` keeps): the lists it answered and the series among them,
-    its agreement with the overlap's band, and against the stated releases (`part_guessers`)."""
+    """Each route's answers on `rows_` (the routes `route` keeps), over the lists it answered: the lists it answered
+    and the series among them, its agreement with the overlap's band (over those lists), and against the stated
+    releases (over the stated lists among them) (`part_guessers`)."""
     res = collections.defaultdict(collections.Counter)
     series = collections.defaultdict(set)
     for row in rows_:
@@ -1124,25 +1178,56 @@ def guessers_summary(rows_, route=lambda name: True):
         for name, (one, of) in row["answers"].items():
             if not route(name):
                 continue
-            in_set = (lambda r, of=of: r in of) if one is not None else (lambda r, of=of: B.holds(of, r))
             res[name]["lists"] += 1
             series[name].add(row["series"])
             res[name]["in_overlap_band"] += int(B.holds(band, one) if one is not None else B.meet(band, of))
             if stated:
+                in_set, exact = held_by((one, of), stated)
                 res[name]["stated_lists"] += 1
-                res[name]["stated_exact"] += int(one is not None and any(one == r for r in stated))
-                res[name]["stated_in_answer_set"] += int(any(in_set(r) for r in stated))
+                res[name]["stated_exact"] += int(exact)
+                res[name]["stated_in_answer_set"] += int(in_set)
                 res[name]["stated_answer_set_size"] += len(of) if one is not None else of[1] - of[0] + 1
     out = {}
     for name, c in res.items():
         banded = name in ("overlap", IDTRACK)  # a band states no one release
         out[name] = dict(lists=c["lists"], series=len(series[name]),
+                         denominator="the lists the route answered (against the stated releases: the stated lists "
+                                     "among them)",
                          in_overlap_band=wilson(c["in_overlap_band"], c["lists"]),
                          stated_exact=None if banded else wilson(c["stated_exact"], c["stated_lists"]),
                          stated_in_answer_set=wilson(c["stated_in_answer_set"], c["stated_lists"]),
                          mean_answer_set=round(c["stated_answer_set_size"] / c["stated_lists"], 2)
                          if c["stated_lists"] else None)
     return out
+
+
+def guessers_common(rows_, route=lambda name: True):
+    """The routes `route` keeps scored against the stated releases on like denominators, per organism of `rows_`
+    (`part_guessers`): `every_stated`, each route that supports the organism (`supports`) over every stated list of
+    the organism, a list it did not answer counted as not held; `common`, each pair of those routes (`<a>|<b>`, in
+    order) and all of them together (`all`), on the stated lists that each route of the group answered."""
+    import itertools
+    out = {}
+    for org in sorted({r["organism"] for r in rows_}):
+        stated = [r for r in rows_ if r["organism"] == org and r["stated"]]
+        names = [n for n in ROUTES if route(n) and supports(n, org)]
+
+        def scored(name, rs):
+            held = [held_by(r["answers"][name], r["stated"]) if name in r["answers"] else (False, False) for r in rs]
+            exact = None if name in ("overlap", IDTRACK) else wilson(sum(e for _, e in held), len(rs))
+            return dict(stated_in_answer_set=wilson(sum(h for h, _ in held), len(rs)), stated_exact=exact)
+        every = {n: dict(scored(n, stated), answered=sum(1 for r in stated if n in r["answers"])) for n in names}
+        common = {}
+        for group in [list(p) for p in itertools.combinations(names, 2)] + [names]:
+            rs = [r for r in stated if all(n in r["answers"] for n in group)]
+            key = "all" if len(group) == len(names) and len(names) != 2 else "|".join(group)
+            common[key] = dict(lists=len(rs), **({"routes": group} if key == "all" else {}),
+                               **{n: scored(n, rs) for n in group})
+        out[org] = dict(routes=names, stated_lists=len(stated),
+                        every_stated=dict(every, denominator="every stated list of the organism; a list the route did "
+                                                             "not answer is not held"),
+                        common=dict(common, denominator="the stated lists that every route of the group answered"))
+    return dict(by_organism=out)
 
 
 def halves(keyed, test):
@@ -1361,7 +1446,7 @@ def part_bulk(rdates):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--label", default="idtrack-0.1.3")
+    ap.add_argument("--label", required=True, help="idtrack-<version>: the folder of IDTrack's version under test")
     ap.add_argument("--release-dates", required=True)
     ap.add_argument("--day", default="2026-11-30")
     ap.add_argument("--parts", default="all")

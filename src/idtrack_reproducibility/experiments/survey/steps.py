@@ -29,7 +29,7 @@ STEPS = [
          memory_gb=2, hours=0.5, measured="not measured apart"),
     Step("dating", ".dating", "each list dated by IDTrack",
          args=("--readings", "{root}/records/readings.jsonl", "--out", "{root}/records/datings_{organism}.jsonl",
-               "--graph", "{organism}={graph}", "--organisms", "{organism}"), organisms=DATED,
+               "--graph", "{organism}={graph}", "--organisms", "{organism}"), organisms=DATED, force="--force",
          writes=("records/datings_{organism}.jsonl",), after=("read",), package=True, env="idtrack",
          memory_gb=4, hours=0.5,
          measured="human 2:03 minutes, 2.7 GB at most; mouse 2:02, 1.9 GB (the pilot, 2026-11-30)"),
@@ -54,8 +54,9 @@ STEPS += [
          after=("universe",), fetches=True, memory_gb=5, hours=24,
          measured="35,430 series in about 2.5 days at one request a second (2026-11-30 to 2026-12-02: three "
                   "runs of one stream, then three streams at 0.6 a second for 14 hours); 1.5 GB sampled, a burst "
-                  "to 3 GB on one HDF5 file before the read was bounded; the step resumes, so it is run until "
-                  "series.jsonl holds every series"),
+                  "to 3 GB on one HDF5 file before the read was bounded; the step resumes and ends with an error "
+                  "while series.jsonl lacks a series of the universe, so it is submitted again until the census is "
+                  "whole"),
     Step("census_read", ".census", "every fetched list read; each distinct content stored once",
          args=("read", "--day", DAY), force="--force",
          writes=("records/census/readings.jsonl", "records/census/lists.jsonl"), after=("census_fetch",),
@@ -77,11 +78,12 @@ STEPS += [
     Step("census_dating", ".dating", "each census list dated by IDTrack",
          args=("--readings", "{root}/records/census/readings.jsonl",
                "--out", "{root}/records/census/datings/idtrack-{label}/{organism}_0of1.jsonl",
-               "--graph", "{organism}={graph}", "--organisms", "{organism}", "--shard", "0/1"),
-         organisms=FIVE, writes=("records/census/datings/idtrack-{label}/{organism}_*.jsonl",),
+               "--graph", "{organism}={graph}", "--organisms", "{organism}", "--shard", "0/1"), force="--force",
+         organisms=FIVE, writes=("records/census/datings/idtrack-{label}/{organism}_0of1.jsonl",),
          after=("census_read",), package=True, env="idtrack", memory_gb=4, hours=24,
          measured="human and mouse in six shards each (one run each), the others in one: under an hour each, 2.9 GB "
-                  "at most (2026-12-02)"),
+                  "at most (2026-12-02); the step dates an organism in one run, whose file is the one the analysis "
+                  "reads"),
     Step("census_guessers", ".guessers", "the two published release guessers on every census list",
          args=("run",), writes=("records/census/guessers.jsonl",), after=("census_read",), fetches=True,
          env="survey_guessers", memory_gb=8, hours=24,
@@ -102,8 +104,10 @@ STEPS += [
          args=("--label", "idtrack-{label}", "--release-dates", RELEASE_DATES),
          writes=("records/census/analysis_idtrack-{label}.json", "records/census/analysis_idtrack-{label}_sealed.json",
                  "records/census/dating_idtrack-{label}.json", "records/census/figure1_series.tsv",
-                 "records/census/figure1_series_sealed.tsv",
-                 "records/census/guessers_compared_sealed.jsonl"),
+                 "records/census/figure1_series_sealed.tsv", "records/census/guessers_compared.jsonl",
+                 "records/census/guessers_compared_sealed.jsonl", "records/census/pairs_compared.jsonl",
+                 "records/census/reading_300_all.tsv", "records/census/reading_300_not_stated.tsv",
+                 "records/census/pairs_*.parquet"),
          after=("census_conversions", "census_guessers", "census_stated", "census_fields", "census_labels",
                 "arrayexpress_overlap", "bulk_overlap"), package=True, env="idtrack", memory_gb=24, hours=8,
          measured="all parts but the conversions' 4:22 hours (the pairs most of it); the conversions' parts 0:28 "
@@ -148,10 +152,17 @@ PUBLISH = ["records/summary.json", "records/summary_dating.json", "records/censu
 # The published files that measure the data over both halves with the package as the instrument (docs/fold.md, "Which
 # half each stated number reads", point 4): the pilot's datings by their newest release, their agreement within a
 # series, their ages and the releases by year of deposit; the census's releases in use, ages and mixtures by IDTrack's
-# dating; the first figure's table. A row that lists the band of a series held out lies in the sealed twin
-# (`halves.listed`). The pilot's costs (`records/measures.json`) are published in no file.
+# dating; the first figure's table. IDTrack's band or release of a series held out lies in the sealed twin alone
+# (`halves.listed`; the first figure's table keeps the series' row with IDTrack's release left empty). The pilot's
+# costs (`records/measures.json`) are published in no file.
 INSTRUMENT = ("records/summary_dating.json", "records/census/dating_idtrack-{label}.json",
               "records/census/figure1_series.tsv")
+
+# The census's analysis also writes records that no table publishes and that hold no answer of IDTrack on a unit held
+# out: `guessers_compared.jsonl` (each whole list's answers by every route; IDTrack's only on a list of the open half
+# of an organism developed on, its answer on any other list in the sealed twin), `pairs_compared.jsonl` (the joins of
+# two lists without a tool), the samples for a reading by a person (`reading_300_*.tsv`) and the two-column truth of
+# the dated lists (`pairs_<organism>.parquet`).
 
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").

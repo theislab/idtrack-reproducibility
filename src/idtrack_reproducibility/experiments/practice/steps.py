@@ -49,7 +49,7 @@ STEPS = [
     Step("dating", "idtrack_reproducibility.experiments.survey.dating", "each input list dated by IDTrack",
          args=("--readings", "{root}/records/input_readings.jsonl",
                "--out", "{root}/records/{label}/input_datings_{organism}.jsonl", "--graph", "{organism}={graph}",
-               "--organisms", "{organism}"), organisms=DATED,
+               "--organisms", "{organism}"), organisms=DATED, force="--force",
          writes=("records/{label}/input_datings_{organism}.jsonl",), after=("inputs_read",), package=True,
          env="idtrack", memory_gb=4, hours=0.5,
          measured=f"{_PILOT}: human 52 lists, mouse 11, under 20 minutes together; 2.9 GB at most in the survey's "

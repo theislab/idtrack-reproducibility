@@ -105,7 +105,6 @@ def conversions(ctx, dated, overlap):
     both runs and hold every string a plan of either run names."""
     import gzip
     import io
-    import json
 
     from idtrack_reproducibility.experiments.survey import analysis as AN
     from idtrack_reproducibility.experiments.survey import conversions as CV
@@ -125,10 +124,11 @@ def conversions(ctx, dated, overlap):
         if not strings:
             continue
         table = dict.fromkeys(sorted(strings), NULL)
+        digest = CV.digest(sorted(strings), dict(idtrack=EX.LABEL, idtrack_commit=""))
         for r in sorted(r for r in releases if r <= TARGET) + ["none"]:
             path = ctx.dst("records", "census", "conversions", f"idtrack-{EX.LABEL}", org, f"{r}.json.gz")
             with io.TextIOWrapper(gzip.GzipFile(path, "wb", mtime=0)) as fh:
-                json.dump(table, fh)
+                CV.write_table(fh, table, digest)
 
 
 @SI.register("survey")
@@ -196,6 +196,7 @@ def empty(ctx):
     import os
 
     from idtrack_reproducibility.experiments import spine as S
+    from idtrack_reproducibility.experiments.survey import conversions as CV
     from idtrack_reproducibility.experiments.survey import halves as HV
     from idtrack_reproducibility.experiments.survey import steps as ST
 
@@ -228,6 +229,6 @@ def empty(ctx):
             if name != "none" and not name.isdigit():
                 continue  # the strings of the plan, which `census_conversions_plan` writes
             with gzip.open(path, "rt") as fh:
-                table = json.load(fh)
+                digest, table = CV.read_table(fh)
             with SI.gzip_text(ctx.out(path)) as fo:
-                json.dump({s: NULL if s in every and s not in keep else a for s, a in table.items()}, fo)
+                CV.write_table(fo, {s: NULL if s in every and s not in keep else a for s, a in table.items()}, digest)
