@@ -9,9 +9,9 @@ from idtrack_reproducibility.experiments.spine import Step
 ORGANISMS = ("homo_sapiens", "mus_musculus")
 _TRUTH = tuple(f"truth/{o}/{p}" for o in ORGANISMS for p in ("gtf", "ncbi", "core_xref")) + (
     "truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi")
-_MATCH = ("the rehearsal at the target release (2026-12-05), one run per organism: human 14:22 minutes, above 5 GB at "
-          "most (a run limited to 5 GB ran out of memory; the run that ended sampled 4.75 GB); mouse 7:41 minutes, "
-          "4.01 GB")
+_MATCH = ("the rehearsal at the target release (2026-12-05), two runs per organism: human 14:22 and 17:03 minutes, "
+          "above 5 GB at most (a run limited to 5 GB ran out of memory; the runs that ended sampled 4.75 GB); mouse "
+          "7:41 and 8:25 minutes, 4.17 GB")
 
 STEPS = [
     Step("guides_fetch", ".guides.fetch", "the literature counts of the rule, the libraries' pages and files",
@@ -20,7 +20,7 @@ STEPS = [
     Step("guides_match", ".guides.match", "each library's guides matched exactly against the target's transcripts",
          args=("{organism}",), writes=("tables/guides/guides_*.tsv.gz", "tables/guides/hits_*.tsv.gz"),
          after=("guides_fetch", "arrays_fetch", "connected:fetch_support"), organisms=ORGANISMS, force="--force",
-         memory_gb=6.5, hours=0.5, measured=_MATCH),
+         memory_gb=6.5, hours=0.6, measured=_MATCH),
     Step("guides_units", ".guides.units", "the libraries' gene labels and their truth by the guides' sequences",
          writes=("tables/guides/units.tsv.gz", "tables/guides/kinds.tsv"), after=("guides_match",), memory_gb=2,
          hours=0.5, reads=_TRUTH, measured="the login node, 2026-12-01: 22 s, 0.99 GB"),
@@ -37,6 +37,7 @@ SOURCES = [
     ("*", "a failed or refused response, kept", "stored", "a failure of one day"),
 ]
 
+# The store's 0.03 GB and the derived files' 0.06 GB, as measured at the target release (2026-12-05).
 DISK_GB = 0.2
 
 # the task's own headline tables, published beside the shared ones (crossmodal/steps.py)

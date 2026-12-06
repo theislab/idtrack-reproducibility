@@ -17,8 +17,9 @@ STEPS = [
          measured="the pilot of 2026-12-01 (with routes): 1.6 GB, 4 min"),
     Step("network_routes", ".network.routes", "the routes without IDTrack and the questions to IDTrack",
          writes=("routes/network.tsv.gz", "queries/network.tsv.gz"), after=("network_units",),
-         reads=GENES, memory_gb=2, hours=0.5,
-         measured="the pilot of 2026-12-01 (with units): 1.6 GB, 4 min"),
+         reads=GENES, memory_gb=2.5, hours=0.5,
+         measured="the rehearsal at the target release (2026-12-05), two runs: 3:01 and 3:02 minutes, 1.67 GB at "
+                  "most"),
     Step("network_dating", ".network.dating", "the release IDTrack finds for each table, checked sequence for "
          "sequence against that release's translations", args=("{label}",),
          writes=("scores/{label}/network/dating.tsv",), after=("answers", "network_units"), fetches=True,
@@ -33,7 +34,9 @@ STEPS = [
 
 ENVIRONMENTS = {"exp_connected": "environments/exp_connected.yml"}
 
-DISK_GB = 1.7
+# The store's 1.97 GB and the derived files' 0.72 GB (DIAMOND's databases 0.59 GB), as measured at the target release
+# (2026-12-05).
+DISK_GB = 2.7
 
 SOURCES = [
     ("frame/*", "the network's download listings", "stored", "the listing changes"),

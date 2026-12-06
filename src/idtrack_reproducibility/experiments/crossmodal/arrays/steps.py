@@ -52,7 +52,9 @@ SOURCES = [
     ("*", "a failed or refused response, kept", "stored", "a failure of one day"),
 ]
 
-DISK_GB = 0.6
+# The store's 0.48 GB, the target release's probe sets 0.40 GB and the derived files' 0.13 GB, as measured at the target
+# release (2026-12-05).
+DISK_GB = 1.05
 
 # the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
 PUBLISH = ["tables/arrays/kinds.tsv"]

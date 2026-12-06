@@ -22,7 +22,9 @@ STEPS = [
          reads=("truth/homo_sapiens/gtf",), memory_gb=2, hours=0.5, measured="the pilot on the login node: 1 minute"),
 ]
 
-DISK_GB = 0.01
+# The store's 3 MB and the derived files' 0.27 GB (DIAMOND's database of the target), as measured at the target release
+# (2026-12-05).
+DISK_GB = 0.3
 
 SOURCES = [
     ("papers/*", "the study's article page and supplementary tables", "exact", "a published supplement"),
