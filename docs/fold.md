@@ -140,7 +140,7 @@ Before the opening, the code that summarises the sealed half runs twice in data 
   A stand-in runs a summary's code only on the questions its route answers. Where that is fewer than IDTrack's, the exercise says what it leaves unrun (`Exercise.not_reached`, printed by `check`):
   - tools: `blocks` reads family G's scored folder of IDTrack, which the stand-in fills from Ensembl REST's, and REST answers G's web tier only (10.6 to 12.8 % of G's kept lines by organism), so on the local tier IDTrack's columns of `blocks.tsv` count every line as `missing` and `blocks_idtrack.tsv` holds no row of that tier;
   - contests: the key continuity and the scheme readings are written as their header alone, so `contests` runs the scheme rules and the statement by keys on no reading;
-  - crossmodal: no table is dated, so the dating's branches of `network_dating` and `report` run on no dating;
+  - crossmodal: no table is dated, so the dating's branch of `report` runs on no dating;
   - sequence: no line of the harness is answered, so `harness_score` and `score`'s reading of the harness lines run on no answer;
   - survey: no string of the census's conversion tables is answered, so `census_analysis`'s analysis of the conversions runs on no answer;
   - vocabularies: no symbol token is answered and no list is dated, so `score`'s rows of the symbol vocabularies and its reading of IDTrack's dating run on no answer.
@@ -150,7 +150,8 @@ Before the opening, the code that summarises the sealed half runs twice in data 
 
   It runs twice too, since a stand-in shows nothing where its route gives no answer. The second time (`--sealed-empty`), once the exercise's own answer steps ran, IDTrack's answers and datings that the summaries read are emptied on every question whose units all lie outside the half the code publishes (a withheld unit, or one the second salt seals; `experiments exercise empty`, `Exercise.emptier`), and the summaries run on them: every file the experiments publish is the same byte for byte in both runs, but the files declared an instrument's measure. This is the check that a published file reads IDTrack's answers only through the halves.
 
-Neither exercise runs three things:
+Neither exercise runs four things:
+- crossmodal's `network_dating` (`exercise.NOT_RUN`), which fetches the translations of the release it checks each table against: an exercise fetches nothing. Its tables' split by half (`scores/{label}/network/dating.tsv` and its sealed twin) is held by `tests/test_experiment_crossmodal.py` alone (`test_the_network_datings_check_is_counted_by_halves_and_its_held_out_rows_lie_in_the_twin`).
 - uc_models' fine-tuning (`finetune_arms`, the six runs `finetune_exact_1` to `finetune_exact_3` and `finetune_read_1` to `finetune_read_3`, and `finetune_evaluate`; `exercise.NOT_RUN`), whose runs need a GPU. Their tables' split by half (`finetune_inputs`, `finetune_endpoint`, `finetune_runs`, `finetune_targets` and their sealed twins) is held by the unit tests of `tests/test_experiment_uc_models.py` alone.
 - integration (`exercise.NOT_EXERCISED`): its twelve datasets are of the open half and it has no sealed counterpart (point 7).
 - practice (`exercise.NOT_EXERCISED`): IDTrack dates the articles' inputs as an instrument, on both halves, and it judges no answer by half; its `records/{label}/headline_dated.tsv` is declared an instrument's measure (`INSTRUMENT`) but takes part in no pass.

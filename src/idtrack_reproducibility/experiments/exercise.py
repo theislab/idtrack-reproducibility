@@ -131,9 +131,12 @@ NOT_EXERCISED = {
 }
 """The experiments neither exercise runs, and why."""
 NOT_RUN = {"uc_models": ("finetune_arms", "finetune_exact_1", "finetune_exact_2", "finetune_exact_3", "finetune_read_1",
-                         "finetune_read_2", "finetune_read_3", "finetune_evaluate")}
-"""Steps that read IDTrack's answers and that neither exercise runs: the fine-tuning, whose runs need a GPU (its tables
-are written by the screen's half, as the experiment's other summaries)."""
+                         "finetune_read_2", "finetune_read_3", "finetune_evaluate"),
+           "crossmodal": ("network_dating",)}
+"""Steps that read IDTrack's answers and that neither exercise runs: uc_models' fine-tuning, whose runs need a GPU (its
+tables are written by the screen's half, as the experiment's other summaries); and a step that fetches, since an
+exercise fetches nothing (`build` refuses it): crossmodal's `network_dating`, which fetches the translations of the
+release it checks each table against."""
 
 EXERCISES = {}
 """{experiment: Exercise}, filled below; `_standins/` sets each `standin`."""
@@ -159,11 +162,10 @@ _x("contests", asks=("reference", "scheme_readings", "key_continuity", "referenc
 _x("crossmodal", asks=("answers",),
    summaries=tuple(f"{t}_score" for t in ("legacy", "mutations", "arrays", "guides", "chromatin", "proteomes",
                                           "network", "pqtl", "antibodies"))
-   + ("legacy_biotype", "mutations_breakdown", "chromatin_outcome", "network_dating", "network_edges", "pqtl_calls",
-      "report"),
+   + ("legacy_biotype", "mutations_breakdown", "chromatin_outcome", "network_edges", "pqtl_calls", "report"),
    not_reached="the stand-in dates no table (each row of the self-dated tables has no band and every string not "
-               "found), so the dating's branches of `network_dating` and `report` run on no dating, the same in both "
-               "passes; the split exercise runs them on IDTrack's own datings",
+               "found), so the dating's branch of `report` runs on no dating, the same in both passes; the split "
+               "exercise runs it on IDTrack's own datings",
    split_also=tuple(f"{t}_units" for t in ("legacy", "mutations", "arrays", "guides", "chromatin", "proteomes",
                                            "network", "pqtl", "antibodies")), units=("unit",))
 _x("expression_twice", asks=("routes_idtrack",), summaries=("score",), units=("id",))

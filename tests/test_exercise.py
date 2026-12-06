@@ -33,6 +33,14 @@ def test_every_step_that_reads_the_package_is_classified():
     assert set(EX.NOT_EXERCISED) <= set(S.experiment_names())
 
 
+def test_no_step_an_exercise_runs_fetches():
+    """An exercise fetches nothing (`build` refuses a unit that fetches): a summary or a step that writes the halves
+    and that fetches is a step neither exercise runs (`NOT_RUN`), so that every exercised experiment builds."""
+    for n in EX.EXERCISES:
+        for mode in ("standin", "split"):
+            assert not [u.id for u in EX.exercise_units([n], mode) if u.step.fetches], (n, mode)
+
+
 def test_every_experiment_that_asks_idtrack_has_its_standin():
     assert not [n for n, ex in EX.EXERCISES.items() if ex.asks and ex.standin is None]
 
@@ -291,7 +299,8 @@ def test_what_the_exercises_leave_unrun_is_said_in_the_code_and_in_the_fold_docu
     reached = {n for n, ex in EX.EXERCISES.items() if ex.not_reached}
     assert reached == {"contests", "crossmodal", "sequence", "survey", "tools", "vocabularies"}
     assert named == reached
-    unrun = section.split("Neither exercise runs three things:\n", 1)[1].split("\n\n", 1)[0]
+    unrun = section.split("Neither exercise runs ", 1)[1].split(" things:\n", 1)[1].split("\n\n", 1)[0]
+    assert len(re.findall(r"^- ", unrun, re.M)) == len(EX.NOT_RUN) + len(EX.NOT_EXERCISED)
     for n, steps in EX.NOT_RUN.items():
         assert n in unrun and all(f"`{s}`" in unrun or s.rsplit("_", 1)[0] in unrun for s in steps), n
     for n in EX.NOT_EXERCISED:
