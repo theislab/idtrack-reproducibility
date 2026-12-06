@@ -22,7 +22,8 @@ STEPS = [
                   "most"),
     Step("network_dating", ".network.dating", "the release IDTrack finds for each table, checked sequence for "
          "sequence against that release's translations", args=("{label}",),
-         writes=("scores/{label}/network/dating.tsv",), after=("answers", "network_units"), fetches=True,
+         writes=("scores/{label}/network/dating.tsv", "scores/{label}/network/dating_sealed.tsv"),
+         after=("answers", "network_units"), fetches=True,
          package=True, memory_gb=6, hours=0.5,
          measured="the pilot of 2026-12-01 (score, dating and edges in one run): 4.5 GB, 10 min"),
     Step("network_edges", ".network.edges", "the links of score 700 or more kept by each route",
@@ -48,11 +49,9 @@ SOURCES = [
 # the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
 PUBLISH = ["scores/{label}/network/dating.tsv", "scores/{label}/network/edges.tsv"]
 
-# The published tables that measure the data over both halves with the package as the instrument, gathered by
-# `crossmodal/steps.py` into the experiment's `INSTRUMENT`: each table's dating, checked by sequence.
-INSTRUMENT = ["scores/{label}/network/dating.tsv"]
-
 # IDTrack's outcomes on the sealed half of the fold (the sealed twins of the task's tables), gathered by
 # `crossmodal/steps.py` into the experiment's `SEALED`: unpublished until the fold is opened.
 SEALED = {"scores/{label}/network/edges_sealed.tsv": "`network`: the links IDTrack's readings keep, on the sealed "
-          "half and on both"}
+          "half and on both",
+          "scores/{label}/network/dating_sealed.tsv": "`network`: each table's dating checked sequence for sequence "
+          "on the sealed half and on both"}

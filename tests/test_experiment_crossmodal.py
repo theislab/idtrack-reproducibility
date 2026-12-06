@@ -384,9 +384,51 @@ def test_a_network_link_stands_by_one_of_its_units_and_the_split_keeps_every_ope
     assert sorted(got["open"]) == sorted(lk for lk in every_open if fold_of[lk[0]] == fold_of[lk[1]] == "open")
 
 
-def test_the_datings_are_the_experiments_instrument_tables():
-    assert set(ST.INSTRUMENT) == {"scores/{label}/dating.tsv", "scores/{label}/network/dating.tsv"}
+def test_the_dating_of_the_tables_is_the_experiments_instrument_table():
+    assert set(ST.INSTRUMENT) == {"scores/{label}/dating.tsv"}
     assert set(ST.INSTRUMENT) <= set(ST.PUBLISH)
+
+
+def _network_dating(tmp_path, monkeypatch, sealed_sequence):
+    """The network dating's check run on a made table of 40 proteins: their sequences, the dated release's and the
+    target's translations made; a sealed protein's sequence is `sealed_sequence`. Returns (published, twin)."""
+    from idtrack_reproducibility.experiments.crossmodal.network import dating as ND
+    from idtrack_reproducibility.experiments.crossmodal.proteomes import sequence as SQ
+    monkeypatch.setenv("IDTRACK_CROSSMODAL_STORE", str(tmp_path / "store"))
+    org, table = "homo_sapiens", "v12:homo_sapiens"
+    prots = [f"ENSP{i:011d}" for i in range(40)]
+    seqs = {p: (sealed_sequence if FO.fold(p) == "sealed" else "MK") + str(i % 3) for i, p in enumerate(prots)}
+    C.write_tsv(pd.DataFrame([dict(version="12", organism=org)]), C.tables("network", "tables.tsv"))
+    C.write_tsv(pd.DataFrame([dict(task="network", table=table, row=p, unit=p, fold=C.fold_of(p), cluster=table,
+                                   organism=org, version="12") for p in prots]), C.tables("network", "units.tsv.gz"))
+    C.write_tsv(pd.DataFrame([dict(table=table, reading="idtrack_dated", release="100-102", band="100-102",
+                                   margin="3")]), C.answers("x", "network__dating_homo_sapiens.tsv"))
+    monkeypatch.setattr(ND.U, "sequences", lambda v, o: dict(seqs))
+    monkeypatch.setattr(SQ, "translations_file", lambda task, o, rel=None: f"t{rel}")
+    monkeypatch.setattr(SQ, "protein_sequences", lambda path: {p: "MK" + str(i % 3) for i, p in enumerate(prots)
+                                                               if i % 4 or path == f"t{C.TARGET}"})
+    ND.main(["x"])
+    path = C.scores("x", "network", "dating.tsv")
+    return C.read_tsv(path), C.read_tsv(C.sealed_twin(path))
+
+
+def test_the_network_datings_check_is_counted_by_halves_and_its_held_out_rows_lie_in_the_twin(tmp_path, monkeypatch):
+    """The check of a table's dating by sequence judges IDTrack protein by protein: its counts are written for the
+    open half, the sealed half and both, the open half published, the sealed half and both in the sealed twin; the
+    published file is the same whatever the sealed proteins' sequences are."""
+    from idtrack_reproducibility.experiments.crossmodal.network import steps as NS
+    pub, twin = _network_dating(tmp_path / "a", monkeypatch, "MK")
+    n_open = sum(1 for i in range(40) if FO.fold(f"ENSP{i:011d}") == "open")
+    assert list(pub["half"]) == ["open"] and sorted(twin["half"]) == ["both", "sealed"]
+    assert int(pub["proteins"].iloc[0]) == int(pub["judged_units"].iloc[0]) == n_open
+    both = twin[twin["half"] == "both"].iloc[0]
+    assert int(both["proteins"]) == 40 and int(both["ids_at_target"]) == 40
+    assert int(both["identical_at_found"]) == sum(1 for i in range(40) if i % 4)
+    pub2, twin2 = _network_dating(tmp_path / "b", monkeypatch, "QQ")
+    pd.testing.assert_frame_equal(pub, pub2)
+    assert not twin.equals(twin2)
+    assert "scores/{label}/network/dating.tsv" in NS.PUBLISH and "scores/{label}/network/dating_sealed.tsv" in NS.SEALED
+    assert not hasattr(NS, "INSTRUMENT")
 
 
 def test_every_task_declares_the_failed_attempts_its_store_keeps():
