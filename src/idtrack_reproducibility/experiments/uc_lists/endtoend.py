@@ -96,7 +96,7 @@ def build(version, series):
     truth = {int(r["row"]): r for r in D.read_tsv(D.derived("routes", f"{content}.truth.tsv.gz"))}
     answers = collections.defaultdict(dict)
     for p in (D.derived("routes", f"{content}.tsv.gz"),
-              D.derived("answers", f"idtrack_{version}", f"{content}.tsv.gz")):
+              D.answers(version, spec["organism"], f"{content}.tsv.gz")):
         if os.path.exists(p):
             for r in D.read_tsv(p):
                 answers[r["route"]][int(r["row"])] = r["answer"]

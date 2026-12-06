@@ -1,7 +1,7 @@
 """IDTrack's answers for every row of every deposit and list of both halves, named by IDTrack's version label.
 
     python -m idtrack_reproducibility.experiments.uc_lists.answers --organism homo_sapiens --graph <graph file> \
-        --label <IDTrack's version> [--only <content> ...] [--force]
+        --label <label> [--only <content> ...] [--force]
 
 Run in IDTrack's own environment with the package on the path and a released graph (about 2.5 GB in memory). Three
 routes, each a call of `API.convert_many` to the target release and `final_database="base_ensembl_gene"`:
@@ -15,10 +15,11 @@ routes, each a call of `API.convert_many` to the target release and `final_datab
 
 Every deposit and list of both halves is asked; `score` writes what the answers give per half. Each with inferred
 links allowed (the default) and, apart, with recorded links only (inferred links off (`inference=False`;
-`allow_bridges=False` before IDTrack 0.2.0), route names ending `_recorded`). Writes
-`derived/answers/idtrack_<label>/<content>.tsv.gz` (row, token, route, release_read, answer, status, detail:
-IDTrack's status, its first note's code and what decided) and
-`derived/answers/idtrack_<label>/dating/<content>.tsv` (per deposit: the band, margin, identifiers found and not
+`allow_bridges=False` before IDTrack 0.2.0), route names ending `_recorded`). Writes, in the organism's own folder
+(`design.answers`; each organism's unit of the step declares its own files),
+`derived/answers/idtrack_<label>/<organism>/<content>.tsv.gz` (row, token, route, release_read, answer, status,
+detail: IDTrack's status, its first note's code and what decided) and
+`derived/answers/idtrack_<label>/<organism>/dating/<content>.tsv` (per deposit: the band, margin, identifiers found and not
 found, the counts at the top five releases, `top`, of the kinds of identifier the dating rests on, and the release
 or range read, `read`).
 A deposit whose file exists is not asked again (a rerun continues).
@@ -46,7 +47,7 @@ def dating_row(api, content, organism, tokens):
 def run(organism, graph, label, only=None, force=False):
     from idtrack import API
     api = API.load(graph)
-    out = D.derived("answers", f"idtrack_{label}")
+    out = D.answers(label, organism)
     deposits = [d for d in D.read_tsv(D.derived("reference", "deposits.tsv"))
                 if d["organism"] == organism and (not only or d["content"] in only)]
     dating = {}

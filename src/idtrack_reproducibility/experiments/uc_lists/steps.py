@@ -49,7 +49,8 @@ STEPS = [
     Step("answers", ".answers", "IDTrack's answers on both halves: undated, dated by itself, given the release",
          args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"), organisms=ORGANISMS,
          after=("reference",), package=True, env="idtrack",
-         writes=("derived/answers/idtrack_{label}/*.tsv.gz", "derived/answers/idtrack_{label}/dating/*.tsv"),
+         writes=("derived/answers/idtrack_{label}/{organism}/*.tsv.gz",
+                 "derived/answers/idtrack_{label}/{organism}/dating/*.tsv"),
          memory_gb=3, hours=1, force="--force",
          measured="the pilot, 2026-11-30: the largest deposit (55,494 rows, six calls of convert_many) in 2:47 "
                   "minutes, 2.0 GB at most; about 470,000 rows of human and 400,000 of mouse: under 25 minutes "
@@ -85,8 +86,8 @@ PUBLISH = ["derived/scores/{label}/pooled.tsv", "derived/scores/{label}/table.ts
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
-    "derived/answers/idtrack_{label}/*.tsv.gz": "IDTrack's answers per row, both halves",
-    "derived/answers/idtrack_{label}/dating/*.tsv": "IDTrack's dating of every input, both halves",
+    "derived/answers/idtrack_{label}/{organism}/*.tsv.gz": "IDTrack's answers per row, both halves",
+    "derived/answers/idtrack_{label}/{organism}/dating/*.tsv": "IDTrack's dating of every input, both halves",
     "derived/scores/{label}/rows.tsv.gz": "every route's outcome per row, IDTrack's on both halves",
     "derived/scores/{label}/table_sealed.tsv": "the counts per input of the sealed inputs, IDTrack's and every route's",
     "derived/scores/{label}/pooled_sealed.tsv": "the pooled shares on the sealed half and both, every route",

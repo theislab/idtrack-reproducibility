@@ -79,7 +79,7 @@ def uc_lists(ctx):
         hand, count = rel.get("hand", ""), int(rel.get("hand_count") or 0)
         distinct = len(dict.fromkeys(t["token"] for t in trows))
         dated = hand and not empty
-        with open(ctx.dst(*out, "dating", f"{c}.tsv"), "w", newline="") as fh:
+        with open(ctx.dst(*out, d["organism"], "dating", f"{c}.tsv"), "w", newline="") as fh:
             w = csv.DictWriter(fh, DATING, delimiter="\t", lineterminator="\n")
             w.writeheader()
             w.writerow(dict(content=c, organism=d["organism"], band=hand if dated else "", margin="",
@@ -98,7 +98,7 @@ def uc_lists(ctx):
                     rows.append(dict(row=tr["row"], token=tr["token"], route=route + suffix, release_read=fr,
                                      answer=a, status="one" if n == 1 else ("several" if n else "none"),
                                      detail=OWN[route + suffix]))
-        with _gz(ctx.dst(*out, f"{c}.tsv.gz")) as fh:
+        with _gz(ctx.dst(*out, d["organism"], f"{c}.tsv.gz")) as fh:
             w = csv.DictWriter(fh, COLUMNS, delimiter="\t", lineterminator="\n")
             w.writeheader()
             w.writerows(rows)
@@ -107,8 +107,8 @@ def uc_lists(ctx):
 @SI.register_emptier("uc_lists")
 def uc_lists_emptier(ctx):
     """Empties IDTrack's answers that `score.py` and `endtoend.py` read, under the run's label, for every input of
-    `deposits.tsv` whatever organisms are given (the summaries read every input): `<content>.tsv.gz` and
-    `dating/<content>.tsv`. An input is the unit; its half is `fold.of_units` of its members (`members`), so it lies
+    `deposits.tsv` whatever organisms are given (the summaries read every input): `<organism>/<content>.tsv.gz` and
+    `<organism>/dating/<content>.tsv`. An input is the unit; its half is `fold.of_units` of its members (`members`), so it lies
     outside the published half where any member does, and then every answer is empty (no gene: the status `none`, no
     detail; the release a self-dated route reads, empty) and so is its dating (no band, margin, top or release read;
     no token found)."""
@@ -124,11 +124,11 @@ def uc_lists_emptier(ctx):
         c = d["content"]
         if not any(ctx.empty(u) for u in members(d, vendor, published)):
             continue
-        p = ctx.path(*out, f"{c}.tsv.gz")
+        p = ctx.path(*out, d["organism"], f"{c}.tsv.gz")
         if os.path.exists(p):
             rewrite_tsv(p, ctx.out(p), lambda r: dict(answer="", status="none", detail="", **(
                 {"release_read": ""} if r["route"].startswith("idtrack_selfdated") else {})), quoted=True)
-        p = ctx.path(*out, "dating", f"{c}.tsv")
+        p = ctx.path(*out, d["organism"], "dating", f"{c}.tsv")
         if os.path.exists(p):
             trows = D.read_tsv(ctx.path("derived", "reference", "rows", f"{c}.tsv.gz"))
             distinct = len(dict.fromkeys(t["token"] for t in trows))
