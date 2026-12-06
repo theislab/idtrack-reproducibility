@@ -1,5 +1,7 @@
 """Experiment `crossmodal`, task `proteomes`: a deposit's protein groups as read, the forms of an accession, the
 truth by an identical translation, the lab heads compared, and the first member a route answers."""
+import os
+
 import pandas as pd
 
 from idtrack_reproducibility.experiments.crossmodal.proteomes import fetch as F
@@ -50,3 +52,32 @@ def test_lab_key_compares_names_without_titles():
 def test_first_member_answered():
     assert R.first(["x", "y", "z"], lambda m: frozenset({m.upper()}) if m != "x" else frozenset()) == frozenset({"Y"})
     assert R.first(["x"], lambda m: frozenset()) == frozenset()
+
+
+def test_the_kept_diamond_database_is_whole_under_its_name_or_not_there(tmp_path, monkeypatch):
+    """The next run reuses `pep.dmnd` wherever it is there: a run that stops while DIAMOND makes it leaves none."""
+    import subprocess
+
+    import pytest
+
+    def makedb(fails):
+        def run(cmd, check=False, **kw):
+            if cmd[1] == "makedb":
+                with open(cmd[cmd.index("-d") + 1], "w") as fh:
+                    fh.write("half of a database")
+                if fails:
+                    raise subprocess.CalledProcessError(1, cmd)
+            else:  # blastp: no hit
+                open(cmd[cmd.index("-o") + 1], "w").close()
+        return run
+
+    trans = _Trans()
+    trans.path = str(tmp_path / "pep.fa")
+    monkeypatch.setattr(SQ.subprocess, "run", makedb(fails=True))
+    with pytest.raises(subprocess.CalledProcessError):
+        SQ.truth_of({"a": "MKVLL"}, trans, str(tmp_path / "w"), "x")
+    assert os.listdir(tmp_path / "w") == []  # no database, no temporary file left
+    monkeypatch.setattr(SQ.subprocess, "run", makedb(fails=False))
+    SQ.truth_of({"a": "MKVLL"}, trans, str(tmp_path / "w"), "x")
+    assert "pep.dmnd" in os.listdir(tmp_path / "w")
+    assert not [f for f in os.listdir(tmp_path / "w") if f.startswith("pep.dmnd.")]

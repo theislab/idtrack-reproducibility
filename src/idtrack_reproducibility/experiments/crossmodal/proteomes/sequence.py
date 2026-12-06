@@ -23,6 +23,7 @@ import hashlib
 import os
 import subprocess
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.crossmodal import common as C
 from idtrack_reproducibility.experiments.crossmodal import store
 
@@ -137,8 +138,15 @@ def truth_of(queries, trans, workdir, tag, threads=8):
         return out
     os.makedirs(workdir, exist_ok=True)
     db = os.path.join(workdir, "pep.dmnd")
-    if not os.path.exists(db):
-        subprocess.run([diamond_binary(), "makedb", "--in", trans.path, "-d", db[:-5], "--quiet"], check=True)
+    if not os.path.exists(db):  # made under a temporary name and renamed: a stopped run leaves none to reuse
+        with rawfile.create(db, ".dmnd") as fh:  # DIAMOND keeps a name that ends in .dmnd as it is
+            tmp = fh.name
+        try:
+            subprocess.run([diamond_binary(), "makedb", "--in", trans.path, "-d", tmp, "--quiet"], check=True)
+        except BaseException:
+            os.remove(tmp)
+            raise
+        rawfile.publish(tmp, db, derived=True)
     key = hashlib.sha1("".join(f">{q}\n{s}\n" for q, s in sorted(rest.items())).encode()).hexdigest()[:12]
     hits_path = os.path.join(workdir, f"{tag}_{key}_hits.tsv")
     if not os.path.exists(hits_path):

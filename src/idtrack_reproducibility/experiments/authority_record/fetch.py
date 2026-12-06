@@ -32,6 +32,7 @@ import os
 import re
 import urllib.parse
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.authority_record import store as S
 
 BUCKET = "public-download-files"
@@ -108,17 +109,14 @@ def object_url(name):
 
 def write_choice(path, ch):
     """`choice.tsv` of the choice `ch`, written only where the stored table differs: the new table goes to a file of
-    its own and then takes the name (`os.replace`), so that a stored file is never opened for writing."""
+    its own and then takes the name (`rawfile.write_new`), so that a stored file is never opened for writing."""
     text = "name\tsize\tmd5\tupdated\tfetched\n" + "".join(
         f"{o['name']}\t{o['size']}\t{o['md5Hash']}\t{o['updated']}\t{int(c)}\n" for o, c in ch)
     if os.path.exists(path):
         with open(path) as fh:
             if fh.read() == text:
                 return False
-    tmp = f"{path}.{os.getpid()}.tmp"
-    with open(tmp, "w") as fh:
-        fh.write(text)
-    os.replace(tmp, path)
+    rawfile.write_new(path, text.encode(), derived=True)  # derived from the stored listing
     return True
 
 

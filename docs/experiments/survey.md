@@ -125,7 +125,7 @@ What the pilot found is in `<experiments>/survey/records/summary.json`, written 
 
 ## Other guessers
 
-`survey.guessers` runs, in the environment `environments/survey_guessers.yml`, the two published release guessers on the same lists: genevintage (R, CRAN 0.1.3: `detect_release(ids)`; its first row and the rows within its distance) and UCSC Cell Browser's `cbGenes guess` (1.2.22, human and mouse, on the ids and apart on the symbols; its signature files are downloaded by the tool itself into `<experiments>/survey/raw/_tools/cellbrowserData/`). A GENCODE answer is read as the Ensembl release of GENCODE's table.
+`survey.guessers` runs, in the environment `environments/survey_guessers.yml`, the two published release guessers on the same lists: genevintage (R, CRAN 0.1.3: `detect_release(ids)`; its first row and the rows within its distance) and UCSC Cell Browser's `cbGenes guess` (1.2.22, human and mouse, on the ids and apart on the symbols; its signature files are downloaded by the tool itself into `<experiments>/survey/raw/_tools/cellbrowserData/`, the tool run through `survey.cbgenes`, whose download writes each file under a temporary name of its own and then renames it, never into a file or a link that is there: `idtrack_reproducibility.rawfile`). A GENCODE answer is read as the Ensembl release of GENCODE's table.
 
 ## What the band costs
 

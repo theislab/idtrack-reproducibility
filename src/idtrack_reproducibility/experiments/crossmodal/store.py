@@ -6,7 +6,9 @@ two requests to a host (`PAUSE`), a generic client name and no contact address. 
 parameters or a byte range), the time, the bytes, the sha256, the server's Last-Modified and the status (`ok`;
 `imported` for a file fetched before by the trials of these tasks, taken in with its address and time and its sha256
 checked; or `failed: <why>`). A path with a row `ok` or `imported` is never fetched again or overwritten; a failed or
-partial answer is kept under its own name (`<path>.failed-<time>`), so nothing fetched is ever removed.
+partial answer is kept under its own name (`<path>.failed-<time>`, or the first free `<path>.failed-<time>.<n>` where
+that is taken), so nothing fetched is ever removed. Every file is written as `idtrack_reproducibility.rawfile` says:
+under a temporary name of its own, then renamed, never into a file that is there.
 
     python -m idtrack_reproducibility.experiments.crossmodal.store import <task> <path> <file> <address> <time> <sha256>
 """
@@ -14,11 +16,11 @@ import datetime
 import hashlib
 import json
 import os
-import shutil
 import sys
 import time
 import urllib.parse
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.crossmodal import common as C
 
 AGENT = "gene-id-benchmark-client/1.0"  # a generic client name, no contact address
@@ -107,15 +109,15 @@ def fetch(task, url, path, *, method="GET", params=None, data=None, headers=None
     asked = {k: v for k, v in (("params", params), ("data", data), ("headers", headers)) if v}
     asked = json.dumps(asked, sort_keys=True) if asked else ""
     C.ensure_dir(local)
-    tmp = local + ".part"
     for attempt in range(retries):
         _wait(host)
         when = now()
-        h, size = hashlib.sha256(), 0
+        h, size, tmp = hashlib.sha256(), 0, None
         try:
             r = _session(host).request(method, url, params=params, data=data, headers=headers, stream=True,
                                        timeout=TIMEOUT)
-            with open(tmp, "wb") as fo:
+            with rawfile.create(local) as fo:
+                tmp = fo.name
                 for chunk in r.iter_content(1 << 20):
                     fo.write(chunk)
                     h.update(chunk)
@@ -128,13 +130,12 @@ def fetch(task, url, path, *, method="GET", params=None, data=None, headers=None
         row = dict(address=url, asked=asked, path=path, time=when, bytes=size, sha256=h.hexdigest(),
                    last_modified=last_mod, status=status)
         if status == "ok":
-            os.replace(tmp, local)
+            rawfile.publish(tmp, local)
             _append(task, row)
             index[path] = row
             return local
-        if os.path.exists(tmp):
-            kept = f"{local}.failed-{when.replace(':', '')}"
-            os.replace(tmp, kept)
+        if tmp is not None:
+            kept = rawfile.keep(tmp, f"{local}.failed-{when.replace(':', '')}")
             row["path"] = os.path.relpath(kept, C.raw(task))
         _append(task, row)
         retryable = status.startswith(("failed: HTTP 5", "failed: HTTP 429")) or "Error" in status
@@ -154,8 +155,7 @@ def import_local(task, path, source, address, when, digest):
     if digest and got != digest:
         raise ValueError(f"{source}: sha256 {got} differs from the recorded {digest}")
     local = C.ensure_dir(C.raw(task, path))
-    shutil.copyfile(source, local + ".part")
-    os.replace(local + ".part", local)
+    rawfile.copy_new(source, local)
     _append(task, dict(path=path, address=address, asked="", time=when, bytes=os.path.getsize(local), sha256=got,
                        last_modified="", status="imported"))
     return local

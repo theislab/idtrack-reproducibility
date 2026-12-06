@@ -6,7 +6,9 @@ between requests and a generic client name with no contact address. The index `r
 per attempt: the address, what was asked, the path, the time, the bytes, the sha256, the server's Last-Modified, the
 status (`ok`, or `failed: <why>`) and the check made against the folder's `CHECKSUMS` where Ensembl publishes one. A
 path with an `ok` row is never fetched again or overwritten; a failed attempt keeps what arrived under its own name
-(`<path>.failed-<time>`), so nothing fetched is ever removed.
+(`<path>.failed-<time>`, or the first free `<path>.failed-<time>.<n>` where that is taken), so nothing fetched is ever
+removed. Every file is written as `idtrack_reproducibility.rawfile` says: under a temporary name of its own, then
+renamed, never into a file that is there.
 """
 import datetime
 import hashlib
@@ -17,6 +19,7 @@ import time
 import urllib.request
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import rawfile
 
 HOST = "https://ftp.ensembl.org/pub/"
 AGENT = "python-urllib"  # a generic client name, no contact address
@@ -102,11 +105,13 @@ def fetch(address, asked="", checksums=None, tries=4):
     for i in range(tries):
         _wait()
         stamp = datetime.datetime.now().isoformat(timespec="seconds")
-        part = dest + ".part"
+        failed = f"{dest}.failed-{stamp.replace(':', '')}"
+        part = None
         h, n, modified = hashlib.sha256(), 0, ""
         try:
             req = urllib.request.Request(address, headers={"User-Agent": AGENT})
-            with urllib.request.urlopen(req, timeout=900) as r, open(part, "wb") as fo:
+            with urllib.request.urlopen(req, timeout=900) as r, rawfile.create(dest) as fo:
+                part = fo.name
                 modified = r.headers.get("Last-Modified", "")
                 while True:
                     b = r.read(1 << 20)
@@ -117,8 +122,8 @@ def fetch(address, asked="", checksums=None, tries=4):
                     fo.write(b)
         except Exception as e:  # noqa: BLE001 - a failed attempt is recorded and kept, then tried again
             err = f"{type(e).__name__}: {e}"
-            if os.path.exists(part):
-                os.replace(part, f"{dest}.failed-{stamp.replace(':', '')}")
+            if part is not None:
+                rawfile.keep(part, failed)
             _append(dict(address=address, asked=asked, path=rel, time=stamp, bytes=n, sha256=h.hexdigest(),
                          last_modified=modified, status=f"failed: {err}"))
             time.sleep(15 * (i + 1))
@@ -128,13 +133,13 @@ def fetch(address, asked="", checksums=None, tries=4):
         if checksums and name in checksums:
             got = bsd_sum(part)
             if got != checksums[name]:
-                os.replace(part, f"{dest}.failed-{stamp.replace(':', '')}")
+                rawfile.keep(part, failed)
                 _append(dict(address=address, asked=asked, path=rel, time=stamp, bytes=n, sha256=h.hexdigest(),
                              last_modified=modified, status=f"failed: CHECKSUMS sum {got} != {checksums[name]}"))
                 err = "checksum"
                 continue
             check = f"CHECKSUMS sum {got[0]} {got[1]}"
-        os.replace(part, dest)
+        rawfile.publish(part, dest)
         _append(dict(address=address, asked=asked, path=rel, time=stamp, bytes=n, sha256=h.hexdigest(),
                      last_modified=modified, status="ok", check=check))
         return dest

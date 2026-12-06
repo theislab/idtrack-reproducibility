@@ -171,6 +171,8 @@ SEALED = {
 
 ENVIRONMENTS = {"survey_guessers": "environments/survey_guessers.yml"}
 
+HELPERS = {"cbgenes": "run by the step census_guessers (guessers.py), once per list it gives the cell browser"}
+
 # The store of record (raw/: 48.1 GB by its index) and the records (21 GB by `du`: contents, datings, conversions,
 # range lists), as measured after the census.
 DISK_GB = 70.0

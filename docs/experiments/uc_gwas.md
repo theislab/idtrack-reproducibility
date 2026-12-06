@@ -76,7 +76,7 @@ python -m idtrack_reproducibility.experiments.uc_gwas.report --version <IDTrack 
 
 ## What is stored for good and what is rebuilt
 
-Stored for good (`raw/`): every fetched file and response, never overwritten. Rebuilt from them and from the data root: `tables/`, `routes/`, `control/`, `answers/`, `scores/`.
+Stored for good (`raw/`): every fetched file and response, never overwritten: written under a temporary name of its own and then renamed, never into a file or a link that is there; a refused answer kept as `failed/<name>.<time>`, a second one of the same second as `failed/<name>.<time>.2` (`idtrack_reproducibility.rawfile`). Rebuilt from them and from the data root: `tables/`, `routes/`, `control/`, `answers/`, `scores/`.
 
 ## Reproduce
 

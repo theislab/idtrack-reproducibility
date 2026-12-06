@@ -5,7 +5,9 @@ per host, a pause between two requests to a host (``PAUSE``), a generic client n
 ``raw/SOURCES.tsv`` gets one appended row per attempt: address, what was asked (the body of a POST or the parameters),
 path, time, bytes, sha256, the server's Last-Modified, and the status (``ok``, or ``failed: <why>``). A path in the
 index with status ``ok`` is never fetched again or overwritten; a failed or partial answer is kept under its own name
-(``<path>.failed-<time>``), so nothing fetched is ever removed.
+(``<path>.failed-<time>``, or the first free ``<path>.failed-<time>.<n>`` where that is taken), so nothing fetched is
+ever removed. Every file is written as ``idtrack_reproducibility.rawfile`` says: under a temporary name of its own,
+then renamed, never into a file that is there.
 """
 import datetime
 import hashlib
@@ -14,6 +16,7 @@ import os
 import time
 import urllib.parse
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.connected import common as C
 
 AGENT = "gene-id-benchmark-client/1.0"  # a generic client name, no contact address (as families/g/client.py)
@@ -90,15 +93,16 @@ def fetch(url, path, *, method="GET", params=None, data=None, retries=4, index=N
     host = urllib.parse.urlparse(url).hostname
     asked = json.dumps({"params": params, "data": data}, sort_keys=True) if (params or data) else ""
     os.makedirs(os.path.dirname(local), exist_ok=True)
-    tmp = local + ".part"
     for attempt in range(retries):
         _wait(host)
         when = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
         h = hashlib.sha256()
         size = 0
+        tmp = None
         try:
             r = _session(host).request(method, url, params=params, data=data, stream=True, timeout=TIMEOUT)
-            with open(tmp, "wb") as fo:
+            with rawfile.create(local) as fo:
+                tmp = fo.name
                 for chunk in r.iter_content(1 << 20):
                     fo.write(chunk)
                     h.update(chunk)
@@ -110,13 +114,12 @@ def fetch(url, path, *, method="GET", params=None, data=None, retries=4, index=N
         row = dict(address=url, asked=asked, path=path, time=when, bytes=size, sha256=h.hexdigest(),
                    last_modified=last_mod, status=status)
         if status == "ok":
-            os.replace(tmp, local)
+            rawfile.publish(tmp, local)
             _append(row)
             index[path] = row
             return local
-        if os.path.exists(tmp):
-            kept = f"{local}.failed-{when.replace(':', '')}"
-            os.replace(tmp, kept)
+        if tmp is not None:
+            kept = rawfile.keep(tmp, f"{local}.failed-{when.replace(':', '')}")
             row["path"] = os.path.relpath(kept, C.raw_dir())
         _append(row)
         retryable = status.startswith("failed: HTTP 5") or status.startswith("failed: HTTP 429") or "Error" in status

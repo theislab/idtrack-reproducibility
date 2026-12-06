@@ -6,7 +6,9 @@ The store is `<data root>/experiments/vocabularies/raw/<list_id>/`, one folder p
 `raw/index.tsv` (`INDEX_COLUMNS`): the address, what was asked, the time, the bytes, the sha256, the server's
 Last-Modified, the HTTP status and the file. A list whose index has a row with status 200 (or `imported`) is never
 asked again. A failed or partial response is kept under its own name (`<file>.failed_<status>`, `<file>.head_<bytes>`)
-and its row says so. Nothing in the store is overwritten or removed.
+and its row says so. Nothing in the store is overwritten or removed: every file is written as
+`idtrack_reproducibility.rawfile` says, under a temporary name of its own and then renamed, and a name that is taken
+gives a second copy the first free `<name>.2`, `<name>.3`, ... (`Store.put`).
 
 `--imports` names files another fetch of the same address already holds (a TSV: list_id, local path, the address it
 was fetched from, the time it was fetched): they are copied into the store with a row `imported`, so that no address
@@ -29,6 +31,7 @@ import urllib.parse
 
 import requests
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.vocabularies import roster as roster_mod
 
 USER_AGENT = "gene-id-benchmark-client/1.0"
@@ -77,13 +80,21 @@ class Store:
         with open(self.index, "a") as fh:
             fh.write("\t".join(str(row.get(c, "")).replace("\t", " ") for c in INDEX_COLUMNS) + "\n")
 
-    def target(self, list_id, name):
+    def put(self, list_id, name, blocks):
+        """A new file of the list's folder from `blocks` (bytes), under `name` or, where that is taken, the first free
+        `<name>.2`, `<name>.3`, ...: never written into a file that is there (`rawfile`). Returns its path."""
         folder = os.path.join(self.folder, list_id)
         os.makedirs(folder, exist_ok=True)
         path = os.path.join(folder, name)
-        if os.path.exists(path):  # never overwrite: a second copy takes a new name
-            path = f"{path}.{int(time.time())}"
-        return path
+        with rawfile.create(path) as fh:
+            for b in blocks:
+                fh.write(b)
+        return rawfile.keep(fh.name, path)
+
+
+def blocks_of(fh, size=1 << 22):
+    """The bytes of an open binary file, block by block."""
+    return iter(lambda: fh.read(size), b"")
 
 
 def file_name(address):
@@ -92,8 +103,9 @@ def file_name(address):
 
 
 def import_file(store, list_id, path, address, fetched_at):
-    dest = store.target(list_id, file_name(address) if address.startswith("http") else os.path.basename(path))
-    shutil.copyfile(path, dest)
+    with open(path, "rb") as src:
+        dest = store.put(list_id, file_name(address) if address.startswith("http") else os.path.basename(path),
+                         blocks_of(src))
     store.add(list_id=list_id, address=address, asked="imported from an earlier fetch of the same address", time=fetched_at,
               bytes=os.path.getsize(dest), sha256=sha256_of(dest), status="imported", file=os.path.basename(dest),
               note=f"copied {now()}")
@@ -103,10 +115,8 @@ def fetch_plain(session, store, list_id, address):
     t = now()
     r = session.get(address, timeout=(30, 600), stream=True, allow_redirects=True)
     name = file_name(address)
-    dest = store.target(list_id, name if r.status_code == 200 else f"{name}.failed_{r.status_code}")
-    with open(dest, "wb") as fh:
-        for block in r.iter_content(1 << 20):
-            fh.write(block)
+    dest = store.put(list_id, name if r.status_code == 200 else f"{name}.failed_{r.status_code}",
+                     r.iter_content(1 << 20))
     store.add(list_id=list_id, address=address, asked="GET", time=t, bytes=os.path.getsize(dest), sha256=sha256_of(dest),
               last_modified=r.headers.get("Last-Modified", ""), status=r.status_code, file=os.path.basename(dest),
               note=r.url if r.url != address else "")
@@ -134,9 +144,10 @@ def fetch_archive_head(session, store, list_id, address):
     t = now()
     r = session.get(address, timeout=(30, 600), stream=True, allow_redirects=True)
     name = file_name(address)
-    part = store.target(list_id, f"{name}.partial")
+    folder = os.path.join(store.folder, list_id)
+    os.makedirs(folder, exist_ok=True)
     members = []
-    with open(part, "wb") as sink:
+    with rawfile.create(os.path.join(folder, f"{name}.partial")) as sink:
         tee = _Tee(r.raw, sink, HEAD_MAX_BYTES)
         seen_vocab = False
         try:
@@ -145,17 +156,14 @@ def fetch_archive_head(session, store, list_id, address):
                     if m.isfile() and m.size > HEAD_STOP_MEMBER and seen_vocab:
                         break
                     if m.isfile() and m.size <= HEAD_STOP_MEMBER:
-                        dest = store.target(list_id, m.name.replace("/", "__"))
-                        with tar.extractfile(m) as src, open(dest, "wb") as out:
-                            shutil.copyfileobj(src, out)
+                        with tar.extractfile(m) as src:
+                            dest = store.put(list_id, m.name.replace("/", "__"), blocks_of(src))
                         members.append((m.name, dest))
                         seen_vocab = seen_vocab or "vocab" in m.name.lower()
         except (tarfile.ReadError, EOFError, OSError) as e:  # the stream was cut on purpose or failed
             members.append(("<error>", repr(e)))
     r.close()
-    head = f"{part[:-len('.partial')]}.head_{os.path.getsize(part)}"
-    os.link(part, head)
-    os.unlink(part)
+    head = rawfile.keep(sink.name, os.path.join(folder, f"{name}.head_{os.path.getsize(sink.name)}"))
     store.add(list_id=list_id, address=address, asked="GET, streamed, stopped after the vocabulary members", time=t,
               bytes=os.path.getsize(head), sha256=sha256_of(head), last_modified=r.headers.get("Last-Modified", ""),
               status="partial", file=os.path.basename(head), note=f"{len(members)} members read")
@@ -185,10 +193,8 @@ def continue_partial(session, store, list_id):
     else:
         r = session.get(head["address"], headers={"Range": f"bytes={start}-"}, timeout=(30, 600), stream=True)
         name = f"{file_name(head['address'])}.rest_from_{start}"
-        dest = store.target(list_id, name if r.status_code == 206 else f"{name}.failed_{r.status_code}")
-        with open(dest, "wb") as fh:
-            for block in r.iter_content(1 << 20):
-                fh.write(block)
+        dest = store.put(list_id, name if r.status_code == 206 else f"{name}.failed_{r.status_code}",
+                         r.iter_content(1 << 20))
         store.add(list_id=list_id, address=head["address"], asked=asked, time=t, bytes=os.path.getsize(dest),
                   sha256=sha256_of(dest), last_modified=r.headers.get("Last-Modified", ""), status=r.status_code,
                   file=os.path.basename(dest))
@@ -204,9 +210,8 @@ def continue_partial(session, store, list_id):
     with tarfile.open(whole, "r:gz") as tar:
         for m in tar:
             if m.isfile() and m.size <= HEAD_STOP_MEMBER and m.name.replace("/", "__") not in os.listdir(folder):
-                out = store.target(list_id, m.name.replace("/", "__"))
-                with tar.extractfile(m) as src, open(out, "wb") as fh:
-                    shutil.copyfileobj(src, fh)
+                with tar.extractfile(m) as src:
+                    out = store.put(list_id, m.name.replace("/", "__"), blocks_of(src))
                 store.add(list_id=list_id, address=head["address"], asked=f"member {m.name}", time=t,
                           bytes=os.path.getsize(out), sha256=sha256_of(out), status="member",
                           file=os.path.basename(out), note=f"read from the joined archive {sha256_of(whole)}")

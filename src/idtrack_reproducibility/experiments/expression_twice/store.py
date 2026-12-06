@@ -4,10 +4,15 @@
     <experiments>/expression_twice/raw/INDEX.tsv                       one row appended per fetch (INDEX_COLUMNS)
 
 - **Once**: an address whose file is in the store with a `complete` row is never asked again (`fetch` returns that row).
-- **Large files** come in byte ranges into `<file>.part` (a pause between two ranges, one connection), so that a fetch
-  that stops resumes where it stopped; the part becomes the file when its size is the size the server announced.
-- **Kept**: nothing here removes or overwrites a stored file. A response that failed is recorded with its error, and a
-  partial download stays as its `.part` until a later fetch completes it.
+- **Large files** come in byte ranges into a part, a new file of its own (`<file>.<12 hex digits>.part`; a pause
+  between two ranges, one connection), so that a fetch that stops resumes where it stopped: from the largest part of
+  the file that is a regular file of this store with no other name (`<file>.part` or `<file>.<12 hex digits>.part`,
+  never a symbolic link), its bytes copied into the new part first; the part becomes the file when its size is the size
+  the server announced.
+- **Kept**: nothing here removes or overwrites a stored file, and every file is written as
+  `idtrack_reproducibility.rawfile` says: under a temporary name of its own, then linked to its name, never into a file
+  that is there. A response that failed is recorded with its error, and a partial download stays as its part, which a
+  later fetch continues.
 - **Polite**: one connection, a generic client name (`USER_AGENT`) and no contact, a pause (`PAUSE` seconds) between
   two requests to a host.
 """
@@ -19,6 +24,7 @@ import time
 import urllib.parse
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import rawfile
 
 USER_AGENT = "gene-id-benchmark-client/1.0"
 PAUSE = 1.0  # seconds between two requests to one host
@@ -117,7 +123,6 @@ def fetch(url, session=None, log=print):
         size = int(h.headers["Content-Length"]) if h.ok and "Content-Length" in h.headers else None
         row.update(server_bytes=size or "", last_modified=h.headers.get("Last-Modified", ""),
                    etag=h.headers.get("ETag", ""))
-        part = dest + ".part"
         if size is None or size <= CHUNK:
             _wait(host)
             r = s.get(url, timeout=TIMEOUT)
@@ -126,28 +131,28 @@ def fetch(url, session=None, log=print):
                            fetched_at=now())
                 _append(row)
                 return row
-            tmp = f"{dest}.{os.getpid()}.tmp"
-            with open(tmp, "wb") as fh:
-                fh.write(r.content)
-            os.link(tmp, dest)
-            os.unlink(tmp)
+            rawfile.write_new(dest, r.content)
         else:
-            have = os.path.getsize(part) if os.path.exists(part) else 0
-            while have < size:
-                end = min(size, have + CHUNK) - 1
-                _wait(host)
-                r = s.get(url, headers={"Range": f"bytes={have}-{end}"}, timeout=TIMEOUT, stream=True)
-                if r.status_code != 206:
-                    raise RuntimeError(f"range {have}-{end}: HTTP {r.status_code}")
-                with open(part, "ab") as fh:
-                    for b in r.iter_content(1 << 22):
-                        fh.write(b)
-                have = os.path.getsize(part)
-                log(f"{rel}: {have:,} of {size:,} bytes")
-            if have != size:
-                raise RuntimeError(f"{have} bytes stored, {size} announced")
-            os.link(part, dest)
-            os.unlink(part)  # the bytes stay under `dest`
+            fh, have = rawfile.resume(dest)
+            copied = have
+            try:
+                with fh:
+                    while have < size:
+                        end = min(size, have + CHUNK) - 1
+                        _wait(host)
+                        r = s.get(url, headers={"Range": f"bytes={have}-{end}"}, timeout=TIMEOUT, stream=True)
+                        if r.status_code != 206:
+                            raise RuntimeError(f"range {have}-{end}: HTTP {r.status_code}")
+                        for b in r.iter_content(1 << 22):
+                            fh.write(b)
+                        have = fh.tell()
+                        log(f"{rel}: {have:,} of {size:,} bytes")
+                if have != size:
+                    raise RuntimeError(f"{have} bytes stored, {size} announced")
+            except BaseException:
+                rawfile.settle(fh, copied)  # the part stays where it holds bytes this attempt brought
+                raise
+            rawfile.publish(fh.name, dest)  # the bytes stay under `dest`
         row.update(status="complete", bytes=os.path.getsize(dest), sha256=sha256_of(dest), fetched_at=now())
         if size is not None and row["bytes"] != size:
             row.update(status="size_differs", error=f"{row['bytes']} stored, {size} announced")

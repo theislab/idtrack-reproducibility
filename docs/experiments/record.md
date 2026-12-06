@@ -88,4 +88,4 @@ A **lineage** (census, fold) is a set of gene ids joined by gene-level recorded 
 
 ## What is stored for good and what is made again
 
-The fetched gene2pubmed and its index are kept as fetched. Every table above is made again from the truth store by its command (minutes per organism; see the pilot's costs); IDTrack's answers are made again only for a new version of the package, into a folder named by it.
+The fetched gene2pubmed and its index are kept as fetched; the file is written under a temporary name of its own and then renamed, never into a file or a link that is there (`idtrack_reproducibility.rawfile`). Every table above is made again from the truth store by its command (minutes per organism; see the pilot's costs); IDTrack's answers are made again only for a new version of the package, into a folder named by it.

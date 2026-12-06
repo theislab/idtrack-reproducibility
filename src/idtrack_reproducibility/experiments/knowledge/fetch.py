@@ -7,7 +7,9 @@ again. HGNC's quarterly file of the target release is named by the archive's lis
 (`paths.hgnc_target_name`; `--only hgnc_target` asks it alone). The body is kept as it came, under its name in `raw/`,
 and a row is appended to `raw/index.tsv`: name, address, what was asked, time (UTC), bytes, sha256, the server's
 Last-Modified, the HTTP status. A response that is not a 200 (or that breaks off) is kept under
-`raw/failed/<name>.<time>` with its own row, and the name is asked again on the next run. A refusal ends the run well
+`raw/failed/<name>.<time>` (or the first free `raw/failed/<name>.<time>.<n>` where that is taken) with its own row, and
+the name is asked again on the next run. Every file is written as `idtrack_reproducibility.rawfile` says: under a
+temporary name of its own, then renamed, never into a file that is there. A refusal ends the run well
 (it is the source's answer, kept; a later step that needs the file finds it missing); a broken transfer ends it with an
 error. Nothing in `raw/` is overwritten or removed.
 
@@ -24,6 +26,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.knowledge import paths as P
 
 USER_AGENT = "gene-id-benchmark-client/1.0"
@@ -179,11 +182,12 @@ def get(name, address, what, chunk=1 << 20, headers=None):
     if wait > 0:
         time.sleep(wait)
     stamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    part = P.raw(name + ".part")
+    part = None
     sha, n, status, lm = hashlib.sha256(), 0, "", ""
     req = urllib.request.Request(address, headers={"User-Agent": USER_AGENT, **(headers or {})})
     try:
-        with urllib.request.urlopen(req, timeout=120) as resp, open(part, "wb") as out:
+        with urllib.request.urlopen(req, timeout=120) as resp, rawfile.create(P.raw(name)) as out:
+            part = out.name
             status, lm = str(resp.status), resp.headers.get("Last-Modified", "")
             while True:
                 b = resp.read(chunk)
@@ -194,7 +198,8 @@ def get(name, address, what, chunk=1 << 20, headers=None):
                 n += len(b)
     except urllib.error.HTTPError as e:
         status = str(e.code)
-        with open(part, "wb") as out:
+        with rawfile.create(P.raw(name)) as out:
+            part = out.name
             b = e.read()
             out.write(b)
             sha.update(b)
@@ -202,11 +207,13 @@ def get(name, address, what, chunk=1 << 20, headers=None):
     except Exception as e:  # noqa: BLE001  a broken transfer is recorded, kept and asked again next run
         status = f"error:{type(e).__name__}"
     _last[host] = time.monotonic()
-    target = P.raw(name) if status == "200" else P.raw("failed", f"{name.replace('/', '__')}.{stamp}")
-    if os.path.exists(part):
-        os.replace(part, target)
-    row = dict(name=name if status == "200" else f"failed/{name.replace('/', '__')}.{stamp}", address=address, what=what, time=stamp,
-               bytes=n, sha256=sha.hexdigest(), last_modified=lm, status=status)
+    kept = name if status == "200" else f"failed/{name.replace('/', '__')}.{stamp}"
+    if part is not None and status == "200":
+        rawfile.publish(part, P.raw(name))
+    elif part is not None:
+        kept = os.path.relpath(rawfile.keep(part, P.raw(kept)), P.raw())
+    row = dict(name=kept, address=address, what=what, time=stamp, bytes=n, sha256=sha.hexdigest(), last_modified=lm,
+               status=status)
     _append(row)
     print(f"{status}\t{n}\t{name}", flush=True)
     return row

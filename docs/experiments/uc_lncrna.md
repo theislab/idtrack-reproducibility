@@ -127,7 +127,7 @@ The steps, their order, outputs and measured limits are declared in `steps.py` (
 
 ## What is stored for good and what is rebuilt
 
-Kept for good: `raw/` (Europe PMC's search pages, the full texts of both halves, Ensembl's transcript sequences of the target release (and of release 115, which the results of IDTrack 0.1.3 read), the hub's gene map, matrices and survival tables) and the two tables read by hand. Rebuilt from them: everything under `tables/`, `routes/`, `signatures/`, `readings/`; when the package changes, only `answers/<version>/`, `scores/<version>/` and `signatures/<version>/`.
+Kept for good: `raw/` (Europe PMC's search pages, the full texts of both halves, Ensembl's transcript sequences of the target release (and of release 115, which the results of IDTrack 0.1.3 read), the hub's gene map, matrices and survival tables) and the two tables read by hand. Rebuilt from them: everything under `tables/`, `routes/`, `signatures/`, `readings/`; when the package changes, only `answers/<version>/`, `scores/<version>/` and `signatures/<version>/`. The store writes as the survey's store does; an imported file is copied under a temporary name of its own and then linked to its name, never into a file or a link that is there (`idtrack_reproducibility.rawfile`).
 
 ## Reproduce
 

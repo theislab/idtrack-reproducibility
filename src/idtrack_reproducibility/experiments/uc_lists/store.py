@@ -9,20 +9,24 @@
 `index.html`); `raw/index.tsv` one row per file: address, what was asked, when,
 bytes, sha256, the server's Last-Modified, the HTTP status, how it came (`fetched`, or `imported` with the file and the
 source line it came from: an input that another piece of work fetched is copied in, never fetched again). A failed
-response is kept under its own name (`<name>.failed_<status>`). One connection, a pause between requests, a generic
-client name and no contact address.
+response is kept under its own name (`<name>.failed_<status>`, or the first free `<name>.failed_<status>.<n>` where
+that is taken: a second failure never replaces the first); the row of a failure that brought no byte names no file.
+Every file is written as `idtrack_reproducibility.rawfile` says: under a temporary name of its own, then renamed,
+never into a file that is there. One connection, a pause between requests, a generic client name and no contact
+address.
 """
 import argparse
 import csv
 import datetime
 import hashlib
 import os
-import shutil
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.uc_lists import design as D
 
 USER_AGENT = "gene-id-benchmark-client/1.0"
@@ -107,8 +111,7 @@ def import_sources(sources, only=()):
                 dest = raw(path_of(address))
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 if not os.path.exists(dest):
-                    shutil.copyfile(orig, dest + ".part")
-                    os.replace(dest + ".part", dest)
+                    rawfile.copy_new(orig, dest)
                 append(dict(address=address, asked="GET", time=when, bytes=size, sha256=sha, status="200",
                                   how="imported", file=path_of(address), source=f"{src}\t{line.strip()}"))
                 print("imported", address, flush=True)
@@ -123,8 +126,10 @@ def fetch(addresses):
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         req = urllib.request.Request(address, headers={"User-Agent": USER_AGENT})
         t = now()
+        part = None
         try:
-            with urllib.request.urlopen(req, timeout=120) as resp, open(dest + ".part", "wb") as fh:
+            with urllib.request.urlopen(req, timeout=120) as resp, rawfile.create(dest) as fh:
+                part = fh.name
                 h = hashlib.sha256()
                 n = 0
                 for b in iter(lambda: resp.read(1 << 20), b""):
@@ -133,16 +138,20 @@ def fetch(addresses):
                     n += 1 << 20 if len(b) == 1 << 20 else len(b)
                 lm = resp.headers.get("Last-Modified", "")
                 status = resp.status
-            os.replace(dest + ".part", dest)
+            rawfile.publish(part, dest)
+            part = None
             append(dict(address=address, asked="GET", time=t, bytes=os.path.getsize(dest), sha256=h.hexdigest(),
                               last_modified=lm, status=str(status), how="fetched", file=path_of(address)))
             print("fetched", address, os.path.getsize(dest), flush=True)
         except Exception as e:  # noqa: BLE001  a failed response is recorded and kept under its own name
             code = getattr(e, "code", "error")
-            if os.path.exists(dest + ".part"):
-                os.replace(dest + ".part", f"{dest}.failed_{code}")
+            kept = None
+            if part is not None:  # what arrived before the transfer broke
+                kept = rawfile.keep(part, f"{dest}.failed_{code}")
+            elif isinstance(e, urllib.error.HTTPError):  # the server's answer
+                kept = rawfile.write_kept(f"{dest}.failed_{code}", e.read())
             append(dict(address=address, asked="GET", time=t, status=str(code), how="fetched",
-                              file=path_of(address) + f".failed_{code}", source=repr(e)[:300]))
+                        file=os.path.relpath(kept, raw()) if kept else "", source=repr(e)[:300]))
             print("failed", address, code, flush=True)
         time.sleep(PAUSE)
 

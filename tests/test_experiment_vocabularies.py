@@ -217,7 +217,7 @@ def test_input_classes_on_three_halves_without_the_units_seen(monkeypatch):
 
 def test_every_file_the_fetch_can_write_matches_a_source_pattern(tmp_path):
     """For every row of the roster that the fetch asks (an address over HTTP) and every Census build the census step
-    reads: the stored file, its second copy (`Store.target` never overwrites), its failed answer and the head of an
+    reads: the stored file, its second copy (`Store.put` never overwrites), its failed answer and the head of an
     archive have a row of `SOURCES`."""
     import os
     from idtrack_reproducibility.experiments import sources as SRC
@@ -238,10 +238,9 @@ def test_every_file_the_fetch_can_write_matches_a_source_pattern(tmp_path):
             continue  # not fetched
         asked += 1
         for name in names:
-            first = store.target(lid, name)
-            open(first, "w").close()
-            second = store.target(lid, name)
-            assert second != first
+            first = store.put(lid, name, [b"first"])
+            second = store.put(lid, name, [b"second"])
+            assert second != first and open(first, "rb").read() == b"first"
             for p in (first, second):
                 rel = os.path.relpath(p, store.folder)
                 assert SRC.classify("vocabularies", rel, rules) is not None, rel

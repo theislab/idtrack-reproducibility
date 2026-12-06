@@ -11,8 +11,10 @@ experiment's (`knowledge.fetch`), read from its store, and their checksums are i
 Each source (`SOURCES`: a name, its address, what it is) is fetched once: a name with a stored file is never asked
 again. The body is kept as it came, under its name in `raw/`, and a row is appended to `raw/index.tsv`: name, address,
 what was asked, time (UTC), bytes, sha256, the server's Last-Modified, the HTTP status. A response that is not a 200
-(or that breaks off) is kept under `raw/failed/<name>.<time>` with its own row, and the name is asked again on the
-next run. A refusal ends the run well (it is the source's answer, kept; a later step that needs the file finds it
+(or that breaks off) is kept under `raw/failed/<name>.<time>` (or the first free `raw/failed/<name>.<time>.<n>` where
+that is taken) with its own row, and the name is asked again on the next run. Every file is written as
+`idtrack_reproducibility.rawfile` says: under a temporary name of its own, then renamed, never into a file that is
+there. A refusal ends the run well (it is the source's answer, kept; a later step that needs the file finds it
 missing); a broken transfer ends it with an error. Nothing in `raw/` is overwritten or removed.
 
 `--import-local` takes a file fetched earlier by another step of the work into the store (copied, its sha256 checked
@@ -27,13 +29,13 @@ import argparse
 import datetime
 import hashlib
 import os
-import shutil
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.uc_gwas import paths as P
 
 USER_AGENT = "gene-id-benchmark-client/1.0"
@@ -114,11 +116,12 @@ def get(name, address, what, chunk=1 << 20):
     if wait > 0:
         time.sleep(wait)
     stamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    part = P.raw(name + ".part")
+    part = None
     sha, n, status, lm = hashlib.sha256(), 0, "", ""
     req = urllib.request.Request(address, headers={"User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(req, timeout=300) as resp, open(part, "wb") as out:
+        with urllib.request.urlopen(req, timeout=300) as resp, rawfile.create(P.raw(name)) as out:
+            part = out.name
             status, lm = str(resp.status), resp.headers.get("Last-Modified", "")
             for b in iter(lambda: resp.read(chunk), b""):
                 out.write(b)
@@ -126,7 +129,8 @@ def get(name, address, what, chunk=1 << 20):
                 n += len(b)
     except urllib.error.HTTPError as e:
         status = str(e.code)
-        with open(part, "wb") as out:
+        with rawfile.create(P.raw(name)) as out:
+            part = out.name
             b = e.read()
             out.write(b)
             sha.update(b)
@@ -134,11 +138,12 @@ def get(name, address, what, chunk=1 << 20):
     except Exception as e:  # noqa: BLE001  a broken transfer is recorded, kept and asked again next run
         status = f"error:{type(e).__name__}"
     _last[host] = time.monotonic()
-    failed = f"failed/{name}.{stamp}"
-    target = P.raw(name) if status == "200" else P.raw(failed)
-    if os.path.exists(part):
-        os.replace(part, target)
-    row = dict(name=name if status == "200" else failed, address=address, what=what, time=stamp, bytes=n,
+    kept = name if status == "200" else f"failed/{name}.{stamp}"
+    if part is not None and status == "200":
+        rawfile.publish(part, P.raw(name))
+    elif part is not None:
+        kept = os.path.relpath(rawfile.keep(part, P.raw(kept)), P.raw())
+    row = dict(name=kept, address=address, what=what, time=stamp, bytes=n,
                sha256=sha.hexdigest(), last_modified=lm, status=status)
     _append(row)
     print(f"{status}\t{n}\t{name}", flush=True)
@@ -154,8 +159,7 @@ def import_local(name, path, address, when, digest):
     os.makedirs(P.raw(), exist_ok=True)
     if os.path.exists(P.raw(name)):
         raise SystemExit(f"raw/{name} exists without an index row: left as it is")
-    shutil.copyfile(path, P.raw(name) + ".part")
-    os.replace(P.raw(name) + ".part", P.raw(name))
+    rawfile.copy_new(path, P.raw(name))
     row = dict(name=name, address=address, what="fetched earlier, taken into the store", time=when,
                bytes=os.path.getsize(P.raw(name)), sha256=digest, last_modified="", status="200")
     _append(row)

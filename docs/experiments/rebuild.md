@@ -45,7 +45,7 @@ python -m idtrack_reproducibility.experiments.rebuild.judge --organism homo_sapi
 
 ## What is stored
 
-- `<experiments>/rebuild/raw/`: the GTF files as fetched from Ensembl's FTP site over HTTPS (for each release the file with patches and haplotypes where Ensembl publishes one, else the primary assembly's), their folders' listings and `CHECKSUMS`, and the index `SOURCES.tsv` (address, what was asked, path, time, bytes, sha256, Last-Modified, status, the check against `CHECKSUMS`). Kept for good; never fetched twice.
+- `<experiments>/rebuild/raw/`: the GTF files as fetched from Ensembl's FTP site over HTTPS (for each release the file with patches and haplotypes where Ensembl publishes one, else the primary assembly's), their folders' listings and `CHECKSUMS`, and the index `SOURCES.tsv` (address, what was asked, path, time, bytes, sha256, Last-Modified, status, the check against `CHECKSUMS`). Kept for good; never fetched twice. Every file is written under a temporary name of its own and then renamed, never into a file or a link that is there; a failed attempt is kept as `<path>.failed-<time>`, and a second one of the same second as `<path>.failed-<time>.2` (`idtrack_reproducibility.rawfile`).
 - `<experiments>/rebuild/derived/<organism>/`: the parsed gene models per release and the history dump as a table (rebuilt from the store and the truth when missing).
 - `<experiments>/rebuild/products/<organism>/`: the step tables (questions, links, events, control), IDTrack's answers named by its version, and `scores/`.
 
