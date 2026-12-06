@@ -407,3 +407,12 @@ def test_no_command_of_the_use_cases_has_a_default_that_names_a_version(experime
                             version.match(str(kw.value.value)):
                         bad.append(f"{f.name}:{node.lineno} default {kw.value.value}")
     assert not bad, bad
+
+
+def test_the_paired_interval_is_a_bootstrap_over_symbols_shared_by_every_pair():
+    d = pd.DataFrame(dict(symbol=["A", "A", "B", "C"]))
+    drawn = S.draws(d, n=200)
+    assert drawn[1].tolist() == [2.0, 1.0, 1.0]
+    lo, hi = S.boot_diff(drawn, [1, 1, 0, 1], [0, 0, 0, 1])
+    assert 0 <= lo <= 0.5 <= hi <= 1
+    assert S.boot_diff(drawn, [1, 0, 1, 0], [1, 0, 1, 0]) == (0.0, 0.0)

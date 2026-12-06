@@ -254,13 +254,20 @@ def decided_by_all(d):
     return (d[[f"{route}_out" for route in ROUTES]] != "undecided").all(axis=1)
 
 
-def boot_diff(df, a, b, cluster="symbol", seed=SEED, n=N_BOOT):
-    """95 % interval of the paired difference of the shares of the 0/1 columns `a` and `b` by a bootstrap over
-    clusters."""
-    g = (df[a].astype(float) - df[b].astype(float)).groupby(df[cluster]).agg(["sum", "count"])
-    k, m = g["sum"].to_numpy(float), g["count"].to_numpy(float)
+def draws(df, cluster="symbol", seed=SEED, n=N_BOOT):
+    """(each row's cluster, the rows per cluster, the bootstrap's weights: `n` draws of the clusters with replacement)
+    of a frame, drawn once and shared by every pair of routes compared on its rows (`boot_diff`)."""
+    codes, uniq = pd.factorize(df[cluster])
+    m = np.bincount(codes, minlength=len(uniq)).astype(float)
     rng = np.random.default_rng(seed)
-    w = rng.multinomial(len(g), np.full(len(g), 1 / len(g)), size=n)
+    return codes, m, rng.multinomial(len(uniq), np.full(len(uniq), 1 / len(uniq)), size=n)
+
+
+def boot_diff(drawn, a, b):
+    """95 % interval of the paired difference of the shares of the 0/1 arrays `a` and `b` (one value per row) by the
+    bootstrap over clusters `drawn` (`draws`)."""
+    codes, m, w = drawn
+    k = np.bincount(codes, weights=np.asarray(a, float) - np.asarray(b, float), minlength=len(m))
     sh = (w @ k) / (w @ m)
     return float(np.quantile(sh, 0.025)), float(np.quantile(sh, 0.975))
 
@@ -269,7 +276,8 @@ def paired(df, version=None):
     """Per collection and half, on the units every route decides (`decided_by_all`): each of IDTrack's routes and
     the baseline (`route`) against each symbol route (`against`), paired on the same rows: the rows each gets right
     and those only one gets right, the difference of the right shares and of the harm shares (route minus against)
-    with a bootstrap over symbols; written, with `version`, as `paired.tsv` and its sealed twin."""
+    with a bootstrap over symbols, one set of draws per collection and half; written, with `version`, as
+    `paired.tsv` and its sealed twin."""
     df = df.assign(unit=unit_of(df))
     out = []
     for coll, d0 in df.groupby("collection"):
@@ -278,19 +286,20 @@ def paired(df, version=None):
             m = len(d)
             if not m:
                 continue
+            drawn = draws(d) if m > 1 else None
             for a in ENSEMBL_ROUTES:
                 for b in SYMBOL_ROUTES:
-                    ra, rb = (d[f"{a}_out"] == "right").astype(int), (d[f"{b}_out"] == "right").astype(int)
-                    pair = d.assign(_a=ra, _b=rb)
+                    ra = (d[f"{a}_out"] == "right").to_numpy(int)
+                    rb = (d[f"{b}_out"] == "right").to_numpy(int)
+                    ha, hb = d[f"{a}_harm"].to_numpy(int), d[f"{b}_harm"].to_numpy(int)
                     rec = dict(collection=coll, route=a, against=b, fold=half, n=m, judged_units=ST.judged(d, "unit"),
                                seen_left_out=left, undecided_left_out=rows_of[half] - m,
                                a_right=int(ra.sum()), b_right=int(rb.sum()), a_only=int(((ra == 1) & (rb == 0)).sum()),
                                b_only=int(((ra == 0) & (rb == 1)).sum()), right_diff=(ra.sum() - rb.sum()) / m,
-                               a_harm=int(d[f"{a}_harm"].sum()), b_harm=int(d[f"{b}_harm"].sum()),
-                               harm_diff=(d[f"{a}_harm"].sum() - d[f"{b}_harm"].sum()) / m)
-                    if m > 1:
-                        rec["right_diff_lo"], rec["right_diff_hi"] = boot_diff(pair, "_a", "_b")
-                        rec["harm_diff_lo"], rec["harm_diff_hi"] = boot_diff(d, f"{a}_harm", f"{b}_harm")
+                               a_harm=int(ha.sum()), b_harm=int(hb.sum()), harm_diff=(ha.sum() - hb.sum()) / m)
+                    if drawn is not None:
+                        rec["right_diff_lo"], rec["right_diff_hi"] = boot_diff(drawn, ra, rb)
+                        rec["harm_diff_lo"], rec["harm_diff_hi"] = boot_diff(drawn, ha, hb)
                     out.append(rec)
     p = pd.DataFrame(out)
     if version is not None:
