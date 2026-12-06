@@ -4,7 +4,9 @@ authority_record	HGNC:14821	records	2026-12-01	NCBI's pairing and Ensembl's cros
 authority_record	HGNC:15017	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
 authority_record	HGNC:15042	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
 authority_record	HGNC:15782	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+authority_record	HGNC:16061	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
 authority_record	HGNC:17806	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
+authority_record	HGNC:21642	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
 authority_record	HGNC:26073	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
 authority_record	HGNC:31038	another truth	2026-12-01	the sequence truth of one retired id open by its lineage, printed while the contests' first run was read
 authority_record	HGNC:31287	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
@@ -13,9 +15,6 @@ authority_record	HGNC:34350	records	2026-12-01	NCBI's pairing and Ensembl's cros
 authority_record	HGNC:38842	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
 authority_record	HGNC:4399	answer; records	2026-12-01	the opening case of the first figure: its gene's record drawn at every release, and IDTrack 0.1.3's reading of its two names
 authority_record	HGNC:8352	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
-authority_record	NCBIGene:55251	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
-authority_record	NCBIGene:56924	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
-authority_record	NCBIGene:57176	records	2026-12-01	NCBI's pairing and Ensembl's cross-references printed for named genes of the first exception's class while the contests' first run was read (no truth, no answer)
 connected	P04637-2	answer	2026-11-30	IDTrack 0.1.3 run on a named identifier while the engine of 0.2.0 was designed
 connected	Q15086	answer	2026-11-30	IDTrack 0.1.3 run on a named identifier while the engine of 0.2.0 was designed
 crossmodal	101928817	answer	2026-11-30	the cross-modal trials, before the experiment existed: a named identifier read with IDTrack 0.1.3's answer
