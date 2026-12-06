@@ -12,7 +12,8 @@
 - `kept_id_moved_open.tsv`: every gene of that class (an id kept at b while its molecules moved to another id) in
   every library and pair, open half: the kept id, the id the molecules moved to, the molecules under each, and each
   route's verdict; `kept_id_moved_evidence_sealed_half.tsv`: the sealed half's genes with the molecules' evidence
-  alone (no route's answer), never read into the report;
+  alone (no route's answer), never read into the report and declared sealed: the step reads IDTrack's answers, and
+  which genes it lists can carry them;
 - `named.tsv`: by one rule, the genes behind each route's largest shortfall from the ceiling (molecules the ceiling
   places right and the route does not), the three most counted per library, pair against the target and route;
 - `par.tsv`: the pseudoautosomal genes' rows of the scores (IDTrack's on the sealed half and on both in

@@ -150,8 +150,7 @@ release, within one assembly (docs/paper.md)."""
 PUBLISH = ("retired/{label}/homo_sapiens_summary_open.tsv", "retired/{label}/mus_musculus_summary_open.tsv",
            "retired/{label}/homo_sapiens_by_place_class_open.tsv", "retired/{label}/mus_musculus_by_place_class_open.tsv",
            "tables/{label}/routes.tsv", "tables/{label}/pairs.tsv", "tables/{label}/kept_id_moved_open.tsv",
-           "tables/{label}/kept_id_moved_evidence_sealed_half.tsv", "tables/{label}/named.tsv",
-           "tables/{label}/vendor.tsv", FIGURE_SCORES)
+           "tables/{label}/named.tsv", "tables/{label}/vendor.tsv", FIGURE_SCORES)
 """The headline tables. `tables/{label}/costs.tsv` (the steps' seconds, processor hours and memory, and IDTrack's
 seconds of a conversion) is written beside them and published nowhere: a cost of a step is no measure of the units."""
 
@@ -170,6 +169,9 @@ SEALED = {
     "tables/{label}/routes_sealed.tsv": "the report's rows of IDTrack's routes on the sealed half and on both",
     "tables/{label}/par_sealed.tsv": "the pseudoautosomal genes' rows of IDTrack's routes on the sealed half and on "
                                      "both",
+    "tables/{label}/kept_id_moved_evidence_sealed_half.tsv": "the sealed half's genes whose id the later release keeps "
+                                                             "while their molecules moved, with the molecules' "
+                                                             "evidence",
 }
 
 ENVIRONMENTS = {"exp_recount": "environments/exp_recount.yml"}

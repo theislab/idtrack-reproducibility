@@ -824,6 +824,7 @@ Every experiment that judges IDTrack holds out half of its units: the fold (`exp
 | recount | `truth/*/*/*/genes_idtrack*_{label}_sealed.tsv` | `score` | IDTrack's answer and its molecules' fates for every gene of the sealed half |
 | recount | `tables/{label}/routes_sealed.tsv` | `tables` | the report's rows of IDTrack's routes on the sealed half and on both |
 | recount | `tables/{label}/par_sealed.tsv` | `tables` | the pseudoautosomal genes' rows of IDTrack's routes on the sealed half and on both |
+| recount | `tables/{label}/kept_id_moved_evidence_sealed_half.tsv` | `tables` | the sealed half's genes whose id the later release keeps while their molecules moved, with the molecules' evidence |
 | reliability | `{label}/tables/reach_sealed.tsv` | `tables` | the reach of each kind of statement on the sealed half and both |
 | reliability | `{label}/tables/reliability_sealed.tsv` | `tables` | the reliability of each class of answer on the sealed half and both |
 | reliability | `{label}/tables/reliability_by_kind_sealed.tsv` | `tables` | the same by what decided the answer |

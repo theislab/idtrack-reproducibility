@@ -631,3 +631,12 @@ def test_the_costs_are_written_beside_the_tables_and_published_nowhere(tmp_path,
     assert "costs" not in (tmp_path / "tables" / "report.md").read_text()
     assert "## vendor" in (tmp_path / "tables" / "report.md").read_text() and out
     assert not any("costs" in p for p in STS.PUBLISH)
+
+
+def test_the_sealed_halfs_evidence_of_a_kept_id_is_declared_sealed_and_published_by_no_table():
+    """The tables step reads IDTrack's answers, and which genes it lists can carry them: the sealed half's genes whose
+    id is kept while their molecules moved are declared sealed, published only when the fold is opened."""
+    from idtrack_reproducibility.experiments.recount import steps as RS
+    path = "tables/{label}/kept_id_moved_evidence_sealed_half.tsv"
+    assert path in RS.SEALED and path not in RS.PUBLISH
+    assert any(path in s.writes for s in RS.STEPS)
