@@ -488,8 +488,11 @@ def _farm(src, data, leave, copied, outcome=None):
     """Copy and link the run's data root `src` into `data` (module docstring): the small files of the experiments
     `copied` are copied, every other file linked (a link of the run whose file is gone, as it is: `GONE`); the files
     matching `leave` or `outcome` are left out. Returns (rows of the manifest: (`link` | `copy`, path, time of change
-    in ns or `GONE`), files left out)."""
+    in ns or `GONE`), files left out). A linked folder of IDTrack's outcomes is left out whole, but one that holds a
+    file an exercise keeps (`Exercise.kept`) is descended, so that the kept file reaches the stand-in's root and the
+    folder's other files are left out one by one."""
     rows, left = [], []
+    kept = _kept() if outcome else set()
     for dp, dns, fns in os.walk(src, followlinks=True):  # a linked folder is descended only where kept below
         rel = os.path.relpath(dp, src)
         here = os.path.join(data, rel) if rel != "." else data
@@ -498,8 +501,9 @@ def _farm(src, data, leave, copied, outcome=None):
             r = os.path.normpath(os.path.join(rel, d))
             if r in FRESH:
                 os.makedirs(os.path.join(here, d), exist_ok=True)
-            elif outcome and os.path.islink(os.path.join(dp, d)) and (outcome(r) or fnmatch.fnmatch(r, FAMILY_G)):
-                left.append(r)  # a linked folder of IDTrack's outcomes: left out whole
+            elif outcome and os.path.islink(os.path.join(dp, d)) and (outcome(r) or fnmatch.fnmatch(r, FAMILY_G)) \
+                    and not any(k.startswith(r + os.sep) for k in kept):
+                left.append(r)  # a linked folder of IDTrack's outcomes: left out whole, unless it holds a kept file
             elif d == "raw" or r in WHOLE or r.startswith("graphs") or (
                     os.path.islink(os.path.join(dp, d)) and not _in_experiment(r)):
                 os.symlink(os.path.realpath(os.path.join(dp, d)), os.path.join(here, d))
