@@ -114,6 +114,22 @@ def test_a_resume_continues_only_a_partial_file_its_caller_accepts(tmp_path):
 # ---------- every store: a file or a link under the old fixed temporary name is never written ----------
 
 
+class _Asked(BaseException):
+    """The network asked where a test patched it to fail (not an `Exception`: no store's own handler takes it)."""
+
+
+NET = {"down": False}  # `_no_network` sets it: every made answer below then raises `_Asked`
+
+
+def _no_network(monkeypatch):
+    monkeypatch.setitem(NET, "down", True)
+
+
+def _up():
+    if NET["down"]:
+        raise _Asked("the network was asked")
+
+
 class _Answer(io.BytesIO):
     """An answer of `urllib.request.urlopen`."""
 
@@ -126,6 +142,20 @@ class _Answer(io.BytesIO):
 
     def __exit__(self, *a):
         return False
+
+
+class _Cut(_Answer):
+    """An answer of `urlopen` whose connection ends before its announced length, as `http.client.HTTPResponse` reads
+    it: `read(n)` gives no bytes at the early end and raises nothing, and `length` keeps the bytes still missing."""
+
+    def __init__(self, data, announced):
+        super().__init__(data)
+        self.length = announced
+
+    def read(self, n=-1):
+        b = super().read(n)
+        self.length -= len(b)
+        return b
 
 
 class _Response:
@@ -153,82 +183,103 @@ class _Session:
         self.data = data
 
     def request(self, method, url, **kw):
+        _up()
         return _Response(self.data)
 
 
 BODY = b"the served bytes"
 
 
+class _Store:
+    """A store's fetch of one address: the file's name, the call that fetches it, the store's index, and the call a
+    rerun of the step makes (the fetch itself, but for `record`'s command)."""
+
+    def __init__(self, dest, fetch, index, again=None):
+        self.dest, self.fetch, self.index, self.again = dest, fetch, index, again or fetch
+
+
 def _urlopen(monkeypatch):
-    monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout=None: _Answer(BODY))
+    def urlopen(req, timeout=None):
+        _up()
+        return _Answer(BODY)
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
 
 
-def _rebuild(monkeypatch):
+def _rebuild(monkeypatch, n=1):
     from idtrack_reproducibility.experiments.rebuild import store as M
     monkeypatch.setattr(M, "PAUSE", 0)
     _urlopen(monkeypatch)
-    address = M.HOST + "release-1/gtf/x.gtf.gz"
-    return os.path.join(M.raw_dir(), M.path_of(address)), lambda: M.fetch(address)
+    address = M.HOST + f"release-1/gtf/x{n}.gtf.gz"
+    return _Store(os.path.join(M.raw_dir(), M.path_of(address)), lambda: M.fetch(address), M.index_path())
 
 
-def _sequence(monkeypatch):
+def _sequence(monkeypatch, n=1):
     from idtrack_reproducibility.experiments.sequence import store as M
     monkeypatch.setattr(M, "PAUSE", 0)
     monkeypatch.setitem(M.NETWORK, "allowed", True)
     _urlopen(monkeypatch)
-    address = M.HOST + "release-1/fasta/x.fa.gz"
-    return M.local(address), lambda: M.fetch(address)
+    address = M.HOST + f"release-1/fasta/x{n}.fa.gz"
+    return _Store(M.local(address), lambda: M.fetch(address), M.index_path())
 
 
-def _uc_lists(monkeypatch):
+def _uc_lists(monkeypatch, n=1):
     from idtrack_reproducibility.experiments.uc_lists import store as M
     monkeypatch.setattr(M, "PAUSE", 0)
     _urlopen(monkeypatch)
-    address = "https://example.org/lists/x.tsv"
-    return M.raw(M.path_of(address)), lambda: M.fetch([address])
+    address = f"https://example.org/lists/x{n}.tsv"
+    return _Store(M.raw(M.path_of(address)), lambda: M.fetch([address]), M.raw("index.tsv"))
 
 
-def _knowledge(monkeypatch):
+def _knowledge(monkeypatch, n=1):
     from idtrack_reproducibility.experiments.knowledge import fetch as M
     from idtrack_reproducibility.experiments.knowledge import paths as P
     monkeypatch.setattr(M, "PAUSE", 0)
     _urlopen(monkeypatch)
     os.makedirs(P.raw(), exist_ok=True)
-    return P.raw("x.tsv"), lambda: M.get("x.tsv", "https://example.org/x.tsv", "a file")
+    return _Store(P.raw(f"x{n}.tsv"), lambda: M.get(f"x{n}.tsv", f"https://example.org/x{n}.tsv", "a file"),
+                  P.raw("index.tsv"))
 
 
-def _uc_gwas(monkeypatch):
+def _uc_gwas(monkeypatch, n=1):
     from idtrack_reproducibility.experiments.uc_gwas import fetch as M
     from idtrack_reproducibility.experiments.uc_gwas import paths as P
     monkeypatch.setattr(M, "PAUSE", 0)
     _urlopen(monkeypatch)
     os.makedirs(P.raw(), exist_ok=True)
-    return P.raw("x.tsv"), lambda: M.get("x.tsv", "https://example.org/x.tsv", "a file")
+    return _Store(P.raw(f"x{n}.tsv"), lambda: M.get(f"x{n}.tsv", f"https://example.org/x{n}.tsv", "a file"),
+                  P.raw("index.tsv"))
 
 
-def _record(monkeypatch):
+def _record(monkeypatch, n=1):
     from idtrack_reproducibility.experiments.record import fetch as M
     _urlopen(monkeypatch)
     raw = M.HI.out_dir("record", "raw")
     os.makedirs(raw, exist_ok=True)
-    return os.path.join(raw, "gene2pubmed.gz"), lambda: M.fetch(raw, "gene2pubmed.gz")
+    name = "gene2pubmed.gz" if n == 1 else f"gene2pubmed.2026120{n}T000000Z.gz"  # a fetch again, `--force`
+    return _Store(os.path.join(raw, name), lambda: M.fetch(raw, name), os.path.join(raw, "index.tsv"),
+                  again=lambda: M.main([]))
 
 
-def _connected(monkeypatch):
+def _connected(monkeypatch, n=1):
     from idtrack_reproducibility.experiments.connected import store as M
     monkeypatch.setattr(M, "DEFAULT_PAUSE", 0)
     monkeypatch.setattr(M, "_session", lambda host: _Session(BODY))
-    return os.path.join(M.C.raw_dir(), "x/y.tsv"), lambda: M.fetch("https://example.org/y.tsv", "x/y.tsv")
+    return _Store(os.path.join(M.C.raw_dir(), f"x/y{n}.tsv"),
+                  lambda: M.fetch(f"https://example.org/y{n}.tsv", f"x/y{n}.tsv"), M.index_path())
 
 
-def _crossmodal(monkeypatch):
+def _crossmodal(monkeypatch, n=1):
     from idtrack_reproducibility.experiments.crossmodal import store as M
     monkeypatch.setattr(M, "DEFAULT_PAUSE", 0)
     monkeypatch.setattr(M, "_session", lambda host: _Session(BODY))
-    return M.C.raw("antibodies", "x/y.tsv"), lambda: M.fetch("antibodies", "https://example.org/y.tsv", "x/y.tsv")
+    return _Store(M.C.raw("antibodies", f"x/y{n}.tsv"),
+                  lambda: M.fetch("antibodies", f"https://example.org/y{n}.tsv", f"x/y{n}.tsv"),
+                  M.index_path("antibodies"))
 
 
 STORES = [_rebuild, _sequence, _uc_lists, _knowledge, _uc_gwas, _record, _connected, _crossmodal]
+URLLIB = [_rebuild, _sequence, _uc_lists, _knowledge, _uc_gwas, _record]  # the stores that read a body by `read(n)`
 
 
 @pytest.mark.parametrize("store", STORES, ids=[s.__name__[1:] for s in STORES])
@@ -236,7 +287,8 @@ STORES = [_rebuild, _sequence, _uc_lists, _knowledge, _uc_gwas, _record, _connec
 def test_a_store_never_writes_into_a_temporary_name_that_is_there(data_root, tmp_path, monkeypatch, store, kind):
     """A file or a link (to a read-only file of another root) under the name a store once wrote its temporary file
     to (`<file>.part`) stays as it is; the fetched file comes whole."""
-    dest, fetch = store(monkeypatch)
+    s = store(monkeypatch)
+    dest = s.dest
     old = dest + ".part"
     if kind == "link":
         held = _held(tmp_path)
@@ -244,7 +296,7 @@ def test_a_store_never_writes_into_a_temporary_name_that_is_there(data_root, tmp
     else:
         os.makedirs(os.path.dirname(old), exist_ok=True)
         open(old, "wb").write(b"a stale part")
-    fetch()
+    s.fetch()
     assert open(dest, "rb").read() == BODY
     if kind == "link":
         assert os.path.islink(old) and held.read_bytes() == b"held elsewhere"
@@ -252,6 +304,27 @@ def test_a_store_never_writes_into_a_temporary_name_that_is_there(data_root, tmp
         assert open(old, "rb").read() == b"a stale part"
     left = [f for f in os.listdir(os.path.dirname(dest)) if re.fullmatch(r".*\.[0-9a-f]{12}\.part", f)]
     assert left == []  # its own temporary file took the file's name
+
+
+@pytest.mark.parametrize("store", URLLIB, ids=[s.__name__[1:] for s in URLLIB])
+def test_a_body_shorter_than_announced_is_a_failed_attempt_kept_under_its_own_name(data_root, monkeypatch, store):
+    """`urllib`'s `read(n)` ends a body cut short with no bytes and no error: the store compares what came with the
+    announced length, so the cut body is kept under a name of its own and never takes the file's name."""
+    import contextlib
+    import time
+    s = store(monkeypatch)
+    monkeypatch.setattr(time, "sleep", lambda t: None)
+    monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout=None: _Cut(BODY[:5], len(BODY)))
+    with contextlib.suppress(SystemExit):
+        s.fetch()
+    assert not os.path.lexists(s.dest)
+    kept = [os.path.join(dp, f) for dp, _, fs in os.walk(data_root) for f in fs
+            if open(os.path.join(dp, f), "rb").read() == BODY[:5]]
+    assert kept and all(os.path.basename(k) != os.path.basename(s.dest) for k in kept)
+    # a whole answer, announced, is the file
+    monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout=None: _Cut(BODY, len(BODY)))
+    s.again()
+    assert open(s.dest, "rb").read() == BODY
 
 
 def test_uc_lists_keeps_two_failures_with_one_status(data_root, monkeypatch):
@@ -283,6 +356,7 @@ class _RangeSession:
         self.body, self.etag, self.asked, self.conditions, self.headers = body, etag, [], [], {}
 
     def get(self, url, headers=None, stream=True, timeout=None, **kw):
+        _up()
         rng, cond = (headers or {}).get("Range"), (headers or {}).get("If-Range")
         self.asked.append(rng)
         self.conditions.append(cond)
@@ -297,6 +371,7 @@ class _RangeSession:
         return _Response(self.body, 200, {"Content-Length": str(len(self.body)), **tag})
 
     def head(self, url, **kw):
+        _up()
         r = _Response(b"", 200, {"Content-Length": str(len(self.body)), "ETag": self.etag})
         r.ok = True
         return r
@@ -517,30 +592,178 @@ def test_vocabularies_keeps_a_second_copy_and_never_writes_through_a_link(tmp_pa
     assert os.path.islink(os.path.join(store.folder, "T", "a.tar.gz.partial"))
 
 
-ALL_STORES = [(s, "plain") for s in STORES] + [(s, "resumer") for s in RESUMERS]
+def _recount_plain(monkeypatch, n=1, root=None):
+    from idtrack_reproducibility.experiments.recount import sources as S
+    from idtrack_reproducibility.experiments.recount import store as M
+    monkeypatch.setattr(M, "PAUSE", 0.0)
+    st = M.Store(root)
+    url = S.VENDOR + f"/x/y{n}.h5"
+    return _Store(st.full(S.store_path(url)), lambda: M.Store(root).fetch(url, session=_RangeSession(BODY)), st.index)
 
 
-@pytest.mark.parametrize("store,kind", ALL_STORES, ids=[s.__name__[1:] for s, _ in ALL_STORES])
-def test_a_step_that_reaches_its_writer_with_a_stored_response_fails_and_leaves_it(data_root, tmp_path, monkeypatch,
-                                                                                    store, kind):
-    """A whole stored response at the name (one its index does not list, as a step that skipped badly would meet):
-    the step fails, and the file's bytes and modification time are as before."""
-    if kind == "plain":
-        dest, fetch = store(monkeypatch)
-    else:
-        dest, fetch = store(tmp_path, monkeypatch, _RangeSession(FULL))
-    os.makedirs(os.path.dirname(dest), exist_ok=True)
-    with open(dest, "wb") as fh:
-        fh.write(b"the stored response")
-    os.utime(dest, ns=(1_000_000_000_000_000_000, 1_000_000_000_000_000_000))
-    before = os.stat(dest)
-    with pytest.raises(BaseException) as e:
-        fetch()
-    assert not isinstance(e.value, (AssertionError, KeyboardInterrupt))
-    assert os.path.basename(dest) in str(e.value)  # the error names the file
-    after = os.stat(dest)
-    assert open(dest, "rb").read() == b"the stored response"
+def _recount_store(monkeypatch, n=1):
+    from idtrack_reproducibility.experiments.recount import layout
+    return _recount_plain(monkeypatch, n, layout.raw())
+
+
+def _uc_models_store(monkeypatch, n=1):
+    from idtrack_reproducibility import config as CFG
+    from idtrack_reproducibility.experiments.uc_models import store as M
+    monkeypatch.setattr(M, "PAUSE", 0.0)
+    root = os.path.join(CFG.get().experiments, "uc_models", "raw")
+    url = f"https://example.org/w/y{n}.h5"
+    return _Store(M.Store(root).full(M.store_path(url)),
+                  lambda: M.Store(root).fetch(url, session=_RangeSession(BODY)), os.path.join(root, "INDEX.tsv"))
+
+
+def _expression_twice_store(monkeypatch, n=1):
+    from idtrack_reproducibility.experiments.expression_twice import store as M
+    monkeypatch.setattr(M, "PAUSE", 0.0)
+    monkeypatch.setattr(M, "CHUNK", 4)  # a file in ranges
+    url = f"https://example.org/w/y{n}.h5"
+    return _Store(os.path.join(M.raw(), M.store_path(url)),
+                  lambda: M.fetch(url, session=_RangeSession(BODY), log=lambda *a: None),
+                  os.path.join(M.raw(), "INDEX.tsv"))
+
+
+INDEXED = STORES + [_recount_store, _uc_models_store, _expression_twice_store]  # every store with an index
+
+
+def _stored(path, data=b"the stored response"):
+    """A whole file under its name with no index row, as a run stopped between `publish` and the row leaves it."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as fh:
+        fh.write(data)
+    os.utime(path, ns=(1_000_000_000_000_000_000, 1_000_000_000_000_000_000))
+    return os.stat(path)
+
+
+@pytest.mark.parametrize("store", INDEXED, ids=[s.__name__[1:] for s in INDEXED])
+def test_a_file_under_its_name_without_its_row_is_recorded_from_its_bytes_and_not_asked_again(data_root, monkeypatch,
+                                                                                               store):
+    """A file has its name only by `publish`, so a file found under its name is whole: a rerun records it from its
+    bytes (size, sha256, the file's time, the declared address) and asks the network for nothing; the file stays as
+    it was; a second rerun adds no row."""
+    import hashlib
+    s = store(monkeypatch)
+    before = _stored(s.dest)
+    _no_network(monkeypatch)
+    s.again()  # neither asks (`_Asked`) nor stops
+    after = os.stat(s.dest)
+    assert open(s.dest, "rb").read() == b"the stored response"
     assert (after.st_mtime_ns, after.st_ino) == (before.st_mtime_ns, before.st_ino)
+    lines = open(s.index).read().splitlines()
+    sha = hashlib.sha256(b"the stored response").hexdigest()
+    row = [x for x in lines if sha in x]
+    assert len(row) == 1 and str(len(b"the stored response")) in row[0].split("\t")
+    assert "2001-09-09" in row[0]  # the file's time
+    s.again()
+    assert open(s.index).read().splitlines() == lines
+
+
+@pytest.mark.parametrize("store", INDEXED, ids=[s.__name__[1:] for s in INDEXED])
+def test_a_row_cut_short_in_an_index_keeps_the_next_row_whole(data_root, monkeypatch, capsys, store):
+    """A run stopped while it wrote an index row leaves a line without its end: the next row is written on a line of
+    its own (the cut line stays, as its own line), the store reads every whole row and counts the cut line."""
+    first = store(monkeypatch, 1)
+    first.fetch()
+    with open(first.index, "ab") as fh:
+        fh.write(b"https://example.org/cut\tcut sh")  # a row cut short
+    second = store(monkeypatch, 2)
+    second.fetch()
+    lines = open(second.index).read().splitlines()
+    assert "https://example.org/cut\tcut sh" in lines  # the cut row as its own line, nothing appended to it
+    assert os.path.exists(second.dest) and open(second.dest, "rb").read() == BODY
+    _no_network(monkeypatch)
+    first.again()
+    second.again()  # both read back from the index: nothing asked, no row added
+    assert open(second.index).read().splitlines() == lines
+    assert "1 line cut short" in capsys.readouterr().err
+
+
+def test_an_import_meets_a_file_without_its_row(data_root, tmp_path, monkeypatch):
+    """The commands that take an earlier fetch into a store (`uc_gwas --import-local`, `crossmodal.store import`)
+    record a file they find under its name without its row when it holds the bytes they would take in."""
+    import hashlib
+    from idtrack_reproducibility.experiments.crossmodal import store as XS
+    from idtrack_reproducibility.experiments.uc_gwas import fetch as GF
+    from idtrack_reproducibility.experiments.uc_gwas import paths as GP
+    _no_network(monkeypatch)
+    src = tmp_path / "earlier" / "t.tsv"
+    src.parent.mkdir()
+    src.write_bytes(b"the stored response")
+    sha = hashlib.sha256(b"the stored response").hexdigest()
+    _stored(GP.raw("t.tsv"))
+    row = GF.import_local("t.tsv", str(src), "https://example.org/t.tsv", "2026-11-01T00:00:00Z", sha)
+    assert row["status"] == "200" and GF.stored()["t.tsv"]["sha256"] == sha
+    _stored(XS.C.raw("guides", "t.tsv"))
+    assert XS.import_local("guides", "t.tsv", str(src), "https://example.org/t.tsv", "2026-11-01", sha) == \
+        XS.C.raw("guides", "t.tsv")
+    assert XS.read_index("guides")["t.tsv"]["sha256"] == sha
+
+
+# ---------- the survey's tables of rows and its store's index ----------
+
+
+def test_the_census_appends_after_a_cut_row_and_counts_it(data_root, capsys):
+    """A row cut short (a run stopped while writing it) is closed by the next append: the next row is kept, the cut
+    one stays as its own line and is counted, and a row whole but for its end of line is kept whole."""
+    import json
+    from idtrack_reproducibility.experiments.survey import census as CE
+    p = CE.rec("guessers.jsonl")
+    CE.append(p, dict(content="a", organism="h"))
+    with open(p, "ab") as fh:
+        fh.write(b'{"content": "b", "orga')
+    CE.append(p, dict(content="c", organism="h"))
+    assert [r["content"] for r in CE.read_rows(p)] == ["a", "c"]
+    assert "1 line cut short" in capsys.readouterr().err
+    with open(p, "ab") as fh:
+        fh.write(json.dumps(dict(content="d", organism="h")).encode())
+    CE.append(p, dict(content="e", organism="h"))
+    assert [r["content"] for r in CE.read_rows(p)] == ["a", "c", "d", "e"]
+
+
+def test_a_series_stopped_between_its_fetch_rows_and_its_row_is_neither_lost_nor_read_twice(data_root, monkeypatch,
+                                                                                           capsys):
+    """`census_one` writes a series' fetch rows, then its row, all under one attempt: the rows of an attempt that no
+    series row names (a run stopped between them) stay in the file and are left out, counted; the series is done
+    again and its fetch rows are read once."""
+    import types
+    from idtrack_reproducibility.experiments.survey import census as CE
+    files = [dict(kind="list", where="GSM1", name="a.txt.gz", url="https://example.org/a", bytes=3, exact=True)]
+    monkeypatch.setattr(CE.F, "series_files", lambda fetcher, acc: (files, "listing ok"))
+    fetcher = types.SimpleNamespace(client=types.SimpleNamespace(asked=0),
+                                    store=types.SimpleNamespace(has=lambda n: True),
+                                    get=lambda url, name, acc, **kw: dict(http_status=200, endpoint=name, bytes=3))
+    real = CE.append
+
+    def stopped(path, row):
+        if path.endswith("series.jsonl"):
+            raise SystemExit("stopped")
+        real(path, row)
+
+    monkeypatch.setattr(CE, "append", stopped)
+    with pytest.raises(SystemExit):
+        CE.census_one(fetcher, dict(accession="GSE1"), False, log=lambda *a: None)
+    monkeypatch.setattr(CE, "append", real)
+    CE.census_one(fetcher, dict(accession="GSE1"), False, log=lambda *a: None)
+    assert len(CE.read_rows(CE.rec("fetches.jsonl"))) == 2  # the stopped attempt's row stays where it was written
+    assert [(r["series"], r["name"]) for r in CE.fetch_rows()] == [("GSE1", "a.txt.gz")]
+    assert "1 row of an attempt no series row names" in capsys.readouterr().err
+
+
+def test_the_survey_store_reads_past_a_cut_index_row(data_root, capsys):
+    from idtrack_reproducibility.experiments.survey import store as S
+    st = S.Store()
+    st.put(dict(request_id="r1", endpoint="GSE1/a.txt", http_status=200, error=None), b"abc", "txt", {})
+    with open(st.index_path, "ab") as fh:
+        fh.write(b'{"request_id": "r2", "endp')
+    again = S.Store()
+    assert again.has("GSE1/a.txt")
+    again.put(dict(request_id="r3", endpoint="GSE1/b.txt", http_status=200, error=None), b"def", "txt", {})
+    third = S.Store()
+    assert third.has("GSE1/a.txt") and third.has("GSE1/b.txt")
+    assert "1 line cut short" in capsys.readouterr().err
 
 
 def _records(ids):

@@ -163,10 +163,11 @@ def test_store_never_fetches_twice(tmp_path, monkeypatch):
     rel = "release-1/a.txt"
     (tmp_path / "release-1").mkdir()
     (tmp_path / rel).write_text("x")
-    with pytest.raises(SystemExit, match="not in the index"):
-        S.fetch(S.HOST + rel)
-    S._append(dict(address=S.HOST + rel, path=rel, status="ok"))
+    monkeypatch.setitem(S.NETWORK, "allowed", False)  # asking the network would stop the step
+    # a file under its name without its row (a run stopped between them) is recorded from its bytes, not asked again
     assert S.fetch(S.HOST + rel) == str(tmp_path / rel)
+    assert S.read_index()[rel]["check"] == "recovered: indexed from the stored file"
+    assert S.fetch(S.HOST + rel) == str(tmp_path / rel) and len(S.read_index()) == 1
 
 
 def test_score_bins_and_correction():

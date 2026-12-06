@@ -8,7 +8,8 @@ parameters or a byte range), the time, the bytes, the sha256, the server's Last-
 checked; or `failed: <why>`). A path with a row `ok` or `imported` is never fetched again or overwritten; a failed or
 partial answer is kept under its own name (`<path>.failed-<time>`, or the first free `<path>.failed-<time>.<n>` where
 that is taken), so nothing fetched is ever removed. Every file is written as `idtrack_reproducibility.rawfile` says:
-under a temporary name of its own, then renamed, never into a file that is there.
+under a temporary name of its own, then renamed, never into a file that is there; a file found under its name without
+its row (a run stopped between the two) is recorded from its bytes, `ok`, and not asked again.
 
     python -m idtrack_reproducibility.experiments.crossmodal.store import <task> <path> <file> <address> <time> <sha256>
 """
@@ -38,26 +39,12 @@ def index_path(task):
 
 def read_index(task):
     """{path: row} of the files a task's store holds (the last good row per path)."""
-    p = index_path(task)
-    out = {}
-    if not os.path.exists(p):
-        return out
-    with open(p) as fh:
-        head = fh.readline().rstrip("\n").split("\t")
-        for line in fh:
-            row = dict(zip(head, line.rstrip("\n").split("\t")))
-            if row.get("status") in STORED:
-                out[row["path"]] = row
-    return out
+    return {r["path"]: r for r in rawfile.table_rows(index_path(task))[1] if r.get("status") in STORED}
 
 
 def _append(task, row):
-    p = C.ensure_dir(index_path(task))
-    new = not os.path.exists(p)
-    with open(p, "a") as fo:
-        if new:
-            fo.write("\t".join(COLUMNS) + "\n")
-        fo.write("\t".join(str(row.get(c, "")).replace("\t", " ").replace("\n", " ") for c in COLUMNS) + "\n")
+    rawfile.append_row(index_path(task), "\t".join(str(row.get(c, "")).replace("\t", " ").replace("\n", " ")
+                                                    for c in COLUMNS), "\t".join(COLUMNS))
 
 
 def _session(host):
@@ -111,6 +98,13 @@ def fetch(task, url, path, *, method="GET", params=None, data=None, headers=None
     host = urllib.parse.urlparse(url).hostname
     asked = {k: v for k, v in (("params", params), ("data", data), ("headers", headers)) if v}
     asked = json.dumps(asked, sort_keys=True) if asked else ""
+    if os.path.exists(local):  # published by a run stopped before its row (rawfile): recorded from its bytes
+        got = rawfile.found(local)
+        row = dict(address=url, asked=asked, path=path, time=got["time"].isoformat(timespec="seconds"),
+                   bytes=got["bytes"], sha256=got["sha256"], status="ok")
+        _append(task, row)
+        index[path] = row
+        return local
     C.ensure_dir(local)
     for attempt in range(retries):
         _wait(host)
@@ -161,7 +155,13 @@ def import_local(task, path, source, address, when, digest):
     if digest and got != digest:
         raise ValueError(f"{source}: sha256 {got} differs from the recorded {digest}")
     local = C.ensure_dir(C.raw(task, path))
-    rawfile.copy_new(source, local)
+    if os.path.exists(local) and sha256(local) != got:  # other bytes under the name: recorded from them, as they are
+        held = rawfile.found(local)
+        _append(task, dict(path=path, address=address, asked="", time=held["time"].isoformat(timespec="seconds"),
+                           bytes=held["bytes"], sha256=held["sha256"], last_modified="", status="ok"))
+        return local
+    if not os.path.exists(local):  # else the file taken in by a run stopped before its row: its row now
+        rawfile.copy_new(source, local)
     _append(task, dict(path=path, address=address, asked="", time=when, bytes=os.path.getsize(local), sha256=got,
                        last_modified="", status="imported"))
     return local

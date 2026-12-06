@@ -20,6 +20,9 @@ The store is `<experiments>/uc_models/raw/` (`layout.Layout.raw`). A file lies a
 - Every attempt appends one row to `INDEX.tsv` (`COLUMNS`): the store path, the address, what was asked (`asked`: the
   address, or the origin of an imported file), the time (UTC), the status (`complete`, `failed`, `partial`, `imported`),
   the bytes, the sha256, the server's size and Last-Modified, the error, and a note.
+- A file found under its name without a complete row (a run stopped between the link and the row) is whole
+  (`rawfile`): it is recorded from its bytes, complete, its note saying `recovered`, and not asked again; an index row
+  cut short by a stopped run stays as a line of its own, and the reader leaves it out.
 - `add_local` imports a file that an earlier fetch of the same address holds (so that no address is fetched twice): the
   row's status is `imported` and `asked` says from which fetch, by its date.
 - One connection at a time, `PAUSE` seconds between two requests, a generic client name with no contact address.
@@ -78,11 +81,7 @@ class Store:
 
     def rows(self):
         if self._rows is None:
-            self._rows = []
-            if os.path.exists(self.index):
-                with open(self.index) as fh:
-                    head = fh.readline().rstrip("\n").split("\t")
-                    self._rows = [dict(zip(head, line.rstrip("\n").split("\t"))) for line in fh if line.strip()]
+            self._rows = rawfile.table_rows(self.index)[1]
         return self._rows
 
     def record(self, path):
@@ -94,16 +93,22 @@ class Store:
         return [r for r in self.rows() if r["path"] == path and r["status"] == "failed"]
 
     def append(self, row):
-        new = not os.path.exists(self.index)
-        with open(self.index, "a") as fh:
-            if new:
-                fh.write("\t".join(COLUMNS) + "\n")
-            fh.write("\t".join(str(row.get(c, "") if row.get(c) is not None else "").replace("\t", " ")
-                               .replace("\n", " ") for c in COLUMNS) + "\n")
+        rawfile.append_row(self.index, "\t".join(str(row.get(c, "") if row.get(c) is not None else "")
+                                                 .replace("\t", " ").replace("\n", " ") for c in COLUMNS),
+                           "\t".join(COLUMNS))
         self.rows().append({c: str(row.get(c, "") if row.get(c) is not None else "") for c in COLUMNS})
 
     def full(self, path):
         return os.path.join(self.root, path)
+
+    def recover(self, path, url, asked):
+        """Record a file found under its name without a complete row (module docstring) from its bytes; its path."""
+        full = self.full(path)
+        got = rawfile.found(full)
+        self.append(dict(path=path, url=url, asked=asked, fetched_at=got["time"].strftime("%Y-%m-%dT%H:%M:%SZ"),
+                         status="complete", bytes=got["bytes"], sha256=got["sha256"],
+                         note="recovered: indexed from the stored file"))
+        return full
 
     def has(self, path):
         return self.record(path) is not None and os.path.exists(self.full(path))
@@ -122,10 +127,10 @@ class Store:
         full = self.full(path)
         if self.has(path):
             return full
+        if os.path.exists(full):
+            return self.recover(path, url, url)
         if self.failed(path) and not retry_failed:
             raise FetchFailed(f"{url}: failed before ({self.failed(path)[-1]['error']}); not asked again")
-        if os.path.exists(full):
-            raise FetchFailed(f"{full} exists without a complete row in {self.index}: left as it is")
         os.makedirs(os.path.dirname(full), exist_ok=True)
         fh, have, valid = CO.resume(self.root, full)
         part, copied = fh.name, have
@@ -188,7 +193,7 @@ class Store:
         if self.has(path):
             return full
         if os.path.exists(full):
-            raise FetchFailed(f"{full} exists without a row in {self.index}: left as it is")
+            return self.recover(path, url, asked)
         os.makedirs(os.path.dirname(full), exist_ok=True)
         rawfile.copy_new(source, full)
         self.append(dict(path=path, url=url, asked=asked, fetched_at=now(), status="imported",

@@ -21,12 +21,16 @@
   `<name>.2`, ... where that is taken), each with its row (the row's `path` names the kept file), and the next fetch
   asks again. A response that failed otherwise is recorded with its error, and a partial download stays as its part,
   which a later fetch continues.
+- **Found**: a file under its name without a complete row (a run stopped between the link and the row) is whole
+  (`rawfile`): it is recorded from its bytes, complete, and not asked again. An index row cut short by a stopped run
+  stays as a line of its own, and the reader leaves it out.
 - **Polite**: one connection, a generic client name (`USER_AGENT`) and no contact, a pause (`PAUSE` seconds) between
   two requests to a host.
 """
 import csv
 import datetime
 import hashlib
+import io
 import os
 import time
 import urllib.parse
@@ -69,11 +73,7 @@ def now():
 
 
 def index_rows():
-    p = os.path.join(raw(), "INDEX.tsv")
-    if not os.path.exists(p):
-        return []
-    with open(p, newline="") as fh:
-        return list(csv.DictReader(fh, delimiter="\t"))
+    return rawfile.table_rows(os.path.join(raw(), "INDEX.tsv"), quoted=True)[1]
 
 
 def complete_row(url):
@@ -85,13 +85,10 @@ def complete_row(url):
 
 def _append(row):
     os.makedirs(raw(), exist_ok=True)
-    p = os.path.join(raw(), "INDEX.tsv")
-    new = not os.path.exists(p)
-    with open(p, "a", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=INDEX_COLUMNS, delimiter="\t", lineterminator="\n")
-        if new:
-            w.writeheader()
-        w.writerow({k: row.get(k, "") for k in INDEX_COLUMNS})
+    line = io.StringIO()
+    csv.DictWriter(line, INDEX_COLUMNS, delimiter="\t", lineterminator="\n").writerow(
+        {k: row.get(k, "") for k in INDEX_COLUMNS})
+    rawfile.append_row(os.path.join(raw(), "INDEX.tsv"), line.getvalue().rstrip("\n"), "\t".join(INDEX_COLUMNS))
 
 
 def _wait(host):
@@ -133,8 +130,13 @@ def fetch(url, session=None, log=print):
         return done
     rel = store_path(url)
     dest = os.path.join(raw(), rel)
-    if os.path.exists(dest):
-        raise SystemExit(f"{dest} exists without a complete row in INDEX.tsv: look at it before fetching again")
+    if os.path.exists(dest):  # whole, as it has its name (module docstring): recorded from its bytes
+        got = rawfile.found(dest)
+        row = dict(path=rel, url=url, status="complete", bytes=got["bytes"], sha256=got["sha256"],
+                   fetched_at=got["time"].isoformat(timespec="seconds"))
+        _append(row)
+        log(f"{rel}: recovered, indexed from the stored file")
+        return row
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     s = session or requests.Session()
     s.headers["User-Agent"] = USER_AGENT

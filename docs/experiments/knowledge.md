@@ -76,7 +76,7 @@ The R steps need R with Seurat, HGNChelper, limma and org.Hs.eg.db (the tool com
 
 ## What is stored for good and what is rebuilt
 
-Stored for good (`raw/`): every fetched file and response, never overwritten: written under a temporary name of its own and then renamed, never into a file or a link that is there; a refused answer kept as `failed/<name>.<time>`, a second one of the same second as `failed/<name>.<time>.2` (`idtrack_reproducibility.rawfile`). Rebuilt from them: `tables/`, `updaters/` (the R tools' answers depend on the installed tools' versions, written in `updaters/r_tools.tsv.meta`), `answers/`, `scores/`.
+Stored for good (`raw/`): every fetched file and response, never overwritten: written under a temporary name of its own and then renamed, never into a file or a link that is there; a refused answer kept as `failed/<name>.<time>`, a second one of the same second as `failed/<name>.<time>.2` (`idtrack_reproducibility.rawfile`). A body shorter than its announced length is a failed attempt too; a file found under its name without its index row (a run stopped between the two) is recorded from its bytes and not asked again; an index row cut short by a stopped run stays as a line of its own, and the readers leave it out. Rebuilt from them: `tables/`, `updaters/` (the R tools' answers depend on the installed tools' versions, written in `updaters/r_tools.tsv.meta`), `answers/`, `scores/`.
 
 ## Reproduce
 

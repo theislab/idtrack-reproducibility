@@ -17,7 +17,9 @@ The store is `<root>/experiments/recount/raw/` (`layout.raw()`). A file lies at 
   the attempt is recorded with its error. A part becomes the file (a hard link, never over an existing file) only when
   its size is the size the server announced.
 - Every attempt appends one row to `INDEX.tsv`: path, address, time (UTC), status, bytes, sha256 (complete files),
-  the server's size and Last-Modified, the error. The last complete row of a path is its record.
+  the server's size and Last-Modified, the error. The last complete row of a path is its record. A file found under
+  its name without a complete row (a run stopped between the hard link and the row) is whole (`rawfile`): it is
+  recorded from its bytes, complete, its `check` saying `recovered`, and not asked again.
 - A file of Ensembl's FTP site is checked against the folder's `CHECKSUMS` (BSD `sum`, fetched into the store like any
   other file) and the result recorded in the row's `check` column.
 - One connection at a time, a pause between requests, a generic client name with no contact (`USER_AGENT`).
@@ -82,11 +84,7 @@ class Store:
         self._last = 0.0
 
     def rows(self):
-        if not os.path.exists(self.index):
-            return []
-        with open(self.index) as fh:
-            head = fh.readline().rstrip("\n").split("\t")
-            return [dict(zip(head, line.rstrip("\n").split("\t"))) for line in fh if line.strip()]
+        return rawfile.table_rows(self.index)[1]
 
     def record(self, path):
         """The last complete row of a path, or None."""
@@ -94,11 +92,19 @@ class Store:
         return done[-1] if done else None
 
     def append(self, row):
-        new = not os.path.exists(self.index)
-        with open(self.index, "a") as fh:
-            if new:
-                fh.write("\t".join(COLUMNS) + "\n")
-            fh.write("\t".join(str(row.get(c, "") if row.get(c) is not None else "") for c in COLUMNS) + "\n")
+        rawfile.append_row(self.index, "\t".join(str(row.get(c, "") if row.get(c) is not None else "")
+                                                 for c in COLUMNS), "\t".join(COLUMNS))
+
+    def recover(self, path, url, session=None):
+        """Record a file found under its name without a complete row (module docstring) from its bytes; its path."""
+        full = self.full(path)
+        got = rawfile.found(full)
+        check = "recovered: indexed from the stored file"
+        if url.startswith(S.ENSEMBL + "/") and not url.endswith("/CHECKSUMS"):
+            check = f"{self.check_ensembl(url, full, session)}; {check}"
+        self.append(dict(path=path, url=url, fetched_at=got["time"].strftime("%Y-%m-%dT%H:%M:%SZ"), status="complete",
+                         bytes=got["bytes"], sha256=got["sha256"], check=check))
+        return full
 
     def full(self, path):
         return os.path.join(self.root, path)
@@ -117,7 +123,7 @@ class Store:
         if self.record(path) is not None and os.path.exists(full):
             return full
         if os.path.exists(full):
-            raise SystemExit(f"{full} exists without a complete row in {self.index}: left as it is; look at it first")
+            return self.recover(path, url, session)
         os.makedirs(os.path.dirname(full), exist_ok=True)
         fh, have, valid = CO.resume(self.root, full)
         part, copied = fh.name, have
@@ -192,7 +198,7 @@ class Store:
         if self.record(path) is not None and os.path.exists(full):
             return full
         if os.path.exists(full):
-            raise SystemExit(f"{full} exists without a complete row in {self.index}: left as it is; look at it first")
+            return self.recover(path, origin)
         os.makedirs(os.path.dirname(full), exist_ok=True)
         rawfile.copy_new(source, full)
         self.append(dict(path=path, url=origin, fetched_at=now(), status="complete", bytes=os.path.getsize(full),

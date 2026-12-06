@@ -4,10 +4,12 @@ Every file is fetched over HTTPS into `<experiments>/sequence/raw/<path>` of the
 `https://ftp.ensembl.org/pub/`), one connection to one host at a time, with a pause between requests and a generic
 client name. The index `raw/SOURCES.tsv` gets one appended row per attempt: address, path, time, bytes, sha256,
 status (`ok`, or `failed: <why>`) and the check made against the release folder's `CHECKSUMS` where there is one.
-A file in the index with status `ok` is never fetched again or overwritten; a failed attempt keeps what arrived under
-its own name (`<path>.failed-<time>`, or the first free `<path>.failed-<time>.<n>` where that is taken), so nothing
-fetched is ever removed. Every file is written as `idtrack_reproducibility.rawfile` says: under a temporary name of its
-own, then renamed, never into a file that is there. An answer of a service that names an error
+A file in the index with status `ok` is never fetched again or overwritten; a failed attempt (a body shorter than its
+announced length included) keeps what arrived under its own name (`<path>.failed-<time>`, or the first free
+`<path>.failed-<time>.<n>` where that is taken), so nothing fetched is ever removed. Every file is written as
+`idtrack_reproducibility.rawfile` says: under a temporary name of its own, then renamed, never into a file that is
+there; a file found under its name without its row (a run stopped between the two) is recorded from its bytes, `check`
+`recovered`, and not asked again. An answer of a service that names an error
 (BioMart's `Query ERROR: ...` with HTTP status 200) is such a failed attempt too, and stops the step with the answer's
 first line: it is never stored as data nor asked again. Directory listings are fetched files like any other
 (`<folder>/index.html`).
@@ -55,27 +57,11 @@ def index_path():
 
 def read_index():
     """{path: row} of the attempts that succeeded (the last one per path)."""
-    p = index_path()
-    out = {}
-    if not os.path.exists(p):
-        return out
-    with open(p) as fh:
-        head = fh.readline().rstrip("\n").split("\t")
-        for line in fh:
-            row = dict(zip(head, line.rstrip("\n").split("\t")))
-            if row.get("status") == "ok":
-                out[row["path"]] = row
-    return out
+    return {r["path"]: r for r in rawfile.table_rows(index_path())[1] if r.get("status") == "ok"}
 
 
 def _append(row):
-    p = index_path()
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    new = not os.path.exists(p)
-    with open(p, "a") as fo:
-        if new:
-            fo.write("\t".join(COLUMNS) + "\n")
-        fo.write("\t".join(str(row.get(c, "")) for c in COLUMNS) + "\n")
+    rawfile.append_row(index_path(), "\t".join(str(row.get(c, "")) for c in COLUMNS), "\t".join(COLUMNS))
 
 
 def path_of(address):
@@ -120,8 +106,12 @@ def fetch(address, checksums=None, tries=4, path=None, check=None, step="fetch")
         if not os.path.exists(dest):
             raise SystemExit(f"{rel}: in the index but missing on disk; the store never fetches a file twice")
         return dest
-    if os.path.exists(dest):
-        raise SystemExit(f"{rel}: on disk but not in the index {index_path()}; resolve by hand")
+    if os.path.exists(dest):  # published by a run stopped before its row (rawfile): recorded from its bytes
+        got = rawfile.found(dest)
+        _append(dict(address=address, path=rel, time=got["time"].astimezone().replace(tzinfo=None).isoformat(
+            timespec="seconds"), bytes=got["bytes"], sha256=got["sha256"], status="ok",
+            check="recovered: indexed from the stored file"))
+        return dest
     if not NETWORK["allowed"]:
         raise SystemExit(f"{rel}: not in the store {raw_dir()}; this step reads the store only: run the sequence "
                          f"experiment's step `{step}` first (it fetches {address})")
@@ -144,6 +134,7 @@ def fetch(address, checksums=None, tries=4, path=None, check=None, step="fetch")
                     h.update(b)
                     n += len(b)
                     fo.write(b)
+                rawfile.check_whole(r)  # a body cut short: a failed attempt
         except Exception as e:  # noqa: BLE001
             err = f"{type(e).__name__}: {e}"
             if part is not None:

@@ -54,32 +54,16 @@ def note(root, url, part, status, headers, valid):
     line = json.dumps(dict(time=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), url=url,
                            part=os.path.relpath(part, root), status=status, headers=dict(headers or {}),
                            validator=valid), sort_keys=True)
-    with open(path, "a") as fh:
-        if fh.tell() and not _ends_with_newline(path):
-            fh.write("\n")  # a line cut by a stopped writer stays as it is, a line of its own
-        fh.write(line + "\n")
-
-
-def _ends_with_newline(path):
-    with open(path, "rb") as fh:
-        fh.seek(-1, os.SEEK_END)
-        return fh.read(1) == b"\n"
+    rawfile.append_row(path, line)  # a line cut by a stopped writer is closed first and stays, a line of its own
 
 
 def recorded(root):
     """{part's path in the store: its validator}, the last line of a part winning; a line that does not parse (cut by
     a stopped writer) names no part."""
     out = {}
-    path = os.path.join(root, LOG)
-    if not os.path.exists(path):
-        return out
-    with open(path) as fh:
-        for raw in fh:
-            try:
-                r = json.loads(raw)
-                out[r["part"]] = r.get("validator") or ""
-            except (ValueError, KeyError, TypeError):
-                continue
+    for r in rawfile.jsonl_rows(os.path.join(root, LOG)):
+        if isinstance(r, dict) and r.get("part"):
+            out[r["part"]] = r.get("validator") or ""
     return out
 
 

@@ -25,6 +25,12 @@ Usage: python -m idtrack_reproducibility.experiments.survey.census <step> [--day
 - `fields`: the release fields the HDF5 files read by ranges carry themselves (`step_fields`, from the store only).
 - `labels`: which series hold a matrix with the authors' cell labels, by their files' names (`step_labels`).
 
+Every table of rows here is only appended to, through `rawfile.append_row`: a row cut short by a stopped run is
+closed by the next append and stays as a line of its own, which `read_rows` leaves out and counts. `fetch` writes a
+series' fetch rows before its row, all with one `attempt`: the rows of an attempt that no series row names (a run
+stopped between them) stay where they are and are not read (`fetch_rows` counts them), and the series is done again,
+so its lists are neither lost nor read twice.
+
 The four offline steps resume: each appends a row for every list or series its output does not hold yet, so that a
 run that stopped goes on where it stopped. With `--force` a step writes its outputs again from the start, into a new
 file beside each (`<file>.new`) that replaces it once the step is complete (`output`, `replaced`): no row made by
@@ -36,9 +42,11 @@ import json
 import os
 import random
 import re
+import secrets
 import sys
 import time
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.survey import frame as F
 from idtrack_reproducibility.experiments.survey import pilot as P
 from idtrack_reproducibility.experiments.survey import ranges as RG
@@ -67,9 +75,7 @@ def order(universe, seed=SEED):
 
 
 def append(path, row):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "a") as fh:
-        fh.write(json.dumps(row, sort_keys=True, default=str) + "\n")
+    rawfile.append_row(path, json.dumps(row, sort_keys=True, default=str))
 
 
 def output(path, force=False):
@@ -97,16 +103,23 @@ def replaced(path, force=False):
 
 
 def read_rows(path):
-    if not os.path.exists(path):
-        return []
-    out = []
-    with open(path) as fh:
-        for x in fh:
-            if x.strip():
-                try:
-                    out.append(json.loads(x))
-                except json.JSONDecodeError:  # a line cut by a run that was stopped while writing it
-                    pass
+    """The rows of a table of JSON lines; a line cut by a run stopped while writing it is left out and counted."""
+    return rawfile.jsonl_rows(path)
+
+
+def fetch_rows():
+    """The rows of `fetches.jsonl` that belong to the attempt their series' row names (module docstring):
+    the rows of an attempt that a stopped run left without its series row are left out, and counted."""
+    attempt = {r["accession"]: r.get("attempt") for r in read_rows(rec("series.jsonl"))}
+    out, left = [], 0
+    for r in read_rows(rec("fetches.jsonl")):
+        if r["series"] in attempt and attempt[r["series"]] == r.get("attempt"):
+            out.append(r)
+        else:
+            left += 1
+    if left:
+        print(f"{rec('fetches.jsonl')}: {left} row{'s' if left > 1 else ''} of an attempt no series row names "
+              "(a run stopped between them), left out", file=sys.stderr, flush=True)
     return out
 
 
@@ -185,6 +198,7 @@ def census_one(fetcher, u, every, log):
     places = alone or ranged
     k = (SAMPLE_CAP if every else LISTS_PER_SERIES)
     chosen = pick(places, k, rng)
+    attempt = secrets.token_hex(8)  # the series' fetch rows and its row: read together or not at all (`fetch_rows`)
     fetched = []
     for w in chosen:
         f = places[w]
@@ -193,7 +207,8 @@ def census_one(fetcher, u, every, log):
             ok = row.get("http_status") == 200 and not row.get("error")
             fetched.append(dict(series=acc, where=w, name=f["name"], kind=f["kind"], how="alone",
                                 stored=row.get("endpoint") if ok else None, status=row.get("http_status"),
-                                error=row.get("error"), bytes=row.get("bytes"), seconds=row.get("seconds")))
+                                error=row.get("error"), bytes=row.get("bytes"), seconds=row.get("seconds"),
+                                attempt=attempt))
         else:
             try:
                 name, cost = read_by_range(fetcher, acc, f)
@@ -201,11 +216,12 @@ def census_one(fetcher, u, every, log):
                 name, cost = None, dict(problem=f"{type(e).__name__}: {e}"[:200])
             fetched.append(dict(series=acc, where=w, name=f["name"], kind=f["kind"], how="range", stored=name,
                                 error=cost.get("problem"), bytes=cost.get("bytes"), requests=cost.get("requests"),
-                                size=f["bytes"]))
+                                size=f["bytes"], attempt=attempt))
     for row in fetched:
         append(rec("fetches.jsonl"), row)
     append(rec("series.jsonl"), dict(
-        accession=acc, pdat=u.get("pdat"), year=u.get("year"), organisms=u.get("organisms"), gdstype=u.get("gdstype"),
+        accession=acc, attempt=attempt, pdat=u.get("pdat"), year=u.get("year"), organisms=u.get("organisms"),
+        gdstype=u.get("gdstype"),
         suppfile=u.get("suppfile"), n_samples=u.get("n_samples"), listing=status, reach=reach, kinds=kinds,
         n_files=len(files), n_list_files=sum(1 for f in files if f["kind"] == "list"), n_alone_places=len(alone),
         n_range_places=len(ranged), every_sample=every, capped=len(places) > k, lists_chosen=len(chosen),
@@ -295,7 +311,7 @@ def step_read(store, universe, force=False):
     readings, lists = output(rec("readings.jsonl"), force), output(rec("lists.jsonl"), force)
     done = {r["list"] for r in read_rows(lists)}
     n = 0
-    for fr in read_rows(rec("fetches.jsonl")):
+    for fr in fetch_rows():
         name = fr.get("stored")
         if not name or name in done:
             continue
@@ -406,7 +422,7 @@ def step_fields(store, force=False):
     off = Offline(store)
     series = {r["accession"]: r for r in read_rows(rec("series.jsonl"))}
     n = 0
-    for fr in read_rows(rec("fetches.jsonl")):
+    for fr in fetch_rows():
         if fr["how"] != "range" or fr["kind"] not in ("h5", "h5ad", "loom") or not fr.get("stored") or fr["stored"] in done:
             continue
         owner = fr["where"] if fr["where"] != "series" else fr["series"]

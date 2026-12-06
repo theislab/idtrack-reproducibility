@@ -6,12 +6,13 @@ Each source (`SOURCES`: a name, its address, what it is) is fetched once: a name
 again. HGNC's quarterly file of the target release is named by the archive's listing once that is stored
 (`paths.hgnc_target_name`; `--only hgnc_target` asks it alone). The body is kept as it came, under its name in `raw/`,
 and a row is appended to `raw/index.tsv`: name, address, what was asked, time (UTC), bytes, sha256, the server's
-Last-Modified, the HTTP status. A response that is not a 200 (or that breaks off) is kept under
-`raw/failed/<name>.<time>` (or the first free `raw/failed/<name>.<time>.<n>` where that is taken) with its own row, and
-the name is asked again on the next run. Every file is written as `idtrack_reproducibility.rawfile` says: under a
-temporary name of its own, then renamed, never into a file that is there. A refusal ends the run well
-(it is the source's answer, kept; a later step that needs the file finds it missing); a broken transfer ends it with an
-error. Nothing in `raw/` is overwritten or removed.
+Last-Modified, the HTTP status. A response that is not a 200 (or that breaks off, or ends before its announced length)
+is kept under `raw/failed/<name>.<time>` (or the first free `raw/failed/<name>.<time>.<n>` where that is taken) with
+its own row, and the name is asked again on the next run. Every file is written as `idtrack_reproducibility.rawfile`
+says: under a temporary name of its own, then renamed, never into a file that is there; a file found under its name
+without its row (a run stopped between the two) is recorded from its bytes and not asked again. A refusal ends the run
+well (it is the source's answer, kept; a later step that needs the file finds it missing); a broken transfer ends it
+with an error. Nothing in `raw/` is overwritten or removed.
 
 Politeness: a generic client name and no contact address; one connection at a time; a pause of `PAUSE` seconds
 between two requests to one host.
@@ -150,21 +151,21 @@ def _index_path():
 
 def stored():
     """{name: row} of the names fetched with a 200."""
-    out = {}
-    if os.path.exists(_index_path()):
-        for line in open(_index_path()).read().splitlines()[1:]:
-            row = dict(zip(INDEX_COLUMNS, line.split("\t")))
-            if row.get("status") == "200":
-                out[row["name"]] = row
-    return out
+    return {r["name"]: r for r in rawfile.table_rows(_index_path())[1] if r.get("status") == "200"}
 
 
 def _append(row):
-    new = not os.path.exists(_index_path())
-    with open(_index_path(), "a") as fh:
-        if new:
-            fh.write("\t".join(INDEX_COLUMNS) + "\n")
-        fh.write("\t".join(str(row.get(k, "")) for k in INDEX_COLUMNS) + "\n")
+    rawfile.append_row(_index_path(), "\t".join(str(row.get(k, "")) for k in INDEX_COLUMNS), "\t".join(INDEX_COLUMNS))
+
+
+def _recover(name, address, what, when=None):
+    """The row of a file found under its name without its row (a run stopped between `publish` and the row),
+    recorded from its bytes (its time, the file's, unless `when` is given); it is not asked again."""
+    got = rawfile.found(P.raw(name))
+    row = dict(name=name, address=address, what=what, time=when or got["time"].strftime("%Y-%m-%dT%H:%M:%SZ"),
+               bytes=got["bytes"], sha256=got["sha256"], last_modified="", status="200")
+    _append(row)
+    return row
 
 
 _last = {}
@@ -175,6 +176,10 @@ def get(name, address, what, chunk=1 << 20, headers=None):
     done = stored()
     if name in done and os.path.exists(P.raw(name)):
         return done[name]
+    if os.path.exists(P.raw(name)):
+        row = _recover(name, address, what)
+        print(f"recovered\t{row['bytes']}\t{name}", flush=True)
+        return row
     os.makedirs(P.raw("failed"), exist_ok=True)
     os.makedirs(os.path.dirname(P.raw(name)), exist_ok=True)
     host = urllib.parse.urlparse(address).hostname
@@ -196,6 +201,7 @@ def get(name, address, what, chunk=1 << 20, headers=None):
                 out.write(b)
                 sha.update(b)
                 n += len(b)
+            rawfile.check_whole(resp)  # a body cut short: a broken transfer
     except urllib.error.HTTPError as e:
         status = str(e.code)
         with rawfile.create(P.raw(name)) as out:
