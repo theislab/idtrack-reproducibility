@@ -21,8 +21,8 @@ route.
 `tables/classify_pooled.tsv` pools the deposits of each half (`fold.halves` over the deposits: the open half, the
 sealed half and both, column `fold`): per route, the difference in share right from exact matching and from the
 reference route, the mean over deposits with a bootstrap interval over deposits (the deposit is the unit; seed
-20261130 for each half), the judged units (`judged_units`, the deposits) and the deposits of the sealed half left out
-as seen (`seen_left_out`).
+20261130 with the reading, level and route, a stream of each route's own), the judged units (`judged_units`, the
+deposits) and the deposits of the sealed half left out as seen (`seen_left_out`).
 
 Every deposit of both halves is scored; the per-deposit tables give its half (`fold`) and whether it is a unit of the
 sealed half seen before the freeze (`seen`). The rows of IDTrack's routes held out (`fold.held_out`), with those of
@@ -34,6 +34,7 @@ import csv
 import glob
 import math
 import os
+import zlib
 
 import numpy as np
 import pandas as pd
@@ -160,11 +161,13 @@ def score(L, label, boot):
 
 def pool(pf, boot):
     """Per reading, level and route: the mean difference in share right from exact matching and from the reference
-    route over the deposits of `pf` (one half), with bootstrap intervals over deposits."""
+    route over the deposits of `pf` (one half), with bootstrap intervals over deposits. Each reading, level and route
+    draws from a stream of its own (`SEED` with the three names), so that no route's interval moves with another
+    route's deposits: a route without IDTrack is published on the held-out half beside IDTrack's."""
     prow = []
-    rng = np.random.default_rng(SEED)
     if len(pf):
         for (reading, level, route), g in pf.groupby(["reading", "level", "route"]):
+            rng = np.random.default_rng([SEED, zlib.crc32(f"{reading}|{level}|{route}".encode())])
             units = sorted(g.unit)
             ex = pf[(pf.reading == reading) & (pf.level == level) & (pf.route == "exact")].set_index("unit").share_right
             rfs = {}

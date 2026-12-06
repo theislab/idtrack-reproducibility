@@ -267,6 +267,23 @@ def test_the_classifier_is_pooled_for_three_halves_without_the_seen_deposits():
     assert [x["judged_units"] for x in i] == [2, 2, 4] and [x["seen_left_out"] for x in i] == [0, 1, 1]
     assert [x["minus_exact"] for x in i] == [0.15, 0.35, 0.25]
 
+def test_a_routes_pooled_interval_does_not_move_with_another_routes_rows():
+    """Each route's bootstrap interval is drawn from a stream of its own: a route that uses no answer of IDTrack is
+    published on the held-out half, so its interval may not move when IDTrack's routes cover fewer deposits (as where
+    their answers on the sealed half are empty)."""
+    units = [f"GSE{i}" for i in range(6)]
+    per = []
+    for k, u in enumerate(units):
+        for route, share in (("exact", 0.5), ("idtrack_inferred:given", 0.4 + 0.05 * k),
+                             ("release_dated", 0.5 + 0.03 * (k % 3))):
+            per.append(dict(unit=u, fold="open", reading="cell", level="lineage", route=route, share_right=share,
+                            reference="release_dated", gained=1, harmed=0, scored=10))
+    fewer = [r for r in per if not (r["route"].startswith("idtrack") and r["unit"] in units[:2])]
+    a, b = ({r["route"]: r for r in SC.pool(pd.DataFrame(rows), 50)} for rows in (per, fewer))
+    assert a["release_dated"]["minus_exact_ci"] == b["release_dated"]["minus_exact_ci"]
+    assert a["idtrack_inferred:given"]["deposits"] == 6 and b["idtrack_inferred:given"]["deposits"] == 4
+
+
 def test_a_deposit_whose_names_feed_no_feature_is_scored_as_labelled_by_no_exact_matching(tmp_path):
     L = LY.Layout(experiments=str(tmp_path), truth=str(tmp_path))
     base = L.derived("labels", "v", "naive_t__Immune_All_Low")  # an open unit
