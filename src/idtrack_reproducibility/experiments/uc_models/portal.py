@@ -37,6 +37,7 @@ import os
 import numpy as np
 
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.uc_models import layout as LY
 from idtrack_reproducibility.experiments.uc_models import names as N
 from idtrack_reproducibility.experiments.uc_models import routes as RT
@@ -254,10 +255,9 @@ def pool_half(org, mm, feats, boot=N_BOOT):
 
 
 def held(row, organism=None):
-    """Whether a row lies in the sealed twin: every row but one of the open half of a developed organism
-    (`fold.held_out` of its half, `fold`, and organism), a half the fold does not name included."""
-    h = row.get("fold")
-    return h not in FO.LABELS or FO.held_out(h, row.get("organism") or organism)
+    """Whether a row lies in the sealed twin: `sealed_twin.held_one` of its half (`fold`) and organism (its column
+    `organism`, else `organism`)."""
+    return ST.held_one(row.get("fold"), row.get("organism") or organism)
 
 
 def write_halves(path, rows, uses_idtrack, blank=None, organism="homo_sapiens"):

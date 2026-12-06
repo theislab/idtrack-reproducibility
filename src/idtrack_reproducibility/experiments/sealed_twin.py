@@ -31,14 +31,20 @@ def judged(df, unit_of):
     return FO.judged_units(df[unit_of].astype(str).tolist(), str)
 
 
-def held(df, half="fold", organism=None, own_scope=()):
-    """A boolean list: whether each row lies in the sealed twin. `half` and `organism` are column names; without an
-    organism column, `organism` may be one organism for the whole table. A row of the open half of an organism on which
-    development read is not held out (`fold.held_out`), nor a row of a scope the table names of its own beside the
-    fold's halves (`own_scope`: the labels of such a scope, such as every unit of a route that reads no answer of
+def held_one(half, organism=None, own_scope=()):
+    """Whether a row of half `half` and organism `organism` lies in the sealed twin: the one held test of every
+    splitter (`held`, and the splitters of rows that are not a DataFrame). A row of the open half of an organism on
+    which development read is not held out (`fold.held_out`), nor a row of a scope the table names of its own beside
+    the fold's halves (`own_scope`: the labels of such a scope, such as every unit of a route that reads no answer of
     IDTrack); every other row is held out, a label the table does not name included."""
+    return half not in own_scope and (half not in FO.LABELS or FO.held_out(half, organism))
+
+
+def held(df, half="fold", organism=None, own_scope=()):
+    """A boolean list: whether each row lies in the sealed twin (`held_one`). `half` and `organism` are column names;
+    without an organism column, `organism` may be one organism for the whole table."""
     orgs = df[organism].tolist() if organism in df.columns else [organism] * len(df)
-    return [h not in own_scope and (h not in FO.LABELS or FO.held_out(h, o)) for h, o in zip(df[half], orgs)]
+    return [held_one(h, o, own_scope) for h, o in zip(df[half], orgs)]
 
 
 def split(df, uses_idtrack, half="fold", organism=None, own_scope=()):

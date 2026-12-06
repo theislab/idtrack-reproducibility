@@ -288,3 +288,17 @@ def test_every_chosen_signature_has_its_papers_terms_in_the_package_table():
     terms = RD.paper_terms(list(rows.values()), rows)
     assert len(terms) == sum(int(r["n_terms"]) for r in rows.values())
     assert sum(bool(SG.unscored([t for t in terms if t["unit"] == u])) for u in rows) == 1  # one prints none
+
+
+def test_a_row_with_a_half_the_fold_does_not_name_is_held_by_the_one_held_test(tmp_path, monkeypatch):
+    """Rows whose half is no label of the fold (a misspelt or empty half) lie in the sealed twin, and the splitter has
+    no rule of its own: it asks `sealed_twin.held_one`."""
+    from idtrack_reproducibility.experiments import sealed_twin as ST
+    rows = [dict(route="idtrack_undated", fold=h, n=1) for h in ("open", "sealed_strict", "", "sealed")]
+    path = str(tmp_path / "rates.tsv")
+    SC.write_halves(path, rows)
+    assert [r["fold"] for r in T.read_tsv_path(path)] == ["open"]
+    assert [r["fold"] for r in T.read_tsv_path(str(tmp_path / "rates_sealed.tsv"))] == ["sealed_strict", "", "sealed"]
+    asked = []
+    monkeypatch.setattr(ST, "held_one", lambda half, organism=None, own_scope=(): asked.append((half, organism)) or 0)
+    assert not SC.held(dict(fold="sealed")) and asked == [("sealed", SC.ORGANISM)]

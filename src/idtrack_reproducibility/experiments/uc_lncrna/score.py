@@ -42,6 +42,7 @@ import random
 import sys
 
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.uc_lncrna import answers as A
 from idtrack_reproducibility.experiments.uc_lncrna import paths as P
 from idtrack_reproducibility.experiments.uc_lncrna import routes as R
@@ -61,10 +62,8 @@ def uses_idtrack(row):
 
 
 def held(row):
-    """Whether a row lies in the sealed twin: every row but one of the open half (`fold.held_out` of its half,
-    `fold`), a half the fold does not name included."""
-    h = row.get("fold")
-    return h not in FO.LABELS or FO.held_out(h, ORGANISM)
+    """Whether a row lies in the sealed twin: `sealed_twin.held_one` of its half (`fold`)."""
+    return ST.held_one(row.get("fold"), ORGANISM)
 
 
 def write_halves(path, rows, uses=uses_idtrack, cols=None):
