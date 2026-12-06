@@ -124,6 +124,16 @@ def test_an_organism_nothing_was_developed_on_holds_out_both_halves():
     assert [FO.held_out(h, "rattus_norvegicus") for h in FO.HALVES] == [True, True, True]
 
 
+def test_a_twin_holds_every_label_but_the_open_half_and_the_scopes_a_table_names():
+    df = pd.DataFrame(dict(half=["open", "sealed", "both", "sealed_strict", "a_label_never_named", "every_unit"],
+                           route=["idtrack"] * 6))
+    assert SV.held(df, "half", "homo_sapiens") == [False, True, True, True, True, True]
+    assert SV.held(df, "half", "homo_sapiens", own_scope=("every_unit",)) == [False, True, True, True, True, False]
+    pub, twin = SV.split(df, True, "half", "homo_sapiens", own_scope=("every_unit",))
+    assert list(pub.half) == ["open", "every_unit"]
+    assert list(twin.half) == ["sealed", "both", "sealed_strict", "a_label_never_named"]
+
+
 # --- the exercises of the sealed half's code (fold.exercise) -------------------------------------------------------
 
 MADE = [f"unit{i}" for i in range(2000)]
@@ -175,7 +185,7 @@ def test_without_an_exercise_the_writers_choose_as_before(setting):
                for g in (MADE[i:i + 3] for i in range(0, 300, 3)))
     assert FO.of_units([]) == "open"
     df = pd.DataFrame(dict(fold=["open", "sealed", "both", "every"], route=["idtrack"] * 4))
-    assert SV.held(df) == [False, True, True, False]
+    assert SV.held(df, own_scope=("every",)) == [False, True, True, False]
     pub, sealed = SP.split([dict(fold=h) for h in ("open", "sealed", "both")], "homo_sapiens")
     assert [r["fold"] for r in pub] == ["open"] and [r["fold"] for r in sealed] == ["sealed", "both"]
 
@@ -222,8 +232,8 @@ def test_the_split_withholds_the_sealed_half_and_splits_the_open_one(setting):
 def test_a_withheld_row_is_never_published(setting):
     setting("split", marker="split")
     df = pd.DataFrame(dict(fold=["open", "sealed", FO.WITHHELD, "every"]))
-    assert SV.held(df) == [False, True, True, False]
-    pub, twin = SV.split(df, True)
+    assert SV.held(df, own_scope=("every",)) == [False, True, True, False]
+    pub, twin = SV.split(df, True, own_scope=("every",))
     assert FO.WITHHELD not in set(pub.fold) and FO.WITHHELD in set(twin.fold)
     pub, sealed = SP.split([dict(fold=FO.WITHHELD)], "homo_sapiens")
     assert not pub and sealed

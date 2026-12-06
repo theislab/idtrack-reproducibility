@@ -61,7 +61,10 @@ def uses_idtrack(row):
 
 
 def held(row):
-    return row.get("fold") in FO.LABELS and FO.held_out(row["fold"], ORGANISM)
+    """Whether a row lies in the sealed twin: every row but one of the open half (`fold.held_out` of its half,
+    `fold`), a half the fold does not name included."""
+    h = row.get("fold")
+    return h not in FO.LABELS or FO.held_out(h, ORGANISM)
 
 
 def write_halves(path, rows, uses=uses_idtrack, cols=None):

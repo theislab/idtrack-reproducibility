@@ -389,6 +389,11 @@ def summaries(df):
                 chance=pd.DataFrame(by_chance), papers=pd.DataFrame(by_paper))
 
 
+OWN_SCOPES = ("every_unit", "added_2021_on")
+"""The scopes of the routes that read no answer of IDTrack, beside the fold's halves: every unit, and the later part of
+the catalogue apart."""
+
+
 def uses_idtrack(table):
     """Per row of a summary: whether it rests on an answer of IDTrack (its route, or either route of a pair)."""
     if "route" in table.columns:
@@ -402,7 +407,7 @@ def write_summaries(tables, out):
         kw = {} if name == "papers" else {"float_format": "%.6g"}
         ST.write_pair(t, os.path.join(out, f"{name}.tsv"), uses_idtrack(t),
                       lambda d, p, kw=kw: d.to_csv(p, sep="\t", index=False, **kw), half="scope",
-                      organism=P.ORG)
+                      organism=P.ORG, own_scope=OWN_SCOPES)
 
 
 def main(argv=None):

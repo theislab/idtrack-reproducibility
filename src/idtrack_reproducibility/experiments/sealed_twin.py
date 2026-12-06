@@ -5,7 +5,8 @@ The halves come from `fold.halves` alone (`frame_halves` runs it over the rows o
 twin, from `fold.held_out` alone (`split`). The twin holds every held-out row of the table, of IDTrack's routes and
 of the routes compared with them in it, so that a selection of a half on the twin gives a comparison on the same
 units; the published file holds every row not held out, and the held-out rows of the routes that use no answer of
-IDTrack."""
+IDTrack. A row whose half is not the open half of a developed organism is held out, a label the table does not name
+included: a table that carries a scope of its own beside the fold's halves names its labels (`own_scope`)."""
 import os
 
 from idtrack_reproducibility.experiments import fold as FO
@@ -30,19 +31,20 @@ def judged(df, unit_of):
     return FO.judged_units(df[unit_of].astype(str).tolist(), str)
 
 
-def held(df, half="fold", organism=None):
-    """A boolean list: whether each row lies in the sealed twin (`fold.held_out` of its half and organism). `half` and
-    `organism` are column names; without an organism column, `organism` may be one organism for the whole table. A
-    row whose half column names no half of the fold (`fold.LABELS`: a table's own scope beside them, such as every
-    unit of a route that reads no answer of IDTrack) is not held out."""
+def held(df, half="fold", organism=None, own_scope=()):
+    """A boolean list: whether each row lies in the sealed twin. `half` and `organism` are column names; without an
+    organism column, `organism` may be one organism for the whole table. A row of the open half of an organism on which
+    development read is not held out (`fold.held_out`), nor a row of a scope the table names of its own beside the
+    fold's halves (`own_scope`: the labels of such a scope, such as every unit of a route that reads no answer of
+    IDTrack); every other row is held out, a label the table does not name included."""
     orgs = df[organism].tolist() if organism in df.columns else [organism] * len(df)
-    return [h in FO.LABELS and FO.held_out(h, o) for h, o in zip(df[half], orgs)]
+    return [h not in own_scope and (h not in FO.LABELS or FO.held_out(h, o)) for h, o in zip(df[half], orgs)]
 
 
-def split(df, uses_idtrack, half="fold", organism=None):
+def split(df, uses_idtrack, half="fold", organism=None, own_scope=()):
     """(published rows, twin rows) of a summary. `uses_idtrack` gives, per row, whether its route uses an answer of
     IDTrack (a boolean list or Series, or one boolean for the whole table)."""
-    h = held(df, half, organism)
+    h = held(df, half, organism, own_scope)
     ui = [uses_idtrack] * len(df) if isinstance(uses_idtrack, bool) else list(uses_idtrack)
     keep = [not a or not b for a, b in zip(h, ui)]
     return df[keep], df[h]
@@ -57,10 +59,10 @@ def twin_path(path):
     return root + "_sealed" + ext
 
 
-def write_pair(df, path, uses_idtrack, writer, half="fold", organism=None):
+def write_pair(df, path, uses_idtrack, writer, half="fold", organism=None, own_scope=()):
     """Write the published rows to `path` and the held-out rows to its twin with `writer(frame, path)`; returns the
     published rows."""
-    pub, twin = split(df, uses_idtrack, half, organism)
+    pub, twin = split(df, uses_idtrack, half, organism, own_scope)
     writer(pub, path)
     writer(twin, twin_path(path))
     return pub
