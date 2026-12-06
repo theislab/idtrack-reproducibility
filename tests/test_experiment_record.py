@@ -222,3 +222,7 @@ def test_the_agreement_is_summarised_on_every_half_and_its_held_out_rows_lie_apa
     got = FC.write_part(d, "t", "agree", out, hist.org)
     assert set(got.fold) == {"open"}
     assert set(read("facts_t_agree_sealed.tsv")[0]) == set(FC.AGREE_COLS)
+    # the exercises' check of the published statements: in each cell the half `both` is the open plus the sealed half
+    from idtrack_reproducibility.experiments import exercise as EX
+    problems = []
+    assert EX._halves_add_up(os.path.join(d, "facts_t_agree.tsv"), problems, "record") and not problems
