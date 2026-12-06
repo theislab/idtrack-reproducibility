@@ -196,8 +196,9 @@ def test_the_spine_and_the_harness_ask_the_target():
     assert S.SNAPSHOT == TG.TARGET
     assert {o[2] for o in H.ORGANISMS.values()} == {TG.TARGET}
     (graph,) = S._IdtrackDeclaration.steps(["sus_scrofa"])
-    assert graph.args[-2:] == ("--snapshot", str(TG.TARGET))
-    assert graph.writes == (f"{{graphs}}/graph_{{organism}}_*_max{TG.TARGET}.npz",)
+    assert graph.args[-4:] == ("--snapshot", str(TG.TARGET), "--source", "{graphs_source}")
+    assert graph.writes == (f"{{graphs}}/graph_{{organism}}_*_max{TG.TARGET}.npz",
+                            f"{{graphs}}/graph_{{organism}}_{TG.TARGET}.json")
     assert _target_literals(os.path.join(S.HERE, "spine.py"), TG.TARGET) == []
 
 
@@ -491,6 +492,22 @@ def test_publish_copies_the_headline_tables_with_provenance(root, monkeypatch):
     (pub / "demo" / "out" / "b.tsv").write_text("edited\n")
     S.check_published(problems)
     assert problems and "edited after it was published" in problems[0][2]
+
+
+def test_a_published_file_with_an_absolute_path_is_refused(tmp_path, monkeypatch):
+    import gzip
+    pub = tmp_path / "results" / "experiments"
+    (pub / "demo").mkdir(parents=True)
+    monkeypatch.setattr(S, "ROOT", str(tmp_path))
+    (pub / "demo" / "fine.tsv").write_text("route\tsource\na/b\thttps://example.org/a/b\nand/or\t1/2\n")
+    (pub / "demo" / "meta.json").write_text('{"graph": "/data/graphs/graph_pig.npz"}\n')
+    with gzip.open(pub / "demo" / "rows.tsv.gz", "wt") as fh:
+        fh.write("file\n/srv/run/out.tsv\n")
+    problems = []
+    S.check_published(problems)
+    found = {(w, m) for k, w, m in problems if "absolute path" in m}
+    assert found == {("results/experiments/demo/meta.json:1", "an absolute path: '/data/graphs/graph_pig.npz'"),
+                     ("results/experiments/demo/rows.tsv.gz:2", "an absolute path: '/srv/run/out.tsv'")}
 
 
 

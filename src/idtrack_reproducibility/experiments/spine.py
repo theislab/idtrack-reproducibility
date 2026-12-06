@@ -57,6 +57,7 @@ import hashlib
 import importlib
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -167,9 +168,11 @@ class _IdtrackDeclaration:
     @staticmethod
     def steps(organisms):
         return [Step("graph", f"{PACKAGE}.experiments.graph",
-                     what="IDTrack's graph of the organism at the target release",
-                     args=("--organism", "{organism}", "--folder", "{graphs}", "--snapshot", str(SNAPSHOT)),
-                     writes=(f"{{graphs}}/graph_{{organism}}_*_max{SNAPSHOT}.npz",), cores=1, memory_gb=8.2, hours=5.7,
+                     what="IDTrack's graph of the organism at the target release: the released one where the catalogue lists it",
+                     args=("--organism", "{organism}", "--folder", "{graphs}", "--snapshot", str(SNAPSHOT),
+                           "--source", "{graphs_source}"),
+                     writes=(f"{{graphs}}/graph_{{organism}}_*_max{SNAPSHOT}.npz",
+                             f"{{graphs}}/graph_{{organism}}_{SNAPSHOT}.json"), cores=1, memory_gb=8.2, hours=5.7,
                      fetches=True, package=True, organisms=tuple(organisms), env="idtrack",
                      measured="the builds of IDTrack 0.1.3 at its release, from stored tables (the scheduler's elapsed "
                               "time and peak): human 2:50 h and 6.5 GiB, mouse 1:22 h and 3.9 GiB, pig and rhesus "
@@ -328,6 +331,16 @@ def graphs_folder():
     return os.path.join(exp_root("idtrack"), "graphs")
 
 
+def graphs_source():
+    """The folder holding the released graph files that `idtrack:graph` copies from instead of the catalogue's
+    addresses (`[experiments] graphs_source`), for a release whose files are not downloadable yet; empty: none."""
+    env = os.environ.get("IDTRACK_REPRO_GRAPHS_SOURCE")
+    if env:
+        return os.path.abspath(env)
+    g = exp_settings().get("graphs_source")
+    return _from_config(g) if g else ""
+
+
 def _program(value):
     """A program of `[experiments]` named by a path: read from the configuration's folder, as every path of it."""
     return _from_config(value) if os.sep in os.path.expanduser(value) else value
@@ -351,7 +364,7 @@ def python_of(env):
 
 _LABEL = {}
 # Variables of the spine passed on to every step and job (with those `jobs.job_env` passes).
-PASSED = ("IDTRACK_REPRO_EXPERIMENT_GRAPHS", "IDTRACK_REPRO_RAW_MIRROR", "IDTRACK_REPRO_IDTRACK_SOURCE",
+PASSED = ("IDTRACK_REPRO_EXPERIMENT_GRAPHS", "IDTRACK_REPRO_GRAPHS_SOURCE", "IDTRACK_REPRO_RAW_MIRROR", "IDTRACK_REPRO_IDTRACK_SOURCE",
           "IDTRACK_REPRO_RSCRIPT", "IDTRACK_REPRO_PYTHON_REPRO", "IDTRACK_REPRO_PYTHON_IDTRACK")
 
 
@@ -442,6 +455,8 @@ def fill(text, unit, symbolic=False):
             return experiments_root()
         if key == "graphs":
             return graphs_folder()
+        if key == "graphs_source":
+            return graphs_source()
         if key == "data":
             return CFG.get().root
         if key == "truth":
@@ -1147,13 +1162,34 @@ def _publish(n, writer, pat, dest, us):
     return rows
 
 
+# An absolute path of a file system, at the start of a value: a `/` after a line's start, a blank, a quote, `=`, a
+# bracket or a separator, followed by folders (an address's `//` and a word's `and/or` are not one).
+ABSOLUTE_PATH = re.compile(r"(?:^|[\s\"'=(,\[;|])(/(?:[A-Za-z0-9_.+~-]+/)+[A-Za-z0-9_.+~-]*)")
+
+
+def absolute_paths(path):
+    """The (line, path) of every absolute path in a published text file (a gzip-compressed one read through); none in
+    a file that is not text."""
+    import gzip
+    try:
+        with (gzip.open if path.endswith(".gz") else open)(path, "rt", encoding="utf-8") as fh:
+            return [(i, m.group(1)) for i, line in enumerate(fh, 1) if (m := ABSOLUTE_PATH.search(line))]
+    except (UnicodeDecodeError, OSError, EOFError):
+        return []
+
+
 def check_published(problems):
     """`idtrack-repro check`: every file of results/experiments/ has its provenance row with its sha256 (the
-    provenance table and the fold's log apart: the log is no published table, and has its columns and events)."""
+    provenance table and the fold's log apart: the log is no published table, and has its columns and events), and
+    no published file holds an absolute path (a file of the machine that made it)."""
     import csv
     root = published_root()
     if not os.path.isdir(root):
         return
+    for p in sorted(glob.glob(os.path.join(root, "**", "*"), recursive=True)):
+        if os.path.isfile(p):
+            for i, found in absolute_paths(p)[:1]:
+                problems.append(("experiments", f"{os.path.relpath(p, ROOT)}:{i}", f"an absolute path: {found!r}"))
     log_p = os.path.join(root, FOLD_LOG)
     if os.path.exists(log_p):
         rel = os.path.relpath(log_p, ROOT)

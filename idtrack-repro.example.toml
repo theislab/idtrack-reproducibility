@@ -61,6 +61,7 @@ order = ["d4c2dda", "71690ab"]
 [experiments]
 # label = "<IDTrack's version>"
 # graphs = "data/experiments/idtrack/graphs"
+# graphs_source = "<a folder of the released graph files, copied from instead of their addresses (optional)>"
 # idtrack_source = "<a checkout of github.com/theislab/idtrack at the tag of the installed version>"
 # rscript = "<prefix of environments/g_r.yml>/bin/Rscript"
 # gpu_partition = "<partition>"
