@@ -47,6 +47,7 @@ from idtrack_reproducibility.target import TARGET
 
 COLUMNS = ["list_id", "line", "symbol", "gene_id", "route", "read_at", "ids", "token", "status"]
 QUESTION_COLUMNS = ["list_id", "line", "query", "kind", "mode", "from_release", "to_release"]
+LIST_FILES = (".lines.tsv.gz", ".targets.txt.gz", ".json")  # the files of a list, `<list id><ending>`
 META_KEYS = ["list_id", "piece", "organism", "unit", "fold", "release_stated", "target_release", "target_kind",
              "target_name"]
 
@@ -65,7 +66,7 @@ def write_list(L, meta, lines, targets):
     with gzip.open(base + ".targets.txt.gz.tmp", "wt") as fh:
         for t in sorted(set(targets)):
             fh.write(t + "\n")
-    for ext in (".lines.tsv.gz", ".targets.txt.gz", ".json"):  # each file replaced whole
+    for ext in LIST_FILES:  # each file replaced whole
         os.replace(base + ext + ".tmp", base + ext)
 
 

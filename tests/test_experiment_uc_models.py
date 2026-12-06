@@ -267,6 +267,24 @@ def test_the_classifier_is_pooled_for_three_halves_without_the_seen_deposits():
     assert [x["judged_units"] for x in i] == [2, 2, 4] and [x["seen_left_out"] for x in i] == [0, 1, 1]
     assert [x["minus_exact"] for x in i] == [0.15, 0.35, 0.25]
 
+def test_the_list_steps_declare_every_file_of_every_list_they_write():
+    """A step's outputs are the files it writes: each list step declares the three files `routes.write_list` writes
+    for every list of its kinds (and scGPT's id table beside its list), not one list's file as a marker."""
+    import fnmatch
+
+    from idtrack_reproducibility.experiments.uc_models import steps as US
+
+    kinds = {"portal_lists": ("portal",), "perturb_lists": ("perturb",), "deposits_lists": ("classify", "tokens")}
+    for name, prefixes in kinds.items():
+        step = next(s for s in US.STEPS if s.name == name)
+        for prefix in prefixes:
+            for ext in RT.LIST_FILES:
+                path = f"derived/lists/{prefix}__a_list{ext}"
+                assert any(fnmatch.fnmatch(path, w) for w in step.writes), (name, path)
+    step = next(s for s in US.STEPS if s.name == "perturb_lists")
+    assert "derived/lists/perturb__adamson__scgpt.idtable.tsv.gz" in step.writes
+
+
 def test_a_routes_pooled_interval_does_not_move_with_another_routes_rows():
     """Each route's bootstrap interval is drawn from a stream of its own: a route that uses no answer of IDTrack is
     published on the held-out half, so its interval may not move when IDTrack's routes cover fewer deposits (as where

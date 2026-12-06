@@ -10,6 +10,13 @@ from idtrack_reproducibility.experiments.spine import Step
 
 _LOGIN = "the pilot, on the login node: under 2 GB and a few minutes; not measured apart"
 _V = "experiments/vocabularies"
+
+
+def _lists(kind):
+    """The files of every list of a kind (`routes.write_list`: `<list id>.json`, `.lines.tsv.gz`, `.targets.txt.gz`)."""
+    return tuple(f"derived/lists/{kind}__*{ending}" for ending in (".json", ".lines.tsv.gz", ".targets.txt.gz"))
+
+
 TRUTH = ("truth/homo_sapiens/gtf", "truth/homo_sapiens/core", "truth/mus_musculus/gtf", "truth/mus_musculus/core")
 UNIVERSE_DAY = "2026-11-30"  # the survey's universe of GEO series the deposits are chosen from (sources.py)
 # The fine-tuning steps' limits, from the pilot and the runs (finetune.py; docs/experiments/uc_models.md).
@@ -60,7 +67,7 @@ STEPS = [
          writes=("derived/models/models.tsv",), after=("fetch_models",), env="exp_uc_models", memory_gb=2, hours=0.5,
          measured=_LOGIN),
     Step("portal_lists", ".portal", "one list per model of human or mouse cells against the portal's pinned names",
-         args=("prepare",), writes=("derived/lists/portal__Immune_All_Low.json",), after=("models",),
+         args=("prepare",), writes=_lists("portal"), after=("models",),
          memory_gb=2, hours=0.5, reads=(f"{_V}/raw/cxg_pin_7.0_hs", f"{_V}/raw/cxg_pin_7.0_mm"), measured=_LOGIN),
     Step("perturb_prepare", ".perturb", "the screen's genes, conditions and scored genes from GEARS's file",
          args=("prepare",), writes=("derived/perturb/genes.tsv", "derived/perturb/conditions.tsv",
@@ -68,8 +75,7 @@ STEPS = [
          after=("fetch_imported",), env="exp_uc_models", memory_gb=6, hours=0.5,
          measured="the pilot, on the login node: one minute; the screen's 606 MB AnnData file read whole"),
     Step("perturb_lists", ".perturb", "the screen's genes against scGPT's vocabulary; its targets against GEARS's genes",
-         args=("lists",), writes=("derived/lists/perturb__adamson__scgpt.json",
-                                  "derived/lists/perturb__adamson__gears.json"),
+         args=("lists",), writes=_lists("perturb") + ("derived/lists/perturb__adamson__scgpt.idtable.tsv.gz",),
          after=("perturb_prepare", "vocabularies:fetch", "vocabularies:profiles"), memory_gb=2, hours=0.5,
          measured=_LOGIN),
     Step("deposits_read", ".deposits", "the deposits of both halves read into one form",
@@ -78,7 +84,7 @@ STEPS = [
                              "(the vendor's libraries, read before, take a minute); the sealed half's 11 deposits "
                              "(280 MB of stored files) not measured: the memory limit doubled for them"),
     Step("deposits_lists", ".deposits", "each deposit against the default model and Geneformer V2's tokens",
-         args=("lists",), writes=("derived/lists/classify__naive_t__Immune_All_Low.json",),
+         args=("lists",), writes=_lists("classify") + _lists("tokens"),
          after=("deposits_read", "models", "vocabularies:lists", "vocabularies:profiles"), memory_gb=2, hours=0.5,
          measured=_LOGIN),
     Step("routes", ".routes", "every route but IDTrack's on every list, the overlap dating, IDTrack's questions",
