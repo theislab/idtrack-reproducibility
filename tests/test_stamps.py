@@ -64,6 +64,8 @@ def test_what_is_left_out_of_the_stamps_as_no_data_is_named_by_no_steps_code(cod
 LOADERS = ("import_module", "__import__", "spec_from_file_location", "run_module", "run_path")
 OTHER_PACKAGES = {
     "experiments/uc_models/safepickle.py": "numpy's modules, for numpy's arrays in a pickle; never this package's",
+    "families/causes.py": "a family's plugin named by `--plugin`, only when the module runs as its own command, "
+                          "which no step runs; a step reaches the module only through the limitations' tables",
 }
 """Calls of a loader by name in a step's code whose argument is not a literal: {file: what it loads}. Each must still
 hold such a call."""

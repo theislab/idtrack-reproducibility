@@ -155,6 +155,7 @@ TARGET_DATA = {
     (_G + "adapters.py", "return mygene(store, lines, organism, release or 116)"): _SERVICES,
     (_G + "adapters.py", "return uniprot(store, lines, organism, release or 116)"): _SERVICES,
     (_G + "adapters.py", "return calls(store, lines, organism, release or 116)"): _SERVICES,
+    (_G + "reading.py", "truth = M.Truth(org, 116)"): _SERVICES,
 }
 """Lines of a step's code that hold the target's value as a datum, not as the target: {(file relative to the package's
 parent, the stripped line): why}. Each must still match a line, so that the list holds only what is there."""

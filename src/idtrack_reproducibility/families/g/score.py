@@ -21,6 +21,7 @@ import os
 import types
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.families.g import adapters as A
 from idtrack_reproducibility.families.g import fetch as F
@@ -60,7 +61,7 @@ def versions_by_release(subject, organism):
         rels = set()
         p = os.path.join(d, "passes.jsonl")
         if os.path.exists(p):
-            rels = {json.loads(x)["release"] for x in open(p) if x.strip()}
+            rels = {r["release"] for r in rawfile.jsonl_rows(p)}  # a row cut short is left out, counted
         elif tool == "pyensembl":
             rels = {int(v)}
         else:

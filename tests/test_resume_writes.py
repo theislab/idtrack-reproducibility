@@ -108,7 +108,28 @@ def _uc_lncrna(root, n):
     return [st.index_path], lambda: all(US.Store().has(f"x/f{i}.txt") for i in range(1, n + 1))
 
 
-APPENDERS = [_family_g, _vocabularies, _authority_record, _uc_lncrna]
+def _family_g_passes(root, n):
+    from idtrack_reproducibility.families.g import client as K
+    from idtrack_reproducibility.families.g import fetch as GF
+    from idtrack_reproducibility.families.g import score as GS
+    st = K.RawStore(K.raw_dir("gprofiler", "e1", "homo_sapiens"), "gprofiler", "e1", "homo_sapiens")
+    GF.record_pass(st, pass_id=f"p{n}", release=n)
+    return [os.path.join(st.folder, "passes.jsonl")], \
+        lambda: GS.versions_by_release("gprofiler", "homo_sapiens") == {i: ["e1"] for i in range(1, n + 1)}
+
+
+def _replaced_files(root, n):
+    from idtrack_reproducibility.families import replace as R
+    rel = f"hunts/reproduce/r{n}.json"
+    os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)
+    with open(os.path.join(root, rel), "w") as fh:
+        fh.write(str(n))
+    R.move_file(rel, "written again", "a note")
+    return [R.files_record_path(rel)], \
+        lambda: [r["path"] for r in R.read_files_record(rel)] == [f"hunts/reproduce/r{i}.json" for i in range(1, n + 1)]
+
+
+APPENDERS = [_family_g, _family_g_passes, _vocabularies, _authority_record, _uc_lncrna, _replaced_files]
 
 
 @pytest.mark.parametrize("appender", APPENDERS, ids=[a.__name__[1:] for a in APPENDERS])
@@ -259,3 +280,60 @@ def test_a_uc_lncrna_download_ends_on_a_local_write_error(data_root, monkeypatch
     with pytest.raises(OSError):
         US.Fetcher(store=st, client=client).download("https://www.ebi.ac.uk/x.gz", "x.gz")
     assert not os.path.exists(st.index_path) or "x.gz" not in open(st.index_path).read()
+
+
+def test_the_family_g_store_check_reads_past_a_cut_index_row(data_root, capsys):
+    """`families.g.store` reads each store's index: a row cut short at its end is left out and counted, and the check
+    of the stored files goes on over the whole rows."""
+    from idtrack_reproducibility.families.g import client as K
+    from idtrack_reproducibility.families.g import store as GS
+    st = K.RawStore(K.raw_dir("gprofiler", "e1", "homo_sapiens"), "gprofiler", "e1", "homo_sapiens")
+    st.put(dict(request_id="r1", endpoint="e", http_status=200, error=None), b"body", "txt", {})
+    with open(st.index_path, "ab") as fh:
+        fh.write(b'{"request_id": "cut", "endp')
+    assert GS.run(check=True) == 0
+    assert "line cut short" in capsys.readouterr().err
+
+
+def _family_g_download(monkeypatch, fail):
+    from idtrack_reproducibility.families.g import client as K
+
+    class Response:
+        status_code, headers, content = 200, {}, b""
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def iter_content(self, n):
+            if isinstance(fail, ConnectionError):
+                raise fail
+            yield b"body"
+
+    client = types.SimpleNamespace(group_of=lambda url: "g", _wait_turn=lambda g: None,
+                                   session=lambda g: types.SimpleNamespace(get=lambda *a, **k: Response()))
+    st = K.RawStore(K.raw_dir("pyensembl", "115", "homo_sapiens"), "pyensembl", "115", "homo_sapiens")
+    real_open = open
+
+    def refuse_the_part(path, *a, **k):  # the file system refuses the part; every other file opens as it is
+        if os.fspath(path).endswith(".part") and isinstance(fail, OSError) and not isinstance(fail, ConnectionError):
+            raise fail
+        return real_open(path, *a, **k)
+
+    monkeypatch.setattr(K, "open", refuse_the_part, raising=False)
+    return st, lambda: K.download(st, "https://ftp.example.org/x.gtf.gz", client=client)
+
+
+def test_a_family_g_download_ends_on_a_local_write_error(data_root, monkeypatch):
+    """A local tool's file that fails in transfer is kept as a part with its row (the next pass downloads again); a
+    failure of this file system while the part is written is no answer of the server: the step ends with it and
+    writes no row."""
+    st, go = _family_g_download(monkeypatch, ENOSPC)
+    with pytest.raises(OSError):
+        go()
+    assert not os.path.exists(st.index_path) or "x.gtf.gz" not in open(st.index_path).read()
+    st, go = _family_g_download(monkeypatch, ConnectionError("reset by peer"))
+    row = go()  # the server's failure: a row with its error
+    assert row["error"].startswith("ConnectionError") and row["sha256"] is None

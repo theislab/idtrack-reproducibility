@@ -16,11 +16,11 @@ its size and sha256 (the content-addressed names are their sha256), nothing else
 import argparse
 import collections
 import hashlib
-import json
 import os
 import sys
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.families.g import client as K
 from idtrack_reproducibility.families.g import sets_read as SR
@@ -55,7 +55,7 @@ def stores():
 def run(check=False):
     rows, summary, problems = [], [], []
     for tool, v, o, folder in stores():
-        idx = [json.loads(x) for x in open(os.path.join(folder, "index.jsonl")) if x.strip()]
+        idx = rawfile.jsonl_rows(os.path.join(folder, "index.jsonl"))  # a row cut short is left out, counted
         by_file = collections.defaultdict(list)
         for r in idx:
             if r.get("file"):

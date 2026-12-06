@@ -38,6 +38,7 @@ import os
 import random
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.families import report as R
 from idtrack_reproducibility.families.g import fetch as F
@@ -173,7 +174,8 @@ def run(organisms, out):
                                                    "*", org, "index.jsonl"))):
                 if "/_versions/" in f:
                     continue
-                rows += [r for r in (json.loads(x) for x in open(f) if x.strip()) if "@" in r["endpoint"]]  # the passes, not the pilot
+                # the passes, not the pilot; a row cut short is left out, counted
+                rows += [r for r in rawfile.jsonl_rows(f) if "@" in r["endpoint"]]
             if subj.startswith("ensembl_rest"):
                 rows = [r for r in rows if r["endpoint"].startswith("lookup/symbol") == (subj == "ensembl_rest_lookup")]
             secs = sum(r.get("seconds") or 0 for r in rows)

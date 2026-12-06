@@ -36,11 +36,8 @@ def index_rows(base):
         tool, version, org = p.split(os.sep)[-4:-1]
         if tool not in WEB or version == "_versions":
             continue
-        with open(p) as fh:
-            for x in fh:
-                if x.strip():
-                    r = json.loads(x)
-                    yield tool, version, org, r
+        for r in rawfile.jsonl_rows(p):  # a row cut short by a stopped writer is left out, counted
+            yield tool, version, org, r
 
 
 def write_sample(out, groups, fraction, seed):

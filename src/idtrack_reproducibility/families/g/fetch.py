@@ -106,8 +106,9 @@ def ask_versions(tool, organism, client, pass_id, calls):
 
 
 def record_pass(store, **kw):
-    with open(os.path.join(store.folder, "passes.jsonl"), "a") as fh:
-        fh.write(json.dumps(kw, sort_keys=True, default=str) + "\n")
+    """One row of the store's `passes.jsonl`, appended so that a row a stopped writer cut short stays a line of its
+    own (`rawfile.append_row`)."""
+    rawfile.append_row(os.path.join(store.folder, "passes.jsonl"), json.dumps(kw, sort_keys=True, default=str))
 
 
 def ask(store, client, reqs, log):

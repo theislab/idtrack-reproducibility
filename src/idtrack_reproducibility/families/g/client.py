@@ -321,6 +321,8 @@ def download(store, url, endpoint=None, qids=(), version=None, client=None, chun
                     md5.update(b)
                     n += len(b)
     except Exception as e:  # noqa: BLE001  (the part, as far as it came, stays under its own name)
+        if rawfile.local_write_error(e):
+            raise  # a failure of this file system is no answer of the server: the step ends, no row
         row.update(error=f"{type(e).__name__}: {e}", seconds=round(time.monotonic() - t0, 3), bytes=n,
                    file=part if os.path.exists(tmp) else None)
         return store.put(row, None, "part", headers)

@@ -44,10 +44,13 @@ Both refuse a file or a destination reached through a link (a file is moved only
 destination that exists, record each file in `replaced_files.tsv` of its family's folder (`families/<family>/`; else of
 the data root's first folder, e.g. `hunts/`) with its sha256 before and after the move, which are equal, the rows and
 kept rows and the kept file's sha256 (`keep-rows`), what replaces it and a note; a file recorded and moved is not done
-again.
+again. Each record is only appended to, one row a line (`rawfile.append_row`), and a field holding a tab or a line's end
+is refused before anything is moved. `keep-rows` writes a file's kept rows under `<file>.tmp`, moves the file, renames
+the `.tmp` to the file's name and then records it; it stops, naming the files, where a stopped run left a `.tmp` of a
+part or an explain file in the folder, or a file under `replaced/<the folder>` that the record does not name: a person
+decides what to do with each, and nothing is repaired by the command.
 """
 import argparse
-import csv
 import datetime
 import glob
 import gzip
@@ -57,6 +60,7 @@ import re
 import sys
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.families import lines as L
 
@@ -74,11 +78,26 @@ def record_path(family):
 
 
 def read_record(family):
-    p = record_path(family)
-    if not os.path.exists(p):
-        return []
-    with open(p, newline="") as fh:
-        return list(csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE))
+    """The rows of the family's `replaced.tsv`; a row cut short by a stopped writer is left out (`rawfile`)."""
+    return rawfile.table_rows(record_path(family))[1]
+
+
+def _one_line(where, **fields):
+    """Refuse a record's field holding a tab or a line's end (a record's row is one line of tab-separated fields);
+    called before a file is moved, so that a refused row leaves nothing moved."""
+    bad = [c for c, v in fields.items() if any(x in str(v or "") for x in ("\t", "\n", "\r"))]
+    if bad:
+        raise SystemExit(f"{where}: the field(s) {', '.join(bad)} hold a tab or a line's end; a record's row is one "
+                         "line")
+
+
+def _append(path, cols, row):
+    """One row of a record, appended so that a row a stopped writer cut short stays a line of its own
+    (`rawfile.append_row`); the header where the record is new. A field holding a tab or a line's end is refused."""
+    _one_line(path, **{c: row.get(c) for c in cols})
+    rawfile.append_row(path, "\t".join("" if row.get(c) is None else str(row.get(c)) for c in cols),
+                       header="\t".join(cols))
+    return row
 
 
 def _now():
@@ -95,6 +114,14 @@ def subset_of(d, source):
         if (m.get("subset_of") or {}).get("name") == source:
             return m["name"]
     return None
+
+
+def _write_manifest(path, man):
+    """A new manifest, whole under its name or absent: written under `<path>.tmp`, then renamed (a manifest that is
+    there marks its set as published, so a cut one must never take the name)."""
+    with open(path + ".tmp", "w") as fo:
+        json.dump(man, fo, indent=1)
+    os.replace(path + ".tmp", path)
 
 
 def _qids(path):
@@ -137,7 +164,7 @@ def subset(family, organism, source, name, pattern):
     man = dict(sman, name=name, seq=seq, n=len(kept), counts=dict(sorted(counts.items())), sha256=L.sha256(path),
                published=_now(), revises=revises, generator=GENERATOR, generator_sha256=L.sha256(__file__),
                subset_of=dict(name=source, sha256=sman["sha256"], pattern=pattern, whole=len(kept) == n_in))
-    json.dump(man, open(os.path.join(d, f"{name}.manifest.json"), "w"), indent=1)
+    _write_manifest(os.path.join(d, f"{name}.manifest.json"), man)
     return man
 
 
@@ -170,7 +197,7 @@ def subset_selection(family, organism, source, name, pattern):
         man["by_reason"] = {w: whys.count(w) for w in sorted(set(whys))}
     if "lines_per_stratum" in sman:
         man["lines_per_stratum"] = {s: v for s, v in sman["lines_per_stratum"].items() if rx.fullmatch(s)}
-    json.dump(man, open(os.path.join(d, f"{name}.manifest.json"), "w"), indent=1)
+    _write_manifest(os.path.join(d, f"{name}.manifest.json"), man)
     return man
 
 
@@ -192,6 +219,7 @@ def move(family, organism, kind, name):
     man = json.load(open(os.path.join(here, f"{name}.manifest.json")))
     by = subset_of(here, name)
     pattern = json.load(open(os.path.join(here, f"{by}.manifest.json")))["subset_of"]["pattern"] if by else ""
+    _one_line(f"{family}/{organism}/{name}", replaced_by=by, pattern=pattern)
     os.makedirs(there, exist_ok=True)
     for f in files:
         os.rename(os.path.join(here, f), os.path.join(there, f))
@@ -201,14 +229,7 @@ def move(family, organism, kind, name):
     row = dict(moved_at=_now(), family=family, organism=organism, kind=kind, name=name, sha256=before,
                moved_to=os.path.relpath(os.path.join(there, data[0]), C.family_dir(family)), sha256_moved=after,
                replaced_by=by or "", pattern=pattern)
-    p = record_path(family)
-    new = not os.path.exists(p)
-    with open(p, "a", newline="") as fo:
-        w = csv.DictWriter(fo, fieldnames=RECORD_COLS, delimiter="\t", quoting=csv.QUOTE_NONE, lineterminator="\n")
-        if new:
-            w.writeheader()
-        w.writerow(row)
-    return row
+    return _append(record_path(family), RECORD_COLS, row)
 
 
 def top_of(rel):
@@ -223,11 +244,8 @@ def files_record_path(rel):
 
 
 def read_files_record(rel):
-    p = files_record_path(rel)
-    if not os.path.exists(p):
-        return []
-    with open(p, newline="") as fh:
-        return list(csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE))
+    """The rows of the `replaced_files.tsv` that names `rel`; a row cut short by a stopped writer is left out."""
+    return rawfile.table_rows(files_record_path(rel))[1]
 
 
 def _inside(rel):
@@ -265,14 +283,7 @@ def _move_whole(rel):
 
 
 def _record(rel, row):
-    p = files_record_path(rel)
-    new = not os.path.exists(p)
-    with open(p, "a", newline="") as fo:
-        w = csv.DictWriter(fo, fieldnames=FILE_COLS, delimiter="\t", quoting=csv.QUOTE_NONE, lineterminator="\n")
-        if new:
-            w.writeheader()
-        w.writerow(row)
-    return row
+    return _append(files_record_path(rel), FILE_COLS, row)
 
 
 def move_file(rel, by, note=""):
@@ -283,6 +294,7 @@ def move_file(rel, by, note=""):
         return done
     if not by:
         raise SystemExit(f"{rel}: name the command that writes it again (--by)")
+    _one_line(rel, replaced_by=by, note=note)
     before, dst, after = _move_whole(rel)
     return _record(rel, dict(moved_at=_now(), path=rel, kind="file", sha256=before, moved_to=dst, sha256_moved=after,
                              rows="", rows_kept="", sha256_kept="", replaced_by=by, note=note))
@@ -323,10 +335,34 @@ def _rows(path, keep):
     return len(raw), len(kept), write
 
 
+def _left_by_a_stopped_run(rel, run):
+    """The files a stopped `keep-rows` leaves that no later run would see: a part's or an explain file's kept rows
+    under `<file>.tmp` (stopped between the move and the rename: the file's name is empty), and a file under
+    `replaced/<rel>/` that the record does not name (stopped before the record's row: the file is cut and its
+    whole one lies moved, unrecorded)."""
+    root = CFG.get().root
+    left = sorted(p for p in glob.glob(os.path.join(run, "answers", "*.parquet.tmp"))
+                  + glob.glob(os.path.join(run, "explain_*.jsonl.gz.tmp")))
+    moved = os.path.join(root, MOVED_TOP, rel)
+    named = {r["moved_to"] for r in read_files_record(rel)}
+    for d, _, fs in os.walk(moved):
+        for f in fs:
+            q = os.path.relpath(os.path.join(d, f), root)
+            if q not in named:
+                left.append(os.path.join(d, f))
+    return sorted(left)
+
+
 def keep_rows(run_rel):
     """Cut a scored folder's answer parts and explain files to the rows of its published lines (module docstring);
-    the record's rows of the files cut."""
+    the record's rows of the files cut. Stops where a stopped run left a file behind (`_left_by_a_stopped_run`): a
+    person decides what to do with it; nothing is repaired here."""
     rel, run = _inside(run_rel)
+    left = _left_by_a_stopped_run(rel, run)
+    if left:
+        raise SystemExit(f"{rel}: a stopped keep-rows left {len(left)} file(s) no run would see; decide what to do "
+                         "with each before cutting again:\n" + "\n".join(os.path.relpath(p, CFG.get().root)
+                                                                     for p in left))
     info = json.load(open(os.path.join(run, "run.json")))
     sets = list(info["sets"])
     keep = published_qids(info["family"], info["organism"], sets)

@@ -197,3 +197,39 @@ def test_a_file_reached_through_a_link_is_never_moved(data_root, tmp_path):
     with pytest.raises(SystemExit, match="through a link"):
         R.move_file("hunts/r.json", "again")
     assert (outside / "r.json").read_text() == "x" and not (data_root / "replaced").exists()
+
+
+def test_keep_rows_stops_on_a_kept_part_a_stopped_run_left(scored, data_root):
+    """A run stopped between moving a part and renaming its kept rows leaves `<part>.tmp` and no file under the part's
+    name: the next run stops, naming it, and moves and records nothing."""
+    rel = os.path.relpath(scored, data_root)
+    (scored / "answers" / "shard_0_of_2.0.parquet.tmp").write_bytes(b"kept rows")
+    with pytest.raises(SystemExit, match=r"shard_0_of_2\.0\.parquet\.tmp"):
+        R.keep_rows(rel)
+    assert not (data_root / "replaced").exists() and R.read_files_record(rel) == []
+
+
+def test_keep_rows_stops_on_a_moved_file_the_record_does_not_name(scored, data_root):
+    """A run stopped between moving a file and recording it leaves a file under `replaced/<folder>` that the record
+    does not name: the next run stops, naming it, and cuts nothing."""
+    rel = os.path.relpath(scored, data_root)
+    moved = data_root / "replaced" / rel / "answers" / "shard_0_of_2.0.parquet"
+    moved.parent.mkdir(parents=True)
+    moved.write_bytes(b"the whole part")
+    before = L.sha256(scored / "answers" / "shard_0_of_2.0.parquet")
+    with pytest.raises(SystemExit, match=f"replaced/{rel}/answers/shard_0_of_2.0.parquet"):
+        R.keep_rows(rel)
+    assert L.sha256(scored / "answers" / "shard_0_of_2.0.parquet") == before and R.read_files_record(rel) == []
+
+
+def test_a_record_row_holding_a_tab_or_a_lines_end_is_refused(data_root):
+    """A record's row is one line of tab-separated fields: a note holding a tab or a line's end is refused before the
+    file is moved."""
+    rel = "hunts/reproduce/r.json"
+    (data_root / "hunts" / "reproduce").mkdir(parents=True)
+    (data_root / rel).write_text("x")
+    for note in ("a\tb", "a\nb"):
+        with pytest.raises(SystemExit, match="note"):
+            R.move_file(rel, "written again", note)
+    assert (data_root / rel).read_text() == "x" and not (data_root / "replaced").exists()
+    assert R.read_files_record(rel) == []
