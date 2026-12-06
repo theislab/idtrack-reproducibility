@@ -371,6 +371,7 @@ class _RangeSession:
         return _Response(self.body, 200, {"Content-Length": str(len(self.body)), **tag})
 
     def head(self, url, **kw):
+        _up()
         r = _Response(b"", 200, {"Content-Length": str(len(self.body)), "ETag": self.etag})
         r.ok = True
         return r
@@ -605,7 +606,27 @@ def _recount_store(monkeypatch, n=1):
     return _recount_plain(monkeypatch, n, layout.raw())
 
 
-INDEXED = STORES + [_recount_store]  # every store whose index this lane's rule covers
+def _uc_models_store(monkeypatch, n=1):
+    from idtrack_reproducibility import config as CFG
+    from idtrack_reproducibility.experiments.uc_models import store as M
+    monkeypatch.setattr(M, "PAUSE", 0.0)
+    root = os.path.join(CFG.get().experiments, "uc_models", "raw")
+    url = f"https://example.org/w/y{n}.h5"
+    return _Store(M.Store(root).full(M.store_path(url)),
+                  lambda: M.Store(root).fetch(url, session=_RangeSession(BODY)), os.path.join(root, "INDEX.tsv"))
+
+
+def _expression_twice_store(monkeypatch, n=1):
+    from idtrack_reproducibility.experiments.expression_twice import store as M
+    monkeypatch.setattr(M, "PAUSE", 0.0)
+    monkeypatch.setattr(M, "CHUNK", 4)  # a file in ranges
+    url = f"https://example.org/w/y{n}.h5"
+    return _Store(os.path.join(M.raw(), M.store_path(url)),
+                  lambda: M.fetch(url, session=_RangeSession(BODY), log=lambda *a: None),
+                  os.path.join(M.raw(), "INDEX.tsv"))
+
+
+INDEXED = STORES + [_recount_store, _uc_models_store, _expression_twice_store]  # every store with an index
 
 
 def _stored(path, data=b"the stored response"):
@@ -638,22 +659,6 @@ def test_a_file_under_its_name_without_its_row_is_recorded_from_its_bytes_and_no
     assert "2001-09-09" in row[0]  # the file's time
     s.again()
     assert open(s.index).read().splitlines() == lines
-
-
-@pytest.mark.parametrize("store", [_uc_models, _expression_twice], ids=["uc_models", "expression_twice"])
-def test_a_resumer_that_reaches_its_writer_with_a_stored_response_fails_and_leaves_it(data_root, tmp_path,
-                                                                                      monkeypatch, store):
-    """A whole stored response at the name (one its index does not list): the step fails, and the file's bytes and
-    modification time are as before."""
-    dest, fetch = store(tmp_path, monkeypatch, _RangeSession(FULL))
-    before = _stored(dest)
-    with pytest.raises(BaseException) as e:
-        fetch()
-    assert not isinstance(e.value, (AssertionError, KeyboardInterrupt))
-    assert os.path.basename(dest) in str(e.value)  # the error names the file
-    after = os.stat(dest)
-    assert open(dest, "rb").read() == b"the stored response"
-    assert (after.st_mtime_ns, after.st_ino) == (before.st_mtime_ns, before.st_ino)
 
 
 @pytest.mark.parametrize("store", INDEXED, ids=[s.__name__[1:] for s in INDEXED])
