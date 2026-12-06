@@ -128,6 +128,50 @@ def test_every_seen_row_is_found_or_no_unit_of_this_run(tmp_path):
     assert said == ["uc_gwas: 1 found, 1 no unit of this run", "uc_gwas\t1\tfound", "uc_gwas\t2\tno unit of this run"]
 
 
+def test_the_seen_check_opens_no_file_declared_sealed_or_holding_answers(tmp_path, monkeypatch):
+    """The files the check opens for every experiment on the list share nothing with the files the spine declares
+    sealed (`SEALED`) or that a step reading IDTrack's answers writes (`package`), with every declared file and every
+    unit table present; and the check refuses before opening anything where a table it names is such a file."""
+    from idtrack_reproducibility.experiments import seen_check as SC
+    from idtrack_reproducibility.experiments import spine as S
+    monkeypatch.setattr(SC, "_record_files", lambda: [])  # Ensembl's core tables in the truth, outside any experiment
+    organisms = sorted({o for n in S.experiment_names() for s in S.declaration(n).STEPS for o in s.organisms})
+
+    def make(n, pat):
+        for o in organisms:
+            rel = re.sub(r"\{[^}]*\}", "x", pat.replace("{organism}", o).replace("{label}", "0.2.0")).replace("*", o)
+            f = tmp_path / "experiments" / n / rel
+            try:
+                f.parent.mkdir(parents=True, exist_ok=True)
+                if not f.exists():
+                    f.write_text("")
+            except OSError:  # a declared folder holding a declared file, or the reverse
+                pass
+
+    for n in S.experiment_names():
+        d = S.declaration(n)
+        for pat in [*getattr(d, "SEALED", {}), *(w for s in d.STEPS if s.package for w in s.writes)]:
+            if not os.path.isabs(pat):
+                make(n, pat)
+    for n, tables in SC.TABLES.items():
+        for pat, _ in tables:
+            make(n, pat)
+    for x in SC.SURVEY:
+        make("survey", x)
+    refused = SC.declared(str(tmp_path))
+    assert refused
+    listed = sorted({r["experiment"] for r in FO.seen_rows()})
+    for n in listed:
+        files = [os.path.realpath(p) for p, _ in SC.opened(n, str(tmp_path))]
+        assert files or n in SC.RECORD, n
+        assert not set(files) & set(refused), n
+    answers = next(p for p, why in refused.items() if "connected" in why[0] and "pairs" in p)
+    monkeypatch.setitem(SC.TABLES, "connected", [(os.path.relpath(answers, tmp_path / "experiments" / "connected"),
+                                                  ("identifier",))])
+    with pytest.raises(RuntimeError, match="declared file"):
+        SC.drawn("connected", str(tmp_path))
+
+
 def test_lineage_units_are_drawn_on_the_record_of_the_fold():
     from idtrack_reproducibility.experiments import fold as FO
     R = FO.RECORD_RELEASE
