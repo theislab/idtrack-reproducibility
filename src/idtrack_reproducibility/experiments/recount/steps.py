@@ -37,10 +37,12 @@ STEPS = [
          writes=("genes/*/*.genes.parquet", "genes/*/*.exons.parquet", "genes/*/*.tx.parquet", "genes/*/*.gtf"),
          memory_gb=5, hours=0.5,
          measured="the pilot, 2026-11-30: both organisms' 20 releases in 13:46 minutes; 1.9 GB at most per release"),
-    Step("index", _CLI, env=_ENV, what="each assembly's aligner index, Y's pseudoautosomal copies masked by Ensembl's exceptions",
+    Step("index", _CLI, env=_ENV,
+         what="each assembly's aligner index, Y's pseudoautosomal copies masked by Ensembl's exceptions; the union of "
+              "its releases' introns",
          args=("index", "--organism", "{organism}", "--threads", "16"), organisms=ORGANISMS, force="--force",
          after=("genes",), reads=("truth/{organism}/exceptions",), cores=16, memory_gb=38, hours=2,
-         writes=("reference/*/SAindex", "reference/*/done.json"),
+         writes=("reference/*/SAindex", "reference/*/done.json", "reference/*/junctions_*.tsv"),
          measured="one run per assembly in the pilot, 2026-11-30 (human: 33:00 and 18:06 minutes; mouse: 21:39 "
                   "and 16:50 minutes); 30.0 GB at most"),
     Step("prepare", _CLI, env=_ENV, what="each library's cDNA reads named by their corrected barcode and molecular identifier",

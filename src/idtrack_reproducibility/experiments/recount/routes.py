@@ -207,7 +207,8 @@ def write_names(ga, out):
 
 
 def write_local(ga, ea, gb, eb, a, b, organism, out, walk=True, tx_a=None, tx_b=None, chain=None):
-    write_names(ga, out)
+    """The routes made here, in `out`; `a_genes.tsv` there is the step `names`'s alone (`write_names`), read and
+    never written again by the routes."""
     names = matrix_names(ga)
     ids, syms = exact_id(ga, gb), exact_symbol(ga, gb)
     write("exact_id", ids, out)

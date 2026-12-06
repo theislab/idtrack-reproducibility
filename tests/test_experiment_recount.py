@@ -123,6 +123,52 @@ def test_a_releases_unpacked_annotation_is_written_by_the_genes_step_alone(gtf_f
     assert "genes/*/*.gtf" in step.writes
 
 
+def test_an_assemblys_junctions_are_written_by_the_index_step_alone(gtf_file, tmp_path, monkeypatch):
+    # align reads them: a file that is not there stops it, and it writes nothing in the index's folder
+    from idtrack_reproducibility.experiments.recount import align as AL
+    from idtrack_reproducibility.experiments.recount import run as RN
+    from idtrack_reproducibility.experiments.recount import steps as STP
+    out = tmp_path / "experiments"
+    monkeypatch.setattr(RN.LY, "path", lambda *p: str(out.joinpath(*[str(x) for x in p])))
+    monkeypatch.setattr(RN, "gtf_path", lambda *a: gtf_file)
+    monkeypatch.setattr(RN, "_raw", lambda url: gtf_file)
+    monkeypatch.setattr(RN, "exceptions_path", lambda *a: str(tmp_path / "none.tsv"))
+    monkeypatch.setitem(RN.S.RELEASES, ("homo_sapiens", "GRCh38"), [93, 94])
+
+    def build_index(genome, out_dir, threads, mask=None):
+        os.makedirs(out_dir, exist_ok=True)
+        with open(os.path.join(out_dir, "chrName.txt"), "w") as fh:
+            fh.write("1\n")
+        return out_dir
+
+    monkeypatch.setattr(AL, "build_index", build_index)
+    (out / "reference" / "GRCh38").mkdir(parents=True)
+    (out / "reference" / "GRCh38" / "chrName.txt").write_text("1\n")
+    with pytest.raises(SystemExit, match="step `index`"):
+        RN.junctions_path("homo_sapiens", "GRCh38")
+    assert os.listdir(out / "reference" / "GRCh38") == ["chrName.txt"]
+    RN.index("homo_sapiens", "GRCh38", 1)
+    assert os.path.exists(out / "reference" / "GRCh38" / "junctions_93_94.tsv")
+    assert RN.junctions_path("homo_sapiens", "GRCh38") == str(out / "reference" / "GRCh38" / "junctions_93_94.tsv")
+    step = next(s for s in STP.STEPS if s.name == "index")
+    assert "reference/*/junctions_*.tsv" in step.writes
+
+
+def test_the_routes_step_leaves_the_names_steps_file_alone(gtf_file, tmp_path, monkeypatch):
+    # `a_genes.tsv` is the step `names`'s output, read by the updaters and by IDTrack's answers while routes run
+    from idtrack_reproducibility.experiments.recount import routes as RT
+    from idtrack_reproducibility.experiments.recount import run as RN
+    out = tmp_path / "experiments"
+    monkeypatch.setattr(RN.LY, "path", lambda *p: str(out.joinpath(*[str(x) for x in p])))
+    monkeypatch.setattr(RN, "gtf_path", lambda *a: gtf_file)
+    monkeypatch.setattr(RN, "par_intervals", lambda *a: [])
+    g, e = RN.genes("mus_musculus", "GRCm39", 93, build=True)
+    folder = tmp_path / "routes"
+    folder.mkdir()
+    RT.write_local(g, e, g, e, 93, 94, "mus_musculus", str(folder), walk=False)
+    assert "exact_id.tsv" in os.listdir(folder) and "a_genes.tsv" not in os.listdir(folder)
+
+
 def test_vendor_filters(gtf_file):
     assert G.vendor_2018(gtf_file) == {"G1", "G2", "G4"}
     # 2020: lincRNA counts as lncRNA before release 99; a readthrough transcript does not keep its gene

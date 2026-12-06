@@ -47,11 +47,14 @@ def exceptions_path(organism, release):
 
 
 def index(organism, assembly, threads):
+    """The assembly's aligner index and the union of its releases' introns (`junctions_path`) beside it."""
     from idtrack_reproducibility.experiments.recount import align as AL
     rel = S.GENOME_RELEASE[(organism, assembly)]
     mask = AL.par_regions(exceptions_path(organism, rel))
-    return AL.build_index(_raw(S.genome_url(organism, assembly, rel)), LY.path("reference", assembly), threads,
-                          mask=mask)
+    out = AL.build_index(_raw(S.genome_url(organism, assembly, rel)), LY.path("reference", assembly), threads,
+                         mask=mask)
+    junctions_path(organism, assembly, build=True)
+    return out
 
 
 def reads_path(library, every=1):
@@ -97,11 +100,15 @@ def alignment_name(assembly, every=1, tag=""):
     return assembly + (f"_every{every}" if every > 1 else "") + (f"_{tag}" if tag else "")
 
 
-def junctions_path(organism, assembly):
-    """The union of the annotated introns of every release of the assembly counted here."""
+def junctions_path(organism, assembly, build=False):
+    """The union of the annotated introns of every release of the assembly counted here, on the index's sequences.
+    It is an output of the step `index`, written by it alone (`build`): align reads it and stops where it is not
+    there, so that no step writes a file another step declares."""
     from idtrack_reproducibility.experiments.recount import align as AL
     rels = S.RELEASES[(organism, assembly)]
     p = LY.path("reference", assembly, "junctions_" + "_".join(str(r) for r in rels) + ".tsv")
+    if not build and not os.path.exists(p):
+        raise SystemExit(f"{organism} {assembly}: the junctions {p} are not there; the step `index` makes them")
     if not os.path.exists(p):
         with open(LY.path("reference", assembly, "chrName.txt")) as fh:
             seqs = {x.strip() for x in fh if x.strip()}
