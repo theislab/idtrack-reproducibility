@@ -484,6 +484,21 @@ def test_submit_dry_prints_a_chain(root, monkeypatch):
 
 
 
+
+def test_a_unit_submitted_alone_waits_for_the_submitted_units_it_waits_for_through_others(root, monkeypatch):
+    """With `--only`, a unit waits for every submitted unit it waits for at any remove, through units left out of the
+    submission (an exercise's summary that reads a table rewritten by a submitted step through an answer step that is
+    not), so that it never runs on that table's older content or on none."""
+    steps = _steps() + [S.Step("c", "fixture_steps.write", "third", args=("{root}/out/c.tsv", "{label}"),
+                               writes=("out/c.tsv",), after=("b",), measured="test")]
+    _fixture(root, monkeypatch, steps)
+    lines = []
+    S.cmd_submit(["demo:a:pig", "demo:c"], only=True, dry=True, out=lines.append)
+    sb = [x for x in lines if x.startswith("sbatch")]
+    assert len(sb) == 2 and "--dependency" not in sb[0]
+    assert "--dependency=afterok:dry_1" in sb[1] and "experiments run demo:c --only" in sb[1]
+
+
 def test_the_free_space_check_stops_under_the_minimum_passes_above_it_and_is_off_at_zero(root):
     from idtrack_reproducibility import free_space as FS
 

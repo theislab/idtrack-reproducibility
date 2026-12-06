@@ -162,7 +162,8 @@ def emptied(row):
 def contests(ctx):
     """The graph's readings the contests read, from Ensembl's record without the package:
 
-    - `reference/<organism>.tsv.gz` (the step `reference`; the organism held out, `reference_held_out`): the units of
+    - `reference/<organism>.tsv.gz` (the step `reference`; the organism held out, `reference_held_out`, with its three
+      files below, every output the step declares): the units of
       the reference (`_units`), each with its four statements naming the same genes: Ensembl's gene-level record walked
       from the release read to the target (`make_queries.Truth.walk_fwd`, every successor, an id living on both sides
       of a session kept), and the gene's own id where the target lists it. No fork, nearest place, first holder or
@@ -207,8 +208,6 @@ def contests(ctx):
             for r in rows:
                 key = (r["gene_id"], r["read"], r["target"])
                 w.writerow(emptied(r) if key in sealed else r)
-        if held_out:
-            continue
         census = {}
         for r in rows:
             if r["set"] == "retired":
@@ -244,8 +243,9 @@ def contests(ctx):
             fh.write("organism\tlevel\trelation\tsize\tforks\n")
             for (level, rel, size), k in sorted(forks.items()):
                 fh.write(f"{org}\t{level}\t{rel}\t{size}\t{k}\n")
-        with open(ctx.dst(EX.LABEL, "keys", f"{org}.tsv"), "w") as fh:
-            fh.write("\t".join(KC.COLUMNS) + "\n")
+        if not held_out:  # the key continuity is asked of the organisms of the reference alone
+            with open(ctx.dst(EX.LABEL, "keys", f"{org}.tsv"), "w") as fh:
+                fh.write("\t".join(KC.COLUMNS) + "\n")
     for sealed in (False, True):
         name = f"homo_sapiens{'_sealed' if sealed else ''}.tsv"
         if not os.path.lexists(ctx.path(EX.LABEL, "schemes", name)):

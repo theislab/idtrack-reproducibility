@@ -4,6 +4,7 @@ exercise `standin`, and is checked (current units, writes through a link, sealed
 of the published files between the two passes of the stand-in)."""
 import gzip
 import os
+import time
 
 import pytest
 
@@ -253,21 +254,44 @@ def test_a_standin_root_holds_no_outcome_of_idtrack_and_its_two_passes_publish_t
 def test_the_instrument_files_are_published_and_named_in_the_fold_document():
     """Each experiment's `INSTRUMENT` (the published files over both halves with the package as the instrument, the
     only ones that may move between the stand-in's two passes) lies within its `PUBLISH`, and docs/fold.md lists the
-    same files under the stand-in's exercise; each is named in the experiment's own document."""
+    same files of the exercised experiments under the stand-in's exercise (an experiment neither exercise runs takes
+    part in no pass); each is named in the experiment's own document."""
     import re
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    declared = {(n, f) for n in S.experiment_names() for f in getattr(S.declaration(n), "INSTRUMENT", ())}
+    every = {(n, f) for n in S.experiment_names() for f in getattr(S.declaration(n), "INSTRUMENT", ())}
+    declared = {(n, f) for n, f in every if n in EX.EXERCISES}
     assert declared
-    for n, f in declared:
+    for n, f in every:
         assert f in S.declaration(n).PUBLISH, (n, f)
         with open(os.path.join(here, "docs", "experiments", f"{n}.md")) as fh:
             assert f"`{f.split('/', 1)[1] if f.startswith('{label}/') else f}` measures" in fh.read(), (n, f)
     with open(os.path.join(here, "docs", "fold.md")) as fh:
         text = fh.read()
-    block = text.split("These files, and no others, are:\n", 1)[1].split("\n- ", 1)[0]
+    block = text.split("These files, and no others, are:\n", 1)[1].split("\n\n", 1)[0]
     listed = {(m.group(1), f) for m in re.finditer(r"^  - (\w+): (.+)$", block, re.M)
               for f in re.findall(r"`([^`]+)`", m.group(2))}
     assert listed == declared
+
+
+def test_what_the_exercises_leave_unrun_is_said_in_the_code_and_in_the_fold_document():
+    """A stand-in whose answer files answer nothing says so (`not_reached`, printed by `check`), and docs/fold.md names
+    the same experiments; it names every step neither exercise runs (`NOT_RUN`) and every experiment not exercised
+    (`NOT_EXERCISED`)."""
+    import re
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(here, "docs", "fold.md")) as fh:
+        text = fh.read()
+    section = text.split("### The exercises of the sealed code", 1)[1]
+    said = section.split("(`Exercise.not_reached`, printed by `check`):\n", 1)[1].split("\n\n", 1)[0]
+    named = set(re.findall(r"^  - (\w+): ", said, re.M))
+    reached = {n for n, ex in EX.EXERCISES.items() if ex.not_reached}
+    assert reached == {"contests", "crossmodal", "sequence", "survey", "tools", "vocabularies"}
+    assert named == reached
+    unrun = section.split("Neither exercise runs three things:\n", 1)[1].split("\n\n", 1)[0]
+    for n, steps in EX.NOT_RUN.items():
+        assert n in unrun and all(f"`{s}`" in unrun or s.rsplit("_", 1)[0] in unrun for s in steps), n
+    for n in EX.NOT_EXERCISED:
+        assert f"- {n} (`exercise.NOT_EXERCISED`)" in unrun, n
 
 
 def test_check_finds_a_write_through_a_link_an_outcome_and_a_unit_not_run(run, tmp_path):
@@ -289,6 +313,69 @@ def test_check_finds_a_write_through_a_link_an_outcome_and_a_unit_not_run(run, t
     assert whats == [("agree_standin_summary.tsv", "an outcome of IDTrack in the stand-in's data root"),
                      ("fates_summary.tsv", "the run's file changed after the build (written through the link?)"),
                      ("stray.tsv", "a file that no unit of the exercise declares")]
+
+
+def test_the_farms_check_sees_a_folder_linked_whole_by_its_own_time_and_names_the_stores_checks(run, tmp_path):
+    """What `farm_problems` sees of a folder linked whole is its own time of change: an entry added directly in it,
+    not a file rewritten deeper in it. The module's docstring and docs/fold.md say so and name the checks that cover
+    the stores themselves after an exercise."""
+    root, use = run
+    (root / "data" / "truth" / O / "deeper").mkdir()
+    EX.build("split", tmp_path / "ex", ["joins"], organisms=[O], out=lambda s: None)
+    use(tmp_path / "ex" / "idtrack-repro.toml")
+    (root / "data" / "truth" / O / "core.tsv").write_text("rewritten in place\n")
+    (root / "data" / "truth" / O / "deeper" / "added.tsv").write_text("x\n")
+    assert EX.farm_problems() == []  # neither shows at the link `truth`
+    (root / "data" / "truth" / "added.tsv").write_text("x\n")
+    later = int((time.time() + 5) * 1e9)  # the file system's times may be of whole seconds
+    os.utime(root / "data" / "truth", ns=(later, later))
+    assert EX.farm_problems() == [("truth", "the run's folder changed after the build")]
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(here, "docs", "fold.md")) as fh:
+        text = " ".join(fh.read().split())
+    for said in (" ".join(EX.__doc__.split()), text):
+        assert "by its own time of change only" in said, said[:80]
+        assert "experiments fetch --compare`" in said and "check --data`" in said
+        assert "The check sees a change, not its writer" in said and "built from a run at rest" in said
+
+
+def test_a_link_of_the_run_whose_file_is_gone_is_linked_as_it_is_and_watched(run, tmp_path):
+    """A run's data root may hold a link to a file no longer there (a store's file moved): the build links it as it
+    is instead of stopping, and `check` reports the file if it is there after the build."""
+    root, use = run
+    gone = tmp_path / "store" / "queries.jsonl.gz"
+    (root / "data" / "families" / "g" / "queries").mkdir(parents=True)
+    os.symlink(gone, root / "data" / "families" / "g" / "queries" / "queries.jsonl.gz")
+    EX.build("split", tmp_path / "ex", ["joins"], organisms=[O], out=lambda s: None)
+    use(tmp_path / "ex" / "idtrack-repro.toml")
+    link = tmp_path / "ex" / "data" / "families" / "g" / "queries" / "queries.jsonl.gz"
+    assert os.path.islink(link) and os.readlink(link) == str(gone) and not os.path.exists(link)
+    assert EX.farm_problems() == []
+    gone.parent.mkdir()
+    gone.write_text("x\n")
+    assert EX.farm_problems() == [("families/g/queries/queries.jsonl.gz",
+                                   "the run's file, absent at the build, is there now (written through the link?)")]
+
+
+def test_the_files_an_exercise_wrote_are_its_steps_outputs_not_the_spines_stamps_or_logs(tmp_path):
+    """The check reads the files a step wrote; a stamp (its `unit` names a unit of the spine, which the fold would
+    draw as any string) and a job's log are the spine's records and are not read as tables."""
+    folder = tmp_path / "experiments" / "joins"
+    for rel in (".stamps/joins__pairs.json", "logs/job.out", "pig/t.tsv"):
+        (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+        (folder / rel).write_text("x\n")
+    assert EX._written(str(tmp_path), "joins", []) == [str(folder / "pig" / "t.tsv")]
+
+
+def test_a_unit_cell_is_one_unit_or_several_joined_by_a_semicolon_and_a_bar_is_part_of_a_unit(tmp_path):
+    """A unit may carry a bar (the cross-modal tables' `<symbol>|<NCBI gene>`, drawn whole): `scan` reads a cell as
+    one unit, or as several joined by `;` (a members cell), never by its parts around a bar."""
+    p = tmp_path / "t.tsv"
+    p.write_text("unit\nEGFR|1956\nBRCA1|672\nTP53|7157;KRAS|3845\n")
+    assert [FO.drawn(u) for u in ("EGFR|1956", "BRCA1|672", "TP53|7157", "KRAS|3845")] == \
+        ["sealed", "open", "open", "sealed"]
+    assert FO.drawn("672") == "sealed" and FO.drawn("EGFR") == FO.drawn("1956") == "open"
+    assert EX.scan(str(p), ("unit",)) == (0, 2)
 
 
 def test_check_counts_the_sealed_units_of_a_split_and_holds_both_open_and_sealed(tmp_path):
@@ -440,6 +527,32 @@ def test_a_standin_root_leaves_out_every_labelled_file_and_family_gs_runs_of_idt
         in problems
 
 
+def test_a_linked_folder_in_an_experiment_is_farmed_file_by_file_and_every_label_is_an_outcome(run, tmp_path):
+    """A folder the run keeps as a link inside an experiment's folder is farmed as any folder of it: its files linked
+    or copied one by one (so that nothing is written through it), and left out of a stand-in's root where it holds
+    outcomes. A version label with a `v` or a local part, and the run's own label of any shape, mark an outcome."""
+    root, use = run
+    elsewhere = tmp_path / "elsewhere"
+    for name in ("v0.1.3", "notes"):
+        (elsewhere / name).mkdir(parents=True)
+        (elsewhere / name / "answers.tsv").write_text("x\n")
+        os.symlink(elsewhere / name, root / "data" / "experiments" / "record" / name)
+    EX.build("split", tmp_path / "s", ["joins"], organisms=[O], out=lambda s: None)
+    e = tmp_path / "s" / "data" / "experiments" / "record"
+    for name in ("v0.1.3", "notes"):
+        assert not os.path.islink(e / name) and (e / name / "answers.tsv").read_text() == "x\n"
+    use(root / "idtrack-repro.toml")
+    EX.build("standin", tmp_path / "a", ["joins", "record"], organisms=[O], out=lambda s: None)
+    e = tmp_path / "a" / "data" / "experiments" / "record"
+    assert not os.path.lexists(e / "v0.1.3") and not os.path.islink(e / "notes")
+    for rel in ("experiments/x/v0.1.3/a.tsv", "experiments/x/answers_0.2.0+g1a2b3c4.json", "experiments/x/0.2.0.tsv"):
+        assert EX.is_outcome(rel, [], set()), rel
+    for rel in ("experiments/x/GRCh38.116.gtf", "experiments/x/release_116/a.tsv", "experiments/x/made/a.tsv"):
+        assert not EX.is_outcome(rel, [], set()), rel
+    assert EX.is_outcome("experiments/x/routes/idtrack-custom/a_raw.tsv", [], set(), label="custom")
+    assert not EX.is_outcome("experiments/x/customs/a.tsv", [], set(), label="custom")
+
+
 def test_the_second_split_empties_idtracks_answers_outside_the_published_half(run, tmp_path, monkeypatch):
     """The split built with --sealed-empty: the answers of every experiment the units read are rewritten with those
     outside the half the code publishes empty (never through a link), listed, and the published files compared."""
@@ -494,3 +607,7 @@ def test_the_second_split_empties_idtracks_answers_outside_the_published_half(ru
     use(tmp_path / "a" / "idtrack-repro.toml")
     problems = EX.check(["joins"], against=tmp_path / "b", out=lambda s: None)
     assert {w for _, _, w in problems} == {"differs with the answers emptied (IDTrack's outside the published half)"}
+    # the second root is checked by itself too: its units ran, and the files `exercise empty` rewrote are its own
+    _run_joins(use, tmp_path / "b")
+    use(tmp_path / "b" / "idtrack-repro.toml")
+    assert EX.check(["joins", "record"], out=lambda s: None) == []

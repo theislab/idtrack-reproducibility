@@ -482,6 +482,27 @@ def test_the_tools_emptier_empties_the_routes_and_family_gs_folder_of_idtrack(sp
         dict(release=116)), 0.5)
 
 
+def test_the_tools_emptier_refuses_where_family_g_lies_outside_the_data_root(split, tmp_path, monkeypatch):
+    """The summaries read family G where the configuration puts it: an emptier that skipped a folder outside the data
+    root would leave IDTrack's G answers whole in the second pass and its check empty, so it refuses, as the
+    stand-in does."""
+    from idtrack_reproducibility.experiments._standins import tools as TS
+    from idtrack_reproducibility.experiments.tools import lines as LN
+    from idtrack_reproducibility.harness import make_queries as M
+
+    monkeypatch.setattr(LN, "id_lines", lambda org: [])
+    monkeypatch.setattr(M, "Truth", lambda org, release: "truth")
+    monkeypatch.setattr(TS, "id_line_units", lambda org, lines, truth: {})
+    elsewhere = tmp_path / "elsewhere"
+    (elsewhere / "g").mkdir(parents=True)
+    monkeypatch.setenv("IDTRACK_REPRO_FAMILIES", str(elsewhere))
+    CFG.reset()
+    ctx = EX.Emptier("tools", (O,))
+    with pytest.raises(SystemExit, match="family G's folder .* is not the data root's"):
+        EX.EXERCISES["tools"].emptier(ctx)
+    assert ctx.written == []
+
+
 def test_every_experiment_of_the_group_has_its_emptier():
     for name in ("rebuild", "recount", "reliability", "sequence", "survey", "tools"):
         assert EX.EXERCISES[name].asks and EX.EXERCISES[name].emptier is not None

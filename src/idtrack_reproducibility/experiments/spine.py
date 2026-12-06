@@ -879,8 +879,26 @@ def queued_jobs():
     return {x.strip() for x in r.stdout.splitlines() if x.strip()}
 
 
+def _waited_for(unit, us, submitted):
+    """The submitted units `unit` waits for: those it waits for directly, and through each unit it waits for that is
+    not submitted, those that one waits for, at any remove (in the order of `us`)."""
+    seen, found, todo = set(), set(), list(unit.after)
+    while todo:
+        d = todo.pop()
+        if d in seen:
+            continue
+        seen.add(d)
+        if d in submitted:
+            found.add(d)
+        elif d in us:
+            todo += us[d].after
+    return [i for i in us if i in found]
+
+
 def cmd_submit(targets, only=False, force=False, dry=False, out=print):
-    """Each unit that is not current as a Slurm job, after the jobs of the units it waits for (`afterok`). Decided
+    """Each unit that is not current as a Slurm job, after the jobs of the units it waits for (`afterok`), at any
+    remove: with `--only`, through the units left out of the submission too (`_waited_for`), so that a unit never
+    starts before a submitted unit whose outputs reach it through one that is not submitted. Decided
     before any job is submitted, each a refusal of the whole submission unless forced: a unit that waits for a unit
     outside the submission that is stale or incomplete (`waits_on_old`: it would run on that unit's old outputs), and
     a unit with a job of its name pending or running (`queued_jobs`; a submission again after a job was stopped while
@@ -923,7 +941,7 @@ def cmd_submit(targets, only=False, force=False, dry=False, out=print):
     ids, n = {}, 0
     for i in todo:
         u = sel[i]
-        after = [ids[d] for d in u.after if d in ids]
+        after = [ids[d] for d in _waited_for(u, us, ids)]
         log_dir = os.path.join(exp_root(u.experiment), "logs")
         line = sbatch_line(u, after, log_dir, force)
         n += 1

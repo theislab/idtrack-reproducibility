@@ -354,6 +354,11 @@ def test_the_contests_standin_is_ensembls_record_with_rows_sealed_under_every_tr
     assert listed[1].split("\t")[:7] == [O, "100", "116", "same", "3", "1", "0"]
     held = [x.split("\t") for x in gzip.decompress(out[str(ref / "danio_rerio.tsv.gz")][0]).decode().splitlines()]
     assert [(r[0], r[1], r[2]) for r in held[1:]] == [("retired", "ENSDARG1", "100")]
+    # every output `reference_held_out` declares is written, so that the unit is whole and `held_out` may run after it
+    from idtrack_reproducibility.experiments import spine as SP
+    unit = next(u for u in SP.units(["contests"]).values() if u.id == "contests:reference_held_out")
+    assert all(str(made_root / "contests" / w.replace("{label}", EX.LABEL)) in out for w in unit.step.writes)
+    assert str(made_root / "contests" / EX.LABEL / "keys" / "danio_rerio.tsv") not in out  # no key continuity asked
     keys = made_root / "contests" / EX.LABEL / "keys" / f"{O}.tsv"
     schemes = made_root / "contests" / EX.LABEL / "schemes" / "homo_sapiens_sealed.tsv"
     assert out[str(keys)][0].count(b"\n") == 1 and out[str(schemes)][0].count(b"\n") == 1
