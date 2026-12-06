@@ -87,19 +87,74 @@ def test_no_tracked_file_shows_a_machine_path_the_account_or_a_work_order_name()
         assert any(n == name and __import__("re").search(p, text) for n, p in K.FORBIDDEN), (name, text)
 
 
+def test_no_tracked_file_names_an_unpublished_input():
+    """Code, docs, configurations, results and manifests name nothing the repository does not publish: neither the
+    unpublished inputs' project nor any of their datasets' keys (held by their sha256 only)."""
+    from idtrack_reproducibility import check as K
+    problems = []
+    K.check_text(K.tracked_files(), problems)
+    bad = [p for p in problems if p[2].startswith("a name the repository does not publish")]
+    assert not bad, bad[:5]
+
+
+def test_an_unpublished_name_is_found_by_its_checksum(monkeypatch):
+    import hashlib
+    from idtrack_reproducibility import check as K
+    names = ("zorblat", "quux project", "smith2020_example")
+    monkeypatch.setattr(K, "UNPUBLISHED", {hashlib.sha256(n.encode()).hexdigest()[:16] for n in names})
+    K._unpublished.cache_clear()
+    assert K.unpublished_name("read from the Zorblat checkout") == "zorblat"  # a word, in any case
+    assert K.unpublished_name("the Quux project's matrices") == "quux project"  # two adjacent words
+    assert K.unpublished_name("copied into inputs/quux-project/") == "quux project"
+    assert K.unpublished_name("d2m|smith2020_example|3|all") == "smith2020_example"  # a dataset key
+    assert K.unpublished_name("results/smith2020_example_human.tsv") == "smith2020_example"  # its prefix
+    assert K.unpublished_name("a quux; the project; zorblatt; jones2021_example") is None
+    K._unpublished.cache_clear()
+
+
+def test_generic_words_are_no_unpublished_name():
+    from idtrack_reproducibility import check as K
+    assert K.unpublished_name("a reference atlas; the Human Cell Atlas; an atlas builder's first task; GSM5387818") is None
+
+
 def test_a_fetched_files_name_is_read_for_machine_traces_only(tmp_path, monkeypatch):
-    """A manifest of fetched files holds the names its sources gave: a sample named by a letter, a dash and a number
-    is no review finding, but a machine path in any column is still found."""
+    """A manifest of fetched files holds the names its sources gave: a sample named by a letter, a dash and a number,
+    or by a word the repository does not publish, is no finding, but a machine path in any column is still found."""
+    import hashlib
     sample, decided = "C" + "-2", "decision" + " 7"
     from idtrack_reproducibility import check as K
+    monkeypatch.setattr(K, "UNPUBLISHED", {hashlib.sha256(b"zorblat").hexdigest()[:16]})
+    K._unpublished.cache_clear()
     d = tmp_path / "experiments" / "x"
     d.mkdir(parents=True)
     (d / "fetched.tsv").write_text("path\turl\tsource\n"
                                    f"GSM1/GSM1_{sample}.tsv\thttps://host/GSM1_{sample}.tsv\ta file\n"
                                    f"GSM2/a.tsv\thttps://host/a.tsv\tread in {decided}\n"
-                                   "GSM3/b.tsv\t/" + "home/someone/b.tsv\ta file\n")
+                                   "GSM3/b.tsv\t/" + "home/someone/b.tsv\ta file\n"
+                                   "GSM4/WT-Zorblat.tsv\thttps://host/WT-Zorblat.tsv\ta file\n"
+                                   "GSM5/c.tsv\thttps://host/c.tsv\ta Zorblat file\n")
     monkeypatch.setattr(K, "ROOT", str(tmp_path))
     problems = []
     K.check_text(["experiments/x/fetched.tsv"], problems)
-    assert [(p[1], p[2].split(":")[0]) for p in problems] == [("experiments/x/fetched.tsv:3", "private decision number"),
-                                                               ("experiments/x/fetched.tsv:4", "machine path")]
+    K._unpublished.cache_clear()
+    assert [(p[1], p[2].split(":")[0].split(" (")[0]) for p in problems] == [
+        ("experiments/x/fetched.tsv:3", "private decision number"), ("experiments/x/fetched.tsv:4", "machine path"),
+        ("experiments/x/fetched.tsv:6", "a name the repository does not publish")]
+
+
+def test_the_limitations_the_experiments_measure_name_their_tables():
+    """Each limitation measured by an experiment names a table its experiment's document describes; a partly measured
+    one says what is not covered; one measured nowhere is stated or leaves with its reason; methods.md shows them."""
+    import csv
+    from idtrack_reproducibility import check as K
+    p = os.path.join(K.ROOT, "src", "idtrack_reproducibility", "families", "limitations_experiments.tsv")
+    rows = list(csv.DictReader(open(p, newline=""), delimiter="\t", quoting=csv.QUOTE_NONE))
+    methods = open(os.path.join(K.ROOT, "docs", "methods.md")).read()
+    assert rows and len({r["limitation"] for r in rows}) == len(rows)
+    for r in rows:
+        assert r["coverage"] in ("full", "partly", "stated", "left"), r
+        if r["coverage"] in ("full", "partly"):
+            doc = open(os.path.join(K.ROOT, "docs", "experiments", f"{r['experiment']}.md")).read()
+            assert r["table"].split("<")[0] in doc and r["holds"], r
+        assert bool(r["note"]) == (r["coverage"] != "full"), r
+        assert (f"`{r['limitation']}`" in methods) == (r["coverage"] != "left"), r

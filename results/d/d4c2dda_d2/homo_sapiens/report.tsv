@@ -1,12 +1,4 @@
 family	organism	stratum	view	n	right	expected_error	wrong	undetermined	timeout	error	not_supported	missing	rate	wilson_low	wilson_high	boot_low	boot_high	units	units_wrong	units_error	recovered	s_p50	s_p95	s_p99	s_max
-d	homo_sapiens	d2_matrix_ids_measured	*	14	10	0	4	0	0	0	0	0	0.7143	0.4535	0.8828	0.4286	1.0000	7	2	0	0	1.82780	3.76839	3.80505	3.8142
-d	homo_sapiens	d2_matrix_ids_measured	best	14	10	0	4	0	0	0	0		0.7143	0.4535	0.8828	0.4286	1.0000	7	2	0	0	1.82780	3.76839	3.80505	3.8142
-d	homo_sapiens	d2_matrix_ids_stated	*	12	11	0	1	0	0	0	0	0	0.9167	0.6461	0.9851	0.7500	1.0000	6	1	0	0	1.95701	2.99125	3.36553	3.4591
-d	homo_sapiens	d2_matrix_ids_stated	best	12	11	0	1	0	0	0	0		0.9167	0.6461	0.9851	0.7500	1.0000	6	1	0	0	1.95701	2.99125	3.36553	3.4591
-d	homo_sapiens	d2_matrix_symbols_measured	*	18	0	0	18	0	0	0	0	0	0.0000	0.0000	0.1759	0.0000	0.0000	7	7	0	0	5.08807	28.23603	33.07250	34.2816
-d	homo_sapiens	d2_matrix_symbols_measured	best	18	0	0	18	0	0	0	0		0.0000	0.0000	0.1759	0.0000	0.0000	7	7	0	0	5.08807	28.23603	33.07250	34.2816
-d	homo_sapiens	d2_matrix_symbols_stated	*	6	6	0	0	0	0	0	0	0	1.0000	0.6097	1.0000	1.0000	1.0000	2	0	0	0	4.46746	5.78188	5.81026	5.8174
-d	homo_sapiens	d2_matrix_symbols_stated	best	6	6	0	0	0	0	0	0		1.0000	0.6097	1.0000	1.0000	1.0000	2	0	0	0	4.46746	5.78188	5.81026	5.8174
 d	homo_sapiens	d2_synth_5000_junk20	*	340	320	0	20	0	0	0	0	0	0.9412	0.9109	0.9616	0.8941	0.9794	68	11	0	0	13.70036	25.42127	27.45314	28.8652
 d	homo_sapiens	d2_synth_5000_junk20	best	340	320	0	20	0	0	0	0		0.9412	0.9109	0.9616	0.8912	0.9765	68	11	0	0	13.70036	25.42127	27.45314	28.8652
 d	homo_sapiens	d2_synth_5000_junk5	*	340	314	0	26	0	0	0	0	0	0.9235	0.8903	0.9473	0.8705	0.9676	68	13	0	0	3.66119	6.73874	7.26738	8.3095

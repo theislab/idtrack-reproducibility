@@ -1,8 +1,6 @@
 # The areas of the data root and their manifests (docs/data.md, "Manifests"). `include`/`exclude` are regular
 # expressions on the path in the data root; `rebuild` says how the area's files are made again; `rules` give another
-# rebuild for the files whose path matches (first match wins). `publish = false` marks an area of external inputs that
-# is not published with the data (docs/data.md, "Publication"): its manifest says what each file is, where it came
-# from (`sources`: a table of the area naming each file's origin) and its checksum.
+# rebuild for the files whose path matches (first match wins).
 
 [[area]]
 name = "truth"
@@ -105,10 +103,11 @@ rules = [
 
 [[area]]
 name = "families/g"
-folders = ["families/g/queries", "families/g/likeforlike", "families/g/raw", "families/g/runs", "families/g/report"]
+folders = ["families/g/queries", "families/g/likeforlike", "families/g/raw", "families/g/runs", "families/g/report", "families/g/replaced.tsv"]
 exclude = ['/_cache/', '\.tmp$', '\.part$', '\.log$']
 rebuild = "generate: python -m idtrack_reproducibility.families.g.score / report (from the stored responses)"
 rules = [
+  ['^families/g/replaced\.tsv$', "generate: python -m idtrack_reproducibility.families.replace (its record of the moves)"],
   ['/queries/', "generate: python -m idtrack_reproducibility.families.g.sets (seeded; a published set is fixed)"],
   ['/likeforlike/', "generate: python -m idtrack_reproducibility.families.g.likeforlike (from the truth store)"],
   ['/raw/', "none: a tool's response on the date asked (kept as fetched; a later pass answers for a later service)"],
@@ -126,7 +125,8 @@ rules = [
 [[area]]
 name = "hunts"
 folders = ["hunts"]
-exclude = ['/logs/', '\.tmp$', '/scratch', '/graphs/']
+# the output of an inputs probe on lists the repository does not publish (the findings keep no count of it)
+exclude = ['/logs/', '\.tmp$', '/scratch', '/graphs/', '^hunts/inputs/outbox/p21_real\.out$']
 rebuild = "run: the hunt's probes on the tree (docs/hunts.md)"
 rules = [
   ['/reproduce/', "run: idtrack-repro hunts reproduce (python -m idtrack_reproducibility.hunts.reproduce) on the tree"],
@@ -185,19 +185,18 @@ rules = [
 
 [[area]]
 name = "families/d"
-folders = ["families/d"]
-exclude = ['/logs/', '/repo/', '/tmp/', '\.tmp$', '\.part$', '\.log$', '_smoke', '^families/d/inputs/atlas/']
+folders = ["families/d/queries", "families/d/panels", "families/d/runs", "families/d/inputs", "families/d/truth", "families/d/checks", "families/d/replaced.tsv"]
+# the parts D measures (D2, D3, D4; the place's check), the public marker lists and Ensembl's release dates D3 reads,
+# and the record of the sets and selections replaced by their subsets (families/replace.py)
+include = ['^families/d/(queries|panels|runs|truth|checks)/', '^families/d/inputs/[^/]+$', '^families/d/inputs/(panglaodb|cellmarker|msigdb)/', '^families/d/replaced\.tsv$']
+exclude = ['/logs/', '/repo/', '/tmp/', '\.tmp$', '\.part$', '\.log$', '_smoke', '/d1_', '^families/d/runs/(d4c2dda|main)/']
 rebuild = "generate: the family's generators, the common scorer and causes (docs/families/d.md)"
 rules = [
+  ['^families/d/replaced\.tsv$', "generate: python -m idtrack_reproducibility.families.replace (its record of the moves)"],
+  ['/queries/[^/]+/(d2_v3|d2_r[5-8]|d3_v2|d3_r[34])\.', "generate: python -m idtrack_reproducibility.families.replace subset (the lines of the set its manifest's subset_of names)"],
+  ['/panels/[^/]+/modest_v2\.', "generate: python -m idtrack_reproducibility.families.replace subset-selection (the rows of the selection its manifest's subset_of names)"],
   ['/panels/', "generate: idtrack-repro modest build (seeded; a published selection is fixed)"],
   ['/answers/', "run: the family's runner on the tree and its graphs (the same answers; other seconds)"],
   ['/explain_[a-z]+\.jsonl\.gz$', "run: idtrack-repro explain on the tree"],
 ]
-
-[[area]]
-name = "families/d_atlas_inputs"
-folders = ["families/d/inputs/atlas"]
-publish = false
-sources = "families/d/inputs/atlas/SOURCES.tsv"
-rebuild = "fetch: idtrack-repro family d inputs_atlas (copies of the atlas project's files from its checkout and tables, configured as [sources]; not published with the data: their release is the atlas project's decision)"
 

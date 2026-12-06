@@ -121,6 +121,25 @@ def test_causes_written_again_under_the_current_names(tmp_path):
     assert summ[1].split("\t") == ["s1", "external_bridge", "b", "rule `external_bridge`", "2", "2"]
 
 
+def test_causes_written_again_keep_the_answers_the_scoring_holds(tmp_path):
+    """A scoring made again with fewer strata holds fewer wrong answers: the causes of the others are left out, and an
+    answer of the scoring without a stored cause is counted. Fails if a row of an answer no longer wrong stays."""
+    import gzip
+    from idtrack_reproducibility.families import causes as K
+    with gzip.open(tmp_path / "causes.tsv.gz", "wt") as fo:
+        fo.write("organism\tqid\tview\tkind\tstratum\tunit\tcause\tclass\tdetail\n")
+        for q, view in (("q1", "best"), ("q1", "all"), ("q2", "best")):
+            fo.write(f"o\t{q}\t{view}\tk\ts1\tu\texternal_bridge\tb\td\n")
+    with gzip.open(tmp_path / "wrong.tsv.gz", "wt") as fo:
+        fo.write("qid\tvariant\tstratum\n")
+        for q, variant in (("q1", "best,from"), ("q3", "all,default")):
+            fo.write(f"{q}\t{variant}\ts1\n")
+    assert K.summary_only(str(tmp_path)) == (2, 1)
+    with gzip.open(tmp_path / "causes.tsv.gz", "rt") as fh:
+        assert [tuple(ln.split("\t")[1:3]) for ln in fh.read().splitlines()[1:]] == [("q1", "best")]
+    assert (tmp_path / "causes_summary.tsv").read_text().splitlines()[1].split("\t")[4] == "1"
+
+
 def test_lrg_gene_ids_lose_their_version_as_ensembl_ids_do():
     from idtrack_reproducibility.harness import score as S
     assert C.base_id("LRG_10_g1.1") == "LRG_10_g1" and C.base_id("LRG_1t1.2") == "LRG_1t1"

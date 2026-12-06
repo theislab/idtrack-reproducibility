@@ -1,7 +1,7 @@
 """Family D2: source inference (`infer_identifier_source` on d4c2dda, `infer_source` from 71690ab on), judged by Ensembl's
 GTFs. Nothing of IDTrack is read for the truth.
 
-Usage: gen_d2.py --organism <o> [--publish <set>] [--dry] [--parts synthetic,matrices]
+Usage: gen_d2.py --organism <o> [--publish <set>] [--dry] [--parts synthetic|more]
 
 **Synthetic lists** (stratum `d2_synth_<size>_<noise>`): for every release R of the organism's window with a GTF, the
 gene ids of R's main GTF (region primary) whose biotype Cell Ranger's `mkgtf` keeps (the reference builds' list:
@@ -13,23 +13,17 @@ release R' that R does not hold (`other`), or strings that are no gene id of any
 absent from every GTF of the window, and `NOT_A_GENE_<n>`), the noise replacing as many items; 5 seeds for the
 samples, one draw for the lists of all ids (no sampling; one noise draw each, to keep the sets' size bounded).
 
-**Rosetta's matrices** (stratum `d2_matrix_<ids|symbols|mixed>_<stated|measured>`): each source's feature list as rosetta asks
-it (gen_d1.reduce; Ensembl ids unversioned, symbols as written), all features and only those with counts.
-
 **Truth**: per release r of the window, the distinct items of the list that are genes of r, on the
 assembly that serves r (mode `release`: a release is its own annotation): an id is a gene id of r's GTF (both regions),
 or a gene of the core database that the GTF lacks (human 48 to 51, cynomolgus 112, as A*'s `TruthA` reads them); a
 symbol is a name of a gene of r: the GTF's `gene_name` or the label of a cross-reference of a symbol database of r
-(`SYMBOL_DBS`, Ensembl's core xrefs, `core_xref/<r>.tsv.gz`), without letter case for a mouse table written in
-capitals (rosetta's rule: `MIXED_CASE`, `CAPITALS`); a list of both, as sterr2025's: either. `expect` is the exact tie
+(`SYMBOL_DBS`, Ensembl's core xrefs, `core_xref/<r>.tsv.gz`). `expect` is the exact tie
 `T` (the releases where the most items are genes) and `band` the band `B` of the documented one-sided sign test at
 `SIGNIFICANCE` (`band`: the best release is the lowest of `T`; another release is in `B` unless the items found at the
 best and not there significantly outnumber those found there and not at the best); rule `within_band`: an answer is
 right when it holds all of `T` and nothing outside `B`. A symbol list whose window holds a release without a core xref
-extract is `open` (Ensembl's records read cannot say which names that release had). A line of a matrix with a stated
-release (the authors' statement or the Cell Ranger reference named in rosetta's config) whose stated release is not in
-`T` is `open` (the statement and the data disagree), with both recorded; `drawn` (the synthetic list's release),
-`stated`, the shares at the best and the drawn release are kept.
+extract is `open` (Ensembl's records read cannot say which names that release had). `drawn` (the synthetic list's
+release), the shares at the best and the drawn release are kept.
 """
 import argparse
 import collections
@@ -55,31 +49,8 @@ LNC = {"lncRNA", "lincRNA", "antisense", "antisense_RNA", "sense_intronic", "sen
 IGTR = {"IG_C_gene", "IG_D_gene", "IG_J_gene", "IG_LV_gene", "IG_V_gene", "IG_V_pseudogene", "IG_J_pseudogene", "IG_C_pseudogene",
         "TR_C_gene", "TR_D_gene", "TR_J_gene", "TR_V_gene", "TR_V_pseudogene", "TR_J_pseudogene"}
 KEEP = {"protein_coding"} | LNC | IGTR
-MIXED_CASE, CAPITALS = {"mus_musculus"}, 0.95  # rosetta's [gene_mapping] mixed_case_species, capitals_share: a table of
-# symbols written in capitals for a species that writes them in mixed case is read without letter case (nowotschin2019)
 PREFIX = {"homo_sapiens": "ENSG", "mus_musculus": "ENSMUSG", "sus_scrofa": "ENSSSCG", "macaca_mulatta": "ENSMMUG",
           "macaca_fascicularis": "ENSMFAG"}
-# The release a matrix's reference names (rosetta's configs, [gene_ids] release and its comments): the authors'
-# statement, or the Cell Ranger reference (refdata-gex-GRCh38-2020-A = Ensembl 98, GRCh38-3.0.0 = 93, mm10-2020-A =
-# 98; hg19 references of Cell Ranger hold GENCODE 19 = Ensembl 75). Read by hand from each config, `stated_from` says where.
-STATED = {
-    "balboa2022_scisletmaturation": (98, "[gene_ids] release"),
-    "goolam2016_4cellheterogeneity": (77, "[gene_ids] release"),
-    "greywilson2025_hepatobiliarybud": (98, "[gene_ids] release; refdata-gex-GRCh38-2020-A"),
-    "mima2025_ipscacinar": (101, "[gene_ids] release"),
-    "pijuansala2019_gastrulationatlas": (92, "[gene_ids] release"),
-    "suppinger2023_multimodalgastruloid": (99, "[gene_ids] release; GENCODE M24"),
-    "sterr2025_pigneurog3chronoscrna": (101, "[gene_ids] release"),
-    "yang2022_hhexscreen": (98, "[gene_ids] release; GENCODE v32"),
-    "wiedenmann2021_humanpdlo": (96, "[gene_ids] release"),
-    "yang2026_pigpostnatalpancreasmultiome": (101, "[gene_ids] release"),
-    "ren2025_tlcembryomodel": (98, "config comment: refdata-gex-mm10-2020-A"),
-    "sun2026_periembryoid": (98, "config comment: refdata-gex-GRCh38-2020-A"),
-    "luo2023_ctcfcrispri": (93, "config comment: Cell Ranger GRCh38-3.0.0"),
-    "ma2023_humanearlypancreas": (93, "config comment: Cell Ranger GRCh38-3.0.0"),
-}
-
-
 # The databases of Ensembl's core cross-references whose labels are gene symbols (a symbol counts at a
 # release where Ensembl's records name a gene with it, not only the GTF's display name)
 SYMBOL_DBS = {"HGNC", "MGI", "VGNC", "EntrezGene", "Uniprot_gn", "WikiGene"}
@@ -142,8 +113,7 @@ class Presence:
         import numpy as np
         self.np = np
         self.index, self.matrix = {}, {}
-        folded = {r: {n.lower() for n in ns} for r, ns in self.names.items()}
-        for kind, sets in (("ids", self.ids), ("symbols", self.names), ("symbols_fold", folded)):
+        for kind, sets in (("ids", self.ids), ("symbols", self.names)):
             keys = sorted(set().union(*sets.values()))
             ix = {x: i for i, x in enumerate(keys)}
             m = np.zeros((len(keys) + 1, len(self.rels)), dtype=np.int32)  # the last row: an item of no release
@@ -152,16 +122,12 @@ class Presence:
             self.index[kind], self.matrix[kind] = ix, m
 
     def presence(self, items, kind):
-        """Boolean matrix (distinct items x releases): the item is a gene of the release (a mixed list: a gene id or a
-        name of r)."""
+        """Boolean matrix (distinct items x releases): the item is a gene of the release (`ids`, `ids_versioned`) or a
+        name of a gene of it (`symbols`)."""
         items = list(dict.fromkeys(items))
-        m = 0
-        for k in (("ids", "symbols") if kind == "mixed" else (kind,)):
-            ix, mat = self.index[k], self.matrix[k]
-            key = (lambda x: x.lower()) if k == "symbols_fold" else (lambda x: x)
-            rows = self.np.fromiter((ix.get(key(x), len(mat) - 1) for x in items), dtype=self.np.int64, count=len(items))
-            m = m + mat[rows]
-        return self.np.asarray(m) > 0
+        ix, mat = self.index[kind], self.matrix[kind]
+        rows = self.np.fromiter((ix.get(x, len(mat) - 1) for x in items), dtype=self.np.int64, count=len(items))
+        return self.np.asarray(mat[rows]) > 0
 
     def truth(self, items, kind):
         """(the exact tie T, the band B, shares) of a list: T the releases at which the most distinct items are genes,
@@ -204,24 +170,20 @@ def versionless_open(P, items, E, shares):
 
 def line(org, qid, stratum, items, P, kind, **extra):
     E, B, shares = P.truth(items, kind)
-    q = dict(qid=qid, family=FAMILY, kind=f"d2_{extra.pop('label', kind)}", stratum=stratum, unit=extra.pop("unit"), id=f"<list of {len(items)}>",
+    q = dict(qid=qid, family=FAMILY, kind=f"d2_{kind}", stratum=stratum, unit=extra.pop("unit"), id=f"<list of {len(items)}>",
              call="infer_source", batch=list(items), kwargs={"mode": "release"}, from_release=None, to_release=None,
              final_database=None, strategy="best", rule="within_band", cmp="versioned", expect=[str(r) for r in E],
              band=[str(r) for r in B], broad=None, best_share=round(shares[E[0]], 6), n_items=len(items), **extra)
-    for k in ("drawn", "stated"):
-        if q.get(k) is not None:
-            q[f"{k}_share"] = round(shares.get(q[k], 0.0), 6)
-            q[f"{k}_in_expected"] = q[k] in E
+    if q.get("drawn") is not None:
+        q["drawn_share"] = round(shares.get(q["drawn"], 0.0), 6)
+        q["drawn_in_expected"] = q["drawn"] in E
     if kind == "ids_versioned":
         why = versionless_open(P, items, E, shares)
         if why:
             q["open"] = why
-    if kind in ("symbols", "symbols_fold", "mixed") and P.no_xref:
+    if kind == "symbols" and P.no_xref:
         q["open"] = (f"releases {','.join(map(str, P.no_xref))} have no core xref extract: which symbols named genes there "
                      "Ensembl's records read cannot say")
-    if q.get("stated") is not None and q["stated"] not in E:
-        q["open"] = (f"the stated release {q['stated']} fits the list worse ({q['stated_share']:.4f}) than "
-                     f"{E[0]}..{E[-1]} ({q['best_share']:.4f}) by Ensembl's GTFs")
     return q
 
 
@@ -315,68 +277,28 @@ def synthetic_more(org, P):
                            size="500", noise="none", seed=seed)
 
 
-def matrices(org, P):
-    from idtrack_reproducibility.families.d import gen_d1 as G
-    import pandas as pd
-    for spec in G.dataset_specs(org):
-        g = spec["gene_ids"]
-        if g.get("mapping") != "idtrack":
-            continue
-        t = pd.read_csv(os.path.join(G.M02, f"{spec['dataset']}.tsv.gz"), sep="\t", dtype=str, keep_default_na=False)
-        part = t[t["source"] == spec["file"]]
-        qs, counted = {}, set()
-        for a, cnt in zip(part["author_id"], part["counts"]):
-            red = G.reduce(a, g)
-            if red is None:
-                continue
-            q, kind, _ = red
-            qs.setdefault(q, kind)
-            if float(cnt or 0) > 0:
-                counted.add(q)
-        kinds = collections.Counter(qs.values())
-        lkind = "mixed" if len(kinds) > 1 else "ids" if "id" in kinds else "symbols"
-        cased = [x for x in qs if x.upper() != x.lower()]
-        capitals = sum(x == x.upper() for x in cased) / max(len(cased), 1)
-        truth_kind = "symbols_fold" if lkind == "symbols" and org in MIXED_CASE and capitals >= CAPITALS else lkind
-        stated, how = STATED.get(spec["dataset"], (None, None))
-        src = sorted(set(part["source_release"]))
-        si = G.dataset_specs(org).index(spec)
-        for which, items in (("all", list(qs)), ("counted", [q for q in qs if q in counted])):
-            if not items:
-                continue
-            yield line(org, f"d2m|{spec['dataset']}|{si}|{which}", f"d2_matrix_{lkind}_{'stated' if stated else 'measured'}", items, P,
-                       truth_kind, label=lkind, unit=spec["dataset"], capitals_share=round(capitals, 4), truth_kind=truth_kind, dataset=spec["dataset"], source=spec["file"], features=which, stated=stated,
-                       stated_from=how, rosetta_source_release=",".join(src), mixed_kinds=dict(kinds))
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--organism", required=True)
     ap.add_argument("--publish")
     ap.add_argument("--dry", action="store_true")
-    ap.add_argument("--parts", default="synthetic,matrices", help="synthetic, matrices (set d2_v1), more (set d2_v2)")
+    ap.add_argument("--parts", default="synthetic", help="synthetic (set d2_v1), more (set d2_v2)")
     a = ap.parse_args()
     P = Presence(a.organism)
     out = []
     if "synthetic" in a.parts:
         out += list(synthetic(a.organism, P))
-    if "matrices" in a.parts:
-        out += list(matrices(a.organism, P))
     if "more" in a.parts:
         out += list(synthetic_more(a.organism, P))
     c = collections.Counter(q["stratum"] for q in out)
     for k, v in sorted(c.items()):
         print(f"  {k:40s} {v}")
-    m = [q for q in out if q["stratum"].startswith("d2_matrix")]
-    for q in m:
-        print(q["qid"], q["n_items"], "expect", q["expect"][:3], "..", q["expect"][-1:], "share", q["best_share"], "stated", q.get("stated"),
-              q.get("stated_share"), "rosetta", q["rosetta_source_release"], "open" if q.get("open") else "")
     syn = [q for q in out if q["stratum"].startswith("d2_synth") and q.get("drawn_in_expected") is not None]
     print("synthetic: drawn release among the expected:", sum(q["drawn_in_expected"] for q in syn), "of", len(syn),
           "; expected a single release:", sum(len(q["expect"]) == 1 for q in syn))
     if a.publish and not a.dry:
-        L.publish(FAMILY, a.organism, a.publish, out, description="D2: source inference, synthetic lists of every release and rosetta's "
-                  "matrices, judged by the releases whose GTF holds the largest share of the list (gen_d2.py docstring)",
+        L.publish(FAMILY, a.organism, a.publish, out, description="D2: source inference, synthetic lists of every release, judged by "
+                  "the releases whose GTF holds the largest share of the list (gen_d2.py docstring)",
                   generator=os.path.abspath(__file__), sources=["gtf (genes tables of every release of the window)"],
                   manifest_extra=dict(sizes=[str(s) for s in SIZES], noise=[n for n, _ in NOISE], seeds=list(SEEDS)))
         print("published", a.publish)

@@ -11,8 +11,9 @@ The benchmarks read and write a **data root** outside git: truth files, query se
 | `harness/answers/<tree>/<organism>/{kinds,travel}/results/` | the answers of a tree to the harness's sets (`shard_<i>_of_<n>.jsonl`, `load_<i>_of_<n>.json`) | `idtrack-repro harness-score` |
 | `harness/runs/<tree>/<organism>/{kinds,travel}/` | the scoring of those answers under the current judge: the record (`outcomes/`) and the tables derived from it (`outcomes.tsv.gz`, `scores.tsv`, `wrong.tsv`, ...; the travel matrix's `travel_report.tsv`) | `idtrack-repro harness-score --merge`, `travel-report` |
 | `families/<family>/queries/<organism>/` | the family's sets (`<set>.parquet` or `.jsonl.gz`, with `<set>.manifest.json`) | the family's generator |
+| `families/<family>/sets_replaced/<organism>/`, `panels_replaced/<organism>/`, `replaced.tsv` | a published set or selection replaced by its subset (its lines of the strata the family publishes, byte for byte), moved whole with its manifest, outside every area; the record of each move (the set, its sha256 before and after the move, the set that replaces it), which is in the family's area | `python -m idtrack_reproducibility.families.replace` |
 | `families/<family>/runs/<tree>/<organism>/` | `answers/` (the tree's answers), `outcomes/` and the tables of the scoring, `explain_wrong.jsonl.gz`, `causes.tsv.gz` | `idtrack-repro run`, `score`, `explain`, `causes` |
-| `families/<family>/...` | the family's other inputs (A*'s `selection/` and REST `truth/`, A's `patterns/`, `a0/`, `a8/`; D's copies of the atlas project's files, `d/inputs/atlas/`: external inputs, not published, [D](families/d.md#truth)) | the family's modules |
+| `families/<family>/...` | the family's other inputs (A*'s `selection/` and REST `truth/`, A's `patterns/`, `a0/`, `a8/`; D's marker lists and Ensembl's release dates, `d/inputs/`, [D](families/d.md#truth)) | the family's modules |
 | `graphs/<organism>/` | the reference graphs (`graph_*.npz`) and the tables IDTrack downloaded to build them (`idtrack_tables/`) | `idtrack build` at `f27e810` (2026-11-12), see below |
 | `graphs/<tree>/<organism>/` | a later tree's graph; when `graph-build` and `graph-judge` made it, its `build.json` and `judge.json`, and `build/` (the local repository of the build: links to stored tables, derived tables) and `logs/` are left out of the manifests | `idtrack-repro graph-build`, `graph-judge` ([graphs](graphs.md)) |
 | `modest/<tree>/` | the [modest set](modest.md#where-the-runs-lie)'s run of a tree: `<organism>/<part>/` (the answers and the scoring of each part, its `moved_vs_<tree>.tsv`), `<organism>/modest.json`, the comparisons with other trees (`compare.tsv`, `compare_vs_<tree>.tsv`) and the jobs' `logs/` | `idtrack-repro modest run`, `modest compare` |
@@ -45,25 +46,26 @@ The areas' sizes, summed from their manifests (`manifests/`; the family areas li
 
 | area | files | GB |
 | --- | ---: | ---: |
-| truth | 3,213 | 5.34 |
+| truth | 3,218 | 5.34 |
 | harness/queries | 162 | 0.03 |
 | harness/answers | 90 | 0.64 |
 | harness/runs | 115 | 0.07 |
 | harness/checks | 8 | 0.00 |
 | families/design | 10 | 0.00 |
 | families/f0 | 460 | 0.16 |
-| families/astar | 16,714 | 8.07 |
+| families/astar | 16,716 | 8.07 |
 | families/a | 22,071 | 12.13 |
 | families/e | 3,170 | 4.33 |
-| graphs | 4,899 | 10.22 |
-| hunts | 299 | 3.72 |
+| families/g | 64,030 | 8.72 |
+| graphs | 4,918 | 10.75 |
+| hunts | 301 | 3.72 |
 | corpus | 170 | 0.12 |
 | performance | 117 | 0.11 |
-| families/b | 2,627 | 1.60 |
-| families/c | 7,284 | 5.36 |
-| families/d | 1,465 | 1.01 |
-| families/d_atlas_inputs | 151 | 0.04 |
-| **total** | **62,818** | **52.6** |
+| families/b | 6,908 | 5.70 |
+| families/c | 25,658 | 16.12 |
+| families/f | 1,386 | 0.36 |
+| families/d | 1,948 | 0.80 |
+| **total** | **151,456** | **77.2** |
 
 ## Publication
 
@@ -73,10 +75,8 @@ The data root is to be published with the manuscript in a data repository that g
 | --- | --- | --- |
 | truth | `truth` | 5.3 GB: Ensembl's and the authorities' files as fetched (their own licences: Ensembl's data are free to use; the authorities' terms are at the URLs in `SOURCES.tsv`) |
 | harness | `harness/*` | 0.7 GB: the fixed query sets, the reference tree's answers and their scoring |
-| families | `families/*` | 32.7 GB: the families' sets, answers, scorings and causes (the answers are most of it; Parquet, compressed) |
-| graphs | `graphs` | 10.2 GB: the trees' graphs (the reference's and the development trees') and the tables they were built from (equal graphs have equal content digests, so a rebuilt graph is checked against the digest the runs record) |
+| families | `families/*` | 56.4 GB: the families' sets, answers, scorings and causes (the answers are most of it; Parquet, compressed) |
+| graphs | `graphs` | 10.8 GB: the trees' graphs (the reference's and the development trees') and the tables they were built from (equal graphs have equal content digests, so a rebuilt graph is checked against the digest the runs record) |
 | corpus, hunts, performance | `corpus`, `hunts`, `performance` | 4.0 GB: the regression corpus and its references, the hunts' outputs, the performance measurements |
-
-An area marked `publish = false` in `manifests/areas.toml` is no part of any record: family D's copies of the atlas project's files (`families/d_atlas_inputs`, 150 files, 42.5 MB), whose release is the atlas project's decision; their manifest stays in this repository (each file, its origin in the project with the commit, its size and sha256), so that a reader who obtains them from the project checks them, and nothing of D's published sets, answers or scorings needs them.
 
 Each record carries its manifests from this repository (the same rows); the repository then names each record's DOI in this section and `idtrack-repro check --data` verifies a downloaded copy. Graphs and answers can be rebuilt, at the cost of the builds (hours per organism over HTTPS) and the runs; the truth files from Ensembl's FTP and archives as long as they serve them; Ensembl REST's records cannot be asked again for the same release, which is why they are kept.

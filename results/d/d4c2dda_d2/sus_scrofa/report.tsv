@@ -1,8 +1,4 @@
 family	organism	stratum	view	n	right	expected_error	wrong	undetermined	timeout	error	not_supported	missing	rate	wilson_low	wilson_high	boot_low	boot_high	units	units_wrong	units_error	recovered	s_p50	s_p95	s_p99	s_max
-d	sus_scrofa	d2_matrix_ids_stated	*	2	2	0	0	0	0	0	0	0	1.0000	0.3424	1.0000	1.0000	1.0000	1	0	0	0	1.03704	1.30052	1.32394	1.3298
-d	sus_scrofa	d2_matrix_ids_stated	best	2	2	0	0	0	0	0	0		1.0000	0.3424	1.0000	1.0000	1.0000	1	0	0	0	1.03704	1.30052	1.32394	1.3298
-d	sus_scrofa	d2_matrix_mixed_stated	*	2	2	0	0	0	0	0	0	0	1.0000	0.3424	1.0000	1.0000	1.0000	1	0	0	0	16.40206	23.07707	23.67041	23.8187
-d	sus_scrofa	d2_matrix_mixed_stated	best	2	2	0	0	0	0	0	0		1.0000	0.3424	1.0000	1.0000	1.0000	1	0	0	0	16.40206	23.07707	23.67041	23.8187
 d	sus_scrofa	d2_synth_5000_junk20	*	300	300	0	0	0	0	0	0	0	1.0000	0.9874	1.0000	1.0000	1.0000	60	0	0	0	5.54898	8.80058	8.90357	9.0607
 d	sus_scrofa	d2_synth_5000_junk20	best	300	300	0	0	0	0	0	0		1.0000	0.9874	1.0000	1.0000	1.0000	60	0	0	0	5.54898	8.80058	8.90357	9.0607
 d	sus_scrofa	d2_synth_5000_junk5	*	300	300	0	0	0	0	0	0	0	1.0000	0.9874	1.0000	1.0000	1.0000	60	0	0	0	1.98257	2.32489	2.47723	2.5751

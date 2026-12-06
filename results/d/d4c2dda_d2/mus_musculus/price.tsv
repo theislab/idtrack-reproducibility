@@ -1,9 +1,5 @@
 stratum	lines	right	wrong	rate	width_mean	width_median	tie_mean	band_mean	holds_drawn	first_is_drawn	is_tie
-*	5455	5447	8	0.9985	5.59	3	5.59	15.62	0.7197	0.3408	0.9985
-d2_matrix_ids_measured	6	6	0	1.0000	1.33	1	1.33	1.67			1.0000
-d2_matrix_ids_stated	4	4	0	1.0000	1.50	1.5	1.50	1.50			1.0000
-d2_matrix_symbols_measured	6	0	6	0.0000	1.00	1	1.00	1.50			0.0000
-d2_matrix_symbols_stated	2	0	2	0.0000	1.00	1	1.00	1.00			0.0000
+*	5437	5437	0	1.0000	5.60	3	5.60	15.67	0.7197	0.3408	1.0000
 d2_synth_5000_junk20	340	340	0	1.0000	2.24	2	2.24	3.52	1.0000	0.6118	1.0000
 d2_synth_5000_junk5	340	340	0	1.0000	2.20	2	2.20	3.25	1.0000	0.6265	1.0000
 d2_synth_5000_none	340	340	0	1.0000	2.15	2	2.15	3.15	1.0000	0.6294	1.0000

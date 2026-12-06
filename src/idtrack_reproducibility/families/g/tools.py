@@ -45,7 +45,7 @@ def source_kind(line):
     src, st = line.get("source_family"), line.get("source_stratum") or ""
     if src == "c":
         return {"c1": "ncbi", "c2": "refseq", "c3": "uniprot"}.get(st[:2], "external")
-    return {"a": "ensembl", "b": "symbol", "astar": "ensembl"}.get(src) or ("ensembl" if line.get("kind") == "d1_id" else "symbol")
+    return {"a": "ensembl", "b": "symbol", "astar": "ensembl"}.get(src) or "symbol"
 
 
 # An identifier with its version: an Ensembl stable id, a RefSeq accession or a UniProt accession, then `.<n>`.

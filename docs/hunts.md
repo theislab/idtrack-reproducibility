@@ -85,7 +85,6 @@ A round is one full pass of every active angle on one tree, starting from the pr
 | p12, p20 | one batch of 516,671 identifiers; every gene id and name of 4 human and 3 mouse releases converted alone | 396,206 and 378,504 calls |
 | p15 | `HarmonizeFeatures` on a 14-feature human matrix holding the forms of IN-1 and IN-3 | |
 | p16, p17, p18, p22 | names equal up to separators; accession forms; prefixed ids and Greek letters | |
-| p21 | real inputs: the feature names of an atlas project's 33 author matrices | 33 matrices |
 | p23, p24, p25, p26 | final passes (400 symbols, 300 synonyms, 300 gene ids per organism, fresh seeds, in 34 and 50 forms, every answer that differs from the published form's explained); names with stray punctuation in the graph and their sources | 1,000 ids per organism |
 
 **What held** (no finding): every argument at and beyond its bounds is refused with an input error naming it; answers are deterministic across hash seeds, threads, processes, batches and repeats; every explained path starts at the graph's id, ends at its candidate and is contiguous; Unicode spaces, tabs and line ends are stripped; ids of another organism are not found (except the numbers of IN-9); a batch of 516,671 identifiers runs without error.
@@ -221,7 +220,7 @@ The counts are those of the findings table, each the audit's probe on `r1b`. The
 | RD-7 | low | a miRNA name Ensembl displays for its host gene too answers the miRNA gene alone (rhesus 6, pig 2 sampled lines) | `limitation:L-mirna-host-name` | G, B1 |
 | RD-8 | low | a spreadsheet's date serial is read as a Havana number of release 51 (human `39326`) | `limitation:L-bare-numbers` | G, B7 and C1; E `e4` |
 | RD-9 | low | an NCBI gene id NCBI discontinued, which Ensembl keeps as a synonym, answers the genes of Ensembl's record (mouse) | `limitation:L-retired-ncbi-synonyms` | G, C1 |
-| RD-10 | low | Ensembl's history carries a name's gene to another place than the locus a matrix gives (human `TCP10` at 75) | `limitation:L-history-vs-place` | D `d1_v1`; G, D1 |
+| RD-10 | low | Ensembl's history carries a name's gene to another place than the place of its gene model (human `TCP10` at 75; truth: the place of the gene's model at release 75 through the chain) | `limitation:L-history-vs-place` | the reproducer |
 | RD-11 | none (the truth's) | answers the truth judges wrong where its answer keys lag (34 sampled lines of G: B1's patch-only names, UniProt's gene names filed `Uniprot_genename` at human 62 to 72 and pig 63 to 72, strings read at an earlier release) | `not_a_defect` | the answer keys' rows `T-copy-display-name`, `T-uniprot-genename`, `T-read-release` |
 
 ## Reproducing

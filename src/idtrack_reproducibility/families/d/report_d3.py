@@ -1,7 +1,9 @@
 """D3's own report (beside F0's report.tsv): IDTrack's answers to the marker lists' symbols read against the authority
 (HGNC, MGI: principle 2's second truth), and how often the authority and Ensembl's names differ.
 
-Usage: report_d3.py <scored folder> --organism <o> [--sets d3_v1]
+Usage: report_d3.py <scored folder> --organism <o> [--sets <sets>]
+
+The lines are those of the sets the folder is scored on (its `run.json`), or of `--sets`.
 
 Writes `<scored>/d3/authority.tsv`: per stratum and view, lines; with an authority reading (`authority` non-empty);
 `ensembl_vs_authority_differ` (lines with an Ensembl truth whose expected genes differ from the authority's);
@@ -13,6 +15,7 @@ part of several expected genes is counted as agreeing where the authority's gene
 """
 import argparse
 import collections
+import json
 import os
 import sys
 
@@ -25,9 +28,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("scored")
     ap.add_argument("--organism", required=True)
-    ap.add_argument("--sets", default="d3_v1")
+    ap.add_argument("--sets", default=None, help="default: the sets the folder is scored on")
     a = ap.parse_args()
-    lines, _, _ = L.load("d", a.organism, a.sets.split(","))
+    sets = a.sets.split(",") if a.sets else list(json.load(open(os.path.join(a.scored, "run.json")))["sets"])
+    lines, _, _ = L.load("d", a.organism, sets)
     by = {q["qid"]: q for q in lines if q["qid"].startswith("d3|")}
     df = RP.read_outcomes(a.scored)
     df = df[df["qid"].isin(by.keys())]

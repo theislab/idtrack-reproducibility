@@ -698,15 +698,33 @@ def summary_from(causes_path, out_path, classes=None):
     write_summary(out_path, summ, CAUSE_CLASS if classes is None else classes)
 
 
+def scored_answers(scored, suffix=""):
+    """{(qid, view)} of the answers the scoring holds as wrong (`suffix` `_und`: as undetermined), or None where it has
+    no such table."""
+    p = os.path.join(scored, ("undetermined" if suffix else "wrong") + ".tsv.gz")
+    if not os.path.exists(p):
+        return None
+    with gzip.open(p, "rt") as fh:
+        return {(r["qid"], r["variant"].split(",")[0]) for r in csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE)}
+
+
 def summary_only(scored, suffix=""):
     """`causes<suffix>.tsv.gz` with its class column, and `causes<suffix>_summary.tsv`, written again from the stored
-    rows under `CAUSE_CLASS` as it is now (the causes themselves are not classified again)."""
+    rows under `CAUSE_CLASS` as it is now (the causes themselves are not classified again). A row whose answer the
+    scoring no longer holds as wrong (scored again with fewer strata, or under a judge that decides it otherwise) is
+    left out; the answers the scoring holds without a stored cause are counted (classify them again)."""
     path = os.path.join(scored, f"causes{suffix}.tsv.gz")
+    held = scored_answers(scored, suffix)
     summ = collections.defaultdict(lambda: [0, set()])
+    left, kept = 0, set()
     with gzip.open(path, "rt") as fh, gzip.open(path + ".tmp", "wt") as fo:
         rd = csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE)
         fo.write("\t".join(rd.fieldnames) + "\n")
         for r in rd:
+            if held is not None and (r["qid"], r["view"]) not in held:
+                left += 1
+                continue
+            kept.add((r["qid"], r["view"]))
             r["class"] = CAUSE_CLASS.get(r["cause"], (r["class"],))[0]
             fo.write("\t".join(r[k] for k in rd.fieldnames) + "\n")
             x = summ[(r["stratum"], r["cause"])]
@@ -714,7 +732,10 @@ def summary_only(scored, suffix=""):
             x[1].add(r["unit"])
     os.replace(path + ".tmp", path)
     write_summary(os.path.join(scored, f"causes{suffix}_summary.tsv"), summ, CAUSE_CLASS)
+    without = len(held - kept) if held is not None else 0
+    print(f"{left} rows left out (their answers are not in the scoring), {without} answers of the scoring without a cause")
     print(open(os.path.join(scored, f"causes{suffix}_summary.tsv")).read())
+    return left, without
 
 
 def main():
@@ -726,7 +747,7 @@ def main():
     ap.add_argument("--plugin", action="append", default=[], help="a family's module that registers its kinds and causes")
     ap.add_argument("--summary-only", action="store_true", help="classify nothing: write the stored causes' class column and "
                     "causes_summary.tsv again under the current classes and rules of the causes (renamed rules, a cause "
-                    "moved to another class)")
+                    "moved to another class), for the answers the scoring holds")
     a = ap.parse_args()
     import importlib.util
     for p in a.plugin:

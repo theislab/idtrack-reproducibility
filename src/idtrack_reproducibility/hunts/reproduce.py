@@ -572,10 +572,11 @@ FINDINGS = [
                   to_release=115),
          ]),
     dict(angle="readings", id="RD-10", title="Ensembl's history carries a name's gene to another place than the "
-         "name's locus", calls=[
-             conv(HS, "TCP10", dict(status="converted", got_base=["ENSG00000203690"]), "ENSG00000290751 (the gene at the name's locus of 75, mapped to GRCh38)",
-                  "the atlas matrix's locus table (family D1); the chain GRCh37 -> GRCh38", from_release=75,
-                  to_release=115),
+         "place of its model", calls=[
+             conv(HS, "TCP10", dict(status="converted", got_base=["ENSG00000203690"]), "ENSG00000290751 (the gene at the place of the "
+                  "name's gene model of 75, mapped to GRCh38)",
+                  "the place of the gene's model at release 75 (Ensembl's GTF of 75; family D's place through the chain "
+                  "GRCh37 -> GRCh38)", from_release=75, to_release=115),
          ]),
     dict(angle="readings", id="RD-11", title="answers the truth judges wrong where its answer keys lag: not IDTrack's",
          calls=[

@@ -27,5 +27,5 @@ def distance(line):
 
 
 def source(line):
-    """The source family of the line (`a1`, `astar`, `d1`)."""
+    """The source family of the line (`a1`, `astar`)."""
     return (line.get("set") or "").replace("g_", "").split("_")[0] if line.get("set") else line.get("source_family")

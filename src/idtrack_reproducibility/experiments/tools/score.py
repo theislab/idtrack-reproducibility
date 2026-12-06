@@ -41,7 +41,7 @@ from idtrack_reproducibility.experiments.tools import lines as LN
 from idtrack_reproducibility.experiments.tools import record as RC
 from idtrack_reproducibility.experiments.tools import routes as RT
 
-SUBSETS = ("all", "a1+astar", "d1")
+SUBSETS = ("all", "a1+astar")
 EXPERIMENT = "tools"
 DIST_BINS = ((0, 0), (1, 5), (6, 15), (16, 30), (31, 10_000))
 
@@ -62,8 +62,7 @@ def view_of(line):
 
 
 def subset_of(line):
-    src = line.get("source_family")
-    return "d1" if src == "d" else "a1+astar"
+    return "a1+astar"
 
 
 def idtrack_g(organism):

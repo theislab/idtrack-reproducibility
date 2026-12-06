@@ -1,9 +1,9 @@
 """Family D's runner for the lines that are not one `convert` call (D2 `infer_source`, D4 `convert_many`): F0's runner
 (`../runner.py`: sharded, resumable, Parquet answers) with family E's adapter (`../e/adapter_e.py`, which asks every
-call of the API on both generations; imported, never copied). D1's lines are plain `convert` lines: F0's runner.
+call of the API on both generations; imported, never copied). D3's lines are plain `convert` lines: F0's runner.
 
 Usage:
-  run_d.py --organism <o> --clone <clone> --graph <graph file> --out <run folder>/<organism> --sets d2_v1 [--shard i/n]
+  run_d.py --organism <o> --clone <clone> --graph <graph file> --out <run folder>/<organism> --sets d2_v3 [--shard i/n]
   run_d.py ... --submit <n> [--tag <tag>]     n shard jobs (the configured runner), named <name_prefix>d_<tag>_s<i>of<n>
 Score with F0's scorer (`../scorer.py --family d ...`). A resubmission asks only what has no answer. A line whose
 call the tree's API no longer has (`infer_source` on the trees of IDTrack 0.2.0 that removed it: `words.removed_calls`)

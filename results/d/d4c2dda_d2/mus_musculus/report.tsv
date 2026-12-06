@@ -1,12 +1,4 @@
 family	organism	stratum	view	n	right	expected_error	wrong	undetermined	timeout	error	not_supported	missing	rate	wilson_low	wilson_high	boot_low	boot_high	units	units_wrong	units_error	recovered	s_p50	s_p95	s_p99	s_max
-d	mus_musculus	d2_matrix_ids_measured	*	6	6	0	0	0	0	0	0	0	1.0000	0.6097	1.0000	1.0000	1.0000	3	0	0	0	1.33832	1.68005	1.70995	1.7174
-d	mus_musculus	d2_matrix_ids_measured	best	6	6	0	0	0	0	0	0		1.0000	0.6097	1.0000	1.0000	1.0000	3	0	0	0	1.33832	1.68005	1.70995	1.7174
-d	mus_musculus	d2_matrix_ids_stated	*	6	4	0	0	2	0	0	0	0	1.0000	0.5101	1.0000	1.0000	1.0000	3	0	0	0	1.64854	2.11828	2.13688	2.1415
-d	mus_musculus	d2_matrix_ids_stated	best	6	4	0	0	2	0	0	0		1.0000	0.5101	1.0000	1.0000	1.0000	3	0	0	0	1.64854	2.11828	2.13688	2.1415
-d	mus_musculus	d2_matrix_symbols_measured	*	6	0	0	6	0	0	0	0	0	0.0000	0.0000	0.3903	0.0000	0.0000	3	3	0	0	3.05819	4.96338	4.96716	4.9681
-d	mus_musculus	d2_matrix_symbols_measured	best	6	0	0	6	0	0	0	0		0.0000	0.0000	0.3903	0.0000	0.0000	3	3	0	0	3.05819	4.96338	4.96716	4.9681
-d	mus_musculus	d2_matrix_symbols_stated	*	2	0	0	2	0	0	0	0	0	0.0000	0.0000	0.6576	0.0000	0.0000	1	1	0	0	2.62084	3.41659	3.48732	3.5050
-d	mus_musculus	d2_matrix_symbols_stated	best	2	0	0	2	0	0	0	0		0.0000	0.0000	0.6576	0.0000	0.0000	1	1	0	0	2.62084	3.41659	3.48732	3.5050
 d	mus_musculus	d2_synth_5000_junk20	*	340	340	0	0	0	0	0	0	0	1.0000	0.9888	1.0000	1.0000	1.0000	68	0	0	0	8.05440	11.34394	16.41165	19.2713
 d	mus_musculus	d2_synth_5000_junk20	best	340	340	0	0	0	0	0	0		1.0000	0.9888	1.0000	1.0000	1.0000	68	0	0	0	8.05440	11.34394	16.41165	19.2713
 d	mus_musculus	d2_synth_5000_junk5	*	340	340	0	0	0	0	0	0	0	1.0000	0.9888	1.0000	1.0000	1.0000	68	0	0	0	2.16164	3.20878	4.18771	4.9628

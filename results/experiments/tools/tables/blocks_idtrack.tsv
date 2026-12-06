@@ -2,8 +2,8 @@ organism	tier	block	kind	lines	right	wrong	undetermined	error	rate	rate_und_wron
 homo_sapiens	local	at_earlier_release	external_at_earlier	7304	7304	0	0	0	1.0	1.0
 homo_sapiens	local	at_earlier_release	name_at_earlier	10232	9938	88	206	0	0.9912228206662677	0.9712666145426114
 homo_sapiens	local	history	external_retired	16472	16256	28	188	0	0.9982805207565709	0.9868868382710053
-homo_sapiens	local	history	name_earlier	35322	26030	856	8436	0	0.968161868630514	0.7369344884208142
-homo_sapiens	local	history	old_id	93239	77793	1235	14211	0	0.9843726274231918	0.834339707633072
+homo_sapiens	local	history	name_earlier	15395	13612	185	1598	0	0.9865912879611509	0.8841831763559598
+homo_sapiens	local	history	old_id	68321	60338	596	7387	0	0.9902189253946894	0.8831545205720057
 homo_sapiens	local	no_history	alias_current	10207	8983	32	1192	0	0.9964503605102607	0.8800822964632116
 homo_sapiens	local	no_history	current_id	6199	6199	0	0	0	1.0	1.0
 homo_sapiens	local	no_history	external_current	18471	18308	13	150	0	0.9992904317449921	0.9911753559634021
@@ -11,8 +11,8 @@ homo_sapiens	local	no_history	name_current	9135	9052	3	80	0	0.9996686913307565	0
 homo_sapiens	web	at_earlier_release	external_at_earlier	800	800	0	0	0	1.0	1.0
 homo_sapiens	web	at_earlier_release	name_at_earlier	1025	992	13	20	0	0.9870646766169154	0.9678048780487805
 homo_sapiens	web	history	external_retired	1858	1846	3	9	0	0.9983775013520823	0.9935414424111948
-homo_sapiens	web	history	name_earlier	3490	2588	85	817	0	0.9682005237560793	0.7415472779369627
-homo_sapiens	web	history	old_id	11802	9876	143	1783	0	0.9857271184748977	0.836807320793086
+homo_sapiens	web	history	name_earlier	1502	1339	21	142	0	0.9845588235294118	0.8914780292942743
+homo_sapiens	web	history	old_id	8863	7978	68	817	0	0.9915485955754412	0.9001466771973372
 homo_sapiens	web	no_history	alias_current	1001	860	6	135	0	0.9930715935334873	0.8591408591408591
 homo_sapiens	web	no_history	current_id	729	729	0	0	0	1.0	1.0
 homo_sapiens	web	no_history	external_current	2146	2127	1	18	0	0.9995300751879699	0.9911463187325257
@@ -20,9 +20,8 @@ homo_sapiens	web	no_history	name_current	1478	1455	6	17	0	0.9958932238193019	0.9
 mus_musculus	local	at_earlier_release	external_at_earlier	7454	7454	0	0	0	1.0	1.0
 mus_musculus	local	at_earlier_release	name_at_earlier	9801	9090	532	179	0	0.944710039492829	0.9274563820018366
 mus_musculus	local	history	external_retired	18126	17794	36	296	0	0.9979809310151431	0.981683769171356
-mus_musculus	local	history	name_earlier	35393	30513	522	4358	0	0.9831802803286612	0.8621196281750628
-mus_musculus	local	history	old_id	94147	85250	1231	7666	0	0.9857656595090251	0.9054988475469213
-mus_musculus	local	no_history	a:no_history	29	0	0	29	0		0.0
+mus_musculus	local	history	name_earlier	15023	11970	281	2772	0	0.9770630968900498	0.7967782733142514
+mus_musculus	local	history	old_id	69432	64089	244	5099	0	0.9962072342343743	0.9230470100241963
 mus_musculus	local	no_history	alias_current	10856	10771	7	78	0	0.9993505288550751	0.9921702284450995
 mus_musculus	local	no_history	current_id	5827	5827	0	0	0	1.0	1.0
 mus_musculus	local	no_history	external_current	19511	19332	38	141	0	0.998038203407331	0.9908256880733946
@@ -30,9 +29,8 @@ mus_musculus	local	no_history	name_current	8995	8904	0	91	0	1.0	0.98988326848249
 mus_musculus	web	at_earlier_release	external_at_earlier	767	766	0	1	0	1.0	0.9986962190352021
 mus_musculus	web	at_earlier_release	name_at_earlier	1024	936	70	18	0	0.9304174950298211	0.9140625
 mus_musculus	web	history	external_retired	2132	2100	4	28	0	0.9980988593155894	0.9849906191369606
-mus_musculus	web	history	name_earlier	4068	2851	68	1149	0	0.9767043508050702	0.7008357915437562
-mus_musculus	web	history	old_id	12384	10641	133	1610	0	0.9876554668646742	0.8592538759689923
-mus_musculus	web	no_history	a:no_history	9	0	0	9	0		0.0
+mus_musculus	web	history	name_earlier	1569	1222	23	324	0	0.9815261044176706	0.7788400254939452
+mus_musculus	web	history	old_id	9836	9012	40	784	0	0.9955810870525851	0.9162261081740545
 mus_musculus	web	no_history	alias_current	1044	1031	0	13	0	1.0	0.9875478927203065
 mus_musculus	web	no_history	current_id	877	877	0	0	0	1.0	1.0
 mus_musculus	web	no_history	external_current	2176	2163	4	9	0	0.9981541301338256	0.9940257352941176
@@ -40,8 +38,8 @@ mus_musculus	web	no_history	name_current	1319	1292	0	27	0	1.0	0.979529946929492
 sus_scrofa	local	at_earlier_release	external_at_earlier	7839	7839	0	0	0	1.0	1.0
 sus_scrofa	local	at_earlier_release	name_at_earlier	11883	11761	19	103	0	0.9983870967741936	0.9897332323487334
 sus_scrofa	local	history	external_retired	21496	20511	2	983	0	0.9999025008531175	0.9541775213993301
-sus_scrofa	local	history	name_earlier	22752	17551	75	5126	0	0.9957449222739135	0.7714047116736991
-sus_scrofa	local	history	old_id	77162	65347	1022	10793	0	0.9846012445569468	0.8468805888909049
+sus_scrofa	local	history	name_earlier	16872	12232	63	4577	0	0.9948759658397722	0.7249881460407777
+sus_scrofa	local	history	old_id	58653	53309	66	5278	0	0.9987634660421546	0.9088878659233117
 sus_scrofa	local	no_history	alias_current	2082	1990	26	66	0	0.9871031746031746	0.9558117195004803
 sus_scrofa	local	no_history	current_id	3698	3698	0	0	0	1.0	1.0
 sus_scrofa	local	no_history	external_current	15596	15534	0	62	0	1.0	0.9960246216978712
@@ -49,8 +47,8 @@ sus_scrofa	local	no_history	name_current	14479	14327	0	152	0	1.0	0.9895020374335
 sus_scrofa	web	at_earlier_release	external_at_earlier	822	822	0	0	0	1.0	1.0
 sus_scrofa	web	at_earlier_release	name_at_earlier	1115	1113	0	2	0	1.0	0.9982062780269059
 sus_scrofa	web	history	external_retired	2223	2118	0	105	0	1.0	0.9527665317139001
-sus_scrofa	web	history	name_earlier	3905	2553	53	1299	0	0.9796623177283192	0.6537772087067861
-sus_scrofa	web	history	old_id	12179	10244	212	1723	0	0.9797245600612089	0.8411199605878972
+sus_scrofa	web	history	name_earlier	1535	1185	2	348	0	0.9983150800336984	0.7719869706840391
+sus_scrofa	web	history	old_id	9526	8657	12	857	0	0.9986157572961126	0.9087759815242494
 sus_scrofa	web	no_history	alias_current	792	779	3	10	0	0.9961636828644501	0.9835858585858586
 sus_scrofa	web	no_history	current_id	579	579	0	0	0	1.0	1.0
 sus_scrofa	web	no_history	external_current	1954	1917	0	37	0	1.0	0.981064483111566

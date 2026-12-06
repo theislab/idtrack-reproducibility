@@ -1,5 +1,5 @@
 subject	form	organism	reason	lines
-biomart	best	sus_scrofa	biomart does not claim task a	24171
+biomart	best	sus_scrofa	biomart does not claim task a	18827
 biomart	best	sus_scrofa	no instance of biomart at release 104	96
 biomart	best	sus_scrofa	no instance of biomart at release 103	87
 biomart	best	sus_scrofa	no instance of biomart at release 95	72
@@ -50,7 +50,7 @@ biomart	best	sus_scrofa	no instance of biomart at release 60	18
 biomart	best	sus_scrofa	no instance of biomart at release 59	15
 biomart	best	sus_scrofa	no instance of biomart at release 61	11
 biomart	best	sus_scrofa	a RefSeq identifier of no prefix BioMart filters on	1
-biomart	stated	sus_scrofa	biomart does not claim task a	24171
+biomart	stated	sus_scrofa	biomart does not claim task a	18827
 biomart	stated	sus_scrofa	no instance of biomart at release 104	96
 biomart	stated	sus_scrofa	no instance of biomart at release 103	87
 biomart	stated	sus_scrofa	no instance of biomart at release 95	72
@@ -101,8 +101,8 @@ biomart	stated	sus_scrofa	no instance of biomart at release 60	18
 biomart	stated	sus_scrofa	no instance of biomart at release 59	15
 biomart	stated	sus_scrofa	no instance of biomart at release 61	11
 biomart	stated	sus_scrofa	a RefSeq identifier of no prefix BioMart filters on	1
-bridgedb	best	sus_scrofa	bridgedb does not claim task a	24171
-bridgedb	best	sus_scrofa	no BridgeDb data source for this input in this organism	9992
+bridgedb	best	sus_scrofa	bridgedb does not claim task a	18827
+bridgedb	best	sus_scrofa	no BridgeDb data source for this input in this organism	5336
 bridgedb	best	sus_scrofa	bridgedb does not claim task d	3214
 bridgedb	best	sus_scrofa	no instance of bridgedb at release 112	111
 bridgedb	best	sus_scrofa	no instance of bridgedb at release 111	106
@@ -163,8 +163,8 @@ bridgedb	best	sus_scrofa	no instance of bridgedb at release 86	19
 bridgedb	best	sus_scrofa	no instance of bridgedb at release 60	18
 bridgedb	best	sus_scrofa	no instance of bridgedb at release 59	15
 bridgedb	best	sus_scrofa	no instance of bridgedb at release 61	11
-bridgedb	stated	sus_scrofa	bridgedb does not claim task a	24171
-bridgedb	stated	sus_scrofa	no BridgeDb data source for this input in this organism	9992
+bridgedb	stated	sus_scrofa	bridgedb does not claim task a	18827
+bridgedb	stated	sus_scrofa	no BridgeDb data source for this input in this organism	5336
 bridgedb	stated	sus_scrofa	bridgedb does not claim task d	3214
 bridgedb	stated	sus_scrofa	no instance of bridgedb at release 112	111
 bridgedb	stated	sus_scrofa	no instance of bridgedb at release 111	106
@@ -225,7 +225,7 @@ bridgedb	stated	sus_scrofa	no instance of bridgedb at release 86	19
 bridgedb	stated	sus_scrofa	no instance of bridgedb at release 60	18
 bridgedb	stated	sus_scrofa	no instance of bridgedb at release 59	15
 bridgedb	stated	sus_scrofa	no instance of bridgedb at release 61	11
-ensdb	best	sus_scrofa	ensdb does not claim task a	177871
+ensdb	best	sus_scrofa	ensdb does not claim task a	135644
 ensdb	best	sus_scrofa	ensdb maps no identifiers of this database	84649
 ensdb	best	sus_scrofa	ensdb does not claim task d	14853
 ensdb	best	sus_scrofa	ensdb answers at its own snapshot, not at release 71	938
@@ -286,7 +286,7 @@ ensdb	best	sus_scrofa	ensdb answers at its own snapshot, not at release 58	238
 ensdb	best	sus_scrofa	ensdb answers at its own snapshot, not at release 61	230
 ensdb	best	sus_scrofa	ensdb answers at its own snapshot, not at release 60	229
 ensdb	best	sus_scrofa	ensdb answers at its own snapshot, not at release 57	201
-ensdb	stated	sus_scrofa	ensdb does not claim task a	177871
+ensdb	stated	sus_scrofa	ensdb does not claim task a	135644
 ensdb	stated	sus_scrofa	ensdb maps no identifiers of this database	84649
 ensdb	stated	sus_scrofa	ensdb does not claim task d	14853
 ensdb	stated	sus_scrofa	ensdb answers at its own snapshot, not at release 71	938
@@ -467,7 +467,7 @@ ensembl_rest	stated	sus_scrofa	no instance of ensembl_rest at release 86	19
 ensembl_rest	stated	sus_scrofa	no instance of ensembl_rest at release 60	18
 ensembl_rest	stated	sus_scrofa	no instance of ensembl_rest at release 59	15
 ensembl_rest	stated	sus_scrofa	no instance of ensembl_rest at release 61	11
-ensembl_rest_lookup	best	sus_scrofa	lookup/symbol looks up symbols only	35344
+ensembl_rest_lookup	best	sus_scrofa	lookup/symbol looks up symbols only	30000
 ensembl_rest_lookup	best	sus_scrofa	no instance of ensembl_rest at release 114	164
 ensembl_rest_lookup	best	sus_scrofa	no instance of ensembl_rest at release 112	156
 ensembl_rest_lookup	best	sus_scrofa	no instance of ensembl_rest at release 110	147
@@ -528,7 +528,7 @@ ensembl_rest_lookup	best	sus_scrofa	no instance of ensembl_rest at release 61	11
 ensembl_rest_lookup	best	sus_scrofa	no instance of ensembl_rest at release 98	10
 ensembl_rest_lookup	best	sus_scrofa	no instance of ensembl_rest at release 96	9
 ensembl_rest_lookup	best	sus_scrofa	no instance of ensembl_rest at release 102	8
-ensembl_rest_lookup	stated	sus_scrofa	lookup/symbol looks up symbols only	35344
+ensembl_rest_lookup	stated	sus_scrofa	lookup/symbol looks up symbols only	30000
 ensembl_rest_lookup	stated	sus_scrofa	no instance of ensembl_rest at release 114	164
 ensembl_rest_lookup	stated	sus_scrofa	no instance of ensembl_rest at release 112	156
 ensembl_rest_lookup	stated	sus_scrofa	no instance of ensembl_rest at release 110	147
@@ -589,15 +589,15 @@ ensembl_rest_lookup	stated	sus_scrofa	no instance of ensembl_rest at release 61	
 ensembl_rest_lookup	stated	sus_scrofa	no instance of ensembl_rest at release 98	10
 ensembl_rest_lookup	stated	sus_scrofa	no instance of ensembl_rest at release 96	9
 ensembl_rest_lookup	stated	sus_scrofa	no instance of ensembl_rest at release 102	8
-gget	best	sus_scrofa	gget info does not claim task a (an id's gene at the current release only)	24171
-gget	best	sus_scrofa	gget info does not claim task c (an id's gene at the current release only)	11440
+gget	best	sus_scrofa	gget info does not claim task a (an id's gene at the current release only)	18827
 gget	best	sus_scrofa	gget info does not claim task e (an id's gene at the current release only)	10000
+gget	best	sus_scrofa	gget info does not claim task c (an id's gene at the current release only)	6784
 gget	best	sus_scrofa	gget info does not claim task d (an id's gene at the current release only)	3214
-gget	stated	sus_scrofa	gget info does not claim task a (an id's gene at the current release only)	24171
-gget	stated	sus_scrofa	gget info does not claim task c (an id's gene at the current release only)	11440
+gget	stated	sus_scrofa	gget info does not claim task a (an id's gene at the current release only)	18827
 gget	stated	sus_scrofa	gget info does not claim task e (an id's gene at the current release only)	10000
+gget	stated	sus_scrofa	gget info does not claim task c (an id's gene at the current release only)	6784
 gget	stated	sus_scrofa	gget info does not claim task d (an id's gene at the current release only)	3214
-gprofiler	best	sus_scrofa	gprofiler does not claim task a	24171
+gprofiler	best	sus_scrofa	gprofiler does not claim task a	18827
 gprofiler	best	sus_scrofa	no instance of gprofiler at release 114	257
 gprofiler	best	sus_scrofa	no instance of gprofiler at release 93	70
 gprofiler	best	sus_scrofa	no instance of gprofiler at release 67	59
@@ -637,7 +637,7 @@ gprofiler	best	sus_scrofa	no instance of gprofiler at release 86	19
 gprofiler	best	sus_scrofa	no instance of gprofiler at release 60	18
 gprofiler	best	sus_scrofa	no instance of gprofiler at release 59	15
 gprofiler	best	sus_scrofa	no instance of gprofiler at release 61	11
-gprofiler	stated	sus_scrofa	gprofiler does not claim task a	24171
+gprofiler	stated	sus_scrofa	gprofiler does not claim task a	18827
 gprofiler	stated	sus_scrofa	no instance of gprofiler at release 114	257
 gprofiler	stated	sus_scrofa	no instance of gprofiler at release 93	70
 gprofiler	stated	sus_scrofa	no instance of gprofiler at release 67	59
@@ -677,7 +677,7 @@ gprofiler	stated	sus_scrofa	no instance of gprofiler at release 86	19
 gprofiler	stated	sus_scrofa	no instance of gprofiler at release 60	18
 gprofiler	stated	sus_scrofa	no instance of gprofiler at release 59	15
 gprofiler	stated	sus_scrofa	no instance of gprofiler at release 61	11
-mygene	best	sus_scrofa	mygene does not claim task a	24171
+mygene	best	sus_scrofa	mygene does not claim task a	18827
 mygene	best	sus_scrofa	no instance of mygene at release 114	257
 mygene	best	sus_scrofa	no instance of mygene at release 112	246
 mygene	best	sus_scrofa	no instance of mygene at release 110	227
@@ -737,7 +737,7 @@ mygene	best	sus_scrofa	no instance of mygene at release 86	19
 mygene	best	sus_scrofa	no instance of mygene at release 60	18
 mygene	best	sus_scrofa	no instance of mygene at release 59	15
 mygene	best	sus_scrofa	no instance of mygene at release 61	11
-mygene	stated	sus_scrofa	mygene does not claim task a	24171
+mygene	stated	sus_scrofa	mygene does not claim task a	18827
 mygene	stated	sus_scrofa	no instance of mygene at release 114	257
 mygene	stated	sus_scrofa	no instance of mygene at release 112	246
 mygene	stated	sus_scrofa	no instance of mygene at release 110	227
@@ -797,7 +797,7 @@ mygene	stated	sus_scrofa	no instance of mygene at release 86	19
 mygene	stated	sus_scrofa	no instance of mygene at release 60	18
 mygene	stated	sus_scrofa	no instance of mygene at release 59	15
 mygene	stated	sus_scrofa	no instance of mygene at release 61	11
-ncbi_files	best	sus_scrofa	NCBI's files do not claim task a	177871
+ncbi_files	best	sus_scrofa	NCBI's files do not claim task a	135644
 ncbi_files	best	sus_scrofa	NCBI's files map NCBI gene ids and RefSeq accessions, not this database	44323
 ncbi_files	best	sus_scrofa	NCBI's files do not claim task b	8595
 ncbi_files	best	sus_scrofa	NCBI's files of the day answer for today, not at release 112	1457
@@ -859,7 +859,7 @@ ncbi_files	best	sus_scrofa	NCBI's files of the day answer for today, not at rele
 ncbi_files	best	sus_scrofa	NCBI's files of the day answer for today, not at release 61	230
 ncbi_files	best	sus_scrofa	NCBI's files of the day answer for today, not at release 60	229
 ncbi_files	best	sus_scrofa	NCBI's files of the day answer for today, not at release 57	201
-ncbi_files	stated	sus_scrofa	NCBI's files do not claim task a	177871
+ncbi_files	stated	sus_scrofa	NCBI's files do not claim task a	135644
 ncbi_files	stated	sus_scrofa	NCBI's files map NCBI gene ids and RefSeq accessions, not this database	44323
 ncbi_files	stated	sus_scrofa	NCBI's files do not claim task b	8595
 ncbi_files	stated	sus_scrofa	NCBI's files of the day answer for today, not at release 112	1457
@@ -921,7 +921,7 @@ ncbi_files	stated	sus_scrofa	NCBI's files of the day answer for today, not at re
 ncbi_files	stated	sus_scrofa	NCBI's files of the day answer for today, not at release 61	230
 ncbi_files	stated	sus_scrofa	NCBI's files of the day answer for today, not at release 60	229
 ncbi_files	stated	sus_scrofa	NCBI's files of the day answer for today, not at release 57	201
-pyensembl	best	sus_scrofa	pyensembl does not claim task a	177871
+pyensembl	best	sus_scrofa	pyensembl does not claim task a	135644
 pyensembl	best	sus_scrofa	pyensembl does not claim task e	100000
 pyensembl	best	sus_scrofa	pyensembl does not claim task d	14853
 pyensembl	best	sus_scrofa	pyensembl: No genome for sus_scrofa in Ensembl release 71	938
@@ -943,7 +943,7 @@ pyensembl	best	sus_scrofa	pyensembl: No genome for sus_scrofa in Ensembl release
 pyensembl	best	sus_scrofa	pyensembl: No genome for sus_scrofa in Ensembl release 61	230
 pyensembl	best	sus_scrofa	pyensembl: No genome for sus_scrofa in Ensembl release 60	229
 pyensembl	best	sus_scrofa	pyensembl: No genome for sus_scrofa in Ensembl release 57	201
-pyensembl	stated	sus_scrofa	pyensembl does not claim task a	177871
+pyensembl	stated	sus_scrofa	pyensembl does not claim task a	135644
 pyensembl	stated	sus_scrofa	pyensembl does not claim task e	100000
 pyensembl	stated	sus_scrofa	pyensembl does not claim task d	14853
 pyensembl	stated	sus_scrofa	pyensembl: No genome for sus_scrofa in Ensembl release 71	938
@@ -965,8 +965,8 @@ pyensembl	stated	sus_scrofa	pyensembl: No genome for sus_scrofa in Ensembl relea
 pyensembl	stated	sus_scrofa	pyensembl: No genome for sus_scrofa in Ensembl release 61	230
 pyensembl	stated	sus_scrofa	pyensembl: No genome for sus_scrofa in Ensembl release 60	229
 pyensembl	stated	sus_scrofa	pyensembl: No genome for sus_scrofa in Ensembl release 57	201
-uniprot	best	sus_scrofa	uniprot does not claim task a	24171
-uniprot	best	sus_scrofa	uniprot does not claim task c	11440
+uniprot	best	sus_scrofa	uniprot does not claim task a	18827
+uniprot	best	sus_scrofa	uniprot does not claim task c	6784
 uniprot	best	sus_scrofa	UniProt's ID mapping is asked with UniProt accessions only	4527
 uniprot	best	sus_scrofa	uniprot does not claim task d	3214
 uniprot	best	sus_scrofa	uniprot does not claim task b	1173
@@ -1001,8 +1001,8 @@ uniprot	best	sus_scrofa	no instance of uniprot at release 77	22
 uniprot	best	sus_scrofa	no instance of uniprot at release 87	20
 uniprot	best	sus_scrofa	no instance of uniprot at release 89	19
 uniprot	best	sus_scrofa	no instance of uniprot at release 75	18
-uniprot	stated	sus_scrofa	uniprot does not claim task a	24171
-uniprot	stated	sus_scrofa	uniprot does not claim task c	11440
+uniprot	stated	sus_scrofa	uniprot does not claim task a	18827
+uniprot	stated	sus_scrofa	uniprot does not claim task c	6784
 uniprot	stated	sus_scrofa	UniProt's ID mapping is asked with UniProt accessions only	4527
 uniprot	stated	sus_scrofa	uniprot does not claim task d	3214
 uniprot	stated	sus_scrofa	uniprot does not claim task b	1173
@@ -1037,7 +1037,7 @@ uniprot	stated	sus_scrofa	no instance of uniprot at release 77	22
 uniprot	stated	sus_scrofa	no instance of uniprot at release 87	20
 uniprot	stated	sus_scrofa	no instance of uniprot at release 89	19
 uniprot	stated	sus_scrofa	no instance of uniprot at release 75	18
-biomart	best	mus_musculus	biomart does not claim task a	23280
+biomart	best	mus_musculus	biomart does not claim task a	18279
 biomart	best	mus_musculus	no instance of biomart at release 92	130
 biomart	best	mus_musculus	no instance of biomart at release 91	91
 biomart	best	mus_musculus	no instance of biomart at release 103	91
@@ -1097,7 +1097,7 @@ biomart	best	mus_musculus	no instance of biomart at release 72	10
 biomart	best	mus_musculus	no instance of biomart at release 76	9
 biomart	best	mus_musculus	no instance of biomart at release 73	7
 biomart	best	mus_musculus	a value with a comma cannot be one of BioMart's comma-separated filter values	3
-biomart	stated	mus_musculus	biomart does not claim task a	23280
+biomart	stated	mus_musculus	biomart does not claim task a	18279
 biomart	stated	mus_musculus	no instance of biomart at release 92	130
 biomart	stated	mus_musculus	no instance of biomart at release 91	91
 biomart	stated	mus_musculus	no instance of biomart at release 103	91
@@ -1157,8 +1157,8 @@ biomart	stated	mus_musculus	no instance of biomart at release 72	10
 biomart	stated	mus_musculus	no instance of biomart at release 76	9
 biomart	stated	mus_musculus	no instance of biomart at release 73	7
 biomart	stated	mus_musculus	a value with a comma cannot be one of BioMart's comma-separated filter values	3
-bridgedb	best	mus_musculus	bridgedb does not claim task a	23280
-bridgedb	best	mus_musculus	no BridgeDb data source for this input in this organism	9766
+bridgedb	best	mus_musculus	bridgedb does not claim task a	18279
+bridgedb	best	mus_musculus	no BridgeDb data source for this input in this organism	4767
 bridgedb	best	mus_musculus	bridgedb does not claim task d	3661
 bridgedb	best	mus_musculus	no instance of bridgedb at release 92	130
 bridgedb	best	mus_musculus	no instance of bridgedb at release 112	103
@@ -1227,8 +1227,8 @@ bridgedb	best	mus_musculus	no instance of bridgedb at release 78	10
 bridgedb	best	mus_musculus	no instance of bridgedb at release 72	10
 bridgedb	best	mus_musculus	no instance of bridgedb at release 76	9
 bridgedb	best	mus_musculus	no instance of bridgedb at release 73	7
-bridgedb	stated	mus_musculus	bridgedb does not claim task a	23280
-bridgedb	stated	mus_musculus	no BridgeDb data source for this input in this organism	9766
+bridgedb	stated	mus_musculus	bridgedb does not claim task a	18279
+bridgedb	stated	mus_musculus	no BridgeDb data source for this input in this organism	4767
 bridgedb	stated	mus_musculus	bridgedb does not claim task d	3661
 bridgedb	stated	mus_musculus	no instance of bridgedb at release 92	130
 bridgedb	stated	mus_musculus	no instance of bridgedb at release 112	103
@@ -1297,7 +1297,7 @@ bridgedb	stated	mus_musculus	no instance of bridgedb at release 78	10
 bridgedb	stated	mus_musculus	no instance of bridgedb at release 72	10
 bridgedb	stated	mus_musculus	no instance of bridgedb at release 76	9
 bridgedb	stated	mus_musculus	no instance of bridgedb at release 73	7
-ensdb	best	mus_musculus	ensdb does not claim task a	200905
+ensdb	best	mus_musculus	ensdb does not claim task a	146693
 ensdb	best	mus_musculus	ensdb maps no identifiers of this database	83228
 ensdb	best	mus_musculus	ensdb does not claim task d	41238
 ensdb	best	mus_musculus	ensdb answers at its own snapshot, not at release 92	834
@@ -1366,7 +1366,7 @@ ensdb	best	mus_musculus	ensdb answers at its own snapshot, not at release 73	131
 ensdb	best	mus_musculus	ensdb answers at its own snapshot, not at release 74	126
 ensdb	best	mus_musculus	ensdb answers at its own snapshot, not at release 77	117
 ensdb	best	mus_musculus	ensdb answers at its own snapshot, not at release 76	113
-ensdb	stated	mus_musculus	ensdb does not claim task a	200905
+ensdb	stated	mus_musculus	ensdb does not claim task a	146693
 ensdb	stated	mus_musculus	ensdb maps no identifiers of this database	83228
 ensdb	stated	mus_musculus	ensdb does not claim task d	41238
 ensdb	stated	mus_musculus	ensdb answers at its own snapshot, not at release 92	834
@@ -1571,7 +1571,7 @@ ensembl_rest	stated	mus_musculus	no instance of ensembl_rest at release 78	10
 ensembl_rest	stated	mus_musculus	no instance of ensembl_rest at release 72	10
 ensembl_rest	stated	mus_musculus	no instance of ensembl_rest at release 76	9
 ensembl_rest	stated	mus_musculus	no instance of ensembl_rest at release 73	7
-ensembl_rest_lookup	best	mus_musculus	lookup/symbol looks up symbols only	35001
+ensembl_rest_lookup	best	mus_musculus	lookup/symbol looks up symbols only	30000
 ensembl_rest_lookup	best	mus_musculus	no instance of ensembl_rest at release 110	291
 ensembl_rest_lookup	best	mus_musculus	no instance of ensembl_rest at release 105	257
 ensembl_rest_lookup	best	mus_musculus	no instance of ensembl_rest at release 92	90
@@ -1640,7 +1640,7 @@ ensembl_rest_lookup	best	mus_musculus	no instance of ensembl_rest at release 107
 ensembl_rest_lookup	best	mus_musculus	no instance of ensembl_rest at release 76	9
 ensembl_rest_lookup	best	mus_musculus	no instance of ensembl_rest at release 104	9
 ensembl_rest_lookup	best	mus_musculus	no instance of ensembl_rest at release 73	7
-ensembl_rest_lookup	stated	mus_musculus	lookup/symbol looks up symbols only	35001
+ensembl_rest_lookup	stated	mus_musculus	lookup/symbol looks up symbols only	30000
 ensembl_rest_lookup	stated	mus_musculus	no instance of ensembl_rest at release 110	291
 ensembl_rest_lookup	stated	mus_musculus	no instance of ensembl_rest at release 105	257
 ensembl_rest_lookup	stated	mus_musculus	no instance of ensembl_rest at release 92	90
@@ -1709,15 +1709,15 @@ ensembl_rest_lookup	stated	mus_musculus	no instance of ensembl_rest at release 1
 ensembl_rest_lookup	stated	mus_musculus	no instance of ensembl_rest at release 76	9
 ensembl_rest_lookup	stated	mus_musculus	no instance of ensembl_rest at release 104	9
 ensembl_rest_lookup	stated	mus_musculus	no instance of ensembl_rest at release 73	7
-gget	best	mus_musculus	gget info does not claim task a (an id's gene at the current release only)	23280
-gget	best	mus_musculus	gget info does not claim task c (an id's gene at the current release only)	11338
+gget	best	mus_musculus	gget info does not claim task a (an id's gene at the current release only)	18279
 gget	best	mus_musculus	gget info does not claim task e (an id's gene at the current release only)	10000
+gget	best	mus_musculus	gget info does not claim task c (an id's gene at the current release only)	6339
 gget	best	mus_musculus	gget info does not claim task d (an id's gene at the current release only)	3661
-gget	stated	mus_musculus	gget info does not claim task a (an id's gene at the current release only)	23280
-gget	stated	mus_musculus	gget info does not claim task c (an id's gene at the current release only)	11338
+gget	stated	mus_musculus	gget info does not claim task a (an id's gene at the current release only)	18279
 gget	stated	mus_musculus	gget info does not claim task e (an id's gene at the current release only)	10000
+gget	stated	mus_musculus	gget info does not claim task c (an id's gene at the current release only)	6339
 gget	stated	mus_musculus	gget info does not claim task d (an id's gene at the current release only)	3661
-gprofiler	best	mus_musculus	gprofiler does not claim task a	23280
+gprofiler	best	mus_musculus	gprofiler does not claim task a	18279
 gprofiler	best	mus_musculus	no instance of gprofiler at release 92	130
 gprofiler	best	mus_musculus	no instance of gprofiler at release 91	91
 gprofiler	best	mus_musculus	no instance of gprofiler at release 90	86
@@ -1765,7 +1765,7 @@ gprofiler	best	mus_musculus	no instance of gprofiler at release 78	10
 gprofiler	best	mus_musculus	no instance of gprofiler at release 72	10
 gprofiler	best	mus_musculus	no instance of gprofiler at release 76	9
 gprofiler	best	mus_musculus	no instance of gprofiler at release 73	7
-gprofiler	stated	mus_musculus	gprofiler does not claim task a	23280
+gprofiler	stated	mus_musculus	gprofiler does not claim task a	18279
 gprofiler	stated	mus_musculus	no instance of gprofiler at release 92	130
 gprofiler	stated	mus_musculus	no instance of gprofiler at release 91	91
 gprofiler	stated	mus_musculus	no instance of gprofiler at release 90	86
@@ -1813,7 +1813,7 @@ gprofiler	stated	mus_musculus	no instance of gprofiler at release 78	10
 gprofiler	stated	mus_musculus	no instance of gprofiler at release 72	10
 gprofiler	stated	mus_musculus	no instance of gprofiler at release 76	9
 gprofiler	stated	mus_musculus	no instance of gprofiler at release 73	7
-hgnchelper	best	mus_musculus	hgnchelper does not claim task a	200905
+hgnchelper	best	mus_musculus	hgnchelper does not claim task a	146693
 hgnchelper	best	mus_musculus	hgnchelper does not claim task e	100000
 hgnchelper	best	mus_musculus	hgnchelper does not claim task b	13223
 hgnchelper	best	mus_musculus	hgnchelper answers at its own snapshot, not at release 110	3167
@@ -1883,7 +1883,7 @@ hgnchelper	best	mus_musculus	hgnchelper answers at its own snapshot, not at rele
 hgnchelper	best	mus_musculus	hgnchelper answers at its own snapshot, not at release 77	117
 hgnchelper	best	mus_musculus	hgnchelper answers at its own snapshot, not at release 107	114
 hgnchelper	best	mus_musculus	hgnchelper answers at its own snapshot, not at release 76	113
-hgnchelper	stated	mus_musculus	hgnchelper does not claim task a	200905
+hgnchelper	stated	mus_musculus	hgnchelper does not claim task a	146693
 hgnchelper	stated	mus_musculus	hgnchelper does not claim task e	100000
 hgnchelper	stated	mus_musculus	hgnchelper does not claim task b	13223
 hgnchelper	stated	mus_musculus	hgnchelper answers at its own snapshot, not at release 110	3167
@@ -1953,7 +1953,7 @@ hgnchelper	stated	mus_musculus	hgnchelper answers at its own snapshot, not at re
 hgnchelper	stated	mus_musculus	hgnchelper answers at its own snapshot, not at release 77	117
 hgnchelper	stated	mus_musculus	hgnchelper answers at its own snapshot, not at release 107	114
 hgnchelper	stated	mus_musculus	hgnchelper answers at its own snapshot, not at release 76	113
-limma	best	mus_musculus	limma does not claim task a	200905
+limma	best	mus_musculus	limma does not claim task a	146693
 limma	best	mus_musculus	limma does not claim task e	100000
 limma	best	mus_musculus	limma does not claim task b	13223
 limma	best	mus_musculus	limma answers at its own snapshot, not at release 110	3167
@@ -2023,7 +2023,7 @@ limma	best	mus_musculus	limma answers at its own snapshot, not at release 74	126
 limma	best	mus_musculus	limma answers at its own snapshot, not at release 77	117
 limma	best	mus_musculus	limma answers at its own snapshot, not at release 107	114
 limma	best	mus_musculus	limma answers at its own snapshot, not at release 76	113
-limma	stated	mus_musculus	limma does not claim task a	200905
+limma	stated	mus_musculus	limma does not claim task a	146693
 limma	stated	mus_musculus	limma does not claim task e	100000
 limma	stated	mus_musculus	limma does not claim task b	13223
 limma	stated	mus_musculus	limma answers at its own snapshot, not at release 110	3167
@@ -2093,7 +2093,7 @@ limma	stated	mus_musculus	limma answers at its own snapshot, not at release 74	1
 limma	stated	mus_musculus	limma answers at its own snapshot, not at release 77	117
 limma	stated	mus_musculus	limma answers at its own snapshot, not at release 107	114
 limma	stated	mus_musculus	limma answers at its own snapshot, not at release 76	113
-mygene	best	mus_musculus	mygene does not claim task a	23280
+mygene	best	mus_musculus	mygene does not claim task a	18279
 mygene	best	mus_musculus	no instance of mygene at release 110	358
 mygene	best	mus_musculus	no instance of mygene at release 105	325
 mygene	best	mus_musculus	no instance of mygene at release 92	130
@@ -2162,7 +2162,7 @@ mygene	best	mus_musculus	no instance of mygene at release 72	10
 mygene	best	mus_musculus	no instance of mygene at release 76	9
 mygene	best	mus_musculus	no instance of mygene at release 73	7
 mygene	best	mus_musculus	a term with a comma cannot be one of the comma-separated terms of a batch	1
-mygene	stated	mus_musculus	mygene does not claim task a	23280
+mygene	stated	mus_musculus	mygene does not claim task a	18279
 mygene	stated	mus_musculus	no instance of mygene at release 110	358
 mygene	stated	mus_musculus	no instance of mygene at release 105	325
 mygene	stated	mus_musculus	no instance of mygene at release 92	130
@@ -2231,7 +2231,7 @@ mygene	stated	mus_musculus	no instance of mygene at release 72	10
 mygene	stated	mus_musculus	no instance of mygene at release 76	9
 mygene	stated	mus_musculus	no instance of mygene at release 73	7
 mygene	stated	mus_musculus	a term with a comma cannot be one of the comma-separated terms of a batch	1
-ncbi_files	best	mus_musculus	NCBI's files do not claim task a	200905
+ncbi_files	best	mus_musculus	NCBI's files do not claim task a	146693
 ncbi_files	best	mus_musculus	NCBI's files map NCBI gene ids and RefSeq accessions, not this database	49180
 ncbi_files	best	mus_musculus	NCBI's files do not claim task b	13223
 ncbi_files	best	mus_musculus	NCBI's files of the day answer for today, not at release 110	3568
@@ -2301,7 +2301,7 @@ ncbi_files	best	mus_musculus	NCBI's files of the day answer for today, not at re
 ncbi_files	best	mus_musculus	NCBI's files of the day answer for today, not at release 74	126
 ncbi_files	best	mus_musculus	NCBI's files of the day answer for today, not at release 77	117
 ncbi_files	best	mus_musculus	NCBI's files of the day answer for today, not at release 76	113
-ncbi_files	stated	mus_musculus	NCBI's files do not claim task a	200905
+ncbi_files	stated	mus_musculus	NCBI's files do not claim task a	146693
 ncbi_files	stated	mus_musculus	NCBI's files map NCBI gene ids and RefSeq accessions, not this database	49180
 ncbi_files	stated	mus_musculus	NCBI's files do not claim task b	13223
 ncbi_files	stated	mus_musculus	NCBI's files of the day answer for today, not at release 110	3568
@@ -2371,7 +2371,7 @@ ncbi_files	stated	mus_musculus	NCBI's files of the day answer for today, not at 
 ncbi_files	stated	mus_musculus	NCBI's files of the day answer for today, not at release 74	126
 ncbi_files	stated	mus_musculus	NCBI's files of the day answer for today, not at release 77	117
 ncbi_files	stated	mus_musculus	NCBI's files of the day answer for today, not at release 76	113
-orgdb	best	mus_musculus	orgdb does not claim task a	200905
+orgdb	best	mus_musculus	orgdb does not claim task a	146693
 orgdb	best	mus_musculus	orgdb does not claim task b	13223
 orgdb	best	mus_musculus	orgdb answers at its own snapshot, not at release 110	3948
 orgdb	best	mus_musculus	orgdb answers at its own snapshot, not at release 105	3728
@@ -2440,7 +2440,7 @@ orgdb	best	mus_musculus	orgdb answers at its own snapshot, not at release 73	131
 orgdb	best	mus_musculus	orgdb answers at its own snapshot, not at release 74	126
 orgdb	best	mus_musculus	orgdb answers at its own snapshot, not at release 77	117
 orgdb	best	mus_musculus	orgdb answers at its own snapshot, not at release 76	113
-orgdb	stated	mus_musculus	orgdb does not claim task a	200905
+orgdb	stated	mus_musculus	orgdb does not claim task a	146693
 orgdb	stated	mus_musculus	orgdb does not claim task b	13223
 orgdb	stated	mus_musculus	orgdb answers at its own snapshot, not at release 110	3948
 orgdb	stated	mus_musculus	orgdb answers at its own snapshot, not at release 105	3728
@@ -2509,7 +2509,7 @@ orgdb	stated	mus_musculus	orgdb answers at its own snapshot, not at release 73	1
 orgdb	stated	mus_musculus	orgdb answers at its own snapshot, not at release 74	126
 orgdb	stated	mus_musculus	orgdb answers at its own snapshot, not at release 77	117
 orgdb	stated	mus_musculus	orgdb answers at its own snapshot, not at release 76	113
-pyensembl	best	mus_musculus	pyensembl does not claim task a	200905
+pyensembl	best	mus_musculus	pyensembl does not claim task a	146693
 pyensembl	best	mus_musculus	pyensembl does not claim task e	100000
 pyensembl	best	mus_musculus	pyensembl does not claim task d	41238
 pyensembl	best	mus_musculus	pyensembl: No genome for mus_musculus in Ensembl release 53	573
@@ -2518,7 +2518,7 @@ pyensembl	best	mus_musculus	pyensembl: No genome for mus_musculus in Ensembl rel
 pyensembl	best	mus_musculus	pyensembl: No genome for mus_musculus in Ensembl release 48	292
 pyensembl	best	mus_musculus	pyensembl: No genome for mus_musculus in Ensembl release 51	290
 pyensembl	best	mus_musculus	pyensembl: No genome for mus_musculus in Ensembl release 49	266
-pyensembl	stated	mus_musculus	pyensembl does not claim task a	200905
+pyensembl	stated	mus_musculus	pyensembl does not claim task a	146693
 pyensembl	stated	mus_musculus	pyensembl does not claim task e	100000
 pyensembl	stated	mus_musculus	pyensembl does not claim task d	41238
 pyensembl	stated	mus_musculus	pyensembl: No genome for mus_musculus in Ensembl release 53	573
@@ -2527,8 +2527,8 @@ pyensembl	stated	mus_musculus	pyensembl: No genome for mus_musculus in Ensembl r
 pyensembl	stated	mus_musculus	pyensembl: No genome for mus_musculus in Ensembl release 48	292
 pyensembl	stated	mus_musculus	pyensembl: No genome for mus_musculus in Ensembl release 51	290
 pyensembl	stated	mus_musculus	pyensembl: No genome for mus_musculus in Ensembl release 49	266
-uniprot	best	mus_musculus	uniprot does not claim task a	23280
-uniprot	best	mus_musculus	uniprot does not claim task c	11338
+uniprot	best	mus_musculus	uniprot does not claim task a	18279
+uniprot	best	mus_musculus	uniprot does not claim task c	6339
 uniprot	best	mus_musculus	UniProt's ID mapping is asked with UniProt accessions only	4243
 uniprot	best	mus_musculus	uniprot does not claim task d	3661
 uniprot	best	mus_musculus	uniprot does not claim task b	1721
@@ -2562,8 +2562,8 @@ uniprot	best	mus_musculus	no instance of uniprot at release 80	30
 uniprot	best	mus_musculus	no instance of uniprot at release 88	27
 uniprot	best	mus_musculus	no instance of uniprot at release 75	27
 uniprot	best	mus_musculus	no instance of uniprot at release 89	9
-uniprot	stated	mus_musculus	uniprot does not claim task a	23280
-uniprot	stated	mus_musculus	uniprot does not claim task c	11338
+uniprot	stated	mus_musculus	uniprot does not claim task a	18279
+uniprot	stated	mus_musculus	uniprot does not claim task c	6339
 uniprot	stated	mus_musculus	UniProt's ID mapping is asked with UniProt accessions only	4243
 uniprot	stated	mus_musculus	uniprot does not claim task d	3661
 uniprot	stated	mus_musculus	uniprot does not claim task b	1721
@@ -2597,7 +2597,7 @@ uniprot	stated	mus_musculus	no instance of uniprot at release 80	30
 uniprot	stated	mus_musculus	no instance of uniprot at release 88	27
 uniprot	stated	mus_musculus	no instance of uniprot at release 75	27
 uniprot	stated	mus_musculus	no instance of uniprot at release 89	9
-biomart	best	homo_sapiens	biomart does not claim task a	24525
+biomart	best	homo_sapiens	biomart does not claim task a	18522
 biomart	best	homo_sapiens	no instance of biomart at release 103	102
 biomart	best	homo_sapiens	no instance of biomart at release 102	101
 biomart	best	homo_sapiens	no instance of biomart at release 98	99
@@ -2657,7 +2657,7 @@ biomart	best	homo_sapiens	no instance of biomart at release 57	8
 biomart	best	homo_sapiens	no instance of biomart at release 49	4
 biomart	best	homo_sapiens	no instance of biomart at release 48	4
 biomart	best	homo_sapiens	a value with a comma cannot be one of BioMart's comma-separated filter values	1
-biomart	stated	homo_sapiens	biomart does not claim task a	24525
+biomart	stated	homo_sapiens	biomart does not claim task a	18522
 biomart	stated	homo_sapiens	no instance of biomart at release 103	102
 biomart	stated	homo_sapiens	no instance of biomart at release 102	101
 biomart	stated	homo_sapiens	no instance of biomart at release 98	99
@@ -2717,7 +2717,7 @@ biomart	stated	homo_sapiens	no instance of biomart at release 57	8
 biomart	stated	homo_sapiens	no instance of biomart at release 49	4
 biomart	stated	homo_sapiens	no instance of biomart at release 48	4
 biomart	stated	homo_sapiens	a value with a comma cannot be one of BioMart's comma-separated filter values	1
-bridgedb	best	homo_sapiens	bridgedb does not claim task a	24525
+bridgedb	best	homo_sapiens	bridgedb does not claim task a	18522
 bridgedb	best	homo_sapiens	bridgedb does not claim task d	3549
 bridgedb	best	homo_sapiens	no instance of bridgedb at release 103	102
 bridgedb	best	homo_sapiens	no instance of bridgedb at release 102	101
@@ -2786,7 +2786,7 @@ bridgedb	best	homo_sapiens	no instance of bridgedb at release 55	9
 bridgedb	best	homo_sapiens	no instance of bridgedb at release 57	8
 bridgedb	best	homo_sapiens	no instance of bridgedb at release 49	4
 bridgedb	best	homo_sapiens	no instance of bridgedb at release 48	4
-bridgedb	stated	homo_sapiens	bridgedb does not claim task a	24525
+bridgedb	stated	homo_sapiens	bridgedb does not claim task a	18522
 bridgedb	stated	homo_sapiens	bridgedb does not claim task d	3549
 bridgedb	stated	homo_sapiens	no instance of bridgedb at release 103	102
 bridgedb	stated	homo_sapiens	no instance of bridgedb at release 102	101
@@ -2855,7 +2855,7 @@ bridgedb	stated	homo_sapiens	no instance of bridgedb at release 55	9
 bridgedb	stated	homo_sapiens	no instance of bridgedb at release 57	8
 bridgedb	stated	homo_sapiens	no instance of bridgedb at release 49	4
 bridgedb	stated	homo_sapiens	no instance of bridgedb at release 48	4
-ensdb	best	homo_sapiens	ensdb does not claim task a	213050
+ensdb	best	homo_sapiens	ensdb does not claim task a	156870
 ensdb	best	homo_sapiens	ensdb maps no identifiers of this database	77340
 ensdb	best	homo_sapiens	ensdb does not claim task d	39483
 ensdb	best	homo_sapiens	ensdb answers at its own snapshot, not at release 103	615
@@ -2924,7 +2924,7 @@ ensdb	best	homo_sapiens	ensdb answers at its own snapshot, not at release 54	109
 ensdb	best	homo_sapiens	ensdb answers at its own snapshot, not at release 55	105
 ensdb	best	homo_sapiens	ensdb answers at its own snapshot, not at release 48	51
 ensdb	best	homo_sapiens	ensdb answers at its own snapshot, not at release 49	48
-ensdb	stated	homo_sapiens	ensdb does not claim task a	213050
+ensdb	stated	homo_sapiens	ensdb does not claim task a	156870
 ensdb	stated	homo_sapiens	ensdb maps no identifiers of this database	77340
 ensdb	stated	homo_sapiens	ensdb does not claim task d	39483
 ensdb	stated	homo_sapiens	ensdb answers at its own snapshot, not at release 103	615
@@ -3129,7 +3129,7 @@ ensembl_rest	stated	homo_sapiens	no instance of ensembl_rest at release 55	9
 ensembl_rest	stated	homo_sapiens	no instance of ensembl_rest at release 57	8
 ensembl_rest	stated	homo_sapiens	no instance of ensembl_rest at release 49	4
 ensembl_rest	stated	homo_sapiens	no instance of ensembl_rest at release 48	4
-ensembl_rest_lookup	best	homo_sapiens	lookup/symbol looks up symbols only	35398
+ensembl_rest_lookup	best	homo_sapiens	lookup/symbol looks up symbols only	29395
 ensembl_rest_lookup	best	homo_sapiens	no instance of ensembl_rest at release 110	264
 ensembl_rest_lookup	best	homo_sapiens	no instance of ensembl_rest at release 105	262
 ensembl_rest_lookup	best	homo_sapiens	a string with a slash cannot be a path segment of xrefs/symbol	58
@@ -3198,7 +3198,7 @@ ensembl_rest_lookup	best	homo_sapiens	no instance of ensembl_rest at release 106
 ensembl_rest_lookup	best	homo_sapiens	no instance of ensembl_rest at release 49	4
 ensembl_rest_lookup	best	homo_sapiens	no instance of ensembl_rest at release 48	4
 ensembl_rest_lookup	best	homo_sapiens	no instance of ensembl_rest at release 107	3
-ensembl_rest_lookup	stated	homo_sapiens	lookup/symbol looks up symbols only	35398
+ensembl_rest_lookup	stated	homo_sapiens	lookup/symbol looks up symbols only	29395
 ensembl_rest_lookup	stated	homo_sapiens	no instance of ensembl_rest at release 110	264
 ensembl_rest_lookup	stated	homo_sapiens	no instance of ensembl_rest at release 105	262
 ensembl_rest_lookup	stated	homo_sapiens	a string with a slash cannot be a path segment of xrefs/symbol	58
@@ -3267,15 +3267,15 @@ ensembl_rest_lookup	stated	homo_sapiens	no instance of ensembl_rest at release 1
 ensembl_rest_lookup	stated	homo_sapiens	no instance of ensembl_rest at release 49	4
 ensembl_rest_lookup	stated	homo_sapiens	no instance of ensembl_rest at release 48	4
 ensembl_rest_lookup	stated	homo_sapiens	no instance of ensembl_rest at release 107	3
-gget	best	homo_sapiens	gget info does not claim task a (an id's gene at the current release only)	24525
-gget	best	homo_sapiens	gget info does not claim task c (an id's gene at the current release only)	10448
+gget	best	homo_sapiens	gget info does not claim task a (an id's gene at the current release only)	18522
 gget	best	homo_sapiens	gget info does not claim task e (an id's gene at the current release only)	9395
+gget	best	homo_sapiens	gget info does not claim task c (an id's gene at the current release only)	6451
 gget	best	homo_sapiens	gget info does not claim task d (an id's gene at the current release only)	3549
-gget	stated	homo_sapiens	gget info does not claim task a (an id's gene at the current release only)	24525
-gget	stated	homo_sapiens	gget info does not claim task c (an id's gene at the current release only)	10448
+gget	stated	homo_sapiens	gget info does not claim task a (an id's gene at the current release only)	18522
 gget	stated	homo_sapiens	gget info does not claim task e (an id's gene at the current release only)	9395
+gget	stated	homo_sapiens	gget info does not claim task c (an id's gene at the current release only)	6451
 gget	stated	homo_sapiens	gget info does not claim task d (an id's gene at the current release only)	3549
-gprofiler	best	homo_sapiens	gprofiler does not claim task a	24525
+gprofiler	best	homo_sapiens	gprofiler does not claim task a	18522
 gprofiler	best	homo_sapiens	no instance of gprofiler at release 89	88
 gprofiler	best	homo_sapiens	no instance of gprofiler at release 114	87
 gprofiler	best	homo_sapiens	no instance of gprofiler at release 91	82
@@ -3323,7 +3323,7 @@ gprofiler	best	homo_sapiens	no instance of gprofiler at release 55	9
 gprofiler	best	homo_sapiens	no instance of gprofiler at release 57	8
 gprofiler	best	homo_sapiens	no instance of gprofiler at release 49	4
 gprofiler	best	homo_sapiens	no instance of gprofiler at release 48	4
-gprofiler	stated	homo_sapiens	gprofiler does not claim task a	24525
+gprofiler	stated	homo_sapiens	gprofiler does not claim task a	18522
 gprofiler	stated	homo_sapiens	no instance of gprofiler at release 89	88
 gprofiler	stated	homo_sapiens	no instance of gprofiler at release 114	87
 gprofiler	stated	homo_sapiens	no instance of gprofiler at release 91	82
@@ -3371,7 +3371,7 @@ gprofiler	stated	homo_sapiens	no instance of gprofiler at release 55	9
 gprofiler	stated	homo_sapiens	no instance of gprofiler at release 57	8
 gprofiler	stated	homo_sapiens	no instance of gprofiler at release 49	4
 gprofiler	stated	homo_sapiens	no instance of gprofiler at release 48	4
-hgnc	best	homo_sapiens	hgnc does not claim task a	24525
+hgnc	best	homo_sapiens	hgnc does not claim task a	18522
 hgnc	best	homo_sapiens	hgnc does not claim task b	1478
 hgnc	best	homo_sapiens	no instance of hgnc at release 110	329
 hgnc	best	homo_sapiens	no instance of hgnc at release 105	319
@@ -3441,7 +3441,7 @@ hgnc	best	homo_sapiens	no instance of hgnc at release 55	9
 hgnc	best	homo_sapiens	no instance of hgnc at release 57	8
 hgnc	best	homo_sapiens	no instance of hgnc at release 49	4
 hgnc	best	homo_sapiens	no instance of hgnc at release 48	4
-hgnc	stated	homo_sapiens	hgnc does not claim task a	24525
+hgnc	stated	homo_sapiens	hgnc does not claim task a	18522
 hgnc	stated	homo_sapiens	hgnc does not claim task b	1478
 hgnc	stated	homo_sapiens	no instance of hgnc at release 110	329
 hgnc	stated	homo_sapiens	no instance of hgnc at release 105	319
@@ -3511,7 +3511,7 @@ hgnc	stated	homo_sapiens	no instance of hgnc at release 55	9
 hgnc	stated	homo_sapiens	no instance of hgnc at release 57	8
 hgnc	stated	homo_sapiens	no instance of hgnc at release 49	4
 hgnc	stated	homo_sapiens	no instance of hgnc at release 48	4
-hgnchelper	best	homo_sapiens	hgnchelper does not claim task a	213050
+hgnchelper	best	homo_sapiens	hgnchelper does not claim task a	156870
 hgnchelper	best	homo_sapiens	hgnchelper does not claim task e	93807
 hgnchelper	best	homo_sapiens	hgnchelper does not claim task b	13934
 hgnchelper	best	homo_sapiens	hgnchelper answers at its own snapshot, not at release 105	2917
@@ -3581,7 +3581,7 @@ hgnchelper	best	homo_sapiens	hgnchelper answers at its own snapshot, not at rele
 hgnchelper	best	homo_sapiens	hgnchelper answers at its own snapshot, not at release 107	84
 hgnchelper	best	homo_sapiens	hgnchelper answers at its own snapshot, not at release 48	51
 hgnchelper	best	homo_sapiens	hgnchelper answers at its own snapshot, not at release 49	48
-hgnchelper	stated	homo_sapiens	hgnchelper does not claim task a	213050
+hgnchelper	stated	homo_sapiens	hgnchelper does not claim task a	156870
 hgnchelper	stated	homo_sapiens	hgnchelper does not claim task e	93807
 hgnchelper	stated	homo_sapiens	hgnchelper does not claim task b	13934
 hgnchelper	stated	homo_sapiens	hgnchelper answers at its own snapshot, not at release 105	2917
@@ -3651,7 +3651,7 @@ hgnchelper	stated	homo_sapiens	hgnchelper answers at its own snapshot, not at re
 hgnchelper	stated	homo_sapiens	hgnchelper answers at its own snapshot, not at release 107	84
 hgnchelper	stated	homo_sapiens	hgnchelper answers at its own snapshot, not at release 48	51
 hgnchelper	stated	homo_sapiens	hgnchelper answers at its own snapshot, not at release 49	48
-limma	best	homo_sapiens	limma does not claim task a	213050
+limma	best	homo_sapiens	limma does not claim task a	156870
 limma	best	homo_sapiens	limma does not claim task e	93807
 limma	best	homo_sapiens	limma does not claim task b	13934
 limma	best	homo_sapiens	limma answers at its own snapshot, not at release 105	2917
@@ -3721,7 +3721,7 @@ limma	best	homo_sapiens	limma answers at its own snapshot, not at release 104	86
 limma	best	homo_sapiens	limma answers at its own snapshot, not at release 107	84
 limma	best	homo_sapiens	limma answers at its own snapshot, not at release 48	51
 limma	best	homo_sapiens	limma answers at its own snapshot, not at release 49	48
-limma	stated	homo_sapiens	limma does not claim task a	213050
+limma	stated	homo_sapiens	limma does not claim task a	156870
 limma	stated	homo_sapiens	limma does not claim task e	93807
 limma	stated	homo_sapiens	limma does not claim task b	13934
 limma	stated	homo_sapiens	limma answers at its own snapshot, not at release 105	2917
@@ -3791,7 +3791,7 @@ limma	stated	homo_sapiens	limma answers at its own snapshot, not at release 104	
 limma	stated	homo_sapiens	limma answers at its own snapshot, not at release 107	84
 limma	stated	homo_sapiens	limma answers at its own snapshot, not at release 48	51
 limma	stated	homo_sapiens	limma answers at its own snapshot, not at release 49	48
-mygene	best	homo_sapiens	mygene does not claim task a	24525
+mygene	best	homo_sapiens	mygene does not claim task a	18522
 mygene	best	homo_sapiens	no instance of mygene at release 110	329
 mygene	best	homo_sapiens	no instance of mygene at release 105	319
 mygene	best	homo_sapiens	no instance of mygene at release 103	102
@@ -3860,7 +3860,7 @@ mygene	best	homo_sapiens	no instance of mygene at release 57	8
 mygene	best	homo_sapiens	no instance of mygene at release 49	4
 mygene	best	homo_sapiens	no instance of mygene at release 48	4
 mygene	best	homo_sapiens	a term with a comma cannot be one of the comma-separated terms of a batch	1
-mygene	stated	homo_sapiens	mygene does not claim task a	24525
+mygene	stated	homo_sapiens	mygene does not claim task a	18522
 mygene	stated	homo_sapiens	no instance of mygene at release 110	329
 mygene	stated	homo_sapiens	no instance of mygene at release 105	319
 mygene	stated	homo_sapiens	no instance of mygene at release 103	102
@@ -3929,7 +3929,7 @@ mygene	stated	homo_sapiens	no instance of mygene at release 57	8
 mygene	stated	homo_sapiens	no instance of mygene at release 49	4
 mygene	stated	homo_sapiens	no instance of mygene at release 48	4
 mygene	stated	homo_sapiens	a term with a comma cannot be one of the comma-separated terms of a batch	1
-ncbi_files	best	homo_sapiens	NCBI's files do not claim task a	213050
+ncbi_files	best	homo_sapiens	NCBI's files do not claim task a	156870
 ncbi_files	best	homo_sapiens	NCBI's files map NCBI gene ids and RefSeq accessions, not this database	50852
 ncbi_files	best	homo_sapiens	NCBI's files do not claim task b	13934
 ncbi_files	best	homo_sapiens	NCBI's files of the day answer for today, not at release 110	3300
@@ -3999,7 +3999,7 @@ ncbi_files	best	homo_sapiens	NCBI's files of the day answer for today, not at re
 ncbi_files	best	homo_sapiens	NCBI's files of the day answer for today, not at release 55	105
 ncbi_files	best	homo_sapiens	NCBI's files of the day answer for today, not at release 48	51
 ncbi_files	best	homo_sapiens	NCBI's files of the day answer for today, not at release 49	48
-ncbi_files	stated	homo_sapiens	NCBI's files do not claim task a	213050
+ncbi_files	stated	homo_sapiens	NCBI's files do not claim task a	156870
 ncbi_files	stated	homo_sapiens	NCBI's files map NCBI gene ids and RefSeq accessions, not this database	50852
 ncbi_files	stated	homo_sapiens	NCBI's files do not claim task b	13934
 ncbi_files	stated	homo_sapiens	NCBI's files of the day answer for today, not at release 110	3300
@@ -4069,7 +4069,7 @@ ncbi_files	stated	homo_sapiens	NCBI's files of the day answer for today, not at 
 ncbi_files	stated	homo_sapiens	NCBI's files of the day answer for today, not at release 55	105
 ncbi_files	stated	homo_sapiens	NCBI's files of the day answer for today, not at release 48	51
 ncbi_files	stated	homo_sapiens	NCBI's files of the day answer for today, not at release 49	48
-orgdb	best	homo_sapiens	orgdb does not claim task a	213050
+orgdb	best	homo_sapiens	orgdb does not claim task a	156870
 orgdb	best	homo_sapiens	orgdb does not claim task b	13934
 orgdb	best	homo_sapiens	orgdb answers at its own snapshot, not at release 110	3660
 orgdb	best	homo_sapiens	orgdb answers at its own snapshot, not at release 105	3641
@@ -4138,7 +4138,7 @@ orgdb	best	homo_sapiens	orgdb answers at its own snapshot, not at release 54	109
 orgdb	best	homo_sapiens	orgdb answers at its own snapshot, not at release 55	105
 orgdb	best	homo_sapiens	orgdb answers at its own snapshot, not at release 48	51
 orgdb	best	homo_sapiens	orgdb answers at its own snapshot, not at release 49	48
-orgdb	stated	homo_sapiens	orgdb does not claim task a	213050
+orgdb	stated	homo_sapiens	orgdb does not claim task a	156870
 orgdb	stated	homo_sapiens	orgdb does not claim task b	13934
 orgdb	stated	homo_sapiens	orgdb answers at its own snapshot, not at release 110	3660
 orgdb	stated	homo_sapiens	orgdb answers at its own snapshot, not at release 105	3641
@@ -4207,7 +4207,7 @@ orgdb	stated	homo_sapiens	orgdb answers at its own snapshot, not at release 54	1
 orgdb	stated	homo_sapiens	orgdb answers at its own snapshot, not at release 55	105
 orgdb	stated	homo_sapiens	orgdb answers at its own snapshot, not at release 48	51
 orgdb	stated	homo_sapiens	orgdb answers at its own snapshot, not at release 49	48
-pyensembl	best	homo_sapiens	pyensembl does not claim task a	213050
+pyensembl	best	homo_sapiens	pyensembl does not claim task a	156870
 pyensembl	best	homo_sapiens	pyensembl does not claim task e	93807
 pyensembl	best	homo_sapiens	pyensembl does not claim task d	39483
 pyensembl	best	homo_sapiens	pyensembl: No genome for homo_sapiens in Ensembl release 51	295
@@ -4216,7 +4216,7 @@ pyensembl	best	homo_sapiens	pyensembl: No genome for homo_sapiens in Ensembl rel
 pyensembl	best	homo_sapiens	pyensembl: No genome for homo_sapiens in Ensembl release 52	195
 pyensembl	best	homo_sapiens	pyensembl: No genome for homo_sapiens in Ensembl release 48	51
 pyensembl	best	homo_sapiens	pyensembl: No genome for homo_sapiens in Ensembl release 49	48
-pyensembl	stated	homo_sapiens	pyensembl does not claim task a	213050
+pyensembl	stated	homo_sapiens	pyensembl does not claim task a	156870
 pyensembl	stated	homo_sapiens	pyensembl does not claim task e	93807
 pyensembl	stated	homo_sapiens	pyensembl does not claim task d	39483
 pyensembl	stated	homo_sapiens	pyensembl: No genome for homo_sapiens in Ensembl release 51	295
@@ -4225,7 +4225,7 @@ pyensembl	stated	homo_sapiens	pyensembl: No genome for homo_sapiens in Ensembl r
 pyensembl	stated	homo_sapiens	pyensembl: No genome for homo_sapiens in Ensembl release 52	195
 pyensembl	stated	homo_sapiens	pyensembl: No genome for homo_sapiens in Ensembl release 48	51
 pyensembl	stated	homo_sapiens	pyensembl: No genome for homo_sapiens in Ensembl release 49	48
-seurat	best	homo_sapiens	seurat does not claim task a	24525
+seurat	best	homo_sapiens	seurat does not claim task a	18522
 seurat	best	homo_sapiens	seurat does not claim task e	9395
 seurat	best	homo_sapiens	seurat does not claim task b	1478
 seurat	best	homo_sapiens	seurat answers at its own snapshot, not at release 110	264
@@ -4295,7 +4295,7 @@ seurat	best	homo_sapiens	seurat answers at its own snapshot, not at release 106	
 seurat	best	homo_sapiens	seurat answers at its own snapshot, not at release 49	4
 seurat	best	homo_sapiens	seurat answers at its own snapshot, not at release 48	4
 seurat	best	homo_sapiens	seurat answers at its own snapshot, not at release 107	3
-seurat	stated	homo_sapiens	seurat does not claim task a	24525
+seurat	stated	homo_sapiens	seurat does not claim task a	18522
 seurat	stated	homo_sapiens	seurat does not claim task e	9395
 seurat	stated	homo_sapiens	seurat does not claim task b	1478
 seurat	stated	homo_sapiens	seurat answers at its own snapshot, not at release 110	264
@@ -4365,8 +4365,8 @@ seurat	stated	homo_sapiens	seurat answers at its own snapshot, not at release 10
 seurat	stated	homo_sapiens	seurat answers at its own snapshot, not at release 49	4
 seurat	stated	homo_sapiens	seurat answers at its own snapshot, not at release 48	4
 seurat	stated	homo_sapiens	seurat answers at its own snapshot, not at release 107	3
-uniprot	best	homo_sapiens	uniprot does not claim task a	24525
-uniprot	best	homo_sapiens	uniprot does not claim task c	10448
+uniprot	best	homo_sapiens	uniprot does not claim task a	18522
+uniprot	best	homo_sapiens	uniprot does not claim task c	6451
 uniprot	best	homo_sapiens	uniprot does not claim task d	3549
 uniprot	best	homo_sapiens	UniProt's ID mapping is asked with UniProt accessions only	3511
 uniprot	best	homo_sapiens	uniprot does not claim task b	1478
@@ -4400,8 +4400,8 @@ uniprot	best	homo_sapiens	no instance of uniprot at release 96	33
 uniprot	best	homo_sapiens	no instance of uniprot at release 99	33
 uniprot	best	homo_sapiens	no instance of uniprot at release 93	32
 uniprot	best	homo_sapiens	no instance of uniprot at release 112	32
-uniprot	stated	homo_sapiens	uniprot does not claim task a	24525
-uniprot	stated	homo_sapiens	uniprot does not claim task c	10448
+uniprot	stated	homo_sapiens	uniprot does not claim task a	18522
+uniprot	stated	homo_sapiens	uniprot does not claim task c	6451
 uniprot	stated	homo_sapiens	uniprot does not claim task d	3549
 uniprot	stated	homo_sapiens	UniProt's ID mapping is asked with UniProt accessions only	3511
 uniprot	stated	homo_sapiens	uniprot does not claim task b	1478

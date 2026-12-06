@@ -46,7 +46,7 @@ Not run, each with its reason (stated in the tables as `not run here` or `cannot
 
 ## The tasks and the lines
 
-The tasks (`task` of a G line, from its source stratum): **a** an old Ensembl id to its gene at 115 (A1 from an earlier release, A* from its origins, D1's ids from their source release); **b** an Ensembl id at its own release (A1 and A* from 115, D1's ids of 115); **c** a symbol or name (B1, B2, B7, D1's symbols); **d** a previous symbol, alias or synonym (B4, B5); **e** an external identifier (C1 NCBI gene ids, C2 RefSeq, C3 UniProt). D2 (source inference) is claimed by no tool: `not_supported` for all, stated, not asked.
+The tasks (`task` of a G line, from its source stratum): **a** an old Ensembl id to its gene at 115 (A1 from an earlier release, A* from its origins); **b** an Ensembl id at its own release (A1 and A* from 115); **c** a symbol or name (B1, B2, B7); **d** a previous symbol, alias or synonym (B4, B5); **e** an external identifier (C1 NCBI gene ids, C2 RefSeq, C3 UniProt). D2 (source inference) is claimed by no tool: `not_supported` for all, stated, not asked.
 
 ### The comparison sets
 
@@ -58,7 +58,6 @@ Per organism and family, seeded samples of the families' published lines (the la
 | `g_astar_v1` | A* `v1` | every hard id from 5 origins (first, last, quartiles of its releases) to 115; the web lines are 2,000 ids' | 10,000 / 44,239; 10,000 / 59,916; 10,000 / 70,804; 10,000 / 22,780; 10,000 / 11,325 |
 | `g_b_v1` | B1 (with B2's strata), B4, B5, B7 | the strata | 10,000 / 100,000 each |
 | `g_c_v1` | C1, C2, C3 | the strata | 10,000 / 100,000 each |
-| `g_d1_v1` | D1 | the strata | pig 10,000 / 58,735; mouse, human 10,000 / 100,000; no D1 for the macaques |
 
 The lines are those of the judge users get (the families' `scores_now`): a decided judge's revision set (`<set>_dec`, decisions not built yet) is not G's source. `g_b_v1` holds B7 lines drawn from `b7_dec`; the revision set `g_b_r1` of each organism (pig 202, mouse 255, human 303, rhesus 201, cynomolgus 172 lines; `sets.py --revise-judge`) holds those qids' lines of the judge users get, and is their truth. A source family's revision set published after G's draw is joined the same way (`sets.py --revise-sources`: the lines whose source line changed its truth, as the source's current line): `g_b_r2` (pig 3,253, mouse 1,807, human 5,496, rhesus 2,829, cynomolgus 1,119 lines: B's revision sets of 2026-11-24 and 25) and `g_c_r1` (mouse 4,754, human 7,794: C's UniProt lines' revisions), so that G judges by the families' current truth.
 
@@ -94,6 +93,7 @@ Everything G fetched lies in the data root, in `<families>/g/raw/`, and **nothin
 | `raw/_pilot/`, `raw/_probes/` | the pilot's evaluations and the single probes of 2026-11-24 (g:Profiler's archive list and pages, UniProt's help, the gget and pybiomart packages and biomaRt's sources the design rests on) |
 | `raw/STORE.tsv`, `raw/STORE_SUMMARY.tsv` | the store's manifest (`python -m idtrack_reproducibility.families.g.store`): every file with its bytes and sha256, the requests that returned it, their endpoints and dates; per tool, version and organism the files, bytes, requests, usable requests, lines held, dates and the question sets (G's published sets with their sha256); `--check` verifies every file against the index |
 | `queries/<organism>/` | the question sets `g_<family>_v1` (published, fixed); `drafts/` the drawn sets of the design and pilot |
+| `sets_replaced/<organism>/`, `replaced.tsv` | a set drawn from a part that is not published, moved out of the listing whole with its manifest, outside every area; the record of the move (`python -m idtrack_reproducibility.families.replace`), in G's area |
 | `likeforlike/<organism>/` | the rule of equal truth per release |
 | `runs/<subject>/<form>/<organism>/` | the answers made from the store and their scoring (rebuildable from the store) |
 | `report/` | the tables |
@@ -118,39 +118,13 @@ One adapter per tool reads its stored responses only (`families/g/adapters.py`) 
 
 ## The pilot
 
-At most 100 web lines per tool and organism (the first 20 of each G set), asked 2026-11-24. Seconds per request (mean, from the raw index) and the like-for-like share of the posed lines:
+A pilot of the first lines of each set, asked on 2026-11-24 before the sets were published, measured each host's time per request.
 
-Per tool and organism: lines posed of the pilot's lines (pig, mouse, human 100; macaques 80, no D1) / of them left out by the rule of equal truth / right : wrong : undetermined under `all` on the lines kept (the common scorer; a pilot, not a result: 20 lines per G set). The rest of the pilot's lines are `not_supported` for the tool (mostly task a, history, which only Ensembl REST claims besides IDTrack).
-
-| tool (release) | pig | mouse | human | rhesus | cynomolgus |
-| --- | --- | --- | --- | --- | --- |
-| Ensembl REST, `archive/id` and `xrefs/symbol` (116) | 94 / 6 / 57:19:12 | 95 / 7 / 65:15:8 | 92 / 4 / 60:19:9 | 73 / 6 / 44:19:4 | 71 / 6 / 46:18:1 |
-| Ensembl REST, `lookup/symbol` (116) | 26 / 5 / 13:2:6 | 23 / 7 / 10:3:3 | 21 / 4 / 6:7:4 | 17 / 6 / 10:0:1 | 14 / 3 / 6:4:1 |
-| BioMart (115; archives at R) | 51 / 0 / 30:13:7 | 50 / 0 / 36:8:3 | 43 / 0 / 26:11:4 | 36 / 0 / 24:8:1 | 39 / 0 / 23:12:2 |
-| g:Profiler (114; archives at R) | 48 / 1 / 27:13:7 | 47 / 2 / 26:16:3 | 41 / 0 / 16:20:5 | 33 / 0 / 18:14:1 | 37 / 1 / 17:17:2 |
-| MyGene.info (116) | 48 / 6 / 22:13:7 | 47 / 7 / 27:10:3 | 41 / 4 / 23:10:4 | 33 / 6 / 17:9:1 | 37 / 6 / 14:16:1 |
-| HGNC (116) | – | – | 39 / 4 / 16:15:4 | – | – |
-| UniProt (116) | 4 / 0 / 2:2:0 | 8 / 0 / 5:3:0 | 9 / 0 / 7:2:0 | 8 / 0 / 5:3:0 | 3 / 0 / 0:3:0 |
-| BridgeDb (111) | 22 / 1 / 10:10:1 | 24 / 0 / 17:7:0 | 37 / 3 / 21:10:3 | 16 / 0 / 9:7:0 | – |
-
-BioMart's pilot lines at archives 105 to 114 (1 to 3 per organism) are not in the table. The local tools: pyensembl answered 93 lines at 115 (each GTF fetched in about 1 s, indexed in about a minute); org.\*.eg.db, limma and HGNChelper answered the human, mouse and rhesus pilot lines (33 to 42 per organism) in 5 to 23 s per tool and organism.
-
-Seconds per request in the pilot (the raw index): Ensembl REST `archive/id` 1.55 s per 47 ids, `lookup/symbol` 5.8 s per 20 symbols (so its batches are 200), `xrefs/symbol` 0.39 s; BioMart at 115 0.09 s per query of 5 values; g:Profiler 0.34 s per 12 terms; MyGene.info 0.19 s per 7 terms; HGNC 0.05 s; UniProt 0.03 s per call (a job finishes within 15 s); BridgeDb 0.03 s per call. Every response was HTTP 200 but BioMart's archives that answered 500 (below). Ensembl REST's `archive/id` leaves out an id given with a version (7 of 53 ids of the mouse pilot): the tool's behaviour, measured as it is.
+Seconds per request in the pilot (the raw index): Ensembl REST `archive/id` 1.55 s per 47 ids, `lookup/symbol` 5.8 s per 20 symbols (so its batches are 200), `xrefs/symbol` 0.39 s; BioMart at 115 0.09 s per query of 5 values; g:Profiler 0.34 s per 12 terms; MyGene.info 0.19 s per 7 terms; HGNC 0.05 s; UniProt 0.03 s per call (a job finishes within 15 s); BridgeDb 0.03 s per call. Every response was HTTP 200 but BioMart's archives that answered 500 (below). Ensembl REST's `archive/id` leaves out an id given with a version: the tool's behaviour, measured as it is.
 
 ## Expected wall time
 
-The web lines of the full pass (per organism 50,000 lines; the macaques 40,000) and what each tool can pose of them (`families/g/tools.py`), with the pilot's seconds per request and each host's interval; one job per host:
-
-| host | lines posed (pig, mouse, human, rhesus, cynomolgus) | requests | wall time |
-| --- | --- | --- | --- |
-| Ensembl REST | 46,155; 46,326; 46,344; 36,118; 36,087 | about 95,000 (`xrefs/symbol` one per line) | about 15.5 h |
-| HGNC | human 20,341 | about 28,000 | about 1.6 h |
-| g:Profiler | 24,202; 25,217; 24,023; 19,965; 21,507 | about 210 | under 1 h |
-| MyGene.info | 22,025; 23,098; 21,876; 17,655; 18,339 | about 120 | under 1 h |
-| BioMart | 23,702; 24,480; 23,146; 19,199; 19,906 | about 690 | under 1 h where the archives answer; an archive that answers 500 costs its retries (40 minutes per request) and is then left for the next pass |
-| UniProt | 3,840; 4,231; 4,317; 3,642; 3,815 | 5 jobs | minutes |
-| BridgeDb | 9,540; 10,195; 18,835; 9,808; – | about 490 | minutes |
-| pyensembl (local tier) | the b and c lines of 100,000 per family at 115 and at their own releases | one GTF per (release, organism) | hours (downloads and indexing; tens of GTFs per organism) |
+One job per host, at the host's interval (above): Ensembl REST (`xrefs/symbol` one request per line) takes the longest. What each pass asked, its requests, bytes and dates per tool, version and organism, is in the store's summary (`raw/STORE_SUMMARY.tsv`).
 
 ## Results
 
@@ -162,52 +136,52 @@ The rate of each tool and IDTrack's rate on the same kept lines, in per cent, wi
 | tool | task | pig | mouse | human | rhesus | cynomolgus |
 | --- | --- | --- | --- | --- | --- | --- |
 | BioMart | b | 100 / 100 (1,173) | 100 / 100 (1,721) | 100 / 100 (1,478) | 100 / 100 (1,506) | 100 / 100 (2,228) |
-| BioMart | c | 91 / 99 (10,124) | 87 / 98 (9,876) | 68 / 98 (8,952) | 87 / 100 (5,412) | 88 / 100 (6,677) |
+| BioMart | c | 90 / 100 (5,468) | 86 / 99 (4,877) | 71 / 99 (4,955) | 87 / 100 (5,412) | 88 / 100 (6,677) |
 | BioMart | d | 73 / 100 (2,951) | 90 / 100 (3,383) | 91 / 99 (3,041) | 76 / 100 (2,478) | 35 / 99 (1,350) |
 | BioMart | e | 70 / 100 (8,908) | 70 / 100 (8,879) | 66 / 100 (8,045) | 70 / 100 (8,444) | 72 / 100 (8,476) |
 | BridgeDb | b | 93 / 100 (1,172) | 100 / 100 (1,499) | 91 / 100 (1,285) | 99 / 100 (1,506) | – |
-| BridgeDb | c | – | – | 70 / 98 (8,607) | – | – |
+| BridgeDb | c | – | – | 69 / 99 (4,720) | – | – |
 | BridgeDb | e | 71 / 100 (7,796) | 67 / 100 (7,936) | 68 / 100 (7,626) | 68 / 100 (8,294) | – |
 | EnsDb 113 | b | 100 / 100 (8,595) | 100 / 100 (13,216) | 100 / 100 (13,921) | 100 / 100 (9,863) | 100 / 100 (13,124) |
-| EnsDb 113 | c | 89 / 100 (80,068) | 74 / 98 (84,766) | 62 / 97 (86,952) | 82 / 100 (68,852) | 94 / 100 (73,354) |
+| EnsDb 113 | c | 88 / 100 (63,584) | 80 / 98 (39,208) | 64 / 99 (43,353) | 82 / 100 (68,852) | 94 / 100 (73,354) |
 | EnsDb 113 | e | 81 / 100 (11,215) | 60 / 99 (13,580) | 58 / 99 (13,342) | 77 / 100 (11,994) | 76 / 100 (10,442) |
-| Ensembl REST | a | 76 / 98 (24,171) | 92 / 99 (23,259) | 94 / 98 (24,503) | 82 / 100 (18,494) | 100 / 100 (17,772) |
+| Ensembl REST | a | 74 / 100 (18,827) | 92 / 99 (18,278) | 94 / 99 (18,521) | 82 / 100 (18,494) | 100 / 100 (17,772) |
 | Ensembl REST | b | 100 / 100 (1,173) | 100 / 100 (1,721) | 100 / 100 (1,478) | 100 / 100 (1,506) | 100 / 100 (2,228) |
-| Ensembl REST | c | 93 / 98 (9,783) | 90 / 98 (9,677) | 64 / 98 (8,847) | 92 / 100 (5,054) | 93 / 100 (6,320) |
+| Ensembl REST | c | 94 / 100 (5,148) | 86 / 99 (4,699) | 67 / 99 (4,860) | 92 / 100 (5,054) | 93 / 100 (6,320) |
 | Ensembl REST | d | 79 / 100 (2,374) | 90 / 100 (3,116) | 85 / 99 (3,011) | 82 / 100 (2,438) | 45 / 99 (1,323) |
 | Ensembl REST | e | 68 / 100 (8,200) | 69 / 100 (8,432) | 60 / 100 (7,779) | 69 / 100 (8,298) | 69 / 100 (7,389) |
-| Ensembl REST `lookup/symbol` | c | 90 / 98 (9,783) | 83 / 98 (9,677) | 67 / 98 (8,847) | 86 / 100 (5,054) | 81 / 100 (6,320) |
+| Ensembl REST `lookup/symbol` | c | 89 / 100 (5,148) | 78 / 99 (4,699) | 65 / 99 (4,860) | 86 / 100 (5,054) | 81 / 100 (6,320) |
 | Ensembl REST `lookup/symbol` | d | 10 / 100 (2,374) | 15 / 100 (3,116) | 6 / 99 (3,011) | 12 / 100 (2,438) | 32 / 99 (1,323) |
 | gget | b | 100 / 100 (1,173) | 100 / 100 (1,721) | 100 / 100 (1,478) | 100 / 100 (1,506) | 100 / 100 (2,228) |
 | g:Profiler | b | 100 / 100 (1,173) | 100 / 100 (1,721) | 90 / 100 (1,478) | 100 / 100 (1,506) | 100 / 100 (2,228) |
-| g:Profiler | c | 92 / 99 (10,274) | 87 / 98 (9,848) | 69 / 98 (9,365) | 88 / 100 (5,659) | 92 / 100 (7,772) |
+| g:Profiler | c | 92 / 100 (5,630) | 86 / 99 (4,874) | 68 / 99 (5,388) | 88 / 100 (5,659) | 92 / 100 (7,772) |
 | g:Profiler | d | 17 / 100 (2,964) | 15 / 100 (3,654) | 8 / 100 (3,530) | 16 / 100 (3,192) | 27 / 99 (1,618) |
 | g:Profiler | e | 73 / 100 (9,482) | 73 / 100 (9,642) | 69 / 100 (8,941) | 73 / 100 (9,588) | 74 / 100 (9,084) |
-| HGNC | c | – | – | 71 / 98 (8,847) | – | – |
+| HGNC | c | – | – | 67 / 99 (4,860) | – | – |
 | HGNC | d | – | – | 92 / 99 (3,011) | – | – |
 | HGNC | e | – | – | 40 / 100 (7,779) | – | – |
-| HGNChelper | c | – | 72 / 99 (88,435) | 61 / 97 (87,412) | – | – |
+| HGNChelper | c | – | 59 / 98 (42,647) | 57 / 99 (43,592) | – | – |
 | HGNChelper | d | – | 32 / 100 (35,349) | 82 / 100 (33,844) | – | – |
-| limma | c | – | 64 / 99 (88,435) | 62 / 97 (87,412) | – | – |
+| limma | c | – | 60 / 98 (42,647) | 57 / 99 (43,592) | – | – |
 | limma | d | – | 80 / 100 (35,349) | 67 / 100 (33,844) | – | – |
 | MyGene.info | b | 98 / 100 (1,173) | 100 / 100 (1,721) | 100 / 100 (1,478) | 99 / 100 (1,506) | 100 / 100 (2,228) |
-| MyGene.info | c | 90 / 98 (9,811) | 86 / 98 (9,715) | 69 / 98 (8,891) | 83 / 100 (5,081) | 80 / 100 (6,342) |
+| MyGene.info | c | 89 / 100 (5,176) | 84 / 99 (4,737) | 70 / 99 (4,904) | 83 / 100 (5,081) | 80 / 100 (6,342) |
 | MyGene.info | d | 92 / 100 (2,385) | 80 / 100 (3,130) | 73 / 99 (3,024) | 90 / 100 (2,442) | 72 / 99 (1,325) |
 | MyGene.info | e | 51 / 100 (8,200) | 69 / 100 (8,432) | 63 / 100 (7,779) | 53 / 100 (8,298) | 55 / 100 (7,389) |
-| NCBI's files | c | 23 / 100 (78,091) | 60 / 99 (88,164) | 63 / 97 (87,141) | 74 / 100 (64,161) | 67 / 100 (71,826) |
+| NCBI's files | c | 28 / 100 (61,635) | 58 / 98 (42,461) | 59 / 99 (43,460) | 74 / 100 (64,161) | 67 / 100 (71,826) |
 | NCBI's files | d | 10 / 99 (10,130) | 82 / 100 (35,287) | 71 / 100 (33,715) | 78 / 99 (6,588) | 49 / 99 (3,434) |
 | NCBI's files | e | 40 / 100 (43,657) | 67 / 100 (40,655) | 63 / 100 (32,748) | 64 / 100 (44,196) | 57 / 100 (37,098) |
-| org.\*.eg.db | c | – | 60 / 99 (88,435) | 59 / 97 (87,412) | 74 / 100 (68,983) | – |
+| org.\*.eg.db | c | – | 58 / 98 (42,647) | 56 / 99 (43,592) | 74 / 100 (68,983) | – |
 | org.\*.eg.db | d | – | 80 / 100 (35,349) | 68 / 100 (33,844) | – | – |
 | org.\*.eg.db | e | – | 68 / 100 (83,657) | 57 / 100 (77,681) | 73 / 100 (82,129) | – |
 | pyensembl | b | 100 / 100 (8,595) | 100 / 100 (13,223) | 100 / 100 (13,934) | 100 / 100 (9,863) | 100 / 100 (13,124) |
-| pyensembl | c | 90 / 100 (92,841) | 78 / 98 (102,278) | 68 / 98 (103,226) | 86 / 100 (81,506) | 95 / 100 (83,390) |
-| Seurat | c | – | – | 59 / 98 (8,891) | – | – |
+| pyensembl | c | 89 / 100 (76,333) | 86 / 97 (56,490) | 70 / 99 (59,406) | 86 / 100 (81,506) | 95 / 100 (83,390) |
+| Seurat | c | – | – | 55 / 99 (4,904) | – | – |
 | Seurat | d | – | – | 38 / 99 (3,025) | – | – |
 | UniProt | e | 65 / 100 (3,831) | 48 / 100 (4,226) | 74 / 100 (4,314) | 78 / 100 (3,641) | 75 / 100 (3,812) |
 <!-- /table -->
 
-Only Ensembl REST (`archive/id`) and IDTrack pose task a (an old Ensembl id to its gene at 115), 44 to 50 % of the web lines. On symbols (task c), aliases (d) and external identifiers (e) no tool's rate reaches IDTrack's on the same kept lines in any organism; on Ensembl ids of 115 (task b) most tools and IDTrack are right on every line. The rule of equal truth leaves out at most 4.3 % of a tool's posed lines (BridgeDb at 111; NCBI's files 2.7 %, every other tool 2 % or less). What a tool's wrong lines are is read below: most are questions the tool does not claim to answer, and the rates are not a ranking of the tools' quality on the questions they claim.
+Only Ensembl REST (`archive/id`) and IDTrack pose task a (an old Ensembl id to its gene at 115), 44 to 47 % of the web lines. On symbols (task c), aliases (d) and external identifiers (e) no tool's rate reaches IDTrack's on the same kept lines in any organism; on Ensembl ids of 115 (task b) most tools and IDTrack are right on every line. The rule of equal truth leaves out at most 4.4 % of a tool's posed lines (BridgeDb at 111; NCBI's files 3.1 %, every other tool 2.2 % or less). What a tool's wrong lines are is read below: most are questions the tool does not claim to answer, and the rates are not a ranking of the tools' quality on the questions they claim.
 
 **BioMart** was asked while some of its archives answered HTTP 500 for hours (2026-11-24 and 25: `dec2021` (105) and `oct2022` to `may2024` (108 to 112)): its lines at 115 and at the archives that answered are scored; the lines of the archives that did not answer are `not_answered` (not answered by the service on these dates, never scored as wrong): pig 34 (c), 263 (d), 247 (e); mouse 40, 275, 306; human 61, 507, 457; rhesus 84, 717, 558; cynomolgus 363, 351, 458. A later pass of the same fetch asks only these and `score --subjects biomart`, `report` and `reading` join them to the tables without anything else being fetched again.
 
@@ -224,43 +198,43 @@ Per tool and task: the sampled lines where the tool is wrong (every organism tog
 <!-- table g:reading -->
 | tool | task | tool wrong, read | truly wrong | right under another reading | not a question the tool claims | the service failed | IDTrack wrong, read | of them a known limitation |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| BioMart | c | 311 | 16 | 18 | 66 | 0 | 110 | 83 |
+| BioMart | c | 346 | 10 | 24 | 67 | 0 | 51 | 63 |
 | BioMart | d | 761 | 21 | 6 | 74 | 0 | 28 | 100 |
 | BioMart | e | 578 | 0 | 15 | 85 | 0 | 19 | 100 |
 | BridgeDb | b | 215 | 100 | 0 | 0 | 0 | 0 | – |
-| BridgeDb | c | 45 | 4 | 22 | 73 | 0 | 32 | 72 |
+| BridgeDb | c | 68 | 10 | 35 | 54 | 0 | 13 | 31 |
 | BridgeDb | e | 463 | 3 | 13 | 84 | 0 | 19 | 100 |
-| EnsDb 113 | c | 196 | 29 | 19 | 53 | 0 | 114 | 80 |
+| EnsDb 113 | c | 196 | 14 | 22 | 64 | 0 | 114 | 68 |
 | EnsDb 113 | e | 430 | 0 | 0 | 100 | 0 | 132 | 97 |
-| Ensembl REST | a | 207 | 1 | 99 | 0 | 0 | 96 | 100 |
-| Ensembl REST | c | 433 | 0 | 42 | 53 | 5 | 76 | 87 |
+| Ensembl REST | a | 214 | 0 | 100 | 0 | 0 | 102 | 100 |
+| Ensembl REST | c | 470 | 1 | 35 | 57 | 7 | 36 | 72 |
 | Ensembl REST | d | 746 | 0 | 14 | 86 | 0 | 29 | 97 |
 | Ensembl REST | e | 529 | 2 | 17 | 82 | 0 | 20 | 95 |
-| Ensembl REST `lookup/symbol` | c | 313 | 13 | 43 | 44 | 0 | 111 | 85 |
+| Ensembl REST `lookup/symbol` | c | 347 | 14 | 51 | 35 | 0 | 50 | 64 |
 | Ensembl REST `lookup/symbol` | d | 853 | 5 | 0 | 95 | 0 | 29 | 100 |
 | g:Profiler | b | 142 | 100 | 0 | 0 | 0 | 0 | – |
-| g:Profiler | c | 363 | 17 | 23 | 60 | 0 | 94 | 85 |
+| g:Profiler | c | 441 | 15 | 26 | 59 | 0 | 44 | 68 |
 | g:Profiler | d | 857 | 84 | 0 | 16 | 0 | 29 | 100 |
 | g:Profiler | e | 573 | 1 | 14 | 85 | 0 | 20 | 95 |
-| HGNC | c | 46 | 0 | 28 | 72 | 0 | 38 | 76 |
+| HGNC | c | 62 | 0 | 34 | 66 | 0 | 17 | 47 |
 | HGNC | d | 177 | 3 | 38 | 59 | 0 | 0 | – |
 | HGNC | e | 148 | 32 | 1 | 67 | 0 | 6 | 100 |
-| HGNChelper | c | 68 | 44 | 18 | 38 | 0 | 66 | 94 |
+| HGNChelper | c | 68 | 45 | 16 | 39 | 0 | 66 | 58 |
 | HGNChelper | d | 102 | 81 | 7 | 12 | 0 | 26 | 81 |
-| limma | c | 68 | 51 | 7 | 41 | 0 | 66 | 98 |
+| limma | c | 68 | 46 | 18 | 36 | 0 | 66 | 70 |
 | limma | d | 98 | 70 | 20 | 10 | 0 | 46 | 19 |
 | MyGene.info | b | 42 | 100 | 0 | 0 | 0 | 0 | – |
-| MyGene.info | c | 330 | 41 | 25 | 33 | 0 | 99 | 87 |
+| MyGene.info | c | 362 | 42 | 26 | 32 | 0 | 45 | 67 |
 | MyGene.info | d | 810 | 58 | 24 | 19 | 0 | 12 | 33 |
 | MyGene.info | e | 513 | 15 | 14 | 71 | 0 | 15 | 100 |
-| NCBI's files | c | 226 | 44 | 37 | 19 | 0 | 121 | 75 |
+| NCBI's files | c | 228 | 43 | 38 | 19 | 0 | 123 | 67 |
 | NCBI's files | d | 421 | 50 | 41 | 9 | 0 | 96 | 94 |
 | NCBI's files | e | 354 | 22 | 32 | 46 | 0 | 79 | 99 |
-| org.\*.eg.db | c | 112 | 60 | 12 | 29 | 0 | 67 | 85 |
+| org.\*.eg.db | c | 112 | 51 | 19 | 30 | 0 | 67 | 66 |
 | org.\*.eg.db | d | 89 | 89 | 5 | 7 | 0 | 46 | 18 |
 | org.\*.eg.db | e | 170 | 9 | 11 | 80 | 0 | 102 | 98 |
-| pyensembl | c | 197 | 34 | 20 | 46 | 0 | 128 | 60 |
-| Seurat | c | 37 | 32 | 24 | 43 | 0 | 36 | 83 |
+| pyensembl | c | 198 | 10 | 33 | 57 | 0 | 128 | 46 |
+| Seurat | c | 45 | 18 | 38 | 44 | 0 | 17 | 47 |
 | Seurat | d | 134 | 93 | 3 | 4 | 0 | 0 | – |
 | UniProt | e | 771 | 7 | 3 | 90 | 0 | 2 | 100 |
 <!-- /table -->
@@ -269,7 +243,7 @@ The rules that keep the comparison fair, each with the reading's measured reason
 
 - **The lines G judges by** are the families' current lines: a line drawn from a decided judge's revision set (`*_dec`) is replaced by the line of the judge users get (`g_b_r1`), and a line whose source family revised its truth after G's sets were drawn by the source's current line (`g_b_r2`: B's revisions; `g_c_r1`: C's revision of its UniProt lines; the sampled lines where IDTrack was wrong on C's UniProt versions were all such lines).
 - **MyGene.info's answer to an Ensembl id** (task b) is the id itself where a hit lists it: a hit is an NCBI gene that may list several Ensembl genes.
-- **A request is asked once** and answers every line that asks it: Ensembl REST's `xrefs/symbol` and HGNC's `fetch` are one request per string, and a stored request names only the line it was first asked for (pig's symbols: 1,561 of 11,440 web lines ask a string asked for another line, or by the pilot).
+- **A request is asked once** and answers every line that asks it: Ensembl REST's `xrefs/symbol` and HGNC's `fetch` are one request per string, and a stored request names only the line it was first asked for.
 - **Lines their source family withdrew** (`excluded`: 6,217, of them 6,193 human RefSeq lines of C2) are scored by no subject and counted apart.
 - **A line read at 115** and kept by the rule of equal truth reads alike at the tool's release: it is never "a reading of another release".
 
@@ -282,20 +256,20 @@ What each tool is not built for (the group "not a question the tool claims", nev
 - **NCBI's files and MyGene.info for pig** link NCBI's genes to Ensembl's annotations of other pig breeds (`ENSSSCG002...`), not to the reference assembly's genes: such a line has no answer of the reference ("another annotation's genes only").
 - **g:Profiler, BridgeDb and MyGene.info on Ensembl ids** (task b) know only the genes of their own databases: an Ensembl gene of the release without an entry there has no answer (their sampled wrong lines of task b are all such misses, "truly wrong").
 
-IDTrack's wrong lines (the last two columns): most are a known limitation (bridges where Ensembl's history ends, `L-bridges`; Ensembl's history carrying a gene to another place, `L-history-vs-place`; names from other sources, `L-other-name-sources`; a symbol in another case that is another gene's synonym, or a string held only in another case, `L-case-synonym`; values of another database, `L-other-database-values`; a string that stands for a missing value, refused, `L-missing-values`). Every class of them is a row of the known-limitations table (`results/limitations/limitations.tsv`, family `g`: its size in G's sample per organism; `families/g/limits_g.py`). The others had no cause in the families' runs (their lines carry no explained path there); each was asked again with `convert(..., explain=True)` on the released package and the graphs measured, and is a row of that table by G's map (`families/g/limitations_map_g.tsv`: the first row whose strata, organisms and reading's class match the line), and of the maintainers' backlog:
+IDTrack's wrong lines (the last two columns): most are a known limitation (bridges where Ensembl's history ends, `L-bridges`; names from other sources, `L-other-name-sources`; a symbol in another case that is another gene's synonym, or a string held only in another case, `L-case-synonym`; values of another database, `L-other-database-values`; a string that stands for a missing value, refused, `L-missing-values`). Every class of them is a row of the known-limitations table (`results/limitations/limitations.tsv`, family `g`: its size in G's sample per organism; `families/g/limits_g.py`). The others had no cause in the families' runs (their lines carry no explained path there); each whose explained path was read (`convert(..., explain=True)` on the released package; the lines in `families/g/limitations_read_g.tsv`) is a row of that table by G's map (`families/g/limitations_map_g.tsv`: the first row whose strata, organisms and reading's class match the line), and of the maintainers' backlog; a line whose explained path is not read yet is `UNREAD`, classed by the reading's class only, whatever row would map it, until it is read. The lines per row, every organism together (`results/limitations/g_main.tsv`, column `answers`):
 
 | G's row | lines | what the explained path shows | whose |
 | --- | --- | --- | --- |
 | `L-alias-copies-in-answer` | 51 | human NCBI aliases of B5: IDTrack answers the primary assembly's gene and reports the copies on patches or haplotypes apart (rule `copies_apart`), while B5's line lists them in its answer | the truth's line |
-| `L-old-name-bridge` | 74 | a name read at an old release (B1, B2) whose genes Ensembl's history carries to nothing at 115 (the truth: nothing) is answered through a bridge (rule `external_bridge`): 30 at the old gene's place, 35 across an assembly change Ensembl publishes no mapping for (pig Sscrofa10.2 to 11.1 24, rhesus 10, mouse 1; pig `AKR1C3` at 72 also reaches the gene of AKR1C1, another NCBI symbol of the old gene), 8 through a copy outside the reference sequence; one mouse line (`RF00001` at 92) is the RFAM accession of other genes, no bridge | IDTrack's bridges; B1 tests no place for a name of several genes, so the 30 at the old place, undetermined by the locus rule for a name of one gene, count wrong |
+| `L-old-name-bridge` | 63 | a name read at an old release (B1, B2) whose genes Ensembl's history carries to nothing at 115 (the truth: nothing) is answered through a bridge (rule `external_bridge`): at the old gene's place, across an assembly change Ensembl publishes no mapping for (pig Sscrofa10.2 to 11.1, rhesus, mouse; pig `AKR1C3` at 72 also reaches the gene of AKR1C1, another NCBI symbol of the old gene), or through a copy outside the reference sequence; a mouse line (`RF00001` at 92) is the RFAM accession of other genes, no bridge | IDTrack's bridges; B1 tests no place for a name of several genes, so the lines at the old place, undetermined by the locus rule for a name of one gene, count wrong |
 | `T-copy-display-name` | 17 | a name only copies on patches display at its release (B1 `patchonly`: mouse 15 at 82 to 92, human `CACNA1C-AS2` at 114, `C4B_2` at 108), carried by the gene of the reference sequence at the copies' place in another name source (Vega's clone name, miRBase's label, NCBI's symbol, UniProt's gene name): IDTrack answers that gene with the copies apart (rule `copies_apart`), the truth expects the copy | the truth's |
 | `L-copy-name-other-gene` | 1 | human `HLA-DRB3` at 70: displayed only by genes of the MHC haplotypes, carried as UniProt's gene name by HLA-DQB1 and HLA-DRB1 on chromosome 6, which IDTrack answers (the haplotypes' genes apart) | IDTrack's |
-| `T-uniprot-genename` | 15 | the best answer is the truth's gene; `all` adds a gene that carries the name as UniProt's gene name, which Ensembl filed as `Uniprot_genename` at human 62 to 72 and pig 63 to 72 and B's truth does not read (`truth_b.NAME_DB` reads `Uniprot_gn`), so it is in neither `expect` nor `broad` (human 13, B1 and B4; pig 2) | the truth's |
-| `L-mirna-host-name` | 8 | rhesus and pig at 76: Ensembl displays a miRNA's name for the miRNA gene and its host gene; the graph holds miRBase's names on miRNA genes only (rule `mirbase_genes`), so the miRNA gene alone is answered | IDTrack's rule |
+| `T-uniprot-genename` | 12 | the best answer is the truth's gene; `all` adds a gene that carries the name as UniProt's gene name, which Ensembl filed as `Uniprot_genename` at human 62 to 72 and pig 63 to 72 and B's truth does not read (`truth_b.NAME_DB` reads `Uniprot_gn`), so it is in neither `expect` nor `broad` (human 10, B1 and B4; pig 2) | the truth's |
+| `L-mirna-host-name` | 7 | rhesus and pig at 76: Ensembl displays a miRNA's name for the miRNA gene and its host gene; the graph holds miRBase's names on miRNA genes only (rule `mirbase_genes`), so the miRNA gene alone is answered | IDTrack's rule |
 | `L-bare-numbers` | 6 | human: spreadsheet serials of dates (B7, 4) and NCBI gene ids NCBI discontinued (C1, 2) read as Havana numbers of releases 51 and 52 (rule `bare_numbers`) | IDTrack's rule |
 | `L-retired-ncbi-synonyms` | 3 | mouse NCBI gene ids NCBI discontinued or replaced (C1), which Ensembl's records keep as synonyms of a gene's NCBI or UniProt link: the gene of Ensembl's record | Ensembl's records against NCBI's |
 | `T-read-release` | 2 | the truth reads `CCDS3` (B5, `held_in_core`) at 87 and `RNU6-283P` (C2) at 89, while at 115 another database holds each (CCDS's NOC2L, HGNC's one gene), where rule `start_release` reads it | the truth's |
-| `L-history-vs-place` | 1 | human `TCP10` of D1 at 75: Ensembl's history keeps ENSG00000203690, while ENSG00000290751 at the same place holds more of the old model | a known limitation (D's text) |
+| `UNREAD` | 68 | lines of a new cause whose explained path is not read yet: the reading's class only (human 41, mouse 20, pig 7) | read before a row holds them |
 
 ## Known limitations
 

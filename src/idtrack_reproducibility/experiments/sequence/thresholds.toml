@@ -26,7 +26,7 @@ equal_score = 0.99
 
 [gene]
 # The genes of the target release that the old gene's aligned exonic bases cover on the strand, classed with the
-# thresholds the real-input family publishes for places (family D1): a gene is held at `min_shared` bases; `one`:
+# thresholds the real-input family publishes for places (family D's place): a gene is held at `min_shared` bases; `one`:
 # the only gene held, with at least `min_share` of the aligned bases; `dominant`: one gene told among several by
 # shares (`min_share`, every other below it and below `dominance` of the first) or by mutual shares.
 min_shared = 1

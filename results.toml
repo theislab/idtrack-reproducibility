@@ -277,18 +277,7 @@ files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "causes_summ
 index = { "report.tsv" = "report" }
 optional = ["causes_summary.tsv", "authority.tsv"]  # pig's wrong answers were explained, not classified
 
-# ---------------- D: real-world inputs (D1 rosetta's matrices; D2 source inference; D3 marker lists; D4 mixed lists) ----------------
-[[run]]
-family = "d"
-tree = "d4c2dda"
-commit = "d4c2dda25b61cf0b33b0a178bed22f745de676d6"
-organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens"]
-folder = "families/d/runs/d4c2dda/{organism}"
-generator = "family d run_d; idtrack-repro score --family d; idtrack-repro causes --plugin families/d/causes_d.py; family d report_d1, bridges_d1"
-files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "causes_summary.tsv" = "causes_summary.tsv", "rates.tsv" = "d1/rates.tsv", "datasets.tsv" = "d1/datasets.tsv", "history_vs_locus.tsv" = "d1/history_vs_locus.tsv", "wrong_classes.tsv" = "d1/wrong_classes.tsv", "bridges_no_successor.tsv" = "d1/bridges_no_successor.tsv" }
-index = { "report.tsv" = "report" }
-optional = ["causes_summary.tsv"]
-
+# ---------------- D: real-world inputs (D2 source inference; D3 marker lists; D4 mixed lists) ----------------
 [[run]]
 family = "d"
 tree = "d4c2dda_d2"
@@ -297,7 +286,7 @@ graphs = "d4c2dda"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens"]
 folder = "families/d/runs/d4c2dda_d2/{organism}"
 generator = "family d run_d; idtrack-repro score --family d; family d report_d2 (and --price)"
-files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "causes_summary.tsv" = "causes_summary.tsv", "synthetic.tsv" = "d2/synthetic.tsv", "matrices.tsv" = "d2/matrices.tsv", "price.tsv" = "d2/price.tsv" }
+files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "causes_summary.tsv" = "causes_summary.tsv", "synthetic.tsv" = "d2/synthetic.tsv", "price.tsv" = "d2/price.tsv" }
 index = { "report.tsv" = "report" }
 optional = ["causes_summary.tsv"]  # a run without wrong answers has no causes (pig)
 
@@ -704,18 +693,6 @@ optional = ["causes_summary.tsv", "authority.tsv"]
 
 [[run]]
 family = "d"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
-organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens"]
-folder = "families/d/runs/main/{organism}"
-scope = "exhaustive"
-generator = "idtrack-repro run --family d --sets d1*; idtrack-repro score --family d; idtrack-repro explain; idtrack-repro causes --plugin families/d/causes_d.py; family d report_d1, bridges_d1"
-files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "causes_summary.tsv" = "causes_summary.tsv", "rates.tsv" = "d1/rates.tsv", "datasets.tsv" = "d1/datasets.tsv", "history_vs_locus.tsv" = "d1/history_vs_locus.tsv", "wrong_classes.tsv" = "d1/wrong_classes.tsv", "bridges_no_successor.tsv" = "d1/bridges_no_successor.tsv" }
-index = { "report.tsv" = "report" }
-optional = ["causes_summary.tsv"]
-
-[[run]]
-family = "d"
 tree = "main_d2"
 commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
 graphs = "main"
@@ -723,7 +700,7 @@ organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens"]
 folder = "families/d/runs/main_d2/{organism}"
 scope = "exhaustive"
 generator = "family d run_d; idtrack-repro score --family d; family d report_d2 (and --price)"
-files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "synthetic.tsv" = "d2/synthetic.tsv", "matrices.tsv" = "d2/matrices.tsv", "price.tsv" = "d2/price.tsv" }
+files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "synthetic.tsv" = "d2/synthetic.tsv", "price.tsv" = "d2/price.tsv" }
 index = { "report.tsv" = "report" }
 
 [[run]]
