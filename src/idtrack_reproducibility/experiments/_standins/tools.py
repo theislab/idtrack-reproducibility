@@ -134,6 +134,17 @@ def empty_score(org, lines, where):
     return score
 
 
+def g_in_root(ctx, why):
+    """Refuse unless family G's folder, where the summaries read it (`families` of the configuration), is the data
+    root's own: a stand-in or an emptier writes only there, and a folder elsewhere would be read whole."""
+    import os
+
+    from idtrack_reproducibility.families import common as C
+
+    if os.path.realpath(C.family_dir("g")) != os.path.realpath(ctx.data_path("families", "g")):
+        raise SystemExit(f"family G's folder {C.family_dir('g')} is not the data root's: {why}")
+
+
 def family_g(ctx, org, own):
     """Family G's scored folder of IDTrack (`G_TARGET`), written from Ensembl REST's (`G_SOURCE`) in its layout:
     `run.json` (REST's record with the label as the commit), `outcomes/*.parquet` and `answers/*.parquet`, each read
@@ -151,9 +162,7 @@ def family_g(ctx, org, own):
 
     from idtrack_reproducibility.families import common as C
 
-    if os.path.realpath(C.family_dir("g")) != os.path.realpath(ctx.data_path("families", "g")):
-        raise SystemExit(f"family G's folder {C.family_dir('g')} is not the data root's: the summaries would not read "
-                         "the stand-in")
+    g_in_root(ctx, "the summaries would not read the stand-in")
     src = ctx.data_path(*G_SOURCE, org)
     if not os.path.exists(os.path.join(src, "run.json")):
         raise SystemExit(f"{src} (family G's scored folder of Ensembl REST) is the stand-in's source: it is missing")
@@ -247,6 +256,7 @@ def empty(ctx):
     from idtrack_reproducibility.families import common as C
     from idtrack_reproducibility.harness.make_queries import Truth
 
+    g_in_root(ctx, "the summaries would read IDTrack's answers in it whole")
     for org in ctx.organisms or E.ORGANISMS:
         if org not in E.ORGANISMS:
             continue
