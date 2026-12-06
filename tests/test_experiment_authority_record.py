@@ -245,3 +245,31 @@ def test_scores_on_three_halves_and_idtracks_held_out_rows_in_the_twins(tmp_path
     assert {r["fold"] for r in per_line if r["route"].startswith("idtrack")} == {"open"}
     with gzip.open(tmp_path / "scores" / "symbols_homo_sapiens_sealed.tsv.gz", "rt") as fh:
         assert {r["fold"] for r in csv.DictReader(fh, delimiter="\t")} == {"sealed"}
+
+
+def test_each_step_records_the_truths_files_it_read_in_a_declared_file_of_its_own(tmp_path, monkeypatch):
+    # one appended file written by several steps is no step's output: each step writes its own, whole, and declares it
+    import ast
+    import os
+
+    from idtrack_reproducibility.experiments.authority_record import steps as STP
+    from idtrack_reproducibility.experiments.authority_record import store as S
+
+    calls = {}
+    for s in STP.STEPS:
+        path = os.path.join(os.path.dirname(S.__file__), s.module.lstrip(".") + ".py")
+        for n in ast.walk(ast.parse(open(path).read())):
+            if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "record_inputs":
+                assert len(n.args) == 2, s.name
+                name = ast.unparse(n.args[1]).strip("f'\"").replace("{a.organism}", "{organism}")
+                calls[s.name] = name
+                assert f"tables/inputs_{name}.tsv" in s.writes, s.name
+    assert set(calls) == {"symbols", "ncbi", "ensembl_ids"}
+    (tmp_path / "x").write_text("x")
+    monkeypatch.setattr(S, "tables_dir", lambda: str(tmp_path / "tables"))
+    monkeypatch.setattr(S, "truth_file", lambda org, rel: str(tmp_path / rel))
+    for _ in range(2):
+        S.record_inputs([("homo_sapiens", "x")], "ncbi_homo_sapiens")
+    lines = open(tmp_path / "tables" / "inputs_ncbi_homo_sapiens.tsv").read().splitlines()
+    assert len(lines) == 2 and lines[1].split("\t")[:3] == ["homo_sapiens", "x", "1"]
+    assert os.listdir(tmp_path / "tables") == ["inputs_ncbi_homo_sapiens.tsv"]

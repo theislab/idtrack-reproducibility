@@ -258,7 +258,7 @@ def main(argv=None):
     ap.parse_args(argv)
     log = lambda *x: print(*x, file=sys.stderr, flush=True)  # noqa: E731
     S.record_inputs([("homo_sapiens", CURRENT), ("homo_sapiens", CURRENT_WD), ("mus_musculus", "mgi/MRK_List1.rpt"),
-                     ("mus_musculus", "mgi/MRK_List2.rpt"), ("mus_musculus", "mgi/MRK_ENSEMBL.rpt")])
+                     ("mus_musculus", "mgi/MRK_List2.rpt"), ("mus_musculus", "mgi/MRK_ENSEMBL.rpt")], "symbols")
     snaps, cur_rows, wds, cdate = build_human(log)
     wd_now = wds[cdate]
     per = periods(snaps)
