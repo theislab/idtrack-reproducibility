@@ -1074,9 +1074,10 @@ def test_a_series_listed_with_idtracks_band_lies_in_the_sealed_file_when_it_is_h
 
 
 def test_no_published_row_gives_idtracks_band_for_a_held_out_series(data_root, monkeypatch):
-    """The census's tables that list IDTrack's dating series by series (the first figure's table, the mixed series by
-    IDTrack's dating) publish no row of a series held out, whether or not it states a release: a series' band is
-    IDTrack's answer on that unit, so it lies in the sealed file; every count stays published."""
+    """The census's table that lists IDTrack's dating series by series (the mixed series by IDTrack's dating)
+    publishes no row of a series held out, whether or not it states a release: a series' band is IDTrack's answer on
+    that unit, so it lies in the sealed file; every count stays published. The first figure's table lists every series
+    dated by overlap and leaves IDTrack's release empty for a series held out, whose whole row lies in its twin."""
     from idtrack_reproducibility.experiments.survey import analysis as AN
     from idtrack_reproducibility.experiments.survey import census as CE
     (o1, _, _), (s1, s2, _) = _accessions()

@@ -151,8 +151,8 @@ PUBLISH = ["records/summary.json", "records/summary_dating.json", "records/censu
 # The published files that measure the data over both halves with the package as the instrument (docs/fold.md, "Which
 # half each stated number reads", point 4): the pilot's datings by their newest release, their agreement within a
 # series, their ages and the releases by year of deposit; the census's releases in use, ages and mixtures by IDTrack's
-# dating; the first figure's table. A row that lists the band of a series held out lies in the sealed twin
-# (`halves.listed`). The pilot's costs (`records/measures.json`) are published in no file.
+# dating; the first figure's table. IDTrack's band or release of a series held out lies in the sealed twin alone
+# (`halves.listed`; the first figure's table keeps the series' row with IDTrack's release left empty). The pilot's costs (`records/measures.json`) are published in no file.
 INSTRUMENT = ("records/summary_dating.json", "records/census/dating_idtrack-{label}.json",
               "records/census/figure1_series.tsv")
 

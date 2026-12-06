@@ -43,9 +43,11 @@ Definitions (each number of the output says its n and its unit):
   that use IDTrack's dating as the instrument over both halves, as the dating by overlap (docs/fold.md, "Which half
   each stated number reads"), lie in a file of their own, `dating_<label>.json`: the releases in use, the ages and the
   mixtures by IDTrack's dating (`releases_by_year_idtrack`, `age_idtrack`, `mixtures_idtrack`). A table that lists
-  IDTrack's dating series by series (the first figure's table `figure1_series.tsv`, the mixed series by IDTrack's
-  dating) publishes no row of a series held out: a series' band is IDTrack's answer on that unit, so the row lies in
-  the sealed file (`halves.listed`).
+  IDTrack's dating series by series (the mixed series by IDTrack's dating) publishes no row of a series held out: a
+  series' band is IDTrack's answer on that unit, so the row lies in the sealed file (`halves.listed`). The first
+  figure's table `figure1_series.tsv` lists every series dated by overlap (which rows it holds carries nothing of
+  IDTrack): it keeps every series' row and leaves IDTrack's release empty for a series held out, whose whole row lies
+  in its sealed twin (`figure_table`).
 """
 import argparse
 import bisect
