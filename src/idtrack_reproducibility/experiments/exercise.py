@@ -898,7 +898,8 @@ def instrument_patterns(name):
 
 def _halves_add_up(path, problems, name):
     """Where a table has a half column and a count of judged units: both = open + sealed in each cell (the halves are
-    disjoint). Reads the published file with its twin, so that every half is there."""
+    disjoint). Reads the published file with its twin, so that every half is there. A cell is the rows that agree on
+    every column of words, and on as many of the numbers before the count as tell each half's rows apart."""
     rows = []
     for p in (path, _twin(path)):
         if p and os.path.exists(p) and p.endswith((".tsv", ".tsv.gz")):
@@ -918,6 +919,14 @@ def _halves_add_up(path, problems, name):
             return v in ("", "nan", "NA")
     keys = [c for c in rows[0] if c not in (half, count) and not all(number(r[c]) for r in rows)
             and c not in ("left_out_seen", "seen_left_out", "units_left_out")]
+    # a number that tells rows apart (a year) is a key too: the numbers before the count join the keys, in order,
+    # until each half's rows are told apart, so that no cell mixes two rows of one half
+    distinct = len({tuple(r.values()) for r in rows})  # a row of a published file and of its twin is one row
+    for c in list(rows[0])[:list(rows[0]).index(count)]:
+        if len({(r[half], *(r[k] for k in keys)) for r in rows}) == distinct:
+            break
+        if c not in keys and c != half:
+            keys.append(c)
     cells = {}
     for r in rows:
         if r[half] in FO.HALVES and number(r[count]) and r[count] not in ("", "nan", "NA"):

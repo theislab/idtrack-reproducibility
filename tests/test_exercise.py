@@ -406,6 +406,13 @@ def test_check_counts_the_sealed_units_of_a_split_and_holds_both_open_and_sealed
     problems = []
     assert EX._halves_add_up(str(t), problems, "x") == 2
     assert problems == [("x", str(t), "1 cells where both is not open + sealed")]
+    # a number before the count that tells rows apart (a year) is a key too: no cell mixes two years' rows
+    y = tmp_path / "y.tsv"
+    y.write_text("scope\tyear\troute\tunits\tshare\n" + "".join(
+        f"{h}\t{year}\tA\t{n}\t0.5\n" for year, cells in ((2019, (3, 2, 5)), (2020, (1, 4, 5)))
+        for h, n in zip(("open", "sealed", "both"), cells)))
+    problems = []
+    assert EX._halves_add_up(str(y), problems, "x") == 2 and not problems
 
 
 def test_a_published_file_is_independent_of_idtrack_by_the_steps_declarations_alone(made_root):
