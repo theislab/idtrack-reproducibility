@@ -243,9 +243,7 @@ def part_joins(org, label):
             "new", "list_b"]
     out = {k: pd.concat(v) if v else pd.DataFrame() for k, v in out.items()}
     out["named"] = out["named"][cols] if not out["named"].empty else out["named"]
-    al = sorted(glob.glob(os.path.join(HI.out_dir("joins", org, label), "lists_alone.*tsv.gz")) +
-                glob.glob(os.path.join(HI.out_dir("joins", org, label), "lists_alone.tsv.gz")))
-    al = sorted(set(p for p in al if "symbols" not in p))
+    al = glob.glob(os.path.join(HI.out_dir("joins", org), "lists_alone.tsv.gz"))  # the step joins:lists_alone
     if al:
         A = pd.concat(pd.read_csv(p, sep="\t") for p in al)
         A = A[A.apply(lambda r: (r.r1, r.r2) in NAMED_PAIRS, axis=1)]

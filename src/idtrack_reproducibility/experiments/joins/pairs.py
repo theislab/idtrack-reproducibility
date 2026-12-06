@@ -1,6 +1,6 @@
 """Experiment `joins`, part A: for every pair of releases R1 < R2 of one organism, what a join of R1's gene list to R2's
-keeps, loses and swaps, route by route, each loss in one class; and the swap counted from the two lists alone
-(docs/experiments/joins.md).
+keeps, loses and swaps, route by route, each loss in one class (docs/experiments/joins.md). The swap counted from the
+two lists alone, which reads no answer of IDTrack, is a step of its own (`alone.py`).
 
 Usage: python -m idtrack_reproducibility.experiments.joins.pairs --organism <o> --label <IDTrack's version label>
            [--target <release>] [--only <releases>] [--shard i/n]
@@ -21,8 +21,8 @@ replaced by the updater's symbol where it gives one, then joined by equal string
 its own release, joined by gene id, and the gene-level record walked to R2: the benchmark's walk), `hybrid` (by id; where
 a's id is not in R2's list, by a's exact name among the genes of R2's list whose ids are not in R1's list), `recipe` (the
 two-line recipe: by id; where a's id is not in R2's list, by the updater's symbol, HGNChelper's where the organism has
-it, else limma's, else the exact name), `idtrack` (IDTrack 0.1.3's best answer with inferred links, record/answers.py,
-where the pair was asked), `idtrack_recorded` (recorded links only, where asked).
+it, else limma's, else the exact name), `idtrack` (the best answer with inferred links of the version asked (`--label`),
+record/answers.py, where the pair was asked), `idtrack_recorded` (recorded links only, where asked).
 
 **Classes** of a gene a under a route: `kept` (M(a) not empty, within the right partners), `kept_with_others` (a right
 partner and a wrong gene), `swapped` (no right partner although the record names one), `_t2` forms of these three where
@@ -44,18 +44,12 @@ half held out (`fold.held_out`: the sealed half and both, every half of an organ
 and of every stratum that is not a half (which mixes both) are written apart (`pairs_sealed.tsv.gz`, read by no table
 until the fold is opened: docs/reproduce.md, "The sealed half"); `pairs.tsv.gz` holds every other row.
 
-**Lists alone** (no tool, no record): the names written in both lists under disjoint sets of gene ids, split by whether
-an older id is still in the newer list (with another name, or with none) or absent from it; by the name's class
-(history.name_class) and the older gene's biotype.
-
 Reads IDTrack's answers from `experiments/record/answers/<label>/<organism>/`. Writes
 `experiments/joins/<organism>/<label>/`: `pairs.tsv.gz` (one row per pair, list, gene set, stratum and route;
 IDTrack's routes on `fold:open` only) and `pairs_sealed.tsv.gz` (IDTrack's routes on the other strata),
 `lines.tsv.gz` (one line per gene of R1's list for the pairs among `NAMED_RELEASES` and every pair to the target, list
-`all`: the truth's tier and ids and every route's class and answer), `lists_alone.tsv.gz`, `lists_alone_symbols.tsv.gz`
-(the symbols themselves for the pairs among `NAMED_RELEASES`), `run.json`. Within a pair, the rows follow the genes,
-the strata and the symbols in sorted order, and no gzip header holds a time: two runs on the same data write the same
-bytes.
+`all`: the truth's tier and ids and every route's class and answer), `run.json`. Within a pair, the rows follow the
+genes and the strata in sorted order, and no gzip header holds a time: two runs on the same data write the same bytes.
 """
 import argparse
 import collections
@@ -98,10 +92,6 @@ KEPT = ("kept", "kept_with_others", "kept_t2", "kept_with_others_t2")
 PAIR_COLS = (["organism", "r1", "r2", "releases_apart", "years_apart", "assembly_change", "list", "gene_set", "stratum",
               "route", "genes", "units", "left_out", "asked"] + list(CLASSES) + ["restored", "harm", "new", "list_b"])
 LINE_COLS = ["organism", "r1", "r2", "gene_id", "name", "group", "region", "fold", "truth_tier", "truth"] + list(ROUTES)
-ALONE_COLS = ["organism", "r1", "r2", "releases_apart", "years_apart", "assembly_change", "list", "gene_set", "names",
-              "shared_names", "on_other_ids", "old_id_present_other_name", "old_id_present_unnamed", "old_id_absent"]
-ALONE_SYM_COLS = ["organism", "r1", "r2", "list", "symbol", "name_class", "group", "ids_r1", "ids_r2", "old_id_in_r2",
-                  "names_of_old_id_in_r2", "record_says", "fold"]
 
 
 class Lists:
@@ -213,7 +203,7 @@ class Pairs:
     def pair(self, r1, r2, cont, info, lines_out=None):
         h = self.h
         A, B = self.lists[r1], self.lists[r2]
-        rows, alone, alone_syms = [], [], []
+        rows = []
         ans = {}
         if self.ans_dir:
             ans["idtrack"] = read_answers(os.path.join(self.ans_dir, f"R{r1}_T{r2}_bridges.tsv.gz"))
@@ -301,47 +291,7 @@ class Pairs:
                                  units=len(info["units"][(which_, gs, st)]), left_out=left, asked=n,
                                  **{c: cnt[key + (c,)] for c in CLASSES + ("restored", "harm")},
                                  new=new, list_b=len(LB)))
-            # the swap counted from the two lists alone
-            nameA = by_string(LA, lambda x: A.name[x])
-            ac = collections.Counter()
-            for s in sorted(set(nameA) & set(nameB)):
-                ia, ib = nameA[s], nameB[s]
-                if ia & ib:
-                    kind = None
-                else:
-                    present = [x for x in ia if x in LB]
-                    if any(B.name[x] for x in present):
-                        kind = "old_id_present_other_name"
-                    elif present:
-                        kind = "old_id_present_unnamed"
-                    else:
-                        kind = "old_id_absent"
-                nc = HI.name_class(s)
-                pc = any(h.genes[r1][x]["gene_biotype"] == "protein_coding" for x in ia)
-                for gs in (("all", "protein_coding") if pc else ("all",)):
-                    for names in ("all", nc):
-                        ac[(gs, names, "shared_names")] += 1
-                        if kind:
-                            ac[(gs, names, "on_other_ids")] += 1
-                            ac[(gs, names, kind)] += 1
-                if kind and r1 in NAMED_RELEASES and r2 in NAMED_RELEASES:
-                    present = sorted(x for x in ia if x in LB)
-                    says = set()
-                    for x in ia:
-                        cx = cont.get(x)
-                        right = ({x} & B.all) if cx is None else (cx[r2][0] or cx[r2][1])
-                        says.add("right" if ib & right else ("wrong" if right else "no_record"))
-                    alone_syms.append(dict(organism=h.org, r1=r1, r2=r2, list=which, symbol=s, name_class=nc,
-                                           group=",".join(sorted({HI.biotype_group(h.genes[r1][x]["gene_biotype"]) for x in ia})),
-                                           ids_r1=";".join(sorted(ia)), ids_r2=";".join(sorted(ib)),
-                                           old_id_in_r2=";".join(present),
-                                           names_of_old_id_in_r2=";".join(B.name[x] or "-" for x in present),
-                                           record_says=",".join(sorted(says)), fold=h.fold(min(ia))))
-            for gs, names in sorted({(k[0], k[1]) for k in ac}):
-                alone.append(dict(organism=h.org, r1=r1, r2=r2, releases_apart=r2 - r1, years_apart=dist_y,
-                                  assembly_change=asm_change, list=which, gene_set=gs, names=names,
-                                  **{c: ac[(gs, names, c)] for c in ALONE_COLS[9:]}))
-        return rows, alone, alone_syms
+        return rows
 
     def info(self, r1, cont, upd_by_rel):
         """What every pair from r1 shares: the strata of r1's genes, their signatures, the strata's sizes."""
@@ -410,10 +360,9 @@ def run(h, studied, answers_dir=None, log=print, only=None, shard="1/1", label="
     P = Pairs(h, studied, answers_dir, upd)
     upd_by_rel = {u: {r: P.updated(u, r) for r in h.rels} for u in UP.UPDATERS if upd and upd.get(u)}
     t0 = time.time()
-    names = tuple(f"{n}{suffix}.tsv.gz" for n in ("pairs", "lists_alone", "lists_alone_symbols", "lines",
-                                                   "pairs_sealed"))
-    fp, fa, fs, fl, fz = (gz_text(os.path.join(d, n + ".tmp")) for n in names)
-    for f, cols in ((fp, PAIR_COLS), (fa, ALONE_COLS), (fs, ALONE_SYM_COLS), (fl, LINE_COLS), (fz, PAIR_COLS)):
+    names = tuple(f"{n}{suffix}.tsv.gz" for n in ("pairs", "lines", "pairs_sealed"))
+    fp, fl, fz = (gz_text(os.path.join(d, n + ".tmp")) for n in names)
+    for f, cols in ((fp, PAIR_COLS), (fl, LINE_COLS), (fz, PAIR_COLS)):
         f.write("\t".join(cols) + "\n")
     n_pairs = 0
     for i, r1 in enumerate(h.rels):
@@ -425,15 +374,15 @@ def run(h, studied, answers_dir=None, log=print, only=None, shard="1/1", label="
             if r2 <= r1 or (only and r2 not in only):
                 continue
             per_line = (r1 in NAMED_RELEASES and r2 in NAMED_RELEASES) or r2 == h.T
-            rows, alone, syms = P.pair(r1, r2, cont, info, fl if per_line else None)
-            for f, cols, rr in ((fp, PAIR_COLS, [r for r in rows if not sealed_row(r)]), (fa, ALONE_COLS, alone),
-                                (fs, ALONE_SYM_COLS, syms), (fz, PAIR_COLS, [r for r in rows if sealed_row(r)])):
+            rows = P.pair(r1, r2, cont, info, fl if per_line else None)
+            for f, cols, rr in ((fp, PAIR_COLS, [r for r in rows if not sealed_row(r)]),
+                                (fz, PAIR_COLS, [r for r in rows if sealed_row(r)])):
                 for r in rr:
                     f.write("\t".join("" if r[c] is None else str(r[c]) for c in cols) + "\n")
             n_pairs += 1
         P._place.clear()
         log(f"joins {h.org} r1={r1}: done, {n_pairs} pairs, {time.time() - t0:.0f} s")
-    for f in (fp, fa, fs, fl, fz):
+    for f in (fp, fl, fz):
         f.close()
     for name in names:
         os.replace(os.path.join(d, name + ".tmp"), os.path.join(d, name))

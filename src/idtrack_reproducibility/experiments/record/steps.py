@@ -58,7 +58,7 @@ STEPS = [
          args=("--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
          writes=tuple("{organism}/facts_{label}_" + f + ".tsv" for f in FACTS) + tuple(
              "{organism}/facts_{label}_" + f + "_sealed.tsv" for f in FACTS_SEALED),
-         after=("tables", "agree", "joins:pairs"), package=True, memory_gb=2, hours=0.5,
+         after=("tables", "agree", "joins:pairs", "joins:lists_alone"), package=True, memory_gb=2, hours=0.5,
          measured="the pilot, 2026-11-30: 1:05 minutes for the five organisms, 0.42 GB at most"),
 ]
 
