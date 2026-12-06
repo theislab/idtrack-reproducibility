@@ -169,6 +169,82 @@ def test_the_routes_step_leaves_the_names_steps_file_alone(gtf_file, tmp_path, m
     assert "exact_id.tsv" in os.listdir(folder) and "a_genes.tsv" not in os.listdir(folder)
 
 
+def test_every_file_of_the_index_the_aligner_reads_is_declared_by_the_index_step():
+    # align reads the index folder whole (STAR's --genomeDir): every file STAR reads there is the step index's
+    import fnmatch
+    from idtrack_reproducibility.experiments.recount import steps as STP
+    step = next(s for s in STP.STEPS if s.name == "index")
+    for name in ("Genome", "SA", "SAindex", "chrName.txt", "chrLength.txt", "chrStart.txt", "chrNameLength.txt",
+                 "genomeParameters.txt"):
+        assert any(fnmatch.fnmatch(f"reference/GRCh38/{name}", w) for w in step.writes), name
+
+
+def test_every_route_the_score_reads_is_declared_by_the_routes_step(gtf_file, tmp_path, monkeypatch):
+    # score reads every route file of a pair's folder (`score.write`): each is the step routes's declared output
+    import fnmatch
+    from idtrack_reproducibility.experiments.recount import routes as RT
+    from idtrack_reproducibility.experiments.recount import run as RN
+    from idtrack_reproducibility.experiments.recount import steps as STP
+    out = tmp_path / "experiments"
+    monkeypatch.setattr(RN.LY, "path", lambda *p: str(out.joinpath(*[str(x) for x in p])))
+    monkeypatch.setattr(RN, "gtf_path", lambda *a: gtf_file)
+    monkeypatch.setattr(RN, "par_intervals", lambda *a: [])
+    g, e = RN.genes("mus_musculus", "GRCm39", 93, build=True)
+    folder = tmp_path / "routes" / "mus_musculus" / "93_94"
+    (folder / "updaters").mkdir(parents=True)
+    pd.DataFrame({"a_gene": ["G1"], "updated": ["A"]}).to_csv(folder / "updaters" / "limma.tsv", sep="\t", index=False)
+    RT.write_names(g, str(folder))
+    RT.write_local(g, e, g, e, 93, 94, "mus_musculus", str(folder), walk=False)
+    step = next(s for s in STP.STEPS if s.name == "routes")
+    pats = [w.replace("{organism}", "mus_musculus") for w in step.writes]
+    files = sorted(f for f in os.listdir(folder) if f.endswith(".tsv") and f != "a_genes.tsv")
+    assert "exact_symbol.tsv" in files and "limma.tsv" in files
+    for f in files:
+        assert any(fnmatch.fnmatch(f"routes/mus_musculus/93_94/{f}", w) for w in pats), f
+    assert not any(fnmatch.fnmatch("routes/mus_musculus/93_94/a_genes.tsv", w) for w in pats)
+    assert not any(fnmatch.fnmatch("routes/mus_musculus/93_94/idtrack_9.9.9.tsv", w) for w in pats)
+
+
+def test_no_steps_force_removes_a_file_another_step_declares(tmp_path, monkeypatch):
+    # every removal of `--force` goes through the one list `cli.forced`; none lies under another step's declared output
+    import ast
+    import fnmatch
+    from idtrack_reproducibility import config as CFG
+    from idtrack_reproducibility.experiments.recount import cli as CLI
+    from idtrack_reproducibility.experiments.recount import layout as LY
+    from idtrack_reproducibility.experiments.recount import steps as STP
+    here = os.path.dirname(CLI.__file__)
+    for name in ("cli.py", "run.py"):
+        tree = ast.parse(open(os.path.join(here, name)).read())
+        for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name != "_remove"]:
+            calls = [c for c in ast.walk(fn) if isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute)
+                     and c.func.attr in ("remove", "unlink", "rmtree")]
+            assert not calls, f"{name}:{fn.name} removes a file outside `_remove`"
+    cfg = tmp_path / "idtrack-repro.toml"
+    cfg.write_text(f'[data]\nroot = "{tmp_path / "data"}"\n[experiments]\nlabel = "9.9.9"\n')
+    monkeypatch.setenv("IDTRACK_REPRO_CONFIG", str(cfg))
+    CFG.reset()
+    try:
+        base = LY.base()
+        checked = 0
+        for step in [s for s in STP.STEPS if s.force and s.module == ".cli"]:
+            for org in step.organisms:
+                others = [w.replace("{organism}", org).replace("{label}", "*") for s in STP.STEPS
+                          if s.name != step.name for w in s.writes]
+                for item in CLI.items(step.args[0], org):
+                    a = CLI.parser().parse_args([step.args[0], "--organism", org, *item])
+                    for p in CLI.forced(a):
+                        rel = os.path.relpath(p, base).split(os.sep)
+                        for w in others:
+                            seg = w.split("/")
+                            assert not fnmatch.fnmatch("/".join(seg[:len(rel)]), "/".join(rel)) and \
+                                not fnmatch.fnmatch("/".join(rel), "/".join(seg[:len(rel)])), (step.name, rel, w)
+                        checked += 1
+        assert checked > 100
+    finally:
+        CFG.reset()
+
+
 def test_vendor_filters(gtf_file):
     assert G.vendor_2018(gtf_file) == {"G1", "G2", "G4"}
     # 2020: lincRNA counts as lncRNA before release 99; a readthrough transcript does not keep its gene

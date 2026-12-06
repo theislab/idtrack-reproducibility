@@ -231,7 +231,7 @@ def par_intervals(organism, assembly):
     return out
 
 
-def genes(organism, assembly, release, force=False, build=False):
+def genes(organism, assembly, release, build=False):
     """The release's gene table (with `region`: `PAR` for a gene in a pseudoautosomal region, else `main`), merged
     exons and transcripts as Parquet, and its GTF unpacked (`_unpacked_gtf`), all rebuildable from the store. The four
     files are the step `genes`'s outputs and are written by it alone (`build`); every other step reads them and stops
@@ -250,11 +250,6 @@ def genes(organism, assembly, release, force=False, build=False):
         return g, pd.read_parquet(ex)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     path = gtf_path(organism, assembly, release)
-    plain = LY.path("genes", assembly, f"{release}.gtf")
-    if force:
-        for x in (out, ex, tx, plain):
-            if os.path.exists(x):
-                os.remove(x)
     _unpacked_gtf(organism, assembly, release, build=True)
     if not os.path.exists(tx):
         G.transcripts(path).to_parquet(tx + ".part", index=False)
@@ -336,17 +331,13 @@ def carried(organism, asa, asb):
     return LF.carried(path, sequence_digests(organism, asa), sequence_digests(organism, asb))
 
 
-def routes(organism, a, b, force=False):
+def routes(organism, a, b):
     """The routes of a pair that need only the GTFs and Ensembl's history (across assemblies, the gene-model overlap
     lifts a's exons by Ensembl's chain file of the truth store)."""
     from idtrack_reproducibility.experiments.recount import routes as RT
     asa, asb = S.assembly_of(organism, a), S.assembly_of(organism, b)
     ga, ea = genes(organism, asa, a)
     gb, eb = genes(organism, asb, b)
-    if force:
-        for x in ("ensembl_walk.tsv", "ensembl_walk_tiers.tsv"):
-            if os.path.exists(os.path.join(routes_dir(organism, a, b), x)):
-                os.remove(os.path.join(routes_dir(organism, a, b), x))
     chain = None
     if asa != asb:
         from idtrack_reproducibility.experiments.recount import lift as LF
@@ -388,7 +379,7 @@ def score(library, a, b, rule, every=1, tag="", label=None):
                     label=label, organism=org)
 
 
-def vendor(library, force=False):
+def vendor(library):
     """The check against the vendor's own files of the library at the vendor's release (`vendor.py`)."""
     from idtrack_reproducibility.experiments.recount import vendor as V
     lib = S.LIBRARIES[library]
@@ -398,8 +389,6 @@ def vendor(library, force=False):
     mx = [u for u in lib["vendor"] if "filtered_" in u][0]
     g, _ = genes(org, S.assembly_of(org, rel), rel)
     out = LY.path("vendor", f"{library}.json")
-    if force and os.path.exists(out.replace(".json", "_molecules.parquet")):
-        os.remove(out.replace(".json", "_molecules.parquet"))
     return V.check(assign_path(library, rel, "exon50"), bl, _raw(mi), _raw(mx), chem["cb_length"], chem["umi_length"],
                    out, out.replace(".json", "_genes.tsv"), names=g.set_index("gene_id")["gene_name"])
 
