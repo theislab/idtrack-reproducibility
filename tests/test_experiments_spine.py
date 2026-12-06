@@ -740,6 +740,34 @@ def _tree(folder):
     return out
 
 
+def test_publish_compare_says_per_file_same_differs_or_missing_and_writes_nothing(root, monkeypatch):
+    """A reader's road: the files the present run would publish, each against the committed one, nothing written; the
+    sealed half's too, with no run of record and after the opening."""
+    decl = _fixture(root, monkeypatch, _sealed_steps())
+    decl.PUBLISH = ["out/b.tsv", "out/a_{organism}.tsv"]
+    decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's outcomes"}
+    monkeypatch.setattr(S, "ROOT", str(root / "repo"))
+    S.cmd_run([])
+    assert S.cmd_publish(["demo"], out=lambda *a: None) == 0
+    pub = root / "repo" / "results" / "experiments"
+    (pub / "demo" / "out" / "b.tsv").write_text("another run\n")
+    (pub / "demo" / "out" / "a_cow.tsv").unlink()
+    before = _tree(root / "repo")
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, compare=True) == 1
+    assert _tree(root / "repo") == before
+    assert lines == ["differs\tresults/experiments/demo/out/b.tsv", "same\tresults/experiments/demo/out/a_pig.tsv",
+                     "missing\tresults/experiments/demo/out/a_cow.tsv", "# 1 same, 1 differs, 1 missing; 0 problems"]
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 1  # not opened: nothing committed
+    assert [x.split("\t")[0] for x in lines[:-1]] == ["missing", "missing"] and _tree(root / "repo") == before
+    _of_record(root, monkeypatch)
+    assert S.cmd_publish(["demo"], out=lambda *a: None, sealed=True) == 0
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 0  # after the opening
+    assert lines[-1] == "# 2 same, 0 differs, 0 missing; 0 problems"
+
+
 def test_every_writer_of_a_sealed_file_reads_idtracks_answers():
     """A sealed file is opened for a version of IDTrack: its provenance row names that version, which `check` holds
     against the fold's log."""

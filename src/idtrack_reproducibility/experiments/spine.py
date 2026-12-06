@@ -8,7 +8,8 @@ published by one set of commands (docs/reproduce.md).
     idtrack-repro experiments stale [<target> ...]                        stored results the present code did not make
     idtrack-repro experiments misses [<target> ...] [--without <path>] [--scratch <folder>]  what the steps that fetch
                                                                           would still ask, the network closed (misses.py)
-    idtrack-repro experiments publish [<experiment> ...] [--sealed]       the headline tables into results/experiments/
+    idtrack-repro experiments publish [<experiment> ...] [--sealed] [--compare]  the headline tables into
+                                                                          results/experiments/ (or compared with them)
     idtrack-repro experiments sources <experiment> [--store <raw folder>] the committed manifest of a store
     idtrack-repro experiments adopt --from <run> [<target> ...] [--dry-run]  a stamped run's stamps where outputs match
     idtrack-repro experiments exercise build|units|check ...              the fold's exercises of the sealed code
@@ -1081,7 +1082,7 @@ def opened_before(label):
                 if r["event"] == "opened" and r["idtrack"] == label}
 
 
-def cmd_publish(names, out=print, sealed=False):
+def cmd_publish(names, out=print, sealed=False, compare=False):
     """Each experiment's headline tables (`PUBLISH`) copied into `results/experiments/<name>/`, a row each in
     `results/experiments/provenance.tsv`: the unit that wrote it, its source in the data root, the stamp.
 
@@ -1094,7 +1095,13 @@ def cmd_publish(names, out=print, sealed=False):
     of_record = true`, with none of `fold.record_problems`), and it is whole or nothing: every file is decided before
     any is removed, copied or recorded, and a problem (a pattern no step writes, a writer that is not current) stops
     it with nothing changed. Nothing is published from a data root made for an exercise of the fold
-    (`fold.exercise`)."""
+    (`fold.exercise`).
+
+    With `compare` (a reader's road, with or without `sealed`) nothing is written: each file the present run would
+    publish is said `same`, `differs` or `missing` against the file committed in `results/experiments/` (a compressed
+    file compared by its decompressed bytes), with the problems that publishing would meet; it needs no run of record,
+    and an opening the log records refuses nothing. The status is 0 only where every file is the same and nothing is
+    a problem."""
     import csv
 
     from idtrack_reproducibility.experiments import fold as FO
@@ -1103,18 +1110,21 @@ def cmd_publish(names, out=print, sealed=False):
     names = names or experiment_names()
     us = units()
     if sealed:
+        names = [n for n in names if getattr(declaration(n), "SEALED", {})]
+    if sealed and not compare:
         if not CFG.get().raw.get("data", {}).get("of_record"):
             raise SystemExit("the sealed half is opened by the run of record alone: its configuration says "
                              "[data] of_record = true (docs/fold.md)")
         refused = FO.record_problems()
         if refused:
             raise SystemExit("; ".join(refused))
-        names = [n for n in names if getattr(declaration(n), "SEALED", {})]
         again = sorted(set(names) & opened_before(label()))
         if again:
             raise SystemExit(f"the fold's log records the sealed half of {', '.join(again)} as opened for IDTrack "
                              f"{label()} already ({os.path.join('results', 'experiments', FOLD_LOG)})")
     todo, problems = _to_publish(names, us, sealed)
+    if compare:
+        return _compare(todo, problems, sealed, out)
     for p in problems:
         out("problem: " + p)
     if sealed and problems:
@@ -1161,6 +1171,29 @@ def _dest(n, sealed):
     """The published folder of an experiment's files: `results/experiments/<n>/`, or `sealed/<n>/` for its sealed
     half's."""
     return os.path.join(published_root(), SEALED_DIR, n) if sealed else os.path.join(published_root(), n)
+
+
+def _compare(todo, problems, sealed, out):
+    """`publish --compare`: each file the present run would publish against the committed one (`cmd_publish`)."""
+    from idtrack_reproducibility.experiments import adopt as AD
+    counts = dict(same=0, differs=0, missing=0)
+    for n, writer, pat in todo:
+        for f in _sources(writer, pat):
+            committed = os.path.join(_dest(n, sealed), os.path.relpath(f, exp_root(n)))
+            said = "missing" if not os.path.isfile(committed) else "same" if AD.same_content(f, committed) \
+                else "differs"
+            counts[said] += 1
+            out(f"{said}\t{os.path.relpath(committed, ROOT)}")
+    for p in problems:
+        out("problem: " + p)
+    out(f"# {counts['same']} same, {counts['differs']} differs, {counts['missing']} missing; {len(problems)} problems")
+    return 1 if problems or counts["differs"] or counts["missing"] else 0
+
+
+def _sources(writer, pat):
+    """The files of a published pattern that a unit made, in the data root."""
+    src = out_path(writer, pat)
+    return sorted(glob.glob(src)) if "*" in src else [src]
 
 
 def _to_publish(names, us, sealed):
@@ -1215,10 +1248,9 @@ def writers_of(n, pat, us):
 def _publish(n, writer, pat, dest, us):
     """Copy the files of `pat` that `writer` made into `dest`; their provenance rows."""
     import shutil
-    src = out_path(writer, pat)
     rec = read_stamp(writer)
     rows = []
-    for f in (sorted(glob.glob(src)) if "*" in src else [src]):
+    for f in _sources(writer, pat):
         rel_src = os.path.relpath(f, exp_root(n))
         target = os.path.join(dest, rel_src)
         os.makedirs(os.path.dirname(target), exist_ok=True)
@@ -1394,6 +1426,9 @@ def main(argv=None):
     p.add_argument("experiments", nargs="*")
     p.add_argument("--sealed", action="store_true",
                    help="open the sealed half: publish each experiment's SEALED files and write the fold's log")
+    p.add_argument("--compare", action="store_true",
+                   help="write nothing: say per file the present run would publish whether the committed file is "
+                        "the same, differs or is missing")
     p = sub.add_parser("lineages", help="whether every gene id of the stored runs keeps its lineage unit and half at "
                                         "the target release (docs/fold.md)")
     p.add_argument("--organism", action="append", default=[])
@@ -1425,7 +1460,7 @@ def main(argv=None):
     if a.cmd == "stale":
         return cmd_stale(a.targets)
     if a.cmd == "publish":
-        return cmd_publish(a.experiments, sealed=a.sealed)
+        return cmd_publish(a.experiments, sealed=a.sealed, compare=a.compare)
     if a.cmd == "sealed-peek":
         return cmd_peek(a.files)
     if a.cmd == "lineages":
