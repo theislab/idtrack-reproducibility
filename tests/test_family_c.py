@@ -493,3 +493,85 @@ def test_a_ccds_accession_without_transcripts_has_no_authority():
     assert GC.ccds_transcripts(tx, "CCDS11118.1") == {"ENST1", "ENST2"}
     assert GC.ccds_transcripts(tx, "CCDS11118") == {"ENST1"}
     assert GC.ccds_transcripts({}, "CCDS9.2") == set()
+
+
+# ---------- the truth's fetcher: a stored truth file is never replaced ----------
+
+
+class _Download:
+    """A stand-in of `fetch_c.Download`: a header line and one row per taxon (or a stream cut after the header)."""
+
+    def __init__(self, url, cut=False):
+        import hashlib
+        self.url, self.size, self.md5, self.cut = url, 10, hashlib.md5(b"served"), cut
+
+    def lines(self, gz, bz=False):
+        from idtrack_reproducibility.families.c import fetch_c as FC
+        yield "#tax_id\tGeneID"
+        if self.cut:
+            raise OSError("received 4 of 10 bytes")
+        for t in FC.TAXA.values():
+            yield f"{t}\t{t}01"
+
+    def chunks(self):
+        yield b"whole file"
+
+
+@pytest.fixture
+def truth_c(tmp_path, monkeypatch):
+    import socket
+
+    from idtrack_reproducibility.families.c import fetch_c as FC
+
+    def refuse(*a, **k):
+        raise OSError("the network is not asked in this test")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    monkeypatch.setattr(FC, "TRUTH", str(tmp_path / "truth"))
+    monkeypatch.setattr(FC, "Download", _Download)
+    return tmp_path / "truth"
+
+
+def test_save_split_writes_only_the_organisms_that_lack_their_file(truth_c):
+    import os
+
+    from idtrack_reproducibility.families.c import fetch_c as FC
+    rel = "ncbi/gene2ensembl.tsv.gz"
+    orgs = list(FC.TAXA)
+    held, lacking = orgs[:4], orgs[4]
+    before = {}
+    for o in held:
+        p = truth_c / o / rel
+        p.parent.mkdir(parents=True)
+        with gzip.open(p, "wt") as fo:
+            fo.write("#tax_id\tGeneID\nstored rows\n")
+        FC.add_source(o, rel, "https://example.org/gene2ensembl.gz", 1, "md5 of the day", "2026-01-01T00:00:00")
+        before[o] = (p.read_bytes(), (truth_c / o / "SOURCES.tsv").read_text(), os.stat(p).st_ino)
+    FC.save_split("https://example.org/gene2ensembl.gz", rel, FC.tsv_taxon(0), header=1, what="taxon")
+    for o in held:  # their bytes, their file and their rows as they were
+        p = truth_c / o / rel
+        assert (p.read_bytes(), (truth_c / o / "SOURCES.tsv").read_text(), os.stat(p).st_ino) == before[o]
+    with gzip.open(truth_c / lacking / rel, "rt") as fh:
+        assert fh.read() == f"#tax_id\tGeneID\n{FC.TAXA[lacking]}\t{FC.TAXA[lacking]}01\n"
+    rows = (truth_c / lacking / "SOURCES.tsv").read_text().splitlines()
+    assert len(rows) == 2 and rows[1].startswith(f"{rel} (rows of taxon from gene2ensembl.gz: 1 of 5;")
+    assert [f for o in orgs for f in os.listdir(truth_c / o / "ncbi") if f != "gene2ensembl.tsv.gz"] == []
+
+
+def test_the_truths_fetcher_names_a_file_only_when_it_is_whole(truth_c, monkeypatch):
+    import os
+
+    from idtrack_reproducibility.families.c import fetch_c as FC
+    monkeypatch.setattr(FC, "Download", lambda url: _Download(url, cut=True))
+    rel = "ncbi/gene_history.tsv.gz"
+    with pytest.raises(OSError):
+        FC.save_split("https://example.org/gene_history.gz", rel, FC.tsv_taxon(0), header=1)
+    for o in FC.TAXA:  # no file under the name, no temporary file, no row
+        assert not os.path.exists(truth_c / o / "ncbi") or os.listdir(truth_c / o / "ncbi") == []
+        assert not os.path.exists(truth_c / o / "SOURCES.tsv")
+    monkeypatch.setattr(FC, "ARGS", types.SimpleNamespace(retry=False))
+    monkeypatch.setattr(FC, "Download", _Download)
+    assert FC.save_whole("_shared", "rfam/README", "https://example.org/README")
+    assert (truth_c / "_shared" / "rfam" / "README").read_bytes() == b"whole file"
+    assert os.listdir(truth_c / "_shared" / "rfam") == ["README"]

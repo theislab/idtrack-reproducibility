@@ -3,6 +3,10 @@ Ensembl's REST service `archive/id` (an independent service and code), for every
 
 Usage: check_truth.py --organism <name>     writes `<work>/truth/<organism>/check_rest.json` and prints the summary
 
+The records read (`records`): REST's answers of `rest/`, the record of the seeded sample drawn at the target
+(`fetch_rest.record_name`) and, where it is stored, the earlier sample `archive_review.json`; the records of a sample
+drawn at another release, and records made for other uses (A*'s), are not read.
+
 For each id not present at the target release: REST's answer is followed through `possible_replacement` until ids
 that exist at the target (by the target's GTF); the harness's strict walk from the id's last release must give the
 same set. Agreement is counted overall and per kind of disagreement.
@@ -13,8 +17,23 @@ import json
 import os
 import sys
 
+from idtrack_reproducibility.harness import fetch_rest as FR
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.harness.make_queries import Truth
+
+
+def records(org, target):
+    """{id: REST's record} of the records the check reads (module docstring)."""
+    rd = os.path.join(H.truth_dir(org), "rest")
+    own = os.path.join(rd, FR.record_name(target))
+    if not os.path.exists(own):
+        raise SystemExit(f"{own}: no record of the sample drawn at {target} (fetch_rest --organism {org})")
+    arch = {}
+    for p in (own, os.path.join(rd, "archive_review.json")):
+        if os.path.exists(p):
+            with open(p) as fh:
+                arch.update(json.load(fh))
+    return arch
 
 
 def main():
@@ -25,11 +44,7 @@ def main():
     T = H.ORGANISMS[org][2]
     tr = Truth(org, T)
     cur = set(tr.genes[T])
-    arch = {}
-    rd = os.path.join(H.truth_dir(org), "rest")
-    for f in sorted(os.listdir(rd)):
-        if f.startswith("archive") and f.endswith(".json"):
-            arch.update(json.load(open(os.path.join(rd, f))))
+    arch = records(org, T)
 
     def t_rest(x0):
         out, seen, stack, missing = set(), set(), [x0], False

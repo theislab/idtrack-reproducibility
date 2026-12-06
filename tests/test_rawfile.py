@@ -99,6 +99,18 @@ def test_a_resume_copies_its_own_partial_file_and_never_reads_a_link_or_a_shared
     assert held.read_bytes() == b"abcdefg" and (other / "shared").read_bytes() == b"abcdef"
 
 
+def test_a_resume_continues_only_a_partial_file_its_caller_accepts(tmp_path):
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    (raw / "big.tar.0123456789ab.part").write_bytes(b"abcde")
+    (raw / "big.tar.part").write_bytes(b"abc")
+    fh, have = rawfile.resume(str(raw / "big.tar"), accept=lambda p: p.endswith("big.tar.part"))
+    assert have == 3  # the larger partial file is not one the caller accepts
+    assert rawfile.settle(fh, have) is None
+    fh, have = rawfile.resume(str(raw / "big.tar"), accept=lambda p: False)
+    assert have == 0 and rawfile.settle(fh, have) is None
+
+
 # ---------- every store: a file or a link under the old fixed temporary name is never written ----------
 
 
@@ -264,23 +276,28 @@ def test_uc_lists_keeps_two_failures_with_one_status(data_root, monkeypatch):
 
 
 class _RangeSession:
-    """Answers a GET with the body, or with its bytes from a range's start (206)."""
+    """Answers a GET with the body, or with its bytes from a range's start (206) where an `If-Range` that comes with
+    the range names the body's entity tag (else the whole body, 200); a range past the end gets a 416."""
 
-    def __init__(self, body):
-        self.body, self.asked, self.headers = body, [], {}
+    def __init__(self, body, etag='"one"'):
+        self.body, self.etag, self.asked, self.conditions, self.headers = body, etag, [], [], {}
 
     def get(self, url, headers=None, stream=True, timeout=None, **kw):
-        rng = (headers or {}).get("Range")
+        rng, cond = (headers or {}).get("Range"), (headers or {}).get("If-Range")
         self.asked.append(rng)
-        if rng:
+        self.conditions.append(cond)
+        tag = {"ETag": self.etag}
+        if rng and cond in (None, self.etag):
             start, _, end = rng.split("=")[1].partition("-")
+            if int(start) >= len(self.body):
+                return _Response(b"", 416, {"Content-Range": f"bytes */{len(self.body)}", **tag})
             stop = int(end) + 1 if end else len(self.body)
             part = self.body[int(start):stop]
-            return _Response(part, 206, {"Content-Range": f"bytes {start}-{stop - 1}/{len(self.body)}"})
-        return _Response(self.body, 200, {"Content-Length": str(len(self.body))})
+            return _Response(part, 206, {"Content-Range": f"bytes {start}-{stop - 1}/{len(self.body)}", **tag})
+        return _Response(self.body, 200, {"Content-Length": str(len(self.body)), **tag})
 
     def head(self, url, **kw):
-        r = _Response(b"", 200, {"Content-Length": str(len(self.body))})
+        r = _Response(b"", 200, {"Content-Length": str(len(self.body)), "ETag": self.etag})
         r.ok = True
         return r
 
@@ -326,17 +343,78 @@ def test_a_resume_from_a_linked_partial_never_writes_through_the_link(data_root,
     assert session.asked[0] in (None, "bytes=0-3")  # from the start: the link is not continued
 
 
+def _store_root(dest):
+    p = dest
+    while os.path.basename(p) != "raw":
+        p = os.path.dirname(p)
+    return p
+
+
+def _part(dest, data, valid=None, name=".part"):
+    """A partial file of `dest`; with `valid`, its line in the store's `headers.jsonl` names its validator."""
+    import json
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    with open(dest + name, "wb") as fh:
+        fh.write(data)
+    if valid is not None:
+        root = _store_root(dest)
+        with open(os.path.join(root, "headers.jsonl"), "a") as fh:
+            fh.write(json.dumps(dict(time="2026-01-01T00:00:00+00:00", url="https://example.org/", status=200,
+                                     part=os.path.relpath(dest + name, root), headers={"ETag": valid},
+                                     validator=valid)) + "\n")
+    return dest + name
+
+
 @pytest.mark.parametrize("store", RESUMERS, ids=[s.__name__[1:] for s in RESUMERS])
 def test_a_resume_continues_a_copy_of_its_own_partial_file(data_root, tmp_path, monkeypatch, store):
     session = _RangeSession(FULL)
     dest, fetch = store(tmp_path, monkeypatch, session)
-    os.makedirs(os.path.dirname(dest), exist_ok=True)
-    with open(dest + ".part", "wb") as fh:
-        fh.write(FULL[:3])
+    _part(dest, FULL[:3], '"one"')
     fetch()
     assert open(dest, "rb").read() == FULL
     assert session.asked[0].startswith("bytes=3-")  # continued from the partial file's end
+    assert session.conditions[0] == '"one"'  # of the file the partial file holds a head of, and of no other
     assert open(dest + ".part", "rb").read() == FULL[:3]  # read, never written: it stays as it is
+
+
+@pytest.mark.parametrize("store", RESUMERS, ids=[s.__name__[1:] for s in RESUMERS])
+def test_a_partial_file_without_a_validator_is_never_continued(data_root, tmp_path, monkeypatch, store):
+    session = _RangeSession(FULL)
+    dest, fetch = store(tmp_path, monkeypatch, session)
+    part = _part(dest, b"abc")  # of a file no record names
+    fetch()
+    assert open(dest, "rb").read() == FULL
+    assert session.asked[0] in (None, "bytes=0-3")  # from the start
+    assert open(part, "rb").read() == b"abc"  # it stays as it is
+
+
+@pytest.mark.parametrize("store", RESUMERS, ids=[s.__name__[1:] for s in RESUMERS])
+def test_a_changed_file_is_fetched_whole_never_joined_to_the_head_of_the_old_one(data_root, tmp_path, monkeypatch,
+                                                                                  store):
+    new = b"ABCDEFGHIJKLMN"
+    session = _RangeSession(new, etag='"two"')
+    dest, fetch = store(tmp_path, monkeypatch, session)
+    part = _part(dest, b"abc", '"one"')
+    fetch()
+    assert open(dest, "rb").read() == new  # the new file whole, not b"abc" + its tail
+    assert open(part, "rb").read() == b"abc"
+
+
+@pytest.mark.parametrize("store", RESUMERS[:2], ids=[s.__name__[1:] for s in RESUMERS[:2]])
+def test_a_416_gives_the_part_the_files_name_only_at_the_size_announced(data_root, tmp_path, monkeypatch, store):
+    session = _RangeSession(FULL)
+    dest, fetch = store(tmp_path, monkeypatch, session)
+    _part(dest, FULL, '"one"')
+    fetch()  # the part holds the whole file: the server answers 416 with its size, the part's
+    assert open(dest, "rb").read() == FULL and session.asked == [f"bytes={len(FULL)}-"]
+    session = _RangeSession(FULL)
+    dest, fetch = store(tmp_path / "other", monkeypatch, session)
+    _part(dest, FULL + b"zz", '"one"')
+    with pytest.raises(BaseException) as e:
+        fetch()  # the server's file is shorter than the part: a failed attempt, the part never the file
+    assert not isinstance(e.value, (AssertionError, KeyboardInterrupt))
+    assert not os.path.exists(dest)
+    assert open(dest + ".part", "rb").read() == FULL + b"zz"
 
 
 # ---------- the sources ----------
@@ -383,31 +461,38 @@ def test_cbgenes_downloads_by_rawfile(tmp_path, monkeypatch):
 
 
 def test_vocabularies_keeps_a_second_copy_and_never_writes_through_a_link(tmp_path):
-    """The vocabularies store: a second answer under a taken name gets `<name>.2`; the head of a streamed archive is
-    written beside a link at its old fixed name `<file>.partial`, never through it."""
+    """The vocabularies store: a second failed answer under a taken name gets `<name>.2`; a good file under its name
+    is never asked or written again; the head of a streamed archive is written beside a link at its old fixed name
+    `<file>.partial`, never through it."""
     import tarfile
     from idtrack_reproducibility.experiments.vocabularies import fetch as VF
     store = VF.Store(str(tmp_path / "data"))
     held = _held(tmp_path)
 
     class Plain:
-        def __init__(self, data):
-            self.status_code, self.headers, self.url, self.data = 200, {}, "https://example.org/v.txt", data
+        def __init__(self, data, status=200):
+            self.status_code, self.headers, self.url, self.data = status, {}, "https://example.org/v.txt", data
 
         def iter_content(self, n):
             yield self.data
 
     class Session:
         def __init__(self, answer):
-            self.answer = answer
+            self.answer, self.asked = answer, 0
 
         def get(self, *a, **k):
+            self.asked += 1
             return self.answer
 
+    assert VF.fetch_plain(Session(Plain(b"busy", 503)), store, "L", "https://example.org/v.txt") == 503
+    assert VF.fetch_plain(Session(Plain(b"busy again", 503)), store, "L", "https://example.org/v.txt") == 503
     assert VF.fetch_plain(Session(Plain(b"one")), store, "L", "https://example.org/v.txt") == 200
-    assert VF.fetch_plain(Session(Plain(b"two")), store, "L", "https://example.org/v.txt") == 200
+    again = Session(Plain(b"two"))
+    assert VF.fetch_plain(again, store, "L", "https://example.org/v.txt") == 200 and again.asked == 0
     folder = os.path.join(store.folder, "L")
-    assert [open(os.path.join(folder, f), "rb").read() for f in ("v.txt", "v.txt.2")] == [b"one", b"two"]
+    assert sorted(os.listdir(folder)) == ["v.txt", "v.txt.failed_503", "v.txt.failed_503.2"]
+    assert [open(os.path.join(folder, f), "rb").read() for f in sorted(os.listdir(folder))] == \
+        [b"one", b"busy", b"busy again"]
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
         info = tarfile.TarInfo("m/vocab.txt")
@@ -479,17 +564,17 @@ def test_the_rest_records_are_written_once_and_never_replaced(data_root, monkeyp
         return _records(batch)
 
     # the harness's sample: the records of the ids and of their chains, written once
-    path = HR.fetch("sus_scrofa", ["A1", "C2"], cur=set(), ask=post)
+    path = HR.fetch("sus_scrofa", ["A1", "C2"], cur=set(), release=115, ask=post)
     rec = json.load(open(path))
     assert sorted(rec) == ["A1", "B1", "C2"] and asked == [["A1", "C2"], ["B1"]]
     src = open(os.path.join(H.truth_dir("sus_scrofa"), "SOURCES.tsv")).read()
     assert "rest/archive_harness.json" in src
     before = open(path, "rb").read()
     # held whole: nothing asked
-    assert HR.fetch("sus_scrofa", ["A1"], cur=set(), ask=post) == path and len(asked) == 2
+    assert HR.fetch("sus_scrofa", ["A1"], cur=set(), release=115, ask=post) == path and len(asked) == 2
     # an id the file lacks: the command stops before asking, the file as it was
     with pytest.raises(rawfile.Taken, match="lacks 1 of the 2"):
-        HR.fetch("sus_scrofa", ["A1", "D3"], cur=set(), ask=post)
+        HR.fetch("sus_scrofa", ["A1", "D3"], cur=set(), release=115, ask=post)
     assert len(asked) == 2 and open(path, "rb").read() == before
 
     # A*'s records; a request that fails is kept with its error and nothing is written
@@ -514,3 +599,33 @@ def test_the_rest_records_are_written_once_and_never_replaced(data_root, monkeyp
     with pytest.raises(rawfile.Taken):
         AR.fetch("mus_musculus", {"A9"}, ask=call)
     assert json.load(open(p)) == rec
+
+
+def test_the_harness_rest_record_of_a_target_joins_the_store_beside_the_one_of_115(data_root, monkeypatch):
+    """The record of the sample drawn at a target is named by that release; the record of 115, stored under the name it
+    was written with, stays as it is, and the check reads the record of its target."""
+    import json
+
+    from idtrack_reproducibility.harness import check_truth as CT
+    from idtrack_reproducibility.harness import fetch_rest as HR
+    from idtrack_reproducibility.harness import harness_lib as H
+
+    monkeypatch.setattr(HR.time, "sleep", lambda s: None)
+    rd = os.path.join(H.truth_dir("sus_scrofa"), "rest")
+    os.makedirs(rd)
+    stored = os.path.join(rd, "archive_harness.json")  # the sample drawn at 115, as the store holds it
+    with open(stored, "w") as fh:
+        json.dump({"A1": {"id": "A1"}}, fh)
+    before = open(stored, "rb").read()
+    asked = []
+
+    def post(batch):
+        asked.append(list(batch))
+        return _records(batch)
+
+    path = HR.fetch("sus_scrofa", ["A1", "C2"], cur=set(), release=116, ask=post)
+    assert os.path.basename(path) == "archive_harness_116.json" and asked == [["A1", "C2"], ["B1"]]
+    assert open(stored, "rb").read() == before  # the record of 115 stays
+    assert HR.fetch("sus_scrofa", ["A1"], cur=set(), release=115, ask=post) == stored and len(asked) == 2
+    assert sorted(CT.records("sus_scrofa", 116)) == ["A1", "B1", "C2"]
+    assert sorted(CT.records("sus_scrofa", 115)) == ["A1"]

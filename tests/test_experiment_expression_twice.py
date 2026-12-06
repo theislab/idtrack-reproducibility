@@ -219,3 +219,79 @@ def test_idtracks_routes_are_read_from_the_runs_label_only(tmp_path, monkeypatch
     assert list(t["rows"]) == ["5", "7"]  # the row on Y answers with the later row on Y
     assert not (tmp_path / "routes" / "idtrack-9.9.8-1-gabc").exists()  # another label's answers are not read
 
+
+
+# ---------- the store: a refused or short body is kept whole under a name of its own ----------
+
+
+class _Answer:
+    """An answer of a `requests` session."""
+
+    def __init__(self, body, status=200, headers=None):
+        self.content, self.status_code, self.headers = body, status, dict(headers or {})
+        self.ok, self.text = status < 400, body.decode("utf-8", "replace")
+
+
+class _Session:
+    """HEAD announces `announced` bytes; each GET gives the next answer of `answers`."""
+
+    def __init__(self, announced, answers):
+        self.announced, self.answers, self.headers, self.asked = announced, list(answers), {}, 0
+
+    def head(self, url, **kw):
+        return _Answer(b"", 200, {"Content-Length": str(self.announced)})
+
+    def get(self, url, **kw):
+        self.asked += 1
+        return self.answers.pop(0)
+
+
+@pytest.fixture
+def offline(data_root, monkeypatch):
+    """A data root of its own, the network refused to anything but the test's session."""
+    import socket
+
+    def refuse(*a, **k):
+        raise OSError("the network is not asked in this test")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    monkeypatch.setattr(store, "PAUSE", 0.0)
+    return data_root
+
+
+def _kept(rel, kind):
+    folder = os.path.join(store.raw(), os.path.dirname(rel))
+    return sorted(f for f in os.listdir(folder) if f.startswith(os.path.basename(rel) + f".{kind}"))
+
+
+def test_store_keeps_a_refused_body_whole_and_never_under_the_files_name(offline):
+    url = "https://example.org/w/table.tsv"
+    rel = store.store_path(url)
+    page = b"<html>" + b"refused " * 200 + b"</html>"
+    row = store.fetch(url, session=_Session(10, [_Answer(page, 403)]), log=lambda *a: None)
+    assert row["status"] == "http_403"
+    assert not os.path.exists(os.path.join(store.raw(), rel))
+    kept = _kept(rel, "failed_403")
+    assert len(kept) == 1
+    assert open(os.path.join(store.raw(), os.path.dirname(rel), kept[0]), "rb").read() == page  # whole
+    assert row["path"] == os.path.join(os.path.dirname(rel), kept[0]) and row["bytes"] == len(page)
+
+
+def test_store_gives_the_files_name_only_to_a_body_of_the_announced_size(offline):
+    url = "https://example.org/w/genes.tsv"
+    rel = store.store_path(url)
+    dest = os.path.join(store.raw(), rel)
+    row = store.fetch(url, session=_Session(10, [_Answer(b"short")]), log=lambda *a: None)
+    assert row["status"] == "size_differs" and not os.path.exists(dest)  # never under the good name
+    kept = _kept(rel, "size_differs")
+    assert len(kept) == 1 and open(os.path.join(os.path.dirname(dest), kept[0]), "rb").read() == b"short"
+    # the store is not stuck: the next fetch asks again and a body of the announced size takes the name
+    row = store.fetch(url, session=_Session(10, [_Answer(b"0123456789")]), log=lambda *a: None)
+    assert row["status"] == "complete" and open(dest, "rb").read() == b"0123456789"
+    # an answer that carries a Content-Encoding is decoded: the size announced is of the coded body
+    url = "https://example.org/w/coded.tsv"
+    row = store.fetch(url, session=_Session(4, [_Answer(b"decoded body", 200, {"Content-Encoding": "gzip"})]),
+                      log=lambda *a: None)
+    assert row["status"] == "complete"
+    assert open(os.path.join(store.raw(), store.store_path(url)), "rb").read() == b"decoded body"
