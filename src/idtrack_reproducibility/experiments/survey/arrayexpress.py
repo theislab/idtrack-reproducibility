@@ -7,7 +7,9 @@ Usage: python -m idtrack_reproducibility.experiments.survey.arrayexpress fetch|r
   100 a page, stored as `_biostudies/ae_<day>_search_<page>.json`), the imports from GEO (`E-GEOD-`) left out since the
   census holds them; per study its `info` (where its files lie), the listing of its `Files/` folder, its IDF file (the
   protocols' text, read for the stated release) and up to three gene lists of its own (`frame.file_kind`). Rows to
-  `records/arrayexpress/studies.jsonl` and `fetches.jsonl` (appended; a study there is done).
+  `records/arrayexpress/studies.jsonl` and `fetches.jsonl` (appended; a study there is done). A study's fetch rows
+  are written before its row, all with one `attempt`, and read only by the attempt its row names, as the census's
+  (`census.fetch_rows`): the rows of a run stopped between them stay where they are, are counted and not read.
 - `read`: as the census's `read` (`census.put_content`), into `records/arrayexpress/readings.jsonl` and `lists.jsonl`,
   and each study's statement (`stated.statement` on its IDF text) into `stated.jsonl`; it resumes, and `--force`
   writes the three files again from the start, as the census's offline steps (`census.output`).
@@ -17,6 +19,7 @@ import html
 import json
 import os
 import re
+import secrets
 import sys
 import time
 
@@ -84,15 +87,17 @@ def fetch(fetcher, day, log=print):
         if idf:
             fetcher.get(f"{base}/Files/{idf[0]['name']}", f"{acc}/{idf[0]['name']}", acc, ext="txt")
         lists = sorted((f for f in files if f["kind"] == "list"), key=lambda f: f["name"])[:CE.LISTS_PER_SERIES]
+        attempt = secrets.token_hex(8)  # its fetch rows and its row: read together or not at all (`census.fetch_rows`)
         for f in lists:
             r = fetcher.get(f"{base}/Files/{f['name']}", f"{acc}/{f['name']}", acc, ext="gz")
             ok = r.get("http_status") == 200 and not r.get("error")
             CE.append(rec("fetches.jsonl"), dict(series=acc, where=acc, name=f["name"], how="alone",
                                                  stored=r.get("endpoint") if ok else None, status=r.get("http_status"),
-                                                 bytes=r.get("bytes"), seconds=r.get("seconds")))
+                                                 bytes=r.get("bytes"), seconds=r.get("seconds"), attempt=attempt))
         kinds = sorted({f["kind"] for f in files})
         reach = F.holding(files)[0]
-        CE.append(rec("studies.jsonl"), dict(row, reach=reach, kinds=kinds, n_files=len(files), lists=len(lists),
+        CE.append(rec("studies.jsonl"), dict(row, attempt=attempt, reach=reach, kinds=kinds, n_files=len(files),
+                                             lists=len(lists),
                                              idf=idf[0]["name"] if idf else None, listing=lst.get("http_status")))
         log(f"{acc} {reach} files={len(files)} lists={len(lists)} asked={fetcher.client.asked}")
 
@@ -100,7 +105,7 @@ def fetch(fetcher, day, log=print):
 def read(store, force=False):
     readings, lists, stated = (CE.output(rec(n), force) for n in ("readings.jsonl", "lists.jsonl", "stated.jsonl"))
     done = {r["list"] for r in CE.read_rows(lists)}
-    for fr in CE.read_rows(rec("fetches.jsonl")):
+    for fr in CE.fetch_rows(rec("fetches.jsonl"), rec("studies.jsonl")):
         name = fr.get("stored")
         if not name or name in done or not store.has(name):
             continue

@@ -752,6 +752,119 @@ def test_a_series_stopped_between_its_fetch_rows_and_its_row_is_neither_lost_nor
     assert "1 row of an attempt no series row names" in capsys.readouterr().err
 
 
+def _stopped_at(monkeypatch, CE, row_file):
+    """`CE.append` stops before the first row of `row_file`: a run stopped between a series' fetch rows and its row."""
+    real = CE.append
+
+    def stopped(path, row):
+        if path.endswith(row_file):
+            raise SystemExit("stopped")
+        real(path, row)
+
+    monkeypatch.setattr(CE, "append", stopped)
+    return real
+
+
+def _a_list_store(monkeypatch, M, CE):
+    """A store that holds every response, each fetch of a list answered under a name of its own; the reader stubbed."""
+    import types
+    asked = []
+
+    def get(url, name, acc, **kw):
+        asked.append(name)
+        return dict(http_status=200, endpoint=f"{name}@{len(asked)}", bytes=3)
+
+    monkeypatch.setattr(M.R, "read_list", lambda data, name: dict(main_organism=None, form="none"))
+    monkeypatch.setattr(CE, "put_content", lambda doc: "0" * 64)
+    store = types.SimpleNamespace(has=lambda n: "@" in n and "soft" not in n,
+                                  read=lambda n: b'{"httpLink": "https://example.org/E"}')
+    return types.SimpleNamespace(client=types.SimpleNamespace(asked=0), store=store, get=get)
+
+
+def test_a_bulk_series_stopped_between_its_fetch_row_and_its_row_is_read_once(data_root, monkeypatch, capsys):
+    """The bulk frame writes a series' fetch row, then its row, under one attempt: the read step reads only the fetch
+    rows of the attempt the series row names; those of a stopped run stay in the file and are counted."""
+    from idtrack_reproducibility.experiments.survey import bulk as M
+    from idtrack_reproducibility.experiments.survey import census as CE
+    files = [dict(kind="table", where="series", name="counts.txt.gz", url="https://example.org/c", bytes=3)]
+    monkeypatch.setattr(M.F, "series_files", lambda fetcher, acc: (files, "listing ok"))
+    fetcher = _a_list_store(monkeypatch, M, CE)
+    universe = [dict(accession="GSE1")]
+    real = _stopped_at(monkeypatch, CE, "series.jsonl")
+    with pytest.raises(SystemExit):
+        M.fetch(fetcher, universe, 1, log=lambda *a: None)
+    monkeypatch.setattr(CE, "append", real)
+    M.fetch(fetcher, universe, 1, log=lambda *a: None)
+    M.read(fetcher.store, universe)
+    assert len(CE.read_rows(M.rec("fetches.jsonl"))) == 2  # the stopped run's row stays where it was written
+    assert [r["list"] for r in CE.read_rows(M.rec("lists.jsonl"))] == ["GSE1/counts.txt.gz@4"]
+    assert "1 row of an attempt no series row names" in capsys.readouterr().err
+
+
+def test_an_arrayexpress_study_stopped_between_its_fetch_rows_and_its_row_is_read_once(data_root, monkeypatch, capsys):
+    """ArrayExpress's frame writes a study's fetch rows, then its row, under one attempt: the read step reads only the
+    fetch rows of the attempt the study's row names; those of a stopped run stay in the file and are counted."""
+    from idtrack_reproducibility.experiments.survey import arrayexpress as M
+    from idtrack_reproducibility.experiments.survey import census as CE
+    monkeypatch.setattr(M, "studies", lambda fetcher, day, log=print: ([dict(accession="E-MTAB-1")], 1))
+    monkeypatch.setattr(M, "listing", lambda text: [("genes.tsv.gz", "2026-01-01 00:00", 100)])
+    monkeypatch.setattr(M.F, "file_kind", lambda name, size: "list")
+    monkeypatch.setattr(M.F, "holding", lambda files: ("lists",))
+    fetcher = _a_list_store(monkeypatch, M, CE)
+    real = _stopped_at(monkeypatch, CE, "studies.jsonl")
+    with pytest.raises(SystemExit):
+        M.fetch(fetcher, "2026-12-01", log=lambda *a: None)
+    monkeypatch.setattr(CE, "append", real)
+    M.fetch(fetcher, "2026-12-01", log=lambda *a: None)
+    M.read(fetcher.store)
+    assert len(CE.read_rows(M.rec("fetches.jsonl"))) == 2  # the stopped run's row stays where it was written
+    assert [r["list"] for r in CE.read_rows(M.rec("lists.jsonl"))] == ["E-MTAB-1/genes.tsv.gz@6"]
+    assert "1 row of an attempt no series row names" in capsys.readouterr().err
+
+
+def _geneslator(monkeypatch, n=1):
+    import requests
+    from idtrack_reproducibility.experiments.tools import geneslator as M
+    monkeypatch.setattr(M, "PAUSE", 0)
+
+    def get(url, **kw):
+        _up()
+        r = _Response(BODY, 200, {"Content-Length": str(len(BODY))})
+        r.reason = "OK"
+        return r
+
+    monkeypatch.setattr(requests, "get", get)
+    name = f"x{n}.sqlite"
+    return _Store(os.path.join(M.folder(), name), lambda: M.fetch(name), os.path.join(M.folder(), "index.jsonl"))
+
+
+@pytest.mark.parametrize("cut", [False, True], ids=["whole", "after_a_cut_row"])
+def test_geneslator_records_a_file_without_its_row_and_reads_past_a_cut_row(data_root, monkeypatch, capsys, cut):
+    """Geneslator's store: a file under its name without its row is recorded from its bytes (size, sha256, md5, its
+    time) and not asked again; a row cut short stays a line of its own, the next row is whole, and the reader counts
+    the cut line."""
+    import hashlib
+    s = _geneslator(monkeypatch)
+    if cut:
+        s.fetch()
+        with open(s.index, "ab") as fh:
+            fh.write(b'{"url": "https://example.org/cut", "fi')  # a row cut short
+        s = _geneslator(monkeypatch, 2)
+    before = _stored(s.dest)
+    _no_network(monkeypatch)
+    row = s.fetch()  # neither asks nor stops
+    after = os.stat(s.dest)
+    assert (after.st_mtime_ns, after.st_ino) == (before.st_mtime_ns, before.st_ino)
+    assert row["sha256"] == hashlib.sha256(b"the stored response").hexdigest() and row["http_status"] == 200
+    assert row["md5"] == hashlib.md5(b"the stored response").hexdigest() and row["asked_at"].startswith("2001-09-09")
+    lines = open(s.index).read().splitlines()
+    s.fetch()
+    assert open(s.index).read().splitlines() == lines
+    if cut:
+        assert '{"url": "https://example.org/cut", "fi' in lines
+        assert "1 line cut short" in capsys.readouterr().err
+
+
 def test_the_survey_store_reads_past_a_cut_index_row(data_root, capsys):
     from idtrack_reproducibility.experiments.survey import store as S
     st = S.Store()
