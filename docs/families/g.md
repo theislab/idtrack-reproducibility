@@ -154,7 +154,7 @@ The rate of each tool and IDTrack's rate on the same kept lines, in per cent, wi
 | Ensembl REST | b | 100 / 100 (1,173) | 100 / 100 (1,721) | 100 / 100 (1,478) | 100 / 100 (1,506) | 100 / 100 (2,228) |
 | Ensembl REST | c | 94 / 100 (5,148) | 86 / 99 (4,699) | 67 / 99 (4,860) | 92 / 100 (5,054) | 93 / 100 (6,320) |
 | Ensembl REST | d | 79 / 100 (2,374) | 90 / 100 (3,116) | 85 / 99 (3,011) | 82 / 100 (2,438) | 45 / 99 (1,323) |
-| Ensembl REST | e | 68 / 100 (8,200) | 69 / 100 (8,432) | 60 / 100 (7,779) | 69 / 100 (8,298) | 69 / 100 (7,389) |
+| Ensembl REST | e | 68 / 100 (8,200) | 69 / 100 (8,432) | 61 / 100 (7,778) | 69 / 100 (8,298) | 69 / 100 (7,389) |
 | Ensembl REST `lookup/symbol` | c | 89 / 100 (5,148) | 78 / 99 (4,699) | 65 / 99 (4,860) | 86 / 100 (5,054) | 81 / 100 (6,320) |
 | Ensembl REST `lookup/symbol` | d | 10 / 100 (2,374) | 15 / 100 (3,116) | 6 / 99 (3,011) | 12 / 100 (2,438) | 32 / 99 (1,323) |
 | gget | b | 100 / 100 (1,173) | 100 / 100 (1,721) | 100 / 100 (1,478) | 100 / 100 (1,506) | 100 / 100 (2,228) |
@@ -164,7 +164,7 @@ The rate of each tool and IDTrack's rate on the same kept lines, in per cent, wi
 | g:Profiler | e | 73 / 100 (9,482) | 73 / 100 (9,642) | 69 / 100 (8,941) | 73 / 100 (9,588) | 74 / 100 (9,084) |
 | HGNC | c | – | – | 67 / 99 (4,860) | – | – |
 | HGNC | d | – | – | 92 / 99 (3,011) | – | – |
-| HGNC | e | – | – | 40 / 100 (7,779) | – | – |
+| HGNC | e | – | – | 40 / 100 (7,778) | – | – |
 | HGNChelper | c | – | 59 / 98 (42,647) | 57 / 99 (43,592) | – | – |
 | HGNChelper | d | – | 32 / 100 (35,349) | 82 / 100 (33,844) | – | – |
 | limma | c | – | 60 / 98 (42,647) | 57 / 99 (43,592) | – | – |
@@ -172,7 +172,7 @@ The rate of each tool and IDTrack's rate on the same kept lines, in per cent, wi
 | MyGene.info | b | 98 / 100 (1,173) | 100 / 100 (1,721) | 100 / 100 (1,478) | 99 / 100 (1,506) | 100 / 100 (2,228) |
 | MyGene.info | c | 89 / 100 (5,176) | 84 / 99 (4,737) | 70 / 99 (4,904) | 83 / 100 (5,081) | 80 / 100 (6,342) |
 | MyGene.info | d | 92 / 100 (2,385) | 80 / 100 (3,130) | 73 / 99 (3,024) | 90 / 100 (2,442) | 72 / 99 (1,325) |
-| MyGene.info | e | 51 / 100 (8,200) | 69 / 100 (8,432) | 63 / 100 (7,779) | 53 / 100 (8,298) | 55 / 100 (7,389) |
+| MyGene.info | e | 51 / 100 (8,200) | 69 / 100 (8,432) | 63 / 100 (7,778) | 53 / 100 (8,298) | 55 / 100 (7,389) |
 | NCBI's files | c | 28 / 100 (61,635) | 58 / 98 (42,461) | 59 / 99 (43,460) | 74 / 100 (64,161) | 67 / 100 (71,826) |
 | NCBI's files | d | 10 / 99 (10,130) | 82 / 100 (35,287) | 71 / 100 (33,715) | 78 / 99 (6,588) | 49 / 99 (3,434) |
 | NCBI's files | e | 40 / 100 (43,657) | 67 / 100 (40,655) | 63 / 100 (32,748) | 64 / 100 (44,196) | 57 / 100 (37,098) |
@@ -183,7 +183,7 @@ The rate of each tool and IDTrack's rate on the same kept lines, in per cent, wi
 | pyensembl | c | 89 / 100 (76,333) | 86 / 97 (56,490) | 70 / 99 (59,406) | 86 / 100 (81,506) | 95 / 100 (83,390) |
 | Seurat | c | – | – | 55 / 99 (4,904) | – | – |
 | Seurat | d | – | – | 38 / 99 (3,025) | – | – |
-| UniProt | e | 65 / 100 (3,831) | 48 / 100 (4,226) | 74 / 100 (4,314) | 78 / 100 (3,641) | 75 / 100 (3,812) |
+| UniProt | e | 65 / 100 (3,831) | 48 / 100 (4,226) | 74 / 100 (4,313) | 78 / 100 (3,641) | 75 / 100 (3,812) |
 <!-- /table -->
 
 Only Ensembl REST (`archive/id`) and IDTrack pose task a (an old Ensembl id to its gene at 115), 44 to 47 % of the web lines. On symbols (task c), aliases (d) and external identifiers (e) no tool's rate reaches IDTrack's on the same kept lines in any organism; on Ensembl ids of 115 (task b) most tools and IDTrack are right on every line. The rule of equal truth leaves out at most 4.4 % of a tool's posed lines (BridgeDb at 111; NCBI's files 3.1 %, every other tool 2.2 % or less). What a tool's wrong lines are is read below: most are questions the tool does not claim to answer, and the rates are not a ranking of the tools' quality on the questions they claim.
