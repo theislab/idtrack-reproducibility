@@ -993,13 +993,13 @@ def check(names, against=None, out=print):
             if os.path.realpath(p) in declared or rel in standins:
                 continue
             problems.append((n, rel, "a file that no unit of the exercise declares"))
-        held = []
+        held = {}
         if mode == "split":
             for p in written:
                 if p.endswith(TEXT + (".parquet",)):
                     w, s = scan(p, ex.units)
                     if w or s:
-                        held.append(p)
+                        held[p] = max(w, s)
                         out(f"  holds sealed units (not read): {os.path.relpath(p, data)}: {w} withheld cells, "
                             f"{s} cells of a unit sealed as drawn")
         for p in _sealed_files(n):
@@ -1009,15 +1009,23 @@ def check(names, against=None, out=print):
         cells = sum(_halves_add_up(p, problems, n) for p in published.values() if p not in held)
         out(f"  {len(published)} published files; {cells} cells of their tables and twins hold both = open + sealed")
         independent = independent_patterns(n, us)
+        other_data = os.path.join(os.path.abspath(against), "data") if against else None
+        other = _published_files(n, other_data) if against else {}
         for rel, p in published.items():
             if p not in held:
                 continue
             if any(fnmatch.fnmatch(rel, pat) for pat in independent):
                 out(f"  independent of IDTrack (no unit that writes it reads the package): {rel}")
+            elif not against:  # whether its rows read an answer of IDTrack is told by the second pass alone
+                problems.append((n, os.path.relpath(p, data), "a published file holds a withheld unit: run the "
+                                 "second pass (--against) to see whether its rows read an answer of IDTrack"))
+            elif rel in other and _bytes(p) == _bytes(other[rel]):
+                out(f"  {os.path.relpath(p, data)}: {held[p]} withheld units in rows that read no answer of "
+                    "IDTrack, the same in both passes")
             else:
-                problems.append((n, os.path.relpath(p, data), "a published file holds a unit sealed as drawn"))
+                problems.append((n, os.path.relpath(p, data),
+                                 "a published file holds a withheld unit and differs between the passes"))
         if against:
-            other_data = os.path.join(os.path.abspath(against), "data")
             if _exercise_of(other_data) != f"{mode} sealed-empty":
                 problems.append((n, against, f"not the second run of the exercise {mode} (--sealed-empty)"))
             lists = os.path.join(other_data, STANDINS if mode == "standin" else EMPTIED)
@@ -1025,7 +1033,6 @@ def check(names, against=None, out=print):
                 if not glob.glob(os.path.join(lists, e + ".tsv")) + glob.glob(os.path.join(lists, e + "_*.tsv")):
                     what = "stand-in" if mode == "standin" else "emptied answers"
                     problems.append((n, against, f"the second run wrote no {what} of {e}"))
-            other = _published_files(n, other_data)
             measures = instrument_patterns(n)
             moved = []
             for rel in sorted(set(published) | set(other)):

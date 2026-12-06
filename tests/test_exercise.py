@@ -655,3 +655,22 @@ def test_the_second_split_empties_idtracks_answers_outside_the_published_half(ru
     _run_joins(use, tmp_path / "b")
     use(tmp_path / "b" / "idtrack-repro.toml")
     assert EX.check(["joins", "record"], out=lambda s: None) == []
+    # a withheld unit's row in a published file of a step that reads IDTrack's answers: information where the file
+    # is the same in both passes (neither the row nor its presence reads an answer), a problem where it differs, and a
+    # problem where one pass alone is checked
+    sealed = next(g for g in GENES if FO.drawn(g) == "sealed")
+    for x in ("a", "b"):
+        _run_joins(use, tmp_path / x, change=f"{sealed}\t1\n".encode())
+    use(tmp_path / "a" / "idtrack-repro.toml")
+    said = []
+    assert EX.check(["joins"], against=tmp_path / "b", out=said.append) == []
+    assert any(s.endswith("withheld units in rows that read no answer of IDTrack, the same in both passes")
+               for s in said)
+    alone = {w for _, _, w in EX.check(["joins"], out=lambda s: None)}
+    assert alone == {"a published file holds a withheld unit: run the second pass (--against) to see whether its "
+                     "rows read an answer of IDTrack"}
+    _run_joins(use, tmp_path / "b", change=f"{sealed}\t2\n".encode())
+    use(tmp_path / "a" / "idtrack-repro.toml")
+    problems = {w for _, _, w in EX.check(["joins"], against=tmp_path / "b", out=lambda s: None)}
+    assert problems == {"a published file holds a withheld unit and differs between the passes",
+                        "differs with the answers emptied (IDTrack's outside the published half)"}
