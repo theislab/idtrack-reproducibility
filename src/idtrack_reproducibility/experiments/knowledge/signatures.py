@@ -15,8 +15,9 @@ The truth: genefu's own route (the signature's NCBI ids against the data's NCBI 
 other route joins the centroid symbol to the data's symbol through its answer in `scores/<label>/lines.tsv.gz`
 (collection `signature_pam50`), read as `score` reads it: a returned symbol through today's approved symbols, an
 Ensembl gene id through the committee's Ensembl column of its file dated first after the target release
-(`score.hgnc_target`), never through today's file, which names some genes by ids made after the target. Per route: the genes joined, wrongly joined and lost, and per cohort the patients
-whose call differs from the truth's call (Wilson interval) and Cohen's kappa.
+(`score.hgnc_target`), never through today's file, which names some genes by ids made after the target. Per route:
+the genes joined, wrongly joined and lost, and per cohort the patients whose call differs from the truth's call
+(Wilson interval) and Cohen's kappa.
 
 **The fold** (the unit's, as `score` writes it in `lines.tsv.gz`): the classifier needs every gene, so each route is
 run for each half of the fold (`fold.halves` over the centroid genes: the open half, the sealed half without the genes
