@@ -1,13 +1,15 @@
 """The genes the papers' primers measure: each primer pair matched exactly to the target release's transcript
 sequences.
 
-Usage: python -m idtrack_reproducibility.experiments.uc_lncrna.primers [--half open]
+Usage: python -m idtrack_reproducibility.experiments.uc_lncrna.primers [--half open] [--force]
 
 Reads `tables/primers.tsv` and the stored transcript sequences of the target release (`raw/ensembl/release-<target>/`:
 the cDNA and the non-coding RNA files, every transcript of every gene) and writes `tables/primer_genes.tsv`: per primer
 pair (`unit`, `label`, `label_kind`, `forward`, `reverse`) the genes it measures (`genes`, `|`-joined, versionless),
 the class (`CLASSES`), the transcripts and the amplicon's length (shortest). The exact occurrences of every primer
-string are kept in `tables/primer_hits.tsv.gz` (rebuildable: the search is the step's only slow part).
+string are kept in `tables/primer_hits.tsv.gz` (rebuildable: the search is the step's only slow part), and read again
+by a rerun where they hold every string; `--force` searches again (its steps declare it: the spine adds it where the
+outputs are not the present code's, so a hits file of other transcript files or of another search is never read).
 
 **The rule** (fixed before reading any answer): a pair measures a gene when one of the gene's transcripts holds the
 forward primer and, downstream on the same transcript, the reverse primer's reverse complement, with the amplicon at
@@ -138,10 +140,11 @@ def classify(fw, rv, hits, transcripts):
     return "none", [], [], None
 
 
-def load_hits(queries, transcripts, path):
-    """The exact occurrences of the primer strings, from `path` when it holds every string, else searched again."""
+def load_hits(queries, transcripts, path, force=False):
+    """The exact occurrences of the primer strings, from `path` when it holds every string and not `force`, else
+    searched again."""
     import os
-    if os.path.exists(path):
+    if os.path.exists(path) and not force:
         hits, have = {}, set()
         with gzip.open(path, "rt") as fh:
             next(fh)
@@ -165,6 +168,7 @@ def load_hits(queries, transcripts, path):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--half", default="open", choices=("open", "sealed", "both"))
+    ap.add_argument("--force", action="store_true", help="search the primer strings again (no stored hits read)")
     args = ap.parse_args(argv)
     suffix = "" if args.half == "open" else f"_{args.half}"
     rows = list(csv.DictReader(open(P.tables(f"primers{suffix}.tsv")), delimiter="\t"))
@@ -174,7 +178,7 @@ def main(argv=None):
             queries |= {q, revcomp(q)}
     transcripts = read_fasta([P.raw(f) for f in FASTAS])
     print(len(transcripts), "transcripts;", len(queries), "primer strings", flush=True)
-    hits = load_hits(queries, transcripts, P.tables(f"primer_hits{suffix}.tsv.gz"))
+    hits = load_hits(queries, transcripts, P.tables(f"primer_hits{suffix}.tsv.gz"), args.force)
     out = []
     for r in rows:
         cls, genes, tx, ln = classify(r["forward"], r["reverse"], hits, transcripts)
