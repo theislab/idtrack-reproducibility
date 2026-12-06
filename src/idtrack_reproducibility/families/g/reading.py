@@ -261,6 +261,10 @@ def idtrack_outcomes(organism):
     return out
 
 
+# the tables `run` writes (their record of G's sets read: `sets_read`, `reading.sets.json`)
+TABLES = ("reading.tsv", "reading_classes.tsv", "reading_summary.tsv")
+
+
 def run(organisms, tree="main", out_dir=None):
     import pandas as pd
     from idtrack_reproducibility.harness import make_queries as M
@@ -275,11 +279,12 @@ def run(organisms, tree="main", out_dir=None):
     lim, lim_by_cause = limitations()
     from idtrack_reproducibility.families import limits_outcomes as LO
     omaps = outcome_maps()
-    rows = []
+    rows, done = [], []
     for org in organisms:
         sub = d[d.organism == org]
         if not len(sub):
             continue
+        done.append(org)
         lines = {q["qid"]: q for q in F.g_lines(org, "local")}
         truth = M.Truth(org, 116)
         ats, rel_by = {}, {}
@@ -356,6 +361,8 @@ def run(organisms, tree="main", out_dir=None):
         if col in sm:
             sm[col] = sm[col].fillna(0).astype(int)
     sm.to_csv(os.path.join(out_dir, "reading_summary.tsv"), sep="\t", index=False)
+    from idtrack_reproducibility.families.g import sets_read as SR
+    SR.write(os.path.join(out_dir, "reading.sets.json"), done, TABLES)
     return len(t)
 
 

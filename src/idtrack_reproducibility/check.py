@@ -20,6 +20,8 @@ Fails (exit 1) on any of:
 - manifests: a file of a data manifest (`manifests/**/*.tsv`) whose size or sha256 differs from the data root's
   (`--data`: every file; default: the sizes, and the sha256 of files under 50 MB), when the data root is present;
 - style: a family, set, stratum or result file name outside the naming rules (docs/adding.md, "Names");
+- sets: a table derived from family G's lines whose record of the sets it read names other sets than G publishes, or
+  that has no such record (families/g/sets_read.py), when the data root is present;
 - experiments: an experiment package without `steps.py`, a step that waits for one no experiment declares or a cycle
   of steps, a document whose generated table of steps differs from the declarations (docs/reproduce.md), a file of
   `results/experiments/` without its provenance row or edited after it was published.
@@ -249,6 +251,14 @@ def check_manifests(problems, skipped, full):
     M.check(ROOT, problems, skipped, full)
 
 
+def check_sets(problems, skipped):
+    if not os.path.isdir(CFG.get().root):
+        skipped.append("sets: no data root")
+        return
+    from .families.g import sets_read as SR
+    SR.check(problems, skipped)
+
+
 def check_experiments(problems):
     from .experiments import spine
     spine.check_declarations(problems)
@@ -258,9 +268,11 @@ def check_experiments(problems):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="idtrack-repro check", description=__doc__.split("\n\n")[0])
     ap.add_argument("--data", action="store_true", help="also hash every file of the data manifests (slow)")
-    ap.add_argument("--only", default=None, help="comma-separated: text,links,families,results,manifests,experiments")
+    ap.add_argument("--only", default=None,
+                    help="comma-separated: text,links,families,results,manifests,sets,experiments")
     a = ap.parse_args(argv)
-    only = set(a.only.split(",")) if a.only else {"text", "links", "families", "results", "manifests", "experiments"}
+    only = set(a.only.split(",")) if a.only else {"text", "links", "families", "results", "manifests", "sets",
+                                                  "experiments"}
     problems, skipped = [], []
     files = tracked_files()
     if "text" in only:
@@ -273,6 +285,8 @@ def main(argv=None):
         check_results(problems, skipped)
     if "manifests" in only:
         check_manifests(problems, skipped, a.data)
+    if "sets" in only:
+        check_sets(problems, skipped)
     if "experiments" in only:
         check_experiments(problems)
     for kind, where, what in problems:

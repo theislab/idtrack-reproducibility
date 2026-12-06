@@ -27,7 +27,8 @@ and the raw index (`<families>/g/raw/`), and writes into `--out` (default `<fami
                        (IDTrack right), `both wrong`, `the truth cannot decide` (either undetermined)
 
 A table's rows follow its content (the organisms in the order asked, then subject, form and task), never the order in
-which the file system lists the folders: every listing read is sorted by its paths.
+which the file system lists the folders: every listing read is sorted by its paths. Beside them, `report.sets.json`
+records the sha256 of each of G's sets read (`sets_read`).
 """
 import argparse
 import collections
@@ -42,6 +43,9 @@ from idtrack_reproducibility.families import report as R
 from idtrack_reproducibility.families.g import fetch as F
 
 COUNTED = ("right", "wrong", "error")
+# the tables `run` writes (their record of G's sets read: `sets_read`, `report.sets.json`)
+TABLES = ("tool_task", "not_supported", "by_distance", "forms", "speed", "failures", "disagreements",
+          "disagreement_classes")
 DIST_BINS = ((0, 0), (1, 5), (6, 15), (16, 30), (31, 10_000))
 
 
@@ -101,10 +105,12 @@ def run(organisms, out):
     import pandas as pd
     os.makedirs(out, exist_ok=True)
     tt, ns, dist, forms, speed, fail, dis = [], [], [], [], [], [], []
+    done = []  # the organisms whose lines were read
     for org in organisms:
         sc = scored(org)
         if not sc:
             continue
+        done.append(org)
         lines = {q["qid"]: q for q in F.g_lines(org, "local")}
         lf = likeforlike(org)
         idt = None
@@ -246,9 +252,13 @@ def run(organisms, out):
     for name, rows in tabs.items():
         pd.DataFrame(rows).to_csv(os.path.join(out, f"{name}.tsv"), sep="\t", index=False)
     d = pd.DataFrame(dis)
+    written = [f"{n}.tsv" for n in tabs]
     if len(d):
         d.groupby(["subject", "organism", "task", "cls"]).agg(lines=("qid", "size"), sampled=("sampled", "sum")) \
             .reset_index().to_csv(os.path.join(out, "disagreement_classes.tsv"), sep="\t", index=False)
+        written.append("disagreement_classes.tsv")
+    from idtrack_reproducibility.families.g import sets_read as SR
+    SR.write(os.path.join(out, "report.sets.json"), done, written)
     return {k: len(v) for k, v in tabs.items()}
 
 

@@ -110,6 +110,8 @@ def main(argv=None):
     t = E.tables_dir()
     pd.concat(rs).to_csv(os.path.join(t, "blocks.tsv"), sep="\t", index=False)
     pd.concat(os_).to_csv(os.path.join(t, "blocks_idtrack.tsv"), sep="\t", index=False)
+    from idtrack_reproducibility.families.g import sets_read as SR
+    SR.write(os.path.join(t, "blocks.sets.json"), a.organisms.split(","), SR.WRITERS["tools blocks"][2]())
     print(json.dumps(dict(tables=t)))
 
 
