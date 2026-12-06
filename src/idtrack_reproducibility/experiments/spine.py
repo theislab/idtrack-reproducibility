@@ -175,12 +175,13 @@ class _IdtrackDeclaration:
                      args=("--organism", "{organism}", "--folder", "{graphs}", "--snapshot", str(SNAPSHOT),
                            "--source", "{graphs_source}"),
                      writes=(f"{{graphs}}/graph_{{organism}}_*_max{SNAPSHOT}.npz",
-                             f"{{graphs}}/graph_{{organism}}_{SNAPSHOT}.json"), cores=1, memory_gb=8.2, hours=5.7,
+                             f"{{graphs}}/graph_{{organism}}_{SNAPSHOT}.json"), cores=1, memory_gb=8, hours=0.5,
                      fetches=True, package=True, organisms=tuple(organisms), env="idtrack",
-                     measured="the builds of IDTrack 0.1.3 at its release, from stored tables (the scheduler's elapsed "
-                              "time and peak): human 2:50 h and 6.5 GiB, mouse 1:22 h and 3.9 GiB, pig and rhesus "
-                              "25 min and 1.6 GiB at most; downloading the tables adds to the time; a graph on disk "
-                              "loads in seconds")]
+                     measured="the twelve released graphs of Ensembl 116 copied from a configured folder, their "
+                              "content digest checked against the catalogue's and loaded (the step's process, "
+                              "2026-12-06): human 26 s and 3.8 GiB at most, mouse 17 s and 2.6 GiB, every other "
+                              "organism under 10 s and 1.4 GiB; a fetch from the catalogue's address adds the download "
+                              "(human 226 MB)")]
 
 
 def graph_organisms(steps):
