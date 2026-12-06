@@ -45,6 +45,12 @@ def test_a_subset_keeps_the_lines_of_the_pattern_byte_for_byte_and_in_order(sets
     assert m["seq"] > L.manifest("x", ORG, "x_r2")["seq"]
     with pytest.raises(SystemExit, match="never rewritten"):
         R.subset("x", ORG, "x_v1", "x_v2", KEEP)
+    # the same lines make the same file, whenever it is written
+    first = L.sha256(L._set_file(L.query_dir("x", ORG), "x_v2"))
+    R.subset("x", ORG, "x_v1", "x_v9", KEEP)
+    assert L.sha256(L._set_file(L.query_dir("x", ORG), "x_v9")) == first
+    head = open(L._set_file(L.query_dir("x", ORG), "x_v9"), "rb").read(10)
+    assert head[4:8] == bytes(4) and not head[3] & 0x08  # no time, no file name in the gzip header
 
 
 def test_a_chain_is_replaced_in_its_order_and_moved_out_of_the_listing(sets):

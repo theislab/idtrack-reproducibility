@@ -12,7 +12,8 @@ A family's sets are every set its folder `queries/<organism>/` holds (`lines.set
 family does not measure, it is replaced:
 
 - `subset` publishes, under a new name, the source set's lines whose stratum matches the pattern (`re.fullmatch`), the
-  same lines, byte for byte and in their order. Its manifest is the source's with the new name, count, counts, sha256,
+  same lines, byte for byte and in their order (the file is the same for the same lines: its gzip header holds no time
+  and no file name). Its manifest is the source's with the new name, count, counts, sha256,
   the next order number and `subset_of` (the source set, its sha256, the pattern; `whole` when every line is kept). A
   revision's subset revises the subsets of the sets the source revised (a set whose subset is published, found by its
   manifest's `subset_of`), and every one of its qids is published in them. A set published after a replaced one that
@@ -102,8 +103,9 @@ def subset(family, organism, source, name, pattern):
                              f"{new[:3]}")
     path = os.path.join(d, f"{name}.jsonl.gz")
     tmp = path + ".tmp"
-    with gzip.open(tmp, "wt", encoding="utf-8", newline="") as fo:
-        fo.writelines(kept)
+    # the same lines give the same file: no time and no file name in the gzip header
+    with open(tmp, "wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as fo:
+        fo.write("".join(kept).encode("utf-8"))
     os.replace(tmp, path)
     os.chmod(path, 0o400)
     seq = max((m["seq"] for m in _manifests(d)), default=0) + 1
