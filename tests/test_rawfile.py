@@ -557,17 +557,17 @@ def test_the_rest_records_are_written_once_and_never_replaced(data_root, monkeyp
         return _records(batch)
 
     # the harness's sample: the records of the ids and of their chains, written once
-    path = HR.fetch("sus_scrofa", ["A1", "C2"], cur=set(), ask=post)
+    path = HR.fetch("sus_scrofa", ["A1", "C2"], cur=set(), release=115, ask=post)
     rec = json.load(open(path))
     assert sorted(rec) == ["A1", "B1", "C2"] and asked == [["A1", "C2"], ["B1"]]
     src = open(os.path.join(H.truth_dir("sus_scrofa"), "SOURCES.tsv")).read()
     assert "rest/archive_harness.json" in src
     before = open(path, "rb").read()
     # held whole: nothing asked
-    assert HR.fetch("sus_scrofa", ["A1"], cur=set(), ask=post) == path and len(asked) == 2
+    assert HR.fetch("sus_scrofa", ["A1"], cur=set(), release=115, ask=post) == path and len(asked) == 2
     # an id the file lacks: the command stops before asking, the file as it was
     with pytest.raises(rawfile.Taken, match="lacks 1 of the 2"):
-        HR.fetch("sus_scrofa", ["A1", "D3"], cur=set(), ask=post)
+        HR.fetch("sus_scrofa", ["A1", "D3"], cur=set(), release=115, ask=post)
     assert len(asked) == 2 and open(path, "rb").read() == before
 
     # A*'s records; a request that fails is kept with its error and nothing is written
@@ -592,3 +592,33 @@ def test_the_rest_records_are_written_once_and_never_replaced(data_root, monkeyp
     with pytest.raises(rawfile.Taken):
         AR.fetch("mus_musculus", {"A9"}, ask=call)
     assert json.load(open(p)) == rec
+
+
+def test_the_harness_rest_record_of_a_target_joins_the_store_beside_the_one_of_115(data_root, monkeypatch):
+    """The record of the sample drawn at a target is named by that release; the record of 115, stored under the name it
+    was written with, stays as it is, and the check reads the record of its target."""
+    import json
+
+    from idtrack_reproducibility.harness import check_truth as CT
+    from idtrack_reproducibility.harness import fetch_rest as HR
+    from idtrack_reproducibility.harness import harness_lib as H
+
+    monkeypatch.setattr(HR.time, "sleep", lambda s: None)
+    rd = os.path.join(H.truth_dir("sus_scrofa"), "rest")
+    os.makedirs(rd)
+    stored = os.path.join(rd, "archive_harness.json")  # the sample drawn at 115, as the store holds it
+    with open(stored, "w") as fh:
+        json.dump({"A1": {"id": "A1"}}, fh)
+    before = open(stored, "rb").read()
+    asked = []
+
+    def post(batch):
+        asked.append(list(batch))
+        return _records(batch)
+
+    path = HR.fetch("sus_scrofa", ["A1", "C2"], cur=set(), release=116, ask=post)
+    assert os.path.basename(path) == "archive_harness_116.json" and asked == [["A1", "C2"], ["B1"]]
+    assert open(stored, "rb").read() == before  # the record of 115 stays
+    assert HR.fetch("sus_scrofa", ["A1"], cur=set(), release=115, ask=post) == stored and len(asked) == 2
+    assert sorted(CT.records("sus_scrofa", 116)) == ["A1", "B1", "C2"]
+    assert sorted(CT.records("sus_scrofa", 115)) == ["A1"]
