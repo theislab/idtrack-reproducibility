@@ -914,6 +914,9 @@ Every experiment that judges IDTrack holds out half of its units: the fold (`exp
 | uc_models | `derived/tables/{label}/finetune_endpoint_sealed.tsv` | `finetune_evaluate` | the arms' endpoint where the screen is held out |
 | uc_models | `derived/tables/{label}/finetune_targets_sealed.tsv` | `finetune_evaluate` | each padded target in each arm where the screen is held out |
 | uc_models | `derived/tables/{label}/finetune_runs_sealed.tsv` | `finetune_evaluate` | every run of both arms where the screen is held out |
+| uc_models | `derived/tables/{label}/perturb_genes.tsv.gz` | `score_perturb` | every gene of the screen with each route's token, IDTrack's on both halves |
+| uc_models | `derived/finetune/{label}/arms.tsv` | `finetune_arms` | the two arms' inputs gene by gene, the arm `read` IDTrack's on both halves |
+| uc_models | `derived/tables/{label}/finetune_conditions.tsv` | `finetune_evaluate` | the tutorial's metrics per test condition in both arms, the arm `read` IDTrack's on both halves |
 | vocabularies | `derived/answers/fate_idtrack_{label}.tsv.gz` | `answers_idtrack` | IDTrack's fates of every list's tokens, both halves |
 | vocabularies | `derived/answers/coverage_75_idtrack_{label}.tsv.gz` | `answers_idtrack` | IDTrack's answers to the identifiers of release 75, both halves |
 | vocabularies | `derived/answers/coverage_84_idtrack_{label}.tsv.gz` | `answers_idtrack` | IDTrack's answers to the identifiers of release 84, both halves |

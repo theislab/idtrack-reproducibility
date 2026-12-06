@@ -205,6 +205,11 @@ SEALED = {
     "derived/tables/{label}/finetune_endpoint_sealed.tsv": "the arms' endpoint where the screen is held out",
     "derived/tables/{label}/finetune_targets_sealed.tsv": "each padded target in each arm where the screen is held out",
     "derived/tables/{label}/finetune_runs_sealed.tsv": "every run of both arms where the screen is held out",
+    "derived/tables/{label}/perturb_genes.tsv.gz": "every gene of the screen with each route's token, IDTrack's on "
+    "both halves",
+    "derived/finetune/{label}/arms.tsv": "the two arms' inputs gene by gene, the arm `read` IDTrack's on both halves",
+    "derived/tables/{label}/finetune_conditions.tsv": "the tutorial's metrics per test condition in both arms, the "
+    "arm `read` IDTrack's on both halves",
 }
 
 ENVIRONMENTS = {"exp_uc_models": "environments/exp_uc_models.yml",

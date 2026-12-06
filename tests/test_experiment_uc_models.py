@@ -616,3 +616,14 @@ def test_the_mode_self_reads_where_idtrack_dates_the_list_and_fails_loudly_witho
     assert IA.self_dating(Api(), []) == ({}, None)
     with pytest.raises(AttributeError):
         IA.self_dating(object(), ["A"])
+
+
+def test_the_screens_genes_the_arms_inputs_and_the_conditions_metrics_are_declared_sealed():
+    """The files that hold the arm `read` or IDTrack's tokens gene by gene or condition by condition, on both halves
+    of the fold, are declared sealed, written by a step, and published by no table."""
+    from idtrack_reproducibility.experiments.uc_models import steps as US
+
+    writes = {w for s in US.STEPS for w in s.writes}
+    for path in ("derived/tables/{label}/perturb_genes.tsv.gz", "derived/finetune/{label}/arms.tsv",
+                 "derived/tables/{label}/finetune_conditions.tsv"):
+        assert path in US.SEALED and path in writes and path not in US.PUBLISH
