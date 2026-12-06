@@ -501,6 +501,20 @@ def test_a_published_file_with_an_absolute_path_is_refused(tmp_path, monkeypatch
     found = {(w, m) for k, w, m in problems if "absolute path" in m}
     assert found == {("results/experiments/demo/meta.json:1", "an absolute path: '/data/graphs/graph_pig.npz'"),
                      ("results/experiments/demo/rows.tsv.gz:2", "an absolute path: '/srv/run/out.tsv'")}
+    # a Markdown page: a path in backticks, after a colon, in a tag, in a link; an address and a fraction are none
+    md = pub / "demo" / "page.md"
+    md.write_text("read from `/mnt/store/x/data/truth`\npath:/var/u/a/b\n<td>/var/u/c/d</td>\n"
+                  "[the table](/srv/x/y.tsv)\n[ref]: /srv/z/w.tsv\n{/opt/a/b}\n**/opt/c/d**\n"
+                  "see <https://example.org/a/b> and/or 1/2\n")
+    assert [p for _, p in S.absolute_paths(str(md))] == [
+        "/mnt/store/x/data/truth", "/var/u/a/b", "/var/u/c/d", "/srv/x/y.tsv", "/srv/z/w.tsv", "/opt/a/b",
+        "/opt/c/d"]
+    # a byte that is not UTF-8 does not hide the rest of the file
+    (pub / "demo" / "latin.tsv").write_bytes(b"name\ncaf\xe9\n/srv/run/latin.tsv\n")
+    problems = []
+    S.check_published(problems)
+    assert ("results/experiments/demo/latin.tsv:3", "an absolute path: '/srv/run/latin.tsv'") in {
+        (w, m) for k, w, m in problems}
 
 
 

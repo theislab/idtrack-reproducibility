@@ -1232,19 +1232,21 @@ def _publish(n, writer, pat, dest, us):
     return rows
 
 
-# An absolute path of a file system, at the start of a value: a `/` after a line's start, a blank, a quote, `=`, a
-# bracket or a separator, followed by folders (an address's `//` and a word's `and/or` are not one).
-ABSOLUTE_PATH = re.compile(r"(?:^|[\s\"'=(,\[;|])(/(?:[A-Za-z0-9_.+~-]+/)+[A-Za-z0-9_.+~-]*)")
+# An absolute path of a file system, at the start of a value: a `/` after a line's start, a blank, a quote, a
+# backtick, `=`, `:`, a bracket, a brace, an angle bracket, `*` or a separator (so in Markdown's code, links and
+# emphasis, and in a tag), followed by folders (an address's `//` and a word's `and/or` are not one).
+ABSOLUTE_PATH = re.compile(r"(?:^|[\s\"'`=:(,\[{<>*;|])(/(?:[A-Za-z0-9_.+~-]+/)+[A-Za-z0-9_.+~-]*)")
 
 
 def absolute_paths(path):
-    """The (line, path) of every absolute path in a published text file (a gzip-compressed one read through); none in
-    a file that is not text."""
+    """The (line, path) of every absolute path in a published file (a gzip-compressed one read through), its bytes
+    read as UTF-8 with every byte that is not UTF-8 replaced, so that such a byte hides nothing after it; none in a
+    file that cannot be read."""
     import gzip
     try:
-        with (gzip.open if path.endswith(".gz") else open)(path, "rt", encoding="utf-8") as fh:
+        with (gzip.open if path.endswith(".gz") else open)(path, "rt", encoding="utf-8", errors="replace") as fh:
             return [(i, m.group(1)) for i, line in enumerate(fh, 1) if (m := ABSOLUTE_PATH.search(line))]
-    except (UnicodeDecodeError, OSError, EOFError):
+    except (OSError, EOFError):
         return []
 
 
