@@ -1,6 +1,6 @@
 """Score every route on every unit, from the store alone.
 
-Usage: python -m idtrack_reproducibility.experiments.knowledge.score [--version 0.1.3]
+Usage: python -m idtrack_reproducibility.experiments.knowledge.score --version <label>
 
 **One rule scores one answer.** Every route's answer is read as a set of committee genes (HGNC ids of today): a
 returned symbol through today's approved symbols (an answer that is no approved symbol of today is no gene); an
@@ -27,11 +27,22 @@ the record says, not as an independent result.
 Every route's rates are written for the open half, the sealed half and both (`fold.halves`; column `fold`), each row
 with its judged units and the units left out of the sealed half as seen (`seen_left_out`).
 
-Writes `scores/<version>/lines.tsv.gz` (one row per unit: its class, fold, publications, each route's answer and
-outcome) and `scores/<version>/rates.tsv` (per collection, route, half and stratum: counts and shares with Wilson
-intervals, and a bootstrap over symbols for the headline shares). The rates of IDTrack's routes on the sealed half
-and both, with those of every route compared with them, lie in its sealed twin `rates_sealed.tsv`
-(`experiments/sealed_twin.py`); `rates.tsv` holds the rest.
+**Two denominators.** A route's own rows (`stratum_kind` `all`, `cls`, `pub_stratum`) are of the units it decides:
+a symbol route decides every unit with a truth, a route answering Ensembl ids only those whose truth has an Ensembl
+id of the target in the committee's file, so the two kinds of route have different denominators there, and these
+rows compare no route with another. The rows of `stratum_kind` `common` are of the units every route decides
+(`decided_by_all`), the same units for every route; every comparison of IDTrack's routes or the baseline with a
+symbol route reads them, or the paired differences on them (`paired`). Every row counts the half's rows it leaves
+out as undecided (`undecided_left_out`).
+
+Writes `scores/<label>/lines.tsv.gz` (one row per unit: its class, fold, publications, each route's answer and
+outcome), `scores/<label>/rates.tsv` (per collection, route, half and stratum: counts and shares with Wilson
+intervals, and a bootstrap over symbols for the shares of the rows `all` and `common`) and `scores/<label>/paired.tsv`
+(per collection and half, on the units every route decides: each of IDTrack's routes and the baseline against each
+symbol route, the rows right by each and by one only, the paired differences of the right and harm shares with a
+bootstrap over symbols). The rows of IDTrack's routes on the sealed half and both, with those of every route compared
+with them, lie in the sealed twins `rates_sealed.tsv` and `paired_sealed.tsv` (`experiments/sealed_twin.py`); the
+published files hold the rest.
 """
 import argparse
 import collections
@@ -196,21 +207,30 @@ def boot(df, flag, cluster="symbol", seed=SEED, n=N_BOOT):
 
 def rates(df, version=None):
     """Per collection, route, half (`fold.halves`) and stratum: the counts and shares of the judged units; written,
-    with `version`, as `rates.tsv` and its sealed twin."""
+    with `version`, as `rates.tsv` and its sealed twin. Two kinds of rows (module docstring, "Two denominators"):
+    each route's own judged units (`stratum_kind` `all`, `cls`, `pub_stratum`), and the units every route decides
+    (`stratum_kind` `common`); `undecided_left_out` counts the half's rows left out as undecided."""
     df = df.assign(unit=unit_of(df))
     out = []
     for coll, d0 in df.groupby("collection"):
+        common = d0[decided_by_all(d0)]
+        rows_of = {half: len(d) for half, d, _ in ST.frame_halves(d0, EXPERIMENT, "unit", "fold")}
         for route in ROUTES:
             judged_rows = d0[d0[f"{route}_out"] != "undecided"]
-            for half, d, left in ST.frame_halves(judged_rows, EXPERIMENT, "unit", "fold"):
-                for stratum_kind, strata in (("all", [("all", d)]), ("cls", list(d.groupby("cls"))),
-                                             ("pub_stratum", list(d.groupby("pub_stratum")))):
+            parts = [(half, d, left, (("all", [("all", d)]), ("cls", list(d.groupby("cls"))),
+                                      ("pub_stratum", list(d.groupby("pub_stratum")))))
+                     for half, d, left in ST.frame_halves(judged_rows, EXPERIMENT, "unit", "fold")]
+            parts += [(half, d, left, (("common", [("all", d)]),))
+                      for half, d, left in ST.frame_halves(common, EXPERIMENT, "unit", "fold")]
+            for half, d, left, kinds in parts:
+                for stratum_kind, strata in kinds:
                     for st, ds in strata:
                         m = len(ds)
                         if not m:
                             continue
                         rec = dict(collection=coll, route=route, fold=half, stratum_kind=stratum_kind, stratum=st,
-                                   n=m, judged_units=ST.judged(ds, "unit"), seen_left_out=left)
+                                   n=m, judged_units=ST.judged(ds, "unit"), seen_left_out=left,
+                                   undecided_left_out=rows_of[half] - len(d))
                         for o in ("right", "tie_right", "wrong", "none"):
                             c = int((ds[f"{route}_out"] == o).sum())
                             lo, hi = wilson(c, m)
@@ -219,7 +239,7 @@ def rates(df, version=None):
                             c = int(ds[f"{route}_{f}"].sum())
                             lo, hi = wilson(c, m)
                             rec[f], rec[f"{f}_share"], rec[f"{f}_lo"], rec[f"{f}_hi"] = c, c / m, lo, hi
-                        if stratum_kind == "all" and m > 1:
+                        if stratum_kind in ("all", "common") and m > 1:
                             for f in ("harm", "restored"):
                                 rec[f"{f}_boot_lo"], rec[f"{f}_boot_hi"] = boot(ds, f"{route}_{f}")
                         out.append(rec)
@@ -227,6 +247,55 @@ def rates(df, version=None):
     if version is not None:
         write_halves(r, P.scores(version, "rates.tsv"))
     return r
+
+
+def decided_by_all(d):
+    """Per row: whether every route decides it (no route's outcome is `undecided`)."""
+    return (d[[f"{route}_out" for route in ROUTES]] != "undecided").all(axis=1)
+
+
+def boot_diff(df, a, b, cluster="symbol", seed=SEED, n=N_BOOT):
+    """95 % interval of the paired difference of the shares of the 0/1 columns `a` and `b` by a bootstrap over
+    clusters."""
+    g = (df[a].astype(float) - df[b].astype(float)).groupby(df[cluster]).agg(["sum", "count"])
+    k, m = g["sum"].to_numpy(float), g["count"].to_numpy(float)
+    rng = np.random.default_rng(seed)
+    w = rng.multinomial(len(g), np.full(len(g), 1 / len(g)), size=n)
+    sh = (w @ k) / (w @ m)
+    return float(np.quantile(sh, 0.025)), float(np.quantile(sh, 0.975))
+
+
+def paired(df, version=None):
+    """Per collection and half, on the units every route decides (`decided_by_all`): each of IDTrack's routes and
+    the baseline (`route`) against each symbol route (`against`), paired on the same rows: the rows each gets right
+    and those only one gets right, the difference of the right shares and of the harm shares (route minus against)
+    with a bootstrap over symbols; written, with `version`, as `paired.tsv` and its sealed twin."""
+    df = df.assign(unit=unit_of(df))
+    out = []
+    for coll, d0 in df.groupby("collection"):
+        rows_of = {half: len(d) for half, d, _ in ST.frame_halves(d0, EXPERIMENT, "unit", "fold")}
+        for half, d, left in ST.frame_halves(d0[decided_by_all(d0)], EXPERIMENT, "unit", "fold"):
+            m = len(d)
+            if not m:
+                continue
+            for a in ENSEMBL_ROUTES:
+                for b in SYMBOL_ROUTES:
+                    ra, rb = (d[f"{a}_out"] == "right").astype(int), (d[f"{b}_out"] == "right").astype(int)
+                    pair = d.assign(_a=ra, _b=rb)
+                    rec = dict(collection=coll, route=a, against=b, fold=half, n=m, judged_units=ST.judged(d, "unit"),
+                               seen_left_out=left, undecided_left_out=rows_of[half] - m,
+                               a_right=int(ra.sum()), b_right=int(rb.sum()), a_only=int(((ra == 1) & (rb == 0)).sum()),
+                               b_only=int(((ra == 0) & (rb == 1)).sum()), right_diff=(ra.sum() - rb.sum()) / m,
+                               a_harm=int(d[f"{a}_harm"].sum()), b_harm=int(d[f"{b}_harm"].sum()),
+                               harm_diff=(d[f"{a}_harm"].sum() - d[f"{b}_harm"].sum()) / m)
+                    if m > 1:
+                        rec["right_diff_lo"], rec["right_diff_hi"] = boot_diff(pair, "_a", "_b")
+                        rec["harm_diff_lo"], rec["harm_diff_hi"] = boot_diff(d, f"{a}_harm", f"{b}_harm")
+                    out.append(rec)
+    p = pd.DataFrame(out)
+    if version is not None:
+        write_halves(p, P.scores(version, "paired.tsv"))
+    return p
 
 
 def write_halves(r, path, float_format="%.6g", half="fold"):
@@ -243,6 +312,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     df = lines(a.version)
     rates(df, a.version)
+    paired(df, a.version)
     print(len(df), "units scored")
 
 

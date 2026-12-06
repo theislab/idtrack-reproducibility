@@ -218,6 +218,41 @@ def test_rates_give_three_halves_leave_out_the_seen_and_publish_no_held_out_row_
     assert b["seen_left_out"].tolist() == [0, 1, 1]
 
 
+def test_rates_compare_the_routes_on_the_units_every_route_decides_and_pair_them_there(tmp_path):
+    """A unit the Ensembl routes leave undecided stays in the symbol routes' own rows (two denominators, each with
+    the rows it leaves undecided), and the rows on the units every route decides, and the paired differences of
+    IDTrack's routes and the baseline against each updater, are computed on the same units."""
+    opens, seals, _ = _units(3, 2)
+    units = opens + seals
+    df = pd.DataFrame(dict(collection="c", truth=units, second="", fold=[FO.fold(u) for u in units], cls="current",
+                           pub_stratum="p", symbol=[f"S{i}" for i in range(5)]))
+    for r in S.ROUTES:
+        df[f"{r}_out"] = ["right", "wrong", "right", "right", "wrong"]
+        df[f"{r}_restored"], df[f"{r}_harm"] = 0, 0
+    for r in S.ENSEMBL_ROUTES:  # the third open unit and the second sealed one: no Ensembl id of the target
+        df[f"{r}_out"] = ["right", "right", "undecided", "right", "undecided"]
+    r = S.rates(df)
+    own = r[r.stratum_kind == "all"].set_index(["route", "fold"])
+    assert own.loc[("exact", "open"), ["n", "undecided_left_out"]].tolist() == [3, 0]
+    assert own.loc[("idtrack_date", "open"), ["n", "undecided_left_out"]].tolist() == [2, 1]
+    common = r[r.stratum_kind == "common"].set_index(["route", "fold"])
+    for route in ("exact", "seurat_today", "release_aware", "idtrack_date"):
+        assert common.loc[(route, "open"), ["n", "judged_units", "undecided_left_out"]].tolist() == [2, 2, 1]
+        assert common.loc[(route, "both"), ["n", "undecided_left_out"]].tolist() == [3, 2]
+    assert common.loc[("exact", "open"), "right"] == 1 and common.loc[("idtrack_date", "open"), "right"] == 2
+    p = S.paired(df)
+    assert set(p.route) == set(S.IDTRACK) | {"release_aware"} and set(p.against) == set(S.SYMBOL_ROUTES)
+    x = p.set_index(["route", "against", "fold"]).loc[("idtrack_date", "exact", "open")]
+    assert [x.n, x.a_right, x.b_right, x.a_only, x.b_only] == [2, 2, 1, 1, 0] and x.right_diff == 0.5
+    assert x.undecided_left_out == 1
+    path = str(tmp_path / "paired.tsv")
+    S.write_halves(p, path)
+    pub, twin = pd.read_csv(path, sep="\t"), pd.read_csv(str(tmp_path / "paired_sealed.tsv"), sep="\t")
+    assert set(pub[pub.route.isin(S.IDTRACK)].fold) == {"open"}
+    assert set(pub[pub.route == "release_aware"].fold) == {"open", "sealed", "both"}
+    assert set(twin.fold) == {"sealed", "both"} and set(S.IDTRACK) < set(twin.route)
+
+
 def test_genesets_are_scored_on_the_members_of_each_half():
     from idtrack_reproducibility.experiments.knowledge import genesets as GS
     opens, seals, seen = _units()

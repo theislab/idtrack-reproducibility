@@ -62,9 +62,11 @@ STEPS = [
          after=("tables", "places"), package=True, env="idtrack", memory_gb=4, hours=1.5,
          measured="the run of IDTrack 0.2.0 on the graph to release 116 (2026-12-05): 38:12 minutes, "
                   "3,080,588 KiB (3.2 GB) at most"),
-    Step("score", ".score", "every route on every entry: its class, outcome, restored and harm; the rates",
+    Step("score", ".score", "every route on every entry: its class, outcome, restored and harm; the rates; the "
+                            "paired differences on the units every route decides",
          args=("--version", "{label}"),
-         writes=("scores/{label}/lines.tsv.gz", "scores/{label}/rates.tsv", "scores/{label}/rates_sealed.tsv"),
+         writes=("scores/{label}/lines.tsv.gz", "scores/{label}/rates.tsv", "scores/{label}/rates_sealed.tsv",
+                 "scores/{label}/paired.tsv", "scores/{label}/paired_sealed.tsv"),
          after=("tables", "updaters", "baseline", "answers"), package=True, memory_gb=3, hours=0.5,
          reads=("truth/homo_sapiens/hgnc", "truth/homo_sapiens/gtf"),
          measured=f"{_SCORING}: 4:30 minutes, 2.1 GB at most"),
@@ -103,8 +105,9 @@ STEPS = [
 ]
 
 # The headline tables: copied into results/experiments/knowledge/ by `idtrack-repro experiments publish`.
-PUBLISH = ["scores/{label}/rates.tsv", "scores/{label}/genesets.tsv", "scores/{label}/pam50_summary.tsv",
-           "scores/{label}/places_rates.tsv", "scores/{label}/second_id_checks.tsv",
+PUBLISH = ["scores/{label}/rates.tsv", "scores/{label}/paired.tsv", "scores/{label}/genesets.tsv",
+           "scores/{label}/pam50_summary.tsv", "scores/{label}/places_rates.tsv",
+           "scores/{label}/second_id_checks.tsv",
            "scores/{label}/tables/census_changed_by_updaters.tsv", "scores/{label}/tables/markers_another_gene.tsv",
            "scores/{label}/tables/red_rows_cc_genes_2016.tsv", "scores/{label}/tables/red_rows_cc_genes_updated_2019.tsv",
            "scores/{label}/tables/red_rows_signature_pam50.tsv", "scores/{label}/tables/red_rows_signature_gene70.tsv",
@@ -118,6 +121,7 @@ SEALED = {
     "scores/{label}/lines.tsv.gz": "every unit's class under every route, IDTrack's on both halves",
     "scores/{label}/places_lines.tsv.gz": "every entry's gene placed by every route, IDTrack's on both halves",
     "scores/{label}/rates_sealed.tsv": "the rates' sealed half and both, IDTrack's routes and the routes compared",
+    "scores/{label}/paired_sealed.tsv": "IDTrack's routes against each symbol route on the sealed half and both",
     "scores/{label}/places_rates_sealed.tsv": "the places' rates on the sealed half and both, every route",
     "scores/{label}/pam50_calls_sealed.tsv": "PAM50 calls of the sealed half and both, every route",
     "scores/{label}/pam50_summary_sealed.tsv":
