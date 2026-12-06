@@ -956,6 +956,8 @@ def test_the_fold_log_holds_its_declarations_and_only_opened_rows_open(root, mon
     assert any("newest release of its band" in r["what"] for r in declared)
     assert any("Which half each stated number reads" in r["what"] and "seen.tsv" in r["what"] for r in declared)
     assert {r["event"] for r in rows} <= set(S.FOLD_EVENTS)
+    corrected = [r for r in rows if r["event"] == "corrected"]  # what a declared list names, nothing it holds
+    assert corrected and all("seen.tsv" in r["what"] and "no result was read" in r["what"] for r in corrected)
     decl = _fixture(root, monkeypatch, _sealed_steps())
     decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's outcomes"}
     monkeypatch.setattr(S, "ROOT", str(root / "repo"))

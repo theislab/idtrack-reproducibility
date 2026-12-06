@@ -2,6 +2,7 @@
 its columns, its units sealed by each experiment's fold and written as that fold computes them, and its size, so that
 a later edit is seen."""
 import csv
+import gzip
 import hashlib
 import os
 import re
@@ -18,7 +19,7 @@ from idtrack_reproducibility.experiments import stricter as SP
 from idtrack_reproducibility.harness import harness_lib as H
 
 # rows per experiment, as the list was closed before the opening
-ROWS = {"authority_record": 17, "connected": 2, "crossmodal": 31, "expression_twice": 187, "joins": 1, "knowledge": 2,
+ROWS = {"authority_record": 16, "connected": 2, "crossmodal": 31, "expression_twice": 187, "joins": 1, "knowledge": 2,
         "portal": 1, "rebuild": 1, "record": 1, "recount": 187, "sequence": 27, "survey": 17, "tools": 1,
         "uc_gwas": 2, "uc_lists": 3, "uc_models": 7}
 
@@ -57,7 +58,7 @@ def test_every_unit_is_sealed_by_its_experiments_fold_and_written_as_it_computes
 
 def test_the_list_is_closed():
     assert Counter(r["experiment"] for r in FO.seen_rows()) == ROWS
-    assert sum(ROWS.values()) == 487
+    assert sum(ROWS.values()) == 486
 
 
 def test_the_models_deposits_whose_dating_was_shown_leave_the_sealed_half_and_both():
@@ -105,6 +106,26 @@ def test_every_seen_unit_is_in_the_form_its_experiments_code_draws_by():
     assert not bad
     assert {r["experiment"] for r in rows} - set(UNIT_FORMS) == {"crossmodal", "uc_models"}
     assert re.fullmatch(UNIT_FORMS["uc_gwas"], "15761122") and not re.fullmatch(UNIT_FORMS["uc_gwas"], "PMID:15761122")
+
+
+def test_every_seen_row_is_found_or_no_unit_of_this_run(tmp_path):
+    """The check of the list against the run's tables puts every row in one of two classes, printed apart: `found`
+    (a unit the run's tables draw) or `no unit of this run` (a thing seen that leaves nothing out). It reads the tables
+    of every experiment on the list, and never a sealed file."""
+    from idtrack_reproducibility.experiments import seen_check as SC
+    assert {r["experiment"] for r in FO.seen_rows()} <= set(SC.TABLES) | set(SC.RECORD) | {"survey"}
+    p = tmp_path / "seen.tsv"
+    rows = "".join(f"uc_gwas\t{u}\tanswer\t2026-11-30\tx\n" for u in ("1", "2"))
+    p.write_text("\t".join(FO.SEEN_COLS) + "\n" + rows)
+    d = tmp_path / "experiments" / "uc_gwas" / "tables"
+    d.mkdir(parents=True)
+    for name, units in (("papers.tsv.gz", ("1", "3")), ("papers_sealed.tsv.gz", ("2",))):
+        with gzip.open(d / name, "wt") as fh:
+            fh.write("pmid\tfold\n" + "".join(f"{u}\tsealed\n" for u in units))
+    said = []
+    got = SC.check(["uc_gwas"], out=said.append, path=str(p), root=str(tmp_path))
+    assert got == {"uc_gwas": {"found": ["1"], "no unit of this run": ["2"]}}
+    assert said == ["uc_gwas: 1 found, 1 no unit of this run", "uc_gwas\t1\tfound", "uc_gwas\t2\tno unit of this run"]
 
 
 def test_lineage_units_are_drawn_on_the_record_of_the_fold():
