@@ -134,14 +134,16 @@ def bootstrap_share(flags, clusters, rng):
 
 
 def era(release):
-    """The era of an identifier's last attachment: the assembly and decade of Ensembl's releases."""
+    """The era of an identifier's last attachment: the assembly and decade of Ensembl's releases. A unit is attached
+    to no gene at the last release read (``common.LAST_RELEASE``, the target), so its last attachment is at most the
+    release before it, and the last era's label ends there."""
     if release <= 54:
         return "48-54 (NCBI36)"
     if release <= 75:
         return "55-75 (GRCh37 or the old mouse assemblies)"
     if release <= 100:
         return "76-100"
-    return "101-114"
+    return f"101-{C.LAST_RELEASE - 1}"
 
 
 def summarise(units, routes, organism, by=("family", "stratum")):

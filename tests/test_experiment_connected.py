@@ -52,6 +52,14 @@ def test_ncbi_history_is_followed_to_its_end():
     assert truth.ncbi_resolve("70", current, history) == ("absent_from_files", None)
 
 
+def test_the_last_era_ends_at_the_release_before_the_last_one_read():
+    # a unit is attached to no gene at the last release read, so its last attachment is at most the release before
+    last = C.LAST_RELEASE - 1
+    label = score.era(last)
+    assert label == f"101-{last}" and score.era(101) == label
+    assert score.era(100) == "76-100"
+
+
 def test_wilson_interval():
     lo, hi = score.wilson(50, 100)
     assert abs(lo - 0.4038) < 1e-3 and abs(hi - 0.5962) < 1e-3
