@@ -23,6 +23,19 @@ def migrate(input_file, output_file, collection_id, dataset_id):
 '''
 
 
+def test_the_truth_step_declares_its_cache_of_exons():
+    """A step's outputs are the files it writes: the truth step declares its organism's merged exons of each stored
+    GTF (`truth.EXONS`) beside its truth table."""
+    import fnmatch
+
+    from idtrack_reproducibility.experiments.portal import steps as PS
+
+    step = next(s for s in PS.STEPS if s.name == "truth")
+    for o in ("homo_sapiens", "mus_musculus"):
+        path = "derived/" + T.EXONS.format(organism=o, release=104)
+        assert any(fnmatch.fnmatch(path, w.replace("{organism}", o)) for w in step.writes), path
+
+
 def test_parse_migrate_reads_the_literals_without_running_the_code():
     removed, renamed = L.parse_migrate(MIGRATE)
     assert removed == ["ENSG00000000001", "ENSMUSG00000000002", "ENSRNOG00000000003", "FBgn0000004"]

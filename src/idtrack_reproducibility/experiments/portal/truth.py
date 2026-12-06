@@ -34,6 +34,7 @@ from idtrack_reproducibility.experiments.portal import store as P
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.target import TARGET  # the walk reads the core database of the target release
 
+EXONS = "exons_{organism}_{release}.tsv.gz"  # in `<derived>`: the merged exons of each gene of a stored GTF
 COLUMNS = [
     "migration", "organism", "feature_id", "renamed_to", "old_release", "new_release",
     "name", "biotype", "seqname", "start", "end", "strand", "exon_bases", "last_release", "in_old_gtf", "in_new_gtf",
@@ -56,7 +57,7 @@ def exons(store, organism, release):
     """{gene_id: dict(seq, strand, exons [(s, e)], bases, name, biotype)} of the stored GTF of a release (cached in
     `<derived>`)."""
     from idtrack_reproducibility.families.d.fetch_exons import models
-    cache = os.path.join(P.derived_root(), f"exons_{organism}_{release}.tsv.gz")
+    cache = os.path.join(P.derived_root(), EXONS.format(organism=organism, release=release))
     if not os.path.exists(cache):
         from idtrack_reproducibility.experiments.portal.fetch import ENSEMBL_GTFS
         name = ENSEMBL_GTFS[(organism, release)]
