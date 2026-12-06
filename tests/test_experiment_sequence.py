@@ -471,6 +471,30 @@ def test_the_score_steps_declare_every_file_the_score_writes():
         assert set(steps[name].writes) == want, (name, sorted(want ^ set(steps[name].writes)))
 
 
+def test_the_evaluations_and_the_harness_score_declare_every_file_they_write():
+    """Both evaluations declare the three files `pipeline.step_evaluate` writes into their results folder (the primary
+    tree; `thresholds_ensembl/`), and `harness_score` every file the scorer writes into the run folder: the scored
+    partitions with their counts, the reports and the lists of `families.report`, and the run's record."""
+    import inspect
+
+    from idtrack_reproducibility.experiments.sequence import pipeline as PL
+    from idtrack_reproducibility.experiments.sequence import steps as SS
+    from idtrack_reproducibility.families import report as RP
+    from idtrack_reproducibility.families import scorer as SR
+
+    src = inspect.getsource(PL.step_evaluate)
+    made = set(re.findall(r'os\.path\.join\(results\(org\), "([\w.]+)"\)', src))
+    assert made == {"sequence.tsv.gz", "place.tsv.gz", "product.json"}
+    steps = {s.name: s for s in SS.STEPS}
+    for name, tree in (("evaluate", SS.P), ("evaluate_ensembl", f"{SS.P}/thresholds_ensembl")):
+        assert set(steps[name].writes) == {f"{tree}/{f}" for f in made}, name
+    scorer = inspect.getsource(SR)
+    assert 'f"part_{part}_of_{nparts}.parquet"' in scorer and 'f"part_{p}_of_{n}.json"' in scorer
+    want = {f"{SS.H}/outcomes/*.parquet", f"{SS.H}/outcomes/*.json", f"{SS.H}/run.json", f"{SS.H}/scores.tsv",
+            f"{SS.H}/report.tsv"} | {f"{SS.H}/{f}" for _, f, _ in RP.LISTS}
+    assert set(steps["harness_score"].writes) == want, sorted(want ^ set(steps["harness_score"].writes))
+
+
 def test_the_undetermined_lines_need_the_harness_run_of_the_version_scored(tmp_path):
     with pytest.raises(SystemExit, match="harness_score"):
         SC.undetermined(None, "homo_sapiens", str(tmp_path))

@@ -29,6 +29,11 @@ HARNESS_SCORE_MEASURED = "the same run: human 1:08 minutes and 4.1 GB at most, m
 SCORE_FILES = tuple(f"{t}.tsv" for t in ("headlines", "answers", "links", "answers_summary", "controls",
                                          "links_summary", "links_by_old_gene", "place_vs_sequence", "paired",
                                          "headlines_sealed", "paired_sealed", "strict_sealed"))
+# every file the scorer writes into the harness's run folder (`families.scorer`, `families.report`): the scored
+# partitions and their counts, the reports, the lists of lines not right, the run's record
+HARNESS_SCORED = tuple(f"{H}/{f}" for f in ("outcomes/*.parquet", "outcomes/*.json", "scores.tsv", "report.tsv",
+                                             "wrong.tsv.gz", "undetermined.tsv.gz", "errors.tsv", "timeouts.tsv",
+                                             "run.json"))
 SCORES = tuple(f"{P}/scores_{{label}}/{f}" for f in SCORE_FILES)
 SCORE_MEASURED = ("human 13:57 minutes and 14.4 GB at most, mouse 4:45 and 10.3 GB (the spine's runs of 2026-11-30; "
                   "human ran out of memory at 10 GB); the halves added since run about four times the bootstraps of "
@@ -84,7 +89,7 @@ STEPS = [
     # waits for `evaluate`, so that one step makes them
     Step("evaluate_ensembl", ".cli", "the same at Ensembl's own mapping thresholds (a sensitivity analysis)",
          args=("evaluate",) + FULL + ("--thresholds", "ensembl", "--organism", "{organism}"), organisms=ORGANISMS,
-         writes=(f"{P}/thresholds_ensembl/sequence.tsv.gz", f"{P}/thresholds_ensembl/place.tsv.gz"),
+         writes=tuple(f"{P}/thresholds_ensembl/{f}" for f in ("sequence.tsv.gz", "place.tsv.gz", "product.json")),
          after=("align", "evaluate"), memory_gb=2, hours=0.5, reads=TRUTH, force="--force",
          measured="human 4:41 minutes and 1.2 GB at most (the spine's run of 2026-11-30)"),
     Step("answers", ".answers", "IDTrack's answers for every retired id, with and without bridges, explained",
@@ -99,7 +104,7 @@ STEPS = [
          memory_gb=HARNESS_GB, hours=0.5, reads=("harness/queries/{organism}",), measured=HARNESS_MEASURED),
     Step("harness_score", "idtrack_reproducibility.families.scorer", "the harness's answers judged",
          args=("--family", "harness", "--organism", "{organism}", "--run", "{root}/" + H),
-         organisms=HARNESS_ORGANISMS, writes=(H + "/outcomes/*.parquet",), after=("harness",), package=True,
+         organisms=HARNESS_ORGANISMS, writes=HARNESS_SCORED, after=("harness",), package=True,
          memory_gb=HARNESS_SCORE_GB, hours=0.5, reads=("harness/queries/{organism}",),
          measured=HARNESS_SCORE_MEASURED),
     Step("score", ".score", "controls, links, answers of every route, paired comparisons, place, headlines",
