@@ -56,7 +56,7 @@ The areas' sizes, summed from their manifests (`manifests/`; the family areas li
 | families/astar | 16,716 | 8.07 |
 | families/a | 22,071 | 12.13 |
 | families/e | 3,170 | 4.33 |
-| families/g | 64,030 | 8.72 |
+| families/g | 64,239 | 9.14 |
 | graphs | 4,918 | 10.75 |
 | hunts | 301 | 3.72 |
 | corpus | 170 | 0.12 |
@@ -65,7 +65,7 @@ The areas' sizes, summed from their manifests (`manifests/`; the family areas li
 | families/c | 25,658 | 16.12 |
 | families/f | 1,386 | 0.36 |
 | families/d | 1,948 | 0.80 |
-| **total** | **151,456** | **77.2** |
+| **total** | **151,665** | **77.6** |
 
 ## Publication
 
@@ -75,7 +75,7 @@ The data root is to be published with the manuscript in a data repository that g
 | --- | --- | --- |
 | truth | `truth` | 5.3 GB: Ensembl's and the authorities' files as fetched (their own licences: Ensembl's data are free to use; the authorities' terms are at the URLs in `SOURCES.tsv`) |
 | harness | `harness/*` | 0.7 GB: the fixed query sets, the reference tree's answers and their scoring |
-| families | `families/*` | 56.4 GB: the families' sets, answers, scorings and causes (the answers are most of it; Parquet, compressed) |
+| families | `families/*` | 56.8 GB: the families' sets, answers, scorings and causes (the answers are most of it; Parquet, compressed) |
 | graphs | `graphs` | 10.8 GB: the trees' graphs (the reference's and the development trees') and the tables they were built from (equal graphs have equal content digests, so a rebuilt graph is checked against the digest the runs record) |
 | corpus, hunts, performance | `corpus`, `hunts`, `performance` | 4.0 GB: the regression corpus and its references, the hunts' outputs, the performance measurements |
 
