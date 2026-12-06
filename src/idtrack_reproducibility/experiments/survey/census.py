@@ -104,18 +104,20 @@ def read_rows(path):
     return rawfile.jsonl_rows(path)
 
 
-def fetch_rows():
+def fetch_rows(fetches=None, series=None):
     """The rows of `fetches.jsonl` that belong to the attempt their series' row names (module docstring):
-    the rows of an attempt that a stopped run left without its series row are left out, and counted."""
-    attempt = {r["accession"]: r.get("attempt") for r in read_rows(rec("series.jsonl"))}
+    the rows of an attempt that a stopped run left without its series row are left out, and counted. `fetches` and
+    `series` name another frame's two files (the bulk frame's, ArrayExpress's) written in the same order."""
+    fetches, series = fetches or rec("fetches.jsonl"), series or rec("series.jsonl")
+    attempt = {r["accession"]: r.get("attempt") for r in read_rows(series)}
     out, left = [], 0
-    for r in read_rows(rec("fetches.jsonl")):
+    for r in read_rows(fetches):
         if r["series"] in attempt and attempt[r["series"]] == r.get("attempt"):
             out.append(r)
         else:
             left += 1
     if left:
-        print(f"{rec('fetches.jsonl')}: {left} row{'s' if left > 1 else ''} of an attempt no series row names "
+        print(f"{fetches}: {left} row{'s' if left > 1 else ''} of an attempt no series row names "
               "(a run stopped between them), left out", file=sys.stderr, flush=True)
     return out
 

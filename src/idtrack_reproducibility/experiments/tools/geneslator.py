@@ -8,7 +8,11 @@ each organism's SQLite database (`org.<Genus>.db.sqlite`). Each is fetched once 
 `<experiments>/tools/raw/geneslator/<version>/` under its file name, streamed into a part file and given its name when
 complete; its MD5 is checked against the one the list gives; a row is appended to the folder's `index.jsonl`
 (address, time, status, file, bytes, sha256, md5) and the response headers are kept in `<file>.headers`. A file that is
-stored is not asked again. One connection, a generic client name, a pause between requests.
+stored is not asked again. A file under its name without its row (a run stopped between the link and the row) is
+whole (`idtrack_reproducibility.rawfile`): it is recorded from its bytes and its time, marked `recovered`, and not
+asked again (its headers, written after the link, may be missing). The index is read and appended as `rawfile` says: a
+row cut short by a stopped run stays a line of its own, and the reader leaves it out. One connection, a generic client
+name, a pause between requests.
 """
 import argparse
 import datetime
@@ -18,6 +22,7 @@ import os
 import sys
 import time
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.tools import common as E
 from idtrack_reproducibility.families.g import client as K
 
@@ -32,15 +37,15 @@ def folder():
 
 
 def stored():
-    p = os.path.join(folder(), "index.jsonl")
     out = {}
-    if os.path.exists(p):
-        for line in open(p):
-            if line.strip():
-                r = json.loads(line)
-                if r.get("http_status") == 200 and os.path.exists(os.path.join(folder(), r["file"])):
-                    out[r["file"]] = r
+    for r in rawfile.jsonl_rows(os.path.join(folder(), "index.jsonl")):
+        if r.get("http_status") == 200 and os.path.exists(os.path.join(folder(), r["file"])):
+            out[r["file"]] = r
     return out
+
+
+def _append(row):
+    rawfile.append_row(os.path.join(folder(), "index.jsonl"), json.dumps(row))
 
 
 def fetch(name, md5=None):
@@ -48,6 +53,17 @@ def fetch(name, md5=None):
     have = stored()
     if name in have:
         return have[name]
+    dest = os.path.join(folder(), name)
+    if os.path.exists(dest):  # whole, as it has its name (module docstring): recorded from its bytes
+        got, m5 = rawfile.found(dest), hashlib.md5()
+        with open(dest, "rb") as fh:
+            for b in iter(lambda: fh.read(1 << 24), b""):
+                m5.update(b)
+        row = dict(url=f"{RECORD}{name}/content", asked_at=got["time"].strftime("%Y-%m-%dT%H:%M:%SZ"), http_status=200,
+                   file=name, bytes=got["bytes"], sha256=got["sha256"], md5=m5.hexdigest(),
+                   recovered="indexed from the stored file")
+        _append(row)
+        return row
     import requests
     os.makedirs(folder(), exist_ok=True)
     url = f"{RECORD}{name}/content"
@@ -73,8 +89,7 @@ def fetch(name, md5=None):
         os.unlink(part)
         with open(os.path.join(folder(), name + ".headers"), "x") as fh:
             fh.write(head)
-    with open(os.path.join(folder(), "index.jsonl"), "a") as fh:
-        fh.write(json.dumps(row) + "\n")
+    _append(row)
     return row
 
 
