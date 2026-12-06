@@ -1,9 +1,10 @@
 """Score the routes against the truth by expression (docs/experiments/expression_twice.md, "Scoring").
 
     python -m idtrack_reproducibility.experiments.expression_twice.score [--idtrack <version>] [--boot 2000]
+    python -m idtrack_reproducibility.experiments.expression_twice.score --mapping
 
 Reads `prepared/`, `fingerprints/` and `routes/`; writes, in `<experiments>/expression_twice/score/` (the parts that
-hold IDTrack's answers in `score/idtrack-<version>/`):
+hold IDTrack's answers in `score/idtrack-<version>/`; `--mapping` writes `mapping_score.tsv` alone):
 
 - `truth.tsv`: every row of the earlier table with its stratum, region, fold, decile, whether it is evaluable, and its
   partners (rows of the later table whose `s_within` reaches the threshold: their number, the best one, its two
@@ -18,15 +19,17 @@ hold IDTrack's answers in `score/idtrack-<version>/`):
 - `paired.tsv`: on each half (`fold`), each route against the release-aware baseline and against the two-line recipe:
   the paired difference of the shares right and wrong, with a bootstrap interval over genes;
 - `mapping_score.tsv`: Ensembl's recorded gene events between the two releases from each evaluable earlier gene, with
-  their score and the similarity of the two genes;
-- `cases.tsv`: the named cases by the rules of `thresholds.toml` (from the routes that use no answer of IDTrack; the
-  columns of IDTrack's answers only for rows of the open half);
+  their score and the similarity of the two genes; it reads no answer of IDTrack, so a step of its own that reads
+  none writes it (`--mapping`), and it holds the genes of every half;
+- `cases.tsv`: the named cases by the rules of `thresholds.toml` (chosen by the routes that use no answer of IDTrack),
+  each with every route's answer;
 - `score.json`: the headline numbers.
 
 The halves are `fold.halves` over the earlier table's unversioned gene ids: the sealed half leaves out the genes on the
 fold's list of what was seen. IDTrack's rows of the halves held out (`fold.held_out`) lie in sealed twins beside
-`answers.tsv`, `rates.tsv` and `paired.tsv` (`<name>_sealed.tsv`, same columns), declared sealed; the published files
-hold IDTrack's open half and every other route on every half.
+`answers.tsv`, `rates.tsv`, `paired.tsv` and `cases.tsv` (`<name>_sealed.tsv`, same columns), declared sealed; the
+published files hold IDTrack's open half and every other route on every half. A row of `cases.tsv` holds IDTrack's
+answers beside the other routes', so a case of a half held out lies whole in the twin.
 
 One rule scores one answer of any route (no row, one or several) against a truth of one, several or no partners:
 right (every row named is a partner), partly (some are), wrong (none is), lost (no row named), and, where the gene has
@@ -263,10 +266,13 @@ def paired(truth, answers, boot, seed):
 
 
 def held(t):
-    """The rows of a table of IDTrack's routes on a half held out (`fold.held_out`): they lie in the sealed twin."""
+    """The rows of a table that hold IDTrack's answers on a half held out (`fold.held_out`): they lie in the sealed
+    twin. A table with a column `route` holds IDTrack's answers in the rows of IDTrack's routes; one without (the
+    cases) in every row."""
     if not len(t):
         return pd.Series(False, index=t.index, dtype=bool)
-    return t["route"].isin(IDTRACK_ROUTES) & t["fold"].map(lambda h: FO.held_out(h, sources.ORGANISM)).astype(bool)
+    ours = t["route"].isin(IDTRACK_ROUTES) if "route" in t else pd.Series(True, index=t.index, dtype=bool)
+    return ours & t["fold"].map(lambda h: FO.held_out(h, sources.ORGANISM)).astype(bool)
 
 
 def write_twins(t, path, **kw):
@@ -331,12 +337,17 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--idtrack", default=None, help="the version of IDTrack whose answers to score, e.g. 0.1.3")
     ap.add_argument("--boot", type=int, default=2000)
+    ap.add_argument("--mapping", action="store_true",
+                    help="write Ensembl's mapping score against the similarity alone (it reads no answer of IDTrack)")
     a = ap.parse_args(argv)
     th = P.thresholds()
-    inst = json.load(open(F.out("instrument.json")))
-    threshold = inst["threshold_s_within"]
     old, new = F.load_genes(sources.OLD), F.load_genes(sources.NEW)
     truth = truth_table(old, new, th)
+    if a.mapping:
+        mapping_score(truth, new).to_csv(out(None, "mapping_score.tsv"), sep="\t", index=False, float_format="%.5f")
+        return 0
+    inst = json.load(open(F.out("instrument.json")))
+    threshold = inst["threshold_s_within"]
     truth.to_csv(out(None, "truth.tsv"), sep="\t", index=False, float_format="%.5f")
     instrument(truth, threshold).to_csv(out(None, "instrument.tsv"), sep="\t", index=False, float_format="%.5f")
     sub = f"idtrack-{a.idtrack}" if a.idtrack else None
@@ -357,12 +368,7 @@ def main(argv=None):
         ["route", "old_row", "fold", "rows", "ids", "outside", "s_within", "class"]], out(sub, "answers.tsv"))
     write_twins(rates(truth, answers), out(sub, "rates.tsv"), float_format="%.5f")
     write_twins(paired(truth, answers, a.boot, th["null"]["seed"]), out(sub, "paired.tsv"), float_format="%.5f")
-    mapping_score(truth, new).to_csv(out(None, "mapping_score.tsv"), sep="\t", index=False, float_format="%.5f")
-    cs = cases(truth, answers, th["score"]["cases"])
-    for route in IDTRACK_ROUTES:  # IDTrack's answers are shown for rows of the open half only (a case is open)
-        for c in [c for c in cs.columns if c.startswith(route + "_")]:
-            cs.loc[cs["fold"].map(lambda h: FO.held_out(h, sources.ORGANISM)).astype(bool), c] = ""
-    cs.to_csv(out(sub, "cases.tsv"), sep="\t", index=False, float_format="%.4f")
+    write_twins(cases(truth, answers, th["score"]["cases"]), out(sub, "cases.tsv"), float_format="%.4f")
     summary = dict(threshold=threshold, rows_old=len(old), evaluable_old=int(truth["evaluable"].sum()),
                    folds=truth.loc[truth["evaluable"], "fold"].value_counts().to_dict(),
                    strata={s: dict(rows=int((truth["stratum"] == s).sum()),

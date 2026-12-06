@@ -219,3 +219,53 @@ def test_idtracks_routes_are_read_from_the_runs_label_only(tmp_path, monkeypatch
     assert list(t["rows"]) == ["5", "7"]  # the row on Y answers with the later row on Y
     assert not (tmp_path / "routes" / "idtrack-9.9.8-1-gabc").exists()  # another label's answers are not read
 
+
+
+def test_ensembls_mapping_score_is_written_by_a_step_that_reads_no_answer_of_idtrack(tmp_path, monkeypatch):
+    from idtrack_reproducibility import config as CFG
+    from idtrack_reproducibility.experiments import exercise as EX
+    from idtrack_reproducibility.experiments import spine as SP
+    cfg = tmp_path / "idtrack-repro.toml"
+    cfg.write_text(f'[data]\nroot = "{tmp_path / "data"}"\n[experiments]\nlabel = "9.9.9"\n')
+    monkeypatch.setenv("IDTRACK_REPRO_CONFIG", str(cfg))
+    CFG.reset()
+    try:
+        us = SP.units(["expression_twice"])
+        writers = SP.writers_of("expression_twice", "score/mapping_score.tsv", us)
+        assert len(writers) == 1 and not SP.reads_package(writers[0], us)
+        assert "score/mapping_score.tsv" in EX.independent_patterns("expression_twice", us)
+    finally:
+        CFG.reset()
+
+
+def test_the_named_cases_of_a_half_held_out_lie_whole_in_their_sealed_twin(tmp_path, monkeypatch):
+    sub = tmp_path / "score" / "idtrack-9.9.9"
+    monkeypatch.setattr(store, "base", lambda: str(tmp_path))
+    monkeypatch.setattr(P, "thresholds", lambda: {"score": {"cases": 3}, "null": {"seed": 1}, "truth": {"strata": []}})
+    (tmp_path / "fp").mkdir()
+    (tmp_path / "fp" / "instrument.json").write_text('{"threshold_s_within": 0.5}')
+    monkeypatch.setattr(F, "out", lambda *p: str(tmp_path / "fp" / os.path.join(*p)))
+    monkeypatch.setattr(F, "load_genes", lambda release: pd.DataFrame({"row": [0, 1, 2]}))
+    folds = ["open", "sealed", FO.WITHHELD]
+    truth = pd.DataFrame({"row": [0, 1, 2], "evaluable": True, "fold": folds, "partners": 1.0, "stratum": "absent",
+                          "truth": "one"})
+    monkeypatch.setattr(S, "truth_table", lambda old, new, th: truth)
+    monkeypatch.setattr(S, "instrument", lambda truth, threshold: pd.DataFrame())
+    monkeypatch.setattr(S, "read_route", lambda path: None)
+    monkeypatch.setattr(S, "classify", lambda truth, route, threshold: pd.DataFrame(
+        {"old_row": [0, 1, 2], "fold": folds, "rows": "1", "ids": "X", "outside": "", "s_within": "0.9",
+         "class": "right"}))
+    monkeypatch.setattr(S, "rates", lambda truth, answers: pd.DataFrame(columns=["route", "fold"]))
+    monkeypatch.setattr(S, "paired", lambda truth, answers, boot, seed: pd.DataFrame(columns=["route", "fold"]))
+    monkeypatch.setattr(S, "mapping_score", lambda truth, new: pd.DataFrame())
+    monkeypatch.setattr(S, "cases", lambda truth, answers, k: pd.DataFrame(
+        {"rule": "r", "rank": [1, 2, 3], "old_row": [0, 1, 2], "fold": folds, "gene": ["G0", "G1", "G2"],
+         "idtrack_ids": ["A0", "A1", "A2"], "sym_ids": ["B0", "B1", "B2"]}))
+    assert S.main(["--idtrack", "9.9.9"]) == 0
+    pub, twin = (pd.read_csv(sub / f, sep="\t", dtype=str) for f in ("cases.tsv", "cases_sealed.tsv"))
+    assert list(pub["gene"]) == ["G0"] and list(pub["idtrack_ids"]) == ["A0"]
+    assert list(twin["gene"]) == ["G1", "G2"] and list(twin["idtrack_ids"]) == ["A1", "A2"]
+    from idtrack_reproducibility.experiments.expression_twice import steps as STP
+    step = next(s for s in STP.STEPS if s.name == "score")
+    twin = "score/idtrack-{label}/cases_sealed.tsv"
+    assert twin in step.writes and twin in STP.SEALED
