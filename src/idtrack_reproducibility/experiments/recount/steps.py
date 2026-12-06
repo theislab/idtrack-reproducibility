@@ -5,7 +5,7 @@ that records its own cost in `logs/`; an item whose outputs are there is skipped
 Cores, memory and time limits: the measured peak of the step's largest item plus a quarter, and twice the measured
 time of all its items, at least half an hour; a unit run once per library declares its projected time and half again
 (`measured` names the run and its date, or the projection's basis; the costs per item are `costs/<library>.tsv`).
-No unit's limit exceeds `MAX_HOURS`.
+No unit's limit exceeds the queue's longest wall time (`spine.MAX_HOURS`).
 
 The two fetches append to one index of the store (`raw/INDEX.tsv`), so they run one after another. The vendor's
 barcode lists are not fetched: they come with its installed counting software and are added to the store by hand
@@ -27,15 +27,13 @@ _ENV = "exp_recount"  # STAR, featureCounts, samtools, pigz and this package's P
 
 # --- the steps run once per library ---------------------------------------------------------------------------
 #
-# A unit's time limit is at most `MAX_HOURS` (the queue's longest wall time) and its projected time plus a half fits
+# A unit's time limit is at most `spine.MAX_HOURS` (the queue's longest wall time) and its projected time plus a half fits
 # inside it (`MARGIN`). An organism's alignments, assignment passes, molecule tables, truths and scores exceed that
 # for human, so each of these steps is a family of one unit per library (`<step>_<library>`, `units_of`), of either
 # organism alike; a unit of the family waits for its own library's unit of the step before, and a step that reads
 # every library waits for every unit of the family. Each unit's projection scales the store of record's own run of
 # the library at release 115 (`STORED`) to the items it makes at the target.
 
-MAX_HOURS = 24
-"""The longest time limit a unit declares: `cpu_normal`'s MaxWall."""
 MARGIN = 1.5
 """A unit's limit is its projected time and half again, in half hours."""
 STORED = {

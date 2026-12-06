@@ -87,6 +87,11 @@ ENVIRONMENTS = {
 }
 
 
+MAX_HOURS = 24
+"""The longest wall time of the queue the run is made on, in hours: a unit declaring more is held by the scheduler for
+good, and every unit after it never starts, so no step declares more."""
+
+
 @dataclasses.dataclass(frozen=True)
 class Step:
     """One step of an experiment (module docstring).

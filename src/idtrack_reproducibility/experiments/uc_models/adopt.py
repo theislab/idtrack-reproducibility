@@ -12,11 +12,12 @@ what was taken (`adopted.json`). It refuses, before writing anything,
   the two labels' inputs, read again here, do not hold the same genes in the same order with the arm `exact` equal on
   every row (`arms_compare.compare`);
 - where the stored run is not that arm and seed under the stored label (its `done.json`), or any file it takes does
-  not have the size and sha256 that the record of the stored runs holds (`STORED`, `stored_runs.tsv`, written from the
-  runs as they were made and committed with the code);
+  not have the size and sha256 that the record of the stored runs holds (`STORED`, `stored_runs.tsv`, committed with
+  the code: the sizes and digests were read on 2026-12-06 from the runs' files as made on 2026-12-01);
+- where the label is the stored label: the stored runs are never a run's destination;
 - where any file of the run is already in the label's folder: it never writes over a file, and it copies, never moving
-  or linking into the stored runs. `--force` removes the label's run folder first (never the stored one), so that the
-  run is taken anew.
+  or linking into the stored runs. `--force` removes the label's run folder first, so that the run is taken anew; it
+  refuses, before removing anything, where the label is the stored label.
 
 `adopted.json` holds, for the run: the stored run's label and IDTrack's version, the day it was made, the environment
 and the GPU it ran on, every file taken with its sha256, and the comparison it rests on (its summary's sha256 and its
@@ -70,6 +71,8 @@ def _run_dir(L, label, seed):
 
 def check(L, stored, label, seed, record=None):
     """(the record's rows of the files taken, the comparison's summary path, its stamp), or `Refused`."""
+    if label == stored:
+        raise Refused(f"the label {label} is the stored runs' own: nothing is taken into the stored runs")
     summary = L.derived("finetune", label, f"arms_against_{stored}_summary.tsv")
     stamp_file = os.path.join(L.base, ".stamps", COMPARE_UNIT.replace(":", "__") + ".json")
     if not os.path.exists(summary):
@@ -142,6 +145,8 @@ def main(argv=None):
     ap.add_argument("--seed", required=True, type=int)
     a = ap.parse_args(argv)
     L = LY.from_args(a)
+    if a.label == a.stored:
+        raise SystemExit(f"refused: the label {a.label} is the stored runs' own: nothing is removed or taken")
     if a.force:
         shutil.rmtree(_run_dir(L, a.label, a.seed), ignore_errors=True)
     try:

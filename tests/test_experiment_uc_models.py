@@ -517,6 +517,22 @@ def test_a_stored_run_of_the_arm_exact_is_adopted_only_where_its_inputs_and_file
     assert set(AD.FILES) >= {os.path.basename(w) for w in train.writes}
 
 
+def test_adopt_never_takes_into_or_removes_the_stored_runs(data_root):
+    """With the label equal to the stored label, `adopt` refuses, forced or not, and the stored run's files stay as
+    they were."""
+    import pytest
+
+    from idtrack_reproducibility.experiments.uc_models import adopt as AD
+    L = LY.Layout()
+    src, rows = _stored_run(L, 1)
+    before = {f: open(os.path.join(src, f), "rb").read() for f in AD.FILES}
+    with pytest.raises(SystemExit, match="refused: the label 0.1.3 is the stored runs' own"):
+        AD.main(["--stored", "0.1.3", "--label", "0.1.3", "--seed", "1", "--force"])
+    with pytest.raises(AD.Refused, match="the stored runs' own"):
+        AD.adopt(L, "0.1.3", "0.1.3", 1, {("0.1.3", "exact", 1): rows})
+    assert {f: open(os.path.join(src, f), "rb").read() for f in AD.FILES} == before
+
+
 def test_the_record_of_the_stored_runs_names_every_file_of_the_arm_exact():
     from idtrack_reproducibility.experiments.uc_models import adopt as AD
     from idtrack_reproducibility.experiments.uc_models import steps as ST

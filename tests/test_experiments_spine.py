@@ -41,14 +41,9 @@ def root(tmp_path, monkeypatch):
 # --- the declarations of the package --------------------------------------------------------------------------
 
 
-MAX_WALL_HOURS = 24
-"""The longest time limit the queue of the run allows a job (`cpu_normal`'s MaxWall): a unit declaring more is held
-by the scheduler for good, and every unit after it never starts."""
-
-
 def test_no_step_declares_a_time_limit_the_queue_refuses():
     over = sorted(f"{n}:{s.name} {s.hours} h" for n, steps in S.all_steps().items() for s in steps
-                  if s.hours > MAX_WALL_HOURS)
+                  if s.hours > S.MAX_HOURS)
     assert over == []
 
 
