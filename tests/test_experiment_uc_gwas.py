@@ -150,6 +150,32 @@ def test_enrichment_single_gene_tail_in_closed_form(monkeypatch):
     assert res[("q", "other")][1] == pytest.approx(hypergeom.sf(0, 12, 3, 3))
 
 
+def test_a_paper_lies_in_one_half_when_the_catalogue_added_some_of_its_genes_later(tmp_path, monkeypatch):
+    """The halves are drawn over papers (the judged units of every table): a paper of the open fold with a gene the
+    catalogue added in its later part is held out whole, so that no paper is counted in both halves."""
+    import gzip
+
+    early, mixed = [p for p in (str(n) for n in range(30000000, 30000400)) if FO.fold(p) == "open"][:2]
+
+    def row(pmid, genes, added):
+        return {"REPORTED GENE(S)": genes, "CHR_ID": "1", "CHR_POS": "100", "PUBMEDID": pmid, "DATE": "2019-05-01",
+                "DATE ADDED TO CATALOG": added, "DISEASE/TRAIT": "t"}
+
+    rows = [row(early, "APOE", "2019-06-01"), row(mixed, "APOE", "2019-06-01"), row(mixed, "FTO", "2022-02-01")]
+    monkeypatch.setattr(U, "read_catalogue", lambda path=None: enumerate(rows))
+    monkeypatch.setattr(U.N, "Hgnc", lambda *a: type("H", (), dict(approved={"APOE", "FTO"},
+                                                                   approved_upper={"APOE", "FTO"}))())
+    monkeypatch.setattr(U.KT, "release_dates", lambda: {})
+    monkeypatch.setattr(U.KT, "release_at", lambda date, dates: 96)
+    monkeypatch.setattr(U.P, "tables", lambda *a: str(tmp_path.joinpath(*a)))
+    U.build()
+    with gzip.open(tmp_path / "units.tsv.gz", "rt") as fh:
+        units = [dict(zip(U.COLUMNS, line.rstrip("\n").split("\t"))) for line in list(fh)[1:]]
+    held = {(u["pmid"], u["string"]): (u["part"], u["held_out"]) for u in units}
+    assert held == {(early, "APOE"): ("through_2020", "0"), (mixed, "APOE"): ("through_2020", "1"),
+                    (mixed, "FTO"): ("added_2021_on", "1")}
+
+
 def test_the_enrichment_step_declares_each_file_it_writes():
     """A step's outputs are its files (a pattern stands for the files it matches), not the folder that holds them:
     the enrichment step declares each file `enrich.main` writes into `scores/<label>/enrich/`."""

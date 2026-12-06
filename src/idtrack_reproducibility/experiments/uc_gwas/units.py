@@ -22,8 +22,8 @@ variants. Columns:
 - `changed` (1 when the string is no approved symbol today, letter case as written: the units no exact match reads);
 - `fold` (`open` or `sealed`, by the paper: `names.fold(<PubMed id>)`), `part` (`through_2020`: the catalogue as it
   stood at the end of 2020, by `date_added`; `added_2021_on`: what later releases added), `held_out` (1 when the
-  fold is sealed or the part is the later one: IDTrack's answers on these units are stored and not scored until the
-  package is frozen).
+  paper's fold is sealed or any of its units is of the later part, so that a paper, the judged unit of every table,
+  lies in one half: IDTrack's answers on these units are stored and not scored until the package is frozen).
 
 Writes `tables/units.tsv.gz`, `tables/papers.tsv.gz` (per paper: its date, release, fold, part and strings, the list
 a self-dating reads) and `tables/units_counts.tsv`.
@@ -112,6 +112,7 @@ def build(path=None):
     os.makedirs(P.tables(), exist_ok=True)
     papers = collections.defaultdict(lambda: dict(strings=[], date="", added=""))
     out = P.tables("units.tsv.gz")
+    later = {pmid for (pmid, _s), u in units.items() if u["added"] >= LATER_FROM}  # a paper lies in one half
     with gzip.open(out + ".part", "wt") as fh:
         fh.write("\t".join(COLUMNS) + "\n")
         for (pmid, s), u in sorted(units.items()):
@@ -121,7 +122,7 @@ def build(path=None):
             rel = KT.release_at(u["date"], dates) if u["date"] else P.TARGET
             row = (pmid, s, "|".join(sorted(u["positions"])), u["n"], u["date"], u["date"][:4], rel, u["added"],
                    "|".join(sorted(u["traits"])), k, int(k != "approved"), fold, part,
-                   int(FO.held_out(fold) or part != "through_2020"))
+                   int(FO.held_out(fold) or pmid in later))
             fh.write("\t".join(map(str, row)) + "\n")
             pp = papers[pmid]
             pp["strings"].append(s)
