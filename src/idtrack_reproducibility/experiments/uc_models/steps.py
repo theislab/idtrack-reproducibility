@@ -34,6 +34,29 @@ FT_TRAIN_GB, FT_TRAIN_H, FT_TRAIN_MEASURED = 15, 4.5, (
 FT_TRAIN_H_OF = {"exact": FT_TRAIN_H, "read": 3.25}
 FT_EVAL_GB, FT_EVAL_H, FT_EVAL_MEASURED = 13, 0.5, "measured 2026-12-02: 6:33 minutes, 10.4 GiB at most"
 STORED_RUNS = "0.1.3"  # the label of IDTrack's version whose six fine-tuning runs are stored (arms_compare.py)
+# The arm `exact`'s three runs: with stored runs (`STORED_RUNS`), each is taken from them without a GPU where the arms'
+# inputs compare equal (`adopt.py`, the record of the stored runs `stored_runs.tsv`), the run of record's way; without
+# them (`STORED_RUNS = None`), each is trained on a GPU like the arm `read` (`finetune train`), to the same files.
+_EXACT_ADOPTED = STORED_RUNS is not None
+
+
+def _finetune_run(arm, seed):
+    """The step of the arm's run of one seed: trained on a GPU, or for the arm `exact` with stored runs, adopted."""
+    writes = (f"derived/finetune/{{label}}/runs/{arm}_s{seed}/test.npz",
+              f"derived/finetune/{{label}}/runs/{arm}_s{seed}/done.json")
+    if arm == "exact" and _EXACT_ADOPTED:
+        return Step(f"finetune_{arm}_{seed}", ".adopt", f"the stored run of the arm `{arm}`, seed {seed} "
+                    f"({STORED_RUNS}), taken where the arms' inputs compare equal, with its record",
+                    args=("--stored", STORED_RUNS, "--label", "{label}", "--seed", str(seed)),
+                    writes=writes + (f"derived/finetune/{{label}}/runs/{arm}_s{seed}/adopted.json",),
+                    after=("finetune_arms_compare",), package=True, force="--force", memory_gb=1, hours=0.5,
+                    measured="2026-12-06, the stored run exact_s1 (0.4 GB): 3.1 s, 93 MB at most")
+    return Step(f"finetune_{arm}_{seed}", ".finetune", f"the tutorial's fine-tuning and test evaluation in the arm "
+                f"`{arm}`, seed {seed}", args=("train", "--label", "{label}", "--arm", arm, "--seed", str(seed)),
+                writes=writes, after=("finetune_arms", "fetch_scgpt"), package=True, env="exp_uc_models_gpu",
+                force="--force", gpus=1, cores=FT_CORES, memory_gb=FT_TRAIN_GB, hours=FT_TRAIN_H_OF[arm],
+                measured=FT_TRAIN_MEASURED)
+
 
 STEPS = [
     Step("fetch_imported", ".fetch", "the addresses an earlier fetch held (the screen, GEARS's and Geneformer's files, "
@@ -156,13 +179,7 @@ STEPS = [
                  f"derived/finetune/{{label}}/arms_against_{STORED_RUNS}_summary.tsv"),
          after=("finetune_arms",), memory_gb=1, hours=0.5, measured="the stored table against a copy of itself (5,060 rows) on the login node: 0.1 s, 20 MB "
                   "(2026-12-05)"),
-    *[Step(f"finetune_{arm}_{seed}", ".finetune", f"the tutorial's fine-tuning and test evaluation in the arm `{arm}`, "
-           f"seed {seed}", args=("train", "--label", "{label}", "--arm", arm, "--seed", str(seed)),
-           writes=(f"derived/finetune/{{label}}/runs/{arm}_s{seed}/test.npz",
-                   f"derived/finetune/{{label}}/runs/{arm}_s{seed}/done.json"),
-           after=("finetune_arms", "fetch_scgpt"), package=True, env="exp_uc_models_gpu", force="--force", gpus=1,
-           cores=FT_CORES, memory_gb=FT_TRAIN_GB, hours=FT_TRAIN_H_OF[arm], measured=FT_TRAIN_MEASURED)
-      for arm in ("exact", "read") for seed in (1, 2, 3)],
+    *[_finetune_run(arm, seed) for arm in ("exact", "read") for seed in (1, 2, 3)],
     Step("finetune_evaluate", ".finetune", "the tutorial's metrics per test condition and the endpoint fixed in "
          "advance: the arms' paired difference on the conditions whose target exact matching pads",
          args=("evaluate", "--label", "{label}"),

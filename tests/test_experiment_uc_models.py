@@ -434,6 +434,99 @@ def test_the_arms_of_two_labels_are_compared_row_by_row(data_root):
         AC.main(["--stored", "0.1.3", "--label", "9.9.9"])
 
 
+def _stored_run(L, seed, stored="0.1.3"):
+    """A stored run of the arm exact (`finetune train`'s files) and its record's rows (`stored_runs.tsv`)."""
+    import hashlib
+    import json
+
+    from idtrack_reproducibility.experiments.uc_models import adopt as AD
+    from idtrack_reproducibility.experiments.uc_models import finetune as FT
+    d = FT.run_dir(L, stored, "exact", seed)
+    os.makedirs(d, exist_ok=True)
+    rows = []
+    for f in AD.FILES:
+        body = json.dumps(dict(arm="exact", seed=seed, label=stored)) if f == "done.json" else f"{f} {seed}"
+        with open(os.path.join(d, f), "w") as fh:
+            fh.write(body)
+        rows.append(dict(label=stored, idtrack=stored, arm="exact", seed=str(seed), made="2026-12-01",
+                         environment="exp_uc_models_gpu", gpu="NVIDIA A100 80GB PCIe", file=f,
+                         bytes=str(len(body.encode())), sha256=hashlib.sha256(body.encode()).hexdigest()))
+    return d, rows
+
+
+def test_a_stored_run_of_the_arm_exact_is_adopted_only_where_its_inputs_and_files_are_the_stored_ones(data_root):
+    """`adopt` copies a stored run of the arm exact into the label's folder under the names `finetune train` writes,
+    with its record; it refuses on a missing comparison, on an input row of the arm exact that differs, on a stored
+    file that differs from its record, and on a file already there."""
+    import json
+
+    import pytest
+
+    from idtrack_reproducibility.experiments.uc_models import adopt as AD
+    from idtrack_reproducibility.experiments.uc_models import arms_compare as AC
+    from idtrack_reproducibility.experiments.uc_models import finetune as FT
+    from idtrack_reproducibility.experiments.uc_models import steps as ST
+    L = LY.Layout()
+    stored = [_arms_row(0, "G0", "AARS", "", "AARS1", "idtrack", "yes", 10), _arms_row(1, "G1", "TP53", "TP53", "TP53",
+                                                                                        "tutorial")]
+    for label in ("0.1.3", "9.9.9"):
+        _write_arms(L.derived("finetune", label, "arms.tsv"), stored)
+    src, rows = _stored_run(L, 2)
+    record = {("0.1.3", "exact", 2): rows}
+    # no comparison yet: refused
+    with pytest.raises(AD.Refused, match="no comparison"):
+        AD.adopt(L, "0.1.3", "9.9.9", 2, record)
+    AC.run(L, "0.1.3", "9.9.9")
+    stamp = os.path.join(L.base, ".stamps", "uc_models__finetune_arms_compare.json")
+    with pytest.raises(AD.Refused, match="no stamp"):
+        AD.adopt(L, "0.1.3", "9.9.9", 2, record)
+    os.makedirs(os.path.dirname(stamp))
+    with open(stamp, "w") as fh:
+        json.dump(dict(stamp="s" * 64), fh)
+    # an input row of the arm exact differs: refused, nothing written
+    _write_arms(L.derived("finetune", "9.9.9", "arms.tsv"), [stored[0], dict(stored[1], exact="TP53X")])
+    with pytest.raises(AD.Refused, match="not equal row by row"):
+        AD.adopt(L, "0.1.3", "9.9.9", 2, record)
+    _write_arms(L.derived("finetune", "9.9.9", "arms.tsv"), stored)
+    # a stored file differs from its record: refused
+    with open(os.path.join(src, "test.npz"), "a") as fh:
+        fh.write("x")
+    with pytest.raises(AD.Refused, match="not the stored file"):
+        AD.adopt(L, "0.1.3", "9.9.9", 2, record)
+    with open(os.path.join(src, "test.npz"), "w") as fh:
+        fh.write("test.npz 2")
+    out = FT.run_dir(L, "9.9.9", "exact", 2)
+    assert not os.path.exists(out) or os.listdir(out) == []
+    rec = AD.adopt(L, "0.1.3", "9.9.9", 2, record)
+    # the names `finetune train` writes, each equal to the stored file, and the record of what was taken
+    assert sorted(os.listdir(out)) == sorted(AD.FILES + (AD.RECORD,))
+    for f in AD.FILES:
+        with open(os.path.join(out, f)) as a, open(os.path.join(src, f)) as b:
+            assert a.read() == b.read() and not os.path.islink(os.path.join(out, f))
+    assert (rec["stored_label"], rec["stored_idtrack"], rec["made"], rec["gpu"], rec["comparison"]["stamp"]) == (
+        "0.1.3", "0.1.3", "2026-12-01", "NVIDIA A100 80GB PCIe", "s" * 64)
+    assert rec["files"] == {r["file"]: r["sha256"] for r in rows} and rec["environment"] == "exp_uc_models_gpu"
+    # nothing is written over
+    with pytest.raises(AD.Refused, match="nothing is written over"):
+        AD.adopt(L, "0.1.3", "9.9.9", 2, record)
+    # the declared unit writes what the GPU step of the arm writes, and the record beside it
+    train = [s for s in ST.STEPS if s.name == "finetune_read_2"][0]
+    unit = [s for s in ST.STEPS if s.name == "finetune_exact_2"][0]
+    assert unit.module == ".adopt" and not unit.gpus and "finetune_arms_compare" in unit.after
+    assert [w.replace("read_s2", "exact_s2") for w in train.writes] == list(unit.writes[:2])
+    assert set(AD.FILES) >= {os.path.basename(w) for w in train.writes}
+
+
+def test_the_record_of_the_stored_runs_names_every_file_of_the_arm_exact():
+    from idtrack_reproducibility.experiments.uc_models import adopt as AD
+    from idtrack_reproducibility.experiments.uc_models import steps as ST
+    rec = AD.stored_record()
+    assert sorted(rec) == [(ST.STORED_RUNS, "exact", k) for k in (1, 2, 3)]
+    for rows in rec.values():
+        assert sorted(r["file"] for r in rows) == sorted(AD.FILES)
+        assert all(len(r["sha256"]) == 64 and int(r["bytes"]) > 0 and r["gpu"] and r["environment"] for r in rows)
+
+
 def _write_arms(path, rows):
     from idtrack_reproducibility.experiments.uc_models import arms as AR
     AR._write(path, rows)
@@ -579,13 +672,18 @@ def test_the_runs_tables_hold_the_arm_read_by_the_screens_half_and_no_cost(tmp_p
             d.mkdir(parents=True)
             done = dict(split_seed=seed, train_seed=41 + seed, epochs_run=15, best_epoch=9, genes_fed=4,
                         test_metrics={m: 0.5 for m in EV.METRICS[:4]}, seconds_epochs=7000.0, seconds_test=170.0,
-                        peak_gpu_gb=17.0, gpu="a device")
+                        peak_gpu_gb=17.0, gpu="a device", label="0.1.3" if arm == "exact" else "v9")
             (d / "done.json").write_text(json.dumps(done))
+            if arm == "exact":  # the arm exact's stored runs, adopted (adopt.py)
+                (d / "adopted.json").write_text("{}")
             runs.append((arm, seed, str(d)))
             whole.append((arm, seed, {m: 0.5 for m in EV.METRICS[:4]}))
     for half in ("open", "sealed"):
         rr, cost = EV.run_rows(runs, whole, half)
         assert not set(EV.COST) & set(rr[0]) and all(set(EV.COST) <= set(c) for c in cost)
+        # every run says the label it was trained under and whether it was adopted from stored runs
+        assert [(r["arm"], r["trained_under"], r["adopted"]) for r in rr] == [("exact", "0.1.3", "yes")] * 2 + [
+            ("read", "v9", "no")] * 2
         assert [(c["arm"], c["seed"], c["gpu"]) for c in cost][:1] == [("exact", 1, "a device")]
         L = LY.Layout(experiments=str(tmp_path / half), truth=str(tmp_path / "truth"))
         pub = EV.write_tables(L, "v9", rows, EV.endpoint(rows, [1, 2]), rr, half)
@@ -635,8 +733,9 @@ def test_the_fine_tuning_steps_ask_for_one_gpu_each(monkeypatch, tmp_path):
     from idtrack_reproducibility.experiments import spine as SP
     from idtrack_reproducibility.experiments.uc_models import steps as ST_
     gpu = [s for s in ST_.STEPS if s.gpus]
-    assert sorted(s.name for s in gpu) == sorted(f"finetune_{arm}_{seed}" for arm in ("exact", "read")
-                                                 for seed in (1, 2, 3))
+    # the arm exact's runs are adopted from the stored runs where there are any (adopt.py), else trained
+    arms = ("read",) if ST_.STORED_RUNS else ("exact", "read")
+    assert sorted(s.name for s in gpu) == sorted(f"finetune_{arm}_{seed}" for arm in arms for seed in (1, 2, 3))
     assert all(s.gpus == 1 and s.env == "exp_uc_models_gpu" for s in gpu)
     u = SP.Unit("uc_models", gpu[0])
     monkeypatch.setenv("IDTRACK_REPRO_GPU_PARTITION", "a_gpu_partition")

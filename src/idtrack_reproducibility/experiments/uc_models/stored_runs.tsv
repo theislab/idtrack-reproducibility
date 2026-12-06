@@ -1,0 +1,13 @@
+label	idtrack	arm	seed	made	environment	gpu	file	bytes	sha256
+0.1.3	0.1.3	exact	1	2026-12-01	exp_uc_models_gpu (environments/exp_uc_models_gpu.yml; torch 2.3.0+cu121, CUDA 12.1)	NVIDIA A100 80GB PCIe	test.npz	198989619	e2dddd2d8ecdbf5bef27f9071ebd1c7cf7ca14d3c4b72020285560dd474e8939
+0.1.3	0.1.3	exact	1	2026-12-01	exp_uc_models_gpu (environments/exp_uc_models_gpu.yml; torch 2.3.0+cu121, CUDA 12.1)	NVIDIA A100 80GB PCIe	epochs.tsv	1133	4d7ac0dadb2151faa160eecce60be232577f7db3addeefada627d7fa93b87550
+0.1.3	0.1.3	exact	1	2026-12-01	exp_uc_models_gpu (environments/exp_uc_models_gpu.yml; torch 2.3.0+cu121, CUDA 12.1)	NVIDIA A100 80GB PCIe	best_model.pt	207505774	da6900a8e4034998134b8b8be0ea84a624355e73dd32b21173df17bbe9aa31fb
+0.1.3	0.1.3	exact	1	2026-12-01	exp_uc_models_gpu (environments/exp_uc_models_gpu.yml; torch 2.3.0+cu121, CUDA 12.1)	NVIDIA A100 80GB PCIe	done.json	1822	6ff8eb06a5c3b784c3b72ee94fffbd3137e602ffbdc28e37694bd5c337beb374
+0.1.3	0.1.3	exact	2	2026-12-01	exp_uc_models_gpu (environments/exp_uc_models_gpu.yml; torch 2.3.0+cu121, CUDA 12.1)	NVIDIA A100 80GB PCIe	test.npz	192295251	ceef1345f7ca087c0caefa6fdff6d2f13cc4d368cee7ce77c945eff16bdbaf3f
+0.1.3	0.1.3	exact	2	2026-12-01	exp_uc_models_gpu (environments/exp_uc_models_gpu.yml; torch 2.3.0+cu121, CUDA 12.1)	NVIDIA A100 80GB PCIe	epochs.tsv	1142	3d4d1ce532f55f7a8dfbd586f2572018c33a4fd57a533773073b47e3d85bc0ca
+0.1.3	0.1.3	exact	2	2026-12-01	exp_uc_models_gpu (environments/exp_uc_models_gpu.yml; torch 2.3.0+cu121, CUDA 12.1)	NVIDIA A100 80GB PCIe	best_model.pt	207505774	05d94fba26339363d505b160c1e452a501e1c27613d068a683550cfa7b233aa1
+0.1.3	0.1.3	exact	2	2026-12-01	exp_uc_models_gpu (environments/exp_uc_models_gpu.yml; torch 2.3.0+cu121, CUDA 12.1)	NVIDIA A100 80GB PCIe	done.json	1824	f4bfa049fce7c45d89da93c2f60c04bbb9831ac967fe49344dc109836025d7fd
+0.1.3	0.1.3	exact	3	2026-12-01	exp_uc_models_gpu (environments/exp_uc_models_gpu.yml; torch 2.3.0+cu121, CUDA 12.1)	NVIDIA A100 80GB PCIe	test.npz	174448387	05082bbbb764fb5ce57187486e93331180493b92e5b7812e82965379595e88d5
+0.1.3	0.1.3	exact	3	2026-12-01	exp_uc_models_gpu (environments/exp_uc_models_gpu.yml; torch 2.3.0+cu121, CUDA 12.1)	NVIDIA A100 80GB PCIe	epochs.tsv	1145	966cc08db00c06f947d0443dc0a020804d9f1f6ab8291327a405d760b6e14d3c
+0.1.3	0.1.3	exact	3	2026-12-01	exp_uc_models_gpu (environments/exp_uc_models_gpu.yml; torch 2.3.0+cu121, CUDA 12.1)	NVIDIA A100 80GB PCIe	best_model.pt	207505774	9def605f7b377c6d846ab3492bcb484e28b631371e06197e678f804955bfc185
+0.1.3	0.1.3	exact	3	2026-12-01	exp_uc_models_gpu (environments/exp_uc_models_gpu.yml; torch 2.3.0+cu121, CUDA 12.1)	NVIDIA A100 80GB PCIe	done.json	1823	0b03cac79c2d568cdcf91ee0a61efb5c56b6be233f72cea1a844eecf0aa67ee4

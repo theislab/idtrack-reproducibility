@@ -24,7 +24,8 @@ metric, `HEADLINE` first:
 
 Tables, under `derived/tables/<label>/`: `finetune_conditions.tsv` (per run and test condition, every metric),
 `finetune_endpoint.tsv` (per set of conditions, metric and seed, and over seeds), `finetune_targets.tsv`,
-`finetune_runs.tsv` (per run: the tutorial's printed test metrics beside those recomputed, the epochs, the genes fed).
+`finetune_runs.tsv` (per run: the label of IDTrack it was trained under and whether it was adopted from stored runs
+(`adopt.py`), the tutorial's printed test metrics beside those recomputed, the epochs, the genes fed).
 What a run cost and where it ran (seconds of training and of the test, peak GPU memory, the GPU's name) lie in
 `derived/finetune/<label>/runs_cost.tsv`, which is not published.
 
@@ -221,7 +222,9 @@ def run_rows(runs, whole, half=""):
             done = json.load(fh)
         # the tutorial's printed test metrics (its cell 16), and the same metrics recomputed from the stored
         # predictions: equal, or the stored predictions are not those the run evaluated
-        rr.append(dict(arm=arm, seed=seed, fold=half, split_seed=done["split_seed"], train_seed=done["train_seed"],
+        adopted = os.path.exists(os.path.join(d, "adopted.json"))
+        rr.append(dict(arm=arm, seed=seed, fold=half, trained_under=done["label"], adopted="yes" if adopted else "no",
+                       split_seed=done["split_seed"], train_seed=done["train_seed"],
                        epochs_run=done["epochs_run"], best_epoch=done["best_epoch"], genes_fed=done["genes_fed"],
                        **{f"test_{k}": _r(done["test_metrics"][k]) for k in METRICS[:4]},
                        **{f"recomputed_{k}": _r(m[k]) for k in METRICS[:4]}))

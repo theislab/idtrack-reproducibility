@@ -134,8 +134,9 @@ NOT_EXERCISED = {
 NOT_RUN = {"uc_models": ("finetune_arms", "finetune_exact_1", "finetune_exact_2", "finetune_exact_3", "finetune_read_1",
                          "finetune_read_2", "finetune_read_3", "finetune_evaluate"),
            "crossmodal": ("network_dating",)}
-"""Steps that read IDTrack's answers and that neither exercise runs: uc_models' fine-tuning, whose runs need a GPU (its
-tables are written by the screen's half, as the experiment's other summaries); and a step that fetches, since an
+"""Steps that read IDTrack's answers and that neither exercise runs: uc_models' fine-tuning, whose runs of the arm `read`
+need a GPU and whose evaluation reads every run (its tables are written by the screen's half, as the experiment's
+other summaries); and a step that fetches, since an
 exercise fetches nothing (`build` refuses it): crossmodal's `network_dating`, which fetches the translations of the
 release it checks each table against."""
 
