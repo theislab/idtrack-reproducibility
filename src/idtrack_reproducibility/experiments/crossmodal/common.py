@@ -155,7 +155,10 @@ def half_masks(df, unit="unit", fold="fold"):
     """({half: a boolean mask of `df`'s rows} for `fold.HALVES`, the mask of the rows left out as seen), by
     `fold.halves` (the one way of splitting, applied once to the whole table): the open half; the sealed half without
     the experiment's units seen before the freeze; both. A row without a unit (`fold` = `none`) is of no half. A
-    summary takes its cell's rows under a half's mask, and counts the units its cell leaves out under the second."""
+    summary takes its cell's rows under a half's mask, and counts the units its cell leaves out under the second: the
+    rows `fold.halves` leaves out as seen, those of no half whose unit is on the list of what was seen. In the exercise
+    `split` a row of a unit sealed as the fold was drawn is withheld, of no half and not left out as seen: the number of
+    withheld units is printed by `fold.halves`, never written in a table."""
     units, folds = df[unit].to_numpy(), df[fold].to_numpy()
     idx = [i for i in range(len(df)) if folds[i] != "none"]
     out = {}
@@ -163,9 +166,12 @@ def half_masks(df, unit="unit", fold="fold"):
         m = np.zeros(len(df), dtype=bool)
         m[rows] = True
         out[half] = m
+    gone = FOLD.seen(NAME)
+    split = FOLD.exercise() == "split"
     left = np.zeros(len(df), dtype=bool)
-    left[idx] = True
-    left &= ~out["both"]
+    for i in (i for i in idx if not out["both"][i]):
+        withheld = split and (folds[i] == FOLD.WITHHELD or FOLD.drawn(str(units[i])) == "sealed")
+        left[i] = units[i] in gone and not withheld
     return out, left
 
 

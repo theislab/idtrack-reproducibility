@@ -447,3 +447,23 @@ def test_every_task_declares_the_failed_attempts_its_store_keeps():
     for path, _, _ in AF.FILES:  # the task's own fetched files, and their failed copies
         assert SRC.classify("crossmodal", f"antibodies/{path}", rules) is not None, path
         assert SRC.classify("crossmodal", f"antibodies/{path}.failed-2026-12-05T101010", rules)[1] == "stored"
+
+
+def test_the_split_exercise_writes_no_count_of_its_withheld_units(monkeypatch):
+    """In the exercise `split` a row of a sealed unit as drawn is withheld: in no half, and not counted among the
+    units left out as seen (`fold.halves`: their number is printed, never written)."""
+    units = [f"U{i}" for i in range(80)]
+    drawn_sealed = [u for u in units if FO.drawn(u) == "sealed"]
+    monkeypatch.setattr(FO, "seen", lambda experiment, path=None: frozenset(drawn_sealed[:2])
+                        if experiment == "crossmodal" else frozenset())
+    monkeypatch.setattr(FO, "exercise", lambda: "split")
+    rows = [dict(table="T", row=str(i), unit=u, fold=FO.fold(u), cluster="T", route=route, role=role, answer="G",
+                 **{"class": "right"}, near_flag=0, right_x=1.0, another_x=0.0)
+            for i, u in enumerate(units) for route, role in (("idtrack", "idtrack"), ("coalesced", "coalesced"))]
+    lines = pd.DataFrame(rows)
+    masks, left = C.half_masks(lines)
+    withheld = lines["fold"] == FO.WITHHELD
+    assert withheld.any() and not (masks["both"] & withheld.to_numpy()).any()
+    assert not left.any()
+    r = pd.DataFrame(S.rates("t", lines))
+    assert (r["left_out_seen"] == 0).all()
