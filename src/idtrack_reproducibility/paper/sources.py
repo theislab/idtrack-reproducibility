@@ -14,7 +14,8 @@ table (a route named `idtrack_<label>`) takes the same label from `label`.
 
 A table that is neither published nor in the data root is awaited (`Awaited`): a figure draws the panel's frame with
 the note "awaiting: <what>", and a number of it is not registered. So is a table that does not yet hold a column its
-reader selects rows by (a table written before the column was, such as a summary written before its halves).
+reader selects rows by or reads (a table written before the column was, such as a summary written before its halves,
+or a table published before a column was named anew).
 
 A file an experiment declares sealed (`SEALED`: IDTrack's outcomes on the units held out) is named by the path it has
 once the fold is opened, `results/experiments/sealed/<experiment>/<path>` (`SEALED_PREFIX`; `idtrack-repro experiments
@@ -169,12 +170,16 @@ def _open(full: Path):
         open(full, encoding="utf-8", newline="")
 
 
-def table(path: str, repository: str | Path, data: str | Path | None = None, **where: Any) -> list[dict[str, str]]:
+def table(path: str, repository: str | Path, data: str | Path | None = None, *, reads: tuple[str, ...] = (),
+          **where: Any) -> list[dict[str, str]]:
     """The rows of the published table `path` (tab-separated) whose columns equal the values of `where` (compared as
     text; a tuple or a list of values: any of them). Raises `Awaited` where the table does not hold a column of
-    `where` yet."""
+    `where`, or a column the reader reads (`reads`), yet."""
     with _open(_full(path, repository, data)) as fh:
         rows = list(csv.DictReader(fh, delimiter="\t"))
+    for column in reads:
+        if rows and column not in rows[0]:
+            raise Awaited(f"{path}: its column {column!r}")
     for column, value in where.items():
         if rows and column not in rows[0]:
             raise Awaited(f"{path}: its column {column!r}")

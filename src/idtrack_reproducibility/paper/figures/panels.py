@@ -32,8 +32,8 @@ class Sources:
     def jsonl(self, path: str):
         return sources.jsonl(path, self.repository, self.data)
 
-    def table(self, path: str, **where):
-        return sources.table(path, self.repository, self.data, **where)
+    def table(self, path: str, reads: tuple[str, ...] = (), **where):
+        return sources.table(path, self.repository, self.data, reads=reads, **where)
 
     def words(self, template: str, bare: str | None = None) -> str:
         """`template` with its numbers; `bare` (the sentence without them) where one is awaited (`draw.words`). A

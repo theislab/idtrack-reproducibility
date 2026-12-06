@@ -9,7 +9,8 @@ Reads the lists (`lists.py`) and the presence tables (`profiles.py`); writes
 - `overlap.tsv`: per list, kind and basis, the dating (`design.toml`, [dating]): n, found at one release at least,
   of no release, the best count and its releases, the range, its width, the class (whole, near, no_single, spread),
   the best union of two releases, the GRCh37 label, the stated release and whether the range holds it, and the
-  distance of the range's last release from the target release in releases and in years.
+  distance of the range's last release from the target release in releases and in years (`releases_from_target`,
+  `years_from_target`).
 
 Two bases: `all` counts a gene id at a release wherever the release lists it; `primary` counts it only where it lies
 on a chromosome or a scaffold of the primary assembly (patches and alternative haplotypes apart). Symbols, versioned
@@ -165,9 +166,7 @@ def main(argv=None):
                                  alt_only_ids=alt_only if look == "gene_id" else "",
                                  stated=row["stated_release"], stated_kind=row["stated_kind"],
                                  stated_in_range=stated_holds(row["stated_release"], d["range"], grch37),
-                                 # the two distances count to the target release; their columns keep the names of
-                                 # the published table, which the paper reads, until a run of the target replaces it
-                                 releases_from_115=(TARGET - last) if last else "", years_from_115=years))
+                                 releases_from_target=(TARGET - last) if last else "", years_from_target=years))
                 for r, c in d["counts"].items():
                     prof.append((lid, kind, org, basis, r, c, d["n"]))
         print(lid, flush=True)

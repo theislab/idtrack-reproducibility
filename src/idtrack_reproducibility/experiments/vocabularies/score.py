@@ -547,8 +547,8 @@ def table_and_cards(ctx, fate_rows, pairs):
             row.update(dated_kind=d["kind"], dated_basis=d["basis"], dated_range=d["range"], best_releases=d["best_releases"],
                        best_share=d["best_share"], fit=d["cls"], dated=d["dated"], tokens_of_no_release=d["no_release"],
                        never_coexist=d["never_coexist"], alt_only_ids=d["alt_only_ids"],
-                       stated_in_range=d["stated_in_range"], releases_from_115=d["releases_from_115"],
-                       years_from_115=d["years_from_115"], idtrack_band=it["band"] if it else "")
+                       stated_in_range=d["stated_in_range"], releases_from_target=d["releases_from_target"],
+                       years_from_target=d["years_from_target"], idtrack_band=it["band"] if it else "")
         if row["status"] == "read" and ro["organism"].startswith("homo_sapiens"):
             n_alt, n_alt_named = alt_copies(ctx, lid)
             row.update(alt_copies_named_like_a_primary_token=n_alt_named)
@@ -570,7 +570,8 @@ def table_and_cards(ctx, fate_rows, pairs):
     published, held_rows = table_twins(table)
     cols = ["list_id", "fold", "cls", "name", "key", "status", "sha256", "tokens", "stated", "stated_kind", "dated_kind",
             "dated_basis", "dated_range", "best_releases", "best_share", "fit", "dated", "tokens_of_no_release",
-            "never_coexist", "alt_only_ids", "stated_in_range", "releases_from_115", "years_from_115", "idtrack_band",
+            "never_coexist", "alt_only_ids", "stated_in_range", "releases_from_target", "years_from_target",
+            "idtrack_band",
             "alt_copies_named_like_a_primary_token", "fate_same_id", "fate_replaced", "fate_several", "fate_none",
             "two_tokens_assembly", "two_tokens_alt_copy", "two_tokens_small_rna", "two_tokens_merged_later",
             "two_tokens_other", "statement_source"]

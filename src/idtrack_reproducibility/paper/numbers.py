@@ -76,8 +76,9 @@ def _published(reg: V.Registry, key: str, path: str, fmt: V.Format, *, keys: lis
             return
     else:
         try:
-            sources.table(path, reg.repository, reg.data, **(where or {}))
-        except sources.Awaited:  # the stored table lacks a column the value selects by: awaited
+            sources.table(path, reg.repository, reg.data, reads=tuple(column if isinstance(column, list) else [column]),
+                          **(where or {}))
+        except sources.Awaited:  # the stored table lacks a column the value selects by or reads: awaited
             return
         reg.tsv(key, file, fmt, column=column, where=where, reduce=reduce, root=root, note=note)
 
@@ -122,7 +123,7 @@ def figure_values(reg: V.Registry) -> None:
                note="the lists that data are joined to")
     _published(reg, "fig1.joined.dated", table, V.count(), column="list_id", where={"status": "read"},
                reduce="count", note="of them, the lists read and dated")
-    _published(reg, "fig1.joined.oldest", table, V.number(1), column="years_from_115", where={"status": "read"},
+    _published(reg, "fig1.joined.oldest", table, V.number(1), column="years_from_target", where={"status": "read"},
                reduce="max", note="years from the oldest list's release to the target release")
     _published(reg, "fig1.dating.checked", VOCABULARIES + "validation.tsv", V.count(), column="n",
                where={"statement": "any"}, note="lists whose makers state a release")

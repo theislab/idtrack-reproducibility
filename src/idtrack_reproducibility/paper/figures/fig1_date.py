@@ -395,7 +395,7 @@ def joined(fig, src: Sources, ax, scale, top: float) -> None:
         "what data are joined to was written up to {fig1.joined.oldest} years before the current release",
         bare="what data are joined to was written years before the current release"), LEFT, top)
     try:
-        table = [r for r in src.table(JOINED, status="read") if r["dated_range"]]
+        table = [r for r in src.table(JOINED, reads=("years_from_target",), status="read") if r["dated_range"]]
     except sources.Awaited as e:
         ax.text(0.5, 0.5, f"awaiting: {e.what}", transform=ax.transAxes, ha="center", va="center",
                 fontsize=style.SIZE["note"], color=style.SECONDARY)
@@ -406,7 +406,7 @@ def joined(fig, src: Sources, ax, scale, top: float) -> None:
     members_of = [(words, [r for r in table if r["cls"] in classes]) for words, classes in LANES]
     for _, members in members_of:  # the oldest list of each lane is named
         if members:
-            max(members, key=lambda r: float(r["years_from_115"]))["named"] = True
+            max(members, key=lambda r: float(r["years_from_target"]))["named"] = True
     lanes = [(words, _pack(members)) for words, members in members_of]
     pitch, gap, least = 1.0, 0.8, 6.0
     heights = [max(len(lines) * pitch, least) for _, lines in lanes]
@@ -434,7 +434,7 @@ def joined(fig, src: Sources, ax, scale, top: float) -> None:
         yy = lane_top - tall
         middle = at((lane_top + yy) / 2)
         members = [r for line in lines for r in line]
-        oldest = max(float(r["years_from_115"]) for r in members)
+        oldest = max(float(r["years_from_target"]) for r in members)
         for text, dx, color in ((words, -70, style.INK), (D.count(len(members)), -44, style.SECONDARY),
                                 (f"{oldest:.1f}", -8, style.SECONDARY)):
             ax.annotate(text, (scale.span[0], middle), xytext=(dx, 0), textcoords="offset points", ha="right",
