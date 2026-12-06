@@ -573,6 +573,25 @@ def test_retired_reach_and_rightness_apart():
     assert set(c["place_class"]) == {"one"} and list(c["fold"]) == ["open", "sealed", "both"]
 
 
+@pytest.mark.parametrize("order", [("P", "Q"), ("Q", "P")])
+def test_a_retired_units_top_gene_breaks_a_tie_by_the_ceilings_rule(tmp_path, monkeypatch, order):
+    # two genes of the target receive the unit's molecules equally: the top gene is the ceiling's (`score.oracle`:
+    # most molecules, then the smallest gene id), whatever the order of the truth's rows
+    from idtrack_reproducibility.experiments.recount import retired as RE
+    t = pd.DataFrame(dict(a_gene="G1", b=list(order) + ["several", "none"], molecules=[10, 10, 30, 30]))
+    monkeypatch.setattr(RE.pd, "read_parquet", lambda path: t.copy())
+    monkeypatch.setattr(RE.RN, "genes", lambda *a, **k: (pd.DataFrame(dict(gene_id=["P", "Q"])), None))
+    monkeypatch.setattr(RE.RN, "truth_dir", lambda *a: str(tmp_path))
+    monkeypatch.setattr(RE.RN, "routes_dir", lambda *a: str(tmp_path))
+    pd.DataFrame(dict(a_gene=["G1"], answers=["Q"])).to_csv(tmp_path / "idtrack_v9.tsv", sep="\t", index=False)
+    answers = pd.DataFrame(dict(gene_id=["G1"], release=[75], record=["none"], seq_class=[""], seq_named=[""],
+                                place_rule=["P"], walk=[""], tier2=[""]))
+    u = RE.units("L", "homo_sapiens", "v9", answers, 20)
+    assert u["top_gene"].tolist() == ["P"] == SC.oracle(t)["G1"]
+    j = RE.judge(u).iloc[0]
+    assert j["place_top"] and not j["idtrack_top"]
+
+
 def test_retired_summaries_on_three_halves_and_idtracks_sealed_answers_in_the_sealed_files(tmp_path, monkeypatch):
     from idtrack_reproducibility.experiments.recount import retired as RE
     ids = [f"ENSG{i:011d}" for i in range(40)]

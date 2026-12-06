@@ -17,12 +17,13 @@ For each route (the gene at the unit's place, `place_rule`, the place instrument
 `dominant`, read from `--place`: the old model's exons carried by the chain, overlapping one gene of the target by exon
 bases on the strand or dominated by one; the gene the sequence names, `seq_named`; IDTrack's answer) reach and
 rightness are counted apart: the units where the route names exactly one gene; the units where that gene is the
-molecules' top gene (the gene of the target that receives most of the unit's single-gene molecules); the units where it
-receives at least half of the unit's molecules; and the share of the judged units' molecules the routes' genes receive
-(zero where a route names no gene), beside the shares of no gene (none, or not aligned on the newer assembly) and of
-several genes, and for the units whose record names a successor, the share its recorded successors receive. A unit is
-judged when it holds at least `--threshold` molecules (20, the experiment's floor for a gene, fixed before any of these
-units was looked at).
+molecules' top gene (the gene of the target that receives most of the unit's single-gene molecules; a tie goes to the
+smallest gene id, the ceiling's rule, `score.oracle`, never to the order of the rows); the units where it receives at
+least half of the unit's molecules; and the share of the judged units' molecules the routes' genes receive (zero where
+a route names no gene), beside the shares of no gene (none, or not aligned on the newer assembly) and of several genes,
+and for the units whose record names a successor, the share its recorded successors receive. A unit is judged when it
+holds at least `--threshold` molecules (20, the experiment's floor for a gene, fixed before any of these units was
+looked at).
 
 Every summary is written for the open half, the sealed half and both (`fold`; `fold.halves`: the sealed half leaves
 out the units on the list of what was seen, and each row counts its judged units, `judged_units`, and the units it
@@ -42,6 +43,7 @@ import pandas as pd
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.recount import layout as LY
 from idtrack_reproducibility.experiments.recount import run as RN
+from idtrack_reproducibility.experiments.recount import score as SC
 from idtrack_reproducibility.experiments.recount import sources as S
 
 COLUMNS = ("gene_id", "release", "record", "seq_class", "seq_named", "place_rule", "walk", "tier2")  # no IDTrack column
@@ -84,6 +86,7 @@ def units(library, organism, label, answers, threshold, place_classes=None):
         seq = _genes(r["seq_named"]) if r is not None else []
         rec = (_genes(r["walk"]) + _genes(r["tier2"])) if r is not None else []
         it = _genes(idt.get(g, ""))
+        top = SC.oracle(x).get(g, [])
         row = dict(library=library, a=a, b=S.TARGET, gene_id=g, fold=fold, molecules=n, judged=n >= threshold,
                    in_sequence_table=r is not None, last_release=r["release"] if r is not None else "",
                    record=r["record"] if r is not None else "", seq_class=r["seq_class"] if r is not None else "",
@@ -93,9 +96,8 @@ def units(library, organism, label, answers, threshold, place_classes=None):
                    to_recorded=share(x, rec),
                    to_no_gene=int(x.loc[x["b"].isin(NO_GENE), "molecules"].sum()),
                    to_several=int(x.loc[x["b"] == "several", "molecules"].sum()),
-                   top_gene=x[~x["b"].isin(NO_GENE + ("several",))].sort_values("molecules").tail(1)["b"].tolist()[:1],
+                   top_gene=top[0] if top else "",
                    idtrack_answer=";".join(it), to_idtrack=share(x, it) if len(it) == 1 else 0)
-        row["top_gene"] = row["top_gene"][0] if row["top_gene"] else ""
         rows.append(row)
     return pd.DataFrame(rows)
 
