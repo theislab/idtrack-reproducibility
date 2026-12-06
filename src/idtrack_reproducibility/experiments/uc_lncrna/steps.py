@@ -1,7 +1,8 @@
 """The steps of the lncRNA literature experiment, its headline tables and its sources (docs/experiments/uc_lncrna.md,
 "How to run"). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured time, at least
 half an hour (`measured` names the run). The fetching steps append to one index of the store (`raw/index.jsonl`), so
-they run one after another. Every step but `answers` and the steps after it is independent of IDTrack.
+they run one after another. The steps marked `package` read IDTrack's answers; every other step is independent of
+IDTrack.
 
 `imports` moves into the store the files that earlier studies fetched (Europe PMC's two searches, the target
 release's transcript sequences, the hub's gene map of GENCODE 36), with their first fetch's record; where those
@@ -122,6 +123,9 @@ STEPS = [
     Step("readings_agree", ".readings", "the two readings of the methods compared",
          args=("agree",), writes=("tables/methods_agreement.tsv",), after=("truth",), memory_gb=1, hours=0.5,
          measured=f"{_PILOT}: 1 s"),
+    Step("instrument", ".report", "the instrument's check: the primer pairs of named genes that measure their label",
+         args=("--instrument",), writes=("tables/instrument.tsv",), after=("truth",), memory_gb=1, hours=0.5,
+         measured="a count over the controls' table, part of the 5 s of `report` (measured 2026-12-01)"),
     Step("report", ".report", "the headline tables of the experiment",
          args=("--label", "{label}"), writes=("scores/{label}/headline.tsv", "scores/{label}/cases.tsv",
                                              "scores/{label}/dated.tsv", "scores/{label}/dated_crossed.tsv",
@@ -130,7 +134,8 @@ STEPS = [
                                              "scores/{label}/dated_crossed_sealed.tsv",
                                              "scores/{label}/wrong_kinds.tsv", "scores/{label}/wrong_kinds_sealed.tsv",
                                              "signatures/{label}/headline_sealed.tsv",
-                                             "signatures/{label}/summary.tsv", "signatures/{label}/summary_sealed.tsv"),
+                                             "signatures/{label}/summary.tsv", "signatures/{label}/summary_sealed.tsv",
+                                             "scores/{label}/reused.tsv"),
          after=("score", "signature_scores", "signature_scores_sealed", "readings_agree"), package=True, memory_gb=1,
          hours=0.5,
          measured="5 s with the dated readings (measured 2026-12-01)"),
