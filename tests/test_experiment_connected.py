@@ -83,6 +83,9 @@ def test_mixture_bounds():
     assert lo <= mid <= hi
     assert 0.1 < mid < 0.3
     assert pairs.bounds(agreed[:500], agreed, null)[1] < 0.06
+    # a half with no reference of either kind (no agreed pair where the answers on it are empty) bounds nothing
+    for refs in ((np.array([]), null), (agreed, np.array([np.nan]))):
+        assert np.isnan(pairs.bounds(private, *refs)).all()
 
 
 def test_thresholds_fixed_in_advance():

@@ -212,9 +212,11 @@ def spearman_rows(P, R, min_n):
 def bounds(private, agreed, null):
     """Bounds on the share of wrong pairs among ``private``: the mixture weight w with
     F_private(t) = (1 - w) F_agreed(t) + w F_null(t), solved at thresholds t from the 10th to the 90th percentile of
-    the agreed pairs; returned as (lowest, at the agreed median, highest), each clipped to [0, 1]."""
+    the agreed pairs; returned as (lowest, at the agreed median, highest), each clipped to [0, 1]. With no private
+    pair, or no reference of either kind (a half with no agreed pair, as where the answers on it are empty), nothing
+    is bounded: all three are NaN."""
     private, agreed, null = (np.asarray(x)[~np.isnan(x)] for x in (private, agreed, null))
-    if len(private) == 0:
+    if len(private) == 0 or len(agreed) == 0 or len(null) == 0:
         return (np.nan, np.nan, np.nan)
     ws = []
     for q in np.linspace(0.1, 0.9, 17):
