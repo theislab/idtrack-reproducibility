@@ -102,12 +102,10 @@ def releases_of(subject, organism):
     out = {}
     if not os.path.isdir(d):
         return out
-    for f in os.listdir(d):
-        if f.endswith(".parquet"):
-            t = pq.read_table(os.path.join(d, f), columns=["qid", "flags", "status"]).to_pylist()
-            for r in t:
-                if r["flags"]:
-                    out[r["qid"]] = (json.loads(r["flags"]).get("release"), r["status"])
+    for p in C.answer_files(os.path.dirname(d)):  # the runner's order: the last answer of a qid wins
+        for r in pq.read_table(p, columns=["qid", "flags", "status"]).to_pylist():
+            if r["flags"]:
+                out[r["qid"]] = (json.loads(r["flags"]).get("release"), r["status"])
     return out
 
 

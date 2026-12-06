@@ -89,7 +89,8 @@ def run(check=False):
                             question_sets=",".join(f"{n}:{h[:12]}" for n, h in sorted(qs.items()))))
     for area in ("_pilot", "_probes", "_r_work"):
         top = os.path.join(raw_root(), area)
-        for dp, _, fs in os.walk(top):
+        for dp, dirs, fs in os.walk(top):
+            dirs.sort()  # the rows in the order of their paths, whatever the file system lists first
             for f in sorted(fs):
                 p = os.path.join(dp, f)
                 rows.append(dict(area=area, tool="", version="", organism="", file=os.path.relpath(p, raw_root()),

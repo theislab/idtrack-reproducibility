@@ -18,7 +18,6 @@ Writes into the run folder:
 import argparse
 import collections
 import csv
-import glob
 import json
 import os
 import sys
@@ -138,7 +137,7 @@ def main():
     ans = {}
     if auth:
         want = pa.array(sorted(auth))
-        for p in glob.glob(os.path.join(run, "answers", "*.parquet")):
+        for p in C.answer_files(run):  # the runner's order: the last answer of a qid wins
             t = pq.read_table(p, columns=["qid", "view", "outcome", "got"])
             t = t.filter(pc.and_(pc.is_in(t["qid"], value_set=want), pc.equal(t["view"], "best")))
             for q, o, g in zip(*(t.column(c).to_pylist() for c in ("qid", "outcome", "got"))):
