@@ -324,3 +324,26 @@ def test_the_pairs_answers_file_is_named_by_the_label_its_reader_and_declaration
     written = sorted(os.listdir(tmp_path / "pairs"))
     assert written == [os.path.basename(w.format(label="run-label")) for w in step.writes] == ["idtrack_run-label.tsv.gz"]
     assert set(C.read_tsv(str(tmp_path / "pairs" / written[0])).package_version) == {"9.9.9"}
+
+
+def test_a_controls_refseq_unit_is_drawn_and_left_out_as_seen_by_one_string(tmp_path, monkeypatch):
+    # the graph writes a RefSeq accession with its version, the last release's table without: the control's unit is
+    # the table's string, the same for the fold and for the list of what was seen
+    import pandas as pd
+
+    acc = next(f"NP_{i:06d}" for i in range(1000) if FO.fold(f"NP_{i:06d}") == "sealed"
+               and FO.fold(f"NP_{i:06d}.3") == "open")
+    answers = pd.DataFrame(dict(family="refseq_protein", mode=["inferred", "recorded"], identifier=f"{acc}.3",
+                                best_genes="G1", alternative_locus_genes="", status="converted"))
+    monkeypatch.setattr(C, "read_tsv", lambda path: answers.copy())
+    monkeypatch.setattr(C, "derived_dir", lambda *p: str(tmp_path.joinpath(*p)))
+    monkeypatch.setattr(controls, "biomart_table", lambda o, fam: {acc: {"G1"}} if fam == "refseq_protein" else {})
+    monkeypatch.setattr(FO, "seen", lambda experiment, path=None: frozenset({acc} if experiment == "connected" else ()))
+    seen_by = []
+    real = controls.count_halves
+    monkeypatch.setattr(controls, "count_halves", lambda df, o: seen_by.append(df) or real(df, o))
+    controls.main(["homo_sapiens", "v9"])
+    df = seen_by[0]
+    assert set(df.identifier) == {acc} and set(df.fold) == {"sealed"}
+    c = real(df, "homo_sapiens").set_index(["mode", "fold"])
+    assert c.loc[("inferred", "sealed"), "seen_left_out"] == 1 and c.loc[("inferred", "sealed"), "total"] == 0
