@@ -122,9 +122,10 @@ def main(argv=None):
         done.add(r["list"])
         by_content[(r["organism"], r["content"])] = r
     if other:
-        raise SystemExit(f"{a.out} holds {sum(other.values())} rows of another IDTrack "
-                         f"({', '.join(f'{v} {c}' for v, c in sorted(other, key=str))}; running {code['idtrack']} "
-                         f"{code['idtrack_commit']}): not continued; --force dates every list again")
+        found = ", ".join(f"{v} {c}" for v, c in sorted(other, key=str))
+        running = " ".join(str(code[k]) for k in ("idtrack", "idtrack_commit"))
+        raise SystemExit(f"{a.out} holds {sum(other.values())} rows of another IDTrack ({found}; running {running}): "
+                         "not continued; --force dates every list again")
     apis = {}
     for rd in readings:
         org = rd.get("organism")

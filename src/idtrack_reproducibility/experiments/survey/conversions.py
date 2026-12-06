@@ -81,7 +81,7 @@ def plan(label, datings, contents):
 
 def digest(strings, package):
     """The digest a table carries: the sha256 of the plan's strings (in the plan's order), the target release, this
-    module's code and `package` (the IDTrack that answers: {idtrack, idtrack_commit})."""
+    module's code and `package` (the IDTrack that answers: its version and commit, `idtrack` and `idtrack_commit`)."""
     with open(os.path.abspath(__file__), "rb") as fh:
         code = hashlib.sha256(fh.read()).hexdigest()
     of = hashlib.sha256(json.dumps(strings, separators=(",", ":")).encode()).hexdigest()
