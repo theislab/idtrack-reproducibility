@@ -627,3 +627,22 @@ def test_the_screens_genes_the_arms_inputs_and_the_conditions_metrics_are_declar
     for path in ("derived/tables/{label}/perturb_genes.tsv.gz", "derived/finetune/{label}/arms.tsv",
                  "derived/tables/{label}/finetune_conditions.tsv"):
         assert path in US.SEALED and path in writes and path not in US.PUBLISH
+
+
+def test_a_row_with_a_half_the_fold_does_not_name_is_held_by_the_one_held_test(tmp_path, monkeypatch):
+    """Rows whose half is no label of the fold (a misspelt or empty half) lie in the sealed twin, and the splitter has
+    no rule of its own: it asks `sealed_twin.held_one`."""
+    from idtrack_reproducibility.experiments import sealed_twin as ST
+    from idtrack_reproducibility.experiments.uc_models import portal as PO
+    rows = [dict(model=str(i), route="idtrack", fold=h, organism="homo_sapiens")
+            for i, h in enumerate(("open", "sealed_strict", "", "sealed"))]
+    path = str(tmp_path / "t.tsv")
+    PO.write_halves(path, rows, lambda r: True)
+    with open(path) as fh:
+        assert [r["fold"] for r in csv.DictReader(fh, delimiter="\t")] == ["open"]
+    with open(str(tmp_path / "t_sealed.tsv")) as fh:
+        assert [r["fold"] for r in csv.DictReader(fh, delimiter="\t")] == ["sealed_strict", "", "sealed"]
+    asked = []
+    monkeypatch.setattr(ST, "held_one", lambda half, organism=None, own_scope=(): asked.append((half, organism)) or 0)
+    assert not PO.held(dict(fold="sealed", organism=""), "homo_sapiens") and asked == [("sealed", "homo_sapiens")]
+    assert not PO.held(dict(fold="open", organism="mus_musculus")) and asked[-1] == ("open", "mus_musculus")

@@ -135,7 +135,7 @@ def load(version):
         ans = collections.defaultdict(dict)
         for r in D.read_tsv(D.derived("routes", f"{c}.tsv.gz")):
             ans[r["row"]][r["route"]] = r
-        ipath = D.derived("answers", f"idtrack_{version}", f"{c}.tsv.gz")
+        ipath = D.answers(version, d["organism"], f"{c}.tsv.gz")
         if os.path.exists(ipath):
             for r in D.read_tsv(ipath):
                 ans[r["row"]][r["route"]] = r
@@ -436,10 +436,11 @@ def dating(version):
     deposits = {d["content"]: d for d in D.read_tsv(D.derived("reference", "deposits.tsv"))}
     vendor, published = unit_tables()
     idt = {}
-    folder = D.derived("answers", f"idtrack_{version}", "dating")
-    for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
-        for r in D.read_tsv(os.path.join(folder, f)):
-            idt[r["content"]] = r
+    for organism in D.ORGANISMS:
+        folder = D.answers(version, organism, "dating")
+        for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            for r in D.read_tsv(os.path.join(folder, f)):
+                idt[r["content"]] = r
     out = []
     for c, r in rel.items():
         d = deposits[c]

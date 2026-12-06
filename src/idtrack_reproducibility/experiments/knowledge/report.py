@@ -1,9 +1,9 @@
 """The tables a reader of a list asks for: its red rows, each entry with the gene it was written for, the gene each route
 gives, and where each sits on the genome.
 
-Usage: python -m idtrack_reproducibility.experiments.knowledge.report [--version 0.1.3]
+Usage: python -m idtrack_reproducibility.experiments.knowledge.report --version <label>
 
-Writes into `scores/<version>/tables/`:
+Writes into `scores/<label>/tables/`:
 
 - `red_rows_<collection>.tsv`: every unit of a dangerous class (`another_gene`, `renamed_other`, `renamed_shared`) or
   that some route answers with another gene: the entry, its class, its gene (symbol today, HGNC id, cytogenetic band,
@@ -21,7 +21,7 @@ import os
 
 import pandas as pd
 
-from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.knowledge import paths as P
 from idtrack_reproducibility.experiments.knowledge import score as S
@@ -31,16 +31,16 @@ from idtrack_reproducibility.target import TARGET
 
 def write_twins(rows, path):
     """`rows` (dicts with `fold`) into `path`, the units not held out, and its sealed twin `<name>_sealed.tsv`, the
-    units held out (`fold.held_out` of the unit's half, human), in the same columns."""
+    units held out (`sealed_twin.held` of the unit's half, human), in the same columns."""
     t = pd.DataFrame(rows)
-    held = t["fold"].map(lambda f: FO.held_out(f, "homo_sapiens")) if len(t) else pd.Series([], dtype=bool)
+    held = pd.Series(ST.held(t, "fold", S.ORGANISM) if len(t) else [], index=t.index, dtype=bool)
     t[~held].to_csv(path, sep="\t", index=False)
     t[held].to_csv(path[:-len(".tsv")] + "_sealed.tsv", sep="\t", index=False)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="0.1.3")
+    ap.add_argument("--version", required=True)
     v = ap.parse_args(argv).version
     hg, h_target = N.Hgnc(), S.hgnc_target()
     g_target = H.gtf_genes("homo_sapiens", TARGET, "primary")

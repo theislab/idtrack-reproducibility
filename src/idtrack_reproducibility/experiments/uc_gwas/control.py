@@ -3,7 +3,7 @@
 Usage:
     python -m idtrack_reproducibility.experiments.uc_gwas.control routes
     python -m idtrack_reproducibility.experiments.uc_gwas.control answers --graph <graph .npz> [--version <label>]
-    python -m idtrack_reproducibility.experiments.uc_gwas.control score [--version 0.1.3]
+    python -m idtrack_reproducibility.experiments.uc_gwas.control score --version <label>
 
 gnomAD v2.1.1's gene constraint (GRCh37; GENCODE v19, Ensembl 75: symbol, gene id and canonical transcript per row)
 is joined to the genes of the target release. The truth is gnomAD's own: v4.1's constraint table (GRCh38) assigns each
@@ -19,8 +19,8 @@ approved symbol today), `symbol_committee` (its checker), `id_same` (the v19 id 
 `idtrack_symbol` (IDTrack from release 75, from the id and from the symbol; `answers`, the only step that runs
 IDTrack).
 
-Writes `control/rows.tsv.gz` (the rows, truth and every non-IDTrack route), `answers/<version>/control.tsv.gz`, and
-`scores/<version>/control.tsv` (per route, stratum and half: right, wrong, tie, none, and the LOEUF agreement; every
+Writes `control/rows.tsv.gz` (the rows, truth and every non-IDTrack route), `answers/<label>/control.tsv.gz`, and
+`scores/<label>/control.tsv` (per route, stratum and half: right, wrong, tie, none, and the LOEUF agreement; every
 route for the open half, the sealed half and both, by `fold.halves` over the rows' gene ids, with the judged units and
 the units left out as seen); the rows of IDTrack's routes, and of the routes compared with them, on the sealed half and
 both lie in its sealed twin `control_sealed.tsv`.
@@ -172,7 +172,7 @@ def main(argv=None):
     a2.add_argument("--graph", required=True)
     a2.add_argument("--version")
     s3 = sub.add_parser("score")
-    s3.add_argument("--version", default="0.1.3")
+    s3.add_argument("--version", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "routes":
         routes()

@@ -58,6 +58,12 @@ def derived(*parts):
     return p
 
 
+def answers(label, organism, *parts):
+    """`derived/answers/idtrack_<label>/<organism>/<parts>`: IDTrack's answers and datings of one organism's inputs,
+    the files its unit of the step `answers` writes and declares."""
+    return derived("answers", f"idtrack_{label}", organism, *parts)
+
+
 def write_tsv(path, rows, cols=None):
     """Write rows (dicts) as a tab-separated file, gzipped when the name ends in .gz, atomically."""
     rows = list(rows)

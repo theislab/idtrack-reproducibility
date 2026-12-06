@@ -162,11 +162,23 @@ def test_pam50_joins_a_gene_outside_the_half_as_the_truth():
                        "idtrack_date_answer": ["ENSG1", "ENSG9"], "exact_answer": ["AAA", "BBB"]}).set_index("symbol")
     hg = type("H", (), {"by_ensembl": {"ENSG1": "HGNC:1", "ENSG9": "HGNC:9"}})()
     truth, best = {"AAA": "HGNC:1", "BBB": "HGNC:2"}, {"HGNC:1": "p1", "HGNC:2": "p2", "HGNC:9": "p9"}
-    shut = SG.route_join("idtrack_date", ["AAA", "BBB"], ln, truth, best, hg, own={"AAA"})
+    shut = SG.route_join("idtrack_date", ["AAA", "BBB"], ln, truth, best, hg, hg, own={"AAA"})
     assert shut == ({"AAA": "HGNC:1", "BBB": "HGNC:2"}, 1)  # the other half's answer is not read
-    sealed = SG.route_join("idtrack_date", ["AAA", "BBB"], ln, truth, best, hg, own={"BBB"})
+    sealed = SG.route_join("idtrack_date", ["AAA", "BBB"], ln, truth, best, hg, hg, own={"BBB"})
     assert sealed == ({"AAA": "HGNC:1", "BBB": "HGNC:9"}, 1)
-    assert SG.route_join("truth", ["AAA", "BBB"], ln, truth, best, hg) == ({"AAA": "HGNC:1", "BBB": "HGNC:2"}, 0)
+    assert SG.route_join("truth", ["AAA", "BBB"], ln, truth, best, hg, hg) == ({"AAA": "HGNC:1", "BBB": "HGNC:2"}, 0)
+
+
+def test_pam50_reads_an_ensembl_answer_through_the_targets_committee_file_as_score_does():
+    """An Ensembl id of the target that today's committee file no longer lists joins through the target's file; a
+    symbol route still reads today's approved symbols."""
+    ln = pd.DataFrame({"symbol": ["AAA"], "fold": ["open"], "idtrack_date_answer": ["ENSG1"],
+                       "exact_answer": ["AAA"]}).set_index("symbol")
+    today = type("H", (), {"by_ensembl": {}, "approved": {"AAA": "HGNC:1"}, "approved_upper": {}})()
+    target = type("H", (), {"by_ensembl": {"ENSG1": "HGNC:1"}, "approved": {}, "approved_upper": {}})()
+    truth, best = {"AAA": "HGNC:1"}, {"HGNC:1": "p1"}
+    assert SG.route_join("idtrack_date", ["AAA"], ln, truth, best, today, h_target=target) == ({"AAA": "HGNC:1"}, 0)
+    assert SG.route_join("exact", ["AAA"], ln, truth, best, today, h_target=target) == ({"AAA": "HGNC:1"}, 0)
 
 
 def _units(n_open=2, n_sealed=2):
@@ -206,6 +218,41 @@ def test_rates_give_three_halves_leave_out_the_seen_and_publish_no_held_out_row_
     assert b["seen_left_out"].tolist() == [0, 1, 1]
 
 
+def test_rates_compare_the_routes_on_the_units_every_route_decides_and_pair_them_there(tmp_path):
+    """A unit the Ensembl routes leave undecided stays in the symbol routes' own rows (two denominators, each with
+    the rows it leaves undecided), and the rows on the units every route decides, and the paired differences of
+    IDTrack's routes and the baseline against each updater, are computed on the same units."""
+    opens, seals, _ = _units(3, 2)
+    units = opens + seals
+    df = pd.DataFrame(dict(collection="c", truth=units, second="", fold=[FO.fold(u) for u in units], cls="current",
+                           pub_stratum="p", symbol=[f"S{i}" for i in range(5)]))
+    for r in S.ROUTES:
+        df[f"{r}_out"] = ["right", "wrong", "right", "right", "wrong"]
+        df[f"{r}_restored"], df[f"{r}_harm"] = 0, 0
+    for r in S.ENSEMBL_ROUTES:  # the third open unit and the second sealed one: no Ensembl id of the target
+        df[f"{r}_out"] = ["right", "right", "undecided", "right", "undecided"]
+    r = S.rates(df)
+    own = r[r.stratum_kind == "all"].set_index(["route", "fold"])
+    assert own.loc[("exact", "open"), ["n", "undecided_left_out"]].tolist() == [3, 0]
+    assert own.loc[("idtrack_date", "open"), ["n", "undecided_left_out"]].tolist() == [2, 1]
+    common = r[r.stratum_kind == "common"].set_index(["route", "fold"])
+    for route in ("exact", "seurat_today", "release_aware", "idtrack_date"):
+        assert common.loc[(route, "open"), ["n", "judged_units", "undecided_left_out"]].tolist() == [2, 2, 1]
+        assert common.loc[(route, "both"), ["n", "undecided_left_out"]].tolist() == [3, 2]
+    assert common.loc[("exact", "open"), "right"] == 1 and common.loc[("idtrack_date", "open"), "right"] == 2
+    p = S.paired(df)
+    assert set(p.route) == set(S.IDTRACK) | {"release_aware"} and set(p.against) == set(S.SYMBOL_ROUTES)
+    x = p.set_index(["route", "against", "fold"]).loc[("idtrack_date", "exact", "open")]
+    assert [x.n, x.a_right, x.b_right, x.a_only, x.b_only] == [2, 2, 1, 1, 0] and x.right_diff == 0.5
+    assert x.undecided_left_out == 1
+    path = str(tmp_path / "paired.tsv")
+    S.write_halves(p, path)
+    pub, twin = pd.read_csv(path, sep="\t"), pd.read_csv(str(tmp_path / "paired_sealed.tsv"), sep="\t")
+    assert set(pub[pub.route.isin(S.IDTRACK)].fold) == {"open"}
+    assert set(pub[pub.route == "release_aware"].fold) == {"open", "sealed", "both"}
+    assert set(twin.fold) == {"sealed", "both"} and set(S.IDTRACK) < set(twin.route)
+
+
 def test_genesets_are_scored_on_the_members_of_each_half():
     from idtrack_reproducibility.experiments.knowledge import genesets as GS
     opens, seals, seen = _units()
@@ -218,6 +265,21 @@ def test_genesets_are_scored_on_the_members_of_each_half():
     assert i["sets"].tolist() == [1, 2, 2] and i["kept"].tolist() == [1, 1, 1]
     assert i["members_wrong"].tolist() == [0, 1, 1] and i["seen_left_out"].tolist() == [0, 1, 1]
     assert i["judged_units"].tolist() == [1, 2, 3]
+
+
+def test_a_gene_set_member_undecided_under_any_route_is_left_out_for_every_route():
+    from idtrack_reproducibility.experiments.knowledge import genesets as GS
+    opens, _, _ = _units(n_open=3)
+    fixed = {"SET1": [("A", "1", opens[0]), ("U", "2", opens[1])], "ONLY_U": [("V", "3", opens[2])]}
+    outs = {"exact": {("A", "NCBI:1"): "right", ("U", "NCBI:2"): "right", ("V", "NCBI:3"): "right"},
+            "idtrack_date": {("A", "NCBI:1"): "right", ("U", "NCBI:2"): "undecided", ("V", "NCBI:3"): "undecided"}}
+    sm, per_set = GS.score_sets(fixed, outs, ["exact", "idtrack_date"])
+    o = sm[sm.members_half == "open"].set_index("route")
+    for route in ("exact", "idtrack_date"):  # the same members for both routes: the set kept by both
+        assert o.loc[route, ["sets", "kept", "members", "members_not_right", "members_undecided",
+                             "judged_units"]].tolist() == [1, 1, 1, 0, 2, 1]
+    s = per_set[per_set.members_half == "open"]
+    assert set(s["set"]) == {"SET1"} and s["undecided"].tolist() == [1, 1] and s["kept"].tolist() == [1, 1]
 
 
 def test_pam50_is_called_for_each_half_with_the_other_genes_joined_as_the_truth():
@@ -234,7 +296,7 @@ def test_pam50_is_called_for_each_half_with_the_other_genes_joined_as_the_truth(
     cen = pd.DataFrame(rng.normal(size=(6, 2)), index=syms, columns=["LumA", "Basal"])
     data = pd.DataFrame(rng.normal(size=(8, 6)), columns=[f"p{i}" for i in range(6)])
     best = {g: f"p{i}" for i, g in enumerate(genes)}
-    calls, summary = SG.run(cen, ln, truth, {"nkis": (data, best)}, hg)
+    calls, summary = SG.run(cen, ln, truth, {"nkis": (data, best)}, hg, hg)
     e = summary[summary.route == "exact"].set_index("fold")
     assert e["genes_in_half"].tolist() == [3, 2, 5] and e["seen_left_out"].tolist() == [0, 1, 1]
     assert e["genes_joined"].tolist() == [3, 4, 1] and e["joined_as_truth"].tolist() == [3, 4, 1]
@@ -321,3 +383,36 @@ def test_the_reports_tables_publish_the_open_halfs_units_and_keep_the_held_out_i
         assert set(pub["fold"]) == {"open"} and set(twin["fold"]) == {"sealed"}, name
     twin = pd.read_csv(P.scores("v", "tables", "red_rows_cellmarker2_sealed.tsv"), sep="\t", dtype=str)
     assert (twin[[f"{r}_out" for r in S.IDTRACK]] == "wrong").all().all()
+
+
+@pytest.mark.parametrize("experiment", ["knowledge", "uc_gwas", "uc_lists", "uc_lncrna", "uc_models"])
+def test_no_command_of_the_use_cases_has_a_default_that_names_a_version(experiment):
+    """`--version`, `--label` and `--idtrack-version` are required or have no default that names a version (a default
+    of none is read from the installed package), and no usage line names a version: a command run by hand never
+    scores one version's answers under another's name."""
+    import ast
+    import pathlib
+    import re
+    folder = pathlib.Path(FO.__file__).parent / experiment
+    version = re.compile(r"^\d+\.\d+\.\d+")
+    bad = []
+    for f in sorted(folder.glob("*.py")):
+        text = f.read_text()
+        bad += [f"{f.name}: {m.group(0)}" for m in re.finditer(r"--(?:version|label|idtrack-version) \[?\d+\.\d+\.\d+",
+                                                                text)]
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "add_argument":
+                for kw in node.keywords:
+                    if kw.arg == "default" and isinstance(kw.value, ast.Constant) and \
+                            version.match(str(kw.value.value)):
+                        bad.append(f"{f.name}:{node.lineno} default {kw.value.value}")
+    assert not bad, bad
+
+
+def test_the_paired_interval_is_a_bootstrap_over_symbols_shared_by_every_pair():
+    d = pd.DataFrame(dict(symbol=["A", "A", "B", "C"]))
+    drawn = S.draws(d, n=200)
+    assert drawn[1].tolist() == [2.0, 1.0, 1.0]
+    lo, hi = S.boot_diff(drawn, [1, 1, 0, 1], [0, 0, 0, 1])
+    assert 0 <= lo <= 0.5 <= hi <= 1
+    assert S.boot_diff(drawn, [1, 0, 1, 0], [1, 0, 1, 0]) == (0.0, 0.0)

@@ -344,3 +344,27 @@ def test_a_gzip_table_is_the_same_bytes_from_the_same_rows(tmp_path):
         time.sleep(1.1)
     assert (tmp_path / "one" / "t.tsv.gz").read_bytes() == (tmp_path / "two" / "t.tsv.gz").read_bytes()
     assert design.read_tsv(str(tmp_path / "one" / "t.tsv.gz")) == [dict(a="x", b="1")]
+
+
+def test_idtracks_answers_lie_in_their_organisms_folder_as_each_organisms_unit_declares(tmp_path, monkeypatch):
+    """Each organism's unit of `answers` declares the files it writes, `idtrack_<label>/<organism>/`, not the other
+    organism's; the sealed declaration names the same files, and the summaries read them there."""
+    w = {s.name: s for s in steps.STEPS}["answers"].writes
+    assert w == ("derived/answers/idtrack_{label}/{organism}/*.tsv.gz",
+                 "derived/answers/idtrack_{label}/{organism}/dating/*.tsv")
+    assert [k for k in steps.SEALED if k.startswith("derived/answers/")] == list(w)
+    monkeypatch.setattr(design, "derived", lambda *parts: str(tmp_path.joinpath("derived", *parts)))
+    cols = ["row", "token", "route", "release_read", "answer", "status", "detail"]
+    deposits = []
+    for c, org in (("c_h", "homo_sapiens"), ("c_m", "mus_musculus")):
+        deposits.append(dict(content=c, input="deposit", mode="order", organism=org, series="GSE1", fold="open"))
+        design.write_tsv(design.derived("routes", f"{c}.truth.tsv.gz"), [dict(row=0, token="A")])
+        design.write_tsv(design.derived("routes", f"{c}.tsv.gz"), [dict(row=0, token="A", route="exact_target",
+                                                                       release_read="", answer="", status="none",
+                                                                       detail="")], cols)
+        design.write_tsv(design.derived("answers", "idtrack_v", org, f"{c}.tsv.gz"),
+                         [dict(row=0, token="A", route="idtrack_undated", release_read="", answer=f"G_{org}",
+                               status="one", detail="")], cols)
+    design.write_tsv(design.derived("reference", "deposits.tsv"), deposits)
+    got = {d["content"]: ans["0"]["idtrack_undated"]["answer"] for d, _, ans in score.load("v")}
+    assert got == {"c_h": "G_homo_sapiens", "c_m": "G_mus_musculus"}

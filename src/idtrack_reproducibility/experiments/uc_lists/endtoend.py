@@ -38,6 +38,7 @@ import numpy as np
 import scipy.io
 
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.uc_lists import design as D
 from idtrack_reproducibility.experiments.uc_lists import score as SC
 from idtrack_reproducibility.experiments.uc_lists import store as S
@@ -76,7 +77,7 @@ def half_of(content, series):
 def write_markers(rows, path, organism):
     """`markers.tsv` (a held-out deposit's IDTrack columns empty) and its sealed twin (its rows whole)."""
     cols = list(dict.fromkeys(k for r in rows for k in r))
-    held = [FO.held_out(r["fold"], organism) for r in rows]
+    held = [ST.held_one(r["fold"], organism) for r in rows]
     D.write_tsv(path, [{k: "" if h and k.startswith("idtrack") else v for k, v in r.items()}
                        for r, h in zip(rows, held)], cols)
     D.write_tsv(path[: -len(".tsv")] + "_sealed.tsv", [r for r, h in zip(rows, held) if h], cols)
@@ -95,7 +96,7 @@ def build(version, series):
     truth = {int(r["row"]): r for r in D.read_tsv(D.derived("routes", f"{content}.truth.tsv.gz"))}
     answers = collections.defaultdict(dict)
     for p in (D.derived("routes", f"{content}.tsv.gz"),
-              D.derived("answers", f"idtrack_{version}", f"{content}.tsv.gz")):
+              D.answers(version, spec["organism"], f"{content}.tsv.gz")):
         if os.path.exists(p):
             for r in D.read_tsv(p):
                 answers[r["route"]][int(r["row"])] = r["answer"]

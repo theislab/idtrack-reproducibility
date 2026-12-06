@@ -1,6 +1,6 @@
 """Was a collection's second identifier filled from its symbol? And what does a rule "only where two sources agree" drop?
 
-Usage: python -m idtrack_reproducibility.experiments.knowledge.checks [--version 0.1.3]
+Usage: python -m idtrack_reproducibility.experiments.knowledge.checks --version <label>
 
 A second identifier is an independent truth for a symbol only if it was not looked up from that symbol. Three readings
 of each collection, none of them IDTrack's:
@@ -22,7 +22,7 @@ of each collection, none of them IDTrack's:
 And for CellMarker, the rule "only where two sources agree": the units whose UniProt accession leads (through the
 committee's UniProt column) to the same gene as the NCBI id, and what the rule drops, by class.
 
-Writes `scores/<version>/second_id_checks.tsv` and prints it.
+Writes `scores/<label>/second_id_checks.tsv` and prints it.
 """
 import argparse
 
@@ -35,7 +35,7 @@ from idtrack_reproducibility.experiments.knowledge import tables as T
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="0.1.3")
+    ap.add_argument("--version", required=True)
     v = ap.parse_args(argv).version
     hg, nc = N.Hgnc(), N.Ncbi()
     h20 = N.Hgnc(P.raw("hgnc_complete_set_2020-07-01.txt"))

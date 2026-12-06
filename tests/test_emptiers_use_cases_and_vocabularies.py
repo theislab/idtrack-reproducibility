@@ -197,6 +197,7 @@ def test_the_uc_lists_emptier_empties_every_input_with_a_member_outside_and_its_
                                                         for d in deposits])
     D.write_tsv(str(e / "vendor" / "lists.tsv"), [dict(content="C_VENDOR", whole=o2, fold="open")])
     a = e / "answers" / f"idtrack_{LABEL}"
+    org = {d["content"]: d["organism"] for d in deposits}  # each organism's answers in its own folder
     for d in deposits:
         c = d["content"]
         D.write_tsv(str(e / "reference" / "rows" / f"{c}.tsv.gz"),
@@ -205,20 +206,23 @@ def test_the_uc_lists_emptier_empties_every_input_with_a_member_outside_and_its_
                      detail="converted::history")
                 for route, rel in (("idtrack_undated", ""), ("idtrack_selfdated", "95"), ("idtrack_given", "100"))
                 for sx in ("", "_recorded") for i, t in enumerate(("TOKA", '"TOKB', "TOKA"))]
-        D.write_tsv(str(a / f"{c}.tsv.gz"), rows, ["row", "token", "route", "release_read", "answer", "status",
-                                                   "detail"])
-        D.write_tsv(str(a / "dating" / f"{c}.tsv"), [dict(content=c, organism=d["organism"], band="94 95", margin=3,
-                                                          found=2, not_found=0, top="95:2 94:2", read="95")])
+        D.write_tsv(str(a / org[c] / f"{c}.tsv.gz"), rows, ["row", "token", "route", "release_read", "answer",
+                                                            "status", "detail"])
+        D.write_tsv(str(a / org[c] / "dating" / f"{c}.tsv"), [dict(content=c, organism=d["organism"], band="94 95",
+                                                                   margin=3, found=2, not_found=0, top="95:2 94:2",
+                                                                   read="95")])
     old = run("uc_lists", split)
     out = ("C_OUT", "C_SPLIT", "C_MOUSE")  # an input of any organism: the summaries read every input
-    assert set(old) == {str(a / f"{c}.tsv.gz") for c in out} | {str(a / "dating" / f"{c}.tsv") for c in out}
+    assert set(old) == {str(a / org[c] / f"{c}.tsv.gz") for c in out} | {str(a / org[c] / "dating" / f"{c}.tsv")
+                                                                         for c in out}
     for c in out:
-        assert check_rows(a / f"{c}.tsv.gz", old[str(a / f"{c}.tsv.gz")], lambda r: True,
+        assert check_rows(a / org[c] / f"{c}.tsv.gz", old[str(a / org[c] / f"{c}.tsv.gz")], lambda r: True,
                           lambda r: dict(answer="", status="none", detail="", **(
                               {"release_read": ""} if "selfdated" in r["route"] else {})), True) == 18
-        assert check_rows(a / "dating" / f"{c}.tsv", old[str(a / "dating" / f"{c}.tsv")], lambda r: True,
+        assert check_rows(a / org[c] / "dating" / f"{c}.tsv", old[str(a / org[c] / "dating" / f"{c}.tsv")],
+                          lambda r: True,
                           lambda r: dict(band="", margin="", found=0, not_found=2, top="", read=""), True) == 1
-    got = D.read_tsv(str(a / "C_OUT.tsv.gz"))
+    got = D.read_tsv(str(a / H / "C_OUT.tsv.gz"))
     assert {r["release_read"] for r in got if r["route"].startswith("idtrack_given")} == {"100"}
     assert {r["token"] for r in got} == {"TOKA", '"TOKB'}
 

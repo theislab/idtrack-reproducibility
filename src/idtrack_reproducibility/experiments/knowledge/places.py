@@ -3,7 +3,7 @@ the variant (nothing of IDTrack is read by the truth).
 
 Usage:
     python -m idtrack_reproducibility.experiments.knowledge.places build
-    python -m idtrack_reproducibility.experiments.knowledge.places score [--version 0.1.3]
+    python -m idtrack_reproducibility.experiments.knowledge.places score --version <label>
 
 `build` writes `tables/places_entries.tsv.gz`, one row per unit:
 
@@ -14,13 +14,13 @@ Usage:
   several variants are left out and counted) and each gene of its `REPORTED GENE(S)` (`intergenic`, `NR` and `NA`
   excluded); its date: the publication's `DATE`.
 
-`score` reads every route's answer from the knowledge store (`updaters/`, `answers/<version>/`) and places each
+`score` reads every route's answer from the knowledge store (`updaters/`, `answers/<label>/`) and places each
 answered gene by the target release's GTF (primary assembly): a symbol route's gene through the committee's Ensembl
 column. Outcome: `on` (the gene's span overlaps the variant), `near` (within 5 kb; ClinVar), `off` (elsewhere; for
 GWAS: on another chromosome or more than 5 Mb away, `far`, with `within_5mb` apart), `none`, `no_place` (an answered
 gene without a span at the target), ties as `tie_on` / `tie_off`. The variant's own genes at the target (spans
 overlapping it) give the stratum `place_genes` (0, 1, 2 or more: `ambiguous by place`). Writes
-`scores/<version>/places_lines.tsv.gz` and `scores/<version>/places_rates.tsv` (units that ask the same question, one
+`scores/<label>/places_lines.tsv.gz` and `scores/<label>/places_rates.tsv` (units that ask the same question, one
 symbol at one release for one place, are scored once and counted with their number `n`; the shares are of units, the
 intervals Wilson's of units, which treats the repeated submissions of one variant as independent: a first count);
 every route's rates for the open half, the sealed half and both of the fold (`fold.halves` of the unit,
@@ -247,7 +247,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("build")
     s2 = sub.add_parser("score")
-    s2.add_argument("--version", default="0.1.3")
+    s2.add_argument("--version", required=True)
     a = ap.parse_args(argv)
     build() if a.cmd == "build" else score(a.version)
 

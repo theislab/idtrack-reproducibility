@@ -1,10 +1,10 @@
 """The tables a reader sees, written as one text file from the scores (nothing is computed here that a score file
 does not hold, but for the self-dating's distances).
 
-Usage: python -m idtrack_reproducibility.experiments.uc_gwas.report [--version 0.1.3]
+Usage: python -m idtrack_reproducibility.experiments.uc_gwas.report --version <label>
 
-Writes `scores/<version>/summary.txt`. What the readings cost (the graph's load, the seconds of every reading and of
-each route) is in the answers' record, `answers/<version>/manifest.json`, and not in the summary.
+Writes `scores/<label>/summary.txt`. What the readings cost (the graph's load, the seconds of every reading and of
+each route) is in the answers' record, `answers/<label>/manifest.json`, and not in the summary.
 """
 import argparse
 import os
@@ -24,7 +24,7 @@ def pct(x):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="0.1.3")
+    ap.add_argument("--version", required=True)
     a = ap.parse_args(argv)
     s = P.scores(a.version)
     out = []

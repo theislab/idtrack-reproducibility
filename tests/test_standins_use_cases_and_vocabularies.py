@@ -153,8 +153,9 @@ def test_the_uc_lists_standin_is_the_updater_the_hand_and_the_table_with_sealed_
                                            for i, t in enumerate(("TOKA", "TOKB"))])
     put(e / "routes" / "releases.tsv", [dict(content=d["content"], hand="95", hand_count="1") for d in deposits])
     out = two_passes("uc_lists")
-    a = e / "answers" / f"idtrack_{EX.LABEL}"
-    assert not os.path.exists(a / "C_MOUSE.tsv.gz") and str(a / "C_MOUSE.tsv.gz") not in out[False]
+    a = e / "answers" / f"idtrack_{EX.LABEL}" / H  # each organism's answers in its own folder
+    m = e / "answers" / f"idtrack_{EX.LABEL}" / "mus_musculus" / "C_MOUSE.tsv.gz"
+    assert not os.path.exists(m) and str(m) not in out[False] and not os.path.exists(a / "C_MOUSE.tsv.gz")
     rows = {(r["route"], r["row"]): r for r in csv.DictReader(io.StringIO(out[False][str(a / "C_OPEN.tsv.gz")]),
                                                                delimiter="\t")}
     assert {r for r, _ in rows} == {"idtrack_undated", "idtrack_undated_recorded", "idtrack_selfdated",

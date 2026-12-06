@@ -21,7 +21,7 @@ Neither truth is Ensembl's naming read back:
 - **`primer`, the paper's own primers.** The qPCR primers (and siRNA sequences) a paper prints for a name, read from its tables and text (`fulltext.py`), matched exactly to every transcript sequence of the target release (`target.py`; `primers.py`): the genes whose transcripts hold the forward primer and, downstream, the reverse primer's reverse complement within 3,000 bases. What a sequence matches does not depend on any name. A pair held only in the other order (`pair_swapped`: the primers written the other way, or the antisense partner at the same place) is not a truth; nor a pair whose sequences stand under two labels of the paper, or whose gene the paper names elsewhere as the label of another pair (`claimed_twice`: a pair read under the wrong label). A pair whose primers lie in no transcript of the target release (`none`) or only one of them (`one_primer`) decides nothing and is counted.
 - **`printed`, the Ensembl gene id the paper prints beside the name** (in the same table row, or within 60 characters after the name with no other name between): a second identifier the authors wrote. Where that id is retired, Ensembl's record walked to the target release (`names.Walk`: the gene record, then the transcripts' and translations' record) gives its gene; the tier is stored.
 
-**The instrument's check** (no answer of IDTrack): the same papers' primer pairs for genes named by a current HGNC symbol of one Ensembl gene (reference genes, protein-coding genes) must measure that gene (`tables/controls.tsv`).
+**The instrument's check** (no answer of IDTrack): the same papers' primer pairs for genes named by a current HGNC symbol of one Ensembl gene (reference genes, protein-coding genes) must measure that gene (`tables/controls.tsv`), counted by the step `instrument` of its own (`report --instrument`, `tables/instrument.tsv`), which reads no answer of IDTrack and is not made again for a new version of it.
 
 **What the truths cannot decide**: a name with no printed primer and no printed id (most questions); a name whose primers lie in no transcript of the target release; a name the paper measured with primers of an overlapping gene, which the primers then name instead (counted as the route's error although the paper's intention may have been the name's own gene: the cases are listed).
 
@@ -108,19 +108,20 @@ python -m idtrack_reproducibility.experiments.uc_lncrna.primers
 python -m idtrack_reproducibility.experiments.uc_lncrna.primers --half sealed
 python -m idtrack_reproducibility.experiments.uc_lncrna.truth
 python -m idtrack_reproducibility.experiments.uc_lncrna.routes
-python -m idtrack_reproducibility.experiments.uc_lncrna.answers --graph <human graph> --label <version>   # with IDTrack
-python -m idtrack_reproducibility.experiments.uc_lncrna.score --label <version>
+python -m idtrack_reproducibility.experiments.uc_lncrna.answers --graph <human graph> --label <label>   # with IDTrack
+python -m idtrack_reproducibility.experiments.uc_lncrna.score --label <label>
 python -m idtrack_reproducibility.experiments.uc_lncrna.signatures choose
 python -m idtrack_reproducibility.experiments.uc_lncrna.fetch cohorts
 python -m idtrack_reproducibility.experiments.uc_lncrna.signatures routes
-python -m idtrack_reproducibility.experiments.uc_lncrna.answers --graph <human graph> --label <version> --target 102 \
-    --questions <store>/signatures/questions.tsv --out <store>/signatures/<version>/idtrack.tsv
-python -m idtrack_reproducibility.experiments.uc_lncrna.signatures compute --label <version>
+python -m idtrack_reproducibility.experiments.uc_lncrna.answers --graph <human graph> --label <label> --target 102 \
+    --questions <store>/signatures/questions.tsv --out <store>/signatures/<label>/idtrack.tsv
+python -m idtrack_reproducibility.experiments.uc_lncrna.signatures compute --label <label>
 python -m idtrack_reproducibility.experiments.uc_lncrna.signatures choose --half sealed   # and routes, answers and compute
     # of the sealed half the same way, with --half sealed and the files named *_sealed (steps.py)
 python -m idtrack_reproducibility.experiments.uc_lncrna.readings export
 python -m idtrack_reproducibility.experiments.uc_lncrna.readings agree
-python -m idtrack_reproducibility.experiments.uc_lncrna.report --label <version>
+python -m idtrack_reproducibility.experiments.uc_lncrna.report --instrument   # the instrument's check: no IDTrack, no label
+python -m idtrack_reproducibility.experiments.uc_lncrna.report --label <label>
 ```
 
 The steps, their order, outputs and measured limits are declared in `steps.py` ([Reproduce](#reproduce)); the fetched files in the committed manifest `fetched.tsv` (path, address, time, bytes, sha256, and whether the source serves the same bytes again).
@@ -158,7 +159,8 @@ Kept for good: `raw/` (Europe PMC's search pages, the full texts of both halves,
 | signature_scores_sealed | the sealed half's signatures computed again by every route | `python -m idtrack_reproducibility.experiments.uc_lncrna.signatures compute --label {label} --half sealed` | `signatures/{label}/scores_sealed.tsv` | `signature_answers_sealed`, `cohorts` | 1, 2 GB, 0.5 h | IDTrack |
 | readings_export | the texts the readers read: the seeded sample's methods, the papers of both halves' signatures | `python -m idtrack_reproducibility.experiments.uc_lncrna.readings export` | `readings/methods/*.txt`, `readings/signatures/*.txt` | `signature_choice`, `signature_choice_sealed` | 1, 1 GB, 0.5 h |  |
 | readings_agree | the two readings of the methods compared | `python -m idtrack_reproducibility.experiments.uc_lncrna.readings agree` | `tables/methods_agreement.tsv` | `truth` | 1, 1 GB, 0.5 h |  |
-| report | the headline tables of the experiment | `python -m idtrack_reproducibility.experiments.uc_lncrna.report --label {label}` | `scores/{label}/headline.tsv`, `scores/{label}/cases.tsv`, `scores/{label}/dated.tsv`, `scores/{label}/dated_crossed.tsv`, `signatures/{label}/headline.tsv`, `scores/{label}/headline_sealed.tsv`, `scores/{label}/dated_sealed.tsv`, `scores/{label}/dated_crossed_sealed.tsv`, `scores/{label}/wrong_kinds.tsv`, `scores/{label}/wrong_kinds_sealed.tsv`, `signatures/{label}/headline_sealed.tsv`, `signatures/{label}/summary.tsv`, `signatures/{label}/summary_sealed.tsv` | `score`, `signature_scores`, `signature_scores_sealed`, `readings_agree` | 1, 1 GB, 0.5 h | IDTrack |
+| instrument | the instrument's check: the primer pairs of named genes that measure their label | `python -m idtrack_reproducibility.experiments.uc_lncrna.report --instrument` | `tables/instrument.tsv` | `truth` | 1, 1 GB, 0.5 h |  |
+| report | the headline tables of the experiment | `python -m idtrack_reproducibility.experiments.uc_lncrna.report --label {label}` | `scores/{label}/headline.tsv`, `scores/{label}/cases.tsv`, `scores/{label}/dated.tsv`, `scores/{label}/dated_crossed.tsv`, `signatures/{label}/headline.tsv`, `scores/{label}/headline_sealed.tsv`, `scores/{label}/dated_sealed.tsv`, `scores/{label}/dated_crossed_sealed.tsv`, `scores/{label}/wrong_kinds.tsv`, `scores/{label}/wrong_kinds_sealed.tsv`, `signatures/{label}/headline_sealed.tsv`, `signatures/{label}/summary.tsv`, `signatures/{label}/summary_sealed.tsv`, `scores/{label}/reused.tsv` | `score`, `signature_scores`, `signature_scores_sealed`, `readings_agree` | 1, 1 GB, 0.5 h | IDTrack |
 <!-- end of steps -->
 
 Two tables of the package are inputs read by hand from stored texts, made by no step: `methods_reading.tsv` (the second reading of the seeded sample's methods) and `published.tsv` (each chosen signature's published hazard ratio). Europe PMC's search pages are a search's answer of its day: they come from the deposited store (`IDTRACK_REPRO_RAW_MIRROR`). `fulltext --half open` and `fulltext --half sealed` read each half's texts apart. The headline tables (`PUBLISH` in `steps.py`) are those to compare with a new run.

@@ -1,18 +1,22 @@
 """The experiment's headline tables and its named cases, from the stored scores.
 
-Usage: python -m idtrack_reproducibility.experiments.uc_lncrna.report --label <version>
+Usage: python -m idtrack_reproducibility.experiments.uc_lncrna.report --label <label>
+       python -m idtrack_reproducibility.experiments.uc_lncrna.report --instrument
 
 Writes `scores/<label>/headline.tsv` (per truth and stratum (`all`, `region=primary`, `kind=clone`,
 `kind=accession`, `reused`), the routes of `HEADLINE` with n, share right and share wrong with their Wilson
 intervals), `scores/<label>/reused.tsv` (the names that named more than one gene, against the primers),
 `scores/<label>/wrong_kinds.tsv` (where the wrong answers lie), `scores/<label>/dated.tsv` and
 `scores/<label>/dated_crossed.tsv` (IDTrack self-dated against undated on the names that named more than one gene,
-a class fixed before any answer was read: `dated`), `tables/instrument.tsv` (the instrument's check),
-`signatures/<label>/summary.tsv`, `scores/<label>/cases.tsv` (the named cases, by the rules of `CASE_RULES`, three per rule with their
+a class fixed before any answer was read: `dated`), `signatures/<label>/summary.tsv`, `scores/<label>/cases.tsv` (the named cases, by the rules of `CASE_RULES`, three per rule with their
 rank) and `signatures/<label>/headline.tsv` (per chosen signature and route of `SIGNATURE_ROUTES`: the terms
 found, whether it can be computed whole, why no score is computed where none is (`unscored`), the hazard ratio of
 the high against the low half and its log-rank p, beside the published value of `published.tsv`; it stops when a
 chosen signature of either half has no row there).
+
+With `--instrument` it writes only `tables/instrument.tsv` (the instrument's check: the primer pairs of reference and
+other named genes and how many measure the gene of their label), from the controls alone: it reads no answer of
+IDTrack and names no label, so it is a step of its own that the package does not make again (`instrument`).
 
 The headline tables, `wrong_kinds.tsv`, `dated.tsv`, `dated_crossed.tsv` and `signatures/<label>/summary.tsv` are
 given for the open half, the sealed half and both (`fold.halves` over the papers; column `fold`, with `judged_units`
@@ -50,8 +54,14 @@ CASE_RULES = ("only_history", "reused", "all_wrong")
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--label", required=True)
+    ap.add_argument("--label", help="IDTrack's version label of the scores read (every table but the instrument's)")
+    ap.add_argument("--instrument", action="store_true", help="write the instrument's check alone (no label)")
     args = ap.parse_args(argv)
+    if args.instrument:
+        instrument()
+        return
+    if not args.label:
+        ap.error("the headline tables read IDTrack's scores: --label is required")
     rates = read_halves(P.scores(args.label, "rates.tsv"))
     head = [r for r in rates if r["route"] in HEADLINE and r["stratum"] in STRATA]
     head.sort(key=lambda r: (r["fold"], r["truth"], STRATA.index(r["stratum"]), HEADLINE.index(r["route"])))
@@ -115,7 +125,6 @@ def main(argv=None):
                             published_cohort=p.get("cohort", ""), published_hr_kind=p.get("hr_kind", ""),
                             published_hr=p.get("hr", ""), published_p=p.get("p", ""), published_km_p=p.get("km_p", "")))
         SC.write_halves(P.signatures(args.label, "headline.tsv"), out)
-    instrument()
     wrong_kinds(args.label, lines)
     reused(args.label, by, readings)
     dated(args.label)
