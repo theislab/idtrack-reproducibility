@@ -644,8 +644,8 @@ def test_the_pilots_validation_is_written_on_every_half_and_its_held_out_rows_li
     assert (sd["half"], sd["units_left_out"], sd["ids"]["dated"], sd["dated_series"]) == ("sealed", 1, 3, 2)
     assert (bd["half"], bd["ids"]["dated"], bd["dated_series"]) == ("both", 6, 4)
     assert "within_series" not in d and "newest" not in d["ids"] and "dated_series" not in published["stated"]
-    # the series whose lists date to more than one release, listed with IDTrack's bands: a sealed series that states a
-    # release lies in the sealed file; the count stays over both halves, in the instrument's file
+    # the series whose lists date to more than one release, listed with IDTrack's bands: a sealed series lies in the
+    # sealed file; the count stays over both halves, in the instrument's file
     with open(os.path.join(rec, "summary_dating.json")) as fh:
         instrument = json.load(fh)["dating"]
     within = instrument["within_series"]
@@ -815,25 +815,25 @@ def test_the_census_judges_idtracks_dating_on_every_half_and_writes_the_held_out
     assert not any(a in text for a in (s1, s2, s3, o3))
 
 
-def test_a_series_listed_with_idtracks_band_lies_in_the_sealed_file_when_it_is_held_out_and_states_a_release():
+def test_a_series_listed_with_idtracks_band_lies_in_the_sealed_file_when_it_is_held_out(monkeypatch):
+    """A series' band is IDTrack's answer on that unit: the row of a series held out lies in the sealed file whether
+    or not it states a release, and so does every row of an organism on which nothing was developed."""
+    from idtrack_reproducibility.experiments import fold as FO
     from idtrack_reproducibility.experiments.survey import halves as H
+    monkeypatch.setattr(FO, "developed_on", lambda organism: organism != "sus_scrofa")
     (o1, _, _), (s1, s2, _) = _accessions()
-    stated_by = {o1: _stated(98), s1: _stated(98), s2: dict(stated=False, releases={})}
     rows_ = [dict(series=a, organism=o, band=[97, 98]) for a, o in
-             ((o1, "homo_sapiens"), (s1, "homo_sapiens"), (s2, "homo_sapiens"), (o1, "danio_rerio"))]
-    shown, apart = H.listed(rows_, stated_by)
-    # an open series of an organism on which nothing was developed states no release for that organism: published
-    assert [(r["series"], r["organism"]) for r in shown] == [(o1, "homo_sapiens"), (s2, "homo_sapiens"),
-                                                              (o1, "danio_rerio")]
-    assert [r["series"] for r in apart] == [s1]
-    assert H.states_release(dict(stated=True, releases={"_unknown": {"98": []}}), "mus_musculus")
-    assert not H.states_release(None, "homo_sapiens")
+             ((o1, "homo_sapiens"), (s1, "homo_sapiens"), (s2, "homo_sapiens"), (o1, "sus_scrofa"))]
+    shown, apart = H.listed(rows_)
+    assert [(r["series"], r["organism"]) for r in shown] == [(o1, "homo_sapiens")]
+    assert [(r["series"], r["organism"]) for r in apart] == [(s1, "homo_sapiens"), (s2, "homo_sapiens"),
+                                                              (o1, "sus_scrofa")]
 
 
-def test_no_published_row_gives_idtracks_band_for_a_held_out_series_that_a_summary_judges(data_root, monkeypatch):
+def test_no_published_row_gives_idtracks_band_for_a_held_out_series(data_root, monkeypatch):
     """The census's tables that list IDTrack's dating series by series (the first figure's table, the mixed series by
-    IDTrack's dating) publish no row of a series held out that states a release: the validation judges it, so its band
-    lies in the sealed file; a sealed series that states no release, and every count, stay published."""
+    IDTrack's dating) publish no row of a series held out, whether or not it states a release: a series' band is
+    IDTrack's answer on that unit, so it lies in the sealed file; every count stays published."""
     from idtrack_reproducibility.experiments.survey import analysis as AN
     from idtrack_reproducibility.experiments.survey import census as CE
     (o1, _, _), (s1, s2, _) = _accessions()
@@ -868,19 +868,20 @@ def test_no_published_row_gives_idtracks_band_for_a_held_out_series_that_a_summa
     for name in ("all", "every_sample"):
         m = instrument["mixtures_idtrack"][name]
         assert m["series"] == 3 and m["mixed"]["k"] == 3  # the counts stay over both halves
-        assert {r["series"] for r in m["mixed_series"]} == {o1, s2}
-        assert [r["series"] for r in sealed["mixtures_idtrack"][name]["mixed_series"]] == [s1]
+        assert {r["series"] for r in m["mixed_series"]} == {o1}
+        assert {r["series"] for r in sealed["mixtures_idtrack"][name]["mixed_series"]} == {s1, s2}
         assert {r["series"] for r in published["mixtures"][name]["mixed_series"]} == {o1, s1, s2}  # by overlap
     with open(CE.rec("figure1_series.tsv")) as fh:
         shown = {r["series"]: r for r in csv.DictReader(fh, delimiter="\t")}
     with open(CE.rec("figure1_series_sealed.tsv")) as fh:
         apart = {r["series"]: r for r in csv.DictReader(fh, delimiter="\t")}
-    assert set(shown) == {o1, s1, s2} and set(apart) == {s1}
-    assert shown[s1]["release_idtrack"] == "" and shown[s1]["release_mixed"] == apart[s1]["release_idtrack"] == "98"
-    assert shown[o1]["release_idtrack"] == shown[s2]["release_idtrack"] == "98"
-    # what would be published gives no band of IDTrack's for the series a summary judges
+    assert set(shown) == {o1, s1, s2} and set(apart) == {s1, s2}
+    assert shown[s1]["release_idtrack"] == shown[s2]["release_idtrack"] == ""
+    assert shown[s1]["release_mixed"] == apart[s1]["release_idtrack"] == apart[s2]["release_idtrack"] == "98"
+    assert shown[o1]["release_idtrack"] == "98"
+    # what would be published gives no band of IDTrack's for a held-out series
     text = json.dumps({k: v for k, v in published.items() if "idtrack" in k}) + json.dumps(instrument)
-    assert s1 not in text
+    assert s1 not in text and s2 not in text
 
 
 def test_the_instance_is_a_case_of_the_open_half_and_its_reading_by_name_is_judged_there(monkeypatch):

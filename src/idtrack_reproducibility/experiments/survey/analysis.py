@@ -44,8 +44,8 @@ Definitions (each number of the output says its n and its unit):
   each stated number reads"), lie in a file of their own, `dating_<label>.json`: the releases in use, the ages and the
   mixtures by IDTrack's dating (`releases_by_year_idtrack`, `age_idtrack`, `mixtures_idtrack`). A table that lists
   IDTrack's dating series by series (the first figure's table `figure1_series.tsv`, the mixed series by IDTrack's
-  dating) publishes no row of a series held out that states a release: its band beside its stated release is the
-  sealed outcome, so the row lies in the sealed file (`halves.listed`).
+  dating) publishes no row of a series held out: a series' band is IDTrack's answer on that unit, so the row lies in
+  the sealed file (`halves.listed`).
 """
 import argparse
 import bisect
@@ -240,8 +240,8 @@ def figure_table(srel, series_by, stated_by, rdates, key_of, key_series, srel_id
     release beside it (the same rule on IDTrack's dating), the reference its lists are (a key shared by at least
     `SHARED` series: a packaged reference; named by its deposits' statements where they name one), its age (from
     `release`, else `release_mixed`; from the band's oldest release beside it), its fold. IDTrack's release of a series
-    held out that states a release (`halves.listed`) is left empty in `figure1_series.tsv` and its row lies whole in
-    the sealed twin `figure1_series_sealed.tsv`."""
+    held out (`halves.listed`) is left empty in `figure1_series.tsv` and its row lies whole in the sealed twin
+    `figure1_series_sealed.tsv`."""
     rows_ = []
     for (acc, org), r in sorted(srel.items()):
         s = series_by.get(acc) or {}
@@ -264,7 +264,7 @@ def figure_table(srel, series_by, stated_by, rdates, key_of, key_series, srel_id
                           fold=FO.fold(acc)))
     path = CE.rec("figure1_series.tsv")
     cols = list(rows_[0]) if rows_ else []
-    _, held = H.listed([r for r in rows_ if r["release_idtrack"] is not None], stated_by)
+    _, held = H.listed([r for r in rows_ if r["release_idtrack"] is not None])
     apart = {(r["series"], r["organism"]) for r in held}
     published = [dict(r, release_idtrack=None) if (r["series"], r["organism"]) in apart else r for r in rows_]
     for p, rs in ((path, published), (SP.sealed_name(path), held)):
@@ -576,12 +576,12 @@ def part_mixtures(srel, series_by):
     return res
 
 
-def mixtures_listed(mix, stated_by):
+def mixtures_listed(mix):
     """(published, sealed) of the mixtures by IDTrack's dating: the counts stay published; of the mixed series listed
-    with their bands, a series held out that states a release lies in the sealed file (`halves.listed`)."""
+    with their bands, a series held out lies in the sealed file (`halves.listed`)."""
     published, sealed = {}, {}
     for name, m in mix.items():
-        shown, apart = H.listed(m["mixed_series"], stated_by)
+        shown, apart = H.listed(m["mixed_series"])
         published[name], sealed[name] = dict(m, mixed_series=shown), dict(mixed_series=apart)
     return published, sealed
 
@@ -1417,7 +1417,7 @@ def main(argv=None):
     if want("mixtures"):
         out["mixtures"] = part_mixtures(srel, series_by)
         instrument["mixtures_idtrack"], sealed_out["mixtures_idtrack"] = mixtures_listed(
-            part_mixtures(srel_idt, series_by), stated_by)
+            part_mixtures(srel_idt, series_by))
     key_series, key_of = {}, {}
     if want("coverage") or want("pairs") or want("figure"):
         out["coverage"], key_series, key_of = part_coverage(ov, srel, stated_by)

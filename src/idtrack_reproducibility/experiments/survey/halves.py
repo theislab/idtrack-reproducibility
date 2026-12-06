@@ -9,10 +9,9 @@ are summarised into the sealed file, the others into the published one: a summar
 file's open half and the sealed file's sealed half and both (and its open half, where an organism on which nothing was
 developed has rows in it). A summary that holds no answer of IDTrack is published on every half (`every_half`).
 
-A table that lists IDTrack's dating series by series (one row per series: its band, its release) uses the dating as
-the instrument and is published on both halves, except the rows that a summary judges (`listed`): the row of a series
-held out that states a release lies in the sealed file, since its band beside its stated release is the sealed
-outcome."""
+A table that lists IDTrack's dating series by series (one row per series: its band, its release) gives IDTrack's
+answer on each unit, so it publishes the rows of the series not held out alone (`listed`): the row of a series held out
+lies in the sealed file, and the counts over both halves stay in the instrument's files."""
 from idtrack_reproducibility.experiments import fold as FO
 
 EXPERIMENT = "survey"
@@ -73,19 +72,11 @@ def every_half(rows, summary_of, unit_of=series_of, half_of=None, judged=None):
             for half, rs, left in FO.halves(rows, EXPERIMENT, unit_of, half_of)}
 
 
-def states_release(statement, organism):
-    """Whether a series' statement (a row of `stated.jsonl`) gives a release for `organism` (or for no named
-    organism): the series is one that the validation against the stated releases judges."""
-    rel = (statement or {}).get("releases") or {}
-    return bool((statement or {}).get("stated")) and bool(rel.get(organism) or rel.get("_unknown"))
-
-
-def listed(rows, stated_by, series_of=series_of, organism_of=organism_of):
-    """(published rows, sealed rows) of a table that lists IDTrack's dating series by series: a row lies in the sealed
-    file when its series is held out (`fold.held_out` of the series' half and the row's organism) and states a release
-    (`states_release` of its statement in `stated_by`, {accession: statement}); every other row is published."""
+def listed(rows, series_of=series_of, organism_of=organism_of):
+    """(published rows, sealed rows) of a table that lists IDTrack's dating series by series: a series' band is
+    IDTrack's answer on that unit, so a row lies in the sealed file when its series is held out (`fold.held_out` of the
+    series' half and the row's organism); every other row is published."""
     pub, sealed = [], []
     for r in rows:
-        a, o = series_of(r), organism_of(r)
-        (sealed if FO.held_out(FO.fold(a), o) and states_release(stated_by.get(a), o) else pub).append(r)
+        (sealed if FO.held_out(FO.fold(series_of(r)), organism_of(r)) else pub).append(r)
     return pub, sealed

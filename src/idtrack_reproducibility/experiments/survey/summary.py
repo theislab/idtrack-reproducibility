@@ -21,7 +21,7 @@ in `records/summary.json`; the sealed half (`dating`, `validation`) and both (`d
 measures that use IDTrack's dating as the instrument over both halves (the newest release of each kind's bands, the
 agreement within a series, the ages on the day of deposit, the newest release by year of deposit) lie in
 `records/summary_dating.json`, under the same keys (`dating.*`); of the series whose lists date to more than one
-release, listed with their bands, a series held out that states a release lies in `summary_sealed.json`
+release, listed with their bands, a series held out lies in `summary_sealed.json`
 (`dating_within_series_disagreeing`; `survey.halves.listed`). The reach, the fetches, the reader and the statements
 hold no answer of IDTrack and are published whole. The costs of the steps (seconds of the fetches, the reader, the
 dating and the range trials, and the projection of the full survey's time, bytes and requests) are not numbers about
@@ -269,7 +269,7 @@ def dating_instrument(rows, series, stated, release_dates=None):
     """(measures, sealed rows): IDTrack's dating as the instrument over both halves: by kind the lists by the newest
     release of their band (`<kind>.newest`); the agreement within a series (`within_series`: the series and organism
     with more than one dated list, those whose lists hold the same content, those whose lists date to one release,
-    and the others listed with their bands, a series held out that states a release apart, `halves.listed`); with
+    and the others listed with their bands, a series held out apart, `halves.listed`); with
     Ensembl's release dates, the ages on the day of deposit (`age_months`) and the newest release of the ids' band by
     year of deposit (`newest_by_year`, one list per series)."""
     dat = {kind: dict(newest=dict(sorted(collections.Counter(d[f"{kind}_band_hi"] for d in rows
@@ -292,7 +292,7 @@ def dating_instrument(rows, series, stated, release_dates=None):
             agree["disagreeing"].append(dict(series=k[0], organism=k[1], kind=kind,
                                              lists=[(d["list"], d.get(f"{kind}_band_lo"), d.get(f"{kind}_band_hi"))
                                                     for d in v]))
-    agree["disagreeing"], disagreeing_sealed = H.listed(agree["disagreeing"], stated)
+    agree["disagreeing"], disagreeing_sealed = H.listed(agree["disagreeing"])
     dat["within_series"] = agree
     # age on the day of deposit: from the band's newest release, and from its oldest beside it
     if release_dates:
