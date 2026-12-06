@@ -220,6 +220,21 @@ def test_genesets_are_scored_on_the_members_of_each_half():
     assert i["judged_units"].tolist() == [1, 2, 3]
 
 
+def test_a_gene_set_member_undecided_under_any_route_is_left_out_for_every_route():
+    from idtrack_reproducibility.experiments.knowledge import genesets as GS
+    opens, _, _ = _units(n_open=3)
+    fixed = {"SET1": [("A", "1", opens[0]), ("U", "2", opens[1])], "ONLY_U": [("V", "3", opens[2])]}
+    outs = {"exact": {("A", "NCBI:1"): "right", ("U", "NCBI:2"): "right", ("V", "NCBI:3"): "right"},
+            "idtrack_date": {("A", "NCBI:1"): "right", ("U", "NCBI:2"): "undecided", ("V", "NCBI:3"): "undecided"}}
+    sm, per_set = GS.score_sets(fixed, outs, ["exact", "idtrack_date"])
+    o = sm[sm.members_half == "open"].set_index("route")
+    for route in ("exact", "idtrack_date"):  # the same members for both routes: the set kept by both
+        assert o.loc[route, ["sets", "kept", "members", "members_not_right", "members_undecided",
+                             "judged_units"]].tolist() == [1, 1, 1, 0, 2, 1]
+    s = per_set[per_set.members_half == "open"]
+    assert set(s["set"]) == {"SET1"} and s["undecided"].tolist() == [1, 1] and s["kept"].tolist() == [1, 1]
+
+
 def test_pam50_is_called_for_each_half_with_the_other_genes_joined_as_the_truth():
     opens, seals, seen = _units(3, 2)
     genes = opens + seals + [seen]

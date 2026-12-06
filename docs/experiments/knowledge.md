@@ -8,7 +8,7 @@ The code is `idtrack_reproducibility.experiments.knowledge`; its store is `<data
 
 - **The usual repair examined**: every approved human symbol of today through each updater (a census, no sampling); the toolkit's two shipped cell-cycle lists; the published signatures; dated lists.
 - **Marker databases and signatures at their date**: entries that do not resolve today, that resolve to another gene, and that a route restores, by route and by the year of the entry's publication.
-- **Gene sets over versions**: the sets of MSigDB 6.0 whose genes are the same in 2026.2 (their NCBI ids carried to today's genes are equal), so that only the names moved; per route, the sets read back intact, losing a member or gaining a wrong gene (`genesets`).
+- **Gene sets over versions**: the sets of MSigDB 6.0 whose genes are the same in 2026.2 (their NCBI ids carried to today's genes are equal), so that only the names moved; per route, the sets read back intact, losing a member or gaining a wrong gene (`genesets`). Every route is compared on the same members: a member undecided under any route (for a route that answers Ensembl ids, a member whose gene has no Ensembl id of the target in the committee's file) is left out for every route alike, a set left with no member is left out, and the members left out are counted in their own column (`members_undecided`; per set, `undecided`).
 - **The variant archive and the association catalogue**: submitted and reported gene symbols judged by the place of the variant.
 
 ## The truths
