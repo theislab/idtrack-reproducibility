@@ -1146,3 +1146,13 @@ def test_sealed_peek_prints_a_files_header_and_row_count_and_nothing_else(tmp_pa
     assert "ENSG" not in text and "97" not in text and "held" not in text
     assert [S.peek(str(tmp_path / n)) for n in ("a.tsv", "b.tsv.gz", "c.parquet", "d.json")] == [
         ("gene\tband", 2), ("gene\tband", 1), ("gene\tband", 1), ("dating\tvalidation", None)]
+    record = json.dumps({"series": "GSE1", "ids_band_lo": 97, "ids_band_hi": 98, "list": "ENSG00000000001"}) + "\n"
+    (tmp_path / "e.jsonl").write_text(record * 3)
+    with gzip.open(tmp_path / "f.jsonl.gz", "wt") as fh:
+        fh.write(record)
+    said = []
+    S.cmd_peek([str(tmp_path / n) for n in ("e.jsonl", "f.jsonl.gz")], out=said.append)
+    text = "\n".join(said)
+    assert "ENSG" not in text and "97" not in text and "GSE1" not in text
+    keys = "ids_band_hi\tids_band_lo\tlist\tseries"
+    assert [S.peek(str(tmp_path / n)) for n in ("e.jsonl", "f.jsonl.gz")] == [(keys, 3), (keys, 1)]

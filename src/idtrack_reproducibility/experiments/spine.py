@@ -1259,7 +1259,8 @@ def check_declarations(problems):
 
 def peek(path):
     """(header, rows) of a file, its only parts a sealed file may be opened for: a table's (text, gzipped or Parquet)
-    column names and number of rows, a JSON file's top-level keys (and the number of its items where it is a list)."""
+    column names and number of rows, a JSON file's top-level keys (and the number of its items where it is a list), a
+    JSON Lines file's keys of its first record and its number of records (never a value of a record)."""
     import gzip
     if path.endswith(".parquet"):
         import pyarrow.parquet as pq
@@ -1270,6 +1271,12 @@ def peek(path):
         with opener(path, "rt") as fh:
             doc = json.load(fh)
         return ("\t".join(sorted(doc)), None) if isinstance(doc, dict) else ("", len(doc))
+    if path.endswith((".jsonl", ".jsonl.gz")):
+        with opener(path, "rt") as fh:
+            first = fh.readline()
+            n = (1 if first.strip() else 0) + sum(1 for line in fh if line.strip())
+        doc = json.loads(first) if first.strip() else {}
+        return "\t".join(sorted(doc)) if isinstance(doc, dict) else "", n
     with opener(path, "rt", newline="") as fh:
         head = fh.readline().rstrip("\r\n")
         return head, sum(1 for _ in fh)
