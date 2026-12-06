@@ -20,6 +20,9 @@ judges a statement; writes under `<experiments>/contests/<label>/`:
 - `units/<contest>.tsv`: every judged unit of the open half;
 - `sizes.tsv`, `matrix.tsv`, `truths.tsv`, and the tables of `tables.py`.
 
+With `--fresh-continued --judge` (step `fresh_continued`, `--molecules` and `--judged-before`), the first exception's
+fresh test continued over the recount's further libraries, in `fresh_continued/` (`fresh_continued`).
+
 Every file that holds outcomes is written twice (`split`): the published file holds the open half and the rows that
 judge nothing; its twin `<name>_sealed.tsv` holds the sealed half and both (and every half of an organism on which
 nothing was developed, `fold.held_out`), declared sealed and unpublished until the fold is opened. No unit of the
@@ -746,10 +749,12 @@ def load_truths(organisms, reference, sequence, committees, molecules, expressio
 
 
 def fresh_continued(label, organism, molecules, judged_before, judge=False):
-    """The first exception's fresh test continued (`tables.fresh_continued`): the counts after each library always;
-    the cells and the judged units only with `judge`, where the libraries counted end at the one the test is judged
-    at. The order: the library the test was first run with, then the recount's further libraries
-    (`recount.sources.FRESH_ORDER`) whose truth exists."""
+    """Step `fresh_continued`: the first exception's fresh test continued (`tables.fresh_continued`), in
+    `<label>/fresh_continued/`: the counts after each library (`counts.tsv`, the open half's units, no verdict); with
+    `judge`, the test judged at the library where the counts stop: its cells on the open half (`outcomes.tsv`) with
+    the sealed half and both in the twin (`outcomes_sealed.tsv`), and the judged units of the open half (`units.tsv`)
+    and of the sealed half (`units_sealed.tsv`). The order: the libraries the fresh test is judged with that the first
+    run's did not count, then the recount's further libraries (`recount.sources.FRESH_ORDER`) whose truth exists."""
     from idtrack_reproducibility.experiments.contests import tables as TB
     from idtrack_reproducibility.experiments.recount import sources as RS
 
@@ -765,21 +770,25 @@ def fresh_continued(label, organism, molecules, judged_before, judge=False):
     lineages = TR.lineages(os.path.join(CFG.get().experiments, "sequence", "products", "full", organism,
                                         "queries.tsv.gz"))
     counts, cells, judged = TB.fresh_continued(units, molecules, target, belongs, sorted(before), order, judge,
-                                               lineages)
+                                               lineages, organism)
     command = (f"python -m {MODULE} --label {label} --organism {organism} --molecules <recount truth> "
                f"--judged-before <the first run's truths table> --fresh-continued" + (" --judge" if judge else ""))
     commit = commit_of(os.path.dirname(os.path.abspath(__file__)))
     for r in counts + cells:
-        r.update(organism=organism, command=command, commit=commit, label=label)
-    write_tsv(os.path.join(base, "outcomes", "first_exception_fresh_continued_counts.tsv"), counts)
+        r.update(command=command, commit=commit, label=label)
+    out = os.path.join(base, "fresh_continued")
+    os.makedirs(out, exist_ok=True)
+    write_tsv(os.path.join(out, "counts.tsv"), [dict(r, organism=organism) for r in counts])
     for r in counts:
-        print(r["library"], "fresh judged, wording (i), one assembly:", r[f"{TB.WORDINGS[0]}_same_judged"],
-              "judged here" if r["judged_here"] else "")
+        print(r["library"], "fresh judged on the open half, wording (i), one assembly:",
+              r[f"{TB.WORDINGS[0]}_same_judged"], "judged here" if r["judged_here"] else "")
     if judge:
-        if not cells:
-            raise SystemExit("not judged: the libraries counted do not end at the one the test is judged at")
-        write_tsv(os.path.join(base, "outcomes", "first_exception_fresh_continued.tsv"), cells)
-        write_tsv(os.path.join(base, "units", "first_exception_fresh_continued.tsv"), judged)
+        write_twins(os.path.join(out, "outcomes.tsv"), cells, [organism])
+        pub, sealed = split(judged, [organism])
+        cols = ("organism", "relation", "wording", "half", "unit", "library", "gene_id", "read", "target", "holder",
+                "truth_gene", "truth_detail", "holder_right")
+        write_tsv(os.path.join(out, "units.tsv"), pub, cols)
+        write_tsv(os.path.join(out, "units_sealed.tsv"), sealed, cols)
 
 
 def _readings(base, organisms):
@@ -1040,8 +1049,8 @@ def main(argv=None):
     ap.add_argument("--schemes", default="", help="the association experiment's units: the scheme rules' readings "
                                                   "(step `scheme_readings`) judged by the papers' lead variants")
     ap.add_argument("--fresh-continued", action="store_true", help="the first exception's fresh test continued over "
-                                                                    "the recount's further libraries: counts only")
-    ap.add_argument("--judge", action="store_true", help="with --fresh-continued: judge it (once, where it stops)")
+                                                                    "the recount's further libraries: the counts")
+    ap.add_argument("--judge", action="store_true", help="with --fresh-continued: judge it where the counts stop")
     ap.add_argument("--sizes-only", action="store_true", help="write the sizes table, the truths' counts and the "
                                                                  "matrix, and run no contest (to read the sizes first)")
     ap.add_argument("--held-out", action="store_true", help="an organism held out of development: the committees "

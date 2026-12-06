@@ -83,6 +83,22 @@ STEPS = [
                   "(both 2026-12-02)"),
 ]
 
+# The first exception's fresh test continued over the recount's further human libraries, judged once where its counts
+# stop (contest.fresh_continued); its own folder, so that no pattern of the step `contests` holds its files.
+FC = "{label}/fresh_continued"
+STEPS += [
+    Step("fresh_continued", ".contest", "the first exception's fresh test continued over the recount's further "
+                                        "libraries, judged where its counts stop",
+         args=("--label", "{label}", "--organism", "homo_sapiens", "--molecules", MOLECULES, "--judged-before",
+               JUDGED_BEFORE, "--fresh-continued", "--judge"),
+         writes=tuple(f"{FC}/{f}.tsv" for f in ("counts", "outcomes", "outcomes_sealed", "units", "units_sealed")),
+         after=("reference", "recount:truth", "sequence:units"),
+         reads=("experiments/recount/truth", "experiments/contests/git-8984615"), package=True, cores=1,
+         memory_gb=8, hours=0.5,
+         measured="not measured as a step: it reads the molecules' tables of five libraries again for each library "
+                  "it counts, as the step `contests` reads them once (10.2 GB at most for every truth)"),
+]
+
 HELD_OUT = "danio_rerio"  # held out of development for every rule of place: judged once by its committee
 _HO = f"{{label}}/held_out/{HELD_OUT}"
 STEPS += [
@@ -109,6 +125,7 @@ STEPS += [
 PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"] + list(_OUTCOMES) + list(_UNITS)
            + [f"{{label}}/listed/{c}.tsv" for c in CONTESTS] + [f"{{label}}/tables/{t}.tsv" for t in TABLES + _OWN_TABLES]
            + [f"{{label}}/counts/{c}.tsv" for c in COUNTS]
+           + [f"{FC}/{f}.tsv" for f in ("counts", "outcomes", "units")]
            + [f"{_HO}/units.tsv"] + [f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS])
 
 # The published files that measure the data over both halves with the package as the instrument (no truth judges
@@ -128,6 +145,8 @@ SEALED = {
     "{label}/outcomes/*_sealed.tsv": "every contest's cells and its bar on the sealed half and both",
     "{label}/units/*_sealed.tsv": "every judged unit of the sealed half, with its truth",
     "{label}/tables/*_sealed.tsv": "the tables beside the outcomes, on the sealed half and both",
+    f"{FC}/outcomes_sealed.tsv": "the fresh test continued: its cells on the sealed half and both",
+    f"{FC}/units_sealed.tsv": "the fresh test continued: every judged unit of the sealed half, with its truth",
     f"{_HO}/outcomes/*_sealed.tsv": "the organism held out: every contest's cells on each half",
     f"{_HO}/units/*_sealed.tsv": "the organism held out: every judged unit, with its truth",
     f"{_HO}/listed/*_sealed.tsv": "the organism held out: the listed units",

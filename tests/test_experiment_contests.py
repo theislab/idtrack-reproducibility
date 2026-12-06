@@ -1005,6 +1005,44 @@ def test_the_first_exception_on_fresh_genes_by_both_wordings():
     assert got == {"strictly_more_than_the_id": 40, "more_than_half": 0}  # every relation, whatever units there are
 
 
+def test_the_fresh_test_continued_is_a_step_and_leaves_out_every_half_held_out(monkeypatch):
+    """The continued fresh test is a declared step; its counts, which decide where it is judged, read the units of
+    the open half alone (every half `fold.held_out` left out, the exercise's `withheld` with them); it is judged at
+    that library, counts no library after it, and its cells lie on three halves for the twins."""
+    from idtrack_reproducibility.experiments.contests import steps as CS
+    from idtrack_reproducibility.experiments.contests import tables as TB
+
+    step = next(s for s in CS.STEPS if s.name == "fresh_continued")
+    assert "--fresh-continued" in step.args and "--judge" in step.args and step.package
+    assert all(w.startswith("{label}/fresh_continued/") for w in step.writes)
+    opened, sealed = _units(50)
+    withheld = sealed[10:20]  # in the exercise `split`, sealed units are withheld (as the molecules' table marks them)
+    units = _fresh_reference(opened[:40] + sealed[:10] + withheld, 3)
+    tables = {}
+
+    def molecules(folder, target, belongs, libraries_only=None):  # every unit judged from the second library on
+        n = len(libraries_only)
+        rows = {(u, 3, 9): TR.Truth("one", "H", u) for u in opened[:40] + sealed[:10] + withheld} if n > 2 else {}
+        halves = {(u, 3, 9): (u, "open" if u in opened else FO.WITHHELD if u in withheld else "sealed")
+                  for u, _r, _t in rows}
+        tables[n] = TR.Table("molecules", rows, collections.Counter(), {k for k, v in halves.items()
+                                                                          if v[1] == "sealed"}, halves)
+        return tables[n]
+    monkeypatch.setattr(TR, "molecules", molecules)
+    counts, cells, judged = TB.fresh_continued(units, "m", 9, None, ["B"], ["L0", "L1", "L2", "L3"], judge=True,
+                                               organism="homo_sapiens")
+    # the first library judges nothing; at the second the open half's 40 judged units reach 35: judged there
+    assert [r["library"] for r in counts] == ["L0", "L1"] and [r["judged_here"] for r in counts] == [0, 1]
+    assert (counts[1][f"{TB.WORDINGS[0]}_same_units"], counts[1][f"{TB.WORDINGS[0]}_same_judged"]) == (40, 40)
+    row = {(r["wording"], r["half"]): r for r in cells if r["relation"] == "same"}
+    # (outside the exercise `fold.halves` puts a unit of any half but the open one on the sealed side)
+    assert (row[(TB.WORDINGS[0], "open")]["judged"], row[(TB.WORDINGS[0], "sealed")]["judged"]) == (40, 20)
+    assert {r["judged_at"] for r in cells} == {"L1"} and {r["half"] for r in cells} == set(FO.HALVES)
+    pub, held = CT.split(cells, ["homo_sapiens"])
+    assert {r["half"] for r in pub} == {"open"} and {r["half"] for r in held} == {"sealed", "both"}
+    assert {u["gene_id"] for u in CT.split(judged, ["homo_sapiens"])[0]} == set(opened[:40])
+
+
 def test_the_identical_place_where_the_record_ends_judged_by_molecules_through_a_chain_only():
     from idtrack_reproducibility.experiments.contests import tables as TB
 
