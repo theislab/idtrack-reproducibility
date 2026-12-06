@@ -22,8 +22,10 @@ P = "products/full/{organism}"
 TRUTH = ("truth/{organism}/gtf", "truth/{organism}/core", "truth/{organism}/exceptions")
 H = "harness/{label}/{organism}"  # the accuracy harness asked of the version scored: its undetermined lines
 HARNESS_GB, HARNESS_SCORE_GB = 4.5, 5.3
-HARNESS_MEASURED = ("IDTrack 0.1.3 on 2026-12-05: human 5:34 minutes and 3.6 GB at most, mouse 10:16 and 3.2 GB (the "
-                    "other organisms' sets are smaller)")
+HARNESS_MEASURED = ("the rehearsal at the target release with IDTrack 0.2.0 (2026-12-05): pig 9:17 minutes, 1.74 GB at most; human and mouse projected at 51 "
+                    "and 36 minutes (pig's time times 5.5 and 3.8, the graphs' ratio of one reading of every gene); "
+                    "IDTrack 0.1.3 on 2026-12-05: human 5:34 minutes and 3.6 GB at most, mouse 10:16 and 3.2 GB")
+HARNESS_HOURS = 1.8  # twice the human projection
 HARNESS_SCORE_MEASURED = "the same run: human 1:08 minutes and 4.1 GB at most, mouse 0:59 and 4.3 GB"
 # every file the score writes into its scores folder (`score.run`); `undetermined.tsv` only with the harness's run
 SCORE_FILES = tuple(f"{t}.tsv" for t in ("headlines", "answers", "links", "answers_summary", "controls",
@@ -101,7 +103,7 @@ STEPS = [
          args=("--family", "harness", "--organism", "{organism}", "--clone", "{idtrack_source}", "--graph", "{graph}",
                "--out", "{root}/" + H, "--label", "{label}"),
          organisms=HARNESS_ORGANISMS, writes=(H + "/answers/*.parquet",), package=True, env="idtrack", force="--force",
-         memory_gb=HARNESS_GB, hours=0.5, reads=("harness/queries/{organism}",), measured=HARNESS_MEASURED),
+         memory_gb=HARNESS_GB, hours=HARNESS_HOURS, reads=("harness/queries/{organism}",), measured=HARNESS_MEASURED),
     Step("harness_score", "idtrack_reproducibility.families.scorer", "the harness's answers judged",
          args=("--family", "harness", "--organism", "{organism}", "--run", "{root}/" + H),
          organisms=HARNESS_ORGANISMS, writes=HARNESS_SCORED, after=("harness",), package=True,

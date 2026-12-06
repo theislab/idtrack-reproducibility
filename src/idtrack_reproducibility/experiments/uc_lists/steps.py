@@ -27,8 +27,7 @@ STEPS = [
     Step("frame", ".frame", "the survey's stored lists read again: the symbol-only deposits and the reference library",
          after=("survey:fetch", "survey:census_fetch"), reads=("experiments/survey/records", "experiments/survey/raw"),
          writes=("derived/frame/lists.tsv", "derived/frame/meta.json", "derived/frame/rows/*.tsv.gz"),
-         memory_gb=1, hours=1,
-         measured="the pilot, 2026-11-30: 27:34 minutes, 0.34 GB at most (3,341 files of the survey's store)"),
+         memory_gb=1, hours=1.2, measured="the rehearsal at the target release with IDTrack 0.2.0 (2026-12-05): 33:16 minutes, 0.31 GB at most"),
     Step("vendor", ".vendor", "the vendor's lists with their counts: whole, detected, variable, random",
          after=("fetch",), writes=("derived/vendor/lists.tsv", "derived/vendor/genes/*.tsv.gz",
                                    "derived/vendor/rows/*.tsv.gz"),
@@ -51,10 +50,10 @@ STEPS = [
          after=("reference",), package=True, env="idtrack",
          writes=("derived/answers/idtrack_{label}/{organism}/*.tsv.gz",
                  "derived/answers/idtrack_{label}/{organism}/dating/*.tsv"),
-         memory_gb=3, hours=1, force="--force",
-         measured="the pilot, 2026-11-30: the largest deposit (55,494 rows, six calls of convert_many) in 2:47 "
-                  "minutes, 2.0 GB at most; about 470,000 rows of human and 400,000 of mouse: under 25 minutes "
-                  "each at that rate (the open half; both halves ask about twice as many rows)"),
+         memory_gb=5, hours=6.5, force="--force",
+         measured="the rehearsal at the target release with IDTrack 0.2.0 (2026-12-05): human 3:14:53 hours in three runs (the step continues where it stopped), "
+                  "3.86 GB at most, a run at 3 GB having been ended for its memory; mouse 2:38:20 in two runs, "
+                  "2.76 GB"),
     Step("score", ".score", "every route scored per row; pooled shares, paired differences, dating, T1 against T2, "
                             "named examples, IDTrack's faults",
          args=("--label", "{label}"), after=("routes", "answers"), package=True,
