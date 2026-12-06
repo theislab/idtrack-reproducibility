@@ -2,14 +2,18 @@
 (docs/experiments/portal.md, "Scoring"). Reads only `<derived>`; cheap to repeat when IDTrack's answers change.
 
     python -m idtrack_reproducibility.experiments.portal.score --idtrack <version> [--out <folder>]
+    python -m idtrack_reproducibility.experiments.portal.score --classes
 
-Writes to `<out>` (default `<experiments>/portal/scored_<version>/`):
+With `--classes` (step `classes`, which reads no answer of IDTrack) it writes `<derived>/classes.tsv`: per migration,
+organism, region, half (both halves, and each id's own half) and record class, the ids, the share with its Wilson
+interval, by biotype, non-zero cells and dataset pairs held in the Census build before the migration. The record's
+classes hold no answer of IDTrack, and the step that counts them reads none, so the table is independent of IDTrack
+by declaration and lists every half.
+
+Otherwise it writes to `<out>` (default `<experiments>/portal/scored_<version>/`):
 
     removed_ids.tsv      one row per removed human and mouse id (`TABLE_COLUMNS`): class, evidence, every policy's
                          answer and its judgement by place, the committees' record, what the id held in the Census
-    classes.tsv          per migration, organism and record class: ids, share with its Wilson interval, by biotype,
-                         non-zero cells and dataset pairs held in the Census build before the migration (no answer of
-                         IDTrack: both halves, and the open half apart)
     policies.tsv         per migration, organism, region, half and policy: answers by judgement, by ids and by non-zero
                          cells, on the open half, the sealed half and both
     paired.tsv           IDTrack's policies against each other policy on each half, primary assembly, paired by id,
@@ -117,6 +121,8 @@ def presence(build, organism, ids):
 
 
 def table(version):
+    """One row per removed id of every organism: the truth's columns, the Census's, and every policy's answer with its
+    judgement by place; IDTrack's answers of `version` (None: none read, its policies answer nothing)."""
     rows = []
     for o in L.ORGANISMS:
         tp = os.path.join(P.derived_root(), f"truth_{o}.tsv")
@@ -125,7 +131,7 @@ def table(version):
         truth = L.read_tsv(tp)
         ans = collections.defaultdict(dict)
         ap = os.path.join(P.derived_root(), f"answers_{version}_{o}.tsv")
-        if os.path.exists(ap):
+        if version is not None and os.path.exists(ap):
             for a in L.read_tsv(ap):
                 ans[(a["migration"], a["feature_id"])][a["mode"]] = a
         censuses = {}
@@ -190,17 +196,15 @@ def halves(rows):
     return FO.halves(rows, EXPERIMENT, lambda r: r["lineage_unit"], lambda r: r["fold"])
 
 
-def summaries(rows):
-    """Class counts (no answer of IDTrack: both halves, and the open half apart), per region; the policies judged by
-    place on the open half, the sealed half and both (`halves`), every policy on the same ids."""
-    classes, policies = [], []
+def class_rows(rows):
+    """The record's class counts per region, on both halves and on each id's own half (`--classes`: no answer of
+    IDTrack is read)."""
+    classes = []
     groups = collections.defaultdict(list)
     for r in rows:
         for half in ("both", r["fold"]):
             groups[(r["migration"], r["organism"], r["region"], half)].append(r)
     for (mig, o, region, half), rr in sorted(groups.items()):
-        if half == "sealed":
-            continue
         n = len(rr)
         tot_nnz = sum(num(r["census_nnz"]) for r in rr)
         for cls, cc in sorted(collections.Counter(r["record_class"] for r in rr).items()):
@@ -215,6 +219,13 @@ def summaries(rows):
                                 census_nnz=nnz, census_nnz_share=round(nnz / tot_nnz, 4) if tot_nnz else "",
                                 census_dataset_pairs=sum(num(r["census_n_datasets"]) for r in sub),
                                 census_ids_measured=sum(1 for r in sub if num(r["census_n_datasets"]) > 0)))
+    return classes
+
+
+def policy_rows(rows):
+    """The policies judged by place on the open half, the sealed half and both (`halves`), every policy on the same
+    ids."""
+    policies = []
     cells = collections.defaultdict(list)
     for r in rows:
         cells[(r["migration"], r["organism"], r["region"])].append(r)
@@ -234,7 +245,7 @@ def summaries(rows):
                     row[f"{j}_nnz"] = w[j]
                 row.update(judged_units=FO.judged_units(rr, lambda r: r["lineage_unit"]), left_out_seen=left)
                 policies.append(row)
-    return classes, policies
+    return policies
 
 
 def paired(rows, reps=2000, seed=20261130):
@@ -307,17 +318,26 @@ def write_twins(path, rows, idtrack, columns=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--idtrack", required=True, help="the IDTrack version whose answers are scored")
+    ap.add_argument("--idtrack", help="the IDTrack version whose answers are scored")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--classes", action="store_true", help="the record's classes alone, reading no answer of IDTrack")
     a = ap.parse_args(argv)
+    if a.classes:
+        classes = class_rows(table(None))
+        L.write_tsv(os.path.join(P.derived_root(), "classes.tsv"), classes)
+        for c in classes:
+            if c["half"] == "both":
+                print(c["migration"], c["organism"], c["region"], c["record_class"], c["ids"], c["share"],
+                      c["census_nnz"])
+        return
+    if not a.idtrack:
+        ap.error("--idtrack is required (or --classes)")
     out = a.out or os.path.join(os.path.dirname(P.derived_root()), f"scored_{a.idtrack}")
     rows = table(a.idtrack)
     shown = [r for r in rows if not held(r)]
     L.write_tsv(os.path.join(out, "removed_ids.tsv"), shown, TABLE_COLUMNS)
     L.write_tsv(os.path.join(out, "removed_ids_sealed.tsv"), [r for r in rows if held(r)], TABLE_COLUMNS)
-    classes, policies = summaries(rows)
-    L.write_tsv(os.path.join(out, "classes.tsv"), classes)
-    write_twins(os.path.join(out, "policies.tsv"), policies, lambda r: r["policy"] in IDTRACK)
+    write_twins(os.path.join(out, "policies.tsv"), policy_rows(rows), lambda r: r["policy"] in IDTRACK)
     # every row of the paired table compares one of IDTrack's policies
     write_twins(os.path.join(out, "paired.tsv"), paired(rows), lambda r: True, PAIRED_COLUMNS)
     L.write_tsv(os.path.join(out, "renamed.tsv"), [r for r in shown if r["renamed_to"]], TABLE_COLUMNS)
@@ -328,9 +348,6 @@ def main(argv=None):
     counted = [c for c in L.read_tsv(os.path.join(P.derived_root(), "lists_check.tsv"))
                if c["organism"] not in L.ORGANISMS]
     L.write_tsv(os.path.join(out, "counted_only.tsv"), counted)
-    for c in classes:
-        if c["half"] == "both":
-            print(c["migration"], c["organism"], c["region"], c["record_class"], c["ids"], c["share"], c["census_nnz"])
 
 
 if __name__ == "__main__":

@@ -36,9 +36,13 @@ STEPS = [
          after=("lists",), package=True, env="idtrack", memory_gb=4.5, hours=0.5,
          measured="0:33 minutes, 3.35 GB at most (the rehearsal at the target release with IDTrack 0.2.0, "
                   "2026-12-05)"),
-    Step("score", ".score", "the removed ids' table, classes, policies, paired comparisons, named cases",
+    Step("classes", ".score", "the removed ids' classes of Ensembl's record on every half (no answer of IDTrack)",
+         args=("--classes",), writes=("derived/classes.tsv",), after=("truth", "census"), memory_gb=1, hours=0.5,
+         measured="not measured apart: a part of what `score` made in 1:07 minutes and 0.18 GB at most (the "
+                  "rehearsal's run, 2026-11-30)"),
+    Step("score", ".score", "the removed ids' table, policies, paired comparisons, named cases",
          args=("--idtrack", "{label}"),
-         writes=("scored_{label}/removed_ids.tsv", "scored_{label}/classes.tsv", "scored_{label}/policies.tsv",
+         writes=("scored_{label}/removed_ids.tsv", "scored_{label}/policies.tsv",
                  "scored_{label}/paired.tsv", "scored_{label}/renamed.tsv", "scored_{label}/named_cases.tsv",
                  "scored_{label}/counted_only.tsv", "scored_{label}/policies_sealed.tsv",
                  "scored_{label}/paired_sealed.tsv", "scored_{label}/removed_ids_sealed.tsv",
@@ -54,7 +58,7 @@ STEPS = [
 ]
 
 # The headline tables: copied into results/experiments/portal/ by `idtrack-repro experiments publish`.
-PUBLISH = ["scored_{label}/classes.tsv", "scored_{label}/policies.tsv", "scored_{label}/paired.tsv",
+PUBLISH = ["derived/classes.tsv", "scored_{label}/policies.tsv", "scored_{label}/paired.tsv",
            "scored_{label}/renamed.tsv", "scored_{label}/named_cases.tsv", "scored_{label}/counted_only.tsv",
            "scored_{label}/removed_ids.tsv", "derived/lists_check.tsv", "derived/intake_datasets.tsv"]
 

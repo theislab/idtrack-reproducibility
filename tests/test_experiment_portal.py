@@ -137,7 +137,7 @@ def test_policies_and_paired_on_three_halves_without_the_units_seen(monkeypatch)
     sealed = [r["lineage_unit"] for r in rows if r["fold"] == "sealed"]
     n_open = len(rows) - len(sealed)
     monkeypatch.setattr(FO, "seen", lambda e: frozenset(sealed[:3]) if e == "portal" else frozenset())
-    _, policies = S.summaries(rows)
+    policies = S.policy_rows(rows)
     for p in ("idtrack_inferred", "sum_recorded_tiers"):
         got = {r["half"]: r for r in policies if r["policy"] == p}
         assert set(got) == {"open", "sealed", "both"}
@@ -173,3 +173,26 @@ def test_published_tables_hold_no_held_out_row_of_idtracks(tmp_path, monkeypatch
     assert {r["fold"] for r in rd("named_cases.tsv")} == {"open"}
     assert {r["fold"] for r in rd("named_cases_sealed.tsv")} == {"sealed"}
     assert {r["feature_id"] for r in rd("named_cases.tsv")} <= {r["feature_id"] for r in pub}
+
+
+def test_the_classes_are_counted_by_a_step_that_reads_no_answer_of_idtrack(tmp_path, monkeypatch):
+    """The record's classes hold no answer of IDTrack: a step of their own counts them (`classes`, declared without
+    the package and waiting for no step that reads it), so they may list every half; `score`, which reads IDTrack's
+    answers, publishes no class row, and the classes' step reads no answer even where one lies in the folder."""
+    from idtrack_reproducibility.experiments import spine as SP
+
+    us = SP.units(["portal", "record"])
+    writers = SP.writers_of("portal", "derived/classes.tsv", us)
+    assert writers and {w.step.name for w in writers} == {"classes"}
+    assert not any(SP.reads_package(w, us) for w in writers)
+    assert not any("classes" in w for s in SP.declaration("portal").STEPS if s.name == "score" for w in s.writes)
+    rows = _scored_rows()
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset())
+    asked = []
+    monkeypatch.setattr(S, "table", lambda version: asked.append(version) or [dict(r) for r in rows])
+    monkeypatch.setattr(S.P, "derived_root", lambda: str(tmp_path))
+    S.main(["--classes"])
+    got = S.L.read_tsv(str(tmp_path / "classes.tsv"))
+    assert {r["half"] for r in got} == {"open", "sealed", "both"}
+    assert asked == [None] and not any(k.startswith("idtrack") for k in got[0])
+
