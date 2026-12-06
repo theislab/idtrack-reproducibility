@@ -5,6 +5,7 @@ Usage:
             [--sets a,b] [--strata x,y] [--kinds k] [--timeout 30] [--release R] [--shard i/n] [--limit N]
   runner.py ... --submit 16 [--score [--score-parts P]]   16 shard jobs (and, with --score, a scoring job after them;
                                         with --score-parts, P partition jobs and a merge job), then exit; then
+  runner.py ... [--force]               the folder's answers started over (moved aside, kept)
   runner.py ... --submit 0 --score --score-parts P [--scores-to <folder>] [--judge published]
                                         a rescoring of the answers already in <out> (scoring jobs only)
 
@@ -30,6 +31,16 @@ Usage:
   runs, `<families>/f0/runs/*/<organism>/`) is copied from it when that run's records match: the same commit, the same
   graph content digest (its `run.json` against this shard's load record) and the line's set read there with the same
   sha256. The load record says what was taken from where (`reused`).
+- A folder's answers are continued only where they were made by this tree and this graph: every load record of the
+  folder (`answers/load_*.json`, each written before its shard writes an answer) names the clone's commit and the
+  graph's content digest, and a shard whose folder holds answers checks both against its own load (the commit before
+  the graph is loaded, the digest after it; a shard with nothing left to ask loads the graph for this). Answers without
+  a record, a record of another commit or graph, or a commit or digest that cannot be read stop the shard with the
+  mismatch named. `--force` starts the folder over: its `answers/` is moved aside whole, under
+  `answers_before_<UTC time>/` (kept as it was and read by nothing: no reader, no `reuse`), and a new `answers/` is
+  begun. A forced folder of several shards is started over by its submission (`--submit n --force`: once, before any
+  shard is submitted; the shards are not forced), never by a shard. The answers a shard gives are the same either way:
+  the rule decides only whether earlier answers are kept.
 - The tree's Python is the configuration's (`[trees.<name>] python`, common.python_for); the scoring jobs run in this
   package's Python. Jobs go through the configured runner (jobs.submit).
 - `--label <label>` (an experiment's step, whose run is named by the version label of the installed IDTrack): the
@@ -71,6 +82,64 @@ def answered(out, shard=None):
             t = t.filter(pa.array(t.column("h").to_numpy() % shard[1] == shard[0]))
         done.update(t.column("qid").to_pylist())
     return done
+
+
+def mismatch(out, commit, digest=None):
+    """Why the answers of the folder `out` were not made by the tree at `commit` and the graph of content digest
+    `digest` (not checked where None), or None where they were (or the folder holds no answer)."""
+    d = os.path.join(out, "answers")
+    if not glob.glob(os.path.join(d, "*.parquet")):
+        return None
+    if not commit:
+        return "the clone's commit cannot be read"
+    records = sorted(glob.glob(os.path.join(d, "load_*.json")))
+    if not records:
+        return "the folder holds answers without a load record"
+    for p in records:
+        with open(p) as fh:
+            r = json.load(fh)
+        name = os.path.basename(p)
+        if r.get("commit") != commit:
+            return f"{name} names the commit {r.get('commit')}, the clone is at {commit}"
+        if digest is not None and r.get("content_digest") != digest:
+            return f"{name} names the graph content digest {r.get('content_digest')}, the graph's is {digest}"
+    return None
+
+
+def keep_or_stop(out, commit, digest=None):
+    """Stop where the folder's answers were made by another tree or graph (`mismatch`)."""
+    why = mismatch(out, commit, digest)
+    if why:
+        raise SystemExit(f"{out}: its answers were not made by this tree and graph ({why}): ask in another folder, "
+                         "or start this one over (--force; with --submit n --force for a folder of several shards)")
+
+
+def start_over(out):
+    """The folder's `answers/` moved aside whole (`answers_before_<UTC time>/`, kept) and a new one begun."""
+    d = os.path.join(out, "answers")
+    if os.path.isdir(d) and os.listdir(d):
+        aside = os.path.join(out, "answers_before_" + time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()))
+        os.rename(d, aside)
+        sys.stderr.write(f"{d} moved aside to {aside}\n")
+    os.makedirs(d, exist_ok=True)
+
+
+def begin(a, i, n):
+    """A shard's start on its folder: started over where forced (a shard of one), else stopped where the folder's
+    answers are of another commit; (the clone's commit, whether its tree is modified)."""
+    commit, modified = C.git_commit(a.clone)
+    if getattr(a, "force", False):
+        if n != 1:
+            raise SystemExit(f"shard {i}/{n}: a folder of several shards is started over by its submission "
+                             "(--submit n --force), never by a shard")
+        start_over(a.out)
+    os.makedirs(os.path.join(a.out, "answers"), exist_ok=True)
+    keep_or_stop(a.out, commit)
+    return commit, modified
+
+
+def holds_answers(out):
+    return bool(glob.glob(os.path.join(out, "answers", "*.parquet")))
 
 
 def to_ask(a, mine, i, n):
@@ -174,23 +243,29 @@ def run(a):
         _, imported = import_idtrack(a.clone, a.label)
     i, n = (int(x) for x in a.shard.split("/"))
     mine, shas, excluded = L.load(a.family, a.organism, a.sets, a.strata, a.kinds, shard=(i, n), limit=a.limit)
-    os.makedirs(os.path.join(a.out, "answers"), exist_ok=True)
+    commit, modified = begin(a, i, n)
     todo, prefix = to_ask(a, mine, i, n)
     sys.stderr.write(f"shard {i}/{n}: {len(mine)} lines, {len(todo)} to ask\n")
-    if not todo:
+    if not todo and not holds_answers(a.out):
         return
     from idtrack_reproducibility.families import adapter
     ad = adapter.Adapter(a.clone, a.graph, a.organism, a.release, a.out, timeout=a.timeout)
-    info = dict(ad.info, shard=a.shard, sets=shas, host=os.uname().nodename, slurm_job=os.environ.get("SLURM_JOB_ID"),
-                started=time.strftime("%Y-%m-%d %H:%M:%S"), n_lines=len(mine), n_todo=len(todo))
+    keep_or_stop(a.out, commit, ad.info.get("content_digest"))
+    if not todo:
+        return
+    info = dict(ad.info, commit=commit, clone_modified=modified, shard=a.shard, sets=shas, host=os.uname().nodename,
+                slurm_job=os.environ.get("SLURM_JOB_ID"), started=time.strftime("%Y-%m-%d %H:%M:%S"),
+                n_lines=len(mine), n_todo=len(todo))
     if imported:
         info["idtrack"] = imported
+    record = os.path.join(a.out, "answers", f"load_{prefix + '_' if a.again else ''}{i}_of_{n}.json")
+    json.dump(info, open(record, "w"), indent=1)  # before any answer: the folder's answers always have their record
     if a.again:
         info["again"], info["reused"] = a.again, {}
     else:
         todo, info["reused"] = reuse(a, todo, shas, info)
     info["n_asked"] = len(todo)
-    json.dump(info, open(os.path.join(a.out, "answers", f"load_{prefix + '_' if a.again else ''}{i}_of_{n}.json"), "w"), indent=1)
+    json.dump(info, open(record, "w"), indent=1)
     sys.stderr.write(f"shard {i}/{n}: reused {sum(info['reused'].values())} ({info['reused']}), {len(todo)} to ask\n")
     buf, t_all, t_flush = [], time.time(), time.time()
     for k, q in enumerate(todo):
@@ -265,6 +340,7 @@ def main():
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--flush", type=int, default=20000)
     ap.add_argument("--again", default=None, help="a revision set whose lines are asked again (their question changed)")
+    ap.add_argument("--force", action="store_true", help="start the folder's answers over (moved aside, kept)")
     ap.add_argument("--submit", type=int, default=0)
     ap.add_argument("--score", action="store_true", help="with --submit: a scoring job after the shards")
     ap.add_argument("--score-mem", type=int, default=32)
@@ -289,6 +365,8 @@ def main():
     a.release = a.release or C.release_of_graph(a.graph)
     os.makedirs(a.out, exist_ok=True)
     if a.submit or a.score:  # --submit 0 --score: a rescoring of answers already there (the scoring jobs only)
+        if a.force and a.submit:
+            start_over(a.out)  # once, before any shard: the shards are not forced
         return submit(a)
     run(a)
 

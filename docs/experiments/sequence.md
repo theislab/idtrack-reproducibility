@@ -100,6 +100,8 @@ python -m idtrack_reproducibility.experiments.sequence.score --organism <o> --la
 python -m idtrack_reproducibility.experiments.sequence.summary --organism <o> [--organism <o> ...] --label <version>
 ```
 
+The harness's run (`families.runner`) continues its folder's answers only where every load record of the folder names the clone's commit and the graph's content digest of the shard's own load; otherwise it stops with the mismatch named. `--force`, which the step declares, starts the folder over: its `answers/` is moved aside whole under `answers_before_<UTC time>/`, kept and read by nothing, and the lines are asked again; the answers IDTrack gives are the same either way (docs/families/f0.md, "Shards").
+
 `projection --organism <o> --releases <first>:<last>` writes the size of the full experiment from Ensembl's listings (`products/<scope>/<o>/projection.json`).
 
 `fetch` (and `plan`) take the releases from the scope's stored units when those were made for the target release (the latest release they ask to is the target: every unit set asks its retired ids and controls to it), else from the scope's definition; units a store kept from a run at another target never narrow the fetch. Only `fetch`, `paralogs` (the steps declared to fetch), `plan` and `projection` (run by hand; they store the folder listings they read) ask the network (`cli.NETWORK_STEPS`); every other step reads the store, and a file or listing it lacks stops the step with the name of the step that fetches it.
