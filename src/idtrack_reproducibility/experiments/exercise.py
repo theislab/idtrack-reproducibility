@@ -764,11 +764,13 @@ def _open_text(path):
 
 
 def scan(path, unit_columns):
-    """(cells reading `withheld`, cells of a unit column holding a unit sealed as drawn) of one file."""
+    """(cells reading `withheld`, units sealed as drawn in the cells of a unit column) of one file. A cell is one
+    unit, or several joined by `;` (a members cell); a bar is part of a unit (the cross-modal tables'
+    `<symbol>|<NCBI gene>`, drawn whole)."""
     withheld = sealed = 0
 
     def unit_cell(v):
-        return sum(1 for x in str(v).replace("|", ";").split(";") if x and FO.drawn(x) == "sealed")
+        return sum(1 for x in str(v).split(";") if x and FO.drawn(x) == "sealed")
 
     def walk(o, key=None):
         nonlocal withheld, sealed

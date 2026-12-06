@@ -325,6 +325,17 @@ def test_a_link_of_the_run_whose_file_is_gone_is_linked_as_it_is_and_watched(run
                                    "the run's file, absent at the build, is there now (written through the link?)")]
 
 
+def test_a_unit_cell_is_one_unit_or_several_joined_by_a_semicolon_and_a_bar_is_part_of_a_unit(tmp_path):
+    """A unit may carry a bar (the cross-modal tables' `<symbol>|<NCBI gene>`, drawn whole): `scan` reads a cell as
+    one unit, or as several joined by `;` (a members cell), never by its parts around a bar."""
+    p = tmp_path / "t.tsv"
+    p.write_text("unit\nEGFR|1956\nBRCA1|672\nTP53|7157;KRAS|3845\n")
+    assert [FO.drawn(u) for u in ("EGFR|1956", "BRCA1|672", "TP53|7157", "KRAS|3845")] == \
+        ["sealed", "open", "open", "sealed"]
+    assert FO.drawn("672") == "sealed" and FO.drawn("EGFR") == FO.drawn("1956") == "open"
+    assert EX.scan(str(p), ("unit",)) == (0, 2)
+
+
 def test_check_counts_the_sealed_units_of_a_split_and_holds_both_open_and_sealed(tmp_path):
     sealed = next(g for g in GENES if FO.drawn(g) == "sealed")
     opened = next(g for g in GENES if FO.drawn(g) == "open")
