@@ -98,9 +98,12 @@ def stored(task, path):
     return C.raw(task, path) if path in read_index(task) else None
 
 
-def fetch(task, url, path, *, method="GET", params=None, data=None, headers=None, retries=4, index=None):
+def fetch(task, url, path, *, method="GET", params=None, data=None, headers=None, retries=4, index=None, check=None):
     """Fetch `url` into `raw/<task>/<path>` unless the index holds it; return the local file (None on failure).
-    A byte range (`headers={"Range": ...}`) is recorded in `asked`, and its 206 answer is a stored file."""
+    A byte range (`headers={"Range": ...}`) is recorded in `asked`, and its 206 answer is a stored file. `check`: a
+    function of the arrived file's path that says why it is not the answer asked (a service's error, an answer cut
+    short), else None; such an answer is a failed attempt, kept under its own name, and asked again only when it was
+    cut short (`partial: ...`)."""
     index = read_index(task) if index is None else index
     local = C.raw(task, path)
     if path in index:
@@ -127,6 +130,9 @@ def fetch(task, url, path, *, method="GET", params=None, data=None, headers=None
             last_mod = r.headers.get("Last-Modified", "")
         except Exception as exc:  # noqa: BLE001 - every failure is recorded and the partial answer kept
             status, last_mod = f"failed: {type(exc).__name__}: {exc}"[:300], ""
+        why = check(tmp) if status == "ok" and check else None
+        if why:
+            status = "failed: " + " ".join(str(why).split())[:300]
         row = dict(address=url, asked=asked, path=path, time=when, bytes=size, sha256=h.hexdigest(),
                    last_modified=last_mod, status=status)
         if status == "ok":
@@ -138,7 +144,7 @@ def fetch(task, url, path, *, method="GET", params=None, data=None, headers=None
             kept = rawfile.keep(tmp, f"{local}.failed-{when.replace(':', '')}")
             row["path"] = os.path.relpath(kept, C.raw(task))
         _append(task, row)
-        retryable = status.startswith(("failed: HTTP 5", "failed: HTTP 429")) or "Error" in status
+        retryable = status.startswith(("failed: HTTP 5", "failed: HTTP 429", "failed: partial")) or "Error" in status
         if not retryable:
             return None
         time.sleep(30 * (attempt + 1))

@@ -8,7 +8,7 @@
 
 **The committee's file of the target release** (`hgnc_target_name`): HGNC's quarterly complete set dated first after
 the month of the target release (`target.py`; the month is the one Ensembl names the release's archive site by,
-`harness.fetch_tables.ARCHIVE`), read from the archive's listing kept in `raw/` (`HGNC_LISTING`): its Ensembl column
+`harness.archives.ARCHIVE`), read from the archive's listing kept in `raw/` (`HGNC_LISTING`): its Ensembl column
 names the target release's genes, where today's file names some genes by ids made after it.
 """
 import datetime
@@ -17,7 +17,7 @@ import os
 import re
 
 from idtrack_reproducibility import config as CFG
-from idtrack_reproducibility.harness import fetch_tables as FT
+from idtrack_reproducibility.harness.archives import ARCHIVE
 from idtrack_reproducibility.target import TARGET
 
 HGNC_LISTING = "hgnc_quarterly_listing.json"  # the archive's listing of its quarterly files (Google Cloud Storage)
@@ -63,7 +63,7 @@ def scores(version, *parts):
 
 def release_month(release):
     """The first day of the month Ensembl names the release's archive site by (`jun2026`)."""
-    return datetime.datetime.strptime(FT.ARCHIVE[release], "%b%Y").date()
+    return datetime.datetime.strptime(ARCHIVE[release], "%b%Y").date()
 
 
 def month_after(release):

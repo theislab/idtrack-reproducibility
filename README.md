@@ -112,7 +112,7 @@ One TOML file and environment variables; nothing is a path of a particular machi
 
 | step | command |
 | --- | --- |
-| fetch the truth | `idtrack-repro fetch-gtf`, `idtrack-repro fetch-tables <what>`, `idtrack-repro fetch-rest`; from a deposited copy, by the committed manifest: `idtrack-repro seed-truth --mirror <folder>` ([fetched files](docs/reproduce.md#fetched-files)); check the history reading: `idtrack-repro check-truth` |
+| fetch the truth | `idtrack-repro fetch-gtf`, `idtrack-repro fetch-tables <what>`, `idtrack-repro fetch-rest`; from a deposited copy, by the committed manifest: `idtrack-repro seed-truth --mirror <folder>` ([fetched files](docs/reproduce.md#fetched-files)); check the history reading: `idtrack-repro check-truth`; check that the BioMart tables are whole: `idtrack-repro check-biomart` |
 | make the query sets | the harness: `idtrack-repro make-queries --organism <o> --set <name>`; a family: `idtrack-repro family <family> <generator> --organism <o>` (e.g. `family a gen_a`) |
 | build and judge a tree's graphs | `idtrack-repro graph-build --tree <tree> --organisms all --tables <folder> --submit`, then `idtrack-repro graph-judge --tree <tree> --organisms all --against <earlier tree> --submit` ([docs/graphs.md](docs/graphs.md)) |
 | run a tree on its graphs | `idtrack-repro run --family <family> --organism <o> --clone <checkout> --graph <graph> --out <run folder> --submit <shards> --score` (the harness: `idtrack-repro harness-score ... --submit <shards>`) |

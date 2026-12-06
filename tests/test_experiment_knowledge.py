@@ -101,12 +101,12 @@ def test_release_at():
 
 def test_the_committees_file_of_a_release_is_its_first_quarterly_file_after_the_releases_month():
     from idtrack_reproducibility.experiments.knowledge import paths as P
-    from idtrack_reproducibility.harness import fetch_tables as FT
+    from idtrack_reproducibility.harness.archives import ARCHIVE
 
     q = P.HGNC_QUARTERLY + "hgnc_complete_set_{}.txt"
     listing = {"items": [{"name": q.format(d)} for d in ("2025-07-01", "2025-10-07", "2026-01-06")]
                + [{"name": q.format("2025-09-30").replace(".txt", ".tsv")}, {"name": "hgnc/other/file.txt"}]}
-    release = next(r for r, a in FT.ARCHIVE.items() if a == "sep2025")
+    release = next(r for r, a in ARCHIVE.items() if a == "sep2025")
     assert P.month_after(release) == datetime.date(2025, 10, 1)
     assert P.hgnc_target_name(listing, release) == "hgnc_complete_set_2025-10-07.txt"
     with pytest.raises(SystemExit):

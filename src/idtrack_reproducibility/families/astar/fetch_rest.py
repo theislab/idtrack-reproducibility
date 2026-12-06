@@ -1,13 +1,16 @@
 """A*'s second, independent reading of the history: Ensembl REST `archive/id` (release of the service at fetch time)
 for every selected id of one organism and every id on its `possible_replacement` chains (docs/methods.md, A*).
 
-Usage: fetch_rest.py <organism> [--selection <set name>]
+Usage: fetch_rest.py <organism> [--ids <file of extra ids>]
 
 One connection to rest.ensembl.org, POST of up to 1000 ids (the endpoint's documented maximum), at most 2 requests per
 second, `Retry-After` honoured. Records are kept in the one truth store,
-`accuracy/truth/<organism>/rest/archive_astar.json` (id -> record; ids REST has no record of -> {"_error": ...}),
-resumable (ids already there are not asked again), and listed in `SOURCES.tsv` with URL, size, md5 and time.
-The service's release is read from `info/data` and stored in the record file's `_meta`.
+`<truth>/<organism>/rest/archive_astar.json` (id -> record; ids REST has no record of -> {"_error": ...}), written
+once with every record (`rawfile`: a stored file is never replaced) and listed in `SOURCES.tsv` with URL, size, md5 and
+time. The service's release is read from `info/data` and stored in the record file's `_meta`. Where the file is
+there, nothing is asked when it holds every id; when it lacks some, the command stops before asking anything. A
+request that fails after its attempts is kept with its error under `rest/archive_astar.json.failed` (the next free
+name, `rawfile.keep`), and the command stops without writing the records.
 """
 import argparse
 import datetime
@@ -15,11 +18,11 @@ import gzip
 import hashlib
 import json
 import os
-import sys
 import time
 import urllib.error
 import urllib.request
 
+from idtrack_reproducibility import rawfile as RF
 from idtrack_reproducibility.harness import harness_lib as H
 
 from idtrack_reproducibility.families import common as C
@@ -49,6 +52,63 @@ def call(path, payload=None, tries=8):
     raise RuntimeError(err)
 
 
+def fetch(org, ids, ask=call):
+    """The records of `ids` and of their `possible_replacement` chains, written once as `rest/archive_astar.json`;
+    returns its path."""
+    path = os.path.join(H.truth_dir(org), "rest", "archive_astar.json")
+    if os.path.exists(path):
+        with open(path) as fh:
+            held = json.load(fh)
+        lacking = sorted(x for x in ids if x not in held)
+        if lacking:
+            raise RF.Taken(f"{path} holds {len(held) - ('_meta' in held)} records and lacks {len(lacking)} of the "
+                           f"{len(ids)} ids (e.g. {lacking[0]}): a stored file is never replaced; nothing asked")
+        print(org, len(held) - ("_meta" in held), "records held; nothing asked")
+        return path
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+
+    def asked(where, payload=None):
+        try:
+            return ask(where, payload)
+        except RuntimeError as e:
+            what = f"{REST}{where}" + (f" (POST, {len(payload['id'])} ids from {payload['id'][0]})" if payload else "")
+            kept = RF.write_kept(path + ".failed", f"{what}: {e}\n".encode())
+            raise SystemExit(f"{org}: REST did not answer ({e}); kept as {kept}; nothing written") from None
+
+    info = asked("/info/data")
+    meta = dict(releases=[info["releases"]] if info.get("releases") else [], calls=0)
+    arch = {}
+    todo = sorted(ids)
+    rounds = 0
+    while todo:
+        rounds += 1
+        for i in range(0, len(todo), BATCH):
+            batch = todo[i:i + BATCH]
+            ans = asked("/archive/id", {"id": batch})
+            meta["calls"] += 1
+            got = {r["id"]: r for r in ans if isinstance(r, dict) and "id" in r}
+            for x in batch:
+                arch[x] = got.get(x, {"_error": "no record"})
+            time.sleep(0.5)
+            print(org, "round", rounds, i + len(batch), "of", len(todo), flush=True)
+        nxt = set()
+        for r in arch.values():
+            for p in (r.get("possible_replacement") or []):
+                if p["stable_id"] not in arch:
+                    nxt.add(p["stable_id"])
+        todo = sorted(nxt)
+    meta["fetched"] = datetime.datetime.now().isoformat(timespec="seconds")
+    arch["_meta"] = meta
+    data = json.dumps(arch, sort_keys=True).encode()
+    RF.write_new(path, data)
+    H.add_source(org, "rest/archive_astar.json",
+                 f"{REST}/archive/id (POST, {BATCH} ids per call; A*'s {len(ids)} selected ids and their "
+                 f"possible_replacement chains; service release {meta['releases']})",
+                 len(data), hashlib.md5(data).hexdigest(), meta["fetched"])
+    print(org, len(arch) - 1, "records", meta)
+    return path
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("organism")
@@ -64,49 +124,7 @@ def main():
                 ids.add(f[0])
     if a.ids:
         ids |= {x.strip() for x in open(a.ids) if x.strip()}
-    d = os.path.join(H.truth_dir(org), "rest")
-    os.makedirs(d, exist_ok=True)
-    path = os.path.join(d, "archive_astar.json")
-    arch = json.load(open(path)) if os.path.exists(path) else {}
-    meta = arch.pop("_meta", {})
-    info = call("/info/data")
-    meta.setdefault("releases", [])
-    if info.get("releases") and info["releases"] not in meta["releases"]:
-        meta["releases"].append(info["releases"])
-    meta.setdefault("calls", 0)
-    todo = sorted(x for x in ids if x not in arch)
-    rounds = 0
-    while todo:
-        rounds += 1
-        for i in range(0, len(todo), BATCH):
-            batch = todo[i:i + BATCH]
-            ans = call("/archive/id", {"id": batch})
-            meta["calls"] += 1
-            got = {r["id"]: r for r in ans if isinstance(r, dict) and "id" in r}
-            for x in batch:
-                arch[x] = got.get(x, {"_error": "no record"})
-            time.sleep(0.5)
-            print(org, "round", rounds, i + len(batch), "of", len(todo), flush=True)
-        tmp = dict(arch)
-        tmp["_meta"] = meta
-        json.dump(tmp, open(path + ".tmp", "w"), sort_keys=True)
-        os.replace(path + ".tmp", path)
-        nxt = set()
-        for x, r in arch.items():
-            for p in (r.get("possible_replacement") or []):
-                if p["stable_id"] not in arch:
-                    nxt.add(p["stable_id"])
-        todo = sorted(nxt)
-    meta["fetched"] = datetime.datetime.now().isoformat(timespec="seconds")
-    arch["_meta"] = meta
-    json.dump(arch, open(path + ".tmp", "w"), sort_keys=True)
-    os.replace(path + ".tmp", path)
-    md5 = hashlib.md5(open(path, "rb").read()).hexdigest()
-    H.add_source(org, "rest/archive_astar.json",
-                 f"{REST}/archive/id (POST, {BATCH} ids per call; A*'s {len(ids)} selected ids and their "
-                 f"possible_replacement chains; service release {meta['releases']})",
-                 os.path.getsize(path), md5, meta["fetched"])
-    print(org, len(arch) - 1, "records", meta)
+    fetch(org, ids)
 
 
 if __name__ == "__main__":
