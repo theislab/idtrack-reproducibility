@@ -1333,3 +1333,26 @@ def test_misses_runs_the_steps_that_fetch_in_a_scratch_root_and_lists_what_they_
     assert {p.name: p.read_text() for p in raw.iterdir()} == before
     assert not (root / "data" / "experiments" / "demo" / "out").exists()
     assert CFG.get().root == str(root / "data")
+
+
+def test_misses_reads_a_graphs_folder_outside_the_data_root_and_writes_nothing_into_it(root, monkeypatch):
+    # the configured graphs folder lies outside the data root (the fixture's `graphs`): the graph step writes its
+    # record in place there; the dry pass farms the folder into its scratch root, so the record is written there
+    steps = [S.Step("graph_like", "fixture_steps.graphy", "a record beside the graphs, written in place",
+                    args=("{graphs}/graph_pig_116.json",), writes=("{graphs}/graph_pig_116.json",), fetches=True,
+                    measured="t")]
+    _fixture(root, monkeypatch, steps)
+    (root / "mods" / "fixture_steps" / "graphy.py").write_text(
+        "import sys\nopen(sys.argv[1] + '.tmp', 'w').write('made again')\n"
+        "import os\nos.replace(sys.argv[1] + '.tmp', sys.argv[1])\n")
+    graphs = root / "graphs"
+    graphs.mkdir()
+    (graphs / "graph_pig_116.json").write_text("the record of the run\n")
+    lines = []
+    assert MI.cmd_misses(["demo:graph_like"], scratch=str(root / "scr"), out=lines.append) == 0
+    row = [x.split("\t") for x in lines if x.startswith("demo:graph_like")][0]
+    assert row[1] == "complete"
+    assert (graphs / "graph_pig_116.json").read_text() == "the record of the run\n"
+    assert sorted(os.listdir(graphs)) == ["graph_pig_116.json"]
+    assert "IDTRACK_REPRO_EXPERIMENT_GRAPHS" not in os.environ and S.graphs_folder() == str(graphs)
+
