@@ -251,7 +251,8 @@ def test_the_published_table_holds_both_halves_read_the_same_way():
     from idtrack_reproducibility.experiments.uc_lncrna import readings as RD
     rows = RD.published()
     halves = {h: [u for u in rows if F.fold_or_none(u) == h] for h in ("open", "sealed")}
-    assert len(halves["open"]) == 19 and len(halves["sealed"]) == 19
+    # the run chooses 19 of each half; six more of the open half are chosen by the split exercise alone
+    assert len(halves["open"]) == 19 + 6 and len(halves["sealed"]) == 19
     for u, r in rows.items():
         assert r["cohort"].startswith("TCGA-") and r["training_is_tcga"] in ("0", "1"), u
         assert r["split"] in ("all", "train_part") and r["endpoint"] == "OS", u
