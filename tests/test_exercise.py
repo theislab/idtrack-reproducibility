@@ -200,6 +200,10 @@ def _run_joins(use, folder, change=b""):
     for w in u.step.writes:
         p = S.out_path(u, w)
         os.makedirs(os.path.dirname(p), exist_ok=True)
+        if not p.endswith(".gz"):  # the run's record
+            with open(p, "w") as fh:
+                fh.write("{}\n")
+            continue
         with gzip.GzipFile(p, "wb", mtime=0) as fh:
             fh.write(b"unit\tpair\n" + change)
     S.write_stamp(u, S.units(["joins"]), 0)

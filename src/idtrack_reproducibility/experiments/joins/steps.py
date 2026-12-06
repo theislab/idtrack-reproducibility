@@ -27,7 +27,7 @@ STEPS = [
     Step("pairs", ".pairs", "every pair of releases joined by ten routes",
          args=("--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
          writes=("{organism}/{label}/pairs.tsv.gz", "{organism}/{label}/lines.tsv.gz",
-                 "{organism}/{label}/pairs_sealed.tsv.gz"),
+                 "{organism}/{label}/pairs_sealed.tsv.gz", "{organism}/{label}/run.json"),
          after=("updaters", "record:answers", "record:fetch"), package=True, memory_gb=9, hours=4, reads=TRUTH,
          measured="human in four shards of 28 to 31 minutes and 6.84 GB at most (the pilot, 2026-11-30); one run "
                   "holds all four"),

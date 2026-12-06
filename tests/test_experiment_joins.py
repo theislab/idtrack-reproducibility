@@ -144,3 +144,21 @@ def test_the_count_from_the_lists_alone_is_a_step_that_reads_no_answer_of_idtrac
         assert not any(S.reads_package(w, us) for w in writers)
     pairs = next(s for s in d.STEPS if s.name == "pairs")
     assert not any("lists_alone" in w for w in pairs.writes)
+
+
+def test_the_pairs_step_declares_every_file_it_writes():
+    """`pairs.run` writes the three tables and the run's record into the label's folder; the step declares each (the
+    step runs whole: no shard's suffix)."""
+    import inspect
+    import re
+
+    from idtrack_reproducibility.experiments import spine as S
+    from idtrack_reproducibility.experiments.joins import pairs as PA
+
+    src = inspect.getsource(PA.run)
+    tables = re.search(r'names = tuple\(f"\{n\}\{suffix\}\.tsv\.gz" for n in \(([^)]*)\)\)', src).group(1)
+    made = {f"{n.strip().strip(chr(34))}.tsv.gz" for n in tables.split(",")}
+    made |= {f"{n}.json" for n in re.findall(r'f"(\w+)\{suffix\}\.json"', src)}
+    assert made == {"pairs.tsv.gz", "lines.tsv.gz", "pairs_sealed.tsv.gz", "run.json"}
+    pairs = next(s for s in S.declaration("joins").STEPS if s.name == "pairs")
+    assert set(pairs.writes) == {f"{{organism}}/{{label}}/{f}" for f in made}
