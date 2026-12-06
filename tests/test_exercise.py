@@ -300,7 +300,10 @@ def test_what_the_exercises_leave_unrun_is_said_in_the_code_and_in_the_fold_docu
 
 def test_check_finds_a_write_through_a_link_an_outcome_and_a_unit_not_run(run, tmp_path):
     root, use = run
-    EX.build("standin", tmp_path / "a", ["joins", "record"], organisms=[O], out=lambda s: None)
+    said = []
+    EX.build("standin", tmp_path / "a", ["joins", "record"], organisms=[O], out=said.append)
+    # the stand-in is written for an experiment that asks IDTrack; one that asks nothing has none to write
+    assert [s.split()[-1] for s in said if " exercise standin " in s] == ["record"]
     use(tmp_path / "a" / "idtrack-repro.toml")
     problems = EX.check(["joins", "record"], out=lambda s: None)
     assert [(e, w) for e, _, w in problems] == [("joins", "missing: no output"),

@@ -458,9 +458,10 @@ def build(mode, root, names, organisms=None, sealed_empty=False, out=print):
     n = {k: sum(1 for r in rows if r[0] == k) for k in ("link", "copy")}
     out(f"{root}: {n['copy']} files copied, {n['link']} linked, {len(left)} files of the run left out")
     env = f"IDTRACK_REPRO_CONFIG={os.path.join(root, 'idtrack-repro.toml')} idtrack-repro experiments"
-    if mode == "standin":
+    if mode == "standin":  # a stand-in for each experiment that asks IDTrack; one that asks nothing has none
         for name in names:
-            out(f"{env} exercise standin {name}")
+            if EXERCISES[name].asks:
+                out(f"{env} exercise standin {name}")
     if mode == "split" and sealed_empty:  # the answers are emptied once the steps that ask follow the half
         first = first_units(units)
         if first:
