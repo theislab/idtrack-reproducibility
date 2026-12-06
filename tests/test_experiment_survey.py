@@ -636,6 +636,18 @@ def test_the_census_fetch_ends_with_an_error_until_every_series_is_fetched(data_
     assert CE.main(["fetch"]) == 0
 
 
+def test_a_cbgenes_run_that_times_out_is_that_lists_error(monkeypatch):
+    """cbGenes run on a list that outlasts its time limit gives that list an error row; it never stops the step."""
+    import subprocess
+    from idtrack_reproducibility.experiments.survey import guessers as GU
+
+    def slow(cmd, **kw):
+        raise subprocess.TimeoutExpired(cmd, kw.get("timeout"))
+    monkeypatch.setattr(GU.subprocess, "run", slow)
+    out = GU.cb_guess("list.txt", "homo_sapiens")
+    assert set(out) == {"error"} and "TimeoutExpired" in out["error"]
+
+
 def test_the_reader_keeps_each_rows_id_and_symbol():
     r = R.read_list(b"ENSG00000000003\tTSPAN6\nENSG00000000005\tTNMD\nENSG00000000003\tTSPAN6\n", "genes.tsv")
     assert r["pairs"] == {"homo_sapiens": [["ENSG00000000003", "TSPAN6"], ["ENSG00000000005", "TNMD"]]}
