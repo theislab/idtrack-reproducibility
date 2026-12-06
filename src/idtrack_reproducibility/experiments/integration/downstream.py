@@ -22,7 +22,9 @@ features, variable genes, training classes; by route, held-out dataset and seed)
 the environment `exp_integration`. `downstream_runs.tsv` is the log a rerun continues: a run's row is appended whole,
 with its line end, and a rerun skips the runs it holds; a last line without its line end (a run stopped while writing
 it) is dropped, with a message, by writing the log again under a temporary name, and its run is made again (seeded, so
-the same).
+the same). `--force` starts the log again, every run made anew (the step declares it: the spine adds it where the
+step's outputs are not those of its present code, arguments and inputs, so that no run of earlier code or answers is
+kept).
 """
 import argparse
 import collections
@@ -175,6 +177,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--label", required=True)
     ap.add_argument("--routes", default=",".join(ROUTES))
+    ap.add_argument("--force", action="store_true", help="start the log of runs again: every run made anew")
     a = ap.parse_args(argv)
     design = L.design()
     dd = dict(design["downstream"], n_hvg=design["markers"]["n_hvg"])
@@ -189,6 +192,8 @@ def main(argv=None):
     os.makedirs(out_dir, exist_ok=True)
     part = os.path.join(out_dir, "downstream_runs.tsv")
     cols = ["route", "held_out", "seed", "scored", "right", "score", "features", "variable", "classes_train", "seconds"]
+    if a.force and os.path.exists(part):
+        os.remove(part)
     done = resume_log(part, cols)
     for route in a.routes.split(","):
         mats, shared = space(accs, route, a.label)

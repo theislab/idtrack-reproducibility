@@ -53,7 +53,7 @@ STEPS = [
          args=("--label", "{label}"),
          writes=("scored_{label}/downstream.tsv", "scored_{label}/downstream_summary.json",
                  "scored_{label}/downstream_runs.tsv"),
-         after=("rows", "answers"), package=True, env="exp_integration", cores=4, memory_gb=8, hours=7,
+         after=("rows", "answers"), package=True, env="exp_integration", force="--force", cores=4, memory_gb=8, hours=7,
          measured="measured 2026-12-03: 3:13 hours on 4 cores, 6.2 GB at most (108 runs)"),
 ]
 

@@ -227,3 +227,29 @@ def test_the_downstream_log_drops_a_cut_last_line_and_its_run_is_made_again(tmp_
     log.write_text("other\tcolumns\n")
     with pytest.raises(SystemExit, match="a log of other columns"):
         DS.resume_log(str(log), cols, said.append)
+
+
+def test_a_forced_downstream_starts_its_log_again_and_one_not_forced_continues_it(data_root, monkeypatch):
+    """The log of runs is continued by a rerun; forced (the spine forces a step its present code, arguments or inputs
+    did not make), it is started again and every run is made anew."""
+    import os
+
+    from idtrack_reproducibility.experiments.integration import downstream as DS
+    os.makedirs(L.derived("datasets", "GSE1"))
+    with open(L.derived("datasets", "datasets.tsv"), "w") as fh:
+        fh.write("series\nGSE1\n")
+    with open(L.derived("datasets", "GSE1", "cells.tsv"), "w") as fh:
+        fh.write("label\nT cell\n")
+    made = []
+    monkeypatch.setattr(DS, "space", lambda accs, route, label: ({}, ["g"]))
+    monkeypatch.setattr(DS, "one_run", lambda mats, cls, held, seed, dd: made.append(seed) or dict(
+        scored=1, right=1, score=1.0, variable=1, classes_train=1))
+    seeds = L.design()["downstream"]["seeds"]
+    DS.main(["--label", "9.9.9", "--routes", "name"])
+    assert made == list(seeds)
+    DS.main(["--label", "9.9.9", "--routes", "name"])
+    assert made == list(seeds)  # continued: every run is in the log
+    DS.main(["--label", "9.9.9", "--routes", "name", "--force"])
+    assert made == list(seeds) * 2
+    with open(os.path.join(L.root(), "scored_9.9.9", "downstream_runs.tsv")) as fh:
+        assert len(fh.read().splitlines()) == 1 + len(seeds)
