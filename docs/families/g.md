@@ -93,6 +93,7 @@ Everything G fetched lies in the data root, in `<families>/g/raw/`, and **nothin
 | `raw/_pilot/`, `raw/_probes/` | the pilot's evaluations and the single probes of 2026-11-24 (g:Profiler's archive list and pages, UniProt's help, the gget and pybiomart packages and biomaRt's sources the design rests on) |
 | `raw/STORE.tsv`, `raw/STORE_SUMMARY.tsv` | the store's manifest (`python -m idtrack_reproducibility.families.g.store`): every file with its bytes and sha256, the requests that returned it, their endpoints and dates; per tool, version and organism the files, bytes, requests, usable requests, lines held, dates and the question sets (G's published sets with their sha256); `--check` verifies every file against the index |
 | `queries/<organism>/` | the question sets `g_<family>_v1` (published, fixed); `drafts/` the drawn sets of the design and pilot |
+| `sets_replaced/<organism>/`, `replaced.tsv` | a set drawn from a part that is not published, moved out of the listing whole with its manifest, outside every area; the record of the move (`python -m idtrack_reproducibility.families.replace`), in G's area |
 | `likeforlike/<organism>/` | the rule of equal truth per release |
 | `runs/<subject>/<form>/<organism>/` | the answers made from the store and their scoring (rebuildable from the store) |
 | `report/` | the tables |
