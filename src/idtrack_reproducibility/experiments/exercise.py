@@ -809,12 +809,14 @@ def scan(path, unit_columns):
 
 
 def _written(data, name, rows):
-    """The files of an experiment's folder in an exercise's data root that the exercise wrote: every real file that is
-    not a copy `build` made, or a copy changed since (`rows`: the manifest's)."""
+    """The files of an experiment's folder in an exercise's data root that the exercise's steps wrote: every real file
+    that is not a copy `build` made, or a copy changed since (`rows`: the manifest's); the spine's records of its units
+    (`.stamps/`, `logs/`) are not a step's output and are not read."""
     copies = {r["path"]: int(r["value"]) for r in rows if r["what"] == "copy"}
     out = []
     for dp, dns, fns in os.walk(os.path.join(data, "experiments", name)):
-        dns[:] = [d for d in dns if not os.path.islink(os.path.join(dp, d))]
+        dns[:] = [d for d in dns if not os.path.islink(os.path.join(dp, d))
+                  and not (dp == os.path.join(data, "experiments", name) and d in (".stamps", "logs"))]
         for f in fns:
             p = os.path.join(dp, f)
             rel = os.path.relpath(p, data)
@@ -961,8 +963,7 @@ def check(names, against=None, out=print):
         declared = {os.path.realpath(p) for u in units for ps in S.outputs(u).values() for p in ps}
         for p in written:
             rel = os.path.relpath(p, data)
-            if os.path.realpath(p) in declared or rel in standins or f"{os.sep}.stamps{os.sep}" in p \
-                    or f"{os.sep}logs{os.sep}" in p:
+            if os.path.realpath(p) in declared or rel in standins:
                 continue
             problems.append((n, rel, "a file that no unit of the exercise declares"))
         held = []

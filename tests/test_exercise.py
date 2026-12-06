@@ -325,6 +325,16 @@ def test_a_link_of_the_run_whose_file_is_gone_is_linked_as_it_is_and_watched(run
                                    "the run's file, absent at the build, is there now (written through the link?)")]
 
 
+def test_the_files_an_exercise_wrote_are_its_steps_outputs_not_the_spines_stamps_or_logs(tmp_path):
+    """The check reads the files a step wrote; a stamp (its `unit` names a unit of the spine, which the fold would
+    draw as any string) and a job's log are the spine's records and are not read as tables."""
+    folder = tmp_path / "experiments" / "joins"
+    for rel in (".stamps/joins__pairs.json", "logs/job.out", "pig/t.tsv"):
+        (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+        (folder / rel).write_text("x\n")
+    assert EX._written(str(tmp_path), "joins", []) == [str(folder / "pig" / "t.tsv")]
+
+
 def test_a_unit_cell_is_one_unit_or_several_joined_by_a_semicolon_and_a_bar_is_part_of_a_unit(tmp_path):
     """A unit may carry a bar (the cross-modal tables' `<symbol>|<NCBI gene>`, drawn whole): `scan` reads a cell as
     one unit, or as several joined by `;` (a members cell), never by its parts around a bar."""
