@@ -22,6 +22,12 @@ Usage (any Python 3.10+, standard library only):
                                   [ftp.ensembl.org]
 Resumable: a kept file that exists is skipped; a file that does not exist at its URL is noted in
 `<dir>/_unavailable.tsv` of its organism (URL, status, time) and skipped on later runs unless --retry.
+
+A stored truth file is never replaced: every file is written as `idtrack_reproducibility.rawfile` says, under a
+temporary name of its own, and takes its name (a hard link, never over a file that is there) only when it is whole;
+a download that fails leaves no file under the name and removes its own temporary files. A file split by organism
+(`save_split`) is written only for the organisms that lack it, and only those get a `SOURCES.tsv` row: the rows and
+the bytes of an organism that holds its file stay as they are.
 """
 import argparse
 import datetime
@@ -37,6 +43,7 @@ import urllib.request
 import zlib
 
 from idtrack_reproducibility import config as _CFG
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.target import TARGET
 TRUTH = _CFG.get().truth
 TAXA = {"homo_sapiens": "9606", "mus_musculus": "10090", "sus_scrofa": "9823", "macaca_mulatta": "9544",
@@ -173,6 +180,38 @@ def open_dump(url):
     return Download(url + ".bz2"), url + ".bz2", True
 
 
+class _new:
+    """A temporary file of `dest` of this writer's own (`rawfile.create`), opened for binary writing; it is removed
+    where the block that writes it fails (it holds no whole file and was never named)."""
+
+    def __init__(self, dest):
+        self.fh = rawfile.create(dest, ".tmp")
+        self.name = self.fh.name
+
+    def __enter__(self):
+        return self.fh
+
+    def __exit__(self, kind, *a):
+        self.close()
+        if kind is not None:
+            os.unlink(self.name)
+        return False
+
+    def write(self, b):
+        return self.fh.write(b)
+
+    def flush(self):
+        return self.fh.flush()
+
+    def close(self):
+        self.fh.close()
+
+
+def _gz(fh, dest, mode):
+    """A gzip stream into the open file `fh`, its header naming `dest`'s file (not the temporary name)."""
+    return gzip.GzipFile(filename=os.path.basename(dest), mode=mode, fileobj=fh)
+
+
 def save_whole(org, rel_path, url, gzip_it=False, what=None):
     """A file kept as published (or gzipped, `gzip_it`); one SOURCES row (md5 of the download)."""
     dst = os.path.join(tdir(org), rel_path)
@@ -187,11 +226,11 @@ def save_whole(org, rel_path, url, gzip_it=False, what=None):
     except urllib.error.HTTPError as e:
         unavailable(org, sub, url, f"HTTP {e.code}")
         return False
-    tmp = dst + ".tmp"
-    with (gzip.open(tmp, "wb") if gzip_it else open(tmp, "wb")) as fo:
-        for b in d.chunks():
-            fo.write(b)
-    os.replace(tmp, dst)
+    with _new(dst) as fh:
+        with (_gz(fh, dst, "wb") if gzip_it else fh) as fo:
+            for b in d.chunks():
+                fo.write(b)
+    rawfile.publish(fh.name, dst)  # never over a file that is there
     note = what or rel_path
     if gzip_it:
         note += f" (gzipped here; kept file md5 {file_md5(dst)})"
@@ -205,37 +244,49 @@ def save_split(url, rel_path, key, gz=True, header=None, orgs=None, what="", kee
     `<organism>/<rel_path>` (gzip). `header`: number of leading lines kept in every output."""
     orgs = orgs or list(TAXA)
     dsts = {o: os.path.join(tdir(o), rel_path) for o in orgs}
-    if all(os.path.exists(p) for p in dsts.values()):
+    todo = [o for o in orgs if not os.path.exists(dsts[o])]  # an organism that holds its file keeps it as it is
+    if not todo:
         return
     try:
         d = Download(url)
     except urllib.error.HTTPError as e:
-        for o in orgs:
+        for o in todo:
             unavailable(o, os.path.dirname(rel_path), url, f"HTTP {e.code}")
         return
-    outs, counts = {}, {o: 0 for o in orgs}
-    for o, p in dsts.items():
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        outs[o] = gzip.open(p + ".tmp", "wt")
-    n = 0
-    for i, line in enumerate(d.lines(gz)):
-        if header and i < header:
-            if keep_header:
-                for fo in outs.values():
-                    fo.write(line + "\n")
-            continue
-        o = key(line)
-        if o in outs:
-            outs[o].write(line + "\n")
-            counts[o] += 1
-        n += 1
-        if n % 20_000_000 == 0:
-            print(f"  {rel_path}: {n:,} lines, {d.size:,} bytes", flush=True)
-    for o, fo in outs.items():
-        fo.close()
-        os.replace(dsts[o] + ".tmp", dsts[o])
+    raws, outs, counts = {}, {}, {o: 0 for o in todo}
+    try:
+        for o in todo:
+            os.makedirs(os.path.dirname(dsts[o]), exist_ok=True)
+            raws[o] = _new(dsts[o])
+            outs[o] = io.TextIOWrapper(_gz(raws[o].fh, dsts[o], "wb"), encoding="utf-8")
+        n = 0
+        for i, line in enumerate(d.lines(gz)):
+            if header and i < header:
+                if keep_header:
+                    for fo in outs.values():
+                        fo.write(line + "\n")
+                continue
+            o = key(line)
+            if o in outs:
+                outs[o].write(line + "\n")
+                counts[o] += 1
+            n += 1
+            if n % 20_000_000 == 0:
+                print(f"  {rel_path}: {n:,} lines, {d.size:,} bytes", flush=True)
+        for o in todo:
+            outs[o].close()
+            raws[o].close()
+    except BaseException:
+        for o, fh in raws.items():  # this writer's own temporary files, never named: they go
+            if o in outs:
+                outs[o].close()
+            fh.close()
+            os.unlink(fh.name)
+        raise
+    for o in todo:
+        rawfile.publish(raws[o].name, dsts[o])  # never over a file that is there
     t = now()
-    for o in orgs:
+    for o in todo:
         add_source(o, f"{rel_path} (rows of {what or 'the organism'} from {url.rsplit('/', 1)[1]}: {counts[o]:,} of "
                       f"{n:,}; kept file md5 {file_md5(dsts[o])})", url, d.size, d.md5.hexdigest(), t)
     print("saved", rel_path, counts, flush=True)
@@ -266,7 +317,7 @@ def ncbi():
         p = os.path.join(tdir(o), "refseq", "RELEASE_NUMBER")
         if not os.path.exists(p):
             os.makedirs(os.path.dirname(p), exist_ok=True)
-            open(p, "w").write(rel + "\n")
+            rawfile.write_new(p, (rel + "\n").encode())
             add_source(o, "refseq/RELEASE_NUMBER", f"{NCBI}/refseq/release/RELEASE_NUMBER", len(rel) + 1,
                        hashlib.md5((rel + "\n").encode()).hexdigest(), now())
     save_split(f"{cat}/release{rel}.accession2geneid.gz", f"refseq/release{rel}.accession2geneid.tsv.gz", tsv_taxon(0),
@@ -293,7 +344,7 @@ def ebi():
     p = os.path.join(tdir(SHARED), "uniprot", "reldate.txt")
     if not os.path.exists(p):
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        open(p, "wb").write(rel)
+        rawfile.write_new(p, rel)
         add_source(SHARED, "uniprot/reldate.txt", f"{UNIPROT}/complete/reldate.txt", len(rel),
                    hashlib.md5(rel).hexdigest(), now())
     save_whole(SHARED, "uniprot/sec_ac.txt.gz", f"{UNIPROT}/complete/docs/sec_ac.txt", gzip_it=True)
@@ -417,7 +468,7 @@ def ensembl_xref(org, rel):
     pst, p2t = read("translation", "transcript_id")
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     n = 0
-    with gzip.open(dst + ".tmp", "wt") as fo:
+    with _new(dst) as raw, io.TextIOWrapper(_gz(raw, dst, "wb"), encoding="utf-8") as fo:
         fo.write("object_type\tobject_id\tgene_id\tdb_name\tdb_display_name\tacc\tlabel\tversion\tinfo_type\n")
         for eid, typ, xid in obj:
             dbid, acc, lab, ver, it = xrefs[xid]
@@ -431,7 +482,7 @@ def ensembl_xref(org, rel):
                 continue
             fo.write(f"{typ}\t{oid}\t{gid}\t{dbs[dbid][0]}\t{dbs[dbid][1]}\t{acc}\t{lab}\t{ver}\t{it}\n")
             n += 1
-    os.replace(dst + ".tmp", dst)
+    rawfile.publish(raw.name, dst)  # never over a file that is there
     add_source(org, f"{rp} (extract written here: {n:,} rows; md5 {file_md5(dst)})", base, 0, "-", now())
     print("saved", org, rp, n, flush=True)
 
@@ -454,7 +505,7 @@ def ensembl_tsv(org, rel):
     for fn, kind in files:
         save_whole(org, f"{sub}/{kind}.tsv.gz", url + fn, what=f"{sub}/{kind}.tsv.gz ({fn})")
     os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, "_done"), "w").write(now() + "\n")
+    rawfile.write_new(os.path.join(d, "_done"), (now() + "\n").encode())
 
 
 def ensembl(rels, kinds, orgs):

@@ -357,26 +357,29 @@ class _Session:
         self.body, self.asked = body, []
 
     def get(self, url, headers=None, stream=True, timeout=None):
-        self.asked.append(headers.get("Range"))
-        if headers.get("Range"):
+        self.asked.append((headers.get("Range"), headers.get("If-Range")))
+        if headers.get("Range") and headers.get("If-Range") == '"v1"':
             start = int(headers["Range"].split("=")[1].rstrip("-"))
-            return _Resp(206, self.body[start:], {"Content-Range": f"bytes {start}-/{len(self.body)}"})
-        return _Resp(200, self.body, {"Content-Length": str(len(self.body))})
+            return _Resp(206, self.body[start:], {"Content-Range": f"bytes {start}-/{len(self.body)}", "ETag": '"v1"'})
+        return _Resp(200, self.body, {"Content-Length": str(len(self.body)), "ETag": '"v1"'})
 
 
 def test_store_fetches_once_and_continues_a_part(tmp_path, monkeypatch):
+    import json
     monkeypatch.setattr(STO, "PAUSE", 0.0)
     st = STO.Store(str(tmp_path / "raw"))
     url = S.VENDOR + "/x/y.h5"
     part = tmp_path / "raw" / "vendor" / "x" / "y.h5.part"
     part.parent.mkdir(parents=True)
     part.write_bytes(b"abc")
+    line = json.dumps(dict(part="vendor/x/y.h5.part", validator='"v1"'))  # the part's validator, recorded
+    (tmp_path / "raw" / "headers.jsonl").write_text(line + "\n")
     sess = _Session(b"abcdefgh")
     p = st.fetch(url, session=sess)
-    assert open(p, "rb").read() == b"abcdefgh" and sess.asked == ["bytes=3-"]
+    assert open(p, "rb").read() == b"abcdefgh" and sess.asked == [("bytes=3-", '"v1"')]
     assert part.read_bytes() == b"abc"  # its bytes were copied into the store's own new part: it stays as it is
     st.fetch(url, session=sess)  # complete: not asked again
-    assert sess.asked == ["bytes=3-"]
+    assert sess.asked == [("bytes=3-", '"v1"')]
     assert st.verify() == []
     rows = st.rows()
     assert len(rows) == 1 and rows[0]["status"] == "complete" and rows[0]["bytes"] == "8"

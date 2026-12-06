@@ -4,11 +4,16 @@ Usage: fetch_rest.py --organism <name> [--n 1500]
 
 The sample: `--n` gene ids that exist in some GTF release but not at the target release (sorted, seeded), and then
 every id named in a `possible_replacement` that is not current, until the chains are closed. POST requests of up to
-200 ids, at most 4 requests per second. Writes `<work>/truth/<organism>/rest/archive_harness.json` once, with every
-record, and a SOURCES line (`rawfile`: a stored file is never replaced). Where the file is there, nothing is asked
-when it holds every sampled id; when it lacks some, the command stops before asking anything (a stored file is never
-replaced). A request that fails after its attempts is kept with its error under `rest/archive_harness.json.failed`
-(the next free name, `rawfile.keep`), and the command stops without writing the records.
+200 ids, at most 4 requests per second.
+
+The record of a sample is named by the release it was drawn at, the target (`record_name`):
+`<truth>/<organism>/rest/archive_harness_<release>.json`, written once with every record, and a SOURCES line
+(`rawfile`: a stored file is never replaced). The record of the sample drawn at 115 was stored before records took
+their release in their name: it is read under the name it was stored with, `archive_harness.json` (nothing of a store
+is renamed), and the record of another target joins the store beside it. Where the target's record is there, nothing
+is asked when it holds every sampled id; when it lacks some, the command stops before asking anything. A request that
+fails after its attempts is kept with its error under `<record>.failed` (the next free name, `rawfile.keep`), and the
+command stops without writing the records. `check_truth` reads the record of its target.
 """
 import argparse
 import datetime
@@ -25,6 +30,13 @@ from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.harness.make_queries import SEED, Truth
 
 REST = "https://rest.ensembl.org/archive/id"
+# The names records were stored with before they took their release in their name: {release drawn at: name}.
+STORED_AS = {115: "archive_harness.json"}
+
+
+def record_name(release):
+    """The file name, in `rest/`, of the record of the sample drawn at `release`."""
+    return STORED_AS.get(release, f"archive_harness_{release}.json")
 
 
 def post(ids, tries=6):
@@ -45,10 +57,11 @@ def post(ids, tries=6):
     raise RuntimeError(err)
 
 
-def fetch(org, ids, cur, ask=post):
-    """The records of `ids` and of their `possible_replacement` chains (ids of `cur` excluded), written once as
-    `rest/archive_harness.json`; returns its path."""
-    path = os.path.join(H.truth_dir(org), "rest", "archive_harness.json")
+def fetch(org, ids, cur, release, ask=post):
+    """The records of `ids` (the sample drawn at `release`) and of their `possible_replacement` chains (ids of `cur`
+    excluded), written once as `rest/<record_name(release)>`; returns its path."""
+    name = record_name(release)
+    path = os.path.join(H.truth_dir(org), "rest", name)
     if os.path.exists(path):
         with open(path) as fh:
             held = json.load(fh)
@@ -81,7 +94,7 @@ def fetch(org, ids, cur, ask=post):
         todo = sorted(nxt)
     data = json.dumps(arch, sort_keys=True).encode()
     RF.write_new(path, data)
-    H.add_source(org, "rest/archive_harness.json", f"{REST} (POST; {len(ids)} sampled ids and their chains)",
+    H.add_source(org, f"rest/{name}", f"{REST} (POST; {len(ids)} ids sampled at release {release} and their chains)",
                  len(data), hashlib.md5(data).hexdigest(), datetime.datetime.now().isoformat(timespec="seconds"))
     print(org, len(arch), "records")
     return path
@@ -97,7 +110,7 @@ def main():
     cur = set(tr.genes[T])
     pop = sorted(g for g in tr.present if g not in cur)
     ids = sorted(random.Random(f"{SEED}:{org}:rest").sample(pop, min(a.n, len(pop))))
-    fetch(org, ids, cur)
+    fetch(org, ids, cur, T)
 
 
 if __name__ == "__main__":

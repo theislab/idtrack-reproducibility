@@ -6,13 +6,16 @@ The store is `<root>/experiments/recount/raw/` (`layout.raw()`). A file lies at 
 - A file is fetched once. A complete file is never fetched again, overwritten, truncated or removed; a fetch only adds
   what is missing.
 - A download streams into a part, a new file of its own (`<path>.<12 hex digits>.part`; written as
-  `idtrack_reproducibility.rawfile` says, never into a file that is there). An interrupted one is continued by a byte
-  range (the server answers 206 with the rest) from the largest part of the path that is a regular file of this store
-  with no other name (`<path>.part` or `<path>.<12 hex digits>.part`, never a symbolic link): its bytes are copied into
-  the new part first and it stays as it is, since a copy of tens of GB on the store's own disk is quicker than fetching
-  them again. A server that ignores the range (200) or answers otherwise leaves the parts as they are, and the attempt
-  is recorded with its error. A part becomes the file (a hard link, never over an existing file) only when its size is
-  the size the server announced.
+  `idtrack_reproducibility.rawfile` says, never into a file that is there). An interrupted one is continued as
+  `idtrack_reproducibility.continued` says: from the part of the path written last whose validator (the answer's
+  ETag, else its Last-Modified) `headers.jsonl` records, a regular file of this store with no other name
+  (`<path>.part` or `<path>.<12 hex digits>.part`, never a symbolic link), by a byte range that names that validator
+  (`If-Range`); its bytes are copied into the new part first and it stays as it is, since a copy of tens of GB on the
+  store's own disk is quicker than fetching them again. A part without a recorded validator is never continued. A
+  server whose file changed answers 200 with the whole file, which is written from the first byte; a 416 makes the
+  part the file only where the size it announces is the part's; any other answer leaves the parts as they are, and
+  the attempt is recorded with its error. A part becomes the file (a hard link, never over an existing file) only when
+  its size is the size the server announced.
 - Every attempt appends one row to `INDEX.tsv`: path, address, time (UTC), status, bytes, sha256 (complete files),
   the server's size and Last-Modified, the error. The last complete row of a path is its record. A file found under
   its name without a complete row (a run stopped between the hard link and the row) is whole (`rawfile`): it is
@@ -29,6 +32,7 @@ import hashlib
 import os
 import time
 
+from idtrack_reproducibility import continued as CO
 from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.recount import layout
 from idtrack_reproducibility.experiments.recount import sources as S
@@ -121,34 +125,42 @@ class Store:
         if os.path.exists(full):
             return self.recover(path, url, session)
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        fh, have = rawfile.resume(full)
-        part = fh.name
+        fh, have, valid = CO.resume(self.root, full)
+        part, copied = fh.name, have
         session = session or requests.Session()
-        hdrs = {"User-Agent": USER_AGENT}
-        if have:
-            hdrs["Range"] = f"bytes={have}-"
+        hdrs = {"User-Agent": USER_AGENT, **CO.ask(have, valid)}
         self._wait()
         row = dict(path=path, url=url, fetched_at=now(), status="", bytes=have)
         try:
             with fh, session.get(url, headers=hdrs, stream=True, timeout=(30, 600)) as r:
                 row["last_modified"] = r.headers.get("Last-Modified", "")
-                if have and r.status_code == 416:  # the part is the whole file already
-                    total = have
-                elif (have and r.status_code != 206) or (not have and r.status_code != 200):
-                    row.update(status=f"http_{r.status_code}", error=f"HTTP {r.status_code}")
-                    self.append(row)
-                    rawfile.settle(fh, have)
-                    raise SystemExit(f"{url}: HTTP {r.status_code}; recorded in {self.index}")
-                else:
-                    if r.status_code == 206:
-                        total = int(r.headers["Content-Range"].rsplit("/", 1)[1])
-                    else:
+                if have and r.status_code == 416 and CO.whole_at_416(r.headers, have):
+                    total = have  # the part is the whole file, of the size the server announces
+                elif r.status_code == 200 or (have and r.status_code == 206 and CO.agrees(r.headers, have, valid)):
+                    if r.status_code == 200:  # the whole file follows: written from the first byte
+                        fh.seek(0)
+                        fh.truncate()
+                        copied = 0
+                        valid = CO.validator(r.headers)
                         total = int(r.headers.get("Content-Length", -1))
+                        if r.headers.get("Content-Encoding"):
+                            total = -1  # the announced length is of the coded body
+                    else:
+                        total = int(r.headers["Content-Range"].rsplit("/", 1)[1])
+                    CO.note(self.root, url, part, r.status_code, r.headers, valid)
                     for b in r.iter_content(CHUNK):
                         fh.write(b)
+                else:
+                    what = r.headers.get("Content-Range", "") if r.status_code in (206, 416) else ""
+                    row.update(status=f"http_{r.status_code}",
+                               error=f"HTTP {r.status_code} {what}".strip() + (f" (the part: {have} bytes)" if have
+                                                                               else ""))
+                    self.append(row)
+                    rawfile.settle(fh, copied)
+                    raise SystemExit(f"{url}: {row['error']}; recorded in {self.index}")
                 row["server_bytes"] = total
         except (OSError, requests.RequestException) as e:
-            kept = rawfile.settle(fh, have)
+            kept = rawfile.settle(fh, copied)
             row.update(status="partial", bytes=os.path.getsize(kept) if kept else have,
                        error=f"{type(e).__name__}: {e}".replace("\t", " ").replace("\n", " "))
             self.append(row)
@@ -158,7 +170,7 @@ class Store:
         if total >= 0 and size != total:
             row.update(status="partial", bytes=size, error=f"{size} of {total} bytes")
             self.append(row)
-            kept = rawfile.settle(fh, have)
+            kept = rawfile.settle(fh, copied)
             raise SystemExit(f"{url}: {size} of {total} bytes; the part stays at {kept or 'the part it continued'}; "
                              "fetch again to continue")
         rawfile.publish(part, full)  # never over an existing file

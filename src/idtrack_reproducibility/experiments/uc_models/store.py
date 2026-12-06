@@ -6,12 +6,17 @@ The store is `<experiments>/uc_models/raw/` (`layout.Layout.raw`). A file lies a
 - A file is fetched once. A complete file is never fetched again, overwritten, truncated or removed.
 - A download streams into a part, a new file of its own (`<path>.<12 hex digits>.part`; every file here is written as
   `idtrack_reproducibility.rawfile` says, never into a file that is there); it becomes the file (a link, never over an
-  existing file) only when its size is the size the server announced. An interrupted download is continued by a byte
-  range from the largest part of the path that is a regular file of this store with no other name (`<path>.part` or
-  `<path>.<12 hex digits>.part`, never a symbolic link): its bytes are copied into the new part first, and it stays.
-- A response other than 200 or 206 is kept under its own name `<path>.failed_<status>_<time>` (or the first free
-  `<path>.failed_<status>_<time>.<n>` where that is taken) with its row, so that what the server said is kept; it is
-  asked again only by a later pass that is told to (`retry_failed`).
+  existing file) only when its size is the size the server announced. An interrupted download is continued as
+  `idtrack_reproducibility.continued` says: from the part of the path written last whose validator (the answer's
+  ETag, else its Last-Modified) `headers.jsonl` records, a regular file of this store with no other name
+  (`<path>.part` or `<path>.<12 hex digits>.part`, never a symbolic link), by a byte range that names that validator
+  (`If-Range`); its bytes are copied into the new part first, and it stays. A part without a recorded validator is
+  never continued; a server whose file changed answers 200 with the whole file, written from the first byte; a 416
+  makes the part the file only where the size it announces is the part's.
+- Any other response (a 416 of another size, a 206 of another file included) is kept under its own name
+  `<path>.failed_<status>_<time>` (or the first free `<path>.failed_<status>_<time>.<n>` where that is taken) with its
+  row, so that what the server said is kept; it is asked again only by a later pass that is told to
+  (`retry_failed`).
 - Every attempt appends one row to `INDEX.tsv` (`COLUMNS`): the store path, the address, what was asked (`asked`: the
   address, or the origin of an imported file), the time (UTC), the status (`complete`, `failed`, `partial`, `imported`),
   the bytes, the sha256, the server's size and Last-Modified, the error, and a note.
@@ -25,6 +30,7 @@ import os
 import time
 import urllib.parse
 
+from idtrack_reproducibility import continued as CO
 from idtrack_reproducibility import rawfile
 
 USER_AGENT = "gene-id-benchmark-client/1.0"
@@ -121,41 +127,46 @@ class Store:
         if os.path.exists(full):
             raise FetchFailed(f"{full} exists without a complete row in {self.index}: left as it is")
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        fh, have = rawfile.resume(full)
-        part = fh.name
+        fh, have, valid = CO.resume(self.root, full)
+        part, copied = fh.name, have
         session = session or requests.Session()
-        hdrs = {"User-Agent": USER_AGENT}
-        if have:
-            hdrs["Range"] = f"bytes={have}-"
+        hdrs = {"User-Agent": USER_AGENT, **CO.ask(have, valid)}
         self._wait()
         row = dict(path=path, url=url, asked=url, fetched_at=now(), bytes=have, note=note)
         total = -1
         try:
             with fh, session.get(url, headers=hdrs, stream=True, timeout=(30, 600)) as r:
                 row["last_modified"] = r.headers.get("Last-Modified", "")
-                if have and r.status_code == 416:
-                    total = have
-                elif (have and r.status_code != 206) or (not have and r.status_code != 200):
-                    rawfile.settle(fh, have)
-                    stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
-                    kept = rawfile.write_kept(self.full(f"{path}.failed_{r.status_code}_{stamp}"), r.content)
-                    kept = os.path.relpath(kept, self.root)
-                    row.update(status="failed", error=f"HTTP {r.status_code}", bytes=os.path.getsize(self.full(kept)),
-                               sha256=sha256(self.full(kept)), note=(note + f" kept as {kept}").strip())
-                    self.append(row)
-                    raise FetchFailed(f"{url}: HTTP {r.status_code}")
-                else:
-                    if r.status_code == 206:
-                        total = int(r.headers["Content-Range"].rsplit("/", 1)[1])
-                    else:
+                if have and r.status_code == 416 and CO.whole_at_416(r.headers, have):
+                    total = have  # the part is the whole file, of the size the server announces
+                elif r.status_code == 200 or (have and r.status_code == 206 and CO.agrees(r.headers, have, valid)):
+                    if r.status_code == 200:  # the whole file follows: written from the first byte
+                        fh.seek(0)
+                        fh.truncate()
+                        copied = 0
+                        valid = CO.validator(r.headers)
                         total = int(r.headers.get("Content-Length", -1))
                         if r.headers.get("Content-Encoding"):
                             total = -1  # the announced length is of the encoded body
+                    else:
+                        total = int(r.headers["Content-Range"].rsplit("/", 1)[1])
+                    CO.note(self.root, url, part, r.status_code, r.headers, valid)
                     for b in r.iter_content(CHUNK):
                         fh.write(b)
+                else:
+                    rawfile.settle(fh, copied)
+                    stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
+                    kept = rawfile.write_kept(self.full(f"{path}.failed_{r.status_code}_{stamp}"), r.content)
+                    kept = os.path.relpath(kept, self.root)
+                    what = r.headers.get("Content-Range", "") if r.status_code in (206, 416) else ""
+                    error = f"HTTP {r.status_code} {what}".strip() + (f" (the part: {have} bytes)" if have else "")
+                    row.update(status="failed", error=error, bytes=os.path.getsize(self.full(kept)),
+                               sha256=sha256(self.full(kept)), note=(note + f" kept as {kept}").strip())
+                    self.append(row)
+                    raise FetchFailed(f"{url}: {error}")
                 row["server_bytes"] = total
         except requests.RequestException as e:
-            kept = rawfile.settle(fh, have)
+            kept = rawfile.settle(fh, copied)
             row.update(status="partial", bytes=os.path.getsize(kept) if kept else have,
                        error=f"{type(e).__name__}: {e}")
             self.append(row)
@@ -164,7 +175,7 @@ class Store:
         if total >= 0 and size != total:
             row.update(status="partial", bytes=size, error=f"{size} of {total} bytes")
             self.append(row)
-            kept = rawfile.settle(fh, have)
+            kept = rawfile.settle(fh, copied)
             raise FetchFailed(f"{url}: {size} of {total} bytes; the part stays at {kept or 'the part it continued'}")
         rawfile.publish(part, full)  # never over an existing file
         row.update(status="complete", bytes=size, sha256=sha256(full))
