@@ -26,15 +26,19 @@ bootstrap over cell lines. Correlation is support, never the truth of one pair.
 
 The support is written for the open half, the sealed half and both (``fold.halves`` over the accessions; column
 ``fold``, with the judged units and the units left out as seen). A route's private pairs are private against IDTrack's
-pairs too, so every row rests on IDTrack's answers: ``support_<version>.tsv`` holds the open half, its sealed twin
-``support_<version>_sealed.tsv`` the sealed half and both. A pair is agreed only where IDTrack makes it too, so the
+pairs too, so every row rests on IDTrack's answers: ``support_<label>.tsv`` holds the open half, its sealed twin
+``support_<label>_sealed.tsv`` the sealed half and both. A pair is agreed only where IDTrack makes it too, so the
 references rest on IDTrack's answers as well and are drawn within the half whose rows they serve (``references``):
 the agreed pairs of the half, the null of paralogues of those pairs and random pairs on their rows, seeded per half
-(``half_seed``). ``references_<version>.tsv.gz`` holds the open half's, its sealed twin the sealed half's and both's.
+(``half_seed``). ``references_<label>.tsv.gz`` holds the open half's, its sealed twin the sealed half's and both's.
 
-    python -m idtrack_reproducibility.experiments.connected.pairs answers <graph.npz>   (needs IDTrack)
+IDTrack's answers are written to ``idtrack_<label>.tsv.gz`` and every file of the support is named by the same label:
+the run's label of IDTrack (the installed IDTrack's version under a run of record), which the step passes to both
+commands; the installed version is a column of the answers (``package_version``).
+
+    python -m idtrack_reproducibility.experiments.connected.pairs answers <graph.npz> <label>   (needs IDTrack)
     python -m idtrack_reproducibility.experiments.connected.pairs paralogues
-    python -m idtrack_reproducibility.experiments.connected.pairs support <idtrack version>
+    python -m idtrack_reproducibility.experiments.connected.pairs support <label>
 """
 import gzip
 import hashlib
@@ -131,7 +135,7 @@ def route_pairs(meta, rcols, idtrack_prot=None, idtrack_rna=None, idtrack_base=N
     return out
 
 
-def answers(graph_path):
+def answers(graph_path, label):
     from idtrack import API
 
     from idtrack_reproducibility.experiments.connected.answers import package_version
@@ -153,7 +157,7 @@ def answers(graph_path):
                              bridges="" if W.most_bridges(best) is None else (W.most_bridges(best) or 0)))
     df = pd.DataFrame(rows)
     df["package_version"] = version
-    C.write_tsv(df, os.path.join(C.derived_dir("pairs"), f"idtrack_{version}.tsv.gz"))
+    C.write_tsv(df, os.path.join(C.derived_dir("pairs"), f"idtrack_{label}.tsv.gz"))
     print(df.groupby(["side", "status"]).size().to_string())
 
 
@@ -223,7 +227,7 @@ def bounds(private, agreed, null):
     return (min(ws) if ws else np.nan, mid, max(ws) if ws else np.nan)
 
 
-def support(version):
+def support(label):
     th = S.thresholds() if False else None  # noqa: F841 - thresholds read below from the same file
     import tomllib
 
@@ -233,7 +237,7 @@ def support(version):
     rna, rcols = load_rna()
     lines = sorted(set(prot.columns) & set(rna.index))
     prot, rna = prot[lines], rna.loc[lines]
-    ans = C.read_tsv(os.path.join(C.derived_dir("pairs"), f"idtrack_{version}.tsv.gz"))
+    ans = C.read_tsv(os.path.join(C.derived_dir("pairs"), f"idtrack_{label}.tsv.gz"))
     one = ans[ans.best_genes.str.count(";") == 0]
     pmap = dict(zip(one[one.side == "protein"].identifier, one[one.side == "protein"].best_genes))
     bmap = dict(zip(one[one.side == "protein_base"].identifier, one[one.side == "protein_base"].best_genes))
@@ -272,7 +276,7 @@ def support(version):
             cols_of_gene.setdefault(g, set()).add(c)
     paralogue_column = {a: single(cols_of_gene.get(g, ())) for a, g in par_gene.items()}
     refs_pub, support_pub = write_support(made, long, paralogue_column, list(col_index), rho_of, th,
-                                          C.derived_dir("pairs"), version)
+                                          C.derived_dir("pairs"), label)
     iso = made[(made.private_to == "symbol") & (made.fold == "open")]
     print("open-half symbol-private pairs whose accession is an isoform accession:",
           int(iso.accession.str.contains("-").sum()), "of", len(iso))
@@ -301,15 +305,15 @@ def made_pairs(long, accessions, rho_of):
     return made
 
 
-def write_support(made, long, paralogue_column, columns, rho_of, th, out, version):
+def write_support(made, long, paralogue_column, columns, rho_of, th, out, label):
     """Write every pair (sealed whole), the references and the support, each as its published file and its sealed
     twin (`sealed_twin.write_pair`); returns the published references and support."""
     summ, refs = support_and_references(made, long, paralogue_column, columns, rho_of, th)
     C.write_tsv(made.assign(routes=made.routes.apply(lambda r: ";".join(sorted(r)))),
-                os.path.join(out, f"pairs_{version}.tsv.gz"))
-    refs_pub = ST.write_pair(refs, os.path.join(out, f"references_{version}.tsv.gz"), True, C.write_tsv, half="fold",
+                os.path.join(out, f"pairs_{label}.tsv.gz"))
+    refs_pub = ST.write_pair(refs, os.path.join(out, f"references_{label}.tsv.gz"), True, C.write_tsv, half="fold",
                              organism=ORG)
-    support_pub = ST.write_pair(summ, os.path.join(out, f"support_{version}.tsv"), True, C.write_tsv, half="fold",
+    support_pub = ST.write_pair(summ, os.path.join(out, f"support_{label}.tsv"), True, C.write_tsv, half="fold",
                                 organism=ORG)
     return refs_pub, support_pub
 
@@ -383,7 +387,7 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     step = argv[0]
     if step == "answers":
-        answers(argv[1])
+        answers(argv[1], argv[2])
     elif step == "paralogues":
         paralogues()
     elif step == "support":

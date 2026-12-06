@@ -289,3 +289,38 @@ def test_the_diamond_database_is_whole_under_its_name_or_not_there(tmp_path, mon
     monkeypatch.setenv("DIAMOND", _fake_diamond(tmp_path, fails=False))
     assert SEQ.makedb(str(tmp_path / "pep.fa"), str(db)) == str(db) + ".dmnd"
     assert sorted(p.name for p in tmp_path.iterdir()) == ["diamond", "pep_target.dmnd"]
+
+
+def test_the_pairs_answers_file_is_named_by_the_label_its_reader_and_declaration_name(tmp_path, monkeypatch):
+    # the writer, the step's declaration and `support` name the file by the run's label; the installed version is a
+    # column of it
+    import sys
+
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.connected import answers as AN
+    from idtrack_reproducibility.experiments.connected import steps as STP
+
+    class Result:
+        status, candidates = "not_found", ()
+
+    class Api:
+        @staticmethod
+        def load(path):
+            return Api()
+
+        def convert_many(self, ids, from_database=None):
+            return [Result() for _ in ids]
+
+    monkeypatch.setitem(sys.modules, "idtrack", types.SimpleNamespace(API=Api))
+    monkeypatch.setattr(AN, "package_version", lambda: "9.9.9")
+    monkeypatch.setattr(pairs, "load_protein", lambda: (pd.DataFrame(dict(Uniprot_Acc=["P1-2", "P2"])), None))
+    monkeypatch.setattr(pairs, "load_rna", lambda: (None, pd.DataFrame(dict(geneid=["7157"]))))
+    monkeypatch.setattr(C, "derived_dir", lambda *p: str(tmp_path.joinpath(*p)))
+    (tmp_path / "pairs").mkdir()
+    step = next(s for s in STP.STEPS if s.name == "pairs_answers")
+    args = [a.replace("{graph:homo_sapiens}", "g.npz").replace("{label}", "run-label") for a in step.args]
+    pairs.main(args)
+    written = sorted(os.listdir(tmp_path / "pairs"))
+    assert written == [os.path.basename(w.format(label="run-label")) for w in step.writes] == ["idtrack_run-label.tsv.gz"]
+    assert set(C.read_tsv(str(tmp_path / "pairs" / written[0])).package_version) == {"9.9.9"}
