@@ -57,16 +57,16 @@ The areas' sizes, summed from their manifests (`manifests/`; the family areas li
 | families/astar | 16,716 | 8.07 |
 | families/a | 22,071 | 12.13 |
 | families/e | 3,170 | 4.33 |
-| families/g | 64,239 | 9.14 |
+| families/g | 64,242 | 9.12 |
 | graphs | 4,918 | 10.75 |
-| hunts | 301 | 3.72 |
+| hunts | 302 | 3.72 |
 | corpus | 170 | 0.12 |
 | performance | 117 | 0.11 |
 | families/b | 6,908 | 5.70 |
 | families/c | 25,658 | 16.12 |
 | families/f | 1,386 | 0.36 |
-| families/d | 1,948 | 0.80 |
-| **total** | **151,665** | **77.6** |
+| families/d | 1,949 | 0.80 |
+| **total** | **151,670** | **77.6** |
 
 ## Publication
 
