@@ -29,7 +29,7 @@ STEPS = [
          memory_gb=2, hours=0.5, measured="not measured apart"),
     Step("dating", ".dating", "each list dated by IDTrack",
          args=("--readings", "{root}/records/readings.jsonl", "--out", "{root}/records/datings_{organism}.jsonl",
-               "--graph", "{organism}={graph}", "--organisms", "{organism}"), organisms=DATED,
+               "--graph", "{organism}={graph}", "--organisms", "{organism}"), organisms=DATED, force="--force",
          writes=("records/datings_{organism}.jsonl",), after=("read",), package=True, env="idtrack",
          memory_gb=4, hours=0.5,
          measured="human 2:03 minutes, 2.7 GB at most; mouse 2:02, 1.9 GB (the pilot, 2026-11-30)"),
@@ -77,7 +77,7 @@ STEPS += [
     Step("census_dating", ".dating", "each census list dated by IDTrack",
          args=("--readings", "{root}/records/census/readings.jsonl",
                "--out", "{root}/records/census/datings/idtrack-{label}/{organism}_0of1.jsonl",
-               "--graph", "{organism}={graph}", "--organisms", "{organism}", "--shard", "0/1"),
+               "--graph", "{organism}={graph}", "--organisms", "{organism}", "--shard", "0/1"), force="--force",
          organisms=FIVE, writes=("records/census/datings/idtrack-{label}/{organism}_*.jsonl",),
          after=("census_read",), package=True, env="idtrack", memory_gb=4, hours=24,
          measured="human and mouse in six shards each (one run each), the others in one: under an hour each, 2.9 GB "

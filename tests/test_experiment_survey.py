@@ -359,6 +359,80 @@ def test_a_dating_row():
     assert D.content_of({"ids": ["a"], "symbols": ["b"]}) != D.content_of({"ids": ["a", "b"], "symbols": []})
 
 
+def _fake_idtrack(monkeypatch, version, commit, asked):
+    """An installed IDTrack made: its version and commit, and an API whose dating records each list it is asked."""
+    import sys
+    import types
+
+    class API(FakeAPI):
+        @staticmethod
+        def load(path):
+            return API()
+
+        def source_inference(self, values, mode):
+            asked.append(tuple(values))
+            return super().source_inference(values, mode)
+    pkg, ver = types.ModuleType("idtrack"), types.ModuleType("idtrack._version")
+    ver.package_version, ver.package_commit = (lambda: version), (lambda: commit)
+    pkg.API, pkg._version = API, ver
+    monkeypatch.setitem(sys.modules, "idtrack", pkg)
+    monkeypatch.setitem(sys.modules, "idtrack._version", ver)
+
+
+def _dating_inputs(tmp_path, lists):
+    readings = tmp_path / "readings.jsonl"
+    readings.write_text("".join(json.dumps(dict(list=n, series="GSE1", where="series", organism="homo_sapiens",
+                                                 ids=[n], symbols=[])) + "\n" for n in lists))
+    graph = tmp_path / "graphs" / "graph_homo_sapiens.npz"
+    graph.parent.mkdir()
+    graph.write_bytes(b"")
+    out = tmp_path / "datings_homo_sapiens.jsonl"
+    return ["--readings", str(readings), "--out", str(out), "--graph", f"homo_sapiens={graph}"], out
+
+
+def test_the_dating_continues_only_its_own_versions_rows_and_a_force_dates_every_list_again(tmp_path, monkeypatch):
+    """The dating resumes on the rows of the IDTrack that runs (version and commit); a file that holds rows of another
+    IDTrack is refused unless forced, and a forced run writes every list again into a new file that replaces the old
+    one when complete. Both steps that run it declare the force, so that the spine never stamps old rows current."""
+    from idtrack_reproducibility.experiments.survey import steps as SS
+    asked = []
+    _fake_idtrack(monkeypatch, "0.2.0", "c0ffee", asked)
+    args, out = _dating_inputs(tmp_path, ["a", "b"])
+    old = [json.dumps(dict(list=n, series="GSE1", where="series", organism="homo_sapiens", content=D.content_of(
+        dict(ids=[n], symbols=[])), idtrack="0.1.3", idtrack_commit="ac7fd58", ids_band=[90])) + "\n" for n in "ab"]
+    out.write_text("".join(old))
+    with pytest.raises(SystemExit) as e:
+        D.main(args)
+    assert e.value.code not in (0, None) and out.read_text() == "".join(old) and asked == []
+    assert D.main(args + ["--force"]) == 0
+    rows = _read_jsonl(out)
+    assert [(r["list"], r["idtrack"], r["idtrack_commit"]) for r in rows] == [("a", "0.2.0", "c0ffee"),
+                                                                              ("b", "0.2.0", "c0ffee")]
+    assert not os.path.exists(str(out) + ".new") and asked == [("a",), ("b",)]
+    # resumed on its own rows: nothing is asked again
+    assert D.main(args) == 0 and asked == [("a",), ("b",)] and len(_read_jsonl(out)) == 2
+    # a forced run that stopped left its new file: the next forced run begins it again
+    with open(str(out) + ".new", "w") as fh:
+        fh.write(json.dumps(dict(rows[0], idtrack="0.1.3")) + "\n")
+    assert D.main(args + ["--force"]) == 0 and len(asked) == 4
+    assert [r["idtrack"] for r in _read_jsonl(out)] == ["0.2.0", "0.2.0"]
+    for name in ("dating", "census_dating"):
+        assert next(s for s in SS.STEPS if s.name == name).force == "--force"
+
+
+def test_a_dating_cut_by_a_stopped_run_is_resumed(tmp_path, monkeypatch):
+    """A row cut by a run that was stopped while writing it is skipped on resuming (never a crash), and its list is
+    dated again."""
+    asked = []
+    _fake_idtrack(monkeypatch, "0.2.0", "c0ffee", asked)
+    args, out = _dating_inputs(tmp_path, ["a", "b"])
+    assert D.main(args) == 0
+    lines = out.read_text().splitlines(keepends=True)
+    out.write_text(lines[0] + lines[1][:20])
+    assert D.main(args) == 0
+    assert asked == [("a",), ("b",), ("b",)]
+
+
 def test_a_member_of_a_compressed_tar_is_read_from_its_head(tmp_path):
     import random as _r
     rng = _r.Random(1)
