@@ -16,6 +16,7 @@ from idtrack_reproducibility.experiments.spine import Step
 from idtrack_reproducibility.experiments.uc_lncrna.paths import FASTAS
 
 _PILOT = "the pilot's run on the open half (login node, 2026-11-30)"
+_REHEARSAL = "the rehearsal at the target release (2026-12-05)"
 
 STEPS = [
     Step("imports", ".fetch", "the files earlier studies fetched, moved in with their records",
@@ -41,12 +42,13 @@ STEPS = [
          after=("fulltext_fetch",), memory_gb=1, hours=0.5,
          measured="the sealed half's 875 texts: 23 s, 0.08 GB at most (login node, 2026-12-05)"),
     Step("primers", ".primers", "each primer pair matched exactly to the target release's transcripts",
-         writes=("tables/primer_genes.tsv", "tables/primer_hits.tsv.gz"), after=("fulltext",), memory_gb=1.5,
-         hours=0.5, reads=("truth/homo_sapiens/gtf",), measured=f"{_PILOT}: 525 s, 1.10 GB"),
+         writes=("tables/primer_genes.tsv", "tables/primer_hits.tsv.gz"), after=("fulltext",), memory_gb=2.5,
+         hours=0.5, reads=("truth/homo_sapiens/gtf",),
+         measured=f"{_PILOT}: 525 s, 1.10 GB; {_REHEARSAL}: 10:27 minutes, 1.61 GB at most"),
     Step("primers_sealed", ".primers", "the sealed half's primer pairs matched the same way", args=("--half", "sealed"),
          writes=("tables/primer_genes_sealed.tsv", "tables/primer_hits_sealed.tsv.gz"), after=("fulltext_sealed",),
-         memory_gb=1.5, hours=0.5, reads=("truth/homo_sapiens/gtf",),
-         measured=f"{_PILOT}, the open half's primers: 525 s, 1.10 GB"),
+         memory_gb=2.5, hours=0.5, reads=("truth/homo_sapiens/gtf",),
+         measured=f"{_PILOT}, the open half's primers: 525 s, 1.10 GB; {_REHEARSAL}: 12:00 minutes, 1.61 GB at most"),
     Step("truth", ".truth", "the questions of both halves with the papers' two truths, the controls, the stated "
                             "releases",
          writes=("tables/questions.tsv", "tables/controls.tsv", "tables/statements_by_paper.tsv"),
