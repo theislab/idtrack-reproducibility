@@ -310,6 +310,7 @@ KEPT = {
     "experiments/recount/run.py:_unpacked_gtf": (NAMED, "a stored annotation of one release, unpacked"),
     "experiments/recount/run.py:align": (FORCE, "the reads with barcodes, removed by a forced `prepare`"),
     "experiments/recount/run.py:assign": (FORCE, "an assignment, made again by `--force`"),
+    "experiments/recount/run.py:genes": (FORCE, "a release's gene tables and its GTF, removed by a forced `genes`"),
     "experiments/recount/run.py:molecules": (FORCE, "the molecules, made again by `--force`"),
     "experiments/recount/run.py:prepare": (FORCE, "the reads prepared, made again by `--force`"),
     "experiments/recount/run.py:sequence_digests": (NAMED, "the digests of a stored assembly's sequences"),

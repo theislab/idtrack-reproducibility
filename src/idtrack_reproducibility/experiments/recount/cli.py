@@ -3,8 +3,9 @@ declares them for the spine; docs/experiments/recount.md, "Steps").
 
 A step runs one item (a library, an assembly, a release, a pair) when the item's arguments are given, and every item
 of an organism when only `--organism` is (each item as its own process, so that each records its own cost): the form
-the spine's units run. `--force` writes an item's outputs again where they exist, with what a later part made from
-them and would keep (the reads with their barcodes, featureCounts' work folder left by a stopped run).
+the spine's units run. `--force` writes an item's outputs again where they exist: it first removes what `forced`
+lists, the item's own files and what a later part made from them and would keep (the reads with their barcodes,
+featureCounts' work folder left by a stopped run), never a file another step declares.
 
     fetch      --organism O                     the organism's genomes and GTFs, then its libraries' files
     genes      --organism O [--release R]       the release's genes (regions, vendor filters), exons, transcripts
@@ -111,6 +112,38 @@ def items(step, organism):
     raise SystemExit(f"{step} has no items")
 
 
+def forced(a):
+    """The files and folders an item's `--force` removes before the item is made again: its own outputs and what a
+    later part of the same step made from them and would keep. The one list of what `--force` removes: no step
+    removes a file another step declares (tests/test_experiment_recount.py), and the store never (`_remove`). A step
+    not named here writes its outputs again over the old ones."""
+    from idtrack_reproducibility.experiments.recount import run as ST
+    if a.step == "index":
+        return [LY.path("reference", a.assembly)]
+    if a.step == "prepare":  # the reads, and the reads with their barcodes made from them (`run.align`)
+        out = ST.reads_path(a.library, a.every)
+        return [out, out.replace(".fastq.gz", ".barcodes.fastq.gz")]
+    if a.step == "align":
+        return [LY.path("align", a.library, ST.alignment_name(a.assembly, a.every, a.tag))]
+    if a.step == "assign":  # the table, and featureCounts' work folder a stopped run left (`run.assign`)
+        out = ST.assign_path(a.library, a.release, a.rule, a.every, a.tag)
+        return [out, out.replace(".parquet", "_work")]
+    if a.step == "molecules":
+        return [ST.molecules_path(a.library, a.release, a.rule, a.every, a.tag)]
+    if a.step == "genes":
+        asm = S.assembly_of(a.organism, a.release)
+        return [LY.path("genes", asm, f"{a.release}.{x}")
+                for x in ("genes.parquet", "exons.parquet", "tx.parquet", "gtf")]
+    if a.step == "truth":
+        return [os.path.join(ST.truth_dir(a.library, a.a, a.b, a.rule, a.every, a.tag), "table.parquet")]
+    if a.step == "routes":  # the walks of Ensembl's record are kept where they are found (`routes.write_local`)
+        d = ST.routes_dir(a.organism, a.a, a.b)
+        return [os.path.join(d, x) for x in ("hybrid_limma.tsv", "ensembl_walk.tsv", "ensembl_walk_tiers.tsv")]
+    if a.step == "vendor":  # the molecules the check keeps between its parts (`vendor.check`)
+        return [LY.path("vendor", f"{a.library}_molecules.parquet")]
+    return []
+
+
 def _remove(path):
     """Remove a rebuildable output of an item (`--force`); the store is never touched."""
     import shutil
@@ -122,7 +155,7 @@ def _remove(path):
         os.remove(path)
 
 
-def main(argv=None):
+def parser():
     ap = argparse.ArgumentParser(prog="python -m idtrack_reproducibility.experiments.recount.cli",
                                  description=__doc__.split("\n\n")[0])
     ap.add_argument("step", choices=["fetch", "index", "prepare", "align", "assign", "molecules",
@@ -141,7 +174,11 @@ def main(argv=None):
     ap.add_argument("--gtf-release", type=int, help="align: one release's junctions and STARsolo (the comparison)")
     ap.add_argument("--label", help="score, tables: the version label of IDTrack's answers to score")
     ap.add_argument("--force", action="store_true", help="write an item's outputs again where they exist")
-    a = ap.parse_args(argv)
+    return ap
+
+
+def main(argv=None):
+    a = parser().parse_args(argv)
     from idtrack_reproducibility.experiments.recount import run as ST
     single = {"genes": a.release, "index": a.assembly,
               "prepare": a.library, "vendor": a.library, "cost": a.library, "align": a.library and a.assembly,
@@ -161,6 +198,9 @@ def main(argv=None):
                             *it, *extra], check=True)
         return 0
     sfx = (f"_every{a.every}" if a.every > 1 else "") + (f"_{a.tag}" if a.tag else "")
+    if a.force:
+        for p in forced(a):
+            _remove(p)
     if a.step == "fetch":
         ST.fetch(organism=a.organism)
         for lib in [x for x, v in S.LIBRARIES.items() if v["organism"] == a.organism]:
@@ -168,64 +208,48 @@ def main(argv=None):
     elif a.step == "index":
         org = [o for (o, x) in S.RELEASES if x == a.assembly][0]
         out = LY.path("reference", a.assembly)
-        if a.force:
-            _remove(out)
         measured("index", a.assembly, [out], lambda: ST.index(org, a.assembly, a.threads), a.threads)
     elif a.step == "prepare":
         _lib(a.library)
         out = ST.reads_path(a.library, a.every)
-        if a.force:  # the reads, and the reads with their barcodes made from them (`run.align`)
-            _remove(out)
-            _remove(out.replace(".fastq.gz", ".barcodes.fastq.gz"))
         measured("prepare", a.library + sfx, [out], lambda: ST.prepare(a.library, a.every, a.threads), a.threads)
     elif a.step == "align":
         _lib(a.library)
         name = ST.alignment_name(a.assembly, a.every, a.tag)
         out = LY.path("align", a.library, name)
-        if a.force:
-            _remove(out)
         measured("align", f"{a.library}_{name}", [out],
                  lambda: ST.align(a.library, a.assembly, a.threads, a.every, a.tag, a.gtf_release), a.threads)
     elif a.step == "assign":
         _lib(a.library)
         out = ST.assign_path(a.library, a.release, a.rule, a.every, a.tag)
-        if a.force:  # the table, and featureCounts' work folder a stopped run left (`run.assign`)
-            _remove(out)
-            _remove(out.replace(".parquet", "_work"))
         measured("assign", f"{a.library}_{a.rule}_{a.release}{sfx}", [out],
                  lambda: ST.assign(a.library, a.release, a.rule, a.threads, a.every, a.tag), a.threads)
     elif a.step == "molecules":
         _lib(a.library)
         out = ST.molecules_path(a.library, a.release, a.rule, a.every, a.tag)
-        if a.force:
-            _remove(out)
         measured("molecules", f"{a.library}_{a.rule}_{a.release}{sfx}", [out],
                  lambda: ST.molecules(a.library, a.release, a.rule, a.every, a.tag))
     elif a.step == "classes":
         _lib(a.library)
         print(ST.classes(a.library, a.release, a.every, a.tag, force=a.force))
     elif a.step == "genes":
-        ST.genes(a.organism, S.assembly_of(a.organism, a.release), a.release, force=a.force, build=True)
+        ST.genes(a.organism, S.assembly_of(a.organism, a.release), a.release, build=True)
     elif a.step == "truth":
         _lib(a.library)
         out = ST.truth_dir(a.library, a.a, a.b, a.rule, a.every, a.tag)
-        if a.force:
-            _remove(os.path.join(out, "table.parquet"))
         measured("truth", f"{a.library}_{a.rule}_{a.a}_{a.b}{sfx}", [os.path.join(out, "table.parquet")],
                  lambda: ST.truth(a.library, a.a, a.b, a.rule, a.every, a.tag))
     elif a.step == "names":
         print(ST.names(a.organism, a.a, a.b))
     elif a.step == "routes":
         out = ST.routes_dir(a.organism, a.a, a.b) + "/hybrid_limma.tsv"
-        if a.force:
-            _remove(out)
-        measured("routes", f"{a.organism}_{a.a}_{a.b}", [out], lambda: ST.routes(a.organism, a.a, a.b, a.force))
+        measured("routes", f"{a.organism}_{a.a}_{a.b}", [out], lambda: ST.routes(a.organism, a.a, a.b))
     elif a.step == "score":
         _lib(a.library)
         ST.score(a.library, a.a, a.b, a.rule, a.every, a.tag, label=a.label)
     elif a.step == "vendor":
         _lib(a.library)
-        print(json.dumps(ST.vendor(a.library, force=a.force), default=str)[:2000])
+        print(json.dumps(ST.vendor(a.library), default=str)[:2000])
     elif a.step == "tables":
         from idtrack_reproducibility.experiments.recount import tables as TB
         print(TB.write(label=a.label))

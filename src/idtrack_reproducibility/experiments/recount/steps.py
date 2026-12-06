@@ -7,7 +7,11 @@ the step's largest item plus a quarter, and twice the measured time of all its i
 
 The two fetches append to one index of the store (`raw/INDEX.tsv`), so they run one after another. The vendor's
 barcode lists are not fetched: they come with its installed counting software and are added to the store by hand
-(`barcodes.py`, a helper)."""
+(`barcodes.py`, a helper).
+
+A file another step reads is declared by the step that writes it; a file a step leaves that no other step reads is
+not (the aligner's logs, featureCounts' summary and work folder, the vendor check's tables beside its record;
+docs/experiments/recount.md, "Files"). An item's `--force` removes its own files alone (`cli.forced`)."""
 from idtrack_reproducibility.experiments.spine import Step
 from idtrack_reproducibility.target import TARGET
 
@@ -42,7 +46,9 @@ STEPS = [
               "its releases' introns",
          args=("index", "--organism", "{organism}", "--threads", "16"), organisms=ORGANISMS, force="--force",
          after=("genes",), reads=("truth/{organism}/exceptions",), cores=16, memory_gb=38, hours=2,
-         writes=("reference/*/SAindex", "reference/*/done.json", "reference/*/junctions_*.tsv"),
+         writes=("reference/*/SAindex", "reference/*/done.json", "reference/*/junctions_*.tsv", "reference/*/Genome",
+                 "reference/*/SA", "reference/*/chrName.txt", "reference/*/chrLength.txt", "reference/*/chrStart.txt",
+                 "reference/*/chrNameLength.txt", "reference/*/genomeParameters.txt"),
          measured="one run per assembly in the pilot, 2026-11-30 (human: 33:00 and 18:06 minutes; mouse: 21:39 "
                   "and 16:50 minutes); 30.0 GB at most"),
     Step("prepare", _CLI, env=_ENV, what="each library's cDNA reads named by their corrected barcode and molecular identifier",
@@ -95,7 +101,8 @@ STEPS = [
          args=("routes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force",
          after=("updaters", "genes"), reads=_TRUTH + ("truth/homo_sapiens/hgnc",), memory_gb=6, hours=2,
          writes=("routes/{organism}/*/exact_id.tsv", "routes/{organism}/*/release_aware_tiers.tsv",
-                 "routes/{organism}/*/overlap.tsv", "routes/{organism}/*/hybrid_limma.tsv", "genes/*/sequences.tsv"),
+                 "routes/{organism}/*/overlap.tsv", "routes/{organism}/*/hybrid_limma.tsv", "genes/*/sequences.tsv",
+                 "routes/{organism}/*/[!ai]*.tsv"),  # every route's answers but `a_genes` and IDTrack's
          measured="the pilot, 2026-11-30: human, 24 pairs with IDTrack, 1:13:54; mouse, 15 pairs, 39:52; "
                   "45 to 51 seconds and 4.3 GB at most per human pair; the four genomes' sequence checksums, once: "
                   "3:22 (2026-12-02)"),
