@@ -78,10 +78,11 @@ STEPS += [
          args=("--readings", "{root}/records/census/readings.jsonl",
                "--out", "{root}/records/census/datings/idtrack-{label}/{organism}_0of1.jsonl",
                "--graph", "{organism}={graph}", "--organisms", "{organism}", "--shard", "0/1"), force="--force",
-         organisms=FIVE, writes=("records/census/datings/idtrack-{label}/{organism}_*.jsonl",),
+         organisms=FIVE, writes=("records/census/datings/idtrack-{label}/{organism}_0of1.jsonl",),
          after=("census_read",), package=True, env="idtrack", memory_gb=4, hours=24,
          measured="human and mouse in six shards each (one run each), the others in one: under an hour each, 2.9 GB "
-                  "at most (2026-12-02)"),
+                  "at most (2026-12-02); the step dates an organism in one run, whose file is the one the analysis "
+                  "reads"),
     Step("census_guessers", ".guessers", "the two published release guessers on every census list",
          args=("run",), writes=("records/census/guessers.jsonl",), after=("census_read",), fetches=True,
          env="survey_guessers", memory_gb=8, hours=24,

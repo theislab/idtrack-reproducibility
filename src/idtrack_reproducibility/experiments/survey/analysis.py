@@ -93,9 +93,18 @@ def last_by(rs, key):
     return out
 
 
+DATINGS_FILE = "_0of1.jsonl"
+"""The end of the name of the file of IDTrack's dating of one organism's census lists, `<organism>_0of1.jsonl`, the
+one file the step `census_dating` writes per organism (`steps.py`)."""
+
+
 def datings(label):
+    """IDTrack's dating of the census's lists: the rows of the files the step `census_dating` writes,
+    `records/census/datings/<label>/<organism>_0of1.jsonl` (`DATINGS_FILE`), and of no other file there (a run sharded
+    by hand under the same label writes files of other names, which are not read and never override the step's
+    rows); the last row of a list wins."""
     out = {}
-    for p in sorted(glob.glob(os.path.join(CE.rec("datings"), label, "*.jsonl"))):
+    for p in sorted(glob.glob(os.path.join(CE.rec("datings"), label, "*" + DATINGS_FILE))):
         for r in CE.read_rows(p):
             out[r["list"]] = r
     return list(out.values())

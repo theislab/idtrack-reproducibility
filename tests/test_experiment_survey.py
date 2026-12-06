@@ -433,6 +433,24 @@ def test_a_dating_cut_by_a_stopped_run_is_resumed(tmp_path, monkeypatch):
     assert asked == [("a",), ("b",), ("b",)]
 
 
+def test_the_census_analysis_reads_the_dating_steps_own_files_alone(data_root):
+    """The analysis reads IDTrack's datings from the files the step `census_dating` declares, one per organism; a file
+    of a run sharded by hand under the same label is not read and never overrides the step's rows."""
+    from idtrack_reproducibility.experiments.survey import analysis as AN
+    from idtrack_reproducibility.experiments.survey import census as CE
+    from idtrack_reproducibility.experiments.survey import steps as SS
+    folder = os.path.join(CE.rec("datings"), "idtrack-9.9.9")
+    _jsonl(os.path.join(folder, "homo_sapiens_0of1.jsonl"), [dict(list="L1", ids_band=[98]), dict(list="L2")])
+    _jsonl(os.path.join(folder, "mus_musculus_0of1.jsonl"), [dict(list="L3", ids_band=[99])])
+    _jsonl(os.path.join(folder, "homo_sapiens_0of6.jsonl"), [dict(list="L1", ids_band=[90])])
+    _jsonl(os.path.join(folder, "homo_sapiens_5of6.jsonl"), [dict(list="L9", ids_band=[90])])
+    rows = AN.datings("idtrack-9.9.9")
+    assert sorted((r["list"], tuple(r.get("ids_band", ()))) for r in rows) == [("L1", (98,)), ("L2", ()), ("L3", (99,))]
+    step = next(s for s in SS.STEPS if s.name == "census_dating")
+    assert step.writes == ("records/census/datings/idtrack-{label}/{organism}" + AN.DATINGS_FILE,)
+    assert step.args[step.args.index("--out") + 1].endswith("/{organism}" + AN.DATINGS_FILE)
+
+
 def test_a_member_of_a_compressed_tar_is_read_from_its_head(tmp_path):
     import random as _r
     rng = _r.Random(1)
@@ -665,6 +683,13 @@ def _jsonl(path, rows):
             fh.write(json.dumps(r) + "\n")
 
 
+def _census_datings(label, rows):
+    """IDTrack's datings of the census made: each organism's rows in the file the step `census_dating` writes."""
+    from idtrack_reproducibility.experiments.survey import census as CE
+    for org in sorted({r["organism"] for r in rows}):
+        _jsonl(os.path.join(CE.rec("datings"), label, f"{org}_0of1.jsonl"), [r for r in rows if r["organism"] == org])
+
+
 def _stated(release, organism="homo_sapiens"):
     return dict(stated=True, releases={organism: {str(release): [dict(pattern="ensembl_release",
                                                                       text=f"Ensembl {release}", field="x")]}})
@@ -828,7 +853,7 @@ def test_the_census_judges_idtracks_dating_on_every_half_and_writes_the_held_out
     _jsonl(CE.rec("overlap.jsonl"), [dict(content=f"c{a}", organism=o, ids_band=[97, 98], ids_n=3,
                                           ids_coding_share=1.0, ids_counts={"97": 3, "98": 3}, ids_found_any=3)
                                      for a, o in orgs.items()])
-    _jsonl(os.path.join(CE.rec("datings"), label, "all.jsonl"), [
+    _census_datings(label, [
         dict(list=f"L{a}", series=a, organism=o, content=f"c{a}", ids_band=[97, 98], ids_band_lo=97, ids_band_hi=98,
              ids_n=3, ids_counts={"97": 3, "98": 3}) for a, o in orgs.items()])
     _jsonl(CE.rec("guessers.jsonl"), [dict(content=f"c{a}", organism=o, genevintage=dict(ensembl=98, tie_ensembl=[98]))
@@ -925,7 +950,7 @@ def test_no_published_row_gives_idtracks_band_for_a_held_out_series(data_root, m
     _jsonl(CE.rec("overlap.jsonl"), [dict(content=f"{k}{a}", organism="homo_sapiens", ids_band=band, ids_n=3,
                                           ids_coding_share=1.0, ids_counts={str(r): 3 for r in band}, ids_found_any=3)
                                      for a, k, band in lists_])
-    _jsonl(os.path.join(CE.rec("datings"), label, "all.jsonl"), [
+    _census_datings(label, [
         dict(list=f"{k}{a}", series=a, organism="homo_sapiens", content=f"{k}{a}", ids_band=band, ids_band_lo=band[0],
              ids_band_hi=band[-1], ids_n=3, ids_counts={str(r): 3 for r in band}) for a, k, band in lists_])
     dates = data_root / "release_dates.json"
