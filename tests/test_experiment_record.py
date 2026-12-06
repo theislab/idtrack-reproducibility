@@ -186,6 +186,11 @@ def test_the_agreement_is_summarised_on_every_half_and_its_held_out_rows_lie_apa
     tot = {(r["fold"], r["release"]): int(r["total"]) for r in pub + sealed
            if r["gene_set"] == "all" and r["comparison"] == "recorded_vs_record"}
     assert tot[("open", "all")] == 2 and tot[("sealed", "all")] == 6 and tot[("both", "all")] == 8
+    # one row per release of each half: the half `both` joins the open and sealed rows of a release into one count
+    keys = [(r["fold"], r["release"], r["gene_set"], r["comparison"], r["verdict"]) for r in pub + sealed]
+    assert len(keys) == len(set(keys))
+    for rel in ("1", "2"):
+        assert tot[("both", rel)] == tot.get(("open", rel), 0) + tot.get(("sealed", rel), 0)
     # the stricter row leaves out the sealed lineage that holds B: nothing of the sealed half is left in it
     assert not [r for r in sealed if r["fold"] == "sealed_strict"]
     assert read("agree_t_strict_sealed.tsv")[0]["truths"] == "recount"
@@ -194,6 +199,8 @@ def test_the_agreement_is_summarised_on_every_half_and_its_held_out_rows_lie_apa
     # the statements read both files and publish the open half alone
     out = FC.part_agree(d, "t")
     assert set(out.fold) == {"open", "sealed", "both"} and set(out.step) == {"all", "last_step"}
+    last_both = out[(out.fold == "both") & (out.step == ST.LAST_STEP)]
+    assert len(last_both) and not last_both.duplicated(["gene_set", "comparison", "verdict"]).any()
     got = FC.write_part(d, "t", "agree", out, hist.org)
     assert set(got.fold) == {"open"}
     assert set(read("facts_t_agree_sealed.tsv")[0]) == set(FC.AGREE_COLS)

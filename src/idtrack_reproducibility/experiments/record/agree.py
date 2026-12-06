@@ -61,7 +61,9 @@ def gene_sets(r):
 
 
 def summarize(org, lines, strict, last):
-    """The summary's rows (module docstring) of the lines (ordered by release)."""
+    """The summary's rows (module docstring) of the lines: one row per release, half, gene set, comparison and
+    verdict. A half's rows are sorted by release before they are grouped, since a half need not come in release order
+    (`both` is the open rows followed by the sealed ones), so each release of a half is counted once and whole."""
     out = []
 
     def emit(release, step, half, rows, gone, sleft):
@@ -80,7 +82,7 @@ def summarize(org, lines, strict, last):
 
     for half, rows, gone, sleft in ST.halves(lines, "record", lambda r: r["unit"], strict):
         emit("all", "all", half, rows, gone, sleft)
-        for R, rr in itertools.groupby(rows, key=lambda r: r["release"]):
+        for R, rr in itertools.groupby(sorted(rows, key=lambda r: r["release"]), key=lambda r: r["release"]):
             emit(R, ST.LAST_STEP if R == last else "earlier", half, list(rr), gone, sleft)
     return out
 
