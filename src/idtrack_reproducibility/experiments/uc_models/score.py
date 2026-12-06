@@ -14,8 +14,10 @@ Per deposit, route and reading (`cell`: the classifier's label of each cell; `mv
 (`population`: the purified libraries only; `lineage`), `tables/classify_routes.tsv` gives the cells scored, the share
 right with its Wilson interval, the cells whose label differs from the classifier's own exact matching and from the
 reference route, and the cells a route makes right where exact matching had them wrong (`gained`) and wrong where it
-had them right (`harmed`). `tables/classify_controls.tsv` gives the random-removal control per deposit: the mean and
-standard deviation over seeds of the share right and of the labels changed against the reference route.
+had them right (`harmed`). Where the deposit's own names feed no feature of the model (classify writes no route that
+feeds nothing), exact matching labels no cell. `tables/classify_controls.tsv` gives the random-removal control per
+deposit: the mean and standard deviation over seeds of the share right and of the labels changed against the reference
+route.
 `tables/classify_pooled.tsv` pools the deposits of each half (`fold.halves` over the deposits: the open half, the
 sealed half and both, column `fold`): per route, the difference in share right from exact matching and from the
 reference route, the mean over deposits with a bootstrap interval over deposits (the deposit is the unit; seed
@@ -87,6 +89,11 @@ def score(L, label, boot):
         tl = np.array(tl)
         routes = [c for c in d.columns if c not in ("cell", "label", "over_clustering") and not c.endswith("|mv")]
         fed = dict(zip(feats.route, feats.fed))
+        if "exact" not in d:
+            # the deposit's own names feed no feature of the model (classify writes no route that feeds nothing): the
+            # classifier as released stops on it, so its exact matching labels no cell
+            d["exact"], d["exact|mv"], fed["exact"] = "", "", 0
+            routes.insert(0, "exact")
         for reading in ("cell", "mv"):
             col = (lambda r: r) if reading == "cell" else (lambda r: r + "|mv")
             ex = d[col("exact")].to_numpy()
