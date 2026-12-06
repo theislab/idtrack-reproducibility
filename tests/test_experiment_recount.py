@@ -671,3 +671,14 @@ def test_the_sealed_halfs_evidence_of_a_kept_id_is_declared_sealed_and_published
     path = "tables/{label}/kept_id_moved_evidence_sealed_half.tsv"
     assert path in RS.SEALED and path not in RS.PUBLISH
     assert any(path in s.writes for s in RS.STEPS)
+
+
+def test_idtracks_answers_are_named_by_a_label_given_never_by_one_found():
+    # a label taken from the checkout's tags would name the answers of the installed version after another version
+    import inspect
+
+    from idtrack_reproducibility.experiments.recount import idtrack_answers as IA
+    from idtrack_reproducibility.experiments.recount import steps as STP
+    assert inspect.signature(IA.answer).parameters["label"].default is inspect.Parameter.empty
+    step = next(s for s in STP.STEPS if s.name == "answers")
+    assert step.args[step.args.index("--label") + 1] == "{label}"

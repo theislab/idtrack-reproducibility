@@ -10,9 +10,9 @@ For every pair of releases of the organism (`sources.pairs`), or the one given, 
 - `idtrack_<label>.tsv`: the same with inferred links (`allow_bridges=True`, the default);
 - `idtrack_symbol_<label>.tsv`: the name asked at release a (the default arguments otherwise);
 
-`<label>` names the package's version (default: the tag `git describe` gives for the package's checkout, e.g.
-`v0.1.3`), so that the answers of later versions are kept beside earlier ones; `idtrack_meta_<label>.json` holds the
-version, the graph and the seconds of each conversion;
+`<label>` is the run's label of IDTrack, given always (the step passes the installed IDTrack's version), so that the
+answers of later versions are kept beside earlier ones; `idtrack_meta_<label>.json` holds the label, the version, what
+`git describe` gives for the package's checkout, the graph and the seconds of each conversion;
 
 each with `a_gene`, `answers` (the best answer's target genes without version, `;`-joined), `status`, `all` (every
 candidate's target). Besides IDTrack it imports only the standard library and the experiment's list of pairs
@@ -33,7 +33,7 @@ def switch_off(api):
     return "inference" if "inference" in inspect.signature(type(api).convert_many).parameters else "allow_bridges"
 
 
-def answer(graph, folder, a, b, label=None, api=None, load_seconds=None):
+def answer(graph, folder, a, b, label, api=None, load_seconds=None):
     import idtrack
     if api is None:
         t0 = time.time()
@@ -46,7 +46,6 @@ def answer(graph, folder, a, b, label=None, api=None, load_seconds=None):
     import subprocess
     src = os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__)))
     git = subprocess.run(["git", "-C", src, "describe", "--tags", "--always", "--dirty"], capture_output=True, text=True)
-    label = label or git.stdout.strip() or "unknown"
     meta = dict(label=label, idtrack=getattr(idtrack, "__version__", ""), idtrack_source=git.stdout.strip() or None,
                 graph=os.path.basename(graph), graph_load_seconds=load_seconds, a=a, b=b, genes=len(ids))
     for route, queries, bridges in (("idtrack_strict", ids, False), ("idtrack", ids, True),
