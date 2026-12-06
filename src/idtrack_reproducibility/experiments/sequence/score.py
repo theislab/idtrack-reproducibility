@@ -686,11 +686,11 @@ def headlines(org, link_rows, answer_rows, strict_out=None, last=None):
                     put(f"idtrack_recorded_{how}", change, region, rec, f("idtrack_verdict"))
                 one = [r for r in rows if r["record"] == "none" and r["seq_class"] in I.NAMED]
                 put("idtrack_reaches_gene_where_record_ends", change, region, one,
-                    lambda r: r.get("idtrack_verdict") == "same", "the gain of inferred links over the record")
+                    lambda r: reaches(r, "idtrack"), "exactly that gene: the gain of inferred links over the record")
                 put("idtrack_other_gene_where_record_ends", change, region, one,
                     lambda r: r.get("idtrack_verdict") in ("touch", "elsewhere", "no_gene"))
                 put("place_rule_reaches_gene_where_record_ends", change, region, one,
-                    lambda r: r.get("place_rule_verdict") == "same" and r.get("place_rule_n") == 1,
+                    lambda r: reaches(r, "place_rule"),
                     "the rule on gene models (place), no answer of IDTrack; the lines of IDTrack's rows of the half")
                 put("place_rule_other_gene_where_record_ends", change, region, one,
                     lambda r: r.get("place_rule_verdict") in ("touch", "elsewhere", "no_gene"))
@@ -721,6 +721,14 @@ def outcome(r, route):
     if v == "part":
         return "part"
     return "wrong"
+
+
+def reaches(r, route):
+    """One rule of reaching the gene for every route where the record ends: the answer is exactly the one gene the
+    sequence names (`outcome` `exact`); an answer that holds it among others is `includes`, not `reaches`. The rule on
+    gene models names one gene at most (family D's place: classes `one` and `dominant` name one gene, every other
+    class none), so its answer is never `includes`; IDTrack's tie can be."""
+    return outcome(r, route) == "exact"
 
 
 def paired_boot(rows, a, b, hit, seed=20261130, reps=1000):

@@ -188,9 +188,10 @@ def record_ends(org, label, strict=frozenset(), last=None):
     """The ids with no recorded successor in either tier (`item4_c_record_ends.tsv`), per scope (`scopes`) and half
     (`stricter.HALVES`), every column on the lines of its half: the share whose sequence names one gene, no gene, or
     abstains; on the ids with one gene, what IDTrack's best answer is and what the rule on gene models (place)
-    names; where the sequence finds no gene, how often each answers. Each row with the half's units left out as seen
+    names, both read by one rule (`score.reaches`: exactly that gene; `includes`: that gene among others); where the
+    sequence finds no gene, how often each answers. Each row with the half's units left out as seen
     and out of the stricter row. The old biotype against the new (`item4_c_biotypes.tsv`), every line."""
-    rows = [r for r in _read(org, label, "answers.tsv") if r["region"] == "primary" and r["record"] == "none"]
+    rows = [_ints(r) for r in _read(org, label, "answers.tsv") if r["region"] == "primary" and r["record"] == "none"]
     out, bt = [], []
     for half, rows_h, gone, sleft in halves(rows, strict):
         for change, rr in scopes(rows_h, last):
@@ -204,16 +205,18 @@ def record_ends(org, label, strict=frozenset(), last=None):
                     ("one_gene", rr, lambda r: r["seq_class"] in ("one", "dominant")),
                     ("no_gene", rr, lambda r: r["seq_class"] == "none"),
                     ("abstains", rr, lambda r: r["seq_class"] in ("unaligned", "no_sequence")),
-                    ("idtrack_reaches", one, lambda r: r.get("idtrack_verdict") == "same"),
+                    ("idtrack_reaches", one, lambda r: SC.reaches(r, "idtrack")),
+                    ("idtrack_includes", one, lambda r: SC.outcome(r, "idtrack") == "includes"),
                     ("idtrack_other_gene", one,
                      lambda r: r.get("idtrack_verdict") in ("touch", "elsewhere", "no_gene")),
                     ("idtrack_nothing", one, lambda r: r.get("idtrack_route") in ("none", "", None)),
                     ("idtrack_part", one, lambda r: r.get("idtrack_verdict") == "part"),
                     ("idtrack_copy", one, lambda r: r.get("idtrack_verdict") == "copy"),
-                    ("place_reaches", one, lambda r: r["place_rule_verdict"] == "same" and r["place_rule_n"] == "1"),
+                    ("place_reaches", one, lambda r: SC.reaches(r, "place_rule")),
+                    ("place_includes", one, lambda r: SC.outcome(r, "place_rule") == "includes"),
                     ("place_other_gene", one, lambda r: r["place_rule_verdict"] in ("touch", "elsewhere", "no_gene")),
                     ("idtrack_answers_gone", no, lambda r: r.get("idtrack_route") not in ("none", "", None)),
-                    ("place_answers_gone", no, lambda r: int(r["place_rule_n"] or 0) > 0)):
+                    ("place_answers_gone", no, lambda r: r["place_rule_n"] > 0)):
                 res.update(_cell(key, sub, hit))
             out.append(res)
     one = [r for r in rows if r["seq_class"] in ("one", "dominant")]
