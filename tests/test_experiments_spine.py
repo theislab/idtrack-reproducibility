@@ -945,7 +945,7 @@ def test_manifest_check_classes_and_mirror(root, monkeypatch):
                    "files/d.txt": "new"}
     # the mirror holds what the store lacks: c and the copy are taken from it, with c's index row
     counts = SO.seed("demo", base=str(root / "record"), out=lambda *a: None)
-    assert counts == dict(taken=2, absent=0, differs=0, exists=0)
+    assert counts == dict(taken=2, absent=0, differs=0, exists=0, indexed=0)
     got = {r["path"]: c for c, _, r in SO.compare("demo")}
     assert got["files/c.txt"] == "same" and got["COPIED.txt"] == "same"
     rows = [json.loads(x) for x in open(local / "index.jsonl")]
@@ -960,6 +960,41 @@ def test_manifest_check_classes_and_mirror(root, monkeypatch):
     open(record / "files" / "c.txt", "wb").write(b"tampered")
     (local / "index.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows[:-1]))
     assert SO.seed("demo", base=str(root / "record"), out=lambda *a: None)["differs"] == 1
+
+
+def test_the_seed_records_a_file_found_without_its_row_and_meets_a_stale_temporary_file(root, monkeypatch):
+    """A seed stopped between a file and its row: the next seed records the row of the file it finds under its name
+    with the manifest's bytes (the mirror's row, nothing asked); a stale temporary file of the seed is taken where
+    its bytes are the manifest's and kept as it is where they are not; a cut row of an index stops no reader."""
+    import requests
+
+    def asked(*a, **k):
+        raise AssertionError("the network was asked")
+
+    monkeypatch.setattr(requests, "get", asked)
+    _fixture(root, monkeypatch, _steps())
+    monkeypatch.setattr(SO, "HERE", str(root / "repo_experiments"))
+    os.makedirs(root / "repo_experiments" / "demo")
+    record = root / "record" / "demo" / "raw"
+    _store(str(record), {"files/a.txt": b"alpha", "files/b.txt": b"beta", "files/c.txt": b"gamma"})
+    assert SO.cmd_manifest("demo", str(record), out=lambda *a: None) == 0
+    local = root / "data" / "experiments" / "demo" / "raw"
+    os.makedirs(local / "files")
+    (local / "files" / "a.txt").write_bytes(b"alpha")  # linked into place, its row not yet written
+    (local / "files" / "b.txt.tmp").write_bytes(b"beta")  # written whole, not yet linked
+    (local / "files" / "c.txt.tmp").write_bytes(b"gam")  # cut short while written
+    counts = SO.seed("demo", base=str(root / "record"), out=lambda *a: None)
+    assert counts == dict(taken=2, absent=0, differs=0, exists=0, indexed=1)
+    rows = [json.loads(x) for x in open(local / "index.jsonl")]
+    assert sorted(r["file"] for r in rows) == ["files/a.txt", "files/b.txt", "files/c.txt"]
+    assert (local / "files" / "c.txt.tmp").read_bytes() == b"gam"
+    assert (local / "files" / "c.txt").read_bytes() == b"gamma"
+    assert not (local / "files" / "b.txt.tmp").exists() and (local / "files" / "b.txt").read_bytes() == b"beta"
+    assert {r["path"]: c for c, _, r in SO.compare("demo")} == {f"files/{x}.txt": "same" for x in "abc"}
+    assert SO.seed("demo", base=str(root / "record"), out=lambda *a: None)["indexed"] == 0
+    with open(local / "index.jsonl", "ab") as fh:
+        fh.write(b'{"request_id": "cut')
+    assert {r["path"]: c for c, _, r in SO.compare("demo")} == {f"files/{x}.txt": "same" for x in "abc"}
 
 
 def test_manifest_reads_a_tsv_index(root, monkeypatch):
@@ -1000,7 +1035,7 @@ def test_the_mirror_takes_a_table_store_of_folders_per_list_with_its_rows(root, 
     assert SO.cmd_manifest("demo", str(record), out=lambda *a: None) == 0
     assert {r["path"]: r["index"] for r in SO.read_manifest("demo")} == {p: "index.tsv" for p in files}
     counts = SO.seed("demo", base=str(root / "record"), out=lambda *a: None)
-    assert counts == dict(taken=2, absent=0, differs=0, exists=0)
+    assert counts == dict(taken=2, absent=0, differs=0, exists=0, indexed=0)
     local = root / "data" / "experiments" / "demo" / "raw"
     assert {p: open(local / p, "rb").read() for p in files} == files
     got = open(local / "index.tsv").read().splitlines()

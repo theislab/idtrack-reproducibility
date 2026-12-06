@@ -5,10 +5,11 @@ Every file is fetched over HTTPS into `<experiments>/rebuild/raw/<path>`, the pa
 between requests and a generic client name with no contact address. The index `raw/SOURCES.tsv` gets one appended row
 per attempt: the address, what was asked, the path, the time, the bytes, the sha256, the server's Last-Modified, the
 status (`ok`, or `failed: <why>`) and the check made against the folder's `CHECKSUMS` where Ensembl publishes one. A
-path with an `ok` row is never fetched again or overwritten; a failed attempt keeps what arrived under its own name
-(`<path>.failed-<time>`, or the first free `<path>.failed-<time>.<n>` where that is taken), so nothing fetched is ever
-removed. Every file is written as `idtrack_reproducibility.rawfile` says: under a temporary name of its own, then
-renamed, never into a file that is there.
+path with an `ok` row is never fetched again or overwritten; a failed attempt (a body shorter than its announced length
+included) keeps what arrived under its own name (`<path>.failed-<time>`, or the first free `<path>.failed-<time>.<n>`
+where that is taken), so nothing fetched is ever removed. Every file is written as `idtrack_reproducibility.rawfile`
+says: under a temporary name of its own, then renamed, never into a file that is there; a file found under its name
+without its row (a run stopped between the two) is recorded from its bytes, `check` `recovered`, and not asked again.
 """
 import datetime
 import hashlib
@@ -43,27 +44,12 @@ def index_path():
 
 def read_index():
     """{path: row} of the attempts that succeeded."""
-    p = index_path()
-    out = {}
-    if not os.path.exists(p):
-        return out
-    with open(p) as fh:
-        head = fh.readline().rstrip("\n").split("\t")
-        for line in fh:
-            row = dict(zip(head, line.rstrip("\n").split("\t")))
-            if row.get("status") == "ok":
-                out[row["path"]] = row
-    return out
+    return {r["path"]: r for r in rawfile.table_rows(index_path())[1] if r.get("status") == "ok"}
 
 
 def _append(row):
-    p = index_path()
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    new = not os.path.exists(p)
-    with open(p, "a") as fo:
-        if new:
-            fo.write("\t".join(COLUMNS) + "\n")
-        fo.write("\t".join(str(row.get(c, "")).replace("\t", " ").replace("\n", " ") for c in COLUMNS) + "\n")
+    rawfile.append_row(index_path(), "\t".join(str(row.get(c, "")).replace("\t", " ").replace("\n", " ")
+                                                for c in COLUMNS), "\t".join(COLUMNS))
 
 
 def path_of(address):
@@ -98,8 +84,12 @@ def fetch(address, asked="", checksums=None, tries=4):
         if not os.path.exists(dest):
             raise SystemExit(f"{rel}: in the index but missing on disk; the store never fetches a file twice")
         return dest
-    if os.path.exists(dest):
-        raise SystemExit(f"{rel}: on disk but not in the index {index_path()}; resolve by hand")
+    if os.path.exists(dest):  # published by a run stopped before its row (rawfile): recorded from its bytes
+        got = rawfile.found(dest)
+        _append(dict(address=address, asked=asked, path=rel, time=got["time"].astimezone().replace(tzinfo=None)
+                     .isoformat(timespec="seconds"), bytes=got["bytes"], sha256=got["sha256"], status="ok",
+                     check="recovered: indexed from the stored file"))
+        return dest
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     err = None
     for i in range(tries):
@@ -120,6 +110,7 @@ def fetch(address, asked="", checksums=None, tries=4):
                     h.update(b)
                     n += len(b)
                     fo.write(b)
+                rawfile.check_whole(r)  # a body cut short: a failed attempt
         except Exception as e:  # noqa: BLE001 - a failed attempt is recorded and kept, then tried again
             err = f"{type(e).__name__}: {e}"
             if part is not None:

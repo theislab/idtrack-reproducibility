@@ -7,18 +7,20 @@
 
 `<experiments>/uc_lists/raw/<host>/<path of the address>` holds each file (an address ending in `/`, a listing, as
 `index.html`); `raw/index.tsv` one row per file: address, what was asked, when,
-bytes, sha256, the server's Last-Modified, the HTTP status, how it came (`fetched`, or `imported` with the file and the
-source line it came from: an input that another piece of work fetched is copied in, never fetched again). A failed
-response is kept under its own name (`<name>.failed_<status>`, or the first free `<name>.failed_<status>.<n>` where
-that is taken: a second failure never replaces the first); the row of a failure that brought no byte names no file.
-Every file is written as `idtrack_reproducibility.rawfile` says: under a temporary name of its own, then renamed,
-never into a file that is there. One connection, a pause between requests, a generic client name and no contact
-address.
+bytes, sha256, the server's Last-Modified, the HTTP status, how it came (`fetched`; `imported` with the file and the
+source line it came from: an input that another piece of work fetched is copied in, never fetched again; or
+`recovered`: a file found under its name without its row, a run stopped between the two, recorded from its bytes and
+not asked again). A failed response (a body shorter than its announced length included) is kept under its own name
+(`<name>.failed_<status>`, or the first free `<name>.failed_<status>.<n>` where that is taken: a second failure never
+replaces the first); the row of a failure that brought no byte names no file. Every file is written as
+`idtrack_reproducibility.rawfile` says: under a temporary name of its own, then renamed, never into a file that is
+there. One connection, a pause between requests, a generic client name and no contact address.
 """
 import argparse
 import csv
 import datetime
 import hashlib
+import io
 import os
 import sys
 import time
@@ -54,19 +56,21 @@ def path_of(address):
 
 
 def index():
-    p = raw("index.tsv")
-    return D.read_tsv(p) if os.path.exists(p) else []
+    return rawfile.table_rows(raw("index.tsv"), quoted=True)[1]
 
 
 def append(row):
-    p = raw("index.tsv")
-    new = not os.path.exists(p)
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p, "a", newline="") as fh:
-        w = csv.DictWriter(fh, COLUMNS, delimiter="\t", lineterminator="\n")
-        if new:
-            w.writeheader()
-        w.writerow({c: row.get(c, "") for c in COLUMNS})
+    line = io.StringIO()
+    csv.DictWriter(line, COLUMNS, delimiter="\t", lineterminator="\n").writerow({c: row.get(c, "") for c in COLUMNS})
+    rawfile.append_row(raw("index.tsv"), line.getvalue().rstrip("\n"), "\t".join(COLUMNS))
+
+
+def recover(address, dest):
+    """Record a file found under its name without its row (a run stopped between `publish` and the row) from its
+    bytes; it is not asked again."""
+    got = rawfile.found(dest)
+    append(dict(address=address, asked="GET", time=got["time"].replace(microsecond=0).isoformat(), bytes=got["bytes"],
+                sha256=got["sha256"], status="200", how="recovered", file=path_of(address)))
 
 
 def have(address):
@@ -112,6 +116,10 @@ def import_sources(sources, only=()):
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 if not os.path.exists(dest):
                     rawfile.copy_new(orig, dest)
+                elif D.checksum(dest) != sha:  # a file of other bytes under the name: recorded as it is
+                    recover(address, dest)
+                    print("recovered, not imported (other bytes under its name)", address, file=sys.stderr)
+                    continue
                 append(dict(address=address, asked="GET", time=when, bytes=size, sha256=sha, status="200",
                                   how="imported", file=path_of(address), source=f"{src}\t{line.strip()}"))
                 print("imported", address, flush=True)
@@ -123,6 +131,10 @@ def fetch(addresses):
             print("stored", address)
             continue
         dest = raw(path_of(address))
+        if os.path.exists(dest):
+            recover(address, dest)
+            print("recovered", address, flush=True)
+            continue
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         req = urllib.request.Request(address, headers={"User-Agent": USER_AGENT})
         t = now()
@@ -136,6 +148,7 @@ def fetch(addresses):
                     fh.write(b)
                     h.update(b)
                     n += 1 << 20 if len(b) == 1 << 20 else len(b)
+                rawfile.check_whole(resp)  # a body cut short: a failed response
                 lm = resp.headers.get("Last-Modified", "")
                 status = resp.status
             rawfile.publish(part, dest)

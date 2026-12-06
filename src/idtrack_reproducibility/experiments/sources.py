@@ -26,8 +26,13 @@ is a manifest's file the store keeps at its path when its request was answered a
 root's experiments location (`<mirror>/<name>/raw/...`: a deposited copy of the stores). Before the fetch steps run,
 every file of the manifest that the store lacks is taken from the mirror when its sha256 is the manifest's, with its
 request's row from the mirror's index (and its headers), so that the experiment's own fetcher finds it stored and
-asks the source only for what the mirror did not hold. A file of the mirror whose checksum differs is not taken.
-`idtrack-repro experiments fetch --seed` takes the files and checks the stores without running any step.
+asks the source only for what the mirror did not hold. A file of the mirror whose checksum differs is not taken. A
+file is written as `idtrack_reproducibility.rawfile` says (a temporary name of its own, then its name, never over a
+file), and its row is appended after it: a seed stopped between the two leaves a file under its name without its
+row, which the next seed records from the mirror's row where the file holds the manifest's bytes (`indexed`; a file
+of other bytes under the name stays as it is, `exists`). A temporary file a seed left under the fixed name of earlier
+code (`<file>.tmp`) gives the file its name where its bytes are the manifest's, and is kept as it is where they are
+not. `idtrack-repro experiments fetch --seed` takes the files and checks the stores without running any step.
 """
 from __future__ import annotations
 
@@ -38,9 +43,11 @@ import hashlib
 import io
 import json
 import os
+import re
 import sys
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import rawfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COLUMNS = ["path", "index", "request_id", "url", "params", "fetched", "status", "bytes", "sha256", "source",
@@ -165,24 +172,20 @@ def _index_rows(ip):
     file when its status is one of these and the file is there."""
     last = {}
     if ip.endswith(".tsv"):
-        with open(ip, newline="") as fh:
-            for r in csv.DictReader(fh, delimiter="\t"):
-                path = _tsv_path(r)
-                ok = r.get("status", r.get("http_status")) in STORED_STATUSES \
-                    and os.path.exists(os.path.join(os.path.dirname(ip), path))
-                last[path] = dict(file=path if ok else "", url=r.get("url") or r.get("address"),
-                                  asked_at=r.get("fetched_at") or r.get("time") or r.get("asked_at"),
-                                  http_status=200 if ok else r.get("status"),
-                                  bytes=int(r["bytes"]) if ok and r.get("bytes") else None, sha256=r.get("sha256"),
-                                  error=r.get("error") or None)
+        for r in rawfile.table_rows(ip, quoted=True)[1]:  # a row cut short by a stopped writer is left out
+            path = _tsv_path(r)
+            ok = r.get("status", r.get("http_status")) in STORED_STATUSES \
+                and os.path.exists(os.path.join(os.path.dirname(ip), path))
+            last[path] = dict(file=path if ok else "", url=r.get("url") or r.get("address"),
+                              asked_at=r.get("fetched_at") or r.get("time") or r.get("asked_at"),
+                              http_status=200 if ok else r.get("status"),
+                              bytes=int(r["bytes"]) if ok and r.get("bytes") else None, sha256=r.get("sha256"),
+                              error=r.get("error") or None)
         return last
-    with open(ip) as fh:
-        for raw in fh:
-            if raw.strip():
-                r = json.loads(raw)
-                # the last row of a request wins (as the stores read it); an index kept without request ids (a file
-                # fetched by hand, with its address) by the file it names
-                last[r.get("request_id") or r.get("file") or r.get("url")] = dict(r, _line=raw)
+    for r in rawfile.jsonl_rows(ip):  # a row cut short by a stopped writer is left out
+        # the last row of a request wins (as the stores read it); an index kept without request ids (a file fetched
+        # by hand, with its address) by the file it names
+        last[r.get("request_id") or r.get("file") or r.get("url")] = r
     return last
 
 
@@ -355,48 +358,80 @@ def seed(name, base=None, folder=None, out=print):
     folder = folder or raw_root(name)
     manifest = read_manifest(name) or []
     have, _ = store_rows(folder, rehash=False, names=index_names(name)) if os.path.isdir(folder) else ({}, [])
+    named = {r["path"] for r in have.values() if r["index"]}  # the files an index row names
     want = [m for m in manifest if key_of(m) not in have]
-    counts = dict(taken=0, absent=0, differs=0, exists=0)
+    counts = dict(taken=0, absent=0, differs=0, exists=0, indexed=0)
     index_rows = {}  # index path -> {request id: (row line, headers line)}
-    for m in want:
-        rel = f"{name}/raw/{m['path']}"
-        body = _mirror_read(base, rel)
-        if body is None:
-            counts["absent"] += 1
-            continue
-        if hashlib.sha256(body).hexdigest() != m["sha256"]:
-            counts["differs"] += 1
-            continue
-        target = os.path.join(folder, m["path"])
-        if os.path.exists(target):
-            counts["exists"] += 1  # a file of that name with other bytes: never written over
-            continue
-        if m["index"] and m["index"] not in index_rows:
+
+    def mirror_row(m):
+        if not m["index"]:
+            return None
+        if m["index"] not in index_rows:
             index_rows[m["index"]] = _mirror_index(base, f"{name}/raw/{m['index']}")
         rk = m["request_id"] or os.path.relpath(m["path"], os.path.dirname(m["index"]) or ".")
-        if m["index"] and rk not in index_rows[m["index"]]:
+        return index_rows[m["index"]].get(rk)
+
+    for m in want:
+        target = os.path.join(folder, m["path"])
+        if os.path.exists(target):
+            # a file of that name is never written over; one that holds the manifest's bytes and that no row names
+            # was linked into place by a seed stopped before its row: the mirror's row is recorded for it
+            if m["path"] not in named and mirror_row(m) is not None and sha256(target) == m["sha256"]:
+                _add_row(folder, m["index"], mirror_row(m))
+                counts["indexed"] += 1
+            else:
+                counts["exists"] += 1
+            continue
+        stale = _stale_temporary(target, m["sha256"])
+        body = None
+        if stale is None:
+            body = _mirror_read(base, f"{name}/raw/{m['path']}")
+            if body is None:
+                counts["absent"] += 1
+                continue
+            if hashlib.sha256(body).hexdigest() != m["sha256"]:
+                counts["differs"] += 1
+                continue
+        if m["index"] and mirror_row(m) is None:
             counts["absent"] += 1
             continue
         os.makedirs(os.path.dirname(target), exist_ok=True)
-        with open(target + ".tmp", "xb") as fh:
-            fh.write(body)
-        os.link(target + ".tmp", target)
-        os.unlink(target + ".tmp")
+        if stale is None:
+            with rawfile.create(target, ".tmp") as fh:
+                fh.write(body)
+            stale = fh.name
+        rawfile.publish(stale, target)
         if m["index"]:
-            row, hdr, head = index_rows[m["index"]][rk]
-            ip = os.path.join(folder, m["index"])
-            new_index = not os.path.exists(ip)
-            os.makedirs(os.path.dirname(ip), exist_ok=True)
-            with open(ip, "a") as fh:
-                if new_index and head:
-                    fh.write(head + "\n")  # a table's header line
-                fh.write(row.rstrip("\n") + "\n")
-            if hdr:
-                with open(os.path.join(os.path.dirname(ip), "headers.jsonl"), "a") as fh:
-                    fh.write(hdr.rstrip("\n") + "\n")
+            _add_row(folder, m["index"], mirror_row(m))
         counts["taken"] += 1
     out(f"{name}: from the mirror {counts}")
     return counts
+
+
+def _stale_temporary(target, digest):
+    """A temporary file a stopped seed left beside `target` (`<file>.tmp`, the fixed name of earlier code, or
+    `<file>.<12 hex digits>.tmp`), a regular file of this user with one name whose bytes are the manifest's (`digest`);
+    None where there is none. One of other bytes is left as it is."""
+    folder, base = os.path.split(target)
+    pattern = re.compile(re.escape(base) + r"(\.[0-9a-f]{12})?\.tmp")
+    try:
+        names = sorted(os.listdir(folder))
+    except FileNotFoundError:
+        return None
+    for n in names:
+        p = os.path.join(folder, n)
+        if pattern.fullmatch(n) and rawfile.own(p) and sha256(p) == digest:
+            return p
+    return None
+
+
+def _add_row(folder, index, row):
+    """Append the mirror's row of a request (and its headers line) to the store's index `index`."""
+    line, hdr, head = row
+    ip = os.path.join(folder, index)
+    rawfile.append_row(ip, line.rstrip("\n"), head or None)  # a table's header line where the table is new
+    if hdr:
+        rawfile.append_row(os.path.join(os.path.dirname(ip), "headers.jsonl"), hdr.rstrip("\n"))
 
 
 def _mirror_index(base, rel):
@@ -416,13 +451,19 @@ def _mirror_index(base, rel):
         return out
     for raw in lines:
         if raw.strip():
-            r = json.loads(raw)
+            try:
+                r = json.loads(raw)
+            except json.JSONDecodeError:  # a row cut short by a stopped writer (rawfile): no request's row
+                continue
             out[r.get("request_id") or r.get("file") or r.get("url")] = (raw, "", "")
     hb = _mirror_read(base, os.path.join(os.path.dirname(rel), "headers.jsonl"))
     if hb is not None:
         for raw in hb.decode().splitlines():
             if raw.strip():
-                rid = json.loads(raw)["request_id"]
+                try:
+                    rid = json.loads(raw)["request_id"]
+                except json.JSONDecodeError:
+                    continue
                 if rid in out:
                     out[rid] = (out[rid][0], raw, "")
     return out

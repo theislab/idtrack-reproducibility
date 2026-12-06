@@ -7,7 +7,8 @@ path, time, bytes, sha256, the server's Last-Modified, and the status (``ok``, o
 index with status ``ok`` is never fetched again or overwritten; a failed or partial answer is kept under its own name
 (``<path>.failed-<time>``, or the first free ``<path>.failed-<time>.<n>`` where that is taken), so nothing fetched is
 ever removed. Every file is written as ``idtrack_reproducibility.rawfile`` says: under a temporary name of its own,
-then renamed, never into a file that is there.
+then renamed, never into a file that is there; a file found under its name without its row (a run stopped between the
+two) is recorded from its bytes, ``ok``, and not asked again.
 """
 import datetime
 import hashlib
@@ -34,27 +35,12 @@ def index_path():
 
 def read_index():
     """{path: row} of the attempts that succeeded (the last one per path)."""
-    p = index_path()
-    out = {}
-    if not os.path.exists(p):
-        return out
-    with open(p) as fh:
-        head = fh.readline().rstrip("\n").split("\t")
-        for line in fh:
-            row = dict(zip(head, line.rstrip("\n").split("\t")))
-            if row.get("status") == "ok":
-                out[row["path"]] = row
-    return out
+    return {r["path"]: r for r in rawfile.table_rows(index_path())[1] if r.get("status") == "ok"}
 
 
 def _append(row):
-    p = index_path()
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    new = not os.path.exists(p)
-    with open(p, "a") as fo:
-        if new:
-            fo.write("\t".join(COLUMNS) + "\n")
-        fo.write("\t".join(str(row.get(c, "")).replace("\t", " ").replace("\n", " ") for c in COLUMNS) + "\n")
+    rawfile.append_row(index_path(), "\t".join(str(row.get(c, "")).replace("\t", " ").replace("\n", " ")
+                                                for c in COLUMNS), "\t".join(COLUMNS))
 
 
 def _session(host):
@@ -92,6 +78,13 @@ def fetch(url, path, *, method="GET", params=None, data=None, retries=4, index=N
         return local
     host = urllib.parse.urlparse(url).hostname
     asked = json.dumps({"params": params, "data": data}, sort_keys=True) if (params or data) else ""
+    if os.path.exists(local):  # published by a run stopped before its row (rawfile): recorded from its bytes
+        got = rawfile.found(local)
+        row = dict(address=url, asked=asked, path=path, time=got["time"].isoformat(timespec="seconds"),
+                   bytes=got["bytes"], sha256=got["sha256"], status="ok")
+        _append(row)
+        index[path] = row
+        return local
     os.makedirs(os.path.dirname(local), exist_ok=True)
     for attempt in range(retries):
         _wait(host)
