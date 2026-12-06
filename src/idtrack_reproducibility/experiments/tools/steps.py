@@ -34,14 +34,16 @@ STEPS = [
          measured="the three organisms in one run (2026-11-30): 6:14 minutes, 2.6 GB at most"),
     Step("score", ".score", "every route on the same lines, scored by the common scorer; the experiment's tables",
          args=("--idtrack-version", "{label}"),
-         writes=tuple(f"tables/{t}.tsv" for t in _TABLES) + ("tables/checks.json", "runs/*/*/outcomes.parquet")
+         writes=tuple(f"tables/{t}.tsv" for t in _TABLES) + ("tables/checks.json", "tables/score.sets.json",
+                                                             "runs/*/*/outcomes.parquet")
          + tuple(f"tables/{t}_sealed.tsv" for t in _TWINS),
          after=("follow", "idtrack_routes", "geneslator", "record:lineages"), package=True, memory_gb=9, hours=0.5,
          reads=_G + ("truth/homo_sapiens/core",),
          measured="9:36 minutes, 6.6 GB at most (one run, 2026-11-30)"),
     Step("blocks", ".blocks", "every tool of family G by kind of question and block",
          writes=("tables/blocks.tsv", "tables/blocks_idtrack.tsv", "tables/blocks_sealed.tsv",
-                 "tables/blocks_idtrack_sealed.tsv"), after=("follow", "record:lineages"), package=True,
+                 "tables/blocks_idtrack_sealed.tsv", "tables/blocks.sets.json"), after=("follow", "record:lineages"),
+         package=True,
          memory_gb=4, hours=1,
          reads=("families/g",), measured="27:44 minutes, 3.1 GB at most (one run, 2026-11-30)"),
     Step("equivalence", ".equivalence", "the service's records against the query its code runs on the stored dump",

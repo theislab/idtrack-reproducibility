@@ -16,7 +16,6 @@ c = the graph lacks what the truth has, d = the truth or the query is wrong, e =
 import argparse
 import collections
 import csv
-import glob
 import gzip
 import json
 import os
@@ -94,7 +93,7 @@ def answers_of(run, qids):
     import pyarrow.compute as pc
     import pyarrow.parquet as pq
     out = {}
-    for p in glob.glob(os.path.join(run, "answers", "*.parquet")):
+    for p in C.answer_files(run):  # the runner's order: the last answer of a qid wins
         t = pq.read_table(p, columns=["qid", "view", "status", "match", "got", "from_release", "error_type", "outcome"])
         t = t.filter(pc.is_in(t.column("qid"), value_set=pa.array(sorted(qids))))
         for r in t.to_pylist():

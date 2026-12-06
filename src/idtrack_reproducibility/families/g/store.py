@@ -22,8 +22,8 @@ import sys
 
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.families import common as C
-from idtrack_reproducibility.families import lines as L
 from idtrack_reproducibility.families.g import client as K
+from idtrack_reproducibility.families.g import sets_read as SR
 
 
 def raw_root():
@@ -52,10 +52,6 @@ def stores():
                     yield tool, v, o, f
 
 
-def question_sets(organism):
-    return {n: L.manifest("g", organism, n)["sha256"] for n in L.set_names("g", organism)}
-
-
 def run(check=False):
     rows, summary, problems = [], [], []
     for tool, v, o, folder in stores():
@@ -79,7 +75,7 @@ def run(check=False):
                              first_asked=dates[0] if dates else "", last_asked=dates[-1] if dates else ""))
         files = [x for x in os.listdir(folder)]
         dates = sorted(r["asked_at"] for r in idx if r.get("asked_at"))
-        qs = question_sets(o) if v != "_versions" and o in CFG.ORGANISMS else {}
+        qs = SR.published(o) if v != "_versions" and o in CFG.ORGANISMS else {}
         summary.append(dict(tool=tool, version=v, organism=o, files=len(files),
                             bytes=sum(os.path.getsize(os.path.join(folder, x)) for x in files),
                             requests=len(idx), usable=sum(1 for r in idx if K.usable(r)),
@@ -89,7 +85,8 @@ def run(check=False):
                             question_sets=",".join(f"{n}:{h[:12]}" for n, h in sorted(qs.items()))))
     for area in ("_pilot", "_probes", "_r_work"):
         top = os.path.join(raw_root(), area)
-        for dp, _, fs in os.walk(top):
+        for dp, dirs, fs in os.walk(top):
+            dirs.sort()  # the rows in the order of their paths, whatever the file system lists first
             for f in sorted(fs):
                 p = os.path.join(dp, f)
                 rows.append(dict(area=area, tool="", version="", organism="", file=os.path.relpath(p, raw_root()),

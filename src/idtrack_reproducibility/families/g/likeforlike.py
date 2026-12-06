@@ -21,7 +21,8 @@ release, the core cross-references of 87 on; nothing of IDTrack), with the harne
 
 A line asked at its own release (to_release not 115) is asked only of a tool's instance at that release and needs no
 rule. Writes `<families>/g/likeforlike/<organism>/release_<T>.parquet` (qid, release, equal, reason) and
-`summary.json` (counts by reason, the truth files read with their md5 from SOURCES.tsv).
+`summary.json` (counts by reason, the truth files read with their md5 from SOURCES.tsv, and the sha256 of each of G's
+sets read: `sets_read`).
 """
 import argparse
 import collections
@@ -138,7 +139,8 @@ def run(organism, releases, draft=None):
     at115 = Release(organism, TARGET)
     os.makedirs(out_dir(organism), exist_ok=True)
     srcs = {r["what"]: r for r in H.read_tsv(os.path.join(H.truth_dir(organism), "SOURCES.tsv"))}
-    summary = {"organism": organism, "lines": len(lines), "releases": {}}
+    from idtrack_reproducibility.families.g import sets_read as SR
+    summary = {"organism": organism, "lines": len(lines), "releases": {}, SR.KEY: SR.record([organism])}
     for T in releases:
         atT = Release(organism, T)
         rows, counts = [], collections.Counter()

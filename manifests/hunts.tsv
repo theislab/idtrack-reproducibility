@@ -1,4 +1,5 @@
 path	bytes	sha256	source	time	rebuild
+hunts/replaced_files.tsv	792	1dc7646d67a640d79d9bdb228a534497c3286f05e465397dc61ca8b4b0bed3be		2026-12-06T16:29:32	run: the hunt's probes on the tree (docs/hunts.md)
 hunts/history/ids/homo_sapiens.selection.json	1098	1eca0bc36110c4343f07f83af2870b305e6d3a0877c847863009bed0894de144		2026-11-18T13:30:33	run: the hunt's probes on the tree (docs/hunts.md)
 hunts/history/ids/homo_sapiens.tsv	18934	332502b91ece9e96c622766dc1717e56db7abbdbbb86e5affb5ddae1beed29e6		2026-11-18T13:30:33	run: the hunt's probes on the tree (docs/hunts.md)
 hunts/history/ids/macaca_fascicularis.selection.json	1080	9bd1dc5e599f1d00b605e3928e397787bfaaf3065eee38ea115e1ee931ba4290		2026-11-18T13:29:59	run: the hunt's probes on the tree (docs/hunts.md)
@@ -294,7 +295,7 @@ hunts/reproduce/d4c2dda/all_all_macaca_mulatta.json	5110	6efdf316d95f887b2ef1c56
 hunts/reproduce/d4c2dda/all_all_mus_musculus.json	16424	e6fe51ad642a33f6fb91e6bfb124103944c3d248305fbb1a333b095c6292b570		2026-11-19T09:28:54	run: idtrack-repro hunts reproduce (python -m idtrack_reproducibility.hunts.reproduce) on the tree
 hunts/reproduce/d4c2dda/all_all_sus_scrofa.json	4624	3271d0567d271851773b381cb420fa26fdd4eabe44ce5ad862266ac29f1173f7		2026-11-19T09:28:38	run: idtrack-repro hunts reproduce (python -m idtrack_reproducibility.hunts.reproduce) on the tree
 hunts/reproduce/main/attack_all.json	55742	492897335ef2d68aeecad6626e796385abf57701d32b8d067663341865080d1f		2026-11-27T11:29:14	run: idtrack-repro hunts reproduce (python -m idtrack_reproducibility.hunts.reproduce) on the tree
-hunts/reproduce/main/readings_all.json	29874	0a289e7892a3655151e936d33c86f3eba403dfa5be29886d6070d0fea41e8d3e		2026-11-27T11:29:11	run: idtrack-repro hunts reproduce (python -m idtrack_reproducibility.hunts.reproduce) on the tree
+hunts/reproduce/main/readings_all.json	30122	e5e101b4edef1b58a212aa7f2af7de16223c94ebc884dbff17bd2523935e6e8b		2026-12-06T16:31:02	run: idtrack-repro hunts reproduce (python -m idtrack_reproducibility.hunts.reproduce) on the tree
 hunts/reproduce/next/attack_all_homo_sapiens.json	9435	956c11fb076d92c213517bdaf66ad91ec1755f3547de0e9a60b43d5af29b78d9		2026-11-21T02:20:24	run: idtrack-repro hunts reproduce (python -m idtrack_reproducibility.hunts.reproduce) on the tree
 hunts/reproduce/next/attack_all_macaca_mulatta.json	6406	557b7bc0782b29e4434664fc584aa550d1823ec5366d8b68a968df5e0a902db3		2026-11-21T02:20:26	run: idtrack-repro hunts reproduce (python -m idtrack_reproducibility.hunts.reproduce) on the tree
 hunts/reproduce/next/attack_all_mus_musculus.json	7918	3b5b64f93b5e928730078fafecfbef598540f8d006979f909b739e2fd71dd59a		2026-11-21T02:20:19	run: idtrack-repro hunts reproduce (python -m idtrack_reproducibility.hunts.reproduce) on the tree

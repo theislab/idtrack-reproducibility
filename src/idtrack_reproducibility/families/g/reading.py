@@ -102,12 +102,10 @@ def releases_of(subject, organism):
     out = {}
     if not os.path.isdir(d):
         return out
-    for f in os.listdir(d):
-        if f.endswith(".parquet"):
-            t = pq.read_table(os.path.join(d, f), columns=["qid", "flags", "status"]).to_pylist()
-            for r in t:
-                if r["flags"]:
-                    out[r["qid"]] = (json.loads(r["flags"]).get("release"), r["status"])
+    for p in C.answer_files(os.path.dirname(d)):  # the runner's order: the last answer of a qid wins
+        for r in pq.read_table(p, columns=["qid", "flags", "status"]).to_pylist():
+            if r["flags"]:
+                out[r["qid"]] = (json.loads(r["flags"]).get("release"), r["status"])
     return out
 
 
@@ -263,6 +261,10 @@ def idtrack_outcomes(organism):
     return out
 
 
+# the tables `run` writes (their record of G's sets read: `sets_read`, `reading.sets.json`)
+TABLES = ("reading.tsv", "reading_classes.tsv", "reading_summary.tsv")
+
+
 def run(organisms, tree="main", out_dir=None):
     import pandas as pd
     from idtrack_reproducibility.harness import make_queries as M
@@ -277,11 +279,12 @@ def run(organisms, tree="main", out_dir=None):
     lim, lim_by_cause = limitations()
     from idtrack_reproducibility.families import limits_outcomes as LO
     omaps = outcome_maps()
-    rows = []
+    rows, done = [], []
     for org in organisms:
         sub = d[d.organism == org]
         if not len(sub):
             continue
+        done.append(org)
         lines = {q["qid"]: q for q in F.g_lines(org, "local")}
         truth = M.Truth(org, 116)
         ats, rel_by = {}, {}
@@ -358,6 +361,8 @@ def run(organisms, tree="main", out_dir=None):
         if col in sm:
             sm[col] = sm[col].fillna(0).astype(int)
     sm.to_csv(os.path.join(out_dir, "reading_summary.tsv"), sep="\t", index=False)
+    from idtrack_reproducibility.families.g import sets_read as SR
+    SR.write(os.path.join(out_dir, "reading.sets.json"), done, TABLES)
     return len(t)
 
 

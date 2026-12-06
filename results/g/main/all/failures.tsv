@@ -645,7 +645,7 @@ homo_sapiens	e	biomart,bridgedb,ensembl_rest,gprofiler,hgnc	8	4
 homo_sapiens	e	biomart,bridgedb,ensembl_rest,gprofiler,hgnc,mygene	8	355
 homo_sapiens	e	biomart,bridgedb,ensembl_rest,gprofiler,hgnc,mygene,ncbi_files,orgdb	8	537
 homo_sapiens	e	biomart,bridgedb,ensembl_rest,gprofiler,hgnc,mygene,orgdb	8	20
-homo_sapiens	e	biomart,bridgedb,ensembl_rest,gprofiler,hgnc,mygene,orgdb,uniprot	8	688
+homo_sapiens	e	biomart,bridgedb,ensembl_rest,gprofiler,hgnc,mygene,orgdb,uniprot	8	687
 homo_sapiens	e	biomart,bridgedb,ensembl_rest,gprofiler,hgnc,mygene,uniprot	8	28
 homo_sapiens	e	biomart,bridgedb,ensembl_rest,gprofiler,hgnc,orgdb,uniprot	8	3
 homo_sapiens	e	biomart,bridgedb,ensembl_rest,gprofiler,hgnc,uniprot	8	12
@@ -657,7 +657,7 @@ homo_sapiens	e	biomart,bridgedb,ensembl_rest,hgnc,mygene,orgdb	8	1
 homo_sapiens	e	biomart,bridgedb,ensembl_rest,hgnc,mygene,orgdb,uniprot	8	1
 homo_sapiens	e	biomart,bridgedb,gprofiler	4	4
 homo_sapiens	e	biomart,bridgedb,gprofiler,hgnc,uniprot	8	1
-homo_sapiens	e	biomart,bridgedb,gprofiler,orgdb	4	1
+homo_sapiens	e	biomart,bridgedb,gprofiler,orgdb	4	2
 homo_sapiens	e	biomart,bridgedb,hgnc,mygene,orgdb	8	1
 homo_sapiens	e	biomart,ensdb	3	2
 homo_sapiens	e	biomart,ensdb,ensembl_rest,gprofiler	8	7

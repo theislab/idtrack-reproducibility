@@ -12,6 +12,7 @@ The benchmarks read and write a **data root** outside git: truth files, query se
 | `harness/runs/<tree>/<organism>/{kinds,travel}/` | the scoring of those answers under the current judge: the record (`outcomes/`) and the tables derived from it (`outcomes.tsv.gz`, `scores.tsv`, `wrong.tsv`, ...; the travel matrix's `travel_report.tsv`) | `idtrack-repro harness-score --merge`, `travel-report` |
 | `families/<family>/queries/<organism>/` | the family's sets (`<set>.parquet` or `.jsonl.gz`, with `<set>.manifest.json`) | the family's generator |
 | `families/<family>/sets_replaced/<organism>/`, `panels_replaced/<organism>/`, `replaced.tsv` | a published set or selection replaced by its subset (its lines of the strata the family publishes, byte for byte), moved whole with its manifest, outside every area; the record of each move (the set, its sha256 before and after the move, the set that replaces it), which is in the family's area | `python -m idtrack_reproducibility.families.replace` |
+| `replaced/<path>` (at the data root), `replaced_files.tsv` of a family's folder or of `hunts/` | a file that held rows of lines no published set holds, moved whole and unchanged from `<path>`, outside every area: a scored folder's answer part or explain file, whose rows of the lines its sets publish are kept under its own name (`keep-rows`), or a table its own command writes again (`move-file`); the record of each file (its sha256 before and after the move, its rows and kept rows, the kept file's sha256, what replaces it), which is in the area | `python -m idtrack_reproducibility.families.replace keep-rows` / `move-file` |
 | `families/<family>/runs/<tree>/<organism>/` | `answers/` (the tree's answers), `outcomes/` and the tables of the scoring, `explain_wrong.jsonl.gz`, `causes.tsv.gz` | `idtrack-repro run`, `score`, `explain`, `causes` |
 | `families/<family>/...` | the family's other inputs (A*'s `selection/` and REST `truth/`, A's `patterns/`, `a0/`, `a8/`; D's marker lists and Ensembl's release dates, `d/inputs/`, [D](families/d.md#truth)) | the family's modules |
 | `graphs/<organism>/` | the reference graphs (`graph_*.npz`) and the tables IDTrack downloaded to build them (`idtrack_tables/`) | `idtrack build` at `f27e810` (2026-11-12), see below |
@@ -56,16 +57,16 @@ The areas' sizes, summed from their manifests (`manifests/`; the family areas li
 | families/astar | 16,716 | 8.07 |
 | families/a | 22,071 | 12.13 |
 | families/e | 3,170 | 4.33 |
-| families/g | 64,030 | 8.72 |
+| families/g | 64,242 | 9.12 |
 | graphs | 4,918 | 10.75 |
-| hunts | 301 | 3.72 |
+| hunts | 302 | 3.72 |
 | corpus | 170 | 0.12 |
 | performance | 117 | 0.11 |
 | families/b | 6,908 | 5.70 |
 | families/c | 25,658 | 16.12 |
 | families/f | 1,386 | 0.36 |
-| families/d | 1,948 | 0.80 |
-| **total** | **151,456** | **77.2** |
+| families/d | 1,949 | 0.80 |
+| **total** | **151,670** | **77.6** |
 
 ## Publication
 
@@ -75,7 +76,7 @@ The data root is to be published with the manuscript in a data repository that g
 | --- | --- | --- |
 | truth | `truth` | 5.3 GB: Ensembl's and the authorities' files as fetched (their own licences: Ensembl's data are free to use; the authorities' terms are at the URLs in `SOURCES.tsv`) |
 | harness | `harness/*` | 0.7 GB: the fixed query sets, the reference tree's answers and their scoring |
-| families | `families/*` | 56.4 GB: the families' sets, answers, scorings and causes (the answers are most of it; Parquet, compressed) |
+| families | `families/*` | 56.8 GB: the families' sets, answers, scorings and causes (the answers are most of it; Parquet, compressed) |
 | graphs | `graphs` | 10.8 GB: the trees' graphs (the reference's and the development trees') and the tables they were built from (equal graphs have equal content digests, so a rebuilt graph is checked against the digest the runs record) |
 | corpus, hunts, performance | `corpus`, `hunts`, `performance` | 4.0 GB: the regression corpus and its references, the hunts' outputs, the performance measurements |
 

@@ -131,6 +131,8 @@ def main(argv=None):
         os_.append(own)
     t = E.tables_dir()
     write_blocks(pd.concat(rs, ignore_index=True), pd.concat(os_, ignore_index=True), t)
+    from idtrack_reproducibility.families.g import sets_read as SR
+    SR.write(os.path.join(t, "blocks.sets.json"), a.organisms.split(","), SR.WRITERS["tools blocks"][2]())
     print(json.dumps(dict(tables=t)))
 
 

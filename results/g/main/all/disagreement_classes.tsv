@@ -90,7 +90,7 @@ ensembl_rest	homo_sapiens	d	idtrack wrong	1	1
 ensembl_rest	homo_sapiens	d	the tool wrong	360	87
 ensembl_rest	homo_sapiens	d	the truth cannot decide	214	112
 ensembl_rest	homo_sapiens	e	idtrack wrong	7	7
-ensembl_rest	homo_sapiens	e	the tool wrong	3048	98
+ensembl_rest	homo_sapiens	e	the tool wrong	3047	98
 ensembl_rest	homo_sapiens	e	the truth cannot decide	95	95
 ensembl_rest	macaca_fascicularis	a	the truth cannot decide	255	200
 ensembl_rest	macaca_fascicularis	c	the tool wrong	365	117
@@ -205,7 +205,7 @@ hgnc	homo_sapiens	c	the truth cannot decide	121	121
 hgnc	homo_sapiens	d	the tool wrong	203	177
 hgnc	homo_sapiens	d	the truth cannot decide	23	23
 hgnc	homo_sapiens	e	idtrack wrong	6	6
-hgnc	homo_sapiens	e	the tool wrong	4665	148
+hgnc	homo_sapiens	e	the tool wrong	4664	148
 hgnc	homo_sapiens	e	the truth cannot decide	46	46
 hgnchelper	homo_sapiens	c	idtrack wrong	120	33
 hgnchelper	homo_sapiens	c	the tool wrong	16403	34
@@ -238,7 +238,7 @@ mygene	homo_sapiens	d	idtrack wrong	8	8
 mygene	homo_sapiens	d	the tool wrong	697	86
 mygene	homo_sapiens	d	the truth cannot decide	148	106
 mygene	homo_sapiens	e	idtrack wrong	3	3
-mygene	homo_sapiens	e	the tool wrong	2848	101
+mygene	homo_sapiens	e	the tool wrong	2847	101
 mygene	homo_sapiens	e	the truth cannot decide	96	96
 mygene	macaca_fascicularis	c	the tool wrong	1136	122
 mygene	macaca_fascicularis	c	the truth cannot decide	78	78
@@ -355,7 +355,7 @@ seurat	homo_sapiens	c	the tool wrong	1998	45
 seurat	homo_sapiens	c	the truth cannot decide	302	138
 seurat	homo_sapiens	d	the tool wrong	1644	134
 seurat	homo_sapiens	d	the truth cannot decide	66	66
-uniprot	homo_sapiens	e	the tool wrong	1114	185
+uniprot	homo_sapiens	e	the tool wrong	1113	185
 uniprot	homo_sapiens	e	the truth cannot decide	15	15
 uniprot	macaca_fascicularis	e	the tool wrong	942	151
 uniprot	macaca_fascicularis	e	the truth cannot decide	49	49

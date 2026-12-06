@@ -20,7 +20,6 @@ Writes `<out>/e6/lines.jsonl.gz` (per line: the outcomes per budget) and `<out>/
 violations by kind: partial answer, a finished answer changed by a larger budget, another error, a batch stopped).
 """
 import argparse
-import glob
 import gzip
 import json
 import os
@@ -60,7 +59,7 @@ def slowest(run, family, organism, k=200):
     """The k slowest lines (by the seconds of their call) of a run folder, with the family of its lines."""
     import pyarrow.parquet as pq
     import pandas as pd
-    parts = glob.glob(os.path.join(run, "answers", "*.parquet"))
+    parts = C.answer_files(run)  # in the runner's order, so that lines of equal seconds keep one order
     if not parts:
         return []
     df = pd.concat([pq.read_table(p, columns=["qid", "seconds", "outcome"]).to_pandas() for p in parts])

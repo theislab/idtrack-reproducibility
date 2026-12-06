@@ -25,6 +25,10 @@ and the raw index (`<families>/g/raw/`), and writes into `--out` (default `<fami
                        sample of at most 200 per subject, task and organism stratified by the outcome pair (`sampled`)
   disagreement_classes.tsv  the classes counted: `idtrack wrong` (the subject right, IDTrack wrong), `the tool wrong`
                        (IDTrack right), `both wrong`, `the truth cannot decide` (either undetermined)
+
+A table's rows follow its content (the organisms in the order asked, then subject, form and task), never the order in
+which the file system lists the folders: every listing read is sorted by its paths. Beside them, `report.sets.json`
+records the sha256 of each of G's sets read (`sets_read`).
 """
 import argparse
 import collections
@@ -39,6 +43,9 @@ from idtrack_reproducibility.families import report as R
 from idtrack_reproducibility.families.g import fetch as F
 
 COUNTED = ("right", "wrong", "error")
+# the tables `run` writes (their record of G's sets read: `sets_read`, `report.sets.json`)
+TABLES = ("tool_task", "not_supported", "by_distance", "forms", "speed", "failures", "disagreements",
+          "disagreement_classes")
 DIST_BINS = ((0, 0), (1, 5), (6, 15), (16, 30), (31, 10_000))
 
 
@@ -50,9 +57,9 @@ def dist_bin(d):
 
 
 def scored(organism):
-    """{(subject, form): scored folder} of an organism."""
+    """{(subject, form): scored folder} of an organism, in the order of (subject, form)."""
     out = {}
-    for p in glob.glob(os.path.join(C.family_dir("g"), "runs", "*", "*", organism, "run.json")):
+    for p in sorted(glob.glob(os.path.join(C.family_dir("g"), "runs", "*", "*", organism, "run.json"))):
         d = os.path.dirname(p)
         subject, form = d.split(os.sep)[-3], d.split(os.sep)[-2]
         out[(subject, form)] = d
@@ -72,7 +79,7 @@ def frame(folder):
 def likeforlike(organism):
     import pandas as pd
     out = {}
-    for p in glob.glob(os.path.join(C.family_dir("g"), "likeforlike", organism, "release_*.parquet")):
+    for p in sorted(glob.glob(os.path.join(C.family_dir("g"), "likeforlike", organism, "release_*.parquet"))):
         t = pd.read_parquet(p)
         out[int(p.rsplit("_", 1)[1].split(".")[0])] = dict(zip(t["qid"], zip(t["equal"], t["reason"])))
     return out
@@ -98,10 +105,12 @@ def run(organisms, out):
     import pandas as pd
     os.makedirs(out, exist_ok=True)
     tt, ns, dist, forms, speed, fail, dis = [], [], [], [], [], [], []
+    done = []  # the organisms whose lines were read
     for org in organisms:
         sc = scored(org)
         if not sc:
             continue
+        done.append(org)
         lines = {q["qid"]: q for q in F.g_lines(org, "local")}
         lf = likeforlike(org)
         idt = None
@@ -159,8 +168,9 @@ def run(organisms, out):
             # speed: the raw index of the subject's stored responses
         for subj in per_subject:
             rows = []
-            for f in glob.glob(os.path.join(C.family_dir("g"), "raw", "ensembl_rest" if subj == "ensembl_rest_lookup" else subj,
-                                            "*", org, "index.jsonl")):
+            for f in sorted(glob.glob(os.path.join(C.family_dir("g"), "raw",
+                                                   "ensembl_rest" if subj == "ensembl_rest_lookup" else subj,
+                                                   "*", org, "index.jsonl"))):
                 if "/_versions/" in f:
                     continue
                 rows += [r for r in (json.loads(x) for x in open(f) if x.strip()) if "@" in r["endpoint"]]  # the passes, not the pilot
@@ -171,7 +181,7 @@ def run(organisms, out):
             speed.append(dict(subject=subj, organism=org, requests=len(rows), seconds=round(secs, 1), lines=nl,
                               seconds_per_1000_lines=round(1000 * secs / nl, 2) if nl else None))
         # forms
-        for (subj, form), folder in sc.items():
+        for (subj, form), folder in sorted(sc.items()):
             if form != "stated" or (subj, "best") not in sc:
                 continue
             from idtrack_reproducibility.families.g import tools as T
@@ -242,9 +252,13 @@ def run(organisms, out):
     for name, rows in tabs.items():
         pd.DataFrame(rows).to_csv(os.path.join(out, f"{name}.tsv"), sep="\t", index=False)
     d = pd.DataFrame(dis)
+    written = [f"{n}.tsv" for n in tabs]
     if len(d):
         d.groupby(["subject", "organism", "task", "cls"]).agg(lines=("qid", "size"), sampled=("sampled", "sum")) \
             .reset_index().to_csv(os.path.join(out, "disagreement_classes.tsv"), sep="\t", index=False)
+        written.append("disagreement_classes.tsv")
+    from idtrack_reproducibility.families.g import sets_read as SR
+    SR.write(os.path.join(out, "report.sets.json"), done, written)
     return {k: len(v) for k, v in tabs.items()}
 
 

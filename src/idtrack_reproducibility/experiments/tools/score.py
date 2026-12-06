@@ -445,6 +445,8 @@ def main(argv=None):
     left = df[(df.route == "rest_one") & ~df.kept].groupby(["organism", "left_out"]).size().rename("lines").reset_index()
     left.to_csv(os.path.join(t, "left_out.tsv"), sep="\t", index=False)
     json.dump(checks, open(os.path.join(t, "checks.json"), "w"), indent=1, default=str)
+    from idtrack_reproducibility.families.g import sets_read as SR
+    SR.write(os.path.join(t, "score.sets.json"), a.organisms.split(","), SR.WRITERS["tools score"][2]())
     print("tables in", t)
 
 

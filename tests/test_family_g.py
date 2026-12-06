@@ -521,3 +521,82 @@ def test_idtracks_wrong_lines_of_the_sample_become_rows_of_the_limitations_table
     u = out[("UNREAD", "homo_sapiens")]
     assert u["answers"] == 1 and u["cause"] == "another gene" and u["title"].startswith("UNREAD")
     assert out[("L-copy-name-other-gene", "homo_sapiens")]["answers"] == 1
+
+
+def test_the_reports_tables_do_not_depend_on_the_order_the_file_system_lists(data_root, monkeypatch):
+    """Two listings of the scored folders and stores in different orders write the same bytes: every row order of
+    family G's tables is an order of their content."""
+    import glob as _glob
+    import pandas as pd
+    from idtrack_reproducibility.families.g import fetch as GF
+    from idtrack_reproducibility.families.g import report as REP
+    org = "sus_scrofa"
+    lines = [dict(qid=f"q{i}", task="a" if i % 2 else "c", tier="web", to_release=115, source_family="a",
+                  from_release=100 + i, expect=[f"G{i}"]) for i in range(6)]
+    folders = [("idtrack", "stated")] + [(s, f) for s in ("biomart", "mygene", "uniprot") for f in ("best", "stated")]
+    for subj, form in folders:
+        d = data_root / "families" / "g" / "runs" / subj / form / org
+        d.mkdir(parents=True)
+        (d / "run.json").write_text(json.dumps(dict(g=dict(tier="web"))))
+
+    def frame(folder):
+        subj, form = folder.split(os.sep)[-3:-1]
+        k = sum(map(ord, subj + form))
+        rows = [dict(qid=q["qid"], view=v, outcome=("right", "wrong", "undetermined")[(k + i) % 3], got=f"G{i}",
+                     reason="", release=115) for i, q in enumerate(lines) for v in ("all", "best")]
+        return pd.DataFrame(rows)
+
+    monkeypatch.setattr(REP, "frame", frame)
+    monkeypatch.setattr(GF, "g_lines", lambda organism, tier, *a, **k: [dict(q) for q in lines])
+    monkeypatch.setattr(T, "in_form", lambda ls, form: [q for q in ls if q["task"] == "a"])
+    real = _glob.glob
+    out = {}
+    for name, order in (("listed", lambda ps: ps), ("reversed", lambda ps: sorted(ps, reverse=True))):
+        monkeypatch.setattr(REP.glob, "glob", lambda p, *a, **k: order(sorted(real(p, *a, **k))))
+        o = data_root / name
+        REP.run([org], str(o))
+        out[name] = {f: (o / f).read_bytes() for f in sorted(os.listdir(o))}
+    assert out["listed"] == out["reversed"]
+    assert len(pd.read_csv(data_root / "listed" / "forms.tsv", sep="\t")) == 3
+
+
+def test_a_table_records_the_sets_it_read_and_one_made_before_a_revision_is_reported(data_root):
+    """Every writer that reads G's sets records the sha256 of each set it read; the check reports a table with no record
+    and a table whose record names other sets than G publishes now (a revision set published after it)."""
+    from idtrack_reproducibility.families import lines as L
+    from idtrack_reproducibility.families.g import sets_read as SR
+    org = "sus_scrofa"
+    line = dict(kind="k", task="a", tier="web", to_release=115, source_family="a", from_release=110, expect=["G1"])
+    L.publish("g", org, "g_a_v1", [dict(line, qid="q1", id="A1"), dict(line, qid="q2", id="A2")], "base", __file__)
+
+    def problems():
+        found, skipped = [], []
+        SR.check(found, skipped)
+        assert not skipped
+        return [(p[1], p[2]) for p in found]
+
+    lf = data_root / "families" / "g" / "likeforlike" / org
+    lf.mkdir(parents=True)
+    (lf / "release_115.parquet").write_bytes(b"")
+    (lf / "summary.json").write_text(json.dumps({"organism": org}))
+    rep = data_root / "families" / "g" / "report"
+    rep.mkdir(parents=True)
+    (rep / "tool_task.tsv").write_text("x\n")
+    # tables written before the record existed: each is reported, to be written again
+    assert problems() == [
+        ("families/g/likeforlike/sus_scrofa", "the rule of equal truth has no record of the sets it read: write it again"),
+        ("families/g/report", "report: 1 tables with no record of the sets they read (report.sets.json): write them again")]
+    # written again with the record: nothing to report
+    (lf / "summary.json").write_text(json.dumps({"organism": org, SR.KEY: SR.record([org])}))
+    SR.write(str(rep / "report.sets.json"), [org], ["tool_task.tsv"])
+    assert problems() == []
+    assert json.loads((rep / "report.sets.json").read_text())[SR.KEY] == {
+        org: {"g_a_v1": L.manifest("g", org, "g_a_v1")["sha256"]}}
+    # a revision set published after the tables: both are reported, by the set they did not read
+    L.publish("g", org, "g_a_r1", [dict(line, qid="q1", id="A1", expect=["G9"])], "revision", __file__,
+              revises=["g_a_v1"])
+    assert problems() == [
+        ("families/g/likeforlike/sus_scrofa", "made from other sets than G publishes: published sets it did not read: "
+                                              "g_a_r1"),
+        ("families/g/report/report.sets.json", f"report, {org}: made from other sets than G publishes: published sets "
+                                               "it did not read: g_a_r1")]
