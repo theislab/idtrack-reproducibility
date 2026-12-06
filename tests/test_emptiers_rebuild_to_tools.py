@@ -341,7 +341,7 @@ def test_the_survey_emptier_empties_the_datings_and_the_strings_of_series_outsid
     table = {"A": "GA#converted", "B": "GB#converted", "C": "GC#converted", "D": "GD|GE#tie", "s1": "GS#converted",
              "E": "#unresolved", "F": "GF#converted"}
     for r in ("100", "101", "none"):
-        write(conv / f"{r}.json.gz", json.dumps(table))
+        write(conv / f"{r}.json.gz", json.dumps(dict(digest="d" * 64, answers=table)))
     write(conv / "strings.json.gz", json.dumps(sorted(table)))
     (conv / "plan.json").write_text("{}\n")
     (rec / "census" / f"instance_{op}.json").write_text("{}\n")
@@ -371,7 +371,9 @@ def test_the_survey_emptier_empties_the_datings_and_the_strings_of_series_outsid
     for r in ("100", "101", "none"):
         new = out[str(conv / f"{r}.json.gz")][1]
         assert is_gzip(new)
-        got = json.loads(text(new, True))
+        doc = json.loads(text(new, True))
+        got = doc["answers"]
+        assert list(doc) == ["digest", "answers"] and doc["digest"] == "d" * 64  # the table's digest kept
         assert list(got) == list(table)
         assert got == dict(table, C=SU.NULL, D=SU.NULL, s1=SU.NULL)
 

@@ -451,6 +451,71 @@ def test_the_census_analysis_reads_the_dating_steps_own_files_alone(data_root):
     assert step.args[step.args.index("--out") + 1].endswith("/{organism}" + AN.DATINGS_FILE)
 
 
+def _fake_converter(monkeypatch, asked, version="0.2.0"):
+    """An installed IDTrack made for the conversions: each string's best target is the string itself, upper-cased;
+    `asked` records (release, strings) of every call."""
+    import sys
+    import types
+
+    class Result:
+        def __init__(self, s):
+            self.status, self.s = "converted", s
+
+        def view(self, name):
+            return [types.SimpleNamespace(target=self.s.upper())]
+
+    class API:
+        @staticmethod
+        def load(path):
+            return API()
+
+        def convert_many(self, strings, from_release, to_release):
+            asked.append((from_release, tuple(strings)))
+            return [Result(s) for s in strings]
+    pkg, ver = types.ModuleType("idtrack"), types.ModuleType("idtrack._version")
+    ver.package_version, ver.package_commit = (lambda: version), (lambda: "c0ffee")
+    pkg.API, pkg._version = API, ver
+    monkeypatch.setitem(sys.modules, "idtrack", pkg)
+    monkeypatch.setitem(sys.modules, "idtrack._version", ver)
+
+
+def test_a_conversion_table_is_kept_only_where_it_was_made_from_the_present_plan_target_and_code(data_root,
+                                                                                                 monkeypatch):
+    """A conversion table carries the digest of what it was made from (the plan's strings, the target release, the
+    module's code, the IDTrack that answered) and a run skips a release only where its table carries the present
+    digest: a string added to the plan, or another target, makes every table again. A table that lacks a string of the
+    plan is refused by the analysis, never read as no answer."""
+    from idtrack_reproducibility.experiments.survey import analysis as AN
+    from idtrack_reproducibility.experiments.survey import conversions as CV
+    asked = []
+    _fake_converter(monkeypatch, asked)
+    label, org = "idtrack-9.9.9", "homo_sapiens"
+    contents = dict(c1=dict(ids=["g1", "g2"], symbols=[]), c2=dict(ids=["g3"], symbols=[]))
+    dated = [dict(organism=org, content="c1", ids_band=[97, 98])]
+    CV.plan(label, dated, contents.get)
+    CV.run(label, org, "graph.npz")
+    assert len(asked) == 3 and {r for r, _ in asked} == {97, 98, None}
+    assert AN.Codes(label, org).answer(98, 0) == "G1#converted"
+    CV.run(label, org, "graph.npz")  # every table made from the present plan: nothing is asked again
+    assert len(asked) == 3
+    CV.plan(label, dated + [dict(organism=org, content="c2", ids_band=[98])], contents.get)  # the plan grows
+    CV.run(label, org, "graph.npz")
+    assert len(asked) == 6 and all(len(s) == 3 for _, s in asked[3:])
+    codes = AN.Codes(label, org)
+    assert codes.answer(97, codes.index["g3"]) == "G3#converted"
+    monkeypatch.setattr(CV, "TARGET", CV.TARGET + 1)  # another target release
+    CV.run(label, org, "graph.npz")
+    assert len(asked) == 9
+    # a table that lacks a planned string is refused
+    path = os.path.join(CV.folder(label, org), "98.json.gz")
+    with gzip.open(path, "rt") as fh:
+        digest, answers = CV.read_table(fh)
+    with gzip.open(path, "wt") as fh:
+        CV.write_table(fh, {k: v for k, v in answers.items() if k != "g3"}, digest)
+    with pytest.raises(ValueError, match="98"):
+        AN.Codes(label, org)
+
+
 def test_a_member_of_a_compressed_tar_is_read_from_its_head(tmp_path):
     import random as _r
     rng = _r.Random(1)

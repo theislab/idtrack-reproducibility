@@ -1,9 +1,12 @@
 """What a list's release changes in its conversion (docs/experiments/survey.md, "What the band costs").
 
 Usage:
-    python -m idtrack_reproducibility.experiments.survey.conversions plan --label idtrack-0.1.3
-    python -m idtrack_reproducibility.experiments.survey.conversions run --label idtrack-0.1.3 --organism <o>
+    python -m idtrack_reproducibility.experiments.survey.conversions plan --label <label>
+    python -m idtrack_reproducibility.experiments.survey.conversions run --label <label> --organism <o>
         --graph <graph.npz> [--shard i/n]            (in the IDTrack tree's environment, its checkout on the path)
+
+`<label>` is the folder of IDTrack's version under test, `idtrack-<version>` (the steps give `idtrack-{label}`, the
+spine's label).
 
 - `plan` (no IDTrack): per organism, every distinct id and symbol of the dated whole lists (`strings.json.gz`) and the
   releases to read them at: every release of any list's band, and `none`
@@ -11,8 +14,15 @@ Usage:
   `<records>/census/conversions/<label>/<organism>/plan.json`.
 - `run`: each string converted from each planned release to the target release (`target.py`), as
   `API.convert_many(strings, from_release=r, to_release=TARGET)`; the answer of a string is its best targets (sorted,
-  `|` between them) and its status: `<release>.json.gz` ({string: answer}), one file per release, written whole (a
-  release whose file exists is done, so a run that stops goes on).
+  `|` between them) and its status: `<release>.json.gz`, one table per release, written whole (`write_table`:
+  `{"digest": ..., "answers": {string: answer}}`).
+
+**A table is kept only where it was made from what the run would make it from.** Its `digest` (`digest`) is the
+sha256 of the plan's strings, the target release, this module's code and the IDTrack that answered (its version and
+commit); a run skips a release whose table carries the present digest (so a run that stops goes on) and makes every
+other table again: a string added to the plan, another target, a change of this code or another IDTrack never leaves a
+table whose answers are of other strings or another reading. The analysis reads a table only in this form and refuses
+one that lacks a string of the plan (`analysis.Codes`), so that a string is never read as answered by nothing.
 
 The analysis reads these tables: the share of a list's identifiers whose answer differs between the releases of its
 band (`band_cost`), and the share whose answer at a release chosen from the year of deposit equals the answer at the
@@ -20,8 +30,10 @@ newest release of the list's own band (`year_reading`).
 """
 import argparse
 import gzip
+import hashlib
 import json
 import os
+import re
 import sys
 import time
 
@@ -67,27 +79,65 @@ def plan(label, datings, contents):
     return out
 
 
+def digest(strings, package):
+    """The digest a table carries: the sha256 of the plan's strings (in the plan's order), the target release, this
+    module's code and `package` (the IDTrack that answers: {idtrack, idtrack_commit})."""
+    with open(os.path.abspath(__file__), "rb") as fh:
+        code = hashlib.sha256(fh.read()).hexdigest()
+    of = hashlib.sha256(json.dumps(strings, separators=(",", ":")).encode()).hexdigest()
+    doc = dict(strings=of, target=TARGET, code=code, package=package)
+    return hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()
+
+
+def write_table(fh, answers, digest_):
+    """A table to the open text file `fh`: its digest first, then its answers ({string: answer})."""
+    json.dump(dict(digest=digest_, answers=answers), fh)
+
+
+def read_table(fh):
+    """(digest, answers) of a table read from the open text file `fh`; a file of another form is refused."""
+    doc = json.load(fh)
+    if not isinstance(doc, dict) or set(doc) != {"digest", "answers"}:
+        raise ValueError("not a conversion table of this form (`write_table`): made by other code")
+    return doc["digest"], doc["answers"]
+
+
+HEAD = re.compile(r'^\{"digest": "([0-9a-f]{64})"')
+
+
+def table_digest(path):
+    """The digest a stored table carries, read from its head alone (None where it carries none)."""
+    try:
+        with gzip.open(path, "rt") as fh:
+            m = HEAD.match(fh.read(100))
+    except (OSError, EOFError):  # a file that is not a whole gzip file
+        return None
+    return m.group(1) if m else None
+
+
 def load_table(label, organism, release):
     p = os.path.join(folder(label, organism), f"{release}.json.gz")
     if not os.path.exists(p):
         return None
     with gzip.open(p, "rt") as fh:
-        return json.load(fh)
+        return read_table(fh)[1]
 
 
 def run(label, organism, graph, shard=None):
     from idtrack import API
+    from idtrack import _version
     f = folder(label, organism)
     with open(os.path.join(f, "plan.json")) as fh:
         pl = json.load(fh)
     with gzip.open(os.path.join(f, "strings.json.gz"), "rt") as fh:
         strings = json.load(fh)
+    present = digest(strings, dict(idtrack=_version.package_version(), idtrack_commit=_version.package_commit()))
     api = None
     for i, rel in enumerate(pl["releases"]):
         if shard and i % shard[1] != shard[0]:
             continue
         out = os.path.join(f, f"{rel}.json.gz")
-        if os.path.exists(out):
+        if table_digest(out) == present:  # made from the present plan, target, code and IDTrack
             continue
         if api is None:
             api = API.load(graph)
@@ -98,7 +148,7 @@ def run(label, organism, graph, shard=None):
             res = api.convert_many(part, from_release=None if rel == "none" else int(rel), to_release=TARGET)
             table.update((s, answer_key(r)) for s, r in zip(part, res))
         with gzip.open(out + f".{os.getpid()}.tmp", "wt") as fh:
-            json.dump(table, fh)
+            write_table(fh, table, present)
         os.replace(out + f".{os.getpid()}.tmp", out)
         print(f"{organism} {rel}: {len(strings)} strings in {time.monotonic() - t0:.0f} s", flush=True)
 
@@ -106,7 +156,7 @@ def run(label, organism, graph, shard=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("step", choices=["plan", "run"])
-    ap.add_argument("--label", default="idtrack-0.1.3")
+    ap.add_argument("--label", required=True, help="idtrack-<version>: the folder of IDTrack's version under test")
     ap.add_argument("--organism")
     ap.add_argument("--graph")
     ap.add_argument("--shard", default=None)

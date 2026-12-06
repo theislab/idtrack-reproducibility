@@ -653,7 +653,8 @@ def part_coverage(dated, srel, stated_by):
 class Codes:
     """The conversion tables of one organism, each read once: per release an array of answer codes aligned with the
     organism's strings (`conversions.plan`), the answers interned across releases, so that every comparison of two
-    releases on a list is a comparison of two arrays."""
+    releases on a list is a comparison of two arrays. A table that lacks a string of the plan is refused (it was made
+    from another plan): a string is never read as answered by nothing."""
 
     def __init__(self, label, organism, log=print):
         import numpy as np
@@ -669,9 +670,13 @@ class Codes:
             t = CV.load_table(label, organism, r)
             if t is None:
                 continue
+            lacking = sum(1 for v in self.strings if v not in t)
+            if lacking:
+                raise ValueError(f"{organism}: the conversion table of release {r} lacks {lacking} of the plan's "
+                                 f"{len(self.strings)} strings: made from another plan (conversions.py)")
             col = np.empty(len(self.strings), dtype=np.int32)
             for k, v in enumerate(self.strings):
-                a = t.get(v)
+                a = t[v]
                 c = codes.get(a)
                 if c is None:
                     c = codes[a] = len(self.answers)

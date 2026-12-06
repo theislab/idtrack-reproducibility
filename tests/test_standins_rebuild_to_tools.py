@@ -302,7 +302,7 @@ def test_the_survey_standin_dates_by_overlap_and_converts_nothing(made_root, mon
     assert emptied[0] == census[0] and "ids_band" not in emptied[1]
     conv = r / "census" / "conversions" / f"idtrack-{EX.LABEL}" / O
     assert {os.path.basename(p) for p in out[False] if p.startswith(str(conv))} == {"100.json.gz", "none.json.gz"}
-    assert json.loads(out[True][str(conv / "100.json.gz")]) == {"A": "#unresolved", "B": "#unresolved"}
+    assert json.loads(out[True][str(conv / "100.json.gz")])["answers"] == {"A": "#unresolved", "B": "#unresolved"}
     assert out[True][str(conv / "none.json.gz")] == out[False][str(conv / "none.json.gz")] and 100 <= TARGET
 
 
