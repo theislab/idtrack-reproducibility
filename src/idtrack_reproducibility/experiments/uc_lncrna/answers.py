@@ -101,7 +101,7 @@ def main(argv=None):
         w.writerows(out)
     with open(os.path.join(os.path.dirname(path), "manifest.json" if not args.out else
                            os.path.basename(path) + ".json"), "w") as fh:
-        json.dump(dict(idtrack_version=getattr(idtrack, "__version__", "?"), label=args.label, graph=args.graph,
+        json.dump(dict(idtrack_version=getattr(idtrack, "__version__", "?"), label=args.label, graph=os.path.basename(args.graph),
                        graph_bytes=os.path.getsize(args.graph), target=args.target, load_seconds=round(load, 1),
                        answer_seconds=round(time.time() - t1, 1), questions=len(qs),
                        self_dated={u: r for u, r in sorted(self_rel.items())}), fh, indent=1, default=str)
