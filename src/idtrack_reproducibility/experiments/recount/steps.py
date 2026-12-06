@@ -1,9 +1,11 @@
 """The steps of the recount experiment, its headline tables and its sources (docs/reproduce.md; the spine,
-`experiments/spine.py`). Each step's unit is one organism and runs every item of it (a library, an assembly, a
-release, a pair; `cli.items`), each item as its own process that records its own cost in `logs/`; an item whose
-outputs are there is skipped, and `--force` writes them again. Cores, memory and time limits: the measured peak of
-the step's largest item plus a quarter, and twice the measured time of all its items, at least half an hour
-(`measured` names the run and its date; the costs per item are `costs/<library>.tsv`).
+`experiments/spine.py`). Each step's unit is one organism, or one library for the steps run once per library (below),
+and runs every item of it (a library, an assembly, a release, a pair; `cli.items`), each item as its own process
+that records its own cost in `logs/`; an item whose outputs are there is skipped, and `--force` writes them again.
+Cores, memory and time limits: the measured peak of the step's largest item plus a quarter, and twice the measured
+time of all its items, at least half an hour; a unit run once per library declares its projected time and half again
+(`measured` names the run and its date, or the projection's basis; the costs per item are `costs/<library>.tsv`).
+No unit's limit exceeds `MAX_HOURS`.
 
 The two fetches append to one index of the store (`raw/INDEX.tsv`), so they run one after another. The vendor's
 barcode lists are not fetched: they come with its installed counting software and are added to the store by hand
@@ -12,6 +14,9 @@ barcode lists are not fetched: they come with its installed counting software an
 A file another step reads is declared by the step that writes it; a file a step leaves that no other step reads is
 not (the aligner's logs, featureCounts' summary and work folder, the vendor check's tables beside its record;
 docs/experiments/recount.md, "Files"). An item's `--force` removes its own files alone (`cli.forced`)."""
+import math
+
+from idtrack_reproducibility.experiments.recount import sources as S
 from idtrack_reproducibility.experiments.spine import Step
 from idtrack_reproducibility.target import TARGET
 
@@ -19,6 +24,127 @@ ORGANISMS = ("homo_sapiens", "mus_musculus")
 _TRUTH = ("truth/{organism}/exceptions", "truth/{organism}/gtf", "truth/{organism}/core", "truth/{organism}/chain")
 _CLI = ".cli"
 _ENV = "exp_recount"  # STAR, featureCounts, samtools, pigz and this package's Python (environments/exp_recount.yml)
+
+# --- the steps run once per library ---------------------------------------------------------------------------
+#
+# A unit's time limit is at most `MAX_HOURS` (the queue's longest wall time) and its projected time plus a half fits
+# inside it (`MARGIN`). An organism's alignments, assignment passes, molecule tables, truths and scores exceed that
+# for human, so each of these steps is a family of one unit per library (`<step>_<library>`, `units_of`), of either
+# organism alike; a unit of the family waits for its own library's unit of the step before, and a step that reads
+# every library waits for every unit of the family. Each unit's projection scales the store of record's own run of
+# the library at release 115 (`STORED`) to the items it makes at the target.
+
+MAX_HOURS = 24
+"""The longest time limit a unit declares: `cpu_normal`'s MaxWall."""
+MARGIN = 1.5
+"""A unit's limit is its projected time and half again, in half hours."""
+STORED = {
+    "pbmc_1k_v3": dict(align=(0.556, 2), assign=(1.023, 36), molecules=(0.564, 24), truth=(0.468, 50)),
+    "500_PBMC_3p_LT_Chromium_X": dict(align=(0.587, 2), assign=(0.918, 36), molecules=(0.482, 24), truth=(0.279, 48)),
+    "pbmc3k": dict(align=(0.941, 2), assign=(2.397, 36), molecules=(0.950, 24), truth=(0.231, 48)),
+    "pbmc_10k_v3": dict(align=(3.704, 2), assign=(10.579, 36), molecules=(6.562, 24), truth=(4.061, 48)),
+    "human_brain_3k": dict(align=(1.736, 2), assign=(4.856, 36), molecules=(1.403, 24), truth=(1.002, 48)),
+    "neuron_1k_v3": dict(align=(0.489, 2), assign=(0.752, 24), molecules=(0.527, 16), truth=(0.377, 30)),
+    "heart_1k_v3": dict(align=(0.483, 2), assign=(0.645, 24), molecules=(0.452, 16), truth=(0.308, 30)),
+    "10k_PBMC_3p_nextgem_Chromium_X": dict(align=(2.666, 2), assign=(7.475, 36), molecules=(5.311, 24),
+                                           truth=(3.844, 48)),
+    "5k_pbmc_v3": dict(align=(2.117, 2), assign=(5.385, 36), molecules=(3.689, 24), truth=(2.167, 48)),
+    "pbmc_10k_protein_v3": dict(align=(2.053, 2), assign=(3.914, 36), molecules=(2.793, 24), truth=(1.375, 48)),
+    "5k_pbmc_protein_v3_nextgem": dict(align=(1.364, 2), assign=(2.751, 36), molecules=(1.854, 24),
+                                       truth=(1.407, 48)),
+}
+"""{library: {step: (hours in all, items)}}: the store of record's run at 115 (2026-11-30 to 2026-12-03), summed
+from its records (`logs/<step>_<item>.json`, which `costs/<library>.tsv` gathers), the main alignments only: the
+alignments to both assemblies, the assignment passes, the molecule tables and the truth tables."""
+ALIGN_RATIO = 1.12
+"""The rehearsal's alignment of a library against the stored one of the same library (2804 against 2505 s,
+2026-12-04): the junctions of one more release."""
+MOLECULES_RATIO = 1.26
+"""The rehearsal's molecule table against the stored one of the same library, per table (2026-12-05)."""
+SCORE_SECONDS = 287
+"""Seconds of `score` per truth table, 5k_pbmc_protein_v3_nextgem (two tables in 9:34, 2026-12-05); a fixed cost per
+call is not separated, so the figure bounds a small library's time from above."""
+SCORE_REFERENCE = "5k_pbmc_protein_v3_nextgem"
+FAMILIES = ("align", "assign", "molecules", "truth", "score")
+
+
+def _items(family, organism):
+    """The items a unit of the family makes for one library at the target."""
+    releases = sum(len(v) for (o, _), v in S.RELEASES.items() if o == organism)
+    return {"align": 2, "assign": 3 * releases, "molecules": 2 * releases, "truth": 2 * len(S.pairs(organism)),
+            "score": 2 * len(S.pairs(organism))}[family]
+
+
+def projected(family, library):
+    """(hours, basis) of a unit of the family for one library."""
+    n = _items(family, S.LIBRARIES[library]["organism"])
+    h, k = STORED[library]["truth" if family == "score" else family]
+    if family == "align":
+        return h * ALIGN_RATIO, f"{h:.2f} h for its {k} alignments at 115 x {ALIGN_RATIO}"
+    if family == "molecules":
+        return h / k * n * MOLECULES_RATIO, f"{h:.2f} h for {k} tables at 115 x {n}/{k} tables x {MOLECULES_RATIO}"
+    if family == "score":
+        r, rk = STORED[SCORE_REFERENCE]["truth"]
+        f = max(1.0, (h / k) / (r / rk))
+        return (SCORE_SECONDS * n * f / 3600, f"{SCORE_SECONDS} s per table x {n} tables x {f:.2f} (its truth's time "
+                                              f"per table against {SCORE_REFERENCE}'s, at least 1)")
+    return h / k * n, f"{h:.2f} h for {k} {'passes' if family == 'assign' else 'tables'} at 115 x {n}/{k}"
+
+
+def limit(hours):
+    """The time limit of a projection: half again, in half hours, at least half an hour."""
+    return max(0.5, math.ceil(hours * MARGIN * 2) / 2)
+
+
+def units_of(family, experiment=False):
+    """The names of the family's units (`recount:<name>` with `experiment`), one per library."""
+    return tuple(("recount:" if experiment else "") + f"{family}_{lib}" for lib in S.LIBRARIES)
+
+
+_FAMILY = {
+    "align": dict(what="the library's alignment to each assembly, guided by the union of its releases' introns",
+                  after=lambda lib: ("index", "prepare", "genes"), cores=8, memory_gb=48, threads=True,
+                  writes=("align/{lib}/GRC*/Aligned.out.bam", "align/{lib}/GRC*/Log.final.out"),
+                  peak="37.8 GB at most"),
+    "assign": dict(what="every aligned read's genes under every release by three rules (featureCounts)",
+                   after=lambda lib: (f"align_{lib}", "genes"), cores=8, memory_gb=5, threads=True,
+                   writes=("assign/{lib}/GRC*/exon50/*.parquet", "assign/{lib}/GRC*/genebody50/*.parquet",
+                           "assign/{lib}/GRC*/antisense_genebody50/*.parquet"), peak="3.8 GB at most"),
+    "molecules": dict(what="every molecule's genes under every release (two rules), in ranges of barcodes; the cells",
+                      after=lambda lib: (f"assign_{lib}",), memory_gb=21,
+                      writes=("molecules/{lib}/GRC*/exon50/*.parquet", "molecules/{lib}/GRC*/genebody50/*.parquet",
+                              "molecules/{lib}/GRC*/cells.tsv"),
+                      peak="16.1 GB at most (10k_PBMC_3p_nextgem_Chromium_X)"),
+    "truth": dict(what="the library's truth table of every pair and rule, across assemblies first",
+                  after=lambda lib: (f"molecules_{lib}",), memory_gb=16,
+                  writes=tuple(f"truth/{{lib}}/{rule}/*/{name}" for rule in ("exon50", "genebody50")
+                               for name in ("table.parquet", "classes.tsv", "summary.json")),
+                  peak="6.1 GB at most per table"),
+    "score": dict(what="every route scored against the library's truth tables; the ids kept while molecules moved",
+                  after=lambda lib: (f"truth_{lib}", "routes", "answers"), memory_gb=16, package=True,
+                  args=("--label", "{label}"),
+                  writes=("truth/{lib}/exon50/*/scores_{label}.tsv", "truth/{lib}/exon50/*/kept_id_moved_{label}.tsv",
+                          "truth/{lib}/*/*/scores_{label}_sealed.tsv", "truth/{lib}/*/*/paired_{label}_sealed.tsv",
+                          "truth/{lib}/*/*/genes_idtrack*_{label}_sealed.tsv"), peak="1.6 GB (the rehearsal)"),
+}
+
+
+def _family(family):
+    """The family's units, one per library (`_FAMILY`), each declared from its projection."""
+    d = _FAMILY[family]
+    out = []
+    for lib, v in S.LIBRARIES.items():
+        hours, basis = projected(family, lib)
+        out.append(Step(
+            f"{family}_{lib}", _CLI, env=_ENV, what=f"{lib}: {d['what']}",
+            args=(family, "--organism", "{organism}", "--library", lib) + d.get("args", ())
+            + (("--threads", "8") if d.get("threads") else ()),
+            organisms=(v["organism"],), force="--force", after=d["after"](lib), cores=d.get("cores", 1),
+            memory_gb=d["memory_gb"], hours=limit(hours), package=d.get("package", False),
+            writes=tuple(w.replace("{lib}", lib) for w in d["writes"]),
+            measured=f"projected {hours:.1f} h: {basis}, the store of record's run (logs/); {d['peak']}"))
+    return out
+
 
 STEPS = [
     Step("fetch_homo_sapiens", _CLI, env=_ENV, what="human's genomes (GRCh38, GRCh37) and GTFs, and its five libraries' reads and "
@@ -39,8 +165,9 @@ STEPS = [
          args=("genes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force",
          after=("fetch_homo_sapiens", "fetch_mus_musculus"), reads=("truth/{organism}/exceptions",),
          writes=("genes/*/*.genes.parquet", "genes/*/*.exons.parquet", "genes/*/*.tx.parquet", "genes/*/*.gtf"),
-         memory_gb=5, hours=0.5,
-         measured="the pilot, 2026-11-30: both organisms' 20 releases in 13:46 minutes; 1.9 GB at most per release"),
+         memory_gb=5, hours=1,
+         measured="the pilot, 2026-11-30: both organisms' 20 releases in 13:46 minutes; 1.9 GB at most per release; "
+                  "the rehearsal, 2026-12-04: 195 s for two releases, human's 13 projected 21 minutes"),
     Step("index", _CLI, env=_ENV,
          what="each assembly's aligner index, Y's pseudoautosomal copies masked by Ensembl's exceptions; the union of "
               "its releases' introns",
@@ -53,41 +180,23 @@ STEPS = [
                   "and 16:50 minutes); 30.0 GB at most"),
     Step("prepare", _CLI, env=_ENV, what="each library's cDNA reads named by their corrected barcode and molecular identifier",
          args=("prepare", "--organism", "{organism}", "--threads", "4"), organisms=ORGANISMS, force="--force",
-         after=("fetch_homo_sapiens", "fetch_mus_musculus"), cores=6, memory_gb=2, hours=8,
+         after=("fetch_homo_sapiens", "fetch_mus_musculus"), cores=6, memory_gb=2, hours=15,
          writes=("reads/*/cdna.fastq.gz", "reads/*/cdna.summary.json"),
-         measured=("the libraries' runs of 2026-11-30 to 2026-12-01: human 9 to 95 minutes per library, 3:50 "
-                  "hours in all (pbmc_10k_v3 94:30, human_brain_3k from its BAM 81:52), 0.7 GB at most; mouse 11 "
-                  "and 13 minutes (costs/<library>.tsv)")),
-    Step("align", _CLI, env=_ENV, what="each library's alignment to each assembly, guided by the union of its releases' introns",
-         args=("align", "--organism", "{organism}", "--threads", "8"), organisms=ORGANISMS, force="--force",
-         after=("index", "prepare", "genes"), cores=8, memory_gb=48, hours=16,
-         writes=("align/*/GRC*/Aligned.out.bam", "align/*/GRC*/Log.final.out"),
-         measured=("the libraries' runs of 2026-11-30 to 2026-12-01: human 7:32 hours in all for ten alignments "
-                  "(pbmc_10k_v3 3:42 hours on two assemblies), mouse 58 minutes for four; 37.8 GB at most "
-                  "(costs/<library>.tsv)")),
-    Step("assign", _CLI, env=_ENV, what="every aligned read's genes under every release by three rules (featureCounts)",
-         args=("assign", "--organism", "{organism}", "--threads", "8"), organisms=ORGANISMS, force="--force",
-         after=("align", "genes"), cores=8, memory_gb=5, hours=40,
-         writes=("assign/*/GRC*/exon50/*.parquet", "assign/*/GRC*/genebody50/*.parquet",
-                 "assign/*/GRC*/antisense_genebody50/*.parquet"),
-         measured=("the libraries' runs of 2026-11-30 to 2026-12-01: human 19:45 hours in all (pbmc_10k_v3 17.6 "
-                  "minutes per pass, 36 passes), mouse 1:24 hours; 3.8 GB at most (costs/<library>.tsv). A release's "
-                  "passes and molecule tables depend only on the alignment: run them side by side, one run per "
-                  "release (`cli assign --library L --release R`, then `molecules`), the largest library's eleven "
-                  "releases in eight runs of about 1.5 hours instead of one of twelve")),
+         measured=("the store of record's run at 115 (logs/): human's nine libraries 8:01 hours in all (pbmc_10k_v3 "
+                  "94:29, human_brain_3k from its BAM 81:53), 0.7 GB at most; mouse 11 and 13 minutes; x 1.21 (the "
+                  "rehearsal against the stored run of the same library, 2026-12-04): human projected 9.7 h")),
+    *_family("align"),
+    *_family("assign"),
     Step("classes", _CLI, env=_ENV, what="every aligned read's class under every release: exonic, intronic, antisense, intergenic",
-         args=("classes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("assign",),
-         memory_gb=51, hours=4, writes=("assign/*/GRC*/classes/*.parquet", "assign/*/GRC*/classes/*.json"),
+         args=("classes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force",
+         after=units_of("assign"), memory_gb=51, hours=10.5,
+         writes=("assign/*/GRC*/classes/*.parquet", "assign/*/GRC*/classes/*.json"),
          measured="5k_pbmc_protein_v3_nextgem, 2026-12-05: two minutes per release, 9.03 GB at most for 146,592,087 "
                   "aligned reads (8 GB ended it); scaled to the largest library, pbmc_10k_v3 (550,313,229 aligned "
-                  "reads), with half again as margin: 9.03 x 3.75 x 1.5 = 51 GB"),
-    Step("molecules", _CLI, env=_ENV, what="every molecule's genes under every release (two rules), in ranges of barcodes; the cells",
-         args=("molecules", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("assign",),
-         memory_gb=19, hours=20, writes=("molecules/*/GRC*/exon50/*.parquet", "molecules/*/GRC*/genebody50/*.parquet",
-                                         "molecules/*/GRC*/cells.tsv"),
-         measured=("the libraries' runs of 2026-11-30 to 2026-12-01: human about 10 hours in all (pbmc_10k_v3 16.4 "
-                  "minutes per table), mouse about an hour; 15.1 GB at most (costs/<library>.tsv); like "
-                  "`assign`, one run per release after it")),
+                  "reads), with half again as margin: 9.03 x 3.75 x 1.5 = 51 GB. Time: two minutes x 13 releases x "
+                  "15.97 (human's 2,341,357,370 aligned reads of nine libraries against this library's): projected "
+                  "6.9 h"),
+    *_family("molecules"),
     Step("names", _CLI, env=_ENV, what="every pair's genes of the older release with the names a matrix holds",
          args=("names", "--organism", "{organism}"), organisms=ORGANISMS, after=("genes",), memory_gb=2, hours=0.5,
          force="--force",
@@ -114,37 +223,28 @@ STEPS = [
                   "(58,395 genes) in 16:39 minutes, 3.62 GB at most (graph 13 seconds, recorded links 93, inferred "
                   "links 104, names 782), 17 milliseconds per gene; the 27 human pairs ask 1,760,237 genes, "
                   "about 8.4 hours"),
-    Step("truth", _CLI, env=_ENV, what="every library's truth table of every pair and rule, across assemblies first",
-         args=("truth", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("molecules",),
-         memory_gb=16, hours=12,
-         writes=tuple(f"truth/*/{rule}/*/{name}" for rule in ("exon50", "genebody50")
-                      for name in ("table.parquet", "classes.tsv", "summary.json")),
-         measured=("the truths runs of 2026-12-01 (truth and score of every pair and rule): pbmc_10k_v3 5:40 hours, "
-                  "human_brain_3k 2:26, pbmc3k 1:03; 12.5 GB at most")),
-    Step("score", _CLI, env=_ENV, what="every route scored against every truth table; the class of ids kept while molecules moved",
-         args=("score", "--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
-         after=("truth", "routes", "answers"), package=True, memory_gb=16, hours=12, force="--force",
-         writes=("truth/*/exon50/*/scores_{label}.tsv", "truth/*/exon50/*/kept_id_moved_{label}.tsv",
-                 "truth/*/*/*/scores_{label}_sealed.tsv", "truth/*/*/*/paired_{label}_sealed.tsv",
-                 "truth/*/*/*/genes_idtrack*_{label}_sealed.tsv"),
-         measured="the same truths runs as `truth` (each pair's score after its truth table)"),
+    *_family("truth"),
+    *_family("score"),
     Step("retired", ".retired", "retired ids where the record ends, judged by molecules across the change of assembly",
          args=("--organism", "{organism}", "--label", "{label}", "--answers",
                "{experiments}/sequence/products/full/{organism}/scores_{label}/answers.tsv", "--place",
                "{experiments}/sequence/products/full/{organism}/place.tsv.gz"),
-         organisms=ORGANISMS, env=_ENV, after=("score", "sequence:score"), package=True, memory_gb=4, hours=0.5,
+         organisms=ORGANISMS, env=_ENV, after=units_of("score") + ("sequence:score",), package=True,
+         memory_gb=4, hours=0.5,
          reads=("experiments/sequence/products/full/{organism}",),
          writes=("retired/{label}/{organism}_units_open.tsv", "retired/{label}/{organism}_summary_open.tsv",
                  "retired/{label}/{organism}_by_place_class_open.tsv", "retired/{label}/{organism}_units_sealed.tsv",
                  "retired/{label}/{organism}_summary_sealed.tsv", "retired/{label}/{organism}_by_place_class_sealed.tsv"),
          measured="seconds (it reads the stored truth tables)"),
     Step("vendor", _CLI, env=_ENV, what="each library against the vendor's own per-molecule file and matrix at its release",
-         args=("vendor", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("molecules",),
+         args=("vendor", "--organism", "{organism}"), organisms=ORGANISMS, force="--force",
+         after=units_of("molecules"),
          memory_gb=66, hours=2, writes=("vendor/*.json",),
          measured=("pbmc_10k_v3: 7:24 minutes, 52.6 GB at most (2026-12-01); human_brain_3k: 11.4 GB "
                   "(2026-12-01); neuron_1k_v3: 8.5 GB (2026-11-30)")),
     Step("cost", _CLI, env=_ENV, what="each library's cost of counting again beside the seconds of a conversion",
-         args=("cost", "--organism", "{organism}"), organisms=ORGANISMS, after=("score", "vendor"), memory_gb=1,
+         args=("cost", "--organism", "{organism}"), organisms=ORGANISMS, after=units_of("score") + ("vendor",),
+         memory_gb=1,
          hours=0.5, writes=("costs/*.tsv",), measured="seconds", force="--force"),
     Step("tables", _CLI, env=_ENV, what="the report's tables of every library and pair",
          args=("tables", "--label", "{label}"), after=("cost",), package=True, memory_gb=8, hours=1, force="--force",
@@ -168,17 +268,17 @@ PUBLISH = ("retired/{label}/homo_sapiens_summary_open.tsv", "retired/{label}/mus
 seconds of a conversion) is written beside them and published nowhere: a cost of a step is no measure of the units."""
 
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
-# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
+# fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half"). The scores'
+# sealed files are declared per library, as each library's `score` unit writes them.
 SEALED = {
     "retired/{label}/{organism}_units_sealed.tsv": "every retired id of the sealed half where the record ends, by "
                                                    "place, sequence and IDTrack's answer",
     "retired/{label}/{organism}_summary_sealed.tsv": "the same counted per library and group, sealed half and both",
     "retired/{label}/{organism}_by_place_class_sealed.tsv": "the same counted per place class",
-    "truth/*/*/*/scores_{label}_sealed.tsv": "IDTrack's routes scored by molecules on the sealed half and on both",
-    "truth/*/*/*/paired_{label}_sealed.tsv": "IDTrack's routes against each baseline, paired on the sealed half and "
-                                             "on both",
-    "truth/*/*/*/genes_idtrack*_{label}_sealed.tsv": "IDTrack's answer and its molecules' fates for every gene of the "
-                                                     "sealed half",
+    **{f"truth/{lib}/*/*/{f}_sealed.tsv": f"{lib}: {what}" for lib in S.LIBRARIES for f, what in (
+        ("scores_{label}", "IDTrack's routes scored by molecules on the sealed half and on both"),
+        ("paired_{label}", "IDTrack's routes against each baseline, paired on the sealed half and on both"),
+        ("genes_idtrack*_{label}", "IDTrack's answer and its molecules' fates for every gene of the sealed half"))},
     "tables/{label}/routes_sealed.tsv": "the report's rows of IDTrack's routes on the sealed half and on both",
     "tables/{label}/par_sealed.tsv": "the pseudoautosomal genes' rows of IDTrack's routes on the sealed half and on "
                                      "both",

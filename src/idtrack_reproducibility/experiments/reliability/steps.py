@@ -2,6 +2,7 @@
 `experiments/spine.py`). It fetches nothing: it asks IDTrack's tree for the units of the contests experiment's
 reference (the same label) and judges its answers by the truths other experiments stored. Cores, memory and time
 limits: the measured peak plus a quarter, and twice the measured time, at least half an hour."""
+from idtrack_reproducibility.experiments.recount import steps as RC
 from idtrack_reproducibility.experiments.spine import Step
 
 ORGANISMS = ("homo_sapiens", "mus_musculus", "macaca_fascicularis", "macaca_mulatta", "sus_scrofa")
@@ -16,7 +17,7 @@ STEPS = [
          args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}", "--reference-label", "{label}",
                "--molecules", MOLECULES, "--expression", EXPRESSION, "--idtrack-path", "{idtrack_path}"),
          writes=("{label}/answers/{organism}.tsv.gz", "{label}/answers/{organism}.json"), organisms=ORGANISMS,
-         after=("contests:reference", "recount:truth"), reads=("experiments/recount/truth",),
+         after=("contests:reference", *RC.units_of("truth", experiment=True)), reads=("experiments/recount/truth",),
          package=True, env="idtrack",
          cores=1, memory_gb=12, hours=1,
          measured="human 17:45 and 9.1 GB at most; a run limited to 6 GB ran out of memory (both 2026-12-02)"),
@@ -26,7 +27,7 @@ STEPS = [
              "{experiments}/authority_record/tables", "--molecules", MOLECULES, "--expression", EXPRESSION),
          writes=tuple(f"{{label}}/tables/{t}.tsv" for t in TABLES) + _TWINS,
          after=("answers", "sequence:evaluate", "authority_record:ensembl_ids", "expression_twice:score",
-                "recount:truth"),
+                *RC.units_of("truth", experiment=True)),
          reads=("experiments/recount/truth",) + tuple(f"truth/{o}/{x}" for o in ORGANISMS for x in ("gtf", "exceptions")),
          package=True, cores=1, memory_gb=32, hours=1,
          measured="a run limited to 12 GB ran out of memory (2026-12-02)"),

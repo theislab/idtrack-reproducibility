@@ -1,11 +1,12 @@
 """`python -m idtrack_reproducibility.experiments.recount.cli <step>`: the steps of the recount experiment (`steps.py`
 declares them for the spine; docs/experiments/recount.md, "Steps").
 
-A step runs one item (a library, an assembly, a release, a pair) when the item's arguments are given, and every item
-of an organism when only `--organism` is (each item as its own process, so that each records its own cost): the form
-the spine's units run. `--force` writes an item's outputs again where they exist: it first removes what `forced`
-lists, the item's own files and what a later part made from them and would keep (the reads with their barcodes,
-featureCounts' work folder left by a stopped run), never a file another step declares.
+A step runs one item (a library, an assembly, a release, a pair) when the item's arguments are given, every item of
+an organism when only `--organism` is, and every item of one library when `--organism` and `--library` are (each item
+as its own process, so that each records its own cost): the forms the spine's units run. `--force` writes an item's
+outputs again where they exist: it first removes what `forced` lists, the item's own files and what a later part
+made from them and would keep (the reads with their barcodes, featureCounts' work folder left by a stopped run),
+never a file another step declares.
 
     fetch      --organism O                     the organism's genomes and GTFs, then its libraries' files
     genes      --organism O [--release R]       the release's genes (regions, vendor filters), exons, transcripts
@@ -83,9 +84,10 @@ RULES = ("exon50", "genebody50", "antisense_genebody50")  # every release: the e
 MOLECULE_RULES = ("exon50", "genebody50")
 
 
-def items(step, organism):
-    """The items of a step for every library, assembly, release, rule or pair of an organism."""
-    libs = [x for x, v in S.LIBRARIES.items() if v["organism"] == organism]
+def items(step, organism, library=None):
+    """The items of a step for every library, assembly, release, rule or pair of an organism (of one library, where
+    given: a unit of the steps run once per library)."""
+    libs = [x for x, v in S.LIBRARIES.items() if v["organism"] == organism and library in (None, x)]
     rels = [r for asm in S.assemblies(organism) for r in S.RELEASES[(organism, asm)]]
     pairs = S.pairs(organism)
     if step == "fetch":
@@ -187,11 +189,14 @@ def main(argv=None):
               "truth": a.library and a.a and a.b, "score": a.library and a.a and a.b}
     if a.step in single and not single[a.step] and a.step != "fetch":
         if not a.organism:
-            raise SystemExit(f"{a.step}: give --organism (every item) or the item's arguments")
+            raise SystemExit(f"{a.step}: give --organism (every item), with --library (every item of one "
+                             f"library), or the item's arguments")
         import subprocess
         extra = (["--label", a.label] if a.label else []) + (["--force"] if a.force else []) + \
                 (["--threads", str(a.threads)] if a.step in ("index", "prepare", "align", "assign") else [])
-        for it in items(a.step, a.organism):
+        if a.library and _lib(a.library)["organism"] != a.organism:
+            raise SystemExit(f"{a.library} is a library of {_lib(a.library)['organism']}, not {a.organism}")
+        for it in items(a.step, a.organism, a.library):
             org = [] if a.step in ("prepare", "align", "assign", "classes", "molecules", "truth", "score", "vendor",
                                    "cost") else ["--organism", a.organism]
             subprocess.run([sys.executable, "-m", "idtrack_reproducibility.experiments.recount.cli", a.step, *org,

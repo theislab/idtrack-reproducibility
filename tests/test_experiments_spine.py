@@ -41,6 +41,17 @@ def root(tmp_path, monkeypatch):
 # --- the declarations of the package --------------------------------------------------------------------------
 
 
+MAX_WALL_HOURS = 24
+"""The longest time limit the queue of the run allows a job (`cpu_normal`'s MaxWall): a unit declaring more is held
+by the scheduler for good, and every unit after it never starts."""
+
+
+def test_no_step_declares_a_time_limit_the_queue_refuses():
+    over = sorted(f"{n}:{s.name} {s.hours} h" for n, steps in S.all_steps().items() for s in steps
+                  if s.hours > MAX_WALL_HOURS)
+    assert over == []
+
+
 def test_every_experiment_declares_its_steps():
     names = S.experiment_names()
     assert {"survey", "portal", "authority_record", "tools", "expression_twice"} <= set(names)
@@ -746,7 +757,8 @@ def test_every_sealed_twin_is_declared_sealed_and_no_step_reading_idtracks_answe
                     assert not (_twin_of(p) and matches(_twin_of(p), publish)), (n, s.name, p)
     assert twins >= 40
     # the twins of the experiments that judge the sealed half beside the open half
-    for n, pat in (("recount", "truth/*/*/*/scores_{label}_sealed.tsv"), ("recount", "tables/{label}/routes_sealed.tsv"),
+    for n, pat in (("recount", "truth/pbmc_1k_v3/*/*/scores_{label}_sealed.tsv"),
+                   ("recount", "tables/{label}/routes_sealed.tsv"),
                    ("recount", "retired/{label}/{organism}_summary_sealed.tsv"),
                    ("portal", "scored_{label}/policies_sealed.tsv"), ("portal", "scored_{label}/paired_sealed.tsv"),
                    ("expression_twice", "score/idtrack-{label}/rates_sealed.tsv"),
