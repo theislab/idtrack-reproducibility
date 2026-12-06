@@ -14,17 +14,18 @@ Three readings per symbol, each one call of `API.convert_many` to the graph's sn
 Writes `answers/<version>/answers.tsv.gz`: route, symbol, from_release, status, best (the best view's Ensembl gene
 ids without version, `|`-joined), all (every candidate), bridges (the most bridges on a best candidate,
 `words.most_bridges`: on IDTrack 0.2.0, 1 where one rests on an inferred link), match,
-fallback, notes (the codes of the result's notes, `,`-joined); and `answers/<version>/manifest.json` (graph file, its size, the package's version and commit,
-seconds). The version label defaults to the package's version (`idtrack.__version__`, else `--version`).
+fallback, notes (the codes of the result's notes, `,`-joined); and `answers/<version>/manifest.json` (graph file, its size, the version label, the commit
+of the IDTrack installed in the step's environment (`idtrack_import.py`), seconds). The version label is `--version`, else
+the installed IDTrack's version.
 """
 import argparse
 import gzip
 import json
 import os
-import subprocess
 import time
 
 from idtrack_reproducibility import words as W
+from idtrack_reproducibility.idtrack_import import import_idtrack
 from idtrack_reproducibility.experiments.knowledge import paths as P
 
 COLUMNS = ("route", "symbol", "from_release", "status", "best", "all", "bridges", "match", "fallback", "notes")
@@ -71,10 +72,10 @@ def main(argv=None):
     ap.add_argument("--graph", required=True)
     ap.add_argument("--version")
     a = ap.parse_args(argv)
-    import idtrack
+    _, imported = import_idtrack("", a.version or "")
     from idtrack import API
 
-    version = a.version or getattr(idtrack, "__version__", "unknown")
+    version = a.version or imported["version"]
     t0 = time.time()
     api = API.load(a.graph)
     of = W.interface_of(api)
@@ -99,12 +100,8 @@ def main(argv=None):
                     fh.write("\t".join(str(v) for v in row(route, s, rel, r_, of).values()) + "\n")
                     n += 1
     os.replace(tmp, out)
-    pkg = os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__)))
-    try:
-        commit = subprocess.run(["git", "-C", pkg, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    except OSError:
-        commit = ""
-    json.dump(dict(graph=os.path.basename(a.graph), graph_bytes=os.path.getsize(a.graph), version=version, commit=commit,
+    json.dump(dict(graph=os.path.basename(a.graph), graph_bytes=os.path.getsize(a.graph), version=version,
+                   commit=imported["commit"],
                    load_seconds=round(load_s, 1), seconds=round(time.time() - t0, 1), answers=n,
                    questions=len(qs)), open(P.answers(version, "manifest.json"), "w"), indent=1)
     print(n, "answers", round(time.time() - t0), "s")

@@ -237,10 +237,12 @@ def main(argv=None):
     sys.exit(_outcome(rows))
 
 
-def hgnc_target_source(name):
-    """(name, address, what) of HGNC's quarterly file of the target release (`paths.hgnc_target_name`)."""
+def hgnc_target_source(name, release=P.TARGET):
+    """(name, address, what) of HGNC's quarterly file of the target release (`paths.hgnc_target_name`); what was
+    asked names the release, so that the index row of each target's file says which target it serves."""
+    month = P.release_month(release).strftime("%B %Y")
     return (name, f"{HGNC_Q}/{name}", f"HGNC's complete set of {name[18:28]}, the quarterly file dated first after "
-            "the month of the target release: its Ensembl column names the target release's genes")
+            f"the month of Ensembl {release} ({month}): its Ensembl column names Ensembl {release}'s genes")
 
 
 def _outcome(rows):

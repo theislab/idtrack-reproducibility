@@ -11,18 +11,18 @@ links only); `bridges` the default (inferred links allowed).
 
 Writes `experiments/record/answers/<label>/<organism>/R<R>_T<T>_<mode>.tsv.gz` (one row per id: the status, the
 release the id was read at, the best answer's genes without version, whether it is a tie, the fewest inferred links
-among the best candidates; `words.bridges_of`) and beside it `R<R>_T<T>_<mode>.json` (the label, the package's
-version and checkout commit, the graph file, seconds). An existing answer file is not made again unless `--force`.
+among the best candidates; `words.bridges_of`) and beside it `R<R>_T<T>_<mode>.json` (the label, the version and
+commit of the IDTrack installed in the step's environment (`idtrack_import.py`), the graph file, seconds). An existing answer file is not made again unless `--force`.
 """
 import argparse
 import json
 import os
-import subprocess
 import time
 
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.record import history as HI
 from idtrack_reproducibility.harness import harness_lib as H
+from idtrack_reproducibility.idtrack_import import import_idtrack
 
 JOIN_TARGETS = (75, 84, 93, 98, 110, HI.TARGET)
 COLS = ["query", "status", "read_at", "fallback", "best", "tie", "bridges"]
@@ -36,19 +36,6 @@ def grid(org):
             continue
         out += [(r, t, "bridges") for r in rels if r < t]
     return out
-
-
-def version_of():
-    """IDTrack's version and the commit of its checkout (recorded beside the answers; the label names them)."""
-    import idtrack
-    src = os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__)))
-    try:
-        commit = subprocess.run(["git", "-C", src, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-        dirty = subprocess.run(["git", "-C", src, "status", "--porcelain", "--", "idtrack"], capture_output=True,
-                               text=True).stdout.strip()
-    except OSError:
-        commit, dirty = "", ""
-    return idtrack.__version__, commit, bool(dirty)
 
 
 def answer(api, org, R, T, mode):
@@ -76,8 +63,8 @@ def main(argv=None):
     ap.add_argument("--label", required=True, help="IDTrack's version label: names the folder of the answers")
     ap.add_argument("--force", action="store_true", help="make again the answer files that exist")
     a = ap.parse_args(argv)
+    _, imported = import_idtrack("", a.label)
     from idtrack import API
-    version, commit, dirty = version_of()
     d = HI.out_dir("record", "answers", a.label, a.organism)
     if a.pairs == "grid":
         todo = grid(a.organism)
@@ -101,7 +88,7 @@ def main(argv=None):
         H.write_tsv_gz(base + ".tsv.gz", COLS, rows)
         with open(base + ".json.tmp", "w") as fo:
             json.dump(dict(organism=a.organism, source=R, target=T, mode=mode, ids=len(rows), seconds=round(sec, 1),
-                           label=a.label, idtrack_version=version, idtrack_commit=commit, checkout_modified=dirty,
+                           label=a.label, idtrack_version=imported["version"], idtrack_commit=imported["commit"],
                            graph=os.path.basename(a.graph), load_seconds=round(load, 1)), fo, indent=1)
         os.replace(base + ".json.tmp", base + ".json")
         print(f"R{R} T{T} {mode}: {len(rows)} ids, {sec:.0f} s", flush=True)

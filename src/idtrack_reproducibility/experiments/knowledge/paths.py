@@ -61,9 +61,14 @@ def scores(version, *parts):
     return store("scores", version, *parts)
 
 
+def release_month(release):
+    """The first day of the month Ensembl names the release's archive site by (`jun2026`)."""
+    return datetime.datetime.strptime(FT.ARCHIVE[release], "%b%Y").date()
+
+
 def month_after(release):
     """The first day of the month after the month Ensembl names the release's archive site by (`jun2026`)."""
-    d = datetime.datetime.strptime(FT.ARCHIVE[release], "%b%Y").date()
+    d = release_month(release)
     return datetime.date(d.year + d.month // 12, d.month % 12 + 1, 1)
 
 

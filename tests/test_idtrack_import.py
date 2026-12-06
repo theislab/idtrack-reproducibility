@@ -1,6 +1,7 @@
 """The IDTrack a step imports is the IDTrack the run's label names (`idtrack_import.py`): a made installation (a
 distribution's record with pip's `direct_url.json`) and a made checkout (a git work tree holding a package `idtrack`),
 put first on the path, stand for the `idtrack` environment and `[experiments] idtrack_source`."""
+import gzip
 import importlib
 import json
 import os
@@ -210,3 +211,40 @@ def test_the_tools_routes_are_named_by_the_label_with_what_they_imported(tmp_pat
         load = json.loads((answers / "load_0_of_1.json").read_text())
         assert load["idtrack"] == dict(label="9.9.9", version="9.9.9", commit=commit,
                                        imported_from=os.path.realpath(root / "idtrack"))
+
+
+# A package `idtrack` that loads a graph and answers no question: enough for a step to write its manifest.
+SILENT_PACKAGE = '''__version__ = "9.9.9"
+
+
+class API:
+    @classmethod
+    def load(cls, graph):
+        return cls()
+
+    def convert(self, query, inference=True):
+        return None
+
+    def convert_many(self, queries, **kwargs):
+        return []
+'''
+
+
+@pytest.mark.parametrize("experiment", ["knowledge", "uc_gwas"])
+def test_an_answers_manifest_names_the_commit_of_an_installation_from_git(tmp_path, installed, monkeypatch,
+                                                                          experiment):
+    """An IDTrack installed from git lies in no git work tree (`git rev-parse` beside the package names nothing): the
+    manifest names the commit pip recorded for it."""
+    site = installed(from_git("b" * 40))
+    (site / "idtrack" / "__init__.py").write_text(SILENT_PACKAGE)
+    store = tmp_path / "store"
+    (store / "tables").mkdir(parents=True)
+    with gzip.open(store / "tables" / "papers.tsv.gz", "wt") as fh:
+        fh.write("pmid\trelease_at_date\tstrings\n")
+    monkeypatch.setenv(f"IDTRACK_{experiment.upper()}_STORE", str(store))
+    graph = tmp_path / "graph.npz"
+    graph.write_bytes(b"graph")
+    importlib.import_module(f"idtrack_reproducibility.experiments.{experiment}.answers").main(
+        ["--graph", str(graph), "--version", "9.9.9"])
+    manifest = json.loads((store / "answers" / "9.9.9" / "manifest.json").read_text())
+    assert manifest["commit"] == "b" * 40 and manifest["version"] == "9.9.9"

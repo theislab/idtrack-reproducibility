@@ -22,16 +22,17 @@ version, `|`-joined; all: every candidate; bridges: the most bridges on a best c
 IDTrack 0.2.0, 1 where one rests on an inferred link); match; graph_id;
 from_databases; decided_by; fallback; notes: the codes of the result's notes; other_readings: their number), `answers/<version>/self_dating.tsv.gz`
 (per paper: the release at its date, the band's releases, the margin, the release read) and
-`answers/<version>/manifest.json` (graph file, its size, the package's version and commit, seconds).
+`answers/<version>/manifest.json` (graph file, its size, the version label, the commit of the IDTrack installed in the
+step's environment (`idtrack_import.py`), seconds).
 """
 import argparse
 import gzip
 import json
 import os
-import subprocess
 import time
 
 from idtrack_reproducibility import words as W
+from idtrack_reproducibility.idtrack_import import import_idtrack
 from idtrack_reproducibility.experiments.uc_gwas import paths as P
 
 COLUMNS = ("route", "string", "release", "status", "best", "all", "bridges", "match", "graph_id", "from_databases",
@@ -67,10 +68,10 @@ def main(argv=None):
     ap.add_argument("--graph", required=True)
     ap.add_argument("--version")
     a = ap.parse_args(argv)
-    import idtrack
+    _, imported = import_idtrack("", a.version or "")
     from idtrack import API
 
-    version = a.version or getattr(idtrack, "__version__", "unknown")
+    version = a.version or imported["version"]
     t0 = time.time()
     api = API.load(a.graph)
     of = W.interface_of(api)
@@ -116,9 +117,8 @@ def main(argv=None):
         fh.write("pmid\trelease_at_date\tband\tmargin\trelease_read\n")
         for d in dating:
             fh.write("\t".join(map(str, d)) + "\n")
-    pkg = os.path.dirname(os.path.dirname(os.path.abspath(idtrack.__file__)))
-    commit = subprocess.run(["git", "-C", pkg, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    json.dump(dict(graph=os.path.basename(a.graph), graph_bytes=os.path.getsize(a.graph), version=version, commit=commit,
+    json.dump(dict(graph=os.path.basename(a.graph), graph_bytes=os.path.getsize(a.graph), version=version,
+                   commit=imported["commit"],
                    load_seconds=round(load_s, 1), seconds=round(time.time() - t0, 1), route_seconds=secs,
                    questions=len(qs), strings=len({s for s, _ in qs}), papers=len(papers)),
               open(P.answers(version, "manifest.json"), "w"), indent=1)
