@@ -21,9 +21,11 @@ FULL = ("--scope", "full")
 P = "products/full/{organism}"
 TRUTH = ("truth/{organism}/gtf", "truth/{organism}/core", "truth/{organism}/exceptions")
 H = "harness/{label}/{organism}"  # the accuracy harness asked of the version scored: its undetermined lines
-HARNESS_GB, HARNESS_SCORE_GB = 4.5, 5.3
+HARNESS_GB, HARNESS_SCORE_GB = 7, 5.3  # 7: human's projected 5.28 GB plus a quarter
 HARNESS_MEASURED = ("the rehearsal at the target release with IDTrack 0.2.0 (2026-12-05): pig 9:17 minutes, 1.74 GB at most; human and mouse projected at 51 "
                     "and 36 minutes (pig's time times 5.5 and 3.8, the graphs' ratio of one reading of every gene); "
+                    "human's memory projected at 5.28 GB (pig's peak times 3.03, human's over pig's in crossmodal's "
+                    "answers on the same graphs: 4.43 and 1.46 GB); "
                     "IDTrack 0.1.3 on 2026-12-05: human 5:34 minutes and 3.6 GB at most, mouse 10:16 and 3.2 GB")
 HARNESS_HOURS = 1.8  # twice the human projection
 HARNESS_SCORE_MEASURED = "the same run: human 1:08 minutes and 4.1 GB at most, mouse 0:59 and 4.3 GB"
