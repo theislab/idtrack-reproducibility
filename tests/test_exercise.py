@@ -543,6 +543,21 @@ def test_a_standin_root_leaves_out_every_labelled_file_and_family_gs_runs_of_idt
         in problems
 
 
+def test_an_organisms_published_pattern_is_filled_with_each_organism_and_never_matches_a_sealed_twin(run, tmp_path,
+                                                                                                    monkeypatch):
+    """`check` compares the files `publish` copies: a pattern's `{organism}` is filled with each organism the
+    experiment's steps run for, as `publish` fills it with each writer's, so that `score_<organism>.md` never matches
+    the sealed twin `score_<organism>_sealed.md` beside it."""
+    decl = S.declaration("record")
+    monkeypatch.setattr(decl, "PUBLISH", ["results/score_{organism}.md", "results/{label}/all.tsv"])
+    base = tmp_path / "d" / "experiments" / "record" / "results"
+    (base / S.label()).mkdir(parents=True)
+    for name in (f"score_{O}.md", f"score_{O}_sealed.md", f"{S.label()}/all.tsv"):
+        (base / name).write_text("x\n")
+    assert set(EX._published_files("record", str(tmp_path / "d"))) == {f"results/score_{O}.md",
+                                                                       f"results/{S.label()}/all.tsv"}
+
+
 def test_a_linked_folder_in_an_experiment_is_farmed_file_by_file_and_every_label_is_an_outcome(run, tmp_path,
                                                                                                monkeypatch):
     """A folder the run keeps as a link inside an experiment's folder is farmed as any folder of it: its files linked

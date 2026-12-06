@@ -860,12 +860,18 @@ def _sealed_files(name):
 
 
 def _published_files(name, root=None):
-    """{path in the experiment's folder: file} of the files `publish` would copy (`PUBLISH`), in a data root."""
+    """{path in the experiment's folder: file} of the files `publish` would copy (`PUBLISH`), in a data root. A
+    pattern's `{organism}` is filled with each organism the experiment's steps run for, as `publish` fills it with
+    each writer's: a wildcard there would also match a sealed twin (`<name>_<organism>_sealed.md`)."""
+    decl = S.declaration(name)
     base = os.path.join(root, "experiments", name) if root else S.exp_root(name)
+    organisms = sorted({o for s in decl.STEPS for o in s.organisms}) or ["*"]
     out = {}
-    for pat in getattr(S.declaration(name), "PUBLISH", []):
-        for p in sorted(glob.glob(os.path.join(base, pat.replace("{label}", S.label()).replace("{organism}", "*")))):
-            out[os.path.relpath(p, base)] = p
+    for pat in getattr(decl, "PUBLISH", []):
+        pat = pat.replace("{label}", S.label())
+        for filled in sorted({pat.replace("{organism}", o) for o in organisms}):
+            for p in sorted(glob.glob(os.path.join(base, filled))):
+                out[os.path.relpath(p, base)] = p
     return out
 
 
