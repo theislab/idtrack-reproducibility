@@ -788,9 +788,27 @@ def sbatch_line(unit, after_ids, log_dir, force=False):
     return cmd
 
 
+def _waited_for(unit, us, submitted):
+    """The submitted units `unit` waits for: those it waits for directly, and through each unit it waits for that is
+    not submitted, those that one waits for, at any remove (in the order of `us`)."""
+    seen, found, todo = set(), set(), list(unit.after)
+    while todo:
+        d = todo.pop()
+        if d in seen:
+            continue
+        seen.add(d)
+        if d in submitted:
+            found.add(d)
+        elif d in us:
+            todo += us[d].after
+    return [i for i in us if i in found]
+
+
 def cmd_submit(targets, only=False, force=False, dry=False, out=print):
-    """Each unit that is not current as a Slurm job, after the jobs of the units it waits for (`afterok`). A run of
-    record refuses an exercise of the fold (`fold.record_problems`)."""
+    """Each unit that is not current as a Slurm job, after the jobs of the units it waits for (`afterok`), at any
+    remove: with `--only`, through the units left out of the submission too, so that a unit never starts before a
+    submitted unit whose outputs reach it through one that is not submitted. A run of record refuses an exercise of the
+    fold (`fold.record_problems`)."""
     from idtrack_reproducibility.experiments import fold as FO
     refused = FO.record_problems()
     if refused:
@@ -802,7 +820,7 @@ def cmd_submit(targets, only=False, force=False, dry=False, out=print):
         if not force and status(u, us, memo)[0] == "current":
             out(f"# {i}: current")
             continue
-        after = [ids[d] for d in u.after if d in ids]
+        after = [ids[d] for d in _waited_for(u, us, ids)]
         log_dir = os.path.join(exp_root(u.experiment), "logs")
         line = sbatch_line(u, after, log_dir, force)
         n += 1
