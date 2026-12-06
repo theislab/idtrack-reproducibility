@@ -108,19 +108,19 @@ python -m idtrack_reproducibility.experiments.uc_lncrna.primers
 python -m idtrack_reproducibility.experiments.uc_lncrna.primers --half sealed
 python -m idtrack_reproducibility.experiments.uc_lncrna.truth
 python -m idtrack_reproducibility.experiments.uc_lncrna.routes
-python -m idtrack_reproducibility.experiments.uc_lncrna.answers --graph <human graph> --label <version>   # with IDTrack
-python -m idtrack_reproducibility.experiments.uc_lncrna.score --label <version>
+python -m idtrack_reproducibility.experiments.uc_lncrna.answers --graph <human graph> --label <label>   # with IDTrack
+python -m idtrack_reproducibility.experiments.uc_lncrna.score --label <label>
 python -m idtrack_reproducibility.experiments.uc_lncrna.signatures choose
 python -m idtrack_reproducibility.experiments.uc_lncrna.fetch cohorts
 python -m idtrack_reproducibility.experiments.uc_lncrna.signatures routes
-python -m idtrack_reproducibility.experiments.uc_lncrna.answers --graph <human graph> --label <version> --target 102 \
-    --questions <store>/signatures/questions.tsv --out <store>/signatures/<version>/idtrack.tsv
-python -m idtrack_reproducibility.experiments.uc_lncrna.signatures compute --label <version>
+python -m idtrack_reproducibility.experiments.uc_lncrna.answers --graph <human graph> --label <label> --target 102 \
+    --questions <store>/signatures/questions.tsv --out <store>/signatures/<label>/idtrack.tsv
+python -m idtrack_reproducibility.experiments.uc_lncrna.signatures compute --label <label>
 python -m idtrack_reproducibility.experiments.uc_lncrna.signatures choose --half sealed   # and routes, answers and compute
     # of the sealed half the same way, with --half sealed and the files named *_sealed (steps.py)
 python -m idtrack_reproducibility.experiments.uc_lncrna.readings export
 python -m idtrack_reproducibility.experiments.uc_lncrna.readings agree
-python -m idtrack_reproducibility.experiments.uc_lncrna.report --label <version>
+python -m idtrack_reproducibility.experiments.uc_lncrna.report --label <label>
 ```
 
 The steps, their order, outputs and measured limits are declared in `steps.py` ([Reproduce](#reproduce)); the fetched files in the committed manifest `fetched.tsv` (path, address, time, bytes, sha256, and whether the source serves the same bytes again).

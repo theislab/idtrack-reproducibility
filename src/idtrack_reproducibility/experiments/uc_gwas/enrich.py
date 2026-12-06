@@ -1,7 +1,7 @@
 """The end-to-end demonstration: a trait gene-set library made from the catalogue's reported genes, used as published,
 and the same library with its genes read right.
 
-Usage: python -m idtrack_reproducibility.experiments.uc_gwas.enrich [--version 0.1.3]
+Usage: python -m idtrack_reproducibility.experiments.uc_gwas.enrich --version <label>
 
 Enrichr's library `GWAS_Catalog_2019` (fetched once, `raw/enrichr_GWAS_Catalog_2019.txt`) holds one gene set per
 trait of the catalogue, its members the reported genes as the catalogue writes them, in upper case. A user asks it
@@ -27,7 +27,7 @@ with a list of today's symbols; a member that is no symbol of today is never hit
    place), `gained_without_reread_hit` (the query hits no re-read member: the pair is gained through the set's size or
    through the correction for the other traits).
 
-Writes `scores/<version>/enrich/members.tsv.gz` (per member: its trait, its units, each version's gene and its place),
+Writes `scores/<label>/enrich/members.tsv.gz` (per member: its trait, its units, each version's gene and its place),
 `terms.tsv` (per trait: members, members no symbol of today, members re-read by each version), `pairs.tsv.gz` (every
 pair significant in some version: overlap, p and q per version) and `summary.tsv`.
 """
@@ -130,7 +130,7 @@ def test(lib, qs, universe):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="0.1.3")
+    ap.add_argument("--version", required=True)
     a = ap.parse_args(argv)
     hg, h_target = N.Hgnc(), N.Hgnc(P.hgnc_target())
     sym = symbols_of(hg, h_target)

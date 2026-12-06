@@ -1,6 +1,6 @@
 """Every route's answer to every unit, judged by truths IDTrack did not write, from the store alone.
 
-Usage: python -m idtrack_reproducibility.experiments.uc_gwas.score [--version 0.1.3]
+Usage: python -m idtrack_reproducibility.experiments.uc_gwas.score --version <label>
 
 **The truths.**
 
@@ -36,7 +36,7 @@ of `rates.tsv` carries its judged units (`judged_units`: the papers of the cell)
 resamples, seed 20261130). `chance` scores each route's answers given to the units in a shuffled order (the same seed):
 the share a truth calls right by chance.
 
-Writes `scores/<version>/lines.tsv.gz` (one row per unit: its columns, each route's answer, place and NCBI outcome),
+Writes `scores/<label>/lines.tsv.gz` (one row per unit: its columns, each route's answer, place and NCBI outcome),
 `rates.tsv`, `paired.tsv`, `years.tsv`, `chance.tsv`, `papers.tsv`, `tiers.tsv`. The rows of IDTrack's routes (and of
 every route compared with them) on the sealed half and both lie in the sealed twins `rates_sealed.tsv`,
 `paired_sealed.tsv`, `years_sealed.tsv`, `chance_sealed.tsv` and `papers_sealed.tsv` (`experiments/sealed_twin.py`).
@@ -412,7 +412,7 @@ def write_summaries(tables, out):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="0.1.3")
+    ap.add_argument("--version", required=True)
     a = ap.parse_args(argv)
     df = lines(a.version)
     out = P.scores(a.version)

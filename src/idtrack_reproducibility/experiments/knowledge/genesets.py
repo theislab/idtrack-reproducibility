@@ -47,7 +47,7 @@ def carried(version, hg, nc):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="0.1.3")
+    ap.add_argument("--version", required=True)
     v = ap.parse_args(argv).version
     hg, nc = N.Hgnc(), N.Ncbi()
     old, new = carried("6.0", hg, nc), carried("2026.2.Hs", hg, nc)

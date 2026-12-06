@@ -1,6 +1,6 @@
 """PAM50 subtype calls on genefu's two public cohorts, with only the join of the signature to the data varied.
 
-Usage: python -m idtrack_reproducibility.experiments.knowledge.signatures [--version 0.1.3]
+Usage: python -m idtrack_reproducibility.experiments.knowledge.signatures --version <label>
 
 The data: genefu's `nkis` and `vdxs` (150 patients each; probes with NCBI gene ids), each gene labelled as today's data
 label it: the probe's NCBI id carried to today's gene (NCBI's gene_history) and written by today's approved symbol;
@@ -26,7 +26,7 @@ half, or seen) it joins as the truth joins it, unread (`joined_as_truth`). So a 
 by what the route does on that half's genes alone, and every route of one half is compared on the same genes.
 `genes_in_half` and `seen_left_out` count the half's centroid genes and the seen genes left out.
 
-Writes `scores/<version>/pam50_calls.tsv` (patient, cohort, route, half, call) and `scores/<version>/pam50_summary.tsv`
+Writes `scores/<label>/pam50_calls.tsv` (patient, cohort, route, half, call) and `scores/<label>/pam50_summary.tsv`
 (per cohort, route and half); their sealed twins `pam50_calls_sealed.tsv` and `pam50_summary_sealed.tsv` hold the
 sealed half and both of IDTrack's routes and of every route compared with them (`experiments/sealed_twin.py`).
 """
@@ -155,7 +155,7 @@ def run(cen, ln, truth, cohorts, hg, h_target):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="0.1.3")
+    ap.add_argument("--version", required=True)
     v = ap.parse_args(argv).version
     hg, nc = N.Hgnc(), N.Ncbi()
     cen = pd.read_csv(P.tables("genefu", "pam50.robust_centroids.tsv"), sep="\t", index_col=0)

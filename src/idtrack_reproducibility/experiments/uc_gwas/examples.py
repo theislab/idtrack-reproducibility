@@ -1,6 +1,6 @@
 """Named cases by rules fixed before looking, and the reproducers of the released package's faults (open units only).
 
-Usage: python -m idtrack_reproducibility.experiments.uc_gwas.examples [--version 0.1.3]
+Usage: python -m idtrack_reproducibility.experiments.uc_gwas.examples --version <label>
 
 The rules (each over the units that are not held out; strings ranked by the number of papers that report them, then
 by the string; the first `TOP` of each):
@@ -17,7 +17,7 @@ by the string; the first `TOP` of each):
   is more than 1 Mb from the variant, or a reading through a synonym only that is not within 1 Mb), `copy` (a tie, or
   a reading with other readings, whose answer is not within 1 Mb).
 
-Writes `scores/<version>/examples.tsv` (rule, string, papers, units, the release read, each route's answer and place,
+Writes `scores/<label>/examples.tsv` (rule, string, papers, units, the release read, each route's answer and place,
 IDTrack's status, match and bridges, and the call that reproduces the answer).
 """
 import argparse
@@ -50,7 +50,7 @@ def rules(d):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="0.1.3")
+    ap.add_argument("--version", required=True)
     a = ap.parse_args(argv)
     d = pd.read_csv(P.scores(a.version, "lines.tsv.gz"), sep="\t", dtype=str, keep_default_na=False)
     d = d[d["held_out"] == "0"]

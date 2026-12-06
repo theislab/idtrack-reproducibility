@@ -1,9 +1,9 @@
 """The tables a reader of a list asks for: its red rows, each entry with the gene it was written for, the gene each route
 gives, and where each sits on the genome.
 
-Usage: python -m idtrack_reproducibility.experiments.knowledge.report [--version 0.1.3]
+Usage: python -m idtrack_reproducibility.experiments.knowledge.report --version <label>
 
-Writes into `scores/<version>/tables/`:
+Writes into `scores/<label>/tables/`:
 
 - `red_rows_<collection>.tsv`: every unit of a dangerous class (`another_gene`, `renamed_other`, `renamed_shared`) or
   that some route answers with another gene: the entry, its class, its gene (symbol today, HGNC id, cytogenetic band,
@@ -40,7 +40,7 @@ def write_twins(rows, path):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="0.1.3")
+    ap.add_argument("--version", required=True)
     v = ap.parse_args(argv).version
     hg, h_target = N.Hgnc(), S.hgnc_target()
     g_target = H.gtf_genes("homo_sapiens", TARGET, "primary")

@@ -62,14 +62,14 @@ python -m idtrack_reproducibility.experiments.uc_gwas.fetch
 python -m idtrack_reproducibility.experiments.uc_gwas.fetch --import-local <name> <file> <address> <time> <sha256>   # only for a file fetched before
 python -m idtrack_reproducibility.experiments.uc_gwas.units
 python -m idtrack_reproducibility.experiments.uc_gwas.routes
-python -m idtrack_reproducibility.experiments.uc_gwas.answers --graph <graph> --version <IDTrack version>   # in IDTrack's environment
-python -m idtrack_reproducibility.experiments.uc_gwas.score --version <IDTrack version>
-python -m idtrack_reproducibility.experiments.uc_gwas.examples --version <IDTrack version>
-python -m idtrack_reproducibility.experiments.uc_gwas.enrich --version <IDTrack version>
+python -m idtrack_reproducibility.experiments.uc_gwas.answers --graph <graph> --version <label>   # in IDTrack's environment
+python -m idtrack_reproducibility.experiments.uc_gwas.score --version <label>
+python -m idtrack_reproducibility.experiments.uc_gwas.examples --version <label>
+python -m idtrack_reproducibility.experiments.uc_gwas.enrich --version <label>
 python -m idtrack_reproducibility.experiments.uc_gwas.control routes
-python -m idtrack_reproducibility.experiments.uc_gwas.control answers --graph <graph> --version <IDTrack version>   # in IDTrack's environment
-python -m idtrack_reproducibility.experiments.uc_gwas.control score --version <IDTrack version>
-python -m idtrack_reproducibility.experiments.uc_gwas.report --version <IDTrack version>
+python -m idtrack_reproducibility.experiments.uc_gwas.control answers --graph <graph> --version <label>   # in IDTrack's environment
+python -m idtrack_reproducibility.experiments.uc_gwas.control score --version <label>
+python -m idtrack_reproducibility.experiments.uc_gwas.report --version <label>
 ```
 
 `steps.STEPS` declares the same steps for the spine ([Reproduce](#reproduce)). The gnomAD files are fetched from their addresses in `sources.tsv` (fixed release files) by `fetch` where the store lacks them, or taken into the store with `--import-local`. Only `answers`, `control answers` and the steps after them depend on IDTrack: a new version of the package remakes those alone. The step `routes`, which loads every archived gene table, needs about 6 GB of memory and three minutes. The step `answers` took 2:07 hours and 3.7 GB at most with IDTrack 0.2.0 on the graph to release 116 (2026-12-05), 1:57 of it the self route, which reads each paper's strings at every release of its list's range. Every other step needs less than 4 GB and a few minutes on one core.

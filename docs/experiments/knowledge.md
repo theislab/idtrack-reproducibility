@@ -63,13 +63,13 @@ python -m idtrack_reproducibility.experiments.knowledge.places build
 python -m idtrack_reproducibility.experiments.knowledge.updaters run --rscript <Rscript>
 python -m idtrack_reproducibility.experiments.knowledge.updaters check
 python -m idtrack_reproducibility.experiments.knowledge.baseline
-python -m idtrack_reproducibility.experiments.knowledge.answers --graph <graph> --version <IDTrack version>   # in IDTrack's environment
-python -m idtrack_reproducibility.experiments.knowledge.score --version <IDTrack version>
-python -m idtrack_reproducibility.experiments.knowledge.places score --version <IDTrack version>
-python -m idtrack_reproducibility.experiments.knowledge.signatures --version <IDTrack version>
-python -m idtrack_reproducibility.experiments.knowledge.genesets --version <IDTrack version>
-python -m idtrack_reproducibility.experiments.knowledge.checks --version <IDTrack version>
-python -m idtrack_reproducibility.experiments.knowledge.report --version <IDTrack version>
+python -m idtrack_reproducibility.experiments.knowledge.answers --graph <graph> --version <label>   # in IDTrack's environment
+python -m idtrack_reproducibility.experiments.knowledge.score --version <label>
+python -m idtrack_reproducibility.experiments.knowledge.places score --version <label>
+python -m idtrack_reproducibility.experiments.knowledge.signatures --version <label>
+python -m idtrack_reproducibility.experiments.knowledge.genesets --version <label>
+python -m idtrack_reproducibility.experiments.knowledge.checks --version <label>
+python -m idtrack_reproducibility.experiments.knowledge.report --version <label>
 ```
 
 The R steps need R with Seurat, HGNChelper, limma and org.Hs.eg.db (the tool comparison's R environment, `environments/g_r.yml`). Only `answers` and the four scoring steps depend on IDTrack; a new package version remakes those alone.

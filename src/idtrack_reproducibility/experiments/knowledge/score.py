@@ -308,7 +308,7 @@ def write_halves(r, path, float_format="%.6g", half="fold"):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="0.1.3")
+    ap.add_argument("--version", required=True)
     a = ap.parse_args(argv)
     df = lines(a.version)
     rates(df, a.version)

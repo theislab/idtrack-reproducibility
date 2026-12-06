@@ -383,3 +383,27 @@ def test_the_reports_tables_publish_the_open_halfs_units_and_keep_the_held_out_i
         assert set(pub["fold"]) == {"open"} and set(twin["fold"]) == {"sealed"}, name
     twin = pd.read_csv(P.scores("v", "tables", "red_rows_cellmarker2_sealed.tsv"), sep="\t", dtype=str)
     assert (twin[[f"{r}_out" for r in S.IDTRACK]] == "wrong").all().all()
+
+
+@pytest.mark.parametrize("experiment", ["knowledge", "uc_gwas", "uc_lists", "uc_lncrna", "uc_models"])
+def test_no_command_of_the_use_cases_has_a_default_that_names_a_version(experiment):
+    """`--version`, `--label` and `--idtrack-version` are required or have no default that names a version (a default
+    of none is read from the installed package), and no usage line names a version: a command run by hand never
+    scores one version's answers under another's name."""
+    import ast
+    import pathlib
+    import re
+    folder = pathlib.Path(FO.__file__).parent / experiment
+    version = re.compile(r"^\d+\.\d+\.\d+")
+    bad = []
+    for f in sorted(folder.glob("*.py")):
+        text = f.read_text()
+        bad += [f"{f.name}: {m.group(0)}" for m in re.finditer(r"--(?:version|label|idtrack-version) \[?\d+\.\d+\.\d+",
+                                                                text)]
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "add_argument":
+                for kw in node.keywords:
+                    if kw.arg == "default" and isinstance(kw.value, ast.Constant) and \
+                            version.match(str(kw.value.value)):
+                        bad.append(f"{f.name}:{node.lineno} default {kw.value.value}")
+    assert not bad, bad
