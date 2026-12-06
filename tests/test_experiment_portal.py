@@ -165,10 +165,11 @@ def test_published_tables_hold_no_held_out_row_of_idtracks(tmp_path, monkeypatch
     assert {r["half"] for r in twin} == {"sealed", "both"} and {r["policy"] for r in twin} == set(S.IDTRACK)
     assert {r["half"] for r in rd("paired.tsv")} == {"open"}
     assert {r["half"] for r in rd("paired_sealed.tsv")} == {"sealed", "both"}
+    # the step reads IDTrack's answers: its tables of ids list the ids not held out alone, the held-out ids in twins
     pub = rd("removed_ids.tsv")
-    assert all(r["idtrack_inferred_judge"] == "sealed" for r in pub if r["fold"] == "sealed")
-    assert all(r["idtrack_inferred_judge"] == "right_by_place" for r in pub if r["fold"] == "open")
+    assert pub and all(r["fold"] == "open" and r["idtrack_inferred_judge"] == "right_by_place" for r in pub)
     hidden = rd("removed_ids_sealed.tsv")
     assert hidden and all(r["fold"] == "sealed" and r["idtrack_inferred_judge"] == "right_by_place" for r in hidden)
-    assert all(r["idtrack_inferred_answer"] in ("G", "sealed") for r in rd("named_cases.tsv"))
-    assert all(r["idtrack_inferred_answer"] == "sealed" for r in rd("named_cases.tsv") if r["fold"] == "sealed")
+    assert {r["fold"] for r in rd("named_cases.tsv")} == {"open"}
+    assert {r["fold"] for r in rd("named_cases_sealed.tsv")} == {"sealed"}
+    assert {r["feature_id"] for r in rd("named_cases.tsv")} <= {r["feature_id"] for r in pub}

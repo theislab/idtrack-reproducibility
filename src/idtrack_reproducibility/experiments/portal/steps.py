@@ -42,7 +42,7 @@ STEPS = [
                  "scored_{label}/paired.tsv", "scored_{label}/renamed.tsv", "scored_{label}/named_cases.tsv",
                  "scored_{label}/counted_only.tsv", "scored_{label}/policies_sealed.tsv",
                  "scored_{label}/paired_sealed.tsv", "scored_{label}/removed_ids_sealed.tsv",
-                 "scored_{label}/renamed_sealed.tsv"),
+                 "scored_{label}/renamed_sealed.tsv", "scored_{label}/named_cases_sealed.tsv"),
          after=("truth", "census", "answers"), package=True, memory_gb=1, hours=0.5,
          measured="1:07 minutes, 0.18 GB at most (the rehearsal's run, 2026-11-30)"),
     Step("intake", ".intake", "the first look at intake: what hosted copies lack of their depositors' lists",
@@ -66,6 +66,7 @@ SEALED = {
     "scored_{label}/removed_ids_sealed.tsv": "every removed id of the sealed half with IDTrack's answers and their "
                                             "judgement",
     "scored_{label}/renamed_sealed.tsv": "the curators' renames of the sealed half with IDTrack's answers",
+    "scored_{label}/named_cases_sealed.tsv": "the named cases drawn among the held-out ids, every policy's answer",
 }
 
 ENVIRONMENTS = {"exp_portal": "environments/exp_portal.yml"}

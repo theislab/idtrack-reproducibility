@@ -21,9 +21,11 @@ Writes to `<out>` (default `<experiments>/portal/scored_<version>/`):
 The halves are `fold.halves` over the lineage units: the sealed half leaves out the units on the fold's list of what
 was seen, and every row of `policies.tsv` and `paired.tsv` counts its judged lineages (`judged_units`) and the units
 it left out (`left_out_seen`). IDTrack's rows of the halves held out (`fold.held_out`) lie in sealed twins written
-beside the tables and declared sealed: `policies_sealed.tsv`, `paired_sealed.tsv`, and `removed_ids_sealed.tsv` and
-`renamed_sealed.tsv` (the held-out ids with IDTrack's answers); in the published `removed_ids.tsv`, `renamed.tsv` and
-`named_cases.tsv` IDTrack's columns of those ids read `sealed`.
+beside the tables and declared sealed: `policies_sealed.tsv` and `paired_sealed.tsv`. The step reads IDTrack's answers,
+and which ids a table lists can carry them, so the tables of ids hold the ids not held out alone: `removed_ids.tsv`,
+`renamed.tsv` and `named_cases.tsv` (the named cases drawn among those ids) are published, and `removed_ids_sealed.tsv`,
+`renamed_sealed.tsv` and `named_cases_sealed.tsv` (the named cases drawn among the held-out ids) hold the held-out ids
+with every policy's answer.
 """
 import argparse
 import collections
@@ -177,19 +179,10 @@ def num(x):
         return 0
 
 
-IDTRACK_COLUMNS = [f"{p}_{k}" for p in IDTRACK for k in ("answer", "judge")] + [
-    "idtrack_recorded_status", "idtrack_inferred_status", "idtrack_inferred_bridges"]
-
-
 def held(row, half=None):
     """Whether a row of IDTrack's answers lies in the sealed files (`fold.held_out`), by its half (default: the id's
     fold) and its organism."""
     return FO.held_out(half or row["fold"], row.get("organism"))
-
-
-def masked(row):
-    """The row as the published tables hold it: IDTrack's columns of an id held out read `sealed`."""
-    return dict(row, **{c: "sealed" for c in IDTRACK_COLUMNS}) if held(row) else row
 
 
 def halves(rows):
@@ -319,7 +312,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     out = a.out or os.path.join(os.path.dirname(P.derived_root()), f"scored_{a.idtrack}")
     rows = table(a.idtrack)
-    shown = [masked(r) for r in rows]
+    shown = [r for r in rows if not held(r)]
     L.write_tsv(os.path.join(out, "removed_ids.tsv"), shown, TABLE_COLUMNS)
     L.write_tsv(os.path.join(out, "removed_ids_sealed.tsv"), [r for r in rows if held(r)], TABLE_COLUMNS)
     classes, policies = summaries(rows)
@@ -331,6 +324,7 @@ def main(argv=None):
     L.write_tsv(os.path.join(out, "renamed_sealed.tsv"), [r for r in rows if r["renamed_to"] and held(r)],
                 TABLE_COLUMNS)
     L.write_tsv(os.path.join(out, "named_cases.tsv"), named(shown))
+    L.write_tsv(os.path.join(out, "named_cases_sealed.tsv"), named([r for r in rows if held(r)]))
     counted = [c for c in L.read_tsv(os.path.join(P.derived_root(), "lists_check.tsv"))
                if c["organism"] not in L.ORGANISMS]
     L.write_tsv(os.path.join(out, "counted_only.tsv"), counted)
