@@ -87,6 +87,22 @@ def test_genes_and_exons(gtf_file):
     assert list(zip(g1["start"], g1["end"])) == [(100, 250), (300, 400)]  # 100-200 and 180-250 merged
 
 
+def test_a_releases_gene_tables_are_written_by_the_genes_step_alone(gtf_file, tmp_path, monkeypatch):
+    # every other step reads them: a table that is not there stops it, and it writes nothing of the step `genes`
+    from idtrack_reproducibility.experiments.recount import run as RN
+    out = tmp_path / "experiments"
+    monkeypatch.setattr(RN.LY, "path", lambda *p: str(out.joinpath(*[str(x) for x in p])))
+    monkeypatch.setattr(RN, "gtf_path", lambda *a: gtf_file)
+    monkeypatch.setattr(RN, "par_intervals", lambda *a: [])
+    with pytest.raises(SystemExit, match="step `genes`"):
+        RN.genes("homo_sapiens", "GRCh38", 93)
+    assert not (out / "genes").exists() or not os.listdir(out / "genes" / "GRCh38")
+    g, e = RN.genes("homo_sapiens", "GRCh38", 93, build=True)
+    assert sorted(os.listdir(out / "genes" / "GRCh38")) == ["93.exons.parquet", "93.genes.parquet", "93.tx.parquet"]
+    g2, _ = RN.genes("homo_sapiens", "GRCh38", 93)
+    assert list(g2["gene_id"]) == list(g["gene_id"])
+
+
 def test_vendor_filters(gtf_file):
     assert G.vendor_2018(gtf_file) == {"G1", "G2", "G4"}
     # 2020: lincRNA counts as lncRNA before release 99; a readthrough transcript does not keep its gene

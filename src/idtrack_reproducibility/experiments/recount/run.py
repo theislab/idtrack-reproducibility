@@ -219,14 +219,23 @@ def par_intervals(organism, assembly):
     return out
 
 
-def genes(organism, assembly, release, force=False):
+def genes(organism, assembly, release, force=False, build=False):
     """The release's gene table (with `region`: `PAR` for a gene in a pseudoautosomal region, else `main`), merged
-    exons and transcripts as Parquet (rebuildable from the store)."""
+    exons and transcripts as Parquet (rebuildable from the store). The three tables are the step `genes`'s outputs
+    and are written by it alone (`build`); every other step reads them and stops where one is not there, so that no
+    step writes a file another step declares."""
     import pandas as pd
     from idtrack_reproducibility.experiments.recount import gtf as G
     out = LY.path("genes", assembly, f"{release}.genes.parquet")
     ex = LY.path("genes", assembly, f"{release}.exons.parquet")
     tx = LY.path("genes", assembly, f"{release}.tx.parquet")
+    if not build:
+        missing = [os.path.basename(x) for x in (out, ex, tx) if not os.path.exists(x)]
+        g = None if missing else pd.read_parquet(out)
+        if g is None or "region" not in g:
+            raise SystemExit(f"{organism} {assembly} {release}: the gene tables are not there or not whole "
+                             f"({', '.join(missing) or 'no column region'}); the step `genes` makes them")
+        return g, pd.read_parquet(ex)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     path = gtf_path(organism, assembly, release)
     if force:
