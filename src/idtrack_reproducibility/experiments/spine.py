@@ -375,10 +375,16 @@ PASSED = ("IDTRACK_REPRO_EXPERIMENT_GRAPHS", "IDTRACK_REPRO_GRAPHS_SOURCE", "IDT
 
 
 def label():
-    """IDTrack's version label of the `idtrack` environment: its version, or `git-<commit>` for a checkout on the path
-    that is not an installed distribution; `[experiments] label` overrides it."""
+    """IDTrack's version label of the `idtrack` environment (`installed_label`); `[experiments] label` overrides it
+    (in a run of record it is unset or the installed version: `fold.record_problems`)."""
     if exp_settings().get("label"):
         return exp_settings()["label"]
+    return installed_label()
+
+
+def installed_label():
+    """The version of the IDTrack the `idtrack` environment imports, or `git-<commit>` for a checkout on the path
+    that is not an installed distribution."""
     if "v" not in _LABEL:
         code = ("from idtrack import _version as v; n = v.package_version(); c = v.package_commit() or 'unknown'; "
                 "print(n if n != 'unknown' else 'git-' + c[:7])")
@@ -1066,8 +1072,11 @@ def cmd_publish(names, out=print, sealed=False):
     `results/experiments/sealed/<name>/` the same way, and the opening is appended to the fold's dated log
     (`results/experiments/fold_log.tsv`: an `opened` row per experiment with when, IDTrack's version and the number of
     files, after the `declared` rows written before any result). It is done once per version of IDTrack: an experiment
-    the log already records as opened for this version is refused. Nothing is published from a data root made for an
-    exercise of the fold (`fold.exercise`)."""
+    the log already records as opened for this version is refused. The opening is the run of record's alone (`[data]
+    of_record = true`, with none of `fold.record_problems`), and it is whole or nothing: every file is decided before
+    any is removed, copied or recorded, and a problem (a pattern no step writes, a writer that is not current) stops
+    it with nothing changed. Nothing is published from a data root made for an exercise of the fold
+    (`fold.exercise`)."""
     import csv
 
     from idtrack_reproducibility.experiments import fold as FO
@@ -1075,38 +1084,37 @@ def cmd_publish(names, out=print, sealed=False):
         raise SystemExit(f"the data root is made for the fold's exercise {FO.exercise()!r}: nothing of it is published")
     names = names or experiment_names()
     us = units()
-    memo = {}
     if sealed:
+        if not CFG.get().raw.get("data", {}).get("of_record"):
+            raise SystemExit("the sealed half is opened by the run of record alone: its configuration says "
+                             "[data] of_record = true (docs/fold.md)")
+        refused = FO.record_problems()
+        if refused:
+            raise SystemExit("; ".join(refused))
         names = [n for n in names if getattr(declaration(n), "SEALED", {})]
         again = sorted(set(names) & opened_before(label()))
         if again:
             raise SystemExit(f"the fold's log records the sealed half of {', '.join(again)} as opened for IDTrack "
                              f"{label()} already ({os.path.join('results', 'experiments', FOLD_LOG)})")
+    todo, problems = _to_publish(names, us, sealed)
+    for p in problems:
+        out("problem: " + p)
+    if sealed and problems:
+        out(f"nothing published, nothing opened: {len(problems)} problems")
+        return 1
     prov_p = os.path.join(published_root(), "provenance.tsv")
     old = []
     if os.path.exists(prov_p):
         with open(prov_p) as fh:
             old = [r for r in csv.DictReader(fh, delimiter="\t")
                    if r["experiment"] not in names or _is_sealed_file(r["file"]) != sealed]
-    rows, problems = [], []
+    rows = []
     for n in names:
-        dest = os.path.join(published_root(), SEALED_DIR, n) if sealed else os.path.join(published_root(), n)
-        for p in glob.glob(os.path.join(dest, "**", "*"), recursive=True):
+        for p in glob.glob(os.path.join(_dest(n, sealed), "**", "*"), recursive=True):
             if os.path.isfile(p):
                 os.remove(p)  # publishing replaces
-        decl = declaration(n)
-        for pat in (getattr(decl, "SEALED", {}) if sealed else getattr(decl, "PUBLISH", ())):
-            writers = writers_of(n, pat, us)
-            if not writers:
-                problems.append(f"{n}: {pat} is written by no declared step")
-            for writer in writers:  # every organism's unit of a step that fans out
-                st, why = status(writer, us, memo)
-                if st != "current":
-                    problems.append(f"{n}: {pat} is not current ({writer.id}: {st} {why})")
-                    continue
-                rows += _publish(n, writer, pat, dest, us)
-    for p in problems:
-        out("problem: " + p)
+    for n, writer, pat in todo:
+        rows += _publish(n, writer, pat, _dest(n, sealed), us)
     rows = sorted(old + rows, key=lambda r: r["file"])
     os.makedirs(published_root(), exist_ok=True)
     with open(prov_p + ".tmp", "w", newline="") as fh:
@@ -1129,6 +1137,32 @@ def cmd_publish(names, out=print, sealed=False):
                                 experiment=n, files=sum(1 for r in mine if r["experiment"] == n)))
         out(f"the opening is written into {os.path.relpath(log_p, ROOT)}")
     return 1 if problems else 0
+
+
+def _dest(n, sealed):
+    """The published folder of an experiment's files: `results/experiments/<n>/`, or `sealed/<n>/` for its sealed
+    half's."""
+    return os.path.join(published_root(), SEALED_DIR, n) if sealed else os.path.join(published_root(), n)
+
+
+def _to_publish(names, us, sealed):
+    """([(experiment, writer, pattern)] that the present run publishes, [problem]): each declared pattern (`PUBLISH`,
+    or `SEALED` with `sealed`) by every unit that writes it (each organism's, where its step fans out); a pattern no
+    step writes, and a writer that is not current, is a problem."""
+    todo, problems, memo = [], [], {}
+    for n in names:
+        decl = declaration(n)
+        for pat in (getattr(decl, "SEALED", {}) if sealed else getattr(decl, "PUBLISH", ())):
+            writers = writers_of(n, pat, us)
+            if not writers:
+                problems.append(f"{n}: {pat} is written by no declared step")
+            for writer in writers:
+                st, why = status(writer, us, memo)
+                if st != "current":
+                    problems.append(f"{n}: {pat} is not current ({writer.id}: {st} {why})")
+                    continue
+                todo.append((n, writer, pat))
+    return todo, problems
 
 
 def reads_package(unit, us):
@@ -1198,8 +1232,9 @@ def absolute_paths(path):
 
 def check_published(problems):
     """`idtrack-repro check`: every file of results/experiments/ has its provenance row with its sha256 (the
-    provenance table and the fold's log apart: the log is no published table, and has its columns and events), and
-    no published file holds an absolute path (a file of the machine that made it)."""
+    provenance table and the fold's log apart: the log is no published table, and has its columns and events), every
+    file of `sealed/<experiment>/` has the `opened` row of its experiment for the IDTrack version of its provenance
+    row, and no published file holds an absolute path (a file of the machine that made it)."""
     import csv
     root = published_root()
     if not os.path.isdir(root):
@@ -1236,6 +1271,16 @@ def check_published(problems):
     for rel in prov:
         if not os.path.exists(os.path.join(ROOT, rel)):
             problems.append(("experiments", "results/experiments/provenance.tsv", f"row of a missing file: {rel}"))
+    opened = {}
+    for rel, r in sorted(prov.items()):  # a sealed file is published by the opening alone, which the log records
+        if not _is_sealed_file(rel) or not os.path.exists(os.path.join(ROOT, rel)):
+            continue
+        version = r["idtrack"]
+        if version not in opened:
+            opened[version] = opened_before(version)
+        if r["experiment"] not in opened[version]:
+            problems.append(("experiments", rel, "a file of the sealed half with no `opened` row of "
+                             f"{r['experiment']} for IDTrack {version or '(none)'} in {FOLD_LOG}"))
 
 
 def check_declarations(problems):
@@ -1348,6 +1393,9 @@ def main(argv=None):
     p.add_argument("files", nargs="+")
     sub.add_parser("exercise", help="the fold's exercises of the sealed code: build, units, check (docs/fold.md)")
     a = ap.parse_args(argv)
+    if a.cmd not in ("plan", "sealed-peek"):  # every command that reads or writes the data root
+        from idtrack_reproducibility.experiments import fold as FO
+        FO.exercise()  # a data root made for an exercise runs under its exercise's configuration alone
     if a.cmd == "plan":
         return cmd_plan(a.targets, a.json, a.markdown, a.write_docs)
     if a.cmd == "run":

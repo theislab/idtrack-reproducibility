@@ -22,9 +22,12 @@ Fails (exit 1) on any of:
 - style: a family, set, stratum or result file name outside the naming rules (docs/adding.md, "Names");
 - experiments: an experiment package without `steps.py`, a step that waits for one no experiment declares or a cycle
   of steps, a document whose generated table of steps differs from the declarations (docs/reproduce.md), a file of
-  `results/experiments/` without its provenance row, edited after it was published, or holding an absolute path; for
-  a run of record (`[data] of_record = true`), an exercise of the fold in its configuration or the marker of one in its
-  data root (docs/fold.md).
+  `results/experiments/` without its provenance row, edited after it was published, or holding an absolute path, a
+  file of its sealed half whose opening the fold's log does not record; for a run of record (`[data] of_record = true`)
+  what it refuses (`fold.record_problems`: an exercise of the fold, the marker of one, experiments outside its data
+  root, a label that is not the installed IDTrack's version); for any configuration, a data root it may not run in
+  (`fold.root_problems`: a marker of an exercise it does not name, an exercise's written location outside its data
+  root) (docs/fold.md).
 
 Without the data root (e.g. in CI) the data checks are reported as skipped, never as passed.
 """
@@ -255,7 +258,7 @@ def check_experiments(problems):
     from .experiments import fold, spine
     spine.check_declarations(problems)
     spine.check_published(problems)
-    problems.extend(("experiments", "configuration", p) for p in fold.record_problems())
+    problems.extend(("experiments", "configuration", p) for p in fold.record_problems() + fold.root_problems())
 
 
 def main(argv=None):

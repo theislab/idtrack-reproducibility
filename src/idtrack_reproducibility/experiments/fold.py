@@ -48,34 +48,83 @@ MARKER = "FOLD_EXERCISE"
 _EXERCISE = {}
 
 
+WRITTEN = ("experiments", "cache", "families")
+"""The locations of a data root that an exercise's steps write (its experiments, the truth readers' caches, family G's
+runs of IDTrack that a stand-in writes): in an exercise each lies inside the exercise's own data root."""
+
+
 def exercise():
     """The exercise of the configuration (`[fold] exercise`): `standin`, `split`, or empty for the fold as drawn. An
-    exercise runs only in a data root whose marker file (`MARKER`) names it, so that no setting reaches a data root
-    that was not made for it."""
+    exercise runs only in a data root whose marker file (`MARKER`) names it, and only where every location it writes
+    (`WRITTEN`) lies inside that data root, so that no setting or variable (`IDTRACK_REPRO_<LOCATION>`) reaches a data
+    root that was not made for it. A data root made for an exercise (the marker in it, or beside the experiments
+    location) is refused by a configuration that does not name that exercise. A run of record refuses every exercise
+    (`record_problems`)."""
     from idtrack_reproducibility import config as CFG
 
     cfg = CFG.get()
     if _EXERCISE.get("config") is not cfg:
         mode = getattr(cfg, "raw", {}).get("fold", {}).get("exercise", "")
-        refused = record_problems(cfg)
+        refused = record_problems(cfg) + root_problems(cfg)
         if refused:
             raise SystemExit("; ".join(refused))
-        if mode:
-            if mode not in EXERCISES:
-                raise SystemExit(f"[fold] exercise must be one of {', '.join(EXERCISES)}, not {mode!r}")
-            marker = os.path.join(cfg.root, MARKER)
-            named = open(marker).read().strip() if os.path.isfile(marker) else None
-            if named != mode:
-                raise SystemExit(f"[fold] exercise = {mode!r} runs only in a data root made for it: {marker} "
-                                 f"{'names ' + repr(named) if named is not None else 'does not exist'}")
         _EXERCISE.update(config=cfg, mode=mode)
     return _EXERCISE["mode"]
 
 
+def _markers(cfg):
+    """{marker file: the exercise it names} of the data root and of the folder that holds the experiments location."""
+    out = {}
+    folders = [getattr(cfg, "root", None)] + ([os.path.dirname(os.path.abspath(cfg.experiments))]
+                                              if getattr(cfg, "experiments", None) else [])
+    for d in filter(None, folders):  # a configuration made of an experiments location alone has no data root
+        p = os.path.join(d, MARKER)
+        if os.path.isfile(p):
+            out[p] = open(p).read().strip()
+    return out
+
+
+def inside(path, root):
+    path, root = os.path.realpath(path), os.path.realpath(root)
+    return path == root or path.startswith(root + os.sep)
+
+
+def moved_by(loc):
+    """What sets a location: its variable where it is set, else the configuration's `[data] <loc>`."""
+    var = f"IDTRACK_REPRO_{loc.upper()}"
+    return var if os.environ.get(var) else f"[data] {loc}"
+
+
+def root_problems(cfg=None):
+    """Why the configuration may not run in its data root: under `[fold] exercise`, a name that is no exercise, a data
+    root whose marker does not name it, or a written location (`WRITTEN`) outside the data root (naming the variable or
+    the setting that moved it); without it, a marker of an exercise in the data root or beside the experiments
+    location."""
+    from idtrack_reproducibility import config as CFG
+
+    cfg = cfg or CFG.get()
+    mode = getattr(cfg, "raw", {}).get("fold", {}).get("exercise", "")
+    found = _markers(cfg)
+    if not mode:
+        return [f"{p} marks a data root made for the exercise {named!r}, which the configuration does not name "
+                f"([fold] exercise)" for p, named in sorted(found.items())]
+    if mode not in EXERCISES:
+        return [f"[fold] exercise must be one of {', '.join(EXERCISES)}, not {mode!r}"]
+    marker = os.path.join(cfg.root, MARKER)
+    named = found.get(marker)
+    if named != mode:
+        return [f"[fold] exercise = {mode!r} runs only in a data root made for it: {marker} "
+                f"{'names ' + repr(named) if named is not None else 'does not exist'}"]
+    return [f"[fold] exercise = {mode!r} writes only inside its data root {cfg.root}: {moved_by(loc)} puts {loc} at "
+            f"{getattr(cfg, loc)}" for loc in WRITTEN if not inside(getattr(cfg, loc), cfg.root)]
+
+
 def record_problems(cfg=None):
     """What a run of record refuses (`[data] of_record = true` in its configuration: the run whose outputs the paper's
-    numbers read): the setting `[fold] exercise`, and the marker of an exercise in its data root. Empty for any other
-    run."""
+    numbers read): the setting `[fold] exercise`; the marker of an exercise in its data root or beside its experiments
+    location; an experiments location outside its data root; and a label of IDTrack (`[experiments] label`) other than
+    the installed IDTrack's version (`spine.installed_label`), so that its outputs, its stamps and the fold's log name
+    the version that made them. Empty for any other run."""
     from idtrack_reproducibility import config as CFG
 
     cfg = cfg or CFG.get()
@@ -85,8 +134,18 @@ def record_problems(cfg=None):
     out = []
     if "exercise" in raw.get("fold", {}):
         out.append(f"a run of record has no [fold] exercise ({cfg.path})")
-    if os.path.exists(os.path.join(cfg.root, MARKER)):
-        out.append(f"a run of record's data root holds no {MARKER} ({cfg.root})")
+    for p in sorted(_markers(cfg)):
+        out.append(f"a run of record's data root holds no {MARKER} ({os.path.dirname(p)})")
+    if not inside(cfg.experiments, cfg.root):
+        out.append(f"a run of record keeps its experiments inside its data root {cfg.root}: {moved_by('experiments')} "
+                   f"puts them at {cfg.experiments}")
+    configured = raw.get("experiments", {}).get("label")
+    if configured:
+        from idtrack_reproducibility.experiments import spine as S
+        installed = S.installed_label()
+        if configured != installed:
+            out.append(f"a run of record's label is the installed IDTrack's version: [experiments] label = "
+                       f"{configured!r}, IDTrack {installed!r} is installed (leave the label unset)")
     return out
 
 

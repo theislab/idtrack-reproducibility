@@ -162,6 +162,18 @@ def test_an_exercise_is_built_only_where_it_cannot_reach_the_run(run, tmp_path, 
         EX.build("split", tmp_path / "b", ["joins"], out=lambda s: None)
 
 
+def test_an_exercise_is_built_only_from_a_run_whose_written_locations_lie_in_its_data_root(run, tmp_path,
+                                                                                            monkeypatch):
+    """The farm copies the run's data root: a run whose experiments lie elsewhere would leave them out of the exercise
+    and the exercise's configuration would write into them."""
+    root, use = run
+    monkeypatch.setenv("IDTRACK_REPRO_EXPERIMENTS", str(tmp_path / "elsewhere"))
+    use(root / "idtrack-repro.toml")
+    with pytest.raises(SystemExit, match="IDTRACK_REPRO_EXPERIMENTS puts experiments at"):
+        EX.build("split", tmp_path / "ex", ["joins"], organisms=[O], out=lambda s: None)
+    assert not (tmp_path / "ex").exists()
+
+
 def _run_joins(use, folder, change=b""):
     """Run the exercise's unit joins:pairs as a made step would: its outputs and its stamp."""
     use(folder / "idtrack-repro.toml")
