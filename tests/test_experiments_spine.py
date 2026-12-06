@@ -336,6 +336,76 @@ def test_a_unit_run_alone_stamps_what_it_waits_for(root, monkeypatch):
     assert sorted(rec["parts"]["after"]) == ["demo:a:cow", "demo:a:pig"]
 
 
+def test_a_unit_does_not_run_while_a_unit_it_waits_for_is_stale_or_incomplete(root, monkeypatch):
+    # change A, run B alone: refused, for B would read A's old outputs and be stamped with A's new stamp, and stay
+    # current once A ran again; with A run again, B is not current and runs
+    _fixture(root, monkeypatch, _steps())
+    S.cmd_run([])
+    steps = _steps()
+    steps[0] = S.Step("a", "fixture_steps.write", "first", args=("{root}/out/a_{organism}.tsv", "x"),
+                      writes=("out/a_{organism}.tsv",), organisms=("pig", "cow"), measured="test")
+    _fixture(root / "again", monkeypatch, steps)
+    before = S.read_stamp(S.units()["demo:b"])
+    with pytest.raises(SystemExit, match=r"demo:b waits for demo:a:pig \(stale"):
+        S.cmd_run(["demo:b"], only=True)
+    lines = []
+    with pytest.raises(SystemExit, match=r"demo:b waits for demo:a:pig \(stale"):
+        S.cmd_submit(["demo:b"], only=True, dry=True, out=lines.append)
+    assert not [x for x in lines if x.startswith("sbatch")]
+    assert S.read_stamp(S.units()["demo:b"]) == before
+    for i in ("demo:a:pig", "demo:a:cow"):
+        S.cmd_run([i], only=True)
+    us = S.units()
+    assert S.status(us["demo:b"], us)[0] == "stale"
+    S.cmd_run(["demo:b"], only=True)
+    us = S.units()
+    assert {i: S.status(u, us)[0] for i, u in us.items()} == {i: "current" for i in us}
+    # an incomplete unit is waited for the same way; forced, the unit runs
+    out = root / "data" / "experiments" / "demo"
+    steps[0] = S.Step("a", "fixture_steps.write", "first", args=("{root}/out/a_{organism}.tsv", "x"),
+                      writes=("out/a_{organism}.tsv", "out/more_{organism}.tsv"), organisms=("pig", "cow"),
+                      measured="test")
+    _fixture(root / "third", monkeypatch, steps)
+    (out / "out" / "b.tsv").write_text("edited\n")
+    with pytest.raises(SystemExit, match=r"demo:a:pig \(incomplete"):
+        S.cmd_run(["demo:b"], only=True)
+    S.cmd_run(["demo:b"], only=True, force=True)
+    # a unit whose outputs no stamp holds (written by hand, as an exercise's stand-ins write answers) is no refusal
+    _fixture(root / "fourth", monkeypatch, _steps())
+    S.cmd_run([])
+    os.remove(out / ".stamps" / "demo__a__pig.json")
+    (out / "out" / "b.tsv").write_text("edited\n")
+    S.cmd_run(["demo:b"], only=True)
+    assert (out / "out" / "b.tsv").read_text() == "9.9.9\n"
+
+
+def test_submit_refuses_a_unit_whose_job_is_pending_or_running(root, monkeypatch):
+    # a resubmission while jobs of the chain are alive: two jobs would write one output
+    _fixture(root, monkeypatch, _steps())
+    monkeypatch.setenv("IDTRACK_REPRO_SLURM_PARTITION", "p1")
+    CFG.reset()
+    calls, queued = [], ["t_exp_demo_a_cow", "another_job"]
+
+    def run(cmd, **kw):
+        calls.append(cmd[0])
+        if cmd[0] == "squeue":
+            assert "-h" in cmd and "%j" in cmd
+            return subprocess.CompletedProcess(cmd, 0, stdout="".join(f"{q}\n" for q in queued), stderr="")
+        return subprocess.CompletedProcess(cmd, 0, stdout=f"{100 + len(calls)}\n", stderr="")
+
+    monkeypatch.setattr(S.subprocess, "run", run)
+    with pytest.raises(SystemExit, match=r"demo:a:cow.*t_exp_demo_a_cow"):
+        S.cmd_submit([], out=lambda *a: None)
+    assert calls == ["squeue"]  # one look at the queue, nothing submitted
+    calls.clear()
+    S.cmd_submit([], force=True, out=lambda *a: None)  # forced: submitted whatever the queue holds
+    assert calls == ["sbatch"] * 3
+    calls.clear()
+    queued.remove("t_exp_demo_a_cow")
+    S.cmd_submit([], out=lambda *a: None)
+    assert calls == ["squeue"] + ["sbatch"] * 3
+
+
 def test_a_stale_unit_is_run_with_its_force_argument(root, monkeypatch):
     # a step that keeps an output it finds written: rerun because its arguments changed, it must be told to write again
     pkg = root / "mods" / "fixture_steps"
