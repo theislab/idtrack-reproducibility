@@ -72,6 +72,19 @@ def test_primer_classes():
     assert PR.classify("CAGTCAGTCAGTCAGTCAGT", "GTGTGTGTGTGTGTGTACAC", hits, tx)[0] == "none"
 
 
+def test_forced_the_primers_are_searched_again_in_the_transcripts_read(tmp_path):
+    """A stored hits file names transcripts by their place in the files read: one of other transcript files (another
+    release) is read again unless forced, and forced, the search is made in the transcripts read."""
+    fwd = "ACGTTGCAGGCTTACCATGA"
+    old = [("ENST9", "ENSG9", fwd)]
+    new = [("ENST0", "ENSG0", "TTTTT"), ("ENST1", "ENSG1", "AA" + fwd)]
+    path = str(tmp_path / "hits.tsv.gz")
+    assert PR.load_hits({fwd}, old, path) == {fwd: [(0, 0)]}
+    assert PR.load_hits({fwd}, new, path) == {fwd: [(0, 0)]}  # read again: the earlier transcripts' places
+    assert PR.load_hits({fwd}, new, path, force=True) == {fwd: [(1, 2)]}
+    assert PR.load_hits({fwd}, new, path) == {fwd: [(1, 2)]}
+
+
 def test_one_rule_scores_one_answer():
     assert SC.outcome("G1", "G1") == "right"
     assert SC.outcome("G1", "G1|G2") == "right"

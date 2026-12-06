@@ -227,3 +227,55 @@ def test_the_downstream_log_drops_a_cut_last_line_and_its_run_is_made_again(tmp_
     log.write_text("other\tcolumns\n")
     with pytest.raises(SystemExit, match="a log of other columns"):
         DS.resume_log(str(log), cols, said.append)
+
+
+def test_a_forced_downstream_starts_its_log_again_and_one_not_forced_continues_it(data_root, monkeypatch):
+    """The log of runs is continued by a rerun; forced (the spine forces a step its present code, arguments or inputs
+    did not make), it is started again and every run is made anew."""
+    import os
+
+    from idtrack_reproducibility.experiments.integration import downstream as DS
+    os.makedirs(L.derived("datasets", "GSE1"))
+    with open(L.derived("datasets", "datasets.tsv"), "w") as fh:
+        fh.write("series\nGSE1\n")
+    with open(L.derived("datasets", "GSE1", "cells.tsv"), "w") as fh:
+        fh.write("label\nT cell\n")
+    made = []
+    monkeypatch.setattr(DS, "space", lambda accs, route, label: ({}, ["g"]))
+    monkeypatch.setattr(DS, "one_run", lambda mats, cls, held, seed, dd: made.append(seed) or dict(
+        scored=1, right=1, score=1.0, variable=1, classes_train=1))
+    seeds = L.design()["downstream"]["seeds"]
+    DS.main(["--label", "9.9.9", "--routes", "name"])
+    assert made == list(seeds)
+    DS.main(["--label", "9.9.9", "--routes", "name"])
+    assert made == list(seeds)  # continued: every run is in the log
+    DS.main(["--label", "9.9.9", "--routes", "name", "--force"])
+    assert made == list(seeds) * 2
+    with open(os.path.join(L.root(), "scored_9.9.9", "downstream_runs.tsv")) as fh:
+        assert len(fh.read().splitlines()) == 1 + len(seeds)
+
+
+def test_a_series_verdict_is_read_again_only_where_the_present_code_gave_it(data_root, monkeypatch):
+    """The fetch is a fetching step (never forced): a verdict it finds written is kept only where it holds the digest
+    of the code that gives verdicts now; one of other code is given again from the stored files."""
+    import json
+    import os
+
+    from idtrack_reproducibility.experiments.integration import fetch as FE
+
+    class Trier:
+        said = "refused"
+
+        def try_series(self, acc, tables):
+            return dict(series=acc, verdict=self.said)
+
+    o = dict(series="GSE1", release="100", rank="1")
+    os.makedirs(L.derived("accept"))
+    trier = Trier()
+    assert FE.verdict(trier, o, {"GSE1": {"metadata_tables": []}}, "a")["verdict"] == "refused"
+    trier.said = "accepted"
+    assert FE.verdict(trier, o, {"GSE1": {"metadata_tables": []}}, "a")["verdict"] == "refused"  # the same code
+    assert FE.verdict(trier, o, {"GSE1": {"metadata_tables": []}}, "b")["verdict"] == "accepted"  # other code
+    with open(FE.accept_path("GSE1")) as fh:
+        assert json.load(fh) == dict(series="GSE1", verdict="accepted", release=100, rank=1, rule="b")
+    assert len(FE.rule()) == 64 and FE.rule() == FE.rule()

@@ -336,6 +336,76 @@ def test_a_unit_run_alone_stamps_what_it_waits_for(root, monkeypatch):
     assert sorted(rec["parts"]["after"]) == ["demo:a:cow", "demo:a:pig"]
 
 
+def test_a_unit_does_not_run_while_a_unit_it_waits_for_is_stale_or_incomplete(root, monkeypatch):
+    # change A, run B alone: refused, for B would read A's old outputs and be stamped with A's new stamp, and stay
+    # current once A ran again; with A run again, B is not current and runs
+    _fixture(root, monkeypatch, _steps())
+    S.cmd_run([])
+    steps = _steps()
+    steps[0] = S.Step("a", "fixture_steps.write", "first", args=("{root}/out/a_{organism}.tsv", "x"),
+                      writes=("out/a_{organism}.tsv",), organisms=("pig", "cow"), measured="test")
+    _fixture(root / "again", monkeypatch, steps)
+    before = S.read_stamp(S.units()["demo:b"])
+    with pytest.raises(SystemExit, match=r"demo:b waits for demo:a:pig \(stale"):
+        S.cmd_run(["demo:b"], only=True)
+    lines = []
+    with pytest.raises(SystemExit, match=r"demo:b waits for demo:a:pig \(stale"):
+        S.cmd_submit(["demo:b"], only=True, dry=True, out=lines.append)
+    assert not [x for x in lines if x.startswith("sbatch")]
+    assert S.read_stamp(S.units()["demo:b"]) == before
+    for i in ("demo:a:pig", "demo:a:cow"):
+        S.cmd_run([i], only=True)
+    us = S.units()
+    assert S.status(us["demo:b"], us)[0] == "stale"
+    S.cmd_run(["demo:b"], only=True)
+    us = S.units()
+    assert {i: S.status(u, us)[0] for i, u in us.items()} == {i: "current" for i in us}
+    # an incomplete unit is waited for the same way; forced, the unit runs
+    out = root / "data" / "experiments" / "demo"
+    steps[0] = S.Step("a", "fixture_steps.write", "first", args=("{root}/out/a_{organism}.tsv", "x"),
+                      writes=("out/a_{organism}.tsv", "out/more_{organism}.tsv"), organisms=("pig", "cow"),
+                      measured="test")
+    _fixture(root / "third", monkeypatch, steps)
+    (out / "out" / "b.tsv").write_text("edited\n")
+    with pytest.raises(SystemExit, match=r"demo:a:pig \(incomplete"):
+        S.cmd_run(["demo:b"], only=True)
+    S.cmd_run(["demo:b"], only=True, force=True)
+    # a unit whose outputs no stamp holds (written by hand, as an exercise's stand-ins write answers) is no refusal
+    _fixture(root / "fourth", monkeypatch, _steps())
+    S.cmd_run([])
+    os.remove(out / ".stamps" / "demo__a__pig.json")
+    (out / "out" / "b.tsv").write_text("edited\n")
+    S.cmd_run(["demo:b"], only=True)
+    assert (out / "out" / "b.tsv").read_text() == "9.9.9\n"
+
+
+def test_submit_refuses_a_unit_whose_job_is_pending_or_running(root, monkeypatch):
+    # a resubmission while jobs of the chain are alive: two jobs would write one output
+    _fixture(root, monkeypatch, _steps())
+    monkeypatch.setenv("IDTRACK_REPRO_SLURM_PARTITION", "p1")
+    CFG.reset()
+    calls, queued = [], ["t_exp_demo_a_cow", "another_job"]
+
+    def run(cmd, **kw):
+        calls.append(cmd[0])
+        if cmd[0] == "squeue":
+            assert "-h" in cmd and "%j" in cmd
+            return subprocess.CompletedProcess(cmd, 0, stdout="".join(f"{q}\n" for q in queued), stderr="")
+        return subprocess.CompletedProcess(cmd, 0, stdout=f"{100 + len(calls)}\n", stderr="")
+
+    monkeypatch.setattr(S.subprocess, "run", run)
+    with pytest.raises(SystemExit, match=r"demo:a:cow.*t_exp_demo_a_cow"):
+        S.cmd_submit([], out=lambda *a: None)
+    assert calls == ["squeue"]  # one look at the queue, nothing submitted
+    calls.clear()
+    S.cmd_submit([], force=True, out=lambda *a: None)  # forced: submitted whatever the queue holds
+    assert calls == ["sbatch"] * 3
+    calls.clear()
+    queued.remove("t_exp_demo_a_cow")
+    S.cmd_submit([], out=lambda *a: None)
+    assert calls == ["squeue"] + ["sbatch"] * 3
+
+
 def test_a_stale_unit_is_run_with_its_force_argument(root, monkeypatch):
     # a step that keeps an output it finds written: rerun because its arguments changed, it must be told to write again
     pkg = root / "mods" / "fixture_steps"
@@ -1447,3 +1517,26 @@ def test_misses_runs_the_steps_that_fetch_in_a_scratch_root_and_lists_what_they_
     assert {p.name: p.read_text() for p in raw.iterdir()} == before
     assert not (root / "data" / "experiments" / "demo" / "out").exists()
     assert CFG.get().root == str(root / "data")
+
+
+def test_misses_reads_a_graphs_folder_outside_the_data_root_and_writes_nothing_into_it(root, monkeypatch):
+    # the configured graphs folder lies outside the data root (the fixture's `graphs`): the graph step writes its
+    # record in place there; the dry pass farms the folder into its scratch root, so the record is written there
+    steps = [S.Step("graph_like", "fixture_steps.graphy", "a record beside the graphs, written in place",
+                    args=("{graphs}/graph_pig_116.json",), writes=("{graphs}/graph_pig_116.json",), fetches=True,
+                    measured="t")]
+    _fixture(root, monkeypatch, steps)
+    (root / "mods" / "fixture_steps" / "graphy.py").write_text(
+        "import sys\nopen(sys.argv[1] + '.tmp', 'w').write('made again')\n"
+        "import os\nos.replace(sys.argv[1] + '.tmp', sys.argv[1])\n")
+    graphs = root / "graphs"
+    graphs.mkdir()
+    (graphs / "graph_pig_116.json").write_text("the record of the run\n")
+    lines = []
+    assert MI.cmd_misses(["demo:graph_like"], scratch=str(root / "scr"), out=lines.append) == 0
+    row = [x.split("\t") for x in lines if x.startswith("demo:graph_like")][0]
+    assert row[1] == "complete"
+    assert (graphs / "graph_pig_116.json").read_text() == "the record of the run\n"
+    assert sorted(os.listdir(graphs)) == ["graph_pig_116.json"]
+    assert "IDTRACK_REPRO_EXPERIMENT_GRAPHS" not in os.environ and S.graphs_folder() == str(graphs)
+

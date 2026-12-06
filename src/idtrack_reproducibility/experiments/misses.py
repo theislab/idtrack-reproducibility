@@ -1,15 +1,17 @@
 """`idtrack-repro experiments misses`: what the steps that fetch would still ask the network, found by running them
 with the network closed in a scratch root.
 
-The command makes a scratch root: for every location the selected steps read (the truth, the cache, the locations
-of the steps' declared `reads`, and of the experiments location the folders of the selected experiments and of the
-experiments their `reads` name), a link farm of the configured one (real folders, every file a
-symbolic link to its source), with the files a store appends to (`COPIED`, folder listings) copied as real files;
-the paths of `--without` are left out. Then every selected unit that fetches (`fetches=True`) and is not current
-runs its own command in the spine's order (with its `force` argument where the spine would add it), under the
-network guard (`idtrack_reproducibility.netguard`): each request is recorded and refused, waits end at once, and a
-write through a link is refused, so the configured stores are only read. Each unit's declared outputs that are links
-are removed first, so that it writes them anew.
+The command makes a scratch root: for every location the selected steps read (the truth, the cache, the locations of
+the steps' declared `reads`, and of the experiments location the folders of the selected experiments and of the
+experiments their `reads` name), a link farm of the configured one (real folders, every file a symbolic link to its
+source), with the files a store appends to (`COPIED`, folder listings) copied as real files; the paths of
+`--without` are left out. IDTrack's graphs folder (`[experiments] graphs`, which may lie outside the data root) is
+farmed as `graphs/` and `IDTRACK_REPRO_EXPERIMENT_GRAPHS` points at it during the pass, so that a graph step writes
+its record into the scratch root; every variable the pass sets is restored after it. Then every selected unit that
+fetches (`fetches=True`) and is not current runs its own command in the spine's order (with its `force` argument
+where the spine would add it), under the network guard (`idtrack_reproducibility.netguard`): each request is
+recorded and refused, waits end at once, and a write through a link is refused, so the configured stores are only
+read. Each unit's declared outputs that are links are removed first, so that it writes them anew.
 
 One row per unit: `current` (the spine would not run it), `complete` (it ran and asked nothing), `asks` (with the
 requests it reached), `writes through a link`, or `failed` (it stopped without a request: an input it lacks; its
@@ -21,6 +23,14 @@ make again; the listing is final where that column is empty, which holds on a ro
 current. `--without` shows that no step reads a kept file (an answer kept under its own name and no longer read):
 with it left out, a unit that would read it asks or fails. Exit 0 when every unit is current or complete; then the
 scratch root is removed (its one path); otherwise it is kept for its logs and its path printed.
+
+What the guard sees: a write of the step's own Python process through `open`, `io.open` or `os.open` at a path that is
+a link. It does not see a write by a program the step starts (a child Python, R, an aligner), a write by other calls
+(`os.replace`, a library writing by its own code, as h5py or pyarrow do), nor IDTrack's own writes by such roads when
+it fetches, builds or loads a graph. In the farm these land in the scratch root's own folders, but one at a path
+outside the farm is not stopped. That the configured stores are as they were after the pass is shown by their own
+checks: `idtrack-repro experiments fetch --compare` (each experiment's store against its committed manifest) and
+`idtrack-repro check --data` (the truth and the families' data against their manifests, every file hashed).
 """
 from __future__ import annotations
 
@@ -93,10 +103,17 @@ def experiments_read(sel):
     return sorted(names)
 
 
+GRAPHS = "graphs"  # the farm of IDTrack's graphs folder in the scratch root (`IDTRACK_REPRO_EXPERIMENT_GRAPHS`)
+REDIRECTED = ["IDTRACK_REPRO_DATA_ROOT", "IDTRACK_REPRO_EXPERIMENT_GRAPHS"] + \
+    [f"IDTRACK_REPRO_{x.upper()}" for x in CFG.LOCATIONS]  # the variables the pass sets, restored after it
+
+
 def make_root(sel, scratch, without=(), log=print):
     """Farm the locations the units read into `scratch` (of the experiments location, the folders of
-    `experiments_read`) and point the configuration at it (environment)."""
+    `experiments_read`) and IDTrack's graphs folder (`spine.graphs_folder`, taken before anything is redirected: it may
+    lie outside the data root), and point the configuration at them (environment)."""
     cfg = CFG.get()
+    graphs = S.graphs_folder()
     sources = {loc: getattr(cfg, loc) for loc in CFG.LOCATIONS}
     for loc in locations_read(sel):
         parts = [(sources[loc], os.path.join(scratch, loc), loc)]
@@ -107,6 +124,11 @@ def make_root(sel, scratch, without=(), log=print):
             if os.path.isdir(src):
                 links, copies, left = farm(src, dst, without, prefix=prefix)
                 log(f"# {prefix}: {links} links, {copies} copied, {left} left out")
+    if os.path.isdir(graphs):
+        links, copies, left = farm(graphs, os.path.join(scratch, GRAPHS), without, prefix=GRAPHS)
+        log(f"# {GRAPHS} ({graphs}): {links} links, {copies} copied, {left} left out")
+    os.makedirs(os.path.join(scratch, GRAPHS), exist_ok=True)
+    os.environ["IDTRACK_REPRO_EXPERIMENT_GRAPHS"] = os.path.join(scratch, GRAPHS)
     os.environ["IDTRACK_REPRO_DATA_ROOT"] = scratch
     for loc in CFG.LOCATIONS:
         os.makedirs(os.path.join(scratch, loc), exist_ok=True)
@@ -175,8 +197,7 @@ def cmd_misses(targets, scratch=None, without=(), out=print):
     root = tempfile.mkdtemp(prefix="idtrack_repro_misses_", dir=scratch)
     out(f"# scratch root {root}")
     t0 = time.monotonic()
-    saved = {k: os.environ.get(k) for k in ["IDTRACK_REPRO_DATA_ROOT"] +
-             [f"IDTRACK_REPRO_{x.upper()}" for x in CFG.LOCATIONS]}
+    saved = {k: os.environ.get(k) for k in REDIRECTED}
     rows = []
     try:
         make_root(sel, root, without, log=out)

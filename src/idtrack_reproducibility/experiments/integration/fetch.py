@@ -10,7 +10,9 @@ experiment (`uc_models.store`: one connection, a pause between requests, a gener
 that is only appended to, a file never fetched twice or overwritten, a failed response kept under its own name). What
 the survey's store holds already is not fetched again. A series is refused with its reason, and the next series of
 the same release (else the next of the order) takes its slot. Writes `derived/accept/<accession>.json` per series
-tried and `derived/accept/trials.tsv`.
+tried and `derived/accept/trials.tsv`. A verdict written is read again by a rerun only where the same code gave it:
+each holds the digest of the code that reads a series (`rule`: the spine's digest of this module's code, with the
+modules it imports and the design and tables beside them); any other is given again from the stored files.
 """
 import argparse
 import collections
@@ -33,6 +35,29 @@ MATRIX_KINDS = ("mtx", "h5")
 
 def accept_path(acc):
     return L.derived("accept", f"{acc}.json")
+
+
+def rule():
+    """The digest of the code that gives a series' verdict: the spine's digest of this module's code."""
+    from idtrack_reproducibility.experiments import spine as SP
+    return SP.code_digest(f"{SP.PACKAGE}.experiments.integration.fetch")
+
+
+def verdict(F, o, labels, made_by):
+    """The verdict on a series of the order: the one written in its `accept/<accession>.json` where it was given by the
+    code of the digest `made_by`, else given again (its files from the store: none is fetched twice) and written."""
+    p = accept_path(o["series"])
+    if os.path.exists(p):
+        with open(p) as fh:
+            r = json.load(fh)
+        if r.get("rule") == made_by:
+            return dict(r, release=int(o["release"]), rank=int(o["rank"]))
+    r = F.try_series(o["series"], labels[o["series"]]["metadata_tables"])
+    r.update(release=int(o["release"]), rank=int(o["rank"]), rule=made_by)
+    with open(p + ".tmp", "w") as fh:
+        json.dump(r, fh, indent=1, default=str)
+    os.replace(p + ".tmp", p)
+    return r
 
 
 class Fetch:
@@ -198,18 +223,10 @@ def main(argv=None):
     os.makedirs(L.derived("accept"), exist_ok=True)
     untried = [o for o in order]
     accepted, trials = [], []
+    made_by = rule()
 
     def run(o):
-        p = accept_path(o["series"])
-        if os.path.exists(p):
-            with open(p) as fh:
-                r = json.load(fh)
-        else:
-            r = F.try_series(o["series"], labels[o["series"]]["metadata_tables"])
-            r.update(release=int(o["release"]), rank=int(o["rank"]))
-            with open(p + ".tmp", "w") as fh:
-                json.dump(r, fh, indent=1, default=str)
-            os.replace(p + ".tmp", p)
+        r = verdict(F, o, labels, made_by)
         trials.append(dict(series=r["series"], release=r["release"], rank=r["rank"], verdict=r["verdict"],
                            reason=r.get("reason", ""), kind=r.get("kind", ""), cells=r.get("matched") or r.get("n_obs") or ""))
         print(r["series"], r["release"], r["verdict"], r.get("reason", ""), flush=True)

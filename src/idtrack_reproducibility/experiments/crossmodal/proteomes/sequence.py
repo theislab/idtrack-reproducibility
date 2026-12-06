@@ -120,9 +120,18 @@ def diamond_binary():
     return os.environ.get("IDTRACK_CROSSMODAL_DIAMOND", "diamond")
 
 
+BLASTP = ("--max-target-seqs", "50", "--id", "90", "--outfmt", "6", "qseqid", "sseqid", "pident", "length", "qlen",
+          "slen", "bitscore", "qstart", "qend", "sstart", "send")
+
+
 def truth_of(queries, trans, workdir, tag, threads=8):
     """{query: (kind, genes, off-primary genes)} by the rule of the module; `kind` is `identical`, `similar`,
-    `identical_off_primary`, `similar_off_primary`, `no_gene` or `no_sequence`."""
+    `identical_off_primary`, `similar_off_primary`, `no_gene` or `no_sequence`.
+
+    DIAMOND's database and hits are kept in `workdir` for the next run, each named by what it is made from: the
+    database by the sha256 of the translations' file (`pep_<sha256[:16]>.dmnd`), the hits by the database's name, the
+    search's options and the queries. So a file kept is read again only where it was made from the same files and
+    asked the same; another release's translations make another database."""
     out, rest = {}, {}
     for q, s in queries.items():
         s = norm(s)
@@ -137,7 +146,7 @@ def truth_of(queries, trans, workdir, tag, threads=8):
     if not rest:
         return out
     os.makedirs(workdir, exist_ok=True)
-    db = os.path.join(workdir, "pep.dmnd")
+    db = os.path.join(workdir, f"pep_{store.sha256(trans.path)[:16]}.dmnd")
     if not os.path.exists(db):  # made under a temporary name and renamed: a stopped run leaves none to reuse
         with rawfile.create(db, ".dmnd") as fh:  # DIAMOND keeps a name that ends in .dmnd as it is
             tmp = fh.name
@@ -147,7 +156,9 @@ def truth_of(queries, trans, workdir, tag, threads=8):
             os.remove(tmp)
             raise
         rawfile.publish(tmp, db, derived=True)
-    key = hashlib.sha1("".join(f">{q}\n{s}\n" for q, s in sorted(rest.items())).encode()).hexdigest()[:12]
+    asked = "\t".join((os.path.basename(db),) + BLASTP) + "\n"
+    asked += "".join(f">{q}\n{s}\n" for q, s in sorted(rest.items()))
+    key = hashlib.sha1(asked.encode()).hexdigest()[:12]
     hits_path = os.path.join(workdir, f"{tag}_{key}_hits.tsv")
     if not os.path.exists(hits_path):
         qfa = os.path.join(workdir, f"{tag}_{key}_queries.fa")
@@ -155,9 +166,7 @@ def truth_of(queries, trans, workdir, tag, threads=8):
             for q, s in sorted(rest.items()):
                 fh.write(f">{q}\n{s}\n")
         subprocess.run([diamond_binary(), "blastp", "-q", qfa, "-d", db, "-o", hits_path + ".part", "--quiet",
-                        "--threads", str(threads), "--max-target-seqs", "50", "--id", "90", "--outfmt", "6",
-                        "qseqid", "sseqid", "pident", "length", "qlen", "slen", "bitscore", "qstart", "qend",
-                        "sstart", "send"], check=True)
+                        "--threads", str(threads), *BLASTP], check=True)
         os.replace(hits_path + ".part", hits_path)
     best = {}
     with open(hits_path) as fh:

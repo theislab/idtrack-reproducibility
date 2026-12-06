@@ -99,7 +99,8 @@ def read_answers(run, part, nparts):
             t = t.filter(pa.array(t.column("h").to_numpy() % nparts == part))
         tabs.append(t)
     if not tabs:
-        return pd.DataFrame(columns=[f.name for f in __import__("idtrack_reproducibility.families.runner", fromlist=["runner"]).answer_schema()])
+        from idtrack_reproducibility.families import runner
+        return pd.DataFrame(columns=[f.name for f in runner.answer_schema()])
     df = pa.concat_tables(tabs).to_pandas()
     return df.drop_duplicates(["qid", "view"], keep="last")
 

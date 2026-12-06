@@ -646,3 +646,18 @@ def test_a_row_with_a_half_the_fold_does_not_name_is_held_by_the_one_held_test(t
     monkeypatch.setattr(ST, "held_one", lambda half, organism=None, own_scope=(): asked.append((half, organism)) or 0)
     assert not PO.held(dict(fold="sealed", organism=""), "homo_sapiens") and asked == [("sealed", "homo_sapiens")]
     assert not PO.held(dict(fold="open", organism="mus_musculus")) and asked[-1] == ("open", "mus_musculus")
+def test_a_forced_fine_tuning_run_starts_again_and_one_not_forced_continues(data_root, monkeypatch):
+    """A run whose `done.json` is there is not made again: forced (the spine forces a run its present code did not
+    make), its folder goes first, with the checkpoint and the epochs; not forced, the run continues from them."""
+    from idtrack_reproducibility.experiments.uc_models import finetune as FT
+    L = LY.Layout()
+    seen = []
+    monkeypatch.setattr(FT, "train", lambda L, label, arm, seed, **kw: seen.append(
+        sorted(os.listdir(FT.run_dir(L, label, arm, seed))) if os.path.isdir(FT.run_dir(L, label, arm, seed)) else []))
+    out = FT.run_dir(L, "9.9.9", "read", 2)
+    os.makedirs(out, exist_ok=True)
+    for name in ("checkpoint.pt", "epochs.tsv", "done.json"):
+        open(os.path.join(out, name), "w").close()
+    FT.main(["train", "--label", "9.9.9", "--arm", "read", "--seed", "2"])
+    FT.main(["train", "--label", "9.9.9", "--arm", "read", "--seed", "2", "--force"])
+    assert seen == [["checkpoint.pt", "done.json", "epochs.tsv"], []]

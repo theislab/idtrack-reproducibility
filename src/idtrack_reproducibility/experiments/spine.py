@@ -34,13 +34,15 @@ organism's unit. A step that reads IDTrack's answers (`package=True`) waits for 
 **Current and stale.** When a unit's command ends well and every output it declares is there, a stamp is written
 beside the outputs (`<experiments>/<experiment>/.stamps/<unit>.json`). The stamp is the sha256 of: the files of the
 step's module and of every module of this package it imports, transitively (`code_files`; the spine's own modules and
-the repository's checks left out), with the data files of its experiment's folder (tables and settings it reads beside
-its modules); the step's declared arguments; the files of the committed manifest of fetched files (each path with its
-sha256), for a step that fetches; IDTrack's version label, for a step that reads its answers; the exercise of the fold,
-for a step an exercise runs (`exercise_part`); and the stamps the units it waits for would have now. A unit is current
-when its stamp file holds the stamp computed now and every output it recorded is there with the size it recorded;
-`stale` names every other unit with outputs and why. A unit with outputs and no stamp (made before the spine, or by
-hand) is `unstamped`: it is not current.
+the repository's checks left out), with the files beside those modules that are not Python (tables, settings and R
+scripts it reads; `experiments/seen.tsv` beside `fold.py`) and those of its experiment's folder; the step's declared
+arguments; the files of the committed manifest of fetched files (each path with its sha256), for a step that fetches;
+IDTrack's version label, for a step that reads its answers; the exercise of the fold, for a step an exercise runs
+(`exercise_part`); and the stamps the units it waits for would have now (so a unit is not run, alone or as a job, while
+a unit it waits for is stale or incomplete, unless forced: `waits_on_old`). A unit is current when its stamp file holds
+the stamp computed now and every output it recorded is there with the size it recorded; `stale` names every other unit
+with outputs and why. A unit with outputs and no stamp (made before the spine, or by hand) is `unstamped`: it is not
+current.
 
 **Environments.** A step runs in the environment `env` names: `repro` (this package's, `environments/repro.yml`),
 `idtrack` (the same with IDTrack installed: `pip install -e ".[idtrack]"`, the version this repository carries), or
@@ -79,7 +81,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))  # the experiments' folder of 
 SRC = os.path.dirname(os.path.dirname(HERE))  # src/
 ROOT = os.path.dirname(SRC)  # the repository
 SNAPSHOT = TARGET  # the Ensembl release of IDTrack's graphs that every experiment asks (target.py)
-DATA_SUFFIXES = (".tsv", ".toml", ".json", ".txt", ".csv", ".yml", ".yaml")  # data files of an experiment's folder
 ENVIRONMENTS = {
     "repro": "environments/repro.yml",
     "idtrack": "environments/repro.yml, then `pip install -e \".[idtrack]\"`",
@@ -557,25 +558,50 @@ def _imports(path, name):
     return [m for m in out if module_file(m)]
 
 
+# Files beside the modules that are no input of a step's code: the committed manifests of fetched files (a step that
+# fetches has them in its stamp's `sources`), the package's marker, the experiments' list of limitations (read by the
+# repository's check).
+NOT_DATA = ("fetched.tsv", "fetched.tsv.gz", "py.typed", "limitations_experiments.tsv")
+
+
+def data_files(folder):
+    """The files a module reads beside it: every file of its folder and of the folder's subfolders that are no package
+    (no `__init__.py`), but Python's own (source, compiled) and those of `NOT_DATA`."""
+    out = []
+    for d, dirs, fs in os.walk(folder):
+        dirs[:] = sorted(x for x in dirs
+                         if x != "__pycache__" and not os.path.exists(os.path.join(d, x, "__init__.py")))
+        out += [os.path.join(d, f) for f in fs if not f.endswith((".py", ".pyc")) and f not in NOT_DATA]
+    return out
+
+
 def code_files(module):
     """The files a step's result depends on by its code: its module, every module of this package it imports,
-    transitively (with the packages' `__init__.py` on the way), and the data files of its experiment's folder."""
-    seen, todo = {}, [module]
+    transitively (with the packages' `__init__.py` on the way), the data files beside each of those modules but a
+    package's `__init__.py` (`data_files`: tables, settings and R scripts of its folder and of the folder's data
+    subfolders; `experiments/seen.tsv` beside `fold.py`), and those of its experiment's folder. A module is reached by
+    its import statements alone: no step's code imports a module of this package by name at run time
+    (`importlib.import_module`, `__import__`), which this list could not see."""
+    seen, todo, imported = {}, [module], {module}
     while todo:
         m = todo.pop()
         p = module_file(m)
         if not p or p in seen.values() or m in NOT_CODE_OF_STEPS:
             continue
         seen[m] = p
-        todo += _imports(p, m)
+        more = _imports(p, m)
+        imported |= set(more)
+        todo += more
         parts = m.split(".")
         todo += [".".join(parts[:i]) for i in range(2, len(parts))]
     files = set(seen.values())
+    folders = {os.path.dirname(p) for m, p in seen.items() if m in imported and not p.endswith("__init__.py")}
     parts = module.split(".")
     if len(parts) >= 3 and parts[1] == "experiments":
-        d = os.path.join(SRC, *parts[:3])
+        folders.add(os.path.join(SRC, *parts[:3]))
+    for d in folders:
         if os.path.isdir(d):
-            files |= {os.path.join(d, f) for f in os.listdir(d) if f.endswith(DATA_SUFFIXES) and f not in ("fetched.tsv", "fetched.tsv.gz")}
+            files |= set(data_files(d))
     return sorted(files)
 
 
@@ -724,13 +750,35 @@ def _read_path(r):
     return os.path.join(CFG.get().root, r)
 
 
+WAITED = ("stale", "incomplete")  # a unit waited for in these is run again first: its outputs are not the present ones
+
+
+def waits_on_old(unit, us, memo=None, running=()):
+    """The units a unit waits for (among `us`, but those in `running`, which run before it) whose outputs the present
+    code did not make (`WAITED`): [(unit id, status, why)]. A unit reads what they made; its stamp would hold their
+    stamps of now, so it would be current once they ran again, on their old outputs."""
+    out = []
+    for d in unit.after:
+        if d in us and d not in running:
+            st, why = status(us[d], us, memo)
+            if st in WAITED:
+                out.append((d, st, why))
+    return out
+
+
 def run_unit(unit, us, force=False, log=print, memo=None):
-    """Run one unit unless it is current; returns `skipped` or `ran`."""
+    """Run one unit unless it is current; returns `skipped` or `ran`. A unit that waits for a unit that is stale or
+    incomplete is refused (`waits_on_old`), unless forced; a unit waited for that has outputs without a stamp (made by
+    hand, as an exercise's stand-ins make answers) or none is no refusal."""
     import time
     st, _ = status(unit, us, memo)
     if st == "current" and not force:
         log(f"{unit.id}: current")
         return "skipped"
+    old = [] if force else waits_on_old(unit, us, memo)
+    if old:
+        raise SystemExit(f"{unit.id} waits for " + "; ".join(f"{d} ({s}: {why})" for d, s, why in old)
+                         + ": run that first (`idtrack-repro experiments run` without --only), or force it (--force)")
     check_reads(unit)
     cmd = command(unit)
     if unit.step.force and (st in ("stale", "unstamped", "incomplete") or force):
@@ -785,7 +833,7 @@ def sbatch_line(unit, after_ids, log_dir, force=False):
     cfg = CFG.get()
     e = _env_for("repro")
     exports = " ".join(f"{k}={shlex.quote(v)}" for k, v in sorted(e.items()))
-    name = f"{cfg.name_prefix}exp_{unit.id.replace(':', '_')}"
+    name = job_name(unit)
     s = unit.step
     if s.gpus:
         part = os.environ.get("IDTRACK_REPRO_GPU_PARTITION") or exp_settings().get("gpu_partition") or GPU_UNSET
@@ -813,20 +861,68 @@ def sbatch_line(unit, after_ids, log_dir, force=False):
     return cmd
 
 
+def job_name(unit):
+    """The name of a unit's job (`[jobs] name_prefix`, then `exp_` and the unit with `_` for `:`)."""
+    return f"{CFG.get().name_prefix}exp_{unit.id.replace(':', '_')}"
+
+
+QUEUED_STATES = "PENDING,RUNNING,CONFIGURING,COMPLETING,SUSPENDED,REQUEUED,REQUEUE_HOLD"  # a job that may still write
+
+
+def queued_jobs():
+    """The names of the user's jobs that are pending or running (one `squeue`)."""
+    import getpass
+    r = subprocess.run(["squeue", "-h", "-u", getpass.getuser(), "-t", QUEUED_STATES, "-o", "%j"],
+                       capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit(f"squeue failed, so the jobs alive are not known: {r.stderr.strip()}")
+    return {x.strip() for x in r.stdout.splitlines() if x.strip()}
+
+
 def cmd_submit(targets, only=False, force=False, dry=False, out=print):
-    """Each unit that is not current as a Slurm job, after the jobs of the units it waits for (`afterok`). A run of
-    record refuses an exercise of the fold (`fold.record_problems`)."""
+    """Each unit that is not current as a Slurm job, after the jobs of the units it waits for (`afterok`). Decided
+    before any job is submitted, each a refusal of the whole submission unless forced: a unit that waits for a unit
+    outside the submission that is stale or incomplete (`waits_on_old`: it would run on that unit's old outputs), and
+    a unit with a job of its name pending or running (`queued_jobs`; a submission again after a job was stopped while
+    others of the chain still run: two jobs would write one output). A run of record refuses an exercise of the fold
+    (`fold.record_problems`)."""
     from idtrack_reproducibility.experiments import fold as FO
     refused = FO.record_problems()
     if refused:
         raise SystemExit("; ".join(refused))
     sel = select(targets, only)
     us = select(targets) if only else sel
-    memo, ids, n = {}, {}, 0
+    memo = {}
+    todo = []
     for i, u in sel.items():
         if not force and status(u, us, memo)[0] == "current":
             out(f"# {i}: current")
             continue
+        todo.append(i)
+    if not force:
+        old = [f"{i} waits for {d} ({s}: {why})" for i in todo for d, s, why in waits_on_old(sel[i], us, memo, todo)]
+        if old:
+            raise SystemExit("; ".join(old) + ": submit it with what it waits for (without --only), or force it "
+                             "(--force)")
+    lines = {i: sbatch_line(sel[i], [], os.path.join(exp_root(sel[i].experiment), "logs"), force) for i in todo}
+    if not dry:
+        if any(PARTITION_UNSET in x for x in lines.values()):
+            raise SystemExit("jobs go to Slurm: name their partition in [jobs.slurm] partition (or the variable "
+                             "IDTRACK_REPRO_SLURM_PARTITION)")
+        gpu = [i for i, x in lines.items() if GPU_UNSET in x]
+        if gpu:
+            raise SystemExit(f"{gpu[0]} needs a GPU: name its partition in [experiments] gpu_partition (or the "
+                             "variable IDTRACK_REPRO_GPU_PARTITION), with gpu_qos and gpu_extra where the cluster "
+                             "asks for them")
+        if not force:
+            alive = queued_jobs()
+            busy = [f"{i} ({job_name(sel[i])})" for i in todo if job_name(sel[i]) in alive]
+            if busy:
+                raise SystemExit("a job of the same name is pending or running for " + ", ".join(busy) + ": submit "
+                                 "again when it has ended (`squeue`), or force it (--force)")
+    ids, n = {}, 0
+    for i in todo:
+        u = sel[i]
         after = [ids[d] for d in u.after if d in ids]
         log_dir = os.path.join(exp_root(u.experiment), "logs")
         line = sbatch_line(u, after, log_dir, force)
@@ -835,12 +931,6 @@ def cmd_submit(targets, only=False, force=False, dry=False, out=print):
             ids[i] = f"dry_{n}"
             out(shlex.join(line))
             continue
-        if PARTITION_UNSET in line:
-            raise SystemExit("jobs go to Slurm: name their partition in [jobs.slurm] partition (or the variable "
-                             "IDTRACK_REPRO_SLURM_PARTITION)")
-        if GPU_UNSET in line:
-            raise SystemExit(f"{i} needs a GPU: name its partition in [experiments] gpu_partition (or the variable "
-                             "IDTRACK_REPRO_GPU_PARTITION), with gpu_qos and gpu_extra where the cluster asks for them")
         os.makedirs(log_dir, exist_ok=True)
         r = subprocess.run(line, capture_output=True, text=True)
         if r.returncode:

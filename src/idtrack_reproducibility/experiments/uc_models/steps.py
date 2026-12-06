@@ -132,7 +132,7 @@ STEPS = [
          memory_gb=2, hours=0.5, measured=_LOGIN),
     Step("finetune_prepare", ".finetune", "GEARS's data folder from the store, its cell graphs with the tutorial's "
          "seed, and the splits of the three seeds by GEARS's splitter", args=("prepare",),
-         writes=("derived/finetune/splits.tsv",), after=("fetch_imported",), env="exp_uc_models_gpu",
+         writes=("derived/finetune/splits.tsv",), after=("fetch_imported",), env="exp_uc_models_gpu", force="--force",
          memory_gb=FT_PREPARE_GB, hours=FT_PREPARE_H, measured=FT_PREPARE_MEASURED),
     Step("finetune_arms", ".arms", "the two arms' inputs: which genes get a token as the tutorial matches them and "
          "as IDTrack reads them", args=("--label", "{label}"),
@@ -152,8 +152,8 @@ STEPS = [
            f"seed {seed}", args=("train", "--label", "{label}", "--arm", arm, "--seed", str(seed)),
            writes=(f"derived/finetune/{{label}}/runs/{arm}_s{seed}/test.npz",
                    f"derived/finetune/{{label}}/runs/{arm}_s{seed}/done.json"),
-           after=("finetune_arms", "fetch_scgpt"), package=True, env="exp_uc_models_gpu", gpus=1, cores=FT_CORES,
-           memory_gb=FT_TRAIN_GB, hours=FT_TRAIN_H_OF[arm], measured=FT_TRAIN_MEASURED)
+           after=("finetune_arms", "fetch_scgpt"), package=True, env="exp_uc_models_gpu", force="--force", gpus=1,
+           cores=FT_CORES, memory_gb=FT_TRAIN_GB, hours=FT_TRAIN_H_OF[arm], measured=FT_TRAIN_MEASURED)
       for arm in ("exact", "read") for seed in (1, 2, 3)],
     Step("finetune_evaluate", ".finetune", "the tutorial's metrics per test condition and the endpoint fixed in "
          "advance: the arms' paired difference on the conditions whose target exact matching pads",
@@ -164,7 +164,7 @@ STEPS = [
                  "derived/tables/{label}/finetune_targets_sealed.tsv",
                  "derived/tables/{label}/finetune_runs_sealed.tsv", "derived/finetune/{label}/runs_cost.tsv"),
          after=tuple(f"finetune_{arm}_{seed}" for arm in ("exact", "read") for seed in (1, 2, 3)), package=True,
-         env="exp_uc_models_gpu", memory_gb=FT_EVAL_GB, hours=FT_EVAL_H, measured=FT_EVAL_MEASURED),
+         env="exp_uc_models_gpu", force="--force", memory_gb=FT_EVAL_GB, hours=FT_EVAL_H, measured=FT_EVAL_MEASURED),
     Step("score_tokens", ".geneformer", "Geneformer V2's input by route; IDTrack's tokens against the careful route's",
          args=("--label", "{label}"),
          writes=("derived/tables/{label}/tokens_routes.tsv", "derived/tables/{label}/tokens_lines.tsv.gz",

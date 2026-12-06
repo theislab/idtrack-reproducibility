@@ -685,3 +685,23 @@ def test_idtracks_answers_are_named_by_a_label_given_never_by_one_found():
     assert inspect.signature(IA.answer).parameters["label"].default is inspect.Parameter.empty
     step = next(s for s in STP.STEPS if s.name == "answers")
     assert step.args[step.args.index("--label") + 1] == "{label}"
+def test_forced_prepare_and_assign_remove_what_was_made_from_their_outputs(tmp_path, monkeypatch):
+    """`--force` removes an item's outputs and what a later part made from them and would keep: the reads with their
+    barcodes (made from the prepared reads) and featureCounts' work folder (left by a stopped run)."""
+    from idtrack_reproducibility.experiments.recount import cli as CL
+    from idtrack_reproducibility.experiments.recount import layout as LYT
+    from idtrack_reproducibility.experiments.recount import run as RN
+    lib = sorted(S.LIBRARIES)[0]
+    monkeypatch.setattr(LYT, "raw", lambda: str(tmp_path / "raw"))
+    monkeypatch.setattr(CL, "measured", lambda step, what, outputs, fn, threads=1: None)
+    reads = str(tmp_path / "reads.fastq.gz")
+    work = str(tmp_path / "a_work")
+    monkeypatch.setattr(RN, "reads_path", lambda library, every=1: reads)
+    monkeypatch.setattr(RN, "assign_path", lambda *a: str(tmp_path / "a.parquet"))
+    for p in (reads, reads.replace(".fastq.gz", ".barcodes.fastq.gz"), str(tmp_path / "a.parquet")):
+        open(p, "w").close()
+    os.makedirs(work)
+    open(os.path.join(work, "done"), "w").close()
+    CL.main(["prepare", "--library", lib, "--force"])
+    CL.main(["assign", "--library", lib, "--release", str(TARGET), "--force"])
+    assert sorted(os.listdir(tmp_path)) == []
