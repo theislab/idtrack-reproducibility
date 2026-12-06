@@ -84,7 +84,8 @@ STEPS = [
                  "results/score_symbols_{organism}_sealed.md", "results/summary_symbols_{organism}_sealed.tsv"),
          after=("answers_symbols",), package=True, memory_gb=9, hours=0.5, measured=_ALL),
     Step("cases", ".cases", "the named cases of human",
-         args=("--organism", "homo_sapiens", "--label", "{label}"), writes=("results/cases_homo_sapiens.md",),
+         args=("--organism", "homo_sapiens", "--label", "{label}"),
+         writes=("results/cases_homo_sapiens.md", "results/cases_homo_sapiens_sealed.md"),
          after=("answers_retired", "measure"), package=True, memory_gb=9, hours=0.5, measured=_ALL),
 ]
 
@@ -107,6 +108,8 @@ SEALED = {
                                                   "both",
     "results/summary_symbols_{organism}_sealed.tsv": "IDTrack's rates and paired differences on the symbols, sealed "
                                                      "half and both",
+    "results/cases_homo_sapiens_sealed.md": "the named cases that name a unit of a half held out, with IDTrack's "
+                                            "answers",
 }
 
 ENVIRONMENTS = {}
