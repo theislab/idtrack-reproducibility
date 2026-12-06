@@ -70,8 +70,8 @@ SEALED = {
 
 ENVIRONMENTS = {}
 
-# The store of record (raw/ 0.68 GB) and the runs and tables, as measured.
-DISK_GB = 0.72
+# The store of record (raw/ 0.71 GB) and the runs and tables (0.04 GB), as measured at the target release (2026-12-05).
+DISK_GB = 0.75
 
 SOURCES = [
     ("ensembl_rest/_versions/*", "Ensembl REST's version calls", "stored", "the service answers at its current release"),

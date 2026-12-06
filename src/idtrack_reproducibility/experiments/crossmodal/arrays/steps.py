@@ -10,7 +10,8 @@ ORGANISMS = ("homo_sapiens", "mus_musculus")
 _TRUTH = tuple(f"truth/{o}/{p}" for o in ORGANISMS for p in ("gtf", "ncbi", "core_xref")) + (
     "truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi")
 _FETCH = "the login node, 2026-12-01: 75 s with the R export of the probe packages; under 2 GB"
-_MATCH = "the pilot of 2026-12-01, one run per organism: human 9 min, 4.06 GB; mouse 4 min, 2.74 GB"
+_MATCH = ("the rehearsal at the target release (2026-12-05), one run per organism: human 15:17 minutes, 5.82 GB at "
+          "most; mouse 10:38 minutes, 4.50 GB")
 
 STEPS = [
     Step("arrays_fetch", ".arrays.fetch", "GEO's platform records, the platforms chosen by the rule, their annotation "
@@ -19,7 +20,7 @@ STEPS = [
          measured=_FETCH),
     Step("arrays_match", ".arrays.match", "each platform's probes matched exactly against the target's transcripts",
          args=("{organism}",), writes=("tables/arrays/hits_*.tsv.gz",), after=("arrays_fetch",),
-         organisms=ORGANISMS, force="--force", memory_gb=6, hours=0.5, measured=_MATCH),
+         organisms=ORGANISMS, force="--force", memory_gb=7.5, hours=0.6, measured=_MATCH),
     Step("arrays_units", ".arrays.units", "the probe sets with one gene id, and their truth by the probes' sequences",
          writes=("tables/arrays/units.tsv.gz", "tables/arrays/kinds.tsv"), after=("arrays_match",), memory_gb=3,
          hours=0.5, reads=_TRUTH, measured="the login node, 2026-12-01: 43 s, 2.26 GB"),
@@ -51,7 +52,9 @@ SOURCES = [
     ("*", "a failed or refused response, kept", "stored", "a failure of one day"),
 ]
 
-DISK_GB = 0.6
+# The store's 0.48 GB, the target release's probe sets 0.40 GB and the derived files' 0.13 GB, as measured at the target
+# release (2026-12-05).
+DISK_GB = 1.05
 
 # the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
 PUBLISH = ["tables/arrays/kinds.tsv"]

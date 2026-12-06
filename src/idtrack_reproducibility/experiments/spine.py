@@ -60,11 +60,13 @@ import hashlib
 import importlib
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import free_space as FS
 from idtrack_reproducibility import jobs as J
 from idtrack_reproducibility.target import TARGET
 
@@ -100,7 +102,9 @@ class Step:
       checked before it runs;
     - `force`: the argument that makes the step write its outputs again where they exist (a step that skips what it
       finds written); the spine adds it whenever it runs a unit that has outputs it did not make with the present
-      code and inputs (`stale`, `unstamped`, `incomplete`), so that old outputs are never stamped as current;
+      code and inputs (`stale`, `unstamped`, `incomplete`), so that old outputs are never stamped as current; every
+      step whose module takes `--force` declares it (a part of a shared command line that writes unconditionally
+      ignores it), except a step that fetches: what it fetched is kept for good and never asked again;
     - `what`: one line for the table.
     """
 
@@ -167,9 +171,11 @@ class _IdtrackDeclaration:
     @staticmethod
     def steps(organisms):
         return [Step("graph", f"{PACKAGE}.experiments.graph",
-                     what="IDTrack's graph of the organism at the target release",
-                     args=("--organism", "{organism}", "--folder", "{graphs}", "--snapshot", str(SNAPSHOT)),
-                     writes=(f"{{graphs}}/graph_{{organism}}_*_max{SNAPSHOT}.npz",), cores=1, memory_gb=8.2, hours=5.7,
+                     what="IDTrack's graph of the organism at the target release: the released one where the catalogue lists it",
+                     args=("--organism", "{organism}", "--folder", "{graphs}", "--snapshot", str(SNAPSHOT),
+                           "--source", "{graphs_source}"),
+                     writes=(f"{{graphs}}/graph_{{organism}}_*_max{SNAPSHOT}.npz",
+                             f"{{graphs}}/graph_{{organism}}_{SNAPSHOT}.json"), cores=1, memory_gb=8.2, hours=5.7,
                      fetches=True, package=True, organisms=tuple(organisms), env="idtrack",
                      measured="the builds of IDTrack 0.1.3 at its release, from stored tables (the scheduler's elapsed "
                               "time and peak): human 2:50 h and 6.5 GiB, mouse 1:22 h and 3.9 GiB, pig and rhesus "
@@ -328,6 +334,16 @@ def graphs_folder():
     return os.path.join(exp_root("idtrack"), "graphs")
 
 
+def graphs_source():
+    """The folder holding the released graph files that `idtrack:graph` copies from instead of the catalogue's
+    addresses (`[experiments] graphs_source`), for a release whose files are not downloadable yet; empty: none."""
+    env = os.environ.get("IDTRACK_REPRO_GRAPHS_SOURCE")
+    if env:
+        return os.path.abspath(env)
+    g = exp_settings().get("graphs_source")
+    return _from_config(g) if g else ""
+
+
 def _program(value):
     """A program of `[experiments]` named by a path: read from the configuration's folder, as every path of it."""
     return _from_config(value) if os.sep in os.path.expanduser(value) else value
@@ -351,7 +367,7 @@ def python_of(env):
 
 _LABEL = {}
 # Variables of the spine passed on to every step and job (with those `jobs.job_env` passes).
-PASSED = ("IDTRACK_REPRO_EXPERIMENT_GRAPHS", "IDTRACK_REPRO_RAW_MIRROR", "IDTRACK_REPRO_IDTRACK_SOURCE",
+PASSED = ("IDTRACK_REPRO_EXPERIMENT_GRAPHS", "IDTRACK_REPRO_GRAPHS_SOURCE", "IDTRACK_REPRO_RAW_MIRROR", "IDTRACK_REPRO_IDTRACK_SOURCE",
           "IDTRACK_REPRO_RSCRIPT", "IDTRACK_REPRO_PYTHON_REPRO", "IDTRACK_REPRO_PYTHON_IDTRACK")
 
 
@@ -442,6 +458,8 @@ def fill(text, unit, symbolic=False):
             return experiments_root()
         if key == "graphs":
             return graphs_folder()
+        if key == "graphs_source":
+            return graphs_source()
         if key == "data":
             return CFG.get().root
         if key == "truth":
@@ -494,7 +512,7 @@ def sha256_file(path):
 # The modules that plan and check the steps and compute nothing a step writes: left out of every step's code.
 NOT_CODE_OF_STEPS = {f"{PACKAGE}.experiments.spine", f"{PACKAGE}.experiments.sources", f"{PACKAGE}.experiments.adopt",
                      f"{PACKAGE}.experiments.exercise",
-                     f"{PACKAGE}.check"}
+                     f"{PACKAGE}.check", f"{PACKAGE}.free_space"}
 
 
 def module_file(name):
@@ -733,7 +751,9 @@ PARTITION_UNSET = "<partition>"  # the jobs' partition where the configuration n
 def sbatch_line(unit, after_ids, log_dir, force=False):
     """The `sbatch` command of one unit: the job runs `idtrack-repro experiments run <unit> --only` with this package's
     Python, which runs the step in its own environment and writes its stamp (with `--force` where the submission was
-    forced, so that the job runs a unit that is current too)."""
+    forced, so that the job runs a unit that is current too). Before it, the job checks the free space of the step's
+    folder (`free_space.py`, `[jobs] min_free_gb`; 0 leaves the check out) and stops there, before the step writes
+    anything and with no stamp written, where it is under the minimum."""
     cfg = CFG.get()
     e = _env_for("repro")
     exports = " ".join(f"{k}={shlex.quote(v)}" for k, v in sorted(e.items()))
@@ -753,9 +773,14 @@ def sbatch_line(unit, after_ids, log_dir, force=False):
     if after_ids:
         cmd.append(f"--dependency=afterok:{':'.join(after_ids)}")
         cmd.append("--kill-on-invalid-dep=yes")
-    run = f"cd {shlex.quote(os.getcwd())} && {shlex.quote(cfg.python)} -m {PACKAGE}.cli experiments run {unit.id} --only"
+    run = f"{shlex.quote(cfg.python)} -m {PACKAGE}.cli experiments run {unit.id} --only"
     if force:
         run += " --force"
+    min_gb = FS.min_free_gb()
+    if min_gb:
+        folder = shlex.quote(exp_root(unit.experiment))
+        run = f"{shlex.quote(cfg.python)} -m {PACKAGE}.free_space {folder} {min_gb} && {run}"
+    run = f"cd {shlex.quote(os.getcwd())} && {run}"
     cmd.append(f"--wrap=export {exports}; {run}")
     return cmd
 
@@ -1151,13 +1176,34 @@ def _publish(n, writer, pat, dest, us):
     return rows
 
 
+# An absolute path of a file system, at the start of a value: a `/` after a line's start, a blank, a quote, `=`, a
+# bracket or a separator, followed by folders (an address's `//` and a word's `and/or` are not one).
+ABSOLUTE_PATH = re.compile(r"(?:^|[\s\"'=(,\[;|])(/(?:[A-Za-z0-9_.+~-]+/)+[A-Za-z0-9_.+~-]*)")
+
+
+def absolute_paths(path):
+    """The (line, path) of every absolute path in a published text file (a gzip-compressed one read through); none in
+    a file that is not text."""
+    import gzip
+    try:
+        with (gzip.open if path.endswith(".gz") else open)(path, "rt", encoding="utf-8") as fh:
+            return [(i, m.group(1)) for i, line in enumerate(fh, 1) if (m := ABSOLUTE_PATH.search(line))]
+    except (UnicodeDecodeError, OSError, EOFError):
+        return []
+
+
 def check_published(problems):
     """`idtrack-repro check`: every file of results/experiments/ has its provenance row with its sha256 (the
-    provenance table and the fold's log apart: the log is no published table, and has its columns and events)."""
+    provenance table and the fold's log apart: the log is no published table, and has its columns and events), and
+    no published file holds an absolute path (a file of the machine that made it)."""
     import csv
     root = published_root()
     if not os.path.isdir(root):
         return
+    for p in sorted(glob.glob(os.path.join(root, "**", "*"), recursive=True)):
+        if os.path.isfile(p):
+            for i, found in absolute_paths(p)[:1]:
+                problems.append(("experiments", f"{os.path.relpath(p, ROOT)}:{i}", f"an absolute path: {found!r}"))
     log_p = os.path.join(root, FOLD_LOG)
     if os.path.exists(log_p):
         rel = os.path.relpath(log_p, ROOT)

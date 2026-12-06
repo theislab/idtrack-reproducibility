@@ -42,7 +42,7 @@ STEPS = [
          "to 75, 84, 93, 98, 110 (inferred links)",
          args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"), organisms=ORGANISMS,
          writes=("answers/{label}/{organism}/R*_T*_*.tsv.gz",), after=("lineages",), package=True, env="idtrack",
-         memory_gb=3, hours=7,
+         memory_gb=3, hours=7, force="--force",
          reads=("truth/{organism}/gtf",),
          measured="human in three shards of 59 to 65 minutes and 2.38 GB at most (the pilot, 2026-11-30); mouse "
                   "three of 66 to 68 minutes, 1.86 GB; pig 47 minutes, 0.73 GB; rhesus 58 minutes, 0.67 GB"),

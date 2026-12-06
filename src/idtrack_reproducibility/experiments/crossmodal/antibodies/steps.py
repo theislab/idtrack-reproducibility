@@ -36,6 +36,7 @@ SOURCES = [
      "the current release's file is replaced at the same address"),
 ]
 
+# The store's 0.19 GB; the task's derived files are under 1 MB, as measured at the target release (2026-12-05).
 DISK_GB = 0.2
 
 # the task's own headline tables, published beside the shared ones (crossmodal/steps.py)

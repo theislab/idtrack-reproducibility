@@ -196,8 +196,9 @@ def test_the_spine_and_the_harness_ask_the_target():
     assert S.SNAPSHOT == TG.TARGET
     assert {o[2] for o in H.ORGANISMS.values()} == {TG.TARGET}
     (graph,) = S._IdtrackDeclaration.steps(["sus_scrofa"])
-    assert graph.args[-2:] == ("--snapshot", str(TG.TARGET))
-    assert graph.writes == (f"{{graphs}}/graph_{{organism}}_*_max{TG.TARGET}.npz",)
+    assert graph.args[-4:] == ("--snapshot", str(TG.TARGET), "--source", "{graphs_source}")
+    assert graph.writes == (f"{{graphs}}/graph_{{organism}}_*_max{TG.TARGET}.npz",
+                            f"{{graphs}}/graph_{{organism}}_{TG.TARGET}.json")
     assert _target_literals(os.path.join(S.HERE, "spine.py"), TG.TARGET) == []
 
 
@@ -364,10 +365,42 @@ def test_a_stale_unit_is_run_with_its_force_argument(root, monkeypatch):
     assert S.status(us["demo:k"], us)[0] == "current"
 
 
-def test_every_step_that_keeps_written_outputs_declares_its_force():
-    for n, mod in (("rebuild", "step"), ("vocabularies", "answers")):
-        steps = [s for s in S.declaration(n).STEPS if s.module == f".{mod}" and (n != "vocabularies" or "idtrack" in s.args)]
-        assert steps and all(s.force == "--force" for s in steps), n
+def _takes_force(module):
+    """Whether a module's command line takes `--force`, read from its source: a call `add_argument("--force", ...)`,
+    or a helper that adds it asked with `force=True` (`add_arguments(ap, force=True)`)."""
+    tree = ast.parse(open(S.module_file(module), encoding="utf-8").read())
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        name = getattr(node.func, "attr", getattr(node.func, "id", ""))
+        if name == "add_argument" and node.args and getattr(node.args[0], "value", None) == "--force":
+            return True
+        if any(k.arg == "force" and getattr(k.value, "value", None) is True for k in node.keywords) \
+                and name.startswith("add_argument"):
+            return True
+    return False
+
+
+def test_every_step_whose_module_takes_force_declares_it():
+    """A module that takes `--force` keeps something it finds written unless told; the spine adds a step's `force`
+    whenever it runs a unit whose outputs the present code did not make, so every step of such a module declares it
+    (a command line shared by several steps is told so for each: a part that writes unconditionally ignores it). A
+    fetching step is the exception: what it fetched is kept for good and never asked again. A declared `force` is one
+    the module takes."""
+    undeclared, unknown, fetching = [], [], []
+    for n, steps in S.all_steps().items():
+        for s in steps:
+            takes = _takes_force(S.Unit(n, s).module)
+            if takes and not s.fetches and s.force != "--force":
+                undeclared.append(f"{n}:{s.name}")
+            if s.force and not takes:
+                unknown.append(f"{n}:{s.name}")
+            if s.force and s.fetches:
+                fetching.append(f"{n}:{s.name}")
+    assert not undeclared and not unknown and not fetching, (undeclared, unknown, fetching)
+    assert {"record:answers", "uc_lists:answers", "uc_models:idtrack_answers", "uc_models:classify",
+            "rebuild:step_homo_sapiens", "vocabularies:answers_idtrack"} <= {
+        f"{n}:{s.name}" for n, steps in S.all_steps().items() for s in steps if s.force}
 
 
 def test_submit_dry_prints_a_chain(root, monkeypatch):
@@ -379,6 +412,61 @@ def test_submit_dry_prints_a_chain(root, monkeypatch):
     assert "--job-name=t_exp_demo_a_pig" in sb[0] and "--dependency" not in sb[0]
     assert "--dependency=afterok:dry_1:dry_2" in sb[2] and "-c 2" in sb[2] and "--mem 3G" in sb[2]
     assert "experiments run demo:b --only" in sb[2] and "-t 00:30:00" in sb[2]
+
+
+
+def test_the_free_space_check_stops_under_the_minimum_passes_above_it_and_is_off_at_zero(root):
+    from idtrack_reproducibility import free_space as FS
+
+    def usage(gb):
+        return lambda path: type("U", (), {"total": 10**16, "used": 0, "free": gb * FS.GB})()
+
+    missing = root / "data" / "experiments" / "not_made_yet"
+    with pytest.raises(SystemExit, match=r"stopped before the step started, nothing written: .* 999 GB free, "
+                                         r"under the 1,000 GB that \[jobs\] min_free_gb asks"):
+        FS.check(str(missing), 1000, usage(999))
+    assert FS.check(str(missing), 1000, usage(1001)) == 1001
+    assert FS.check(str(missing), 0, usage(0)) == 0  # 0 turns the check off
+    assert FS.existing(str(missing)) == str(root)  # a folder still to be made: its nearest existing ancestor
+    assert FS.min_free_gb() == FS.DEFAULT_MIN_FREE_GB == 1000
+    cfg = root / "idtrack-repro.toml"
+    for value, ok in (("0", 0), ("250.5", 250.5), ("-1", None), ("true", None), ('"1000"', None)):
+        cfg.write_text(cfg.read_text().split("[jobs]")[0] + f'[jobs]\nname_prefix = "t_"\nmin_free_gb = {value}\n')
+        CFG.reset()
+        if ok is None:
+            with pytest.raises(SystemExit, match="min_free_gb must be"):
+                FS.min_free_gb()
+        else:
+            assert FS.min_free_gb() == ok
+
+
+def test_every_job_checks_the_free_space_before_its_step_and_stops_without_a_stamp(root, monkeypatch):
+    _fixture(root, monkeypatch, _steps())
+    unit = S.units()["demo:a:pig"]
+    line = S.sbatch_line(unit, [], str(root / "logs"))
+    wrap = line[-1]
+    folder = root / "data" / "experiments" / "demo"
+    check = f"-m idtrack_reproducibility.free_space {folder} 1000 && "
+    assert check in wrap and wrap.index(check) < wrap.index("experiments run demo:a:pig --only")
+    assert "free_space" not in " ".join(line[:-1])  # the job's limits are the step's, unchanged
+    # the job stops before its step: run here with a minimum no file system meets, it writes nothing and no stamp
+    cfg = root / "idtrack-repro.toml"
+    cfg.write_text(cfg.read_text() + "min_free_gb = 1e15\n")
+    CFG.reset()
+    wrap = S.sbatch_line(unit, [], str(root / "logs"))[-1]
+    assert wrap.startswith("--wrap=export ")
+    r = subprocess.run(["bash", "-c", wrap[len("--wrap="):]], capture_output=True, text=True)
+    assert r.returncode == 1
+    assert r.stdout == "" and r.stderr.startswith("stopped before the step started, nothing written")
+    assert not (folder / "out").exists() and not (folder / ".stamps").exists()
+    us = S.units()
+    assert S.status(us["demo:a:pig"], us)[0] == "missing"  # not current: the next submission runs it
+    # with the check off, the job is the step's run alone
+    cfg.write_text(cfg.read_text().replace("min_free_gb = 1e15", "min_free_gb = 0"))
+    CFG.reset()
+    wrap = S.sbatch_line(unit, [], str(root / "logs"))[-1]
+    assert "free_space" not in wrap
+    assert wrap.endswith(" -m idtrack_reproducibility.cli experiments run demo:a:pig --only")
 
 
 def test_publish_copies_the_headline_tables_with_provenance(root, monkeypatch):
@@ -398,6 +486,22 @@ def test_publish_copies_the_headline_tables_with_provenance(root, monkeypatch):
     (pub / "demo" / "out" / "b.tsv").write_text("edited\n")
     S.check_published(problems)
     assert problems and "edited after it was published" in problems[0][2]
+
+
+def test_a_published_file_with_an_absolute_path_is_refused(tmp_path, monkeypatch):
+    import gzip
+    pub = tmp_path / "results" / "experiments"
+    (pub / "demo").mkdir(parents=True)
+    monkeypatch.setattr(S, "ROOT", str(tmp_path))
+    (pub / "demo" / "fine.tsv").write_text("route\tsource\na/b\thttps://example.org/a/b\nand/or\t1/2\n")
+    (pub / "demo" / "meta.json").write_text('{"graph": "/data/graphs/graph_pig.npz"}\n')
+    with gzip.open(pub / "demo" / "rows.tsv.gz", "wt") as fh:
+        fh.write("file\n/srv/run/out.tsv\n")
+    problems = []
+    S.check_published(problems)
+    found = {(w, m) for k, w, m in problems if "absolute path" in m}
+    assert found == {("results/experiments/demo/meta.json:1", "an absolute path: '/data/graphs/graph_pig.npz'"),
+                     ("results/experiments/demo/rows.tsv.gz:2", "an absolute path: '/srv/run/out.tsv'")}
 
 
 

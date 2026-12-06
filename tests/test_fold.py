@@ -331,8 +331,9 @@ def test_the_lineage_check_finds_no_unit_moved_where_the_units_are_drawn_with_th
     flip = int(FO.fold(g[9]) != FO.fold(g[2]))  # a plain redraw moves G9 into G2's lineage
     assert LC.added("made", FO.RECORD_RELEASE + 1) == dict(
         added=2, in_earlier_sessions=1, joining_two_ids=1, ids_not_named=0, gone=0, existed_by_code=0,
-        existed_by_gene_tables=0, only_by_code=[], only_by_gene_tables=[], redrawn_unit=1, redrawn_half=flip,
-        redrawn_open_to_sealed=flip * int(FO.fold(g[9]) == "open"))
+        existed_by_gene_tables=0, only_by_code=[], only_by_gene_tables=[],
+        gtf_read=[FO.RECORD_RELEASE - 1, FO.RECORD_RELEASE],  # G7 is looked up: the GTFs up to the fold's release
+        redrawn_unit=1, redrawn_half=flip, redrawn_open_to_sealed=flip * int(FO.fold(g[9]) == "open"))
 
 
 def test_an_event_added_to_an_earlier_session_moves_no_unit(monkeypatch, tmp_path):
@@ -375,9 +376,11 @@ def test_an_id_that_existed_keeps_its_unit_by_both_readings(monkeypatch, tmp_pat
     for name in ("record", "rebuild", "portal"):
         unit = b[name]()
         assert (unit(g[6]), unit(g[4]), unit(g[8]), unit(g[5])) == (g[6], g[4], g[3], g[3]), name
-    assert LC.readings("made", R + 1) == ({g[4], g[6]}, {g[4], g[6]})
-    row, holds = LC.gate("made", R + 1, out=lambda x: None)
+    assert LC.readings("made", R + 1) == ({g[4], g[6]}, {g[4], g[6]}, [R - 1, R])  # the GTFs up to R
+    lines = []
+    row, holds = LC.gate("made", R + 1, out=lines.append)
     assert holds and row["existed_by_code"] == row["existed_by_gene_tables"] == 2
+    assert (row["gtf_first"], row["gtf_last"]) == (R - 1, R) and f"releases {R - 1} to {R}, 2 files" in lines[-1]
     assert row["only_by_code"] == row["only_by_gene_tables"] == ""
 
 

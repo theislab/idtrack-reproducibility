@@ -62,6 +62,7 @@ order = ["d4c2dda", "71690ab"]
 [experiments]
 # label = "<IDTrack's version>"
 # graphs = "data/experiments/idtrack/graphs"
+# graphs_source = "<a folder of the released graph files, copied from instead of their addresses (optional)>"
 # idtrack_source = "<a checkout of github.com/theislab/idtrack at the tag of the installed version>"
 # rscript = "<prefix of environments/g_r.yml>/bin/Rscript"
 # gpu_partition = "<partition>"
@@ -78,6 +79,9 @@ name_prefix = "idtrack_repro_"
 # The Python of this package in jobs (default: the Python that submits them); the experiments' jobs run their steps
 # with it (`experiments submit`), so it is the `repro` environment's.
 # python = "<prefix>/bin/python"
+# The free space (GB of 10^9 bytes) each job of `experiments submit` checks on the file system of its step's folder
+# before the step starts: under it, the job stops with nothing written and no stamp (0 turns the check off).
+min_free_gb = 1000
 [jobs.slurm]
 # The cluster's partition (required to submit to Slurm) and quality of service (if the cluster asks for one).
 # partition = "<partition>"

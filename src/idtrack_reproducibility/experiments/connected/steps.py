@@ -11,6 +11,7 @@ from idtrack_reproducibility.target import TARGET
 
 ORGANISMS = ("homo_sapiens", "mus_musculus")
 _PEAK = "every step of the pilot under 5 GB, not measured apart"
+_REHEARSAL = "the rehearsal at the target release with IDTrack 0.2.0 (2026-12-05)"
 _FETCHED_UNIPROT = "fetch_uniprot_homo_sapiens", "fetch_uniprot_mus_musculus"
 _FETCHED_REFSEQ = "fetch_refseq_homo_sapiens", "fetch_refseq_mus_musculus"
 # The sealed twins of the score's summaries: the rows of IDTrack's routes on the sealed half and both
@@ -34,11 +35,13 @@ STEPS = [
     Step("answers", ".answers", "IDTrack's answers for the units, recorded links only and inferred",
          args=("{organism}", "{graph}", "{label}"), organisms=ORGANISMS,
          writes=("derived/answers/{label}/{organism}.tsv.gz",), after=("census",), package=True,
-         env="idtrack", memory_gb=7, hours=0.5, measured=f"265 s human, 147 s mouse (the pilot's logs); {_PEAK}"),
+         env="idtrack", memory_gb=7, hours=0.6,
+         measured=f"{_REHEARSAL}: 15:52 minutes human, 4.97 GB at most; 7:38 minutes mouse, 3.02 GB"),
     Step("answers_controls", ".answers", "IDTrack's answers at the target for what the last release's table attaches",
          args=("{organism}", "{graph}", "{label}", "--controls"), organisms=ORGANISMS,
          writes=("derived/answers/{label}/controls_{organism}.tsv.gz",), after=("census",), package=True,
-         env="idtrack", memory_gb=7, hours=0.5, measured=f"146 s human, 88 s mouse (the pilot's logs); {_PEAK}"),
+         env="idtrack", memory_gb=7, hours=0.6,
+         measured=f"{_REHEARSAL}: 18:00 minutes human, 4.73 GB at most; 8:13 minutes mouse, 2.84 GB"),
     Step("deleted", ".deleted", "the census's UniProt accessions looked up in UniProt's list of deleted TrEMBL entries",
          writes=("derived/truth/uniprot_all_ids.txt", "derived/truth/delac_tr_hits.txt"), after=("census",),
          memory_gb=1, hours=0.5, reads=("truth/_shared/uniprot/delac_tr.txt.gz",),
@@ -76,7 +79,8 @@ STEPS = [
          args=("match", "{organism}"), organisms=ORGANISMS,
          writes=("derived/truth/sequence_{organism}.tsv.gz", "derived/sequence/{organism}/pep_target.dmnd"),
          after=("truth", "fetch") + _FETCHED_UNIPROT + _FETCHED_REFSEQ, cores=8, env="exp_connected",
-         memory_gb=7, hours=0.5, measured=f"about 4 minutes per organism on 8 threads (the pilot's report); {_PEAK}"),
+         memory_gb=7, hours=0.6, measured=f"{_REHEARSAL}, on 8 threads: 14:23 and 16:24 minutes human, 4.75 GB at "
+                                           "most; 7:43 minutes mouse, 3.51 GB"),
     Step("place", ".place", "the truth by place for NCBI gene ids: the target release's genes over NCBI's span",
          args=("{organism}",), organisms=ORGANISMS, writes=("derived/truth/place_{organism}.tsv.gz",),
          after=("truth",), memory_gb=7, hours=0.5, reads=("truth/{organism}/ncbi", "truth/{organism}/gtf"),
@@ -189,8 +193,9 @@ ENVIRONMENTS = {"exp_connected": "environments/exp_connected.yml"}
 # Modules with a `__main__` that no step runs itself: {module: what runs it}.
 HELPERS = {}
 
-# The store of record (raw/ 0.81 GB) and the derived tables (0.37 GB), as measured.
-DISK_GB = 1.2
+# The store of record (raw/ 0.85 GB), the files the target release adds (0.18 GB) and the derived tables (0.63 GB),
+# as measured at the target release (2026-12-05).
+DISK_GB = 1.7
 
 # The store's index: a table of rows (experiments/sources.py).
 STORE_INDEX = ("SOURCES.tsv",)

@@ -76,7 +76,7 @@ STEPS = [
          args=("walk", "--data", DATA),
          writes=("derived/answers/fate_walk.tsv.gz",) + tuple(f"derived/answers/coverage_walk_{r}.tsv.gz"
                                                               for r in COVERAGE),
-         after=("lists", "profiles", "date"), memory_gb=6, hours=0.5,
+         after=("lists", "profiles", "date"), memory_gb=6, hours=0.5, force="--force",
          reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core"),
          measured="the pilot, 2026-11-30: 1:47 minutes, 4,124,568 KiB (4.2 GB) at most"),
     Step("answers_idtrack", ".answers", "IDTrack's answers, recorded links only and inferred: the fates, the coverage, "
@@ -86,8 +86,10 @@ STEPS = [
          writes=("derived/answers/fate_idtrack_{label}.tsv.gz", "derived/answers/dating_idtrack_{label}.tsv",
                  "derived/answers/parts_idtrack_{label}/*.tsv.gz")
          + tuple(f"derived/answers/coverage_{r}_idtrack_{{label}}.tsv.gz" for r in COVERAGE),
-         after=("lists", "profiles", "date"), package=True, env="idtrack", cores=6, memory_gb=20, hours=1,
-         measured="the pilot, 2026-11-30, six workers: 27:37 minutes, 15,385,328 KiB (15.8 GB) at most"),
+         after=("lists", "profiles", "date"), package=True, env="idtrack", cores=6, memory_gb=30, hours=3,
+         measured="IDTrack 0.2.0 on the graph to release 116, 2026-12-05, six workers: 79:20 minutes in two runs "
+                  "(the first killed at 20 GB after 59:33, the second resuming from its parts), "
+                  "23,170,800 KiB (23.7 GB) at most"),
     Step("score", ".score", "the table of lists, the validation, the cards, fates, doubled genes, the portal's "
                             "releases, coverage and the inputs a dataset feeds each model",
          args=("--data", DATA, "--truth", TRUTH, "--label", "{label}"),

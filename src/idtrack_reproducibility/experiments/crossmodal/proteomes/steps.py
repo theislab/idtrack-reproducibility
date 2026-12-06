@@ -17,9 +17,10 @@ STEPS = [
          "(their records, listings and protein-group tables by byte ranges); pig's translations and UniProt "
          "entries; UniSave's last versions of deleted leading entries",
          writes=("raw/proteomes/index.tsv", "tables/proteomes/deposits.tsv"),
-         after=CONNECTED, fetches=True, reads=UNIPROT + GENES, memory_gb=1, hours=1,
-         measured="the pilot of 2026-12-01: 19 min (the scan, 9 deposits, 404 UniSave "
-         "entries), 0.7 GB"),
+         after=CONNECTED, fetches=True, reads=UNIPROT + GENES, memory_gb=1.5, hours=1,
+         measured="the pilot of 2026-12-01: 19 min (the scan, 9 deposits, 404 UniSave entries), 0.7 GB; the "
+                  "rehearsal at the target release (2026-12-05), mostly from the store: 5:34 and 5:16 minutes, "
+                  "0.84 GB at most"),
     Step("proteomes_units", ".proteomes.units", "the protein groups of every table and their truth by the leading "
          "protein's sequence (DIAMOND)", args=("--threads", "8"), writes=("tables/proteomes/units.tsv.gz",),
          after=("proteomes_fetch",) + CONNECTED, cores=8, env="exp_connected", reads=UNIPROT + GENES, memory_gb=3,
@@ -36,7 +37,8 @@ STEPS = [
 
 ENVIRONMENTS = {"exp_connected": "environments/exp_connected.yml"}
 
-DISK_GB = 1.2
+# The store's 1.00 GB and the derived files' 0.54 GB, as measured at the target release (2026-12-05).
+DISK_GB = 1.55
 
 SOURCES = [
     ("frame/*", "ProteomeXchange's list of every dataset", "stored", "the list grows and is revised"),
