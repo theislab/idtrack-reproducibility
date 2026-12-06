@@ -14,8 +14,13 @@ settings, its own data root `<folder>/data`, `[fold] exercise`) and the data roo
 exercise's experiments and of those their units read (those smaller than `COPY_BELOW`), symbolic links to the run's
 other files, and each `raw/` store, the truth and the graphs linked whole (no step of an exercise fetches or builds);
 the marker `FOLD_EXERCISE`, the list `EXERCISE.tsv` of what it made, and nothing that a step of the exercise writes
-(each is written anew). No step of an exercise writes into the run's data root through a link without `check`
-finding it: it reads each linked file's time of change against the one recorded at the build.
+(each is written anew). `check` finds a write into the run's data root through a link where it shows at the link
+itself (`farm_problems`): a linked file's time of change against the one recorded at the build, a link replaced, and a
+folder linked whole by its own time of change only, which moves when an entry directly in it is added or removed, not
+when a file deeper in it is written or a file in it is rewritten in place. The stores linked whole are checked after an
+exercise by their own checks: `experiments fetch --compare` (each experiment's store of fetched files against its
+committed manifest) and `idtrack-repro check --data` (the truth, the graphs and every other file of the data
+manifests, by size and sha256).
 
 - `split`: the steps that summarise IDTrack's answers (`Exercise.summaries`) run again with the sealed half withheld
   and the open half split by the second salt (`fold.EXERCISE_SALT`), with the steps that write a half into a table
@@ -495,8 +500,9 @@ def sealed_empty(data=None):
 
 
 def farm_problems(data=None):
-    """Writes into the run's data root through a link of the exercise's (a linked file changed after the build, a
-    link replaced), as (path, what)."""
+    """Writes into the run's data root through a link of the exercise's, as (path, what): a linked file changed after
+    the build, a link replaced, a folder linked whole whose own time of change is after the build (an entry directly
+    in it added or removed; a write deeper in it is not seen here: module docstring)."""
     data = data or CFG.get().root
     rows = manifest(data)
     made = float(next(r["value"] for r in rows if r["what"] == "made"))

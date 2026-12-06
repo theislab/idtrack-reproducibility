@@ -4,6 +4,7 @@ exercise `standin`, and is checked (current units, writes through a link, sealed
 of the published files between the two passes of the stand-in)."""
 import gzip
 import os
+import time
 
 import pytest
 
@@ -257,6 +258,29 @@ def test_check_finds_a_write_through_a_link_an_outcome_and_a_unit_not_run(run, t
     assert whats == [("agree_standin_summary.tsv", "an outcome of IDTrack in the stand-in's data root"),
                      ("fates_summary.tsv", "the run's file changed after the build (written through the link?)"),
                      ("stray.tsv", "a file that no unit of the exercise declares")]
+
+
+def test_the_farms_check_sees_a_folder_linked_whole_by_its_own_time_and_names_the_stores_checks(run, tmp_path):
+    """What `farm_problems` sees of a folder linked whole is its own time of change: an entry added directly in it,
+    not a file rewritten deeper in it. The module's docstring and docs/fold.md say so and name the checks that cover
+    the stores themselves after an exercise."""
+    root, use = run
+    (root / "data" / "truth" / O / "deeper").mkdir()
+    EX.build("split", tmp_path / "ex", ["joins"], organisms=[O], out=lambda s: None)
+    use(tmp_path / "ex" / "idtrack-repro.toml")
+    (root / "data" / "truth" / O / "core.tsv").write_text("rewritten in place\n")
+    (root / "data" / "truth" / O / "deeper" / "added.tsv").write_text("x\n")
+    assert EX.farm_problems() == []  # neither shows at the link `truth`
+    (root / "data" / "truth" / "added.tsv").write_text("x\n")
+    later = int((time.time() + 5) * 1e9)  # the file system's times may be of whole seconds
+    os.utime(root / "data" / "truth", ns=(later, later))
+    assert EX.farm_problems() == [("truth", "the run's folder changed after the build")]
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(here, "docs", "fold.md")) as fh:
+        text = " ".join(fh.read().split())
+    for said in (" ".join(EX.__doc__.split()), text):
+        assert "by its own time of change only" in said, said[:80]
+        assert "experiments fetch --compare`" in said and "check --data`" in said
 
 
 def test_check_counts_the_sealed_units_of_a_split_and_holds_both_open_and_sealed(tmp_path):
