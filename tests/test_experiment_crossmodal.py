@@ -104,7 +104,7 @@ def _task(tmp_path, monkeypatch, n=60):
 
 def test_score_writes_three_halves_and_keeps_the_held_out_rows_of_idtrack_in_the_sealed_twins(tmp_path, monkeypatch):
     units = _task(tmp_path, monkeypatch)
-    monkeypatch.setattr(S, "_judge", lambda task: None)  # the generic rule, not the task's own judge
+    monkeypatch.setattr(S, "JUDGES", {})  # the generic rule, not the task's own judge
     sealed_units = sorted(units.loc[units["fold"] == "sealed", "unit"])
     seen = frozenset(sealed_units[:3])
     monkeypatch.setattr(FO, "seen", lambda experiment, path=None: seen if experiment == "crossmodal" else frozenset())
@@ -188,7 +188,7 @@ def test_report_gathers_the_sealed_twins_and_summarises_the_open_half_only(tmp_p
     from idtrack_reproducibility.experiments.crossmodal import report as RP
 
     _task(tmp_path, monkeypatch)
-    monkeypatch.setattr(S, "_judge", lambda task: None)
+    monkeypatch.setattr(S, "JUDGES", {})
     S.main(["x", "legacy"])
     RP.main(["x"])
     for name in RP.TABLES:

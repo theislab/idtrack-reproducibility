@@ -52,6 +52,7 @@ from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.connected import common as C
 from idtrack_reproducibility.experiments.connected import sequence as S
 from idtrack_reproducibility.experiments.connected import store
+from idtrack_reproducibility.experiments.connected import truth as TR
 
 ORG = "homo_sapiens"
 PROT = "ccle/gygi/protein_quant_current_normalized.csv.gz"
@@ -99,7 +100,7 @@ def single(cands):
 def route_pairs(meta, rcols, idtrack_prot=None, idtrack_rna=None, idtrack_base=None):
     by_sym = rcols.groupby("symbol").column.apply(set).to_dict()
     by_gid = rcols.groupby("geneid").column.apply(set).to_dict()
-    idm, _names = __import__("idtrack_reproducibility.experiments.connected.truth", fromlist=["x"]).read_idmapping(ORG)
+    idm, _names = TR.read_idmapping(ORG)
     from idtrack_reproducibility.experiments.connected.score import biomart_table
 
     sp, tr = biomart_table(ORG, "uniprot_reviewed"), biomart_table(ORG, "uniprot_unreviewed")

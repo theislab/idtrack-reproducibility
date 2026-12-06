@@ -33,12 +33,13 @@ organism's unit. A step that reads IDTrack's answers (`package=True`) waits for 
 **Current and stale.** When a unit's command ends well and every output it declares is there, a stamp is written
 beside the outputs (`<experiments>/<experiment>/.stamps/<unit>.json`). The stamp is the sha256 of: the files of the
 step's module and of every module of this package it imports, transitively (`code_files`; the spine's own modules and
-the repository's checks left out), with the data files of its experiment's folder (tables and settings it reads beside
-its modules); the step's declared arguments; the files of the committed manifest of fetched files (each path with its
-sha256), for a step that fetches; IDTrack's version label, for a step that reads its answers; and the stamps the units
-it waits for would have now. A unit is current when its stamp file holds the stamp computed now and every output it
-recorded is there with the size it recorded; `stale` names every other unit with outputs and why. A unit with outputs
-and no stamp (made before the spine, or by hand) is `unstamped`: it is not current.
+the repository's checks left out), with the files beside those modules that are not Python (tables, settings and R
+scripts it reads; `experiments/seen.tsv` beside `fold.py`) and those of its experiment's folder; the step's declared
+arguments; the files of the committed manifest of fetched files (each path with its sha256), for a step that fetches;
+IDTrack's version label, for a step that reads its answers; and the stamps the units it waits for would have now. A
+unit is current when its stamp file holds the stamp computed now and every output it recorded is there with the size
+it recorded; `stale` names every other unit with outputs and why. A unit with outputs and no stamp (made before the
+spine, or by hand) is `unstamped`: it is not current.
 
 **Environments.** A step runs in the environment `env` names: `repro` (this package's, `environments/repro.yml`),
 `idtrack` (the same with IDTrack installed: `pip install -e ".[idtrack]"`, the version this repository carries), or
@@ -77,7 +78,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))  # the experiments' folder of 
 SRC = os.path.dirname(os.path.dirname(HERE))  # src/
 ROOT = os.path.dirname(SRC)  # the repository
 SNAPSHOT = TARGET  # the Ensembl release of IDTrack's graphs that every experiment asks (target.py)
-DATA_SUFFIXES = (".tsv", ".toml", ".json", ".txt", ".csv", ".yml", ".yaml")  # data files of an experiment's folder
 ENVIRONMENTS = {
     "repro": "environments/repro.yml",
     "idtrack": "environments/repro.yml, then `pip install -e \".[idtrack]\"`",
@@ -549,25 +549,50 @@ def _imports(path, name):
     return [m for m in out if module_file(m)]
 
 
+# Files beside the modules that are no input of a step's code: the committed manifests of fetched files (a step that
+# fetches has them in its stamp's `sources`), the package's marker, the experiments' list of limitations (read by the
+# repository's check).
+NOT_DATA = ("fetched.tsv", "fetched.tsv.gz", "py.typed", "limitations_experiments.tsv")
+
+
+def data_files(folder):
+    """The files a module reads beside it: every file of its folder and of the folder's subfolders that are no package
+    (no `__init__.py`), but Python's own (source, compiled) and those of `NOT_DATA`."""
+    out = []
+    for d, dirs, fs in os.walk(folder):
+        dirs[:] = sorted(x for x in dirs
+                         if x != "__pycache__" and not os.path.exists(os.path.join(d, x, "__init__.py")))
+        out += [os.path.join(d, f) for f in fs if not f.endswith((".py", ".pyc")) and f not in NOT_DATA]
+    return out
+
+
 def code_files(module):
     """The files a step's result depends on by its code: its module, every module of this package it imports,
-    transitively (with the packages' `__init__.py` on the way), and the data files of its experiment's folder."""
-    seen, todo = {}, [module]
+    transitively (with the packages' `__init__.py` on the way), the data files beside each of those modules but a
+    package's `__init__.py` (`data_files`: tables, settings and R scripts of its folder and of the folder's data
+    subfolders; `experiments/seen.tsv` beside `fold.py`), and those of its experiment's folder. A module is reached by
+    its import statements alone: no step's code imports a module of this package by name at run time
+    (`importlib.import_module`, `__import__`), which this list could not see."""
+    seen, todo, imported = {}, [module], {module}
     while todo:
         m = todo.pop()
         p = module_file(m)
         if not p or p in seen.values() or m in NOT_CODE_OF_STEPS:
             continue
         seen[m] = p
-        todo += _imports(p, m)
+        more = _imports(p, m)
+        imported |= set(more)
+        todo += more
         parts = m.split(".")
         todo += [".".join(parts[:i]) for i in range(2, len(parts))]
     files = set(seen.values())
+    folders = {os.path.dirname(p) for m, p in seen.items() if m in imported and not p.endswith("__init__.py")}
     parts = module.split(".")
     if len(parts) >= 3 and parts[1] == "experiments":
-        d = os.path.join(SRC, *parts[:3])
+        folders.add(os.path.join(SRC, *parts[:3]))
+    for d in folders:
         if os.path.isdir(d):
-            files |= {os.path.join(d, f) for f in os.listdir(d) if f.endswith(DATA_SUFFIXES) and f not in ("fetched.tsv", "fetched.tsv.gz")}
+            files |= set(data_files(d))
     return sorted(files)
 
 

@@ -45,7 +45,6 @@ IDTrack are published on every half. Writes into `scores/<label>/<task>/` (`repo
 of its genes at random (a tie of k genes holding m truth genes counts m/k right and (k - m)/k on another gene). The
 counts by class are printed beside it; the rates and paired differences carry both (`right` and `right_expected`).
 """
-import importlib
 import os
 import sys
 
@@ -54,10 +53,15 @@ import pandas as pd
 
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.crossmodal import common as C
+from idtrack_reproducibility.experiments.crossmodal.chromatin import judge as chromatin_judge
+from idtrack_reproducibility.experiments.crossmodal.legacy import judge as legacy_judge
 
 SEED = 20261130
 DRAWS = 1000
 IDT_ROLES = C.IDT_ROLES
+# The tasks whose verdicts a judge of their own decides (`<task>/judge.py`, imported here so that it is a part of the
+# score's code and of its stamp); every other task is judged by the rule below.
+JUDGES = {"chromatin": chromatin_judge, "legacy": legacy_judge}
 HALVES = FO.HALVES
 COMPARE = ("coalesced", "coalesced_other", "usual", "usual_fair", "own_key")
 
@@ -97,7 +101,7 @@ def lines_of(task, label):
     for c in ("read_release", "status", "decided_by", "bridges", "from_databases", "string"):
         lines[c] = lines[c].fillna("")
     lines["near_flag"] = 0
-    judge = _judge(task)
+    judge = JUDGES.get(task)
     if judge is not None:
         lines["class"] = judge.verdicts(units, lines)
     else:
@@ -131,13 +135,6 @@ def expectation(lines):
         else:
             rx.append(0.0), ax.append(0.0)
     return rx, ax
-
-
-def _judge(task):
-    try:
-        return importlib.import_module(f"idtrack_reproducibility.experiments.crossmodal.{task}.judge")
-    except ModuleNotFoundError:
-        return None
 
 
 JUDGED = ("right", "tie", "another", "indeterminate", "unjudged", "none", "rightly_none", "answered_none")
