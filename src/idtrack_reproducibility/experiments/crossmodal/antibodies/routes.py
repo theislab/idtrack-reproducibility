@@ -19,6 +19,12 @@ from idtrack_reproducibility.experiments.crossmodal.antibodies import units as U
 TASK = U.TASK
 
 
+def target_genes(organism=U.ORG):
+    """The task's own set of target genes: the genes of the target release's primary assembly. Every route's answer, IDTrack's included, is cut to it before it
+    is judged (`score.lines_of`)."""
+    return C.primary_genes(organism)
+
+
 def ncbi_synonym(ncbi, name, folded=None):
     """NCBI's gene table: the one gene with the name as official symbol, else the one gene with it as a synonym; the
     same with letter case ignored where the name as written finds none (`folded`: `fold(ncbi)`)."""
@@ -73,12 +79,12 @@ def fold_committee(com):
 
 def main(argv=None):
     units = C.read_tsv(C.tables(TASK, "units.tsv.gz"))
-    genes = set(C.ensembl_genes(U.ORG, U.TARGET)["gene_id"])
+    genes = target_genes(U.ORG)
     names = C.ensembl_names(U.ORG, U.TARGET)
     ncbi, com = C.Ncbi(U.ORG), C.Committee(U.ORG)
     fc, fn = fold_committee(com), fold(ncbi)
     src = {
-        "name_exact": [names.get(s, frozenset()) for s in units["id"]],
+        "name_exact": [names.get(s, frozenset()) & genes for s in units["id"]],
         "committee": [committee(com, s, fc) & genes for s in units["id"]],
         "ncbi_synonym": [ncbi_synonym(ncbi, s, fn) & genes for s in units["id"]],
     }

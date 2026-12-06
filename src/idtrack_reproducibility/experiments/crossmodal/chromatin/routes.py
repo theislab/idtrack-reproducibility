@@ -20,9 +20,15 @@ from idtrack_reproducibility.experiments.crossmodal.chromatin import units as U
 TASK = U.TASK
 
 
+def target_genes(organism):
+    """The task's own set of target genes: the RNA reference's genes of the organism (a gene score joins only an RNA feature). Every route's answer, IDTrack's included, is cut to it before it
+    is judged (`score.lines_of`)."""
+    return frozenset(C.read_tsv(U.rna_table(organism))["id"])
+
+
 def routes_of(organism, units):
     rna = C.read_tsv(U.rna_table(organism))
-    ids = set(rna["id"])
+    ids = target_genes(organism)
     by_name = {k: frozenset(v) for k, v in rna.groupby("name")["id"].agg(set).items()}
     ncbi, com = C.Ncbi(organism), C.Committee(organism)
     xref = C.ensembl_xref(organism, U.TARGET, ["EntrezGene"], genes=ids)

@@ -22,8 +22,15 @@ TARGET = 102
 
 
 def targets():
+    """(GENCODE 36's gene map of the harmonized matrices, the task's target genes: its ids without version)."""
     pm = C.read_tsv(F.probemap())
-    return pm, {C.base(i) for i in pm["id"]}
+    return pm, frozenset(C.base(i) for i in pm["id"])
+
+
+def target_genes(organism=ORG):
+    """The task's own set of target genes: the harmonized matrices' genes (GENCODE 36's gene map, ids without version). Every route's answer, IDTrack's included, is cut to it before it
+    is judged (`score.lines_of`)."""
+    return targets()[1]
 
 
 def sources(keys):

@@ -20,9 +20,15 @@ TASK = "mutations"
 ORG = "homo_sapiens"
 
 
+def target_genes(organism=ORG):
+    """The task's own set of target genes: the genes of the target release's primary assembly. Every route's answer, IDTrack's included, is cut to it before it
+    is judged (`score.lines_of`)."""
+    return C.primary_genes(organism)
+
+
 def sources(syms, gids):
     names = C.ensembl_names(ORG, TARGET)
-    tg = {g for v in names.values() for g in v}
+    tg = target_genes(ORG)
     ncbi = C.Ncbi(ORG)
     ens = C.ensembl_xref(ORG, TARGET, ("EntrezGene",), genes=tg)
     com = C.Committee(ORG)

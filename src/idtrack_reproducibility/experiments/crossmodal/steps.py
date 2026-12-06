@@ -30,6 +30,12 @@ _SCORE_TABLES = ("lines.tsv.gz", "rates.tsv", "paired.tsv", "graph_only.tsv", "c
                  "graph_only_summary.tsv", "withdrawn.tsv", "denominator.tsv", "cases.tsv", "panel.tsv")
 _SCORE_TWINS = ("rates.tsv", "paired.tsv", "graph_only.tsv", "coalesced_only.tsv", "graph_only_summary.tsv",
                 "withdrawn.tsv", "denominator.tsv", "panel.tsv")
+# what each task's set of target genes reads (`<task>.routes.target_genes`, cut to by `score`): the target release's
+# gene tables of the task's organisms; for `legacy` the harmonized matrices' gene map in the `uc_lncrna` store, for
+# `chromatin` the RNA reference's genes, a table of the task's own (`chromatin_units`)
+_SCORE_READS = {t: tuple(f"truth/{o}/gtf" for o in p.ORGANISMS) for t, p in zip(T.TASKS, _PARTS)
+                if t not in ("legacy", "chromatin")}
+_SCORE_AFTER = {"legacy": ("uc_lncrna:imports",)}
 _REPORT_TWINS = ("rates.tsv", "paired.tsv", "graph_only_summary.tsv", "withdrawn.tsv", "denominator.tsv",
                  "panel.tsv")
 
@@ -51,7 +57,8 @@ STEPS = [s for p in _PARTS for s in p.STEPS] + [
     Step(f"{t}_score", ".score", f"every route's verdict per unit of the task `{t}`, its rates, paired differences, "
          "the graph's own contribution, withdrawn identifiers, denominator and named cases", args=("{label}", t),
          writes=tuple(f"scores/{{label}}/{t}/{f}" for f in _SCORE_TABLES + tuple(_twin(x) for x in _SCORE_TWINS)),
-         after=("answers", f"{t}_routes", f"{t}_units"), package=True, memory_gb=_SCORE_GB.get(t, 6),
+         after=("answers", f"{t}_routes", f"{t}_units") + _SCORE_AFTER.get(t, ()), package=True,
+         reads=_SCORE_READS.get(t, ()), memory_gb=_SCORE_GB.get(t, 6),
          hours=_SCORE_HOURS.get(t, 0.5), measured=f"{_REHEARSAL}: {_SCORE_MEASURED[t]}")
     for t in T.TASKS
 ] + [
