@@ -164,6 +164,34 @@ def test_an_exercise_is_built_only_where_it_cannot_reach_the_run(run, tmp_path, 
         EX.build("split", tmp_path / "b", ["joins"], out=lambda s: None)
 
 
+def test_an_exercise_is_built_only_from_a_run_whose_written_locations_lie_in_its_data_root(run, tmp_path,
+                                                                                            monkeypatch):
+    """The farm copies the run's data root: a run whose experiments lie elsewhere would leave them out of the exercise
+    and the exercise's configuration would write into them."""
+    root, use = run
+    monkeypatch.setenv("IDTRACK_REPRO_EXPERIMENTS", str(tmp_path / "elsewhere"))
+    use(root / "idtrack-repro.toml")
+    with pytest.raises(SystemExit, match="IDTRACK_REPRO_EXPERIMENTS puts experiments at"):
+        EX.build("split", tmp_path / "ex", ["joins"], organisms=[O], out=lambda s: None)
+    assert not (tmp_path / "ex").exists()
+
+
+def test_a_stamp_the_exercise_makes_never_equals_the_runs(run, tmp_path):
+    """The exercise's mode is a part of the stamp of every unit of a step it runs, so that none of its stamps is one
+    of the fold as drawn; a unit it carries over from the run keeps the run's stamp, and so stays current."""
+    root, use = run
+    EX.build("split", tmp_path / "ex", ["joins"], organisms=[O], out=lambda s: None)
+    us = S.units(["joins"])
+    pairs, updaters = us[f"joins:pairs:{O}"], us[f"joins:updaters:{O}"]
+    drawn = {u.id: S.stamp_of(u, us) for u in (pairs, updaters)}
+    assert "exercise" not in S.stamp_parts(pairs, us)
+    use(tmp_path / "ex" / "idtrack-repro.toml")
+    us = S.units(["joins"])
+    assert S.stamp_parts(us[pairs.id], us)["exercise"] == "split"
+    assert S.stamp_of(us[pairs.id], us) != drawn[pairs.id]
+    assert S.stamp_of(us[updaters.id], us) == drawn[updaters.id]
+
+
 def _run_joins(use, folder, change=b""):
     """Run the exercise's unit joins:pairs as a made step would: its outputs and its stamp."""
     use(folder / "idtrack-repro.toml")

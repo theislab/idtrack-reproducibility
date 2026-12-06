@@ -372,6 +372,11 @@ def build(mode, root, names, organisms=None, sealed_empty=False, out=print):
         if lacking:
             raise SystemExit(f"no stand-in is written for {', '.join(lacking)} yet")
     source = CFG.get()
+    outside = [loc for loc in FO.WRITTEN if loc not in FRESH and not FO.inside(getattr(source, loc), source.root)]
+    if outside:  # the farm copies the run's data root alone: such a location would be the run's own in the exercise
+        raise SystemExit("an exercise is built from a run whose written locations lie inside its data root "
+                         f"{source.root}: " + "; ".join(f"{FO.moved_by(loc)} puts {loc} at {getattr(source, loc)}"
+                                                        for loc in outside))
     src = os.path.realpath(source.root)
     root = os.path.abspath(root)
     real = os.path.realpath(root)

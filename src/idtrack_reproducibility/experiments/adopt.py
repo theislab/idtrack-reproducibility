@@ -23,8 +23,10 @@ decides:
 - `absent`: the run holds no stamp of the unit.
 
 A unit already current in the store is left as it is (`current`). With `--dry-run` it only prints, per unit, its class
-and what differs, and the counts; nothing is written. A stamp is never written without a run that made the outputs: the
-command refuses to start without `--from`, and refuses a folder that holds no stamp.
+and what differs, and the counts; nothing is written. A stamp is never written without a run that made the
+outputs: the command refuses to start without `--from`, refuses a folder that holds no stamp, and refuses a run that
+belongs to an exercise of the fold (`exercise_marks`: its marker or its list of what it made, in the folder given,
+around it or beside the run's experiments), whose halves are not those of the fold as drawn.
 """
 from __future__ import annotations
 
@@ -50,6 +52,17 @@ def run_root(path):
     if os.path.isdir(sub) and not glob.glob(os.path.join(path, "*", ".stamps")):
         return sub
     return path
+
+
+def exercise_marks(source, run):
+    """The files that mark an exercise's data root (`fold.MARKER`, the list `exercise.MANIFEST`) in the folder given,
+    in the folder around it, and beside the run's experiments location."""
+    from idtrack_reproducibility.experiments import exercise as EX
+    from idtrack_reproducibility.experiments import fold as FO
+    source = os.path.abspath(os.path.expanduser(source))
+    folders = sorted({source, os.path.dirname(source), os.path.dirname(run)})
+    return [p for d in folders for p in (os.path.join(d, FO.MARKER), os.path.join(d, EX.MANIFEST))
+            if os.path.exists(p)]
 
 
 def same_content(a, b):
@@ -183,6 +196,10 @@ def cmd_adopt(targets, source, dry=False, take_derived=False, out=print):
         raise SystemExit("adopt needs --from <the experiments location of a stamped run>: a stamp is written only for "
                          "outputs a run made and recorded")
     run = run_root(source)
+    marks = exercise_marks(source, run)
+    if marks:
+        raise SystemExit(f"--from {source}: {marks[0]} marks a data root made for an exercise of the fold, whose "
+                         "outputs are never adopted")
     if os.path.realpath(run) == os.path.realpath(S.experiments_root()):
         raise SystemExit(f"--from {run} is the configured experiments location itself")
     if not glob.glob(os.path.join(run, "*", ".stamps", "*.json")):

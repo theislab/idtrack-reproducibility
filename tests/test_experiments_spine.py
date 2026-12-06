@@ -501,6 +501,20 @@ def test_a_published_file_with_an_absolute_path_is_refused(tmp_path, monkeypatch
     found = {(w, m) for k, w, m in problems if "absolute path" in m}
     assert found == {("results/experiments/demo/meta.json:1", "an absolute path: '/data/graphs/graph_pig.npz'"),
                      ("results/experiments/demo/rows.tsv.gz:2", "an absolute path: '/srv/run/out.tsv'")}
+    # a Markdown page: a path in backticks, after a colon, in a tag, in a link; an address and a fraction are none
+    md = pub / "demo" / "page.md"
+    md.write_text("read from `/mnt/store/x/data/truth`\npath:/var/u/a/b\n<td>/var/u/c/d</td>\n"
+                  "[the table](/srv/x/y.tsv)\n[ref]: /srv/z/w.tsv\n{/opt/a/b}\n**/opt/c/d**\n"
+                  "see <https://example.org/a/b> and/or 1/2\n")
+    assert [p for _, p in S.absolute_paths(str(md))] == [
+        "/mnt/store/x/data/truth", "/var/u/a/b", "/var/u/c/d", "/srv/x/y.tsv", "/srv/z/w.tsv", "/opt/a/b",
+        "/opt/c/d"]
+    # a byte that is not UTF-8 does not hide the rest of the file
+    (pub / "demo" / "latin.tsv").write_bytes(b"name\ncaf\xe9\n/srv/run/latin.tsv\n")
+    problems = []
+    S.check_published(problems)
+    assert ("results/experiments/demo/latin.tsv:3", "an absolute path: '/srv/run/latin.tsv'") in {
+        (w, m) for k, w, m in problems}
 
 
 
@@ -708,10 +722,125 @@ def test_every_twin_of_a_published_table_is_sealed_and_no_step_reading_idtrack_p
         assert any(twin in st.writes for st in decl.STEPS), (n, twin)
 
 
-def test_publish_sealed_opens_the_sealed_half_once_and_writes_the_fold_log(root, monkeypatch):
-    decl = _fixture(root, monkeypatch, _steps())
+def _of_record(root, monkeypatch, installed="9.9.9"):
+    """The fixture's configuration made a run of record, with `installed` as the installed IDTrack's version."""
+    cfg = root / "idtrack-repro.toml"
+    cfg.write_text(cfg.read_text().replace("[data]\n", "[data]\nof_record = true\n", 1))
+    monkeypatch.setattr(S, "installed_label", lambda: installed, raising=False)
+    CFG.reset()
+    FO._EXERCISE.clear()
+
+
+def _tree(folder):
+    """{path: bytes} of every file under a folder (empty where it does not exist)."""
+    out = {}
+    for dp, _, fns in os.walk(folder):
+        for f in fns:
+            out[os.path.join(dp, f)] = open(os.path.join(dp, f), "rb").read()
+    return out
+
+
+def test_publish_compare_says_per_file_same_differs_or_missing_and_writes_nothing(root, monkeypatch):
+    """A reader's road: the files the present run would publish, each against the committed one, nothing written; the
+    sealed half's too, with no run of record and after the opening."""
+    decl = _fixture(root, monkeypatch, _sealed_steps())
+    decl.PUBLISH = ["out/b.tsv", "out/a_{organism}.tsv"]
     decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's outcomes"}
     monkeypatch.setattr(S, "ROOT", str(root / "repo"))
+    S.cmd_run([])
+    assert S.cmd_publish(["demo"], out=lambda *a: None) == 0
+    pub = root / "repo" / "results" / "experiments"
+    (pub / "demo" / "out" / "b.tsv").write_text("another run\n")
+    (pub / "demo" / "out" / "a_cow.tsv").unlink()
+    before = _tree(root / "repo")
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, compare=True) == 1
+    assert _tree(root / "repo") == before
+    assert lines == ["differs\tresults/experiments/demo/out/b.tsv", "same\tresults/experiments/demo/out/a_pig.tsv",
+                     "missing\tresults/experiments/demo/out/a_cow.tsv", "# 1 same, 1 differs, 1 missing; 0 problems"]
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 1  # not opened: nothing committed
+    assert [x.split("\t")[0] for x in lines[:-1]] == ["missing", "missing"] and _tree(root / "repo") == before
+    _of_record(root, monkeypatch)
+    assert S.cmd_publish(["demo"], out=lambda *a: None, sealed=True) == 0
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 0  # after the opening
+    assert lines[-1] == "# 2 same, 0 differs, 0 missing; 0 problems"
+
+
+def test_every_writer_of_a_sealed_file_reads_idtracks_answers():
+    """A sealed file is opened for a version of IDTrack: its provenance row names that version, which `check` holds
+    against the fold's log."""
+    us = S.units()
+    for n in S.experiment_names():
+        for pat in getattr(S.declaration(n), "SEALED", {}):
+            assert all(S.reads_package(w, us) for w in S.writers_of(n, pat, us)), (n, pat)
+
+
+def _sealed_steps():
+    """The invented steps, both reading IDTrack's answers (as every writer of a sealed file does)."""
+    import dataclasses
+    return [dataclasses.replace(s, package=True) for s in _steps()]
+
+
+def test_publish_sealed_with_a_writer_not_current_changes_nothing(root, monkeypatch):
+    """The opening decides everything before it removes, copies or records a file: one sealed writer that is not
+    current stops it with nothing under sealed/, the provenance table and the fold's log as they were."""
+    decl = _fixture(root, monkeypatch, _sealed_steps())
+    decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's outcomes", "out/b.tsv": "IDTrack's on both halves"}
+    monkeypatch.setattr(S, "ROOT", str(root / "repo"))
+    _of_record(root, monkeypatch)
+    S.cmd_run([])
+    assert S.cmd_publish(["demo"], out=lambda *a: None) == 0
+    pub = root / "repo" / "results" / "experiments"
+    head = "\t".join(S.FOLD_LOG_COLS)
+    (pub / S.FOLD_LOG).write_text(f"{head}\n2026-12-05\tdeclared\ta rule\t9.9.9\tdemo\t\n")
+    (root / "data" / "experiments" / "demo" / "out" / "a_cow.tsv").write_text("edited after it was made\n")
+    before = _tree(pub)
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True) == 1
+    assert _tree(pub) == before and not (pub / "sealed").exists()
+    assert any("demo:a:cow" in x and "not current" in x for x in lines)
+    assert S.opened_before("9.9.9") == set()  # nothing was opened: the opening can be made once the step is current
+
+
+def test_publish_sealed_runs_only_under_a_run_of_record_with_no_problem(root, monkeypatch):
+    decl = _fixture(root, monkeypatch, _sealed_steps())
+    decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's outcomes"}
+    monkeypatch.setattr(S, "ROOT", str(root / "repo"))
+    S.cmd_run([])
+    pub = root / "repo" / "results" / "experiments"
+    with pytest.raises(SystemExit, match="run of record"):
+        S.cmd_publish(["demo"], out=lambda *a: None, sealed=True)
+    _of_record(root, monkeypatch, installed="10.0.0")  # the configured label is not the installed IDTrack's version
+    with pytest.raises(SystemExit, match="label"):
+        S.cmd_publish(["demo"], out=lambda *a: None, sealed=True)
+    assert not (pub / "sealed").exists() and not (pub / S.FOLD_LOG).exists()
+
+
+def test_check_reports_a_sealed_file_whose_opening_the_log_does_not_hold(root, monkeypatch):
+    decl = _fixture(root, monkeypatch, _sealed_steps())
+    decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's outcomes"}
+    monkeypatch.setattr(S, "ROOT", str(root / "repo"))
+    _of_record(root, monkeypatch)
+    S.cmd_run([])
+    assert S.cmd_publish(["demo"], out=lambda *a: None, sealed=True) == 0
+    pub = root / "repo" / "results" / "experiments"
+    problems = []
+    S.check_published(problems)
+    assert problems == []
+    log = (pub / S.FOLD_LOG).read_text().splitlines()
+    (pub / S.FOLD_LOG).write_text("\n".join(x for x in log if "\topened\t" not in x) + "\n")
+    S.check_published(problems)
+    assert sorted(p[1] for p in problems) == [f"results/experiments/sealed/demo/out/a_{o}.tsv" for o in ("cow", "pig")]
+    assert all("no `opened` row" in p[2] and "9.9.9" in p[2] for p in problems)
+
+
+def test_publish_sealed_opens_the_sealed_half_once_and_writes_the_fold_log(root, monkeypatch):
+    decl = _fixture(root, monkeypatch, _sealed_steps())
+    decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's outcomes"}
+    monkeypatch.setattr(S, "ROOT", str(root / "repo"))
+    _of_record(root, monkeypatch)
     S.cmd_run([])
     assert S.cmd_publish(["demo"], out=lambda *a: None) == 0
     pub = root / "repo" / "results" / "experiments"
@@ -742,9 +871,10 @@ def test_the_fold_log_holds_its_declarations_and_only_opened_rows_open(root, mon
     assert any("newest release of its band" in r["what"] for r in declared)
     assert any("Which half each stated number reads" in r["what"] and "seen.tsv" in r["what"] for r in declared)
     assert {r["event"] for r in rows} <= set(S.FOLD_EVENTS)
-    decl = _fixture(root, monkeypatch, _steps())
+    decl = _fixture(root, monkeypatch, _sealed_steps())
     decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's outcomes"}
     monkeypatch.setattr(S, "ROOT", str(root / "repo"))
+    _of_record(root, monkeypatch)
     pub = root / "repo" / "results" / "experiments"
     pub.mkdir(parents=True)
     head = "\t".join(S.FOLD_LOG_COLS)
@@ -760,7 +890,9 @@ def test_the_fold_log_holds_its_declarations_and_only_opened_rows_open(root, mon
     assert problems == []
     (pub / S.FOLD_LOG).write_text(f"{head}\n2026-12-05\tread\ta rule\t\t\t\n")
     S.check_published(problems)
-    assert [p[1] for p in problems] == [f"results/experiments/{S.FOLD_LOG}:2"]
+    # the row is no event of the log, and the opened files lose their opening with it
+    assert [p[1] for p in problems] == [f"results/experiments/{S.FOLD_LOG}:2"] + [
+        f"results/experiments/sealed/demo/out/a_{o}.tsv" for o in ("cow", "pig")]
 
 
 def test_a_new_version_of_idtrack_submits_every_unit_that_rests_on_it_again(root, monkeypatch):
@@ -839,6 +971,23 @@ def test_adopt_writes_a_runs_stamps_only_where_every_output_is_the_same(root, mo
     assert (store / "out" / "b.tsv").read_text() == "9.9.9\n"
     us = S.units()
     assert S.status(us["demo:b"], us)[0] == "current"
+
+
+def test_adopt_refuses_a_run_that_belongs_to_an_exercise(root, monkeypatch):
+    """An exercise's data root (its marker, its list of what it made), given as the data root or as its experiments
+    location, is no run to adopt from, whatever its stamps."""
+    from idtrack_reproducibility.experiments import adopt as AD
+    from idtrack_reproducibility.experiments import exercise as EX
+    _fixture(root, monkeypatch, _steps())
+    S.cmd_run([])
+    _target(root, monkeypatch)
+    for mark in (FO.MARKER, EX.MANIFEST):
+        (root / "data" / mark).write_text("split\n")
+        for given in (root / "data", root / "data" / "experiments"):
+            with pytest.raises(SystemExit, match=f"{mark}.*exercise"):
+                AD.cmd_adopt([], str(given), take_derived=True, out=lambda *a: None)
+        (root / "data" / mark).unlink()
+    assert not (root / "target").exists()
 
 
 def test_adopt_lists_a_changed_stamp_a_wait_and_an_absent_stamp(root, monkeypatch):

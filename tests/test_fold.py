@@ -269,6 +269,63 @@ def test_a_run_of_record_refuses_every_exercise(setting, capsys):
     assert FO.record_problems() == [f"a run of record's data root holds no {FO.MARKER} ({CFG.get().root})"]
 
 
+def test_an_exercise_writes_only_inside_its_own_data_root(setting, monkeypatch, tmp_path):
+    """Every location an exercise writes lies inside its data root: a variable that moves one elsewhere (the run's
+    experiments) stops every step, named."""
+    setting("split", marker="split")
+    assert FO.exercise() == "split"
+    for loc in FO.WRITTEN:
+        monkeypatch.setenv(f"IDTRACK_REPRO_{loc.upper()}", str(tmp_path / "run" / "data" / loc))
+        CFG.reset()
+        with pytest.raises(SystemExit, match=f"IDTRACK_REPRO_{loc.upper()} puts {loc} at"):
+            FO.fold("x")
+        monkeypatch.delenv(f"IDTRACK_REPRO_{loc.upper()}")
+    monkeypatch.setenv("IDTRACK_REPRO_EXPERIMENTS", str(tmp_path / "data" / "experiments"))  # inside: as configured
+    CFG.reset()
+    assert FO.exercise() == "split"
+
+
+def test_a_data_root_made_for_an_exercise_runs_under_that_exercise_alone(setting, monkeypatch, tmp_path):
+    """A configuration that names no exercise refuses a data root that holds the marker, and an experiments location
+    beside one (the variable pointing a run at an exercise's experiments), in every command of the experiments."""
+    setting(None, marker="split")
+    with pytest.raises(SystemExit, match="made for the exercise 'split'"):
+        FO.exercise()
+    with pytest.raises(SystemExit, match="made for the exercise 'split'"):
+        S.main(["stale"])
+    (tmp_path / "data" / FO.MARKER).unlink()
+    (tmp_path / "ex" / "data").mkdir(parents=True)
+    (tmp_path / "ex" / "data" / FO.MARKER).write_text("standin\n")
+    monkeypatch.setenv("IDTRACK_REPRO_EXPERIMENTS", str(tmp_path / "ex" / "data" / "experiments"))
+    CFG.reset()
+    assert FO.root_problems() == [f"{tmp_path / 'ex' / 'data' / FO.MARKER} marks a data root made for the exercise "
+                                  "'standin', which the configuration does not name ([fold] exercise)"]
+    with pytest.raises(SystemExit, match="made for the exercise 'standin'"):
+        S.cmd_publish([], out=lambda *a: None)
+
+
+def test_a_run_of_record_keeps_its_experiments_and_names_the_installed_version(setting, monkeypatch, tmp_path):
+    setting(None, of_record=True)
+    monkeypatch.setenv("IDTRACK_REPRO_EXPERIMENTS", str(tmp_path / "elsewhere"))
+    CFG.reset()
+    assert FO.record_problems() == [f"a run of record keeps its experiments inside its data root {tmp_path / 'data'}: "
+                                    f"IDTRACK_REPRO_EXPERIMENTS puts them at {tmp_path / 'elsewhere'}"]
+    monkeypatch.delenv("IDTRACK_REPRO_EXPERIMENTS")
+    monkeypatch.setattr(S, "installed_label", lambda: "0.2.0", raising=False)
+    cfg = tmp_path / "idtrack-repro.toml"
+    for label, refused in (("0.2.0", False), ("0.2.0-local", True), ("", False)):
+        cfg.write_text('[data]\nroot = "data"\nof_record = true\n' + (f'[experiments]\nlabel = "{label}"\n'
+                                                                      if label else ""))
+        CFG.reset()
+        got = FO.record_problems()
+        assert bool(got) == refused, label
+        if refused:
+            assert got == ["a run of record's label is the installed IDTrack's version: [experiments] label = "
+                           "'0.2.0-local', IDTrack '0.2.0' is installed (leave the label unset)"]
+            with pytest.raises(SystemExit, match="installed IDTrack's version"):
+                FO.fold("x")
+
+
 def _made_record(monkeypatch, tmp_path, added=()):
     """Ensembl's record of a made organism at the fold's release and one release later, with its gene tables (the
     genes of each release's GTF): the later table files an event that joins an id of the record (G9) to another
