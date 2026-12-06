@@ -54,8 +54,9 @@ STEPS += [
          after=("universe",), fetches=True, memory_gb=5, hours=24,
          measured="35,430 series in about 2.5 days at one request a second (2026-11-30 to 2026-12-02: three "
                   "runs of one stream, then three streams at 0.6 a second for 14 hours); 1.5 GB sampled, a burst "
-                  "to 3 GB on one HDF5 file before the read was bounded; the step resumes and ends with an error while "
-                  "series.jsonl lacks a series of the universe, so it is submitted again until the census is whole"),
+                  "to 3 GB on one HDF5 file before the read was bounded; the step resumes and ends with an error "
+                  "while series.jsonl lacks a series of the universe, so it is submitted again until the census is "
+                  "whole"),
     Step("census_read", ".census", "every fetched list read; each distinct content stored once",
          args=("read", "--day", DAY), force="--force",
          writes=("records/census/readings.jsonl", "records/census/lists.jsonl"), after=("census_fetch",),
@@ -152,7 +153,8 @@ PUBLISH = ["records/summary.json", "records/summary_dating.json", "records/censu
 # half each stated number reads", point 4): the pilot's datings by their newest release, their agreement within a
 # series, their ages and the releases by year of deposit; the census's releases in use, ages and mixtures by IDTrack's
 # dating; the first figure's table. IDTrack's band or release of a series held out lies in the sealed twin alone
-# (`halves.listed`; the first figure's table keeps the series' row with IDTrack's release left empty). The pilot's costs (`records/measures.json`) are published in no file.
+# (`halves.listed`; the first figure's table keeps the series' row with IDTrack's release left empty). The pilot's
+# costs (`records/measures.json`) are published in no file.
 INSTRUMENT = ("records/summary_dating.json", "records/census/dating_idtrack-{label}.json",
               "records/census/figure1_series.tsv")
 

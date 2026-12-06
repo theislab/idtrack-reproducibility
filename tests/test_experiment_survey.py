@@ -445,7 +445,8 @@ def test_the_census_analysis_reads_the_dating_steps_own_files_alone(data_root):
     _jsonl(os.path.join(folder, "homo_sapiens_0of6.jsonl"), [dict(list="L1", ids_band=[90])])
     _jsonl(os.path.join(folder, "homo_sapiens_5of6.jsonl"), [dict(list="L9", ids_band=[90])])
     rows = AN.datings("idtrack-9.9.9")
-    assert sorted((r["list"], tuple(r.get("ids_band", ()))) for r in rows) == [("L1", (98,)), ("L2", ()), ("L3", (99,))]
+    got = sorted((r["list"], tuple(r.get("ids_band", ()))) for r in rows)
+    assert got == [("L1", (98,)), ("L2", ()), ("L3", (99,))]
     step = next(s for s in SS.STEPS if s.name == "census_dating")
     assert step.writes == ("records/census/datings/idtrack-{label}/{organism}" + AN.DATINGS_FILE,)
     assert step.args[step.args.index("--out") + 1].endswith("/{organism}" + AN.DATINGS_FILE)
@@ -1012,6 +1013,56 @@ def test_every_file_the_census_analysis_writes_is_declared(data_root, monkeypatc
     assert {"records/census/guessers_compared.jsonl", "records/census/pairs_compared.jsonl",
             "records/census/reading_300_all.tsv", "records/census/pairs_homo_sapiens.parquet"} <= written
     assert not [f for f in written if not any(fnmatch.fnmatch(f, w) for w in writes)]
+
+
+def test_the_guessers_are_compared_on_common_lists_and_over_every_stated_list(data_root, monkeypatch):
+    """Each route's rates are over the lists it answered (its own denominator, named); beside them, per organism and
+    half, each pair of routes (and every route together) is scored on the stated lists all of them answered, and each
+    route over every stated list of an organism it supports, a list it did not answer counted as not held (cbGenes
+    supports human and mouse alone). IDTrack's route is in the published file on the open half alone."""
+    from idtrack_reproducibility.experiments import fold as FO
+    from idtrack_reproducibility.experiments.survey import analysis as AN
+    from idtrack_reproducibility.experiments.survey import census as CE
+    _seen(monkeypatch, [])
+    accs = [f"GSE{i}" for i in range(200000, 200100)]
+    o = [a for a in accs if FO.fold(a) == "open"][:4]
+    s1 = next(a for a in accs if FO.fold(a) == "sealed")
+    lists = [(o[0], "homo_sapiens"), (o[1], "homo_sapiens"), (o[2], "homo_sapiens"), (o[3], "sus_scrofa"),
+             (s1, "homo_sapiens")]
+    ov = [dict(list=f"L{a}", series=a, organism=g, content=f"c{a}", ids_band=[97, 98]) for a, g in lists]
+    idt = [dict(d) for d in ov]
+    stated_by = {a: _stated(98, g) for a, g in lists}
+    gv = dict(ensembl=98, tie_ensembl=[98])
+    _jsonl(CE.rec("guessers.jsonl"), [
+        dict(content=f"c{o[0]}", organism="homo_sapiens", genevintage=gv, cbgenes_ids=dict(ensembl=98)),
+        dict(content=f"c{o[1]}", organism="homo_sapiens", genevintage=gv, cbgenes_ids=dict(error="TimeoutExpired")),
+        dict(content=f"c{o[2]}", organism="homo_sapiens", genevintage=gv),
+        dict(content=f"c{o[3]}", organism="sus_scrofa", genevintage=dict(ensembl=90, tie_ensembl=[90])),
+        dict(content=f"c{s1}", organism="homo_sapiens", genevintage=gv, cbgenes_ids=dict(ensembl=98))])
+    published, sealed = AN.part_guessers(ov, idt, stated_by)
+    cb = published["guessers"]["cbgenes_ids"]
+    assert cb["stated_in_answer_set"]["n"] == 2 and cb["denominator"]  # its own: the lists it answered
+    common = published["guessers_common_by_half"]["open"]["by_organism"]
+    human, pig = common["homo_sapiens"], common["sus_scrofa"]
+    assert human["stated_lists"] == 3 and pig["stated_lists"] == 1
+    every = human["every_stated"]
+    kn = lambda x: (x["stated_in_answer_set"]["k"], x["stated_in_answer_set"]["n"])  # noqa: E731
+    assert kn(every["cbgenes_ids"]) == (1, 3) and kn(every["genevintage"]) == (3, 3)
+    assert kn(every["cbgenes_symbols"]) == (0, 3) and every["cbgenes_symbols"]["answered"] == 0
+    assert "cbgenes_ids" not in pig["every_stated"] and kn(pig["every_stated"]["genevintage"]) == (0, 1)
+    pair = human["common"]["genevintage|cbgenes_ids"]
+    assert pair["lists"] == 1 and pair["cbgenes_ids"]["stated_in_answer_set"]["k"] == 1
+    assert pair["genevintage"]["stated_in_answer_set"]["n"] == 1
+    assert human["common"]["all"]["lists"] == 0  # no list that every route supporting human answered
+    assert "idtrack" not in json.dumps(published["guessers_common_by_half"])
+    with_idtrack = published["guessers_common_idtrack_open"]["by_organism"]["homo_sapiens"]
+    assert with_idtrack["every_stated"]["idtrack"]["stated_in_answer_set"]["k"] == 3
+    assert with_idtrack["common"]["genevintage|idtrack"]["lists"] == 3
+    assert published["guessers_common_idtrack_open"]["judged_units"] == 4
+    assert s1 not in json.dumps({k: v for k, v in published.items() if "idtrack" in k})
+    hidden = sealed["guessers_common_by_half"]["sealed"]["by_organism"]["homo_sapiens"]
+    assert hidden["every_stated"]["idtrack"]["stated_in_answer_set"]["n"] == 1
+    assert AN.part_guessers.__doc__.count("denominator") >= 3
 
 
 def test_the_census_judges_idtracks_dating_on_every_half_and_writes_the_held_out_halves_apart(data_root, monkeypatch):
