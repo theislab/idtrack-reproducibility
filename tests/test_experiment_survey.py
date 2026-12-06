@@ -943,11 +943,10 @@ class _Codes:
         return self.answers[self.cols[r][i]]
 
 
-def test_the_census_judges_idtracks_dating_on_every_half_and_writes_the_held_out_halves_apart(data_root, monkeypatch):
-    """Every part of the census's analysis that judges IDTrack's dating or answers is written for the open half, the
-    sealed half without the series seen, and both, each with its judged series and the series left out; the open half
-    is published, the sealed half and both (and the open half of an organism on which nothing was developed) lie in
-    `analysis_<label>_sealed.json`; IDTrack's answers on those halves are in no published file."""
+def _census_made(data_root, monkeypatch):
+    """A census made for its analysis: six series (three open, one of an organism on which nothing was developed;
+    three sealed, one of them seen), one whole list each dated by overlap and by IDTrack, genevintage's answers, the
+    contents and the conversion tables: (label, the release dates' file, (open, sealed) accessions)."""
     from idtrack_reproducibility.experiments.survey import analysis as AN
     from idtrack_reproducibility.experiments.survey import census as CE
     (o1, o2, o3), (s1, s2, s3) = _accessions()
@@ -979,6 +978,38 @@ def test_the_census_judges_idtracks_dating_on_every_half_and_writes_the_held_out
                     98: dict(G1="G1#", G2="G9#", G3="G3#", A="G1#", C="G2#"),
                     "none": dict(G1="G1#", G2="G9#", G3="G3#", A="G1#", C="G2#")})
     monkeypatch.setattr(AN, "tables", lambda lab, org: codes)
+    return label, dates, ((o1, o2, o3), (s1, s2, s3))
+
+
+def test_every_file_the_census_analysis_writes_is_declared(data_root, monkeypatch):
+    """The analysis run with every part writes no file its step does not declare, so that its stamp and the exercises
+    see each one."""
+    import fnmatch
+    from idtrack_reproducibility.experiments.survey import analysis as AN
+    from idtrack_reproducibility.experiments.survey import steps as SS
+    label, dates, _ = _census_made(data_root, monkeypatch)
+
+    def files():
+        root = S.records_root()
+        return {os.path.relpath(os.path.join(d, f), os.path.dirname(root)) for d, _, fs in os.walk(root) for f in fs}
+    before = files()
+    AN.main(["--label", label, "--release-dates", str(dates)])
+    written = files() - before
+    step = next(s for s in SS.STEPS if s.name == "census_analysis")
+    writes = [w.replace("{label}", label[len("idtrack-"):]) for w in step.writes]
+    assert {"records/census/guessers_compared.jsonl", "records/census/pairs_compared.jsonl",
+            "records/census/reading_300_all.tsv", "records/census/pairs_homo_sapiens.parquet"} <= written
+    assert not [f for f in written if not any(fnmatch.fnmatch(f, w) for w in writes)]
+
+
+def test_the_census_judges_idtracks_dating_on_every_half_and_writes_the_held_out_halves_apart(data_root, monkeypatch):
+    """Every part of the census's analysis that judges IDTrack's dating or answers is written for the open half, the
+    sealed half without the series seen, and both, each with its judged series and the series left out; the open half
+    is published, the sealed half and both (and the open half of an organism on which nothing was developed) lie in
+    `analysis_<label>_sealed.json`; IDTrack's answers on those halves are in no published file."""
+    from idtrack_reproducibility.experiments.survey import analysis as AN
+    from idtrack_reproducibility.experiments.survey import census as CE
+    label, dates, ((o1, o2, o3), (s1, s2, s3)) = _census_made(data_root, monkeypatch)
     AN.main(["--label", label, "--release-dates", str(dates),
              "--parts", "validation,guessers,band_cost,year_reading,flags"])
     with open(CE.rec(f"analysis_{label}.json")) as fh:

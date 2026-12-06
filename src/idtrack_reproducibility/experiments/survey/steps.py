@@ -103,8 +103,10 @@ STEPS += [
          args=("--label", "idtrack-{label}", "--release-dates", RELEASE_DATES),
          writes=("records/census/analysis_idtrack-{label}.json", "records/census/analysis_idtrack-{label}_sealed.json",
                  "records/census/dating_idtrack-{label}.json", "records/census/figure1_series.tsv",
-                 "records/census/figure1_series_sealed.tsv",
-                 "records/census/guessers_compared_sealed.jsonl"),
+                 "records/census/figure1_series_sealed.tsv", "records/census/guessers_compared.jsonl",
+                 "records/census/guessers_compared_sealed.jsonl", "records/census/pairs_compared.jsonl",
+                 "records/census/reading_300_all.tsv", "records/census/reading_300_not_stated.tsv",
+                 "records/census/pairs_*.parquet"),
          after=("census_conversions", "census_guessers", "census_stated", "census_fields", "census_labels",
                 "arrayexpress_overlap", "bulk_overlap"), package=True, env="idtrack", memory_gb=24, hours=8,
          measured="all parts but the conversions' 4:22 hours (the pairs most of it); the conversions' parts 0:28 "
@@ -153,6 +155,12 @@ PUBLISH = ["records/summary.json", "records/summary_dating.json", "records/censu
 # (`halves.listed`). The pilot's costs (`records/measures.json`) are published in no file.
 INSTRUMENT = ("records/summary_dating.json", "records/census/dating_idtrack-{label}.json",
               "records/census/figure1_series.tsv")
+
+# The census's analysis also writes records that no table publishes and that hold no answer of IDTrack on a unit held
+# out: `guessers_compared.jsonl` (each whole list's answers by every route; IDTrack's only on a list of the open half
+# of an organism developed on, its answer on any other list in the sealed twin), `pairs_compared.jsonl` (the joins of
+# two lists without a tool), the samples for a reading by a person (`reading_300_*.tsv`) and the two-column truth of
+# the dated lists (`pairs_<organism>.parquet`).
 
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
