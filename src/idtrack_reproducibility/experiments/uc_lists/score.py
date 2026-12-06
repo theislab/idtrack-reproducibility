@@ -105,6 +105,11 @@ def members(d, vendor, published):
     return published[d["content"]]
 
 
+def members_cell(units):
+    """The column `members` of a row: the input's units of the fold, `;`-joined (the units `exercise check` reads)."""
+    return ";".join(sorted(units))
+
+
 def fold_unit(units, gone):
     """The unit `fold.halves` reads for an input of the members `units`: a member seen before the freeze (`gone`),
     else one sealed as the fold was drawn, else the first. So the input is left out of the sealed half as seen where a
@@ -180,8 +185,8 @@ def build(version):
             oc = {r: outcome(t["truth_class"], t["truth_target"], a[r]["answer"]) if r in a else "missing"
                   for r in routes}
             at_issue = oc.get("exact_target") != "right"
-            rec = dict(input=d["input"], content=d["content"], series=d["series"], organism=d["organism"],
-                       fold=d["fold"], row=row, token=t["token"], truth_class=t["truth_class"],
+            rec = dict(input=d["input"], content=d["content"], series=d["series"], members=members_cell(d["units"]),
+                       organism=d["organism"], fold=d["fold"], row=row, token=t["token"], truth_class=t["truth_class"],
                        truth_target=t["truth_target"],
                        biotype=t["biotype"], at_issue=int(at_issue))
             for r in routes:
@@ -201,8 +206,9 @@ def build(version):
             c, i = counts[r], issue[r]
             lo, hi = wilson(c["right"], c["n"])
             ilo, ihi = wilson(i["right"], i["n"])
-            table.append(dict(input=d["input"], content=d["content"], series=d["series"], organism=d["organism"],
-                              fold=d["fold"], seen=int(any(u in gone for u in d["units"])), route=r, n=c["n"],
+            table.append(dict(input=d["input"], content=d["content"], series=d["series"],
+                              members=members_cell(d["units"]), organism=d["organism"], fold=d["fold"],
+                              seen=int(any(u in gone for u in d["units"])), route=r, n=c["n"],
                               right=c["right"], wrong=c["wrong"],
                               several=c["several"] + c["several_with_truth"], several_with_truth=c["several_with_truth"],
                               none=c["none"], unjudged=c["unjudged"], harm=c["harm"],
@@ -408,7 +414,8 @@ def examples(rows_out):
                 ap = _place(T, a)
                 if ap and any(t and t[0] == ap[0] and t[3] == ap[3] and t[1] <= ap[2] and ap[1] <= t[2] for t in tp):
                     place = "overlaps_truth"
-            faults.append(dict(input=r["input"], content=r["content"], series=r["series"], organism=org, row=r["row"],
+            faults.append(dict(input=r["input"], content=r["content"], series=r["series"], members=r["members"],
+                               organism=org, row=r["row"],
                                token=r["token"], route=route, outcome=r[route], answer=r[route + "_answer"],
                                truth_target=r["truth_target"], truth_class=r["truth_class"], biotype=r["biotype"],
                                answer_had_name=int(had), place=place,
@@ -427,6 +434,7 @@ def dating(version):
     IDTrack's band is compared."""
     rel = {r["content"]: r for r in D.read_tsv(D.derived("routes", "releases.tsv"))}
     deposits = {d["content"]: d for d in D.read_tsv(D.derived("reference", "deposits.tsv"))}
+    vendor, published = unit_tables()
     idt = {}
     folder = D.derived("answers", f"idtrack_{version}", "dating")
     for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
@@ -437,7 +445,8 @@ def dating(version):
         d = deposits[c]
         band = [int(x) for x in d["band"].split()]
         hand = int(r["hand"])
-        row = dict(input=d["input"], content=c, series=d["series"], organism=d["organism"], fold=d["fold"],
+        row = dict(input=d["input"], content=c, series=d["series"],
+                   members=members_cell(members(d, vendor, published)), organism=d["organism"], fold=d["fold"],
                    rows=d["rows"], band=d["band"], r_star=d["r_star"], hand=hand,
                    hand_in_band=int(B.holds(band, hand)) if band else "",
                    hand_off=B.distance(band, hand) if band else "")
@@ -459,8 +468,9 @@ def agreement(loaded):
         agree = sum(1 for t in both if t["t2_agrees"] == "1")
         lo, hi = wilson(agree, len(both))
         named = sum(1 for t in truth.values() if t["truth_id"])
-        out.append(dict(input=d["input"], content=d["content"], series=d["series"], organism=d["organism"],
-                        fold=d["fold"], rows_with_t1=named, rows_with_both=len(both), agree=agree,
+        out.append(dict(input=d["input"], content=d["content"], series=d["series"],
+                        members=members_cell(d["units"]), organism=d["organism"], fold=d["fold"],
+                        rows_with_t1=named, rows_with_both=len(both), agree=agree,
                         agree_share=round(agree / len(both), 6) if both else "", lo=lo, hi=hi,
                         t2_how=" ".join(f"{k}:{v}" for k, v in collections.Counter(t["t2_how"] for t in truth.values()).most_common())))
     return out

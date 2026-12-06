@@ -135,7 +135,7 @@ def build(version, series):
         m = collections.Counter()
         for i, o in res.items():
             m[o] += mol[i]
-        summary.append(dict(route=route, fold=half, organism=spec["organism"], rows_judged=len(judged),
+        summary.append(dict(route=route, fold=half, members=series, organism=spec["organism"], rows_judged=len(judged),
                             right=c["right"], wrong=c["wrong"], none=c["none"],
                             molecules=int(total_mol), molecules_right=int(m["right"]), molecules_wrong=int(m["wrong"]),
                             molecules_none=int(m["none"]),
@@ -163,7 +163,8 @@ def build(version, series):
         cand = [i for i in judged if det[i] >= 0.1]
         cand.sort(key=lambda i: (-diff[i], i))
         for rank, i in enumerate(cand[:N_MARKERS], 1):
-            markers.append(dict(label=lab, fold=half, cells=n, rank=rank, row=i, token=truth[i]["token"],
+            markers.append(dict(label=lab, fold=half, members=series, cells=n, rank=rank, row=i,
+                                token=truth[i]["token"],
                                 truth_target=t_target[i],
                                 diff=round(float(diff[i]), 4), detected=round(float(det[i]), 3),
                                 **{r: land[r][i] for r in route_names}))

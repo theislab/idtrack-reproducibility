@@ -170,7 +170,7 @@ _x("tools", asks=("idtrack_routes",), summaries=("score", "blocks"), units=("lin
 _x("uc_gwas", asks=("answers", "control_answers"), summaries=("score", "examples", "enrich", "control_score", "report"),
    split_also=("units", "control_routes"), units=("pmid", "gene_id"))
 _x("uc_lists", asks=("answers",), summaries=("score", "endtoend"), split_also=("vendor", "published", "reference"),
-   units=("content",))
+   units=("members",))
 _x("uc_lncrna", asks=("answers", "signature_answers", "signature_answers_sealed"),
    summaries=("score", "signature_scores", "signature_scores_sealed", "report"),
    split_also=("papers", "truth", "signature_choice", "signature_choice_sealed", "signature_routes",

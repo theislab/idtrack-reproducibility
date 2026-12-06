@@ -287,6 +287,21 @@ def test_an_inputs_half_is_tested_on_its_members_not_on_the_checksum_of_its_cont
     assert score.fold_unit([a, b], frozenset()) == min(a, b)
 
 
+def test_the_split_check_reads_an_inputs_members_not_the_checksum_of_its_content(tmp_path):
+    """`exercise check` reads uc_lists' unit of the fold in the column `members` (an input's units, `;`-joined): a
+    row whose content checksum hashes as sealed is not counted, a row with a member sealed as drawn is."""
+    from idtrack_reproducibility.experiments import exercise as X
+
+    assert X.EXERCISES["uc_lists"].units == ("members",)
+    sealed_content = _pick("c", ("sealed", "sealed"))
+    a, b = _pick("GSE", ("open", "open")), _pick("GSE", ("sealed", "sealed"))
+    path = tmp_path / "table.tsv"
+    design.write_tsv(str(path), [dict(content=sealed_content, members=a, fold="open"),
+                                 dict(content="c2", members=f"{a};{b}", fold="open")])
+    assert X.scan(str(path), X.EXERCISES["uc_lists"].units) == (0, 1)
+    assert score.members_cell([b, a]) == f"{a};{b}"
+
+
 def test_the_end_to_end_deposit_publishes_idtrack_only_where_it_is_not_held_out(tmp_path, monkeypatch):
     import csv
 
