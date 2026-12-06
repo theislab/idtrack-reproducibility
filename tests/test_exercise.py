@@ -304,6 +304,7 @@ def test_the_farms_check_sees_a_folder_linked_whole_by_its_own_time_and_names_th
     for said in (" ".join(EX.__doc__.split()), text):
         assert "by its own time of change only" in said, said[:80]
         assert "experiments fetch --compare`" in said and "check --data`" in said
+        assert "The check sees a change, not its writer" in said and "built from a run at rest" in said
 
 
 def test_a_link_of_the_run_whose_file_is_gone_is_linked_as_it_is_and_watched(run, tmp_path):

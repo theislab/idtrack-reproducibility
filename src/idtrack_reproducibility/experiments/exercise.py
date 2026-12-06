@@ -21,7 +21,9 @@ folder linked whole by its own time of change only, which moves when an entry di
 when a file deeper in it is written or a file in it is rewritten in place. The stores linked whole are checked after an
 exercise by their own checks: `experiments fetch --compare` (each experiment's store of fetched files against its
 committed manifest) and `idtrack-repro check --data` (the truth, the graphs and every other file of the data
-manifests, by size and sha256).
+manifests, by size and sha256). The check sees a change, not its writer: a file of the run that the run's own work
+changes after the build (a job of the run still running, a step rewriting a store) shows the same, so an exercise is
+built from a run at rest.
 
 - `split`: the steps that summarise IDTrack's answers (`Exercise.summaries`) run again with the sealed half withheld
   and the open half split by the second salt (`fold.EXERCISE_SALT`), with the steps that write a half into a table
@@ -545,7 +547,8 @@ def sealed_empty(data=None):
 def farm_problems(data=None):
     """Writes into the run's data root through a link of the exercise's, as (path, what): a linked file changed after
     the build, a link replaced, a folder linked whole whose own time of change is after the build (an entry directly
-    in it added or removed; a write deeper in it is not seen here: module docstring)."""
+    in it added or removed; a write deeper in it is not seen here: module docstring). A change by the run's own work
+    after the build shows the same: the check sees the change, not its writer."""
     data = data or CFG.get().root
     rows = manifest(data)
     made = float(next(r["value"] for r in rows if r["what"] == "made"))
