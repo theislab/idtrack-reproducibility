@@ -612,6 +612,70 @@ def test_an_import_meets_a_file_without_its_row(data_root, tmp_path, monkeypatch
     assert XS.read_index("guides")["t.tsv"]["sha256"] == sha
 
 
+# ---------- the survey's tables of rows and its store's index ----------
+
+
+def test_the_census_appends_after_a_cut_row_and_counts_it(data_root, capsys):
+    """A row cut short (a run stopped while writing it) is closed by the next append: the next row is kept, the cut
+    one stays as its own line and is counted, and a row whole but for its end of line is kept whole."""
+    import json
+    from idtrack_reproducibility.experiments.survey import census as CE
+    p = CE.rec("guessers.jsonl")
+    CE.append(p, dict(content="a", organism="h"))
+    with open(p, "ab") as fh:
+        fh.write(b'{"content": "b", "orga')
+    CE.append(p, dict(content="c", organism="h"))
+    assert [r["content"] for r in CE.read_rows(p)] == ["a", "c"]
+    assert "1 line cut short" in capsys.readouterr().err
+    with open(p, "ab") as fh:
+        fh.write(json.dumps(dict(content="d", organism="h")).encode())
+    CE.append(p, dict(content="e", organism="h"))
+    assert [r["content"] for r in CE.read_rows(p)] == ["a", "c", "d", "e"]
+
+
+def test_a_series_stopped_between_its_fetch_rows_and_its_row_is_neither_lost_nor_read_twice(data_root, monkeypatch,
+                                                                                           capsys):
+    """`census_one` writes a series' fetch rows, then its row, all under one attempt: the rows of an attempt that no
+    series row names (a run stopped between them) stay in the file and are left out, counted; the series is done
+    again and its fetch rows are read once."""
+    import types
+    from idtrack_reproducibility.experiments.survey import census as CE
+    files = [dict(kind="list", where="GSM1", name="a.txt.gz", url="https://example.org/a", bytes=3, exact=True)]
+    monkeypatch.setattr(CE.F, "series_files", lambda fetcher, acc: (files, "listing ok"))
+    fetcher = types.SimpleNamespace(client=types.SimpleNamespace(asked=0),
+                                    store=types.SimpleNamespace(has=lambda n: True),
+                                    get=lambda url, name, acc, **kw: dict(http_status=200, endpoint=name, bytes=3))
+    real = CE.append
+
+    def stopped(path, row):
+        if path.endswith("series.jsonl"):
+            raise SystemExit("stopped")
+        real(path, row)
+
+    monkeypatch.setattr(CE, "append", stopped)
+    with pytest.raises(SystemExit):
+        CE.census_one(fetcher, dict(accession="GSE1"), False, log=lambda *a: None)
+    monkeypatch.setattr(CE, "append", real)
+    CE.census_one(fetcher, dict(accession="GSE1"), False, log=lambda *a: None)
+    assert len(CE.read_rows(CE.rec("fetches.jsonl"))) == 2  # the stopped attempt's row stays where it was written
+    assert [(r["series"], r["name"]) for r in CE.fetch_rows()] == [("GSE1", "a.txt.gz")]
+    assert "1 row of an attempt no series row names" in capsys.readouterr().err
+
+
+def test_the_survey_store_reads_past_a_cut_index_row(data_root, capsys):
+    from idtrack_reproducibility.experiments.survey import store as S
+    st = S.Store()
+    st.put(dict(request_id="r1", endpoint="GSE1/a.txt", http_status=200, error=None), b"abc", "txt", {})
+    with open(st.index_path, "ab") as fh:
+        fh.write(b'{"request_id": "r2", "endp')
+    again = S.Store()
+    assert again.has("GSE1/a.txt")
+    again.put(dict(request_id="r3", endpoint="GSE1/b.txt", http_status=200, error=None), b"def", "txt", {})
+    third = S.Store()
+    assert third.has("GSE1/a.txt") and third.has("GSE1/b.txt")
+    assert "1 line cut short" in capsys.readouterr().err
+
+
 def _records(ids):
     return [{"id": x, "release": "100", "possible_replacement": [{"stable_id": "B" + x[1:]}] if x.startswith("A") else []}
             for x in ids]

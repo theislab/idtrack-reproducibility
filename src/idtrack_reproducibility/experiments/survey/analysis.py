@@ -1384,7 +1384,7 @@ def main(argv=None):
     srel_idt = series_releases(idt)
     out = dict(label=a.label, series=len(series), lists=len(lists), dated_by_overlap=len(ov_all), whole_lists=len(ov),
                contents_by_overlap=len({d["content"] for d in ov}),
-               dated_series=len({k[0] for k in srel}), lists_fetched=sum(1 for _ in rows("fetches.jsonl")),
+               dated_series=len({k[0] for k in srel}), lists_fetched=len(CE.fetch_rows()),
                fold_rule=f"sealed when int(sha256('{FO.SALT}' + series)[:8], 16) is odd; the sealed half and both "
                          "leave out the survey's units seen before the freeze")
     sealed_out = {}  # the summaries of IDTrack's dating on the halves held out: analysis_<label>_sealed.json

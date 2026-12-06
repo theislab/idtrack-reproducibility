@@ -9,8 +9,10 @@ to (docs/experiments/survey.md, "The store").
   under the file's name.
 - **Index**: `index.jsonl`, one row per request (`records.RAW_COLUMNS` with `endpoint` = the stored name and `qids` =
   the accession; `file` the name the bytes lie under), appended after the bytes are written; `headers.jsonl` the
-  response headers. A request whose file is stored (200, or 206 for a range) or that the server answered 404 (the file
-  is not there) is never asked again; any other failure is asked again by the next pass.
+  response headers. Both are appended to by `rawfile.append_row` and read by `rawfile.jsonl_rows`: a row cut short by
+  a stopped run stays as a line of its own, left out and counted. A request whose file is stored (200, or 206 for a
+  range) or that the server answered 404 (the file is not there) is never asked again; any other failure is asked
+  again by the next pass.
 - **Client**: family G's (`families/g/client.py`: one connection per host, the interval between requests, the backoff
   on 429 and 503 and on errors), with the hosts of this module (`HOSTS`): NCBI's query service (E-utilities) at half
   its documented three requests per second without a key, NCBI's file server at one request per second (no rate
@@ -27,6 +29,7 @@ import urllib.parse
 import zoneinfo
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.families.g import client as K
 
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
@@ -97,11 +100,8 @@ class Store:
         self.rows = {}  # request id -> its last row
         self.headers = {}  # request id -> the response headers of this process's requests
         self.by_name = {}  # stored name -> the row of the request that stored it
-        if os.path.exists(self.index_path):
-            with open(self.index_path) as fh:
-                for raw in fh:
-                    if raw.strip():
-                        self._remember(json.loads(raw))
+        for r in rawfile.jsonl_rows(self.index_path):
+            self._remember(r)
 
     def _remember(self, r):
         self.rows[r["request_id"]] = r
@@ -150,11 +150,9 @@ class Store:
                 os.link(tmp, self.path(target))
             os.unlink(tmp)  # the temporary name only: the bytes lie under `target`
             row.update(bytes=len(content), sha256=hashlib.sha256(content).hexdigest(), file=target)
-        os.makedirs(self.folder, exist_ok=True)
-        with open(self.index_path, "a") as fh:
-            fh.write(json.dumps(row, sort_keys=True, default=str) + "\n")
-        with open(os.path.join(self.folder, "headers.jsonl"), "a") as fh:
-            fh.write(json.dumps({"request_id": row["request_id"], "headers": headers}, sort_keys=True) + "\n")
+        rawfile.append_row(self.index_path, json.dumps(row, sort_keys=True, default=str))
+        rawfile.append_row(os.path.join(self.folder, "headers.jsonl"),
+                           json.dumps({"request_id": row["request_id"], "headers": headers}, sort_keys=True))
         self.headers[row["request_id"]] = headers
         self._remember(row)
         return row
@@ -165,7 +163,10 @@ class Store:
             with open(os.path.join(self.folder, "headers.jsonl")) as fh:
                 for raw in fh:
                     if rid in raw:
-                        h = json.loads(raw)
+                        try:
+                            h = json.loads(raw)
+                        except json.JSONDecodeError:  # a row cut short by a stopped run
+                            continue
                         if h["request_id"] == rid:
                             self.headers[rid] = h["headers"]
         return self.headers.get(rid, {})
