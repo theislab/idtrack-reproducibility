@@ -203,3 +203,71 @@ def test_a_revision_of_sets_beyond_a_string_arrays_limit_is_published(tmp_path, 
     assert L.manifest("x", "o", "x_r1")["n"] == 2
     with pytest.raises(SystemExit, match="new"):
         L.publish("x", "o", "x_r2", [line("x1_v1|qid1"), line("nowhere")], "revision", __file__, revises=["x1_v1", "x2_v1"])
+
+
+def test_a_folder_s_answers_are_continued_only_where_this_tree_and_graph_made_them(tmp_path, monkeypatch):
+    """A shard continues its folder's answers only where every load record of the folder names the clone's commit and
+    the graph's content digest; otherwise it stops with the mismatch named, unless forced, and forced it moves the
+    answers aside (kept) and asks again. The answers given are the same either way."""
+    import glob
+    import json
+    import os
+    from types import SimpleNamespace
+
+    import pyarrow.parquet as pq
+
+    from idtrack_reproducibility.families import adapter as AD
+    from idtrack_reproducibility.families import runner as R
+    state = dict(commit="c1", digest="d1", lines=["a", "b"], loads=0)
+
+    class Fake:
+        def __init__(self, *args, **kw):
+            state["loads"] += 1
+            self.info = dict(content_digest=state["digest"])
+
+        def ask(self, q):
+            return [dict(qid=q["qid"], view="best", outcome="answer", got=[q["qid"].upper()])]
+
+    monkeypatch.setattr(L, "load", lambda *a, **kw: ([dict(qid=q) for q in state["lines"]], {}, {}))
+    monkeypatch.setattr(C, "git_commit", lambda clone: (state["commit"], False))
+    monkeypatch.setattr(AD, "Adapter", Fake)
+    monkeypatch.setattr(R, "reuse", lambda a, todo, shas, info: (todo, {}))
+    out = str(tmp_path / "run")
+
+    def run(shard="0/1", force=False):
+        R.run(SimpleNamespace(clone="tree", graph="g", organism="o", release=1, out=out, timeout=1, family="f",
+                              sets=None, strata=None, kinds=None, limit=None, shard=shard, flush=10, again=None,
+                              label=None, force=force))
+
+    def answers(folder=out):
+        return sorted((r["qid"], tuple(r["got"])) for p in C.answer_files(folder) for r in pq.read_table(p).to_pylist())
+
+    run()
+    first = answers()
+    assert first == [("a", ("A",)), ("b", ("B",))]
+    with open(os.path.join(out, "answers", "load_0_of_1.json")) as fh:
+        record = json.load(fh)
+    assert (record["commit"], record["content_digest"]) == ("c1", "d1")
+    state["lines"].append("c")
+    run()  # the same tree and graph: continued, only the new line asked
+    assert answers() == first + [("c", ("C",))] and len(glob.glob(os.path.join(out, "answers", "*.parquet"))) == 2
+    state["commit"], loads = "c2", state["loads"]
+    with pytest.raises(SystemExit, match="names the commit c1, the clone is at c2"):
+        run()
+    assert state["loads"] == loads  # stopped before the graph is loaded
+    state["commit"], state["digest"] = "c1", "d2"
+    with pytest.raises(SystemExit, match="names the graph content digest d1, the graph's is d2"):
+        run()  # nothing left to ask: the graph is loaded to check its digest
+    with pytest.raises(SystemExit, match="started over by its submission"):
+        run(shard="0/2", force=True)
+    kept = answers()
+    run(force=True)
+    (aside,) = glob.glob(os.path.join(out, "answers_before_*"))
+    assert sorted((r["qid"], tuple(r["got"])) for p in glob.glob(os.path.join(aside, "*.parquet"))
+                  for r in pq.read_table(p).to_pylist()) == kept  # moved aside whole, kept
+    assert answers() == kept  # asked again: the same answers
+    with open(os.path.join(out, "answers", "load_0_of_1.json")) as fh:
+        assert json.load(fh)["content_digest"] == "d2"
+    os.remove(os.path.join(out, "answers", "load_0_of_1.json"))
+    with pytest.raises(SystemExit, match="answers without a load record"):
+        run()

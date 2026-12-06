@@ -4,6 +4,9 @@ Usage (as `../runner.py`; the tree's Python is chosen by `common.python_for`):
   run_e.py --organism <o> --clone <clone> --graph <graph file> --out <run folder>/<organism> [--sets a,b]
            [--shard i/n] [--limit N] [--timeout 30]
   run_e.py ... --submit <n>      n shard jobs, then exit (score with score_e.py once they are done)
+  run_e.py ... [--force]         the folder's answers started over (runner `--force`)
+
+A folder's answers are continued only where this tree and graph made them (runner.py, its rule and `--force`).
 
 Lines whose `generations` leave out the tree's api generation, or whose call the tree's API removed
 (`adapter_e.asked_on`), are not asked (counted in the log and in `<out>/answers/skipped_<i>_of_<n>.json`).
@@ -33,23 +36,29 @@ def run(a):
     from idtrack_reproducibility.families.e import adapter_e
     skipped = [q["qid"] for q in mine if not adapter_e.asked_on(q, gen, removed)]
     mine = [q for q in mine if adapter_e.asked_on(q, gen, removed)]
-    os.makedirs(os.path.join(a.out, "answers"), exist_ok=True)
+    a.family = FAMILY
+    commit, modified = R.begin(a, i, n)  # the folder's answers continued only where this tree and graph made them
     json.dump(dict(generation=gen, interface=interface, removed_calls=sorted(removed), n=len(skipped), qids=skipped[:2000]),
               open(os.path.join(a.out, "answers", f"skipped_{i}_of_{n}.json"), "w"))
-    a.family = FAMILY
     todo, prefix = R.to_ask(a, mine, i, n)
     sys.stderr.write(f"shard {i}/{n}: {len(mine)} lines ({len(skipped)} not asked on {gen}), {len(todo)} to ask\n")
-    if not todo:
+    if not todo and not R.holds_answers(a.out):
         return
     ad = adapter_e.AdapterE(a.clone, a.graph, a.organism, a.release, a.out, timeout=a.timeout)
-    info = dict(ad.info, shard=a.shard, sets=shas, host=os.uname().nodename, slurm_job=os.environ.get("SLURM_JOB_ID"),
+    R.keep_or_stop(a.out, commit, ad.info.get("content_digest"))
+    if not todo:
+        return
+    info = dict(ad.info, commit=commit, clone_modified=modified, shard=a.shard, sets=shas, host=os.uname().nodename,
+                slurm_job=os.environ.get("SLURM_JOB_ID"),
                 started=time.strftime("%Y-%m-%d %H:%M:%S"), n_lines=len(mine), n_todo=len(todo), adapter="e/adapter_e.py")
+    record = os.path.join(a.out, "answers", f"load_{prefix + '_' if a.again else ''}{i}_of_{n}.json")
+    json.dump(info, open(record, "w"), indent=1)  # before any answer: the folder's answers always have their record
     if a.again:  # asked again (runner `--again`): nothing is taken from other runs
         info["again"], info["reused"] = a.again, {}
     else:
         todo, info["reused"] = R.reuse(a, todo, shas, info)
     info["n_asked"] = len(todo)
-    json.dump(info, open(os.path.join(a.out, "answers", f"load_{prefix + '_' if a.again else ''}{i}_of_{n}.json"), "w"), indent=1)
+    json.dump(info, open(record, "w"), indent=1)
     sys.stderr.write(f"shard {i}/{n}: reused {sum(info['reused'].values())} ({info['reused']}), {len(todo)} to ask\n")
     buf, t0, tf = [], time.time(), time.time()
     for k, q in enumerate(todo):
@@ -98,6 +107,7 @@ def main():
     ap.add_argument("--time", default="04:00:00")
     ap.add_argument("--tag", default=None)
     ap.add_argument("--again", default=None, help="a revision set whose lines are asked again (runner `--again`)")
+    ap.add_argument("--force", action="store_true", help="start the folder's answers over (runner `--force`)")
     a = ap.parse_args()
     if os.environ.get("PYTHONHASHSEED") != "0" and not a.submit:
         os.environ["PYTHONHASHSEED"] = "0"
@@ -108,6 +118,8 @@ def main():
     a.release = a.release or C.release_of_graph(a.graph)
     os.makedirs(a.out, exist_ok=True)
     if a.submit:
+        if a.force:
+            R.start_over(a.out)  # once, before any shard (runner `--force`)
         return submit(a)
     run(a)
 

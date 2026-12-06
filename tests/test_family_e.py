@@ -158,3 +158,49 @@ def test_wrong_relations_are_classed_by_the_answer():
     assert LO.classify(m, "b9_early_hgnc", dict(fallback=True, status="converted"))["limitation"] == "L-display-name-not-held"
     assert LO.classify(m, "b9_early_hgnc", dict(status="not_found"))["limitation"] == "L-display-name-not-held"
     assert LO.classify(m, "b9_early_hgnc", dict(fallback=False, status="converted")) is None
+
+
+def test_family_e_s_runner_continues_a_folder_only_where_this_tree_and_graph_made_it(tmp_path, monkeypatch):
+    """Family E's runner keeps the runner's rule (runner.py): another commit or graph stops it, unless forced."""
+    import glob
+    import os
+    from types import SimpleNamespace
+
+    import pytest
+
+    from idtrack_reproducibility import words as W
+    from idtrack_reproducibility.families import common as C
+    from idtrack_reproducibility.families import lines as L
+    from idtrack_reproducibility.families import runner as R
+    from idtrack_reproducibility.families.e import run_e as RE
+    state = dict(commit="c1", digest="d1")
+
+    class Fake:
+        def __init__(self, *args, **kw):
+            self.info = dict(content_digest=state["digest"])
+
+        def ask(self, q):
+            return [dict(qid=q["qid"], view="best", outcome="answer", got=["G"])]
+
+    monkeypatch.setattr(L, "load", lambda *a, **kw: ([dict(qid="a")], {}, {}))
+    monkeypatch.setattr(C, "git_commit", lambda clone: (state["commit"], False))
+    monkeypatch.setattr(C, "generation", lambda clone: "convert")
+    monkeypatch.setattr(W, "interface", lambda clone: None)
+    monkeypatch.setattr(W, "removed_calls", lambda clone: set())
+    monkeypatch.setattr(AE, "asked_on", lambda q, gen, removed: True)
+    monkeypatch.setattr(AE, "AdapterE", Fake)
+    monkeypatch.setattr(R, "reuse", lambda a, todo, shas, info: (todo, {}))
+    out = str(tmp_path / "run")
+
+    def run(force=False):
+        RE.run(SimpleNamespace(clone="tree", graph="g", organism="o", release=1, out=out, timeout=1, sets=None,
+                               strata=None, limit=None, shard="0/1", flush=10, again=None, force=force))
+
+    run()
+    run()
+    state["digest"] = "d2"
+    with pytest.raises(SystemExit, match="graph content digest d1, the graph's is d2"):
+        run()
+    run(force=True)
+    assert len(glob.glob(os.path.join(out, "answers_before_*", "*.parquet"))) == 1
+    assert len(glob.glob(os.path.join(out, "answers", "*.parquet"))) == 1
