@@ -99,7 +99,8 @@ Scoring is F0's ([scoring and outcomes](f0.md#scoring-and-outcomes)).
 Locations, trees, graphs and the job runner come from the configuration ([running F0](f0.md#running-it)); the scope of the graph is read from the configured `d4c2dda` checkout.
 
 ```
-# the truth (once; one subcommand per host, one at a time)
+# the truth (once; one subcommand per host, one at a time; a file the store holds is never fetched or written again,
+# and a file split by organism is written only for the organisms that lack it)
 python -m idtrack_reproducibility.families.c.fetch_c ncbi|ebi|mirbase
 python -m idtrack_reproducibility.families.c.fetch_c ensembl [--releases 87-116] [--kinds tsv,xref] [--organisms <o>,...]
 python -m idtrack_reproducibility.families.c.check_truth_c <o> [<o> ...]
