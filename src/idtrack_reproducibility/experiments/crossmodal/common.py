@@ -290,7 +290,7 @@ KINDS = [  # (kind, pattern): the first that matches the whole string; read by t
     ("empty", r"|NA|nan|-|\?"),
 ]
 _KIND_RE = [(k, re.compile(f"(?:{p})\\Z")) for k, p in KINDS]
-# The kinds of string IDTrack 0.1.3 reads as written: those its graph holds (Ensembl's stable ids, the external
+# The kinds of string IDTrack reads as written (the version under test): those its graph holds (Ensembl's stable ids, the external
 # databases Ensembl attaches: NCBI gene ids, UniProt and RefSeq accessions, names). An isoform accession, a FASTA
 # header, a STRING protein name (taxon prefixed), an IPI accession and a probe-set id are not identifiers of the graph.
 READ = {"ensembl_gene", "ensembl_transcript", "ensembl_protein", "uniprot", "refseq", "ncbi_gene", "name"}
