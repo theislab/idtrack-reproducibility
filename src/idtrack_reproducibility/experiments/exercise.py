@@ -40,7 +40,9 @@ finding it: it reads each linked file's time of change against the one recorded 
 An exercise's units wait only for its own units, for answer steps and for steps whose outputs rest on no answer of
 IDTrack, and in `split` for none that writes the halves (`closure_problems`): an experiment whose summaries or halves
 another's read is exercised with it. `units` lists the units an exercise runs (for `experiments submit --only`);
-`check` checks what they wrote and prints counts and file names, never a row of a file that holds a sealed unit."""
+`check` checks what they wrote and prints counts and file names, never a row of a file that holds a sealed unit. A
+published file that holds a sealed unit is a fault, but a file independent of IDTrack (`independent_patterns`: no unit
+that writes it reads the package, by the steps' declarations)."""
 import csv
 import dataclasses
 import fnmatch
@@ -796,6 +798,19 @@ def _published_files(name, root=None):
     return out
 
 
+def independent_patterns(name, us):
+    """The published files of the experiment (`PUBLISH` patterns, as paths in its folder) that are independent of
+    IDTrack: every unit that writes one reads no answer of the package, neither itself nor through any unit it waits
+    for (`spine.reads_package`, from the steps' declarations alone). Such a file (inputs, truth, other tools'
+    responses) may list the units of every half, and `check` does not count its sealed units as a fault."""
+    out = []
+    for pat in getattr(S.declaration(name), "PUBLISH", []):
+        writers = S.writers_of(name, pat, us)
+        if writers and not any(S.reads_package(w, us) for w in writers):
+            out.append(pat.replace("{label}", S.label()).replace("{organism}", "*"))
+    return out
+
+
 def instrument_patterns(name):
     """The published files the experiment declares an instrument's measure over both halves (`INSTRUMENT` in its
     `steps.py`), as patterns of paths in its folder: the only published files whose bytes may move between the two
@@ -907,8 +922,13 @@ def check(names, against=None, out=print):
         published = _published_files(n)
         cells = sum(_halves_add_up(p, problems, n) for p in published.values() if p not in held)
         out(f"  {len(published)} published files; {cells} cells of their tables and twins hold both = open + sealed")
+        independent = independent_patterns(n, us)
         for rel, p in published.items():
-            if p in held:
+            if p not in held:
+                continue
+            if any(fnmatch.fnmatch(rel, pat) for pat in independent):
+                out(f"  independent of IDTrack (no unit that writes it reads the package): {rel}")
+            else:
                 problems.append((n, os.path.relpath(p, data), "a published file holds a unit sealed as drawn"))
         if against:
             other_data = os.path.join(os.path.abspath(against), "data")

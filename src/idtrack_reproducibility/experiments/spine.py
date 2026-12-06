@@ -1093,7 +1093,7 @@ def cmd_publish(names, out=print, sealed=False):
                 os.remove(p)  # publishing replaces
         decl = declaration(n)
         for pat in (getattr(decl, "SEALED", {}) if sealed else getattr(decl, "PUBLISH", ())):
-            writers = _writers_of(n, pat, us)
+            writers = writers_of(n, pat, us)
             if not writers:
                 problems.append(f"{n}: {pat} is written by no declared step")
             for writer in writers:  # every organism's unit of a step that fans out
@@ -1128,8 +1128,9 @@ def cmd_publish(names, out=print, sealed=False):
     return 1 if problems else 0
 
 
-def _reads_package(unit, us):
-    """Whether a unit or a unit it waits for, transitively, reads IDTrack's answers."""
+def reads_package(unit, us):
+    """Whether a unit or a unit it waits for, transitively, reads IDTrack's answers (a step declared `package`). A file
+    whose writer does not is independent of IDTrack (docs/fold.md, "The exercises of the sealed code")."""
     seen, todo = set(), [unit.id]
     while todo:
         i = todo.pop()
@@ -1142,7 +1143,7 @@ def _reads_package(unit, us):
     return False
 
 
-def _writers_of(n, pat, us):
+def writers_of(n, pat, us):
     """The units of experiment `n` whose declared outputs hold the published path `pat` (one per organism where the
     step fans out and the path names `{organism}`; else the first)."""
     out = []
@@ -1172,7 +1173,7 @@ def _publish(n, writer, pat, dest, us):
                          source=os.path.relpath(f, CFG.get().root) if f.startswith(CFG.get().root) else
                          os.path.join("experiments", n, rel_src),
                          source_sha256=sha, stamp=rec["stamp"], made=rec["made"],
-                         idtrack=label() if _reads_package(writer, us) else ""))
+                         idtrack=label() if reads_package(writer, us) else ""))
     return rows
 
 

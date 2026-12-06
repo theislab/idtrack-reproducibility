@@ -273,6 +273,29 @@ def test_check_counts_the_sealed_units_of_a_split_and_holds_both_open_and_sealed
     assert problems == [("x", str(t), "1 cells where both is not open + sealed")]
 
 
+def test_a_published_file_is_independent_of_idtrack_by_the_steps_declarations_alone(made_root):
+    """A published file whose writers read no answer of the package, neither themselves nor through any unit they
+    wait for, is independent of IDTrack, and the split's check does not count the sealed units it lists as a fault;
+    the derivation reads the steps' declarations (`package`, `after`), no list kept by hand."""
+    config = '[data]\nroot = "data"\n[experiments]\nlabel = "v-x"\n'
+    (made_root.parent.parent / "idtrack-repro.toml").write_text(config)
+    CFG.reset()
+    for name, independent, dependent in (
+            ("rebuild", "products/homo_sapiens/scores/gap.tsv",
+             "products/homo_sapiens/scores/compare_v-x_summary.tsv"),
+            ("portal", "derived/lists_check.tsv", "scored_v-x/removed_ids.tsv"),
+            ("recount", None, "tables/v-x/kept_id_moved_open.tsv"),
+            ("knowledge", None, "scores/v-x/tables/red_rows_cc_genes_2016.tsv")):
+        us = S.units([name])
+        got = EX.independent_patterns(name, us)
+        for pat in getattr(S.declaration(name), "PUBLISH", []):
+            writers = S.writers_of(name, pat, us)
+            filled = pat.replace("{label}", "v-x").replace("{organism}", "*")
+            assert (filled in got) == (bool(writers) and not any(S.reads_package(w, us) for w in writers))
+        assert independent is None or independent in got
+        assert dependent not in got
+
+
 def test_the_spine_hands_the_exercise_its_arguments(run):
     with pytest.raises(SystemExit, match="an exercise's configuration"):
         S.main(["exercise", "units", "joins"])
