@@ -137,14 +137,19 @@ def align(library, assembly, threads, every=1, tag="", gtf_release=None):
                     LY.path("align", library, alignment_name(assembly, every, tag)), threads, gtf, extra, bc)
 
 
-def _unpacked_gtf(organism, assembly, release):
-    """The release's GTF unpacked (featureCounts reads plain text); rebuildable from the store."""
+def _unpacked_gtf(organism, assembly, release, build=False):
+    """The release's GTF unpacked (featureCounts and STARsolo read plain text); rebuildable from the store. It is an
+    output of the step `genes`, written by it alone (`build`): align and assign read it and stop where it is not
+    there, so that no step writes a file another step declares."""
     import subprocess
     p = LY.path("genes", assembly, f"{release}.gtf")
+    if not build and not os.path.exists(p):
+        raise SystemExit(f"{organism} {assembly} {release}: the unpacked annotation {p} is not there; the step "
+                         f"`genes` makes it")
     if not os.path.exists(p):
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p + ".part", "wb") as fh:
-            subprocess.run(["pigz", "-dc", _raw(S.gtf_url(organism, assembly, release))], stdout=fh, check=True)
+            subprocess.run(["pigz", "-dc", gtf_path(organism, assembly, release)], stdout=fh, check=True)
         os.replace(p + ".part", p)
     return p
 
@@ -221,9 +226,9 @@ def par_intervals(organism, assembly):
 
 def genes(organism, assembly, release, force=False, build=False):
     """The release's gene table (with `region`: `PAR` for a gene in a pseudoautosomal region, else `main`), merged
-    exons and transcripts as Parquet (rebuildable from the store). The three tables are the step `genes`'s outputs
-    and are written by it alone (`build`); every other step reads them and stops where one is not there, so that no
-    step writes a file another step declares."""
+    exons and transcripts as Parquet, and its GTF unpacked (`_unpacked_gtf`), all rebuildable from the store. The four
+    files are the step `genes`'s outputs and are written by it alone (`build`); every other step reads them and stops
+    where one is not there, so that no step writes a file another step declares."""
     import pandas as pd
     from idtrack_reproducibility.experiments.recount import gtf as G
     out = LY.path("genes", assembly, f"{release}.genes.parquet")
@@ -238,10 +243,12 @@ def genes(organism, assembly, release, force=False, build=False):
         return g, pd.read_parquet(ex)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     path = gtf_path(organism, assembly, release)
+    plain = LY.path("genes", assembly, f"{release}.gtf")
     if force:
-        for x in (out, ex, tx):
+        for x in (out, ex, tx, plain):
             if os.path.exists(x):
                 os.remove(x)
+    _unpacked_gtf(organism, assembly, release, build=True)
     if not os.path.exists(tx):
         G.transcripts(path).to_parquet(tx + ".part", index=False)
         os.replace(tx + ".part", tx)

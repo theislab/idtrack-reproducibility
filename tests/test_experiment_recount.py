@@ -98,9 +98,29 @@ def test_a_releases_gene_tables_are_written_by_the_genes_step_alone(gtf_file, tm
         RN.genes("homo_sapiens", "GRCh38", 93)
     assert not (out / "genes").exists() or not os.listdir(out / "genes" / "GRCh38")
     g, e = RN.genes("homo_sapiens", "GRCh38", 93, build=True)
-    assert sorted(os.listdir(out / "genes" / "GRCh38")) == ["93.exons.parquet", "93.genes.parquet", "93.tx.parquet"]
+    assert sorted(os.listdir(out / "genes" / "GRCh38")) == ["93.exons.parquet", "93.genes.parquet", "93.gtf",
+                                                            "93.tx.parquet"]
     g2, _ = RN.genes("homo_sapiens", "GRCh38", 93)
     assert list(g2["gene_id"]) == list(g["gene_id"])
+
+
+def test_a_releases_unpacked_annotation_is_written_by_the_genes_step_alone(gtf_file, tmp_path, monkeypatch):
+    # align and assign read it: one that is not there stops them, and they write nothing of the step `genes`
+    from idtrack_reproducibility.experiments.recount import run as RN
+    from idtrack_reproducibility.experiments.recount import steps as STP
+    out = tmp_path / "experiments"
+    monkeypatch.setattr(RN.LY, "path", lambda *p: str(out.joinpath(*[str(x) for x in p])))
+    monkeypatch.setattr(RN, "gtf_path", lambda *a: gtf_file)
+    monkeypatch.setattr(RN, "par_intervals", lambda *a: [])
+    with pytest.raises(SystemExit, match="step `genes`"):
+        RN._unpacked_gtf("homo_sapiens", "GRCh38", 93)
+    assert not (out / "genes").exists()
+    RN.genes("homo_sapiens", "GRCh38", 93, build=True)
+    assert "93.gtf" in os.listdir(out / "genes" / "GRCh38")
+    with gzip.open(gtf_file, "rt") as fh:
+        assert open(RN._unpacked_gtf("homo_sapiens", "GRCh38", 93)).read() == fh.read()
+    step = next(s for s in STP.STEPS if s.name == "genes")
+    assert "genes/*/*.gtf" in step.writes
 
 
 def test_vendor_filters(gtf_file):
