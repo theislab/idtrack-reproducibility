@@ -162,11 +162,23 @@ def test_pam50_joins_a_gene_outside_the_half_as_the_truth():
                        "idtrack_date_answer": ["ENSG1", "ENSG9"], "exact_answer": ["AAA", "BBB"]}).set_index("symbol")
     hg = type("H", (), {"by_ensembl": {"ENSG1": "HGNC:1", "ENSG9": "HGNC:9"}})()
     truth, best = {"AAA": "HGNC:1", "BBB": "HGNC:2"}, {"HGNC:1": "p1", "HGNC:2": "p2", "HGNC:9": "p9"}
-    shut = SG.route_join("idtrack_date", ["AAA", "BBB"], ln, truth, best, hg, own={"AAA"})
+    shut = SG.route_join("idtrack_date", ["AAA", "BBB"], ln, truth, best, hg, hg, own={"AAA"})
     assert shut == ({"AAA": "HGNC:1", "BBB": "HGNC:2"}, 1)  # the other half's answer is not read
-    sealed = SG.route_join("idtrack_date", ["AAA", "BBB"], ln, truth, best, hg, own={"BBB"})
+    sealed = SG.route_join("idtrack_date", ["AAA", "BBB"], ln, truth, best, hg, hg, own={"BBB"})
     assert sealed == ({"AAA": "HGNC:1", "BBB": "HGNC:9"}, 1)
-    assert SG.route_join("truth", ["AAA", "BBB"], ln, truth, best, hg) == ({"AAA": "HGNC:1", "BBB": "HGNC:2"}, 0)
+    assert SG.route_join("truth", ["AAA", "BBB"], ln, truth, best, hg, hg) == ({"AAA": "HGNC:1", "BBB": "HGNC:2"}, 0)
+
+
+def test_pam50_reads_an_ensembl_answer_through_the_targets_committee_file_as_score_does():
+    """An Ensembl id of the target that today's committee file no longer lists joins through the target's file; a
+    symbol route still reads today's approved symbols."""
+    ln = pd.DataFrame({"symbol": ["AAA"], "fold": ["open"], "idtrack_date_answer": ["ENSG1"],
+                       "exact_answer": ["AAA"]}).set_index("symbol")
+    today = type("H", (), {"by_ensembl": {}, "approved": {"AAA": "HGNC:1"}, "approved_upper": {}})()
+    target = type("H", (), {"by_ensembl": {"ENSG1": "HGNC:1"}, "approved": {}, "approved_upper": {}})()
+    truth, best = {"AAA": "HGNC:1"}, {"HGNC:1": "p1"}
+    assert SG.route_join("idtrack_date", ["AAA"], ln, truth, best, today, h_target=target) == ({"AAA": "HGNC:1"}, 0)
+    assert SG.route_join("exact", ["AAA"], ln, truth, best, today, h_target=target) == ({"AAA": "HGNC:1"}, 0)
 
 
 def _units(n_open=2, n_sealed=2):
@@ -249,7 +261,7 @@ def test_pam50_is_called_for_each_half_with_the_other_genes_joined_as_the_truth(
     cen = pd.DataFrame(rng.normal(size=(6, 2)), index=syms, columns=["LumA", "Basal"])
     data = pd.DataFrame(rng.normal(size=(8, 6)), columns=[f"p{i}" for i in range(6)])
     best = {g: f"p{i}" for i, g in enumerate(genes)}
-    calls, summary = SG.run(cen, ln, truth, {"nkis": (data, best)}, hg)
+    calls, summary = SG.run(cen, ln, truth, {"nkis": (data, best)}, hg, hg)
     e = summary[summary.route == "exact"].set_index("fold")
     assert e["genes_in_half"].tolist() == [3, 2, 5] and e["seen_left_out"].tolist() == [0, 1, 1]
     assert e["genes_joined"].tolist() == [3, 4, 1] and e["joined_as_truth"].tolist() == [3, 4, 1]
