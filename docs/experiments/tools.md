@@ -49,13 +49,13 @@ The web converter runs Ensembl's `IDmapper.pl` (public-plugins, `tools_hive/conf
 python -m idtrack_reproducibility.experiments.tools.follow --organisms homo_sapiens,mus_musculus,sus_scrofa
 python -m idtrack_reproducibility.experiments.tools.geneslator --organisms homo_sapiens,mus_musculus,sus_scrofa
 python -m idtrack_reproducibility.experiments.tools.idtrack_routes --organism <o> --clone <IDTrack checkout> --graph <graph> --label <version>
-python -m idtrack_reproducibility.experiments.tools.score --organisms homo_sapiens,mus_musculus,sus_scrofa
+python -m idtrack_reproducibility.experiments.tools.score --idtrack-version <label> --organisms homo_sapiens,mus_musculus,sus_scrofa
 python -m idtrack_reproducibility.experiments.tools.blocks --organisms homo_sapiens,mus_musculus,sus_scrofa
 python -m idtrack_reproducibility.experiments.tools.equivalence
 python -m idtrack_reproducibility.experiments.tools.repeat
 ```
 
-`follow` and `geneslator` open connections (`follow` only for ids neither store has asked); `geneslator` fetches Geneslator's databases once into the store with their index. `idtrack_routes` holds a graph (a job of a few GB); `score` and `blocks` read the stores and the truth store only.
+`follow` and `geneslator` open connections (`follow` only for ids neither store has asked); `geneslator` fetches Geneslator's databases once into the store with their index. `idtrack_routes` holds a graph (a job of a few GB); `score` and `blocks` read the stores and the truth store only. `score` reads the answers of the version it is given (`--idtrack-version`, the label `idtrack_routes` wrote them under; the step passes the run's label).
 
 ## What is stored
 
@@ -84,7 +84,7 @@ The files fixed in advance: `documented_uses.tsv` and `classes.py` (their sha256
 | repeat | the cost of a repeat of the stored requests and the seeded tenth | `python -m idtrack_reproducibility.experiments.tools.repeat` | `tables/repeat_cost.tsv`, `tables/repeat_cost_hosts.tsv`, `repeat/sample_v1.tsv` | `follow` | 1, 2 GB, 0.5 h |  |
 <!-- end of steps -->
 
-`follow` asks Ensembl REST only for the ids neither store holds; `geneslator` fetches Geneslator's databases of its versioned record (`raw/geneslator/2026.11/`, read by `score`); `idtrack_routes` reads a checkout of IDTrack (`[experiments] idtrack_source`), which must be at the commit of the installed IDTrack, and names its runs by the label (`idtrack_<label>_inferred`, `idtrack_<label>_recorded`). The stored tables of the pilot (`<experiments>/tools/tables/followed.tsv`, subset `all`, open half), to compare with a new run:
+`follow` asks Ensembl REST only for the ids neither store holds; `geneslator` fetches Geneslator's databases of its versioned record (`raw/geneslator/2026.11/`, read by `score`); `idtrack_routes` reads a checkout of IDTrack (`[experiments] idtrack_source`), which must be at the commit of the installed IDTrack, and names its runs by the label (`idtrack_<label>_inferred`, `idtrack_<label>_recorded`). The tables of the pilot (IDTrack 0.1.3 with its graphs to release 115; `<experiments>/tools/tables/followed.tsv`, subset `all`, open half):
 
 | organism | lines | right: the service followed | asked once | the record walked | IDTrack, recorded links | IDTrack, inferred links |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
