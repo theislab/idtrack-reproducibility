@@ -22,6 +22,12 @@ TASK = "network"
 GENE = re.compile(r"ENS[A-Z]*G\d{11}")
 
 
+def target_genes(organism):
+    """The task's own set of target genes: the genes of the target release's primary assembly. Every route's answer, IDTrack's included, is cut to it before it
+    is judged (`score.lines_of`)."""
+    return C.primary_genes(organism)
+
+
 def alias_genes(v, org, prim):
     out = {}
     with C.open_text(C.raw(TASK, F.path(v, org, "aliases"))) as fh:
@@ -74,7 +80,7 @@ def main(argv=None):
     u = C.read_tsv(C.tables(TASK, "units.tsv.gz"))
     routes, queries = [], []
     for org, uo in u.groupby("organism"):
-        prim = frozenset(C.ensembl_genes(org, C.TARGET)["gene_id"])
+        prim = target_genes(org)
         trans = SQ.Translations(SQ.translations_file(TASK, org), org)
         names = C.ensembl_names(org, C.TARGET)
         com = C.Committee(org)

@@ -9,6 +9,7 @@ from idtrack_reproducibility.experiments.crossmodal import common as C
 from idtrack_reproducibility.experiments.crossmodal.arrays import labels as L
 
 TASK = "guides"
+target_genes = L.target_genes
 
 
 def main():

@@ -46,12 +46,18 @@ def near_table(organism):
     return out
 
 
+def target_genes(organism):
+    """The task's own set of target genes: the genes of the target release's primary assembly. Every route's answer, IDTrack's included, is cut to it before it
+    is judged (`score.lines_of`)."""
+    return C.primary_genes(organism)
+
+
 class Sources:
     """The sources of one organism, loaded once."""
 
     def __init__(self, organism):
         self.organism = organism
-        self.primary = set(C.ensembl_genes(organism, TARGET)["gene_id"])
+        self.primary = target_genes(organism)
         self.names = C.ensembl_names(organism, TARGET)
         self.ncbi = C.Ncbi(organism)
         self.xref = C.ensembl_xref(organism, TARGET, [NCBI_DB], genes=self.primary)

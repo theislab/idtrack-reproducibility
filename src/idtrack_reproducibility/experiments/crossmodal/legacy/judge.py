@@ -1,11 +1,12 @@
 """The classes of the legacy task's answers, judged by the data (docs/experiments/crossmodal.md, `legacy`).
 
-Called by `score` with the units and the lines (one per unit and route). Every answer is first cut to the genes of
-the harmonized matrix (what can be joined at all). For a unit whose truth decides, in its judging cohort: one gene
-answered is `right` when it is the data's best row, `unjudged` when the gene is not expressed there, `indeterminate`
-when its correlation with the row is at least `units.CONTRADICTED`, else `another`; several genes are a `tie` when the
-best row is among them, `unjudged` when none is expressed, else `another`; no gene is `none`. A unit whose truth does
-not decide is `undecided`.
+Called by `score` with the units and the lines (one per unit and route), every answer already cut to the task's
+target genes, the harmonized matrix's (`routes.target_genes`: what can be joined at all), IDTrack's as every other
+route's; the cut answer is the line's answer that every later table reads. For a unit whose truth decides, in its
+judging cohort: one gene answered is `right` when it is the data's best row, `unjudged` when the gene is not expressed
+there, `indeterminate` when its correlation with the row is at least `units.CONTRADICTED`, else `another`; several
+genes are a `tie` when the best row is among them, `unjudged` when none is expressed, else `another`; no gene is
+`none`. A unit whose truth does not decide is `undecided`.
 """
 import pandas as pd
 
@@ -57,8 +58,6 @@ def classify(answer, best, compatible, expressed):
 
 def verdicts(units, lines):
     comp, expr = _cohort_tables(units)
-    with open(C.tables(TASK, "targets.txt")) as fh:
-        targets = {x.strip() for x in fh if x.strip()}
     u = units.set_index(["table", "row"])
     out = []
     for table, row, ans in zip(lines["table"], lines["row"], lines["answer"]):
@@ -67,5 +66,5 @@ def verdicts(units, lines):
             out.append("undecided")
             continue
         c = x["judging_cohort"]
-        out.append(classify(C.split(ans) & targets, x["truth"], _Text(comp.get(row, "||")), expr[c]))
+        out.append(classify(C.split(ans), x["truth"], _Text(comp.get(row, "||")), expr[c]))
     return pd.Series(out, index=lines.index)

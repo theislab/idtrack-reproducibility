@@ -15,8 +15,8 @@ STEPS = [
          after=("uc_lncrna:cohorts",), fetches=True, memory_gb=1, hours=0.5,
          measured="the pilot's fetch on the login node: 131 MB in a few minutes"),
     Step("legacy_units", ".legacy.units", "the legacy rows and their truth by the data, cohort by cohort",
-         writes=("tables/legacy/units.tsv.gz", "tables/legacy/instrument.tsv", "tables/legacy/targets.txt",
-                 "tables/legacy/truth_*.tsv.gz", "tables/legacy/expressed_*.txt"),
+         writes=("tables/legacy/units.tsv.gz", "tables/legacy/instrument.tsv", "tables/legacy/truth_*.tsv.gz",
+                 "tables/legacy/expressed_*.txt"),
          after=("legacy_fetch", "uc_lncrna:imports"), reads=TRUTH, memory_gb=10.5, hours=0.5,
          measured="the rehearsal at the target release (2026-12-05), two runs: 14:42 and 14:40 minutes, 8.21 GB at "
                   "most"),

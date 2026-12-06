@@ -415,6 +415,17 @@ def ensembl_genes(organism, release, primary=True):
     return g
 
 
+def primary_genes(organism, release=TARGET):
+    """The genes of a release's primary assembly (`ensembl_genes`): the target genes of every task joined to the target
+    release (`<task>.routes.target_genes`)."""
+    return frozenset(ensembl_genes(organism, release)["gene_id"])
+
+
+def cut(answer, genes):
+    """An answer (genes, `|`-joined) cut to a task's set of target genes: a gene outside it is no answer."""
+    return join(split(answer) & genes)
+
+
 def ensembl_names(organism, release):
     """{gene name of a release: its genes} on the primary assembly."""
     g = ensembl_genes(organism, release)

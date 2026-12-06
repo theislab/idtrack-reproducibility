@@ -108,13 +108,13 @@ def cohort_truth(cohort, ref_genes):
                  random_q99=float(np.quantile(rr, 0.99)), random_q999=float(np.quantile(rr, 0.999)),
                  random_share_supported=float(np.mean(rr >= SUPPORTED)))
     print(check, flush=True)
-    return truth, check, set(gdc.index)
+    return truth, check
 
 
 def main(argv=None):
     keys = None
     srcs = None
-    checks, truths, targets = [], {}, set()
+    checks, truths = [], {}
     for cohort in F.COHORTS:
         if keys is None:
             keys = list(legacy_matrix(cohort).index)
@@ -123,9 +123,8 @@ def main(argv=None):
             for k, a, b, c in zip(keys, srcs["symbol_exact"], srcs["ncbi_record"], srcs["ensembl_release"]):
                 if len(a) == 1 and a == b == c:
                     ref[k] = next(iter(a))
-        t, chk, tg = cohort_truth(cohort, ref)
+        t, chk = cohort_truth(cohort, ref)
         truths[cohort] = t.set_index("row")
-        targets |= tg
         checks.append(chk)
     C.write_tsv(pd.DataFrame(checks), C.tables(TASK, "instrument.tsv"))
     ncbi = C.Ncbi("homo_sapiens")
@@ -144,8 +143,6 @@ def main(argv=None):
                          truth_status="decided" if decided else "undecided", truth_by="data", near="",
                          judging_cohort=best_c, best_rho=round(best_r, 4) if best_c else ""))
     C.write_tsv(pd.DataFrame(recs), C.tables(TASK, "units.tsv.gz"), C.UNIT_COLUMNS)
-    with open(C.tables(TASK, "targets.txt"), "w") as fh:
-        fh.write("\n".join(sorted(targets)) + "\n")
     print(len(recs), "units")
 
 

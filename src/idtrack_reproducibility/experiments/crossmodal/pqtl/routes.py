@@ -14,9 +14,15 @@ from idtrack_reproducibility.experiments.crossmodal.proteomes import sequence as
 TASK, ORG = "pqtl", "homo_sapiens"
 
 
+def target_genes(organism=ORG):
+    """The task's own set of target genes: the genes of the target release's primary assembly. Every route's answer, IDTrack's included, is cut to it before it
+    is judged (`score.lines_of`)."""
+    return C.primary_genes(organism)
+
+
 def main(argv=None):
     u = C.read_tsv(C.tables(TASK, "units.tsv.gz"))
-    prim = frozenset(C.ensembl_genes(ORG, C.TARGET)["gene_id"])
+    prim = target_genes(ORG)
     up = SQ.Uniprot(ORG, {SQ.entry(a) for a in u["id"]}, SQ.uniprot_current_file(TASK, ORG), G.unisave_dirs())
     ens = C.ensembl_xref(ORG, C.TARGET, ("Uniprot/SWISSPROT", "Uniprot/SPTREMBL"), genes=prim)
     names = C.ensembl_names(ORG, C.TARGET)

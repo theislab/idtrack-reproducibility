@@ -18,6 +18,12 @@ TASK = "proteomes"
 ENSEMBL_UNIPROT = ("Uniprot/SWISSPROT", "Uniprot/SPTREMBL")
 
 
+def target_genes(organism):
+    """The task's own set of target genes: the genes of the target release's primary assembly. Every route's answer, IDTrack's included, is cut to it before it
+    is judged (`score.lines_of`)."""
+    return C.primary_genes(organism)
+
+
 def first(members, f):
     for m in members:
         a = f(m)
@@ -30,7 +36,7 @@ def main(argv=None):
     units = C.read_tsv(C.tables(TASK, "units.tsv.gz"))
     routes, queries = [], []
     for org, d in units.groupby("organism"):
-        prim = frozenset(C.ensembl_genes(org, C.TARGET)["gene_id"])
+        prim = target_genes(org)
         keep = lambda s: frozenset(s) & prim  # noqa: E731
         members = [m.split(";") for m in d["members"]]
         wanted = {SQ.entry(m) for ms in members for m in ms}

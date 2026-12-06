@@ -99,12 +99,16 @@ def _task(tmp_path, monkeypatch, n=60):
     C.write_tsv(pd.DataFrame(rows), C.tables("legacy", "units.tsv.gz"), C.UNIT_COLUMNS)
     C.write_tsv(pd.DataFrame(routes), C.routes_file("legacy"), C.ROUTE_COLUMNS)
     C.write_tsv(pd.DataFrame(answers), C.answers("x", "legacy__homo_sapiens.tsv.gz"))
+    # the task's target genes: the harmonized matrices' gene map, read from the `uc_lncrna` store
+    from idtrack_reproducibility.experiments.crossmodal.legacy import fetch as LF
+    monkeypatch.setenv("IDTRACK_CROSSMODAL_UC_LNCRNA_STORE", str(tmp_path / "uc_lncrna"))
+    C.write_tsv(pd.DataFrame({"id": [f"{g}{i}" for i in range(n) for g in "GN"], "gene": ""}), LF.probemap())
     return pd.DataFrame(rows)
 
 
 def test_score_writes_three_halves_and_keeps_the_held_out_rows_of_idtrack_in_the_sealed_twins(tmp_path, monkeypatch):
     units = _task(tmp_path, monkeypatch)
-    monkeypatch.setattr(S, "_judge", lambda task: None)  # the generic rule, not the task's own judge
+    monkeypatch.setattr(S, "JUDGES", {})  # the generic rule, not the task's own judge
     sealed_units = sorted(units.loc[units["fold"] == "sealed", "unit"])
     seen = frozenset(sealed_units[:3])
     monkeypatch.setattr(FO, "seen", lambda experiment, path=None: seen if experiment == "crossmodal" else frozenset())
@@ -188,7 +192,7 @@ def test_report_gathers_the_sealed_twins_and_summarises_the_open_half_only(tmp_p
     from idtrack_reproducibility.experiments.crossmodal import report as RP
 
     _task(tmp_path, monkeypatch)
-    monkeypatch.setattr(S, "_judge", lambda task: None)
+    monkeypatch.setattr(S, "JUDGES", {})
     S.main(["x", "legacy"])
     RP.main(["x"])
     for name in RP.TABLES:
@@ -447,6 +451,80 @@ def test_every_task_declares_the_failed_attempts_its_store_keeps():
     for path, _, _ in AF.FILES:  # the task's own fetched files, and their failed copies
         assert SRC.classify("crossmodal", f"antibodies/{path}", rules) is not None, path
         assert SRC.classify("crossmodal", f"antibodies/{path}.failed-2026-12-05T101010", rules)[1] == "stored"
+
+
+def _primary_genes(data_root, organism, primary, patch):
+    """The target release's gene table of an organism: genes on its primary assembly and genes on a patch."""
+    from idtrack_reproducibility.target import TARGET
+
+    rows = [dict(gene_id=g, gene_version="1", gene_name=g, gene_source="x", gene_biotype="protein_coding",
+                 seqname="1", start="1", end="2", strand="+", region=r)
+            for genes, r in ((primary, "primary"), (patch, "patch")) for g in genes]
+    C.write_tsv(pd.DataFrame(rows), str(data_root / "truth" / organism / "gtf" / f"genes_{TARGET}.tsv.gz"))
+
+
+def _cut_task(tmp_path, monkeypatch, task, answers_of, routes_of, n=8):
+    """An invented task `task` of the human (its design rows are the real ones): unit `U<i>` decided on gene `G<i>`;
+    `answers_of(i)` gives IDTrack's answer rows of a row (reading, member, best), `routes_of(i)` every other route's
+    answer."""
+    monkeypatch.setenv("IDTRACK_CROSSMODAL_STORE", str(tmp_path / "store"))
+    rows, routes, answers = [], [], []
+    for i in range(n):
+        unit = f"U{i}"
+        rows.append(dict(task=task, table="T", row=str(i), unit=unit, fold=FO.fold_or_none(unit), cluster="T",
+                         organism="homo_sapiens", target_release="116", id=f"I{i}", id_db="x", id_kind="name",
+                         id_status="live", name=f"S{i}", truth=f"G{i}", truth_status="decided", truth_by="place",
+                         near=""))
+        for route, role in C.roles(task).items():
+            if role not in C.IDT_ROLES:
+                routes.append(dict(task=task, table="T", row=str(i), route=route, answer=routes_of(i), via=""))
+        for reading, member, best in answers_of(i):
+            answers.append(dict(task=task, table="T", row=str(i), reading=reading, member=member, string=f"I{i}",
+                                from_release="", to_release="116", status="converted", best=best, all=best,
+                                bridges="0", match="", read_release="", from_databases="", decided_by="",
+                                fallback="0", notes="", other_readings="0"))
+    C.write_tsv(pd.DataFrame(rows), C.tables(task, "units.tsv.gz"), C.UNIT_COLUMNS)
+    C.write_tsv(pd.DataFrame(routes), C.routes_file(task), C.ROUTE_COLUMNS)
+    C.write_tsv(pd.DataFrame(answers), C.answers("x", f"{task}__homo_sapiens.tsv.gz"))
+    return pd.DataFrame(rows)
+
+
+def test_every_routes_answer_idtracks_included_is_cut_to_the_tasks_target_genes_before_the_verdict(
+        tmp_path, data_root, monkeypatch):
+    """A gene outside the task's own set of target genes (here a gene on a patch of the target release) is no answer
+    of any route: IDTrack's answer is cut by the same set as every other route's, before the verdict, and the cut
+    answer is what the lines, the expectation and the rows only one route answers read."""
+    n = 8
+    _primary_genes(data_root, "homo_sapiens", [f"G{i}" for i in range(n)] + ["G_other"], ["P1", "P2"])
+    readings = [r for r, ro in C.roles("mutations").items() if ro in C.IDT_ROLES]
+    # IDTrack names the truth and a patch gene on even rows, the patch gene alone on odd ones
+    _cut_task(tmp_path, monkeypatch, "mutations",
+              lambda i: [(r, "0", f"G{i}|P1" if i % 2 == 0 else "P2") for r in readings],
+              lambda i: f"G{i}|P1" if i % 2 == 0 else "")
+    S.main(["x", "mutations"])
+    lines = C.read_tsv(C.scores("x", "mutations", "lines.tsv.gz"))
+    even = lines["row"].astype(int) % 2 == 0
+    assert (lines.loc[even, "class"] == "right").all() and (lines.loc[even, "right_x"].astype(float) == 1.0).all()
+    assert (lines.loc[~even, "class"] == "none").all() and (lines.loc[~even, "answer"] == "").all()
+    assert not lines["answer"].str.contains("P").any()
+    go = pd.concat([C.read_tsv(C.scores("x", "mutations", "graph_only.tsv")),
+                    C.read_tsv(C.scores("x", "mutations", "graph_only_sealed.tsv"))])
+    assert go.empty  # an answer wholly outside the target is no answer: no row only IDTrack answers
+
+
+def test_a_group_takes_the_first_member_whose_answer_is_a_target_gene(tmp_path, data_root, monkeypatch):
+    """The first member in order that IDTrack answers is chosen on the cut answer, as every route that reads a
+    group's members chooses on its own cut answer."""
+    n = 6
+    _primary_genes(data_root, "homo_sapiens", [f"G{i}" for i in range(n)], ["P1"])
+    readings = [r for r, ro in C.roles("proteomes").items() if ro in C.IDT_ROLES]
+    _cut_task(tmp_path, monkeypatch, "proteomes", lambda i: [x for r in readings for x in ((r, "0", "P1"),
+                                                                                            (r, "1", f"G{i}"))],
+              lambda i: f"G{i}", n=n)
+    S.main(["x", "proteomes"])
+    lines = C.read_tsv(C.scores("x", "proteomes", "lines.tsv.gz"))
+    idt = lines[lines["role"].isin(C.IDT_ROLES)]
+    assert len(idt) == n * len(readings) and (idt["class"] == "right").all()
 
 
 def test_the_split_exercise_writes_no_count_of_its_withheld_units(monkeypatch):

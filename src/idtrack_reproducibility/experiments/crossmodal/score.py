@@ -4,10 +4,15 @@ Usage:
     python -m idtrack_reproducibility.experiments.crossmodal.score <label> <task>
 
 Reads, per task, `tables/<task>/units.tsv.gz`, `routes/<task>.tsv.gz` and IDTrack's answers
-(`answers/<label>/<task>__<organism>.tsv.gz`); a task whose truth is judged by data (a task module `<task>.judge` with a
-function `verdicts(units, lines)`) has its classes from it, every other task from the one rule of
-`common.verdict`. A row that asked IDTrack several strings (the members of a protein group) takes the first member in
-order that IDTrack answers. **The fold**: every route, IDTrack's readings included, is scored on every unit, and every
+(`answers/<label>/<task>__<organism>.tsv.gz`). **One cut for every route**: each task states its own set of target
+genes once (`<task>.routes.target_genes`, per organism: the genes an answer of the task can name; `TARGETS`), its routes
+cut their answers to it, and here every line's answer, IDTrack's readings' included, is cut to it before any verdict
+(`common.cut`); the cut answer is the line's answer that every later table reads (the lines, the expectation, the rows
+only one route answers, the withdrawn identifiers, the denominator, the cases, the panel and the task's own tables). A
+row that asked IDTrack several strings (the members of a protein group) takes the first member in order whose cut
+answer names a gene, as every route that reads a group's members takes the first member it answers. A task whose truth
+is judged by data (`JUDGES`: `legacy`) has its classes from its judge, every other task from the one rule of
+`common.verdict`. **The fold**: every route, IDTrack's readings included, is scored on every unit, and every
 summary is written for the open half, the sealed half and both (`fold.halves`, `fold.HALVES`; column `half`): the
 sealed half leaves out the units of the list of what was seen (`fold.seen`), and every row carries its units judged
 (`judged_units`) and the units it left out as seen (`left_out_seen`). A row without a unit is of no half. The rows of
@@ -45,7 +50,6 @@ IDTrack are published on every half. Writes into `scores/<label>/<task>/` (`repo
 of its genes at random (a tie of k genes holding m truth genes counts m/k right and (k - m)/k on another gene). The
 counts by class are printed beside it; the rates and paired differences carry both (`right` and `right_expected`).
 """
-import importlib
 import os
 import sys
 
@@ -54,38 +58,72 @@ import pandas as pd
 
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.crossmodal import common as C
+from idtrack_reproducibility.experiments.crossmodal.antibodies import routes as antibodies_routes
+from idtrack_reproducibility.experiments.crossmodal.arrays import routes as arrays_routes
+from idtrack_reproducibility.experiments.crossmodal.chromatin import routes as chromatin_routes
+from idtrack_reproducibility.experiments.crossmodal.guides import routes as guides_routes
+from idtrack_reproducibility.experiments.crossmodal.legacy import judge as legacy_judge
+from idtrack_reproducibility.experiments.crossmodal.legacy import routes as legacy_routes
+from idtrack_reproducibility.experiments.crossmodal.mutations import routes as mutations_routes
+from idtrack_reproducibility.experiments.crossmodal.network import routes as network_routes
+from idtrack_reproducibility.experiments.crossmodal.pqtl import routes as pqtl_routes
+from idtrack_reproducibility.experiments.crossmodal.proteomes import routes as proteomes_routes
 
 SEED = 20261130
 DRAWS = 1000
 IDT_ROLES = C.IDT_ROLES
 HALVES = FO.HALVES
 COMPARE = ("coalesced", "coalesced_other", "usual", "usual_fair", "own_key")
+TARGETS = {"legacy": legacy_routes.target_genes, "mutations": mutations_routes.target_genes,
+           "arrays": arrays_routes.target_genes, "guides": guides_routes.target_genes,
+           "chromatin": chromatin_routes.target_genes, "proteomes": proteomes_routes.target_genes,
+           "network": network_routes.target_genes, "pqtl": pqtl_routes.target_genes,
+           "antibodies": antibodies_routes.target_genes}
+"""Each task's own set of target genes of an organism (`<task>.routes.target_genes`): what every route's answer is cut
+to before it is judged."""
+JUDGES = {"legacy": legacy_judge}
+"""The tasks whose truth is judged by data, with their judges (`verdicts(units, lines)`); every other task is judged by
+`common.verdict`."""
 
 
-def load_answers(label, task, organisms):
+def targets_of(task, organisms):
+    """{organism: the task's target genes} (`TARGETS`)."""
+    return {o: frozenset(TARGETS[task](o)) for o in organisms}
+
+
+def load_answers(label, task, organisms, targets):
+    """IDTrack's answers of a task, `best` cut to the task's target genes of each organism (`targets`), one row per
+    table, row and reading."""
     frames = []
     for org in organisms:
         p = C.answers(label, f"{task}__{org}.tsv.gz")
         if os.path.exists(p):
             a = C.read_tsv(p)
-            frames.append(a[a["task"] == task])
+            a = a[a["task"] == task].copy()
+            a["best"] = [C.cut(b, targets[org]) for b in a["best"]]
+            frames.append(a)
     if not frames:
         return pd.DataFrame(columns=["table", "row", "reading", "best"])
     a = pd.concat(frames, ignore_index=True)
     a["member_i"] = pd.to_numeric(a["member"], errors="coerce").fillna(0).astype(int)
     a["has"] = a["best"] != ""
-    # the first member in order that IDTrack answers, else the first member
+    # the first member in order whose cut answer names a gene, else the first member
     a = a.sort_values(["table", "row", "reading", "has", "member_i"], ascending=[True, True, True, False, True])
     return a.drop_duplicates(["table", "row", "reading"], keep="first")
 
 
 def lines_of(task, label):
-    """(units, lines) of one task: one line per unit and route."""
+    """(units, lines) of one task: one line per unit and route, every answer cut to the task's target genes."""
     units = C.read_tsv(C.tables(task, "units.tsv.gz"))
     roles = C.roles(task)
+    organisms = sorted(set(units["organism"]))
+    targets = targets_of(task, organisms)
     routes = C.read_tsv(C.routes_file(task))
-    routes = routes[routes["route"].isin(roles)]
-    ans = load_answers(label, task, sorted(set(units["organism"])))
+    routes = routes[routes["route"].isin(roles)].copy()
+    org_of = dict(zip(zip(units["table"], units["row"]), units["organism"]))
+    routes["answer"] = [C.cut(a, targets.get(org_of.get(k), frozenset())) for a, k in
+                        zip(routes["answer"], zip(routes["table"], routes["row"]))]
+    ans = load_answers(label, task, organisms, targets)
     idt = ans.rename(columns={"reading": "route", "best": "answer"})
     idt = idt[idt["route"].isin(roles)]
     idt = idt.assign(via="")[["table", "row", "route", "answer", "via", "read_release", "status", "decided_by",
@@ -96,20 +134,26 @@ def lines_of(task, label):
     lines["role"] = lines["route"].map(roles)
     for c in ("read_release", "status", "decided_by", "bridges", "from_databases", "string"):
         lines[c] = lines[c].fillna("")
-    lines["near_flag"] = 0
-    judge = _judge(task)
-    if judge is not None:
-        lines["class"] = judge.verdicts(units, lines)
-    else:
-        cls, near = [], []
-        for a, t, s, n in zip(lines["answer"], lines["truth"], lines["truth_status"], lines["near"]):
-            a, t = C.split(a), C.split(t)
-            v = C.verdict(a, t, s)
-            cls.append(v or "undecided")
-            near.append(int(v == "another" and bool(a) and a <= (C.split(n) | t)))
-        lines["class"], lines["near_flag"] = cls, near
+    verdicts(task, units, lines)
     lines["right_x"], lines["another_x"] = expectation(lines)
     return units, lines
+
+
+def verdicts(task, units, lines):
+    """Each line's class (`class`) and whether an answer on another gene lies at the truth's place (`near_flag`), on
+    the answers as cut: by the task's judge (`JUDGES`), else by the one rule (`common.verdict`)."""
+    judge = JUDGES.get(task)
+    if judge is not None:
+        lines["class"], lines["near_flag"] = judge.verdicts(units, lines), 0
+        return lines
+    cls, near = [], []
+    for a, t, s, n in zip(lines["answer"], lines["truth"], lines["truth_status"], lines["near"]):
+        a, t = C.split(a), C.split(t)
+        v = C.verdict(a, t, s)
+        cls.append(v or "undecided")
+        near.append(int(v == "another" and bool(a) and a <= (C.split(n) | t)))
+    lines["class"], lines["near_flag"] = cls, near
+    return lines
 
 
 def expectation(lines):
@@ -131,13 +175,6 @@ def expectation(lines):
         else:
             rx.append(0.0), ax.append(0.0)
     return rx, ax
-
-
-def _judge(task):
-    try:
-        return importlib.import_module(f"idtrack_reproducibility.experiments.crossmodal.{task}.judge")
-    except ModuleNotFoundError:
-        return None
 
 
 JUDGED = ("right", "tie", "another", "indeterminate", "unjudged", "none", "rightly_none", "answered_none")
