@@ -239,6 +239,18 @@ def test_truth_classes(truth_case):
     assert s["thresholds"]["min_molecules"] == 20 and len(s["thresholds_sha256"]) == 64
 
 
+def test_every_file_of_a_truth_folder_is_declared_by_the_truth_step(truth_case):
+    # the stricter row reads `classes.tsv` and the tables read `summary.json`: both are the truth step's outputs
+    import fnmatch
+
+    from idtrack_reproducibility.experiments.recount import steps as STP
+    step = next(s for s in STP.STEPS if s.name == "truth")
+    for rule in ("exon50", "genebody50"):
+        for name in os.listdir(truth_case):
+            path = f"truth/pbmc_1k_v3/{rule}/75_{TARGET}/{name}"
+            assert any(fnmatch.fnmatch(path, w) for w in step.writes), path
+
+
 def test_scores(truth_case, tmp_path):
     routes = tmp_path / "routes"
     routes.mkdir()
@@ -573,6 +585,25 @@ def test_retired_reach_and_rightness_apart():
     assert set(c["place_class"]) == {"one"} and list(c["fold"]) == ["open", "sealed", "both"]
 
 
+@pytest.mark.parametrize("order", [("P", "Q"), ("Q", "P")])
+def test_a_retired_units_top_gene_breaks_a_tie_by_the_ceilings_rule(tmp_path, monkeypatch, order):
+    # two genes of the target receive the unit's molecules equally: the top gene is the ceiling's (`score.oracle`:
+    # most molecules, then the smallest gene id), whatever the order of the truth's rows
+    from idtrack_reproducibility.experiments.recount import retired as RE
+    t = pd.DataFrame(dict(a_gene="G1", b=list(order) + ["several", "none"], molecules=[10, 10, 30, 30]))
+    monkeypatch.setattr(RE.pd, "read_parquet", lambda path: t.copy())
+    monkeypatch.setattr(RE.RN, "genes", lambda *a, **k: (pd.DataFrame(dict(gene_id=["P", "Q"])), None))
+    monkeypatch.setattr(RE.RN, "truth_dir", lambda *a: str(tmp_path))
+    monkeypatch.setattr(RE.RN, "routes_dir", lambda *a: str(tmp_path))
+    pd.DataFrame(dict(a_gene=["G1"], answers=["Q"])).to_csv(tmp_path / "idtrack_v9.tsv", sep="\t", index=False)
+    answers = pd.DataFrame(dict(gene_id=["G1"], release=[75], record=["none"], seq_class=[""], seq_named=[""],
+                                place_rule=["P"], walk=[""], tier2=[""]))
+    u = RE.units("L", "homo_sapiens", "v9", answers, 20)
+    assert u["top_gene"].tolist() == ["P"] == SC.oracle(t)["G1"]
+    j = RE.judge(u).iloc[0]
+    assert j["place_top"] and not j["idtrack_top"]
+
+
 def test_retired_summaries_on_three_halves_and_idtracks_sealed_answers_in_the_sealed_files(tmp_path, monkeypatch):
     from idtrack_reproducibility.experiments.recount import retired as RE
     ids = [f"ENSG{i:011d}" for i in range(40)]
@@ -640,3 +671,14 @@ def test_the_sealed_halfs_evidence_of_a_kept_id_is_declared_sealed_and_published
     path = "tables/{label}/kept_id_moved_evidence_sealed_half.tsv"
     assert path in RS.SEALED and path not in RS.PUBLISH
     assert any(path in s.writes for s in RS.STEPS)
+
+
+def test_idtracks_answers_are_named_by_a_label_given_never_by_one_found():
+    # a label taken from the checkout's tags would name the answers of the installed version after another version
+    import inspect
+
+    from idtrack_reproducibility.experiments.recount import idtrack_answers as IA
+    from idtrack_reproducibility.experiments.recount import steps as STP
+    assert inspect.signature(IA.answer).parameters["label"].default is inspect.Parameter.empty
+    step = next(s for s in STP.STEPS if s.name == "answers")
+    assert step.args[step.args.index("--label") + 1] == "{label}"

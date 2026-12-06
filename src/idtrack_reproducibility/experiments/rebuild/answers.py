@@ -5,13 +5,15 @@ Both halves of the fold are asked (each id with its lineage's half in `answer_qu
 the answers give are written per half by `compare` and `judge`. Every such id is asked from
 the old release of its step to the new release of the step and to the target release, with bridges allowed (IDTrack's
 default) and with Ensembl's history alone (`inference=False`; `allow_bridges=False` before IDTrack 0.2.0),
-`explain=True`. One JSON line per (id, target, mode) in `products/<organism>/answers_<version>.jsonl.gz`: the status,
+`explain=True`. One JSON line per (id, target, mode) in `products/<organism>/answers_<label>.jsonl.gz`: the status,
 the codes of the notes, the release read and whether at another than given, the best genes, every candidate
-with its bridges, and the bridges taken with what they went through; `answers_<version>.json` records the version
-and commit of the IDTrack installed in the step's environment (`idtrack_import.py`), the graph file and its size.
+with its bridges, and the bridges taken with what they went through; `answers_<label>.json` records the label, the
+version and commit of the IDTrack installed in the step's environment (`idtrack_import.py`), the graph file and its
+size. The files are named by the run's label of IDTrack (the installed IDTrack's version under a run of record), the
+name `compare` and `judge` read them by (their `--version`).
 
     python -m idtrack_reproducibility.experiments.rebuild.answers --organism homo_sapiens --graph <graph file>
-    (in IDTrack's environment)
+        --label <IDTrack's version>   (in IDTrack's environment)
 """
 import argparse
 import glob
@@ -63,10 +65,10 @@ def questions(organism):
         return list(csv.DictReader(fh, delimiter="\t"))
 
 
-def run(organism, graph):
+def run(organism, graph, label):
     idtrack, imported = import_idtrack()
     version = imported["version"]
-    out = os.path.join(ST.products(organism), f"answers_{version}.jsonl.gz")
+    out = os.path.join(ST.products(organism), f"answers_{label}.jsonl.gz")
     q = questions(organism)
     t0 = time.time()
     api = idtrack.API.load(graph)
@@ -82,10 +84,10 @@ def run(organism, graph):
                     fo.write(json.dumps(rec) + "\n")
                     n += 1
     os.replace(out + ".tmp", out)
-    meta = dict(organism=organism, idtrack=version, idtrack_commit=imported["commit"], graph=os.path.basename(graph),
+    meta = dict(organism=organism, label=label, idtrack=version, idtrack_commit=imported["commit"], graph=os.path.basename(graph),
                 graph_bytes=os.path.getsize(graph), load_seconds=round(load, 2), ids=int(len(q)), calls=n,
                 seconds=round(time.time() - t0, 1), time=time.strftime("%Y-%m-%dT%H:%M:%S"))
-    with open(os.path.join(ST.products(organism), f"answers_{version}.json"), "w") as fo:
+    with open(os.path.join(ST.products(organism), f"answers_{label}.json"), "w") as fo:
         json.dump(meta, fo, indent=1)
     print(json.dumps(meta), flush=True)
 
@@ -94,12 +96,15 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--organism", required=True)
     ap.add_argument("--graph", default="")
+    ap.add_argument("--label", default="", help="the run's label of IDTrack, which names the answers' files")
     ap.add_argument("--export", action="store_true", help="only write the ids to ask (the benchmark's environment)")
     a = ap.parse_args(argv)
     if a.export:
         export(a.organism)
+    elif not a.graph or not a.label:
+        ap.error("asking IDTrack needs --graph and --label")
     else:
-        run(a.organism, a.graph)
+        run(a.organism, a.graph, a.label)
 
 
 if __name__ == "__main__":

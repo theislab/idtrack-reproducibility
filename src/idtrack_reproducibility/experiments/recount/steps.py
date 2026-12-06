@@ -105,7 +105,9 @@ STEPS = [
                   "about 8.4 hours"),
     Step("truth", _CLI, env=_ENV, what="every library's truth table of every pair and rule, across assemblies first",
          args=("truth", "--organism", "{organism}"), organisms=ORGANISMS, force="--force", after=("molecules",),
-         memory_gb=16, hours=12, writes=("truth/*/exon50/*/table.parquet", "truth/*/genebody50/*/table.parquet"),
+         memory_gb=16, hours=12,
+         writes=tuple(f"truth/*/{rule}/*/{name}" for rule in ("exon50", "genebody50")
+                      for name in ("table.parquet", "classes.tsv", "summary.json")),
          measured=("the truths runs of 2026-12-01 (truth and score of every pair and rule): pbmc_10k_v3 5:40 hours, "
                   "human_brain_3k 2:26, pbmc3k 1:03; 12.5 GB at most")),
     Step("score", _CLI, env=_ENV, what="every route scored against every truth table; the class of ids kept while molecules moved",

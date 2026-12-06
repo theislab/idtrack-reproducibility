@@ -13,6 +13,10 @@ genes are compared with the table's:
 - ``other_gene``: IDTrack answers genes the table does not pair it with, and not all of the table's;
 - ``unanswered``: IDTrack answers no gene; ``not_in_graph``: the graph does not hold the identifier at all.
 
+A control's unit is the identifier string as the table writes it (a RefSeq accession without its version, which the
+graph writes with it): the fold is drawn by that string and the list of what was seen is read for it, so a unit is
+drawn and left out as seen by one string.
+
 Every difference is listed (``derived/controls/<version>/differences_<organism>.tsv.gz``) and counted for the open half,
 the sealed half and both (``fold.halves``; column ``fold``, with the judged units and the units left out as seen):
 ``derived/controls/<version>/counts_<organism>.tsv`` holds the open half, its sealed twin

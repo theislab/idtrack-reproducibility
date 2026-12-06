@@ -4,7 +4,7 @@ When the makers of an expression compendium quantify the same RNA samples twice,
 
 ## State
 
-Built and run whole on GTEx v8 against v10 with IDTrack 0.1.3 ([the pilot](#the-pilot)). Every route's answers, IDTrack's included, are scored on the open half of the genes, the sealed half and both. The second resource named in the design (recount3's GTEx tables at GENCODE 26 and 29) is not fetched.
+Built; its pilot is a run whole on GTEx v8 against v10 with IDTrack 0.1.3 and the graph of human to release 115 ([the pilot](#the-pilot)). Every route's answers, IDTrack's included, are scored on the open half of the genes, the sealed half and both. The second resource named in the design (recount3's GTEx tables at GENCODE 26 and 29) is not fetched.
 
 ## Data
 
@@ -34,7 +34,7 @@ Each step is `python -m idtrack_reproducibility.experiments.expression_twice.<st
 
 ## The design fixed in advance
 
-`thresholds.toml` fixes the design. It was first written before any expression value was read; the kinds of the hard null, the deciles and the fold were added before any similarity of two genes was computed (sha256 `4c77bec83fa0a14bde008a3db98ee09cd16bbbf4d6b2baf2843b69bde2fc5b72`). The fold's salt now lies in the shared fold alone (`experiments/fold.py`), and the file is otherwise that one (sha256 `92b510443232a7b3f77eee563a121ee22e6ff533bc7dc60dfff3971a648a778b`).
+`thresholds.toml` fixes the design. It was first written before any expression value was read; the kinds of the hard null, the deciles and the fold were added before any similarity of two genes was computed (sha256 `4c77bec83fa0a14bde008a3db98ee09cd16bbbf4d6b2baf2843b69bde2fc5b72`). The fold's salt lies in the shared fold alone (`experiments/fold.py`); the file as it is, that one without the salt, has sha256 `92b510443232a7b3f77eee563a121ee22e6ff533bc7dc60dfff3971a648a778b`.
 
 - **Samples**: those under the same sample id in both per-sample tables; a sample's tissue is v10's (it corrects tissue swaps of v8). A tissue counts with at least 20 shared samples.
 - **Evaluable gene**: TPM above 1 in at least a fifth of the shared samples of one counted tissue (each table's own).
@@ -75,7 +75,7 @@ It decides only genes expressed in the shared samples (a fifth of a tissue's sam
 
 ## The pilot
 
-Run whole on GTEx v8 against v10 with IDTrack 0.1.3, the graph of human at 115, on 30 November 2026.
+The pilot: run whole on GTEx v8 against v10 with IDTrack 0.1.3, the graph of human to release 115, on 30 November 2026.
 
 - **Samples and genes**: 16,498 samples are in both tables (94.9 % of v8's 17,382), 16,448 of them in the 49 tissues with at least 20; 35,394 of v8's 56,200 genes are evaluable (642 absent from v10, 10,913 renamed, 18,622 with a new version, 5,217 unchanged).
 - **The instrument**: the threshold is `s_within` 0.702. The positive control (12,313 genes) falls below it for 87 (0.71 %, Wilson 0.57 to 0.87 %; median `s_within` 0.9986). The hard null (614,640 pairs) is accepted at 1.00 % by construction: paralogs 1.67 %, antisense genes 1.74 %, tandem neighbours 0.93 %, same-strand overlaps 2.86 %, other neighbours 0.63 %; random pairs 0.05 %. False acceptance rises with expression (all kinds 0.01 % in the lowest decile, 2.5 % in the highest; paralogs 4.3 % there) while the control's false negatives do not (0 to 1.4 % in every decile).
@@ -90,8 +90,10 @@ Run whole on GTEx v8 against v10 with IDTrack 0.1.3, the graph of human at 115, 
     python -m idtrack_reproducibility.experiments.expression_twice.fingerprints     # as a job: 8 cores
     python -m idtrack_reproducibility.experiments.expression_twice.routes --tables --rscript <Rscript with HGNChelper>
     python -m idtrack_reproducibility.experiments.expression_twice.routes --record --idtrack \
-        --graph <graph of human at the target release> --idtrack-python <Python of IDTrack> --idtrack-path <IDTrack checkout> --label 0.1.3
-    python -m idtrack_reproducibility.experiments.expression_twice.score --idtrack 0.1.3
+        --graph <graph of human at the target release> --idtrack-python <Python of IDTrack> --idtrack-path <IDTrack checkout> --label <IDTrack's version>
+    python -m idtrack_reproducibility.experiments.expression_twice.score --idtrack <IDTrack's version>
+
+The label is the installed IDTrack's version (the steps pass it as `{label}`): it names the folders of IDTrack's answers and scores (`routes/idtrack-<label>/`, `score/idtrack-<label>/`), which lie beside those of other versions.
 
 ## Reproduce
 

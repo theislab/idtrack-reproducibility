@@ -52,6 +52,14 @@ def test_ncbi_history_is_followed_to_its_end():
     assert truth.ncbi_resolve("70", current, history) == ("absent_from_files", None)
 
 
+def test_the_last_era_ends_at_the_release_before_the_last_one_read():
+    # a unit is attached to no gene at the last release read, so its last attachment is at most the release before
+    last = C.LAST_RELEASE - 1
+    label = score.era(last)
+    assert label == f"101-{last}" and score.era(101) == label
+    assert score.era(100) == "76-100"
+
+
 def test_wilson_interval():
     lo, hi = score.wilson(50, 100)
     assert abs(lo - 0.4038) < 1e-3 and abs(hi - 0.5962) < 1e-3
@@ -281,3 +289,61 @@ def test_the_diamond_database_is_whole_under_its_name_or_not_there(tmp_path, mon
     monkeypatch.setenv("DIAMOND", _fake_diamond(tmp_path, fails=False))
     assert SEQ.makedb(str(tmp_path / "pep.fa"), str(db)) == str(db) + ".dmnd"
     assert sorted(p.name for p in tmp_path.iterdir()) == ["diamond", "pep_target.dmnd"]
+
+
+def test_the_pairs_answers_file_is_named_by_the_label_its_reader_and_declaration_name(tmp_path, monkeypatch):
+    # the writer, the step's declaration and `support` name the file by the run's label; the installed version is a
+    # column of it
+    import sys
+
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.connected import answers as AN
+    from idtrack_reproducibility.experiments.connected import steps as STP
+
+    class Result:
+        status, candidates = "not_found", ()
+
+    class Api:
+        @staticmethod
+        def load(path):
+            return Api()
+
+        def convert_many(self, ids, from_database=None):
+            return [Result() for _ in ids]
+
+    monkeypatch.setitem(sys.modules, "idtrack", types.SimpleNamespace(API=Api))
+    monkeypatch.setattr(AN, "package_version", lambda: "9.9.9")
+    monkeypatch.setattr(pairs, "load_protein", lambda: (pd.DataFrame(dict(Uniprot_Acc=["P1-2", "P2"])), None))
+    monkeypatch.setattr(pairs, "load_rna", lambda: (None, pd.DataFrame(dict(geneid=["7157"]))))
+    monkeypatch.setattr(C, "derived_dir", lambda *p: str(tmp_path.joinpath(*p)))
+    (tmp_path / "pairs").mkdir()
+    step = next(s for s in STP.STEPS if s.name == "pairs_answers")
+    args = [a.replace("{graph:homo_sapiens}", "g.npz").replace("{label}", "run-label") for a in step.args]
+    pairs.main(args)
+    written = sorted(os.listdir(tmp_path / "pairs"))
+    assert written == [os.path.basename(w.format(label="run-label")) for w in step.writes] == ["idtrack_run-label.tsv.gz"]
+    assert set(C.read_tsv(str(tmp_path / "pairs" / written[0])).package_version) == {"9.9.9"}
+
+
+def test_a_controls_refseq_unit_is_drawn_and_left_out_as_seen_by_one_string(tmp_path, monkeypatch):
+    # the graph writes a RefSeq accession with its version, the last release's table without: the control's unit is
+    # the table's string, the same for the fold and for the list of what was seen
+    import pandas as pd
+
+    acc = next(f"NP_{i:06d}" for i in range(1000) if FO.fold(f"NP_{i:06d}") == "sealed"
+               and FO.fold(f"NP_{i:06d}.3") == "open")
+    answers = pd.DataFrame(dict(family="refseq_protein", mode=["inferred", "recorded"], identifier=f"{acc}.3",
+                                best_genes="G1", alternative_locus_genes="", status="converted"))
+    monkeypatch.setattr(C, "read_tsv", lambda path: answers.copy())
+    monkeypatch.setattr(C, "derived_dir", lambda *p: str(tmp_path.joinpath(*p)))
+    monkeypatch.setattr(controls, "biomart_table", lambda o, fam: {acc: {"G1"}} if fam == "refseq_protein" else {})
+    monkeypatch.setattr(FO, "seen", lambda experiment, path=None: frozenset({acc} if experiment == "connected" else ()))
+    seen_by = []
+    real = controls.count_halves
+    monkeypatch.setattr(controls, "count_halves", lambda df, o: seen_by.append(df) or real(df, o))
+    controls.main(["homo_sapiens", "v9"])
+    df = seen_by[0]
+    assert set(df.identifier) == {acc} and set(df.fold) == {"sealed"}
+    c = real(df, "homo_sapiens").set_index(["mode", "fold"])
+    assert c.loc[("inferred", "sealed"), "seen_left_out"] == 1 and c.loc[("inferred", "sealed"), "total"] == 0
