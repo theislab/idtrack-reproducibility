@@ -55,7 +55,7 @@ def test_first_member_answered():
 
 
 def test_the_kept_diamond_database_is_whole_under_its_name_or_not_there(tmp_path, monkeypatch):
-    """The next run reuses `pep.dmnd` wherever it is there: a run that stops while DIAMOND makes it leaves none."""
+    """The next run reuses the database wherever it is there: a run that stops while DIAMOND makes it leaves none."""
     import subprocess
 
     import pytest
@@ -73,11 +73,40 @@ def test_the_kept_diamond_database_is_whole_under_its_name_or_not_there(tmp_path
 
     trans = _Trans()
     trans.path = str(tmp_path / "pep.fa")
+    (tmp_path / "pep.fa").write_text(">P1\nMKV\n")
     monkeypatch.setattr(SQ.subprocess, "run", makedb(fails=True))
     with pytest.raises(subprocess.CalledProcessError):
         SQ.truth_of({"a": "MKVLL"}, trans, str(tmp_path / "w"), "x")
     assert os.listdir(tmp_path / "w") == []  # no database, no temporary file left
     monkeypatch.setattr(SQ.subprocess, "run", makedb(fails=False))
     SQ.truth_of({"a": "MKVLL"}, trans, str(tmp_path / "w"), "x")
-    assert "pep.dmnd" in os.listdir(tmp_path / "w")
-    assert not [f for f in os.listdir(tmp_path / "w") if f.startswith("pep.dmnd.")]
+    (db,) = [f for f in os.listdir(tmp_path / "w") if f.startswith("pep_")]
+    assert db.endswith(".dmnd") and len(db) == len("pep_.dmnd") + 16  # whole under its name, no temporary file
+
+
+def test_the_kept_diamond_files_are_named_by_the_translations_and_the_queries(tmp_path, monkeypatch):
+    """A database is kept under the sha256 of the translations' file and hits under the database, the options and the
+    queries: another release's translations are searched again, never by the database of the earlier ones."""
+    made = []
+
+    def run(cmd, check=False, **kw):
+        made.append(cmd[1])
+        if cmd[1] == "makedb":
+            with open(cmd[cmd.index("-d") + 1], "w") as fh:
+                fh.write(open(cmd[cmd.index("--in") + 1]).read())
+        else:  # blastp: the database's one translation hit whole
+            sid = open(cmd[cmd.index("-d") + 1]).read().split()[0][1:]
+            with open(cmd[cmd.index("-o") + 1], "w") as fh:
+                fh.write(f"a\t{sid}\t100\t5\t5\t5\t50\t1\t5\t1\t5\n")
+
+    monkeypatch.setattr(SQ.subprocess, "run", run)
+    trans = _Trans()
+    trans.tr = {"P1": ("G1", True, "MKVLM"), "P2": ("G2", True, "MKVLN")}
+    trans.path = str(tmp_path / "pep.fa")
+    (tmp_path / "pep.fa").write_text(">P1\nMKVLM\n")
+    assert SQ.truth_of({"a": "MKVLL"}, trans, str(tmp_path / "w"), "x")["a"][1] == frozenset({"G1"})
+    assert SQ.truth_of({"a": "MKVLL"}, trans, str(tmp_path / "w"), "x")["a"][1] == frozenset({"G1"})
+    assert made == ["makedb", "blastp"]  # the same files and question: both kept
+    (tmp_path / "pep.fa").write_text(">P2\nMKVLN\n")  # another release's translations under the same name
+    assert SQ.truth_of({"a": "MKVLL"}, trans, str(tmp_path / "w"), "x")["a"][1] == frozenset({"G2"})
+    assert made == ["makedb", "blastp", "makedb", "blastp"]
