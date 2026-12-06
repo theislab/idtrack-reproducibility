@@ -751,7 +751,7 @@
   "organism": "homo_sapiens",
   "read_from": [
    "experiments/survey/records/summary_dating.json: dating.within_series",
-   "experiments/survey/records/datings_homo_sapiens.jsonl: ids_n, ids_counts, ids_band_lo, ids_band_hi, symbols_band_lo, symbols_band_hi of the two lists",
+   "experiments/survey/records/series_datings_homo_sapiens.jsonl: ids_n, ids_counts, ids_band_lo, ids_band_hi, symbols_band_lo, symbols_band_hi of the two lists",
    "experiments/survey/records/stated.jsonl",
    "experiments/survey/raw/GSM4134617/GSM4134617_CY155_blood-genes.tsv.gz",
    "experiments/survey/raw/GSM4134626/GSM4134626_CY129-2-Center-genes.tsv.gz"

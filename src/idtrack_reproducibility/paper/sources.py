@@ -15,6 +15,13 @@ table (a route named `idtrack_<label>`) takes the same label from `label`.
 A table that is neither published nor in the data root is awaited (`Awaited`): a figure draws the panel's frame with
 the note "awaiting: <what>", and a number of it is not registered. So is a table that does not yet hold a column its
 reader selects rows by (a table written before the column was, such as a summary written before its halves).
+
+A file an experiment declares sealed (`SEALED`: IDTrack's outcomes on the units held out) is named by the path it has
+once the fold is opened, `results/experiments/sealed/<experiment>/<path>` (`SEALED_PREFIX`; `idtrack-repro experiments
+publish --sealed`). It is read from the repository alone, never from the data root: before the opening it is awaited,
+and the figure draws the published half without it. The first figure reads such pairs, IDTrack's dating of each
+pilot list by its series' half: `survey/records/series_datings_<organism>.jsonl`, published, and its twin
+`series_datings_<organism>_sealed.jsonl`, sealed.
 """
 from __future__ import annotations
 
@@ -27,11 +34,15 @@ import re
 from pathlib import Path
 from typing import Any
 
-__all__ = ["Awaited", "LABELS", "PREFIX", "UNDECLARED", "declared", "jsonl", "label", "locate", "published_label",
+__all__ = ["Awaited", "LABELS", "PREFIX", "SEALED_PREFIX", "UNDECLARED", "declared", "jsonl", "label", "locate",
+           "published_label",
            "read_json", "table"]
 
 PREFIX = "results/experiments/"
 """Where published tables lie in the repository."""
+
+SEALED_PREFIX = PREFIX + "sealed/"
+"""Where the files an experiment declares sealed lie in the repository once the fold is opened."""
 
 LABELS = {
     "connected": "0.1.3+ac7fd58",
@@ -47,8 +58,6 @@ LABELS = {
 not published yet (a published experiment's label is its provenance's)."""
 
 UNDECLARED = {
-    "survey/records/datings_*.jsonl": "each dated list with its identifiers found per release (the profile of a "
-                                      "list dating itself; the release of each series' list)",
     "survey/records/pilot_sample.jsonl": "each sampled series with its date of deposit",
     "survey/records/stated.jsonl": "each sampled series with what its deposit states of its release",
 }
@@ -130,7 +139,14 @@ def declared(experiment: str, rel: str) -> str | None:
 
 def locate(path: str, repository: str | Path, data: str | Path | None = None) -> tuple[str, str]:
     """The root ("repository" or "data") and the file, relative to it, of the published path `path`: the repository's
-    own file where it is published, else its source in the data root. Raises `Awaited` where neither holds it."""
+    own file where it is published, else its source in the data root. Raises `Awaited` where neither holds it. A sealed
+    file (`SEALED_PREFIX`) is the repository's own file once the fold is opened, else awaited."""
+    if path.startswith(SEALED_PREFIX):
+        if not path[len(SEALED_PREFIX):].partition("/")[2]:
+            raise ValueError(f"{path!r} names no sealed file of an experiment")
+        if (Path(repository) / path).is_file():
+            return "repository", path
+        raise Awaited(f"the sealed half: {path[len(SEALED_PREFIX):]}")
     experiment, rel = _split(path, repository)
     if (Path(repository) / PREFIX / experiment / rel).is_file():
         return "repository", f"{PREFIX}{experiment}/{rel}"

@@ -146,7 +146,7 @@ def _page(data: Path) -> dict[str, Any]:
                 stated = {"assemblies": sorted(record["assemblies"]), "releases": sorted(record["releases"]),
                           "stated": bool(record["stated"])}
     dated = {}
-    with open(survey / "records" / f"datings_{pair['organism']}.jsonl", encoding="utf-8") as fh:
+    with open(survey / "records" / f"series_datings_{pair['organism']}.jsonl", encoding="utf-8") as fh:
         for line in fh:
             record = json.loads(line)
             if record["series"] == FIG1["series"]:
@@ -211,7 +211,7 @@ def _page(data: Path) -> dict[str, Any]:
             "stated": stated, "rows": out_rows, "window": window_counts, "whole": whole,
             "series_of_the_pilot": series,
             "read_from": ["experiments/survey/records/summary_dating.json: dating.within_series",
-                          f"experiments/survey/records/datings_{pair['organism']}.jsonl: ids_n, ids_counts, "
+                          f"experiments/survey/records/series_datings_{pair['organism']}.jsonl: ids_n, ids_counts, "
                           "ids_band_lo, ids_band_hi, symbols_band_lo, symbols_band_hi of the two lists",
                           "experiments/survey/records/stated.jsonl", lists[0]["file"], lists[1]["file"]]}
 

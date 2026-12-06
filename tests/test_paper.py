@@ -614,11 +614,41 @@ def test_a_published_table_is_read_from_the_repository_else_from_the_data_root(t
         sources.locate("results/g/main/all/by_distance.tsv", repository, data)
 
 
+def test_a_sealed_twin_is_read_from_the_repository_once_opened_and_awaited_before(tmp_path):
+    """A file declared sealed is named by its path once the fold is opened and read from the repository alone, never
+    from the data root; the first figure draws IDTrack's dating of the pilot's lists from the published half, and adds
+    the held-out series' lists of the twin once the twin is there."""
+    from idtrack_reproducibility.paper import sources
+    fig1 = pytest.importorskip("idtrack_reproducibility.paper.figures.fig1_date")
+
+    repository, data = tmp_path / "repository", tmp_path / "data"
+    twin = "results/experiments/sealed/survey/records/series_datings_mus_musculus_sealed.jsonl"
+    stored = data / "experiments" / "survey" / "records"
+    stored.mkdir(parents=True)
+    (stored / "series_datings_mus_musculus.jsonl").write_text('{"series": "open", "list": "a"}\n')
+    (stored / "series_datings_mus_musculus_sealed.jsonl").write_text('{"series": "held", "list": "b"}\n')
+
+    class Src:
+        def jsonl(self, path):
+            return sources.jsonl(path, repository, data)
+
+    with pytest.raises(sources.Awaited):  # the twin in the data root is never read before the opening
+        sources.locate(twin, repository, data)
+    assert [r["series"] for r in fig1._series_datings(Src(), "mus_musculus")] == ["open"]
+    (repository / twin).parent.mkdir(parents=True)
+    (repository / twin).write_text('{"series": "held", "list": "b"}\n')
+    assert sources.locate(twin, repository, data) == ("repository", twin)
+    assert [r["series"] for r in fig1._series_datings(Src(), "mus_musculus")] == ["open", "held"]
+    with pytest.raises(ValueError, match="names no sealed file"):
+        sources.locate("results/experiments/sealed/survey", repository, data)
+
+
 def test_a_label_and_an_undeclared_table():
     from idtrack_reproducibility.paper import sources
 
     assert sources.declared("portal", f"scored_{sources.LABELS['portal']}/classes.tsv") == "publish"
-    assert sources.declared("survey", "records/datings_mus_musculus.jsonl") == "undeclared"
+    assert sources.declared("survey", "records/series_datings_mus_musculus.jsonl") == "publish"
+    assert sources.declared("survey", "records/datings_mus_musculus.jsonl") is None
     assert sources.declared("survey", "records/readings.jsonl") is None
     with pytest.raises(ValueError, match="no label"):
         sources.locate("results/experiments/survey/{label}/x.tsv", ".", None)

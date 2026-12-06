@@ -658,6 +658,45 @@ def test_the_pilots_validation_is_written_on_every_half_and_its_held_out_rows_li
     with open(os.path.join(rec, "measures.json")) as fh:
         measures = json.load(fh)
     assert {"per_series", "fetches", "reader", "dating", "range_trials", "projection"} <= set(measures)
+    # IDTrack's dating of each list, by its series' half
+    pub = _read_jsonl(os.path.join(rec, "series_datings_homo_sapiens.jsonl"))
+    twin = _read_jsonl(os.path.join(rec, "series_datings_homo_sapiens_sealed.jsonl"))
+    assert {r["series"] for r in pub} == {o1, o2} and {r["series"] for r in twin} == {s1, s2, s3}
+
+
+def test_idtracks_dating_of_each_pilot_list_is_published_by_its_series_half(data_root, monkeypatch):
+    """IDTrack's dating of each list is an answer per unit: the lists of the series not held out lie in the published
+    `series_datings_<organism>.jsonl`, those of the series held out (a sealed series; every series of an organism on
+    which nothing was developed) in its sealed twin, both without the seconds of an inference; the dating step's own
+    file of both halves is declared sealed, the published file is in `PUBLISH` and the twin in `SEALED`."""
+    from idtrack_reproducibility.experiments import fold as FO
+    from idtrack_reproducibility.experiments.survey import steps as SS
+    from idtrack_reproducibility.experiments.survey import summary as SU
+    (o1, o2, _), (s1, _, _) = _accessions()
+    undeveloped = "sus_scrofa"  # made an organism on which nothing was developed
+    monkeypatch.setattr(FO, "developed_on", lambda organism: organism != undeveloped)
+    row = lambda a, o, n: dict(list=f"{a}/{n}", series=a, organism=o, ids_band=[97, 98], ids_seconds=1.5,  # noqa
+                               symbols_seconds=0.5, ids_counts={"97": 9})
+    rows = [row(o1, "homo_sapiens", "a"), row(s1, "homo_sapiens", "b"), row(o2, "homo_sapiens", "c"),
+            row(o1, "homo_sapiens", "d"), row(o2, undeveloped, "e")]
+    os.makedirs(S.records_root(), exist_ok=True)
+    SU.write_series_datings(rows, ["homo_sapiens", undeveloped])
+    read = lambda name: _read_jsonl(os.path.join(S.records_root(), name))  # noqa: E731
+    pub, twin = read("series_datings_homo_sapiens.jsonl"), read("series_datings_homo_sapiens_sealed.jsonl")
+    assert [r["list"] for r in pub] == [f"{o1}/a", f"{o2}/c", f"{o1}/d"] and [r["list"] for r in twin] == [f"{s1}/b"]
+    assert not any(k.endswith("_seconds") for r in pub + twin for k in r)
+    assert read(f"series_datings_{undeveloped}.jsonl") == []
+    assert len(read(f"series_datings_{undeveloped}_sealed.jsonl")) == 1
+    assert "records/datings_{organism}.jsonl" in SS.SEALED
+    for o in SS.DATED:
+        assert f"records/series_datings_{o}.jsonl" in SS.PUBLISH
+        assert f"records/series_datings_{o}_sealed.jsonl" in SS.SEALED
+        assert f"records/series_datings_{o}_sealed.jsonl" not in SS.PUBLISH
+
+
+def _read_jsonl(path):
+    with open(path) as fh:
+        return [json.loads(line) for line in fh if line.strip()]
 
 
 class _Codes:

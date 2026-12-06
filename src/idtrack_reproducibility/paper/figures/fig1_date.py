@@ -49,6 +49,8 @@ AX0, AX1 = 2.05, 4.98
 FIRST, LAST = 74, TARGET
 """The releases the shared axis shows."""
 RECORDS = "results/experiments/survey/records/"
+OPENED_RECORDS = sources.SEALED_PREFIX + "survey/records/"
+"""Where the survey's sealed files lie once the fold is opened (`idtrack-repro experiments publish --sealed`)."""
 JOINED = numbers.VOCABULARIES + "table.tsv"
 ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta")
 LANES = (("resources", ("resource",)), ("gene-set collections", ("collection",)),
@@ -202,7 +204,7 @@ def dates(fig, src: Sources, top: float, bottom: float) -> None:
     style.quiet(ax)
     try:
         case = src.json(numbers.SURVEY, "validation", "disagreements", 0)
-        row = [r for r in src.jsonl(RECORDS + "datings_mus_musculus.jsonl") if r["series"] == case["series"]][0]
+        row = [r for r in _series_datings(src, "mus_musculus") if r["series"] == case["series"]][0]
     except sources.Awaited as e:
         D.ground(ax, FIRST, LAST, y=-1.35, organism=None, labels="none")
         D.awaiting(ax, e.what)
@@ -242,6 +244,18 @@ def dates(fig, src: Sources, top: float, bottom: float) -> None:
 
 
 # ---- e and f: one band on one release axis ----------------------------------------------------------------------
+
+
+def _series_datings(src: Sources, organism: str) -> list[dict]:
+    """IDTrack's dating of each pilot list of `organism`: the lists of the published half (`series_datings_<organism>`),
+    then those of the series held out from the sealed twin once the fold is opened; before the opening the twin is
+    awaited and the published half is drawn alone."""
+    rows = src.jsonl(RECORDS + f"series_datings_{organism}.jsonl")
+    try:
+        rows += src.jsonl(OPENED_RECORDS + f"series_datings_{organism}_sealed.jsonl")
+    except sources.Awaited:
+        pass
+    return rows
 
 
 def _newest_by_year():
@@ -290,7 +304,7 @@ def census(fig, src: Sources, ax, scale, top: float, bottom: float) -> None:
         states = {r["accession"]: bool(r.get("stated")) for r in src.jsonl(RECORDS + "stated.jsonl")}
         first = {}
         for organism in ORGANISMS:
-            for r in src.jsonl(RECORDS + f"datings_{organism}.jsonl"):
+            for r in _series_datings(src, organism):
                 first.setdefault(r["series"], r)  # one list per series: the first in the records' order
     except sources.Awaited as e:
         ax.text(0.5, 0.5, f"awaiting: {e.what}", transform=ax.transAxes, ha="center", va="center",

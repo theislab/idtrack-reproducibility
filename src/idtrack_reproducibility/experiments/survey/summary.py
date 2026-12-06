@@ -26,6 +26,11 @@ release, listed with their bands, a series held out that states a release lies i
 hold no answer of IDTrack and are published whole. The costs of the steps (seconds of the fetches, the reader, the
 dating and the range trials, and the projection of the full survey's time, bytes and requests) are not numbers about
 the units: they lie in `records/measures.json`, which no published table holds.
+
+IDTrack's dating of each list is an answer per unit, so it is published by the series' half
+(`write_series_datings`): `records/series_datings_<organism>.jsonl` holds the lists of the series not held out
+(`fold.held_out` of the series' half and the organism), `records/series_datings_<organism>_sealed.jsonl` the lists of
+the series held out, read by no table until the fold is opened; the seconds of each inference lie in neither.
 """
 import argparse
 import collections
@@ -34,6 +39,8 @@ import os
 import statistics
 
 from idtrack_reproducibility.experiments import bands as B
+from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.survey import frame as F
 from idtrack_reproducibility.experiments.survey import halves as H
 from idtrack_reproducibility.experiments.survey import store as S
@@ -75,8 +82,8 @@ def main(argv=None):
     series = load("pilot_series.jsonl")
     fetches = load("pilot_fetches.jsonl")
     lists = load("lists.jsonl")
-    datings = {d["list"]: d for name in sorted(os.listdir(S.records_root())) if name.startswith("datings")
-               and name.endswith(".jsonl") for d in load(name)}
+    names = [n for n in sorted(os.listdir(S.records_root())) if n.startswith("datings_") and n.endswith(".jsonl")]
+    datings = {d["list"]: d for name in names for d in load(name)}
     stated = {s["accession"]: s for s in load("stated.jsonl")}
     trials = load("range_trials.jsonl")
     out = {}
@@ -137,6 +144,7 @@ def main(argv=None):
     measures["reader"] = dict(read_seconds=q([l.get("read_seconds") for l in lists]))
     # ----- the dating: IDTrack's by halves; the instrument's measures over both halves
     rows = [d for d in datings.values()]
+    write_series_datings(rows, organisms=sorted({n[len("datings_"):-len(".jsonl")] for n in names}))
     measures["dating"] = {kind: dict(seconds=q([d.get(f"{kind}_seconds") for d in rows
                                                 if d.get(f"{kind}_band") and not d.get("dated_as")]))
                           for kind in ("ids", "symbols")}
@@ -203,6 +211,27 @@ def main(argv=None):
             json.dump(o, fh, indent=1, sort_keys=True, default=str)
     print(json.dumps({k: out[k] for k in ("universe", "reach", "fetches", "requests")}, indent=1, default=str))
     return out
+
+
+def series_held_out(row):
+    """Whether a list's dating lies in the sealed twin: its series' half (`fold.fold`) is held out for its organism
+    (`fold.held_out`)."""
+    return FO.held_out(FO.fold(row["series"]), row.get("organism"))
+
+
+def write_series_datings(rows, organisms):
+    """IDTrack's dating of each list by the half of its series: per organism, `series_datings_<organism>.jsonl` the
+    lists of the series not held out, its twin `series_datings_<organism>_sealed.jsonl` the lists of the series held
+    out (`series_held_out`), each in the order of the dating's own file and without the seconds of an inference (the
+    module's text). Every organism dated has both files, empty or not."""
+    for organism in organisms:
+        mine = [{k: v for k, v in r.items() if not k.endswith("_seconds")} for r in rows
+                if r.get("organism") == organism]
+        path = rec(f"series_datings_{organism}.jsonl")
+        for p, part in ((path, [r for r in mine if not series_held_out(r)]),
+                        (ST.twin_path(path), [r for r in mine if series_held_out(r)])):
+            with open(p, "w") as fh:
+                fh.writelines(json.dumps(r, sort_keys=True) + "\n" for r in part)
 
 
 def sealed_summary(sealed, name="validation"):

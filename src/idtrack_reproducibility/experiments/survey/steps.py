@@ -36,7 +36,9 @@ STEPS = [
     Step("summary", ".summary", "the pilot's tables from its records",
          args=("--day", DAY, "--release-dates", "{idtrack_package}/default_config/ensembl_release_dates.json"),
          writes=("records/summary.json", "records/summary_sealed.json", "records/summary_dating.json",
-                 "records/measures.json"), after=("dating", "stated", "ranges"),
+                 "records/measures.json")
+         + tuple(f"records/series_datings_{o}{s}.jsonl" for o in DATED for s in ("", "_sealed")),
+         after=("dating", "stated", "ranges"),
          package=True, env="idtrack",
          memory_gb=2, hours=0.5, measured="not measured apart; seconds"),
 ]
@@ -140,7 +142,8 @@ STEPS += [
 ]
 
 PUBLISH = ["records/summary.json", "records/summary_dating.json", "records/census/analysis_idtrack-{label}.json",
-           "records/census/dating_idtrack-{label}.json", "records/census/figure1_series.tsv"]
+           "records/census/dating_idtrack-{label}.json", "records/census/figure1_series.tsv"] + [
+    f"records/series_datings_{o}.jsonl" for o in DATED]
 
 # The published files that measure the data over both halves with the package as the instrument (docs/fold.md, "Which
 # half each stated number reads", point 4): the pilot's datings by their newest release, their agreement within a
@@ -153,6 +156,9 @@ INSTRUMENT = ("records/summary_dating.json", "records/census/dating_idtrack-{lab
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
+    "records/datings_{organism}.jsonl": "IDTrack's dating of every pilot list of the organism, of both halves",
+    **{f"records/series_datings_{o}_sealed.jsonl": "IDTrack's dating of each pilot list of a series held out"
+       for o in DATED},
     "records/summary_sealed.json": "IDTrack's dating against the stated releases on the sealed half and on both",
     "records/census/analysis_idtrack-{label}_sealed.json": "IDTrack's dating judged on the sealed half and on both: "
     "its validation against the stated releases, the guessers compared, the cost of a band, the reading by the "
