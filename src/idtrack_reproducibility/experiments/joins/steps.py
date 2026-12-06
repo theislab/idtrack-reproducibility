@@ -21,9 +21,9 @@ STEPS = [
     Step("lists_alone", ".alone", "the swap counted from the two lists alone (no answer of IDTrack)",
          args=("--organism", "{organism}"), organisms=ORGANISMS,
          writes=("{organism}/lists_alone.tsv.gz", "{organism}/lists_alone_symbols.tsv.gz"),
-         after=("record:lineages",), memory_gb=9, hours=1, reads=TRUTH,
-         measured="not measured apart: it reads the truth that `pairs` reads (6.84 GB at most for human) and follows "
-                  "the history from the named releases only; the time is that of the lists and those walks"),
+         after=("record:lineages",), memory_gb=9, hours=2, reads=TRUTH,
+         measured="the rehearsal, 2026-12-06: human 55:20 minutes and 5.3 GB, mouse 47:51 and 4.3 GB, rhesus 18:59 "
+                  "and 2.5 GB, pig 11:39 and 2.0 GB, crab-eating macaque 2:27 and 1.0 GB"),
     Step("pairs", ".pairs", "every pair of releases joined by ten routes",
          args=("--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
          writes=("{organism}/{label}/pairs.tsv.gz", "{organism}/{label}/lines.tsv.gz",
