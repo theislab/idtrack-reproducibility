@@ -22,7 +22,7 @@ What was run and scored (the graphs of the reference tree `d4c2dda`, which `7169
 | `runs/71690ab_d2/` | D2 on `71690ab` | pig and mouse: `d2_v3`, `d2_v2`, `d2_r5`, `d2_r8`; human: `d2_v2`, `d2_r5` to `d2_r8` | yes | – |
 | `runs/main_d2/`, `runs/main_d3/`, `runs/main_d4/` | D2 to D4 on `main` (IDTrack's main `cabfd9a`, whose answers are those of the releases 0.1.2 and 0.1.3: [Trees](../../README.md#trees); 2026-11-24) | every organism and set of each part, D3 with `d3_r4` (mouse: `d3_r2`; the corrected judge `names_broad`) | D3, D4 | `d2/`, `d3/`, `d4/` |
 
-Every one of these folders holds `run.json` and `report.tsv`; the D2 and D3 folders are scored on the sets that replace the published ones (above), from their stored answers. Their answers were asked with the replaced sets: the answers' load records (`answers/load_*.json`, `sets`) name the sets a folder was asked with and their sha256, `run.json` (`sets`) the sets it is judged on, and `replaced.tsv` joins the two. Not run: `runs/71690ab_d4/` (D4 on `71690ab`, stopped before it started; the question it would answer for missing values is checked directly: `<families>/d/checks/missing_71690ab_pig.json`).
+Every one of these folders holds `run.json` and `report.tsv`; the D2 and D3 folders are scored on the sets that replace the published ones (above), from their stored answers. Their answers were asked with the replaced sets: the answers' load records (`answers/load_*.json`, `sets`) name the sets a folder was asked with and their sha256, `run.json` (`sets`) the sets it is judged on, and `replaced.tsv` joins the two. Their answer parts and explain files hold the rows of the lines these sets publish: a file that also held rows of lines no published set holds was moved whole and unchanged to `<data root>/replaced/` and its kept rows written under its own name (`python -m idtrack_reproducibility.families.replace keep-rows --run <folder>`), each recorded in `<families>/d/replaced_files.tsv` with its sha256 before and after the move and its rows; the folder was then scored again, with the same outcomes. Not run: `runs/71690ab_d4/` (D4 on `71690ab`, stopped before it started; the question it would answer for missing values is checked directly: `<families>/d/checks/missing_71690ab_pig.json`).
 
 What is not built: `d2_v2` on `d4c2dda` and human's `d2_v3` on `71690ab`; `infer_source` on D4's mixed lists (a list of several origins has no one expected origin; D2 measures the function on lists of one origin); D3 for pig and the macaques (the lists hold human and mouse only); D4's items from families B and C (added as `d4_v2` once their sets are run); the family's panel ([Measurement design](../methods.md#measurement-design)).
 
@@ -122,6 +122,9 @@ python -m idtrack_reproducibility.families.d.revise_d4 --organism <o> --set <new
 python -m idtrack_reproducibility.families.replace subset --family d --organism <o> --source <set> --name <new set> --strata '<pattern>'
 python -m idtrack_reproducibility.families.replace subset-selection --family d --organism <o> --source modest_v1 --name modest_v2 --strata '<pattern>'
 python -m idtrack_reproducibility.families.replace move --family d --organism <o> --kind set|selection --name <set or selection>
+# a scored folder's answer parts and explain files cut to the rows of the lines its sets publish (the sources moved whole
+# to <data root>/replaced/), then the folder scored again
+python -m idtrack_reproducibility.families.replace keep-rows --run families/d/runs/<run>/<o>
 # D3: F0's runner and scorer (human; mouse: d3_v1,d3_r2)
 python -m idtrack_reproducibility.families.runner --family d --organism <o> --clone <source> --graph <graph> \
     --out <families>/d/runs/<t>_d3/<o> --sets d3_v2,d3_r3,d3_r4 --submit <n> --score

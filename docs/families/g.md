@@ -95,7 +95,8 @@ Everything G fetched lies in the data root, in `<families>/g/raw/`, and **nothin
 | `queries/<organism>/` | the question sets `g_<family>_v1` (published, fixed); `drafts/` the drawn sets of the design and pilot |
 | `sets_replaced/<organism>/`, `replaced.tsv` | a set drawn from a part that is not published, moved out of the listing whole with its manifest, outside every area; the record of the move (`python -m idtrack_reproducibility.families.replace`), in G's area |
 | `likeforlike/<organism>/` | the rule of equal truth per release |
-| `runs/<subject>/<form>/<organism>/` | the answers made from the store and their scoring (rebuildable from the store) |
+| `runs/<subject>/<form>/<organism>/` | the answers made from the store and their scoring (rebuildable from the store); IDTrack's folders (`runs/idtrack/stated/`) also hold the runner's own answers on G's sets, cut to the rows of the lines G's sets publish (`replace keep-rows`) |
+| `replaced_files.tsv` | the record of every file of G moved whole to `<data root>/replaced/` (`python -m idtrack_reproducibility.families.replace keep-rows` / `move-file`), in G's area |
 | `report/` | the tables |
 
 **The rules of the store.** A response is written once, under its sha256, through a temporary name of its own, never over an existing file; the index and the headers are only appended to; a download streams into a part of its own, which keeps its name when the download is cut. A stored response is usable when no error is recorded and it is not a batch the service refused as a whole (`client.usable`: a status of 400 or more to a request of several lines); an unusable response stays stored, and the next pass asks its lines again under a new request. A pass asks only what the store does not hold (resume by request id and by the lines a usable response holds), so running a pass again fetches nothing that is stored.
