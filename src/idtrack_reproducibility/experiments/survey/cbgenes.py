@@ -29,12 +29,23 @@ def download_static_file(remote_path, local_path):
     return True
 
 
+LOCAL_WRITE_EXIT = 75
+"""The exit status of a run that a failure of this file system ended (`rawfile.local_write_error`): `guessers`
+ends its step on it instead of recording it as the list's answer."""
+
+
 def main(argv=None):
     from cellbrowser import cellbrowser as cb
     from cellbrowser.genes import cbGenesCli
     cb.downloadStaticFile = download_static_file  # `getStaticFile` calls it by the module's name
     sys.argv = ["cbGenes", *(sys.argv[1:] if argv is None else argv)]
-    return cbGenesCli()
+    try:
+        return cbGenesCli()
+    except OSError as e:
+        if rawfile.local_write_error(e):
+            print(f"a failure of this file system: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+            return LOCAL_WRITE_EXIT
+        raise
 
 
 if __name__ == "__main__":

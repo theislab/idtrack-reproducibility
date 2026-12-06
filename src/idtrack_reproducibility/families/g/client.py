@@ -28,6 +28,7 @@ import os
 import time
 import urllib.parse
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.families import common as C
 
 USER_AGENT = "gene-id-benchmark-client/1.0"
@@ -128,12 +129,8 @@ class RawStore:
         os.makedirs(folder, exist_ok=True)
         self.index_path = os.path.join(folder, "index.jsonl")
         self.rows = {}
-        if os.path.exists(self.index_path):
-            with open(self.index_path) as fh:
-                for raw in fh:
-                    if raw.strip():
-                        r = json.loads(raw)
-                        self.rows[r["request_id"]] = r
+        for r in rawfile.jsonl_rows(self.index_path):  # a row cut short by a stopped writer is left out
+            self.rows[r["request_id"]] = r
 
     @classmethod
     def of(cls, tool, version, organism):
@@ -167,10 +164,10 @@ class RawStore:
                 # the temp name goes, never a response: its bytes are the response stored under `path`
                 os.unlink(tmp)
             row.update(bytes=len(content), sha256=sha, file=name)
-        with open(self.index_path, "a") as fh:
-            fh.write(json.dumps(row, sort_keys=True, default=str) + "\n")
-        with open(os.path.join(self.folder, "headers.jsonl"), "a") as fh:
-            fh.write(json.dumps({"request_id": row["request_id"], "headers": headers or {}}, sort_keys=True) + "\n")
+        # each row appended so that a row a stopped writer cut short stays a line of its own (rawfile.append_row)
+        rawfile.append_row(self.index_path, json.dumps(row, sort_keys=True, default=str))
+        rawfile.append_row(os.path.join(self.folder, "headers.jsonl"),
+                           json.dumps({"request_id": row["request_id"], "headers": headers or {}}, sort_keys=True))
         self.rows[row["request_id"]] = row
         return row
 
@@ -182,7 +179,7 @@ class RawStore:
         """index.parquet from index.jsonl (records.RAW_COLUMNS; the last row of each request id)."""
         import pyarrow as pa
         import pyarrow.parquet as pq
-        from idtrack_reproducibility import rawfile, records
+        from idtrack_reproducibility import records
         cols = records.RAW_COLUMNS
         rows = []
         for r in self.rows.values():

@@ -82,8 +82,8 @@ class Store(SV.Store):
                    organism=P.ORGANISM, endpoint=name, method="GET", url=url, params={}, body=None, qids=[],
                    asked_at=asked_at, http_status=200, seconds=None, bytes=os.path.getsize(dst),
                    sha256=h.hexdigest(), file=name, error=None, imported_from=origin)
-        with open(self.index_path, "a") as fh:
-            fh.write(json.dumps(row, sort_keys=True, default=str) + "\n")
+        # appended so that a row a stopped writer cut short stays a line of its own (rawfile.append_row)
+        rawfile.append_row(self.index_path, json.dumps(row, sort_keys=True, default=str))
         self._remember(row)
         return row
 
@@ -125,6 +125,8 @@ class Fetcher:
                         h.update(b)
                         n += len(b)
         except Exception as e:  # noqa: BLE001  (the part stays under its own name; the next pass asks again)
+            if rawfile.local_write_error(e):
+                raise  # a failure of this file system is no answer of the server: the step ends, no row
             row.update(error=f"{type(e).__name__}: {e}", bytes=n, file=os.path.relpath(part, self.store.folder))
         row["seconds"] = round(time.monotonic() - t0, 3)
         want = headers.get("Content-Length")
@@ -140,9 +142,9 @@ class Fetcher:
             os.unlink(part)
             row.update(error=f"HTTP {row['http_status']}", bytes=n, sha256=h.hexdigest(),
                        file=os.path.relpath(failed, self.store.folder))
-        with open(self.store.index_path, "a") as fh:
-            fh.write(json.dumps(row, sort_keys=True, default=str) + "\n")
-        with open(os.path.join(self.store.folder, "headers.jsonl"), "a") as fh:
-            fh.write(json.dumps({"request_id": rid, "headers": headers}, sort_keys=True) + "\n")
+        # each row appended so that a row a stopped writer cut short stays a line of its own (rawfile.append_row)
+        rawfile.append_row(self.store.index_path, json.dumps(row, sort_keys=True, default=str))
+        rawfile.append_row(os.path.join(self.store.folder, "headers.jsonl"),
+                           json.dumps({"request_id": rid, "headers": headers}, sort_keys=True))
         self.store._remember(row)
         return row

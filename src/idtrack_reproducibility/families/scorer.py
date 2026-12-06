@@ -424,7 +424,9 @@ def merge(a):
             # the checkout that answered is gone: the commit the earlier scoring of this folder (the same answers,
             # perhaps at an earlier place of the data root) read from it
             info["commit"], info["clone_modified"] = prev["commit"], prev.get("clone_modified")
-    json.dump(info, open(os.path.join(a.scores_to, "run.json"), "w"), indent=1)
+    with open(prev_path + ".tmp", "w") as fh:  # whole under its name, or the earlier one stays (a rerun reads it)
+        json.dump(info, fh, indent=1)
+    os.replace(prev_path + ".tmp", prev_path)
     from idtrack_reproducibility.families import report
     report.write(a.scores_to, a.family, a.organism)
 

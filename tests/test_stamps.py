@@ -281,7 +281,6 @@ def keeping_places(code):
 KEPT = {
     "experiments/authority_record/cases.py:main": (INPUT, "the scores and the record's tables it reads"),
     "experiments/authority_record/fetch.py:write_choice": (WHOLE, "the choice is written again unless the same bytes"),
-    "experiments/authority_record/store.py:_append_sources": (STORE, "the store's index of fetched files"),
     "experiments/connected/store.py:fetch": (
         STORE, "a fetched file, or one found without its row, recorded from its bytes"),
     "experiments/crossmodal/arrays/routes.py:main": (INPUT, "Ensembl's probe sets, the output of `arrays_ensembl`"),
@@ -329,15 +328,12 @@ KEPT = {
     "experiments/survey/pilot.py:main": (STORE, "the pilot's universe and sample, the fetch's records"),
     "experiments/survey/pilot.py:step_fetch": (STORE, "the fetch's records"),
     "experiments/survey/store.py:headers_of": (STORE, "the store's record of a response's headers"),
-    "experiments/tools/follow.py:run": (STORE, "the record of the passes over the service"),
     "experiments/tools/geneslator.py:fetch": (STORE, "the store's index"),
     "experiments/uc_gwas/fetch.py:get": (STORE, "a fetched file"),
     "experiments/uc_gwas/fetch.py:import_local": (STORE, "an imported file, stored once"),
     "experiments/uc_lists/committee.py:hgnc": (INPUT, "the committee's stored withdrawn symbols"),
     "experiments/uc_lists/store.py:fetch": (
         STORE, "a fetched file, or one found without its row, recorded from its bytes"),
-    "experiments/uc_lncrna/store.py:download": (STORE, "the store's index"),
-    "experiments/uc_lncrna/store.py:import_file": (STORE, "the store's index"),
     "experiments/uc_models/deposits.py:read": (INPUT, "the rows of the sources not read again, kept as read"),
     "experiments/uc_models/finetune.py:_gears_data": (NAMED, "GEARS's files unpacked from one stored archive"),
     "experiments/uc_models/finetune.py:_record": (FORCE, "a run's epochs, in its folder that `--force` removes"),
@@ -347,9 +343,9 @@ KEPT = {
     "experiments/uc_models/store.py:add_local": (STORE, "a file of installed software, stored once"),
     "experiments/uc_models/store.py:fetch": (
         STORE, "a fetched file, or one found without its row, recorded from its bytes"),
-    "experiments/vocabularies/fetch.py:__init__": (STORE, "the store's index"),
-    "experiments/vocabularies/fetch.py:add": (STORE, "the store's index"),
     "experiments/vocabularies/fetch.py:continue_partial": (STORE, "a stored partial response and its rest"),
+    "families/scorer.py:merge": (
+        WHOLE, "`run.json`, written whole; the earlier scoring's commit carried where the checkout that answered is gone"),
 }
 """{place: (kind, what it keeps)} of every place `keeping_places` finds."""
 

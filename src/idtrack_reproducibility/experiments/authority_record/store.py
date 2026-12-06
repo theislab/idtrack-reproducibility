@@ -19,6 +19,7 @@ import time
 import urllib.parse
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.families.g import client as G
 
 NAME = "authority_record"
@@ -79,16 +80,14 @@ class Polite:
 
 
 def _append_sources(row, headers, what):
+    """One row of `raw/SOURCES.tsv`, appended so that a row a stopped writer cut short stays a line of its own
+    (`rawfile.append_row`); the header where the table is new."""
     p = os.path.join(exp_dir(), "raw", "SOURCES.tsv")
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    new = not os.path.exists(p)
     vals = dict(url=row["url"], what=what, asked_at=row["asked_at"], bytes=row.get("bytes"), sha256=row.get("sha256"),
                 last_modified=(headers or {}).get("Last-Modified", ""), http_status=row.get("http_status"),
                 file=f"{row['tool']}/{row['file']}" if row.get("file") else "", error=row.get("error") or "")
-    with open(p, "a") as fh:
-        if new:
-            fh.write("\t".join(SOURCES_COLUMNS) + "\n")
-        fh.write("\t".join("" if vals[c] is None else str(vals[c]).replace("\t", " ") for c in SOURCES_COLUMNS) + "\n")
+    rawfile.append_row(p, "\t".join("" if vals[c] is None else str(vals[c]).replace("\t", " ").replace("\n", " ")
+                                     for c in SOURCES_COLUMNS), header="\t".join(SOURCES_COLUMNS))
 
 
 def download(st, url, what, polite, qids=(), chunk=1 << 20):

@@ -17,6 +17,7 @@ import datetime
 import json
 import os
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.tools import common as E
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.families.g import client as K
@@ -151,10 +152,10 @@ def run(organism, dry=False, log=print):
         recs, asked, _, disagree = read_records(stores)
         todo = open_ids(recs, asked)
         log(organism, f"round {rounds}: asked {len(batch_ids)} ids; open now {len(todo)}")
-    with open(os.path.join(mine.folder, "passes.jsonl"), "a") as fh:
-        fh.write(json.dumps(dict(pass_="follow", started=started, finished=K.now(), release=int(release), ids=n_ids,
-                                 requests=n_req, rounds=rounds, interval=K.HOSTS["ensembl_rest"].interval),
-                            sort_keys=True) + "\n")
+    rawfile.append_row(os.path.join(mine.folder, "passes.jsonl"),  # a row cut short stays a line of its own
+                       json.dumps(dict(pass_="follow", started=started, finished=K.now(), release=int(release),
+                                       ids=n_ids, requests=n_req, rounds=rounds,
+                                       interval=K.HOSTS["ensembl_rest"].interval), sort_keys=True))
     mine.compile()
     return dict(organism=organism, records=len(recs), open=0, requests=n_req, ids=n_ids, rounds=rounds)
 

@@ -24,7 +24,6 @@ the members whose names hold "vocab" have been read and a member larger than `HE
 weights): the bytes read are kept as the partial response `<file>.head_<bytes>` and the members as files beside it.
 """
 import argparse
-import csv
 import datetime
 import hashlib
 import os
@@ -64,13 +63,10 @@ class Store:
         self.folder = os.path.join(data_root, "experiments", "vocabularies", "raw")
         os.makedirs(self.folder, exist_ok=True)
         self.index = os.path.join(self.folder, "index.tsv")
-        if not os.path.exists(self.index):
-            with open(self.index, "w") as fh:
-                fh.write("\t".join(INDEX_COLUMNS) + "\n")
 
     def rows(self):
-        with open(self.index) as fh:
-            return list(csv.DictReader(fh, delimiter="\t"))
+        """The index's rows; a row cut short by a stopped writer is left out (`rawfile.table_rows`)."""
+        return rawfile.table_rows(self.index)[1]
 
     def done(self, list_id):
         return any(r["list_id"] == list_id and r["status"] in ("200", "imported") for r in self.rows())
@@ -81,8 +77,10 @@ class Store:
                 if r["list_id"] == list_id and r["status"] in ("200", "imported", "member")}
 
     def add(self, **row):
-        with open(self.index, "a") as fh:
-            fh.write("\t".join(str(row.get(c, "")).replace("\t", " ") for c in INDEX_COLUMNS) + "\n")
+        """One row of the index, appended so that a row a stopped writer cut short stays a line of its own
+        (`rawfile.append_row`); the header where the index is new."""
+        rawfile.append_row(self.index, "\t".join(str(row.get(c, "")).replace("\t", " ").replace("\n", " ")
+                                                  for c in INDEX_COLUMNS), header="\t".join(INDEX_COLUMNS))
 
     def put(self, list_id, name, blocks, kept=False):
         """A new file of the list's folder from `blocks` (bytes), never written into a file that is there: a good file

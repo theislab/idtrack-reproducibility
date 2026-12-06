@@ -34,9 +34,15 @@ without its end; the next append closes it with a newline first, so the cut line
 next row is whole (a row whole but for its newline is kept whole). The readers (`jsonl_rows`, `table_rows`) leave out
 a line cut short (a JSON line that does not parse; a table's line with another number of fields than its header) and
 count it on standard error, by number only.
+
+**A failure of this file system is not an answer** (`local_write_error`). A write refused here (the file system full
+or over its quota, read-only, an input/output error, a refusal of permission, which a full shared file system often
+shows) is no answer of the service asked: a step never records it as a fetched outcome, which the store would keep
+for good and count as done, but ends with the error, writing no stamp, and its rerun asks again.
 """
 import csv
 import datetime
+import errno
 import hashlib
 import http.client
 import json
@@ -200,6 +206,16 @@ def found(path):
             n += len(b)
     when = datetime.datetime.fromtimestamp(os.stat(path).st_mtime, datetime.timezone.utc)
     return dict(bytes=n, sha256=h.hexdigest(), time=when)
+
+
+LOCAL_WRITE_ERRNOS = frozenset({errno.ENOSPC, errno.EDQUOT, errno.EROFS, errno.EIO, errno.EACCES, errno.EPERM,
+                                errno.EFBIG})
+"""The errors of this file system that end a step (module docstring, "A failure of this file system")."""
+
+
+def local_write_error(e):
+    """True where `e` is a failure of this file system (`LOCAL_WRITE_ERRNOS`), not an answer of a service asked."""
+    return isinstance(e, OSError) and e.errno in LOCAL_WRITE_ERRNOS
 
 
 def append_row(path, line, header=None):

@@ -31,6 +31,7 @@ import re
 
 import pandas as pd
 
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments.uc_models import layout as LY
 from idtrack_reproducibility.experiments.uc_models import sources as S
 from idtrack_reproducibility.experiments.uc_models import store as ST
@@ -225,6 +226,8 @@ def geo(L, universe):
                     p = s.fetch(f["url"], S.path_of(f["url"]))
                     c, n = label_column(read_table(p))
                 except (ST.FetchFailed, Exception) as e:  # noqa: BLE001  (an unreadable table is a reason)
+                    if rawfile.local_write_error(e):
+                        raise  # a failure of this file system is no reason of the series: the step ends, no row
                     why = f"metadata {f['name']}: {type(e).__name__}: {e}"[:300]
                     continue
                 if c is not None:

@@ -85,13 +85,17 @@ def choose_lists(files, accession, k=LISTS_PER_SERIES, seed=SEED):
 
 
 def step_fetch(fetcher, sample, log=print):
+    """Each series of the sample: its listing, its SOFT head and its chosen lists. A series is done once
+    `pilot_series.jsonl` lists it; that file is written after `pilot_fetches.jsonl`, so a series it lists has its
+    fetch rows, and a rerun keeps only the fetch rows of the series it lists (a series cut off between the two
+    files is asked again)."""
     series_rows, fetch_rows = [], []
     done = set()
     if os.path.exists(rec("pilot_series.jsonl")):
         series_rows = F.read_jsonl(rec("pilot_series.jsonl"))
         done = {r["accession"] for r in series_rows}
     if os.path.exists(rec("pilot_fetches.jsonl")):
-        fetch_rows = F.read_jsonl(rec("pilot_fetches.jsonl"))
+        fetch_rows = [r for r in F.read_jsonl(rec("pilot_fetches.jsonl")) if r["series"] in done]
     for i, s in enumerate(sample):
         acc = s["accession"]
         if acc in done:
@@ -122,8 +126,8 @@ def step_fetch(fetcher, sample, log=print):
             lists_chosen=[f"{f['where']}/{f['name']}" for f in chosen], seconds=round(time.monotonic() - t0, 1),
             files=[dict(name=f["name"], where=f["where"], bytes=f["bytes"], exact=f["exact"], kind=f["kind"])
                    for f in files]))
+        F.write_jsonl(rec("pilot_fetches.jsonl"), fetch_rows)  # the data first, the series' mark last
         F.write_jsonl(rec("pilot_series.jsonl"), series_rows)
-        F.write_jsonl(rec("pilot_fetches.jsonl"), fetch_rows)
         log(f"{i + 1}/{len(sample)} {acc} {reach} lists={n_lists} chosen={len(chosen)} {status} "
             f"{time.monotonic() - t0:.1f}s asked={fetcher.client.asked}")
 

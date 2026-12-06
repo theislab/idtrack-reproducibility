@@ -14,6 +14,8 @@ import csv
 import os
 import re
 
+from idtrack_reproducibility import rawfile
+
 
 class Updater:
     """`update(symbol)` -> (current symbol or '', committee id or '', how), `ensembl(committee id)` -> gene id or ''."""
@@ -117,11 +119,10 @@ def current(truth, organism):
 def hgnc_archives(authority_raw):
     """[(date, path)] of HGNC's dated complete sets in the authority store, by date."""
     out = []
-    with open(os.path.join(authority_raw, "SOURCES.tsv"), newline="") as fh:
-        for r in csv.DictReader(fh, delimiter="\t"):
-            m = re.search(r"hgnc_complete_set_(\d{4}-\d{2}-\d{2})\.txt$", r["what"])
-            if m and r["http_status"] == "200" and os.path.exists(os.path.join(authority_raw, r["file"])):
-                out.append((m.group(1), os.path.join(authority_raw, r["file"])))
+    for r in rawfile.table_rows(os.path.join(authority_raw, "SOURCES.tsv"))[1]:  # a row cut short is left out
+        m = re.search(r"hgnc_complete_set_(\d{4}-\d{2}-\d{2})\.txt$", r["what"])
+        if m and r["http_status"] == "200" and os.path.exists(os.path.join(authority_raw, r["file"])):
+            out.append((m.group(1), os.path.join(authority_raw, r["file"])))
     return sorted(set(out))
 
 

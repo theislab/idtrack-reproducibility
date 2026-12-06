@@ -27,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 
+from idtrack_reproducibility.experiments.survey import cbgenes as CB
 from idtrack_reproducibility.experiments.survey import census as CE
 from idtrack_reproducibility.experiments.survey import stated as ST
 from idtrack_reproducibility.experiments.survey import store as S
@@ -71,12 +72,15 @@ CB_SECONDS = 600  # the most one list is given; a list that outlasts it is that 
 
 def cb_guess(path, organism):
     """cbGenes' answer on one list ({gencode, ensembl}), or {error}: the tool's own message where it gives no answer,
-    or the time limit (`CB_SECONDS`) where it outlasts it; an error is that list's row, never the step's end."""
+    or the time limit (`CB_SECONDS`) where it outlasts it; an error is that list's row, never the step's end. A run
+    that a failure of this file system ended (`cbgenes.LOCAL_WRITE_EXIT`) is no answer: it ends the step."""
     try:
         r = subprocess.run([sys.executable, "-m", "idtrack_reproducibility.experiments.survey.cbgenes", "guess", path,
                             CB_ORG[organism]], capture_output=True, text=True, timeout=CB_SECONDS, preexec_fn=_limit)
     except subprocess.TimeoutExpired:
         return dict(error=f"TimeoutExpired: no answer within {CB_SECONDS} s")
+    if r.returncode == CB.LOCAL_WRITE_EXIT:
+        raise SystemExit(f"cbGenes on {path}: {r.stderr.strip()[-300:]}")
     m = re.search(r"Best \S+ Gencode release\s+gencode-(\S+)", r.stdout)
     if not m:
         return dict(error=(r.stderr or r.stdout)[-300:])

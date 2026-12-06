@@ -21,6 +21,7 @@ import time
 import urllib.parse
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.families import lines as L
 from idtrack_reproducibility.families.g import client as K
 from idtrack_reproducibility.families.g import tools as T
@@ -91,12 +92,9 @@ def version_of(tool, rows, store):
 
 def headers_of(store, rid):
     out = {}
-    p = os.path.join(store.folder, "headers.jsonl")
-    with open(p) as fh:
-        for raw in fh:
-            r = json.loads(raw)
-            if r["request_id"] == rid:
-                out = r["headers"]
+    for r in rawfile.jsonl_rows(os.path.join(store.folder, "headers.jsonl")):  # a row cut short is left out
+        if r["request_id"] == rid:
+            out = r["headers"]
     return out
 
 

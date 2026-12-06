@@ -215,6 +215,8 @@ def census_one(fetcher, u, every, log):
             try:
                 name, cost = read_by_range(fetcher, acc, f)
             except Exception as e:  # noqa: BLE001  (a file the reading by ranges cannot read never stops the census)
+                if rawfile.local_write_error(e):
+                    raise  # a failure of this file system is no answer of the server: the step ends, no row
                 name, cost = None, dict(problem=f"{type(e).__name__}: {e}"[:200])
             fetched.append(dict(series=acc, where=w, name=f["name"], kind=f["kind"], how="range", stored=name,
                                 error=cost.get("problem"), bytes=cost.get("bytes"), requests=cost.get("requests"),
