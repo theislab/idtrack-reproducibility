@@ -280,12 +280,8 @@ def keeping_places(code):
 
 KEPT = {
     "experiments/authority_record/cases.py:main": (INPUT, "the scores and the record's tables it reads"),
-    "experiments/authority_record/ensembl_ids.py:main": (STORE, "the inputs read, appended to `inputs.tsv`"),
     "experiments/authority_record/fetch.py:write_choice": (WHOLE, "the choice is written again unless the same bytes"),
-    "experiments/authority_record/ncbi.py:main": (STORE, "the inputs read, appended to `inputs.tsv`"),
     "experiments/authority_record/store.py:_append_sources": (STORE, "the store's index of fetched files"),
-    "experiments/authority_record/store.py:record_inputs": (STORE, "the log of the truth's files read, with sha256"),
-    "experiments/authority_record/symbols.py:main": (STORE, "the inputs read, appended to `inputs.tsv`"),
     "experiments/connected/store.py:fetch": (
         STORE, "a fetched file, or one found without its row, recorded from its bytes"),
     "experiments/crossmodal/arrays/routes.py:main": (INPUT, "Ensembl's probe sets, the output of `arrays_ensembl`"),
