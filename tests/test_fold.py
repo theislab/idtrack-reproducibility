@@ -79,6 +79,34 @@ def test_seen_reads_one_experiments_units(tmp_path):
     assert FO.seen("sequence") <= {r["unit"] for r in FO.seen_rows() if r["experiment"] == "sequence"}
 
 
+# The form of the unit each experiment's code draws its fold by (docs/fold.md, "What a unit is"), where it has one
+# shape: a lineage is the smallest Ensembl gene id of the ids joined, unversioned; a committee's identifier keeps its
+# prefix; the association use case's paper is the GWAS Catalog's bare PubMed number, the lncRNA use case's `PMID:<n>`.
+LINEAGE = r"ENS[A-Z]*G\d{11}"
+UNIT_FORMS = {
+    **dict.fromkeys(("expression_twice", "joins", "portal", "rebuild", "record", "recount", "sequence", "tools"),
+                    LINEAGE),
+    "authority_record": r"(?:HGNC|NCBIGene):\d+",
+    "knowledge": r"HGNC:\d+",
+    "uc_gwas": r"\d+",
+    "uc_lncrna": r"PMID:\d+|[A-Z]+:[\w.]+",
+    "survey": r"GSE\d+|E-[A-Z]+-\d+|" + LINEAGE,  # a series or accession; the opening instance's genes
+    "uc_lists": r"[0-9a-f]{64}|GSE\d+",  # a vendor's list or a published table by its checksum; a deposit's series
+    "connected": r"[OPQ]\d[A-Z\d]{3}\d(?:-\d+)?|[A-NR-Z]\d(?:[A-Z][A-Z\d]{2}\d){1,2}(?:-\d+)?",
+}
+"""The experiments whose seen units have no single shape (crossmodal's tasks' units, uc_models' screens and models)
+are held by the count of each seen unit found among the units their tables draw."""
+
+
+def test_every_seen_unit_is_in_the_form_its_experiments_code_draws_by():
+    rows = FO.seen_rows()
+    bad = [(r["experiment"], r["unit"]) for r in rows if r["experiment"] in UNIT_FORMS
+           and not re.fullmatch(UNIT_FORMS[r["experiment"]], r["unit"])]
+    assert not bad
+    assert {r["experiment"] for r in rows} - set(UNIT_FORMS) == {"crossmodal", "uc_models"}
+    assert re.fullmatch(UNIT_FORMS["uc_gwas"], "15761122") and not re.fullmatch(UNIT_FORMS["uc_gwas"], "PMID:15761122")
+
+
 def test_lineage_units_are_drawn_on_the_record_of_the_fold():
     from idtrack_reproducibility.experiments import fold as FO
     R = FO.RECORD_RELEASE
