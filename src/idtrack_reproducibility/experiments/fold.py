@@ -1,9 +1,9 @@
 """The fold of the development data, one for every experiment: each unit belongs to the open or the sealed half by a
 salted hash fixed before any accuracy was read. A unit is sealed when the first eight hexadecimal digits of SHA-256 of
-`SALT + unit` give an odd number, else open. Until the package is frozen, IDTrack's accuracy is computed and read on
-the open half only; the instruments' own checks, which use no answer of IDTrack, use both halves. What a unit is
-(a lineage's smallest gene id, a committee identifier, a gene id of an earlier table) is each experiment's, stated in
-its document.
+`SALT + unit` give an odd number, else open. IDTrack's accuracy is computed on the open half, the sealed half and both
+(`halves`), and until the fold is opened it is read and published on the open half only; the instruments' own checks,
+which use no answer of IDTrack, use both halves. What a unit is (a lineage's smallest gene id, a committee
+identifier, a gene id of an earlier table) is each experiment's, stated in its document.
 
 The sealed units seen before the freeze are a closed list, `seen.tsv` beside this module (docs/fold.md, "What was
 seen of the sealed half"): one row per experiment and unit, the unit as that experiment's fold computes it. Every
