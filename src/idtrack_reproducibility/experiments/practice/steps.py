@@ -43,8 +43,9 @@ STEPS = [
          memory_gb=1, hours=2, measured=f"{_PILOT}: 89 series, 450 MB, about 40 minutes at NCBI's rate"),
     Step("inputs_read", ".inputs", "each input list read as (gene id, symbol) rows",
          args=("read",), writes=("records/input_pairs.jsonl", "records/input_readings.jsonl"),
-         after=("inputs_fetch",), memory_gb=6.7, hours=0.5,
-         measured=f"{_PILOT}: 74 lists, 366 s, 5.34 GB at most"),
+         after=("inputs_fetch",), memory_gb=7, hours=0.5,
+         measured=f"{_PILOT}: 74 lists, 366 s, 5.34 GB at most; the rehearsal at the target release "
+                  "(2026-12-05), two runs: 6:20 minutes, 5.56 GB at most"),
     Step("dating", "idtrack_reproducibility.experiments.survey.dating", "each input list dated by IDTrack",
          args=("--readings", "{root}/records/input_readings.jsonl",
                "--out", "{root}/records/{label}/input_datings_{organism}.jsonl", "--graph", "{organism}={graph}",
@@ -96,8 +97,9 @@ HELPERS = {
                                                           "(`codes check <reading.jsonl>`), run by a reader",
 }
 
-# The store of record (raw/: 0.43 GB of GEO files, 46 MB of full texts and searches) and the records, as measured.
-DISK_GB = 0.6
+# The store of record (raw/ 0.52 GB of GEO files, full texts and searches) and the records (0.89 GB), as measured at
+# the target release (2026-12-05).
+DISK_GB = 1.45
 
 PUBLISH = ("records/{label}/headline.tsv", "records/summary_r1.json", "records/coded_r1.tsv", "records/agreement.json",
            "records/frame_sharper.json")

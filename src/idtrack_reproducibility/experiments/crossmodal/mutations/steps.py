@@ -32,7 +32,8 @@ SOURCES = [
      "where its large-file store lacks the table)", "stored", "the hub's files are curated and replaced in place"),
 ]
 
-DISK_GB = 0.35  # the store's 309 MB and the units
+# The store's 0.33 GB and the derived files' 0.04 GB, as measured at the target release (2026-12-05).
+DISK_GB = 0.4
 
 # the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
 PUBLISH = ["tables/mutations/studies.tsv", "scores/{label}/mutations/breakdown.tsv"]

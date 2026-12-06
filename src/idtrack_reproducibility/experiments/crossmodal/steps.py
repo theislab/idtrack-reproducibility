@@ -13,11 +13,16 @@ from idtrack_reproducibility.experiments.spine import Step
 _PARTS = [importlib.import_module(f"idtrack_reproducibility.experiments.crossmodal.{t}.steps") for t in T.TASKS]
 _ORGANISMS = tuple(sorted({o for p in _PARTS for o in p.ORGANISMS}))
 _ROUTES = tuple(f"{t}_routes" for t in T.TASKS)
-# the scoring of the legacy task reads its judge's per-cohort truths (the compatible genes of every row, as text): the
-# spine's run of 2026-12-01 was killed at 6 GB, the task's own measured run peaked at 2.7 GB with the earlier
-# scoring; 16 GB until a run measures it. The network's scoring peaked at 4.5 GB on IDTrack's open half alone; its
-# paired tables and the rows only one route answers now hold both halves: 8 GB until the rehearsal measures it
-_SCORE_GB = {"legacy": 16, "network": 8}
+_REHEARSAL = "the rehearsal at the target release with IDTrack 0.2.0 (2026-12-05)"
+# each task's scoring as measured (the longest of its runs and the largest peak); the default limits, 6 GB and half
+# an hour, hold all but the tasks named in `_SCORE_GB` and `_SCORE_HOURS`
+_SCORE_MEASURED = {"network": "24:26 minutes, 3.42 GB at most", "proteomes": "17:06 minutes, 1.33 GB at most",
+                   "mutations": "15:50 minutes, 1.34 GB at most", "arrays": "7:29 minutes, 1.43 GB at most",
+                   "guides": "7:24 minutes, 1.02 GB at most", "chromatin": "6:04 minutes, 0.63 GB at most",
+                   "legacy": "5:09 minutes, 1.98 GB at most", "pqtl": "0:59 minutes, 0.16 GB at most",
+                   "antibodies": "0:33 minutes, 0.13 GB at most"}
+_SCORE_GB = {"legacy": 2.5, "network": 4.5}
+_SCORE_HOURS = {"mutations": 0.6, "network": 0.9, "proteomes": 0.6}
 # each task's tables (`score`); the summaries of the three halves among them, each with its sealed twin beside it
 # (`common.write_halves`: the rows of IDTrack's readings on the sealed half and on both), and the tables of lines that
 # hold IDTrack's answers (their open half's rows published to the score's folder, the others in the twin)
@@ -38,14 +43,16 @@ STEPS = [s for p in _PARTS for s in p.STEPS] + [
          "links only", args=("{organism}", "{graph}", "{label}"),
          writes=tuple(f"answers/{{label}}/{t}__{x}{{organism}}.{e}" for t in T.TASKS
                       for x, e in (("", "tsv.gz"), ("dating_", "tsv"), ("manifest_", "json"))), after=_ROUTES, organisms=_ORGANISMS,
-         package=True, env="idtrack", memory_gb=8, hours=4, measured="not yet measured"),
+         package=True, env="idtrack", memory_gb=6, hours=2.3,
+         measured=f"{_REHEARSAL}: human 1:08:22 and 1:02:09 hours, 4.43 GB at most (of the first run the legacy "
+                  "task 640 s, the mutations 906 s, the probe sets 283 s, the guides 635 s, the chromatin 211 s, the "
+                  "proteomes 1061 s, the network 208 s, the pQTL 122 s); pig 14:40 and 16:32 minutes, 1.46 GB"),
 ] + [
     Step(f"{t}_score", ".score", f"every route's verdict per unit of the task `{t}`, its rates, paired differences, "
          "the graph's own contribution, withdrawn identifiers, denominator and named cases", args=("{label}", t),
          writes=tuple(f"scores/{{label}}/{t}/{f}" for f in _SCORE_TABLES + tuple(_twin(x) for x in _SCORE_TWINS)),
-         after=("answers", f"{t}_routes", f"{t}_units"), package=True, memory_gb=_SCORE_GB.get(t, 6), hours=0.5,
-         measured="the pilot's runs of 2026-12-01 (the largest, the task network's: 10 min, 4.5 GB; the "
-         "others under 5 min and 3 GB)")
+         after=("answers", f"{t}_routes", f"{t}_units"), package=True, memory_gb=_SCORE_GB.get(t, 6),
+         hours=_SCORE_HOURS.get(t, 0.5), measured=f"{_REHEARSAL}: {_SCORE_MEASURED[t]}")
     for t in T.TASKS
 ] + [
     Step("report", ".report", "the tables a reader sees, per task and across tasks", args=("{label}",),
@@ -54,7 +61,7 @@ STEPS = [s for p in _PARTS for s in p.STEPS] + [
                  "scores/{label}/denominator.tsv", "scores/{label}/cases.tsv", "scores/{label}/dating.tsv",
                  "scores/{label}/panel.tsv") + tuple(f"scores/{{label}}/{_twin(x)}" for x in _REPORT_TWINS),
          after=tuple(f"{t}_score" for t in T.TASKS), package=True, memory_gb=2, hours=0.5,
-         measured="not yet measured"),
+         measured=f"{_REHEARSAL}: 10 and 14 seconds, too short for its memory to be sampled"),
 ]
 
 PUBLISH = ["scores/{label}/summary.txt", "scores/{label}/rates.tsv", "scores/{label}/paired.tsv",

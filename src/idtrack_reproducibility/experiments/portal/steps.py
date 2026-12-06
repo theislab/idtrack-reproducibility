@@ -33,8 +33,9 @@ STEPS = [
     Step("answers", ".answers", "IDTrack's answers for every removed id, recorded links only and inferred",
          args=("--graph", "homo_sapiens={graph:homo_sapiens}", "--graph", "mus_musculus={graph:mus_musculus}"),
          writes=("derived/answers_{label}_homo_sapiens.tsv", "derived/answers_{label}_mus_musculus.tsv"),
-         after=("lists",), package=True, env="idtrack", memory_gb=4, hours=0.5,
-         measured="0:34 minutes, 2.5 GB at most (the rehearsal's run, 2026-11-30)"),
+         after=("lists",), package=True, env="idtrack", memory_gb=4.5, hours=0.5,
+         measured="0:33 minutes, 3.35 GB at most (the rehearsal at the target release with IDTrack 0.2.0, "
+                  "2026-12-05)"),
     Step("score", ".score", "the removed ids' table, classes, policies, paired comparisons, named cases",
          args=("--idtrack", "{label}"),
          writes=("scored_{label}/removed_ids.tsv", "scored_{label}/classes.tsv", "scored_{label}/policies.tsv",
@@ -69,8 +70,8 @@ SEALED = {
 
 ENVIRONMENTS = {"exp_portal": "environments/exp_portal.yml"}
 
-# The store of record (raw/ 0.39 GB) and the derived tables (0.45 GB), as measured.
-DISK_GB = 0.85
+# The store of record (raw/ 0.41 GB) and the derived tables (0.46 GB), as measured at the target release (2026-12-05).
+DISK_GB = 0.9
 
 # (pattern of a stored path, source, reproducible, why): the first that matches (experiments/sources.py).
 SOURCES = [
