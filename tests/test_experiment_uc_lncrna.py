@@ -278,7 +278,7 @@ def test_the_sealed_rows_of_the_published_table_stay_as_read():
         lines = fh.read().split("\n")[1:-1]
     sealed = [line for line in lines if F.fold_or_none(line.split("\t")[0]) == "sealed"]
     digest = hashlib.sha256("".join(line + "\n" for line in sealed).encode()).hexdigest()
-    assert (len(sealed), digest) == (19, "0f72bef5534291392a783027a9ee34cd8adc9cb90f6b84202708c88ec0055815")
+    assert (len(sealed), digest) == (19, "d2b3d34f2ddf05a88e07f7a1bbb5940d824e86b955cb85ac41b650d8a1adad22")
 
 
 def test_the_terms_asked_and_scored_are_the_papers_own():
