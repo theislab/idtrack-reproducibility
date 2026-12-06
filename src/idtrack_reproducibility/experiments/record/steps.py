@@ -26,7 +26,8 @@ STEPS = [
     Step("lineages", "idtrack_reproducibility.experiments.lineage_check",
          "the fold's reading of the ids that existed at 115 against Ensembl's gene tables; fails where they differ",
          args=("--organism", "{organism}", "--out", "{root}/{organism}/lineages.tsv"), organisms=FOLDED,
-         writes=("{organism}/lineages.tsv",), memory_gb=1, hours=0.5, reads=("truth/{organism}/core",),
+         writes=("{organism}/lineages.tsv",), memory_gb=1, hours=0.5,
+         reads=("truth/{organism}/core", "truth/{organism}/gtf"),
          measured="25 seconds and 0.62 GB at most for human, 20 seconds and 0.64 GB for mouse, under 12 seconds and "
                   "0.48 GB for each other organism (one run at 116, 2026-12-05)"),
     Step("fetch", ".fetch", "NCBI's gene2pubmed, once, into the store with its index row",

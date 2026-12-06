@@ -126,6 +126,24 @@ def test_haplotype_genes_of_the_main_file_are_not_primary(store):
     assert h.region_class("ENSSSCG00000000008", 3) == "hap"
 
 
+def test_the_lineage_check_reads_only_folders_its_step_declares(store, monkeypatch):
+    # the check reads the gene tables of the GTFs beside the core tables: the step declares both folders
+    from idtrack_reproducibility import config as CFG
+    from idtrack_reproducibility.experiments import lineage_check as LC
+    from idtrack_reproducibility.experiments.record import steps as STP
+
+    opened, real = [], gzip.open
+    monkeypatch.setattr(LC.gzip, "open", lambda p, *a, **k: opened.append(p) or real(p, *a, **k))
+    found, releases = LC.listed_up_to("sus_scrofa", 3, {A, D})
+    assert found == {A, D} and releases == [1, 2, 3] and opened
+    step = next(s for s in STP.STEPS if s.name == "lineages")
+    declared = [r.format(organism="sus_scrofa") for r in step.reads]
+    root = os.path.dirname(CFG.get().truth)
+    for p in opened:
+        rel = os.path.relpath(p, root)
+        assert any(rel.startswith(d + os.sep) for d in declared), rel
+
+
 def test_census_and_churn_write_their_tables(hist):
     from idtrack_reproducibility.experiments.record import census as CE
     from idtrack_reproducibility.experiments.record import churn as CH

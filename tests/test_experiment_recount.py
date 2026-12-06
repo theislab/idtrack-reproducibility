@@ -239,6 +239,18 @@ def test_truth_classes(truth_case):
     assert s["thresholds"]["min_molecules"] == 20 and len(s["thresholds_sha256"]) == 64
 
 
+def test_every_file_of_a_truth_folder_is_declared_by_the_truth_step(truth_case):
+    # the stricter row reads `classes.tsv` and the tables read `summary.json`: both are the truth step's outputs
+    import fnmatch
+
+    from idtrack_reproducibility.experiments.recount import steps as STP
+    step = next(s for s in STP.STEPS if s.name == "truth")
+    for rule in ("exon50", "genebody50"):
+        for name in os.listdir(truth_case):
+            path = f"truth/pbmc_1k_v3/{rule}/75_{TARGET}/{name}"
+            assert any(fnmatch.fnmatch(path, w) for w in step.writes), path
+
+
 def test_scores(truth_case, tmp_path):
     routes = tmp_path / "routes"
     routes.mkdir()
