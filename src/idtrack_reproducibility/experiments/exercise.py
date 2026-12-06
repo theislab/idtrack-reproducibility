@@ -7,12 +7,13 @@ a sealed unit.
     idtrack-repro experiments exercise standin <experiment> [--organism <o> ...]   (in the exercise's configuration)
     idtrack-repro experiments exercise empty <experiment> [--organism <o> ...]     (likewise)
     idtrack-repro experiments exercise units <experiment> ...        (likewise)
-    idtrack-repro experiments exercise check [--against <folder>] <experiment> ...   (likewise)
+    idtrack-repro experiments exercise check [--against <folder>] <experiment> ...   (likewise, in each root)
 
 `build` reads the run named by the present configuration and writes `<folder>/idtrack-repro.toml` (that run's
 settings, its own data root `<folder>/data`, `[fold] exercise`) and the data root: a copy of the files of the
 exercise's experiments and of those their units read (those smaller than `COPY_BELOW`), symbolic links to the run's
-other files, and each `raw/` store, the truth and the graphs linked whole (no step of an exercise fetches or builds);
+other files, and each `raw/` store, the truth and the graphs linked whole (no step of an exercise fetches or builds;
+a folder the run keeps as a link inside an experiment's folder is farmed file by file, `_in_experiment`);
 the marker `FOLD_EXERCISE`, the list `EXERCISE.tsv` of what it made, and nothing that a step of the exercise writes
 (each is written anew). `check` finds a write into the run's data root through a link where it shows at the link
 itself (`farm_problems`): a linked file's time of change against the one recorded at the build, a link replaced, and a
@@ -80,10 +81,12 @@ GONE = "gone"
 is linked as it is, and `check` reports the file if it is there later."""
 FRESH = ("cache",)
 """Locations of a data root made empty: the caches of the truth readers, rebuilt where a step needs them."""
-LABELLED = re.compile(r"(?:^|[/_-])(?:git-[0-9a-f]{7,}|\d+\.\d+\.\d+(?:-\d+-g[0-9a-f]{7,})?)(?=$|[/_.-])")
-"""A path that carries a version label of IDTrack (`0.2.0`, `0.1.3-258-g7ea4418`, `git-ac7fd58`) in a folder's or a
-file's name: a file of IDTrack's answers or outcomes of any version, declared or not (a step's record beside its
-answers, a part left by a stopped run, an older version's answers)."""
+LABELLED = re.compile(r"(?:^|[/_-])v?(?:git-[0-9a-f]{7,}|\d+\.\d+\.\d+(?:-\d+-g[0-9a-f]{7,})?"
+                      r"(?:\+[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?)(?=$|[/_.-])")
+"""A path that carries a version label of IDTrack (`0.2.0`, `v0.1.3`, `0.1.3-258-g7ea4418`, `0.2.0+g1a2b3c4`,
+`git-ac7fd58`) in a folder's or a file's name: a file of IDTrack's answers or outcomes of any version, declared or not
+(a step's record beside its answers, a part left by a stopped run, an older version's answers). The run's own label,
+whatever its shape, is one too (`is_outcome`'s `label`)."""
 FAMILY_G = "families/g/runs/idtrack*"
 """Family G's runs of IDTrack, which the tools experiment scores (`_standins/tools.py` writes their stand-in)."""
 
@@ -272,13 +275,18 @@ def _kept():
     return {os.path.join("experiments", n, k) for n, ex in EXERCISES.items() for k in ex.kept}
 
 
-def is_outcome(rel, patterns=None, kept=None):
+def labelled(rel, label):
+    """Whether a path carries the label `label` as a name's part of its own (between `/`, `_`, `-` or `.`)."""
+    return bool(label) and re.search(rf"(?:^|[/_.-]){re.escape(label)}(?=$|[/_.-])", rel) is not None
+
+
+def is_outcome(rel, patterns=None, kept=None, label=None):
     """Whether a data-root path holds an outcome of IDTrack (left out of the stand-in's data root): an output of a
-    step that reads the package, a path labelled with a version of IDTrack, or family G's runs of IDTrack; the files
-    of `Exercise.kept` excepted."""
+    step that reads the package, a path labelled with a version of IDTrack or with the run's label `label`, or family
+    G's runs of IDTrack; the files of `Exercise.kept` excepted."""
     if rel in (_kept() if kept is None else kept):
         return False
-    if rel.startswith(("experiments" + os.sep, "families" + os.sep)) and LABELLED.search(rel):
+    if rel.startswith(("experiments" + os.sep, "families" + os.sep)) and (LABELLED.search(rel) or labelled(rel, label)):
         return True
     return any(fnmatch.fnmatch(rel, q) for q in (patterns if patterns is not None else _outcome_patterns())
                + [FAMILY_G + "/*"])
@@ -422,7 +430,7 @@ def build(mode, root, names, organisms=None, sealed_empty=False, out=print):
     outcome = None
     if mode == "standin":
         patterns, kept = _outcome_patterns(), _kept()
-        outcome = lambda rel: is_outcome(rel, patterns, kept)  # noqa: E731
+        outcome = lambda rel: is_outcome(rel, patterns, kept, label)  # noqa: E731
     data = os.path.join(root, "data")
     os.makedirs(data, exist_ok=True)
     made = time.time()
@@ -458,13 +466,21 @@ def build(mode, root, names, organisms=None, sealed_empty=False, out=print):
     return units
 
 
+def _in_experiment(rel):
+    """Whether a folder of a data root lies inside an experiment's own folder (`experiments/<name>/...`): a folder
+    there that the run keeps as a link (an older version's outputs placed elsewhere, say) is farmed file by file, as
+    any folder of the experiment, so that the same rules leave out its outcomes and nothing is written through it."""
+    parts = rel.split(os.sep)
+    return len(parts) > 2 and parts[0] == "experiments"
+
+
 def _farm(src, data, leave, copied, outcome=None):
     """Copy and link the run's data root `src` into `data` (module docstring): the small files of the experiments
     `copied` are copied, every other file linked (a link of the run whose file is gone, as it is: `GONE`); the files
     matching `leave` or `outcome` are left out. Returns (rows of the manifest: (`link` | `copy`, path, time of change
     in ns or `GONE`), files left out)."""
     rows, left = [], []
-    for dp, dns, fns in os.walk(src):
+    for dp, dns, fns in os.walk(src, followlinks=True):  # a linked folder is descended only where kept below
         rel = os.path.relpath(dp, src)
         here = os.path.join(data, rel) if rel != "." else data
         keep = []
@@ -474,7 +490,8 @@ def _farm(src, data, leave, copied, outcome=None):
                 os.makedirs(os.path.join(here, d), exist_ok=True)
             elif outcome and os.path.islink(os.path.join(dp, d)) and (outcome(r) or fnmatch.fnmatch(r, FAMILY_G)):
                 left.append(r)  # a linked folder of IDTrack's outcomes: left out whole
-            elif d == "raw" or r in WHOLE or r.startswith("graphs") or os.path.islink(os.path.join(dp, d)):
+            elif d == "raw" or r in WHOLE or r.startswith("graphs") or (
+                    os.path.islink(os.path.join(dp, d)) and not _in_experiment(r)):
                 os.symlink(os.path.realpath(os.path.join(dp, d)), os.path.join(here, d))
                 rows.append(("link", r, ""))
             else:
@@ -900,7 +917,8 @@ def check(names, against=None, out=print):
         raise SystemExit("check runs in an exercise's configuration ([fold] exercise)")
     data = CFG.get().root
     rows = manifest(data)
-    standins = {r["path"] for r in rows if r["what"] == "standin"}
+    standins = {r["path"] for r in rows if r["what"] in ("standin", "emptied")}  # written by the exercise's commands
+    label = next((r["value"] for r in rows if r["what"] == "source"), "")
     organisms = [o for o in next((r["value"] for r in rows if r["what"] == "organisms"), "").split(",") if o] or None
     problems = [("", where, what) for where, what in farm_problems(data)]
     out(f"the run's data root: {len(problems)} files changed through a link since the build")
@@ -915,7 +933,7 @@ def check(names, against=None, out=print):
                 for f in fns:
                     p = os.path.join(dp, f)
                     rel = os.path.relpath(p, data)
-                    if rel in standins or os.path.realpath(p) in ours or not is_outcome(rel, patterns, kept):
+                    if rel in standins or os.path.realpath(p) in ours or not is_outcome(rel, patterns, kept, label):
                         continue
                     problems.append((rel.split(os.sep)[1], rel, "an outcome of IDTrack in the stand-in's data root"))
     for n in names:

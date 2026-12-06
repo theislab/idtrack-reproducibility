@@ -472,6 +472,32 @@ def test_a_standin_root_leaves_out_every_labelled_file_and_family_gs_runs_of_idt
         in problems
 
 
+def test_a_linked_folder_in_an_experiment_is_farmed_file_by_file_and_every_label_is_an_outcome(run, tmp_path):
+    """A folder the run keeps as a link inside an experiment's folder is farmed as any folder of it: its files linked
+    or copied one by one (so that nothing is written through it), and left out of a stand-in's root where it holds
+    outcomes. A version label with a `v` or a local part, and the run's own label of any shape, mark an outcome."""
+    root, use = run
+    elsewhere = tmp_path / "elsewhere"
+    for name in ("v0.1.3", "notes"):
+        (elsewhere / name).mkdir(parents=True)
+        (elsewhere / name / "answers.tsv").write_text("x\n")
+        os.symlink(elsewhere / name, root / "data" / "experiments" / "record" / name)
+    EX.build("split", tmp_path / "s", ["joins"], organisms=[O], out=lambda s: None)
+    e = tmp_path / "s" / "data" / "experiments" / "record"
+    for name in ("v0.1.3", "notes"):
+        assert not os.path.islink(e / name) and (e / name / "answers.tsv").read_text() == "x\n"
+    use(root / "idtrack-repro.toml")
+    EX.build("standin", tmp_path / "a", ["joins", "record"], organisms=[O], out=lambda s: None)
+    e = tmp_path / "a" / "data" / "experiments" / "record"
+    assert not os.path.lexists(e / "v0.1.3") and not os.path.islink(e / "notes")
+    for rel in ("experiments/x/v0.1.3/a.tsv", "experiments/x/answers_0.2.0+g1a2b3c4.json", "experiments/x/0.2.0.tsv"):
+        assert EX.is_outcome(rel, [], set()), rel
+    for rel in ("experiments/x/GRCh38.116.gtf", "experiments/x/release_116/a.tsv", "experiments/x/made/a.tsv"):
+        assert not EX.is_outcome(rel, [], set()), rel
+    assert EX.is_outcome("experiments/x/routes/idtrack-custom/a_raw.tsv", [], set(), label="custom")
+    assert not EX.is_outcome("experiments/x/customs/a.tsv", [], set(), label="custom")
+
+
 def test_the_second_split_empties_idtracks_answers_outside_the_published_half(run, tmp_path, monkeypatch):
     """The split built with --sealed-empty: the answers of every experiment the units read are rewritten with those
     outside the half the code publishes empty (never through a link), listed, and the published files compared."""
@@ -526,3 +552,7 @@ def test_the_second_split_empties_idtracks_answers_outside_the_published_half(ru
     use(tmp_path / "a" / "idtrack-repro.toml")
     problems = EX.check(["joins"], against=tmp_path / "b", out=lambda s: None)
     assert {w for _, _, w in problems} == {"differs with the answers emptied (IDTrack's outside the published half)"}
+    # the second root is checked by itself too: its units ran, and the files `exercise empty` rewrote are its own
+    _run_joins(use, tmp_path / "b")
+    use(tmp_path / "b" / "idtrack-repro.toml")
+    assert EX.check(["joins", "record"], out=lambda s: None) == []
