@@ -600,6 +600,42 @@ def test_the_census_offline_steps_resume_and_a_force_writes_them_again(data_root
         assert all(CE.read_rows(module.rec(n)) == [] for n in ("readings.jsonl", "lists.jsonl", "stated.jsonl"))
 
 
+def test_the_census_fetch_ends_with_an_error_until_every_series_is_fetched(data_root, monkeypatch):
+    """A run of the census's fetch that stops before every series of the universe is in `series.jsonl` (its time cap)
+    ends with an error, so that the spine never stamps a partial census; a run of one stream answers for that stream's
+    series, and a run bounded by `--limit` is a trial that is not checked."""
+    import types
+    from idtrack_reproducibility.experiments.survey import census as CE
+    uni = [dict(accession=f"GSE{i}") for i in range(1, 7)]
+    _jsonl(os.path.join(S.records_root(), "universe_2026-11-30.jsonl"), uni)
+    monkeypatch.setattr(S, "Fetcher", lambda **kw: types.SimpleNamespace(client=types.SimpleNamespace(hosts={})))
+    take = []
+
+    def fetch(fetcher, universe, max_hours=None, limit=None, log=print, part=None):
+        if part:
+            universe = [u for u in universe if CE.part_of(u["accession"], part[1]) == part[0]]
+        done = {r["accession"] for r in CE.read_rows(CE.rec("series.jsonl"))}
+        todo = [u for u in CE.order(universe) if u["accession"] not in done][:take.pop(0)]
+        for u in todo:
+            CE.append(CE.rec("series.jsonl"), dict(accession=u["accession"], reach="none"))
+        return len(todo)
+    monkeypatch.setattr(CE, "step_fetch", fetch)
+    take[:] = [2]
+    assert CE.main(["fetch", "--max-hours", "1"]) != 0  # stopped by its cap: four series remain
+    take[:] = [1]
+    assert CE.main(["fetch", "--limit", "1"]) == 0  # a trial
+    stream = [u["accession"] for u in uni if CE.part_of(u["accession"], 2) == 0]
+    take[:] = [len(uni)]
+    assert CE.main(["fetch", "--part", "0/2"]) == 0
+    done = {r["accession"] for r in CE.read_rows(CE.rec("series.jsonl"))}
+    assert set(stream) <= done
+    if done != {u["accession"] for u in uni}:
+        take[:] = [0]
+        assert CE.main(["fetch"]) != 0
+    take[:] = [len(uni)]
+    assert CE.main(["fetch"]) == 0
+
+
 def test_the_reader_keeps_each_rows_id_and_symbol():
     r = R.read_list(b"ENSG00000000003\tTSPAN6\nENSG00000000005\tTNMD\nENSG00000000003\tTSPAN6\n", "genes.tsv")
     assert r["pairs"] == {"homo_sapiens": [["ENSG00000000003", "TSPAN6"], ["ENSG00000000005", "TNMD"]]}

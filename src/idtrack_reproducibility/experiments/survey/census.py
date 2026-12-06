@@ -11,9 +11,12 @@ Usage: python -m idtrack_reproducibility.experiments.survey.census <step> [--day
   measure how the samples of a series agree. Appends one row per series to `records/census/series.jsonl` and one row
   per list to `records/census/fetches.jsonl` (a list read by ranges is derived from the stored ranges into
   `records/census/range_lists/`); a series in `series.jsonl` is done, so a run that stops is run again
-  and goes on. `--max-hours` ends a run cleanly before a job's wall time. `--part i/n` runs one of n disjoint streams
-  (`part_of`: a hash of the accession), each one request at a time at `--per-second`, so that n streams together stay
-  under NCBI's three requests a second for clients without a key.
+  and goes on. `--max-hours` ends a run before a job's wall time. A run ends with an error (exit 3) while a series
+  of the universe is not in `series.jsonl` (`remaining`), so that the spine never stamps a partial census: the step is
+  submitted again until the census is whole. `--part i/n` runs one of n disjoint streams (`part_of`: a hash of the
+  accession), each one request at a time at `--per-second`, so that n streams together stay under NCBI's three
+  requests a second for clients without a key; such a run ends with the error while a series of its stream remains.
+  A run bounded by `--limit` is a trial and is not checked.
 - `read`: every fetched list not yet read (`reader.read_list`) -> `records/census/readings.jsonl` (one row per list
   with its content's sha256), the content once per distinct content in `records/census/contents/` (the ids and
   symbols to date and the (id, symbol) pairs of its rows: the two-column truth), and `records/census/lists.jsonl` (the
@@ -245,6 +248,14 @@ def step_fetch(fetcher, universe, max_hours=None, limit=None, log=print, part=No
     return n
 
 
+def remaining(universe, part=None):
+    """How many series of the universe (of stream `part` where given) `series.jsonl` does not hold yet: the census is
+    whole when none remains."""
+    done = {r["accession"] for r in read_rows(rec("series.jsonl"))}
+    return sum(1 for u in universe if u["accession"] not in done and (not part or part_of(u["accession"], part[1])
+                                                                      == part[0]))
+
+
 def read_last(path):
     with open(path, "rb") as fh:
         fh.seek(0, 2)
@@ -468,9 +479,15 @@ def main(argv=None):
         fetcher = S.Fetcher(log=print)
         if a.per_second:
             fetcher.client.hosts = dict(S.HOSTS, ncbi_ftp=S.K.Host("ncbi_ftp", a.per_second, "a stream of the census"))
-        n = step_fetch(fetcher, universe, a.max_hours, a.limit, log=lambda *x: print(*x, flush=True),
-                       part=tuple(int(x) for x in a.part.split("/")) if a.part else None)
+        part = tuple(int(x) for x in a.part.split("/")) if a.part else None
+        n = step_fetch(fetcher, universe, a.max_hours, a.limit, log=lambda *x: print(*x, flush=True), part=part)
         print(f"{n} series this run", flush=True)
+        if a.limit is None:
+            left = remaining(universe, part)
+            if left:
+                print(f"{left} series of the {'stream' if part else 'universe'} are not fetched yet: the census is "
+                      "not whole; run the step again, it goes on where it stopped", flush=True)
+                return 3
     elif a.step == "read":
         print(step_read(S.Store(), universe, a.force), "lists read")
     elif a.step == "stated":

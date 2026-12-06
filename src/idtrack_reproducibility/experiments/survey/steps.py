@@ -54,8 +54,8 @@ STEPS += [
          after=("universe",), fetches=True, memory_gb=5, hours=24,
          measured="35,430 series in about 2.5 days at one request a second (2026-11-30 to 2026-12-02: three "
                   "runs of one stream, then three streams at 0.6 a second for 14 hours); 1.5 GB sampled, a burst "
-                  "to 3 GB on one HDF5 file before the read was bounded; the step resumes, so it is run until "
-                  "series.jsonl holds every series"),
+                  "to 3 GB on one HDF5 file before the read was bounded; the step resumes and ends with an error while "
+                  "series.jsonl lacks a series of the universe, so it is submitted again until the census is whole"),
     Step("census_read", ".census", "every fetched list read; each distinct content stored once",
          args=("read", "--day", DAY), force="--force",
          writes=("records/census/readings.jsonl", "records/census/lists.jsonl"), after=("census_fetch",),
