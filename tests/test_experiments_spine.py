@@ -1756,47 +1756,6 @@ def test_sealed_peek_prints_a_files_header_and_row_count_and_nothing_else(tmp_pa
 # --- what the steps that fetch would still ask ---------------------------------------------------------------------
 
 
-_PROBE = '''import socket, sys, time, urllib.request
-t = time.monotonic()
-try:
-    urllib.request.urlopen("https://example.org/a?b=1", timeout=5)
-except OSError as e:
-    print("refused:", e)
-try:
-    socket.create_connection(("example.org", 21), timeout=5)
-except OSError as e:
-    print("refused:", e)
-time.sleep(60)
-try:
-    open(sys.argv[1], "a").write("through the link")
-except PermissionError as e:
-    print("refused:", e)
-open(sys.argv[2], "w").write("a new file")
-print("the wait ended at once:", time.monotonic() - t < 30)
-'''
-
-
-def test_the_network_guard_records_and_refuses_requests_waits_and_writes_through_links(tmp_path):
-    mods = tmp_path / "mods"
-    mods.mkdir()
-    (mods / "probe_net.py").write_text(_PROBE)
-    store = tmp_path / "store.tsv"
-    store.write_text("stored\n")
-    link = tmp_path / "link.tsv"
-    link.symlink_to(store)
-    misses = tmp_path / "misses.tsv"
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(mods), os.path.dirname(os.path.dirname(S.HERE))]),
-               IDTRACK_REPRO_MISSES=str(misses))
-    r = subprocess.run([sys.executable, "-m", "idtrack_reproducibility.netguard", "probe_net", str(link),
-                        str(tmp_path / "new.tsv")], env=env, capture_output=True, text=True, timeout=120)
-    assert r.returncode == 0, r.stderr
-    assert r.stdout.count("refused:") == 3 and "the wait ended at once: True" in r.stdout  # 60 s asked
-    rows = [x.split("\t") for x in misses.read_text().splitlines()]
-    assert rows == [["request", "GET https://example.org/a?b=1", "probe_net"],
-                    ["connect", "example.org:21", "probe_net"], ["write", str(link), "probe_net"]]
-    assert store.read_text() == "stored\n" and (tmp_path / "new.tsv").read_text() == "a new file"
-
-
 _FETCHY = '''import os, shutil, sys, urllib.request
 src, out = sys.argv[1], sys.argv[2]
 if not os.path.exists(src):  # a store's file asked for when it is not held

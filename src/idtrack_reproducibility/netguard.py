@@ -16,6 +16,7 @@ Each record is one line of `$IDTRACK_REPRO_MISSES` (kind, what, the module; kind
 or of standard error when the variable is unset. The guard is imported by no step, so it is part of no stamp.
 """
 import builtins
+import functools
 import http.client
 import io
 import os
@@ -43,6 +44,20 @@ def record(kind, what, module):
 
 _open = builtins.open
 _os_open = os.open
+
+
+class _Function:
+    """What the guard puts in the place of a function of the standard library (`open`, `io.open`, `os.open`,
+    `socket.create_connection`, `time.sleep`): called as that function, and never bound as a method where a class
+    holds it as an attribute, as a plain function would be (pathlib's accessor holds `io.open` so on Python 3.10, and
+    calls it through an instance)."""
+
+    def __init__(self, replaced, call):
+        functools.update_wrapper(self, replaced)
+        self._call = call
+
+    def __call__(self, *a, **kw):
+        return self._call(*a, **kw)
 
 
 def install(module):
@@ -89,11 +104,11 @@ def install(module):
 
     http.client.HTTPConnection.putrequest = putrequest
     socket.socket.connect = guarded_connect
-    socket.create_connection = create_connection
-    builtins.open = io.open = guarded_open
-    os.open = guarded_os_open
+    socket.create_connection = _Function(socket.create_connection, create_connection)
+    builtins.open = io.open = _Function(_open, guarded_open)
+    os.open = _Function(_os_open, guarded_os_open)
     subprocess.Popen.__init__ = guarded_popen
-    time.sleep = lambda seconds: None
+    time.sleep = _Function(time.sleep, lambda seconds: None)
 
 
 def main(argv=None):
