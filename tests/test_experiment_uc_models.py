@@ -754,6 +754,9 @@ def test_the_fine_tuning_steps_ask_for_one_gpu_each(monkeypatch, tmp_path):
     assert sorted(s.name for s in gpu) == sorted(f"finetune_{arm}_{seed}" for arm in arms for seed in (1, 2, 3))
     assert all(s.gpus == 1 and s.env == "exp_uc_models_gpu" for s in gpu)
     u = SP.Unit("uc_models", gpu[0])
+    # no setting of the configuration in force is read: the variables alone name the partition and the quality of
+    # service, and with neither a variable nor a setting the step is refused
+    monkeypatch.setattr(SP, "exp_settings", lambda: {})
     monkeypatch.setenv("IDTRACK_REPRO_GPU_PARTITION", "a_gpu_partition")
     monkeypatch.setenv("IDTRACK_REPRO_GPU_QOS", "a_gpu_qos")
     line = SP.sbatch_line(u, [], str(tmp_path))
