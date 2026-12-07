@@ -1803,6 +1803,24 @@ shutil.copyfile(src, out)
 '''
 
 
+def test_a_farms_copy_of_a_stored_file_keeps_its_times(tmp_path):
+    # a stored file without a row of its own is dated by its modification time: its copy in a farm keeps it
+    src = tmp_path / "store" / "raw"
+    src.mkdir(parents=True)
+    for name in ("index.tsv", "page.listing.html", "kept.bin"):
+        (src / name).write_text("stored\n")
+        os.utime(src / name, ns=(1_600_000_000_000_000_000, 1_500_000_000_123_456_789))
+    os.chmod(src / "index.tsv", 0o444)
+    assert MI.farm(str(tmp_path / "store"), str(tmp_path / "farm")) == (1, 2, 0)
+    for name in ("index.tsv", "page.listing.html"):
+        copy = tmp_path / "farm" / "raw" / name
+        kept = os.stat(src / name).st_mtime_ns  # as the file system holds it (some keep whole seconds)
+        assert not copy.is_symlink() and os.stat(copy).st_mtime_ns == kept and kept // 10 ** 9 == 1_500_000_000
+    with open(tmp_path / "farm" / "raw" / "index.tsv", "a") as fh:  # a step appends to the copy
+        fh.write("row\n")
+    assert (src / "index.tsv").read_text() == "stored\n"
+
+
 def test_misses_runs_the_steps_that_fetch_in_a_scratch_root_and_lists_what_they_ask(root, monkeypatch):
     steps = [
         S.Step("prep", "fixture_steps.write", "made before", args=("{root}/out/prep.tsv",), writes=("out/prep.tsv",),

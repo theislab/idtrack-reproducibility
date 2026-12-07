@@ -1,20 +1,20 @@
 """`idtrack-repro experiments misses`: what the steps that fetch would still ask the network, found by running them
 with the network closed in a scratch root.
 
-The command makes a scratch root: for every location the selected steps read (the truth, the cache, the locations of
-the steps' declared `reads`, and of the experiments location the folders of the selected experiments and of the
-experiments their `reads` name), a link farm of the configured one (real folders, every file a symbolic link to its
-source), with the files a store appends to (`COPIED`, folder listings) copied as real files; the paths of
-`--without` are left out. IDTrack's graphs folder (`[experiments] graphs`, which may lie outside the data root) is
-farmed as `graphs/` and `IDTRACK_REPRO_EXPERIMENT_GRAPHS` points at it during the pass, so that a graph step writes
-its record into the scratch root; every variable the pass sets is restored after it. Then every selected unit that
-fetches (`fetches=True`) and is not current runs its own command in the spine's order (with its `force` argument
-where the spine would add it), under the network guard (`idtrack_reproducibility.netguard`): each request is
-recorded and refused, waits end at once, and a write through a link is refused, so the configured stores are only
-read. A unit meets its declared outputs as a run on the configured root would: one that lies in its experiment's
-store (`<experiments>/<name>/raw/`) is a stored file, which a fetch reads and never writes, and stays a link; any
-other that is a link is replaced by a copy of its file (a linked folder is removed) first, so that the unit resumes
-from it, appends to it or writes it anew in the scratch root, never through the link.
+The command makes a scratch root: for every location the selected steps read (the truth, the cache, the locations of the
+steps' declared `reads`, and of the experiments location the folders of the selected experiments and of the experiments
+their `reads` name), a link farm of the configured one (real folders, every file a symbolic link to its source), with
+the files a store appends to (`COPIED`, folder listings) copied as real files with their times; the paths of `--without`
+are left out. IDTrack's graphs folder (`[experiments] graphs`, which may lie outside the data root) is farmed as
+`graphs/` and `IDTRACK_REPRO_EXPERIMENT_GRAPHS` points at it during the pass, so that a graph step writes its record
+into the scratch root; every variable the pass sets is restored after it. Then every selected unit that fetches
+(`fetches=True`) and is not current runs its own command in the spine's order (with its `force` argument where the spine
+would add it), under the network guard (`idtrack_reproducibility.netguard`): each request is recorded and refused, waits
+end at once, and a write through a link is refused, so the configured stores are only read. A unit meets its declared
+outputs as a run on the configured root would: one that lies in its experiment's store (`<experiments>/<name>/raw/`) is
+a stored file, which a fetch reads and never writes, and stays a link; any other that is a link is replaced by a copy of
+its file (a linked folder is removed) first, so that the unit resumes from it, appends to it or writes it anew in the
+scratch root, never through the link.
 
 One row per unit: `current` (the spine would not run it), `complete` (it ran and asked nothing), `asks` (with the
 requests it reached), `writes through a link`, or `failed` (it stopped without a request: an input it lacks; its
@@ -56,6 +56,15 @@ def copied(name):
     return name in COPIED or ".listing" in name
 
 
+def copy_kept(source, dest):
+    """A real copy of a stored file with the original's access and modification times: a file a store holds without
+    a row of its own is dated by its modification time (`sources`, `rawfile.found`), so a copy dated today would date
+    it anew. Its permissions are the scratch root's, so that a step can append to it."""
+    shutil.copyfile(source, dest)
+    st = os.stat(source)
+    os.utime(dest, ns=(st.st_atime_ns, st.st_mtime_ns))
+
+
 def farm(src, dst, without=(), prefix=""):
     """A link farm of `src` at `dst` (module docstring); `without`: patterns of `<prefix>/<path>` left out. Returns
     (links, copies, left out)."""
@@ -77,7 +86,7 @@ def farm(src, dst, without=(), prefix=""):
                 continue
             source = os.path.realpath(os.path.join(dirpath, f))
             if copied(f):
-                shutil.copyfile(source, os.path.join(out, f))
+                copy_kept(source, os.path.join(out, f))
                 n[1] += 1
             else:
                 os.symlink(source, os.path.join(out, f))
@@ -161,7 +170,7 @@ def run_guarded(unit, us, scratch, memo):
                 source = os.path.realpath(p)
                 os.remove(p)
                 if os.path.isfile(source):
-                    shutil.copyfile(source, p)
+                    copy_kept(source, p)
     for p in (p for w in unit.step.writes for p in S.out_paths(unit, w)):
         d = os.path.dirname(p.split("*")[0]) if "*" in p else os.path.dirname(p)
         if d.startswith(S.experiments_root()):
