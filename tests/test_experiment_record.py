@@ -226,3 +226,34 @@ def test_the_agreement_is_summarised_on_every_half_and_its_held_out_rows_lie_apa
     from idtrack_reproducibility.experiments import exercise as EX
     problems = []
     assert EX._halves_add_up(os.path.join(d, "facts_t_agree.tsv"), problems, "record") and not problems
+
+
+def test_the_agreements_interval_is_a_bootstrap_over_lineages(monkeypatch):
+    """A lineage holds many lines (its ids in every release): each row's share keeps its count over lines, and its
+    interval is the bootstrap over the half's lineages, a lineage's lines resampled together (seeded). Lines that
+    cluster in lineages give an interval wider than Wilson's over lines; one line a lineage stays close to it; the
+    same seed gives the same interval."""
+    from idtrack_reproducibility.experiments import fold as FO
+    from idtrack_reproducibility.experiments.record import agree as AG
+    from idtrack_reproducibility.harness import harness_lib as HL
+    monkeypatch.setattr(FO, "fold", lambda u, salt=FO.SALT: "open")
+    monkeypatch.setattr(FO, "seen", lambda experiment, path=None: frozenset())
+
+    def lines(units, releases):
+        return [dict(release=R, unit=f"U{u}", group="protein_coding", fold="open",
+                     recorded_vs_record="agree" if u % 2 else "differ",
+                     bridges_vs_record="agree" if u % 2 else "differ")
+                for u in range(units) for R in range(1, releases + 1)]
+
+    def row(out, release):
+        return next(r for r in out if r["fold"] == "open" and r["release"] == release and r["gene_set"] == "all"
+                    and r["comparison"] == "recorded_vs_record" and r["verdict"] == "agree")
+    clustered = AG.summarize("homo_sapiens", lines(20, 10), set(), 10)
+    r = row(clustered, "all")
+    lo, hi = HL.wilson(100, 200)
+    assert (r["n"], r["total"], r["units"], r["share"]) == (100, 200, 20, 0.5)
+    assert r["lo"] < lo - 0.05 and r["hi"] > hi + 0.05
+    assert AG.summarize("homo_sapiens", lines(20, 10), set(), 10) == clustered  # seeded
+    single = row(AG.summarize("homo_sapiens", lines(400, 1), set(), 1), 1)
+    lo, hi = HL.wilson(200, 400)
+    assert abs(single["lo"] - lo) < 0.03 and abs(single["hi"] - hi) < 0.03

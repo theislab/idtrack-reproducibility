@@ -11,10 +11,14 @@ none), `record_none` (IDTrack has genes, the record none). Every line keeps its 
 history.History.lineages) and its `fold`.
 
 The summary counts the classes per release, per half (`stricter.halves`: `open`, `sealed`, `both`, and the stricter
-row `sealed_strict`) and per gene set, each with its total, its Wilson interval, its judged lineages (`units`) and the
+row `sealed_strict`) and per gene set, each with its total, its interval, its judged lineages (`units`) and the
 half's units left out as seen (`left_out`) and out of the stricter row (`strict_left_out`); per release (`step`
 `last_step` for the release just before the target, the last step into it; `earlier` for the others) and over every
-release (`release` and `step` `all`).
+release (`release` and `step` `all`). A lineage, the fold's unit, holds many lines (its ids in every release), so a
+row's interval (`lo`, `hi`) is the bootstrap over lineages (`experiments/unit_bootstrap.py`, `SEED`): each of 2,000
+resamples draws the half's lineages with replacement, every row of the half is counted on the lines of the drawn
+lineages (a lineage drawn twice counts twice), and the 2.5th and 97.5th percentiles of a row's resampled shares are
+its ends; its share, `n` and `total` stay those of the lines (`lineage_counts`).
 
 Reads `answers/<label>/<organism>/` (record/answers.py). Writes `experiments/record/<organism>/`:
 `agree_<label>_lines.tsv.gz` (every line), `agree_<label>_summary.tsv` (the rows of the open half; every row of an
@@ -28,8 +32,12 @@ import collections
 import itertools
 import os
 
+import numpy as np
+from scipy import sparse
+
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments import stricter as ST
+from idtrack_reproducibility.experiments import unit_bootstrap as UB
 from idtrack_reproducibility.experiments.joins import pairs as PA
 from idtrack_reproducibility.experiments.record import fates as FA
 from idtrack_reproducibility.experiments.record import history as HI
@@ -40,6 +48,9 @@ COLS = ["release", "gene_id", "unit", "group", "fold", "record", "record_t2", "i
 SUMMARY_COLS = ["organism", "release", "step", "fold", "gene_set", "comparison", "verdict", "n", "total", "units",
                 "left_out", "strict_left_out", "share", "lo", "hi"]
 COMPARISONS = (("recorded_vs_record", "recorded_vs_record"), ("bridges_vs_record_both_tiers", "bridges_vs_record"))
+SEED = 20261207
+"""The seed of the bootstrap over lineages (module docstring)."""
+ALL = "all"
 
 
 def compare(a, b):
@@ -60,13 +71,43 @@ def gene_sets(r):
     return ("all",) + (("protein_coding",) if r["group"] == "protein_coding" else ())
 
 
-def summarize(org, lines, strict, last):
+def lineage_counts(rows, seed=SEED, b=UB.B):
+    """{(release, gene set) and (release, gene set, comparison, verdict): its count of lines in each of `b`
+    resamples of the lineages of `rows`} (module docstring), the release `ALL` for every release together. Each
+    lineage's lines are counted once into a sparse table (lineages by cells), and each block of resamples' draws of
+    the lineages (`unit_bootstrap.weights`) multiplies it."""
+    units, cols, ri, ci = {}, {}, [], []
+    for r in rows:
+        u = units.setdefault(r["unit"], len(units))
+        for gs in gene_sets(r):
+            for key in [(r["release"], gs)] + [(r["release"], gs, what, r[col]) for what, col in COMPARISONS]:
+                ri.append(u)
+                ci.append(cols.setdefault(key, len(cols)))
+    if not units:
+        return {}
+    table = sparse.csr_matrix((np.ones(len(ri)), (ri, ci)), shape=(len(units), len(cols))).T.tocsr()
+    every = {}
+    for key, j in cols.items():  # the release `ALL`: the sum of every release's cell
+        every.setdefault((ALL,) + key[1:], []).append(j)
+    keys = list(cols) + list(every)
+    to_all = np.zeros((len(cols), len(every)))
+    for i, js in enumerate(every.values()):
+        to_all[js, i] = 1
+    blocks = []
+    for w in UB.weights(len(units), seed, b):
+        k = np.asarray(table @ w.T.astype(float)).T
+        blocks.append(np.hstack([k, k @ to_all]))
+    counts = np.vstack(blocks)
+    return {key: counts[:, i] for i, key in enumerate(keys)}
+
+
+def summarize(org, lines, strict, last, seed=SEED):
     """The summary's rows (module docstring) of the lines: one row per release, half, gene set, comparison and
     verdict. A half's rows are sorted by release before they are grouped, since a half need not come in release order
     (`both` is the open rows followed by the sealed ones), so each release of a half is counted once and whole."""
     out = []
 
-    def emit(release, step, half, rows, gone, sleft):
+    def emit(release, step, half, rows, gone, sleft, boot):
         cnt, tot, units = collections.Counter(), collections.Counter(), collections.defaultdict(set)
         for r in rows:
             for gs in gene_sets(r):
@@ -75,15 +116,17 @@ def summarize(org, lines, strict, last):
                 for what, col in COMPARISONS:
                     cnt[(gs, what, r[col])] += 1
         for (gs, what, k), n in sorted(cnt.items()):
-            lo, hi = H.wilson(n, tot[gs])
+            with np.errstate(invalid="ignore", divide="ignore"):
+                lo, hi = UB.ends(boot[(release, gs, what, k)] / boot[(release, gs)])
             out.append(dict(organism=org, release=release, step=step, fold=half, gene_set=gs, comparison=what,
                             verdict=k, n=n, total=tot[gs], units=len(units[gs]), left_out=gone, strict_left_out=sleft,
                             share=round(n / tot[gs], 6), lo=round(lo, 6), hi=round(hi, 6)))
 
     for half, rows, gone, sleft in ST.halves(lines, "record", lambda r: r["unit"], strict):
-        emit("all", "all", half, rows, gone, sleft)
+        boot = lineage_counts(rows, seed)
+        emit(ALL, ALL, half, rows, gone, sleft, boot)
         for R, rr in itertools.groupby(sorted(rows, key=lambda r: r["release"]), key=lambda r: r["release"]):
-            emit(R, ST.LAST_STEP if R == last else "earlier", half, list(rr), gone, sleft)
+            emit(R, ST.LAST_STEP if R == last else "earlier", half, list(rr), gone, sleft, boot)
     return out
 
 
