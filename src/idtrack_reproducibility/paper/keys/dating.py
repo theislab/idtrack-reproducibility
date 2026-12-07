@@ -8,6 +8,7 @@ made with two references) and the stated case (GSE163218) are cases of the open 
 are dated by overlap too (`vocabularies`)."""
 from __future__ import annotations
 
+from idtrack_reproducibility.experiments.survey import case as SURVEY_CASE
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.numbers import CASES, Declare, published, sealed
 
@@ -15,7 +16,7 @@ CENSUS = published("survey", "records/census/analysis_idtrack-{label}.json")
 """The census's analysis: every number by overlap over every series (`all`), and by halves where IDTrack is judged."""
 CENSUS_SEALED = sealed("survey", "records/census/analysis_idtrack-{label}_sealed.json")
 """The census's summaries of IDTrack's dating judged on the sealed half and on both."""
-INSTANCE = published("survey", "records/census/instance_GSE139249.json")
+INSTANCE = published("survey", f"records/census/instance_{SURVEY_CASE.SERIES}.json")
 """The instance's table (`instance_{series}.json` of the series `cases.FIG1` opens on): its two samples joined by name
 and by id, and each list dated by overlap, its range in the fields `low` and `high`."""
 PILOT_DATING = published("survey", "records/summary_dating.json")

@@ -3,10 +3,11 @@
 published signatures (`uc_lncrna`), the genes association studies report (`uc_gwas`), and Figure 3's words."""
 from __future__ import annotations
 
+from idtrack_reproducibility.experiments.survey import case as SURVEY_CASE
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.numbers import Declare, published, sealed
 
-INSTANCE = published("survey", "records/census/instance_GSE139249.json")
+INSTANCE = published("survey", f"records/census/instance_{SURVEY_CASE.SERIES}.json")
 """The instance the paper opens on: two samples of one public series joined by name and by gene id, and IDTrack's
 reading of the rows whose gene id is of the open half (`survey/instance.py`, step `instance_opening`). The joins
 without a tool count every row (`all`); IDTrack's reading is of the open half (`open`)."""
