@@ -50,31 +50,31 @@ def _instance(d: Declare) -> None:
     """The instance: the joins without a tool over every row (both halves), IDTrack's reading on the open half."""
     d.json("uc_lists.instance_top", INSTANCE_TOP, V.count(), "none", "design", "TOP",
            note="the largest differences between the two samples that are looked at")
-    every = ("measures", "log2_ratio", "all")
+    every = ("measures", "log2_ratio")
     d.json("uc_lists.instance_same_gene", INSTANCE, V.count(), "both", "no_idtrack", *every, "one_gene_two_names",
            paired=("uc_lists.instance_top",),
            note="of the largest differences by fold, those that are one gene under two names")
     d.json("uc_lists.instance_old_name_molecules", INSTANCE, V.count(), "both", "no_idtrack", *every, "top",
-           {"name": "GNB2L1"}, "molecules", 0, note="molecules under the older name in the first sample")
+           "GNB2L1", "molecules", "older", note="molecules under the older name in the older sample")
     d.json("uc_lists.instance_new_name_molecules", INSTANCE, V.count(), "both", "no_idtrack", *every, "top",
-           {"name": "RACK1"}, "molecules", 1, note="molecules under the newer name in the second sample")
+           "RACK1", "molecules", "newer", note="molecules under the newer name in the newer sample")
     d.json("uc_lists.instance_remain_by_id", INSTANCE, V.count(), "both", "no_idtrack", *every, "remain_by_id",
            paired=("uc_lists.instance_top",),
            note="of the largest differences by fold, those that remain when the samples are joined by gene id")
     d.json("uc_lists.instance_same_gene_absolute", INSTANCE, V.count(), "both", "no_idtrack", "measures",
-           "per_million_difference", "all", "one_gene_two_names", paired=("uc_lists.instance_top",),
+           "per_million_difference", "one_gene_two_names", paired=("uc_lists.instance_top",),
            note="of the largest differences by molecules per million, those that are one gene under two names")
-    read = ("idtrack_names_only", "open")
+    read = ("idtrack_names_only",)  # IDTrack's reading of the instance, on the rows of the open half alone
     d.json("uc_lists.instance_names_alone_rows", INSTANCE, V.count(), "open", "case", *read, "judged_units",
            note="rows of the first list whose gene id is of the open half, read by IDTrack from their names alone")
-    d.json("uc_lists.instance_names_alone_own_rows", INSTANCE, V.count(), "open", "case", *read, "rows_a_to_b",
+    d.json("uc_lists.instance_names_alone_own_rows", INSTANCE, V.count(), "open", "case", *read, "rows_older_to_newer",
            "meet_same_gene", paired=("uc_lists.instance_names_alone_rows",),
            note="of them, the rows that meet their own gene's row")
-    d.json("uc_lists.instance_names_alone_another", INSTANCE, V.count(), "open", "case", *read, "rows_a_to_b",
+    d.json("uc_lists.instance_names_alone_another", INSTANCE, V.count(), "open", "case", *read, "rows_older_to_newer",
            "meet_on_another_genes_row", paired=("uc_lists.instance_names_alone_rows",),
            note="of them, the rows put on another gene's row")
-    d.json("uc_lists.instance_names_alone_name_rows", INSTANCE, V.count(), "open", "case", "whole_lists", "a_to_b",
-           "by_name:meet_same_gene:open", paired=("uc_lists.instance_names_alone_rows",),
+    d.json("uc_lists.instance_names_alone_name_rows", INSTANCE, V.count(), "open", "case", "whole_lists",
+           "older_to_newer", "by_name", "meet_same_gene", "open", paired=("uc_lists.instance_names_alone_rows",),
            note="of the same rows, those that meet their own gene's row where their names pair")
     d.json("uc_lists.instance_names_alone_same_gene_read", INSTANCE, V.count(), "open", "case", *read,
            "pairs_read_as_one_gene", paired=("uc_lists.instance_names_alone_pairs",),
@@ -279,6 +279,12 @@ def _signatures(d: Declare) -> None:
             where=clone | {"route": "idtrack_undated"}, other={"where": {"route": "idtrack_recorded"}},
             note="signatures IDTrack computes whole only through an inferred link: whole with no release less "
                  "whole on recorded links alone")
+    d.table("uc_lncrna.signatures_inferred_reproduced", SIGNATURES, V.count(), "sealed", "accuracy",
+            column="worse_whole", where=clone | {"route": "idtrack_undated"},
+            other={"where": {"route": "idtrack_recorded"}}, paired=("uc_lncrna.signatures_inferred_word",),
+            note="of the signatures IDTrack computes whole only through an inferred link, those with the published "
+                 "association found again (log-rank p < 0.05, hazard ratio above 1): found again with no release "
+                 "less found again on recorded links alone; none means the association weakened")
     cited = {"fold": "sealed", "stratum": "cited"}
     d.table("uc_lncrna.signatures_sealed_n", SIGNATURES, V.count(), "sealed", "accuracy", column="signatures",
             where=cited | {"route": "idtrack_undated"},
@@ -332,8 +338,9 @@ def _places(d: Declare) -> None:
     for key, y in (("first", "2007"), ("last", "2019")):
         d.held(f"uc_gwas.committee_{key}_year_share", YEARS, "sealed", "comparator", where=year | {"year": y},
                estimate="share", low="lo", high="hi", judged="papers", k="right", n="units",
-               paired=("uc_gwas.idtrack_share",),
-               note=f"the committee's checker's share within a megabase, papers of {y}")
+               paired=(f"uc_gwas.committee_{'last' if key == 'first' else 'first'}_year_share",),
+               note=f"the committee's checker's share within a megabase, papers of {y} (set beside the other year's: "
+                    "its units are one year's names, not those of IDTrack's share)")
     pair = changed | {"a": "idtrack_date", "b": "composite"}
     d.held("uc_gwas.margin_points", GWAS_PAIRED, "sealed", "accuracy", where=pair, estimate="right_1mb_diff",
            low="right_1mb_diff_lo", high="right_1mb_diff_hi", judged="papers",

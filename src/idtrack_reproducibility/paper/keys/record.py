@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments.sequence.pipeline import ORGANISMS as SEQUENCE_ORGANISMS
+from idtrack_reproducibility.paper import design
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.numbers import Declare, published, sealed
 from idtrack_reproducibility.target import TARGET
@@ -21,6 +22,10 @@ ORGANISM_BAR = 0.85
 this) or fails (the upper bound below it), declared before any table of theirs was fetched."""
 ORGANISM_JUDGED = 30
 """The judged lineages an organism needs for a conclusion on its primary share."""
+GATE_PASSED = "passed"
+"""The gate status (`item4_c_precision`'s column `gate`) of an organism whose counts and controls pass every gate (0: enough
+retired ids without a recorded successor; 1: the instrument's sensitivity and specificity on its controls); another
+status names the gate that failed."""
 
 SUMMARY = "products/full/summary_{label}/"
 """The sequence experiment's summary folder."""
@@ -111,12 +116,12 @@ def _sequence(d: Declare) -> None:
         cell = {"organism": org, "scope": "all", "fold": "sealed"}
         d.held(f"sequence.inferred_answers_{word}_share", ends_s, "sealed", "accuracy", where=cell,
                estimate="idtrack_reaches", low="idtrack_reaches_lower", high="idtrack_reaches_upper",
-               judged="idtrack_reaches_units",
+               judged="idtrack_reaches_units", k="idtrack_reaches_k", n="idtrack_reaches_of",
                note=f"{word} ids where the record ends and the sequence names one gene: the share IDTrack answers "
                     "with exactly that gene")
         d.held(f"sequence.inferred_another_gene_{word}_share", ends_s, "sealed", "accuracy", where=cell,
                estimate="idtrack_other_gene", low="idtrack_other_gene_lower", high="idtrack_other_gene_upper",
-               judged="idtrack_other_gene_units",
+               judged="idtrack_other_gene_units", k="idtrack_other_gene_k", n="idtrack_other_gene_of",
                note=f"the same {word} ids: the share IDTrack answers with another gene")
         d.held(f"sequence.inferred_right_{word}_share", precision_s, "sealed", "accuracy", where=cell,
                estimate="idtrack_exact_share", low="idtrack_exact_lower", high="idtrack_exact_upper",
@@ -171,6 +176,7 @@ def _organisms(d: Declare) -> None:
                         f"the share on {what}")
         d.held(f"organisms.{org}.reach", ends_s, "both", "organisms", where=cell, estimate="idtrack_reaches",
                low="idtrack_reaches_lower", high="idtrack_reaches_upper", judged="idtrack_reaches_units",
+               k="idtrack_reaches_k", n="idtrack_reaches_of",
                note=f"{org}: where the record ends and the sequence names one gene, the share IDTrack answers with "
                     "exactly it")
         d.table(f"organisms.{org}.recorded_agreement", calibration, V.percent(1), "both", "no_idtrack",
@@ -187,10 +193,10 @@ def _organisms(d: Declare) -> None:
                 column="hard_spec_right", reduce="min", where={"organism": org},
                 note=f"{org}: the instrument's specificity against the hard negatives, lowest over its controls "
                      "(gate 1: at least 0.98)")
-    six = {"organism": list(PRIMARY_HELD_OUT), "scope": "all", "fold": "both",
+    six = {"organism": list(PRIMARY_HELD_OUT), "scope": "all", "fold": "both", "gate": GATE_PASSED,
            "idtrack_answers_inferred_units": {"at_least": ORGANISM_JUDGED}}
     for key, extra, what in (
-            ("judged", {}, "judged (at least 30 judged lineages)"),
+            ("judged", {}, "judged (past every gate, at least 30 judged lineages)"),
             ("hold", {"idtrack_exact_lower": {"at_least": ORGANISM_BAR}}, "that hold: lower bound at least the bar"),
             ("fail", {"idtrack_exact_upper": {"below": ORGANISM_BAR}}, "that fail: upper bound below the bar"),
             ("between", {"idtrack_exact_lower": {"below": ORGANISM_BAR},
@@ -220,16 +226,31 @@ def _tools(d: Declare) -> None:
     paired_s = sealed("tools", "tables/paired_sealed.tsv")
     old = {"organism": "homo_sapiens", "subset": "a1+astar", "half": "sealed"}
     idtrack = "idtrack_{label}_recorded"
-    d.held("tools.idtrack_recorded_share", followed_s, "sealed", "accuracy", where=old | {"route": idtrack},
-           estimate="rate", low="boot_low", high="boot_high", judged="judged_units",
-           paired=("tools.service_followed_share", "tools.service_once_share", "tools.merged_share"),
-           note="old human gene ids read right by IDTrack's recorded links")
-    for key, route, words in (("service_followed_share", "rest_followed", "Ensembl's service followed to its end"),
-                              ("service_once_share", "rest_one", "Ensembl's service asked once"),
-                              ("merged_share", "geneslator", "a tool that merges past releases into one table")):
-        d.held(f"tools.{key}", followed_s, "sealed", "comparator", where=old | {"route": route}, estimate="rate",
-               low="boot_low", high="boot_high", judged="judged_units", paired=("tools.idtrack_recorded_share",),
-               note=f"old human gene ids read right by {words}")
+    # every share over every kept line, a line without a determined answer counted not right (`rate_und_wrong`), so
+    # that the shares and their paired differences (`paired`: the same denominator) are stated on one footing
+    share = dict(estimate="rate_und_wrong", low="boot_low_und_wrong", high="boot_high_und_wrong", judged="judged_units")
+    others = (("service_followed_share", "rest_followed", "Ensembl's service followed to its end"),
+              ("service_once_share", "rest_one", "Ensembl's service asked once"),
+              ("merged_share", "geneslator", "a tool that merges past releases into one table"),
+              ("walk_share", "walk", "a plain walk of the recorded events to the target release"),
+              ("converter_all_share", "converter_all", "Ensembl's ID History Converter, every current id of its tree"),
+              ("converter_best_share", "converter_best", "Ensembl's ID History Converter, its best-scored branch"))
+    d.held("tools.idtrack_recorded_share", followed_s, "sealed", "accuracy", where=old | {"route": idtrack}, **share,
+           paired=tuple(f"tools.{key}" for key, _, _ in others),
+           note="old human gene ids read right by IDTrack's recorded links (of every kept line)")
+    for key, route, words in others:
+        d.held(f"tools.{key}", followed_s, "sealed", "comparator", where=old | {"route": route}, **share,
+               paired=("tools.idtrack_recorded_share",),
+               note=f"old human gene ids read right by {words} (of every kept line)")
+    for key, route, words in (("walk_margin", "walk", "the plain walk"),
+                              ("converter_all_margin", "converter_all", "the converter's every current id"),
+                              ("converter_best_margin", "converter_best", "the converter's best-scored branch")):
+        d.held(f"tools.{key}", paired_s, "sealed", "accuracy", where=old | {"route": route, "reference": idtrack},
+               estimate="right_minus_ref", low="right_low", high="right_high", judged="lineages", turned=True,
+               paired=("tools.idtrack_recorded_share", f"tools.{route}_share" if route == "walk" else
+                       f"tools.{key.replace('_margin', '_share')}"),
+               note=f"IDTrack's recorded links less {words}, paired on the same lines, with a bootstrap over lineages "
+                    "(the table's difference, the route less IDTrack, turned)")
     d.table("tools.idtrack_recorded_another_gene", followed_s, V.count(), "sealed", "accuracy", column="wrong_other",
             where=old | {"route": idtrack}, judged="judged_units",
             paired=("tools.service_followed_another_gene", "tools.merged_another_gene"),
@@ -287,6 +308,16 @@ def _portal(d: Declare) -> None:
     d.table("portal.judged", policies, V.count(), "sealed", "comparator", column="ids",
             where=held | {"policy": "sum_recorded_tiers"}, judged="judged_units", paired=ours,
             note="the removed ids judged by place (the same for every policy)")
+    paired_s = sealed("portal", "scored_{label}/paired_sealed.tsv")
+    for key, other, comparator, words in (("idtrack_minus_rule", "portal", "portal.rule_restored", "the portal's rule"),
+                                          ("idtrack_minus_walk", "sum_recorded_tiers", "portal.walk_restored",
+                                           "the record walked")):
+        d.held(f"portal.{key}", paired_s, "sealed", "accuracy",
+               where=held | {"a": "idtrack_inferred", "b": other, "judge": "right_by_place"},
+               estimate="difference", low="lo", high="hi", judged="judged_units", inner=V.points(1),
+               paired=("portal.idtrack_restored", comparator),
+               note=f"the share of removed ids restored to the right gene: IDTrack less {words}, paired by id, in "
+                    "points, with a bootstrap over lineages")
     case = {"rule": "most_cells_successor_in_pin", "migration": "schema_7_0", "organism": "homo_sapiens",
             "fold": "open", "rank": "1"}
     d.table("portal.case_nonzero_millions", cases, V.number(1), "open", "case", column="census_nnz", where=case,
@@ -337,8 +368,9 @@ def _connected(d: Declare) -> None:
         return sealed("connected", f"derived/score/summary{by}_{org}_idtrack-{{label}}_sealed.tsv")
 
     def share(c: str) -> dict:
+        # the share is over the units whose truth is a gene, one identifier each: those are its judged units
         return dict(estimate=f"{c}_share", low=f"{c}_bootstrap:low", high=f"{c}_bootstrap:high",
-                    judged="judged_units", k=c, n="truth_genes")
+                    judged="truth_genes", k=c, n="truth_genes")
 
     for word, org in (("human", "homo_sapiens"), ("mouse", "mus_musculus")):
         current = {"family": "ncbi_gene", "record_status": "current", "truth_source": "record", "fold": "sealed"}
@@ -379,26 +411,44 @@ def _connected(d: Declare) -> None:
                paired=(ours, f"table1.{row}.release_walk_share"),
                note=f"IDTrack less the release's table walked on the same {family} identifiers, paired, with a "
                     "bootstrap over clusters (a table the summary is to write)")
+        if row == "ncbi":  # the sentence that names NCBI's own table as the best reading of living NCBI gene ids
+            d.held("table1.ncbi.today_margin", sealed("connected", "derived/score/paired_homo_sapiens_idtrack-{label}"
+                                                                    "_sealed.tsv"),
+                   "sealed", "accuracy", where=main | {"route": "idtrack_inferred", "against": "today_table"},
+                   estimate="difference", low="difference_low", high="difference_high", judged="judged_units",
+                   paired=(ours, "table1.ncbi.today_table_share"),
+                   note="IDTrack less a conversion table of today on the same NCBI gene ids, paired, with a bootstrap "
+                        "over clusters")
 
 
-SITUATIONS = (("split", "content_as_separator", "as_worded", "sequence"),
-              ("content", "content_where_record_silent", "identical", "committees"),
-              ("moved", "first_exception", "id_listed", "molecules"),
-              ("ends", "identical_place", "place_where_record_silent", "committees"))
-"""Fig. 4g's four situations: (key word, the contest that judges it, its class, the truth the cell reads)."""
 RELATIONS = ("same", "chain", "none")
+SITUATIONS = (("split", "content_as_separator", "as_worded", "sequence", RELATIONS),
+              ("content", "content_where_record_silent", "identical", "committees", RELATIONS),
+              ("moved", "first_exception", "id_listed", "molecules", ("same", "chain")),
+              ("ends", "identical_place", "place_where_record_silent", "committees", ("same", "chain")))
+"""Fig. 4g's four situations: (key word, the contest that judges it, its class, the truth the cell reads, the
+relations of the assemblies a truth judges in that contest: no truth judges a gene moved or a place across two
+assemblies with no chain between them, and the contest writes that cell without a truth)."""
 
 
 def _situations(d: Declare) -> None:
     """Fig. 4g: each situation's cell per relation of the assemblies, human, on the sealed half of its contest's
     outcome twin; the panel words each by the line (held at the bar, short of it, fails, under 30: no conclusion)."""
-    for word, contest, cls, truth in SITUATIONS:
-        for rel in RELATIONS:
+    d.design("contests.bar", V.number(2), "CONTEST_BAR",
+             note="the bar at which a rule adopted by a contest is measured on the sealed half")
+    for word, contest, cls, truth, relations in SITUATIONS:
+        for rel in relations:
             d.held(f"fig4.situations.{word}.{rel}", sealed("contests", f"{{label}}/outcomes/{contest}_{rel}_sealed.tsv"),
                    "sealed", "contest", where={"relation": rel, "cls": cls, "organism": "homo_sapiens",
                                                "truth": truth, "half": "sealed"},
                    estimate="share", low="low", high="high", judged="judged_units", k="right", n="judged",
                    note=f"{contest} ({cls}, judged by {truth}, {rel}): the share the engine's rule names right")
+            d.table(f"fig4.situations.{word}.{rel}.verdict",
+                    sealed("contests", f"{{label}}/outcomes/{contest}_{rel}_sealed.tsv"), V.bar(design.CONTEST_BAR),
+                    "sealed", "contest", column=["share", "low", "high", "judged_units"],
+                    where={"relation": rel, "cls": cls, "organism": "homo_sapiens", "truth": truth, "half": "sealed"},
+                    judged="judged_units", paired=(f"fig4.situations.{word}.{rel}",),
+                    note=f"{contest} ({cls}, judged by {truth}, {rel}): the rule's verdict at the bar, in words")
 
 
 def _record(d: Declare) -> None:

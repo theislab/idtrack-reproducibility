@@ -42,22 +42,26 @@ CASE = {"series": "GSE163218"}
 
 def _census(d: Declare) -> None:
     c = CENSUS
+
+    def interval(key, inner, *path, estimate="share", note=""):
+        """A headline number of the census with its 95% interval: the estimate and its ends (`lo`, `hi`) at `path`."""
+        d.json(key, c, V.interval(inner), "both", "no_idtrack", *[[*path, f] for f in (estimate, "lo", "hi")],
+               note=note)
+
     states = ("front", "statements", "states_release", "all")
     d.json("survey.series", c, V.count(), "both", "no_idtrack", *states, "n",
            note="the census's series with a statement read")
     d.json("survey.universe", c, V.count(), "both", "no_idtrack", "reach", "universe",
            note="the series of the survey's universe")
-    d.json("survey.stated_share", c, V.percent(0), "both", "no_idtrack", *states, "share",
-           note="series that state the release of their annotation")
+    interval("survey.stated_share", V.percent(0), *states, note="series that state the release of their annotation")
     d.json("survey.stated_in_word", c, V.word("reciprocal"), "both", "no_idtrack", *states, "share",
            note="the n of 'one in n' series that state the release")
     d.json("survey.stated_assembly_only", c, V.count(), "both", "no_idtrack", "front", "statements", "assembly_only",
            "all", "k", note="series that state an assembly only")
-    d.json("survey.named_reference_share", c, V.percent(1), "both", "no_idtrack", "front", "statements",
-           "names_reference", "all", "share", note="series that name a reference from which the release follows")
+    interval("survey.named_reference_share", V.percent(1), "front", "statements", "names_reference", "all",
+             note="series that name a reference from which the release follows")
     nomeans = ("front", "no_means_to_know_the_release", "all", "share")
-    d.json("survey.no_means_share", c, V.percent(1), "both", "no_idtrack", *nomeans,
-           note="series that neither state a release nor name a reference")
+    interval("survey.no_means_share", V.percent(1), *nomeans[:-1], note="series that neither state a release nor name a reference")
     d.json("survey.no_means_in_word", c, V.word(scale=5, bound="at_least"), "both", "no_idtrack", *nomeans,
            note="the m of 'm in five' series that give no means to know the release")
     d.json("survey.contradicted_series", c, V.count(), "both", "no_idtrack", "validation_overlap",
@@ -66,6 +70,8 @@ def _census(d: Declare) -> None:
            "series_any_contradicted", "n", note="series that state a release and have a dated list")
     d.json("survey.contradicted_in_word", c, V.word("reciprocal"), "both", "no_idtrack", "validation_overlap",
            "series_any_contradicted", "share", note="the n of 'one stated release in n is contradicted'")
+    interval("survey.contradicted_share", V.percent(1), "validation_overlap", "series_any_contradicted",
+             note="series that state a release and have a dated list: those whose stated release a list contradicts")
     d.json("survey.arbiter_lists", c, V.count(), "both", "no_idtrack", "front", "arbiter",
            "with_a_packaged_reference", note="contradicted lists that are, id for id, a packaged reference")
     d.json("survey.arbiter_contradicted_lists", c, V.count(), "both", "no_idtrack", "front", "arbiter",
@@ -87,8 +93,7 @@ def _census(d: Declare) -> None:
            note="every list read")
     # the age on the day of deposit, by overlap
     sub = ("age", "to_submission")
-    d.json("survey.age_median_months", c, V.number(0), "both", "no_idtrack", *sub, "median",
-           note="months from the release a series' lists date to, to its submission, median over series")
+    interval("survey.age_median_months", V.number(0), *sub, estimate="median", note="months from the release a series' lists date to, to its submission, median over series")
     d.json("survey.series_dated", c, V.count(), "both", "no_idtrack", "dated_series",
            note="series with a list dated by overlap, over every series")
     d.json("survey.age_years_word", c, V.word(scale=1 / 12), "both", "no_idtrack", *sub, "median",
@@ -96,10 +101,8 @@ def _census(d: Declare) -> None:
     d.json("survey.age_public_months", c, V.number(0), "both", "no_idtrack", "age", "all", "median",
            note="months from the release to the series' first public date, median over series")
     by_year = ("age", "to_submission_by_year")
-    d.json("survey.age_first_year_months", c, V.number(0), "both", "no_idtrack", *by_year, "2019", "median",
-           note="the median age to submission of the series deposited in 2019")
-    d.json("survey.age_last_year_months", c, V.number(0), "both", "no_idtrack", *by_year, "2026", "median",
-           note="the median age to submission of the series deposited in 2026")
+    interval("survey.age_first_year_months", V.number(0), *by_year, "2019", estimate="median", note="the median age to submission of the series deposited in 2019")
+    interval("survey.age_last_year_months", V.number(0), *by_year, "2026", estimate="median", note="the median age to submission of the series deposited in 2026")
     d.json("survey.age_early_years_word", c, V.word(scale=1 / 12), "both", "no_idtrack", *by_year, "2021", "median",
            note="the median age to submission of the series of 2021, in whole years ('about')")
     d.json("survey.age_late_years_word", c, V.word(scale=1 / 12, bound="at_least"), "both", "no_idtrack", *by_year,
@@ -107,19 +110,19 @@ def _census(d: Declare) -> None:
            "('more than')")
     d.json("survey.age_growth_months_word", c, V.word(), "both", "no_idtrack", "age", "growth_by_year", "slope",
            note="months by which the median age grows with every year of deposit ('about')")
+    interval("survey.age_growth_months", V.number(1), "age", "growth_by_year", estimate="slope",
+             note="months by which the median age grows with every year of deposit, with its interval over series")
     lag = ("age", "vendor_lag")
-    d.json("survey.age_newest_reference_months", c, V.number(0), "both", "no_idtrack", *lag, "age_at_newest",
-           "median", note="the median age of series on the vendor's newest packaged reference of their day")
-    d.json("survey.age_no_vendor_share", c, V.percent(0), "both", "no_idtrack", *lag, "not_vendor", "share",
-           note="dated series whose list is no vendor's packaged reference")
+    interval("survey.age_newest_reference_months", V.number(0), *lag, "age_at_newest", estimate="median",
+             note="the median age of series on the vendor's newest packaged reference of their day")
+    interval("survey.age_no_vendor_share", V.percent(0), *lag, "not_vendor", note="dated series whose list is no vendor's packaged reference")
     # series that mix releases, and the forms of their lists
     mixed = ("front", "mixed_series", "halves", "all")
     d.json("survey.mixed_series_count", c, V.count(), "both", "no_idtrack", *mixed, "k",
            note="series with several dated whole lists whose lists date to more than one release")
     d.json("survey.mixed_series_of", c, V.count(), "both", "no_idtrack", *mixed, "n",
            note="series with several dated whole lists")
-    d.json("survey.mixed_series_share", c, V.percent(1), "both", "no_idtrack", *mixed, "share",
-           note="of series with several lists, those that mix releases")
+    interval("survey.mixed_series_share", V.percent(1), *mixed, note="of series with several lists, those that mix releases")
     d.json("survey.mixed_series_in_word", c, V.word("reciprocal"), "both", "no_idtrack", *mixed, "share",
            note="the n of 'one series in n mixes releases'")
     symbols = ("front", "forms_by_series", "symbols_only", "all")
@@ -128,8 +131,8 @@ def _census(d: Declare) -> None:
     d.json("survey.symbols_only_of", c, V.count(), "both", "no_idtrack", *symbols, "n", note="the series read")
     d.json("survey.symbols_only_in_word", c, V.word("reciprocal"), "both", "no_idtrack", *symbols, "share",
            note="the n of 'one public series in n is deposited with symbols alone'")
-    d.json("survey.packaged_share", c, V.percent(1), "both", "no_idtrack", "front", "packaged_references", "series",
-           "all", "share", note="dated series whose list is one of the packaged references")
+    interval("survey.symbols_only_share", V.percent(1), *symbols, note="series whose lists carry no gene ids")
+    interval("survey.packaged_share", V.percent(1), "front", "packaged_references", "series", "all", note="dated series whose list is one of the packaged references")
     d.json("survey.packaged_references", c, V.count(), "both", "no_idtrack", "front", "packaged_references", "keys",
            note="id sets shared by enough series to be a packaged reference")
     blind = ("front", "blind_check", "all", "lists_held")
@@ -137,6 +140,8 @@ def _census(d: Declare) -> None:
            note="stated lists whose band by overlap holds the stated release")
     d.json("survey.blind_checked", c, V.count(), "both", "no_idtrack", *blind, "n",
            note="the stated lists checked")
+    interval("survey.blind_held_share", V.percent(1), *blind,
+             note="stated lists whose band by overlap holds the stated release, with the interval over series")
     d.json("survey.guessers_held", c, V.count(), "both", "alone", "guessers_common_by_half", "both", "all_organisms",
            "common", "all", "genevintage", "stated_in_answer_set", "k",
            note="the same stated lists held by the published guesser genevintage (its answer set)")
@@ -222,18 +227,20 @@ def _figure1(d: Declare) -> None:
 
 def _instance(d: Declare) -> None:
     """The instance, one series whose two samples were made with two references: a case of the open half."""
-    first, second = ("dating_by_overlap", 0, "ids"), ("dating_by_overlap", 1, "ids")
+    first, second = ("lists", "older"), ("lists", "newer")
     for name, side, end, field in (("older_low", first, "oldest", "low"), ("older_high", first, "newest", "high"),
                                    ("newer_low", second, "oldest", "low"), ("newer_high", second, "newest", "high")):
         lst = "older" if name.startswith("older") else "newer"
         for k in (f"survey.instance_{name}", f"fig1.instance.{name.replace('_', '.')}"):
             d.json(k, INSTANCE, V.count(), "open", "case", *side, field,
                    note=f"the {end} release of the {lst} list's range by its gene ids")
-    d.json("survey.instance_older_year", INSTANCE, V.count(), "open", "case", *first, "year_newest",
+    page = CASES["fig1"]
+    years = ("page", "years")  # the years of the releases, from the release dates IDTrack ships (`cases`)
+    d.json("survey.instance_older_year", page, V.count(), "open", "case", *years, "older",
            note="the year of the newest release the older list's ids date to")
-    d.json("survey.instance_newer_year", INSTANCE, V.count(), "open", "case", *second, "year_newest",
+    d.json("survey.instance_newer_year", page, V.count(), "open", "case", *years, "newer",
            note="the year of the newest release the newer list's ids date to")
-    d.json("survey.instance_years_apart_word", INSTANCE, V.word(), "open", "case", "years_apart",
+    d.json("survey.instance_years_apart_word", page, V.word(), "open", "case", *years, "apart",
            note="the years between the newest releases the two lists date to")
     page = CASES["fig1"]
     for key, steps, note in (
@@ -275,6 +282,8 @@ def _figure1_cases(d: Declare) -> None:
          "older_without_partner")
     case("whole.two_names", "gene ids that the two lists write under two names", *whole, "shared_ids_two_names")
     case("whole.two_genes", "names that the two lists write on two gene ids", *whole, "names_on_two_ids")
+    case("read.rows", "rows of the older list whose gene id is of the open half: the rows IDTrack's reading is counted "
+         "on", *whole, "read_half", "rows")
     read = (*whole, "without_partner_read")
     case("read.gene", "of the rows of the open half without a partner by gene id, those IDTrack reads to a gene of "
          "the release asked", *read, "to_a_gene")

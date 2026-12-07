@@ -12,12 +12,19 @@ numbers read (recount's `FIGURE_SCORES`)."""
 SCORES = f"{PAIR}/scores_{{label}}.tsv"
 SCORES_SEALED = f"{PAIR}/scores_{{label}}_sealed.tsv"
 PAIRED_SEALED = f"{PAIR}/paired_{{label}}_sealed.tsv"
-SHARES = "tables/{label}/shares.tsv"
-SHARES_SEALED = "tables/{label}/shares_sealed.tsv"
-"""The shares of each route with their intervals (a bootstrap over genes), per library, pair, fold, part and route:
-IDTrack's rows of the halves held out in the twin, every other row in the published file."""
+SHARES = "tables/{label}/intervals.tsv"
+SHARES_SEALED = "tables/{label}/intervals_sealed.tsv"
+"""The shares of each route with their intervals (a bootstrap over genes, recount's `intervals`), per library, rule,
+pair, part, fold and route: the rows of IDTrack's and the composed routes on the halves held out in the twin, every
+other row in the published file."""
 WITHIN = {"library": "pbmc_1k_v3", "rule": "exon50", "a": 93, "b": TARGET}
 """The pilot's library within one assembly, release 93 against the target release, in the tables over every pair."""
+POOLED_LIBRARY = "all_homo_sapiens"
+"""The row of the shares' tables pooled over every human library of a rule and pair (molecule-weighted, as each
+library's; its interval from a resampling of genes with all their rows across libraries)."""
+PAIRED_POOLED_SEALED = "tables/{label}/intervals_paired_sealed.tsv"
+"""Each held-out route's paired difference from the careful route on the pooled row, by the same resampling of genes
+(per library, rule, pair, part, fold, route, baseline and endpoint: `difference`, `low`, `high`, `judged_units`)."""
 COSTS = "tables/{label}/costs.tsv"
 COUNTING = ("prepare", "align", "assign", "molecules")
 """The steps that count a library's reads again at a release: its reads, their alignment, their assignment to genes and
@@ -164,13 +171,34 @@ def _recount(d: Declare) -> None:
                estimate="right_share", low="right_share_low", high="right_share_high", judged="judged_units",
                inner=V.percent(1), paired=("recount.table1.across_idtrack",),
                note=f"molecules {route} places on the right gene across the change of assembly")
+    # every human library pooled (the scorecard's first two rows; the pilot's library is the figure's case): IDTrack,
+    # the record walked through its tiers and their paired difference, within one assembly and across its change
+    for scope, pair in (("within", WITHIN), ("across", ACROSS)):
+        pooled = {k: pair[k] for k in ("rule", "a", "b")} | {"library": POOLED_LIBRARY} | main_sealed
+        ours, careful = f"recount.pooled.{scope}_idtrack", f"recount.pooled.{scope}_record_tiers"
+        d.held(ours, rs(SHARES_SEALED), "sealed", "accuracy", where=pooled | {"route": IDTRACK},
+               estimate="right_share", low="right_share_low", high="right_share_high", judged="judged_units",
+               inner=V.percent(1), paired=(careful, f"recount.pooled.{scope}_margin"),
+               note="molecules IDTrack places on the right gene " + ("within one assembly" if scope == "within" else
+                                                                    "across the change of assembly")
+                    + ", every human library pooled")
+        d.held(careful, rc(SHARES), "sealed", "comparator", where=pooled | {"route": "release_aware_tiers"},
+               estimate="right_share", low="right_share_low", high="right_share_high", judged="judged_units",
+               inner=V.percent(1), paired=(ours,),
+               note="the same molecules placed right by Ensembl's record walked through its tiers")
+        d.held(f"recount.pooled.{scope}_margin", rs(PAIRED_POOLED_SEALED), "sealed", "accuracy",
+               where=pooled | {"route": IDTRACK, "baseline": "release_aware_tiers", "endpoint": "right"},
+               estimate="difference", low="low", high="high", judged="judged_units", inner=V.points(1),
+               paired=(ours, careful),
+               note="IDTrack less the record walked through its tiers, molecules on the right gene, paired on genes "
+                    "across every human library, in points")
     # what an answer by place is worth where the record ends: the engine's rule against the molecules' gene (a rule
     # adopted by a contest, measured on the sealed half; human, across the change of assembly through the chain)
     d.held("recount.across_place_molecules_share",
            sealed("contests", "{label}/tables/place_where_record_ends_by_molecules_sealed.tsv"), "sealed", "contest",
            where={"organism": HUMAN, "library": "distinct genes of every library (the contests' molecules truth)",
                   "relation": "chain", "half": "sealed"},
-           estimate="share", low="low", high="high", judged="judged_units", k="rule_right", n="rule_judged",
+           estimate="share", low="low", high="high", judged="rule_judged", k="rule_right", n="rule_judged",
            inner=V.percent(1),
            note="retired ids whose record ends and whose gene at the identical place is the gene their molecules go "
                 "to, of those the rule speaks for")
@@ -178,7 +206,7 @@ def _recount(d: Declare) -> None:
     # what relabelling and counting again cost (no answer of IDTrack, no fold): the steps' own records
     costs = published("recount", COSTS)
     d.table("recount.relabel_seconds", costs, V.number(0), "none", "no_idtrack", column="wall_seconds",
-            where={"library": "pbmc_1k_v3", "kind": "convert", "route": "idtrack", "a": 93, "b": TARGET},
+            where={"library": "pbmc_1k_v3", "kind": "convert", "what": {"prefix": f"idtrack_{{label}}_93_{TARGET}_"}},
             note="seconds IDTrack took to convert release 93's whole gene list to the target release")
     d.table("recount.recount_core_hours", costs, V.number(1), "none", "no_idtrack", column="core_hours_reserved",
             where={"library": "pbmc_1k_v3", "kind": list(COUNTING),
@@ -275,21 +303,33 @@ def _engine(d: Declare) -> None:
             ("engine.holder", "content", "sequence", "answers decided by the holder of the gene's transcripts"),
             ("engine.right_copy", "tie", "sequence", "answers among several recorded successors (a tie)"),
             ("engine.kept_id_moved", "tie", "molecules", "listed ids kept while their content moved"),
-            ("engine.record_ends.place", "place", "sequence", "where the record ends: by the identical place"),
+            ("engine.record_ends.place", "place", "committees", "where the record ends: by the identical place "
+             "(judged by the committees' identifiers: the sequence never judges a place)"),
             ("engine.record_ends.shared_identifier", "shared_identifier", "sequence",
              "where the record ends: by a shared identifier")):
+        # the interval over the truth's own unit: the lineage for the sequence, the committee's id for the committees';
+        # Wilson's over rows where a row is one unit (the molecules' truth: one row per gene)
+        low, high = {"sequence": ("lineage_low", "lineage_high"),
+                     "committees": ("truth_unit_low", "truth_unit_high")}.get(truth, ("low", "high"))
         d.held(key, by_kind, "sealed", "accuracy", where=SEALED_HUMAN | {"decided_by": decided_by, "truth": truth},
-               estimate="share", low="low", high="high", judged="judged_units", inner=V.percent(1),
+               estimate="share", low=low, high=high, judged="judged_units", k="right_exact", n="judged",
+               inner=V.percent(1),
                note=f"IDTrack's expected share right, human: {note}")
 
 
 def _contests(d: Declare) -> None:
-    d.table("contests.keys_against_shared_identifiers", published("contests", KEYS_SHARED), V.count(), "open",
-            "no_sealed", column=["keys_right", "keys_another_gene", "shared_right", "shared_another_gene", "judged"],
-            where={"organism": HUMAN, "relation": "chain", "half": "open"},
-            note="human through a chain, where record and content are silent: keys right and on another gene, the "
-                 "links through a shared identifier right and on another gene, of the judged units (the contest "
-                 "that kept the links)")
+    # the contest that kept the links through a shared identifier: its deciding run's published table, of the open half
+    # alone (written before the halves were; a key's answers are scores of 1/k where it names k genes)
+    for column, fmt, note in (
+            ("keys_right", V.number(1), "keys right (a key naming k genes, one of them right, counts 1/k)"),
+            ("keys_another_gene", V.number(1), "keys on another gene, counted as the keys right are"),
+            ("shared_right", V.count(), "links through a shared identifier right"),
+            ("shared_another_gene", V.count(), "links through a shared identifier on another gene"),
+            ("judged", V.count(), "the judged units")):
+        d.table(f"contests.keys_against_shared_identifiers.{column}", published("contests", KEYS_SHARED), fmt,
+                "open", "no_sealed", column=column, where={"organism": HUMAN, "relation": "chain"},
+                note=f"human through a chain, where record and content are silent (the contest that kept the links): "
+                     f"{note}")
 
 
 def declare(d: Declare) -> None:

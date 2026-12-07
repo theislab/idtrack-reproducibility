@@ -2,7 +2,7 @@
 (`keys`)."""
 from __future__ import annotations
 
-from idtrack_reproducibility.paper import halves, scorecard
+from idtrack_reproducibility.paper import design, halves, scorecard
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.numbers import Declare
 
@@ -22,3 +22,11 @@ def declare(d: Declare) -> None:
     d.table("scorecard.kinds_within_margin", scorecard.FILE, V.count(), "sealed", "summary", column="verdict",
             where={"verdict": ["ahead", "within"]}, reduce="count",
             note="the kinds of identifier for which one call is ahead of the careful route or within the margin")
+    d.table("scorecard.kinds_judged", scorecard.FILE, V.count(), "sealed", "summary", column="verdict",
+            where={"verdict": ["ahead", "within", "between", "behind"]}, reduce="count",
+            note="the kinds of identifier with a verdict: a careful route, a paired difference and 30 judged units")
+    for row in design.SCORECARD["rows"]:
+        if row.get("difference"):
+            d.table(f"scorecard.verdict.{row['idtrack']}", scorecard.FILE, V.label(), "sealed", "summary",
+                    column="verdict:text", where={"idtrack_key": row["idtrack"]},
+                    note=f"the scorecard's verdict for {row['kind']}: the word the sentence that states it says")

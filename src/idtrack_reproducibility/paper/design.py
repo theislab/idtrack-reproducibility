@@ -18,12 +18,12 @@ SCORECARD = {
     "rows": (
         {"kind": "Ensembl gene ids within one assembly", "experiment": "recount",
          "comparator": "Ensembl's record walked through its tiers, given the release",
-         "idtrack": "recount.within_idtrack", "careful": "recount.within_record_tiers",
-         "difference": "recount.within_margin", "sign": 1},
+         "idtrack": "recount.pooled.within_idtrack", "careful": "recount.pooled.within_record_tiers",
+         "difference": "recount.pooled.within_margin", "sign": 1},
         {"kind": "Ensembl gene ids across a change of assembly", "experiment": "recount",
          "comparator": "Ensembl's record walked through its tiers across the change, given the release",
-         "idtrack": "recount.table1.across_idtrack", "careful": "recount.across_record",
-         "difference": "recount.table1.across_margin", "sign": 1},
+         "idtrack": "recount.pooled.across_idtrack", "careful": "recount.pooled.across_record_tiers",
+         "difference": "recount.pooled.across_margin", "sign": 1},
         {"kind": "retired gene ids", "experiment": "tools",
          "comparator": "Ensembl's history service asked once and followed to its end",
          "idtrack": "tools.idtrack_recorded_share", "careful": "tools.service_followed_share",
@@ -62,6 +62,12 @@ that give IDTrack's share on the sealed half (`idtrack`), the careful route's sh
 their paired difference with its interval (`difference`; `sign` -1 where the key states it as the careful route less
 IDTrack). A kind with no careful route names none and has the verdict "none"; a kind whose careful route has no
 paired difference on the list has the verdict "few" under 30 judged units and none otherwise."""
+
+CONTEST_BAR = 0.90
+"""The bar of a rule adopted by a contest on the open half, measured once on the sealed half in its contest's cells
+(docs/fold.md, "Which half each stated number reads", point 8): it holds where the lower end of its share's 95%
+interval is at least the bar on at least 30 judged units, fails where the upper end is below it, is short of the bar
+between, and under 30 judged units gives no conclusion (`values.bar`)."""
 
 TASKS = (
     ("through time", "join two samples of one public series"),

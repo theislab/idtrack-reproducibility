@@ -33,9 +33,25 @@ NETWORK_TABLE = "v11.0:homo_sapiens"
 """The protein network the text states: the oldest version that the network's download site serves, of human cells
 (the rule of the sentence; `network.units`: tables are `v<version>:<organism>`)."""
 
+PAIRED_S = sealed(CM, "scores/{label}/paired_sealed.tsv")
+"""IDTrack's readings against the routes compared with them, per task, table and half (every row reads IDTrack)."""
+PAIRED_ROUTES = {
+    "legacy": ("idtrack", "all", ("coalesced", "symbol_exact")),
+    "mutations": ("idtrack", "all", ("coalesced", "symbol_exact")),
+    "arrays": ("idtrack", "GPL570", ("coalesced", "symbol_exact", "ensembl_probeset")),
+    "guides": ("idtrack", "geckov2_human", ("coalesced", "symbol_exact")),
+    "chromatin": ("idtrack_dated", "geneAnnoHg38", ("coalesced", "symbol_exact")),
+    "proteomes": ("idtrack", "all", ("coalesced", "name_exact", "uniprot_today")),
+    "network": ("idtrack", NETWORK_TABLE, ("coalesced", "id_target", "alias_gene")),
+    "pqtl": ("idtrack", "all", ("coalesced", "label_exact")),
+    "antibodies": ("idtrack", "all", ("coalesced", "name_exact"))}
+"""Per task: the reading of IDTrack the text states, the table it states, and the routes it is paired with (the roles
+coalesced, usual and own_key of the experiment's `design.tsv`)."""
+
 PORTAL_MODELS = published(UM, "derived/tables/{label}/portal_models.tsv")
 PORTAL_POOLED = published(UM, "derived/tables/{label}/portal_pooled.tsv")
 PORTAL_POOLED_S = sealed(UM, "derived/tables/{label}/portal_pooled_sealed.tsv")
+PORTAL_PAIRED_S = sealed(UM, "derived/tables/{label}/portal_paired_sealed.tsv")
 PERTURB = published(UM, "derived/tables/{label}/perturb_routes.tsv")
 INPUTS = published(UM, "derived/tables/{label}/finetune_inputs.tsv")
 ENDPOINT = published(UM, "derived/tables/{label}/finetune_endpoint.tsv")
@@ -59,10 +75,12 @@ def _crossmodal(d: Declare) -> None:
             ("crossmodal.dated_guides_release", "guides", "geckov2_human", "the release the guide library dates to"),
             ("crossmodal.dated_chromatin_release", "chromatin", "geneAnnoHg38",
              "the release the chromatin toolkit's annotation dates to")):
-        d.table(key, DATING, V.count(), "both", "instrument", column="release",
-                where={"task": task, "table": table, "reading": "idtrack_dated"}, note=note)
-    for key, which in (("crossmodal.dated_network_low", "oldest"), ("crossmodal.dated_network_high", "newest")):
-        d.table(key, DATING, V.count(), "both", "instrument", column="release",
+        d.table(key, DATING, V.span(V.count()), "both", "instrument", column=["band_lo", "band_hi"],
+                where={"task": task, "table": table, "reading": "idtrack_dated"},
+                note=f"{note} (a release, or the range of releases it fits)")
+    for key, which, end in (("crossmodal.dated_network_low", "oldest", "lo"),
+                            ("crossmodal.dated_network_high", "newest", "hi")):
+        d.table(key, DATING, V.count(), "both", "instrument", column=f"band_{end}",
                 where={"task": "network", "table": NETWORK_TABLE, "reading": "idtrack_dated"},
                 note=f"the {which} release of the range the protein network dates to")
     net = {"table": NETWORK_TABLE, "half": "sealed"}
@@ -230,6 +248,22 @@ def _crossmodal(d: Declare) -> None:
     count("crossmodal.withdrawn_right", WITHDRAWN_S, "sealed", "accuracy", "right", withdrawn,
           note="of them, right by the probes")
 
+    # IDTrack's reading against the routes compared with it, paired on the same held-out rows: per task, the reading
+    # the text states (the call; at the table's date for the chromatin toolkit) on the table it states, against the
+    # sources tried in turn, the usual join and the table's own key (`design.tsv`: the roles coalesced, usual and
+    # own_key), each difference with a bootstrap over the fold's units
+    for task, (idt, table, others) in PAIRED_ROUTES.items():
+        for other in others:
+            for what, words in (("right", "right"), ("another", "on another gene or answered with none")):
+                key = f"crossmodal.paired.{task}.{other}.{what}"
+                d.held(key, PAIRED_S, "sealed", "accuracy",
+                       where={"task": task, "table": table, "idtrack": idt, "other": other, "half": "sealed"},
+                       estimate=f"{what}_diff", low=f"{what}_diff_low_unit", high=f"{what}_diff_high_unit",
+                       judged="judged_units", inner=V.points(1),
+                       paired=(f"crossmodal.paired.{task}.{other}.{'another' if what == 'right' else 'right'}",),
+                       note=f"held-out rows {words}: the call ({idt}) less the route {other} on the same rows "
+                            f"({task}, table {table}), in points")
+
     # the named case of the legacy matrix (open by its rule)
     case = {"task": "legacy", "rule": "idtrack_right_coalesced_another", "half": "open"}
     d.table("crossmodal.case_rho_name", CASES, V.number(2), "open", "case", column="rho_usual", where=case,
@@ -243,7 +277,7 @@ def _crossmodal(d: Declare) -> None:
     d.word("crossmodal.name_lost_up_to_fraction_word", RATES, "both", "alone", column=["none", "units"],
            combine="ratio", per_row=True,
            where={"route": ["symbol_exact", "name_exact", "label_exact"], "per": "row", "half": "both",
-                  "table": {"not": "all"}},
+                  "table": {"not": "all"}, "units": {"above": 0}},
            reduce="max", style="reciprocal", bound="at_least",
            note="the largest share of a table's rows a join by name loses, as 'one in n' (per table: none over "
                 "units)")
@@ -307,6 +341,15 @@ def _uc_models(d: Declare) -> None:
                high="upper", judged="judged_units", k="reached", n="absent",
                paired=tuple(f"uc_models.classifier_{n}_back_share" for n in back if n != name),
                note=f"the absent features of the held-out human models that {route} gives back")
+    for name, (route, _, _) in back.items():
+        if name == "idtrack":
+            continue
+        d.held(f"uc_models.classifier_idtrack_minus_{name}", PORTAL_PAIRED_S, "sealed", "accuracy",
+               where={"organism": "homo_sapiens", "idtrack": back["idtrack"][0], "route": route, "fold": "sealed"},
+               estimate="difference", low="lower", high="upper", judged="judged_units", inner=V.points(1),
+               paired=("uc_models.classifier_idtrack_back_share", f"uc_models.classifier_{name}_back_share"),
+               note=f"the share of absent features given back: IDTrack less {route} on the same held-out human "
+                    "models, in points, with the same draws of models for both")
 
     # the classifier's labels on dated deposits against their authors' labels (the deposit is the unit)
     labels = {"exact": ("exact", CLASSIFY_POOLED, "comparator"), "updater": ("updater", CLASSIFY_POOLED, "comparator"),
@@ -333,13 +376,13 @@ def _uc_models(d: Declare) -> None:
 
 
 def _cost(d: Declare) -> None:
-    costs = published("recount", "tables/{label}/costs.tsv")
-    timed = {"kind": "read_every_release"}
+    timed = published("recount", "undated_call/{label}.tsv")  # one row: one call without a release, on one core
     for key, column, note in (
             ("cost.strings", "strings", "the strings of the timed call that reads a whole list against every release"),
             ("cost.releases", "releases", "the releases it reads them at"),
-            ("cost.seconds", "wall_seconds", "its seconds on one core, without a network")):
-        d.table(key, costs, V.count(), "none", "no_idtrack", column=column, where=timed, note=note)
+            ("cost.seconds", "seconds", "its seconds on one core, without a network")):
+        d.table(key, timed, V.count() if column != "seconds" else V.number(0), "none", "no_idtrack", column=column,
+                where={"cores": 1}, note=note)
 
 
 def declare(d: Declare) -> None:

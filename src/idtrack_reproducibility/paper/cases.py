@@ -288,15 +288,19 @@ def _fig1(api, data: Path) -> dict[str, Any]:
             return
         _open(fold.get(gene, "unknown"), f"{gene} (a lane of Figure 1)")
 
-    # every row of the older list, read by its gene id at its list's release
-    readings = {r[0]: _path(api, r[0], lists[0]["read_at"], asked) for r in rows[0]}
+    # every row of the older list whose gene id is of the open half, read by its gene id at its list's release: what
+    # IDTrack reads of the two lists is counted on the rows of the open half alone (the joins without a tool count
+    # every row, `_page`)
+    readings = {r[0]: _path(api, r[0], lists[0]["read_at"], asked) for r in rows[0] if fold.get(r[0]) == "open"}
     kinds = {g: _kind(p, g) for g, p in readings.items()}
-    newer_answers = {_base(x) for r in rows[1] for x in _path(api, r[0], lists[1]["read_at"], asked)["answer"]}
+    newer_answers = {_base(x) for r in rows[1] if fold.get(r[0]) == "open"
+                     for x in _path(api, r[0], lists[1]["read_at"], asked)["answer"]}
     newer_ids = {r[0] for r in rows[1]}
     orphans = [g for g in readings if g not in newer_ids]
     made = {k: sum(kinds[g] == k or (k == "record" and kinds[g] in ("another_id", "version", "same"))
                    for g in orphans) for k in ("record", "inferred", "none")}
     whole = page["whole"]
+    whole["read_half"] = {"half": "open", "rows": len(readings), "of": len(rows[0])}
     whole["read_by_id"] = {k: sum(v == k for v in kinds.values()) for k in ("same", "version", "another_id",
                                                                            "inferred", "none", "undecided")}
     meets = {g for g in readings if any(_base(x) in newer_answers for x in readings[g]["answer"])}
@@ -403,6 +407,10 @@ def _fig1(api, data: Path) -> dict[str, Any]:
     description = api.describe()
     dates = api.release_dates()
     years = {str(r): [dates[r].year, dates[r].month] for r in range(SHELF[0], SHELF[1] + 1) if dates.get(r)}
+    # the year of the newest release each list's ids date to (the instance's two references), from the same dates
+    newest = [dates[lst["high"]].year for lst in lists]
+    page["years"] = {"older": newest[0], "newer": newest[1], "apart": newest[1] - newest[0],
+                     "of": "the newest release of each list's band by its gene ids (API.release_dates)"}
     assemblies = {str(r): a.name for a in description.assemblies for r in a.serves if SHELF[0] <= r <= SHELF[1]}
     return {"shelf": list(SHELF), "asked": asked, "years": years, "assemblies": assemblies, "page": page,
             "groups": groups, "threads": threads, "record": record, "crossings": [_crossing(api, data, threads)],
