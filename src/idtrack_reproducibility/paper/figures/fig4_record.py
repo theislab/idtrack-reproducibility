@@ -101,7 +101,8 @@ def readings(fig, src: Sources, top: float, bottom: float, left: float) -> None:
               Route("a table of merged releases", "usual", {"route": "geneslator"}, False))
     routes_panel(fig, src, (left, bottom + 0.27, style.WIDTH - left - 0.05, y - bottom - 0.42), FOLLOWED, routes,
                  awaited="the experiment tools",
-                 base={"organism": "homo_sapiens", "subset": "a1+astar", "half": "open"}, value="rate",
+                 base={"organism": "homo_sapiens", "subset": "a1+astar", "block": "history", "half": "open"},
+                 value="rate",
                  harm="wrong_other", harm_of="lines", label_width=1.3, columns_width=0.78, decimals=1,
                  limits=(0, 1), ticks=(0, 1), xlabel="old gene ids read right",
                  columns={"value": (26, "right"), "harm": (54, "another\ngene")})
