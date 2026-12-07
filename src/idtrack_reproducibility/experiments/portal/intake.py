@@ -13,6 +13,12 @@ largest share of its ids; no IDTrack); every depositor id absent from the hosted
 (absent by the depositor's or curators' choice, not by the validator) or not (an id the validator rejects), and the
 latter by the three tiers of Ensembl's record walked from the dated release to 114. Writes `<derived>/intake_datasets.tsv`
 and `<derived>/intake_absent.tsv`.
+
+A collection, a series' listing, a gene list or a hosted copy's bytes are passed over only on the service's answer that
+it holds no such record (HTTP 404 or 410), which the readers read as no file; any other failure
+(a passing one: a transport error or a time-out of any kind, a 5xx, a 408 or a 429, a body cut short; or another
+status) ends the step with a non-zero exit, so that no collection takes another's place because of it
+(`store.candidate`).
 """
 import argparse
 import collections
@@ -38,13 +44,29 @@ GSE = re.compile(r"(GSE\d+)")
 
 
 class Adapter:
-    """The survey's fetcher interface (`get(url, name, accession, byte_range=..., ext=...)`) over this store."""
+    """The survey's fetcher interface (`get(url, name, accession, byte_range=..., ext=...)`) over this store; a request
+    that gave no file for another reason than the service's answer that it holds none stops the step."""
 
     def __init__(self, fetcher, prefix):
         self.f, self.prefix, self.store = fetcher, prefix, fetcher.store
 
     def get(self, url, name, accession, *, params=None, byte_range=None, ext="bin"):
-        return self.f.get(url, f"{self.prefix}/{name}", params=params, ext=ext, what=accession, byte_range=byte_range)
+        row = self.f.get(url, f"{self.prefix}/{name}", params=params, ext=ext, what=accession, byte_range=byte_range)
+        P.candidate(row)
+        return row
+
+
+class Answered:
+    """The survey's fetcher, its rows read as `Adapter` reads them: an absent answer is the caller's to read, as no
+    file; any other failure stops the step."""
+
+    def __init__(self, fetcher):
+        self.f, self.store = fetcher, fetcher.store
+
+    def get(self, *a, **k):
+        row = self.f.get(*a, **k)
+        P.candidate(row)
+        return row
 
 
 def human_datasets():
@@ -75,7 +97,7 @@ def main(argv=None):
     ap.add_argument("--max-collections", type=int, default=60)
     a = ap.parse_args(argv)
     f = P.Fetcher(log=print)
-    geo = SS.Fetcher(store=SS.Store(os.path.join(P.raw_root(), "geo")))
+    geo = Answered(SS.Fetcher(store=SS.Store(os.path.join(P.raw_root(), "geo"))))
     hosted = Adapter(f, "hosted")
     asked, taken, kept, out_abs = [], set(), [], []
     for d in human_datasets():
@@ -85,7 +107,7 @@ def main(argv=None):
         if cid not in asked:
             asked.append(cid)
         row = f.get(API + cid, f"curation_api/collections/{cid}.json", ext="json", what=cid)
-        if row.get("http_status") != 200:
+        if not P.candidate(row):  # the portal's answer that it holds no such collection
             continue
         coll = json.loads(f.store.read(row["endpoint"]))
         series = sorted({m.group(1) for ln in coll.get("links", []) for m in [GSE.search(ln.get("link_url") or "")]

@@ -4,7 +4,9 @@
     python -m idtrack_reproducibility.experiments.portal.fetch census      # the Census builds' gene tables
     python -m idtrack_reproducibility.experiments.portal.fetch ensembl     # Ensembl's GTFs of the pins
 
-Every step asks only what the store does not hold, so a step called again continues. `curation` also writes
+Every step asks only what the store does not hold, so a step called again continues. Every file a step asks is needed:
+one that cannot be had ends the step with a non-zero exit, each request named with its status, after the step's other
+requests were asked (`store.Fetcher.need`). `curation` also writes
 `<derived>/commits.tsv`, the commits each migration is read at (`COMMITS`).
 """
 import os
@@ -46,24 +48,25 @@ ENSEMBL_GTFS.update({("mus_musculus", r): f"Mus_musculus.GRCm39.{r}.gtf.gz" for 
 def curation(f):
     rows = []
     for mig, c in COMMITS.items():
-        f.curation_file(c["commit"], L.MIGRATE_PATH)
-        f.curation_file(c["commit"], L.UTILS_PATH)
-        f.curation_file(c["commit"], SCHEMA_DOCS[mig])
+        f.need(f.curation_file(c["commit"], L.MIGRATE_PATH))
+        f.need(f.curation_file(c["commit"], L.UTILS_PATH))
+        f.need(f.curation_file(c["commit"], SCHEMA_DOCS[mig]))
         for ref in (c["old_ref"], c["new_ref"]):
             for o in ORGANISM_FILES:
-                f.curation_file(ref, f"cellxgene_schema_cli/cellxgene_schema/{c['gene_dir']}/genes_{o}.csv.gz")
+                f.need(f.curation_file(ref, f"cellxgene_schema_cli/cellxgene_schema/{c['gene_dir']}/genes_{o}.csv.gz"))
         if c["diff_ref"]:
             for o in ("homo_sapiens", "mus_musculus", "rattus_norvegicus", "drosophila_melanogaster"):
-                f.curation_file(c["diff_ref"], f"cellxgene_schema_cli/cellxgene_schema/gencode_files/{o}_diff.txt")
+                f.need(f.curation_file(c["diff_ref"],
+                                       f"cellxgene_schema_cli/cellxgene_schema/gencode_files/{o}_diff.txt"))
         rows.append(dict(migration=mig, **{k: c[k] for k in ("commit", "old_ref", "new_ref", "diff_ref", "gene_dir")}))
-    f.github("issue_572", "issues/572")
-    f.github("issue_572_comments", "issues/572/comments", {"per_page": "100"})
+    f.need(f.github("issue_572", "issues/572"))
+    f.need(f.github("issue_572_comments", "issues/572/comments", {"per_page": "100"}))
     L.write_tsv(os.path.join(P.derived_root(), "commits.tsv"), rows)
 
 
 def census(f):
     for url in CENSUS_DOCS:
-        f.get(url, "census_docs/" + url.rsplit("/", 1)[1], what=url)
+        f.need(f.get(url, "census_docs/" + url.rsplit("/", 1)[1], what=url))
     for b in CENSUS_BUILDS:
         for part in CENSUS_INFO:
             f.census_tree(f"cell-census/{b}/soma/{part}")
@@ -76,8 +79,9 @@ def census(f):
 def ensembl(f):
     for (o, r), name in ENSEMBL_GTFS.items():
         base = f"{P.ENSEMBL}release-{r}/gtf/{o}/"
-        f.get(base + "CHECKSUMS", f"ensembl/release-{r}/gtf/{o}/CHECKSUMS", ext="txt", what=f"{o} {r} CHECKSUMS")
-        row = f.download(base + name, f"ensembl/release-{r}/gtf/{o}/{name}", what=f"{o} {r} GTF")
+        f.need(f.get(base + "CHECKSUMS", f"ensembl/release-{r}/gtf/{o}/CHECKSUMS", ext="txt",
+                     what=f"{o} {r} CHECKSUMS"))
+        row = f.need(f.download(base + name, f"ensembl/release-{r}/gtf/{o}/{name}", what=f"{o} {r} GTF"))
         print(o, r, row.get("bytes"), row.get("error"), flush=True)
 
 
@@ -89,6 +93,7 @@ def main(argv=None):
     f = P.Fetcher(log=print)
     for step in argv or list(STEPS):
         STEPS[step](f)
+        f.end()
 
 
 if __name__ == "__main__":

@@ -285,3 +285,73 @@ def test_the_classes_are_counted_by_a_step_that_reads_no_answer_of_idtrack(tmp_p
     assert {r["half"] for r in got} == {"open", "sealed", "both"}
     assert asked == [None] and not any(k.startswith("idtrack") for k in got[0])
 
+
+
+def _row(status, error=None, name="x"):
+    return dict(url=f"https://example.org/{name}", endpoint=name, http_status=status, error=error)
+
+
+def test_a_needed_file_of_the_portals_fetch_that_cannot_be_had_ends_the_step_after_the_rest_were_asked(tmp_path,
+                                                                                                       monkeypatch):
+    """Every file the portal's fetch steps ask is needed: one that cannot be had, whatever its class, ends the step with
+    a non-zero exit naming it with its status, after the step's other requests were asked."""
+    import pytest
+
+    from idtrack_reproducibility.experiments.portal import fetch as PF
+    from idtrack_reproducibility.experiments.portal import store as ST
+
+    _offline(monkeypatch)
+    f = ST.Fetcher(ST.Store(str(tmp_path / "raw")), client=_Client(None))
+    asked = []
+    monkeypatch.setattr(f, "get", lambda url, name, **k: asked.append(name) or _row(200, name=name))
+    monkeypatch.setattr(f, "download", lambda url, name, what="": asked.append(name) or (
+        _row(503, "HTTP 503", name) if "release-110/gtf/homo" in name else _row(200, name=name)))
+    PF.ensembl(f)
+    assert len(asked) == 2 * len(PF.ENSEMBL_GTFS)
+    with pytest.raises(SystemExit, match="Homo_sapiens.GRCh38.110.gtf.gz\\): HTTP 503"):
+        f.end()
+    g = ST.Fetcher(ST.Store(str(tmp_path / "raw2")), client=_Client(None))
+    monkeypatch.setattr(g, "get", lambda url, name, **k: _row(404, name=name))
+    with pytest.raises(SystemExit, match="census_docs/.*HTTP 404.*census/_listing/.*HTTP 404"):
+        PF.census(g)  # a listing the walk needs stops at once; the documents before it are named with it
+    for status, error, kind in ((200, None, None), (206, None, None), (200, "partial: 5 of 10 bytes", "passing"),
+                                (None, "ReadTimeout: x", "passing"), (503, "HTTP 503", "passing"),
+                                (429, "refused (429) for 21600 s; given up for now", "passing"), (408, None, "passing"),
+                                (404, None, "absent"), (410, None, "absent"), (403, None, "refused")):
+        assert ST.failure(_row(status, error)) == kind
+
+
+def test_intake_passes_a_collection_over_only_on_the_portals_answer_and_stops_on_a_passing_failure(tmp_path,
+                                                                                                   monkeypatch):
+    """A collection (or a series' listing, a gene list, a hosted copy's bytes) is passed over only on the service's
+    answer that it holds no such record; a passing failure or another refusal ends the step, so that no collection
+    takes another's place because of it."""
+    import pytest
+
+    from idtrack_reproducibility.experiments.portal import intake as IN
+
+    answers = {}
+
+    class Fetcher:
+        def __init__(self, *a, **k):
+            self.store = None
+
+        def get(self, url, name, **k):
+            return _row(answers[name], name=name)
+
+    datasets = [dict(collection_id=c, dataset_id=c, dataset_version_id=c, dataset_title=c) for c in ("c1", "c2")]
+    monkeypatch.setattr(IN, "human_datasets", lambda: datasets)
+    monkeypatch.setattr(IN.P, "Fetcher", Fetcher)
+    monkeypatch.setattr(IN.SS, "Store", lambda folder: None)
+    monkeypatch.setattr(IN.SS, "Fetcher", Fetcher)
+    monkeypatch.setattr(IN.H, "gtf_releases", lambda organism: [])
+    monkeypatch.setattr(IN.P, "derived_root", lambda: str(tmp_path))
+    answers.update({"curation_api/collections/c1.json": 404, "curation_api/collections/c2.json": 410})
+    IN.main([])  # both passed over on the portal's own answer
+    for status in (503, 429, 403):
+        answers["curation_api/collections/c2.json"] = status
+        with pytest.raises(SystemExit, match=f"collections/c2.json\\): HTTP {status}"):
+            IN.main([])
+    answers["hosted/h.h5ad"] = 503
+    with pytest.raises(SystemExit, match="HTTP 503"):
+        IN.Adapter(Fetcher(), "hosted").get("https://example.org/h", "h.h5ad", "d")
