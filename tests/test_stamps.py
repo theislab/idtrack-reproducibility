@@ -112,6 +112,18 @@ def test_no_fetch_code_is_in_the_code_of_a_unit_that_fetches_nothing(code, units
     assert found == []
 
 
+def test_the_repositorys_checks_are_in_the_code_of_no_unit_that_only_reads_the_registry(code):
+    """A change of the repository's checks (`check.py`) or of the collecting and checking of published results
+    (`results.py`) stales no unit that only reads the registry of runs (`registry.py`): no unit's code holds
+    `check.py`, and a unit's code holds `results.py` only where it holds the families' report that publishes with it
+    (`families/g/report.py`)."""
+    held = {i: {_rel(p) for p in fs} for i, fs in code.items()}
+    assert sorted(i for i, fs in held.items() if "check.py" in fs) == []
+    with_results = {i for i, fs in held.items() if "results.py" in fs}
+    with_report = {i for i, fs in held.items() if os.path.join("families", "g", "report.py") in fs}
+    assert sorted(with_results - with_report) == []
+
+
 def test_the_cross_modal_score_holds_every_tasks_own_judge():
     from idtrack_reproducibility.experiments.crossmodal import score as SC
     judges = {d for d in os.listdir(os.path.join(EXP, "crossmodal"))
