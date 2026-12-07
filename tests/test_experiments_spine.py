@@ -541,6 +541,23 @@ def test_a_units_stamp_records_the_exact_peak_of_a_short_allocation(root, monkey
     assert said[-1].startswith("demo:m: ") and f"peak {rec[S.PEAK] / 2 ** 20:.2f} GiB" in said[-1]
 
 
+def test_a_steps_numerical_libraries_get_its_cores_whatever_the_caller_set(root, monkeypatch):
+    for k in S.THREADS:  # the caller's environment holds another count: the step's cores replace it
+        monkeypatch.setenv(k, "7")
+    _fixture(root, monkeypatch, [S.Step(f"t{n}", "fixture_steps.threads", args=(f"{{root}}/out/t{n}.tsv",),
+                                        writes=(f"out/t{n}.tsv",), cores=n, measured="test") for n in (1, 4)])
+    (root / "mods" / "fixture_steps" / "threads.py").write_text(
+        "import os, sys\n"
+        f"names = {S.THREADS!r}\n"
+        "os.makedirs(os.path.dirname(sys.argv[1]), exist_ok=True)\n"
+        "open(sys.argv[1], 'w').write(' '.join(os.environ.get(k, '') for k in names))\n")
+    us = S.units()
+    for n in (1, 4):
+        assert S.run_unit(us[f"demo:t{n}"], us, log=lambda *a: None) == "ran"
+        assert (root / "data" / "experiments" / "demo" / "out" / f"t{n}.tsv").read_text().split() == [str(n)] * 4
+    assert os.environ["OMP_NUM_THREADS"] == "7"  # the caller's own process keeps its setting
+
+
 def test_a_stamp_written_without_the_peak_reads_as_before(root, monkeypatch):
     _fixture(root, monkeypatch, _steps())
     S.cmd_run([])

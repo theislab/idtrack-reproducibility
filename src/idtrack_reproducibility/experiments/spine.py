@@ -112,6 +112,7 @@ class Step:
       names;
     - `after`: the steps it waits for, `<step>` of this experiment or `<experiment>:<step>`;
     - `cores`, `memory_gb`, `hours`: its job's cores, memory and time limit, from measured runs (`measured` says which);
+      its numerical libraries' threads are its cores (`threads_env`);
       `gpus`: the GPUs its job needs (submitted to `[experiments] gpu_partition` with `gpu_qos` and `gpu_extra`);
     - `fetches`: it asks the network; `package`: it reads IDTrack's answers (it is made again when the package changes;
       its outputs carry `{label}`); `organisms`: it runs once per organism; `env`: its environment;
@@ -802,6 +803,16 @@ def _env_for(env):
     return e
 
 
+THREADS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")
+
+
+def threads_env(step):
+    """{variable: the step's cores} for the numerical libraries' thread pools (`THREADS`): a step's process uses as
+    many threads as the cores it declares, whatever the machine gives it or the caller's environment holds, since the
+    order of a floating sum, and so a result's last bits, follows the number of threads."""
+    return {k: str(step.cores) for k in THREADS}
+
+
 def check_reads(unit):
     missing = [r for r in unit.step.reads if not os.path.exists(_read_path(fill(r, unit)))]
     if missing:
@@ -851,7 +862,7 @@ def run_unit(unit, us, force=False, log=print, memo=None):
         cmd.append(unit.step.force)  # outputs not made by the present code: written again, never reused
     log(f"{unit.id}: {shlex.join(cmd)}")
     t0 = time.monotonic()
-    env = dict(os.environ, **_env_for(unit.step.env))
+    env = dict(os.environ, **_env_for(unit.step.env), **threads_env(unit.step))
     # the environment's own programs (DIAMOND, Rscript) first on the path, as activating it would put them
     env["PATH"] = os.path.dirname(os.path.abspath(cmd[0])) + os.pathsep + env.get("PATH", "")
     os.makedirs(exp_root(unit.experiment), exist_ok=True)
