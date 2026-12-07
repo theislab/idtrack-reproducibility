@@ -967,8 +967,12 @@ def test_the_fold_log_holds_its_declarations_and_only_opened_rows_open(root, mon
     assert any("newest release of its band" in r["what"] for r in declared)
     assert any("Which half each stated number reads" in r["what"] and "seen.tsv" in r["what"] for r in declared)
     assert {r["event"] for r in rows} <= set(S.FOLD_EVENTS)
-    corrected = [r for r in rows if r["event"] == "corrected"]  # what a declared list names, nothing it holds
-    assert corrected and all("seen.tsv" in r["what"] and "no result was read" in r["what"] for r in corrected)
+    corrected = [r for r in rows if r["event"] == "corrected"]  # what a rule or list says, or the log lacked
+    assert corrected and all("no result was read" in r["what"] for r in corrected)
+    assert any("seen.tsv" in r["what"] for r in corrected)
+    listed = [r for r in rows if r["event"] == "listed"]  # the list of stated numbers and its SHA-256
+    assert listed and all(re.search(r"\b[0-9a-f]{64}\b", r["what"]) and r["files"] == "results/paper/stated.tsv"
+                          for r in listed)
     breach = [r for r in rows if r["event"] == "breach"]  # a read outside the rule, as it was; it opens nothing
     assert breach and all(r["experiment"] and "No row of the list and no decision rests on it" in r["what"]
                           for r in breach)
