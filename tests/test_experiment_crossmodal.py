@@ -545,3 +545,24 @@ def test_the_split_exercise_writes_no_count_of_its_withheld_units(monkeypatch):
     assert not left.any()
     r = pd.DataFrame(S.rates("t", lines))
     assert (r["left_out_seen"] == 0).all()
+
+
+def test_translations_that_cannot_be_had_stop_the_step_naming_organism_and_release(tmp_path, monkeypatch):
+    """A translations file of Ensembl that the store cannot have after its tries (its listing or the file), or a
+    listing that names none, stops the step with the organism and the release; nothing is read as a release without
+    translations, and a listed file the store holds is returned."""
+    from idtrack_reproducibility.experiments.crossmodal.proteomes import sequence as SQ
+    listing = tmp_path / "listing.html"
+    listing.write_text('<a href="Sus_scrofa.Sscrofa11.1.pep.all.fa.gz">x</a>')
+    answers = {}
+    monkeypatch.setattr(SQ.store, "fetch", lambda task, url, path, **kw: answers.get(path.rsplit("/", 1)[1]))
+    with pytest.raises(SystemExit, match="sus_scrofa at release 98: the folder's listing could not be had"):
+        SQ.fetch_translations("network", "sus_scrofa", 98)
+    answers["listing.html"] = str(listing)
+    with pytest.raises(SystemExit, match="sus_scrofa at release 98: Sus_scrofa.Sscrofa11.1.pep.all.fa.gz could not"):
+        SQ.fetch_translations("network", "sus_scrofa", 98)
+    answers["Sus_scrofa.Sscrofa11.1.pep.all.fa.gz"] = "held"
+    assert SQ.fetch_translations("network", "sus_scrofa", 98) == "held"
+    listing.write_text("<a href=\"README\">README</a>")
+    with pytest.raises(SystemExit, match="names no translations file"):
+        SQ.fetch_translations("network", "sus_scrofa", 98)

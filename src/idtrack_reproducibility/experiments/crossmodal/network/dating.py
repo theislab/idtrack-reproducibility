@@ -56,7 +56,7 @@ def main(argv=None):
         for key, rel in (("found", checked), ("target", str(C.TARGET))):
             if rel and (org, int(rel)) not in cache:
                 path = SQ.translations_file(TASK, org, int(rel)) or SQ.fetch_translations(TASK, org, int(rel))
-                cache[(org, int(rel))] = SQ.protein_sequences(path) if path else {}
+                cache[(org, int(rel))] = SQ.protein_sequences(path)
         for half, m in masks.items():
             part = {C.base(p): seqs[C.base(p)] for p in mine.loc[m, "row"]}
             row = dict(table=table, version=v, organism=org, half=half, proteins=len(part), band=d["band"],

@@ -40,16 +40,29 @@ def _species(organism):
 
 def fetch_translations(task, organism, release):
     """Ensembl's translations (pep.all) of an organism at a release, with its folder's CHECKSUMS, into
-    `raw/<task>/ensembl/release-<r>/<organism>/` (the file's name read from the folder's listing)."""
+    `raw/<task>/ensembl/release-<r>/<organism>/` (the file's name read from the folder's listing); returns the file.
+    A listing or a file that cannot be had after the store's tries stops the step, naming the organism and the release
+    (the attempts stay in the store under their own names, and the step submitted again asks what it lacks), as does a
+    listing that names no translations file: no release is read as one without translations."""
     import re
+
+    def stop(why):
+        raise SystemExit(f"{task}: Ensembl's translations of {organism} at release {release}: {why} ({base}); the "
+                         "attempts are kept in the store under their own names: submit the step again")
 
     base = f"{ENSEMBL}/release-{release}/fasta/{organism}/pep/"
     listing = store.fetch(task, base, f"ensembl/release-{release}/{organism}/listing.html")
     if not listing:
-        return None
-    name = re.search(r'href="([^"]+\.pep\.all\.fa\.gz)"', open(listing).read()).group(1)
+        stop("the folder's listing could not be had")
+    m = re.search(r'href="([^"]+\.pep\.all\.fa\.gz)"', open(listing).read())
+    if not m:
+        stop("the folder's listing names no translations file")
+    name = m.group(1)
     store.fetch(task, base + "CHECKSUMS", f"ensembl/release-{release}/{organism}/CHECKSUMS")
-    return store.fetch(task, base + name, f"ensembl/release-{release}/{organism}/{name}")
+    path = store.fetch(task, base + name, f"ensembl/release-{release}/{organism}/{name}")
+    if not path:
+        stop(f"{name} could not be had")
+    return path
 
 
 def translations_file(task, organism, release=C.TARGET):
