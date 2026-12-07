@@ -20,8 +20,10 @@ STEPS = [
          after=("legacy_fetch", "uc_lncrna:imports"), reads=TRUTH, memory_gb=10.5, hours=0.5,
          measured="the rehearsal at the target release (2026-12-05), two runs: 14:42 and 14:40 minutes, 8.21 GB at "
                   "most"),
-    Step("legacy_routes", ".legacy.routes", "the routes without IDTrack and the questions to IDTrack",
-         writes=("routes/legacy.tsv.gz", "queries/legacy.tsv.gz"), after=("legacy_units", "uc_lncrna:imports"),
+    Step("legacy_routes", ".legacy.routes", "the routes without IDTrack, why NCBI's record stops, and the "
+         "questions to IDTrack",
+         writes=("routes/legacy.tsv.gz", "queries/legacy.tsv.gz", "tables/legacy/ncbi_stops.tsv"),
+         after=("legacy_units", "uc_lncrna:imports"),
          reads=TRUTH, memory_gb=10, hours=0.5, measured=_UNITS),
     Step("legacy_biotype", ".legacy.biotype", "the rows only IDTrack or only the coalesced route answers, by biotype",
          args=("{label}",), writes=("scores/{label}/legacy/graph_only_biotype.tsv",
@@ -43,7 +45,8 @@ SOURCES = [
 DISK_GB = 0.85
 
 # the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
-PUBLISH = ["tables/legacy/instrument.tsv", "scores/{label}/legacy/graph_only_biotype.tsv"]
+PUBLISH = ["tables/legacy/instrument.tsv", "tables/legacy/ncbi_stops.tsv",
+           "scores/{label}/legacy/graph_only_biotype.tsv"]
 
 # IDTrack's outcomes on the sealed half of the fold (the sealed twins of the task's tables), gathered by
 # `crossmodal/steps.py` into the experiment's `SEALED`: unpublished until the fold is opened.

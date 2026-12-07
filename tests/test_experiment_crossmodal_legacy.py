@@ -82,3 +82,41 @@ def test_idtracks_answer_is_cut_to_the_harmonized_matrix_before_its_tie_and_its_
     assert idt.at["S1|1", "class"] == "none" and idt.at["S1|1", "answer"] == ""
     go = C.read_tsv(C.scores("x", "legacy", "graph_only.tsv"))
     assert list(go["row"]) == ["S0|0"]
+
+
+def test_why_ncbis_record_stops_is_counted_by_reason_and_published(data_root):
+    """The route that follows NCBI's record answers a row where NCBI pairs the id (or its successor) with a gene of the
+    matrix; else it stops, and `tables/legacy/ncbi_stops.tsv` counts the rows by why: NCBI does not know the id, NCBI
+    withdrew it, NCBI pairs it with no Ensembl gene, with a gene Ensembl first lists after the matrix's release, or
+    with another gene the matrix lacks. The table is declared and published (both halves: no answer of IDTrack)."""
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.crossmodal import common as C
+    from idtrack_reproducibility.experiments.crossmodal import steps as CS
+    from idtrack_reproducibility.experiments.crossmodal.legacy import routes
+
+    def genes(release, ids):
+        path = C.ensure_dir(C.truth("homo_sapiens", "gtf", f"genes_{release}.tsv.gz"))
+        C.write_tsv(pd.DataFrame({"gene_id": ids, "region": ["primary"] * (len(ids) - 1) + ["patch"]}), path)
+    genes(routes.TARGET, ["ENSG01", "ENSG02", "ENSG03"])  # ENSG03 on a patch: no gene of the matrix
+    for r in range(routes.TARGET + 1, C.TARGET + 1):
+        genes(r, ["ENSG01", "ENSG04", "ENSG05"] if r == routes.TARGET + 2 else ["ENSG01", "ENSG04"])
+    later = routes.later_genes()
+    assert later == frozenset({"ENSG04", "ENSG05"})
+
+    class Ncbi:
+        live = {"1", "2", "3", "4", "5"}
+        next = {"10": "1", "11": "-"}
+        g2e = {"1": frozenset({"ENSG01"}), "3": frozenset({"ENSG04", "ENSG03"}), "4": frozenset({"ENSG03"}),
+               "5": frozenset({"ENSG01", "ENSG05"})}
+        follow = C.Ncbi.follow
+    gids = ["1", "10", "11", "12", "2", "3", "4", "5"]
+    reasons = [routes.ncbi_stop(g, Ncbi(), frozenset({"ENSG01", "ENSG02"}), later) for g in gids]
+    assert reasons == ["answered", "answered", "withdrawn", "unknown", "no_gene", "later_gene", "other_gene",
+                       "answered"]
+    table = routes.ncbi_stops(reasons)
+    assert list(table.columns) == ["reason", "rows"] and list(table["reason"]) == list(routes.REASONS)
+    assert dict(zip(table["reason"], table["rows"])) == dict(answered=3, unknown=1, withdrawn=1, no_gene=1,
+                                                             later_gene=1, other_gene=1)
+    step = next(s for s in CS.STEPS if s.name == "legacy_routes")
+    assert "tables/legacy/ncbi_stops.tsv" in step.writes and "tables/legacy/ncbi_stops.tsv" in CS.PUBLISH
