@@ -623,7 +623,7 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | survey | a response that came short, kept (`*.partial-*`) | from the stored responses only | an error of a day | 0 | 0.0 |
 | survey | NCBI's file server: a RAW.tar's member list (`*/filelist.txt`) | exact | a series' archive is fixed | 25,738 | 210.6 |
 | survey | NCBI's file server: the head of a SOFT file (`*/*_family.soft.gz.range-*`) | from the stored responses only | a series' SOFT file is rewritten when its records change | 37,427 | 5,228.6 |
-| survey | NCBI's file server: a series' or a sample's file (`G*`) | exact | a deposited file under its own name | 60,206 | 42,074.1 |
+| survey | NCBI's file server: a series' or a sample's file (`G*`) | exact | a deposited file under its own name | 60,210 | 42,093.2 |
 | survey | the files a published guesser downloads for itself (UCSC Cell Browser's signatures) (`_tools/*`) | from the stored responses only | the tool's server keeps its current files | 34 | 177.5 |
 | survey | pages and a package fetched once by hand, with their own record (SOURCES.tsv): Ensembl's stable-id prefixes, GENCODE's release pages, the guesser genevintage's source (`_fetched_by_hand/*`) | from the stored responses only | pages of a day, and a package whose address moves to the archive at its next version | 5 | 0.6 |
 | tools | Ensembl REST's version calls (`ensembl_rest/_versions/*`) | from the stored responses only | the service answers at its current release | 6 | 0.0 |
