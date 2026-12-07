@@ -1271,3 +1271,23 @@ def test_the_instance_is_a_case_of_the_open_half_and_its_reading_by_name_is_judg
     assert (out["pairs_one_gene_two_names"], out["pairs_read_as_one_gene"]) == (1, 1)
     assert [p["name"] for p in out["pairs_read"]] == ["B"]
     assert not any(x in json.dumps(out) for x in s) and "D" not in [p["name"] for p in out["pairs_read"]]
+
+
+def test_a_fetch_step_that_appends_to_a_log_of_fetches_declares_it():
+    """A frame's fetch (its module's command `fetch`) appends each request's row to its folder's `fetches.jsonl` and
+    marks the unit done in a record beside it (`census.fetch_rows`): the log is an output the step resumes from and
+    appends to, so each such step declares it beside the record, and whatever runs the step meets it as its output."""
+    import importlib
+    import inspect
+
+    from idtrack_reproducibility.experiments.survey import steps as SS
+
+    seen = 0
+    for step in SS.STEPS:
+        mod = importlib.import_module("idtrack_reproducibility.experiments.survey" + step.module)
+        if step.args[:1] != ("fetch",) or 'rec("fetches.jsonl")' not in inspect.getsource(mod):
+            continue
+        folder = os.path.dirname(step.writes[0])
+        assert f"{folder}/fetches.jsonl" in step.writes, (step.name, step.writes)
+        seen += 1
+    assert seen >= 3
