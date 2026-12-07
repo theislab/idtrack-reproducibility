@@ -19,7 +19,8 @@
 - `par.tsv`: the pseudoautosomal genes' rows of the scores (IDTrack's on the sealed half and on both in
   `par_sealed.tsv`);
 - `vendor.tsv`: the checks against the vendor's files, per library;
-- `costs.tsv`: the costs, per library (`run.cost`), unpublished: a cost of a step is no measure of the units;
+- `costs.tsv`: the costs, per library (`run.cost`), published as a file of costs (`steps.COSTS`) and left out of the
+  report: a cost of a step is no measure of the units;
 - `report.md`: the published tables, as one page (neither a sealed twin nor the costs enter it).
 
 The tables are of one version of IDTrack's answers (`--label`) and lie in `tables/<label>/`.
@@ -38,7 +39,7 @@ BASES = ("release_aware_tiers", "hybrid_hgnchelper")
 NAMED_ROUTES = ("exact_symbol", "exact_id", "hybrid_exact_symbol", "hybrid_hgnchelper", "release_aware_tiers",
                 "overlap")
 TOP = 3
-UNPUBLISHED = ("costs",)  # tables written beside the published ones and left out of the report: the steps' costs
+OUT_OF_REPORT = ("costs",)  # tables written beside the others and left out of the report: the steps' costs
 
 
 def _names(org, release):
@@ -191,7 +192,7 @@ def write(out=None, label=None):
         t.to_csv(os.path.join(out, f"{name}.tsv"), sep="\t", index=False)
     with open(os.path.join(out, "report.md"), "w") as fh:
         for name, t in tabs.items():
-            if name in UNPUBLISHED:
+            if name in OUT_OF_REPORT:
                 continue
             fh.write(f"## {name}\n\n")
             fh.write(markdown(t) if len(t) else "(none)")
