@@ -353,3 +353,58 @@ def test_a_shares_interval_resamples_the_papers_with_all_their_questions():
     assert row["right_lo"] < lo and row["right_hi"] > hi and row["wrong_lo"] < lo and row["wrong_hi"] > hi
     again = next(r for r in SC.rate_rows(lines) if r["stratum"] == "all")
     assert (again["right_lo"], again["right_hi"]) == (row["right_lo"], row["right_hi"])
+
+
+def _row(status, error=None, name="x"):
+    return dict(url=f"https://example.org/{name}", endpoint=name, http_status=status, error=error)
+
+
+def test_a_failed_request_of_the_fetches_ends_the_step_unless_the_service_answered_it_holds_no_such_record(
+        tmp_path, monkeypatch):
+    """A cohort's files are needed: one that cannot be had, whatever its class, ends `cohorts` non-zero after the rest
+    were asked. A batch of full texts is passed over only on the service's answer that it holds no such record; a
+    passing failure (a time-out, a 5xx, a 429 given up on) ends `fulltext` non-zero, so that no paper is read as one
+    without a full text because of it."""
+    from idtrack_reproducibility.experiments.uc_lncrna import fetch as FE
+    from idtrack_reproducibility.experiments.uc_lncrna import store as ST
+
+    class Store:
+        def __init__(self, folder=None):
+            pass
+
+        def has(self, name):
+            return False
+
+    monkeypatch.setattr(ST, "Store", Store)
+    choice = tmp_path / "signature_choice.tsv"
+    choice.write_text("project\nBRCA\nLUAD\n")
+    monkeypatch.setattr(FE.P, "tables", lambda name: str(tmp_path / name))
+    asked = []
+    monkeypatch.setattr(ST.Fetcher, "download", lambda self, url, name, qid="-": asked.append(name) or (
+        _row(404, "HTTP 404", name) if name == "xena/TCGA-BRCA.survival.tsv.gz" else _row(200, name=name)))
+    with pytest.raises(SystemExit, match="TCGA-BRCA.survival.tsv.gz\\): HTTP 404"):
+        FE.cohorts()
+    assert len(asked) == 4
+    papers = [dict(pmcid=f"PMC{i}", unit=f"PMID:{i}") for i in range(FE.BATCH + 1)]
+    monkeypatch.setattr(FE, "wanted", lambda half: papers)
+    monkeypatch.setattr(FT, "stored_articles", lambda whole=False: {})
+    for answers, stops in ((((200, None), (404, None)), False), (((None, "ReadTimeout: x"), (200, None)), True),
+                           (((200, "partial: 5 of 10 bytes"), (200, None)), True),
+                           (((503, "HTTP 503"), (410, None)), True), (((200, None), (403, None)), True)):
+        given = iter(answers)
+        monkeypatch.setattr(ST.Fetcher, "get", lambda self, url, name, *a, **k: _row(*next(given), name=name))
+        if stops:
+            with pytest.raises(SystemExit, match="uc_lncrna: could not have"):
+                FE.fulltext("both")
+        else:
+            FE.fulltext("both")
+    for status, stops in ((404, False), (503, True)):
+        monkeypatch.setattr(ST.Fetcher, "get", lambda self, url, name, *a, s=status, **k: _row(s, name=name))
+        if stops:
+            with pytest.raises(SystemExit, match="fullTextXML|PMC0.xml"):
+                FE.fulltext("both", europepmc=True)
+        else:
+            FE.fulltext("both", europepmc=True)
+    for status, kind in ((200, None), (206, None), (404, "absent"), (410, "absent"), (403, "refused"),
+                         (429, "passing"), (408, "passing"), (500, "passing"), (None, "passing")):
+        assert ST.failure(_row(status)) == kind

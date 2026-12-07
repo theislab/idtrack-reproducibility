@@ -21,6 +21,12 @@ Usage:
   (`/<PMCID>/fullTextXML`) with `--europepmc`.
 - `cohorts`: for each TCGA project that a chosen signature of either half names (`tables/signature_choice.tsv`,
   `tables/signature_choice_sealed.tsv`), the GDC hub's STAR FPKM matrix and its survival table.
+
+A failed request is read by its class (`store.py`): a file fetched from its address by `imports` and a cohort's files
+are needed, and one that cannot be had ends the step with a non-zero exit, each named with its status, after the
+step's other requests were asked; a batch or a paper of `fulltext` is passed over only on the service's answer that it
+holds no such record (HTTP 404 or 410), and any other failure ends the step the same way, so that no paper is read as
+one without a full text because of a passing failure.
 """
 import argparse
 import csv
@@ -82,11 +88,12 @@ def imports(origins):
         if o not in origins and os.environ.get(env):
             origins[o] = os.environ[env]
     s = ST.Store()
+    fetcher = ST.Fetcher(store=s)
     recs = {o: _records(o, f) for o, f in origins.items()}
     for origin, src, name in IMPORTS:
         if origin not in origins:
             if name in REFETCH and not s.has(name):
-                row = ST.Fetcher(store=s).download(REFETCH[name], name)
+                row = fetcher.need(fetcher.download(REFETCH[name], name))
                 print(name, "fetched from its address", row.get("http_status"), row.get("bytes"), flush=True)
                 continue
             print("skipped (origin not given)" + (" (already stored)" if s.has(name) else ""), origin, src)
@@ -102,6 +109,7 @@ def imports(origins):
         url, when, size, sha = rec
         row = s.import_file(os.path.join(origins[origin], src), name, url, when, sha, f"{origin}:{src}")
         print(name, row["bytes"], row["sha256"][:12])
+    fetcher.end()
 
 
 BATCH = 40
@@ -128,6 +136,8 @@ def fulltext(half="open", limit=None, europepmc=False):
             row = f.get(EFETCH, name, ",".join(ids), params=dict(db="pmc", id=",".join(x[3:] for x in ids),
                                                                 retmode="xml", tool=SV.TOOL), ext="xml")
             print(name, row.get("http_status"), row.get("bytes"), row.get("error"), flush=True)
+            f.candidate(row)
+        f.end()
         return
     f = ST.Fetcher()
     have = set(FT.stored_articles(whole=True))
@@ -138,10 +148,12 @@ def fulltext(half="open", limit=None, europepmc=False):
         if f.store.has(name):
             continue
         row = f.get(f"{ST.EPMC}{r['pmcid']}/fullTextXML", name, r["unit"], ext="xml")
+        f.candidate(row)
         n += 1
         if n % 50 == 0:
             print(n, "asked", r["pmcid"], row.get("http_status"), flush=True)
     print("asked", n, "of", len(want))
+    f.end()
 
 
 def cohorts():
@@ -152,8 +164,9 @@ def cohorts():
     for p in projects:
         for kind in ("star_fpkm.tsv.gz", "survival.tsv.gz"):
             name = f"xena/TCGA-{p}.{kind}"
-            row = f.download(f"{XENA}TCGA-{p}.{kind}", name, p)
+            row = f.need(f.download(f"{XENA}TCGA-{p}.{kind}", name, p))
             print(name, row.get("http_status"), row.get("bytes"), row.get("error"), flush=True)
+    f.end()
 
 
 def main(argv=None):
