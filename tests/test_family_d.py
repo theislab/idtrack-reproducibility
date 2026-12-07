@@ -57,6 +57,13 @@ def test_the_place_of_a_model_names_one_gene_a_dominant_gene_or_none():
     assert (x["cls"], x["expect"]) == ("several", []) and set(x["open_within"]) == {"BIG", "SMALL"}
 
 
+def test_the_place_takes_its_target_from_what_asks():
+    """The place states no release of its own: the release whose gene models a model is judged against is named by
+    what asks. Fails if the place can be made without a target."""
+    with pytest.raises(TypeError, match="target"):
+        P.Locus("homo_sapiens")
+
+
 def test_models_of_another_assembly_are_mapped_exon_by_exon_through_the_chain():
 
     class Chain:

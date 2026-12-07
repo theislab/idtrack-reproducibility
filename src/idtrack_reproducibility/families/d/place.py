@@ -36,7 +36,6 @@ from idtrack_reproducibility.harness import harness_lib as H
 MIN_SHARED = 1      # a model holds a gene of the target from one shared exon base
 MIN_SHARE = 0.5     # the one gene a model holds is its gene from half of the model's exon bases
 DOMINANCE = 0.5     # `dominant`: every other gene shares less than this part of what the first one shares
-TARGET = 115
 
 
 class Models:
@@ -143,9 +142,11 @@ def map_exons(chain, seq, strand, exons, bases):
 
 
 class Locus:
-    """The place of a gene of a source release at the target release, with the family's thresholds."""
+    """The place of a gene of a source release at a target release, with the family's thresholds. The target is the
+    caller's: the release whose gene models the place is judged against is named by what asks (the release a handoff
+    arrives at in `check_map`, the sequence experiment's target), never here."""
 
-    def __init__(self, org, target=TARGET):
+    def __init__(self, org, target):
         self.org, self.T = org, target
         self.asm = H.gtf_assemblies(org)
         self.target = Models(org, target)
