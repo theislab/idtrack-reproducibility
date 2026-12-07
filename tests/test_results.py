@@ -47,6 +47,11 @@ def test_collect_writes_index_and_provenance(tmp_path, data_root):
     problems, skipped = [], []
     RES.check(repo, problems, skipped)
     assert problems == [] and skipped == []
+    # the paper's files are written by its own commands and checked by its own check (`idtrack-repro check`, paper)
+    os.makedirs(os.path.join(repo, "results", "paper"))
+    open(os.path.join(repo, "results", "paper", "stated.tsv"), "w").write("key\n")
+    RES.check(repo, problems, skipped)
+    assert problems == [] and skipped == []
 
 
 def test_checks_find_edited_unindexed_and_stale_results(tmp_path, data_root):

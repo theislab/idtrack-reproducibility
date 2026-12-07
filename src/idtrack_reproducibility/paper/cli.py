@@ -4,7 +4,8 @@
     idtrack-repro paper values --to <manuscript>                 the numbers and tables into <manuscript>/generated/
     idtrack-repro paper all <manuscript>                         both: figures into <manuscript>/figures/
     idtrack-repro paper check <manuscript>                       the written numbers and tables against their files,
-                                                                 the declarations against their rule and the list
+                                                                 the declarations against their rule, the list and
+                                                                 the other files of results/paper/
     idtrack-repro paper list                                     the list of stated numbers, with its SHA-256
     idtrack-repro paper halves                                   the halves of every accuracy, side by side
     idtrack-repro paper scorecard                                the scorecard
@@ -20,7 +21,7 @@ import os
 import sys
 from pathlib import Path
 
-from idtrack_reproducibility.paper import numbers, stated, tables
+from idtrack_reproducibility.paper import halves, numbers, scorecard, stated, tables
 from idtrack_reproducibility.paper import values as V
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -62,9 +63,36 @@ def check_declarations(repository: Path = ROOT) -> list[str]:
     return stated.problems(declared) + stated.check_list(declared, repository)
 
 
+WRITTEN = (stated.LIST, halves.FILE, scorecard.FILE)
+"""The files of `results/paper/`, each written by one command of the paper (`list`, `halves`, `scorecard`)."""
+
+
+def check_written(repository: Path = ROOT, data: Path | None = None) -> tuple[list[str], list[str]]:
+    """(problems, checks skipped) of the files of `results/paper/`: the declarations against their rule and the list
+    against the declarations and the fold's log (`check_declarations`); a file there that no command of the paper
+    writes; a table of the halves or a scorecard that is not what its command writes from the stored list and the
+    stored results (read again where the data root is present, since a number may be read from it). The results' own
+    check passes over this folder and `idtrack-repro check` runs this one (its section `paper`)."""
+    problems, skipped = check_declarations(repository), []
+    folder = Path(repository) / "results" / "paper"
+    for p in sorted(folder.rglob("*")) if folder.is_dir() else []:
+        rel = p.relative_to(repository).as_posix()
+        if p.is_file() and rel not in WRITTEN:
+            problems.append(f"{rel}: no command of the paper writes it")
+    for module, command in ((halves, "halves"), (scorecard, "scorecard")):
+        if not (Path(repository) / module.FILE).exists():
+            continue
+        if data is None:
+            skipped.append(f"{module.FILE}: no data root to read it again from")
+        elif (Path(repository) / module.FILE).read_text(encoding="utf-8") != module.text(repository, data):
+            problems.append(f"{module.FILE}: not what `idtrack-repro paper {command}` writes from the stored list "
+                            "and results (written before they changed, or edited by hand)")
+    return problems, skipped
+
+
 def check(manuscript: Path, data: Path | None) -> list[str]:
     generated = manuscript / "generated"
-    problems = check_declarations(ROOT)
+    problems = check_written(ROOT, data)[0]
     if stated.opened(ROOT):  # once a sealed half is opened, a number whose file exists is read or is a problem
         problems += numbers.unregistered(ROOT, data)
     problems += V.check(generated / "values.json", ROOT, data)
@@ -106,8 +134,6 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     data = _data(args.data)
     if args.what in ("halves", "scorecard"):
-        from idtrack_reproducibility.paper import halves, scorecard
-
         print(f"{args.what}\t{os.path.relpath((halves if args.what == 'halves' else scorecard).write(ROOT, data))}")
         return 0
     if args.what == "cases":

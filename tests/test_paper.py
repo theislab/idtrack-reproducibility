@@ -988,6 +988,33 @@ def test_the_list_is_sorted_deterministic_and_checked(tmp_path):
     assert "m.margin: on the stored list, no longer declared" in got
 
 
+def test_the_paper_s_check_reads_every_file_of_its_folder(tmp_path, monkeypatch):
+    """The paper's own check of `results/paper/` (`cli.check_written`, the section `paper` of `idtrack-repro check`)
+    names a list edited by hand, a file there that no command of the paper writes, and leaves a table of the halves
+    unread without the data root, saying so."""
+    from idtrack_reproducibility.paper import cli as P
+    from idtrack_reproducibility.paper import halves as H
+    from idtrack_reproducibility.paper import numbers as N
+    from idtrack_reproducibility.paper import stated as S
+
+    declared = [_stated("z.alone", RATES, "alone", "both", where={"scope": "both"}),
+                _stated("a.case", RATES, "case", "open", where={"scope": "open"}, column="units", fmt=V.count())]
+    monkeypatch.setattr(N, "declarations", lambda: declared)
+    path, _ = S.write_list(declared, tmp_path)
+    before, skipped = P.check_written(tmp_path)
+    assert skipped == [] and not any(S.LIST in p for p in before if "fold's log" not in p)
+    head, *rows = path.read_text().splitlines(keepends=True)
+    path.write_text(head + "".join(reversed(rows)))  # the same rows, not in the order the command writes them
+    assert f"{S.LIST}: not the text `idtrack-repro paper list` writes from the declarations (edited by hand)" in \
+        P.check_written(tmp_path)[0]
+    S.write_list(declared, tmp_path)
+    (tmp_path / "results/paper/notes.tsv").write_text("a\n")
+    (tmp_path / H.FILE).write_text("key\n")
+    found, skipped = P.check_written(tmp_path)
+    assert [p for p in found if p not in before] == ["results/paper/notes.tsv: no command of the paper writes it"]
+    assert skipped == [f"{H.FILE}: no data root to read it again from"]
+
+
 def test_the_units_of_the_list_are_those_of_the_fold_s_document():
     """Each experiment's unit as the list prints it is word for word the fold's document's table."""
     from idtrack_reproducibility.paper import stated as S

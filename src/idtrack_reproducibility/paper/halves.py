@@ -32,7 +32,7 @@ from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper import stated as S
 from idtrack_reproducibility.paper import values as V
 
-__all__ = ["COLUMNS", "COMPARED", "FILE", "HALVES", "compared", "qualified", "read", "with_half", "write"]
+__all__ = ["COLUMNS", "COMPARED", "FILE", "HALVES", "compared", "qualified", "read", "text", "with_half", "write"]
 
 FILE = "results/paper/halves.tsv"
 """The table of the halves, in this repository."""
@@ -143,14 +143,19 @@ def _cell(x: Any) -> str:
     return repr(round(x, 6)) if isinstance(x, float) else str(x)
 
 
-def write(repository: Path, data: Path | None = None) -> Path:
-    """Write the table (`FILE`) from the stored list; return its path."""
+def text(repository: Path, data: Path | None = None) -> str:
+    """The table's text from the stored list, as `write` writes it."""
     buf = io.StringIO()
     w = csv.writer(buf, delimiter="\t", lineterminator="\n")
     w.writerow(COLUMNS)
     for rec in read(repository, data):
         w.writerow([_cell(rec[c]) for c in COLUMNS])
+    return buf.getvalue()
+
+
+def write(repository: Path, data: Path | None = None) -> Path:
+    """Write the table (`FILE`) from the stored list; return its path."""
     path = Path(repository) / FILE
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(buf.getvalue(), encoding="utf-8")
+    path.write_text(text(repository, data), encoding="utf-8")
     return path

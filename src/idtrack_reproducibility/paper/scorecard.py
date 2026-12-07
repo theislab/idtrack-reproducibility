@@ -27,7 +27,7 @@ from idtrack_reproducibility.paper import design
 from idtrack_reproducibility.paper import halves as H
 from idtrack_reproducibility.paper.values import SMALL
 
-__all__ = ["COLUMNS", "FILE", "margin", "read", "verdict", "write"]
+__all__ = ["COLUMNS", "FILE", "margin", "read", "text", "verdict", "write"]
 
 FILE = "results/paper/scorecard.tsv"
 """The scorecard, in this repository."""
@@ -99,14 +99,19 @@ def read(repository: Path, data: Path | None = None) -> list[dict[str, Any]]:
     return out
 
 
-def write(repository: Path, data: Path | None = None) -> Path:
-    """Write the scorecard (`FILE`) from the stored list; return its path."""
+def text(repository: Path, data: Path | None = None) -> str:
+    """The scorecard's text from the stored list, as `write` writes it."""
     buf = io.StringIO()
     w = csv.writer(buf, delimiter="\t", lineterminator="\n")
     w.writerow(COLUMNS)
     for rec in read(repository, data):
         w.writerow([H._cell(rec[c]) for c in COLUMNS])
+    return buf.getvalue()
+
+
+def write(repository: Path, data: Path | None = None) -> Path:
+    """Write the scorecard (`FILE`) from the stored list; return its path."""
     path = Path(repository) / FILE
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(buf.getvalue(), encoding="utf-8")
+    path.write_text(text(repository, data), encoding="utf-8")
     return path

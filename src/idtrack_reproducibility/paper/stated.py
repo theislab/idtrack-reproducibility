@@ -428,7 +428,9 @@ def write_list(declared: list[Stated], repository: Path) -> tuple[Path, str]:
 
 
 def check_list(declared: list[Stated], repository: Path) -> list[str]:
-    """Where the stored list differs from the declarations: a key added, removed or declared otherwise."""
+    """Where the stored list differs from the declarations (a key added, removed or declared otherwise, or a text that
+    `write_list` does not write from them) or from the SHA-256 the fold's log lists last, and a row `listed` after the
+    opening."""
     path = Path(repository) / LIST
     if not path.exists():
         return [f"{LIST} does not exist: write it (idtrack-repro paper list)"]
@@ -441,6 +443,8 @@ def check_list(declared: list[Stated], repository: Path) -> list[str]:
         diff = [c for c in LIST_COLUMNS if now[k][c] != stored[k].get(c, "")]
         if diff:
             out.append(f"{k}: declared otherwise than the stored list ({', '.join(diff)})")
+    if not out and path.read_text(encoding="utf-8") != _text(list_rows(declared, repository)):
+        out.append(f"{LIST}: not the text `idtrack-repro paper list` writes from the declarations (edited by hand)")
     logged = listed(repository)
     if logged is not None and logged != hashlib.sha256(path.read_bytes()).hexdigest():
         out.append(f"{LIST}: its SHA-256 is not the one the fold's log lists last "
