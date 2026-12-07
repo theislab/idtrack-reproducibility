@@ -224,7 +224,9 @@ def _rebuild(d: Declare) -> None:
 def _tools(d: Declare) -> None:
     followed_s = sealed("tools", "tables/followed_sealed.tsv")
     paired_s = sealed("tools", "tables/paired_sealed.tsv")
-    old = {"organism": "homo_sapiens", "subset": "a1+astar", "half": "sealed"}
+    # the lines that need history (`classes.block`): of the tools' lines (tasks a and b), the old ids (`classes.KINDS`,
+    # `old_id`)
+    old = {"organism": "homo_sapiens", "subset": "a1+astar", "block": "history", "half": "sealed"}
     idtrack = "idtrack_{label}_recorded"
     # every share over every kept line, a line without a determined answer counted not right (`rate_und_wrong`), so
     # that the shares and their paired differences (`paired`: the same denominator) are stated on one footing

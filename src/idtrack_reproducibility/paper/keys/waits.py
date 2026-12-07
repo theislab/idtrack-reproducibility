@@ -56,6 +56,8 @@ RULES: tuple[tuple[str, Callable[[S.Stated], bool]], ...] = (
      "`difference_high`)", _file("paired_homo_sapiens_idtrack-{label}_sealed.tsv", "connected")),
     ("the recount intervals' row pooled over every human library and its paired table",
      lambda s: s.experiment == "recount" and s.key.startswith("recount.pooled.")),
+    ("the tools tables' column `block` (`history`, `no_history`, `at_earlier_release`, `all`) in `followed*.tsv` and "
+     "`paired.tsv` and their twins, each block with the bootstrap over lineages", _filter("tools", '"block"')),
     # identifiers across modalities
     ("the crossmodal report's dating band as two numbers (`band_lo`, `band_hi`)",
      _column("crossmodal", "band_lo", "band_hi")),
