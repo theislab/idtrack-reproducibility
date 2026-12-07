@@ -337,8 +337,9 @@ def test_uc_lists_keeps_two_failures_with_one_status(data_root, monkeypatch):
 
     monkeypatch.setattr(M.urllib.request, "urlopen", urlopen)
     address = "https://example.org/lists/x.tsv"
-    M.fetch([address])
-    M.fetch([address])
+    for _ in range(2):  # an address the fetch cannot have ends it non-zero, the attempt kept under its own name
+        with pytest.raises(SystemExit, match="uc_lists: could not have https://example.org/lists/x.tsv: 503"):
+            M.fetch([address])
     rows = M.index()
     assert [r["status"] for r in rows] == ["503", "503"]
     assert [r["file"] for r in rows] == [M.path_of(address) + ".failed_503", M.path_of(address) + ".failed_503.2"]
