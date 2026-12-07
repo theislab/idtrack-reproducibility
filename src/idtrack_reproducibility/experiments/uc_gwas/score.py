@@ -34,7 +34,10 @@ not sealed (below) are also scored on every unit (`every_unit`) and on the later
 of `rates.tsv` carries its judged units (`judged_units`: the papers of the cell) and the papers left out as seen
 (`seen_left_out`). Shares carry Wilson intervals over units; paired differences carry a bootstrap over papers (1,000
 resamples, seed 20261130). `chance` scores each route's answers given to the units in a shuffled order (the same seed):
-the share a truth calls right by chance. `tiers.tsv` tallies the step or tier that answered each unit of `release_aware`,
+the share a truth calls right by chance. `years.tsv` and `papers.tsv` carry their judged papers and the papers left out
+as seen too; `papers.tsv` counts, per subset (`subsets`), the papers whose every unit a route places within 1 Mb
+(`every_unit_within_1mb`) and those whose every unit it answers (`every_unit_answered`: an answer of one gene or
+several, placed or not). `tiers.tsv` tallies the step or tier that answered each unit of `release_aware`,
 `archive_nearest` and `composite`, per half.
 
 **The routes whose rows on held-out units are sealed** (`experiments/composed.py`): IDTrack's, and the routes the
@@ -321,16 +324,20 @@ def paired(df):
     return out
 
 
-def years(df, routes):
+def years(df, routes, left=0):
+    """Per year of publication, route and truth, on the changed units: the share right with its Wilson interval, the
+    year's papers (its judged units) and the papers of the half left out as seen."""
     out = []
     d = df[df["changed"] == "1"]
     for y, dy in d.groupby("year"):
+        papers = ST.judged(dy, "pmid")
         for route in routes:
             f = flags(dy, route)
             for k in ("right_1mb", "right_nearest"):
                 c, n = int(f[k].sum()), len(dy)
                 lo, hi = wilson(c, n)
-                out.append(dict(year=y, route=route, truth=k, units=n, right=c, share=c / n, lo=lo, hi=hi))
+                out.append(dict(year=y, route=route, truth=k, units=n, right=c, share=c / n, lo=lo, hi=hi,
+                                papers=papers, seen_left_out=left))
     return out
 
 
@@ -351,12 +358,18 @@ def chance(df, routes, seed=SEED):
     return out
 
 
-def papers_table(df, routes):
+def papers_table(df, routes, left=0):
+    """Per subset (`subsets`) and route: the papers, those whose every unit the route places within 1 Mb, and those
+    whose every unit it answers (one gene or several, placed or not), with the papers of the half left out as seen."""
     out = []
-    for route in routes:
-        f = flags(df, route)["right_1mb"]
-        g = f.groupby(df["pmid"]).all()
-        out.append(dict(route=route, papers=len(g), every_unit_within_1mb=int(g.sum())))
+    for name, d in subsets(df):
+        if not len(d):
+            continue
+        for route in routes:
+            within = flags(d, route)["right_1mb"].groupby(d["pmid"]).all()
+            answered = (d[f"{route}_place"] != "none").groupby(d["pmid"]).all()
+            out.append(dict(route=route, subset=name, papers=len(within), every_unit_within_1mb=int(within.sum()),
+                            every_unit_answered=int(answered.sum()), seen_left_out=left))
     return out
 
 
@@ -404,10 +417,10 @@ def summaries(df):
             rates += rate_rows(d, route, scope, left)
         pairs += [dict(scope=scope, **r) for r in paired(d)]
         by_year += [dict(scope=scope, **r) for r in years(d, ("exact", "committee", "release_aware", "composite",
-                                                               "idtrack_date", "idtrack_none", "idtrack_self"))]
+                                                               "idtrack_date", "idtrack_none", "idtrack_self"), left)]
         by_chance += [dict(scope=scope, **r) for r in chance(d, ("committee", "composite", "idtrack_date",
                                                                   "idtrack_none"))]
-        by_paper += [dict(scope=scope, **r) for r in papers_table(d, ALL_ROUTES)]
+        by_paper += [dict(scope=scope, **r) for r in papers_table(d, ALL_ROUTES, left)]
     return dict(rates=pd.DataFrame(rates), paired=pd.DataFrame(pairs), years=pd.DataFrame(by_year),
                 chance=pd.DataFrame(by_chance), papers=pd.DataFrame(by_paper), tiers=pd.DataFrame(tiers(df, scopes)))
 

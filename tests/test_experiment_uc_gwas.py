@@ -316,6 +316,25 @@ def test_the_composed_routes_lie_in_the_twins_with_their_scopes_and_tallies(tmp_
     assert sorted(pub.query("fold != 'open'").route.unique()) == ["symbol_exact"]
 
 
+def test_years_and_papers_carry_their_judged_papers_and_papers_counts_each_subset(monkeypatch):
+    """Each year's row carries its papers (the judged units) and the papers left out as seen; the papers table counts,
+    per subset, the papers read whole within 1 Mb and those whose every unit a route answers."""
+    genes = S.Genes({"G1": ("1", 100, 200)})
+    monkeypatch.setattr(S, "Genes", lambda: genes)
+    t = S.summaries(_halves_frame())
+    y = t["years"].set_index(["scope", "route", "truth"])
+    assert y.loc[("sealed", "committee", "right_1mb"), ["papers", "seen_left_out"]].tolist() == [2, 1]
+    assert y.loc[("open", "committee", "right_1mb"), ["papers", "seen_left_out"]].tolist() == [2, 0]
+    p = t["papers"].set_index(["scope", "subset", "route"])
+    assert {"all", "changed", "changed_kind_clone", "changed_kind_loc"} <= set(t["papers"].subset)
+    assert p.loc[("open", "all", "committee"), ["papers", "every_unit_within_1mb", "every_unit_answered"]].tolist() \
+        == [2, 1, 1]
+    assert p.loc[("sealed", "changed_kind_clone", "committee"), ["papers", "every_unit_answered", "seen_left_out"]
+                 ].tolist() == [1, 1, 1]
+    assert "scores/{label}/papers.tsv" in ST.PUBLISH and "scores/{label}/tiers_sealed.tsv" in ST.SEALED
+
+
+
 def test_the_summary_says_no_cost_of_the_readings(tmp_path, monkeypatch):
     """`summary.txt` is published: it is written from the scores without the answers' record, and says nothing of what
     the readings cost (the record keeps the times)."""
