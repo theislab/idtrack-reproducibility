@@ -6,7 +6,11 @@ rows), which the list of stated numbers prints whole (`stated.write_list`, colum
 names three stated numbers of the list by their keys: IDTrack's share on the sealed half, the careful route's share on
 the same units, and their paired difference with its 95 % interval (`sign` turns a difference written as the careful
 route less IDTrack around). `verdict` gives the row's verdict from the difference alone, by the verdicts of
-`design.SCORECARD`; under `values.SMALL` judged units there is none.
+`design.SCORECARD`; under `values.SMALL` judged units, or where an end of the difference's interval is missing, it is
+*few*. A share whose bootstrap interval has no spread takes Wilson's over the judged units (`values.no_spread`), as
+the printed number does. The sentence that states a number of a row in words says the row's verdict (`words`): the
+keys `scorecard.verdict.<n>` read it from this table, and the manuscript's sentences for another outcome take their
+wording from it.
 
 `write` reads the three numbers of every row from the stored list (as `paper.halves` reads a row: from the file and the
 path the list holds) and writes the table into this repository (`FILE`); before the fold is opened the sealed numbers
@@ -42,7 +46,7 @@ def verdict(difference: tuple[float, float, float], units: int, m: float | None 
     judged units of its cell (`design.SCORECARD["verdicts"]`)."""
     m = margin() if m is None else m
     _, lo, hi = difference
-    if units < SMALL:
+    if units < SMALL or any(x is None or x != x for x in (lo, hi)):
         return "few"
     if lo > 0:
         return "ahead"
@@ -57,14 +61,14 @@ def _rows_by_key(repository: Path) -> dict[str, dict[str, str]]:
     return {r["key"]: r for r in H._list(repository)}
 
 
-def _value(row: dict[str, str] | None, repository: Path, data: Path | None) -> list[Any] | None:
+def _value(row: dict[str, str] | None, repository: Path, data: Path | None, share: bool = False) -> list[Any] | None:
     if row is None:
         return None
     path = H._path(row)
     if isinstance(path, dict):
         path = {"where": path.get("where") or {}, "column": list(path["column"])[:4],
                 **({"turned": True} if path.get("turned") else {})}
-    return H._read(row["file"], path, repository, data)
+    return H._read(row["file"], path, repository, data, share)
 
 
 def read(repository: Path, data: Path | None = None) -> list[dict[str, Any]]:
@@ -75,8 +79,8 @@ def read(repository: Path, data: Path | None = None) -> list[dict[str, Any]]:
         rec: dict[str, Any] = {"kind": row["kind"], "experiment": row["experiment"], "comparator": row["comparator"],
                                "idtrack_key": row["idtrack"], "comparator_key": row.get("careful", ""),
                                "difference_key": row.get("difference", ""), "margin": margin()}
-        idt = _value(listed.get(row["idtrack"]), repository, data)
-        careful = _value(listed.get(row.get("careful", "")), repository, data)
+        idt = _value(listed.get(row["idtrack"]), repository, data, share=True)
+        careful = _value(listed.get(row.get("careful", "")), repository, data, share=True)
         diff = _value(listed.get(row.get("difference", "")), repository, data)
         for prefix, got in (("idtrack", idt), ("careful", careful)):
             rec[prefix], rec[f"{prefix}_low"], rec[f"{prefix}_high"] = (got[:3] if got else (None, None, None))
@@ -88,8 +92,9 @@ def read(repository: Path, data: Path | None = None) -> list[dict[str, Any]]:
                        verdict=verdict((d, lo, hi), int(diff[3])))
         else:
             few = rec["units"] is not None and rec["units"] < SMALL
+            awaited = idt is None and row.get("careful")
             rec.update(difference=None, difference_low=None, difference_high=None,
-                       verdict="none" if not row.get("careful") else "few" if few else "")
+                       verdict="" if awaited else "few" if few else "none")
         out.append(rec)
     return out
 

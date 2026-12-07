@@ -52,8 +52,9 @@ from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any
 
-__all__ = ["GROUP_FROM", "SMALL", "THOUSANDS", "Format", "NoRow", "Registry", "Source", "Value", "count", "interval",
-           "number", "held", "percent", "points", "ratio", "read_source", "rounded", "sha256", "span", "word"]
+__all__ = ["BAR_WORDS", "GROUP_FROM", "SMALL", "THOUSANDS", "Format", "NoRow", "Registry", "Source", "TooFew", "Value",
+           "bar", "bar_verdict", "count", "held", "interval", "is_share", "label", "no_spread", "number", "percent",
+           "points", "ratio", "read_source", "rounded", "sha256", "span", "wilson", "word"]
 
 THOUSANDS = ","
 """The separator of thousands, as the journal prints them (`1,173`). One setting: a thin space is `"\\,"`."""
@@ -109,8 +110,8 @@ class Printed:
 
 @dataclass(frozen=True)
 class Format:
-    """How a raw number becomes text. `kind` is one of count, number, percent, ratio, span, interval; `inner` is the
-    format of the numbers of a span or an interval."""
+    """How a raw number becomes text. `kind` is one of `KINDS`; `inner` is the format of the numbers of a span or an
+    interval; `line` is the bar of a verdict at a bar."""
 
     kind: str
     decimals: int = 0
@@ -119,6 +120,7 @@ class Format:
     label: str = ""
     inner: Format | None = None
     scale: float = 1
+    line: float = 0
 
     def __post_init__(self) -> None:
         if self.kind not in KINDS:
@@ -141,6 +143,8 @@ class Format:
                 out[name] = getattr(self, name)
         if self.scale != 1:
             out["scale"] = self.scale
+        if self.line:
+            out["line"] = self.line
         if self.inner is not None:
             out["inner"] = self.inner.spec()
         return out
@@ -151,7 +155,8 @@ class Format:
         inner = spec.get("inner")
         return cls(kind=spec["kind"], decimals=spec.get("decimals", 0), bound=spec.get("bound"),
                    style=spec.get("style", ""), label=spec.get("label", ""),
-                   inner=cls.from_spec(inner) if inner else None, scale=spec.get("scale", 1))
+                   inner=cls.from_spec(inner) if inner else None, scale=spec.get("scale", 1),
+                   line=spec.get("line", 0))
 
     def __call__(self, raw: Any) -> Printed:
         return getattr(self, "_" + self.kind)(raw)
@@ -204,8 +209,8 @@ class Format:
         if judged >= SMALL:
             return Format("interval", inner=self.inner, label=self.label or "95% CI")([est, lo, hi])
         if len(raw) == 4:
-            raise ValueError(f"{judged} judged units, under {SMALL}: a difference is not stated on so few units; the "
-                             "sentence gives each route's count")
+            raise TooFew(f"{judged} judged units, under {SMALL}: a difference is not stated on so few units; the "
+                         "sentence gives each route's count")
         k, n, kb, nb = raw[4:]
         c = count()
         parts = [c(x) for x in (k, n, kb, nb)]
@@ -266,8 +271,8 @@ class Format:
 
     def _interval(self, raw: Any) -> Printed:
         est, lo, hi = self._parts(raw, 3)
-        if not lo <= est <= hi:
-            raise ValueError(f"an interval holds its estimate, not {raw!r}")
+        if lo > hi:  # a percentile interval of a weighted share need not hold its estimate; its ends are ordered
+            raise ValueError(f"an interval runs from its lower to its upper end, not {raw!r}")
         e, ep, unit, unitp = self._bare(est, self.bound)
         a, ap, _, _ = self._bare(lo, "at_least")
         b, bp, _, _ = self._bare(hi, "at_most")
@@ -275,13 +280,28 @@ class Format:
         return Printed(f"{e}{unit} ({label[0]}{a}--{b}{unit})", f"{ep}{unitp} ({label[1]}{ap}\u2013{bp}{unitp})")
 
 
+    def _bar(self, raw: Any) -> Printed:
+        """[share, low, high, judged units] as the verdict of a rule measured at the bar `line` (`BAR_WORDS`): under
+        `SMALL` judged units no conclusion; else it holds where the lower end reaches the bar, fails where the upper
+        end is below it, and is short of the bar between (a share with no spread takes Wilson's interval, `no_spread`)."""
+        if not isinstance(raw, (list, tuple)) or len(raw) != 4:
+            raise ValueError(f"a verdict at a bar reads [share, low, high, judged units], not {raw!r}")
+        est, lo, hi, units = no_spread(list(raw))
+        word = BAR_WORDS[bar_verdict(lo, hi, units, self.line)]
+        return Printed(word, word)
+
+    def _label(self, raw: Any) -> Printed:
+        if not isinstance(raw, str) or not re.fullmatch(r"[a-z][a-z ]*", raw):
+            raise ValueError(f"a label is a word of lower-case letters, not {raw!r}")
+        return Printed(raw, raw)
+
     def _word(self, raw: Any) -> Printed:
         if isinstance(raw, (list, tuple)):  # [the number, the judged units of the held-out half]
             if len(raw) != 2:
                 raise ValueError(f"a word of the held-out half needs [number, judged units], not {raw!r}")
             if raw[1] < SMALL:
-                raise ValueError(f"{raw[1]} judged units, under {SMALL}: no rate is put in words on so few units; the "
-                                 "sentence gives the count")
+                raise TooFew(f"{raw[1]} judged units, under {SMALL}: no rate is put in words on so few units; the "
+                             "sentence gives the count")
             raw = raw[0]
         if isinstance(raw, bool) or not isinstance(raw, (int, float)) or not math.isfinite(raw):
             raise ValueError(f"a word is made of a number, not {raw!r}")
@@ -300,7 +320,8 @@ class Format:
 KINDS = {"count": "a count", "number": "a number", "percent": "a share, as a percentage", "ratio": "a ratio",
          "span": "a range", "interval": "an estimate with its interval",
          "held": "a number of the held-out half: an estimate with its interval, or a count under the small rule",
-         "word": "a whole number in words"}
+         "word": "a whole number in words", "label": "a word read as the file writes it (a verdict)",
+         "bar": "the verdict of a share at a bar, in words"}
 WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
          "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty")
 """The whole numbers the prose writes in words; a larger one is written in digits."""
@@ -344,6 +365,29 @@ def held(inner: Format, label: str = "") -> Format:
     return Format("held", inner=inner, label=label)
 
 
+BAR_WORDS = {"holds": "holds at the bar", "fails": "fails", "short": "short of the bar", "few": "no conclusion"}
+"""The words of a rule measured once on the held-out half at its bar (docs/fold.md, "Which half each stated number
+reads", point 8)."""
+
+
+def bar_verdict(lo: float | None, hi: float | None, units: float, line: float) -> str:
+    """A rule's verdict at the bar `line` (`BAR_WORDS`): `few` under `SMALL` judged units or without both ends, `holds`
+    where the lower end is at least the bar, `fails` where the upper end is below it, `short` between."""
+    if units < SMALL or lo is None or hi is None or lo != lo or hi != hi:
+        return "few"
+    return "holds" if lo >= line else "fails" if hi < line else "short"
+
+
+def bar(line: float) -> Format:
+    """The verdict of a share at the bar `line`, in words (`BAR_WORDS`), read from [share, low, high, judged units]."""
+    return Format("bar", line=line)
+
+
+def label() -> Format:
+    """A word read as the file writes it (a column read with `:text`): the scorecard's verdict of a row."""
+    return Format("label")
+
+
 def word(style: str = "", scale: float = 1, bound: str | None = None) -> Format:
     """A whole number in words, from the raw number (`style` ""), its reciprocal or its complement, times `scale`."""
     if style not in WORD_STYLES:
@@ -380,10 +424,12 @@ class Source:
     For a table (`.tsv`, `.csv`, `.tsv.gz`) the path is a dict:
 
     - `where`: {column: what}: the rows whose columns hold it; `what` is a value (compared as text), a list of values
-      (any of them), {"not": value or list} (none of them), or a comparison of the number in the cell
-      ({"at_least": x}, {"at_most": x}, {"above": x}, {"below": x}; several are all to hold);
+      (any of them), {"not": value or list} (none of them), {"prefix": text} (a cell that begins with it), or a
+      comparison of the number in the cell ({"at_least": x}, {"at_most": x}, {"above": x}, {"below": x}; several are
+      all to hold);
     - `column`: a name, or a list of names (then a list of numbers, unless `combine` makes them one); a name ending
-      `:low` or `:high` reads one bound of an interval stored in one cell, `low-high` or `(low, high)` (`PARTS`);
+      `:low` or `:high` reads one bound of an interval stored in one cell, `low-high` or `(low, high)`, and one ending
+      `:text` the cell as its text (`PARTS`);
     - `reduce` (`REDUCE`): none: exactly one row; else each column's values over the rows reduced (`count` counts
       the rows, `distinct` the different values of the column, `range` gives [min, max]);
     - `divide_by`: the sum of the column over the rows divided by the sum of this column;
@@ -444,7 +490,9 @@ def _holds(cell: str | None, what: Any) -> bool:
             no = what["not"] if isinstance(what["not"], list) else [what["not"]]
             if cell in [str(x) for x in no]:
                 return False
-        tests = [(k, v) for k, v in what.items() if k != "not"]
+        if "prefix" in what and not cell.startswith(str(what["prefix"])):
+            return False
+        tests = [(k, v) for k, v in what.items() if k not in ("not", "prefix")]
         if tests:
             try:
                 x = _cell(cell)
@@ -455,14 +503,54 @@ def _holds(cell: str | None, what: Any) -> bool:
     return cell in ([str(x) for x in what] if isinstance(what, list) else [str(what)])
 
 
+Z = 1.959964
+"""The normal quantile of a two-sided 95 % interval."""
+
+
+def wilson(k: int, n: int, z: float = Z) -> tuple[float, float]:
+    """Wilson's 95 % score interval of `k` successes in `n` trials."""
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return max(0.0, c - h), min(1.0, c + h)
+
+
+def no_spread(raw: Any) -> Any:
+    """A held share [estimate, low, high, judged units, ...] whose bootstrap interval has no spread (a share of 0 or 1:
+    every resample of the units gives the same share) with Wilson's interval over the judged units in its place, every
+    unit then giving one outcome; any other number as it is. The rule was fixed before the fold was opened (the
+    fold's log, a row `corrected`)."""
+    if not isinstance(raw, (list, tuple)) or len(raw) < 4 or isinstance(raw[3], bool):
+        return raw
+    est, lo, hi, units = raw[:4]
+    if not all(isinstance(x, (int, float)) for x in (est, lo, hi, units)) or units < 1:
+        return raw
+    if est in (0, 1) and lo == hi == est:
+        low, high = wilson(round(est * units), int(units))
+        return [est, round(low, 6), round(high, 6), *raw[3:]]
+    return raw
+
+
+def is_share(fmt: Format) -> bool:
+    """Whether a held number is a share (its inner format a percentage), to which `no_spread` applies."""
+    return fmt.kind == "held" and fmt.inner is not None and fmt.inner.kind == "percent"
+
+
+class TooFew(ValueError):
+    """A rate of the held-out half on fewer than `SMALL` judged units that has no count to print in its place (a
+    difference, a rate in words): the small rule states no such number; the sentence gives the counts."""
+
+
 class NoRow(ValueError):
     """A stored table holds no row a number's filter selects (the table was written before the rows were)."""
 
 
 def _rows(full: str, where: dict[str, Any]) -> list[dict[str, str]]:
     for column, what in where.items():
-        if isinstance(what, dict) and set(what) - set(COMPARE) - {"not"}:
-            raise ValueError(f"no comparison {sorted(set(what) - set(COMPARE) - {'not'})} (one of {sorted(COMPARE)})")
+        if isinstance(what, dict) and set(what) - set(COMPARE) - {"not", "prefix"}:
+            raise ValueError(f"no comparison {sorted(set(what) - set(COMPARE) - {'not', 'prefix'})} "
+                             f"(one of {sorted(COMPARE)}, not, prefix)")
     opener = gzip.open if full.endswith(".gz") else open
     with opener(full, "rt", newline="", encoding="utf-8") as fh:
         delimiter = "," if full.endswith((".csv", ".csv.gz")) else "\t"
@@ -482,9 +570,10 @@ def _combined(how: str, xs: list[Any]) -> Any:
     return ratio if how == "ratio" else 1 - ratio
 
 
-PARTS = (":low", ":high")
+PARTS = (":low", ":high", ":text")
 """Suffixes of a column that read one bound of an interval stored in one cell, as `low-high` (`0.8123-0.8541`) or as a
-pair `(low, high)` (`(-0.012, 0.031)`)."""
+pair `(low, high)` (`(-0.012, 0.031)`), or the cell as its text (`:text`: a word, such as a verdict). A cell of one
+number is a range of that one value: both bounds read it (a dating to one release, beside a range `a-b`)."""
 
 
 def stored_column(column: str) -> str:
@@ -497,6 +586,10 @@ def _part(row: dict[str, str], column: str) -> Any:
     cell = row[stored_column(column)]
     if not column.endswith(PARTS):
         return _cell(cell)
+    if column.endswith(":text"):
+        if not cell.strip():
+            raise ValueError(f"an empty cell of {stored_column(column)!r}")
+        return cell.strip()
     number = r"[0-9.]+(?:[eE][-+]?[0-9]+)?"
     m = (re.fullmatch(rf"\s*({number})\s*-\s*({number})\s*", cell)
          or re.fullmatch(rf"\s*[(\[]\s*(-?{number})\s*,\s*(-?{number})\s*[)\]]\s*", cell))
@@ -664,6 +757,7 @@ class Registry:
             raise ValueError(f"{key!r} is registered twice")
         full = self.base(source.root) / source.file
         raw = read_source(full, source.path)
+        raw = no_spread(raw) if is_share(fmt) else raw
         printed = fmt(raw)
         value = Value(key, raw, printed.tex, printed.plain, source, sha256(full), note or fmt.note, fmt)
         self.values[key] = value
@@ -719,6 +813,7 @@ def check(values_json: str | os.PathLike, repository: Path, data: Path | None = 
         except (ValueError, KeyError, IndexError) as e:
             problems.append(f"{key}: {e}")
             continue
+        raw = no_spread(raw) if is_share(Format.from_spec(r["format"])) else raw
         if raw != r["raw"]:
             problems.append(f"{key}: {r['file']} holds {raw!r} where the value says {r['raw']!r}")
         if Format.from_spec(r["format"])(r["raw"]).tex != r["text"]:

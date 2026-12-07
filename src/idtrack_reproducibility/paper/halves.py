@@ -10,7 +10,11 @@ estimate, its 95 % interval and its judged units. Sealed minus open is given wit
 variance estimates recovered from the two halves' intervals (`stated.difference`), which needs no outcome beyond the
 two summaries' own intervals; a row whose interval of the difference excludes zero is marked (`differs`), and the
 paper counts such rows beside the one in twenty expected by chance. No test between the halves decides anything. A row
-with fewer than `values.SMALL` judged units on the sealed half has no difference: its cells give the units alone.
+with fewer than `values.SMALL` judged units on either half has no difference: its cells give the units alone. A share
+whose bootstrap interval has no spread (every unit of the half right, or none) takes Wilson's interval over the judged
+units (`values.no_spread`), as the printed number does. A row whose half is qualified (`sealed_strict`: the stricter
+reading of the sealed half) has no open counterpart by its definition: only its sealed cell is read, and it has no
+difference. A row its file does not hold yet is awaited, as in the registry (`values.NoRow`).
 
 `write` writes the table into this repository (`FILE`); before the fold is opened the sealed twins are awaited and
 only the open half is filled. The manuscript's table and the paper's keys `halves.*` read that file; the panel is
@@ -28,7 +32,7 @@ from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper import stated as S
 from idtrack_reproducibility.paper import values as V
 
-__all__ = ["COLUMNS", "COMPARED", "FILE", "HALVES", "compared", "read", "with_half", "write"]
+__all__ = ["COLUMNS", "COMPARED", "FILE", "HALVES", "compared", "qualified", "read", "with_half", "write"]
 
 FILE = "results/paper/halves.tsv"
 """The table of the halves, in this repository."""
@@ -81,7 +85,9 @@ def _path(row: dict[str, str]) -> Any:
     return {**filt, "column": column}
 
 
-def _read(file: str, path: Any, repository: Path, data: Path | None) -> list[Any] | None:
+def _read(file: str, path: Any, repository: Path, data: Path | None, share: bool = False) -> list[Any] | None:
+    """[estimate, low, high, judged units] of a list row's path in `file`; None where the file is awaited or does not
+    hold the row yet. A share (`share`) whose interval has no spread takes Wilson's (`values.no_spread`)."""
     experiment = file[len(sources.SEALED_PREFIX if file.startswith(sources.SEALED_PREFIX) else sources.PREFIX):]
     experiment = experiment.partition("/")[0]
     try:
@@ -91,8 +97,20 @@ def _read(file: str, path: Any, repository: Path, data: Path | None) -> list[Any
     from idtrack_reproducibility.paper.numbers import labelled
 
     base = Path(repository) if root == "repository" else Path(data)  # type: ignore[arg-type]
-    got = V.read_source(base / rel, labelled(experiment, path, Path(repository)))
-    return list(got)[:4]
+    try:
+        got = list(V.read_source(base / rel, labelled(experiment, path, Path(repository))))[:4]
+    except V.NoRow:
+        return None
+    return V.no_spread(got) if share else got
+
+
+def qualified(path: Any) -> bool:
+    """Whether a list row's path selects a qualified half (a half with a qualifier, such as `sealed_strict`)."""
+    if not isinstance(path, dict):
+        return False
+    where = path.get("where") or {}
+    return any(S.half_of(where[c]) is not None and str(where[c]) != S.half_of(where[c])
+               for c in S.HALF_COLUMNS if c in where)
 
 
 def read(repository: Path, data: Path | None = None) -> list[dict[str, Any]]:
@@ -103,11 +121,14 @@ def read(repository: Path, data: Path | None = None) -> list[dict[str, Any]]:
         rec: dict[str, Any] = {"key": row["key"], "file": S.pair_of(row["file"]),
                                "experiment": S.pair_of(row["file"])[len(sources.PREFIX):].partition("/")[0]}
         files = {"open": S.pair_of(row["file"]), "both": row["file"], "sealed": row["file"]}
-        got = {h: _read(files[h], with_half(path, h), repository, data) for h in HALVES}
+        share = json.loads(row["format"]).get("inner", {}).get("kind") == "percent"
+        halves = ("sealed",) if qualified(path) else HALVES
+        got = {h: _read(files[h], with_half(path, h), repository, data, share) if h in halves else None
+               for h in HALVES}
         for h in HALVES:
             for name, x in zip(("estimate", "low", "high", "units"), got[h] or [None] * 4):
                 rec[f"{h}_{name}"] = x
-        if got["open"] and got["sealed"] and got["sealed"][3] >= V.SMALL:
+        if got["open"] and got["sealed"] and min(got["open"][3], got["sealed"][3]) >= V.SMALL:
             d, lo, hi = S.difference(tuple(got["sealed"][:3]), tuple(got["open"][:3]))
             rec.update(difference=d, difference_low=lo, difference_high=hi, differs=int(lo > 0 or hi < 0))
         else:
