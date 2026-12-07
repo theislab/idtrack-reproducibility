@@ -17,6 +17,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -138,11 +139,68 @@ def fetch(task, url, path, *, method="GET", params=None, data=None, headers=None
             kept = rawfile.keep(tmp, f"{local}.failed-{when.replace(':', '')}")
             row["path"] = os.path.relpath(kept, C.raw(task))
         _append(task, row)
-        retryable = status.startswith(("failed: HTTP 5", "failed: HTTP 429", "failed: partial")) or "Error" in status
+        retryable = status.startswith("failed: partial") if why else passing(status)  # a check's answer: if cut short
         if not retryable:
             return None
         time.sleep(30 * (attempt + 1))
     return None
+
+
+
+# A request `fetch` gave no file for falls in one of three classes, by its last attempt's status, and `fetch` and the
+# steps read the classes alike. No such record: HTTP 404 or 410, the service's answer that it holds none; asked once,
+# kept as fetched, and read as absence by a step that can do without it (which prints what it passed over). Passing: a
+# transport error or a time-out of any kind, a 5xx, a 408 or a 429, a body cut short; `fetch` asks again up to its
+# tries, and then the step stops, the request named. Refused: any other HTTP status (another 4xx, or one the store does
+# not take as an answer); asked once, and the step stops at once, the request and status named. A stopped step's
+# attempts stay kept under their own names, and a second submission asks only what is missing. Nothing is read as empty
+# because a fetch failed.
+ABSENT = re.compile(r"failed: HTTP (404|410)\b")
+PASSING_HTTP = re.compile(r"failed: HTTP (5\d\d|408|429)\b")
+
+
+def absent(status):
+    """Whether a failed attempt's status is the service's answer that it holds no such record (HTTP 404 or 410)."""
+    return bool(status and ABSENT.match(status))
+
+
+def passing(status):
+    """Whether a failed attempt's status is of a passing reason, asked again: a 5xx, 408 or 429, or any failure
+    without an HTTP status (a transport error, a time-out, a body cut short)."""
+    if status.startswith("failed: HTTP "):
+        return bool(PASSING_HTTP.match(status))
+    return True
+
+
+def last_status(task, path):
+    """The status of the last attempt the task's index records for a path (a kept answer's row names
+    `<path>.failed-<time>`), or None where none is recorded."""
+    rows = [r for r in rawfile.table_rows(index_path(task))[1]
+            if r.get("path") == path or r.get("path", "").startswith(path + ".failed-")]
+    return rows[-1].get("status") if rows else None
+
+
+def _stop(task, path, address, status):
+    raise SystemExit(f"{task}: {address} ({path}): {status or 'no attempt recorded'}; the attempts are kept in the "
+                     "store under their own names: submit the step again")
+
+
+def refusal(task, path, address):
+    """After `fetch` gave no file for `path`: the service's answer that it holds no such record (the last
+    attempt's status, which the caller records where it records what it passed over), or the step stops on a
+    passing or refused failure."""
+    status = last_status(task, path)
+    if not absent(status):
+        _stop(task, path, address, status)
+    return status
+
+
+def needed(task, got, path, address):
+    """A file the step cannot do without: `got` (what `fetch` returned), or the step stops, the request named with
+    its last attempt's status, whatever the reason."""
+    if not got:
+        _stop(task, path, address, last_status(task, path))
+    return got
 
 
 def import_local(task, path, source, address, when, digest):

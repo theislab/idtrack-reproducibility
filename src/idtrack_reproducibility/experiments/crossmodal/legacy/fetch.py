@@ -5,9 +5,10 @@ Usage:
 
 The cohorts and the rule that chose them: `COHORTS` (docs/experiments/crossmodal.md, `legacy`). For each cohort the
 Firehose run's listing of the cohort, the legacy RSEM genes (normalized) archive of the HiSeq RNASeqV2 platform and
-its md5 file go to `raw/legacy/firehose/`; the md5 is checked. A cohort's harmonized matrix that the `uc_lncrna` store
-lacks is fetched from the same hub into `raw/legacy/xena/`. `--import-trial` takes the files the first trial fetched
-(their `SOURCES.tsv`: address, time, sha256) into the store instead of fetching them again.
+its md5 file go to `raw/legacy/firehose/`; an archive whose md5 differs from its md5 file stops the step, the file
+kept as stored. A cohort's harmonized matrix that the `uc_lncrna` store lacks is fetched from the same hub into
+`raw/legacy/xena/`. `--import-trial` takes the files the first trial fetched (their `SOURCES.tsv`: address, time,
+sha256) into the store instead of fetching them again.
 """
 import argparse
 import csv
@@ -73,14 +74,20 @@ def main(argv=None):
         import_trial(a.import_trial)
     for c in COHORTS:
         base = FIREHOSE.format(run=RUN, c=c, d=DATE)
-        S.fetch(TASK, base, f"firehose/{c}_listing.html")
-        arch = S.fetch(TASK, base + ARCHIVE.format(c=c, d=DATE), archive_path(c))
-        m = S.fetch(TASK, base + ARCHIVE.format(c=c, d=DATE) + ".md5", archive_path(c) + ".md5")
-        if arch and m:
-            want = open(m).read().split()[0]
-            print(c, "md5", "ok" if md5(arch) == want else f"DIFFERS ({want})")
+        if not S.fetch(TASK, base, f"firehose/{c}_listing.html"):  # a record of the run, read by no step
+            print(c, "listing:", S.refusal(TASK, f"firehose/{c}_listing.html", base), flush=True)
+        url = base + ARCHIVE.format(c=c, d=DATE)
+        arch = S.needed(TASK, S.fetch(TASK, url, archive_path(c)), archive_path(c), url)
+        sums = archive_path(c) + ".md5"
+        m = S.needed(TASK, S.fetch(TASK, url + ".md5", sums), sums, url + ".md5")
+        want, got = open(m).read().split()[0], md5(arch)
+        if got != want:  # no later step checks it: an archive that is not the one published stops the step here
+            raise SystemExit(f"{TASK}: {archive_path(c)}: md5 {got} differs from {want} of {url}.md5; the file stays "
+                             "as stored")
+        print(c, "md5 ok", flush=True)
         if not os.path.exists(C.other_store("uc_lncrna", "raw", "xena", f"TCGA-{c}.star_fpkm.tsv.gz")):
-            print(c, "harmonized", S.fetch(TASK, f"{XENA}TCGA-{c}.star_fpkm.tsv.gz", f"xena/TCGA-{c}.star_fpkm.tsv.gz"))
+            path, url = f"xena/TCGA-{c}.star_fpkm.tsv.gz", f"{XENA}TCGA-{c}.star_fpkm.tsv.gz"
+            print(c, "harmonized", S.needed(TASK, S.fetch(TASK, url, path), path, url))
 
 
 if __name__ == "__main__":

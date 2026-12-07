@@ -41,28 +41,24 @@ def _species(organism):
 def fetch_translations(task, organism, release):
     """Ensembl's translations (pep.all) of an organism at a release, with its folder's CHECKSUMS, into
     `raw/<task>/ensembl/release-<r>/<organism>/` (the file's name read from the folder's listing); returns the file.
-    A listing or a file that cannot be had after the store's tries stops the step, naming the organism and the release
-    (the attempts stay in the store under their own names, and the step submitted again asks what it lacks), as does a
-    listing that names no translations file: no release is read as one without translations."""
+    The listing and the file are needed: one that cannot be had stops the step, naming the organism, the release and
+    the request (the attempts stay in the store under their own names, and the step submitted again asks what it
+    lacks), as does a listing that names no translations file: no release is read as one without translations. The
+    folder's CHECKSUMS, which nothing reads, may be Ensembl's own answer that the folder has none (`store.refusal`)."""
     import re
 
-    def stop(why):
-        raise SystemExit(f"{task}: Ensembl's translations of {organism} at release {release}: {why} ({base}); the "
-                         "attempts are kept in the store under their own names: submit the step again")
-
     base = f"{ENSEMBL}/release-{release}/fasta/{organism}/pep/"
-    listing = store.fetch(task, base, f"ensembl/release-{release}/{organism}/listing.html")
-    if not listing:
-        stop("the folder's listing could not be had")
+    where = f"ensembl/release-{release}/{organism}"
+    listing = store.needed(task, store.fetch(task, base, f"{where}/listing.html"), f"{where}/listing.html", base)
     m = re.search(r'href="([^"]+\.pep\.all\.fa\.gz)"', open(listing).read())
     if not m:
-        stop("the folder's listing names no translations file")
+        raise SystemExit(f"{task}: Ensembl's translations of {organism} at release {release}: the folder's listing "
+                         f"names no translations file ({base})")
     name = m.group(1)
-    store.fetch(task, base + "CHECKSUMS", f"ensembl/release-{release}/{organism}/CHECKSUMS")
-    path = store.fetch(task, base + name, f"ensembl/release-{release}/{organism}/{name}")
-    if not path:
-        stop(f"{name} could not be had")
-    return path
+    if not store.fetch(task, base + "CHECKSUMS", f"{where}/CHECKSUMS"):
+        print(organism, release, "CHECKSUMS:", store.refusal(task, f"{where}/CHECKSUMS", base + "CHECKSUMS"),
+              flush=True)
+    return store.needed(task, store.fetch(task, base + name, f"{where}/{name}"), f"{where}/{name}", base + name)
 
 
 def translations_file(task, organism, release=C.TARGET):
@@ -216,9 +212,11 @@ OX = {k: f"OX={v} " for k, v in C.TAXON.items()}
 def fetch_uniprot(task, organism):
     """UniProt's current entries of an organism (reviewed and unreviewed, FASTA), once, into
     `raw/<task>/uniprot/<organism>_current.fasta.gz`."""
-    return store.fetch(task, UNIPROT_STREAM, f"uniprot/{organism}_current.fasta.gz",
-                       params={"format": "fasta", "compressed": "true",
-                               "query": f"organism_id:{C.TAXON[organism]}"})
+    path = f"uniprot/{organism}_current.fasta.gz"
+    return store.needed(task, store.fetch(task, UNIPROT_STREAM, path,
+                                          params={"format": "fasta", "compressed": "true",
+                                                  "query": f"organism_id:{C.TAXON[organism]}"}),
+                        path, UNIPROT_STREAM)
 
 
 def uniprot_current_file(task, organism):
@@ -339,7 +337,9 @@ class Uniprot:
 
 def fetch_unisave(task, accessions):
     """UniSave's versions of each entry (FASTA; the first record is the last version), once per entry, one connection,
-    into `raw/<task>/unisave/<entry>.fasta`; an entry stored by an earlier fetch is never asked again."""
+    into `raw/<task>/unisave/<entry>.fasta`; an entry stored by an earlier fetch is never asked again. An entry has no
+    stored last version only on UniSave's own answer that it keeps none (`store.refusal`); a failure for a passing
+    reason stops the step."""
     index = store.read_index(task)
     got = 0
     for acc in sorted(accessions):
@@ -347,4 +347,7 @@ def fetch_unisave(task, accessions):
             continue
         if store.fetch(task, f"{UNISAVE}/{acc}", f"unisave/{acc}.fasta", params={"format": "fasta"}, index=index):
             got += 1
+        else:
+            print(acc, "no stored last version:", store.refusal(task, f"unisave/{acc}.fasta", f"{UNISAVE}/{acc}"),
+                  flush=True)
     return got

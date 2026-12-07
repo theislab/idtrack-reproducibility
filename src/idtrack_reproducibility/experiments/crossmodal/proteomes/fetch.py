@@ -134,7 +134,8 @@ def zip_member(url, member, path):
 
 def px_record(pxd):
     p = store.fetch(TASK, PX, f"px/{pxd}.xml", params={"ID": pxd, "outputMode": "XML"})
-    if not p:
+    if not p:  # passed over on ProteomeXchange's own answer that it holds no such record; a passing failure stops
+        print(pxd, "passed over:", store.refusal(TASK, f"px/{pxd}.xml", PX), flush=True)
         return None
     x = open(p, encoding="utf-8", errors="replace").read()
     loc = re.search(r'Dataset FTP location" value="([^"]*)"', x)
@@ -156,8 +157,11 @@ def tables_of(pxd, rec):
             continue
         url = https(u)
         if name == "proteinGroups.txt" or name.lower().endswith("proteingroups.txt"):
-            p = store.fetch(TASK, url, f"{pxd}/{name}")
-            return [(f"{pxd}/{name}", name, url)] if p else []
+            if store.fetch(TASK, url, f"{pxd}/{name}"):
+                return [(f"{pxd}/{name}", name, url)]
+            # passed over on PRIDE's own answer that it holds no such file; a passing failure stops
+            print(pxd, name, "passed over:", store.refusal(TASK, f"{pxd}/{name}", url), flush=True)
+            return []
         if not name.lower().endswith(".zip"):
             continue
         stem = name[:-4]
@@ -233,7 +237,7 @@ def table_files(folder, url, fname):
     """The protein-group tables of one archive file of a deposit, stored under `folder`: a plain table fetched whole;
     a zip listed and only `proteinGroups.txt` and `parameters.txt` read from it."""
     if not fname.lower().endswith(".zip"):
-        store.fetch(TASK, url, f"{folder}/{fname}")
+        store.needed(TASK, store.fetch(TASK, url, f"{folder}/{fname}"), f"{folder}/{fname}", url)
         return [f"{folder}/{fname}"]
     stem = fname[:-4]
     lst = zip_listing(url, f"{folder}/{stem}.listing.tsv")
@@ -265,8 +269,9 @@ def trial_deposits():
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    p = store.fetch(TASK, FRAME, "frame/proxi_datasets_compact.json",
-                    params={"pageSize": "100000", "resultType": "compact"})
+    p = store.needed(TASK, store.fetch(TASK, FRAME, "frame/proxi_datasets_compact.json",
+                                       params={"pageSize": "100000", "resultType": "compact"}),
+                     "frame/proxi_datasets_compact.json", FRAME)
     frame = json.load(open(p))["datasets"]
     deps = trial_deposits()
     seen_labs = {lab_key(r[8]) for r in frame if r[0] in {d["deposit"] for d in deps}}

@@ -4,6 +4,7 @@ import os
 import types
 
 import numpy as np
+import pytest
 
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.connected import common as C
@@ -350,3 +351,76 @@ def test_a_controls_refseq_unit_is_drawn_and_left_out_as_seen_by_one_string(tmp_
     assert set(df.identifier) == {acc} and set(df.fold) == {"sealed"}
     c = real(df, "homo_sapiens").set_index(["mode", "fold"])
     assert c.loc[("inferred", "sealed"), "seen_left_out"] == 1 and c.loc[("inferred", "sealed"), "total"] == 0
+
+
+def test_a_failed_request_of_the_connected_fetches_stops_the_step_unless_unisave_answered(tmp_path, monkeypatch):
+    """A file the fetch steps need (Ensembl's translations and CHECKSUMS, a support file, UniProt's current entries)
+    that cannot be had stops the step with the request named; an entry has no stored last version only on UniSave's
+    own answer that it holds none (404, 410), and any other failure of UniSave stops the step."""
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.connected import fetch as F
+    from idtrack_reproducibility.experiments.connected import sequence as SE
+    from idtrack_reproducibility.experiments.connected import store as ST
+    monkeypatch.setattr(C, "root", lambda: str(tmp_path))
+    monkeypatch.setattr(ST, "fetch", lambda *a, **k: None)
+    with pytest.raises(SystemExit, match="CHECKSUMS.*no attempt recorded"):
+        F.ensembl_peptides("homo_sapiens")
+    with pytest.raises(SystemExit, match="search_depmap_public.json"):
+        F.support()
+
+    def row(path, status):
+        ST._append(dict(address="u", path=path, time="t", bytes=0, sha256="", status=status))
+
+    units = pd.DataFrame(dict(family=["uniprot_reviewed"] * 2, record_status=["deleted"] * 2,
+                              identifier=["P11111", "P22222"]))
+    monkeypatch.setattr(SE, "units_with_record", lambda organism: units)
+    with pytest.raises(SystemExit, match="homo_sapiens_current.fasta.gz"):
+        SE.fetch_uniprot("homo_sapiens")
+    fetched = {"uniprot/proteome/homo_sapiens_current.fasta.gz": "held"}
+    monkeypatch.setattr(ST, "fetch", lambda url, path, **k: fetched.get(path))
+    row("uniprot/unisave/P11111.fasta.failed-x", "failed: HTTP 404")
+    row("uniprot/unisave/P22222.fasta.failed-x", "failed: HTTP 404")
+    SE.fetch_uniprot("homo_sapiens")  # UniSave's own answer for both: no stored last version, the step goes on
+    row("uniprot/unisave/P22222.fasta", "failed: ReadTimeout: read timed out")
+    with pytest.raises(SystemExit, match="P22222.*ReadTimeout"):
+        SE.fetch_uniprot("homo_sapiens")
+
+
+def test_the_connected_store_asks_again_only_for_a_passing_failure_and_the_step_reads_the_same_classes(tmp_path,
+                                                                                                         monkeypatch):
+    """One rule for the store and the step: a read time-out is asked `retries` times and then stops the step; a 404
+    is asked once and read as no such record; a 403 is asked once and stops the step, its status named."""
+    import requests
+
+    from idtrack_reproducibility.experiments.connected import store as ST
+
+    class Answer:
+        def __init__(self, code):
+            self.status_code, self.headers = code, {}
+
+        def iter_content(self, size):
+            return iter([b"body"])
+
+    monkeypatch.setattr(C, "root", lambda: str(tmp_path))
+    monkeypatch.setattr(ST, "_wait", lambda host: None)
+    monkeypatch.setattr(ST.time, "sleep", lambda s: None)
+    for answer, tries, absent in ((requests.exceptions.ReadTimeout("read timed out"), 3, None),
+                                  (404, 1, "failed: HTTP 404"), (403, 1, None)):
+        path = f"x/{type(answer).__name__}{answer if isinstance(answer, int) else ''}.txt"
+        asked = []
+
+        def request(method, url, answer=answer, asked=asked, **kw):
+            asked.append(url)
+            if isinstance(answer, Exception):
+                raise answer
+            return Answer(answer)
+
+        monkeypatch.setattr(ST, "_session", lambda host, r=request: type("Session", (), {"request": staticmethod(r)})())
+        assert ST.fetch("https://example.org/a", path, retries=3) is None
+        assert len(asked) == tries
+        if absent:
+            assert ST.refusal(path, "https://example.org/a") == absent
+        else:
+            with pytest.raises(SystemExit, match=f"\\({path}\\): failed: (ReadTimeout|HTTP 403)"):
+                ST.refusal(path, "https://example.org/a")

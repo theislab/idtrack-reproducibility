@@ -95,9 +95,10 @@ def fetch_uniprot(organism):
     units = units_with_record(organism)
     index = store.read_index()
     # current UniProt entries of the organism
-    store.fetch(UNIPROT + "uniprotkb/stream", f"uniprot/proteome/{organism}_current.fasta.gz",
-                params={"query": f"organism_id:{C.TAXON[organism]}", "format": "fasta", "compressed": "true"},
-                index=index)
+    path = f"uniprot/proteome/{organism}_current.fasta.gz"
+    store.needed(store.fetch(UNIPROT + "uniprotkb/stream", path,
+                             params={"query": f"organism_id:{C.TAXON[organism]}", "format": "fasta",
+                                     "compressed": "true"}, index=index), path, UNIPROT + "uniprotkb/stream")
     # UniSave: a sample per stratum of deleted entries and entry names without a current entry
     uni = units[units.family.isin(C.UNIPROT_FAMILIES)
                 & units.record_status.isin(["deleted", "entry_name_not_current", "absent_from_files"])]
@@ -106,8 +107,10 @@ def fetch_uniprot(organism):
         for acc in chosen:
             if "_" in acc:
                 continue  # an entry name is not an accession UniSave keeps
-            store.fetch(UNIPROT + f"unisave/{acc}", f"uniprot/unisave/{acc}.fasta", params={"format": "fasta"},
-                        index=index, retries=2)
+            path = f"uniprot/unisave/{acc}.fasta"
+            if not store.fetch(UNIPROT + f"unisave/{acc}", path, params={"format": "fasta"}, index=index, retries=2):
+                # no stored last version only on UniSave's own answer that it keeps none; a passing failure stops
+                print(acc, "no stored last version:", store.refusal(path, UNIPROT + f"unisave/{acc}"), flush=True)
 
 
 def fetch_refseq(organism):

@@ -550,19 +550,140 @@ def test_the_split_exercise_writes_no_count_of_its_withheld_units(monkeypatch):
 def test_translations_that_cannot_be_had_stop_the_step_naming_organism_and_release(tmp_path, monkeypatch):
     """A translations file of Ensembl that the store cannot have after its tries (its listing or the file), or a
     listing that names none, stops the step with the organism and the release; nothing is read as a release without
-    translations, and a listed file the store holds is returned."""
+    translations, and a listed file the store holds is returned. The folder's CHECKSUMS may be Ensembl's own answer
+    that there is none; any other failure of it stops the step too."""
     from idtrack_reproducibility.experiments.crossmodal.proteomes import sequence as SQ
+    monkeypatch.setenv("IDTRACK_CROSSMODAL_STORE", str(tmp_path / "store"))
     listing = tmp_path / "listing.html"
     listing.write_text('<a href="Sus_scrofa.Sscrofa11.1.pep.all.fa.gz">x</a>')
     answers = {}
     monkeypatch.setattr(SQ.store, "fetch", lambda task, url, path, **kw: answers.get(path.rsplit("/", 1)[1]))
-    with pytest.raises(SystemExit, match="sus_scrofa at release 98: the folder's listing could not be had"):
+    where = "ensembl/release-98/sus_scrofa"
+    with pytest.raises(SystemExit, match=f"release-98/fasta/sus_scrofa/pep/ \\({where}/listing.html\\)"):
         SQ.fetch_translations("network", "sus_scrofa", 98)
     answers["listing.html"] = str(listing)
-    with pytest.raises(SystemExit, match="sus_scrofa at release 98: Sus_scrofa.Sscrofa11.1.pep.all.fa.gz could not"):
+    _failed_attempt("network", f"{where}/CHECKSUMS.failed-x", "u", "failed: HTTP 503")
+    with pytest.raises(SystemExit, match=f"{where}/CHECKSUMS\\): failed: HTTP 503"):
+        SQ.fetch_translations("network", "sus_scrofa", 98)
+    _failed_attempt("network", f"{where}/CHECKSUMS.failed-y", "u", "failed: HTTP 404")
+    with pytest.raises(SystemExit, match=f"{where}/Sus_scrofa.Sscrofa11.1.pep.all.fa.gz"):
         SQ.fetch_translations("network", "sus_scrofa", 98)
     answers["Sus_scrofa.Sscrofa11.1.pep.all.fa.gz"] = "held"
     assert SQ.fetch_translations("network", "sus_scrofa", 98) == "held"
     listing.write_text("<a href=\"README\">README</a>")
-    with pytest.raises(SystemExit, match="names no translations file"):
+    with pytest.raises(SystemExit, match="sus_scrofa at release 98: the folder's listing names no translations file"):
         SQ.fetch_translations("network", "sus_scrofa", 98)
+
+
+def _failed_attempt(task, path, address, status):
+    """An index row of a failed attempt, as the store appends it."""
+    SO._append(task, dict(path=path, address=address, time="2026-12-07T00:00:00+00:00", bytes=0, sha256="",
+                          status=status))
+
+
+def test_a_failed_request_stops_the_step_unless_the_service_answered_it_holds_no_such_record(tmp_path, monkeypatch):
+    """No fetch step reads a failed request as an empty answer: a passing failure (a transport error, a 5xx) or a
+    refusal (a 4xx other than 404 and 410) stops the step with the request named; the service's answer that it holds
+    no such record (404, 410) is read as absence, and the step records what it passed over; a file the step needs
+    stops it whatever the reason."""
+    from idtrack_reproducibility.experiments.crossmodal.legacy import fetch as LF
+    from idtrack_reproducibility.experiments.crossmodal.proteomes import fetch as PF
+    from idtrack_reproducibility.experiments.crossmodal.proteomes import sequence as SQ
+    monkeypatch.setenv("IDTRACK_CROSSMODAL_STORE", str(tmp_path / "store"))
+    monkeypatch.setattr(SO, "fetch", lambda *a, **k: None)
+    _failed_attempt("proteomes", "px/PXD1.xml.failed-x", PF.PX, "failed: HTTP 404")
+    assert PF.px_record("PXD1") is None  # ProteomeXchange's own answer: passed over
+    _failed_attempt("proteomes", "px/PXD2.xml", PF.PX, "failed: ConnectionError: reset")
+    with pytest.raises(SystemExit, match="px/PXD2.xml.*ConnectionError"):
+        PF.px_record("PXD2")
+    _failed_attempt("proteomes", "px/PXD5.xml.failed-x", PF.PX, "failed: HTTP 403")
+    with pytest.raises(SystemExit, match="px/PXD5.xml.*HTTP 403"):
+        PF.px_record("PXD5")
+    rec = dict(files=["https://ftp.pride.ebi.ac.uk/a/proteinGroups.txt"])
+    _failed_attempt("proteomes", "PXD3/proteinGroups.txt.failed-x", "u", "failed: HTTP 410")
+    assert PF.tables_of("PXD3", rec) == []
+    _failed_attempt("proteomes", "PXD4/proteinGroups.txt.failed-x", "u", "failed: HTTP 503")
+    with pytest.raises(SystemExit, match="HTTP 503"):
+        PF.tables_of("PXD4", rec)
+    _failed_attempt("proteomes", "unisave/P1.fasta.failed-x", "u", "failed: HTTP 404")
+    assert SQ.fetch_unisave("proteomes", ["P1"]) == 0
+    _failed_attempt("proteomes", "unisave/P2.fasta.failed-x", "u", "failed: partial: no completion stamp")
+    with pytest.raises(SystemExit, match="unisave/P2.fasta"):
+        SQ.fetch_unisave("proteomes", ["P2"])
+    _failed_attempt("proteomes", "uniprot/sus_scrofa_current.fasta.gz.failed-x", "u", "failed: HTTP 400")
+    with pytest.raises(SystemExit, match="sus_scrofa_current.fasta.gz.*HTTP 400"):
+        SQ.fetch_uniprot("proteomes", "sus_scrofa")  # a file the step needs: any failure stops
+    monkeypatch.setattr(LF, "COHORTS", ["TGCT"])
+    monkeypatch.setattr(LF.C, "other_store", lambda *a: str(tmp_path / "none"))
+    _failed_attempt("legacy", "firehose/TGCT_listing.html.failed-x", "u", "failed: HTTP 404")
+    with pytest.raises(SystemExit, match="legacy: .*no attempt recorded"):
+        LF.main([])
+
+
+class _Answer:
+    """A service's answer to one request, as the store reads it."""
+
+    def __init__(self, code):
+        self.status_code, self.headers = code, {}
+
+    def iter_content(self, size):
+        return iter([b"body"])
+
+
+def _service(monkeypatch, store, answer):
+    """The store's sessions replaced by one that gives `answer` (an HTTP status, or an exception to raise) to every
+    request; returns the list of requests asked."""
+    asked = []
+
+    def request(method, url, **kw):
+        asked.append(url)
+        if isinstance(answer, Exception):
+            raise answer
+        return _Answer(answer)
+
+    monkeypatch.setattr(store, "_session", lambda host: type("Session", (), {"request": staticmethod(request)})())
+    monkeypatch.setattr(store, "_wait", lambda host: None)
+    monkeypatch.setattr(store.time, "sleep", lambda s: None)
+    return asked
+
+
+def test_the_store_asks_again_only_for_a_passing_failure_and_the_step_reads_the_same_classes(tmp_path, monkeypatch):
+    """One rule for the store and the step: a read time-out is asked `retries` times and then stops the step; a 404
+    is asked once and read as no such record; a 403 is asked once and stops the step, its status named."""
+    import requests
+
+    monkeypatch.setenv("IDTRACK_CROSSMODAL_STORE", str(tmp_path / "store"))
+    for answer, tries, absent in ((requests.exceptions.ReadTimeout("read timed out"), 3, None),
+                                  (404, 1, "failed: HTTP 404"), (403, 1, None)):
+        path = f"x/{type(answer).__name__}{answer if isinstance(answer, int) else ''}.txt"
+        asked = _service(monkeypatch, SO, answer)
+        assert SO.fetch("t", "https://example.org/a", path, retries=3) is None
+        assert len(asked) == tries
+        if absent:
+            assert SO.refusal("t", path, "https://example.org/a") == absent
+        else:
+            with pytest.raises(SystemExit, match=f"\\({path}\\): failed: (ReadTimeout|HTTP 403)"):
+                SO.refusal("t", path, "https://example.org/a")
+
+
+def test_a_legacy_archive_whose_md5_differs_from_its_md5_file_stops_the_step(tmp_path, monkeypatch):
+    """No later step checks a legacy archive's md5: an archive that differs from its published md5 stops the fetch
+    step with the file and both sums named, the archive kept as stored."""
+    from idtrack_reproducibility.experiments.crossmodal.legacy import fetch as LF
+
+    monkeypatch.setenv("IDTRACK_CROSSMODAL_STORE", str(tmp_path / "store"))
+    monkeypatch.setattr(LF, "COHORTS", ["TGCT"])
+    monkeypatch.setattr(LF.C, "other_store", lambda *a: str(tmp_path / "held"))
+    files = {}
+    for name, body in (("listing", b"<html/>"), ("archive", b"archive"), ("md5", b"0" * 32 + b"  archive\n")):
+        files[name] = tmp_path / name
+        files[name].write_bytes(body)
+    monkeypatch.setattr(LF.S, "fetch", lambda task, url, path, **k: str(files["md5" if path.endswith(".md5") else
+                                                                               "listing" if path.endswith(".html") else
+                                                                               "archive"]))
+    named = f"{LF.archive_path('TGCT')}: md5 {LF.md5(files['archive'])} differs from {'0' * 32}"
+    with pytest.raises(SystemExit, match=named):
+        LF.main([])
+    assert files["archive"].read_bytes() == b"archive"
+    files["md5"].write_text(LF.md5(files["archive"]) + "  archive\n")
+    LF.main([])

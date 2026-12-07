@@ -43,13 +43,15 @@ SUPPORT = [
 def ensembl_peptides(organism):
     path = C.ENSEMBL_PEP[organism]
     folder = path.rsplit("/", 1)[0]
-    store.fetch(ENSEMBL + folder + "/CHECKSUMS", "ensembl/" + folder + "/CHECKSUMS")
-    return store.fetch(ENSEMBL + path, "ensembl/" + path)
+    for url, where in ((ENSEMBL + folder + "/CHECKSUMS", "ensembl/" + folder + "/CHECKSUMS"),
+                       (ENSEMBL + path, "ensembl/" + path)):
+        got = store.needed(store.fetch(url, where), where, url)  # both are outputs of the step
+    return got
 
 
 def support():
     for url, path, kw in SUPPORT:
-        print(path, store.fetch(url, path, **kw), flush=True)
+        print(path, store.needed(store.fetch(url, path, **kw), path, url), flush=True)
 
 
 def main(argv=None):
