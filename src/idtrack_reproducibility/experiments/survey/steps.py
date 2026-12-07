@@ -159,7 +159,8 @@ STEPS += [
     Step("instance_choose", ".instance", "the instance by rule among the series two of whose lists' bands do not meet",
          args=("choose",), writes=("records/census/instance.json",), after=("census_overlap",), memory_gb=1, hours=0.5,
          measured="measured 2026-12-06 (Ensembl 116): 51 seconds, 0.50 GiB at most"),
-    Step("instance_opening", ".instance", "the instance's two samples fetched and joined by name and by id",
+    Step("instance_opening", ".instance", "the two samples of the instance and of the case the paper opens on, each "
+         "pair fetched and joined by name and by id",
          args=("opening", "--graph", "{graph:homo_sapiens}"),
          writes=("records/census/instance_*.json",),
          after=("instance_choose",), fetches=True, package=True, env="idtrack", memory_gb=5, hours=0.5,
@@ -199,7 +200,10 @@ STEPS += [
 
 PUBLISH = ["records/summary.json", "records/summary_dating.json", "records/census/analysis_idtrack-{label}.json",
            "records/census/dating_idtrack-{label}.json", "records/census/figure1_series.tsv"] + [
-    f"records/series_datings_{o}.jsonl" for o in DATED]
+    f"records/series_datings_{o}.jsonl" for o in DATED] + [
+    # the instance the rule chose, and the opening's table of it and of the case the paper opens on, one file per
+    # series (`instance.py`): cases of the open half, IDTrack's reading on the rows of the open half alone
+    "records/census/instance.json", "records/census/instance_GSE*.json"]
 
 # The published files that measure the data over both halves with the package as the instrument (docs/fold.md, "Which
 # half each stated number reads", point 4): the pilot's datings by their newest release, their agreement within a

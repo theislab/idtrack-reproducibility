@@ -1267,7 +1267,7 @@ def test_the_instance_is_a_case_of_the_open_half_and_its_reading_by_name_is_judg
     top = [[dict(name="B", one_gene_two_names=True, other_names=["B2"], ids=[[o[1]], [o[1]]], folds=["open"]),
             dict(name="D", one_gene_two_names=True, other_names=["D2"], ids=[[s[1]], [s[1]]], folds=["sealed"])]]
     out = IN.judge([a, b], ans, top)
-    assert out["half"] == "open" and out["judged_units"] == 2 and out["rows_a_to_b"] == {"meet_same_gene": 2}
+    assert out["half"] == "open" and out["judged_units"] == 2 and out["rows_older_to_newer"] == {"meet_same_gene": 2}
     assert (out["pairs_one_gene_two_names"], out["pairs_read_as_one_gene"]) == (1, 1)
     assert [p["name"] for p in out["pairs_read"]] == ["B"]
     assert not any(x in json.dumps(out) for x in s) and "D" not in [p["name"] for p in out["pairs_read"]]
@@ -1496,3 +1496,97 @@ def test_the_routes_compared_carry_their_answer_sets_size_and_narrow_hits():
     assert o["stated_exact"] is None
     assert c["answer_set_median"] == dict(n=0, series=0) and c["stated_in_set_within"]["k"] == 0
     assert out["common"]["genevintage|overlap"]["genevintage"]["answer_set_median"]["median"] == 1.5
+
+
+def test_the_case_the_paper_opens_on_is_declared_once_by_the_survey_and_both_instances_are_published():
+    """The series the paper opens on and its two samples are written in one module of the survey, which the paper's
+    cases read (no experiment's code imports the paper's); the instance's files are published."""
+    import fnmatch
+    import pathlib
+    from idtrack_reproducibility.experiments.survey import case as CASE
+    from idtrack_reproducibility.experiments.survey import steps as SS
+    from idtrack_reproducibility.paper import cases as PC
+    assert PC.FIG1["series"] == CASE.SERIES and len(CASE.SAMPLES) == 2
+    assert "records/census/instance.json" in SS.PUBLISH
+    for series in (CASE.SERIES, "GSE1"):
+        assert any(fnmatch.fnmatch(f"records/census/instance_{series}.json", p) for p in SS.PUBLISH)
+    assert not any(fnmatch.fnmatch("records/census/instance_compare.json", p) for p in SS.PUBLISH)
+    src = pathlib.Path(CASE.__file__).parents[2]
+    holders = sorted(p for p in src.rglob("*.py")
+                     if any(a in p.read_text(encoding="utf-8") for a in (CASE.SERIES, *CASE.SAMPLES)))
+    assert holders == [pathlib.Path(CASE.__file__)]
+    importers = [p for p in (src / "experiments").rglob("*.py")
+                 if "idtrack_reproducibility.paper" in p.read_text(encoding="utf-8")
+                 or "from idtrack_reproducibility import paper" in p.read_text(encoding="utf-8")]
+    assert importers == []
+
+
+def test_the_instance_step_opens_the_rules_instance_and_the_case_and_prints_no_content(monkeypatch, tmp_path, capsys):
+    from idtrack_reproducibility.experiments.survey import case as CASE
+    from idtrack_reproducibility.experiments.survey import census as CE
+    from idtrack_reproducibility.experiments.survey import instance as IN
+    monkeypatch.setattr(CE, "rec", lambda n: str(tmp_path / n))
+    (tmp_path / "instance.json").write_text(json.dumps(dict(series="GSE1", organism="mus_musculus",
+                                                            samples=[dict(sample="GSM1"), dict(sample="GSM2")])))
+    fetched, opened = [], []
+    monkeypatch.setattr(IN, "fetch", lambda series=None, samples=None: fetched.append((series, list(samples))))
+    monkeypatch.setattr(IN, "sample_files", lambda acc, s: [dict(name=f"{s}_genes.tsv.gz", kind="list"),
+                                                            dict(name=f"{s}_matrix.mtx.gz", kind="mtx"),
+                                                            dict(name=f"{s}_barcodes.tsv.gz", kind="barcodes")])
+
+    def opening(series, samples, graph=None, organism="homo_sapiens"):
+        opened.append((series, samples, graph, organism))
+        (tmp_path / f"instance_{series}.json").write_text(json.dumps({"measures": "a value not to print"}))
+        return {}
+    monkeypatch.setattr(IN, "opening", opening)
+    assert IN.main(["opening", "--graph", "g.npz"]) == 0
+    assert fetched == [("GSE1", ["GSM1", "GSM2"]), (CASE.SERIES, list(CASE.SAMPLES))]
+    assert [(o[0], o[3]) for o in opened] == [("GSE1", "mus_musculus"), (CASE.SERIES, CASE.ORGANISM)]
+    assert opened[1][1] == [(s, f"{s}_genes.tsv.gz", f"{s}_matrix.mtx.gz") for s in CASE.SAMPLES]
+    printed = capsys.readouterr().out
+    assert "a value not to print" not in printed and f"instance_{CASE.SERIES}.json" in printed
+
+
+def _gz(text):
+    return gzip.compress(text.encode())
+
+
+def test_the_instances_file_names_what_it_states_by_field(monkeypatch, tmp_path):
+    """Each list by its role (the older by its ids' band by overlap, whatever the order given), its dated range as
+    low and high; the top rows keyed by name with their rank and each sample's value by role; the whole lists' joins
+    by join, outcome and half."""
+    from idtrack_reproducibility.experiments import fold as FO
+    from idtrack_reproducibility.experiments.survey import census as CE
+    from idtrack_reproducibility.experiments.survey import instance as IN
+    monkeypatch.setattr(CE, "rec", lambda n: str(tmp_path / n))
+    ids = [f"ENSG{i:011d}" for i in range(1, 6)]
+    old = [(ids[0], "A"), (ids[1], "B"), (ids[2], "C"), (ids[3], "D")]
+    new = [(ids[0], "A"), (ids[1], "B2"), (ids[2], "C"), (ids[4], "F")]
+    counts = {"old": [500, 300, 100, 60], "new": [480, 320, 90, 70]}
+    files = {}
+    for tag, feats in (("old", old), ("new", new)):
+        files[(tag, "list")] = _gz("".join(f"{i}\t{n}\tGene Expression\n" for i, n in feats))
+        files[(tag, "mtx")] = _gz("%%MatrixMarket matrix coordinate integer general\n%\n4 1 4\n"
+                                  + "".join(f"{k} 1 {v}\n" for k, v in enumerate(counts[tag], 1)))
+    monkeypatch.setattr(IN, "stored", lambda sample, name: files[(sample, name)])
+    bands = {"old": [80, 81], "new": [100, 101, 102]}
+    monkeypatch.setattr(IN, "overlap_of", lambda side, organism: [
+        dict(sample=x["sample"], ids=dict(band=bands[x["sample"]]), names=dict(band=bands[x["sample"]]))
+        for x in side])
+    out = IN.opening("GSE9", [("new", "list", "mtx"), ("old", "list", "mtx")], top=10)
+    assert json.loads((tmp_path / "instance_GSE9.json").read_text()) == json.loads(json.dumps(out, default=sorted))
+    lists = out["lists"]
+    assert (lists["older"]["sample"], lists["older"]["low"], lists["older"]["high"]) == ("old", 80, 81)
+    assert (lists["newer"]["sample"], lists["newer"]["low"], lists["newer"]["high"]) == ("new", 100, 102)
+    assert (lists["older"]["rows"], lists["older"]["molecules"]) == (4, 960)
+    top = out["measures"]["log2_ratio"]["top"]
+    assert isinstance(top, dict) and top["B"]["molecules"] == {"older": 300, "newer": 0}
+    assert top["B2"]["molecules"] == {"older": 0, "newer": 320} and top["B"]["one_gene_two_names"]
+    assert sorted(r["rank"] for r in top.values()) == list(range(1, len(top) + 1))
+    whole = out["whole_lists"]["older_to_newer"]
+    assert whole["by_name"]["meet_same_gene"]["all"] == 2 and whole["by_id"]["meet"]["all"] == 3
+    half = FO.fold(ids[1])
+    assert whole["by_name"]["no_partner"][half] >= 1
+    for cells in whole.values():
+        for cell in cells.values():
+            assert cell["all"] == sum(v for k, v in cell.items() if k != "all")

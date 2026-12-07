@@ -7,13 +7,20 @@ Usage: python -m idtrack_reproducibility.experiments.survey.instance choose | fe
   (`experiments/bands.py`), the one with the most cells, read as the bytes of its samples' matrices in its listings
   (`frame.series_files` from the store); of it, the two samples whose ids' bands do not meet with the most cells
   together -> `records/census/instance.json`.
-- `fetch`: those two samples' barcode lists and matrices (`.mtx.gz`), as fetched, into the store.
+- `fetch`: those two samples' barcode lists and matrices (`.mtx.gz`), as fetched, into the store (what the store
+  holds is not asked again).
 - `compare`: each sample's molecules per feature (the matrix's rows summed), joined by symbol and by gene id: the
   features of the largest differences (by molecules per million, both ways), and for each whether it is one gene
   under two names (its id carries another symbol in the other sample's list: the files' own two columns, no tool)
   -> `records/census/instance_compare.json`.
 - `opening`: the instance's table from the stored files, with IDTrack's reading of the two lists by name (`opening`)
-  -> `records/census/instance_<series>.json`.
+  -> `records/census/instance_<series>.json`; without `--series`, for the instance the rule chose and for the case the
+  paper opens on (`case.py`: its series and two samples), each one's files fetched first.
+
+The file names what it states by field, never by position: each list by its role, `older` or `newer` (the older by
+its ids' band by overlap, `bands.older`; equal bands keep the order given), with its dated range `low` and `high` (the
+ends of that band: the census's dating, no answer of IDTrack); the top rows keyed by name, each with its `rank` and
+each sample's value by role; the whole lists' joins by join, outcome and half of the fold (`all` beside the halves).
 
 The instance is a case, of the open half by its nature: the series was chosen and read during development, so nothing
 of it is held-out evidence, whatever the fold of its accession (`series_fold`; docs/fold.md, "Which half each stated
@@ -24,6 +31,7 @@ count every row, by the fold of its gene id.
 import argparse
 import collections
 import gzip
+import hashlib
 import io
 import itertools
 import json
@@ -34,6 +42,7 @@ import sys
 from idtrack_reproducibility.experiments import bands as B
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.survey import analysis as AN
+from idtrack_reproducibility.experiments.survey import case as CASE
 from idtrack_reproducibility.experiments.survey import census as CE
 from idtrack_reproducibility.experiments.survey import frame as F
 from idtrack_reproducibility.experiments.survey import reader as R
@@ -41,6 +50,7 @@ from idtrack_reproducibility.experiments.survey import store as S
 from idtrack_reproducibility.target import TARGET
 
 TOP = 50
+ROLES = ("older", "newer")
 
 
 def choose():
@@ -80,14 +90,18 @@ def sample_files(acc, sample):
     return [f for f in files if f["where"] == sample and f["kind"] in ("mtx", "barcodes", "list")]
 
 
-def fetch():
-    with open(CE.rec("instance.json")) as fh:
-        inst = json.load(fh)
+def fetch(series=None, samples=None):
+    """The samples' lists, barcode lists and matrices into the store (the instance the rule chose, by default); a file
+    the store holds is not asked again. Prints each file's name, status, bytes and sha256."""
+    if series is None:
+        with open(CE.rec("instance.json")) as fh:
+            inst = json.load(fh)
+        series, samples = inst["series"], [s["sample"] for s in inst["samples"]]
     fetcher = S.Fetcher(log=print)
-    for s in inst["samples"]:
-        for f in sample_files(inst["series"], s["sample"]):
-            r = fetcher.get(f["url"], f"{s['sample']}/{f['name']}", inst["series"], ext="gz")
-            print(f["name"], r.get("http_status"), r.get("bytes"))
+    for sample in samples:
+        for f in sample_files(series, sample):
+            r = fetcher.get(f["url"], f"{sample}/{f['name']}", series, ext="gz")
+            print(f["name"], r.get("http_status"), r.get("bytes"), r.get("sha256"))
 
 
 def molecules(data):
@@ -191,25 +205,71 @@ def rows_of(data):
 MIN_MOLECULES = 50
 
 
+def by_role(a, b):
+    """A value of each sample, by its role (the first is the older)."""
+    return dict(zip(ROLES, (a, b)))
+
+
 def top_rows(a, b, ranked, pm):
-    """The rows of the largest differences: each name's molecules, its ids in each sample, whether it is one gene under
-    two names (an id it carries in one sample carries another name in the other), and whether the difference remains
-    when the same genes are joined by id (at least half the difference by name)."""
+    """The rows of the largest differences, by rank: each name's molecules, its ids in each sample, whether it is one
+    gene under two names (an id it carries in one sample carries another name in the other), and whether the
+    difference remains when the same genes are joined by id (at least half the difference by name)."""
     rows_top = []
-    for n in ranked:
+    for rank, n in enumerate(ranked, 1):
         ia, ib = a["ids_of"].get(n, set()), b["ids_of"].get(n, set())
         other = sorted({b["name_of"][i] for i in ia if i in b["name_of"] and b["name_of"][i] != n} |
                        {a["name_of"][i] for i in ib if i in a["name_of"] and a["name_of"][i] != n})
         ids = ia | ib
         da, db = pm(a, n, "by_name"), pm(b, n, "by_name")
         ida, idb = sum(pm(a, i, "by_id") for i in ids), sum(pm(b, i, "by_id") for i in ids)
-        rows_top.append(dict(name=n, molecules=[a["by_name"].get(n, 0), b["by_name"].get(n, 0)],
-                             per_million=[round(da, 1), round(db, 1)], ids=[sorted(ia), sorted(ib)],
+        rows_top.append(dict(name=n, rank=rank, molecules=by_role(a["by_name"].get(n, 0), b["by_name"].get(n, 0)),
+                             per_million=by_role(round(da, 1), round(db, 1)), ids=by_role(sorted(ia), sorted(ib)),
                              one_gene_two_names=bool(other), other_names=other,
-                             by_id_per_million=[round(ida, 1), round(idb, 1)],
+                             by_id_per_million=by_role(round(ida, 1), round(idb, 1)),
                              remains_by_id=abs(ida - idb) >= 0.5 * abs(da - db),
                              folds=sorted({FO.fold(i) for i in ids})))
     return rows_top
+
+
+def keyed(rows_top):
+    """The top rows keyed by name, in their order of rank."""
+    return {r["name"]: {k: v for k, v in r.items() if k != "name"} for r in rows_top}
+
+
+def ordered(side):
+    """The two sides with the older first: the one whose ids' band by overlap is the older (`bands.older`); where a
+    band is missing or the two are equal, the order given."""
+    bands = [x["dating_by_overlap"]["ids"]["band"] for x in side]
+    if all(bands) and B.older(*bands) == 1:
+        return side[::-1]
+    return side
+
+
+def listed(x):
+    """A list of the instance: its sample, files, rows and molecules, and its dated range by overlap of its ids."""
+    span = B.ends(x["dating_by_overlap"]["ids"]["band"]) if x["dating_by_overlap"]["ids"]["band"] else None
+    return dict(sample=x["sample"], list=x["list"], matrix=x["matrix"], rows=len(x["feats"]), molecules=x["total"],
+                low=span[0] if span else None, high=span[1] if span else None,
+                dated_by="the ends of the band of its gene ids by overlap with every release's gene table "
+                         "(survey.overlap)", dating_by_overlap=x["dating_by_overlap"])
+
+
+def joins(x, y):
+    """The whole list `x` joined to `y` by name and by gene id: each outcome's rows, over all and by the half of the
+    fold of the row's gene id."""
+    outcomes = {"by_name": ("meet_same_gene", "meet_on_another_genes_row", "no_partner"),
+                "by_id": ("meet", "no_partner")}
+    c = {j: {k: dict(all=0, open=0, sealed=0) for k in ks} for j, ks in outcomes.items()}
+    for i, n in x["feats"]:
+        f = FO.fold(i)
+        if n in y["ids_of"]:
+            by_name = "meet_same_gene" if i in y["ids_of"][n] else "meet_on_another_genes_row"
+        else:
+            by_name = "no_partner"
+        for j, k in (("by_name", by_name), ("by_id", "meet" if i in y["name_of"] else "no_partner")):
+            c[j][k]["all"] += 1
+            c[j][k][f] = c[j][k].get(f, 0) + 1
+    return c
 
 
 def opening(series, samples, graph=None, organism="homo_sapiens", top=TOP):
@@ -230,8 +290,11 @@ def opening(series, samples, graph=None, organism="homo_sapiens", top=TOP):
             by_id[i] += counts.get(k, 0)
             ids_of[n].add(i)
             name_of[i] = n
-        side.append(dict(sample=sample, feats=feats, total=sum(counts.values()), by_name=by_name, by_id=by_id,
-                         ids_of=ids_of, name_of=name_of))
+        side.append(dict(sample=sample, list=lst, matrix=mtx, feats=feats, total=sum(counts.values()),
+                         by_name=by_name, by_id=by_id, ids_of=ids_of, name_of=name_of))
+    for x, d in zip(side, overlap_of(side, organism)):
+        x["dating_by_overlap"] = d
+    side = ordered(side)
     a, b = side
     pm = lambda x, k, key: 1e6 * x[key].get(k, 0) / x["total"]  # noqa: E731
     names = set(a["by_name"]) | set(b["by_name"])
@@ -249,31 +312,14 @@ def opening(series, samples, graph=None, organism="homo_sapiens", top=TOP):
     for mname, ranked in measures.items():
         tops[mname] = top_rows(a, b, ranked, pm)
     rows_top = tops["per_million_difference"]
-    out_measures = {m: dict(top=t, one_gene_two_names=sum(1 for r in t if r["one_gene_two_names"]),
+    out_measures = {m: dict(top=keyed(t), one_gene_two_names=sum(1 for r in t if r["one_gene_two_names"]),
                             remain_by_id=sum(1 for r in t if r["remains_by_id"])) for m, t in tops.items()}
-    # the whole lists
-    whole = {}
-    for x, y, tag in ((a, b, "a_to_b"), (b, a, "b_to_a")):
-        c = collections.Counter()
-        for i, n in x["feats"]:
-            f = FO.fold(i)
-            if n in y["ids_of"]:
-                key = "meet_same_gene" if i in y["ids_of"][n] else "meet_on_another_genes_row"
-            else:
-                key = "no_partner"
-            c[f"by_name:{key}"] += 1
-            c[f"by_name:{key}:{f}"] += 1
-            k2 = "meet" if i in y["name_of"] else "no_partner"
-            c[f"by_id:{k2}"] += 1
-            c[f"by_id:{k2}:{f}"] += 1
-        whole[tag] = dict(sorted(c.items()))
     out = dict(series=series, series_fold=FO.fold(series), half="open",
-               samples=[(x["sample"], len(x["feats"]), x["total"]) for x in side],
+               lists={role: listed(x) for role, x in zip(ROLES, side)},
                join="by name, keeping every row: a name absent from a sample counts 0 there",
                measures=out_measures, min_molecules_for_log2_ratio=MIN_MOLECULES,
                remain_rule="joined by gene id over the same ids, the difference is at least half the difference by name",
-               whole_lists=whole)
-    out["dating_by_overlap"] = overlap_of(side, organism)
+               whole_lists={"older_to_newer": joins(a, b), "newer_to_older": joins(b, a)})
     if graph:
         out["idtrack_names_only"] = names_only(side, graph, list(tops.values()))
     with open(CE.rec(f"instance_{series}.json"), "w") as fh:
@@ -322,14 +368,15 @@ def names_only(side, graph, rows_top):
         for q, r in zip(names, res):
             by[q] = frozenset(t.split(".")[0] for t in r.targets()) if r.status != "error" else frozenset()
         ans.append(dict(band=sorted(int(o) for o in si["band"]), read_at=str(rel), by=by))
-    return dict(dating=[dict(band=x["band"], read_at=x["read_at"]) for x in ans], **judge(side, ans, rows_top))
+    return dict(dating={role: dict(band=x["band"], read_at=x["read_at"]) for role, x in zip(ROLES, ans)},
+                **judge(side, ans, rows_top))
 
 
 def judge(side, ans, rows_top):
     """IDTrack's reading of the two lists by name (`ans`: per list its answer for each name, `by`), on the rows of the
-    open half (the instance is a case: no row of the sealed half or of both is written): `rows_a_to_b`, how each row
-    of the first list whose gene id is of the open half meets the second's rows (right when the rows met carry the
-    first row's own gene id); `pairs`, the names of the largest differences that are one gene under two names, every
+    open half (the instance is a case: no row of the sealed half or of both is written): `rows_older_to_newer`, how
+    each row of the older list whose gene id is of the open half meets the newer's rows (right when the rows met carry
+    the older row's own gene id); `pairs`, the names of the largest differences that are one gene under two names, every
     gene id of the open half, and how many IDTrack reads as one gene."""
     a, b = side
     b_by_answer = collections.defaultdict(set)
@@ -365,11 +412,32 @@ def judge(side, ans, rows_top):
         ga = ans[0]["by"].get(n) or frozenset().union(*(ans[0]["by"].get(o, frozenset()) for o in r["other_names"]))
         gb = ans[1]["by"].get(n) or frozenset().union(*(ans[1]["by"].get(o, frozenset()) for o in r["other_names"]))
         pairs.append(dict(name=n, other_names=r["other_names"], read_as_one=bool(ga) and ga == gb))
-    return dict(half="open", rows_a_to_b=dict(sorted(rows_.items())), judged_units=len(units),
+    return dict(half="open", rows_older_to_newer=dict(sorted(rows_.items())), judged_units=len(units),
                 pairs_one_gene_two_names=len(pairs), pairs_read_as_one_gene=sum(1 for p in pairs if p["read_as_one"]),
                 pairs_read=[dict(name=p["name"], other_names=p["other_names"]) for p in pairs],
                 rule="a row of the first list meets the rows of the second whose names IDTrack reads to a gene it "
                      "reads the first row's name to; right when those rows carry the first row's own gene id")
+
+
+def chosen():
+    """[(series, organism, [two samples])]: the instance the rule chose (`records/census/instance.json`) and the case
+    the paper opens on (`case.py`), once where they are the same."""
+    with open(CE.rec("instance.json")) as fh:
+        inst = json.load(fh)
+    out = [(inst["series"], inst["organism"], [s["sample"] for s in inst["samples"]]),
+           (CASE.SERIES, CASE.ORGANISM, list(CASE.SAMPLES))]
+    if out[0][0] == out[1][0]:
+        if sorted(out[0][2]) != sorted(out[1][2]):
+            raise SystemExit(f"instance: the rule chose the case's series {CASE.SERIES} with other samples; "
+                             "one file per series holds one pair")
+        return out[1:]
+    return out
+
+
+def files_of(series, sample):
+    """(sample, its list's file, its matrix's file) from the series' listing."""
+    fs = sample_files(series, sample)
+    return (sample, [f["name"] for f in fs if f["kind"] == "list"][0], [f["name"] for f in fs if f["kind"] == "mtx"][0])
 
 
 def main(argv=None):
@@ -382,18 +450,18 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.step == "opening":
         if a.series:
-            series, samples, organism = a.series, [tuple(x.split(":")) for x in a.sample], a.organism
-        else:  # the instance the rule chose (`choose`); its files fetched first (what is stored is not asked again)
-            fetch()
-            with open(CE.rec("instance.json")) as fh:
-                inst = json.load(fh)
-            series, organism, samples = inst["series"], inst["organism"], []
-            for s_ in inst["samples"]:
-                fs = sample_files(series, s_["sample"])
-                samples.append((s_["sample"], [f["name"] for f in fs if f["kind"] == "list"][0],
-                                [f["name"] for f in fs if f["kind"] == "mtx"][0]))
-        out = opening(series, samples, a.graph, organism)
-        print(json.dumps({k: v for k, v in out.items() if k != "top"}, default=sorted)[:4000])
+            runs = [(a.series, [tuple(x.split(":")) for x in a.sample], a.organism)]
+        else:  # the instance the rule chose (`choose`) and the case the paper opens on, their files fetched first
+            runs = []
+            for series, organism, samples in chosen():
+                fetch(series, samples)
+                runs.append((series, [files_of(series, s_) for s_ in samples], organism))
+        for series, samples, organism in runs:
+            opening(series, samples, a.graph, organism)
+            path = CE.rec(f"instance_{series}.json")
+            with open(path, "rb") as fh:
+                data = fh.read()
+            print(os.path.basename(path), len(data), hashlib.sha256(data).hexdigest())
         return 0
     print(json.dumps({"choose": choose, "fetch": fetch, "compare": compare}[a.step](), default=str)[:3000])
     return 0

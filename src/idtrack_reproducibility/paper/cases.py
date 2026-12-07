@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from idtrack_reproducibility import words as W
+from idtrack_reproducibility.experiments.survey import case as SURVEY_CASE
 from idtrack_reproducibility.target import TARGET
 
 __all__ = ["COLLECTORS", "FIG1", "FIG2", "FIG4", "REPOSITORY", "SHELF", "collect", "file", "load", "write"]
@@ -39,7 +40,7 @@ REPOSITORY = Path(__file__).resolve().parents[3]
 SHELF = (74, TARGET)
 """The releases the cases of Figure 1 are read at (the shelf): the oldest shown, and the target release."""
 FIG1 = {
-    "series": "GSE139249", "gene": "ENSG00000204628", "before": 2, "after": 5,
+    "series": SURVEY_CASE.SERIES, "gene": "ENSG00000204628", "before": 2, "after": 5,
     "groups": (
         ("two_names", "one gene, two names", "name", ("ENSG00000204628",)),
         ("two_genes", "one name, two genes", "name", ("MEG8",)),
