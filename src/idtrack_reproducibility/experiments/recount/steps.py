@@ -17,6 +17,7 @@ docs/experiments/recount.md, "Files"). An item's `--force` removes its own files
 import math
 
 from idtrack_reproducibility.experiments.recount import sources as S
+from idtrack_reproducibility.experiments.recount.units import units_of
 from idtrack_reproducibility.experiments.spine import Step
 from idtrack_reproducibility.target import TARGET
 
@@ -27,11 +28,11 @@ _ENV = "exp_recount"  # STAR, featureCounts, samtools, pigz and this package's P
 
 # --- the steps run once per library ---------------------------------------------------------------------------
 #
-# A unit's time limit is at most `spine.MAX_HOURS` (the queue's longest wall time) and its projected time plus a half fits
-# inside it (`MARGIN`). An organism's alignments, assignment passes, molecule tables, truths and scores exceed that
-# for human, so each of these steps is a family of one unit per library (`<step>_<library>`, `units_of`), of either
-# organism alike; a unit of the family waits for its own library's unit of the step before, and a step that reads
-# every library waits for every unit of the family. Each unit's projection scales the store of record's own run of
+# A unit's time limit is at most `spine.MAX_HOURS` (the queue's longest wall time) and its projected time plus a half
+# fits inside it (`MARGIN`). An organism's alignments, assignment passes, molecule tables, truths and scores exceed
+# that for human, so each of these steps is a family of one unit per library (`<step>_<library>`, `units.units_of`),
+# of either organism alike; a unit of the family waits for its own library's unit of the step before, and a step that
+# reads every library waits for every unit of the family. Each unit's projection scales the store of record's own run of
 # the library at release 115 (`STORED`) to the items it makes at the target.
 
 MARGIN = 1.5
@@ -92,11 +93,6 @@ def projected(family, library):
 def limit(hours):
     """The time limit of a projection: half again, in half hours, at least half an hour."""
     return max(0.5, math.ceil(hours * MARGIN * 2) / 2)
-
-
-def units_of(family, experiment=False):
-    """The names of the family's units (`recount:<name>` with `experiment`), one per library."""
-    return tuple(("recount:" if experiment else "") + f"{family}_{lib}" for lib in S.LIBRARIES)
 
 
 _FAMILY = {

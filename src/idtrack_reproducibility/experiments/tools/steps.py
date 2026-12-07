@@ -2,15 +2,11 @@
 `experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
 time, at least half an hour (`measured` names the run and its date)."""
 from idtrack_reproducibility.experiments.spine import Step
+from idtrack_reproducibility.experiments.tools import written as W
 from idtrack_reproducibility.experiments.tools.common import REST_RELEASE
 
 ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa")  # the pilot's organisms (`common.ORGANISMS`)
 _G = ("families/g/raw/ensembl_rest", "families/g/queries")
-_TABLES = ("followed", "followed_by_distance", "followed_by_successor", "followed_by_region", "followed_by_tier",
-           "paired", "readings", "tiers", "adds", "requests", "left_out")
-# The tables of IDTrack's routes written for three halves, each with its sealed twin (`<table>_sealed.tsv`)
-_TWINS = ("followed", "followed_by_distance", "followed_by_successor", "followed_by_region", "followed_by_tier",
-          "paired", "tiers", "adds")
 
 STEPS = [
     Step("follow", ".follow", "Ensembl REST's archive/id followed to the end of every chain",
@@ -34,15 +30,14 @@ STEPS = [
          measured="the three organisms in one run (2026-11-30): 6:14 minutes, 2.6 GB at most"),
     Step("score", ".score", "every route on the same lines, scored by the common scorer; the experiment's tables",
          args=("--idtrack-version", "{label}"),
-         writes=tuple(f"tables/{t}.tsv" for t in _TABLES) + ("tables/checks.json", "tables/score.sets.json",
+         writes=tuple(f"tables/{t}.tsv" for t in W.TABLES) + ("tables/checks.json", "tables/score.sets.json",
                                                              "runs/*/*/outcomes.parquet")
-         + tuple(f"tables/{t}_sealed.tsv" for t in _TWINS),
+         + tuple(f"tables/{t}_sealed.tsv" for t in W.TWINS),
          after=("follow", "idtrack_routes", "geneslator", "record:lineages"), package=True, memory_gb=9, hours=0.5,
          reads=_G + ("truth/homo_sapiens/core",),
          measured="9:36 minutes, 6.6 GB at most (one run, 2026-11-30)"),
     Step("blocks", ".blocks", "every tool of family G by kind of question and block",
-         writes=("tables/blocks.tsv", "tables/blocks_idtrack.tsv", "tables/blocks_sealed.tsv",
-                 "tables/blocks_idtrack_sealed.tsv", "tables/blocks.sets.json"), after=("follow", "record:lineages"),
+         writes=W.BLOCKS + ("tables/blocks.sets.json",), after=("follow", "record:lineages"),
          package=True,
          memory_gb=4, hours=1,
          reads=("families/g",), measured="27:44 minutes, 3.1 GB at most (one run, 2026-11-30)"),
@@ -57,7 +52,7 @@ STEPS = [
 
 # The cost of a repeat (`repeat_cost.tsv`, `repeat_cost_hosts.tsv`: seconds measured, wall hours) is written and not
 # published: a cost of asking, not a number about the lines.
-PUBLISH = [f"tables/{t}.tsv" for t in _TABLES] + ["tables/checks.json", "tables/equivalence.tsv", "tables/blocks.tsv",
+PUBLISH = [f"tables/{t}.tsv" for t in W.TABLES] + ["tables/checks.json", "tables/equivalence.tsv", "tables/blocks.tsv",
                                                   "tables/blocks_idtrack.tsv"]
 
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
@@ -65,7 +60,7 @@ PUBLISH = [f"tables/{t}.tsv" for t in _TABLES] + ["tables/checks.json", "tables/
 SEALED = {
     "runs/idtrack*/*/outcomes.parquet": "IDTrack's outcome on every line, by the common scorer",
     **{f"tables/{t}_sealed.tsv": f"the table {t} on the sealed half and both, IDTrack's routes and those compared"
-       for t in _TWINS},
+       for t in W.TWINS},
     "tables/blocks_sealed.tsv": "every block's row on the sealed half and both, with IDTrack's columns",
     "tables/blocks_idtrack_sealed.tsv": "IDTrack on every line of family G by block, the sealed half and both",
 }

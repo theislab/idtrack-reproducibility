@@ -36,7 +36,7 @@ import gzip
 import os
 
 from idtrack_reproducibility.experiments import fold as FO
-from idtrack_reproducibility.experiments.recount import steps as RC
+from idtrack_reproducibility.experiments.recount import units as RC
 
 STRICT = "sealed_strict"
 HALVES = FO.HALVES + (STRICT,)

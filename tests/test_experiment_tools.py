@@ -209,3 +209,15 @@ def test_no_command_of_the_lane_defaults_to_a_version_of_idtrack(monkeypatch):
         for p in glob.glob(os.path.join(here, n, "*.py")):
             text = open(p).read()
             assert not re.search(r"default=[\"'](?:git-[0-9a-f]{7}|\d+\.\d+\.\d+)", text), p
+
+
+def test_the_record_of_gs_sets_names_every_table_that_score_and_blocks_write():
+    """The record of family G's sets beside the tools' tables (`families/g/sets_read.py`) names the tables from
+    `written.py`, which the declaration of `score` and `blocks` writes from too: every table either step writes from
+    G's lines, and nothing else."""
+    from idtrack_reproducibility.experiments.tools import steps as ST
+    from idtrack_reproducibility.families.g import sets_read as SR
+    for step in ("score", "blocks"):
+        writes = next(s.writes for s in ST.STEPS if s.name == step)
+        tables = sorted({w.rsplit("/", 1)[1] for w in writes if w.startswith("tables/") and not w.endswith(".sets.json")})
+        assert SR.WRITERS[f"tools {step}"][2]() == tables

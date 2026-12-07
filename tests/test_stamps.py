@@ -92,6 +92,16 @@ def test_no_steps_code_imports_a_module_of_the_package_by_name(code):
     assert used == set(OTHER_PACKAGES)
 
 
+def test_no_declaration_is_in_the_code_of_a_unit(code):
+    """An experiment's `steps.py` (its declarations: steps, limits, published and sealed files) is in no unit's code:
+    a module a step imports holds no declaration, so that a later change of a declaration stales no unit by its code
+    (a unit's own declared arguments are in its stamp apart). What a step's code needs of another experiment's
+    declarations (the names of a family of units) lies in a module beside them that holds none."""
+    found = sorted({(i.split(":")[0], _rel(p)) for i, fs in code.items() for p in fs
+                    if os.path.basename(p) == "steps.py"})
+    assert found == []
+
+
 def test_the_cross_modal_score_holds_every_tasks_own_judge():
     from idtrack_reproducibility.experiments.crossmodal import score as SC
     judges = {d for d in os.listdir(os.path.join(EXP, "crossmodal"))

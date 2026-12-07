@@ -54,9 +54,8 @@ def _reading_tables():
 
 
 def _tools_tables(step):
-    from idtrack_reproducibility.experiments.tools import steps as ST
-    return sorted({os.path.basename(w) for s in ST.STEPS if s.name == step for w in s.writes
-                   if w.startswith("tables/") and not w.endswith(".sets.json")})
+    from idtrack_reproducibility.experiments.tools import written as W
+    return sorted({os.path.basename(w) for w in {"score": W.SCORE, "blocks": W.BLOCKS}[step]})
 
 
 # writer: (the folder of its tables, relative to the data root, the record's file name, the tables' names)

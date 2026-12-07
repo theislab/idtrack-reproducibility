@@ -5,7 +5,7 @@ quarter, and twice the measured time, at least half an hour (`measured` names th
 
 The recount experiment's truth tables and retired units are read where they lie (`reads`), after the steps that
 write them (`recount:truth_<library>`, one unit per library, and `recount:retired`)."""
-from idtrack_reproducibility.experiments.recount import steps as RC
+from idtrack_reproducibility.experiments.recount import units as RC
 from idtrack_reproducibility.experiments.spine import Step
 
 ORGANISMS = ("homo_sapiens", "mus_musculus", "macaca_fascicularis", "macaca_mulatta", "sus_scrofa")
