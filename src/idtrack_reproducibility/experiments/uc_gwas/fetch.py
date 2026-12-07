@@ -13,11 +13,15 @@ again. The body is kept as it came, under its name in `raw/`, and a row is appen
 what was asked, time (UTC), bytes, sha256, the server's Last-Modified, the HTTP status. A response that is not a 200
 (or that breaks off, or ends before its announced length) is kept under `raw/failed/<name>.<time>` (or the first free
 `raw/failed/<name>.<time>.<n>` where that is taken) with its own row, and the name is asked again on the next run.
+A source of `SOURCES` is either read by a step or kept as a record (`RECORDS`: read by no step; the stored evidence of
+the libraries Enrichr serves beside the one read and of how often the library is cited). A source a step reads that
+gives no file, whatever its class (`experiments/failure.py`: absent, passing or refused), ends the fetch with a
+non-zero exit naming each source with its status, after the other sources were asked. A record that gives no file is
+printed with its class and asked again by the next fetch, and does not end the step, since nothing computed depends
+on it.
 Every file is written as `idtrack_reproducibility.rawfile` says: under a temporary name of its own, then renamed,
 never into a file that is there; a file found under its name without its row (a run stopped between the two) is
-recorded from its bytes and not asked again. A refusal ends the run well (it is the source's answer, kept; a later step
-that needs the file finds it missing); a broken transfer ends it with an error. Nothing in `raw/` is overwritten or
-removed.
+recorded from its bytes and not asked again. Nothing in `raw/` is overwritten or removed.
 
 `--import-local` takes a file fetched earlier by another step of the work into the store (copied, its sha256 checked
 against the one recorded when it was fetched), with the address and time of that fetch: the file is then never
@@ -38,6 +42,7 @@ import urllib.parse
 import urllib.request
 
 from idtrack_reproducibility import rawfile
+from idtrack_reproducibility.experiments import failure as FA
 from idtrack_reproducibility.experiments.uc_gwas import paths as P
 
 USER_AGENT = "gene-id-benchmark-client/1.0"
@@ -66,6 +71,10 @@ SOURCES = [
     ("enrichr_GWAS_Catalog_2025.txt", f"{ENRICHR}/geneSetLibrary?mode=text&libraryName=GWAS_Catalog_2025",
      "Enrichr's library GWAS_Catalog_2025: one gene set per trait, as Enrichr serves it for enrichment"),
 ]
+# The sources no step reads (module docstring); tests/test_experiment_uc_gwas.py keeps the declaration true.
+RECORDS = frozenset({"enrichr_dataset_statistics.json", "enrichr_GWAS_Catalog_2023.txt", "enrichr_GWAS_Catalog_2025.txt",
+                     "epmc_GWAS_Catalog_2019.json", "epmc_enrichr_gwas_catalog_2019.json",
+                     "epmc_gwas_catalog_reported_genes.json"})
 # Files fetched before this experiment existed and taken into its store with `--import-local` (name, address).
 IMPORTED = [
     ("gnomad.v2.1.1.lof_metrics.by_gene.txt.bgz", f"{GNOMAD}/2.1.1/constraint/gnomad.v2.1.1.lof_metrics.by_gene.txt.bgz"),
@@ -197,8 +206,23 @@ def main(argv=None):
     if not a.only:  # the release files taken in before, fetched from their addresses where the store lacks them
         rows.update({n: get(n, u, "gnomAD's constraint table of a release, from its address")
                      for n, u in IMPORTED if n not in done})
-    from idtrack_reproducibility.experiments.knowledge.fetch import _outcome
     sys.exit(_outcome(rows))
+
+
+def _outcome(rows):
+    """The exit of a fetch: a source a step reads that gave no file, whatever its class, is an error naming each with
+    its status (the attempts kept under raw/failed/, asked again by the next run); a record that gave none is
+    printed with its class (`experiments/failure.py`) and asked again by the next run."""
+    def failure(status):
+        return FA.of_status(int(status) if status.isdigit() else None)
+
+    failed = sorted(f"{n}: {r['status']}" for n, r in rows.items() if r["status"] != "200" and n not in RECORDS)
+    records = sorted(f"{n}: {r['status']} ({failure(r['status'])})" for n, r in rows.items()
+                     if r["status"] != "200" and n in RECORDS)
+    if records:
+        print(f"records not had, asked again by the next fetch (no step reads them): {records}", flush=True)
+    return f"uc_gwas: could not have {failed}; the attempts are kept under raw/failed/: submit the step again" \
+        if failed else 0
 
 
 if __name__ == "__main__":

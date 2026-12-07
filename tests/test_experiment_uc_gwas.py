@@ -395,3 +395,27 @@ def test_a_shares_interval_resamples_the_papers_with_all_their_units():
     assert (again["right_on_lo"], again["right_on_hi"]) == (row["right_on_lo"], row["right_on_hi"])
     y = pd.DataFrame(S.years(df.assign(year="2015"), ["composite"]))
     assert y.loc[y.truth == "right_1mb", "lo"].iloc[0] < lo
+
+
+def test_a_record_is_opened_by_no_step_and_a_source_a_step_reads_ends_the_fetch_on_any_failure():
+    """No module of any experiment names a file declared a record; every other source that gives no file, whatever its
+    class (a 404 included), ends the fetch non-zero, while a record's failure is reported and does not."""
+    import os
+
+    from idtrack_reproducibility.experiments import spine as SP
+    from idtrack_reproducibility.experiments.uc_gwas import fetch as F
+    root = os.path.join(SP.SRC, SP.PACKAGE, "experiments")
+    names = [n for n, _, _ in F.SOURCES] + [n for n, _ in F.IMPORTED]
+    assert F.RECORDS <= set(names)
+    for d, dirs, files in os.walk(root):
+        dirs[:] = [x for x in dirs if x != "__pycache__"]
+        for f in files:
+            p = os.path.join(d, f)
+            if f.endswith((".py", ".R")) and os.path.relpath(p, root) not in ("uc_gwas/fetch.py", "uc_gwas/steps.py"):
+                text = open(p).read()
+                assert not [n for n in F.RECORDS if n in text], p
+    for status in ("404", "503", "403", "error:TimeoutError"):
+        msg = F._outcome({n: dict(status=status) for n in names})
+        assert all(f"'{n}: {status}'" in msg for n in names if n not in F.RECORDS)
+        assert not any(f"'{n}: " in msg for n in F.RECORDS)
+    assert F._outcome({n: dict(status="503") for n in F.RECORDS}) == 0
