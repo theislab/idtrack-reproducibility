@@ -40,16 +40,16 @@ from idtrack_reproducibility.families.g import adapters as A
 from idtrack_reproducibility.families.g import tools as T
 
 REST_RELEASE = E.REST_RELEASE
-STORED = ("rest_one", "rest_followed", "rest_followed_target", "converter_rows", "converter_all", "converter_best",
-          "walk",
-          "recipe", "nothing")
-# The sources each route reads (`experiments/composed.py`; IDTrack's routes, `idtrack_*`, are IDTrack's by name):
-# REST, the converter and the walk read Ensembl's record; `recipe` reads the target's GTF by id, else the name the
-# line's release's GTF gives it in the target's: Ensembl's annotation alone, one source; `geneslator` is its package's
-# database; `nothing` answers nothing. No route here is composed.
+# The sources each route reads (`experiments/composed.py`; IDTrack's routes, `idtrack_*`, are IDTrack's by name), one
+# row per route the score scores (`score.ROUTES`): REST, the converter and the walk read Ensembl's record; `recipe`
+# reads the target's GTF by id, else the name the line's release's GTF gives it in the target's: Ensembl's annotation
+# alone, one source; `hca_rule` reads the target's GTF and the gene events of Ensembl's record: Ensembl's annotation
+# with its recorded history, one source; `geneslator` is its package's database; `nothing` answers nothing. No route
+# here is composed.
 ROUTE_SOURCES = {"rest_one": ("ensembl",), "rest_followed": ("ensembl",), "rest_followed_target": ("ensembl",),
                  "converter_rows": ("ensembl",), "converter_all": ("ensembl",), "converter_best": ("ensembl",),
-                 "walk": ("ensembl",), "recipe": ("ensembl",), "nothing": ("none",), "geneslator": ("geneslator",)}
+                 "walk": ("ensembl",), "recipe": ("ensembl",), "hca_rule": ("ensembl",), "nothing": ("none",),
+                 "geneslator": ("geneslator",)}
 
 
 def sealed(route):

@@ -157,6 +157,21 @@ def test_hca_rule_keeps_one_successor_and_skips_score_zero():
     assert out["a"]["got"] == ["C"] and out["x"]["got"] == [] and out["c"]["got"] == ["C"]
 
 
+def test_every_route_the_score_scores_is_declared_with_its_sources():
+    """`score_organism` scores the routes of `score.ROUTES` (and IDTrack's, classed by name) and no other, and a table
+    classes the route of every row when it is written (`routes.sealed`): each route scored is declared with its
+    sources, none of them is composed, and no route is declared that is not scored. A route added without its sources
+    fails here, before any table is written."""
+    from idtrack_reproducibility.experiments.tools import score as SC
+
+    assert {"rest_one", "walk", "hca_rule", "geneslator"} <= set(SC.ROUTES)
+    for route in SC.ROUTES:
+        assert not RT.sealed(route), route
+    assert set(RT.ROUTE_SOURCES) == set(SC.ROUTES)
+    made = types.SimpleNamespace(lines=[{"qid": "q1", "id": "ENSG01"}], geneslator=None)
+    assert set(SC.ROUTES["nothing"](made)) == {"q1"} and SC.ROUTES["geneslator"](made) is None
+
+
 def test_tables_give_three_halves_leave_out_the_seen_and_publish_no_held_out_row_of_idtrack(tmp_path):
     import pandas as pd
 

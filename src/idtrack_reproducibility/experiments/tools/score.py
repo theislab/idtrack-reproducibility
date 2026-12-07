@@ -36,6 +36,7 @@ import argparse
 import collections
 import json
 import os
+import types
 
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments import sealed_twin as ST
@@ -47,6 +48,26 @@ from idtrack_reproducibility.experiments.tools import routes as RT
 SUBSETS = ("all", "a1+astar")
 EXPERIMENT = "tools"
 DIST_BINS = ((0, 0), (1, 5), (6, 15), (16, 30), (31, 10_000))
+ROUTES = {
+    "rest_one": lambda c: RT.rest_one(c.lines, c.organism),
+    "rest_followed": lambda c: RT.rest_followed(c.lines, c.organism),
+    "rest_followed_target": lambda c: RT.rest_followed(c.lines, c.organism, c.at_target),
+    "converter_rows": lambda c: RT.converter_rows(c.lines, c.truth),
+    "converter_all": lambda c: RT.converter_all(c.lines, c.truth),
+    "converter_best": lambda c: RT.converter_best(c.lines, c.truth, c.scores),
+    "walk": lambda c: RT.walk(c.lines, c.truth),
+    "recipe": lambda c: RT.recipe(c.lines, c.truth),
+    "hca_rule": lambda c: RT.hca_rule(c.lines, c.truth, c.gene_events),
+    "nothing": lambda c: RT.nothing(c.lines),
+    "geneslator": lambda c: RT.geneslator(c.lines, c.organism, c.geneslator) if c.geneslator else None,
+}
+"""Every route scored beside IDTrack's (`idtrack_g` and the version asked, which are IDTrack's by name): its name and
+what answers the lines from the readings of `score_organism` (`c`: the lines, the organism, the truth, the ids of the
+target's GTF, the gene events and their scored steps, and Geneslator's folder where the organism has a database; None
+where the route has no answer for the organism). `score_organism` scores these routes and no other, and each name is
+declared with its sources in `routes.ROUTE_SOURCES` (tests/test_experiment_tools.py): a table classes the route of
+every row when it is written (`routes.sealed`), so a route without its sources would end the step at its first
+table."""
 
 
 def dist_bin(d):
@@ -137,15 +158,17 @@ def score_organism(organism, version, log=print):
     units = RC.lineage_units(organism, truth)
     gene_events = RC.events(organism, E.TARGET, "gene")
     scores = RT.scored_steps(truth, gene_events)
-    answers = dict(rest_one=RT.rest_one(lines, organism), rest_followed=RT.rest_followed(lines, organism),
-                   rest_followed_target=RT.rest_followed(lines, organism, at_target),
-                   converter_rows=RT.converter_rows(lines, truth), converter_all=RT.converter_all(lines, truth),
-                   converter_best=RT.converter_best(lines, truth, scores), walk=RT.walk(lines, truth),
-                   recipe=RT.recipe(lines, truth), hca_rule=RT.hca_rule(lines, truth, gene_events),
-                   nothing=RT.nothing(lines))
     gfolder = os.path.join(E.root(), "raw", "geneslator", "2026.11")
-    if os.path.isdir(gfolder) and organism in ("homo_sapiens", "mus_musculus", "sus_scrofa"):
-        answers["geneslator"] = RT.geneslator(lines, organism, gfolder)
+    has_database = os.path.isdir(gfolder) and organism in ("homo_sapiens", "mus_musculus", "sus_scrofa")
+    readings = types.SimpleNamespace(lines=lines, organism=organism, truth=truth, at_target=at_target,
+                                     gene_events=gene_events, scores=scores,
+                                     geneslator=gfolder if has_database else None)
+    answers = {}
+    for route, answer in ROUTES.items():
+        made = answer(readings)
+        if made is not None:
+            answers[route] = made
+    if "geneslator" in answers:
         log(json.dumps(RT.geneslator_release(organism, gfolder, truth)))
     info = line_info(lines, truth, units, answers["walk"], log)
     places = HS.Places(organism)
