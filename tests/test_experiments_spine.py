@@ -1295,6 +1295,58 @@ def test_the_mirror_takes_a_table_store_of_folders_per_list_with_its_rows(root, 
     assert {r["path"]: c for c, _, r in SO.compare("demo")} == {p: "same" for p in files}
 
 
+def _table_store(folder, rows):
+    """A table-indexed store (`index.tsv`: `name`, `address`, `time`, `status`): `rows` [(name, time, status, body)],
+    each body under its name (a refusal kept under a name of its own, as the stores keep it)."""
+    os.makedirs(folder, exist_ok=True)
+    p = os.path.join(folder, "index.tsv")
+    new = not os.path.exists(p)
+    with open(p, "a") as fh:
+        if new:
+            fh.write("name\taddress\twhat\ttime\tbytes\tsha256\tlast_modified\tstatus\n")
+        for name, when, status, body in rows:
+            f = os.path.join(folder, name)
+            os.makedirs(os.path.dirname(f), exist_ok=True)
+            open(f, "wb").write(body)
+            fh.write(f"{name}\thttps://example.org/x\tx\t{when}\t{len(body)}\t{hashlib.sha256(body).hexdigest()}\t\t"
+                     f"{status}\n")
+
+
+def test_a_kept_refusal_of_a_table_store_is_a_file_of_its_request_and_travels_with_its_row(root, monkeypatch):
+    """A refusal kept under its own name in a table-indexed store is a stored file of its request: the manifest's row
+    carries its index and status, and the seed takes the file with its row, into an empty store and into one that
+    holds the earlier refusal; a second seed adds nothing."""
+    _fixture(root, monkeypatch, _steps())
+    monkeypatch.setattr(SO, "HERE", str(root / "repo_experiments"))
+    os.makedirs(root / "repo_experiments" / "demo")
+    record = root / "record" / "demo" / "raw"
+    _table_store(str(record), [("a.txt", "2026-11-30T10:00:00Z", "200", b"alpha"),
+                               ("failed/x.xml.2026-11-30T10:00:01Z", "2026-11-30T10:00:01Z", "500", b"refused, day 1"),
+                               ("failed/x.xml.2026-12-05T10:00:01Z", "2026-12-05T10:00:01Z", "500", b"refused, day 2")])
+    assert SO.cmd_manifest("demo", str(record), out=lambda *a: None) == 0
+    rows = {r["path"]: r for r in SO.read_manifest("demo")}
+    assert {p: (r["index"], r["status"]) for p, r in rows.items()} == {
+        "a.txt": ("index.tsv", "200"), "failed/x.xml.2026-11-30T10:00:01Z": ("index.tsv", "500"),
+        "failed/x.xml.2026-12-05T10:00:01Z": ("index.tsv", "500")}
+    local = root / "data" / "experiments" / "demo" / "raw"
+    seeded = lambda: SO.seed("demo", base=str(root / "record"), out=lambda *a: None)  # noqa: E731
+    assert seeded()["taken"] == 3
+    got = open(local / "index.tsv").read().splitlines()
+    assert len(got) == 4 and sum("\t500" in x for x in got) == 2
+    assert {r["path"]: c for c, _, r in SO.compare("demo")} == {p: "same" for p in rows}
+    assert seeded()["taken"] == 0 and len(open(local / "index.tsv").read().splitlines()) == 4
+    # a store that holds the earlier refusal with its row takes the later one with its row
+    other = root / "other" / "experiments" / "demo" / "raw"
+    _table_store(str(other), [("a.txt", "2026-11-30T10:00:00Z", "200", b"alpha"),
+                              ("failed/x.xml.2026-11-30T10:00:01Z", "2026-11-30T10:00:01Z", "500", b"refused, day 1")])
+    counts = SO.seed("demo", base=str(root / "record"), folder=str(other), out=lambda *a: None)
+    assert counts["taken"] == 1 and counts["absent"] == counts["differs"] == counts["exists"] == 0
+    got = open(other / "index.tsv").read().splitlines()
+    assert len(got) == 4 and got[-1].startswith("failed/x.xml.2026-12-05T10:00:01Z\t")
+    assert {r["path"]: c for c, _, r in SO.compare("demo", folder=str(other))} == {p: "same" for p in rows}
+    assert SO.seed("demo", base=str(root / "record"), folder=str(other), out=lambda *a: None)["taken"] == 0
+
+
 def test_a_kept_file_whose_request_was_answered_again_is_the_same(root, monkeypatch):
     """The record keeps a refusal under a request; the store keeps that file and holds a later answer of the request
     (asked again by its fetch): the manifest's file is the same, the later answer new, nothing changed."""

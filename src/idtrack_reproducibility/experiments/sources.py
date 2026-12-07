@@ -7,7 +7,9 @@ row per stored file (`COLUMNS`). A file a request stored is read from the store'
 lies under `raw/`: the survey's and the portal's named stores, family G's stores of the committees' records): its
 request (`request_id`, `url`, `params`), the time it was asked, the status, its bytes and its sha256 (hashed again
 from the file: a file whose bytes differ from its index row is an error); a file under `raw/` that no index names (a
-listing kept by hand, a copy with its own record) is a row without a request. Each row's `source` and `reproducible`
+listing kept by hand, a copy with its own record) is a row without a request. A refusal the source answered (a status
+other than 200, its body kept under a name of its own) is a file its request stored as an answer is: its row names
+it, with its status. Each row's `source` and `reproducible`
 come from the experiment's `SOURCES` (in `steps.py`): an ordered list of `(pattern, source, reproducible, why)`,
 the first whose pattern (`fnmatch` on the path) matches; `reproducible` is `exact` (the source serves the same bytes
 again: a file at a commit, an archived release) or `stored` (only the stored response holds it: a query service's
@@ -150,9 +152,10 @@ def store_rows(folder, rehash=True, names=INDEX_FILES):
     return rows, problems
 
 
-# The statuses of a table's row that name a stored file: a whole response (`complete`, `200`, `206`, `ok`), a file
+# The statuses of a table's row that name a usable answer: a whole response (`complete`, `200`, `206`, `ok`), a file
 # imported from an earlier fetch, a member read from a stored archive, and a response kept as it came when its stream
-# was stopped on purpose (`partial`: the vocabularies store's head of an archive, completed by a range).
+# was stopped on purpose (`partial`: the vocabularies store's head of an archive, completed by a range). A row of
+# another status whose file is there names it too (a kept refusal, the source's answer of its day), with its status.
 STORED_STATUSES = ("complete", "200", "206", "ok", "imported", "member", "partial")
 
 
@@ -168,18 +171,21 @@ def _index_rows(ip):
     request id; a table of rows (the expression store's `INDEX.tsv`: `path`, `url`, `fetched_at`, status `complete`;
     the knowledge store's `index.tsv`: `name`, `address`, `time`, status `200`; the `SOURCES.tsv` of the rebuild and
     connected stores: `path`, `address`, `time`, status `ok`; the vocabularies store's `index.tsv`: `list_id` and
-    `file`, statuses `200`, `206`, `imported`, `member`, `partial`) by its file, read as the same fields; a row names a stored
-    file when its status is one of these and the file is there."""
+    `file`, statuses `200`, `206`, `imported`, `member`, `partial`) by its file, read as the same fields. A row names
+    its file whenever the file is there: a usable answer (`STORED_STATUSES`) with the status 200, a kept refusal (a
+    status the source answered, such as 404 or 500, its body kept under a name of its own) with its own status, so
+    that the refusal is a stored file of its request, in the manifest with its row and taken with its row by the
+    seed. A row whose file is not there (an error without a body) names none."""
     last = {}
     if ip.endswith(".tsv"):
         for r in rawfile.table_rows(ip, quoted=True)[1]:  # a row cut short by a stopped writer is left out
             path = _tsv_path(r)
-            ok = r.get("status", r.get("http_status")) in STORED_STATUSES \
-                and os.path.exists(os.path.join(os.path.dirname(ip), path))
-            last[path] = dict(file=path if ok else "", url=r.get("url") or r.get("address"),
+            there = bool(path) and os.path.isfile(os.path.join(os.path.dirname(ip), path))
+            status = r.get("status", r.get("http_status"))
+            last[path] = dict(file=path if there else "", url=r.get("url") or r.get("address"),
                               asked_at=r.get("fetched_at") or r.get("time") or r.get("asked_at"),
-                              http_status=200 if ok else r.get("status"),
-                              bytes=int(r["bytes"]) if ok and r.get("bytes") else None, sha256=r.get("sha256"),
+                              http_status=200 if status in STORED_STATUSES else status,
+                              bytes=int(r["bytes"]) if there and r.get("bytes") else None, sha256=r.get("sha256"),
                               error=r.get("error") or None)
         return last
     for r in rawfile.jsonl_rows(ip):  # a row cut short by a stopped writer is left out
