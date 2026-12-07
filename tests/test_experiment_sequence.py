@@ -805,6 +805,23 @@ def test_a_step_that_does_not_fetch_never_asks_the_network(tmp_path, monkeypatch
     assert E.sub_folders("x", T, "fasta") == {"cdna"} and asked == []
 
 
+def test_an_ncrna_folder_without_an_ncrna_file_is_read_as_no_ncrna_file(monkeypatch):
+    """A release's `ncrna` folder that lists no ncRNA file (a README alone) adds no file, as a release without the
+    folder; the cDNA file is still required once, and two ncRNA files still stop the step."""
+    from idtrack_reproducibility.experiments.sequence import ensembl as E
+    listings = {"cdna": [("X.cdna.all.fa.gz", 100, "")], "ncrna": [("README", 1600, "")]}
+    monkeypatch.setattr(E, "sub_folders", lambda org, rel, kind: set(listings))
+    monkeypatch.setattr(E.S, "listing", lambda f: listings[f.rstrip("/").rsplit("/", 1)[1]])
+    assert E.transcript_files("x", 48) == [(E.folder("x", 48, "fasta", "cdna") + "X.cdna.all.fa.gz", 100)]
+    listings["ncrna"] = [("X.ncrna.fa.gz", 10, ""), ("Y.ncrna.fa.gz", 10, "")]
+    with pytest.raises(SystemExit, match="2 files match"):
+        E.transcript_files("x", 48)
+    listings["cdna"] = [("README", 1600, "")]
+    listings["ncrna"] = [("X.ncrna.fa.gz", 10, "")]
+    with pytest.raises(SystemExit, match="0 files match"):
+        E.transcript_files("x", 48)
+
+
 def test_only_the_steps_declared_to_fetch_ask_the_network():
     from idtrack_reproducibility.experiments.sequence import cli as C
     ST, by = _steps()

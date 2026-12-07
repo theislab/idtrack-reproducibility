@@ -32,14 +32,17 @@ def sub_folders(org, rel, kind):
 
 def transcript_files(org, rel):
     """[(address, approximate bytes)] of the release's cDNA and ncRNA sequences (a release without an `ncrna`
-    folder has its non-coding transcripts in the cDNA file)."""
+    folder, or whose `ncrna` folder lists no ncRNA file, has its non-coding transcripts in the cDNA file alone)."""
     out = []
     subs = sub_folders(org, rel, "fasta")
     for sub, pattern in (("cdna", r"\.cdna\.all\.fa\.gz$"), ("ncrna", r"\.ncrna\.fa\.gz$")):
         if sub not in subs:
             continue
         f = folder(org, rel, "fasta", sub)
-        name, b = _one(S.listing(f), pattern, f)
+        rows = S.listing(f)
+        if sub == "ncrna" and not any(re.search(pattern, n) for n, b, _ in rows if b is not None):
+            continue
+        name, b = _one(rows, pattern, f)
         out.append((f + name, b))
     return out
 
