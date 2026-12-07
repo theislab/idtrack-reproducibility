@@ -11,7 +11,10 @@ its record into the scratch root; every variable the pass sets is restored after
 fetches (`fetches=True`) and is not current runs its own command in the spine's order (with its `force` argument
 where the spine would add it), under the network guard (`idtrack_reproducibility.netguard`): each request is
 recorded and refused, waits end at once, and a write through a link is refused, so the configured stores are only
-read. Each unit's declared outputs that are links are removed first, so that it writes them anew.
+read. A unit meets its declared outputs as a run on the configured root would: one that lies in its experiment's
+store (`<experiments>/<name>/raw/`) is a stored file, which a fetch reads and never writes, and stays a link; any
+other that is a link is replaced by a copy of its file (a linked folder is removed) first, so that the unit resumes
+from it, appends to it or writes it anew in the scratch root, never through the link.
 
 One row per unit: `current` (the spine would not run it), `complete` (it ran and asked nothing), `asks` (with the
 requests it reached), `writes through a link`, or `failed` (it stopped without a request: an input it lacks; its
@@ -151,10 +154,14 @@ def run_guarded(unit, us, scratch, memo):
     except SystemExit as e:
         row.update(verdict="failed", first=str(e))
         return row
-    for w in unit.step.writes:  # written anew here, never through a link
+    store = os.path.join(S.exp_root(unit.experiment), "raw") + os.sep
+    for w in unit.step.writes:  # as the configured root holds them (module docstring), never written through a link
         for p in S.outputs(unit).get(w, []):
-            if os.path.islink(p):
+            if os.path.islink(p) and not p.startswith(store):
+                source = os.path.realpath(p)
                 os.remove(p)
+                if os.path.isfile(source):
+                    shutil.copyfile(source, p)
         p = S.out_path(unit, w)
         d = os.path.dirname(p.split("*")[0]) if "*" in p else os.path.dirname(p)
         if d.startswith(S.experiments_root()):

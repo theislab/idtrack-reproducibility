@@ -1680,6 +1680,38 @@ def test_misses_runs_the_steps_that_fetch_in_a_scratch_root_and_lists_what_they_
     assert CFG.get().root == str(root / "data")
 
 
+_KEEPY = '''import os, sys, urllib.request
+held, log = sys.argv[1], sys.argv[2]
+if not os.path.exists(held):  # the store's file asked for when it is not held
+    urllib.request.urlopen("https://example.org/" + os.path.basename(held)).read()
+assert open(log).read().startswith("earlier"), "the record it resumes from is not there"
+with open(log, "a") as fh:  # a record the pass appends to
+    fh.write("pass\\n")
+'''
+
+
+def test_misses_leaves_a_stored_output_read_and_copies_a_record_the_unit_appends_to(root, monkeypatch):
+    """A fetching unit declares a file of its store and a record it resumes from and appends to: in the scratch root the
+    stored file stays a link (read, not asked again) and the record is a copy (appended to there): nothing is asked
+    and the configured files are as they were."""
+    steps = [S.Step("keep", "fixture_steps.keepy", "a stored answer and its record",
+                    args=("{root}/raw/held.tsv", "{root}/records/log.jsonl"),
+                    writes=("raw/held.tsv", "records/log.jsonl"), fetches=True, measured="t")]
+    _fixture(root, monkeypatch, steps)
+    (root / "mods" / "fixture_steps" / "keepy.py").write_text(_KEEPY)
+    exp = root / "data" / "experiments" / "demo"
+    (exp / "raw").mkdir(parents=True)
+    (exp / "records").mkdir()
+    (exp / "raw" / "held.tsv").write_text("stored\n")
+    (exp / "records" / "log.jsonl").write_text("earlier\n")
+    lines = []
+    assert MI.cmd_misses(["demo:keep"], scratch=str(root / "scr"), out=lines.append) == 0, lines
+    row = [x.split("\t") for x in lines if x.startswith("demo:keep")][0]
+    assert row[1:3] == ["complete", "0"]
+    assert (exp / "raw" / "held.tsv").read_text() == "stored\n"
+    assert (exp / "records" / "log.jsonl").read_text() == "earlier\n"
+
+
 def test_misses_reads_a_graphs_folder_outside_the_data_root_and_writes_nothing_into_it(root, monkeypatch):
     # the configured graphs folder lies outside the data root (the fixture's `graphs`): the graph step writes its
     # record in place there; the dry pass farms the folder into its scratch root, so the record is written there
