@@ -490,13 +490,13 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | authority_record | ZFIN's current downloads: its Ensembl pairs and its merges (`zfin/*`) | from the stored responses only | current files, replaced at the same addresses | 2 | 3.2 |
 | authority_record | Bioconductor's indexes and its packages of NCBI Gene's table (`bioc/*`) | exact | a released package is not changed | 112 | 4,753.4 |
 | connected | a failed attempt, kept under its own name (`*.failed-*`) | from the stored responses only | a refusal or error of the day it was asked | 3 | 0.0 |
-| connected | Ensembl's FTP site: a release's translations and CHECKSUMS (`ensembl/release-*/*`) | exact | an archived release | 0 | 0.0 |
+| connected | Ensembl's FTP site: a release's translations and CHECKSUMS (`ensembl/release-*/*`) | exact | an archived release | 8 | 72.3 |
 | connected | UniProt's REST: the organism's current entries (FASTA stream) (`uniprot/proteome/*`) | from the stored responses only | the current entries change with every UniProt release | 2 | 99.7 |
 | connected | UniProt's UniSave: an entry's versions (`uniprot/unisave/*`) | from the stored responses only | a live service's answer; an entry still alive gains versions | 2,464 | 33.7 |
-| connected | UniProt's ID mapping: a job's run, status and results (`uniprot/idmapping/*`) | from the stored responses only | a live service's answer of a day, under a job id it gives | 35 | 0.1 |
+| connected | UniProt's ID mapping: a job's run, status and results (`uniprot/idmapping/*`) | from the stored responses only | a live service's answer of a day, under a job id it gives | 44 | 0.1 |
 | connected | UniProt's REST: trial requests of UniParc and UniSave (`uniprot/tests/*`) | from the stored responses only | live services' answers of a day; no step reads them | 5 | 0.0 |
-| connected | NCBI's E-utilities: summaries of RefSeq protein records (`ncbi/esummary/*`) | from the stored responses only | a record's status and comment change | 633 | 108.9 |
-| connected | NCBI's E-utilities: sequences of RefSeq protein records (`ncbi/efetch/*`) | from the stored responses only | a live service's answer of a day; a record can be suppressed or removed | 33 | 4.0 |
+| connected | NCBI's E-utilities: summaries of RefSeq protein records (`ncbi/esummary/*`) | from the stored responses only | a record's status and comment change | 1,283 | 220.4 |
+| connected | NCBI's E-utilities: sequences of RefSeq protein records (`ncbi/efetch/*`) | from the stored responses only | a live service's answer of a day; a record can be suppressed or removed | 69 | 8.5 |
 | connected | NCBI's E-utilities: trial requests (`ncbi/tests/*`) | from the stored responses only | a live service's answer of a day; no step reads them | 2 | 0.0 |
 | connected | the CCLE proteomics table of the Gygi lab's site (`ccle/gygi/*`) | from the stored responses only | a file named current, served at the same address | 1 | 30.9 |
 | connected | the DepMap portal's listing of its downloads (`ccle/depmap/*`) | from the stored responses only | a listing that gains releases | 1 | 0.0 |
@@ -510,7 +510,7 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | crossmodal | responses that were not a 200, kept (`mutations/*.failed-*`) | from the stored responses only | a failure of one day | 37 | 0.0 |
 | crossmodal | the cancer genomics portal's study service, every study's details (`mutations/cbioportal_studies.json`) | from the stored responses only | a service's current answer: the list grows and its counts change | 1 | 0.6 |
 | crossmodal | the portal's data hub: a study's mutation table (or the pointer the hub serves where its large-file store lacks the table) (`mutations/datahub/*/data_mutations.txt`) | from the stored responses only | the hub's files are curated and replaced in place | 45 | 332.0 |
-| crossmodal | Ensembl's BioMart of a release (its archive site): the gene id and a platform's probe-set attribute (`arrays/ensembl_probesets/*`) | exact | an archived release's mapping | 0 | 0.0 |
+| crossmodal | Ensembl's BioMart of a release (its archive site): the gene id and a platform's probe-set attribute (`arrays/ensembl_probesets/*`) | exact | an archived release's mapping | 9 | 23.1 |
 | crossmodal | GEO's platform browser: a challenge page returned instead of a table, kept (`arrays/geo/platforms_*.csv`) | from the stored responses only | a refusal of one day | 2 | 0.0 |
 | crossmodal | GEO's platform records (E-utilities esearch) (`arrays/geo/esearch_*`) | from the stored responses only | the archive grows | 2 | 0.1 |
 | crossmodal | GEO's platform records (E-utilities esummary: samples per platform) (`arrays/geo/esummary_*`) | from the stored responses only | the archive grows | 25 | 11.1 |
@@ -518,7 +518,7 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | crossmodal | GEO's platform table (SOFT text) (`arrays/geo/*/*_table.txt`) | from the stored responses only | a service's answer of a day | 3 | 158.3 |
 | crossmodal | Bioconductor's list of annotation packages (`arrays/bioconductor/PACKAGES`) | from the stored responses only | the list changes | 1 | 0.2 |
 | crossmodal | a Bioconductor probe package's source (`arrays/bioconductor/*.tar.gz`) | exact | a versioned package file | 3 | 30.7 |
-| crossmodal | Ensembl's cDNA and ncRNA FASTA files of a release and their CHECKSUMS (`arrays/ensembl/*`) | exact | an archived release | 0 | 0.0 |
+| crossmodal | Ensembl's cDNA and ncRNA FASTA files of a release and their CHECKSUMS (`arrays/ensembl/*`) | exact | an archived release | 16 | 620.1 |
 | crossmodal | a failed or refused response, kept (`arrays/*`) | from the stored responses only | a failure of one day | 0 | 0.0 |
 | crossmodal | Europe PMC's article counts of the library families (`guides/epmc/*`) | from the stored responses only | the literature grows | 6 | 0.0 |
 | crossmodal | the plasmid repository's library pages (`guides/addgene/*`) | from the stored responses only | a page of a day | 4 | 0.9 |
@@ -537,11 +537,11 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | crossmodal | a deposit's files read by the trials (`proteomes/mouse/PXD*/*`) | exact | a deposit's files are fixed | 1 | 105.5 |
 | crossmodal | UniSave's versions of an entry (`proteomes/unisave/*`) | exact | an entry's past versions are fixed | 1,632 | 41.2 |
 | crossmodal | UniProt's current entries of an organism (`proteomes/uniprot/*`) | from the stored responses only | UniProt's current release changes | 1 | 18.8 |
-| crossmodal | Ensembl's translations of a release and their CHECKSUMS (`proteomes/ensembl/*`) | exact | an archived release | 38 | 147.3 |
+| crossmodal | Ensembl's translations of a release and their CHECKSUMS (`proteomes/ensembl/*`) | exact | an archived release | 59 | 220.0 |
 | crossmodal | a response that was not a 200, kept (`proteomes/*.failed-*`) | from the stored responses only | a failure of one day | 0 | 0.0 |
 | crossmodal | the network's download listings (`network/frame/*`) | from the stored responses only | the listing changes | 6 | 12.4 |
 | crossmodal | the network's protein tables of a version (`network/string/*`) | exact | a version's files are fixed | 80 | 1,761.8 |
-| crossmodal | Ensembl's translations of a release and their CHECKSUMS (`network/ensembl/*`) | exact | an archived release | 38 | 147.3 |
+| crossmodal | Ensembl's translations of a release and their CHECKSUMS (`network/ensembl/*`) | exact | an archived release | 59 | 220.0 |
 | crossmodal | a response that was not a 200, kept (`network/*.failed-*`) | from the stored responses only | a failure of one day | 0 | 0.0 |
 | crossmodal | the study's article page and supplementary tables (`pqtl/papers/*`) | exact | a published supplement | 2 | 2.9 |
 | crossmodal | a response that was not a 200, kept (`antibodies/*.failed-*`) | from the stored responses only | a failure of one day | 0 | 0.0 |
@@ -553,10 +553,10 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | expression_twice | Ensembl's FTP site: a folder's listing (`ftp.ensembl.org/*/_index`) | exact | an archived release | 2 | 0.1 |
 | expression_twice | Ensembl's FTP site: Compara 105's homologies (`ftp.ensembl.org/*`) | exact | an archived release | 3 | 184.3 |
 | integration | NCBI GEO's supplementary files of the chosen series (ftp.ncbi.nlm.nih.gov/geo/) (`*`) | from the stored responses only | a series' supplementary files can be added or replaced by its submitters | 334 | 25,644.6 |
-| knowledge | responses that were not a 200, kept under their time (`failed/*`) | from the stored responses only | a failure of one day | 1 | 0.0 |
+| knowledge | responses that were not a 200, kept under their time (`failed/*`) | from the stored responses only | a failure of one day | 2 | 0.0 |
 | knowledge | HGNC's REST service: the entries of a previous symbol (`hgnc_rest/*`) | from the stored responses only | a query service's answer of a day | 527 | 0.3 |
-| knowledge | Google Cloud Storage's listing of HGNC's quarterly archive (`hgnc_quarterly_listing.json`) | from the stored responses only | the archive grows | 0 | 0.0 |
-| knowledge | HGNC's quarterly archive of complete sets (`hgnc_complete_set_*.txt`) | exact | archived files under dated names | 2 | 32.3 |
+| knowledge | Google Cloud Storage's listing of HGNC's quarterly archive (`hgnc_quarterly_listing.json`) | from the stored responses only | the archive grows | 1 | 0.0 |
+| knowledge | HGNC's quarterly archive of complete sets (`hgnc_complete_set_*.txt`) | exact | archived files under dated names | 3 | 49.2 |
 | knowledge | the toolkit's repository: the cell-cycle object at a commit (`seurat_d28233a_*.rda`) | exact | a file at a commit | 2 | 0.0 |
 | knowledge | the toolkit's repository: the cell-cycle object at a commit (`seurat_3df6e71_*.rda`) | exact | a file at a commit | 2 | 0.0 |
 | knowledge | the toolkit's repository: its utilities at a commit (`seurat_d28233a_utilities.R`) | exact | a file at a commit | 1 | 0.1 |
@@ -573,7 +573,7 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | knowledge | ClinVar's tab-delimited summaries (`clinvar_*`) | from the stored responses only | current files, replaced at the same address | 2 | 866.3 |
 | knowledge | the GWAS Catalog's latest release and its listing (`gwas*`) | from the stored responses only | the latest release, replaced | 2 | 68.7 |
 | portal | the portal's curation repository (`curation/*`) | exact | files at fixed commits | 18 | 6.3 |
-| portal | GitHub's API: issue 572 (`github_api/issue_572*`) | from the stored responses only | an issue's comments can be edited or added to | 3 | 0.0 |
+| portal | GitHub's API: issue 572 (`github_api/issue_572*`) | from the stored responses only | an issue's comments can be edited or added to | 4 | 0.0 |
 | portal | GitHub's API: commits and file histories (`github_api/*`) | from the stored responses only | a file's history grows with every later commit | 4 | 0.2 |
 | portal | copies from another reader's store, recorded in COPIED.tsv (`copied/*`) | from the stored responses only | GitHub's API refused this store's requests; the copies' record names the original address | 2 | 0.0 |
 | portal | the Census bucket's listings (`census/_listing/*`) | from the stored responses only | the bucket gains builds | 30 | 0.1 |
@@ -594,22 +594,22 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | practice | NCBI's file server: a RAW.tar's member list (`geo/*/filelist.txt`) | exact | a series' archive is fixed | 48 | 0.1 |
 | practice | NCBI's file server: a series' or a sample's file or its byte ranges (`geo/*`) | exact | a deposited file under its own name | 114 | 470.4 |
 | rebuild | a failed or refused response, kept (`*.failed-*`) | from the stored responses only | an error of a day | 0 | 0.0 |
-| rebuild | Ensembl's FTP site: a release's GTF folder listing (`release-*/gtf/*/index.html`) | from the stored responses only | a listing the server writes for each request | 117 | 0.2 |
-| rebuild | Ensembl's FTP site: a release's GTF checksums (`release-*/gtf/*/CHECKSUMS`) | exact | an archived release | 112 | 0.0 |
-| rebuild | Ensembl's FTP site: a release's GTF file (`release-*/gtf/*/*.gtf.gz`) | exact | an archived release | 117 | 3,980.7 |
+| rebuild | Ensembl's FTP site: a release's GTF folder listing (`release-*/gtf/*/index.html`) | from the stored responses only | a listing the server writes for each request | 118 | 0.2 |
+| rebuild | Ensembl's FTP site: a release's GTF checksums (`release-*/gtf/*/CHECKSUMS`) | exact | an archived release | 113 | 0.0 |
+| rebuild | Ensembl's FTP site: a release's GTF file (`release-*/gtf/*/*.gtf.gz`) | exact | an archived release | 118 | 3,999.5 |
 | record | NCBI's FTP site: the response headers of the fetch of gene2pubmed (`gene2pubmed*.headers`) | from the stored responses only | the headers of one response | 1 | 0.0 |
 | record | NCBI's FTP site: gene/DATA/gene2pubmed.gz (`gene2pubmed*`) | from the stored responses only | NCBI rewrites the file every week; no dated copy is served | 1 | 292.6 |
-| recount | Ensembl's FTP site: a folder's checksums (`ensembl/release-*/CHECKSUMS`) | exact | an archived release | 24 | 0.1 |
-| recount | Ensembl's FTP site: a folder's checksums (`ensembl/*/CHECKSUMS`) | exact | an archived release | 24 | 0.1 |
-| recount | Ensembl's FTP site: a release's GTF file (`ensembl/*.gtf.gz`) | exact | an archived release | 20 | 925.2 |
+| recount | Ensembl's FTP site: a folder's checksums (`ensembl/release-*/CHECKSUMS`) | exact | an archived release | 25 | 0.1 |
+| recount | Ensembl's FTP site: a folder's checksums (`ensembl/*/CHECKSUMS`) | exact | an archived release | 25 | 0.1 |
+| recount | Ensembl's FTP site: a release's GTF file (`ensembl/*.gtf.gz`) | exact | an archived release | 21 | 1,066.3 |
 | recount | Ensembl's FTP site: a release's genome sequence (`ensembl/*.fa.gz`) | exact | an archived release | 4 | 3,364.3 |
 | recount | the vendor's barcode lists, from its installed counting software (Cell Ranger 9.0.1) (`vendor/barcodes/*`) | from the stored responses only | copied from an installed program, not fetched from an address | 4 | 20.4 |
 | recount | the vendor's public datasets: reads, matrices, per-molecule files, analyses (`vendor/*`) | exact | published files of a dataset, not changed at their address | 59 | 313,913.9 |
-| sequence | Ensembl's FTP site: folder listings (`*index.html`) | from the stored responses only | a listing is a page of the server's, not a file | 1,170 | 2.3 |
-| sequence | Ensembl's FTP site: the folders' checksums (`*CHECKSUMS`) | exact | an archived release's file | 655 | 0.2 |
-| sequence | Ensembl's BioMart of the target release (the archive site): paralogues (`biomart/*`) | from the stored responses only | a query service's answer | 0 | 0.0 |
+| sequence | Ensembl's FTP site: folder listings (`*index.html`) | from the stored responses only | a listing is a page of the server's, not a file | 3,101 | 5.8 |
+| sequence | Ensembl's FTP site: the folders' checksums (`*CHECKSUMS`) | exact | an archived release's file | 1,705 | 0.4 |
+| sequence | Ensembl's BioMart of the target release (the archive site): paralogues (`biomart/*`) | from the stored responses only | a query service's answer | 253 | 460.7 |
 | sequence | Ensembl's FTP site: an attempt that failed, kept as it arrived (`release-*/*.failed-*`) | from the stored responses only | a failed transfer | 0 | 0.0 |
-| sequence | Ensembl's FTP site: cDNA, ncRNA, GTF and genome files (`release-*`) | exact | an archived release's file | 881 | 29,543.7 |
+| sequence | Ensembl's FTP site: cDNA, ncRNA, GTF and genome files (`release-*`) | exact | an archived release's file | 2,334 | 65,133.2 |
 | survey | NCBI's query service (E-utilities) (`_eutils/*`) | from the stored responses only | the answer of a day: GEO grows | 235 | 277.7 |
 | survey | BioStudies' search and study records (`_biostudies/*`) | from the stored responses only | the archive grows | 14 | 0.4 |
 | survey | ArrayExpress files in BioStudies (`E-*`) | from the stored responses only | a study's files can be added or replaced | 4,320 | 267.5 |
@@ -630,7 +630,7 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | uc_gwas | gnomAD's constraint tables of a release (`gnomad.*`) | exact | fixed release files | 2 | 100.2 |
 | uc_lists | a response that was not a 200, kept (`*.failed_*`) | from the stored responses only | a failure of one day | 4 | 0.0 |
 | uc_lists | the vendor's public sample files (`cf.10xgenomics.com/*`) | exact | files of a fixed sample release | 6 | 60.9 |
-| uc_lists | GENCODE's annotation files (`ftp.ebi.ac.uk/pub/databases/gencode/*`) | exact | a numbered release | 20 | 853.2 |
+| uc_lists | GENCODE's annotation files (`ftp.ebi.ac.uk/pub/databases/gencode/*`) | exact | a numbered release | 22 | 1,069.5 |
 | uc_lists | Ensembl's FTP site: GTFs (imported, read by no step) (`ftp.ensembl.org/*`) | exact | an archived release | 4 | 243.1 |
 | uc_lists | GTEx's release files (imported, read by no step) (`storage.googleapis.com/adult-gtex/*`) | exact | a numbered release | 2 | 15.8 |
 | uc_lists | GEO's listings of series' folders (`ftp.ncbi.nlm.nih.gov/geo/*/index.html`) | from the stored responses only | a series' folder can gain or replace files | 8 | 0.0 |
@@ -638,9 +638,9 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | uc_lncrna | Europe PMC's search service (two queries, cursor pages) (`epmc/search/*`) | from the stored responses only | a search of a growing literature: the same query returns more articles later | 10 | 42.5 |
 | uc_lncrna | Europe PMC's full-text service (`epmc/fulltext/*`) | from the stored responses only | a publisher may correct an article | 2 | 0.2 |
 | uc_lncrna | NCBI's E-utilities, PubMed Central's full texts (`ncbi/pmc/*`) | from the stored responses only | a publisher may correct an article; a batch's answer is of its day | 44 | 203.8 |
-| uc_lncrna | Ensembl's FTP site, a numbered release (`ensembl/release-*`) | exact | an archived release | 0 | 0.0 |
-| uc_lncrna | UCSC Xena's GDC hub (`xena/gencode.v36*`) | exact | the hub's gene map of GENCODE 36 | 19 | 1,068.6 |
-| uc_lncrna | UCSC Xena's GDC hub (`xena/TCGA-*`) | from the stored responses only | the hub may rebuild a matrix at the same address | 19 | 1,068.6 |
+| uc_lncrna | Ensembl's FTP site, a numbered release (`ensembl/release-*`) | exact | an archived release | 4 | 384.4 |
+| uc_lncrna | UCSC Xena's GDC hub (`xena/gencode.v36*`) | exact | the hub's gene map of GENCODE 36 | 29 | 1,840.0 |
+| uc_lncrna | UCSC Xena's GDC hub (`xena/TCGA-*`) | from the stored responses only | the hub may rebuild a matrix at the same address | 29 | 1,840.0 |
 | uc_lncrna | a failed or refused request (`*.failed-*`) | from the stored responses only | kept as answered | 0 | 0.0 |
 | uc_models | responses other than 200, kept under their own name (`*.failed_*`) | from the stored responses only | a failure of one day | 6 | 0.0 |
 | uc_models | the classifier's models, by version in their path (`celltypist.cog.sanger.ac.uk/*`) | exact | a model's file at a versioned address | 60 | 82.9 |
@@ -656,7 +656,7 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | uc_models | PyPI's records of scgpt and cell-gears (their releases and dates) (`pypi.org/*`) | from the stored responses only | a record that grows | 2 | 0.0 |
 | uc_models | PyPI's download counts (`pypistats.org/*`) | from the stored responses only | a count of a day | 3 | 0.0 |
 | uc_models | Europe PMC's article counts (`www.ebi.ac.uk/*`) | from the stored responses only | the literature grows | 4 | 0.0 |
-| vocabularies | responses that were not a 200, kept under their own name (`*.failed_*`) | from the stored responses only | a failure of one day | 1 | 0.0 |
+| vocabularies | responses that were not a 200, kept under their own name (`*.failed_*`) | from the stored responses only | a failure of one day | 2 | 0.0 |
 | vocabularies | TranscriptFormer's weights archive on its bucket, in two byte ranges, and the members read from it (`transcriptformer_sapiens/*`) | from the stored responses only | an object at an unversioned address, which can be replaced; the head ends where its stream was cut | 5 | 2,073.8 |
 | vocabularies | the portal's long-term Census builds: three columns of each gene table, read with TileDB-SOMA (`census_lts_*/var.tsv*`) | exact | a long-term build is not changed, and the step writes the table from its array in a pinned environment (the array's own bytes are not kept) | 3 | 6.0 |
 | vocabularies | GENCODE's page of releases and CellTypist's listing of models, imported from an earlier fetch (`support_*/*`) | from the stored responses only | a page and a listing of a service, revised under one address | 2 | 0.1 |
