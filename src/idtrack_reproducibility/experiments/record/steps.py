@@ -54,9 +54,12 @@ STEPS = [
          writes=("{organism}/agree_{label}_lines.tsv.gz", "{organism}/agree_{label}_summary.tsv",
                  "{organism}/agree_{label}_disagreements.tsv.gz", "{organism}/agree_{label}_summary_sealed.tsv",
                  "{organism}/agree_{label}_strict_sealed.tsv"),
-         after=("answers",) + ST.AFTER, package=True, memory_gb=10, hours=0.5, reads=TRUTH,
-         measured="human 7:22 minutes with the census and churn (the pilot, 2026-11-30); the History it reads is "
-                  "the peak of `tables`"),
+         after=("answers",) + ST.AFTER, package=True, memory_gb=16, hours=0.5, reads=TRUTH,
+         measured="with the intervals' bootstrap over lineages (2026-12-07): pig 3:53 minutes and 3.1 GB at most, "
+                  "1.53 times its time and 1.32 times its memory without it (2:32 minutes, 2.35 GB); the others "
+                  "projected at those ratios from their runs without it (2026-12-01): human 9.5 minutes and 8.6 GB "
+                  "(from 6:11 and 6.5 GB), mouse 14 minutes and 7.0 GB (from 8:58 and 5.3 GB); the History it reads "
+                  "is the peak of `tables`"),
     Step("facts", ".facts", "the statements read back from the tables of record and joins, IDTrack's per half",
          args=("--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
          writes=tuple("{organism}/facts_{label}_" + f + ".tsv" for f in FACTS) + tuple(
