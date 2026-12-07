@@ -1372,3 +1372,33 @@ def test_the_guessers_are_pooled_over_the_organisms_every_route_of_a_group_suppo
     mine = published["guessers_common_idtrack_open"]["all_organisms"]
     assert mine["common"]["genevintage|idtrack"]["lists"] == 3 and "idtrack" in mine["common"]["all"]["routes"]
     assert "all_organisms" in sealed["guessers_common_by_half"]["both"]
+
+
+def _checks(units, lists, held_units, cls="grch38"):
+    """Validation checks made: `units` series of `lists` lists each, every list of a series in `held_units` held."""
+    out = []
+    for u in range(units):
+        for i in range(lists):
+            out.append(dict(list=f"L{u}_{i}", series=f"GSE{u}", organism="homo_sapiens", stated=98, cls=cls,
+                            fold="open", reference="release:98", patterns=["ensembl_release"],
+                            by_kind={"ids": dict(held=u in held_units, width=2)}, length="1k-10k",
+                            held=u in held_units, band_lo=97, band_hi=98, band_n=2, texts=[], fields=[], counts={}))
+    return out
+
+
+def test_the_share_of_lists_held_has_its_interval_by_a_bootstrap_over_series():
+    """A list is not the fold's unit: `lists_held` keeps its estimate and counts over lists, and its interval is the
+    bootstrap over series (a series' lists resampled together, seeded), with the series counted beside it. Lists that
+    cluster in their series give an interval wider than Wilson's over lists; one list a series stays close to it; the
+    same seed gives the same interval. The shares over series stay Wilson's."""
+    from idtrack_reproducibility.experiments.survey import analysis as AN
+    clustered = AN.validation_summary(_checks(10, 10, set(range(5))))
+    lh = clustered["lists_held"]
+    w = AN.wilson(50, 100)
+    assert (lh["k"], lh["n"], lh["share"], lh["series"]) == (50, 100, 0.5, 10)
+    assert lh["lo"] < w["lo"] - 0.05 and lh["hi"] > w["hi"] + 0.05
+    assert clustered["grch38"]["lists_held"]["lo"] == lh["lo"] and clustered["grch38"]["lists_held"]["series"] == 10
+    assert clustered["series_all_held"] == AN.wilson(5, 10)  # one outcome a series: Wilson's
+    assert AN.validation_summary(_checks(10, 10, set(range(5))))["lists_held"] == lh  # seeded
+    single = AN.validation_summary(_checks(100, 1, set(range(50))))["lists_held"]
+    assert abs(single["lo"] - w["lo"]) < 0.03 and abs(single["hi"] - w["hi"]) < 0.03 and single["series"] == 100

@@ -23,8 +23,11 @@ Definitions (each number of the output says its n and its unit):
   band's oldest release beside it.
 - **Weights**: none: the census takes the universe in a seeded random order, so the series done at any moment are an
   equal-probability sample of it and every series weighs the same.
-- **Intervals**: a share's 95 % Wilson interval (the census taken as a draw of the process that makes deposits); a
-  median's 95 % percentile interval from 2,000 bootstrap resamples of series (seed `SEED`).
+- **Intervals**: a share's 95 % Wilson interval (the census taken as a draw of the process that makes deposits), where
+  each series gives one outcome; a share over lists, where a series gives several, has the 95 % percentile interval
+  of 2,000 bootstrap resamples of series, each series' lists resampled together (`unit_share`,
+  `experiments/unit_bootstrap.py`, seed `SEED`), with the series counted beside it; a median's 95 % percentile
+  interval from 2,000 bootstrap resamples of series (seed `SEED`).
 - **States a release** (a pattern that reads a release: Ensembl, GENCODE, a GTF's or an FTP address's release, an
   assembly with its release); **names a reference** (only a 10x package, whose release follows from the vendor's
   table); **neither** (not recoverable from the text by the patterns).
@@ -69,6 +72,7 @@ import statistics
 from idtrack_reproducibility.experiments import bands as B
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments import stricter as SP
+from idtrack_reproducibility.experiments import unit_bootstrap as UB
 from idtrack_reproducibility.experiments.survey import census as CE
 from idtrack_reproducibility.experiments.survey import guessers as GU
 from idtrack_reproducibility.experiments.survey import halves as H
@@ -157,6 +161,23 @@ def wilson(k, n, z=1.96):
     c = (p + z * z / (2 * n)) / d
     h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
     return dict(k=k, n=n, share=round(p, 4), lo=round(c - h, 4), hi=round(c + h, 4))
+
+
+def unit_share(rows, held, unit=lambda r: r["series"], seed=SEED):
+    """The share of `rows` for which `held(row)`, where a unit of the fold (the series, by default) holds several rows:
+    its estimate and counts over the rows (`k`, `n`, `share`, as `wilson`), its interval (`lo`, `hi`) the bootstrap
+    over the units, a unit's rows resampled together (`unit_bootstrap`, seed `seed`), and the units counted beside it
+    (`series`)."""
+    ku, nu = collections.Counter(), collections.Counter()
+    for r in rows:
+        nu[unit(r)] += 1
+        ku[unit(r)] += bool(held(r))
+    out = wilson(sum(ku.values()), len(rows))
+    if out["n"]:
+        units = sorted(nu)
+        lo, hi = UB.share_interval([ku[u] for u in units], [nu[u] for u in units], seed)
+        out.update(lo=round(lo, 4), hi=round(hi, 4))
+    return dict(out, series=len(nu))
 
 
 def years(m):
@@ -447,17 +468,17 @@ def growth_by_year(rows_, seed=SEED, b=2000):
     """How much older the median list is with every year of deposit: the least-squares slope of each year's median age
     at submission (`age_submitted`, months) over the year of deposit (the year of the first public date, as
     `to_submission_by_year`), each year weighted by its series, in months a year (`slope`), with a 95 % percentile
-    interval (`lo`, `hi`) from `b` bootstrap resamples of the series (seed `seed`), over the series with an age at
-    submission (`series`) and the years they fall in (`years`)."""
+    interval (`lo`, `hi`) from `b` bootstrap resamples of the series (`unit_bootstrap.resamples`, seed `seed`), over
+    the series with an age at submission (`series`) and the years they fall in (`years`)."""
     pairs = [(x["year"], x["age_submitted"]) for x in rows_ if x["age_submitted"] is not None]
     out = dict(age="to_submission", unit="months a year", series=len(pairs), years=len({y for y, _ in pairs}))
     slope = median_slope(pairs)
     if slope is None:
         return dict(out, slope=None, lo=None, hi=None)
-    rng = random.Random(seed)
-    boot = sorted(s for s in (median_slope(rng.choices(pairs, k=len(pairs))) for _ in range(b)) if s is not None)
-    return dict(out, slope=round(slope, 2), lo=round(boot[int(0.025 * len(boot))], 2),
-                hi=round(boot[int(0.975 * len(boot)) - 1], 2), resamples=len(boot))
+    boot = [median_slope([pairs[i] for i in row]) for idx in UB.resamples(len(pairs), seed, b) for row in idx]
+    boot = [s for s in boot if s is not None]
+    lo, hi = UB.ends(boot)
+    return dict(out, slope=round(slope, 2), lo=round(lo, 2), hi=round(hi, 2), resamples=len(boot))
 
 
 def part_age(srel, series_by, stated_by, rdates, readmonths):
@@ -589,20 +610,23 @@ def validation_checks(dated, stated_by):
 
 def validation_summary(checks):
     """The checks counted: lists held, series all held or contradicted, by class, reference, kind and length, and
-    the disagreements."""
+    the disagreements. A share over lists (`lists_held` at the top, per class, per kind and for the vendors' and the
+    other references; `held` per reference; per length) has its interval by the bootstrap over series (`unit_share`:
+    a series' lists are resampled together) and the series counted beside it; a share over series
+    (`series_all_held`, `series_any_contradicted`) has Wilson's."""
     scored = [c for c in checks if c["held"] is not None]
     by_series = collections.defaultdict(list)
     for c in scored:
         by_series[(c["series"], c["stated"])].append(c["held"])
     out = dict(checks=len(checks), scored=len(scored), after_graphs=sum(1 for c in checks if c["held"] is None),
-               lists_held=wilson(sum(1 for c in scored if c["held"]), len(scored)),
+               lists_held=unit_share(scored, lambda c: c["held"]),
                series_statements=len(by_series),
                series_all_held=wilson(sum(1 for v in by_series.values() if all(v)), len(by_series)),
                series_any_contradicted=wilson(sum(1 for v in by_series.values() if not all(v)), len(by_series)),
                width=median_ci([c["band_n"] for c in scored]))
     for cls in ("grch38", "grch37"):
         cs = [c for c in scored if c["cls"] == cls]
-        out[cls] = dict(lists_held=wilson(sum(1 for c in cs if c["held"]), len(cs)), width=median_ci([c["band_n"] for c in cs]),
+        out[cls] = dict(lists_held=unit_share(cs, lambda c: c["held"]), width=median_ci([c["band_n"] for c in cs]),
                         series=len({c["series"] for c in cs}))
     seen, dis = set(), []
     for c in scored:
@@ -614,20 +638,23 @@ def validation_summary(checks):
     for c in scored:
         refs[c["reference"]].append(c)
     out["by_reference"] = {k: dict(lists=len(v), series=len({c["series"] for c in v}),
-                                   held=wilson(sum(1 for c in v if c["held"]), len(v)),
+                                   held=unit_share(v, lambda c: c["held"]),
                                    widths=dict(sorted(collections.Counter(c["band_n"] for c in v).items())))
                            for k, v in sorted(refs.items(), key=lambda kv: -len(kv[1]))}
     vend = [c for c in scored if c["reference"].startswith("vendor:")]
     other = [c for c in scored if not c["reference"].startswith("vendor:")]
-    out["vendor_references"] = dict(references=len({c["reference"] for c in vend}), lists_held=wilson(sum(1 for c in vend if c["held"]), len(vend)))
-    out["other_references"] = dict(references=len({c["reference"] for c in other}), lists_held=wilson(sum(1 for c in other if c["held"]), len(other)))
+    out["vendor_references"] = dict(references=len({c["reference"] for c in vend}),
+                                    lists_held=unit_share(vend, lambda c: c["held"]))
+    out["other_references"] = dict(references=len({c["reference"] for c in other}),
+                                   lists_held=unit_share(other, lambda c: c["held"]))
     out["widths"] = dict(sorted(collections.Counter(c["band_n"] for c in scored).items()))
     for kind in ("ids", "symbols"):
-        ks = [c["by_kind"][kind] for c in scored if kind in c["by_kind"] and c["by_kind"][kind]["held"] is not None]
-        out[f"by_kind_{kind}"] = dict(lists_held=wilson(sum(1 for k in ks if k["held"]), len(ks)),
+        cs = [c for c in scored if kind in c["by_kind"] and c["by_kind"][kind]["held"] is not None]
+        ks = [c["by_kind"][kind] for c in cs]
+        out[f"by_kind_{kind}"] = dict(lists_held=unit_share(cs, lambda c: c["by_kind"][kind]["held"]),
                                       widths=dict(sorted(collections.Counter(k["width"] for k in ks).items())))
-    out["by_length"] = {b: wilson(sum(1 for c in scored if c["length"] == b and c["held"]),
-                                  sum(1 for c in scored if c["length"] == b)) for b in sorted({c["length"] for c in scored})}
+    out["by_length"] = {b: unit_share([c for c in scored if c["length"] == b], lambda c: c["held"])
+                        for b in sorted({c["length"] for c in scored})}
     return out
 
 
@@ -1376,7 +1403,7 @@ def part_front(series_by, stated_by, lists, ov_all, ov, srel, key_series, key_of
                                held=B.holds(band, r) or (g37 and B.holds(band, 75)), width=len(band),
                                band_lo=band[0], band_hi=band[-1]))
     def blind(xs):
-        return dict(lists_held=wilson(sum(1 for c in xs if c["held"]), len(xs)),
+        return dict(lists_held=unit_share(xs, lambda c: c["held"]),
                     width_of_hits=dict(sorted(collections.Counter(c["width"] for c in xs if c["held"]).items())),
                     width_of_misses=dict(sorted(collections.Counter(c["width"] for c in xs if not c["held"]).items())),
                     series=len({c["series"] for c in xs}),
