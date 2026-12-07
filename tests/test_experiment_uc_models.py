@@ -988,3 +988,43 @@ def test_geo_sets_a_candidate_aside_only_on_the_services_own_answer_and_stops_on
         failing[where] = status
         with pytest.raises(SystemExit, match="(passing|refused) failure is no decision of the frame"):
             FE.geo(L, "day")
+
+
+def test_the_models_step_declares_every_file_it_writes(tmp_path, monkeypatch):
+    # `models` writes one file per model of the registry and the table of them: each is a declared output
+    import fnmatch
+    import os
+    import sys
+    import types
+
+    from idtrack_reproducibility.experiments.uc_models import layout as LY
+    from idtrack_reproducibility.experiments.uc_models import models as MD
+    from idtrack_reproducibility.experiments.uc_models import sources as SR
+    from idtrack_reproducibility.experiments.uc_models import steps as SP
+    from idtrack_reproducibility.experiments.uc_models import store as STO
+
+    class Model:
+        features, cell_types = ["A", "B"], ["T"]
+        classifier = types.SimpleNamespace(coef_=[[0.5, 0.5]])
+        scaler = types.SimpleNamespace(mean_=[0.0, 0.0], scale_=[1.0, 1.0])
+
+        @staticmethod
+        def load(path):
+            return Model
+
+    fake = types.ModuleType("celltypist")
+    fake.models = types.SimpleNamespace(Model=Model)
+    monkeypatch.setitem(sys.modules, "celltypist", fake)
+    base = tmp_path / "experiments"
+    monkeypatch.setattr(LY, "from_args", lambda a=None: LY.Layout(str(base), str(tmp_path / "truth")))
+    monkeypatch.setattr(SR, "registry", lambda L: [{"filename": "Immune_All_Low.pkl", "url": "u1"},
+                                                     {"filename": "Mouse_Isocortex.pkl", "url": "u2"}])
+    monkeypatch.setattr(SR, "file_of", lambda L, url: url)
+    monkeypatch.setattr(STO, "sha256", lambda path: "0" * 64)
+    MD.main([])
+    out = base / "uc_models"
+    written = sorted(os.path.relpath(os.path.join(a, b), out) for a, _, bs in os.walk(out) for b in bs)
+    assert written == ["derived/models/Immune_All_Low.npz", "derived/models/Mouse_Isocortex.npz",
+                       "derived/models/models.tsv"]
+    step = next(s for s in SP.STEPS if s.name == "models")
+    assert all(any(fnmatch.fnmatch(f, w) for w in step.writes) for f in written)
