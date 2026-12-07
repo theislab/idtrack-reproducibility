@@ -719,8 +719,9 @@ def read_stamp(unit):
 
 PEAK = "peak_rss_kib"
 """The stamp's field of the exact peak of a unit's run: the largest resident set, in KiB, of the step's process and
-of the processes it waited for, as the operating system reports it when the process ends (`run_unit`), not sampled. A
-stamp without it (written before it was recorded, or by hand) reads as any other."""
+of the processes it waited for, as the operating system reports it when the process ends (`run_unit`), not sampled. It
+is the largest of one process, not the sum of processes that run at the same time: for a step that runs several
+processes at once it is the largest of them. A stamp without it reads as any other."""
 
 
 def write_stamp(unit, us, seconds, memo=None, peak=None):
@@ -859,7 +860,8 @@ def run_unit(unit, us, force=False, log=print, memo=None):
 def run_measured(cmd, env):
     """(exit code, peak in KiB) of a command run to its end: the peak is the largest resident set of its process and of
     the processes it waited for, as the operating system reports it for that process when it ends (`wait4`): exact,
-    where a sampled figure (the queue's accounting every 30 s) can miss a short peak."""
+    where a sampled figure (the queue's accounting every 30 s) can miss a short peak. It is the largest of one process:
+    for a command that runs several processes at once it is the largest of them, not their sum."""
     p = subprocess.Popen(cmd, env=env)
     try:
         _, status, usage = os.wait4(p.pid, 0)
