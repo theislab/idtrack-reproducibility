@@ -164,9 +164,11 @@ STEPS += [
          args=("opening", "--graph", "{graph:homo_sapiens}"),
          writes=("records/census/instance_*.json",),
          after=("instance_choose",), fetches=True, package=True, env="idtrack", memory_gb=5, hours=0.5,
-         measured="measured 2026-12-06 (IDTrack 0.2.0, Ensembl 116): 5:26 minutes, 3.52 GiB at most with the files in "
-                  "the store; a real fetch adds the two samples' matrices and barcodes, 469.9 MB in four requests, "
-                  "56 seconds in all (the store's index, 2026-12-02): 6:22 minutes, plus a half"),
+         measured="measured 2026-12-07 (IDTrack 0.2.0, Ensembl 116), the rule's instance and the case: 11:11 minutes, "
+                  "3.57 GiB at most, the rule's instance's files in the store and the case's fetched (its two samples' "
+                  "matrices and barcodes, 19.1 MB in four requests, 8 seconds); a real fetch of the rule's instance "
+                  "adds its two samples' matrices and barcodes, 469.9 MB in four requests, 56 seconds in all (the "
+                  "store's index, 2026-12-02): 12:07 minutes, plus a half"),
     Step("arrayexpress_fetch", ".arrayexpress", "the second frame: ArrayExpress's single-cell studies",
          args=("fetch",), writes=("records/arrayexpress/studies.jsonl", "records/arrayexpress/fetches.jsonl"),
          fetches=True, memory_gb=2, hours=4,
