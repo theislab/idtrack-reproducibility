@@ -399,23 +399,11 @@ def test_a_member_read_before_its_row_is_recorded_and_not_written_again(tmp_path
     assert not any(f.startswith("m__vocab.txt.") for f in os.listdir(os.path.join(store.folder, "T")))
 
 
-def test_a_refused_list_is_fetched_once_and_asked_again_only_by_hand(tmp_path, monkeypatch):
-    """A refusal is the source's answer of its day: a later run sends no request for the list (it prints it), and
-    `--retry-refused` asks once more, keeping the later answer beside the earlier; a 200 then makes the list stored.
-    A request that got no answer (an `error` row) is asked again by a plain run."""
-    import os
-
+def _roster_session(monkeypatch, VF, roster_rows, answers):
+    """The roster's rows and a session that answers each address from `answers` (a list of answers, then no answer)."""
     import requests
-
-    from idtrack_reproducibility.experiments.vocabularies import fetch as VF
-    _offline(monkeypatch)
-    data = tmp_path / "data"
-    store = VF.Store(str(data))
-    roster_rows = [dict(list_id="L", address="https://example.org/v.txt", extract=""),
-                   dict(list_id="E", address="https://example.org/e.txt", extract="")]
     monkeypatch.setattr(VF.roster_mod, "read", lambda: roster_rows)
     monkeypatch.setattr(VF, "PAUSE", 0)
-    answers = {"https://example.org/v.txt": [_Plain(b"Not Found", 404)], "https://example.org/e.txt": []}
 
     class Session:
         def __init__(self):
@@ -429,18 +417,175 @@ def test_a_refused_list_is_fetched_once_and_asked_again_only_by_hand(tmp_path, m
 
     sessions = []
     monkeypatch.setattr(VF.requests, "Session", lambda: sessions.append(Session()) or sessions[-1])
-    VF.main(["--data", str(data)])
-    assert sessions[-1].asked == ["https://example.org/v.txt", "https://example.org/e.txt"]
-    assert store.refused("L")["status"] == "404" and store.refused("E") is None
+    return sessions
+
+
+def test_an_absent_list_is_fetched_once_and_a_passing_or_refused_one_is_asked_again(tmp_path, monkeypatch):
+    """The source's answer that it holds no such record (404, 410) is that day's answer: a later run sends no request
+    for the list (it prints it), and `--retry-absent` asks once more, keeping the later answer beside the earlier; a
+    200 then makes the list stored. A request that got no answer (an `error` row) and a refusal (another status) are no
+    answer: the run ends non-zero naming them, and the next run asks them again."""
+    import os
+
+    import pytest
+
+    from idtrack_reproducibility.experiments.vocabularies import fetch as VF
+    _offline(monkeypatch)
+    data = tmp_path / "data"
+    store = VF.Store(str(data))
+    roster_rows = [dict(list_id=x, address=f"https://example.org/{x}.txt", extract="") for x in ("L", "E", "R")]
+    answers = {"https://example.org/L.txt": [_Plain(b"Not Found", 404)], "https://example.org/E.txt": [],
+               "https://example.org/R.txt": [_Plain(b"Forbidden", 403)]}
+    sessions = _roster_session(monkeypatch, VF, roster_rows, answers)
+    with pytest.raises(SystemExit, match="'E: error \\(passing\\)', 'R: 403 \\(refused\\)'"):
+        VF.main(["--data", str(data)])
+    assert sessions[-1].asked == [f"https://example.org/{x}.txt" for x in ("L", "E", "R")]
+    assert store.absent("L")["status"] == "404" and store.absent("E") is None and store.absent("R") is None
     out = []
     monkeypatch.setattr("builtins.print", lambda *a, **k: out.append(" ".join(map(str, a))))
-    VF.main(["--data", str(data)])  # the refusal is not asked again; the error is
-    assert sessions[-1].asked == ["https://example.org/e.txt"]
-    assert any("not asked again" in x and "'L'" in x and "--retry-refused" in x for x in out)
-    answers["https://example.org/v.txt"].append(_Plain(b"the list", 200))
-    VF.main(["--data", str(data), "--retry-refused", "--only", "L"])
-    assert sessions[-1].asked == ["https://example.org/v.txt"]
-    assert sorted(os.listdir(os.path.join(store.folder, "L"))) == ["v.txt", "v.txt.failed_404"]
-    assert store.done("L") and store.refused("L") is None
+    answers["https://example.org/R.txt"].append(_Plain(b"the list", 200))
+    with pytest.raises(SystemExit, match="'E: error \\(passing\\)'\\]"):
+        VF.main(["--data", str(data)])  # the absent list is not asked again; the error and the refusal are
+    assert sessions[-1].asked == ["https://example.org/E.txt", "https://example.org/R.txt"] and store.done("R")
+    assert any("not asked again" in x and "'L'" in x and "--retry-absent" in x for x in out)
+    answers["https://example.org/L.txt"].append(_Plain(b"the list", 200))
+    VF.main(["--data", str(data), "--retry-absent", "--only", "L"])
+    assert sessions[-1].asked == ["https://example.org/L.txt"]
+    assert sorted(os.listdir(os.path.join(store.folder, "L"))) == ["L.txt", "L.txt.failed_404"]
+    assert store.done("L") and store.absent("L") is None
     VF.main(["--data", str(data), "--only", "L"])
     assert sessions[-1].asked == []
+
+
+def test_a_list_a_step_needs_ends_the_fetch_on_any_failure_and_a_candidate_is_passed_over_only_when_absent(
+        tmp_path, monkeypatch):
+    """A list of `roster.SCORED` (or the archive `fetch_partial` continues) that cannot be had, an absent one included,
+    ends the fetch naming it, after the other lists were asked, and so does a stored absent answer of it on the next
+    run; another list of the roster, which `lists` records `not stored` where it lacks it, is passed over when absent."""
+    import pytest
+
+    from idtrack_reproducibility.experiments.vocabularies import fetch as VF
+    from idtrack_reproducibility.experiments.vocabularies import roster as VR
+    from idtrack_reproducibility.experiments.vocabularies import steps as VS
+    _offline(monkeypatch)
+    data = tmp_path / "data"
+    need, other = VR.SCORED[0], "other_list"
+    assert VS.SCORED == VR.SCORED
+    assert VF.needed() == set(VS.SCORED) | {"transcriptformer_sapiens"} and other not in VF.needed()
+    roster_rows = [dict(list_id=x, address=f"https://example.org/{x}.txt", extract="") for x in (need, other)]
+    answers = {f"https://example.org/{need}.txt": [_Plain(b"Not Found", 410)],
+               f"https://example.org/{other}.txt": [_Plain(b"Not Found", 404)]}
+    sessions = _roster_session(monkeypatch, VF, roster_rows, answers)
+    with pytest.raises(SystemExit, match=f"could not have \\['{need}: 410 \\(absent\\)'\\]"):
+        VF.main(["--data", str(data)])
+    assert len(sessions[-1].asked) == 2
+    with pytest.raises(SystemExit, match=f"'{need}: 410 \\(absent, kept\\)'.*--retry-absent"):
+        VF.main(["--data", str(data)])
+    assert sessions[-1].asked == []
+    VF.main(["--data", str(data), "--only", other])  # an absent candidate decides nothing against the step
+    answers[f"https://example.org/{other}.txt"].append(_Plain(b"busy", 503))
+    with pytest.raises(SystemExit, match=f"'{other}: 503 \\(passing\\)'"):
+        VF.main(["--data", str(data), "--only", other, "--retry-absent"])
+
+
+def test_an_archive_that_gives_no_vocabulary_is_no_partial_head_and_is_asked_again(tmp_path, monkeypatch):
+    """An archive answered with another status than 200 is kept as a failed response with its status; a stream that
+    ends before its vocabulary members is a passing failure (`error`), not the head kept on purpose (`partial`): the
+    next run asks it again, and the rest of it is continued only from a head that holds the members."""
+    import io
+    import os
+    import tarfile as TF
+
+    import pytest
+
+    from idtrack_reproducibility.experiments.vocabularies import fetch as VF
+    _offline(monkeypatch)
+    store = VF.Store(str(tmp_path))
+    assert VF.fetch_archive_head(_Asked(_Plain(b"busy", 503)), store, "T", "https://example.org/a.tar.gz") == 503
+    assert os.listdir(os.path.join(store.folder, "T")) == ["a.tar.gz.failed_503"]
+
+    class Streamed(_Plain):
+        def __init__(self, data):
+            super().__init__(data)
+            self.raw = io.BytesIO(data)
+
+        def close(self):
+            pass
+
+    buf = io.BytesIO()
+    with TF.open(fileobj=buf, mode="w:gz") as tar:
+        info = TF.TarInfo("m/config.json")
+        info.size = 2
+        tar.addfile(info, io.BytesIO(b"{}"))
+    cut = buf.getvalue()[:-30]  # the stream breaks off, no vocabulary member read
+    assert VF.fetch_archive_head(_Asked(Streamed(cut)), store, "U", "https://example.org/a.tar.gz") == "error"
+    assert [r["status"] for r in store.rows() if r["list_id"] == "U"][0] == "error"
+    assert VF.failure("error") == "passing" and not store.done("U") and store.absent("U") is None
+    with pytest.raises(SystemExit, match="no stored head"):
+        VF.continue_partial(_Asked(None), store, "U")
+
+
+def test_the_rest_of_an_archive_not_had_ends_the_continuation_non_zero(tmp_path):
+    """`--continue-partial` asks the rest by a range; another answer than 206 is kept under its own name, ends the
+    step with a non-zero exit naming it with its status and class, and is asked again by the next run."""
+    import os
+
+    import pytest
+
+    from idtrack_reproducibility.experiments.vocabularies import fetch as VF
+    store = VF.Store(str(tmp_path))
+    os.makedirs(os.path.join(store.folder, "tf"))
+    open(os.path.join(store.folder, "tf", "a.tar.gz.head_40"), "wb").write(b"x" * 40)
+    store.add(list_id="tf", address="https://example.org/a.tar.gz", asked="GET, streamed", status="partial",
+              bytes=40, file="a.tar.gz.head_40")
+    for status, kind in ((503, "passing"), (416, "refused")):
+        asked = _Asked(_Plain(b"no", status))
+        with pytest.raises(SystemExit, match=f"bytes=40-\\): HTTP {status} \\({kind}\\)"):
+            VF.continue_partial(asked, store, "tf")
+        assert asked.n == 1
+    assert sorted(os.listdir(os.path.join(store.folder, "tf"))) == [
+        "a.tar.gz.head_40", "a.tar.gz.rest_from_40.failed_416", "a.tar.gz.rest_from_40.failed_503"]
+
+
+def test_a_census_build_not_read_ends_the_step_after_the_others_and_is_read_again(tmp_path, monkeypatch):
+    """A Census build whose reading fails is recorded with a row `error` and ends the step non-zero naming it, after
+    the other builds were read; the next run reads it again."""
+    import sys
+    import types
+
+    import pandas as pd
+    import pytest
+
+    from idtrack_reproducibility.experiments.vocabularies import census as VC
+    from idtrack_reproducibility.experiments.vocabularies import fetch as VF
+    _offline(monkeypatch)
+    broken = {"s3://b/2"}
+
+    class Frame:
+        def __init__(self, address):
+            self.address = address
+
+        def __enter__(self):
+            if self.address in broken:
+                raise OSError("the array could not be opened")
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self, column_names):
+            table = pd.DataFrame(dict(soma_joinid=[0], feature_id=["ENSG1"], feature_name=["A"]))
+            return types.SimpleNamespace(concat=lambda: types.SimpleNamespace(to_pandas=lambda: table))
+
+    soma = types.SimpleNamespace(__version__="0", SOMATileDBContext=lambda **k: None,
+                                 DataFrame=types.SimpleNamespace(open=lambda address, context=None: Frame(address)))
+    monkeypatch.setitem(sys.modules, "tiledbsoma", soma)
+    monkeypatch.setattr(VC.roster, "read", lambda: [dict(list_id=f"census_lts_{i}", address=f"s3://b/{i}")
+                                                    for i in (1, 2, 3)])
+    with pytest.raises(SystemExit, match="could not read \\[\"census_lts_2: OSError"):
+        VC.main(["--data", str(tmp_path)])
+    store = VF.Store(str(tmp_path))
+    assert [store.done(f"census_lts_{i}") for i in (1, 2, 3)] == [True, False, True]
+    broken.clear()
+    VC.main(["--data", str(tmp_path)])
+    assert store.done("census_lts_2")

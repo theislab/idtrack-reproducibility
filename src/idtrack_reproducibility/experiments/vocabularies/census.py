@@ -6,7 +6,9 @@ The roster's rows `census_lts_<date>` name a TileDB-SOMA array on the portal's p
 with TileDB-SOMA (environment `environments/exp_vocabularies.yml`), and its columns `soma_joinid`, `feature_id`,
 `feature_name` are written as fetched to `raw/<list_id>/var.tsv`, with a row in the store's index (the array's
 address, the time, the bytes and sha256 of the table written; the array's own fragments are not kept, so a later
-reading of the same address is compared with this table by its sha256).
+reading of the same address is compared with this table by its sha256). A reading that fails (no HTTP status: a
+passing failure, `experiments/failure.py`) is recorded with a row `error`, asked again by the next run, and ends the
+step with a non-zero exit naming each, after the other builds were read: `lists` needs every build.
 """
 import argparse
 import os
@@ -22,6 +24,7 @@ def main(argv=None):
     ap.add_argument("--data", required=True)
     a = ap.parse_args(argv)
     store = F.Store(a.data)
+    failed = []
     ctx = tiledbsoma.SOMATileDBContext(tiledb_config={"vfs.s3.no_sign_request": "true", "vfs.s3.region": "us-west-2"})
     for row in roster.read():
         lid = row["list_id"]
@@ -38,6 +41,7 @@ def main(argv=None):
             store.add(list_id=lid, address=row["address"], asked="tiledbsoma DataFrame.read", time=t, status="error",
                       note=repr(e)[:300])
             print(lid, "error", e, flush=True)
+            failed.append(f"{lid}: {e!r}"[:300])
             continue
         dest = store.put(lid, "var.tsv", [df.to_csv(sep="\t", index=False).encode()])
         store.add(list_id=lid, address=row["address"], asked="tiledbsoma DataFrame.read soma_joinid,feature_id,feature_name",
@@ -45,6 +49,9 @@ def main(argv=None):
                   file=os.path.basename(dest),
                   note=f"tiledbsoma {tiledbsoma.__version__}; {len(df)} rows")
         print(lid, len(df), flush=True)
+    if failed:
+        raise SystemExit(f"vocabularies: could not read {failed}; the failed readings are recorded in the store's "
+                         "index: submit the step again")
 
 
 if __name__ == "__main__":

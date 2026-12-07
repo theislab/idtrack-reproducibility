@@ -1,18 +1,27 @@
 """Fetch the gene lists of the roster into the experiment's store, once, and keep them as fetched.
 
     python -m idtrack_reproducibility.experiments.vocabularies.fetch --data <data root> [--imports <tsv>] [--only <ids>]
-        [--retry-refused]
+        [--retry-absent]
 
 The store is `<data root>/experiments/vocabularies/raw/<list_id>/`, one folder per roster row, and an appended index
 `raw/index.tsv` (`INDEX_COLUMNS`): the address, what was asked, the time, the bytes, the sha256, the server's
 Last-Modified, the HTTP status and the file. A list whose index has a row with status 200 (or `imported`) is never
 asked again. A failed or partial response is kept under its own name (`<file>.failed_<status>`, `<file>.head_<bytes>`)
-and its row says so. A refusal (a status the source answered other than 200) is the source's answer of that day and
-is fetched once: a later run does not ask the list again, and prints the refused lists; `--retry-refused` asks them
-again by hand, the later answer kept beside the earlier one. A stored response is fetched once, and a run from stored
-files sends no request: asking again is a deliberate act. A request that got no answer (a row `error`) is asked again.
-Whether a list is refused is read from the index (the list's last row), so a store seeded from another reads as that
-store does. Nothing in the store is overwritten or removed: every file is written as
+and its row says so. A request that gives no file is read by the rule of `experiments/failure.py` (`failure`): the
+source's answer that it holds no such record (HTTP 404 or 410, absent) is that day's answer and is fetched once: a
+later run does not ask the list again, and prints the absent lists; `--retry-absent` asks them again by hand, the
+later answer kept beside the earlier one. A stored response is fetched once, and a run from stored files sends no
+request: asking again is a deliberate act. A passing failure (a request that got no answer, a row `error`; a 5xx, a
+408 or a 429; an archive's stream that broke off before its vocabulary members) and a refused one (any other status)
+are no answer and are asked again by the next run. Whether a list is absent is read from the index (the list's last
+row), so a store seeded from another reads as that store does.
+
+Which lists a step needs: the lists of `roster.SCORED` (IDTrack's answers and the scoring read their tokens) and
+TranscriptFormer's archive (`fetch_partial` continues it); any failure of one ends the run with a non-zero exit naming
+each with its status, after the other lists were asked, an absent one too until `--retry-absent` has it. Every other
+list of the roster is a candidate: `lists` reads it where it is stored and records it `not stored` otherwise, so an
+absent one is passed over, and a passing or refused failure ends the run non-zero. `--continue-partial` ends non-zero
+when the rest of the archive is not had. Nothing in the store is overwritten or removed: every file is written as
 `idtrack_reproducibility.rawfile` says, under a temporary name of its own. A good file (a whole answer, a member read
 from an archive) takes its name when it is whole, by a hard link that never replaces a file (`rawfile.publish`), so
 that a file under a good name is whole; a failed or partial answer takes the first free of its name, `<name>.2`,
@@ -41,6 +50,7 @@ import urllib.parse
 import requests
 
 from idtrack_reproducibility import rawfile
+from idtrack_reproducibility.experiments import failure as FA
 from idtrack_reproducibility.experiments.vocabularies import roster as roster_mod
 
 USER_AGENT = "gene-id-benchmark-client/1.0"
@@ -48,6 +58,20 @@ PAUSE = 1.5
 HEAD_STOP_MEMBER = 50_000_000
 HEAD_MAX_BYTES = 1_000_000_000
 INDEX_COLUMNS = ["list_id", "address", "asked", "time", "bytes", "sha256", "last_modified", "status", "file", "note"]
+HELD = ("200", "206", "imported", "member", "partial")  # a row that holds a file (a `partial` head: on purpose)
+ARCHIVE = "transcriptformer_sapiens"  # the list whose streamed head `fetch_partial` continues (steps.py)
+
+
+def failure(status):
+    """The class of an index row's status (`experiments/failure.py`): None for a row that holds a file (`HELD`), else
+    `absent`, `passing` (an `error` or `stream_error` row has no HTTP status) or `refused`."""
+    status = str(status)
+    return None if status in HELD else FA.of_status(int(status) if status.isdigit() else None)
+
+
+def needed():
+    """The lists a later step needs (module docstring): `roster.SCORED` and the archive `fetch_partial` continues."""
+    return set(roster_mod.SCORED) | {ARCHIVE}
 
 
 def now():
@@ -77,12 +101,12 @@ class Store:
     def done(self, list_id):
         return any(r["list_id"] == list_id and r["status"] in ("200", "imported") for r in self.rows())
 
-    def refused(self, list_id):
-        """The list's last row where it is a refusal (a status the source answered other than 200 or 206, its body
-        kept under `<file>.failed_<status>`); else None. An `error` row (no answer) is no refusal."""
+    def absent(self, list_id):
+        """The list's last row where it is the source's answer that it holds no such record (404, 410, its body kept
+        under `<file>.failed_<status>`); else None."""
         rows = [r for r in self.rows() if r["list_id"] == list_id]
         last = rows[-1] if rows else None
-        return last if last and last["status"].isdigit() and last["status"] not in ("200", "206") else None
+        return last if last and failure(last["status"]) == "absent" else None
 
     def files(self, list_id):
         """The usable stored files of a list, as {file name: path}."""
@@ -185,6 +209,12 @@ def fetch_archive_head(session, store, list_id, address):
     t = now()
     r = session.get(address, timeout=(30, 600), stream=True, allow_redirects=True)
     name = file_name(address)
+    if r.status_code != 200:  # no archive: kept as a failed response, as `fetch_plain` keeps one
+        dest = store.put(list_id, f"{name}.failed_{r.status_code}", r.iter_content(1 << 20), kept=True)
+        store.add(list_id=list_id, address=address, asked="GET", time=t, bytes=os.path.getsize(dest),
+                  sha256=sha256_of(dest), last_modified=r.headers.get("Last-Modified", ""), status=r.status_code,
+                  file=os.path.basename(dest))
+        return r.status_code
     folder = os.path.join(store.folder, list_id)
     os.makedirs(folder, exist_ok=True)
     members = []
@@ -208,10 +238,13 @@ def fetch_archive_head(session, store, list_id, address):
         except (tarfile.ReadError, EOFError, OSError) as e:  # the stream was cut on purpose or failed
             members.append(("<error>", repr(e)))
     r.close()
+    # a stream that ended before the vocabulary members were read broke off: a passing failure, asked again
+    status = "partial" if seen_vocab else "error"
     head = rawfile.keep(sink.name, os.path.join(folder, f"{name}.head_{os.path.getsize(sink.name)}"))
     store.add(list_id=list_id, address=address, asked="GET, streamed, stopped after the vocabulary members", time=t,
               bytes=os.path.getsize(head), sha256=sha256_of(head), last_modified=r.headers.get("Last-Modified", ""),
-              status="partial", file=os.path.basename(head), note=f"{len(members)} members read")
+              status=status, file=os.path.basename(head), note=f"{len(members)} members read" + (
+                  "" if seen_vocab else "; the stream ended before the vocabulary members"))
     for mname, dest in members:
         if mname == "<error>":
             store.add(list_id=list_id, address=address, asked="member", time=now(), status="stream_error", note=dest)
@@ -220,7 +253,7 @@ def fetch_archive_head(session, store, list_id, address):
             continue
         store.add(list_id=list_id, address=address, asked=f"member {mname}", time=t, bytes=os.path.getsize(dest),
                   sha256=sha256_of(dest), status="member", file=os.path.basename(dest))
-    return "partial"
+    return status
 
 
 def continue_partial(session, store, list_id):
@@ -228,6 +261,8 @@ def continue_partial(session, store, list_id):
     the two into the whole archive (derived: rebuildable from the two stored parts) and read its small members. Where
     the store holds the rest already, nothing is asked: the archive is joined from the stored parts."""
     rows = [r for r in store.rows() if r["list_id"] == list_id and r["status"] == "partial"]
+    if not rows:
+        raise SystemExit(f"vocabularies: {list_id}: no stored head of the archive to continue: run the fetch first")
     head = rows[-1]
     start = int(head["bytes"])
     t = now()
@@ -249,8 +284,10 @@ def continue_partial(session, store, list_id):
         store.add(list_id=list_id, address=head["address"], asked=asked, time=t, bytes=os.path.getsize(dest),
                   sha256=sha256_of(dest), last_modified=r.headers.get("Last-Modified", ""), status=r.status_code,
                   file=os.path.basename(dest))
-        if r.status_code != 206:
-            return r.status_code
+        if r.status_code != 206:  # the rest a later step needs, not had: kept under its own name, asked again
+            raise SystemExit(f"vocabularies: could not have {head['address']} ({asked}): HTTP {r.status_code} "
+                             f"({FA.of_status(r.status_code)}); the answer is kept under its own name: submit the "
+                             "step again")
     whole = os.path.join(os.path.dirname(store.folder), "derived", "archives", list_id, file_name(head["address"]))
     os.makedirs(os.path.dirname(whole), exist_ok=True)
     with open(whole + ".tmp", "wb") as out:
@@ -279,8 +316,9 @@ def main(argv=None):
     ap.add_argument("--imports", help="TSV of files already fetched elsewhere: list_id, path, address, time")
     ap.add_argument("--only", help="comma-separated list ids")
     ap.add_argument("--continue-partial", help="a list id whose stored partial response is completed by a range")
-    ap.add_argument("--retry-refused", action="store_true",
-                    help="ask again the lists the source refused before (the later answer kept beside the earlier)")
+    ap.add_argument("--retry-absent", action="store_true",
+                    help="ask again the lists the source said it holds no such record of (the later answer kept "
+                         "beside the earlier)")
     a = ap.parse_args(argv)
     store = Store(a.data)
     if a.continue_partial:
@@ -301,13 +339,16 @@ def main(argv=None):
                 print("imported", list_id, flush=True)
     session = requests.Session()
     session.headers["User-Agent"] = USER_AGENT
-    refused = []
+    need, gone, failed = needed(), [], []
     for row in roster_mod.read():
         lid, address = row["list_id"], row["address"]
         if (only and lid not in only) or not address.startswith("http") or store.done(lid):
             continue
-        if store.refused(lid) and not a.retry_refused:
-            refused.append(lid)
+        before = store.absent(lid)
+        if before is not None and not a.retry_absent:
+            gone.append(lid)
+            if lid in need:
+                failed.append(f"{lid}: {before['status']} (absent, kept)")
             continue
         if any(r["list_id"] == lid and r["status"] == "partial" for r in store.rows()):
             continue
@@ -320,10 +361,18 @@ def main(argv=None):
             store.add(list_id=lid, address=address, asked="GET", time=now(), status="error", note=repr(e)[:300])
             status = "error"
         print(lid, status, flush=True)
+        kind = failure(status)
+        if kind == "absent":
+            gone.append(lid)
+        if kind and (lid in need or kind != "absent"):
+            failed.append(f"{lid}: {status} ({kind})")
         time.sleep(PAUSE)
-    if refused:
-        print(f"refused before, kept as the source's answer and not asked again (--retry-refused asks again): "
-              f"{refused}", flush=True)
+    if gone:
+        print(f"absent, kept as the source's answer and not asked again (--retry-absent asks again): {gone}",
+              flush=True)
+    if failed:
+        raise SystemExit(f"vocabularies: could not have {failed}; the attempts are kept in the store under their own "
+                         "names (an absent answer is not asked again without --retry-absent): submit the step again")
 
 
 if __name__ == "__main__":

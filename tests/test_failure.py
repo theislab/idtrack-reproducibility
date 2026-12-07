@@ -66,7 +66,13 @@ def _knowledge(status, error):
     return F.failure("error:" + error.split(":")[0] if error else str(status))
 
 
-STORES = [_family_g, _uc_models, _crossmodal, _connected, _knowledge]
+def _vocabularies(status, error):
+    """The vocabularies store: an index row's status, the HTTP status or `error` (no answer, a body cut short)."""
+    from idtrack_reproducibility.experiments.vocabularies import fetch as F
+    return F.failure("error" if error else status)
+
+
+STORES = [_family_g, _uc_models, _crossmodal, _connected, _knowledge, _vocabularies]
 
 
 @pytest.mark.parametrize("store", STORES, ids=[s.__name__.strip("_") for s in STORES])

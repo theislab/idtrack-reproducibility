@@ -17,11 +17,8 @@ ORGANISMS = ("homo_sapiens", "mus_musculus")
 DATA = "{data}"  # the data root: the modules write `<data>/experiments/vocabularies/...` (the default location)
 TRUTH = "{truth}"
 COVERAGE = tuple(roster.design()["coverage"]["releases"])  # design.toml's [coverage] releases and the target
-DATASETS = ("tenx_hg19_110", "tenx_grch38_300", "tenx_grch38_2020a")  # datasets.DATASETS
-# The lists whose tokens IDTrack's answers and the scoring read (answers.VOCABS, the tables beside them, the vendor
-# lists): each must be stored for those steps to read it.
-SCORED = ("gf_v1", "gf_v2", "gf_v2_dict", "scgpt_vocab", "scgpt_gene_info", "scfoundation", "nicheformer", "tahoe_x1",
-          "uce", "cellfm", "hlca_scarches", "celltypist_immune_low", "gene2vec") + DATASETS
+DATASETS = roster.DATASETS  # the vendor's datasets (datasets.DATASETS)
+SCORED = roster.SCORED  # the lists IDTrack's answers and the scoring read, each needed by the fetch
 _BY_HAND = "run by hand in the pilot"
 
 STEPS = [
