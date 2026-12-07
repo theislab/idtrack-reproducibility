@@ -1,6 +1,6 @@
 """Fetch every outside file the experiment reads, once, into the store's `raw/`.
 
-Usage: python -m idtrack_reproducibility.experiments.knowledge.fetch [--only <name> ...] [--list] [--retry-refused]
+Usage: python -m idtrack_reproducibility.experiments.knowledge.fetch [--only <name> ...] [--list] [--retry-absent]
 
 Each source (`SOURCES`: a name, its address, what it is) is fetched once: a name with a stored file is never asked
 again. HGNC's quarterly file of the target release is named by the archive's listing once that is stored
@@ -8,17 +8,25 @@ again. HGNC's quarterly file of the target release is named by the archive's lis
 and a row is appended to `raw/index.tsv`: name, address, what was asked, time (UTC), bytes, sha256, the server's
 Last-Modified, the HTTP status. A response that is not a 200 (or that breaks off, or ends before its announced length)
 is kept under `raw/failed/<name>.<time>` (or the first free `raw/failed/<name>.<time>.<n>` where that is taken) with
-its own row. A refusal (a status the source answered other than 200) is the source's answer of that day and is
-fetched once: a later run does not ask the name again, and prints the refused names; `--retry-refused` asks them
-again by hand, the later answer kept beside the earlier one. A stored response is fetched once, and a run from stored
-files sends no request: asking again is a deliberate act. A transfer that broke off, or a request that got no answer
-(a row `error:<kind>`), is no answer and is asked again on the next run. Whether a name is refused is read from the
-index's rows (the last row of the name), so a store seeded from another reads as that store does. Every file is
-written as `idtrack_reproducibility.rawfile` says: under a temporary name of its own, then renamed, never into a file
-that is there; a file found under its name without its row (a run stopped between the two) is recorded from its
-bytes and not asked again. A refusal ends the run
-well (it is the source's answer, kept; a later step that needs the file finds it missing); a broken transfer ends it
-with an error. Nothing in `raw/` is overwritten or removed.
+its own row. A request that gives no file is read by the rule of `experiments/failure.py` (`failure`): the source's
+answer that it holds no such record (HTTP 404 or 410, absent) is that day's answer and is fetched once: a later run
+does not ask the name again, and prints the absent names; `--retry-absent` asks them again by hand, the later answer
+kept beside the earlier one. A stored response is fetched once, and a run from stored files sends no request: asking
+again is a deliberate act. A passing failure (a transfer that broke off or a request that got no answer, a row
+`error:<kind>`; a 5xx, a 408 or a 429) and a refused one (any other status) are no answer and are asked again on the
+next run. Whether a name is absent is read from the index's rows (the last row of the name), so a store seeded from
+another reads as that store does. Every file is written as `idtrack_reproducibility.rawfile` says: under a temporary
+name of its own, then renamed, never into a file that is there; a file found under its name without its row (a run
+stopped between the two) is recorded from its bytes and not asked again. An absent name ends the run well (it is the
+source's answer, kept; the spine finds a declared output it leaves missing); a passing or refused failure ends it with
+a non-zero exit naming each, after the other names were asked. Nothing in `raw/` is overwritten or removed.
+
+Records: the entries of `RECORDS` are read by no step; they are the stored evidence of what the experiment's page and
+its casebook cite (the toolkit's commits, issues and files at a commit, the casebook's documents and counts, the
+release pages and listings that name a file read elsewhere). A record is asked and classed like any other source, and
+only an absent answer is kept; a passing or refused failure of a record is printed with its class and asked again by
+the next fetch, and does not end the step, since nothing computed depends on it. Every other source is read by a step
+(or by another experiment from this store): a passing or refused failure of it ends the fetch non-zero.
 
 Politeness: a generic client name and no contact address; one connection at a time; a pause of `PAUSE` seconds
 between two requests to one host.
@@ -35,6 +43,7 @@ import urllib.parse
 import urllib.request
 
 from idtrack_reproducibility import rawfile
+from idtrack_reproducibility.experiments import failure as FA
 from idtrack_reproducibility.experiments.knowledge import paths as P
 
 USER_AGENT = "gene-id-benchmark-client/1.0"
@@ -144,6 +153,20 @@ SOURCES = [
     ("gwas-catalog-associations-full.zip", f"{GWAS}/gwas-catalog-associations-full.zip",
      "the GWAS Catalog's associations, every column (reported genes, each lead variant's place, dates)"),
 ]
+# The sources no step reads (module docstring, "Records"); every other source is opened by a step of this experiment or
+# of another that reads this store (tests/test_experiment_knowledge.py keeps both true).
+RECORDS = frozenset({
+    "seurat_commits_cc_genes_updated_2019.json", "seurat_commits_cc_genes.json", "seurat_data.R",
+    "seurat_d28233a_cc.genes.updated.2019.rda", "seurat_3df6e71_cc.genes.updated.2019.rda",
+    "seurat_d28233a_utilities.R", "seurat_d28233a_commit.json", "seurat_issues_MCM7.json",
+    "seurat_issues_cc_genes_updated_2019.json", "seurat_issue_2076.json", "seurat_issue_2076_comments.json",
+    "seurat_issue_4545.json", "seurat_issue_4545_comments.json", "seurat_issue_8179.json",
+    "seurat_issue_8179_comments.json", "case_hgnc_blog_2021-10-21.html", "case_epmc_30344759.json",
+    "case_epmc_29731861.json", "case_epmc_PMC6176339_fulltext.xml", "case_epmc_PMC459209_fulltext.xml",
+    "case_epmc_PMC4994289_fulltext.xml", "case_epmc_PMC7494048_fulltext.xml", "case_msigdb_7.0_release_notes.html",
+    "epmc_count_cc_genes_updated_2019.json", "ensembl_ftp_pub_listing.html", "bioc_genefu.html",
+    "msigdb_6.0_listing.html", "msigdb_2026.2.Hs_listing.html", "gwas_latest_listing.html",
+})
 EXTRA = {}  # name -> (address, what): sources found from a listing, added by `add`
 HGNC_TARGET = "hgnc_target"  # `--only` name of HGNC's file of the target release, known once the listing is stored
 
@@ -164,17 +187,23 @@ def stored():
 _STAMP = r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z(\.\d+)?"
 
 
-def refused(name):
-    """The last row of `name` (its own name, or a refusal kept under `failed/<name>.<time>`) where that row is a
-    refusal (a status the source answered other than 200, not an `error:` of a transfer); else None."""
+def failure(status):
+    """The class of an index row's status (`experiments/failure.py`): None for an answer's file (200, 206), else
+    `absent`, `passing` (an `error:<kind>` row, a body cut short among them, has no HTTP status) or `refused`."""
+    code = int(status) if status.isdigit() else None
+    return None if code in FA.OK_STATUS else FA.of_status(code)
+
+
+def absent(name):
+    """The last row of `name` (its own name, or an answer kept under `failed/<name>.<time>`) where that row is the
+    source's answer that it holds no such record (404, 410); else None."""
     kept = re.compile(r"failed/" + re.escape(name.replace("/", "__")) + r"\." + _STAMP)
     rows = [r for r in rawfile.table_rows(_index_path())[1]
             if r.get("name") == name or kept.fullmatch(r.get("name", ""))]
     if not rows:
         return None
     last = rows[-1]
-    st = last.get("status", "")
-    return last if st.isdigit() and st != "200" else None
+    return last if failure(last.get("status", "")) == "absent" else None
 
 
 def _append(row):
@@ -194,9 +223,9 @@ def _recover(name, address, what, when=None):
 _last = {}
 
 
-def get(name, address, what, chunk=1 << 20, headers=None, retry_refused=False):
-    """Fetch `address` into raw/<name> unless stored, or refused before (the stored refusal's row is returned, nothing
-    asked, unless `retry_refused`); return the index row."""
+def get(name, address, what, chunk=1 << 20, headers=None, retry_absent=False):
+    """Fetch `address` into raw/<name> unless stored, or absent before (the stored answer's row is returned, nothing
+    asked, unless `retry_absent`); return the index row."""
     done = stored()
     if name in done and os.path.exists(P.raw(name)):
         return done[name]
@@ -204,8 +233,8 @@ def get(name, address, what, chunk=1 << 20, headers=None, retry_refused=False):
         row = _recover(name, address, what)
         print(f"recovered\t{row['bytes']}\t{name}", flush=True)
         return row
-    before = refused(name)
-    if before is not None and not retry_refused:
+    before = absent(name)
+    if before is not None and not retry_absent:
         return before
     os.makedirs(P.raw("failed"), exist_ok=True)
     os.makedirs(os.path.dirname(P.raw(name)), exist_ok=True)
@@ -256,8 +285,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--list", action="store_true")
-    ap.add_argument("--retry-refused", action="store_true",
-                    help="ask again the names the source refused before (the later answer kept beside the earlier)")
+    ap.add_argument("--retry-absent", action="store_true",
+                    help="ask again the names the source said it holds no such record of (the later answer kept "
+                         "beside the earlier)")
     a = ap.parse_args(argv)
     os.makedirs(P.raw(), exist_ok=True)
     todo = [(n, u, w) for n, u, w in SOURCES] + [(n, u, w) for n, (u, w) in EXTRA.items()]
@@ -267,15 +297,15 @@ def main(argv=None):
         done = stored()
         name = P.hgnc_target_name()
         for n, u, _ in todo + ([hgnc_target_source(name)] if name else []):
-            print(("stored " if n in done else "refused" if refused(n) else "missing") + f"\t{n}\t{u}")
+            print(("stored " if n in done else "absent " if absent(n) else "missing") + f"\t{n}\t{u}")
         return
-    rows = {n: get(n, u, w, retry_refused=a.retry_refused) for n, u, w in todo}
+    rows = {n: get(n, u, w, retry_absent=a.retry_absent) for n, u, w in todo}
     if not a.only or HGNC_TARGET in a.only:
         if P.HGNC_LISTING not in rows:
-            get(*next(t for t in SOURCES if t[0] == P.HGNC_LISTING), retry_refused=a.retry_refused)
+            get(*next(t for t in SOURCES if t[0] == P.HGNC_LISTING), retry_absent=a.retry_absent)
         name = P.hgnc_target_name()
         if name:
-            rows[name] = get(*hgnc_target_source(name), retry_refused=a.retry_refused)
+            rows[name] = get(*hgnc_target_source(name), retry_absent=a.retry_absent)
     sys.exit(_outcome(rows))
 
 
@@ -288,15 +318,23 @@ def hgnc_target_source(name, release=P.TARGET):
 
 
 def _outcome(rows):
-    """The exit of a fetch: a source the server answered with another status than 200 is kept and reported, and is
-    no error here (the spine checks the step's declared outputs: a refused file a later step reads is a missing
-    output); a transfer that broke off is an error, so that the step is run, and the source asked, again."""
-    refused = sorted(n for n, r in rows.items() if r["status"] != "200" and not r["status"].startswith("error:"))
-    broken = sorted(n for n, r in rows.items() if r["status"].startswith("error:"))
-    if refused:
-        print(f"refused, kept under raw/failed/ as the source's answer and not asked again (--retry-refused asks "
-              f"again): {refused}", flush=True)
-    return f"not fetched (the transfer broke off): {broken}" if broken else 0
+    """The exit of a fetch: a source that answered it holds no such record (absent) is kept and reported, and is no
+    error here (the spine checks the step's declared outputs: an absent file a later step reads is a missing output);
+    a passing or refused failure of a source a step reads is an error naming each request with its status, so that the
+    step is run, and the source asked, again; one of a record (`RECORDS`) is reported with its class and asked again
+    by the next fetch."""
+    gone = sorted(n for n, r in rows.items() if failure(r["status"]) == "absent")
+    failed = sorted(f"{n}: {r['status']}" for n, r in rows.items()
+                    if failure(r["status"]) in ("passing", "refused") and n not in RECORDS)
+    records = sorted(f"{n}: {r['status']} ({failure(r['status'])})" for n, r in rows.items()
+                     if failure(r["status"]) in ("passing", "refused") and n in RECORDS)
+    if gone:
+        print(f"absent, kept under raw/failed/ as the source's answer and not asked again (--retry-absent asks "
+              f"again): {gone}", flush=True)
+    if records:
+        print(f"records not had, asked again by the next fetch (no step reads them): {records}", flush=True)
+    return f"knowledge: could not have {failed}; the attempts are kept under raw/failed/: submit the step again" \
+        if failed else 0
 
 
 if __name__ == "__main__":

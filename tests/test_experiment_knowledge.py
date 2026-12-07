@@ -149,11 +149,12 @@ def test_fixed_classifier_and_kappa():
     assert SG.kappa(["A", "B"], ["B", "A"]) < 0
 
 
-def test_a_refused_source_is_kept_and_no_error_while_a_broken_transfer_is():
+def test_an_absent_source_is_kept_and_no_error_while_a_passing_or_refused_failure_is():
     from idtrack_reproducibility.experiments.knowledge.fetch import _outcome
-    assert _outcome({"a": {"status": "200"}, "b": {"status": "500"}, "c": {"status": "404"}}) == 0
-    msg = _outcome({"a": {"status": "200"}, "b": {"status": "500"}, "d": {"status": "error:TimeoutError"}})
-    assert msg and msg.endswith("['d']")
+    assert _outcome({"a": {"status": "200"}, "c": {"status": "404"}, "e": {"status": "410"}}) == 0
+    msg = _outcome({"a": {"status": "200"}, "b": {"status": "500"}, "c": {"status": "404"}, "f": {"status": "403"},
+                    "d": {"status": "error:TimeoutError"}})
+    assert msg and "['b: 500', 'd: error:TimeoutError', 'f: 403']" in msg and "c:" not in msg
 
 
 def test_pam50_joins_a_gene_outside_the_half_as_the_truth():
@@ -437,13 +438,17 @@ def test_the_paired_interval_is_a_bootstrap_over_symbols_shared_by_every_pair():
     assert S.boot_diff(drawn, [1, 0, 1, 0], [1, 0, 1, 0]) == (0.0, 0.0)
 
 
-def test_a_refused_name_is_fetched_once_and_asked_again_only_by_hand(data_root, monkeypatch):
-    """A refusal is the source's answer of its day: a later call sends no request for the name, `--retry-refused`
-    (`retry_refused`) asks once more and keeps the later answer beside the earlier; a 200 then makes the name stored.
-    A transfer that broke off (an `error:` row) is asked again."""
+def test_an_absent_name_is_fetched_once_and_a_passing_or_refused_one_is_asked_again(data_root, monkeypatch):
+    """The source's answer that it holds no such record (404, 410) is that day's answer: a later call sends no request
+    for the name, `--retry-absent` (`retry_absent`) asks once more and keeps the later answer beside the earlier; a 200
+    then makes the name stored. A passing failure (a 5xx, a transfer that broke off) and a refused one (another status)
+    are no answer: asked again by the next call, and the fetch ends non-zero naming them; an absent name alone ends it
+    with exit 0."""
     import io
     import os
     import urllib.error
+
+    import pytest
 
     from idtrack_reproducibility.experiments.knowledge import fetch as F
     from idtrack_reproducibility.experiments.knowledge import paths as P
@@ -463,8 +468,8 @@ def test_a_refused_name_is_fetched_once_and_asked_again_only_by_hand(data_root, 
     def urlopen(req, timeout=None):
         asked.append(req.full_url)
         what = plan[req.full_url].pop(0)
-        if what == "refuse":
-            raise urllib.error.HTTPError(req.full_url, 500, "refused", {}, io.BytesIO(b"server error"))
+        if isinstance(what, int):
+            raise urllib.error.HTTPError(req.full_url, what, "no", {}, io.BytesIO(b"an answer"))
         if what == "break":
             raise TimeoutError("no answer")
         return Answer(b"the text")
@@ -472,23 +477,85 @@ def test_a_refused_name_is_fetched_once_and_asked_again_only_by_hand(data_root, 
     monkeypatch.setattr(F, "PAUSE", 0)
     monkeypatch.setattr(F.urllib.request, "urlopen", urlopen)
     os.makedirs(P.raw(), exist_ok=True)
-    plan["https://example.org/t"] = ["refuse"]
-    assert F.get("t.xml", "https://example.org/t", "a text")["status"] == "500"
-    assert asked == ["https://example.org/t"] and F.refused("t.xml") is not None
+    plan["https://example.org/t"] = [404]
+    assert F.get("t.xml", "https://example.org/t", "a text")["status"] == "404"
+    assert asked == ["https://example.org/t"] and F.absent("t.xml") is not None
 
     def no_request(*a, **k):
-        raise AssertionError("a stored refusal was asked again")
+        raise AssertionError("a stored absent answer was asked again")
 
     monkeypatch.setattr(F.urllib.request, "urlopen", no_request)
-    assert F.get("t.xml", "https://example.org/t", "a text")["status"] == "500"
+    rows = {"t.xml": F.get("t.xml", "https://example.org/t", "a text")}
+    assert rows["t.xml"]["status"] == "404" and F._outcome(rows) == 0
     monkeypatch.setattr(F.urllib.request, "urlopen", urlopen)
     plan["https://example.org/t"] = ["ok"]
-    assert F.get("t.xml", "https://example.org/t", "a text", retry_refused=True)["status"] == "200"
+    assert F.get("t.xml", "https://example.org/t", "a text", retry_absent=True)["status"] == "200"
     kept = [n for n in os.listdir(P.raw("failed")) if n.startswith("t.xml.")]
     assert len(kept) == 1 and open(P.raw("t.xml"), "rb").read() == b"the text"
-    assert "t.xml" in F.stored() and F.refused("t.xml") is None
-    plan["https://example.org/b"] = ["break", "ok"]
-    assert F.get("b.txt", "https://example.org/b", "a file")["status"].startswith("error:")
-    assert F.refused("b.txt") is None
-    assert F.get("b.txt", "https://example.org/b", "a file")["status"] == "200"
-    assert asked == ["https://example.org/t", "https://example.org/t", "https://example.org/b", "https://example.org/b"]
+    assert "t.xml" in F.stored() and F.absent("t.xml") is None
+    for name, first in (("b.txt", "break"), ("s.txt", 500), ("r.txt", 403), ("l.txt", 429)):
+        asked.clear()
+        plan[f"https://example.org/{name}"] = [first, "ok"]
+        row = F.get(name, f"https://example.org/{name}", "a file")
+        assert F.absent(name) is None and isinstance(F._outcome({name: row}), str)
+        assert name in F._outcome({name: row}) and row["status"] in F._outcome({name: row})
+        assert F.get(name, f"https://example.org/{name}", "a file")["status"] == "200"
+        assert len(asked) == 2
+    with pytest.raises(SystemExit, match="knowledge: could not have"):
+        import sys
+        sys.exit(F._outcome({"s.txt": dict(status="503")}))
+
+
+def test_the_rest_check_records_fetch_failed_only_on_the_services_answer_and_stops_on_another_failure(data_root,
+                                                                                                      monkeypatch):
+    """A symbol HGNC's REST service answers it holds no record for (404, 410) is a verdict, `fetch_failed`; a passing
+    or refused failure decides nothing: the step stops before writing the table, naming each symbol and status."""
+    import os
+
+    from idtrack_reproducibility.experiments.knowledge import paths as P
+
+    monkeypatch.setattr(U.N, "Hgnc", lambda: type("H", (), {"approved": {"AAA": 1, "BBB": 2}})())
+    monkeypatch.setattr(U, "seurat_rule", lambda s, hg, how: s)
+    status = {}
+    monkeypatch.setattr(U.F, "get", lambda name, url, what, headers=None: dict(status=status[url.rsplit("/", 1)[1]]))
+    os.makedirs(P.updaters(), exist_ok=True)
+    status.update(AAA="404", BBB="410")
+    U.check(5)
+    assert open(P.updaters("seurat_rest_check.tsv")).read().count("fetch_failed") == 2
+    for bad in ("503", "error:TimeoutError", "403"):
+        status.update(AAA="404", BBB=bad)
+        with pytest.raises(SystemExit, match=f"\\['BBB: {bad}'\\]"):
+            U.check(5)
+
+
+def _named_elsewhere(name, own):
+    """The code files under the experiments folder, other than `own` (the fetch module and the declarations), that
+    name `name`."""
+    import os
+
+    from idtrack_reproducibility.experiments import spine as SP
+    root = os.path.join(SP.SRC, SP.PACKAGE, "experiments")
+    found = []
+    for d, dirs, files in os.walk(root):
+        dirs[:] = [x for x in dirs if x != "__pycache__"]
+        for f in files:
+            p = os.path.join(d, f)
+            if f.endswith((".py", ".R")) and os.path.relpath(p, root) not in own and name in open(p).read():
+                found.append(os.path.relpath(p, root))
+    return found
+
+
+def test_a_record_is_opened_by_no_step_and_only_a_source_a_step_reads_ends_the_fetch():
+    """The declaration of records stays true: no module of any experiment names a file declared a record (it fails the
+    day a step starts to read one), and every source not declared a record ends the fetch when it cannot be had,
+    while a record's failure is reported and does not."""
+    from idtrack_reproducibility.experiments.knowledge import fetch as F
+    names = [n for n, _, _ in F.SOURCES]
+    assert F.RECORDS <= set(names)
+    assert {n: _named_elsewhere(n, {"knowledge/fetch.py", "knowledge/steps.py"}) for n in F.RECORDS} == \
+        {n: [] for n in F.RECORDS}
+    for status in ("503", "403", "error:TimeoutError"):
+        msg = F._outcome({n: dict(status=status) for n in names})
+        assert all(f"'{n}: {status}'" in msg for n in names if n not in F.RECORDS)
+        assert not any(f"'{n}: " in msg for n in F.RECORDS)
+    assert F._outcome({n: dict(status="503") for n in F.RECORDS}) == 0

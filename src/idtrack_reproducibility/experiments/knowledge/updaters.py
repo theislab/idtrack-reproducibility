@@ -90,13 +90,16 @@ def check(sample):
     changed = sorted(s for s in hg.approved if seurat_rule(s, hg, "seurat_today") != s)
     rest = sorted(s for s in hg.approved if seurat_rule(s, hg, "seurat_today") == s)
     random.Random(SEED).shuffle(rest)
-    rows = []
+    rows, failed = [], []
     for kind, syms in (("changed", changed), ("unchanged_sample", sorted(rest[:sample]))):
         for s in syms:
             name = rest_name(s)
             url = f"https://rest.genenames.org/fetch/prev_symbol/{urllib.parse.quote(s, safe='')}"
             r = F.get(name, url, f"HGNC REST: entries whose previous symbol is {s}", headers={"Accept": "application/json"})
             if r["status"] != "200":
+                # the service's answer that it holds no such record is a verdict; any other failure decides nothing
+                if F.failure(r["status"]) != "absent":
+                    failed.append(f"{s}: {r['status']}")
                 rows.append((kind, s, seurat_rule(s, hg, "seurat_today"), "", "fetch_failed"))
                 continue
             d = json.load(open(P.raw(name)))
@@ -104,6 +107,9 @@ def check(sample):
             service = docs[0]["symbol"] if d["response"]["numFound"] == 1 else s
             mine = seurat_rule(s, hg, "seurat_today")
             rows.append((kind, s, mine, service, "agree" if mine == service else "differ"))
+    if failed:
+        raise SystemExit(f"knowledge: HGNC's REST service could not be had for {failed}; the attempts are kept under "
+                         "raw/failed/: submit the step again")
     with open(P.updaters("seurat_rest_check.tsv"), "w") as fh:
         fh.write("kind\tsymbol\trule_from_file\tservice\tverdict\n")
         for r in rows:

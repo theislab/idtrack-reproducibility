@@ -60,7 +60,13 @@ def _connected(status, error):
     return _status_string(ST)(status, error)
 
 
-STORES = [_family_g, _uc_models, _crossmodal, _connected]
+def _knowledge(status, error):
+    """The knowledge store: an index row's status, the HTTP status or `error:<kind>` (a body cut short among them)."""
+    from idtrack_reproducibility.experiments.knowledge import fetch as F
+    return F.failure("error:" + error.split(":")[0] if error else str(status))
+
+
+STORES = [_family_g, _uc_models, _crossmodal, _connected, _knowledge]
 
 
 @pytest.mark.parametrize("store", STORES, ids=[s.__name__.strip("_") for s in STORES])
