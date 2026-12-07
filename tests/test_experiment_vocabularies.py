@@ -589,3 +589,34 @@ def test_a_census_build_not_read_ends_the_step_after_the_others_and_is_read_agai
     broken.clear()
     VC.main(["--data", str(tmp_path)])
     assert store.done("census_lts_2")
+
+
+def test_the_lists_step_declares_every_list_it_writes(tmp_path, monkeypatch):
+    # `lists` writes one file per list of the roster that is stored, and its table: each is a declared output, and
+    # every list a later step needs is declared by name, so that one not written leaves the unit incomplete
+    import fnmatch
+    import os
+
+    from idtrack_reproducibility.experiments.vocabularies import steps as VS
+    step = next(s for s in VS.STEPS if s.name == "lists")
+    ids = [r["list_id"] for r in roster.read()]
+    assert set(VS.SCORED) <= set(ids)
+    stored = set(ids[::2]) | set(VS.SCORED)
+    (tmp_path / "f").write_text("x")
+
+    class Store:
+        def __init__(self, data):
+            pass
+
+        def files(self, lid):
+            return {"f": str(tmp_path / "f")} if lid in stored else {}
+
+    monkeypatch.setattr(lists.F, "Store", Store)
+    monkeypatch.setattr(lists, "read_list", lambda lid, files: ([("ENSG00000000003", "")], {}, "f"))
+    lists.main(["--data", str(tmp_path / "data")])
+    out = tmp_path / "data" / "experiments" / "vocabularies"
+    written = sorted(os.path.relpath(os.path.join(a, b), out) for a, _, bs in os.walk(out) for b in bs)
+    assert written == sorted(["derived/lists/lists.tsv"] + [f"derived/lists/{x}.tsv.gz" for x in stored])
+    assert all(any(fnmatch.fnmatch(f, w) for w in step.writes) for f in written)
+    assert {w for w in step.writes if "*" not in w} == {"derived/lists/lists.tsv"} | {
+        f"derived/lists/{x}.tsv.gz" for x in VS.SCORED}

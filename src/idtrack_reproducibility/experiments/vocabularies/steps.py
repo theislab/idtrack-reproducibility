@@ -46,8 +46,9 @@ STEPS = [
          measured=f"{_BY_HAND}: the store's index and the tables' times, 17 s from the first reading asked to the last "
                   "table written; memory not measured apart"),
     Step("lists", ".lists", "every stored list read into its tokens, by kind, with the sha256 of the file read",
-         args=("--data", DATA),
-         writes=("derived/lists/lists.tsv",) + tuple(f"derived/lists/{x}.tsv.gz" for x in SCORED),
+         args=("--data", DATA),  # one file per list of the roster that is stored; the needed ones by name
+         writes=("derived/lists/lists.tsv", "derived/lists/*.tsv.gz")
+         + tuple(f"derived/lists/{x}.tsv.gz" for x in SCORED),
          after=("fetch", "fetch_partial", "census"), memory_gb=8, hours=0.5,
          measured=f"{_BY_HAND}: the last run's first and last tables written 42 s apart (no log, its start "
                   "unknown); memory not measured apart"),
