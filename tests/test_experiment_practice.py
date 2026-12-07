@@ -1,6 +1,7 @@
 """The practice experiment: its store's hosts, the frame's query and order, the reading packets, the check of a
 reading, and the joins of an article's inputs, on invented inputs (no network, no IDTrack)."""
 import json
+import os
 
 import pytest
 
@@ -352,3 +353,18 @@ def test_the_numbers_that_rest_on_idtracks_dating_lie_in_the_instrument_file_alo
     assert out["a"][0] == out["b"][0] and out["a"][1] != out["b"][1]
     assert "joined" not in out["a"][0] and "dated at no release" in out["a"][1]
     assert set(ST.INSTRUMENT) <= set(ST.PUBLISH) and "records/{label}/headline.tsv" not in ST.INSTRUMENT
+
+
+def test_the_inputs_fetch_declares_the_bundle_members_it_writes(tmp_path, monkeypatch):
+    """A list taken out of a bundle's stored byte ranges is written beside the records at each run: the step declares
+    it among its outputs, under no fetched file's name (not in the store, `raw/`)."""
+    import fnmatch
+
+    from idtrack_reproducibility.experiments.practice import inputs as IN
+    from idtrack_reproducibility.experiments.practice import steps as PS
+
+    monkeypatch.setattr(IN.S, "area", lambda: str(tmp_path))
+    rel = os.path.relpath(IN.member_path("GSE1"), str(tmp_path))
+    step = next(s for s in PS.STEPS if s.name == "inputs_fetch")
+    assert any(fnmatch.fnmatch(rel, w) for w in step.writes), (rel, step.writes)
+    assert not rel.startswith("raw/")

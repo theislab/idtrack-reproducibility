@@ -11,7 +11,9 @@ article's rule applied to them (docs/experiments/practice.md, "What the rule did
   and one gene list: the series' own list where it has one, else the list of its first sample by accession that has
   one (the survey's unit). The survey's store is read first (`--survey-raw`); what it lacks is fetched into this
   experiment's store under `raw/geo/`, laid out as the survey's. A series whose list lies only inside an HDF5 file is
-  read by the survey's byte ranges (`survey.ranges.h5_genes`). Writes `records/inputs.jsonl` (one row per series).
+  read by the survey's byte ranges (`survey.ranges.h5_genes`), and one whose list lies only inside a bundle by the
+  bundle's byte ranges, the list taken out to `records/bundle_members/<GSE>.bin`. Writes `records/inputs.jsonl` (one
+  row per series).
 - `read`: each list's rows as (id, symbol) pairs (`pairs_of`, with the columns `survey.reader.read_list` finds), and
   `records/input_readings.jsonl` in the form `survey.dating` reads (ids and symbols of the main organism).
 - `join`: per article with two or more lists of one organism, `joins.join` by symbol and by gene id, with the truth of
@@ -209,10 +211,18 @@ def step_fetch(readings, survey_raw, log=print):
         SF.write_jsonl(os.path.join(S.records_root(), "inputs.jsonl"),
                        [{k: v for k, v in r.items() if k != "bundle_bytes"} for r in rows])
         if row.get("bundle_bytes"):
-            os.makedirs(os.path.join(S.records_root(), "bundle_members"), exist_ok=True)
-            with open(os.path.join(S.records_root(), "bundle_members", f"{acc}.bin"), "wb") as fh:
+            p = member_path(acc)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p + ".tmp", "wb") as fh:
                 fh.write(row["bundle_bytes"])
+            os.replace(p + ".tmp", p)
     return rows
+
+
+def member_path(acc):
+    """The list a series' bundle holds, taken from the bundle's stored byte ranges (`survey.ranges.bundle_member`): an
+    output of `fetch`, made again from the store at each run, never under the name of a fetched file."""
+    return os.path.join(S.records_root(), "bundle_members", f"{acc}.bin")
 
 
 ORGANISM_KEYS = {"human": "homo_sapiens", "mouse": "mus_musculus"}
@@ -245,7 +255,7 @@ def step_read(survey_raw, readings=()):
             pairs = [p for p in pairs if p["id"]]
             form = "ensembl" if pairs else "unread"
         elif row.get("via") == "bundle":
-            with open(os.path.join(S.records_root(), "bundle_members", f"{row['series']}.bin"), "rb") as fh:
+            with open(member_path(row["series"]), "rb") as fh:
                 pairs, rd = pairs_of(fh.read(), name)
             form = rd.get("form")
         else:
