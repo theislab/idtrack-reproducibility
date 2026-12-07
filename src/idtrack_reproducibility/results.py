@@ -24,9 +24,9 @@ import json
 import os
 import shutil
 import sys
-import tomllib
 
 from . import config as CFG
+from . import registry as REG
 
 INDEX_COLS = ["family", "stratum", "organism", "tree", "scope", "commit", "graph_digest", "n", "right", "wrong",
               "undetermined", "timeout", "error", "rate", "low", "high", "interval", "file"]
@@ -58,11 +58,6 @@ def write_tsv(path, cols, rows):
         for r in rows:
             fo.write("\t".join("" if r.get(c) is None else str(r.get(c)) for c in cols) + "\n")
     os.replace(path + ".tmp", path)
-
-
-def registry(root):
-    with open(os.path.join(root, "results.toml"), "rb") as fh:
-        return tomllib.load(fh)
 
 
 def scored_info(folder, rel_jsons):
@@ -108,7 +103,7 @@ def index_rows(kind, path, fam, org, tree, commit, digest, rel, scope="exhaustiv
 
 
 def collect(root, only=None, dry=False):
-    reg = registry(root)
+    reg = REG.read(root)
     cfg = CFG.get()
     data = cfg.root
     res = os.path.join(root, "results")
@@ -189,7 +184,7 @@ def rows_behind(root, data, problems):
     registry says what it keeps instead (`rows = "<what>"`)."""
     import pyarrow.parquet as pq
     from .records import RECORD_VERSION
-    for e in registry(root).get("run", []):
+    for e in REG.read(root).get("run", []):
         if e.get("rows"):
             continue
         for org in e["organisms"]:
@@ -214,7 +209,7 @@ def rows_behind(root, data, problems):
 def registered_runs(root, data):
     """[(entry, organism, scored folder)] of every run the registry names (each scored folder of an entry's `scored`)."""
     out = []
-    for e in registry(root).get("run", []):
+    for e in REG.read(root).get("run", []):
         for org in e["organisms"]:
             base = os.path.join(data, e["folder"].format(organism=org))
             out += [(e, org, os.path.dirname(os.path.join(base, rj))) for rj in e.get("scored") or ["run.json"]]
@@ -276,7 +271,7 @@ def judges_behind(root, data, problems):
 def tables_behind(root, data, problems):
     """A family's generated tables are made from its registered runs: each generated file of a family with runs names
     every registered scored folder (its run.json) among the sources of its provenance."""
-    reg = registry(root)
+    reg = REG.read(root)
     runs = registered_runs(root, data)
     for e in reg.get("generated", []):
         want = {os.path.relpath(os.path.join(f, "run.json"), data) for g, _, f in runs if g["family"] == e["family"]}
@@ -299,7 +294,7 @@ def stores_behind(root, data, problems):
     area leaves such a file out, is in the data root with its size."""
     import re
     from . import manifests as M
-    stores = registry(root).get("store", [])
+    stores = REG.read(root).get("store", [])
     areas = {a["name"]: a for a in M.areas(root)} if stores else {}
     for s in stores:
         mp = os.path.join(data, s["manifest"])

@@ -25,6 +25,7 @@ import sys
 import tempfile
 
 from . import config as CFG
+from . import registry as REG
 from . import results as RES
 
 BUILDERS = {
@@ -50,7 +51,7 @@ def main(argv=None):
     ap.add_argument("--only", default=None, help="comma-separated families")
     a = ap.parse_args(argv)
     from .check import ROOT
-    reg = RES.registry(ROOT)
+    reg = REG.read(ROOT)
     data = CFG.get().root
     out_dir = os.path.join(ROOT, "results", "limitations")
     os.makedirs(out_dir, exist_ok=True)

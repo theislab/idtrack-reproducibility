@@ -596,8 +596,8 @@ def graph_digest_of(tree, organism):
         return rec["content_digest"]
     try:
         from .check import ROOT
-        from .results import registry
-        return (registry(ROOT).get("graphs", {}).get(tree) or {}).get(organism)
+        from . import registry as REG
+        return (REG.read(ROOT).get("graphs", {}).get(tree) or {}).get(organism)
     except (OSError, ValueError):
         return None
 

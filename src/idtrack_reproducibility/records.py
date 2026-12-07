@@ -116,10 +116,10 @@ def registered_folders(parts=None, organisms=None, subjects=None, with_rows=True
     """[(part, subject, organism, scored folder)] of the runs `results.toml` names, with E's two scorings each (with
     `with_rows`, only those whose rows of the record are in the data root)."""
     from .check import ROOT
-    from . import results as RES
+    from . import registry as REG
     data = CFG.get().root
     out = []
-    for e in RES.registry(ROOT).get("run", []):
+    for e in REG.read(ROOT).get("run", []):
         part = e["family"] if "/a0/" not in e["folder"] else "a0"
         if part == "a0" or (parts and part not in parts) or (subjects and e["tree"] not in subjects):
             continue
@@ -285,10 +285,10 @@ def schema_document():
     """`schema.json` of an export: the record's version, every column with its type and meaning, the partitions, and
     the parts kept as summaries."""
     from .check import ROOT
-    from . import results as RES
+    from . import registry as REG
     kept = []
     try:
-        reg = RES.registry(ROOT).get("run", [])
+        reg = REG.read(ROOT).get("run", [])
     except OSError:
         reg = []
     for part, what, rows, counted in SUMMARIES:
