@@ -522,6 +522,39 @@ def test_a_unit_that_owns_no_name_is_refused(root, monkeypatch):
         S.outputs(us["demo:m:pig"])
 
 
+def test_a_units_stamp_records_the_exact_peak_of_a_short_allocation(root, monkeypatch):
+    # 300 MiB held for a moment, well under the 30 s between two samples of the queue's accounting
+    _fixture(root, monkeypatch, [S.Step("m", "fixture_steps.alloc", args=("{root}/out/m.tsv",), writes=("out/m.tsv",),
+                                        measured="test")])
+    (root / "mods" / "fixture_steps" / "alloc.py").write_text(
+        "import os, sys, time\n"
+        "held = b'x' * (300 * 2 ** 20)\n"
+        "time.sleep(0.2)\n"
+        "del held\n"
+        "os.makedirs(os.path.dirname(sys.argv[1]), exist_ok=True)\n"
+        "open(sys.argv[1], 'w').write('made\\n')\n")
+    said = []
+    us = S.units()
+    assert S.run_unit(us["demo:m"], us, log=said.append) == "ran"
+    rec = S.read_stamp(us["demo:m"])
+    assert rec[S.PEAK] >= 300 * 2 ** 10 and rec[S.PEAK] < 2 * 2 ** 20
+    assert said[-1].startswith("demo:m: ") and f"peak {rec[S.PEAK] / 2 ** 20:.2f} GiB" in said[-1]
+
+
+def test_a_stamp_written_without_the_peak_reads_as_before(root, monkeypatch):
+    _fixture(root, monkeypatch, _steps())
+    S.cmd_run([])
+    us = S.units()
+    for u in us.values():
+        p = S.stamp_path(u)
+        rec = json.load(open(p))
+        assert S.PEAK in rec
+        del rec[S.PEAK]
+        json.dump(rec, open(p, "w"))
+    assert {i: S.status(u, us)[0] for i, u in us.items()} == {i: "current" for i in us}
+    assert S.cmd_run([]) == 0 and all(S.PEAK not in S.read_stamp(u) for u in us.values())  # current: not run again
+
+
 def test_submit_refuses_a_unit_whose_job_is_pending_or_running(root, monkeypatch):
     # a resubmission while jobs of the chain are alive: two jobs would write one output
     _fixture(root, monkeypatch, _steps())

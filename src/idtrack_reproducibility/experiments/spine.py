@@ -717,7 +717,15 @@ def read_stamp(unit):
         return json.load(fh)
 
 
-def write_stamp(unit, us, seconds, memo=None):
+PEAK = "peak_rss_kib"
+"""The stamp's field of the exact peak of a unit's run: the largest resident set, in KiB, of the step's process and
+of the processes it waited for, as the operating system reports it when the process ends (`run_unit`), not sampled. A
+stamp without it (written before it was recorded, or by hand) reads as any other."""
+
+
+def write_stamp(unit, us, seconds, memo=None, peak=None):
+    """A unit's stamp: its parts, its outputs' files with their sizes, the seconds of its run and, where measured, the
+    exact peak of its process (`PEAK`)."""
     files = {}
     for w, ps in outputs(unit).items():
         for p in ps:
@@ -726,6 +734,8 @@ def write_stamp(unit, us, seconds, memo=None):
                 None if os.path.isdir(p) else os.path.getsize(p)
     rec = dict(unit=unit.id, stamp=stamp_of(unit, us, memo), parts=stamp_parts(unit, us, memo), outputs=files,
                seconds=round(seconds, 1), made=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"))
+    if peak is not None:
+        rec[PEAK] = int(peak)
     p = stamp_path(unit)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p + ".tmp", "w") as fh:
@@ -834,15 +844,31 @@ def run_unit(unit, us, force=False, log=print, memo=None):
         d = os.path.dirname(p.split("*")[0]) if "*" in p else os.path.dirname(p)
         if d.startswith(experiments_root()):
             os.makedirs(d, exist_ok=True)
-    r = subprocess.run(cmd, env=env)
-    if r.returncode:
-        raise SystemExit(f"{unit.id} failed (exit {r.returncode})")
+    code, peak = run_measured(cmd, env)
+    if code:
+        raise SystemExit(f"{unit.id} failed (exit {code})")
     outs = outputs(unit)
     lacking = [w for w, ps in outs.items() if not ps]
     if lacking:
         raise SystemExit(f"{unit.id} ended without writing {', '.join(lacking)}")
-    write_stamp(unit, us, time.monotonic() - t0, memo)
+    write_stamp(unit, us, time.monotonic() - t0, memo, peak=peak)
+    log(f"{unit.id}: {time.monotonic() - t0:.1f} s, peak {peak / 2 ** 20:.2f} GiB")
     return "ran"
+
+
+def run_measured(cmd, env):
+    """(exit code, peak in KiB) of a command run to its end: the peak is the largest resident set of its process and of
+    the processes it waited for, as the operating system reports it for that process when it ends (`wait4`): exact,
+    where a sampled figure (the queue's accounting every 30 s) can miss a short peak."""
+    p = subprocess.Popen(cmd, env=env)
+    try:
+        _, status, usage = os.wait4(p.pid, 0)
+    except BaseException:
+        p.kill()
+        p.wait()
+        raise
+    p.returncode = os.waitstatus_to_exitcode(status)
+    return p.returncode, usage.ru_maxrss
 
 
 def cmd_run(targets, only=False, force=False):

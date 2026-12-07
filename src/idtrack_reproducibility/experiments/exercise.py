@@ -743,7 +743,8 @@ def empty(name, organisms=None, out=print):
     for u in asking:  # the answer steps' stamps record the files as they now are
         outs = {os.path.abspath(x) for ps in S.outputs(u).values() for x in ps}
         if before[u.id] == "current" and outs & {os.path.abspath(p) for p in ctx.written}:
-            S.write_stamp(u, us, (S.read_stamp(u) or {}).get("seconds", 0))
+            old = S.read_stamp(u) or {}
+            S.write_stamp(u, us, old.get("seconds", 0), peak=old.get(S.PEAK))
     os.makedirs(os.path.dirname(lst), exist_ok=True)
     with open(lst + ".tmp", "w") as fh:
         fh.write("what\tpath\tvalue\n")

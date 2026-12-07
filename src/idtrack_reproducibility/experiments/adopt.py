@@ -160,7 +160,7 @@ def _write(unit, rec, run):
     # the run is named by its own record (when its unit was made), never by a folder of the machine that held it: a
     # stamp lies in the experiment's folder, which can be deposited with the store
     out = dict(unit=rec["unit"], stamp=rec["stamp"], parts=rec["parts"], outputs=files, seconds=rec.get("seconds"),
-               made=rec.get("made"),
+               made=rec.get("made"), **({S.PEAK: rec[S.PEAK]} if S.PEAK in rec else {}),
                adopted=dict(made=rec.get("made"),
                             at=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")))
     p = S.stamp_path(unit)
