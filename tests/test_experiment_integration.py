@@ -281,11 +281,12 @@ def test_a_series_verdict_is_read_again_only_where_the_present_code_gave_it(data
     assert len(FE.rule()) == 64 and FE.rule() == FE.rule()
 
 
-def test_a_cell_table_is_unread_on_the_services_own_answer_and_a_passing_failure_stops_the_fetch(tmp_path,
+def test_a_file_of_a_series_is_unread_on_geos_own_answer_and_any_other_failure_stops_the_fetch(tmp_path,
                                                                                                   monkeypatch):
-    """A cell table that GEO answers it holds no such file for, or refuses with a status the store keeps, is unread
-    and the series goes on without it; a passing failure (a time-out, a 5xx, a 429) is no reason of a series: the
-    step stops."""
+    """A file of a series (an `.h5ad`, a cell table, a matrix's barcodes) that GEO answers it holds no such file for
+    (404, 410) is recorded among those tried as unread, and the series goes on to its next file or is refused with that
+    reason; a passing failure (a time-out, a 5xx, a 429) or a refused one (another status) is no reason of a series:
+    the step stops, the request named."""
     import pytest
 
     from idtrack_reproducibility.experiments.integration import fetch as FE
@@ -293,12 +294,57 @@ def test_a_cell_table_is_unread_on_the_services_own_answer_and_a_passing_failure
 
     monkeypatch.setattr(L, "root", lambda: str(tmp_path))
     F = object.__new__(FE.Fetch)
-    files = [dict(name="cells.tsv.gz", where="series", bytes=10, kind="table", url="https://example.org/cells")]
-    for status in (404, 410, 403):
-        F.get = lambda acc, f, status=status: (_ for _ in ()).throw(US.FetchFailed("failed", status))
-        assert F.try_tables("GSE1", files, {"cells.tsv.gz"}) == \
+    F.survey = type("Survey", (), {"has": staticmethod(lambda name: False)})()
+    F.design = dict(max_file_gb=1)
+    status = {}
+
+    def fetch(url, path=None):
+        raise US.FetchFailed(f"{url}: failed", status["now"])
+
+    F.store = type("Store", (), {"fetch": staticmethod(fetch)})()
+    cells = [dict(name="cells.tsv.gz", where="series", bytes=10, kind="table", url="https://example.org/cells")]
+    h5ad = [dict(name="all.h5ad", where="series", bytes=10, kind="h5ad", url="https://example.org/h5ad")]
+    for status["now"] in (404, 410):
+        assert F.try_tables("GSE1", cells, {"cells.tsv.gz"}) == \
             (None, [dict(file="cells.tsv.gz", problem="unread: FetchFailed (not fetched)")])
-    for status in (None, 503, 429, 408):
-        F.get = lambda acc, f, status=status: (_ for _ in ()).throw(US.FetchFailed("failed", status))
-        with pytest.raises(SystemExit, match="GSE1: failed; a passing failure is no reason of a series"):
-            F.try_tables("GSE1", files, {"cells.tsv.gz"})
+        assert F.try_h5ad("GSE1", h5ad) == \
+            (None, [dict(file="all.h5ad", path=None, problem="unread: FetchFailed (not fetched)")])
+    for status["now"] in (None, 503, 429, 408, 403, 400):
+        for call in (lambda: F.try_tables("GSE1", cells, {"cells.tsv.gz"}), lambda: F.try_h5ad("GSE1", h5ad)):
+            with pytest.raises(SystemExit, match="GSE1: https://example.org/.*: failed; a (passing|refused) failure "
+                                                 "is no reason of a series"):
+                call()
+
+
+def test_a_matrix_geo_holds_no_longer_leaves_its_place_unread_and_refuses_the_series_with_that_reason(tmp_path,
+                                                                                                      monkeypatch):
+    """A place whose barcodes GEO answers it holds no such file for is not read (its problem recorded); with no place
+    left, the series is refused with the reason of its tables and places."""
+    from idtrack_reproducibility.experiments.integration import fetch as FE
+    from idtrack_reproducibility.experiments.uc_models import store as US
+
+    monkeypatch.setattr(L, "root", lambda: str(tmp_path))
+    table = tmp_path / "cells.tsv"
+    table.write_text("x")
+    F = object.__new__(FE.Fetch)
+    F.design = dict(min_cells=1)
+
+    def get(acc, f):
+        if f["kind"] == "table":
+            return str(table)
+        raise US.FetchFailed(f"{f['url']}: HTTP 404", 404)
+
+    F.get = get
+    import pandas as pd
+
+    monkeypatch.setattr(FE.DP, "read_table", lambda path: pd.DataFrame({"label": ["a", "b"]}))
+    monkeypatch.setattr(FE.DP, "label_column", lambda cols, values, design: "label")
+    monkeypatch.setattr(FE.DP, "cell_names", lambda df: (["c1", "c2"], "index"))
+    monkeypatch.setattr(FE.DP, "text", lambda x: list(x))
+    files = [dict(name="cells.tsv", where="series", bytes=10, kind="table", url="https://example.org/cells"),
+             dict(name="GSM1_matrix.mtx.gz", where="GSM1", bytes=10, kind="mtx", url="https://example.org/m"),
+             dict(name="GSM1_barcodes.tsv.gz", where="GSM1", bytes=10, kind="barcodes", url="https://example.org/b"),
+             dict(name="GSM1_features.tsv.gz", where="GSM1", bytes=10, kind="list", url="https://example.org/f")]
+    got, why = F.try_tables("GSE1", files, {"cells.tsv"})
+    assert got is None and why["places"] == [dict(where="GSM1", matrix="GSM1_matrix.mtx.gz", joins=None,
+                                                  problem="unread: FetchFailed (not fetched)")]

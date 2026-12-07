@@ -20,10 +20,10 @@ fold are fetched; nothing reads the sealed half's files.
 
 A failed request is read by its class (`store.py`). The files of `imported`, `models`, `tenx`, `usage`, `gencode` and
 `scgpt` are needed (later steps read them): any that cannot be had ends the step with a non-zero exit, each named with
-its status, after the rest were asked. A candidate of `geo` is set aside on a failed request only where the answer is
-the service's own (absent, or refused and kept as the store's answer); a passing failure (a transport error or a
-time-out of any kind, a 5xx, a 408 or a 429, a body cut short) is no decision of the frame: the step ends non-zero,
-and the next submission asks again.
+its status, after the rest were asked. A candidate of `geo` is set aside on a failed request only on the service's
+answer that it holds no such record (absent: HTTP 404 or 410); a passing failure (a transport error or a time-out of
+any kind, a 5xx, a 408 or a 429, a body cut short) or a refused one (any other status) is no decision of the frame: the
+step ends non-zero, and the next submission asks again.
 
 `scgpt` fetches what the fine-tuning arms need beside the stored screen: scGPT's README and package record and GEARS's
 (`sources.SCGPT_INSTRUCTIONS`), the Google Drive folder of the pretrained model the tutorial loads, and the three files
@@ -56,10 +56,11 @@ def needed(failed):
                          "their own names: submit the step again")
 
 
-def passing(e):
-    """A passing failure is no decision of the frame: the step ends, and the next submission asks again."""
-    if isinstance(e, ST.FetchFailed) and e.kind == "passing":
-        raise SystemExit(f"uc_models: {e}; a passing failure is no decision of the frame: submit the step again")
+def undecided(e):
+    """A failed request other than the service's answer that it holds no such record (a passing or a refused one) is
+    no decision of the frame: the step ends, and the next submission asks again."""
+    if isinstance(e, ST.FetchFailed) and e.kind != "absent":
+        raise SystemExit(f"uc_models: {e}; a {e.kind} failure is no decision of the frame: submit the step again")
 
 
 def imports(L, table):
@@ -239,7 +240,7 @@ def geo(L, universe):
             try:
                 files = series_files(s, acc)
             except ST.FetchFailed as e:
-                passing(e)
+                undecided(e)
                 rows.append(dict(row, decision="set_aside", reason=f"listing: {e}"))
                 continue
             got, why = choose(files)
@@ -255,7 +256,7 @@ def geo(L, universe):
                 except (ST.FetchFailed, Exception) as e:  # noqa: BLE001  (an unreadable table is a reason)
                     if rawfile.local_write_error(e):
                         raise  # a failure of this file system is no reason of the series: the step ends, no row
-                    passing(e)
+                    undecided(e)
                     why = f"metadata {f['name']}: {type(e).__name__}: {e}"[:300]
                     continue
                 if c is not None:
@@ -272,7 +273,7 @@ def geo(L, universe):
                 except ST.FetchFailed as e:
                     failed.append(e)
             for e in failed:
-                passing(e)
+                undecided(e)
             if failed:
                 rows.append(dict(row, decision="set_aside", reason="matrix: " + "; ".join(map(str, failed))[:300]))
                 continue

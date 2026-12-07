@@ -884,16 +884,16 @@ class _Service:
         return _Answer(self.answer)
 
 
-def test_the_store_keeps_an_absent_or_refused_answer_and_asks_a_passing_failure_again(tmp_path, monkeypatch):
-    """A request that gives no file is of one of three classes by its status: no such record (404, 410) and refused
-    (another status) are kept as the answer and not asked again; a passing failure (a 5xx, 408, 429, a transport error
-    or a time-out) is never kept: the next fetch of the path asks again."""
+def test_the_store_keeps_only_an_absent_answer_and_asks_a_passing_or_refused_failure_again(tmp_path, monkeypatch):
+    """A request that gives no file is of one of three classes by its status: no such record (404, 410) is kept as the
+    answer and not asked again; a passing failure (a 5xx, 408, 429, a transport error or a time-out) and a refused one
+    (another status) are never kept: the next fetch of the path asks again."""
     import pytest
     import requests
 
     monkeypatch.setattr(ST, "PAUSE", 0.0)
     for answer, kind, asks in ((503, "passing", 2), (429, "passing", 2), (408, "passing", 2), (404, "absent", 1),
-                               (410, "absent", 1), (403, "refused", 1),
+                               (410, "absent", 1), (403, "refused", 2),
                                (requests.exceptions.ReadTimeout("read timed out"), "passing", 2)):
         s, service = ST.Store(str(tmp_path / str(answer)[:8])), _Service(answer)
         for _ in range(2):
@@ -901,7 +901,7 @@ def test_the_store_keeps_an_absent_or_refused_answer_and_asks_a_passing_failure_
                 s.fetch("https://example.org/a/b.txt", session=service)
             assert e.value.kind == kind
         assert len(service.asked) == asks
-        if kind == "passing":  # asked again by a later store: the file it gives is stored
+        if asks == 2:  # asked again by a later store: the file it gives is stored
             assert ST.Store(s.root).fetch("https://example.org/a/b.txt", session=_Service(200)).endswith("b.txt")
 
 
@@ -945,9 +945,9 @@ def test_a_needed_file_that_cannot_be_had_ends_the_fetch_non_zero_after_the_rest
 
 def test_geo_sets_a_candidate_aside_only_on_the_services_own_answer_and_stops_on_a_passing_failure(tmp_path,
                                                                                                     monkeypatch):
-    """A candidate of the frame is set aside on a failed request only where the service answered (absent, or refused
-    and kept as the store's answer); a passing failure of its listing, a metadata table or a matrix is no decision of
-    the frame: the step ends non-zero."""
+    """A candidate of the frame is set aside on a failed request only on the service's answer that it holds no such
+    record (404, 410); a passing or refused failure of its listing, a metadata table or a matrix is no decision of the
+    frame: the step ends non-zero."""
     import pytest
 
     monkeypatch.setattr(S, "GEO_YEARS", (2020,))
@@ -978,12 +978,13 @@ def test_geo_sets_a_candidate_aside_only_on_the_services_own_answer_and_stops_on
             return next(csv.DictReader(fh, delimiter="\t"))
 
     assert decision()["decision"] == "accepted"
-    for where, status in (("listing", 404), (meta["url"], 403), (mat["url"], 410)):
+    for where, status in (("listing", 404), (meta["url"], 410), (mat["url"], 404)):
         failing.clear()
         failing[where] = status
         assert decision()["decision"] == "set_aside"
-    for where, status in (("listing", None), (meta["url"], 503), (mat["url"], 429)):
+    for where, status in (("listing", None), (meta["url"], 503), (mat["url"], 429), (meta["url"], 403),
+                          ("listing", 400)):
         failing.clear()
         failing[where] = status
-        with pytest.raises(SystemExit, match="passing failure is no decision of the frame"):
+        with pytest.raises(SystemExit, match="(passing|refused) failure is no decision of the frame"):
             FE.geo(L, "day")

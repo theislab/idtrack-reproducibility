@@ -10,10 +10,11 @@ experiment (`uc_models.store`: one connection, a pause between requests, a gener
 that is only appended to, a file never fetched twice or overwritten, a failed response kept under its own name). What
 the survey's store holds already is not fetched again. A series is refused with its reason, and the next series of
 the same release (else the next of the order) takes its slot. A failed request is read by its class (`uc_models.store`):
-a cell table the service answers it holds no such file for (absent), or refuses and the store keeps that answer, is
-unread; a passing failure (a transport error or a time-out of any kind, a 5xx, a 408 or a 429, a body cut short) is no
-reason of a series: the step ends with a non-zero exit, and the next submission asks again. A failed fetch of an
-`.h5ad` or of a matrix's files ends the step whatever its class. Writes `derived/accept/<accession>.json` per series
+a file of the series (an `.h5ad`, a cell table, a matrix, its barcodes or features) that GEO answers it holds no such
+file for (absent: HTTP 404 or 410) is recorded among those tried as unread (`unread`), and the series goes on to its
+next file or is refused with that reason; a passing failure (a transport error or a time-out of any kind, a 5xx, a 408
+or a 429, a body cut short) or a refused one (any other status) is no reason of a series: the step ends with a
+non-zero exit naming the request, and the next submission asks again. Writes `derived/accept/<accession>.json` per series
 tried and `derived/accept/trials.tsv`. A verdict written is read again by a rerun only where the same code gave it:
 each holds the digest of the code that reads a series (`rule`: the spine's digest of this module's code, with the
 modules it imports and the design and tables beside them); any other is given again from the stored files.
@@ -76,11 +77,17 @@ class Fetch:
         self._tables = None
 
     def get(self, acc, f):
-        """The local path of a file of the series (the survey's stored copy where it holds the whole file)."""
+        """The local path of a file of the series (the survey's stored copy where it holds the whole file). Raises
+        `FetchFailed` where GEO answers that it holds no such file (absent); any other failure ends the step
+        (`undecided`)."""
         surv = f"{acc}/{f['name']}" if f["where"] == "series" else f"{f['where']}/{f['name']}"
         if self.survey.has(surv):
             return self.survey.path(self.survey.by_name[surv]["file"])
-        return self.store.fetch(f["url"], path=f"{acc}/{f['name']}")
+        try:
+            return self.store.fetch(f["url"], path=f"{acc}/{f['name']}")
+        except US.FetchFailed as e:
+            undecided(acc, e)
+            raise
 
     # ---------------------------------------------------------------------------------------- one series
     def try_h5ad(self, acc, files):
@@ -88,7 +95,11 @@ class Fetch:
         h5ads = sorted((f for f in files if f["kind"] == "h5ad" and (f["bytes"] or 0) <= cap), key=lambda f: f["bytes"] or 0)
         tried = []
         for f in h5ads:
-            path = self.get(acc, f)
+            try:
+                path = self.get(acc, f)
+            except US.FetchFailed as e:  # GEO's answer that it holds no such file: the next file is tried
+                tried.append(dict(file=f["name"], path=None, problem=unread(e, None)))
+                continue
             o = DP.h5ad_outline(path, self.design)
             tried.append(dict(file=f["name"], path=os.path.relpath(path, L.root()),
                               **{k: o.get(k) for k in ("problem", "label_column", "counts", "genes", "n_obs")}))
@@ -127,9 +138,6 @@ class Fetch:
                 path = self.get(acc, f)
                 df = DP.read_table(path)
             except Exception as e:  # a table the reader cannot parse is refused with its error's class and the file
-                if isinstance(e, US.FetchFailed) and e.kind == "passing":
-                    raise SystemExit(f"integration: {acc}: {e}; a passing failure is no reason of a series: submit "
-                                     "the step again") from e
                 read.append(dict(file=f["name"], problem=unread(e, path)))
                 continue
             lab = DP.label_column(list(df.columns), lambda c: set(DP.text(df[c].unique())), self.design)
@@ -167,23 +175,32 @@ class Fetch:
                 scored.append(dict(where=where, kind="h5", matrix=h))
         best = None
         for p in scored:
+            try:
+                got = self.get(acc, p["barcodes"] if p["kind"] == "mtx" else p["matrix"])
+            except US.FetchFailed as e:  # GEO's answer that it holds no such file: the place is not read
+                p["problem"] = unread(e, None)
+                continue
             if p["kind"] == "mtx":
-                bcs = DP.read_barcodes(self.get(acc, p["barcodes"]))
+                bcs = DP.read_barcodes(got)
             else:
-                _, _, bcs = DP.read_10x_h5(self.get(acc, p["matrix"]))
+                _, _, bcs = DP.read_10x_h5(got)
             for t in good:
                 hit, how, n = DP.join_cells(t["names"], t["labels"], bcs)
                 p.setdefault("joins", []).append(dict(table=t["file"], matched=n, how=how, barcodes=len(bcs)))
                 if best is None or n > best[0]:
                     best = (n, p, t, how, len(bcs))
-        trials = [dict(where=p["where"], matrix=p["matrix"]["name"], joins=p.get("joins")) for p in scored]
+        trials = [dict(where=p["where"], matrix=p["matrix"]["name"], joins=p.get("joins"),
+                       **({"problem": p["problem"]} if "problem" in p else {})) for p in scored]
         tabs = [{k: v for k, v in t.items() if k not in ("names", "labels")} for t in read]
         if best is None or best[0] < self.design["min_cells"]:
             return None, dict(problem=f"no matrix whose barcodes the tables label at least {self.design['min_cells']} times",
                               tables=tabs, places=trials)
         n, p, t, how, nb = best
-        paths = [self.get(acc, p["matrix"])] + ([self.get(acc, p["barcodes"]), self.get(acc, p["features"])]
-                                                if p["kind"] == "mtx" else [])
+        try:
+            paths = [self.get(acc, p["matrix"])] + ([self.get(acc, p["barcodes"]), self.get(acc, p["features"])]
+                                                    if p["kind"] == "mtx" else [])
+        except US.FetchFailed as e:  # GEO's answer that it holds no such file: the series is refused with it
+            return None, dict(problem=f"matrix of {p['where']}: {unread(e, None)}", tables=tabs, places=trials)
         return dict(kind=p["kind"], where=p["where"], table=t["file"], table_path=t["path"], label_column=t["label_column"],
                     name_column=t["name_column"], join=how, matched=n, barcodes=nb,
                     files=[os.path.relpath(x, L.root()) for x in paths], tables=tabs, places=trials), None
@@ -201,6 +218,14 @@ class Fetch:
         reason = (why.get("problem") if isinstance(why, dict) else "; ".join(sorted({t.get("problem", "") for t in why})))
         return dict(series=acc, verdict="refused", reason=reason or "no h5ad and no cell table read",
                     h5ad_tried=tried, detail=why)
+
+
+def undecided(acc, error):
+    """A failed request other than GEO's answer that it holds no such file (a passing or a refused one) is no reason
+    of a series: the step ends with a non-zero exit naming the request, and the next submission asks again."""
+    if error.kind != "absent":
+        raise SystemExit(f"integration: {acc}: {error}; a {error.kind} failure is no reason of a series: submit the "
+                         "step again") from error
 
 
 def unread(error, path):
