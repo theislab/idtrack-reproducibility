@@ -14,7 +14,7 @@ Steps, each reading what the step before wrote (everything under `<experiments>/
   `records/pilot_series.jsonl`, `records/pilot_fetches.jsonl` (`--ncbi-hours` waits for NCBI's hours);
 - `ranges`: the trials of reading by byte ranges (`step_ranges`) -> `records/range_trials.jsonl`;
 - `read`: each fetched list read (`reader.read_list`) -> `records/readings.jsonl` (the ids and symbols to date) and
-  `records/lists.jsonl` (the reading without them);
+  `records/lists.jsonl` (the reading without its ids, symbols and (id, symbol) pairs);
 - `stated`: each series' statement (`stated.statement`) -> `records/stated.jsonl`;
 - `summary`: the tables of the pilot from the records -> `records/summary.json`.
 
@@ -146,7 +146,8 @@ def step_read(store):
         ids = rd.get("ids", {}).get(organism, []) if organism else []
         syms = rd.get("symbols", {}).get(organism if rd.get("form") == "ensembl" else "_unknown", []) if organism else []
         readings.append(dict(base, organism=organism, ids=ids, symbols=syms))
-        lists.append(dict(base, organism=organism, **{k: v for k, v in rd.items() if k not in ("ids", "symbols", "name")},
+        lists.append(dict(base, organism=organism, **{k: v for k, v in rd.items()
+                                                      if k not in ("ids", "symbols", "pairs", "name")},
                           n_ids_main=len(ids), n_symbols_main=len(syms)))
     F.write_jsonl(rec("readings.jsonl"), readings)
     F.write_jsonl(rec("lists.jsonl"), lists)

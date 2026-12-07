@@ -677,6 +677,20 @@ def test_the_census_commands_name_no_version_of_their_own(data_root):
     assert "0.1." not in AN.__doc__ + CV.__doc__
 
 
+def test_the_pilots_list_rows_hold_the_reading_without_its_ids_symbols_and_pairs(data_root):
+    store = S.Store()
+    store.put(dict(request_id="r1", endpoint="GSM1/a.tsv", http_status=200, error=None),
+              b"ENSG00000000003\tTSPAN6\nENSG00000000005\tTNMD\n", "bin", {})
+    F.write_jsonl(P.rec("pilot_series.jsonl"), [dict(accession="GSE1", organisms=["Homo sapiens"])])
+    F.write_jsonl(P.rec("pilot_fetches.jsonl"), [dict(stored="GSM1/a.tsv", series="GSE1", where="GSM1", name="a.tsv",
+                                                      status=200, error=None)])
+    assert P.step_read(store) == (1, 1)
+    [reading], [row] = F.read_jsonl(P.rec("readings.jsonl")), F.read_jsonl(P.rec("lists.jsonl"))
+    assert reading["ids"] == ["ENSG00000000003", "ENSG00000000005"] and reading["symbols"] == ["TSPAN6", "TNMD"]
+    assert not {"ids", "symbols", "pairs"} & set(row)
+    assert row["name"] == "a.tsv" and row["n_ids_main"] == 2 and row["n_symbols_main"] == 2
+
+
 def test_the_reader_keeps_each_rows_id_and_symbol():
     r = R.read_list(b"ENSG00000000003\tTSPAN6\nENSG00000000005\tTNMD\nENSG00000000003\tTSPAN6\n", "genes.tsv")
     assert r["pairs"] == {"homo_sapiens": [["ENSG00000000003", "TSPAN6"], ["ENSG00000000005", "TNMD"]]}
