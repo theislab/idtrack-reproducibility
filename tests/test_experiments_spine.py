@@ -662,8 +662,10 @@ def test_idtracks_answers_over_both_halves_are_sealed(name, path):
 _BESIDE_THE_ANSWERS = [
     ("sequence", "answers", "products/full/homo_sapiens/answers_v9.json"),
     ("survey", "census_conversions_plan", "records/census/conversions/idtrack-v9/homo_sapiens/strings.json.gz"),
-    ("survey", "census_conversions", "records/census/conversions/idtrack-v9/homo_sapiens/104.json.gz"),
-    ("survey", "census_conversions", "records/census/conversions/idtrack-v9/homo_sapiens/none.json.gz"),
+    ("survey", "census_conversions_4of5", "records/census/conversions/idtrack-v9/homo_sapiens/104.json.gz"),
+    ("survey", "census_conversions_0of5", "records/census/conversions/idtrack-v9/homo_sapiens/none.json.gz"),
+    ("survey", "census_conversions", "records/census/conversions/idtrack-v9/sus_scrofa/104.json.gz"),
+    ("survey", "census_conversions", "records/census/conversions/idtrack-v9/sus_scrofa/none.json.gz"),
     ("tools", "idtrack_routes", "runs/idtrack_v9_inferred/homo_sapiens/answers/load_0_of_1.json"),
     ("tools", "idtrack_routes", "runs/idtrack_v9_recorded/homo_sapiens/answers/load_0_of_1.json"),
     ("tools", "idtrack_routes", "runs/idtrack_v9_graph/homo_sapiens/repo"),
@@ -678,10 +680,11 @@ _BESIDE_THE_ANSWERS = [
 @pytest.mark.parametrize("name,step,path", _BESIDE_THE_ANSWERS)
 def test_what_an_answer_step_writes_beside_its_answers_is_declared(name, step, path):
     st = next(s for s in S.declaration(name).STEPS if s.name == step)
-    writes = [w.replace("{label}", "v9").replace("{organism}", "homo_sapiens") for w in st.writes]
+    org = path.split("/")[-2] if step.startswith("census_conversions") else "homo_sapiens"
+    writes = [w.replace("{label}", "v9").replace("{organism}", org) for w in st.writes]
     assert any(fnmatch.fnmatch(path, w) for w in writes), (name, step, path)
     # a release's conversion lies under its own pattern, not under the plan's strings
-    if step == "census_conversions" and path.endswith("104.json.gz"):
+    if step.startswith("census_conversions") and path.endswith("104.json.gz"):
         assert not any(fnmatch.fnmatch(path.replace("104", "strings"), w) for w in writes)
 
 

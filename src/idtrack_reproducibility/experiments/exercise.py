@@ -67,6 +67,7 @@ from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments import spine as S
 from idtrack_reproducibility.experiments.recount import steps as RC
+from idtrack_reproducibility.experiments.survey import steps as SV
 
 LABEL = "standin"
 """IDTrack's label in the exercise `standin`: every output of a step that reads IDTrack's answers carries it."""
@@ -187,7 +188,8 @@ _x("sequence", asks=("answers", "harness"), summaries=("harness_score", "score",
    not_reached="the stand-in answers no line of the harness (`harness/<label>/<organism>/answers`: the null rule), "
                "so `harness_score` and `score`'s reading of the harness lines run on no answer, the same in both "
                "passes; the split exercise runs them on IDTrack's own answers")
-_x("survey", asks=("dating", "census_dating", "census_conversions", "instance_opening"),
+_x("survey", asks=("dating", "census_dating", "census_conversions",
+                   *(f"census_conversions_{i}of{SV.SHARDS}" for i in range(SV.SHARDS)), "instance_opening"),
    summaries=("summary", "census_conversions_plan", "census_analysis"), units=("series", "accession"),
    not_reached="the stand-in answers no string of the census's conversion tables "
                "(`records/census/conversions/idtrack-<label>/`: every answer null), so `census_analysis`'s analysis "

@@ -15,7 +15,10 @@ spine's label).
 - `run`: each string converted from each planned release to the target release (`target.py`), as
   `API.convert_many(strings, from_release=r, to_release=TARGET)`; the answer of a string is its best targets (sorted,
   `|` between them) and its status: `<release>.json.gz`, one table per release, written whole (`write_table`:
-  `{"digest": ..., "answers": {string: answer}}`).
+  `{"digest": ..., "answers": {string: answer}}`). With `--shard i/n` a run makes only the tables of the releases `r`
+  with `r % n == i` (`none` with shard 0, as release 0), so that the tables of one shard are known by their names
+  before the plan is made (shard `i` of 5: the releases ending in `i` or `i + 5`) and the shards of one organism run
+  side by side, each its own unit (`steps.py`, `census_conversions_<i>of<n>`).
 
 **A table is kept only where it was made from what the run would make it from.** Its `digest` (`digest`) is the
 sha256 of the plan's strings, the target release, this module's code and the IDTrack that answered (its version and
@@ -133,8 +136,8 @@ def run(label, organism, graph, shard=None):
         strings = json.load(fh)
     present = digest(strings, dict(idtrack=_version.package_version(), idtrack_commit=_version.package_commit()))
     api = None
-    for i, rel in enumerate(pl["releases"]):
-        if shard and i % shard[1] != shard[0]:
+    for rel in pl["releases"]:
+        if shard and (0 if rel == "none" else int(rel)) % shard[1] != shard[0]:
             continue
         out = os.path.join(f, f"{rel}.json.gz")
         if table_digest(out) == present:  # made from the present plan, target, code and IDTrack
@@ -159,7 +162,7 @@ def main(argv=None):
     ap.add_argument("--label", required=True, help="idtrack-<version>: the folder of IDTrack's version under test")
     ap.add_argument("--organism")
     ap.add_argument("--graph")
-    ap.add_argument("--shard", default=None)
+    ap.add_argument("--shard", default=None, help="i/n: only the releases r with r %% n == i (none with shard 0)")
     a = ap.parse_args(argv)
     if a.step == "plan":
         from idtrack_reproducibility.experiments.survey import analysis as AN

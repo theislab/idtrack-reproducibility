@@ -44,6 +44,13 @@ STEPS = [
 ]
 
 FIVE = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis")
+SHARDS = 5  # human's and mouse's census conversions in shards by release (`conversions.py`, `--shard`): of 5, so
+# that a release's shard is its last digit and each shard's tables are known by their names before the plan is made
+SHARDED = ("homo_sapiens", "mus_musculus")
+WHOLE = tuple(o for o in FIVE if o not in SHARDED)
+CONVERSIONS_MEASURED = ("IDTrack 0.2.0 at the commit of the run (2026-12-07), the rehearsal's strings and plans, one "
+                        "release of each organism converted whole (human two: release 68, the slowest under the "
+                        "package before its repair, 1,246 s, and 116, 1,051 s), each table equal to the rehearsal's")
 RELEASE_DATES = "{idtrack_package}/default_config/ensembl_release_dates.json"
 
 STEPS += [
@@ -95,10 +102,30 @@ STEPS += [
          measured="the rehearsal at the target release with IDTrack 0.2.0 (2026-12-06): 4:22 minutes, 11.75 GB at most (a run at 8 GB was ended for its memory)"),
     Step("census_conversions", ".conversions", "each string converted from each planned release to the target release",
          args=("run", "--label", "idtrack-{label}", "--organism", "{organism}", "--graph", "{graph}"),
-         organisms=FIVE, writes=("records/census/conversions/idtrack-{label}/{organism}/none.json.gz",
-                                 "records/census/conversions/idtrack-{label}/{organism}/[0-9]*.json.gz"),
-         after=("census_conversions_plan",), package=True, env="idtrack", memory_gb=7, hours=24,
-         measured="human and mouse in six shards (one run each), rhesus in three: under two hours each (2026-12-02)"),
+         organisms=WHOLE, writes=("records/census/conversions/idtrack-{label}/{organism}/none.json.gz",
+                                  "records/census/conversions/idtrack-{label}/{organism}/[0-9]*.json.gz"),
+         after=("census_conversions_plan",), package=True, env="idtrack", memory_gb=2.5, hours=19.6,
+         measured=CONVERSIONS_MEASURED + "; one unit an organism where its releases times its measured release come to "
+                  "at most 12 hours: rhesus 70 x 321 s = 6.2 hours, 9.8 hours with the later releases' cost on the "
+                  "package before its repair (1,488 s over 950 s a release), pig 49 x 241 s = 3.3 hours, crab-eating "
+                  "macaque 27 x 97 s = 0.7 hours; 1.75 GiB at most (pig)"),
+] + [
+    Step(f"census_conversions_{i}of{SHARDS}", ".conversions",
+         f"each string converted to the target release from the planned releases ending in {i} or {i + SHARDS}"
+         + (" and without a release" if i == 0 else ""),
+         args=("run", "--label", "idtrack-{label}", "--organism", "{organism}", "--graph", "{graph}",
+               "--shard", f"{i}/{SHARDS}"),
+         organisms=SHARDED, writes=(("records/census/conversions/idtrack-{label}/{organism}/none.json.gz",) if i == 0
+                                    else ()) + (f"records/census/conversions/idtrack-{{label}}/{{organism}}/"
+                                                f"[0-9]*[{i}{i + SHARDS}].json.gz",),
+         after=("census_conversions_plan",), package=True, env="idtrack", memory_gb=5.5, hours=11,
+         measured=CONVERSIONS_MEASURED + f"; {SHARDS} units an organism where its releases times its measured release "
+                  "pass 12 hours (human 47 x 1,246 s = 16.3 hours, mouse 70 x 1,068 s = 20.8 hours): the largest "
+                  "shard holds 10 of human's releases (3.5 hours) and 15 of mouse's (4.5 hours, 5.5 hours with the "
+                  "later releases' cost on the package before its repair, 1,611 s over 1,303 s a release); 4.06 GiB "
+                  "at most (human)")
+    for i in range(SHARDS)
+] + [
     Step("census_analysis", ".analysis", "the census's numbers with their intervals, on every half of the fold",
          args=("--label", "idtrack-{label}", "--release-dates", RELEASE_DATES),
          writes=("records/census/analysis_idtrack-{label}.json", "records/census/analysis_idtrack-{label}_sealed.json",
@@ -107,8 +134,9 @@ STEPS += [
                  "records/census/guessers_compared_sealed.jsonl", "records/census/pairs_compared.jsonl",
                  "records/census/reading_300_all.tsv", "records/census/reading_300_not_stated.tsv",
                  "records/census/pairs_*.parquet"),
-         after=("census_conversions", "census_guessers", "census_stated", "census_fields", "census_labels",
-                "arrayexpress_overlap", "bulk_overlap"), package=True, env="idtrack", memory_gb=24, hours=8,
+         after=("census_conversions",) + tuple(f"census_conversions_{i}of{SHARDS}" for i in range(SHARDS))
+         + ("census_guessers", "census_stated", "census_fields", "census_labels", "arrayexpress_overlap",
+            "bulk_overlap"), package=True, env="idtrack", memory_gb=24, hours=8,
          measured="all parts but the conversions' 4:22 hours (the pairs most of it); the conversions' parts 0:28 "
                   "hours, 10 GB, each table read once"),
     Step("instance_choose", ".instance", "the instance by rule among the series two of whose lists' bands do not meet",

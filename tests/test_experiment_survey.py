@@ -517,6 +517,36 @@ def test_a_conversion_table_is_kept_only_where_it_was_made_from_the_present_plan
         AN.Codes(label, org)
 
 
+def test_the_shards_of_the_conversions_make_each_planned_table_once_and_their_steps_name_it(data_root, monkeypatch):
+    """`--shard i/n` makes the tables of the releases r with r % n == i (`none` with shard 0); the five shards together
+    make every planned table once, and each table lies under the declared writes of its own shard's step alone."""
+    import fnmatch
+
+    from idtrack_reproducibility.experiments.survey import conversions as CV
+    from idtrack_reproducibility.experiments.survey import steps as SV
+    asked = []
+    _fake_converter(monkeypatch, asked)
+    label, org = "idtrack-9.9.9", "homo_sapiens"
+    dated = [dict(organism=org, content="c1", ids_band=list(range(94, 112)))]
+    CV.plan(label, dated, dict(c1=dict(ids=["g1"], symbols=[])).get)
+    planned = json.load(open(os.path.join(CV.folder(label, org), "plan.json")))["releases"]
+    for i in range(SV.SHARDS):
+        before = len(asked)
+        CV.run(label, org, "graph.npz", (i, SV.SHARDS))
+        made = {r for r, _ in asked[before:]}
+        assert made == {r for r in planned if r != "none" and r % SV.SHARDS == i} | ({None} if i == 0 else set())
+    assert sorted(r for r, _ in asked if r is not None) == sorted(r for r in planned if r != "none")
+    steps = {s.name: s for s in SV.STEPS
+             if s.name.startswith("census_conversions_") and s.name.endswith(f"of{SV.SHARDS}")}
+    assert len(steps) == SV.SHARDS and all(set(s.organisms) == set(SV.SHARDED) for s in steps.values())
+    for r in planned:
+        rel = f"records/census/conversions/{label}/{org}/{r}.json.gz"
+        under = [n for n, s in steps.items()
+                 if any(fnmatch.fnmatch(rel, w.replace("{label}", label[len("idtrack-"):]).replace("{organism}", org))
+                        for w in s.writes)]
+        assert under == [f"census_conversions_{(0 if r == 'none' else r) % SV.SHARDS}of{SV.SHARDS}"], (r, under)
+
+
 def test_a_member_of_a_compressed_tar_is_read_from_its_head(tmp_path):
     import random as _r
     rng = _r.Random(1)
