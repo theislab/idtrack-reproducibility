@@ -30,6 +30,7 @@ import subprocess
 
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.portal import lists as L
+from idtrack_reproducibility.experiments.portal.lineages import Lineages
 from idtrack_reproducibility.experiments.portal import store as P
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.target import TARGET  # the walk reads the core database of the target release
@@ -246,19 +247,6 @@ def record_class(gid, walk_new, walk_ever, old_genes, new_genes, place_cls, tx_g
             "place_partial": "no_successor_place_partial"}.get(place_cls, "no_successor_place_none"), "none"
 
 
-
-
-class Lineages:
-    """Gene ids joined by Ensembl's recorded gene events (the target release's core database): the lineage's unit is
-    the fold's (`fold.lineage_units`: its smallest gene id as drawn with the fold on the `drawn` record,
-    `fold.drawn_pairs`, with the core's `sessions`); an id no event names is its own unit."""
-
-    def __init__(self, events, sessions, drawn):
-        self.units = FO.lineage_units(((o, n, H.rel_int(sessions[s]["new_release"])) for o, _, n, _, s, _ in events),
-                                      drawn)
-
-    def unit(self, x):
-        return self.units.get(x, x)
 
 
 class SubGeneRecord:

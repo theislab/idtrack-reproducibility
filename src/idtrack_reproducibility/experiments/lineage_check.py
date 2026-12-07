@@ -136,10 +136,10 @@ def builders(organism, target):
         return lambda x: units.get(x, x)
 
     def portal():
-        from idtrack_reproducibility.experiments.portal import truth as PT
+        from idtrack_reproducibility.experiments.portal.lineages import Lineages
 
         _, ev, sessions = core()
-        return PT.Lineages(ev, sessions, drawn()).unit
+        return Lineages(ev, sessions, drawn()).unit
 
     def tools():
         from idtrack_reproducibility.experiments.tools import record as TR
