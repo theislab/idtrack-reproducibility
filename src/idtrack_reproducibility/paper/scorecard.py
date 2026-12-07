@@ -1,0 +1,107 @@
+"""The scorecard: for each kind of identifier, one call against the careful route fixed for that kind, with a verdict
+by a margin fixed before the fold is opened (docs/paper.md, "The scorecard").
+
+Its constants are one constant of `paper.design`, `SCORECARD` (its margin in points, its verdicts in words and its
+rows), which the list of stated numbers prints whole (`stated.write_list`, column `constant`). A row of the scorecard
+names three stated numbers of the list by their keys: IDTrack's share on the sealed half, the careful route's share on
+the same units, and their paired difference with its 95 % interval (`sign` turns a difference written as the careful
+route less IDTrack around). `verdict` gives the row's verdict from the difference alone, by the verdicts of
+`design.SCORECARD`; under `values.SMALL` judged units there is none.
+
+`write` reads the three numbers of every row from the stored list (as `paper.halves` reads a row: from the file and the
+path the list holds) and writes the table into this repository (`FILE`); before the fold is opened the sealed numbers
+are awaited and the row's cells are empty. Extended Data Table 1 and the keys `scorecard.*` read that file.
+"""
+from __future__ import annotations
+
+import csv
+import io
+from pathlib import Path
+from typing import Any
+
+from idtrack_reproducibility.paper import design
+from idtrack_reproducibility.paper import halves as H
+from idtrack_reproducibility.paper.values import SMALL
+
+__all__ = ["COLUMNS", "FILE", "margin", "read", "verdict", "write"]
+
+FILE = "results/paper/scorecard.tsv"
+"""The scorecard, in this repository."""
+COLUMNS = ("kind", "experiment", "comparator", "idtrack_key", "comparator_key", "difference_key", "idtrack",
+           "idtrack_low", "idtrack_high", "units", "careful", "careful_low", "careful_high", "difference",
+           "difference_low", "difference_high", "margin", "verdict")
+
+
+def margin() -> float:
+    """The margin as a share (`design.SCORECARD["margin_points"]` points)."""
+    return design.SCORECARD["margin_points"] / 100
+
+
+def verdict(difference: tuple[float, float, float], units: int, m: float | None = None) -> str:
+    """The verdict of a row from its difference [estimate, low, high] (IDTrack less the careful route) and the
+    judged units of its cell (`design.SCORECARD["verdicts"]`)."""
+    m = margin() if m is None else m
+    _, lo, hi = difference
+    if units < SMALL:
+        return "few"
+    if lo > 0:
+        return "ahead"
+    if lo >= -m:
+        return "within"
+    if hi < -m:
+        return "behind"
+    return "between"
+
+
+def _rows_by_key(repository: Path) -> dict[str, dict[str, str]]:
+    return {r["key"]: r for r in H._list(repository)}
+
+
+def _value(row: dict[str, str] | None, repository: Path, data: Path | None) -> list[Any] | None:
+    if row is None:
+        return None
+    path = H._path(row)
+    if isinstance(path, dict):
+        path = {"where": path.get("where") or {}, "column": list(path["column"])[:4],
+                **({"turned": True} if path.get("turned") else {})}
+    return H._read(row["file"], path, repository, data)
+
+
+def read(repository: Path, data: Path | None = None) -> list[dict[str, Any]]:
+    """The scorecard's records, one per row of `design.SCORECARD["rows"]`, in its order."""
+    listed = _rows_by_key(repository)
+    out = []
+    for row in design.SCORECARD["rows"]:
+        rec: dict[str, Any] = {"kind": row["kind"], "experiment": row["experiment"], "comparator": row["comparator"],
+                               "idtrack_key": row["idtrack"], "comparator_key": row.get("careful", ""),
+                               "difference_key": row.get("difference", ""), "margin": margin()}
+        idt = _value(listed.get(row["idtrack"]), repository, data)
+        careful = _value(listed.get(row.get("careful", "")), repository, data)
+        diff = _value(listed.get(row.get("difference", "")), repository, data)
+        for prefix, got in (("idtrack", idt), ("careful", careful)):
+            rec[prefix], rec[f"{prefix}_low"], rec[f"{prefix}_high"] = (got[:3] if got else (None, None, None))
+        rec["units"] = idt[3] if idt else None
+        if diff:
+            sign = row.get("sign", 1)
+            d, lo, hi = (sign * diff[0], *sorted((sign * diff[1], sign * diff[2])))
+            rec.update(difference=d, difference_low=lo, difference_high=hi,
+                       verdict=verdict((d, lo, hi), int(diff[3])))
+        else:
+            few = rec["units"] is not None and rec["units"] < SMALL
+            rec.update(difference=None, difference_low=None, difference_high=None,
+                       verdict="none" if not row.get("careful") else "few" if few else "")
+        out.append(rec)
+    return out
+
+
+def write(repository: Path, data: Path | None = None) -> Path:
+    """Write the scorecard (`FILE`) from the stored list; return its path."""
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter="\t", lineterminator="\n")
+    w.writerow(COLUMNS)
+    for rec in read(repository, data):
+        w.writerow([H._cell(rec[c]) for c in COLUMNS])
+    path = Path(repository) / FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(buf.getvalue(), encoding="utf-8")
+    return path
