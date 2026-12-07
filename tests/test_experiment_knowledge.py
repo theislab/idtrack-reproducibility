@@ -149,12 +149,18 @@ def test_fixed_classifier_and_kappa():
     assert SG.kappa(["A", "B"], ["B", "A"]) < 0
 
 
-def test_an_absent_source_is_kept_and_no_error_while_a_passing_or_refused_failure_is():
-    from idtrack_reproducibility.experiments.knowledge.fetch import _outcome
-    assert _outcome({"a": {"status": "200"}, "c": {"status": "404"}, "e": {"status": "410"}}) == 0
+def test_a_source_a_step_reads_ends_the_fetch_on_any_failure_and_a_candidate_is_passed_over_only_when_absent():
+    """A source a step reads that cannot be had, whatever its class, ends the fetch naming each with its status; a
+    candidate (a step reads it where it is and takes its absence as an answer) is passed over only when absent."""
+    from idtrack_reproducibility.experiments.knowledge.fetch import CANDIDATES, _outcome
+    assert _outcome({"a": {"status": "200"}}) == 0
     msg = _outcome({"a": {"status": "200"}, "b": {"status": "500"}, "c": {"status": "404"}, "f": {"status": "403"},
-                    "d": {"status": "error:TimeoutError"}})
-    assert msg and "['b: 500', 'd: error:TimeoutError', 'f: 403']" in msg and "c:" not in msg
+                    "d": {"status": "error:TimeoutError"}, "e": {"status": "410"}})
+    assert "['b: 500', 'c: 404', 'd: error:TimeoutError', 'e: 410', 'f: 403']" in msg
+    cand = sorted(CANDIDATES)[0]
+    assert _outcome({cand: {"status": "404"}, "a": {"status": "200"}}) == 0
+    for status in ("503", "403", "error:URLError"):
+        assert f"'{cand}: {status}'" in _outcome({cand: {"status": status}})
 
 
 def test_pam50_joins_a_gene_outside_the_half_as_the_truth():
@@ -442,8 +448,8 @@ def test_an_absent_name_is_fetched_once_and_a_passing_or_refused_one_is_asked_ag
     """The source's answer that it holds no such record (404, 410) is that day's answer: a later call sends no request
     for the name, `--retry-absent` (`retry_absent`) asks once more and keeps the later answer beside the earlier; a 200
     then makes the name stored. A passing failure (a 5xx, a transfer that broke off) and a refused one (another status)
-    are no answer: asked again by the next call, and the fetch ends non-zero naming them; an absent name alone ends it
-    with exit 0."""
+    are no answer: asked again by the next call. The fetch ends non-zero naming each name it could not have, an absent
+    one included, as long as it stays absent."""
     import io
     import os
     import urllib.error
@@ -486,7 +492,7 @@ def test_an_absent_name_is_fetched_once_and_a_passing_or_refused_one_is_asked_ag
 
     monkeypatch.setattr(F.urllib.request, "urlopen", no_request)
     rows = {"t.xml": F.get("t.xml", "https://example.org/t", "a text")}
-    assert rows["t.xml"]["status"] == "404" and F._outcome(rows) == 0
+    assert rows["t.xml"]["status"] == "404" and "t.xml: 404" in F._outcome(rows) and "--retry-absent" in F._outcome(rows)
     monkeypatch.setattr(F.urllib.request, "urlopen", urlopen)
     plan["https://example.org/t"] = ["ok"]
     assert F.get("t.xml", "https://example.org/t", "a text", retry_absent=True)["status"] == "200"
@@ -551,11 +557,15 @@ def test_a_record_is_opened_by_no_step_and_only_a_source_a_step_reads_ends_the_f
     while a record's failure is reported and does not."""
     from idtrack_reproducibility.experiments.knowledge import fetch as F
     names = [n for n, _, _ in F.SOURCES]
-    assert F.RECORDS <= set(names)
+    assert F.RECORDS <= set(names) and F.CANDIDATES <= set(names) and not F.RECORDS & F.CANDIDATES
+    from idtrack_reproducibility.experiments.knowledge import tables as TB
+    assert "ensembl_ftp_release-{r}_gtf_homo_sapiens.html" in open(TB.__file__).read()  # the candidates' reader
     assert {n: _named_elsewhere(n, {"knowledge/fetch.py", "knowledge/steps.py"}) for n in F.RECORDS} == \
         {n: [] for n in F.RECORDS}
-    for status in ("503", "403", "error:TimeoutError"):
+    for status in ("404", "503", "403", "error:TimeoutError"):
         msg = F._outcome({n: dict(status=status) for n in names})
-        assert all(f"'{n}: {status}'" in msg for n in names if n not in F.RECORDS)
-        assert not any(f"'{n}: " in msg for n in F.RECORDS)
+        passed = F.RECORDS | (F.CANDIDATES if status == "404" else set())
+        assert all(f"'{n}: {status}'" in msg for n in names if n not in passed)
+        assert not any(f"'{n}: " in msg for n in passed)
     assert F._outcome({n: dict(status="503") for n in F.RECORDS}) == 0
+    assert F._outcome({n: dict(status="404") for n in F.RECORDS | F.CANDIDATES}) == 0

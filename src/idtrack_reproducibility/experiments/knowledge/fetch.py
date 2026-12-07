@@ -17,16 +17,20 @@ again is a deliberate act. A passing failure (a transfer that broke off or a req
 next run. Whether a name is absent is read from the index's rows (the last row of the name), so a store seeded from
 another reads as that store does. Every file is written as `idtrack_reproducibility.rawfile` says: under a temporary
 name of its own, then renamed, never into a file that is there; a file found under its name without its row (a run
-stopped between the two) is recorded from its bytes and not asked again. An absent name ends the run well (it is the
-source's answer, kept; the spine finds a declared output it leaves missing); a passing or refused failure ends it with
-a non-zero exit naming each, after the other names were asked. Nothing in `raw/` is overwritten or removed.
+stopped between the two) is recorded from its bytes and not asked again. A source a step reads that cannot be had,
+whatever its class, ends the run with a non-zero exit naming each with its status, after the other names were asked;
+an absent one is named as kept, so that the run ends so until `--retry-absent` has it. Nothing in `raw/` is
+overwritten or removed.
 
 Records: the entries of `RECORDS` are read by no step; they are the stored evidence of what the experiment's page and
 its casebook cite (the toolkit's commits, issues and files at a commit, the casebook's documents and counts, the
 release pages and listings that name a file read elsewhere). A record is asked and classed like any other source, and
 only an absent answer is kept; a passing or refused failure of a record is printed with its class and asked again by
-the next fetch, and does not end the step, since nothing computed depends on it. Every other source is read by a step
-(or by another experiment from this store): a passing or refused failure of it ends the fetch non-zero.
+the next fetch, and does not end the step, since nothing computed depends on it. The entries of `CANDIDATES` are read
+by a step that takes their absence as an answer (`tables.release_dates` reads Ensembl's FTP listing of the human GTFs
+of releases 48 to 53 where it is stored, and dates a release without one from the other tables): an absent one is
+passed over, a passing or refused failure ends the fetch. Every other source is read by a step (or by another
+experiment from this store): any failure of it ends the fetch non-zero.
 
 Politeness: a generic client name and no contact address; one connection at a time; a pause of `PAUSE` seconds
 between two requests to one host.
@@ -167,6 +171,8 @@ RECORDS = frozenset({
     "epmc_count_cc_genes_updated_2019.json", "ensembl_ftp_pub_listing.html", "bioc_genefu.html",
     "msigdb_6.0_listing.html", "msigdb_2026.2.Hs_listing.html", "gwas_latest_listing.html",
 })
+# The sources a step reads that it can do without, an absent answer being read as no file (module docstring, "Records")
+CANDIDATES = frozenset(f"ensembl_ftp_release-{r}_gtf_homo_sapiens.html" for r in range(48, 54))
 EXTRA = {}  # name -> (address, what): sources found from a listing, added by `add`
 HGNC_TARGET = "hgnc_target"  # `--only` name of HGNC's file of the target release, known once the listing is stored
 
@@ -318,23 +324,22 @@ def hgnc_target_source(name, release=P.TARGET):
 
 
 def _outcome(rows):
-    """The exit of a fetch: a source that answered it holds no such record (absent) is kept and reported, and is no
-    error here (the spine checks the step's declared outputs: an absent file a later step reads is a missing output);
-    a passing or refused failure of a source a step reads is an error naming each request with its status, so that the
-    step is run, and the source asked, again; one of a record (`RECORDS`) is reported with its class and asked again
-    by the next fetch."""
-    gone = sorted(n for n, r in rows.items() if failure(r["status"]) == "absent")
-    failed = sorted(f"{n}: {r['status']}" for n, r in rows.items()
-                    if failure(r["status"]) in ("passing", "refused") and n not in RECORDS)
-    records = sorted(f"{n}: {r['status']} ({failure(r['status'])})" for n, r in rows.items()
-                     if failure(r["status"]) in ("passing", "refused") and n in RECORDS)
+    """The exit of a fetch: a source a step reads that cannot be had, whatever its class, is an error naming each
+    request with its status (an absent one is kept as the source's answer, and `--retry-absent` asks it again; a
+    passing or refused one is asked again by the next run); a candidate (`CANDIDATES`) is passed over when absent; a
+    record (`RECORDS`) is reported with its class, an absent one kept, another asked again by the next fetch."""
+    kinds = {n: failure(r["status"]) for n, r in rows.items()}
+    gone = sorted(n for n, k in kinds.items() if k == "absent")
+    failed = sorted(f"{n}: {rows[n]['status']}" for n, k in kinds.items()
+                    if k and n not in RECORDS and not (k == "absent" and n in CANDIDATES))
+    records = sorted(f"{n}: {rows[n]['status']} ({k})" for n, k in kinds.items() if k and n in RECORDS)
     if gone:
         print(f"absent, kept under raw/failed/ as the source's answer and not asked again (--retry-absent asks "
               f"again): {gone}", flush=True)
     if records:
-        print(f"records not had, asked again by the next fetch (no step reads them): {records}", flush=True)
-    return f"knowledge: could not have {failed}; the attempts are kept under raw/failed/: submit the step again" \
-        if failed else 0
+        print(f"records not had (no step reads them; only an absent one is kept): {records}", flush=True)
+    return f"knowledge: could not have {failed}; the attempts are kept under raw/failed/ (an absent answer is not " \
+        "asked again without --retry-absent): submit the step again" if failed else 0
 
 
 if __name__ == "__main__":
