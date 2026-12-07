@@ -321,3 +321,77 @@ def test_the_named_cases_publish_the_open_half_alone_and_lay_the_held_out_cases_
     assert "ENSG1" in pub and "idtrack_inferred: G1" in pub and "ENSG3" in pub and "idtrack_inferred: G2" in twin
     step = next(s for s in STP.STEPS if s.name == "cases")
     assert "results/cases_homo_sapiens_sealed.md" in step.writes and "results/cases_homo_sapiens_sealed.md" in STP.SEALED
+
+
+def _rows(answers, log):
+    """A stand-in of the store's `download`: each address answers its (status, error), the row as family G's client
+    writes it; the addresses asked are logged."""
+    def download(st, url, what, polite, **k):
+        log.append(url)
+        status, error = answers.get(url, (200, None))
+        return dict(url=url, endpoint=what, http_status=status, error=error, bytes=0 if error else 1,
+                    file=None if error and status is None else "f.txt")
+    return download
+
+
+def test_the_fetch_ends_on_a_file_a_step_reads_passes_an_absent_index_over_and_reports_a_record(tmp_path, monkeypatch,
+                                                                                                capsys):
+    """A file a step reads that cannot be had, whatever its class, ends the run naming it with its status, after the
+    other requests were asked; a release's absent `PACKAGES` index is passed over and any other failure of one ends
+    the run; a record's failure is reported with its class and ends nothing."""
+    import pytest
+
+    objs = [dict(name="hgnc/archive/archive/quarterly/tsv/hgnc_complete_set_2021-01-01.txt", md5Hash="a", size="1",
+                 updated="2021-01-02"),
+            dict(name="hgnc/archive/archive/README.txt", md5Hash="r", size="1", updated="2021-01-02"),
+            dict(name="vgnc/tsv/pig/pig_vgnc_gene_set_All.tsv", md5Hash="v", size="1", updated="2021-01-02")]
+    monkeypatch.setattr(F.S, "raw_dir", lambda source: str(tmp_path / "raw" / source))
+    monkeypatch.setattr(F.S, "store", lambda source: type("St", (), dict(folder=str(tmp_path), tool=source))())
+    monkeypatch.setattr(F, "listed", lambda: objs)
+    monkeypatch.setattr(F, "BIOC_RELEASES", ["1.0", "1.1"])
+    monkeypatch.setattr(F, "bioc_versions", lambda text: {"org.Hs.eg.db": "1"})
+    (tmp_path / "f.txt").write_text("")
+    hgnc_file, readme = (F.object_url(o["name"]) for o in objs[:2])
+    index = {v: F.BIOC.format(v=v) + "PACKAGES" for v in ("1.0", "1.1")}
+    log = []
+    answers = {readme: (503, "HTTP 503"), F.MGI_INDEX: (None, "ConnectTimeout: no answer"),
+               F.object_url(objs[2]["name"]): (403, "HTTP 403"), index["1.0"]: (404, "HTTP 404"),
+               F.ZFIN[0]: (404, "HTTP 404")}
+    monkeypatch.setattr(F.S, "download", _rows(answers, log))
+    monkeypatch.setattr(F.S, "Polite", lambda: None)
+    F.main(["hgnc", "vgnc", "mgi", "bioc"])  # three records failed, one absent index: nothing a step reads is lost
+    out = capsys.readouterr().out.splitlines()
+    assert sum("record not had" in x for x in out) == 3 and any("README.txt" in x and "(passing)" in x for x in out)
+    assert any("pig_vgnc" in x and "(refused)" in x for x in out) and any(F.MGI_INDEX in x for x in out)
+    answers.update({hgnc_file: (500, "HTTP 500"), index["1.1"]: (429, "HTTP 429")})
+    log.clear()
+    with pytest.raises(SystemExit, match="hgnc_complete_set_2021-01-01.txt .*HTTP 500; .*1.1/.*PACKAGES .*HTTP 429; "
+                                         ".*ensembl_1_to_1.txt .*HTTP 404"):
+        F.main(["hgnc", "bioc", "zfin"])
+    assert F.ZFIN[1] in log  # asked after the failures before it
+    answers.pop(hgnc_file)
+    answers.pop(index["1.1"])
+    with pytest.raises(SystemExit, match="ensembl_1_to_1.txt .*HTTP 404"):
+        F.zfin(None)  # called alone, a step ends its own failures
+
+
+def test_a_record_is_opened_by_no_step():
+    """No module but the fetch names a store or an object declared a record: it fails the day a step reads one."""
+    import os
+
+    from idtrack_reproducibility.experiments import spine as SP
+    root = os.path.join(SP.SRC, SP.PACKAGE)
+    found = []
+    for d, dirs, files in os.walk(root):
+        dirs[:] = [x for x in dirs if x != "__pycache__"]
+        for name in files:
+            p = os.path.join(d, name)
+            if not name.endswith(".py") or p == F.__file__.replace(".pyc", ".py"):
+                continue
+            text = open(p).read()
+            if "authority_record" not in text and "store as S" not in text:
+                continue
+            found += [(os.path.relpath(p, root), r) for r in F.RECORDS
+                      if f'store("{r}"' in text or f'stored("{r}"' in text or f'raw_dir("{r}"' in text
+                      or os.path.basename(r) in text and "/" in r]
+    assert found == []

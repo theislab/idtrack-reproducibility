@@ -22,6 +22,19 @@ Usage: python -m idtrack_reproducibility.experiments.authority_record.fetch [lis
   for every Bioconductor release `BIOC_RELEASES`, its annotation repository's `PACKAGES` index and the two packages it
   lists, each stored as fetched (a release that answers 404 is kept as such).
 
+A request that gives no file is read by the rule of `experiments/failure.py`: absent (HTTP 404 or 410), passing (no
+answer, a time-out, a body cut short, a 5xx, a 408 or a 429) or refused (any other status). The store keeps every
+answer under its own row; a row with an error (every failed one) is no stored answer, so the next run asks it again,
+an absent one included. What a step reads that cannot be had, whatever its class, ends the run with a non-zero exit
+naming each request with its status, after the run's other requests were asked: the listing's pages (at once: the
+choice reads them), HGNC's chosen archive files (`symbols`, `dated`), the Bioconductor packages a stored `PACKAGES`
+lists (`bioc`) and ZFIN's two files (`held_out`). A release's `PACKAGES` index is a candidate: a release that
+answers that it holds none (absent) has no package to fetch and is passed over; another failure ends the run.
+
+Records: `RECORDS` (MGI's reports index, VGNC's pig set, the HGNC archive's README) are read by no step; they are the
+stored evidence of what the experiment's page cites. A record is asked and classed like any other request; its
+failure is printed with its class, does not end the run, and is asked again by the next one.
+
 The current HGNC set and withdrawn list, MGI's `MRK_List1.rpt`, `MRK_List2.rpt`, `MRK_ENSEMBL.rpt` and NCBI's
 `gene_history`, `gene_info` and `gene2ensembl` (rows of each organism) are in the truth store (`truth/<organism>/hgnc`,
 `mgi`, `ncbi`, each line of its `SOURCES.tsv`): read there, not fetched again.
@@ -33,6 +46,7 @@ import re
 import urllib.parse
 
 from idtrack_reproducibility import rawfile
+from idtrack_reproducibility.experiments import failure as FA
 from idtrack_reproducibility.experiments.authority_record import store as S
 
 BUCKET = "public-download-files"
@@ -50,6 +64,26 @@ BIOC_RELEASES = ["2.0", "2.1", "2.2", "2.3", "2.4", "2.5", "2.6", "2.7", "2.8", 
 BIOC_PACKAGES = ("org.Hs.eg.db", "org.Mm.eg.db")
 MGI_INDEX = "https://www.informatics.jax.org/downloads/reports/index.html"
 ZFIN = ("https://zfin.org/downloads/ensembl_1_to_1.txt", "https://zfin.org/downloads/zdb_history.txt")
+# What no step reads (module docstring, "Records"): the stores `mgi` (MGI_INDEX) and `vgnc` (VGNC_WANTED), and the
+# archive's README among HGNC's objects; tests/test_experiment_authority_record.py keeps it true
+RECORDS = ("mgi", "vgnc") + HGNC_README
+
+
+class Fetches(FA.Fetches):
+    """The run's failed requests (`experiments/failure.py`); `record` reports a record's failure without ending."""
+
+    who = "authority_record"
+
+    def record(self, row, log=print):
+        kind = FA.of_row(row)
+        if kind:
+            log(f"record not had, asked again by the next run (no step reads it): {FA.said(row)} ({kind})")
+        return row
+
+
+def _own(f):
+    """(the fetches to remember failures in, whether this call ends them): a step called alone ends its own."""
+    return (Fetches(), True) if f is None else (f, False)
 
 
 def list_url(prefix, token=None):
@@ -66,8 +100,8 @@ def listing(polite, log=print):
         token = None
         while True:
             row = S.download(st, list_url(prefix, token), f"bucket listing {prefix}", polite)
-            if row.get("error"):
-                raise SystemExit(f"listing {prefix}: {row['error']}")
+            if FA.of_row(row):  # the next page's address is in this one: the walk cannot go on
+                FA.stop("authority_record", [row])
             page = json.load(open(os.path.join(st.folder, row["file"])))
             n += len(page.get("items", []))
             token = page.get("nextPageToken")
@@ -120,7 +154,7 @@ def write_choice(path, ch):
     return True
 
 
-def hgnc(polite, dry=False, log=print):
+def hgnc(polite, dry=False, log=print, f=None):
     ch = choose_hgnc(listed())
     os.makedirs(S.raw_dir("hgnc"), exist_ok=True)
     write_choice(os.path.join(S.raw_dir("hgnc"), "choice.tsv"), ch)
@@ -128,41 +162,49 @@ def hgnc(polite, dry=False, log=print):
     log(f"hgnc: {len(ch)} archive files listed, {len(todo)} distinct by md5, {sum(int(o['size']) for o in todo):,} bytes")
     if dry:
         return todo
-    st = S.store("hgnc")
+    st, (f, own) = S.store("hgnc"), _own(f)
     for i, o in enumerate(todo):
         row = S.download(st, object_url(o["name"]), o["name"], polite)
-        if row.get("error"):
+        if o["name"] in HGNC_README:
+            f.record(row, log)
+        elif FA.of_row(f.need(row)):
             log(f"  {o['name']}: {row['error']}")
         elif i % 10 == 0:
             log(f"  {i + 1}/{len(todo)} {o['name']} {row['bytes']:,}")
+    if own:
+        f.end()
     return todo
 
 
-def vgnc(polite, dry=False, log=print):
+def vgnc(polite, dry=False, log=print, f=None):
+    """VGNC's pig set, a record (`RECORDS`)."""
     todo = [o for o in listed() if VGNC_WANTED.match(o["name"])]
     log(f"vgnc: {[o['name'] for o in todo]}")
     if not dry:
-        st = S.store("vgnc")
+        st, (f, _) = S.store("vgnc"), _own(f)
         for o in todo:
-            S.download(st, object_url(o["name"]), o["name"], polite)
+            f.record(S.download(st, object_url(o["name"]), o["name"], polite), log)
     return todo
 
 
-def mgi(polite, dry=False, log=print):
+def mgi(polite, dry=False, log=print, f=None):
+    """MGI's reports index, a record (`RECORDS`)."""
     if not dry:
-        row = S.download(S.store("mgi"), MGI_INDEX, "MGI reports index", polite)
+        row = _own(f)[0].record(S.download(S.store("mgi"), MGI_INDEX, "MGI reports index", polite), log)
         log(f"mgi: index {row.get('bytes')} bytes {row.get('error') or ''}")
 
 
-def zfin(polite, dry=False, log=print):
-    """ZFIN's current files: each asked once, added to the store, never over a stored file."""
+def zfin(polite, dry=False, log=print, f=None):
+    """ZFIN's current files: each asked once, added to the store, never over a stored file; `held_out` reads both."""
     if dry:
         log(f"zfin: {ZFIN}")
         return ZFIN
-    st = S.store("zfin")
+    st, (f, own) = S.store("zfin"), _own(f)
     for url in ZFIN:
-        row = S.download(st, url, "ZFIN " + url.rsplit("/", 1)[-1], polite)
+        row = f.need(S.download(st, url, "ZFIN " + url.rsplit("/", 1)[-1], polite))
         log(f"zfin: {url} {row.get('bytes')} bytes {row.get('error') or ''}")
+    if own:
+        f.end()
     return ZFIN
 
 
@@ -177,12 +219,12 @@ def bioc_versions(packages_text):
     return out
 
 
-def bioc(polite, dry=False, log=print):
-    st = S.store("bioc")
+def bioc(polite, dry=False, log=print, f=None):
+    st, (f, own) = S.store("bioc"), _own(f)
     todo = []
     for v in BIOC_RELEASES:
         row = S.download(st, BIOC.format(v=v) + "PACKAGES", f"Bioconductor {v} annotation index", polite)
-        if row.get("error") or not row.get("file"):
+        if not f.candidate(row):  # a release that holds no index has no package; another failure ends the run
             log(f"bioc {v}: {row.get('error')}")
             continue
         vers = bioc_versions(open(os.path.join(st.folder, row["file"]), errors="replace").read())
@@ -196,8 +238,10 @@ def bioc(polite, dry=False, log=print):
         if dry:
             log(f"bioc {v} {pkg} {ver}")
             continue
-        row = S.download(st, url, f"Bioconductor {v} {pkg} {ver}", polite)
+        row = f.need(S.download(st, url, f"Bioconductor {v} {pkg} {ver}", polite))
         log(f"bioc {v} {pkg} {ver}: {row.get('bytes')} {row.get('error') or ''}")
+    if own:
+        f.end()
     return todo
 
 
@@ -206,22 +250,23 @@ def main(argv=None):
     ap.add_argument("steps", nargs="*", default=["listing", "hgnc", "vgnc", "mgi"])
     ap.add_argument("--dry", action="store_true", help="say what would be fetched (the listing is fetched)")
     a = ap.parse_args(argv)
-    polite = S.Polite()
+    polite, f = S.Polite(), Fetches()
     for step in a.steps:
         if step == "listing":
             listing(polite)
         elif step == "hgnc":
-            hgnc(polite, a.dry)
+            hgnc(polite, a.dry, f=f)
         elif step == "vgnc":
-            vgnc(polite, a.dry)
+            vgnc(polite, a.dry, f=f)
         elif step == "bioc":
-            bioc(polite, a.dry)
+            bioc(polite, a.dry, f=f)
         elif step == "mgi":
-            mgi(polite, a.dry)
+            mgi(polite, a.dry, f=f)
         elif step == "zfin":
-            zfin(polite, a.dry)
+            zfin(polite, a.dry, f=f)
         else:
             raise SystemExit(f"unknown step {step}")
+    f.end()
 
 
 if __name__ == "__main__":
