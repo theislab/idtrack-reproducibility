@@ -899,3 +899,111 @@ def test_forced_prepare_and_assign_remove_what_was_made_from_their_outputs(tmp_p
     CL.main(["prepare", "--library", lib, "--force"])
     CL.main(["assign", "--library", lib, "--release", str(TARGET), "--force"])
     assert sorted(os.listdir(tmp_path)) == []
+
+
+# ---------- intervals ----------
+
+
+def _scored(truth_case, tmp_path, monkeypatch, label="v9"):
+    """The truth case scored with IDTrack's route of `label`, an exact join and a renamer; one sealed gene seen."""
+    routes = tmp_path / "r_iv"
+    routes.mkdir()
+    RT.write(f"idtrack_{label}", {"X": ["Y"], "S": ["S1"], "N": [], "K": ["K"], "M": ["M"]}, str(routes))
+    RT.write("exact_id", {"X": [], "S": [], "N": [], "K": ["K"], "M": ["M"]}, str(routes))
+    RT.write("renamer", {"X": ["Y"], "S": ["S1", "S2"], "N": ["N"], "K": ["K"], "M": ["Q"]}, str(routes))
+    sealed = sorted(g for g in "XSNKM" if FO.fold(g) == "sealed")
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset({sealed[0]}) if e == "recount" else frozenset())
+    SC.write(truth_case, str(routes), label=label, organism="homo_sapiens")
+    return label
+
+
+def test_the_intervals_hold_the_scores_shares_and_each_routes_share_of_the_ceiling(truth_case, tmp_path, monkeypatch):
+    from idtrack_reproducibility.experiments.recount import intervals as IV
+    label = _scored(truth_case, tmp_path, monkeypatch)
+    key = dict(library="lib", rule="exon50", a=93, b=TARGET, across_assemblies=False)
+    rows, twinned = IV.pair_rows(truth_case, label, key)
+    t = pd.DataFrame(rows).set_index(["part", "fold", "route"])
+    sc = pd.concat([pd.read_csv(os.path.join(truth_case, f"scores_{label}{x}.tsv"), sep="\t")
+                    for x in ("", "_sealed")])
+    sc = sc.set_index(["part", "fold", "route"])
+    assert set(t.index) == set(sc.index) and twinned == {f"idtrack_{label}"}
+    for k, r in t.iterrows():
+        s = sc.loc[k]
+        assert r["genes"] == s["genes"] and r["molecules"] == s["molecules"]
+        assert r["judged_units"] == s["judged_units"] and r["left_out_seen"] == s["left_out_seen"]
+        for e in ("right_share", "another_gene_share"):
+            assert r[e] == pytest.approx(s[e])
+            assert r[f"{e}_low"] <= r[e] + 1e-12 and r[e] <= r[f"{e}_high"] + 1e-12
+        ceiling = sc.loc[(k[0], k[1], "oracle"), "right"]
+        assert r["relabel_share"] == pytest.approx(s["right"] / ceiling)
+    both = t.xs(("main", "both"), level=("part", "fold"))
+    assert (both.loc["oracle", ["relabel_share", "relabel_share_low", "relabel_share_high"]] == 1).all()
+    assert both.loc["exact_id", "right_share_low"] < both.loc["exact_id", "right_share_high"]
+    assert (t["bootstraps"] == IV.BOOTSTRAPS).all() and (t["seed"] == IV.SEED).all()
+    # the draws are the cell's own: the same rows again, and a route's interval does not move with another route
+    assert IV.pair_rows(truth_case, label, key)[0] == rows
+    os.remove(os.path.join(truth_case, "genes_renamer.tsv"))
+    sc0 = pd.read_csv(os.path.join(truth_case, f"scores_{label}.tsv"), sep="\t")
+    sc0[sc0["route"] != "renamer"].to_csv(os.path.join(truth_case, f"scores_{label}.tsv"), sep="\t", index=False)
+    fewer = pd.DataFrame(IV.pair_rows(truth_case, label, key)[0]).set_index(["part", "fold", "route"])
+    pd.testing.assert_frame_equal(fewer, t.drop(index="renamer", level="route").loc[fewer.index])
+
+
+def test_a_bootstrap_resample_draws_as_many_genes_as_the_half_holds():
+    from idtrack_reproducibility.experiments.recount import intervals as IV
+    v = np.column_stack([np.ones(7), np.arange(7.0)])
+    s = IV.resample_sums(v, IV.cell_seed("x"), n_boot=600)
+    assert s.shape == (600, 2) and (s[:, 0] == 7).all() and s[:, 1].min() >= 0 and s[:, 1].max() <= 42
+    assert (IV.resample_sums(v, IV.cell_seed("x"), n_boot=600) == s).all()
+    assert not (IV.resample_sums(v, IV.cell_seed("y"), n_boot=600) == s).all()
+
+
+def test_the_intervals_of_held_out_halves_lie_in_the_twin_for_every_route_the_scoring_splits(truth_case, tmp_path,
+                                                                                            monkeypatch):
+    from idtrack_reproducibility.experiments.recount import intervals as IV
+    from idtrack_reproducibility.experiments.recount import layout as LYT
+    root = tmp_path / "exp"
+    td = root / "truth" / "lib" / "exon50" / f"93_{TARGET}"
+    td.parent.mkdir(parents=True)
+    os.rename(truth_case, td)
+    label = _scored(str(td), tmp_path, monkeypatch)
+    # a route whose per-gene table the scoring splits into a twin, as it splits IDTrack's
+    g = pd.read_csv(td / "genes_renamer.tsv", sep="\t", keep_default_na=False)
+    g[g["fold"] == "open"].to_csv(td / "genes_renamer.tsv", sep="\t", index=False)
+    g[g["fold"] != "open"].to_csv(td / "genes_renamer_sealed.tsv", sep="\t", index=False)
+    monkeypatch.setattr(S, "LIBRARIES", {"lib": {"organism": "homo_sapiens"}})
+    monkeypatch.setattr(S, "pairs", lambda org: [(93, TARGET)])
+    monkeypatch.setattr(S, "assembly_of", lambda org, r: "GRCh38")
+    monkeypatch.setattr(LYT, "path", lambda *parts: str(root.joinpath(*map(str, parts))))
+    path = IV.write(label)
+    pub = pd.read_csv(path, sep="\t")
+    twin = pd.read_csv(os.path.join(os.path.dirname(path), "intervals_sealed.tsv"), sep="\t")
+    assert list(pub.columns) == list(twin.columns) == IV.COLUMNS
+    for route in (f"idtrack_{label}", "renamer"):
+        assert set(pub.loc[pub["route"] == route, "fold"]) == {"open"}
+        assert set(twin.loc[twin["route"] == route, "fold"]) == {"sealed", "both"}
+    assert set(twin["route"]) == {f"idtrack_{label}", "renamer"}
+    for route in ("exact_id", "oracle"):
+        assert set(pub.loc[pub["route"] == route, "fold"]) == {"open", "sealed", "both"}
+
+
+def test_the_intervals_are_a_leaf_step_that_no_other_module_imports():
+    """A repair of the intervals stales their own step alone: it waits for every library's scores, no step waits for
+    it, and no module of the package imports it."""
+    import ast
+    import glob
+    from idtrack_reproducibility.experiments.recount import steps as STP
+    from idtrack_reproducibility.experiments.recount import units as UN
+    step = next(s for s in STP.STEPS if s.name == "intervals")
+    assert set(step.after) == set(UN.units_of("score")) and step.package
+    assert not [s.name for s in STP.STEPS if "intervals" in s.after]
+    assert "tables/{label}/intervals.tsv" in STP.PUBLISH and "tables/{label}/intervals_sealed.tsv" in STP.SEALED
+    src = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(STP.__file__))))
+    found = []
+    for p in glob.glob(os.path.join(src, "**", "*.py"), recursive=True):
+        for node in ast.walk(ast.parse(open(p, encoding="utf-8").read())):
+            names = [a.name for a in node.names] if isinstance(node, (ast.Import, ast.ImportFrom)) else []
+            mod = (node.module or "") if isinstance(node, ast.ImportFrom) else ""
+            if any(n.endswith("recount.intervals") or (mod.endswith("recount") and n == "intervals") for n in names):
+                found.append(p)
+    assert found == []
