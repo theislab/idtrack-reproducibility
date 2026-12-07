@@ -11,6 +11,7 @@ import pytest
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.knowledge import places as PL
+from idtrack_reproducibility.experiments.knowledge import rest_check as RC
 from idtrack_reproducibility.experiments.knowledge import score as S
 from idtrack_reproducibility.experiments.knowledge import signatures as SG
 from idtrack_reproducibility.experiments.knowledge import tables as T
@@ -365,7 +366,7 @@ def test_every_path_the_fetcher_writes_matches_a_source_pattern(data_root, monke
     monkeypatch.setattr(F.urllib.request, "urlopen", urlopen)
     with pytest.raises(SystemExit):
         F.main([])
-    F.get(U.rest_name("A/B"), "https://rest.example/A", "a previous symbol")  # the updaters' answers
+    F.get(RC.rest_name("A/B"), "https://rest.example/A", "a previous symbol")  # the updaters' answers
     rules = SO._rules("knowledge")
     written = []
     for dp, _, fns in os.walk(P.raw()):
@@ -520,18 +521,18 @@ def test_the_rest_check_records_fetch_failed_only_on_the_services_answer_and_sto
 
     from idtrack_reproducibility.experiments.knowledge import paths as P
 
-    monkeypatch.setattr(U.N, "Hgnc", lambda: type("H", (), {"approved": {"AAA": 1, "BBB": 2}})())
-    monkeypatch.setattr(U, "seurat_rule", lambda s, hg, how: s)
+    monkeypatch.setattr(RC.N, "Hgnc", lambda: type("H", (), {"approved": {"AAA": 1, "BBB": 2}})())
+    monkeypatch.setattr(RC, "seurat_rule", lambda s, hg, how: s)
     status = {}
-    monkeypatch.setattr(U.F, "get", lambda name, url, what, headers=None: dict(status=status[url.rsplit("/", 1)[1]]))
+    monkeypatch.setattr(RC.F, "get", lambda name, url, what, headers=None: dict(status=status[url.rsplit("/", 1)[1]]))
     os.makedirs(P.updaters(), exist_ok=True)
     status.update(AAA="404", BBB="410")
-    U.check(5)
+    RC.check(5)
     assert open(P.updaters("seurat_rest_check.tsv")).read().count("fetch_failed") == 2
     for bad in ("503", "error:TimeoutError", "403"):
         status.update(AAA="404", BBB=bad)
         with pytest.raises(SystemExit, match=f"\\['BBB: {bad}'\\]"):
-            U.check(5)
+            RC.check(5)
 
 
 def _named_elsewhere(name, own):

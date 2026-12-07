@@ -61,7 +61,7 @@ python -m idtrack_reproducibility.experiments.knowledge.exports --rscript <Rscri
 python -m idtrack_reproducibility.experiments.knowledge.tables
 python -m idtrack_reproducibility.experiments.knowledge.places build
 python -m idtrack_reproducibility.experiments.knowledge.updaters run --rscript <Rscript>
-python -m idtrack_reproducibility.experiments.knowledge.updaters check
+python -m idtrack_reproducibility.experiments.knowledge.rest_check
 python -m idtrack_reproducibility.experiments.knowledge.baseline
 python -m idtrack_reproducibility.experiments.knowledge.answers --graph <graph> --version <label>   # in IDTrack's environment
 python -m idtrack_reproducibility.experiments.knowledge.score --version <label>
@@ -90,7 +90,7 @@ Stored for good (`raw/`): every fetched file and response, never overwritten: wr
 | tables | the entries of every collection with the truth each writes beside the symbol | `python -m idtrack_reproducibility.experiments.knowledge.tables` | `tables/entries.tsv.gz`, `tables/memberships.tsv.gz`, `tables/msigdb_6.0_sets_left_out.txt`, `tables/msigdb_2026.2.Hs_sets_left_out.txt` | `fetch`, `exports` | 1, 3 GB, 0.5 h |  |
 | places | ClinVar's submitted symbols and the GWAS Catalog's reported genes with their places | `python -m idtrack_reproducibility.experiments.knowledge.places build` | `tables/places_entries.tsv.gz`, `tables/places_counts.tsv` | `fetch` | 1, 2 GB, 0.5 h |  |
 | updaters | the symbol updaters' answers: HGNChelper, limma, the toolkit's two rules | `python -m idtrack_reproducibility.experiments.knowledge.updaters run --rscript {rscript}` | `updaters/symbols.txt`, `updaters/r_tools.tsv.gz`, `updaters/r_tools.tsv.meta`, `updaters/org_hs_alias.tsv.gz`, `updaters/org_hs_symbol.tsv.gz`, `updaters/seurat_rules.tsv.gz` | `tables`, `places` | 1, 1 GB, 0.5 h |  |
-| rest_check | the toolkit's rule against HGNC's REST service: every symbol it changes, 300 not | `python -m idtrack_reproducibility.experiments.knowledge.updaters check` | `updaters/seurat_rest_check.tsv`, `raw/hgnc_rest/prev_symbol/*.json` | `fetch` | 1, 1 GB, 0.5 h | network |
+| rest_check | the toolkit's rule against HGNC's REST service: every symbol it changes, 300 not | `python -m idtrack_reproducibility.experiments.knowledge.rest_check` | `updaters/seurat_rest_check.tsv`, `raw/hgnc_rest/prev_symbol/*.json` | `fetch` | 1, 1 GB, 0.5 h | network |
 | baseline | the release-aware baseline: each symbol in Ensembl's GTF of its date, walked to the target | `python -m idtrack_reproducibility.experiments.knowledge.baseline` | `updaters/release_aware.tsv.gz` | `tables`, `places` | 1, 8 GB, 0.5 h |  |
 | answers | IDTrack's answers without a release, at the entry's release, recorded links only | `python -m idtrack_reproducibility.experiments.knowledge.answers --graph {graph:homo_sapiens} --version {label}` | `answers/{label}/answers.tsv.gz`, `answers/{label}/manifest.json` | `tables`, `places` | 1, 4 GB, 1.5 h | IDTrack |
 | score | every route on every entry: its class, outcome, restored and harm; the rates; the paired differences on the units every route decides | `python -m idtrack_reproducibility.experiments.knowledge.score --version {label}` | `scores/{label}/lines.tsv.gz`, `scores/{label}/rates.tsv`, `scores/{label}/rates_sealed.tsv`, `scores/{label}/paired.tsv`, `scores/{label}/paired_sealed.tsv` | `tables`, `updaters`, `baseline`, `answers` | 1, 3 GB, 0.5 h | IDTrack |

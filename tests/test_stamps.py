@@ -102,6 +102,16 @@ def test_no_declaration_is_in_the_code_of_a_unit(code):
     assert found == []
 
 
+@pytest.mark.parametrize("experiment", ["recount"])
+def test_no_fetch_code_is_in_the_code_of_a_unit_that_fetches_nothing(code, experiment):
+    """A unit that only reads stores carries no fetch code in its stamp (`experiments/failure.py`, a `fetch.py`), so
+    that a change of how a fetch is done stales no unit that never asks a service; a later import that brings one back
+    fails here."""
+    found = sorted({(i, _rel(p)) for i, fs in code.items() if i.split(":")[0] == experiment for p in fs
+                    if _rel(p) == "experiments/failure.py" or os.path.basename(p) == "fetch.py"})
+    assert found == []
+
+
 def test_the_cross_modal_score_holds_every_tasks_own_judge():
     from idtrack_reproducibility.experiments.crossmodal import score as SC
     judges = {d for d in os.listdir(os.path.join(EXP, "crossmodal"))
