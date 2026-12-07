@@ -1390,7 +1390,7 @@ def test_the_share_of_lists_held_has_its_interval_by_a_bootstrap_over_series():
     """A list is not the fold's unit: `lists_held` keeps its estimate and counts over lists, and its interval is the
     bootstrap over series (a series' lists resampled together, seeded), with the series counted beside it. Lists that
     cluster in their series give an interval wider than Wilson's over lists; one list a series stays close to it; the
-    same seed gives the same interval. The shares over series stay Wilson's."""
+    same seed gives the same interval. A share over a series' stated releases keeps its counts."""
     from idtrack_reproducibility.experiments.survey import analysis as AN
     clustered = AN.validation_summary(_checks(10, 10, set(range(5))))
     lh = clustered["lists_held"]
@@ -1398,7 +1398,101 @@ def test_the_share_of_lists_held_has_its_interval_by_a_bootstrap_over_series():
     assert (lh["k"], lh["n"], lh["share"], lh["series"]) == (50, 100, 0.5, 10)
     assert lh["lo"] < w["lo"] - 0.05 and lh["hi"] > w["hi"] + 0.05
     assert clustered["grch38"]["lists_held"]["lo"] == lh["lo"] and clustered["grch38"]["lists_held"]["series"] == 10
-    assert clustered["series_all_held"] == AN.wilson(5, 10)  # one outcome a series: Wilson's
+    sa = clustered["series_all_held"]
+    assert (sa["k"], sa["n"], sa["share"], sa["series"]) == (5, 10, 0.5, 10)
     assert AN.validation_summary(_checks(10, 10, set(range(5))))["lists_held"] == lh  # seeded
     single = AN.validation_summary(_checks(100, 1, set(range(50))))["lists_held"]
     assert abs(single["lo"] - w["lo"]) < 0.03 and abs(single["hi"] - w["hi"]) < 0.03 and single["series"] == 100
+
+
+def test_the_lists_held_within_two_releases_stand_beside_the_lists_held():
+    """`lists_held_within`: the share of the lists whose band holds the stated release and is at most `WITHIN`
+    releases wide, beside `lists_held` at the top, per class, kind, reference and length, with the same bootstrap over
+    series. A wide band that holds counts in `lists_held` and not in `lists_held_within`."""
+    from idtrack_reproducibility.experiments.survey import analysis as AN
+    checks = _checks(10, 10, set(range(8)))
+    for c in checks:
+        if int(c["series"][3:]) >= 4:  # series 4 to 7 held by a wide band, 8 and 9 not held
+            c.update(band_lo=80, band_n=19)
+            c["by_kind"]["ids"]["width"] = 19
+    out = AN.validation_summary(checks)
+    within = out["lists_held_within"]
+    assert (out["lists_held"]["k"], within["k"], within["n"], within["series"]) == (80, 40, 100, 10)
+    w = AN.wilson(40, 100)
+    assert within["lo"] < w["lo"] - 0.05 and within["hi"] > w["hi"] + 0.05
+    assert out["grch38"]["lists_held_within"]["k"] == 40 and out["by_kind_ids"]["lists_held_within"]["k"] == 40
+    assert out["by_reference"]["release:98"]["held_within"]["k"] == 40
+    assert out["vendor_references"]["lists_held_within"]["n"] == 0
+    assert out["other_references"]["lists_held_within"]["k"] == 40
+    assert out["by_length_within"]["1k-10k"]["k"] == 40 and out["by_length"]["1k-10k"]["k"] == 80
+
+
+def test_a_median_over_lists_has_its_interval_by_a_bootstrap_over_series():
+    """Where a series gives several values to a median (its lists' band widths, its lists' sizes), the median and its
+    counts are the values', its interval the bootstrap over series (a series' values resampled together, seeded), with
+    the series counted beside it: wider than the resampling of values where the values cluster in their series. The
+    share of whole lists dated within two releases has the bootstrap over series as well."""
+    from idtrack_reproducibility.experiments.survey import analysis as AN
+    checks = _checks(10, 10, set(range(10)))
+    for c in checks:
+        c["band_n"] = int(c["series"][3:]) + 1
+    width = AN.validation_summary(checks)["width"]
+    plain = AN.median_ci([c["band_n"] for c in checks])
+    assert {k: width[k] for k in ("n", "median", "mean", "p10", "p90")} == \
+        {k: plain[k] for k in ("n", "median", "mean", "p10", "p90")} and width["series"] == 10
+    assert width["hi"] - width["lo"] > plain["hi"] - plain["lo"] + 1
+    assert AN.validation_summary(checks)["width"] == width  # seeded
+    ov = [dict(list=f"L{u}_{i}", series=f"GSE{u}", organism="mus_musculus", content=f"c{u}_{i}",
+               ids_band=list(range(97, 99 if u < 5 else 102)), ids_coding_share=0.95, ids_n=1000 * (u + 1))
+          for u in range(10) for i in range(10)]
+    whole = AN.part_partial(ov, {})["whole"]
+    w2 = whole["within_two"]
+    assert (w2["k"], w2["n"], w2["series"]) == (50, 100, 10)
+    assert w2["lo"] < AN.wilson(50, 100)["lo"] - 0.05
+    assert whole["size"]["series"] == 10 and whole["width"]["series"] == 10 and whole["width"]["median"] == 3.5
+
+
+def test_the_median_of_a_resample_is_the_middle_of_the_values_its_series_draw():
+    """`unit_bootstrap.median_interval` gives the ends of the medians that `statistics.median` gives on each
+    resample's values, every resample drawn by `resamples` from the same seed."""
+    import statistics
+
+    import numpy as np
+
+    from idtrack_reproducibility.experiments import unit_bootstrap as UB
+    rng = np.random.default_rng(1)
+    units = rng.integers(0, 7, size=40)
+    units[:7] = np.arange(7)
+    values = rng.integers(0, 30, size=40).tolist()
+    meds = []
+    for idx in UB.resamples(7, 5, b=300):
+        for row in idx:
+            meds.append(statistics.median([v for i in row for v, u in zip(values, units) if u == i]))
+    assert UB.median_interval(values, units.tolist(), 5, b=300) == UB.ends(meds)
+
+
+def test_the_routes_compared_carry_their_answer_sets_size_and_narrow_hits():
+    """Each route on the common stated lists, one rule for every route: its shares by the bootstrap over series, the
+    median size of its answer set over the lists it answered (a tie's size, a band's span), and the share of the
+    lists whose answer set holds the stated release and is at most `WITHIN` releases (a list not answered: not
+    held)."""
+    from idtrack_reproducibility.experiments.survey import analysis as AN
+    rows_ = []
+    for u in range(10):
+        for i in range(10):
+            gv = (98, {98}) if u < 5 else (90, {89, 90})
+            rows_.append(dict(list=f"L{u}_{i}", series=f"GSE{u}", organism="mus_musculus", fold="open",
+                              band=[80, 100], stated=[98], answers=dict(genevintage=gv, overlap=(None, (80, 100)))))
+    out = AN.guessers_common(rows_)["by_organism"]["mus_musculus"]
+    every = out["every_stated"]
+    g, o, c = every["genevintage"], every["overlap"], every["cbgenes_ids"]
+    assert (g["stated_in_answer_set"]["k"], g["stated_in_answer_set"]["series"]) == (50, 10)
+    assert g["stated_in_answer_set"]["lo"] < AN.wilson(50, 100)["lo"] - 0.05
+    gm = g["answer_set_median"]
+    assert (gm["median"], gm["n"], gm["series"]) == (1.5, 100, 10)
+    assert g["stated_in_set_within"]["k"] == 50 and g["stated_exact"]["k"] == 50
+    assert (o["stated_in_answer_set"]["k"], o["stated_in_set_within"]["k"]) == (100, 0)
+    assert o["answer_set_median"]["median"] == 21
+    assert o["stated_exact"] is None
+    assert c["answer_set_median"] == dict(n=0, series=0) and c["stated_in_set_within"]["k"] == 0
+    assert out["common"]["genevintage|overlap"]["genevintage"]["answer_set_median"]["median"] == 1.5

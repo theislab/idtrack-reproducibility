@@ -23,11 +23,16 @@ Definitions (each number of the output says its n and its unit):
   band's oldest release beside it.
 - **Weights**: none: the census takes the universe in a seeded random order, so the series done at any moment are an
   equal-probability sample of it and every series weighs the same.
-- **Intervals**: a share's 95 % Wilson interval (the census taken as a draw of the process that makes deposits), where
-  each series gives one outcome; a share over lists, where a series gives several, has the 95 % percentile interval
-  of 2,000 bootstrap resamples of series, each series' lists resampled together (`unit_share`,
-  `experiments/unit_bootstrap.py`, seed `SEED`), with the series counted beside it; a median's 95 % percentile
-  interval from 2,000 bootstrap resamples of series (seed `SEED`).
+- **Intervals** (the census taken as a draw of the process that makes deposits; the unit resampled is the series):
+  where each series gives one outcome, a share has its 95 % Wilson interval and a median the 95 % percentile interval
+  of 2,000 bootstrap resamples of its values (`median_ci`, seed `SEED`), which are then the series. Where a series
+  gives several rows (its lists, its checks against stated releases, its stated releases, its rows in each organism it
+  is dated in, a list's rows), a share or a median has the 95 % percentile interval of 2,000 bootstrap resamples of
+  series, each series' rows resampled together (`unit_share`, `unit_ratio`, `unit_median`,
+  `experiments/unit_bootstrap.py`, seed `SEED`), with the series counted beside it (`series`); its estimate and counts
+  are the rows'. Where a part counts each distinct content once (the cost of a band, the checks before deposit), the
+  content goes with the first series of the cell that holds it. The pairs of lists compared (`part_pairs`) are
+  sampled pairs of contents, not rows of series: their shares keep Wilson's interval over the pairs.
 - **States a release** (a pattern that reads a release: Ensembl, GENCODE, a GTF's or an FTP address's release, an
   assembly with its release); **names a reference** (only a 10x package, whose release follows from the vendor's
   table); **neither** (not recoverable from the text by the patterns).
@@ -163,16 +168,17 @@ def wilson(k, n, z=1.96):
     return dict(k=k, n=n, share=round(p, 4), lo=round(c - h, 4), hi=round(c + h, 4))
 
 
-def unit_share(rows, held, unit=lambda r: r["series"], seed=SEED):
-    """The share of `rows` for which `held(row)`, where a unit of the fold (the series, by default) holds several rows:
-    its estimate and counts over the rows (`k`, `n`, `share`, as `wilson`), its interval (`lo`, `hi`) the bootstrap
-    over the units, a unit's rows resampled together (`unit_bootstrap`, seed `seed`), and the units counted beside it
-    (`series`)."""
+def unit_ratio(items, seed=SEED):
+    """The share sum(k) / sum(n) of `items`, (unit, k, n) triples, where a unit of the fold (a series) gives several
+    rows (`n` rows, `k` of them counted): its estimate and counts over the rows (`k`, `n`, `share`, as `wilson`), its
+    interval (`lo`, `hi`) the bootstrap over the units that give a row, a unit's rows resampled together
+    (`unit_bootstrap`, seed `seed`), and those units counted beside it (`series`)."""
     ku, nu = collections.Counter(), collections.Counter()
-    for r in rows:
-        nu[unit(r)] += 1
-        ku[unit(r)] += bool(held(r))
-    out = wilson(sum(ku.values()), len(rows))
+    for u, k, n in items:
+        if n:
+            nu[u] += n
+            ku[u] += k
+    out = wilson(sum(ku.values()), sum(nu.values()))
     if out["n"]:
         units = sorted(nu)
         lo, hi = UB.share_interval([ku[u] for u in units], [nu[u] for u in units], seed)
@@ -180,18 +186,49 @@ def unit_share(rows, held, unit=lambda r: r["series"], seed=SEED):
     return dict(out, series=len(nu))
 
 
+def unit_share(rows, held, unit=lambda r: r["series"], seed=SEED):
+    """The share of `rows` for which `held(row)`, where a unit of the fold (the series, by default) holds several rows:
+    `unit_ratio`, each row one of its unit's rows."""
+    return unit_ratio([(unit(r), int(bool(held(r))), 1) for r in rows], seed)
+
+
 def years(m):
     return dict(m, **{f"{k}_years": round(m[k] / 12, 2) for k in ("median", "lo", "hi") if m.get(k) is not None})
 
 
+def median_fields(v, lo, hi):
+    """The fields of a median of the sorted values `v` with its interval (`lo`, `hi`)."""
+    return dict(n=len(v), median=statistics.median(v), lo=lo, hi=hi, mean=round(statistics.fmean(v), 2),
+                p10=v[int(0.1 * (len(v) - 1))], p90=v[int(0.9 * (len(v) - 1))])
+
+
 def median_ci(values, seed=SEED, b=2000):
+    """The median of `values`, one per series, with its interval from `b` bootstrap resamples of the values (here
+    resamples of the series; seed `seed`) (module docstring, Intervals)."""
     v = sorted(values)
     if not v:
         return dict(n=0)
     rng = random.Random(seed)
     meds = sorted(statistics.median(rng.choices(v, k=len(v))) for _ in range(b))
-    return dict(n=len(v), median=statistics.median(v), lo=meds[int(0.025 * b)], hi=meds[int(0.975 * b) - 1],
-                mean=round(statistics.fmean(v), 2), p10=v[int(0.1 * (len(v) - 1))], p90=v[int(0.9 * (len(v) - 1))])
+    return median_fields(v, meds[int(0.025 * b)], meds[int(0.975 * b) - 1])
+
+
+def unit_median(pairs, seed=SEED):
+    """The median of the values of `pairs`, (unit, value), where a unit of the fold (a series) gives several values:
+    the fields of `median_ci` over the values, its interval (`lo`, `hi`) the bootstrap over the units, a unit's values
+    resampled together (`unit_bootstrap.median_interval`, seed `seed`), and the units counted beside it (`series`)."""
+    pairs = list(pairs)
+    if not pairs:
+        return dict(n=0, series=0)
+    units = sorted({u for u, _ in pairs})
+    at = {u: i for i, u in enumerate(units)}
+    values = [x for _, x in pairs]
+    lo, hi = UB.median_interval(values, [at[u] for u, _ in pairs], seed)
+    whole = all(isinstance(x, int) for x in values)  # a median of whole numbers keeps its whole ends whole
+
+    def tidy(x):
+        return int(x) if whole and float(x).is_integer() else x
+    return dict(median_fields(sorted(values), tidy(lo), tidy(hi)), series=len(units))
 
 
 # ------------------------------------------------------------------------------------------------------------ bands
@@ -264,22 +301,26 @@ def part_partial(ov, stated_by):
     """The lists dating does not claim (partial or filtered lists; GRCh37 lists), each a row of its own: how many, their
     sizes, the widths of their bands, and how their dating meets a stated release. A band's width is its number of
     releases; beside the count of every width (`width_counts`), `within_two` is the share of the lists with a band
-    whose band is at most `WITHIN` releases wide (Wilson's interval, over those lists), and `wide` counts the lists
-    whose band is `WIDE` releases wide or wider (`from`: that width)."""
+    whose band is at most `WITHIN` releases wide (over those lists, its interval by the bootstrap over series), and
+    `wide` counts the lists whose band is `WIDE` releases wide or wider (`from`: that width). The medians of the
+    lists' sizes and widths have their intervals by the bootstrap over series (`unit_median`)."""
     out = {}
     for name, keep in (("whole", lambda d: whole(d) and not grch37_frozen(d)),
                        ("partial_or_filtered", lambda d: not whole(d) and not grch37_frozen(d)),
                        ("grch37_after_freeze", lambda d: grch37_frozen(d))):
         xs = [d for d in ov if keep(d)]
-        widths = [len(list_band(d)) for d in xs if list_band(d)]
-        sizes = [d.get("ids_n") or d.get("symbols_n") or 0 for d in xs]
+        banded = [(d["series"], len(list_band(d))) for d in xs if list_band(d)]
+        widths = [w for _, w in banded]
+        sizes = [(d["series"], d.get("ids_n") or d.get("symbols_n") or 0) for d in xs]
         v = part_validation(xs, stated_by)
-        out[name] = dict(lists=len(xs), series=len({d["series"] for d in xs}), size=median_ci(sizes),
+        out[name] = dict(lists=len(xs), series=len({d["series"] for d in xs}), size=unit_median(sizes),
                          whole_by_coding_share=sum(1 for d in xs if whole(d)),
-                         width=median_ci(widths), width_counts=dict(sorted(collections.Counter(widths).items())),
-                         within_two=wilson(sum(1 for w in widths if w <= WITHIN), len(widths)),
+                         width=unit_median(banded), width_counts=dict(sorted(collections.Counter(widths).items())),
+                         within_two=unit_share(banded, lambda b: b[1] <= WITHIN, unit=lambda b: b[0]),
                          wide={"from": WIDE, "lists": sum(1 for w in widths if w >= WIDE)},
-                         validation=dict(scored=v["scored"], lists_held=v["lists_held"], series_all_held=v["series_all_held"]))
+                         validation=dict(scored=v["scored"], lists_held=v["lists_held"],
+                                         lists_held_within=v["lists_held_within"],
+                                         series_all_held=v["series_all_held"]))
     return out
 
 
@@ -323,10 +364,11 @@ def figure_table(srel, series_by, stated_by, rdates, key_of, key_series, srel_id
                 fh.write("\t".join("" if r[c] is None else str(r[c]) for c in cols) + "\n")
         os.replace(p + ".tmp", p)
     pk = [r for r in rows_ if r["reference"] == "packaged"]
-    return dict(series=len(rows_), packaged=wilson(len(pk), len(rows_)),
+    return dict(series=len(rows_), packaged=unit_share(rows_, lambda r: r["reference"] == "packaged"),
                 packaged_keys=len({r["reference_key"] for r in pk}),
-                age_packaged=median_ci([r["age_months"] for r in pk if r["age_months"] is not None]),
-                age_other=median_ci([r["age_months"] for r in rows_ if r["reference"] == "other" and r["age_months"] is not None]),
+                age_packaged=unit_median((r["series"], r["age_months"]) for r in pk if r["age_months"] is not None),
+                age_other=unit_median((r["series"], r["age_months"]) for r in rows_
+                                      if r["reference"] == "other" and r["age_months"] is not None),
                 path=os.path.relpath(path, S.records_root()))
 
 
@@ -468,14 +510,22 @@ def growth_by_year(rows_, seed=SEED, b=2000):
     """How much older the median list is with every year of deposit: the least-squares slope of each year's median age
     at submission (`age_submitted`, months) over the year of deposit (the year of the first public date, as
     `to_submission_by_year`), each year weighted by its series, in months a year (`slope`), with a 95 % percentile
-    interval (`lo`, `hi`) from `b` bootstrap resamples of the series (`unit_bootstrap.resamples`, seed `seed`), over
-    the series with an age at submission (`series`) and the years they fall in (`years`)."""
-    pairs = [(x["year"], x["age_submitted"]) for x in rows_ if x["age_submitted"] is not None]
-    out = dict(age="to_submission", unit="months a year", series=len(pairs), years=len({y for y, _ in pairs}))
+    interval (`lo`, `hi`) from `b` bootstrap resamples of the series, a series' ages in each of its organisms
+    resampled together (`unit_bootstrap.resamples`, seed `seed`), over the ages at submission, one per series and
+    organism (`series`), the distinct series among them (`units`) and the years they fall in (`years`)."""
+    kept = [x for x in rows_ if x["age_submitted"] is not None]
+    pairs = [(x["year"], x["age_submitted"]) for x in kept]
+    by_unit = collections.defaultdict(list)
+    for x, p in zip(kept, pairs):
+        by_unit[x["series"]].append(p)
+    groups = [by_unit[u] for u in sorted(by_unit)]
+    out = dict(age="to_submission", unit="months a year", series=len(pairs), units=len(groups),
+               years=len({y for y, _ in pairs}))
     slope = median_slope(pairs)
     if slope is None:
         return dict(out, slope=None, lo=None, hi=None)
-    boot = [median_slope([pairs[i] for i in row]) for idx in UB.resamples(len(pairs), seed, b) for row in idx]
+    boot = [median_slope([p for i in row for p in groups[i]]) for idx in UB.resamples(len(groups), seed, b)
+            for row in idx]
     boot = [s for s in boot if s is not None]
     lo, hi = UB.ends(boot)
     return dict(out, slope=round(slope, 2), lo=round(lo, 2), hi=round(hi, 2), resamples=len(boot))
@@ -486,7 +536,10 @@ def part_age(srel, series_by, stated_by, rdates, readmonths):
     over every series and per half of the fold (`all_open`, `all_sealed`, `all_both`: `halves.every_half`), and how
     much older the median list is with every year of deposit (`growth_by_year`, and per half `growth_by_year_open`,
     `_sealed`, `_both`). The ages by IDTrack's dating use IDTrack as the instrument, which states no outcome of it
-    (docs/fold.md, "Which half each number reads"): they are published on every half, as the ages by overlap."""
+    (docs/fold.md, "Which half each number reads"): they are published on every half, as the ages by overlap. A row
+    is a series in one organism, so a series dated in several organisms gives several rows: the medians and shares
+    over rows have their intervals by the bootstrap over series (`unit_median`, `unit_share`), except per organism,
+    where each series gives one row."""
     vend = vendor_releases()
     vdates = sorted((d, p) for p, d in vendor_dates().items())
     rows_ = []
@@ -507,44 +560,43 @@ def part_age(srel, series_by, stated_by, rdates, readmonths):
                           age_from_oldest=B.age_months(r["release_oldest"], s["pdat"], rdates), age_submitted=age_sub,
                           embargo_months=embargo, at_vendor_release=rel in vend.get(org, set()),
                           newest_vendor_release=newest_rel, at_newest_vendor=rel == newest_rel, mixed=r["mixed"]))
-    from_oldest = [x["age_from_oldest"] for x in rows_ if x["age_from_oldest"] is not None]
-    by_half = H.every_half(rows_, lambda xs: years(median_ci([x["age"] for x in xs])))
-    out = dict(all=years(median_ci([x["age"] for x in rows_])), mixed=sum(1 for x in rows_ if x["mixed"]),
-               all_from_oldest=years(median_ci(from_oldest)),
+    def age(xs, what="age"):  # the median of an age over rows of series and organism (`unit_median`)
+        return unit_median((x["series"], x[what]) for x in xs if x[what] is not None)
+    by_half = H.every_half(rows_, lambda xs: years(age(xs)))
+    out = dict(all=years(age(rows_)), mixed=sum(1 for x in rows_ if x["mixed"]),
+               all_from_oldest=years(age(rows_, "age_from_oldest")),
                **{f"all_{half}": v for half, v in by_half.items()},
-               to_submission=median_ci([x["age_submitted"] for x in rows_ if x["age_submitted"] is not None]),
-               without_embargo_over_12_months=median_ci([x["age"] for x in rows_ if x["embargo_months"] is not None
-                                                         and x["embargo_months"] <= 12]),
-               embargo_over_12_months=wilson(sum(1 for x in rows_ if (x["embargo_months"] or 0) > 12), len(rows_)))
-    out["by_year"] = {y: years(median_ci([x["age"] for x in rows_ if x["year"] == y])) for y in sorted({x["year"] for x in rows_})}
-    out["to_submission_by_year"] = {y: years(median_ci([x["age_submitted"] for x in rows_ if x["year"] == y
-                                                        and x["age_submitted"] is not None]))
+               to_submission=age(rows_, "age_submitted"),
+               without_embargo_over_12_months=age([x for x in rows_ if x["embargo_months"] is not None
+                                                   and x["embargo_months"] <= 12]),
+               embargo_over_12_months=unit_share(rows_, lambda x: (x["embargo_months"] or 0) > 12))
+    out["by_year"] = {y: years(age([x for x in rows_ if x["year"] == y])) for y in sorted({x["year"] for x in rows_})}
+    out["to_submission_by_year"] = {y: years(age([x for x in rows_ if x["year"] == y], "age_submitted"))
                                     for y in sorted({x["year"] for x in rows_})}
     out["growth_by_year"] = growth_by_year(rows_)
     out.update({f"growth_by_year_{half}": v for half, v in H.every_half(rows_, growth_by_year).items()})
     out["by_organism"] = {o: median_ci([x["age"] for x in rows_ if x["organism"] == o])
                           for o in sorted({x["organism"] for x in rows_})}
-    out["by_release"] = {r: median_ci([x["age"] for x in rows_ if x["release"] == r])
-                         for r in sorted({x["release"] for x in rows_})}
-    out["at_vendor_release"] = dict(share=wilson(sum(1 for x in rows_ if x["at_vendor_release"]), len(rows_)),
-                                    age=median_ci([x["age"] for x in rows_ if x["at_vendor_release"]]),
-                                    age_others=median_ci([x["age"] for x in rows_ if not x["at_vendor_release"]]))
+    out["by_release"] = {r: age([x for x in rows_ if x["release"] == r]) for r in sorted({x["release"] for x in rows_})}
+    out["at_vendor_release"] = dict(share=unit_share(rows_, lambda x: x["at_vendor_release"]),
+                                    age=age([x for x in rows_ if x["at_vendor_release"]]),
+                                    age_others=age([x for x in rows_ if not x["at_vendor_release"]]))
     hm = [x for x in rows_ if x["newest_vendor_release"] is not None]
     out["vendor_lag"] = dict(
-        series=len(hm), at_newest_vendor=wilson(sum(1 for x in hm if x["at_newest_vendor"]), len(hm)),
-        at_older_vendor=wilson(sum(1 for x in hm if x["at_vendor_release"] and not x["at_newest_vendor"]), len(hm)),
-        not_vendor=wilson(sum(1 for x in hm if not x["at_vendor_release"]), len(hm)),
-        age_at_newest=median_ci([x["age"] for x in hm if x["at_newest_vendor"]]),
-        age_at_older=median_ci([x["age"] for x in hm if x["at_vendor_release"] and not x["at_newest_vendor"]]),
-        age_not_vendor=median_ci([x["age"] for x in hm if not x["at_vendor_release"]]))
+        series=len(hm), at_newest_vendor=unit_share(hm, lambda x: x["at_newest_vendor"]),
+        at_older_vendor=unit_share(hm, lambda x: x["at_vendor_release"] and not x["at_newest_vendor"]),
+        not_vendor=unit_share(hm, lambda x: not x["at_vendor_release"]),
+        age_at_newest=age([x for x in hm if x["at_newest_vendor"]]),
+        age_at_older=age([x for x in hm if x["at_vendor_release"] and not x["at_newest_vendor"]]),
+        age_not_vendor=age([x for x in hm if not x["at_vendor_release"]]))
     by_named = collections.defaultdict(list)
     for x in rows_:
         st = stated_by.get(x["series"]) or {}
         pk = sorted({e["text"] for rel in (st.get("releases") or {}).values() for ev in rel.values() for e in ev
                      if e["pattern"] in REFERENCE_PATTERNS})
         if pk:
-            by_named[";".join(pk)[:60]].append(x["age"])
-    out["by_named_reference"] = {k: median_ci(v) for k, v in sorted(by_named.items(), key=lambda kv: -len(kv[1]))[:15]}
+            by_named[";".join(pk)[:60]].append(x)
+    out["by_named_reference"] = {k: age(v) for k, v in sorted(by_named.items(), key=lambda kv: -len(kv[1]))[:15]}
     return out, rows_
 
 
@@ -608,25 +660,36 @@ def validation_checks(dated, stated_by):
     return checks
 
 
+def held_within(c):
+    """The check's band holds the stated release and is at most `WITHIN` releases wide."""
+    return bool(c["held"]) and c["band_n"] <= WITHIN
+
+
 def validation_summary(checks):
     """The checks counted: lists held, series all held or contradicted, by class, reference, kind and length, and
-    the disagreements. A share over lists (`lists_held` at the top, per class, per kind and for the vendors' and the
-    other references; `held` per reference; per length) has its interval by the bootstrap over series (`unit_share`:
-    a series' lists are resampled together) and the series counted beside it; a share over series
-    (`series_all_held`, `series_any_contradicted`) has Wilson's."""
+    the disagreements. Beside each share of the lists held (`lists_held`; `held` per reference; `by_length`) stands
+    the share of the lists whose band holds the stated release and is at most `WITHIN` releases wide
+    (`lists_held_within`; `held_within` per reference; `by_length_within`): how narrow the band that held was. Every
+    share and median here is over checks, of which a series gives several (its lists, its stated releases): its
+    interval is the bootstrap over series (`unit_share`, `unit_median`: a series' checks are resampled together), with
+    the series counted beside it; `series_all_held` and `series_any_contradicted` are over a series' stated releases
+    (one row per series and stated release), the same."""
     scored = [c for c in checks if c["held"] is not None]
     by_series = collections.defaultdict(list)
     for c in scored:
         by_series[(c["series"], c["stated"])].append(c["held"])
+    statements = [(key[0], all(v)) for key, v in by_series.items()]
     out = dict(checks=len(checks), scored=len(scored), after_graphs=sum(1 for c in checks if c["held"] is None),
                lists_held=unit_share(scored, lambda c: c["held"]),
+               lists_held_within=unit_share(scored, held_within),
                series_statements=len(by_series),
-               series_all_held=wilson(sum(1 for v in by_series.values() if all(v)), len(by_series)),
-               series_any_contradicted=wilson(sum(1 for v in by_series.values() if not all(v)), len(by_series)),
-               width=median_ci([c["band_n"] for c in scored]))
+               series_all_held=unit_share(statements, lambda s: s[1], unit=lambda s: s[0]),
+               series_any_contradicted=unit_share(statements, lambda s: not s[1], unit=lambda s: s[0]),
+               width=unit_median((c["series"], c["band_n"]) for c in scored))
     for cls in ("grch38", "grch37"):
         cs = [c for c in scored if c["cls"] == cls]
-        out[cls] = dict(lists_held=unit_share(cs, lambda c: c["held"]), width=median_ci([c["band_n"] for c in cs]),
+        out[cls] = dict(lists_held=unit_share(cs, lambda c: c["held"]), lists_held_within=unit_share(cs, held_within),
+                        width=unit_median((c["series"], c["band_n"]) for c in cs),
                         series=len({c["series"] for c in cs}))
     seen, dis = set(), []
     for c in scored:
@@ -638,23 +701,28 @@ def validation_summary(checks):
     for c in scored:
         refs[c["reference"]].append(c)
     out["by_reference"] = {k: dict(lists=len(v), series=len({c["series"] for c in v}),
-                                   held=unit_share(v, lambda c: c["held"]),
+                                   held=unit_share(v, lambda c: c["held"]), held_within=unit_share(v, held_within),
                                    widths=dict(sorted(collections.Counter(c["band_n"] for c in v).items())))
                            for k, v in sorted(refs.items(), key=lambda kv: -len(kv[1]))}
     vend = [c for c in scored if c["reference"].startswith("vendor:")]
     other = [c for c in scored if not c["reference"].startswith("vendor:")]
     out["vendor_references"] = dict(references=len({c["reference"] for c in vend}),
-                                    lists_held=unit_share(vend, lambda c: c["held"]))
+                                    lists_held=unit_share(vend, lambda c: c["held"]),
+                                    lists_held_within=unit_share(vend, held_within))
     out["other_references"] = dict(references=len({c["reference"] for c in other}),
-                                   lists_held=unit_share(other, lambda c: c["held"]))
+                                   lists_held=unit_share(other, lambda c: c["held"]),
+                                   lists_held_within=unit_share(other, held_within))
     out["widths"] = dict(sorted(collections.Counter(c["band_n"] for c in scored).items()))
     for kind in ("ids", "symbols"):
         cs = [c for c in scored if kind in c["by_kind"] and c["by_kind"][kind]["held"] is not None]
         ks = [c["by_kind"][kind] for c in cs]
         out[f"by_kind_{kind}"] = dict(lists_held=unit_share(cs, lambda c: c["by_kind"][kind]["held"]),
+                                      lists_held_within=unit_share(cs, lambda c: c["by_kind"][kind]["held"]
+                                                                   and c["by_kind"][kind]["width"] <= WITHIN),
                                       widths=dict(sorted(collections.Counter(k["width"] for k in ks).items())))
-    out["by_length"] = {b: unit_share([c for c in scored if c["length"] == b], lambda c: c["held"])
-                        for b in sorted({c["length"] for c in scored})}
+    lengths = sorted({c["length"] for c in scored})
+    out["by_length"] = {b: unit_share([c for c in scored if c["length"] == b], lambda c: c["held"]) for b in lengths}
+    out["by_length_within"] = {b: unit_share([c for c in scored if c["length"] == b], held_within) for b in lengths}
     return out
 
 
@@ -663,7 +731,7 @@ def part_mixtures(srel, series_by):
     res = {}
     for name, keep in (("every_sample", lambda acc: acc in every), ("all", lambda acc: True)):
         xs = [(k, r) for k, r in srel.items() if keep(k[0]) and r["lists"] >= 2]
-        res[name] = dict(series=len(xs), mixed=wilson(sum(1 for _, r in xs if r["mixed"]), len(xs)),
+        res[name] = dict(series=len(xs), mixed=unit_share(xs, lambda x: x[1]["mixed"], unit=lambda x: x[0][0]),
                          mixed_series=[dict(series=k[0], organism=k[1], bands=r["bands"], spread=r["spread"],
                                             lists=r["lists"])
                                        for k, r in xs if r["mixed"]][:200])
@@ -853,17 +921,33 @@ def part_band_cost(cells_, label):
                     differs |= tab.col(r)[ix] != first
                 rows_.append(dict(organism=org, kind=kind, width=len(band), n=len(ix), share=float(differs.mean())))
         print(f"band_cost: {org} done", flush=True)
-    return [band_cost_summary([r for key in distinct(dated) for r in costs.get(key, ())]) for _, _, dated, _ in cells_]
+    def cell(dated):
+        first = first_series(dated)
+        return band_cost_summary([dict(r, series=first[key]) for key in distinct(dated) for r in costs.get(key, ())])
+    return [cell(dated) for _, _, dated, _ in cells_]
+
+
+def first_series(dated):
+    """{(organism, content): the series of the first of `dated` that holds it}: the unit a distinct list's row is
+    resampled with where a part counts each distinct content once (module docstring, Intervals)."""
+    out = {}
+    for d in dated:
+        out.setdefault((d["organism"], d["content"]), d["series"])
+    return out
 
 
 def band_cost_summary(rows_):
+    """Per kind, the distinct lists' shares of identifiers whose answer differs within the band: their median, per
+    width and per length, and the share of lists where none differs; a series gives several lists, so each interval is
+    the bootstrap over series (`unit_median`, `unit_share`; a content goes with its first series, `first_series`)."""
     out = {}
     for kind in ("ids", "symbols"):
         rs = [r for r in rows_ if r["kind"] == kind]
-        out[kind] = dict(lists=len(rs), zero=wilson(sum(1 for r in rs if r["share"] == 0), len(rs)),
-                         share=median_ci([r["share"] for r in rs]),
-                         by_width={w: median_ci([r["share"] for r in rs if r["width"] == w]) for w in sorted({r["width"] for r in rs})},
-                         by_length={b: median_ci([r["share"] for r in rs if length_bin(r["n"]) == b])
+        out[kind] = dict(lists=len(rs), zero=unit_share(rs, lambda r: r["share"] == 0),
+                         share=unit_median((r["series"], r["share"]) for r in rs),
+                         by_width={w: unit_median((r["series"], r["share"]) for r in rs if r["width"] == w)
+                                   for w in sorted({r["width"] for r in rs})},
+                         by_length={b: unit_median((r["series"], r["share"]) for r in rs if length_bin(r["n"]) == b)
                                     for b in sorted({length_bin(r["n"]) for r in rs})},
                          max=max((r["share"] for r in rs), default=None))
     return out
@@ -933,20 +1017,24 @@ def part_year_reading(cells_, pdat, label):
                                          today=agree(kind, newest, "none"), mode_in_band=B.holds(band, mode))
                     memo[key] = res
                 for kind, r_ in memo[key].items():
-                    out[k][kind].append(r_)
+                    out[k][kind].append(dict(r_, series=d["series"]))
         print(f"year_reading: {org} done", flush=True)
     return [year_reading_summary(o) for o in out]
 
 
 def year_reading_summary(out):
+    """Per kind, the lists' agreements (`part_year_reading`): their medians and the share of lists whose band holds
+    the year's commonest release; a series gives several lists, so each interval is the bootstrap over series
+    (`unit_median`, `unit_share`)."""
+    def median(rs, what):
+        return unit_median((r["series"], r[what]) for r in rs if r[what] is not None)
     res = {}
     for kind, rs in out.items():
-        res[kind] = dict(lists=len(rs), year_mode=median_ci([r["year_mode"] for r in rs if r["year_mode"] is not None]),
-                         year_expected=median_ci([r["year_expected"] for r in rs if r["year_expected"] is not None]),
-                         today=median_ci([r["today"] for r in rs if r["today"] is not None]),
+        res[kind] = dict(lists=len(rs), year_mode=median(rs, "year_mode"), year_expected=median(rs, "year_expected"),
+                         today=median(rs, "today"),
                          mean_year_mode=round(statistics.fmean([r["year_mode"] for r in rs if r["year_mode"] is not None] or [0]), 5),
                          mean_today=round(statistics.fmean([r["today"] for r in rs if r["today"] is not None] or [0]), 5),
-                         mode_in_band=wilson(sum(1 for r in rs if r["mode_in_band"]), len(rs)))
+                         mode_in_band=unit_share(rs, lambda r: r["mode_in_band"]))
     return res
 
 
@@ -1089,7 +1177,9 @@ def id_symbol_flags(doc, tab, at):
 
 def flags_summary(dated, lists_, recent, names, rows_, mixed_right):
     """The flags of one cell: `dated` its lists, `lists_` the first list of each content of its recent series, with
-    the findings of each content (`names`, `rows_`) and of each fired series (`mixed_right`, filled as it is read)."""
+    the findings of each content (`names`, `rows_`) and of each fired series (`mixed_right`, filled as it is read).
+    Every share is over rows of which a series gives several (a series in each of its organisms, its lists, a list's
+    rows): its interval is the bootstrap over series (`unit_share`, `unit_ratio`)."""
     out = {}
     # mixed releases in a series: right when two of its lists give one id two symbols, or their id sets differ
     srel = series_releases(dated)
@@ -1107,21 +1197,24 @@ def flags_summary(dated, lists_, recent, names, rows_, mixed_right):
             renamed = any(m1[i] != m2[i] for m1, m2 in zip(maps_, maps_[1:]) for i in set(m1) & set(m2))
             mixed_right[key] = renamed or any(a != b for a, b in zip(idsets, idsets[1:]))
         right += int(mixed_right[key])
-    out["mixed_releases"] = dict(series=len(mixed), fired=wilson(len(fired), len(mixed)), right=wilson(right, len(fired)))
-    # row-level flags, per distinct list of the recent series
+    unit = lambda x: x[0][0]  # noqa: E731  (a row of series and organism: its series)
+    out["mixed_releases"] = dict(series=len(mixed), fired=unit_share(mixed, lambda x: x[1]["mixed"], unit=unit),
+                                 right=unit_share(fired, lambda x: mixed_right[x[0]], unit=unit))
+    # row-level flags, per distinct list of the recent series (a list goes with its series: the first list of its
+    # content); a series gives several lists, and a list several rows
     n_lists = len(lists_)
-    found = [names[sha] for sha in lists_]
+    found = [(d["series"], names[sha]) for sha, d in lists_.items()]
     for name, k in (("date_shaped_names", 0), ("names_made_unique", 1)):
-        fired_rows = sum(x[k][0] for x in found)
-        out[name] = dict(lists=n_lists, lists_fired=wilson(sum(1 for x in found if x[k][0]), n_lists),
-                         rows_fired=fired_rows, rows_right=wilson(sum(x[k][1] for x in found), fired_rows))
+        fired_rows = sum(x[k][0] for _, x in found)
+        out[name] = dict(lists=n_lists, lists_fired=unit_share(found, lambda f: f[1][k][0], unit=lambda f: f[0]),
+                         rows_fired=fired_rows, rows_right=unit_ratio([(s, x[k][1], x[k][0]) for s, x in found]))
     # an id and a symbol of one row naming different genes at the list's release (the newest of its ids' band)
-    rows_found = [rows_[key] for key in ((d["organism"], sha, B.newest(d.get("ids_band"))) for sha, d in lists_.items())
-                  if key in rows_]
-    fired_rows = sum(f for f, _ in rows_found)
-    out["row_id_symbol_disagree"] = dict(lists=n_lists, lists_fired=wilson(sum(1 for f, _ in rows_found if f), n_lists),
-                                         rows_fired=fired_rows, rows_right=wilson(sum(r for _, r in rows_found),
-                                                                                  fired_rows))
+    each = [(d["series"], rows_.get((d["organism"], sha, B.newest(d.get("ids_band"))))) for sha, d in lists_.items()]
+    rows_found = [(s, x) for s, x in each if x is not None]
+    fired_rows = sum(f for _, (f, _) in rows_found)
+    out["row_id_symbol_disagree"] = dict(
+        lists=n_lists, lists_fired=unit_share(each, lambda e: e[1] is not None and e[1][0], unit=lambda e: e[0]),
+        rows_fired=fired_rows, rows_right=unit_ratio([(s, r, f) for s, (f, r) in rows_found]))
     return out
 
 
@@ -1164,6 +1257,13 @@ def supports(route, organism):
     (whose fingerprints cover every species of Ensembl), the dating by overlap and IDTrack's each of the census's
     organisms."""
     return organism in GU.CB_ORG if route.startswith("cbgenes_") else True
+
+
+def answer_size(answer):
+    """The number of releases in an answer's set: a guesser's tie (genevintage's tied rows, its answer among them, as
+    distinct Ensembl releases; cbGenes' one release), a band's span from its oldest to its newest release."""
+    one, of = answer
+    return len(of) if one is not None else of[1] - of[0] + 1
 
 
 def held_by(answer, stated):
@@ -1249,34 +1349,29 @@ def part_guessers(ov, idt, stated_by):
 def guessers_summary(rows_, route=lambda name: True):
     """Each route's answers on `rows_` (the routes `route` keeps), over the lists it answered: the lists it answered
     and the series among them, its agreement with the overlap's band (over those lists), and against the stated
-    releases (over the stated lists among them) (`part_guessers`)."""
-    res = collections.defaultdict(collections.Counter)
-    series = collections.defaultdict(set)
+    releases (over the stated lists among them) (`part_guessers`). A series gives several lists, so each share's
+    interval is the bootstrap over series (`unit_share`)."""
+    res = collections.defaultdict(list)  # name: one row per list it answered
     for row in rows_:
         band, stated = row["band"], row["stated"]
         for name, (one, of) in row["answers"].items():
             if not route(name):
                 continue
-            res[name]["lists"] += 1
-            series[name].add(row["series"])
-            res[name]["in_overlap_band"] += int(B.holds(band, one) if one is not None else B.meet(band, of))
-            if stated:
-                in_set, exact = held_by((one, of), stated)
-                res[name]["stated_lists"] += 1
-                res[name]["stated_exact"] += int(exact)
-                res[name]["stated_in_answer_set"] += int(in_set)
-                res[name]["stated_answer_set_size"] += len(of) if one is not None else of[1] - of[0] + 1
+            in_set, exact = held_by((one, of), stated) if stated else (False, False)
+            res[name].append(dict(series=row["series"], stated=bool(stated), exact=exact, in_set=in_set,
+                                  in_band=B.holds(band, one) if one is not None else B.meet(band, of),
+                                  size=answer_size((one, of))))
     out = {}
-    for name, c in res.items():
+    for name, xs in res.items():
         banded = name in ("overlap", IDTRACK)  # a band states no one release
-        out[name] = dict(lists=c["lists"], series=len(series[name]),
+        st = [x for x in xs if x["stated"]]
+        out[name] = dict(lists=len(xs), series=len({x["series"] for x in xs}),
                          denominator="the lists the route answered (against the stated releases: the stated lists "
                                      "among them)",
-                         in_overlap_band=wilson(c["in_overlap_band"], c["lists"]),
-                         stated_exact=None if banded else wilson(c["stated_exact"], c["stated_lists"]),
-                         stated_in_answer_set=wilson(c["stated_in_answer_set"], c["stated_lists"]),
-                         mean_answer_set=round(c["stated_answer_set_size"] / c["stated_lists"], 2)
-                         if c["stated_lists"] else None)
+                         in_overlap_band=unit_share(xs, lambda x: x["in_band"]),
+                         stated_exact=None if banded else unit_share(st, lambda x: x["exact"]),
+                         stated_in_answer_set=unit_share(st, lambda x: x["in_set"]),
+                         mean_answer_set=round(sum(x["size"] for x in st) / len(st), 2) if st else None)
     return out
 
 
@@ -1287,13 +1382,27 @@ def guessers_common(rows_, route=lambda name: True):
     (`<a>|<b>`, in order) and all of them together (`all`), on the stated lists that each route of the group answered.
     `all_organisms` pools the organisms in the same form: each route over every stated list of the organisms it
     supports, and each group of routes on the stated lists of the organisms that every route of the group supports
-    (`organisms`) that each of them answered."""
+    (`organisms`) that each of them answered.
+
+    Each route on its lists, one rule for every route: `stated_in_answer_set` and `stated_exact` (`part_guessers`);
+    `answer_set_median`, the median number of releases in the route's answer set on those lists (`answer_size`: a
+    tie's size, a band's span), over the lists it answered (a list it did not answer has no answer set, and is left
+    out rather than counted as a set of none); and `stated_in_set_within`, the share of the lists whose answer set
+    holds the stated release and is at most `WITHIN` releases (a list not answered is not held). A series gives
+    several lists, so every interval is the bootstrap over series (`unit_share`, `unit_median`)."""
     import itertools
 
     def scored(name, rs):
-        held = [held_by(r["answers"][name], r["stated"]) if name in r["answers"] else (False, False) for r in rs]
-        exact = None if name in ("overlap", IDTRACK) else wilson(sum(e for _, e in held), len(rs))
-        return dict(stated_in_answer_set=wilson(sum(h for h, _ in held), len(rs)), stated_exact=exact)
+        xs = []
+        for r in rs:
+            answered = name in r["answers"]
+            in_set, exact = held_by(r["answers"][name], r["stated"]) if answered else (False, False)
+            xs.append(dict(series=r["series"], in_set=in_set, exact=exact,
+                           size=answer_size(r["answers"][name]) if answered else None))
+        exact = None if name in ("overlap", IDTRACK) else unit_share(xs, lambda x: x["exact"])
+        return dict(stated_in_answer_set=unit_share(xs, lambda x: x["in_set"]), stated_exact=exact,
+                    answer_set_median=unit_median((x["series"], x["size"]) for x in xs if x["size"] is not None),
+                    stated_in_set_within=unit_share(xs, lambda x: x["in_set"] and x["size"] <= WITHIN))
 
     def compared(stated, names, pooled):
         def of(group):  # the stated lists of the organisms every route of the group supports
@@ -1404,6 +1513,7 @@ def part_front(series_by, stated_by, lists, ov_all, ov, srel, key_series, key_of
                                band_lo=band[0], band_hi=band[-1]))
     def blind(xs):
         return dict(lists_held=unit_share(xs, lambda c: c["held"]),
+                    lists_held_within=unit_share(xs, lambda c: c["held"] and c["width"] <= WITHIN),
                     width_of_hits=dict(sorted(collections.Counter(c["width"] for c in xs if c["held"]).items())),
                     width_of_misses=dict(sorted(collections.Counter(c["width"] for c in xs if not c["held"]).items())),
                     series=len({c["series"] for c in xs}),
@@ -1515,23 +1625,23 @@ def part_bulk(rdates):
     ov = [d for d in overlap_datings("bulk") if d["series"] in ser]
     wl = [d for d in ov if whole(d) and not grch37_frozen(d)]
     srel = series_releases(wl)
-    ages = []
+    ages = []  # (series, age): one per series and organism (the medians' intervals: the bootstrap over series)
     for (acc, org), r in srel.items():
         p = (ser.get(acc) or {}).get("pdat")
         if p and series_release(r) in rdates:
-            ages.append(B.age_months(series_release(r), p, rdates))
+            ages.append((acc, B.age_months(series_release(r), p, rdates)))
     return dict(series=len(ser), with_count_table=wilson(sum(1 for s in ser.values() if s.get("tables")), len(ser)),
                 fetched=sum(1 for s in ser.values() if s.get("fetched")),
                 forms=dict(collections.Counter(l.get("form") for l in lists).most_common()),
                 dated_lists=len(ov), whole_lists=len(wl), dated_series=len(srel),
                 states_release=wilson(sum(1 for s in st.values() if classify_statement(s) == "states_release"), len(st)),
                 names_reference=wilson(sum(1 for s in st.values() if classify_statement(s) == "names_reference"), len(st)),
-                age=years(median_ci(ages)),
+                age=years(unit_median(ages)),
                 mixed_series=sum(1 for r in srel.values() if r["mixed"]),
                 releases=dict(sorted(collections.Counter(series_release(r) for r in srel.values()).items())),
-                age_by_year={y: years(median_ci([B.age_months(series_release(r), ser[a]["pdat"], rdates)
-                                                for (a, o), r in srel.items() if ser[a].get("pdat", "")[:4] == y
-                                                and series_release(r) in rdates]))
+                age_by_year={y: years(unit_median((a, B.age_months(series_release(r), ser[a]["pdat"], rdates))
+                                                  for (a, o), r in srel.items() if ser[a].get("pdat", "")[:4] == y
+                                                  and series_release(r) in rdates))
                              for y in sorted({ser[a]["pdat"][:4] for (a, o) in srel if ser[a].get("pdat")})})
 
 
