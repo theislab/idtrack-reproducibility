@@ -1176,10 +1176,11 @@ PROV_COLS = ["file", "sha256", "experiment", "unit", "source", "source_sha256", 
 SEALED_DIR = "sealed"  # results/experiments/sealed/<experiment>/: the sealed half's files, once the fold is opened
 FOLD_LOG = "fold_log.tsv"  # results/experiments/fold_log.tsv: the fold's dated log (docs/fold.md)
 FOLD_LOG_COLS = ["when", "event", "what", "idtrack", "experiment", "files"]
-FOLD_EVENTS = ("declared", "corrected", "breach", "opened")
-"""The events of the fold's log: a rule written before a result; a correction of what a declared list names, the
-things it holds the same and no result read; a read outside the fold's rule, as it was; the opening of an
-experiment's sealed half."""
+FOLD_EVENTS = ("declared", "corrected", "listed", "breach", "opened")
+"""The events of the fold's log: a rule written before a result; a correction of what a declared rule or list says, or
+of what the log lacked, the things it holds the same and no result read; the list of stated numbers with its SHA-256
+(`paper.stated`), before the opening; a read outside the fold's rule, as it was; the opening of an experiment's sealed
+half."""
 
 
 def _is_sealed_file(rel):
@@ -1188,7 +1189,7 @@ def _is_sealed_file(rel):
 
 def opened_before(label):
     """{experiment} whose sealed half the fold's log records as opened for IDTrack's version `label` (its `opened`
-    rows; a `declared`, `corrected` or `breach` row opens nothing)."""
+    rows; a `declared`, `corrected`, `listed` or `breach` row opens nothing)."""
     import csv
     p = os.path.join(published_root(), FOLD_LOG)
     if not os.path.exists(p):
