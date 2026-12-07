@@ -395,3 +395,113 @@ def test_a_record_is_opened_by_no_step():
                       if f'store("{r}"' in text or f'stored("{r}"' in text or f'raw_dir("{r}"' in text
                       or os.path.basename(r) in text and "/" in r]
     assert found == []
+
+
+# --- the held-out organism's Ensembl tables ---------------------------------------------------------------------
+
+
+def _stored(path, table):
+    """A table in IDTrack's stored format (`held_out.read_stored_table`): text columns as codes into a blob."""
+    import json
+    import os
+
+    import h5py
+    import numpy as np
+
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with h5py.File(path, "w") as f:
+        cols = list(table)
+        tags = ["text" if isinstance(table[c][0], str) else "float64" for c in cols]
+        f.attrs["columns"], f.attrs["tags"] = json.dumps(cols), json.dumps(tags)
+        for i, c in enumerate(cols):
+            if tags[i] == "text":
+                vals = sorted(set(table[c]))
+                blob = "".join(vals).encode()
+                offs = np.cumsum([0] + [len(v.encode()) for v in vals])
+                f[f"c{i}.blob"], f[f"c{i}.offsets"] = np.frombuffer(blob, np.uint8), offs
+                f[f"c{i}.codes"] = np.array([vals.index(v) for v in table[c]])
+            else:
+                f[f"c{i}"] = np.array(table[c], dtype=float)
+
+
+def _repository(folder, releases, organism="danio_rerio"):
+    """A local repository of IDTrack with Ensembl's five tables of each release: one gene, ENSDARG1, displayed with
+    the committee's record ZDB-1."""
+    import os
+
+    from idtrack_reproducibility.experiments.authority_record import held_out as HO
+    tables = {HO.GENES: {"gene_id": [1], "stable_id": ["ENSDARG1"], "version": [1]},
+              HO.GENE_PLACES: {"biotype": ["protein_coding"], "display_xref_id": [7], "gene_id": [1],
+                               "seq_region_end": [9], "seq_region_id": [3], "seq_region_start": [1],
+                               "seq_region_strand": [1]},
+              HO.XREF: {"dbprimary_acc": ["ZDB-1"], "display_label": ["a"], "external_db_id": [5], "version": ["1"],
+                        "xref_id": [7]},
+              HO.DATABASES: {"db_display_name": ["ZFIN"], "db_name": ["ZFIN_ID"], "external_db_id": [5]},
+              HO.REGIONS: {"coord_system_id": [1], "name": ["1"], "seq_region_id": [3]}}
+    for r in releases:
+        for (name, cols), table in tables.items():
+            _stored(os.path.join(folder, "idtrack_tables", f"{organism}_assembly-11",
+                                 f"ens{r}_mysql_{name}__cols={cols}.h5"), table)
+    return str(folder)
+
+
+def _held_out(tmp_path, monkeypatch, *args):
+    import csv
+    import gzip
+    import os
+
+    from idtrack_reproducibility.experiments.authority_record import held_out as HO
+    monkeypatch.setattr(HO, "committee_files", lambda: ({"ZDB-1": "ENSDARG1"}, {}))
+    monkeypatch.setattr(HO.S, "tables_dir", lambda: str(tmp_path / "out"))
+    HO.main(["--organism", "danio_rerio", "--committee", "ZFIN_ID", "--snapshot", "116", *args])
+    with gzip.open(os.path.join(tmp_path, "out", "ensembl_ids_danio_rerio.tsv.gz"), "rt") as fh:
+        return list(csv.DictReader(fh, delimiter="\t"))
+
+
+def test_the_held_out_step_passes_the_configured_tables(tmp_path, monkeypatch):
+    from idtrack_reproducibility import config as CFG
+    from idtrack_reproducibility.experiments import spine as SP
+    cfg = tmp_path / "idtrack-repro.toml"
+    cfg.write_text(f'[data]\nroot = "{tmp_path / "data"}"\n[experiments]\nlabel = "9.9.9"\n'
+                   f'tables_source = "tables"\n')
+    monkeypatch.setenv("IDTRACK_REPRO_CONFIG", str(cfg))
+    monkeypatch.delenv("IDTRACK_REPRO_TABLES_SOURCE", raising=False)
+    CFG.reset()
+    try:
+        unit = SP.units(["authority_record"])["authority_record:held_out"]
+        args = unit.step.args
+        assert args[args.index("--tables") + 1] == "{tables_source}"
+        assert SP.fill("{tables_source}", unit) == str(tmp_path / "tables")
+        assert "Ensembl's tables (`tables_source`)" in SP.markdown(["authority_record"], with_experiment=False)
+        cfg.write_text(f'[data]\nroot = "{tmp_path / "data"}"\n[experiments]\nlabel = "9.9.9"\n')
+        CFG.reset()
+        assert SP.fill("{tables_source}", unit) == ""  # not configured: the step reads the folder of the graph
+    finally:
+        CFG.reset()
+
+
+def test_the_held_out_truth_reads_the_named_tables_or_those_beside_a_built_graph(tmp_path, monkeypatch):
+    repo = _repository(tmp_path / "repo", range(114, 117))
+    rows = _held_out(tmp_path, monkeypatch, "--tables", repo, "--graph", str(tmp_path / "released.npz"))
+    assert [(r["gene_id"], r["first_release"], r["retired"], r["a_id"], r["a_status"]) for r in rows] == [
+        ("ENSDARG1", "114", "0", "ZDB-1", "approved")]
+    graph = tmp_path / "repo" / "graph_danio_rerio.npz"
+    graph.write_text("")
+    link = tmp_path / "graphs" / "graph_danio_rerio.npz"
+    link.parent.mkdir()
+    link.symlink_to(graph)
+    assert _held_out(tmp_path, monkeypatch, "--graph", str(link)) == rows  # beside the graph's real path
+
+
+def test_the_held_out_truth_stops_without_the_tables_or_with_a_release_missing(tmp_path, monkeypatch):
+    import pytest
+
+    released = tmp_path / "graphs" / "graph_danio_rerio.npz"  # a released graph: no tables beside it
+    released.parent.mkdir()
+    released.write_text("")
+    with pytest.raises(SystemExit, match=r"danio_rerio: .*none is there.*tables_source.*idtrack build danio_rerio 116"):
+        _held_out(tmp_path, monkeypatch, "--graph", str(released))
+    for releases, lacks in ((range(110, 115), "but not 115, 116"), ((113, 114, 116), "but not 115")):
+        repo = _repository(tmp_path / f"repo_{len(releases)}", releases)
+        with pytest.raises(SystemExit, match=lacks):
+            _held_out(tmp_path, monkeypatch, "--tables", repo)

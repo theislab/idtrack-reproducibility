@@ -4,15 +4,20 @@ cross-reference at the last release that had one, up to the id's last release, f
 in the committee's own current file.
 
     python -m idtrack_reproducibility.experiments.authority_record.held_out --organism <o> --graph <graph file>
-        --committee <database name> --snapshot <release> [--tables <folder>]
+        --committee <database name> --snapshot <release> [--tables <repository>]
 
-`--tables` (default: the folder `idtrack_tables` beside the graph, where IDTrack's build keeps them) is a folder of
-Ensembl's core tables of every release as IDTrack stores them (`<organism>_assembly-*/
-ens<R>_mysql_<table>__cols=<columns>.h5`; the format is read here, without IDTrack); only releases up to the snapshot
-are opened. The committee's files are the experiment's store (`raw/zfin/`, step `fetch zfin`): its gene records paired
-with Ensembl's genes, one to one, and its former identifiers with the current ones they were merged into (a former
-identifier with no current one was deleted). Writes `tables/ensembl_ids_<organism>.tsv.gz` with the columns of truth
-(c) that a reading `a` fills (`d_*` empty: the committee keeps no dated files here):
+`--tables` is a local repository of IDTrack that holds Ensembl's core tables of every release as IDTrack stores them
+(`idtrack_tables/<organism>_assembly-*/ens<R>_mysql_<table>__cols=<columns>.h5`; the format is read here, without
+IDTrack): the spine passes `[experiments] tables_source`. Without it, the folder of the graph's real path is read (a
+graph built there has its tables beside it); a released graph comes without them. Only releases up to the snapshot are
+opened. The tables must hold the snapshot's release and every release from the first they hold to the snapshot, each
+with the five tables read (a release that lacks one of them before the first that holds all five is not read): a release
+missing in between would misplace an id's last release, and without the snapshot every id would read as retired;
+otherwise the step stops and says what it looked for and where. The committee's files are the experiment's store
+(`raw/zfin/`, step `fetch zfin`): its gene records paired with Ensembl's genes, one to one, and its former identifiers
+with the current ones they were merged into (a former identifier with no current one was deleted). Writes
+`tables/ensembl_ids_<organism>.tsv.gz` with the columns of truth (c) that a reading `a` fills (`d_*` empty: the
+committee keeps no dated files here):
 
 - `gene_id`, `last_release`, `retired` (the snapshot does not list it), `reference_at_last` (its sequence region at its
   last release is no haplotype or patch of Ensembl's assembly exceptions), `committee`, `fold` (the half of `a_id`);
@@ -142,8 +147,28 @@ def follow(cid, history, pairs):
     return cur, "absent"
 
 
-def run(organism, tables, committee, snapshot):
-    files = release_files(tables, organism, snapshot)
+def tables_of(organism, snapshot, given, graph):
+    """{release: {table: path}} of the organism's stored tables up to the snapshot (`release_files`), from the
+    repository `given`, else from the folder of the graph's real path; stops where they do not hold the snapshot's
+    release and every release from their first to it (module docstring)."""
+    repository = given or (os.path.dirname(os.path.realpath(graph)) if graph else "")
+    where = os.path.join(repository, "idtrack_tables", f"{organism}_assembly-*") if repository else "(no folder)"
+    files = release_files(os.path.join(repository, "idtrack_tables"), organism, snapshot) if repository else {}
+    missing = [] if not files else [r for r in range(min(files), snapshot + 1) if r not in files]
+    if not files or missing:
+        held = (f"they hold releases {min(files)} to {max(files)} but not {', '.join(map(str, missing))}" if files
+                else "none is there")
+        raise SystemExit(
+            f"{organism}: Ensembl's core tables of every release up to {snapshot} as IDTrack stores them "
+            f"(gene, xref, external_db, seq_region) are looked for in {where} "
+            f"({'--tables' if given else 'beside the graph'}): {held}. Name a local repository of IDTrack that holds "
+            f"them in [experiments] tables_source (or the "
+            f"variable IDTRACK_REPRO_TABLES_SOURCE), or build the graph where its tables are kept (`idtrack build "
+            f"{organism} {snapshot} --repository <folder>` downloads them from Ensembl into the folder)")
+    return files
+
+
+def run(organism, files, committee, snapshot):
     views = {r: release_view(f, committee) for r, f in files.items()}
     releases = sorted(views)
     pairs, history = committee_files()
@@ -186,14 +211,14 @@ def run(organism, tables, committee, snapshot):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--organism", required=True)
-    ap.add_argument("--graph", default="", help="the organism's graph: its build keeps the tables beside it")
-    ap.add_argument("--tables", default="", help="Ensembl's core tables of every release as IDTrack stores them")
+    ap.add_argument("--graph", default="", help="the organism's graph: a graph built in place has its tables beside it")
+    ap.add_argument("--tables", default="", help="a local repository of IDTrack that holds Ensembl's core tables of "
+                                                 "every release (`idtrack_tables/`)")
     ap.add_argument("--committee", required=True, help="the database name under which Ensembl files the committee's "
                                                        "identifiers")
     ap.add_argument("--snapshot", type=int, required=True, help="the last release read; later ones are not opened")
     a = ap.parse_args(argv)
-    tables = a.tables or os.path.join(os.path.dirname(os.path.realpath(a.graph)), "idtrack_tables")
-    run(a.organism, tables, a.committee, a.snapshot)
+    run(a.organism, tables_of(a.organism, a.snapshot, a.tables, a.graph), a.committee, a.snapshot)
 
 
 if __name__ == "__main__":

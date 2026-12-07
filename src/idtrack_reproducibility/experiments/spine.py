@@ -363,6 +363,17 @@ def graphs_source():
     return _from_config(g) if g else ""
 
 
+def tables_source():
+    """IDTrack's local repository that holds Ensembl's tables of every release (`idtrack_tables/` in it), for a step
+    that reads the tables themselves (`[experiments] tables_source`): a released graph comes without the tables it was
+    built from; empty: none (such a step reads the folder of the graph, where a graph built there has them)."""
+    env = os.environ.get("IDTRACK_REPRO_TABLES_SOURCE")
+    if env:
+        return os.path.abspath(env)
+    g = exp_settings().get("tables_source")
+    return _from_config(g) if g else ""
+
+
 def _program(value):
     """A program of `[experiments]` named by a path: read from the configuration's folder, as every path of it."""
     return _from_config(value) if os.sep in os.path.expanduser(value) else value
@@ -386,7 +397,8 @@ def python_of(env):
 
 _LABEL = {}
 # Variables of the spine passed on to every step and job (with those `jobs.job_env` passes).
-PASSED = ("IDTRACK_REPRO_EXPERIMENT_GRAPHS", "IDTRACK_REPRO_GRAPHS_SOURCE", "IDTRACK_REPRO_RAW_MIRROR", "IDTRACK_REPRO_IDTRACK_SOURCE",
+PASSED = ("IDTRACK_REPRO_EXPERIMENT_GRAPHS", "IDTRACK_REPRO_GRAPHS_SOURCE", "IDTRACK_REPRO_TABLES_SOURCE",
+          "IDTRACK_REPRO_RAW_MIRROR", "IDTRACK_REPRO_IDTRACK_SOURCE",
           "IDTRACK_REPRO_RSCRIPT", "IDTRACK_REPRO_PYTHON_REPRO", "IDTRACK_REPRO_PYTHON_IDTRACK")
 
 
@@ -485,6 +497,8 @@ def fill(text, unit, symbolic=False):
             return graphs_folder()
         if key == "graphs_source":
             return graphs_source()
+        if key == "tables_source":
+            return tables_source()
         if key == "data":
             return CFG.get().root
         if key == "truth":
@@ -1075,6 +1089,8 @@ def markdown(names=None, with_experiment=True):
                                          (f"{r['gpus']} GPU", r["gpus"])) if y)
         if r["env"] not in ("repro", "idtrack"):
             needs = ", ".join(filter(None, [needs, f"environment `{r['env']}`"]))
+        if "{tables_source}" in r["command"]:  # a released graph comes without the tables it was built from
+            needs = ", ".join(filter(None, [needs, "Ensembl's tables (`tables_source`)"]))
         cmd = f"`{r['command']}`" + (f" (per organism: {r['organisms']})" if r["organisms"] else "")
         cells = ([f"`{r['experiment']}`"] if with_experiment else []) + [
             r["step"], r["what"], cmd, ", ".join(f"`{w}`" for w in r["writes"]) or "",

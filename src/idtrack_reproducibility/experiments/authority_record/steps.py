@@ -20,7 +20,7 @@ STEPS = [
          measured="seconds, two files of 1.6 MB (by hand, 2026-12-01)"),
     Step("held_out", ".held_out", "truth (c) for zebrafish, held out: reading a from Ensembl's stored tables up to the target",
          args=("--organism", "danio_rerio", "--graph", "{graph:danio_rerio}", "--committee", "ZFIN_ID",
-               "--snapshot", str(TARGET)),
+               "--snapshot", str(TARGET), "--tables", "{tables_source}"),
          writes=("tables/ensembl_ids_danio_rerio.tsv.gz",), after=("fetch_zfin",), package=True,
          memory_gb=1, hours=0.5, measured="1:24 minutes, 0.43 GB at most (measured 2026-12-01)"),
     Step("symbols", ".symbols", "truth (a): a symbol at a date by HGNC's archive; MGI's undated record",
