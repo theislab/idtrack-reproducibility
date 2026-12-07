@@ -1291,3 +1291,84 @@ def test_a_fetch_step_that_appends_to_a_log_of_fetches_declares_it():
         assert f"{folder}/fetches.jsonl" in step.writes, (step.name, step.writes)
         seen += 1
     assert seen >= 3
+
+
+def test_the_partial_part_counts_the_lists_within_two_releases_and_the_wide_ones():
+    """Beside the count of every width, each class of lists says how many date to within two releases (one or two
+    wide, a share of its lists with a band) and how many are wide, with the width that counts as wide (`WIDE`)."""
+    from idtrack_reproducibility.experiments.survey import analysis as AN
+    widths = [1, 1, 2, 3, AN.WIDE - 1, AN.WIDE, AN.WIDE + 4]
+    ov = [dict(list=f"L{i}", series=f"GSE{i}", organism="homo_sapiens", content=f"c{i}", ids_n=20000,
+               ids_band=list(range(90, 90 + w)), ids_coding_share=0.95) for i, w in enumerate(widths)]
+    ov.append(dict(list="P", series="GSE99", organism="homo_sapiens", content="cP", ids_n=500,
+                   ids_band=[100, 101], ids_coding_share=0.2))
+    out = AN.part_partial(ov, {})
+    whole = out["whole"]
+    assert whole["lists"] == 7 and sum(whole["width_counts"].values()) == 7
+    assert (whole["within_two"]["k"], whole["within_two"]["n"]) == (3, 7)
+    assert whole["wide"] == {"from": AN.WIDE, "lists": 2}
+    partial = out["partial_or_filtered"]
+    assert (partial["within_two"]["k"], partial["within_two"]["n"]) == (1, 1) and partial["wide"]["lists"] == 0
+
+
+def test_the_age_at_submission_grows_by_a_seeded_slope_over_the_year_of_deposit(monkeypatch):
+    """`growth_by_year`: the least-squares slope of each year's median age at submission over the year of deposit,
+    each year weighted by its series, in months a year, with a seeded bootstrap interval over series; over every
+    series and on every half of the fold, as the ages."""
+    from idtrack_reproducibility.experiments import fold as FO
+    from idtrack_reproducibility.experiments.survey import analysis as AN
+    _seen(monkeypatch, [])
+    rdates = {90: (2015, 1)}
+    srel, series_by, stated_by = {}, {}, {}
+    accs = iter(f"GSE{i}" for i in range(300000, 300100))
+    for year in range(2016, 2021):
+        for month in (1, 2, 3):  # ages 12 * (year - 2015) + 0, 1 and 2 months: the median grows by 12 a year
+            acc = next(accs)
+            srel[(acc, "homo_sapiens")] = dict(band=[89, 90], release=90, release_oldest=89, mixed=False,
+                                               release_mixed=None)
+            series_by[acc] = dict(pdat=f"{year}-06-01")
+            stated_by[acc] = dict(dates=dict(submitted=f"{year}-{month:02d}-01"))
+    out, _ = AN.part_age(srel, series_by, stated_by, rdates, None)
+    g = out["growth_by_year"]
+    assert g["slope"] == 12.0 and g["lo"] <= 12.0 <= g["hi"]
+    assert (g["series"], g["years"]) == (15, 5) and g["age"] == "to_submission"
+    assert AN.part_age(srel, series_by, stated_by, rdates, None)[0]["growth_by_year"] == g  # seeded
+    halves = {h: out[f"growth_by_year_{h}"] for h in ("open", "sealed", "both")}
+    n_open = sum(1 for acc, _ in srel if FO.fold(acc) == "open")
+    assert halves["open"]["series"] == n_open and halves["both"]["series"] == 15
+    assert halves["open"]["judged_units"] == n_open and halves["sealed"]["units_left_out"] == 0
+
+
+def test_the_guessers_are_pooled_over_the_organisms_every_route_of_a_group_supports(data_root, monkeypatch):
+    """`all_organisms` pools the organisms: each group of routes on the stated lists of every organism that all of
+    its routes support and that each of them answered; each route over every stated list of the organisms it
+    supports. The published halves hold no route of IDTrack's; IDTrack's pooled entry is on the open half alone."""
+    from idtrack_reproducibility.experiments import fold as FO
+    from idtrack_reproducibility.experiments.survey import analysis as AN
+    from idtrack_reproducibility.experiments.survey import census as CE
+    _seen(monkeypatch, [])
+    accs = [f"GSE{i}" for i in range(200000, 200100)]
+    o = [a for a in accs if FO.fold(a) == "open"][:3]
+    lists = [(o[0], "homo_sapiens"), (o[1], "mus_musculus"), (o[2], "sus_scrofa")]
+    ov = [dict(list=f"L{a}", series=a, organism=g, content=f"c{a}", ids_band=[97, 98]) for a, g in lists]
+    stated_by = {a: _stated(98, g) for a, g in lists}
+    gv = dict(ensembl=98, tie_ensembl=[98])
+    both = dict(ensembl=98)
+    _jsonl(CE.rec("guessers.jsonl"), [
+        dict(content=f"c{o[0]}", organism="homo_sapiens", genevintage=gv, cbgenes_ids=both, cbgenes_symbols=both),
+        dict(content=f"c{o[1]}", organism="mus_musculus", genevintage=gv, cbgenes_ids=both, cbgenes_symbols=both),
+        dict(content=f"c{o[2]}", organism="sus_scrofa", genevintage=gv)])
+    published, sealed = AN.part_guessers(ov, [dict(d) for d in ov], stated_by)
+    pooled = published["guessers_common_by_half"]["both"]["all_organisms"]
+    kn = lambda x: (x["stated_in_answer_set"]["k"], x["stated_in_answer_set"]["n"])  # noqa: E731
+    assert pooled["stated_lists"] == 3
+    assert pooled["common"]["all"]["routes"] == ["genevintage", "cbgenes_ids", "cbgenes_symbols", "overlap"]
+    assert pooled["common"]["all"]["organisms"] == ["homo_sapiens", "mus_musculus"]
+    assert kn(pooled["common"]["all"]["genevintage"]) == (2, 2)
+    assert pooled["common"]["genevintage|overlap"]["lists"] == 3
+    assert pooled["common"]["genevintage|cbgenes_ids"]["lists"] == 2
+    assert kn(pooled["every_stated"]["cbgenes_ids"]) == (2, 2) and kn(pooled["every_stated"]["genevintage"]) == (3, 3)
+    assert "idtrack" not in json.dumps(published["guessers_common_by_half"])
+    mine = published["guessers_common_idtrack_open"]["all_organisms"]
+    assert mine["common"]["genevintage|idtrack"]["lists"] == 3 and "idtrack" in mine["common"]["all"]["routes"]
+    assert "all_organisms" in sealed["guessers_common_by_half"]["both"]

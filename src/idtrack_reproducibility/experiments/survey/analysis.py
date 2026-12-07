@@ -231,9 +231,20 @@ def grch37_frozen(d):
     return d["organism"] == "homo_sapiens" and bool(d.get("ids_band")) and B.newest(d["ids_band"]) <= 75
 
 
+WITHIN = 2
+"""A band at most `WITHIN` releases wide (one or two releases) dates its list to within two releases."""
+WIDE = 23
+"""The width, in releases, from which a band is called wide: 23 releases are about seven years of Ensembl's releases
+(about three a year), so a list whose band is that wide says little of its release. A threshold of description of
+public data (the dating by overlap, no answer of IDTrack); the count of every width stays beside it (`width_counts`)."""
+
+
 def part_partial(ov, stated_by):
     """The lists dating does not claim (partial or filtered lists; GRCh37 lists), each a row of its own: how many, their
-    sizes, the widths of their bands, and how their dating meets a stated release."""
+    sizes, the widths of their bands, and how their dating meets a stated release. A band's width is its number of
+    releases; beside the count of every width (`width_counts`), `within_two` is the share of the lists with a band
+    whose band is at most `WITHIN` releases wide (Wilson's interval, over those lists), and `wide` counts the lists
+    whose band is `WIDE` releases wide or wider (`from`: that width)."""
     out = {}
     for name, keep in (("whole", lambda d: whole(d) and not grch37_frozen(d)),
                        ("partial_or_filtered", lambda d: not whole(d) and not grch37_frozen(d)),
@@ -245,6 +256,8 @@ def part_partial(ov, stated_by):
         out[name] = dict(lists=len(xs), series=len({d["series"] for d in xs}), size=median_ci(sizes),
                          whole_by_coding_share=sum(1 for d in xs if whole(d)),
                          width=median_ci(widths), width_counts=dict(sorted(collections.Counter(widths).items())),
+                         within_two=wilson(sum(1 for w in widths if w <= WITHIN), len(widths)),
+                         wide={"from": WIDE, "lists": sum(1 for w in widths if w >= WIDE)},
                          validation=dict(scored=v["scored"], lists_held=v["lists_held"], series_all_held=v["series_all_held"]))
     return out
 
@@ -411,11 +424,48 @@ def vendor_dates():
         return {r["package"]: r["date"] for r in csv.DictReader(fh, delimiter="\t")}
 
 
+def weighted_slope(points):
+    """The least-squares slope of y over x of (x, y, weight) points, or None where fewer than two x differ."""
+    w = sum(p[2] for p in points)
+    if len({p[0] for p in points}) < 2:
+        return None
+    mx = sum(x * n for x, _, n in points) / w
+    my = sum(y * n for _, y, n in points) / w
+    return sum(n * (x - mx) * (y - my) for x, y, n in points) / sum(n * (x - mx) ** 2 for x, _, n in points)
+
+
+def median_slope(pairs):
+    """The slope of the median age over the year (`weighted_slope` of each year's median, weighted by its series) of
+    (year, age) pairs."""
+    by = collections.defaultdict(list)
+    for y, a in pairs:
+        by[y].append(a)
+    return weighted_slope([(y, statistics.median(v), len(v)) for y, v in by.items()])
+
+
+def growth_by_year(rows_, seed=SEED, b=2000):
+    """How much older the median list is with every year of deposit: the least-squares slope of each year's median age
+    at submission (`age_submitted`, months) over the year of deposit (the year of the first public date, as
+    `to_submission_by_year`), each year weighted by its series, in months a year (`slope`), with a 95 % percentile
+    interval (`lo`, `hi`) from `b` bootstrap resamples of the series (seed `seed`), over the series with an age at
+    submission (`series`) and the years they fall in (`years`)."""
+    pairs = [(x["year"], x["age_submitted"]) for x in rows_ if x["age_submitted"] is not None]
+    out = dict(age="to_submission", unit="months a year", series=len(pairs), years=len({y for y, _ in pairs}))
+    slope = median_slope(pairs)
+    if slope is None:
+        return dict(out, slope=None, lo=None, hi=None)
+    rng = random.Random(seed)
+    boot = sorted(s for s in (median_slope(rng.choices(pairs, k=len(pairs))) for _ in range(b)) if s is not None)
+    return dict(out, slope=round(slope, 2), lo=round(boot[int(0.025 * len(boot))], 2),
+                hi=round(boot[int(0.975 * len(boot)) - 1], 2), resamples=len(boot))
+
+
 def part_age(srel, series_by, stated_by, rdates, readmonths):
     """The age of each dated series' annotation on the day of deposit, by its dating's release (`series_release`),
-    over every series and per half of the fold (`all_open`, `all_sealed`, `all_both`: `halves.every_half`). The ages
-    by IDTrack's dating use IDTrack as the instrument, which states no outcome of it (docs/fold.md, "Which half each
-    number reads"): they are published on every half, as the ages by overlap."""
+    over every series and per half of the fold (`all_open`, `all_sealed`, `all_both`: `halves.every_half`), and how
+    much older the median list is with every year of deposit (`growth_by_year`, and per half `growth_by_year_open`,
+    `_sealed`, `_both`). The ages by IDTrack's dating use IDTrack as the instrument, which states no outcome of it
+    (docs/fold.md, "Which half each number reads"): they are published on every half, as the ages by overlap."""
     vend = vendor_releases()
     vdates = sorted((d, p) for p, d in vendor_dates().items())
     rows_ = []
@@ -449,6 +499,8 @@ def part_age(srel, series_by, stated_by, rdates, readmonths):
     out["to_submission_by_year"] = {y: years(median_ci([x["age_submitted"] for x in rows_ if x["year"] == y
                                                         and x["age_submitted"] is not None]))
                                     for y in sorted({x["year"] for x in rows_})}
+    out["growth_by_year"] = growth_by_year(rows_)
+    out.update({f"growth_by_year_{half}": v for half, v in H.every_half(rows_, growth_by_year).items()})
     out["by_organism"] = {o: median_ci([x["age"] for x in rows_ if x["organism"] == o])
                           for o in sorted({x["organism"] for x in rows_})}
     out["by_release"] = {r: median_ci([x["age"] for x in rows_ if x["release"] == r])
@@ -1203,31 +1255,43 @@ def guessers_summary(rows_, route=lambda name: True):
 
 def guessers_common(rows_, route=lambda name: True):
     """The routes `route` keeps scored against the stated releases on like denominators, per organism of `rows_`
-    (`part_guessers`): `every_stated`, each route that supports the organism (`supports`) over every stated list of
-    the organism, a list it did not answer counted as not held; `common`, each pair of those routes (`<a>|<b>`, in
-    order) and all of them together (`all`), on the stated lists that each route of the group answered."""
+    (`part_guessers`, `by_organism`): `every_stated`, each route that supports the organism (`supports`) over every
+    stated list of the organism, a list it did not answer counted as not held; `common`, each pair of those routes
+    (`<a>|<b>`, in order) and all of them together (`all`), on the stated lists that each route of the group answered.
+    `all_organisms` pools the organisms in the same form: each route over every stated list of the organisms it
+    supports, and each group of routes on the stated lists of the organisms that every route of the group supports
+    (`organisms`) that each of them answered."""
     import itertools
+
+    def scored(name, rs):
+        held = [held_by(r["answers"][name], r["stated"]) if name in r["answers"] else (False, False) for r in rs]
+        exact = None if name in ("overlap", IDTRACK) else wilson(sum(e for _, e in held), len(rs))
+        return dict(stated_in_answer_set=wilson(sum(h for h, _ in held), len(rs)), stated_exact=exact)
+
+    def compared(stated, names, pooled):
+        def of(group):  # the stated lists of the organisms every route of the group supports
+            return [r for r in stated if all(supports(n, r["organism"]) for n in group)]
+        every = {n: dict(scored(n, of([n])), answered=sum(1 for r in of([n]) if n in r["answers"])) for n in names}
+        common = {}
+        for group in [list(p) for p in itertools.combinations(names, 2)] + [names]:
+            rs = [r for r in of(group) if all(n in r["answers"] for n in group)]
+            key = "all" if len(group) == len(names) and len(names) != 2 else "|".join(group)
+            where = {"organisms": sorted({r["organism"] for r in of(group)})} if pooled else {}
+            common[key] = dict(lists=len(rs), **({"routes": group} if key == "all" else {}), **where,
+                               **{n: scored(n, rs) for n in group})
+        scope = "the organisms it supports" if pooled else "the organism"
+        return dict(routes=names, stated_lists=len(stated),
+                    every_stated=dict(every, denominator=f"every stated list of {scope}; a list the route did not "
+                                                         "answer is not held"),
+                    common=dict(common, denominator="the stated lists that every route of the group answered"
+                                + (", of the organisms every route of the group supports" if pooled else "")))
     out = {}
     for org in sorted({r["organism"] for r in rows_}):
         stated = [r for r in rows_ if r["organism"] == org and r["stated"]]
-        names = [n for n in ROUTES if route(n) and supports(n, org)]
-
-        def scored(name, rs):
-            held = [held_by(r["answers"][name], r["stated"]) if name in r["answers"] else (False, False) for r in rs]
-            exact = None if name in ("overlap", IDTRACK) else wilson(sum(e for _, e in held), len(rs))
-            return dict(stated_in_answer_set=wilson(sum(h for h, _ in held), len(rs)), stated_exact=exact)
-        every = {n: dict(scored(n, stated), answered=sum(1 for r in stated if n in r["answers"])) for n in names}
-        common = {}
-        for group in [list(p) for p in itertools.combinations(names, 2)] + [names]:
-            rs = [r for r in stated if all(n in r["answers"] for n in group)]
-            key = "all" if len(group) == len(names) and len(names) != 2 else "|".join(group)
-            common[key] = dict(lists=len(rs), **({"routes": group} if key == "all" else {}),
-                               **{n: scored(n, rs) for n in group})
-        out[org] = dict(routes=names, stated_lists=len(stated),
-                        every_stated=dict(every, denominator="every stated list of the organism; a list the route did "
-                                                             "not answer is not held"),
-                        common=dict(common, denominator="the stated lists that every route of the group answered"))
-    return dict(by_organism=out)
+        out[org] = compared(stated, [n for n in ROUTES if route(n) and supports(n, org)], False)
+    orgs = sorted({r["organism"] for r in rows_})
+    names = [n for n in ROUTES if route(n) and any(supports(n, o) for o in orgs)]
+    return dict(by_organism=out, all_organisms=compared([r for r in rows_ if r["stated"]], names, True))
 
 
 def halves(keyed, test):
