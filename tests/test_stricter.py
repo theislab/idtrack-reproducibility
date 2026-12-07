@@ -76,13 +76,16 @@ def test_a_summary_is_split_into_its_published_file_and_its_sealed_twin():
     assert ST.release_before([110, 114, 115, 116], 116) == 115 and ST.release_before([116], 116) is None
 
 
-def test_the_joins_statements_publish_idtrack_on_the_open_half_alone(tmp_path):
+def test_the_joins_statements_publish_idtrack_and_the_composed_routes_on_the_open_half_alone(tmp_path):
+    """IDTrack's routes and the composed `recipe` (`joins.pairs.sealed`) are published on the open half alone, their
+    held-out halves in the twin; a route that reads one source (`symbol`) is published on every half."""
     from idtrack_reproducibility.experiments.record import facts as FC
 
-    df = pd.DataFrame([dict(fold=h, route=r, kept=1) for h in FO.HALVES for r in ("idtrack", "recipe")])
+    df = pd.DataFrame([dict(fold=h, route=r, kept=1) for h in FO.HALVES for r in ("idtrack", "recipe", "symbol")])
     got = FC.write_part(str(tmp_path), "t", "joins_table", df, "homo_sapiens")
-    assert set(zip(got.fold, got.route)) == {("open", "idtrack")} | {(h, "recipe") for h in FO.HALVES}
+    assert set(zip(got.fold, got.route)) == {("open", "idtrack"), ("open", "recipe")} | {(h, "symbol")
+                                                                                         for h in FO.HALVES}
     sealed = pd.read_csv(tmp_path / "facts_t_joins_table_sealed.tsv", sep="\t")
-    assert set(zip(sealed.fold, sealed.route)) == {("sealed", "idtrack"), ("both", "idtrack")}
+    assert set(zip(sealed.fold, sealed.route)) == {(h, r) for h in ("sealed", "both") for r in ("idtrack", "recipe")}
     margin = pd.DataFrame([dict(fold=h, versus="recipe", kept_idtrack=1) for h in FO.HALVES])
     assert set(FC.write_part(str(tmp_path), "t", "joins_margin", margin, "homo_sapiens").fold) == {"open"}
