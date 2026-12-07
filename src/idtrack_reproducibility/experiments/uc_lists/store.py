@@ -15,6 +15,10 @@ not asked again). A failed response (a body shorter than its announced length in
 replaces the first); the row of a failure that brought no byte names no file. Every file is written as
 `idtrack_reproducibility.rawfile` says: under a temporary name of its own, then renamed, never into a file that is
 there. One connection, a pause between requests, a generic client name and no contact address.
+
+Only a stored file (status 200) is never asked again: any failure, of whatever status, is asked again by the next
+`fetch`. Every address `fetch` is given is one a step reads (`addresses.txt`): one that cannot be had ends `fetch` with a
+non-zero exit, each address named with its status, after the other addresses were asked.
 """
 import argparse
 import csv
@@ -126,6 +130,7 @@ def import_sources(sources, only=()):
 
 
 def fetch(addresses):
+    failed = []
     for address in addresses:
         if have(address):
             print("stored", address)
@@ -166,7 +171,11 @@ def fetch(addresses):
             append(dict(address=address, asked="GET", time=t, status=str(code), how="fetched",
                         file=os.path.relpath(kept, raw()) if kept else "", source=repr(e)[:300]))
             print("failed", address, code, flush=True)
+            failed.append(f"{address}: {code}")
         time.sleep(PAUSE)
+    if failed:
+        raise SystemExit("uc_lists: could not have " + "; ".join(failed) + "; the attempts are kept in the store under "
+                         "their own names: submit the step again")
 
 
 def verify():

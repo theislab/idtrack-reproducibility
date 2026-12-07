@@ -368,3 +368,40 @@ def test_idtracks_answers_lie_in_their_organisms_folder_as_each_organisms_unit_d
     design.write_tsv(design.derived("reference", "deposits.tsv"), deposits)
     got = {d["content"]: ans["0"]["idtrack_undated"]["answer"] for d, _, ans in score.load("v")}
     assert got == {"c_h": "G_homo_sapiens", "c_m": "G_mus_musculus"}
+
+
+def test_an_address_the_fetch_cannot_have_ends_it_non_zero_after_the_rest_and_is_asked_again(tmp_path, monkeypatch):
+    """Every address the fetch asks is one a step reads: one that cannot be had (a 503, a time-out, a 404) ends the
+    step with a non-zero exit naming it with its status, after the other addresses were asked; the next fetch asks
+    only those again."""
+    import io
+    import socket
+    import urllib.error
+
+    from idtrack_reproducibility.experiments.uc_lists import store
+
+    monkeypatch.setattr(design, "area", lambda *parts: str(tmp_path.joinpath("uc_lists", *parts)))
+    monkeypatch.setattr(store, "PAUSE", 0)
+    answers, asked = {"https://example.org/a.txt": 503, "https://example.org/b.txt": "timeout",
+                      "https://example.org/c.txt": 404, "https://example.org/d.txt": 200}, []
+
+    class Answer(io.BytesIO):
+        status, headers, length = 200, {}, None
+
+    def urlopen(req, timeout):
+        url = req.full_url
+        asked.append(url)
+        if answers[url] == "timeout":
+            raise socket.timeout("timed out")
+        if answers[url] != 200:
+            raise urllib.error.HTTPError(url, answers[url], "no", {}, io.BytesIO(b"no"))
+        return Answer(b"body")
+
+    monkeypatch.setattr(store.urllib.request, "urlopen", urlopen)
+    with pytest.raises(SystemExit, match="a.txt: 503; .*b.txt: error; .*c.txt: 404"):
+        store.fetch(list(answers))
+    assert asked == list(answers) and store.have("https://example.org/d.txt")
+    asked.clear()
+    answers.update({"https://example.org/a.txt": 200, "https://example.org/b.txt": 200, "https://example.org/c.txt": 200})
+    store.fetch(list(answers))
+    assert asked == list(answers)[:3]
