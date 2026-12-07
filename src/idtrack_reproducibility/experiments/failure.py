@@ -17,7 +17,14 @@ it is absent (`Fetches.candidate`, `answered`). Nothing is read as empty because
 
 `of_row` reads a row of family G's client and of the stores built on the survey's (`http_status`, `error`); a store
 with an index of its own reads its status into an HTTP status (an integer, or None) and calls `of_status`.
+
+A 416 to a range request is the service's answer, not a failure, where its `Content-Range` is `bytes */n` with n at or
+below the range's first byte: the file holds n bytes, none of them in the range (an empty file asked for its first
+block). The header is read from the store's `headers.jsonl` (`headers_of`). Any other 416 (no such header, a length
+above the range's first byte, no range asked) is refused (`past_end`).
 """
+import re
+
 OK_STATUS = (200, 206)
 ABSENT_STATUS = (404, 410)
 PASSING_STATUS = (408, 429)  # with every 5xx and every failure without a status
@@ -31,12 +38,27 @@ def of_status(status):
     return "absent" if status in ABSENT_STATUS else "refused"
 
 
-def of_row(row):
-    """The class of a stored row of family G's client (`http_status`, `error`), or None where it holds the answer's
-    file (200 or 206 without an error; one with an error is a body cut short, passing)."""
+UNSATISFIED = re.compile(r"bytes \*/(\d+)$")
+
+
+def past_end(row, byte_range=None, headers=None):
+    """The file's size n where the row is a 416 to the range `byte_range` (first, last) whose `Content-Range` is
+    `bytes */n` with n at or below the range's first byte, else None (module docstring)."""
+    if row.get("http_status") != 416 or not byte_range or not headers:
+        return None
+    m = UNSATISFIED.match((headers.get("Content-Range") or headers.get("content-range") or "").strip())
+    return int(m.group(1)) if m and int(m.group(1)) <= byte_range[0] else None
+
+
+def of_row(row, byte_range=None, headers=None):
+    """The class of a stored row of family G's client (`http_status`, `error`), or None where it holds the answer
+    (200 or 206 without an error, one with an error being a body cut short, passing; a 416 past the file's end, read
+    with the range asked and the response's headers, `past_end`)."""
     st = row.get("http_status")
     if st in OK_STATUS:
         return "passing" if row.get("error") else None
+    if past_end(row, byte_range, headers) is not None:
+        return None
     return of_status(st)
 
 
@@ -51,10 +73,10 @@ def stop(who, rows):
                      "under their own names: submit the step again")
 
 
-def answered(who, row):
-    """A record the step can do without, read now: True where the row holds it, False where it is absent; a passing or
-    refused failure ends the step at once."""
-    kind = of_row(row)
+def answered(who, row, byte_range=None, headers=None):
+    """A record the step can do without, read now: True where the row holds it (or a 416 past the file's end), False
+    where it is absent; a passing or refused failure ends the step at once."""
+    kind = of_row(row, byte_range, headers)
     if kind not in (None, "absent"):
         stop(who, [row])
     return kind is None

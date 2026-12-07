@@ -18,7 +18,8 @@ A collection, a series' listing, a gene list or a hosted copy's bytes are passed
 it holds no such record (HTTP 404 or 410), which the readers read as no file; any other failure
 (a passing one: a transport error or a time-out of any kind, a 5xx, a 408 or a 429, a body cut short; or another
 status) ends the step with a non-zero exit, so that no collection takes another's place because of it
-(`failure.answered`).
+(`failure.answered`). A hosted copy's 416 whose `Content-Range` says the file ends before the range asked (`bytes */n`)
+is the portal's answer for an empty file, read as before (no size, the reader's problem recorded); any other 416 stops.
 """
 import argparse
 import collections
@@ -53,7 +54,8 @@ class Adapter:
 
     def get(self, url, name, accession, *, params=None, byte_range=None, ext="bin"):
         row = self.f.get(url, f"{self.prefix}/{name}", params=params, ext=ext, what=accession, byte_range=byte_range)
-        FA.answered("portal", row)
+        headers = self.store.headers_of(row["request_id"]) if row.get("http_status") == 416 else None
+        FA.answered("portal", row, byte_range, headers)  # a 416 past an empty file's end is its answer
         return row
 
 

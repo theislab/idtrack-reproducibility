@@ -93,3 +93,18 @@ def test_a_step_passes_over_only_an_absent_record_and_a_needed_file_stops_it_on_
     f.candidate(rows["busy"])
     with pytest.raises(SystemExit, match="gone\\): HTTP 404; .*busy\\): HTTP 503"):
         f.must(rows["no"])
+
+
+def test_a_416_past_an_empty_files_end_is_its_answer_and_any_other_416_is_refused():
+    """A 416 to a range is the service's answer where its `Content-Range` is `bytes */n` with n at or below the range's
+    first byte; without that header, with a length above the first byte, or with no range asked, it is refused."""
+    row = dict(url="https://example.org/f", endpoint="f", http_status=416, error=None)
+    empty = {"Content-Range": "bytes */0"}
+    assert FA.past_end(row, (0, 1023), empty) == 0 and FA.of_row(row, (0, 1023), empty) is None
+    assert FA.answered("t", row, (0, 1023), {"content-range": "bytes */0"}) is True
+    assert FA.of_row(row, (2048, 4095), {"Content-Range": "bytes */2048"}) is None
+    for byte_range, headers in (((0, 1023), {}), ((0, 1023), {"Content-Range": "bytes */100"}), (None, empty)):
+        assert FA.past_end(row, byte_range, headers) is None and FA.of_row(row, byte_range, headers) == "refused"
+        with pytest.raises(SystemExit, match="t: could not have https://example.org/f \\(f\\): HTTP 416"):
+            FA.answered("t", row, byte_range, headers)
+    assert FA.of_row(dict(row, http_status=200), (0, 1023), empty) is None  # the header reads only a 416

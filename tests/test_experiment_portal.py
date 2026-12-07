@@ -350,3 +350,37 @@ def test_intake_passes_a_collection_over_only_on_the_portals_answer_and_stops_on
     answers["hosted/h.h5ad"] = 503
     with pytest.raises(SystemExit, match="HTTP 503"):
         IN.Adapter(Fetcher(), "hosted").get("https://example.org/h", "h.h5ad", "d")
+
+
+def test_intake_reads_a_416_past_an_empty_hosted_copys_end_as_before_and_stops_on_another_416():
+    """A hosted copy of 0 bytes answers its first block with 416 and `Content-Range: bytes */0`: intake goes on and the
+    reader records the same problem as it did before a failed request was classed; a 416 whose length lies beyond the
+    range asked stops the step."""
+    import pytest
+
+    from idtrack_reproducibility.experiments.portal import intake as IN
+    from idtrack_reproducibility.experiments.survey import ranges as SR
+
+    class Store:
+        def __init__(self, length):
+            self.length = length
+
+        def headers_of(self, rid):
+            return {"Content-Range": f"bytes */{self.length}"}
+
+    class Fetcher:
+        def __init__(self, length):
+            self.store = Store(length)
+
+        def get(self, url, name, what="", byte_range=None, **k):
+            return dict(_row(416, name=name), request_id=name)
+
+    def read(fetcher):
+        size = SR.size_of(fetcher, "https://example.org/h.h5ad", "h.h5ad", "d")
+        return size, SR.h5_genes(fetcher, "https://example.org/h.h5ad", "h.h5ad", "d", size)
+
+    before = read(Fetcher(0))  # the survey's fetcher itself, as intake asked it before
+    after = read(IN.Adapter(Fetcher(0), "hosted"))
+    assert after == before and after[0] is None and after[1][2]["problem"]
+    with pytest.raises(SystemExit, match="hosted/d/h.h5ad.range-0-.*HTTP 416"):
+        read(IN.Adapter(Fetcher(5 * SR.BLOCK), "hosted"))
