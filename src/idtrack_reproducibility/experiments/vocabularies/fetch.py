@@ -16,7 +16,7 @@ request: asking again is a deliberate act. A passing failure (a request that got
 are no answer and are asked again by the next run. Whether a list is absent is read from the index (the list's last
 row), so a store seeded from another reads as that store does.
 
-Which lists a step needs: the lists of `roster.SCORED` (IDTrack's answers and the scoring read their tokens) and
+Which lists a step needs: the lists of `scored.SCORED` (IDTrack's answers and the scoring read their tokens) and
 TranscriptFormer's archive (`fetch_partial` continues it); any failure of one ends the run with a non-zero exit naming
 each with its status, after the other lists were asked, an absent one too until `--retry-absent` has it. Every other
 list of the roster is a candidate: `lists` reads it where it is stored and records it `not stored` otherwise, so an
@@ -52,6 +52,7 @@ import requests
 from idtrack_reproducibility import rawfile
 from idtrack_reproducibility.experiments import failure as FA
 from idtrack_reproducibility.experiments.vocabularies import roster as roster_mod
+from idtrack_reproducibility.experiments.vocabularies import scored
 
 USER_AGENT = "gene-id-benchmark-client/1.0"
 PAUSE = 1.5
@@ -70,8 +71,8 @@ def failure(status):
 
 
 def needed():
-    """The lists a later step needs (module docstring): `roster.SCORED` and the archive `fetch_partial` continues."""
-    return set(roster_mod.SCORED) | {ARCHIVE}
+    """The lists a later step needs (module docstring): `scored.SCORED` and the archive `fetch_partial` continues."""
+    return set(scored.SCORED) | {ARCHIVE}
 
 
 def now():

@@ -459,13 +459,13 @@ def test_an_absent_list_is_fetched_once_and_a_passing_or_refused_one_is_asked_ag
 
 def test_a_list_a_step_needs_ends_the_fetch_on_any_failure_and_a_candidate_is_passed_over_only_when_absent(
         tmp_path, monkeypatch):
-    """A list of `roster.SCORED` (or the archive `fetch_partial` continues) that cannot be had, an absent one included,
+    """A list of `scored.SCORED` (or the archive `fetch_partial` continues) that cannot be had, an absent one included,
     ends the fetch naming it, after the other lists were asked, and so does a stored absent answer of it on the next
     run; another list of the roster, which `lists` records `not stored` where it lacks it, is passed over when absent."""
     import pytest
 
     from idtrack_reproducibility.experiments.vocabularies import fetch as VF
-    from idtrack_reproducibility.experiments.vocabularies import roster as VR
+    from idtrack_reproducibility.experiments.vocabularies import scored as VR
     from idtrack_reproducibility.experiments.vocabularies import steps as VS
     _offline(monkeypatch)
     data = tmp_path / "data"

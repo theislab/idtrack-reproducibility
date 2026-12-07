@@ -11,14 +11,14 @@ The modules take the data root (`--data`, `{data}`) and the truth folder (`--tru
 `<data root>/experiments/vocabularies/`: the experiment's folder of the spine only while the configuration keeps the
 location `experiments` at its default place (docs/data.md, "Layout")."""
 from idtrack_reproducibility.experiments.spine import Step
-from idtrack_reproducibility.experiments.vocabularies import roster
+from idtrack_reproducibility.experiments.vocabularies import roster, scored
 
 ORGANISMS = ("homo_sapiens", "mus_musculus")
 DATA = "{data}"  # the data root: the modules write `<data>/experiments/vocabularies/...` (the default location)
 TRUTH = "{truth}"
 COVERAGE = tuple(roster.design()["coverage"]["releases"])  # design.toml's [coverage] releases and the target
-DATASETS = roster.DATASETS  # the vendor's datasets (datasets.DATASETS)
-SCORED = roster.SCORED  # the lists IDTrack's answers and the scoring read, each needed by the fetch
+DATASETS = scored.DATASETS  # the vendor's datasets (datasets.DATASETS)
+SCORED = scored.SCORED  # the lists IDTrack's answers and the scoring read, each needed by the fetch
 _BY_HAND = "run by hand in the pilot"
 
 STEPS = [
