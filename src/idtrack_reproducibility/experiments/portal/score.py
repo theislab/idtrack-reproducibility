@@ -24,8 +24,11 @@ Otherwise it writes to `<out>` (default `<experiments>/portal/scored_<version>/`
 
 The halves are `fold.halves` over the lineage units: the sealed half leaves out the units on the fold's list of what
 was seen, and every row of `policies.tsv` and `paired.tsv` counts its judged lineages (`judged_units`) and the units
-it left out (`left_out_seen`). IDTrack's rows of the halves held out (`fold.held_out`) lie in sealed twins written
-beside the tables and declared sealed: `policies_sealed.tsv` and `paired_sealed.tsv`. The step reads IDTrack's answers,
+it left out (`left_out_seen`). The rows of the halves held out (`fold.held_out`) lie in sealed twins written beside the
+tables and declared sealed, `policies_sealed.tsv` and `paired_sealed.tsv`, every policy's, so that a policy compared
+with IDTrack's is read there on the same units; the published `policies.tsv` keeps those of the policies that are
+neither IDTrack's nor composed too (`ROUTE_SOURCES`: no policy is composed; `symbol_exact` reads the id, then its exact
+name, in Ensembl's tables alone). The step reads IDTrack's answers,
 and which ids a table lists can carry them, so the tables of ids hold the ids not held out alone: `removed_ids.tsv`,
 `renamed.tsv` and `named_cases.tsv` (the named cases drawn among those ids) are published, and `removed_ids_sealed.tsv`,
 `renamed_sealed.tsv` and `named_cases_sealed.tsv` (the named cases drawn among the held-out ids) hold the held-out ids
@@ -37,6 +40,7 @@ import gzip
 import math
 import os
 
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.portal import fetch as F
 from idtrack_reproducibility.experiments.portal import lists as L
@@ -45,6 +49,15 @@ from idtrack_reproducibility.experiments.portal import store as P
 POLICIES = ("portal", "remove", "two_file", "two_file_any", "sum_recorded", "sum_recorded_tiers", "symbol_exact",
             "idtrack_recorded", "idtrack_inferred")
 IDTRACK = ("idtrack_recorded", "idtrack_inferred")
+ROUTE_SOURCES = {
+    "portal": ("portal",), "remove": ("none",),
+    "two_file": ("ensembl",), "two_file_any": ("ensembl",), "sum_recorded": ("ensembl",),
+    "sum_recorded_tiers": ("ensembl",),
+    # by gene id, then by the id's exact name, both in Ensembl's tables of the two pins: one source
+    "symbol_exact": ("ensembl",),
+    "idtrack_recorded": ("idtrack",), "idtrack_inferred": ("idtrack",),
+}
+"""The sources each policy draws its answers from (`experiments/composed.py`): none is composed."""
 EXPERIMENT = "portal"  # the fold's list of what was seen (`fold.seen`) is read for this experiment's units
 JUDGES = ("right_by_place", "other_gene_at_place", "elsewhere", "lost", "at_place_undecided", "none_right")
 BEFORE = {m: b for b, x in F.CENSUS_BUILDS.items() for m in [x.split(":")[0]] if x.endswith(":before")}
@@ -306,11 +319,19 @@ PAIRED_COLUMNS = ["migration", "organism", "half", "a", "b", "judge", "ids", "li
                   "difference", "lo", "hi", "judged_units", "left_out_seen"]
 
 
-def write_twins(path, rows, idtrack, columns=None):
-    """`rows` into `path` and its sealed twin `<name>_sealed.tsv`, in the same columns: a row of IDTrack's (`idtrack`)
-    on a half held out (`fold.held_out`, by the row's half and organism) goes to the twin."""
-    twin = [r for r in rows if idtrack(r) and held(r, r["half"])]
-    keep = [r for r in rows if not (idtrack(r) and held(r, r["half"]))]
+def sealed(policy):
+    """Whether a policy's rows on a half held out lie in the sealed twins: it is IDTrack's or composed
+    (`experiments/composed.py`, `ROUTE_SOURCES`)."""
+    return CO.sealed(ROUTE_SOURCES, policy)
+
+
+def write_twins(path, rows, sealed_row, columns=None):
+    """`rows` into `path` and its sealed twin `<name>_sealed.tsv`, in the same columns: every row on a half held out
+    (`fold.held_out`, by the row's half and organism) goes to the twin, so that a policy compared with IDTrack's is
+    read there on the same units; the published file keeps every row not held out and the held-out rows of the
+    policies that are neither IDTrack's nor composed (`sealed_row`)."""
+    twin = [r for r in rows if held(r, r["half"])]
+    keep = [r for r in rows if not (sealed_row(r) and held(r, r["half"]))]
     cols = columns or (list(rows[0]) if rows else None)
     L.write_tsv(path, keep, cols)
     L.write_tsv(path[:-4] + "_sealed.tsv", twin, cols)
@@ -337,7 +358,7 @@ def main(argv=None):
     shown = [r for r in rows if not held(r)]
     L.write_tsv(os.path.join(out, "removed_ids.tsv"), shown, TABLE_COLUMNS)
     L.write_tsv(os.path.join(out, "removed_ids_sealed.tsv"), [r for r in rows if held(r)], TABLE_COLUMNS)
-    write_twins(os.path.join(out, "policies.tsv"), policy_rows(rows), lambda r: r["policy"] in IDTRACK)
+    write_twins(os.path.join(out, "policies.tsv"), policy_rows(rows), lambda r: sealed(r["policy"]))
     # every row of the paired table compares one of IDTrack's policies
     write_twins(os.path.join(out, "paired.tsv"), paired(rows), lambda r: True, PAIRED_COLUMNS)
     L.write_tsv(os.path.join(out, "renamed.tsv"), [r for r in shown if r["renamed_to"]], TABLE_COLUMNS)

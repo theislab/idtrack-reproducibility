@@ -119,8 +119,8 @@ def classify(L, unit, model_name, label, seeds):
         out[name] = pl["predicted_labels"].astype(str).to_numpy()
         out[name + "|mv"] = pl["majority_voting"].astype(str).to_numpy()
         frows.append(dict(route=name, fed=len(feats) - 1, columns_summed=summed))
-        # printed: the features IDTrack's routes feed on a deposit held out are not
-        shown = "(held out)" if name.startswith("idtrack") and FO.held_out(meta["fold"], meta["organism"]) else \
+        # printed: the features a sealed route (IDTrack's, or composed) feeds on a deposit held out are not
+        shown = "(held out)" if RT.sealed(name) and FO.held_out(meta["fold"], meta["organism"]) else \
             len(feats) - 1
         print(unit, model_name, name, shown, flush=True)
 

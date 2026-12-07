@@ -320,19 +320,19 @@ def test_the_end_to_end_deposit_publishes_idtrack_only_where_it_is_not_held_out(
             return list(csv.DictReader(fh, delimiter="\t"))
     for half in ("open", "sealed"):
         summary = [dict(route=r, fold=half, organism="mus_musculus", right=k)
-                   for k, r in enumerate(("exact_pin", "table_hand", "idtrack_selfdated", "idtrack_given"))]
-        markers = [dict(label="B", fold=half, row=k, exact_pin="none", idtrack_selfdated="right", table_hand="right")
-                   for k in range(2)]
+                   for k, r in enumerate(("exact_pin", "table_hand", "two_line", "idtrack_selfdated", "idtrack_given"))]
+        markers = [dict(label="B", fold=half, row=k, exact_pin="none", idtrack_selfdated="right", table_hand="right",
+                        two_line="right") for k in range(2)]
         score.write_halves(summary, str(tmp_path / f"summary_{half}.tsv"))
         E.write_markers(markers, str(tmp_path / f"markers_{half}.tsv"), "mus_musculus")
         pub, twin = read(f"summary_{half}.tsv"), read(f"summary_{half}_sealed.tsv")
         mk, mk_twin = read(f"markers_{half}.tsv"), read(f"markers_{half}_sealed.tsv")
         if half == "open":
-            assert len(pub) == 4 and twin == [] and [m["idtrack_selfdated"] for m in mk] == ["right"] * 2
+            assert len(pub) == 5 and twin == [] and [m["idtrack_selfdated"] for m in mk] == ["right"] * 2
             assert mk_twin == []
         else:
-            assert [r["route"] for r in pub] == ["exact_pin", "table_hand"] and len(twin) == 4
-            assert [(m["idtrack_selfdated"], m["table_hand"]) for m in mk] == [("", "right")] * 2
+            assert [r["route"] for r in pub] == ["exact_pin", "table_hand"] and len(twin) == 5
+            assert [(m["idtrack_selfdated"], m["table_hand"], m["two_line"]) for m in mk] == [("", "right", "")] * 2
             assert [m["idtrack_selfdated"] for m in mk_twin] == ["right"] * 2
 
 

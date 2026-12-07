@@ -34,6 +34,7 @@ import numpy as np
 import pandas as pd
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import fold as FOLD
 from idtrack_reproducibility.target import TARGET
 
@@ -186,13 +187,14 @@ def held(half, organisms=()):
     return any(FOLD.held_out(half, o) for o in organisms) if len(organisms) else FOLD.held_out(half)
 
 
-def split_sealed(df, uses_idtrack, half="half", organisms=None):
-    """(the published rows, the sealed twin's rows) of a summary: a row goes to the twin where `uses_idtrack` (a
-    boolean mask) holds and `held` holds of its half and its organisms (`organisms`: a sequence aligned with the rows,
-    each the organisms of the row's units, `;`-joined; None where every unit's organism was developed on)."""
+def split_sealed(df, sealed_route, half="half", organisms=None):
+    """(the published rows, the sealed twin's rows) of a summary: a row goes to the twin where `sealed_route` (a
+    boolean mask: the row rests on a sealed route, `sealed_mask`) holds and `held` holds of its half and its organisms
+    (`organisms`: a sequence aligned with the rows, each the organisms of the row's units, `;`-joined; None where every
+    unit's organism was developed on)."""
     orgs = [""] * len(df) if organisms is None else list(organisms)
     sealed = np.array([bool(u) and held(h, [o for o in str(g).split(";") if o])
-                       for u, h, g in zip(uses_idtrack, df[half], orgs)], dtype=bool)
+                       for u, h, g in zip(sealed_route, df[half], orgs)], dtype=bool)
     return df[~sealed], df[sealed]
 
 
@@ -211,14 +213,14 @@ def sealed_twin(path):
     raise ValueError(path)
 
 
-def write_halves(df, path, uses_idtrack, half="half", organisms=None):
+def write_halves(df, path, sealed_route, half="half", organisms=None):
     """Write a summary of the three halves as two files: the published one (`path`) and its sealed twin
     (`sealed_twin(path)`), in the same columns (`split_sealed`)."""
     if df.empty:
         write_tsv(df, path)
         write_tsv(df, sealed_twin(path))
         return df, df
-    pub, sealed = split_sealed(df, uses_idtrack, half, organisms)
+    pub, sealed = split_sealed(df, sealed_route, half, organisms)
     write_tsv(pub, path)
     write_tsv(sealed, sealed_twin(path))
     return pub, sealed
@@ -246,6 +248,41 @@ def order(task, route):
     if row.empty or not row.iloc[0]["order"]:
         raise KeyError(f"no order for {task}:{route} in design.tsv")
     return row.iloc[0]["order"].split(">")
+
+
+TRIED_IN_TURN = {"network:current_version": ("network", "ensembl")}
+"""The routes outside the coalesced roles that try two sources in turn, with them (`network/routes.py`:
+`current_version` reads the network's alias file of its newest version, else the proteins' ids as translations in
+Ensembl's table of the target)."""
+
+
+def route_sources():
+    """{`<task>:<route>`: the sources the route draws on} from `design.tsv` (`experiments/composed.py`): IDTrack's
+    roles draw on IDTrack; a coalesced route on the routes of its `order`, each one source, tried in turn; a route of
+    `TRIED_IN_TURN` on its sources; every other route on its one source (named by the route)."""
+    d = design()
+    out = {f"{t}:{r}": ("idtrack",) if ro in IDT_ROLES else tuple(o.split(">")) if o else (r,)
+           for t, r, ro, o in zip(d["task"], d["route"], d["role"], d["order"])}
+    return {**out, **{k: v for k, v in TRIED_IN_TURN.items() if k in out}}
+
+
+ROUTE_SOURCES = route_sources()
+"""The sources of every task's routes, keyed `<task>:<route>`: the coalesced routes (roles `coalesced` and
+`coalesced_other`) are composed."""
+
+
+def sealed(task, route):
+    """Whether a task's route has its rows on held-out units in the sealed twins: IDTrack's or composed
+    (`experiments/composed.py`)."""
+    return CO.sealed(ROUTE_SOURCES, f"{task}:{route}")
+
+
+def sealed_mask(df, task, route="route"):
+    """A boolean mask of the rows of a summary of `task` that rest on a sealed route (`sealed`) in the column
+    `route`."""
+    if not len(df):
+        return np.zeros(0, dtype=bool)
+    return np.array([bool(r) and sealed(task, r) for r in df[route]], dtype=bool)
 
 
 def coalesce(sources, names):

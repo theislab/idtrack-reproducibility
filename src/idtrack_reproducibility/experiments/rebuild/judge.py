@@ -32,12 +32,19 @@ import json
 import math
 import os
 
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import sealed_twin as SV
 from idtrack_reproducibility.experiments.rebuild import record as RC
 from idtrack_reproducibility.experiments.rebuild import score as SC
 from idtrack_reproducibility.experiments.rebuild import step as ST
 
 PART = 0.2
+# The sources each judged route reads (`experiments/composed.py`; IDTrack's route is IDTrack's by name): every rule of
+# `rules.py`, alone or in their cascade, reads the two releases' gene models of Ensembl's annotation, and the record's
+# tiers Ensembl's record: one source each. No route here is composed.
+ROUTE_SOURCES = {r: ("ensembl",) for r in ("cascade", "record_tier1", "record_tier2", "a_coordinates",
+                                           "b_transcript_set", "b_one_transcript", "b_transcript_ids", "c_overlap_1to1",
+                                           "d_overlap_nm", "e_ensembl_published", "span", "portal")}
 
 
 def read_sequence(path):
@@ -126,9 +133,10 @@ def summary(df):
 
 
 def write_halves(table, path, organism):
-    """The published file and its sealed twin (`experiments/sealed_twin.py`): a row of IDTrack's route rests on its
-    answers."""
-    return SV.write_pair(table, path, table["route"] == "idtrack", lambda t, p: t.to_csv(p, sep="\t", index=False),
+    """The published file and its sealed twin (`experiments/sealed_twin.py`): a row of a sealed route (IDTrack's; none
+    here is composed, `ROUTE_SOURCES`) rests on its answers."""
+    sealed = table["route"].map(lambda r: CO.sealed(ROUTE_SOURCES, r)).astype(bool)
+    return SV.write_pair(table, path, sealed, lambda t, p: t.to_csv(p, sep="\t", index=False),
                          half="fold", organism=organism)
 
 

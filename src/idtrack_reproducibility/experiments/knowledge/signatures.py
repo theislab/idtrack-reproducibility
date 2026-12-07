@@ -28,7 +28,8 @@ by what the route does on that half's genes alone, and every route of one half i
 
 Writes `scores/<label>/pam50_calls.tsv` (patient, cohort, route, half, call) and `scores/<label>/pam50_summary.tsv`
 (per cohort, route and half); their sealed twins `pam50_calls_sealed.tsv` and `pam50_summary_sealed.tsv` hold the
-sealed half and both of IDTrack's routes and of every route compared with them (`experiments/sealed_twin.py`).
+sealed half and both of IDTrack's routes and of the composed `two_line`, and of every route compared with them
+(`experiments/sealed_twin.py`).
 """
 import argparse
 import collections

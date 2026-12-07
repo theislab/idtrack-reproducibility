@@ -38,8 +38,8 @@ PUBLISH = ["{organism}/{label}/pairs.tsv.gz", "{organism}/lists_alone.tsv.gz", "
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
-    "{organism}/{label}/pairs_sealed.tsv.gz": "IDTrack's routes on the halves held out and on the strata that mix "
-                                              "the halves, every pair",
+    "{organism}/{label}/pairs_sealed.tsv.gz": "IDTrack's routes and the composed recipe on the halves held out and on "
+                                              "the strata that mix the halves, every pair",
     "{organism}/{label}/lines.tsv.gz": "every gene's class under every route for the named pairs",
 }
 

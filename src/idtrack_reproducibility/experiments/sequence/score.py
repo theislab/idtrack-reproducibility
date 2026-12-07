@@ -36,6 +36,7 @@ import json
 import os
 
 from idtrack_reproducibility import words as W
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments import stricter as ST
 from idtrack_reproducibility.experiments.sequence import instrument as I
@@ -613,15 +614,16 @@ def headlines(org, link_rows, answer_rows, strict_out=None, last=None):
     gene. Ensembl's record judged by sequence: both halves (`fold` = `both`). The retired ids' rows, IDTrack's
     (`of_idtrack` = 1) and those of the record's tiers, the instrument and the rule on gene models beside them, on
     every half (`stricter.HALVES`); each row with its judged lineages (`clusters`) and the half's units left out as
-    seen and out of the stricter row. IDTrack's rows on the halves held out lie in `headlines_sealed.tsv`. Primary
-    assembly; patches and haplotypes as rows of their own (`region`)."""
+    seen and out of the stricter row. The rows of a sealed route (`sealed` of the route the headline reads,
+    `headline_route`: IDTrack's) on the halves held out lie in `headlines_sealed.tsv`. Primary assembly; patches and
+    haplotypes as rows of their own (`region`)."""
     out = []
 
     def add(name, scope, region, rows, hit, note="", half="both", left=(0, 0)):
         k, n, r, lo, hi = boot(rows, lambda x: x["lineage"], hit)
         out.append(dict(name=name, fold=half, scope=scope, region=region, k=k, n=n, rate=r, lower=lo, upper=hi,
                         clusters=FO.judged_units(rows, lambda x: x["lineage"]), left_out=left[0],
-                        strict_left_out=left[1], of_idtrack=int(name.startswith("idtrack")), note=note))
+                        strict_left_out=left[1], of_idtrack=int(sealed(headline_route(name))), note=note))
 
     def judged(r, f="verdict"):
         return r.get(f) in JUDGED and r.get(f) != "copy"
@@ -707,6 +709,22 @@ def headlines(org, link_rows, answer_rows, strict_out=None, last=None):
 
 
 ROUTES = ("idtrack", "history", "walk", "tier2", "symbol", "place_rule")
+# The sources each route reads (`experiments/composed.py`): `history` is IDTrack without bridges, IDTrack's; the walk,
+# the second tier, the name at the last release read in the target's names and the rule on gene models read Ensembl's
+# annotation and record alone. No route here is composed.
+ROUTE_SOURCES = {"history": ("idtrack",), "walk": ("ensembl",), "tier2": ("ensembl",), "symbol": ("ensembl",),
+                 "place_rule": ("ensembl",)}
+
+
+def sealed(route):
+    """Whether the held-out rows of `route` are sealed (`composed.sealed`): IDTrack's routes, `history` among them."""
+    return CO.sealed(ROUTE_SOURCES, route)
+
+
+def headline_route(name):
+    """The route a headline reads: the route its name begins with (`idtrack_...`, `place_rule_...`), else Ensembl's
+    record (`walk`: the recorded links, their tiers and the instrument)."""
+    return next((r for r in sorted(ROUTES, key=len, reverse=True) if name.startswith(r + "_")), "walk")
 
 
 def outcome(r, route):

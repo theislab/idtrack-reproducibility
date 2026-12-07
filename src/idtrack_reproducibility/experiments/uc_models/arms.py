@@ -35,10 +35,14 @@ import csv
 import gzip
 import os
 
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments.uc_models import layout as LY
 
 READ_ROUTE = "idtrack_inferred:given"
 ARMS = ("exact", "read")
+# The sources of each arm (`experiments/composed.py`): `exact` the tutorial as written; `read` IDTrack's reading, else
+# the tutorial's token.
+ROUTE_SOURCES = {"exact": ("tutorial",), "read": ("idtrack", "tutorial")}
 READ_COLUMNS = ("read", "read_from", "padded_read")
 """The columns of `finetune_inputs_targets.tsv` that the arm `read`, and so IDTrack's answers, gives."""
 
@@ -122,13 +126,18 @@ def splits_table(rows, splits):
     return out
 
 
+def sealed(arm):
+    """Whether the held-out rows of `arm` are sealed (`composed.sealed`): the arm `read` reads IDTrack's answers."""
+    return CO.sealed(ROUTE_SOURCES, arm)
+
+
 def write_tables(L, label, rows, splits, half):
     """The arms' tables under `derived/tables/<label>/`, by the screen's half `half`; returns the published rows of
     `finetune_inputs.tsv`."""
     from idtrack_reproducibility.experiments.uc_models import portal as PO
 
     pub = PO.write_halves(L.derived("tables", label, "finetune_inputs.tsv"), inputs(rows, half),
-                          lambda r: r["arm"] == "read")
+                          lambda r: sealed(r["arm"]))
     PO.write_halves(L.derived("tables", label, "finetune_inputs_targets.tsv"), targets_table(rows, half),
                     lambda r: True, blank=lambda c: c in READ_COLUMNS)
     _write(L.derived("tables", label, "finetune_splits.tsv"), splits_table(rows, splits))

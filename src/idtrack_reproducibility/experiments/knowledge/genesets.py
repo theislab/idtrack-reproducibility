@@ -19,9 +19,8 @@ counts the distinct members of the half that are judged, `seen_left_out` the see
 
 Writes `scores/<label>/genesets.tsv` (per route and half: sets, kept, with a member lost, with a wrong gene, members
 judged, members lost, members wrong, members undecided) and `scores/<label>/genesets_sets.tsv` (per set, route and
-half); the sealed half and both of
-IDTrack's routes and of every route compared with them lie in their sealed twins `genesets_sealed.tsv` and
-`genesets_sets_sealed.tsv` (`experiments/sealed_twin.py`).
+half); the sealed half and both of IDTrack's routes and of the composed `two_line`, and of every route compared with
+them, lie in their sealed twins `genesets_sealed.tsv` and `genesets_sets_sealed.tsv` (`experiments/sealed_twin.py`).
 """
 import argparse
 import collections

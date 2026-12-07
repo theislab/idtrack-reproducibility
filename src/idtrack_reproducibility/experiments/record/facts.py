@@ -4,8 +4,9 @@
 **Halves.** The statements of IDTrack's answers (`agree` and the joins' parts) are read per half (`fold`: `open`,
 `sealed`, `both`; the agreement also `sealed_strict`, the stricter row), every route of a joins' part on the stratum
 of its half (`fold:<half>`), and written twice (`stricter.split`): `facts_<label>_<part>.tsv` holds the rows of the
-routes that use no answer of IDTrack on every half and IDTrack's rows of the open half, and its sealed twin
-`facts_<label>_<part>_sealed.tsv` IDTrack's rows of the halves held out (`fold.held_out`).
+routes that read one source on every half and the rows of IDTrack's and the composed routes (`joins.pairs.sealed`) of
+the open half, and its sealed twin `facts_<label>_<part>_sealed.tsv` their rows of the halves held out
+(`fold.held_out`).
 
 Usage: python -m idtrack_reproducibility.experiments.record.facts --organism <o> --label <IDTrack's version label>
 
@@ -21,6 +22,7 @@ import pandas as pd
 
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments import stricter as ST
+from idtrack_reproducibility.experiments.joins import pairs as JP
 from idtrack_reproducibility.experiments.record import history as HI
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.target import TARGET
@@ -252,8 +254,9 @@ def part_joins(org, label):
 
 
 def of_idtrack(row):
-    """Whether a row of a statement holds an answer of IDTrack: the agreement, a route of IDTrack, its margin."""
-    return "route" not in row or str(row["route"]).startswith("idtrack")
+    """Whether a row of a statement is sealed on a half held out: the agreement and IDTrack's margins, and a route of
+    the joins that is IDTrack's or composed (`joins.pairs.sealed`)."""
+    return "route" not in row or JP.sealed(str(row["route"]))
 
 
 def write_part(d, label, name, df, organism):

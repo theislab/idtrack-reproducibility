@@ -13,7 +13,8 @@ as the target. `score` reads the routes and IDTrack's answers and writes:
   weight (the sum over cell types of the absolute coefficients), the class of each absent feature (`absent_class`), and
   per route the absent features it reaches (a name of the pin) and their weight; `fold` the model's half and `seen`
   whether it is among the units of the sealed half seen before the freeze (`experiments/seen.tsv`). A held-out
-  model's row keeps IDTrack's columns empty here and lies whole in the sealed twin `tables/portal_models_sealed.tsv`;
+  model's row keeps the columns of IDTrack's routes and of the composed `two_line` (`routes.sealed`) empty here and
+  lies whole in the sealed twin `tables/portal_models_sealed.tsv`;
 - `tables/portal_features.tsv.gz`: every absent feature with its class, weight and each route's token (IDTrack's on
   both halves: a file declared sealed);
 - `tables/portal_cell_types.tsv.gz`: per model and cell type, the share of the cell type's absolute weight on absent
@@ -165,8 +166,8 @@ def score(L, label):
             crows.append(dict(model=m["model"], fold=meta["fold"], cell_type=str(ct),
                               absent_weight_share=round(float(a[absent].sum() / a.sum()), 5),
                               top50_positive_absent=int(absent[top].sum())))
-    write_halves(L.derived("tables", label, "portal_models.tsv"), rows, lambda r: True,
-                 blank=lambda c: c.startswith("reached_") and "idtrack" in c)
+    shut = {f"{p}{r}" for r in reach if RT.sealed(r) for p in ("reached_", "reached_weight_")}
+    write_halves(L.derived("tables", label, "portal_models.tsv"), rows, lambda r: True, blank=lambda c: c in shut)
     _write(L.derived("tables", label, "portal_features.tsv.gz"), frows)
     _write(L.derived("tables", label, "portal_cell_types.tsv.gz"), crows)
 
@@ -196,8 +197,8 @@ def pooled(L, label, boot=N_BOOT):
       where IDTrack's route reaches more, fewer and as many; and over the absent features, those both reach with the
       same name and with another name, and those only one of the two reaches.
 
-    The rows of IDTrack's routes held out (`fold.held_out`), with those of every route compared with them, lie in the
-    sealed twins `portal_pooled_sealed.tsv` and `portal_paired_sealed.tsv`."""
+    The rows of IDTrack's routes and of the composed `two_line` held out (`fold.held_out`), with those of every route
+    compared with them, lie in the sealed twins `portal_pooled_sealed.tsv` and `portal_paired_sealed.tsv`."""
     models = read_halves(L.derived("tables", label, "portal_models.tsv"), "model")
     with gzip.open(L.derived("tables", label, "portal_features.tsv.gz"), "rt") as fh:
         feats = list(csv.DictReader(fh, delimiter="\t"))
@@ -210,7 +211,7 @@ def pooled(L, label, boot=N_BOOT):
             r, p = pool_half(org, mm, feats, boot)
             rows += [dict(x, fold=half, judged_units=len(mm), seen_left_out=left) for x in r]
             prows += [dict(x, fold=half, judged_units=len(mm), seen_left_out=left) for x in p]
-    write_halves(L.derived("tables", label, "portal_pooled.tsv"), rows, lambda x: x["route"].startswith("idtrack"))
+    write_halves(L.derived("tables", label, "portal_pooled.tsv"), rows, lambda x: RT.sealed(x["route"]))
     write_halves(L.derived("tables", label, "portal_paired.tsv"), prows, lambda x: True)
 
 
@@ -260,12 +261,12 @@ def held(row, organism=None):
     return ST.held_one(row.get("fold"), row.get("organism") or organism)
 
 
-def write_halves(path, rows, uses_idtrack, blank=None, organism="homo_sapiens"):
+def write_halves(path, rows, sealed_row, blank=None, organism="homo_sapiens"):
     """The published file and its sealed twin `<name>_sealed.<ext>` (docs/fold.md): the twin holds every held-out row
-    whole; the published file every row not held out, and the held-out rows of the routes that use no answer of
-    IDTrack (`uses_idtrack(row)`), or, with `blank`, every row with the columns `blank(column)` names emptied on the
-    held-out rows (one row that holds IDTrack's columns beside those of the routes without it). Returns the published
-    rows."""
+    whole; the published file every row not held out, and the held-out rows of the routes that are not sealed (not
+    `sealed_row(row)`: IDTrack's routes and the composed ones are, `routes.sealed`), or, with `blank`, every row with
+    the columns `blank(column)` names emptied on the held-out rows (one row that holds a sealed route's columns beside
+    those of the other routes). Returns the published rows."""
     cols = list(dict.fromkeys(k for r in rows for k in r))
     pub, twin = [], []
     for r in rows:
@@ -276,7 +277,7 @@ def write_halves(path, rows, uses_idtrack, blank=None, organism="homo_sapiens"):
             pub.append(r)
         elif blank is not None:
             pub.append({k: ("" if blank(k) else v) for k, v in r.items()})
-        elif not uses_idtrack(r):
+        elif not sealed_row(r):
             pub.append(r)
     _write(path, pub, cols)
     root, ext = (path[:-7], ".tsv.gz") if path.endswith(".tsv.gz") else os.path.splitext(path)

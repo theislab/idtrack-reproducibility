@@ -39,14 +39,15 @@ pseudoautosomal copies), `fold:<open|sealed|both>` (the halves of `fold.halves` 
 and both leave out the units seen before the freeze); each for all genes and protein-coding genes, with the stratum's
 lineage units (`units`) and, for the sealed half and both, the units left out as seen (`left_out`).
 
-**The fold**: every route is written on every half (`fold:open`, `fold:sealed`, `fold:both`). IDTrack's rows of a
-half held out (`fold.held_out`: the sealed half and both, every half of an organism on which nothing was developed)
-and of every stratum that is not a half (which mixes both) are written apart (`pairs_sealed.tsv.gz`, read by no table
-until the fold is opened: docs/reproduce.md, "The sealed half"); `pairs.tsv.gz` holds every other row.
+**The fold**: every route is written on every half (`fold:open`, `fold:sealed`, `fold:both`). The rows of IDTrack's
+routes and of the composed `recipe` (`ROUTE_SOURCES`, `experiments/composed.py`) on a half held out (`fold.held_out`:
+the sealed half and both, every half of an organism on which nothing was developed) and of every stratum that is not a
+half (which mixes both) are written apart (`pairs_sealed.tsv.gz`, read by no table until the fold is opened:
+docs/reproduce.md, "The sealed half"); `pairs.tsv.gz` holds every other row.
 
 Reads IDTrack's answers from `experiments/record/answers/<label>/<organism>/`. Writes
 `experiments/joins/<organism>/<label>/`: `pairs.tsv.gz` (one row per pair, list, gene set, stratum and route;
-IDTrack's routes on `fold:open` only) and `pairs_sealed.tsv.gz` (IDTrack's routes on the other strata),
+IDTrack's routes and `recipe` on `fold:open` only) and `pairs_sealed.tsv.gz` (theirs on the other strata),
 `lines.tsv.gz` (one line per gene of R1's list for the pairs among `NAMED_RELEASES` and every pair to the target, list
 `all`: the truth's tier and ids and every route's class and answer), `run.json`. Within a pair, the rows follow the
 genes and the strata in sorted order, and no gzip header holds a time: two runs on the same data write the same bytes.
@@ -59,6 +60,7 @@ import json
 import os
 import time
 
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.joins import updaters as UP
 from idtrack_reproducibility.experiments.record import fates as FA
@@ -69,6 +71,16 @@ NAMED_RELEASES = (75, 84, 93, 98, 110, TARGET)  # the releases behind the vendor
 ROUTES = ("id", "vid", "symbol", "upd_hgnchelper", "upd_limma", "release_aware", "hybrid", "recipe", "idtrack",
           "idtrack_recorded")
 IDTRACK_ROUTES = ("idtrack", "idtrack_recorded")
+ROUTE_SOURCES = {
+    "id": ("ensembl",), "vid": ("ensembl",), "symbol": ("ensembl",), "upd_hgnchelper": ("hgnchelper",),
+    "upd_limma": ("limma",), "release_aware": ("ensembl",),
+    # by id, else by a's exact name in R2's list: Ensembl's tables alone
+    "hybrid": ("ensembl",),
+    # by id, else the updater's symbol (HGNChelper's where the organism has it, else limma's), else the exact name
+    "recipe": ("ensembl", "hgnchelper", "limma", "ensembl"),
+    "idtrack": ("idtrack",), "idtrack_recorded": ("idtrack",),
+}
+"""The sources each route draws its answers from (`experiments/composed.py`): `recipe` is composed."""
 
 
 def half_of(stratum):
@@ -78,9 +90,15 @@ def half_of(stratum):
     return value if kind == "fold" else "both"
 
 
+def sealed(route):
+    """Whether a route's rows on a half held out are sealed: it is IDTrack's or composed (`ROUTE_SOURCES`)."""
+    return CO.sealed(ROUTE_SOURCES, route)
+
+
 def sealed_row(row, organism=None):
-    """Whether a row of the pairs counts IDTrack's answers on a half held out (module docstring, The fold)."""
-    return row["route"] in IDTRACK_ROUTES and FO.held_out(half_of(row["stratum"]), row.get("organism", organism))
+    """Whether a row of the pairs counts the answers of IDTrack or of a composed route on a half held out (module
+    docstring, The fold)."""
+    return sealed(row["route"]) and FO.held_out(half_of(row["stratum"]), row.get("organism", organism))
 
 CLASSES = ("kept", "kept_with_others", "swapped", "kept_t2", "kept_with_others_t2", "swapped_t2",
            "matched_same_place", "swapped_by_place", "matched_undecided", "lost_left_out_by_filter", "lost_renamed",

@@ -149,7 +149,8 @@ def test_steps_from_store_to_scores(toy, monkeypatch):
     assert by.at["GC", "stratum"] == "absent" and by.at["GC", "best_gene"] == "ENSG00000000013.1"
     assert by.at["GB", "stratum"] == "renamed" and by.at["GE", "stratum"] == "new_version"
     assert by.at["GD", "truth"] == "none"  # its counterpart is missing from the later table
-    rates = pd.read_csv(S.out(None, "rates.tsv"), sep="\t", dtype={"decile": str})
+    rates = pd.concat([pd.read_csv(S.out(None, n), sep="\t", dtype={"decile": str})
+                       for n in ("rates.tsv", "rates_sealed.tsv")])  # the composed recipe's both halves are sealed
     rates = rates[(rates["fold"] == "both") & (rates["decile"] == "all")].set_index(["route", "stratum"])
     assert rates.at[("id", "absent"), "lost"] == 1 and rates.at[("sym", "absent"), "right"] == 1
     assert rates.at[("vid", "new_version"), "lost"] == 1 and rates.at[("id", "new_version"), "right"] == 1
@@ -185,12 +186,17 @@ def test_rates_and_paired_on_three_halves_without_the_genes_seen(monkeypatch, tm
     p = S.paired(truth, answers, boot=10, seed=1)
     assert set(p["fold"]) == {"open", "sealed", "both"}
     assert set(p.loc[p["fold"] == "sealed", "judged_units"]) == {len(sealed) - 2}
-    # the published file holds IDTrack's open half and every other route on every half; the twin the rest
+    # the published file holds the open half of IDTrack's routes and of the composed recipe (and of every pair with
+    # either) and every other pair on every half; the twin the rest
+    assert S.sealed("recipe") and S.sealed("idtrack") and not S.sealed("walk") and not S.sealed("upd")
     S.write_twins(p, str(tmp_path / "paired.tsv"))
     pub, twin = (pd.read_csv(tmp_path / f, sep="\t") for f in ("paired.tsv", "paired_sealed.tsv"))
-    assert set(pub.loc[pub["route"] == "idtrack", "fold"]) == {"open"}
-    assert set(pub.loc[pub["route"] == "id", "fold"]) == {"open", "sealed", "both"}
-    assert set(twin["route"]) == {"idtrack"} and set(twin["fold"]) == {"sealed", "both"}
+    for name in ("idtrack", "recipe"):
+        assert set(pub.loc[(pub["route"] == name) | (pub["against"] == name), "fold"]) == {"open"}
+    assert set(pub.loc[(pub["route"] == "id") & (pub["against"] == "walk"), "fold"]) == {"open", "sealed", "both"}
+    named = twin["route"].isin(["idtrack", "recipe"]) | (twin["against"] == "recipe")
+    assert named.all() and set(twin["fold"]) == {"sealed", "both"}
+    assert set(twin.loc[twin["against"] == "recipe", "route"]) == {"id", "walk", "idtrack"}
 
 
 def test_the_fold_is_the_shared_one_with_the_logged_salt():

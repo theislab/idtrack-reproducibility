@@ -253,6 +253,25 @@ def test_rates_compare_the_routes_on_the_units_every_route_decides_and_pair_them
     assert set(twin.fold) == {"sealed", "both"} and set(S.IDTRACK) < set(twin.route)
 
 
+def test_the_composed_two_line_and_every_pair_against_it_lie_in_the_twins_on_the_held_out_halves(tmp_path):
+    """`two_line` reads the committee's table, then HGNChelper's suggestion: a composed route, so its rows on the
+    sealed half and both, and the paired rows that compare a route with it there, lie in the sealed twins."""
+    assert S.sealed("two_line") and not S.sealed("hgnchelper") and not S.sealed("release_aware")
+    rates = pd.DataFrame(dict(route=["two_line", "hgnchelper"] * 3, fold=["open"] * 2 + ["sealed"] * 2 + ["both"] * 2,
+                              n=1))
+    S.write_halves(rates, str(tmp_path / "rates.tsv"))
+    pub, twin = pd.read_csv(tmp_path / "rates.tsv", sep="\t"), pd.read_csv(tmp_path / "rates_sealed.tsv", sep="\t")
+    assert set(pub[pub.route == "two_line"].fold) == {"open"}
+    assert set(pub[pub.route == "hgnchelper"].fold) == {"open", "sealed", "both"}
+    assert set(twin[twin.route == "two_line"].fold) == {"sealed", "both"}
+    paired = pd.DataFrame(dict(route="release_aware", against=["two_line", "exact"] * 2,
+                               fold=["open"] * 2 + ["both"] * 2, n=1))
+    S.write_halves(paired, str(tmp_path / "paired.tsv"))
+    pub, twin = pd.read_csv(tmp_path / "paired.tsv", sep="\t"), pd.read_csv(tmp_path / "paired_sealed.tsv", sep="\t")
+    assert pub[["against", "fold"]].values.tolist() == [["two_line", "open"], ["exact", "open"], ["exact", "both"]]
+    assert twin[["against", "fold"]].values.tolist() == [["two_line", "both"], ["exact", "both"]]
+
+
 def test_genesets_are_scored_on_the_members_of_each_half():
     from idtrack_reproducibility.experiments.knowledge import genesets as GS
     opens, seals, seen = _units()

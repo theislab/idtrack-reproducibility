@@ -46,9 +46,11 @@ import os
 import random
 
 from idtrack_reproducibility.experiments import bands as B
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments import sealed_twin as SV
 from idtrack_reproducibility.experiments.uc_lists import design as D
+from idtrack_reproducibility.experiments.uc_lists import routes as RT
 from idtrack_reproducibility.target import TARGET
 
 ROUTES = ["exact_target", "committee", "updater_target", "two_line", "table_right", "table_right_join",
@@ -236,9 +238,15 @@ def build(version):
     return out
 
 
+def sealed(route):
+    """Whether the rows of `route` on held-out inputs lie in the sealed twins: it is IDTrack's or composed
+    (`experiments/composed.py`, `routes.ROUTE_SOURCES`)."""
+    return CO.sealed(RT.ROUTE_SOURCES, route)
+
+
 def write_halves(rows, path):
-    """The published file and its sealed twin of a table of dicts (`experiments/sealed_twin.py`): a row rests on
-    IDTrack's answers when its route, or the route a pair holds as `a`, is IDTrack's (named `idtrack_...`)."""
+    """The published file and its sealed twin of a table of dicts (`experiments/sealed_twin.py`): a row is sealed on a
+    held-out input when its route, or either route of a pair (`a`, `b`), is IDTrack's or composed (`sealed`)."""
     import pandas as pd
 
     t = pd.DataFrame(rows)
@@ -246,7 +254,8 @@ def write_halves(rows, path):
         D.write_tsv(path, [])
         D.write_tsv(SV.twin_path(path), [])
         return t
-    uses = (t["route"] if "route" in t.columns else t["a"]).astype(str).str.startswith("idtrack")
+    cols = ["route"] if "route" in t.columns else ["a", "b"]
+    uses = t[cols].apply(lambda r: CO.sealed_any(RT.ROUTE_SOURCES, *r), axis=1).astype(bool)
     SV.write_pair(t, path, uses, lambda f, p: D.write_tsv(p, f.to_dict("records"), list(f.columns)), half="fold",
                   organism="organism")
     return t

@@ -235,13 +235,14 @@ def run_rows(runs, whole, half=""):
 def write_tables(L, label, rows, ep, rr, half):
     """The published tables of the runs under `derived/tables/<label>/`, by the screen's half `half`; returns the
     published rows of `finetune_endpoint.tsv`."""
+    from idtrack_reproducibility.experiments.uc_models import arms as AR
     from idtrack_reproducibility.experiments.uc_models import portal as PO
 
     tables = lambda name: L.derived("tables", label, name)  # noqa: E731
     pub = PO.write_halves(tables("finetune_endpoint.tsv"), [dict(r, fold=half) for r in ep], lambda r: True)
     PO.write_halves(tables("finetune_targets.tsv"), [dict(r, fold=half) for r in targets(rows)], lambda r: True,
                     blank=lambda c: c.endswith(("_read", "_difference")))
-    PO.write_halves(tables("finetune_runs.tsv"), rr, lambda r: r["arm"] == "read")
+    PO.write_halves(tables("finetune_runs.tsv"), rr, lambda r: AR.sealed(r["arm"]))
     return pub
 
 

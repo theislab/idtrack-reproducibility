@@ -63,6 +63,10 @@ PROT = "ccle/gygi/protein_quant_current_normalized.csv.gz"
 RNA = "ccle/depmap_24q4/OmicsExpressionProteinCodingGenesTPMLogp1.csv"
 MODEL = "ccle/depmap_24q4/Model.csv"
 ROUTES = ("symbol", "uniprot_geneid", "ensembl_table", "idtrack")
+# The sources each route reads (`experiments/composed.py`; IDTrack's routes are IDTrack's by name): the data's own
+# symbols, UniProt's table, Ensembl's tables: one source each, none composed. Every row of this experiment's summaries
+# rests on IDTrack's pairs (a private pair is private against IDTrack's), so every held-out row is sealed.
+ROUTE_SOURCES = {"symbol": ("dataset",), "uniprot_geneid": ("uniprot",), "ensembl_table": ("ensembl",)}
 SENSITIVITY = ("idtrack_base",)  # IDTrack given the accession without its isoform suffix (``P04637-2`` as ``P04637``)
 SEED = 20261130
 """The fixed seed of the random pairs; each half draws with its own seed derived from it (`half_seed`)."""

@@ -121,8 +121,11 @@ def test_score_writes_three_halves_and_keeps_the_held_out_rows_of_idtrack_in_the
     rs = C.read_tsv(C.scores("x", "legacy", "rates_sealed.tsv"))
     assert list(r.columns) == list(rs.columns) and {"judged_units", "left_out_seen"} <= set(r.columns)
     assert set(r.loc[r["role"] == "idtrack", "half"]) == {"open"}  # the published file: IDTrack's open half only
-    assert set(rs["half"]) == {"sealed", "both"} and set(rs["role"]) <= set(C.IDT_ROLES)
-    assert set(r.loc[r["role"] == "coalesced", "half"]) == {"open", "sealed", "both"}
+    composed = ("coalesced", "coalesced_other")  # sources tried in turn: sealed as IDTrack's are
+    assert set(rs["half"]) == {"sealed", "both"} and set(rs["role"]) <= set(C.IDT_ROLES) | set(composed)
+    assert set(r.loc[r["role"].isin(composed), "half"]) == {"open"}
+    assert set(rs.loc[rs["role"] == "coalesced", "half"]) == {"sealed", "both"}
+    assert set(r.loc[r["role"] == "usual", "half"]) == {"open", "sealed", "both"}
     # the sealed half and both leave out the units seen, and say how many
     dec = units[units["truth_status"] == "decided"]
     for half, want in (("open", dec[dec["fold"] == "open"]), ("sealed", dec[(dec["fold"] == "sealed") &
@@ -147,14 +150,14 @@ def test_score_writes_three_halves_and_keeps_the_held_out_rows_of_idtrack_in_the
         twin = C.read_tsv(C.scores("x", "legacy", C.sealed_twin(name)))
         assert {"half", "judged_units", "left_out_seen"} <= set(pub.columns), name
         assert list(pub.columns) == list(twin.columns) and set(twin["half"]) == {"sealed", "both"}, name
-        uses = {"withdrawn.tsv": lambda d: d["route"] == "idtrack",
+        uses = {"withdrawn.tsv": lambda d: d["route"].isin(("idtrack", "coalesced")),
                 "denominator.tsv": lambda d: d["column"] == "id_answered"}.get(name, lambda d: d["half"] != "")
         assert set(pub.loc[uses(pub), "half"]) == {"open"}, name  # no held-out row of IDTrack is published
         assert uses(twin).all(), name
     p = C.read_tsv(C.scores("x", "legacy", "paired_sealed.tsv"))
     assert {"right_diff_low_cluster", "right_diff_low_unit", "harm", "restored"} <= set(p.columns)
     w = C.read_tsv(C.scores("x", "legacy", "withdrawn.tsv"))
-    assert set(w["id_status"]) <= {"withdrawn"} and set(w.loc[w["route"] == "coalesced", "half"]) == set(FO.HALVES)
+    assert set(w["id_status"]) <= {"withdrawn"} and set(w.loc[w["route"] == "coalesced", "half"]) == {"open"}
     assert os.path.exists(C.scores("x", "legacy", "cases.tsv"))
 
 

@@ -1,12 +1,13 @@
 """A summary of IDTrack's routes written for the three halves into two files (docs/fold.md, "Every summary of IDTrack's
 routes is written for three halves"): the published file and its sealed twin, `<name>_sealed.<ext>` beside it.
 
-The halves come from `fold.halves` alone (`frame_halves` runs it over the rows of a table); which rows lie in the
-twin, from `fold.held_out` alone (`split`). The twin holds every held-out row of the table, of IDTrack's routes and
-of the routes compared with them in it, so that a selection of a half on the twin gives a comparison on the same
-units; the published file holds every row not held out, and the held-out rows of the routes that use no answer of
-IDTrack. A row whose half is not the open half of a developed organism is held out, a label the table does not name
-included: a table that carries a scope of its own beside the fold's halves names its labels (`own_scope`)."""
+The halves come from `fold.halves` alone (`frame_halves` runs it over the rows of a table); which rows lie in the twin,
+from `fold.held_out` alone (`split`). The twin holds every held-out row of the table, of the sealed routes (IDTrack's
+and the composed ones, `composed.sealed`) and of the routes compared with them in it, so that a selection of a half on
+the twin gives a comparison on the same units; the published file holds every row not held out, and the held-out rows of
+the routes that read one source. A row whose half is not the open half of a developed organism is held out, a label the
+table does not name included: a table that carries a scope of its own beside the fold's halves names its labels
+(`own_scope`)."""
 import os
 
 from idtrack_reproducibility.experiments import fold as FO
@@ -47,11 +48,12 @@ def held(df, half="fold", organism=None, own_scope=()):
     return [held_one(h, o, own_scope) for h, o in zip(df[half], orgs)]
 
 
-def split(df, uses_idtrack, half="fold", organism=None, own_scope=()):
-    """(published rows, twin rows) of a summary. `uses_idtrack` gives, per row, whether its route uses an answer of
-    IDTrack (a boolean list or Series, or one boolean for the whole table)."""
+def split(df, sealed_route, half="fold", organism=None, own_scope=()):
+    """(published rows, twin rows) of a summary. `sealed_route` gives, per row, whether it rests on a route whose
+    held-out rows are sealed, IDTrack's or composed (`composed.sealed`; a boolean list or Series, or one boolean for the
+    whole table)."""
     h = held(df, half, organism, own_scope)
-    ui = [uses_idtrack] * len(df) if isinstance(uses_idtrack, bool) else list(uses_idtrack)
+    ui = [sealed_route] * len(df) if isinstance(sealed_route, bool) else list(sealed_route)
     keep = [not a or not b for a, b in zip(h, ui)]
     return df[keep], df[h]
 
@@ -65,10 +67,10 @@ def twin_path(path):
     return root + "_sealed" + ext
 
 
-def write_pair(df, path, uses_idtrack, writer, half="fold", organism=None, own_scope=()):
+def write_pair(df, path, sealed_route, writer, half="fold", organism=None, own_scope=()):
     """Write the published rows to `path` and the held-out rows to its twin with `writer(frame, path)`; returns the
     published rows."""
-    pub, twin = split(df, uses_idtrack, half, organism, own_scope)
+    pub, twin = split(df, sealed_route, half, organism, own_scope)
     writer(pub, path)
     writer(twin, twin_path(path))
     return pub

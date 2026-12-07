@@ -25,9 +25,10 @@ reference route, the mean over deposits with a bootstrap interval over deposits 
 deposits) and the deposits of the sealed half left out as seen (`seen_left_out`).
 
 Every deposit of both halves is scored; the per-deposit tables give its half (`fold`) and whether it is a unit of the
-sealed half seen before the freeze (`seen`). The rows of IDTrack's routes held out (`fold.held_out`), with those of
-every route compared with them, lie in the sealed twins `classify_routes_sealed.tsv` and `classify_pooled_sealed.tsv`;
-the random-removal control uses no answer of IDTrack and is published for every deposit.
+sealed half seen before the freeze (`seen`). The rows of IDTrack's routes and of the composed `two_line`
+(`routes.sealed`) held out (`fold.held_out`), with those of every route compared with them, lie in the sealed twins
+`classify_routes_sealed.tsv` and `classify_pooled_sealed.tsv`; the random-removal control reads one source and is
+published for every deposit.
 """
 import argparse
 import csv
@@ -42,6 +43,7 @@ import pandas as pd
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.uc_models import layout as LY
 from idtrack_reproducibility.experiments.uc_models import portal as PO
+from idtrack_reproducibility.experiments.uc_models import routes as RT
 
 HERE = os.path.dirname(__file__)
 SEED = 20261130
@@ -150,7 +152,7 @@ def score(L, label, boot):
                                cells=len(d), scored=0, changed_vs_exact=int((lab != ex).sum()),
                                changed_vs_reference=int((lab != rf).sum()), reference=ref, **half)
                     (crows if r.startswith("control_") else rows).append(row)
-    uses = lambda x: x["route"].startswith("idtrack")  # noqa: E731
+    uses = lambda x: RT.sealed(x["route"])  # noqa: E731
     PO.write_halves(L.derived("tables", label, "classify_routes.tsv"), rows, uses)
     PO._write(L.derived("tables", label, "classify_controls.tsv"), crows)
     prow = []

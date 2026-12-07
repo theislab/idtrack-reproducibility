@@ -40,9 +40,10 @@ outcome), `scores/<label>/rates.tsv` (per collection, route, half and stratum: c
 intervals, and a bootstrap over symbols for the shares of the rows `all` and `common`) and `scores/<label>/paired.tsv`
 (per collection and half, on the units every route decides: each of IDTrack's routes and the baseline against each
 symbol route, the rows right by each and by one only, the paired differences of the right and harm shares with a
-bootstrap over symbols). The rows of IDTrack's routes on the sealed half and both, with those of every route compared
-with them, lie in the sealed twins `rates_sealed.tsv` and `paired_sealed.tsv` (`experiments/sealed_twin.py`); the
-published files hold the rest.
+bootstrap over symbols). The rows of IDTrack's routes and of the composed `two_line` (`ROUTE_SOURCES`,
+`experiments/composed.py`) on the sealed half and both, with those of every route compared with them, lie in the
+sealed twins `rates_sealed.tsv` and `paired_sealed.tsv` (`experiments/sealed_twin.py`); the published files hold the
+rest.
 """
 import argparse
 import collections
@@ -52,6 +53,7 @@ import os
 import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.knowledge import names as N
@@ -64,6 +66,12 @@ SYMBOL_ROUTES = ("exact", "upper", "hgnchelper", "limma_table", "limma_all", "se
 ENSEMBL_ROUTES = ("release_aware", "idtrack_none", "idtrack_date", "idtrack_date_recorded")
 IDTRACK = ("idtrack_none", "idtrack_date", "idtrack_date_recorded")
 ROUTES = SYMBOL_ROUTES + ENSEMBL_ROUTES
+# The sources each route reads, in the order it tries them (`experiments/composed.py`); IDTrack's routes are
+# IDTrack's by name. `truth` is genefu's own join of the signatures (`signatures.py`).
+ROUTE_SOURCES = {"exact": ("committee",), "upper": ("committee",), "hgnchelper": ("hgnchelper",),
+                 "limma_table": ("limma",), "limma_all": ("limma",), "seurat_today": ("seurat",),
+                 "seurat_2019": ("seurat",), "committee": ("committee",), "two_line": ("committee", "hgnchelper"),
+                 "release_aware": ("ensembl",), "truth": ("genefu",)}
 N_BOOT, SEED = 1000, 20261130
 EXPERIMENT = "knowledge"
 ORGANISM = "homo_sapiens"
@@ -307,11 +315,18 @@ def paired(df, version=None):
     return p
 
 
+def sealed(route):
+    """Whether the held-out rows of `route` are sealed: IDTrack's routes and the composed ones (`composed.sealed`)."""
+    return CO.sealed(ROUTE_SOURCES, route)
+
+
 def write_halves(r, path, float_format="%.6g", half="fold"):
-    """The published file and its sealed twin of a table with a column `route` and a column of the half (one
-    organism)."""
-    return ST.write_pair(r, path, r.route.isin(IDTRACK), lambda d, p: d.to_csv(p, sep="\t", index=False,
-                                                                                float_format=float_format),
+    """The published file and its sealed twin of a table with a column `route` (and, in a paired table, `against`)
+    and a column of the half (one organism): a held-out row is sealed where any route it names is (`sealed`)."""
+    names = [c for c in ("route", "against") if c in r.columns]
+    rows = pd.Series([CO.sealed_any(ROUTE_SOURCES, *t) for t in r[names].itertuples(index=False)], index=r.index,
+                     dtype=bool) if len(r) else pd.Series([], index=r.index, dtype=bool)
+    return ST.write_pair(r, path, rows, lambda d, p: d.to_csv(p, sep="\t", index=False, float_format=float_format),
                          half=half, organism=ORGANISM)
 
 

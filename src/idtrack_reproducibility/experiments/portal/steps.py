@@ -66,7 +66,7 @@ PUBLISH = ["derived/classes.tsv", "scored_{label}/policies.tsv", "scored_{label}
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
-    "scored_{label}/policies_sealed.tsv": "IDTrack's policies judged by place on the sealed half and on both",
+    "scored_{label}/policies_sealed.tsv": "every policy judged by place on the sealed half and on both",
     "scored_{label}/paired_sealed.tsv": "IDTrack's policies against every other, paired on the sealed half and on both",
     "scored_{label}/removed_ids_sealed.tsv": "every removed id of the sealed half with IDTrack's answers and their "
                                             "judgement",

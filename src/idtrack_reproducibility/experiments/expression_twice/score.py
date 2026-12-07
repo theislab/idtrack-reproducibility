@@ -26,10 +26,11 @@ hold IDTrack's answers in `score/idtrack-<version>/`; `--mapping` writes `mappin
 - `score.json`: the headline numbers.
 
 The halves are `fold.halves` over the earlier table's unversioned gene ids: the sealed half leaves out the genes on the
-fold's list of what was seen. IDTrack's rows of the halves held out (`fold.held_out`) lie in sealed twins beside
-`answers.tsv`, `rates.tsv`, `paired.tsv` and `cases.tsv` (`<name>_sealed.tsv`, same columns), declared sealed; the
-published files hold IDTrack's open half and every other route on every half. A row of `cases.tsv` holds IDTrack's
-answers beside the other routes', so a case of a half held out lies whole in the twin.
+fold's list of what was seen. The rows of IDTrack's routes and of the composed `recipe` (`ROUTE_SOURCES`,
+`experiments/composed.py`), and the paired rows against the recipe, of the halves held out (`fold.held_out`) lie in
+sealed twins beside `answers.tsv`, `rates.tsv`, `paired.tsv` and `cases.tsv` (`<name>_sealed.tsv`, same columns),
+declared sealed; the published files hold their open half and every other route on every half. A row of `cases.tsv`
+holds IDTrack's answers beside the other routes', so a case of a half held out lies whole in the twin.
 
 One rule scores one answer of any route (no row, one or several) against a truth of one, several or no partners:
 right (every row named is a partner), partly (some are), wrong (none is), lost (no row named), and, where the gene has
@@ -45,6 +46,7 @@ import numpy as np
 import pandas as pd
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.expression_twice import fingerprints as F
 from idtrack_reproducibility.experiments.expression_twice import prepare as P
@@ -55,6 +57,12 @@ CORE = f"homo_sapiens_core_{TARGET}_38"  # Ensembl's core tables of the target r
 
 TABLE_ROUTES = ["vid", "id", "sym", "upd", "recipe", "walk", "walk_tiers"]
 IDTRACK_ROUTES = ["idtrack_strict", "idtrack"]
+# The sources each route reads, in the order it tries them (`experiments/composed.py`; IDTrack's routes are IDTrack's
+# by name): `tables` is the two expression tables' own columns, `hgnchelper` the updater's map, `ensembl` Ensembl's
+# record; `nothing` answers no gene. `recipe` (by id, else by the updater's symbol) is composed.
+ROUTE_SOURCES = {"vid": ("tables",), "id": ("tables",), "sym": ("tables",), "upd": ("hgnchelper",),
+                 "recipe": ("tables", "hgnchelper"), "walk": ("ensembl",), "walk_tiers": ("ensembl",),
+                 "nothing": ("none",)}
 EXPERIMENT = "expression_twice"  # the fold's list of what was seen (`fold.seen`) is read for this experiment's units
 CLASSES = ["right", "partly", "wrong", "lost", "undecided_answered", "undecided_silent"]
 DECIDED = ["right", "partly", "wrong", "lost"]
@@ -265,13 +273,21 @@ def paired(truth, answers, boot, seed):
     return pd.DataFrame(recs)
 
 
+def sealed(route):
+    """Whether the held-out rows of `route` are sealed: IDTrack's routes and the composed `recipe`
+    (`composed.sealed`)."""
+    return CO.sealed(ROUTE_SOURCES, route)
+
+
 def held(t):
-    """The rows of a table that hold IDTrack's answers on a half held out (`fold.held_out`): they lie in the sealed
-    twin. A table with a column `route` holds IDTrack's answers in the rows of IDTrack's routes; one without (the
-    cases) in every row."""
+    """The rows of a table that hold the answers of a sealed route (`sealed`) on a half held out (`fold.held_out`):
+    they lie in the sealed twin. A table with a column `route` holds them in the rows whose route, or whose reference
+    (`against`), is sealed; one without (the cases) in every row."""
     if not len(t):
         return pd.Series(False, index=t.index, dtype=bool)
-    ours = t["route"].isin(IDTRACK_ROUTES) if "route" in t else pd.Series(True, index=t.index, dtype=bool)
+    names = [c for c in ("route", "against") if c in t]
+    ours = (pd.Series([CO.sealed_any(ROUTE_SOURCES, *r) for r in t[names].itertuples(index=False)], index=t.index,
+                      dtype=bool) if names else pd.Series(True, index=t.index, dtype=bool))
     return ours & t["fold"].map(lambda h: FO.held_out(h, sources.ORGANISM)).astype(bool)
 
 

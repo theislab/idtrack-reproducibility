@@ -4,13 +4,14 @@ version of IDTrack.
 Usage:
     python -m idtrack_reproducibility.experiments.crossmodal.chromatin.outcome <label>
 
-Reads the gene scores and the RNA summed over groups of cells (`gene_scores.py`), and every route's answer per unit
-as scored (`scores/<label>/chromatin/lines.tsv.gz`: answers cut to the RNA reference's genes). A route **pairs** an
-annotation gene's score with an RNA gene where its answer is one gene. A pair is **judged** where both the score and
-the RNA vary across the groups; its value is Spearman's correlation across the groups. Only the human annotation has
-same-cell data. The fold: every table that holds a route is written for the open half, the sealed half without the
-units seen and both (`half`; `fold.halves`, with `judged_units` and `left_out_seen`); the rows of IDTrack's readings
-on the sealed half and on both lie in each table's sealed twin `<table>_sealed.tsv` (`common.write_halves`).
+Reads the gene scores and the RNA summed over groups of cells (`gene_scores.py`), and every route's answer per unit as
+scored (`scores/<label>/chromatin/lines.tsv.gz`: answers cut to the RNA reference's genes). A route **pairs** an
+annotation gene's score with an RNA gene where its answer is one gene. A pair is **judged** where both the score and the
+RNA vary across the groups; its value is Spearman's correlation across the groups. Only the human annotation has
+same-cell data. The fold: every table that holds a route is written for the open half, the sealed half without the units
+seen and both (`half`; `fold.halves`, with `judged_units` and `left_out_seen`); the rows of IDTrack's readings and of
+the composed routes (`common.sealed`) on the sealed half and on both lie in each table's sealed twin
+`<table>_sealed.tsv` (`common.write_halves`).
 
 Writes into `scores/<label>/chromatin/`:
 
@@ -132,7 +133,7 @@ def main(argv=None):
                                                     list(only_b.index)}),
                                   left_out_seen=0 if half == "open" else C.left_out(lines, pair, left)))
     out, diffs = pd.DataFrame(out), pd.DataFrame(diffs)
-    C.write_halves(out, C.scores(label, TASK, "outcome_routes.tsv"), out["role"].isin(C.IDT_ROLES).to_numpy(),
+    C.write_halves(out, C.scores(label, TASK, "outcome_routes.tsv"), C.sealed_mask(out, TASK),
                    organisms=[GS.ORG] * len(out))
     C.write_halves(diffs, C.scores(label, TASK, "outcome_differences.tsv"), np.ones(len(diffs), dtype=bool),
                    organisms=[GS.ORG] * len(diffs))
@@ -186,7 +187,7 @@ def main(argv=None):
                               int(units.loc[is_feature & uleft, "unit"].nunique())))
     feats = pd.DataFrame(feats)
     C.write_halves(feats, C.scores(label, TASK, "outcome_features.tsv"),
-                   feats["role"].isin(C.IDT_ROLES).to_numpy() if len(feats) else [],
+                   C.sealed_mask(feats, TASK),
                    organisms=[GS.ORG] * len(feats))
 
     # the genes NCBI's own record pairs with nothing (both annotations)
@@ -194,7 +195,7 @@ def main(argv=None):
     t = unpaired(allines)
     all_units = C.read_tsv(C.tables(TASK, "units.tsv.gz"))
     C.write_halves(t, C.scores(label, TASK, "ncbi_unpaired.tsv"),
-                   t["route"].isin([r for r, ro in roles.items() if ro in C.IDT_ROLES]).to_numpy() if len(t) else [],
+                   C.sealed_mask(t, TASK),
                    organisms=t["table"].map(C.organisms_of(all_units)) if len(t) else None)
     print(out[out["half"] == "open"].to_string())
     print(diffs[diffs["half"] == "open"].to_string())

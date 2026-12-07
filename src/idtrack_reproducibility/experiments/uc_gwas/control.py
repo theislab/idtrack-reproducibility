@@ -22,8 +22,9 @@ IDTrack).
 Writes `control/rows.tsv.gz` (the rows, truth and every non-IDTrack route), `answers/<label>/control.tsv.gz`, and
 `scores/<label>/control.tsv` (per route, stratum and half: right, wrong, tie, none, and the LOEUF agreement; every
 route for the open half, the sealed half and both, by `fold.halves` over the rows' gene ids, with the judged units and
-the units left out as seen); the rows of IDTrack's routes, and of the routes compared with them, on the sealed half and
-both lie in its sealed twin `control_sealed.tsv`.
+the units left out as seen); the rows of IDTrack's routes and of the composed `id_then_committee`
+(`ROUTE_SOURCES`), with those of every route compared with them, on the sealed half and both lie in its sealed twin
+`control_sealed.tsv`.
 """
 import argparse
 import gzip
@@ -32,6 +33,7 @@ import os
 import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.knowledge import names as N
@@ -44,6 +46,10 @@ V4 = "gnomad.v4.1.constraint_metrics.tsv"
 FROM = 75
 ROUTES = ("symbol_exact", "symbol_committee", "id_same", "id_record", "id_then_committee")
 IDTRACK = ("idtrack_id", "idtrack_symbol")
+ROUTE_SOURCES = {"symbol_exact": ("committee",), "symbol_committee": ("committee",), "id_same": ("ensembl",),
+                 "id_record": ("ensembl",), "id_then_committee": ("ensembl", "committee"),
+                 "idtrack_id": ("idtrack",), "idtrack_symbol": ("idtrack",)}
+"""The sources each route draws its answers from (`experiments/composed.py`): `id_then_committee` is composed."""
 
 
 def read_v2():
@@ -136,10 +142,16 @@ def score(version):
               "no_truth": d["truth"] == ""}
     rows = control_rows(d, strata, can)
     os.makedirs(P.scores(version), exist_ok=True)
-    pub = ST.write_pair(rows, P.scores(version, "control.tsv"), rows.route.isin(IDTRACK),
+    pub = ST.write_pair(rows, P.scores(version, "control.tsv"), rows.route.map(sealed).astype(bool),
                         lambda t, p: t.to_csv(p, sep="\t", index=False, float_format="%.4g"), half="fold",
                         organism=P.ORG)
     print(pub[pub.fold == "open"].to_string())
+
+
+def sealed(route):
+    """Whether the control's rows of `route` on held-out units lie in the sealed twin: IDTrack's routes and the
+    composed `id_then_committee` (`experiments/composed.py`)."""
+    return CO.sealed(ROUTE_SOURCES, route)
 
 
 def control_rows(d, strata, can):

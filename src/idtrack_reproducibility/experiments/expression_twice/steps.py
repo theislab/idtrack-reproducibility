@@ -60,11 +60,12 @@ PUBLISH = ["score/instrument.tsv", "score/mapping_score.tsv", "score/idtrack-{la
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half").
 SEALED = {
-    "score/idtrack-{label}/answers_sealed.tsv": "IDTrack's answer and its class for every evaluable gene of the "
-                                                "sealed half",
-    "score/idtrack-{label}/rates_sealed.tsv": "IDTrack's rates by class on the sealed half and on both",
-    "score/idtrack-{label}/paired_sealed.tsv": "IDTrack's routes against the baseline and the recipe, paired on the "
-                                               "sealed half and on both",
+    "score/idtrack-{label}/answers_sealed.tsv": "the answers and classes of IDTrack's routes and the recipe for "
+                                                "every evaluable gene of the sealed half",
+    "score/idtrack-{label}/rates_sealed.tsv": "the rates by class of IDTrack's routes and the recipe on the sealed "
+                                              "half and on both",
+    "score/idtrack-{label}/paired_sealed.tsv": "IDTrack's routes and the recipe against the baseline, and every route "
+                                               "against the recipe, paired on the sealed half and on both",
     "score/idtrack-{label}/cases_sealed.tsv": "the named cases of the halves held out, with every route's answer",
 }
 

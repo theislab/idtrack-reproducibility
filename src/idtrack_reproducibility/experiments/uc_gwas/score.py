@@ -26,20 +26,27 @@ whether one of them lies within 1 Mb); otherwise the single gene's place: `on`, 
 nearest), `far`. `right_on`, `right_nearest`, `right_1mb` are the cumulative shares. By NCBI's truth: `right`, `wrong`,
 `tie`, `none`, `undecided`.
 
-**Units, folds, intervals.** A unit is a reported string of one paper. Every route is scored for the three halves of
-the fold (`fold.halves` by paper; column `scope`): `open` (the units not held out: the open half of the fold, by paper,
-and the part of the catalogue added through 2020), `sealed` (the units held out: the sealed half, and the part added
-from 2021, without the papers seen) and `both`; so every comparison with IDTrack is paired on one set. The routes that
-read no IDTrack are also scored on every unit (`every_unit`) and on the later part apart (`added_2021_on`). Each row
+**Units, folds, intervals.** A unit is a reported string of one paper. Every route is scored for the three halves of the
+fold (`fold.halves` by paper; column `scope`): `open` (the units not held out: the open half of the fold, by paper, and
+the part of the catalogue added through 2020), `sealed` (the units held out: the sealed half, and the part added from
+2021, without the papers seen) and `both`; so every comparison with IDTrack is paired on one set. The routes that are
+not sealed (below) are also scored on every unit (`every_unit`) and on the later part apart (`added_2021_on`). Each row
 of `rates.tsv` carries its judged units (`judged_units`: the papers of the cell) and the papers left out as seen
 (`seen_left_out`). Shares carry Wilson intervals over units; paired differences carry a bootstrap over papers (1,000
 resamples, seed 20261130). `chance` scores each route's answers given to the units in a shuffled order (the same seed):
-the share a truth calls right by chance.
+the share a truth calls right by chance. `tiers.tsv` tallies the step or tier that answered each unit of `release_aware`,
+`archive_nearest` and `composite`, per half.
+
+**The routes whose rows on held-out units are sealed** (`experiments/composed.py`): IDTrack's, and the routes the
+authors composed, which draw on more than one source (`routes.ROUTE_SOURCES`: `composite`, `composite_alive`, and
+`ncbi_today` and `loc_ncbi`, which carry NCBI's GeneID to Ensembl by NCBI's links, else by the committee's). The own
+scopes (`every_unit`, `added_2021_on`) are written for the other routes alone.
 
 Writes `scores/<label>/lines.tsv.gz` (one row per unit: its columns, each route's answer, place and NCBI outcome),
-`rates.tsv`, `paired.tsv`, `years.tsv`, `chance.tsv`, `papers.tsv`, `tiers.tsv`. The rows of IDTrack's routes (and of
+`rates.tsv`, `paired.tsv`, `years.tsv`, `chance.tsv`, `papers.tsv`, `tiers.tsv`. The rows of the sealed routes (and of
 every route compared with them) on the sealed half and both lie in the sealed twins `rates_sealed.tsv`,
-`paired_sealed.tsv`, `years_sealed.tsv`, `chance_sealed.tsv` and `papers_sealed.tsv` (`experiments/sealed_twin.py`).
+`paired_sealed.tsv`, `years_sealed.tsv`, `chance_sealed.tsv`, `papers_sealed.tsv` and `tiers_sealed.tsv`
+(`experiments/sealed_twin.py`).
 """
 import argparse
 import bisect
@@ -51,6 +58,7 @@ import os
 import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.uc_gwas import answers as A
 from idtrack_reproducibility.experiments.uc_gwas import paths as P
@@ -352,13 +360,25 @@ def papers_table(df, routes):
     return out
 
 
-def tiers(df):
-    out = []
-    for route in ("release_aware", "archive_nearest", "composite"):
-        c = collections.Counter(h.split(":", 1)[1] if route == "archive_nearest" and h.startswith("r") else h
-                                for h in df[f"{route}_how"])
-        for k, v in c.most_common():
-            out.append(dict(route=route, how=k, units=v))
+TALLIED = ("release_aware", "archive_nearest", "composite")
+"""The routes whose step or tier that answered each unit is tallied (`tiers`)."""
+
+
+def tally(df, route):
+    """The units of `df` by the step or tier of `route` that answered them (its `how`; the release of
+    `archive_nearest` left out)."""
+    c = collections.Counter(h.split(":", 1)[1] if route == "archive_nearest" and h.startswith("r") else h
+                            for h in df[f"{route}_how"])
+    return [dict(route=route, how=k, units=v) for k, v in c.most_common()]
+
+
+def tiers(df, scopes):
+    """The tally of each route of `TALLIED` for the three halves (`scopes`: `halves`) and, for a route that is not
+    sealed, over every unit (`every_unit`)."""
+    out = [dict(scope="every_unit", **r, seen_left_out=0) for route in TALLIED if not sealed(route)
+           for r in tally(df, route)]
+    for scope, d, left in scopes:
+        out += [dict(scope=scope, **r, seen_left_out=left) for route in TALLIED for r in tally(d, route)]
     return out
 
 
@@ -370,13 +390,16 @@ def halves(df):
 
 
 def summaries(df):
-    """{name of the table: its rows} of every summary, for the three halves and the scopes of the routes without
-    IDTrack."""
+    """{name of the table: its rows} of every summary, for the three halves and the own scopes of the routes that are
+    not sealed."""
     rates, pairs, by_year, by_chance, by_paper = [], [], [], [], []
     for route in OTHER:
+        if sealed(route):
+            continue
         rates += rate_rows(df, route, "every_unit")
         rates += rate_rows(df[df["part"] == "added_2021_on"], route, "added_2021_on")
-    for scope, d, left in halves(df):
+    scopes = halves(df)
+    for scope, d, left in scopes:
         for route in ALL_ROUTES:
             rates += rate_rows(d, route, scope, left)
         pairs += [dict(scope=scope, **r) for r in paired(d)]
@@ -386,26 +409,32 @@ def summaries(df):
                                                                   "idtrack_none"))]
         by_paper += [dict(scope=scope, **r) for r in papers_table(d, ALL_ROUTES)]
     return dict(rates=pd.DataFrame(rates), paired=pd.DataFrame(pairs), years=pd.DataFrame(by_year),
-                chance=pd.DataFrame(by_chance), papers=pd.DataFrame(by_paper))
+                chance=pd.DataFrame(by_chance), papers=pd.DataFrame(by_paper), tiers=pd.DataFrame(tiers(df, scopes)))
 
 
 OWN_SCOPES = ("every_unit", "added_2021_on")
-"""The scopes of the routes that read no answer of IDTrack, beside the fold's halves: every unit, and the later part of
-the catalogue apart."""
+"""The scopes of the routes that are not sealed, beside the fold's halves: every unit, and the later part of the
+catalogue apart."""
 
 
-def uses_idtrack(table):
-    """Per row of a summary: whether it rests on an answer of IDTrack (its route, or either route of a pair)."""
+def sealed(route):
+    """Whether the rows of `route` on held-out units lie in the sealed twins: it is IDTrack's or composed
+    (`experiments/composed.py`, `routes.ROUTE_SOURCES`)."""
+    return CO.sealed(R.ROUTE_SOURCES, route)
+
+
+def sealed_rows(table):
+    """Per row of a summary: whether it rests on a sealed route (its route, or either route of a pair)."""
     if "route" in table.columns:
-        return table["route"].isin(IDTRACK)
-    return table["a"].isin(IDTRACK) | table["b"].isin(IDTRACK)
+        return table["route"].map(sealed).astype(bool)
+    return (table["a"].map(sealed) | table["b"].map(sealed)).astype(bool)
 
 
 def write_summaries(tables, out):
     """Each summary as its published file and its sealed twin (`experiments/sealed_twin.py`)."""
     for name, t in tables.items():
-        kw = {} if name == "papers" else {"float_format": "%.6g"}
-        ST.write_pair(t, os.path.join(out, f"{name}.tsv"), uses_idtrack(t),
+        kw = {} if name in ("papers", "tiers") else {"float_format": "%.6g"}
+        ST.write_pair(t, os.path.join(out, f"{name}.tsv"), sealed_rows(t),
                       lambda d, p, kw=kw: d.to_csv(p, sep="\t", index=False, **kw), half="scope",
                       organism=P.ORG, own_scope=OWN_SCOPES)
 
@@ -417,7 +446,6 @@ def main(argv=None):
     df = lines(a.version)
     out = P.scores(a.version)
     write_summaries(summaries(df), out)
-    pd.DataFrame(tiers(df)).to_csv(os.path.join(out, "tiers.tsv"), sep="\t", index=False)
     print(len(df), "units;", int((df["held_out"] == "0").sum()), "open")
 
 

@@ -175,7 +175,8 @@ def test_published_tables_hold_no_held_out_row_of_idtracks(tmp_path, monkeypatch
     pol, twin = rd("policies.tsv"), rd("policies_sealed.tsv")
     assert {r["half"] for r in pol if r["policy"] in S.IDTRACK} == {"open"}
     assert {r["half"] for r in pol if r["policy"] == "portal"} == {"open", "sealed", "both"}
-    assert {r["half"] for r in twin} == {"sealed", "both"} and {r["policy"] for r in twin} == set(S.IDTRACK)
+    assert {r["half"] for r in twin} == {"sealed", "both"} and {r["policy"] for r in twin} == set(S.POLICIES)
+    assert {r["policy"] for r in pol if r["half"] != "open"} == {p for p in S.POLICIES if not S.sealed(p)}
     assert {r["half"] for r in rd("paired.tsv")} == {"open"}
     assert {r["half"] for r in rd("paired_sealed.tsv")} == {"sealed", "both"}
     # the step reads IDTrack's answers: its tables of ids list the ids not held out alone, the held-out ids in twins

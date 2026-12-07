@@ -56,9 +56,10 @@ EXPERIMENT = "uc_lncrna"
 ORGANISM = "homo_sapiens"
 
 
-def uses_idtrack(row):
-    """Whether a row of a summary rests on IDTrack's answers: its route, or the route a pair holds as `idtrack`."""
-    return str(row.get("route", "")).startswith("idtrack") or "idtrack" in row
+def sealed_row(row):
+    """Whether a row of a summary rests on a sealed route (`routes.sealed`: IDTrack's routes and the composed ones):
+    its route, or the route a pair holds as `idtrack`."""
+    return any(R.sealed(row[k]) for k in ("route", "idtrack") if row.get(k))
 
 
 def held(row):
@@ -66,9 +67,9 @@ def held(row):
     return ST.held_one(row.get("fold"), ORGANISM)
 
 
-def write_halves(path, rows, uses=uses_idtrack, cols=None):
-    """The published file (every row not held out, and the held-out rows of the routes without IDTrack) and its sealed
-    twin `<name>_sealed.tsv` (every held-out row)."""
+def write_halves(path, rows, uses=sealed_row, cols=None):
+    """The published file (every row not held out, and the held-out rows of the routes that are not sealed) and its
+    sealed twin `<name>_sealed.tsv` (every held-out row)."""
     cols = cols or list(dict.fromkeys(k for r in rows for k in r))
     T.write_to(path, [r for r in rows if not held(r) or not uses(r)], cols)
     T.write_to(path[: -len(".tsv")] + "_sealed.tsv", [r for r in rows if held(r)], cols)

@@ -449,14 +449,14 @@ def test_scores(truth_case, tmp_path):
     routes = tmp_path / "routes"
     routes.mkdir()
     RT.write("exact_id", {"X": [], "S": [], "N": [], "K": ["K"], "M": ["M"]}, str(routes))
-    RT.write("renamer", {"X": ["Y"], "S": ["S1", "S2"], "N": ["N"], "K": ["K"], "M": ["Q"]}, str(routes))
+    RT.write("overlap", {"X": ["Y"], "S": ["S1", "S2"], "N": ["N"], "K": ["K"], "M": ["Q"]}, str(routes))
     allf = SC.write(truth_case, str(routes))
     out = allf[allf["fold"] == "both"].set_index("route")
     assert set(allf["fold"]) == {"open", "sealed", "both"}
     e = out.loc["exact_id"]
     assert (e["right"], e["another_gene"], e["placed_no_gene"]) == (29, 3, 8)
     assert (e["dropped_had_gene"], e["dropped_no_gene"]) == (40, 20)
-    r = out.loc["renamer"]
+    r = out.loc["overlap"]
     assert (r["right"], r["another_gene"]) == (20 + 18 + 3, 11)
     assert r["genes_answered_several"] == 1 and r["genes_several_with_top"] == 1
     o = out.loc["oracle"]
@@ -511,6 +511,32 @@ def test_every_route_scored_on_three_halves_and_idtracks_held_out_rows_in_the_tw
     pub = pd.read_csv(os.path.join(truth_case, "scores.tsv"), sep="\t")
     assert "idtrack" not in set(pub["route"])
 
+
+def test_a_composed_route_and_its_pairs_lie_in_the_twins_on_the_held_out_halves(truth_case, tmp_path, monkeypatch):
+    """The two-line recipe (the id, else an updater's symbol) draws on two sources: its rows, its genes' table and
+    every pair it is part of, as route or baseline, lie in the sealed twins on the halves held out, as IDTrack's do."""
+    routes = tmp_path / "r3"
+    routes.mkdir()
+    for name in ("idtrack", "exact_id", "hybrid_hgnchelper", "hybrid_exact_symbol"):
+        RT.write(name, {g: [g] for g in "XSNKM"}, str(routes))
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset())
+    assert [SC.sealed(r) for r in ("idtrack", "exact_id", "hybrid_hgnchelper", "hybrid_exact_symbol")] == [
+        True, False, True, False]
+    SC.write(truth_case, str(routes), organism="homo_sapiens")
+    pub = pd.read_csv(os.path.join(truth_case, "scores.tsv"), sep="\t")
+    twin = pd.read_csv(os.path.join(truth_case, "scores_sealed.tsv"), sep="\t")
+    assert set(pub.loc[pub["route"] == "hybrid_hgnchelper", "fold"]) == {"open"}
+    assert set(twin["route"]) == {"idtrack", "hybrid_hgnchelper"}
+    assert set(pub.loc[pub["route"] == "hybrid_exact_symbol", "fold"]) == {"open", "sealed", "both"}
+    pp = pd.read_csv(os.path.join(truth_case, "paired.tsv"), sep="\t")
+    held = pp[pp["fold"] != "open"]
+    assert not len(held[held["route"].map(SC.sealed) | held["baseline"].map(SC.sealed)])
+    assert {"exact_id"} <= set(held["route"])
+    pt = pd.read_csv(os.path.join(truth_case, "paired_sealed.tsv"), sep="\t")
+    assert len(pt[(pt["route"] == "exact_id") & (pt["baseline"] == "hybrid_hgnchelper")])
+    genes = pd.read_csv(os.path.join(truth_case, "genes_hybrid_hgnchelper.tsv"), sep="\t")
+    assert set(genes["fold"]) == {"open"}
+    assert os.path.exists(os.path.join(truth_case, "genes_hybrid_hgnchelper_sealed.tsv"))
 
 def test_routes_exact_and_overlap():
     ga = pd.DataFrame(dict(gene_id=["G1", "G2", "G3"], gene_name=["A", "BX", ""], order=[0, 1, 2]))

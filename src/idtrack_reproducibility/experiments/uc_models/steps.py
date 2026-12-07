@@ -225,7 +225,7 @@ SEALED = {
     "derived/tables/{label}/tokens_routes_sealed.tsv": "Geneformer V2's input by route on the libraries held out",
     "derived/tables/{label}/tokens_lines.tsv.gz": "every column's token under every route, IDTrack's on both halves",
     "derived/tables/{label}/perturb_routes_sealed.tsv": "the tutorial's input by route where the screen is held out",
-    "derived/tables/{label}/perturb_targets_sealed.tsv": "the screen's targets, IDTrack's tokens, where it is held out",
+    "derived/tables/{label}/perturb_targets_sealed.tsv": "the screen's targets, every route's token, held out",
     "derived/tables/{label}/finetune_inputs_sealed.tsv": "the arms' inputs where the screen is held out",
     "derived/tables/{label}/finetune_inputs_targets_sealed.tsv": "each target in each arm where the screen is held out",
     "derived/tables/{label}/finetune_endpoint_sealed.tsv": "the arms' endpoint where the screen is held out",

@@ -34,6 +34,7 @@ import csv
 import gzip
 import sys
 
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments.uc_lncrna import names as N
 from idtrack_reproducibility.experiments.uc_lncrna import paths as P
 from idtrack_reproducibility.experiments.uc_lncrna import truth as T
@@ -41,6 +42,20 @@ from idtrack_reproducibility.experiments.uc_lncrna import truth as T
 ROUTES = ("exact_target", "hgnc", "ncbi", "two_line", "stated", "stated_next", "stated_prev", "era", "newest",
           "by_hand", "release_aware")
 COLUMNS = ("unit", "name", "route", "release", "answer", "status", "tier")
+# The sources each route reads (`experiments/composed.py`; IDTrack's routes are IDTrack's by name): every route here
+# reads one source. `two_line` passes every name through the committee's updater (a name it does not know kept as it
+# is) and then joins the target's table: one chain, one source. The archive routes read Ensembl's tables (GENCODE's are
+# the same annotation) and its record. `exact_v36` is `signatures.py`'s: the term among the matrix's own gene names,
+# GENCODE 36's.
+ROUTE_SOURCES = {"exact_target": ("ensembl",), "hgnc": ("committee",), "ncbi": ("ncbi",), "two_line": ("committee",),
+                 "stated": ("ensembl",), "stated_next": ("ensembl",), "stated_prev": ("ensembl",),
+                 "era": ("ensembl",), "newest": ("ensembl",), "by_hand": ("ensembl",), "release_aware": ("ensembl",),
+                 "exact_v36": ("ensembl",)}
+
+
+def sealed(route):
+    """Whether the held-out rows of `route` are sealed (`composed.sealed`): IDTrack's routes; none here is composed."""
+    return CO.sealed(ROUTE_SOURCES, route)
 
 
 class Hgnc:

@@ -1250,6 +1250,10 @@ IDTRACK = "idtrack"
 ROUTES = ("genevintage", "cbgenes_ids", "cbgenes_symbols", "overlap", IDTRACK)
 """The routes compared on the census's whole lists: the two published guessers (cbGenes on the ids and, apart, on the
 symbols), the dating by overlap and IDTrack's."""
+ROUTE_SOURCES = {"genevintage": ("genevintage",), "cbgenes_ids": ("cbgenes",), "cbgenes_symbols": ("cbgenes",),
+                 "overlap": ("ensembl",)}
+"""The sources each route reads (`experiments/composed.py`; IDTrack's route is IDTrack's by name): each guesser its own
+tables, the overlap Ensembl's tables of every release. No route here is composed, so the rows held out are IDTrack's."""
 
 
 def supports(route, organism):

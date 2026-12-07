@@ -51,6 +51,17 @@ ENSG = re.compile(r"^(ENSG\d{11})(\.\d+)?$")
 SYMBOL_ROUTES = ("exact", "committee", "ncbi_today", "loc_ncbi")
 RELEASE_ROUTES = ("ensembl_id", "release_aware", "release_prev", "archive_nearest", "archive_alive", "composite", "composite_alive")
 ROUTES = SYMBOL_ROUTES + RELEASE_ROUTES
+ROUTE_SOURCES = {
+    "exact": ("committee",), "committee": ("committee",),
+    # NCBI's GeneID carried to Ensembl by `gene2ensembl`, else by the committee's Ensembl column: two sources in turn
+    "ncbi_today": ("ncbi", "committee"), "loc_ncbi": ("ncbi", "committee"),
+    "ensembl_id": ("ensembl",), "release_aware": ("ensembl",), "release_prev": ("ensembl",),
+    "archive_nearest": ("ensembl",), "archive_alive": ("ensembl",),
+    "composite": ("ensembl", "committee", "ncbi", "ensembl", "ensembl"),
+    "composite_alive": ("committee", "ensembl", "ncbi"),
+}
+"""The sources each route draws its answers from, in the order it tries them (`experiments/composed.py`): `ncbi_today`,
+`loc_ncbi`, `composite` and `composite_alive` are composed."""
 
 
 def _read_units():

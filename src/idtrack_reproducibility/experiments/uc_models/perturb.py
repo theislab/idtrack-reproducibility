@@ -21,8 +21,9 @@ the release its overlap dating gives).
 the truth; targets fed; perturbed cells whose target is fed; scored pairs whose gene is fed) and
 `tables/perturb_targets.tsv` (every target and each route's token, in scGPT's and GEARS's lists). Both tables carry the
 screen's half (`fold`, of the unit `UNIT`); where the screen is held out (`fold.held_out`), the rows of IDTrack's routes
-lie in the sealed twin `tables/perturb_routes_sealed.tsv` with every other route's, and `perturb_targets.tsv` keeps
-IDTrack's columns empty, its rows whole in `tables/perturb_targets_sealed.tsv` (`portal.write_halves`).
+and of the composed `two_line` (`routes.sealed`) lie in the sealed twin `tables/perturb_routes_sealed.tsv` with every
+other route's, and `perturb_targets.tsv` keeps their columns empty, its rows whole in
+`tables/perturb_targets_sealed.tsv` (`portal.write_halves`).
 
 The truth of a gene's token is the model's own id table read with the data's own Ensembl id: the token whose id in
 `gene_info.csv` is the gene's id (two tables IDTrack did not write); a gene whose id the table does not hold is
@@ -183,7 +184,7 @@ def score(L, label):
                         scored_pairs=len(pairs), scored_pairs_fed=pfed,
                         conditions_with_a_padded_pair=len({d["condition"] for d in pairs
                                                            if line_of_id[d["gene_id"]] not in fedset})))
-    PO.write_halves(L.derived("tables", label, "perturb_routes.tsv"), out, lambda x: x["route"].startswith("idtrack"))
+    PO.write_halves(L.derived("tables", label, "perturb_routes.tsv"), out, lambda x: RT.sealed(x["route"]))
     # the targets in scGPT's vocabulary and in GEARS's perturbable genes
     gl = "perturb__adamson__gears"
     gmeta, glines, gtargets = RT.read_list(L, gl)
@@ -202,8 +203,8 @@ def score(L, label):
         for r in groutes:
             row[f"gears_{r}"] = GR.get((j, r), "") if not r.startswith("idtrack") else GI.get((j, r), "")
         trows.append(row)
-    PO.write_halves(L.derived("tables", label, "perturb_targets.tsv"), trows, lambda x: True,
-                    blank=lambda c: "idtrack" in c)
+    shut = {f"scgpt_{r}" for r in routes if RT.sealed(r)} | {f"gears_{r}" for r in groutes if RT.sealed(r)}
+    PO.write_halves(L.derived("tables", label, "perturb_targets.tsv"), trows, lambda x: True, blank=lambda c: c in shut)
 
 
 def _idtrack(L, lid, label, meta, targets):

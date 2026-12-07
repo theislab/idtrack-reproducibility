@@ -4,12 +4,13 @@ both.
 Usage:
     python -m idtrack_reproducibility.experiments.crossmodal.mutations.breakdown <label>
 
-Reads `scores/<label>/mutations/lines.tsv.gz` and the units; writes `scores/<label>/mutations/breakdown.tsv`: per
-route and half (`fold.halves`: the sealed half without the units seen, with `judged_units` and `left_out_seen`), on
-the units the truth decides, the classes by `carries` (`id`: the row carries an NCBI gene id; `symbol`: the table left
-the id out, so every route reads the symbol) and by `year` (the study's year). The rows of IDTrack's readings on the
-sealed half and on both lie in its sealed twin `breakdown_sealed.tsv` (`common.write_halves`). The rows that carry no
-id are where IDTrack reads the symbol, so this table says how much of each route's result rests on each kind.
+Reads `scores/<label>/mutations/lines.tsv.gz` and the units; writes `scores/<label>/mutations/breakdown.tsv`: per route
+and half (`fold.halves`: the sealed half without the units seen, with `judged_units` and `left_out_seen`), on the units
+the truth decides, the classes by `carries` (`id`: the row carries an NCBI gene id; `symbol`: the table left the id out,
+so every route reads the symbol) and by `year` (the study's year). The rows of IDTrack's readings and of the composed
+routes (`common.sealed`) on the sealed half and on both lie in its sealed twin `breakdown_sealed.tsv`
+(`common.write_halves`). The rows that carry no id are where IDTrack reads the symbol, so this table says how much of
+each route's result rests on each kind.
 """
 import sys
 
@@ -57,7 +58,7 @@ def main(argv=None):
     units = C.read_tsv(C.tables(TASK, "units.tsv.gz"))
     lines = C.read_tsv(C.scores(label, TASK, "lines.tsv.gz")).reset_index(drop=True)
     out = breakdown(lines, units)
-    pub, _ = C.write_halves(out, C.scores(label, TASK, "breakdown.tsv"), out["role"].isin(C.IDT_ROLES).to_numpy(),
+    pub, _ = C.write_halves(out, C.scores(label, TASK, "breakdown.tsv"), C.sealed_mask(out, TASK),
                             organisms=[C.organisms_of(units)["all"]] * len(out))
     print(pub[(pub["by"] == "carries") & (pub["half"] == "open")].to_string(index=False))
 

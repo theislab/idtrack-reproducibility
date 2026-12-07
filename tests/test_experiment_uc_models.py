@@ -215,6 +215,7 @@ def test_reach_pooled_over_models_with_paired_differences(tmp_path):
     with open(L.derived("tables", "v", "portal_pooled_sealed.tsv")) as fh:
         twin = list(csv.DictReader(fh, delimiter="\t"))
     assert {r["fold"] for r in published if r["route"].startswith("idtrack")} == {"open"}
+    assert {r["fold"] for r in published if r["route"] == "two_line"} == {"open"}  # composed: sealed as IDTrack's
     assert {r["fold"] for r in published if r["route"] == "release_latest"} == {"open", "sealed", "both"}
     assert {r["fold"] for r in twin} == {"sealed", "both"}
     pooled = {(r["route"], r["fold"]): r for r in published + twin}
@@ -632,8 +633,9 @@ def _screen(tmp_path, monkeypatch, half):
 
 
 def test_the_screens_tables_hold_idtracks_routes_only_where_the_screen_is_not_held_out(tmp_path, monkeypatch):
-    """`perturb.score` writes IDTrack's rows and columns of the one screen by its half: in the published tables where
-    the screen is open, in their sealed twins where it is held out, and the routes without IDTrack in both cases."""
+    """`perturb.score` writes the rows and columns of IDTrack's routes and of the composed `two_line` of the one screen
+    by its half: in the published tables where the screen is open, in their sealed twins where it is held out, and the
+    routes that read one source in both cases."""
     from idtrack_reproducibility.experiments.uc_models import perturb as PT
 
     for half in ("open", "sealed"):
@@ -652,8 +654,8 @@ def test_the_screens_tables_hold_idtracks_routes_only_where_the_screen_is_not_he
             assert [r["route"] for r in routes] == every and twin == [] and targets_twin == []
             assert [r["gears_idtrack_inferred:given"] for r in targets] == ["AARS1", "TP53"]
         else:
-            assert [r["route"] for r in routes] == every[:-1] and [r["route"] for r in twin] == every
-            assert all(r[c] == "" for r in targets for c in idtrack)
+            assert [r["route"] for r in routes] == every[:-2] and [r["route"] for r in twin] == every
+            assert all(r[c] == "" for r in targets for c in idtrack + ["scgpt_two_line", "gears_two_line"])
             assert [r["gears_idtrack_inferred:given"] for r in targets_twin] == ["AARS1", "TP53"]
             assert [r["gears_updater"] for r in targets] == ["AARS1", "TP53"]
         restored = {r["route"]: r["restored"] for r in routes}

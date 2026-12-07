@@ -12,7 +12,7 @@ from idtrack_reproducibility.experiments.spine import Step
 
 _PILOT = "the pilot (docs/experiments/uc_gwas.md, \"How to run\"): under 4 GB and a few minutes; not measured apart"
 # The summaries of the score written for three halves, each with its sealed twin
-_TWINS = ("rates", "paired", "years", "chance", "papers")
+_TWINS = ("rates", "paired", "years", "chance", "papers", "tiers")
 TRUTH = ("truth/homo_sapiens/hgnc", "truth/homo_sapiens/ncbi", "truth/homo_sapiens/gtf", "truth/homo_sapiens/core")
 
 STEPS = [
@@ -74,12 +74,14 @@ SEALED = {
     "answers/{label}/self_dating.tsv.gz": "IDTrack's own dating of every paper's reported genes, both halves",
     "answers/{label}/control.tsv.gz": "IDTrack's answers to every row of the control, both halves",
     "scores/{label}/lines.tsv.gz": "every unit's answer, place and NCBI outcome under every route",
-    "scores/{label}/rates_sealed.tsv": "the rates of the sealed half and both, IDTrack's routes and those compared",
+    "scores/{label}/rates_sealed.tsv": "the rates of the sealed half and both, IDTrack's and the composed routes and "
+                                       "those compared",
     "scores/{label}/paired_sealed.tsv":
         "the paired differences of the sealed half and both where a route is IDTrack's",
     "scores/{label}/years_sealed.tsv": "the shares by year of the sealed half and both, every route",
     "scores/{label}/chance_sealed.tsv": "the shares by chance of the sealed half and both, every route",
     "scores/{label}/papers_sealed.tsv": "the papers read whole on the sealed half and both, every route",
+    "scores/{label}/tiers_sealed.tsv": "the step or tier that answered, on the sealed half and both, every route",
     "scores/{label}/control_sealed.tsv": "the control's outcomes on the sealed half and both, every route",
 }
 

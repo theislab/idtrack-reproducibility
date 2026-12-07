@@ -259,12 +259,61 @@ def test_summaries_give_three_halves_leave_out_the_seen_papers_and_publish_no_he
     for name in ("rates", "paired", "years", "chance", "papers"):
         pub = pd.read_csv(tmp_path / f"{name}.tsv", sep="\t", dtype=str)
         twin = pd.read_csv(tmp_path / f"{name}_sealed.tsv", sep="\t", dtype=str)
-        idt = S.uses_idtrack(pub)
+        idt = S.sealed_rows(pub)
         assert set(pub[idt].scope) == {"open"}, name
         assert set(twin.scope) == {"sealed", "both"}, name
     assert set(pd.read_csv(tmp_path / "rates.tsv", sep="\t").query("route == 'committee'").scope) == {
         "every_unit", "added_2021_on", "open", "sealed", "both"}
 
+
+def _halves_frame():
+    """Units of five papers: two open, one sealed, one open paper of the later part (held out) and one seen paper."""
+    import pandas as pd
+
+    opens = [str(i) for i in range(1000, 1400) if FO.fold(str(i)) == "open"][:3]
+    seals = [str(i) for i in range(1000, 1400) if FO.fold(str(i)) == "sealed"][:1]
+    seen = sorted(FO.seen("uc_gwas"))[0]
+    pm = opens[:2] + seals + [opens[2], seen]
+    later = [False, False, False, True, False]
+    held = [FO.fold(p) == "sealed" or lt for p, lt in zip(pm, later)]
+    df = pd.DataFrame(dict(pmid=pm, held_out=["1" if h else "0" for h in held], changed="1",
+                           kind=["clone", "clone", "clone", "loc", "clone"],
+                           part=["added_2021_on" if lt else "through_2020" for lt in later], year="2015",
+                           positions="1:150"))
+    for r in S.ALL_ROUTES:
+        df[r], df[f"{r}_how"] = "G1", "committee"
+        df[f"{r}_place"], df[f"{r}_ncbi"] = ["on", "none", "on", "on", "on"], "right"
+    return df
+
+
+def test_the_composed_routes_lie_in_the_twins_with_their_scopes_and_tallies(tmp_path, monkeypatch):
+    """A route the authors composed (sources tried in turn) is sealed as IDTrack's is: no published summary holds its
+    rows of the sealed half or both, nor a scope over every unit, nor its tally of the steps over both halves."""
+    import pandas as pd
+
+    genes = S.Genes({"G1": ("1", 100, 200)})
+    monkeypatch.setattr(S, "Genes", lambda: genes)
+    sealed = {r for r in S.ALL_ROUTES if S.sealed(r)}
+    assert {"composite", "composite_alive", "ncbi_today", "loc_ncbi"} | set(S.IDTRACK) == sealed
+    S.write_summaries(S.summaries(_halves_frame()), str(tmp_path))
+    for name in ("rates", "paired", "years", "chance", "papers", "tiers"):
+        pub = pd.read_csv(tmp_path / f"{name}.tsv", sep="\t", dtype=str)
+        twin = pd.read_csv(tmp_path / f"{name}_sealed.tsv", sep="\t", dtype=str)
+        cols = [c for c in ("route", "a", "b") if c in pub.columns]
+        held = pub[pub[cols].isin(sealed).any(axis=1)]
+        assert set(held.scope) == {"open"}, name
+        assert {"sealed", "both"} <= set(twin.scope), name
+    tiers = pd.read_csv(tmp_path / "tiers.tsv", sep="\t", dtype=str)
+    assert set(tiers[tiers.route == "composite"].scope) == {"open"}
+    assert set(tiers[tiers.route == "release_aware"].scope) == {"every_unit", "open", "sealed", "both"}
+    rates = pd.read_csv(tmp_path / "rates.tsv", sep="\t", dtype=str)
+    assert not len(rates[rates.route.isin(sealed) & rates.scope.isin(S.OWN_SCOPES)])
+    control = pd.DataFrame([dict(route=r, fold=h) for r in ("symbol_exact", "id_then_committee", "idtrack_id")
+                            for h in ("open", "sealed", "both")])
+    from idtrack_reproducibility.experiments import sealed_twin as SV
+    from idtrack_reproducibility.experiments.uc_gwas import control as CT
+    pub, _ = SV.split(control, control.route.map(CT.sealed).astype(bool), half="fold", organism="homo_sapiens")
+    assert sorted(pub.query("fold != 'open'").route.unique()) == ["symbol_exact"]
 
 
 def test_the_summary_says_no_cost_of_the_readings(tmp_path, monkeypatch):

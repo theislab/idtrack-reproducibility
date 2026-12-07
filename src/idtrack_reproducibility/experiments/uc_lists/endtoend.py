@@ -23,9 +23,9 @@ Routes: `exact_pin` (the token matched to the pin's gene names: joining without 
 
 The deposit is one input of the fold: its half (`fold`) is the one `reference.py` draws for its content
 (`deposits.tsv`, `fold.of_units` of its series). Where it is held out (`fold.held_out`), the rows of IDTrack's routes
-in `summary.tsv` lie, with every route's, in its sealed twin `summary_sealed.tsv` (`score.write_halves`), and
-`markers.tsv` keeps IDTrack's columns empty, its rows whole in `markers_sealed.tsv`; `genes.tsv.gz` holds every route's
-id on both halves and is declared sealed.
+and of the composed routes (`routes.ROUTE_SOURCES`) in `summary.tsv` lie, with every route's, in its sealed twin
+`summary_sealed.tsv` (`score.write_halves`), and `markers.tsv` keeps their columns empty, its rows whole in
+`markers_sealed.tsv`; `genes.tsv.gz` holds every route's id on both halves and is declared sealed.
 """
 import argparse
 import collections
@@ -37,9 +37,11 @@ import os
 import numpy as np
 import scipy.io
 
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments import sealed_twin as ST
 from idtrack_reproducibility.experiments.uc_lists import design as D
+from idtrack_reproducibility.experiments.uc_lists import routes as RT
 from idtrack_reproducibility.experiments.uc_lists import score as SC
 from idtrack_reproducibility.experiments.uc_lists import store as S
 
@@ -74,11 +76,19 @@ def half_of(content, series):
     return drawn.get(content) or FO.of_units([series])
 
 
+def sealed_column(column):
+    """Whether a column of the markers is a route's that is sealed on a held-out deposit: IDTrack's or composed
+    (`routes.ROUTE_SOURCES`)."""
+    return (column.startswith(CO.IDTRACK) or column in RT.ROUTE_SOURCES) and CO.sealed(RT.ROUTE_SOURCES, column)
+
+
 def write_markers(rows, path, organism):
-    """`markers.tsv` (a held-out deposit's IDTrack columns empty) and its sealed twin (its rows whole)."""
+    """`markers.tsv` (a held-out deposit's columns of IDTrack's and the composed routes empty, `sealed_column`) and its
+    sealed twin (its rows whole)."""
     cols = list(dict.fromkeys(k for r in rows for k in r))
     held = [ST.held_one(r["fold"], organism) for r in rows]
-    D.write_tsv(path, [{k: "" if h and k.startswith("idtrack") else v for k, v in r.items()}
+    gone = {k for k in cols if sealed_column(k)}
+    D.write_tsv(path, [{k: "" if h and k in gone else v for k, v in r.items()}
                        for r, h in zip(rows, held)], cols)
     D.write_tsv(path[: -len(".tsv")] + "_sealed.tsv", [r for r, h in zip(rows, held) if h], cols)
 

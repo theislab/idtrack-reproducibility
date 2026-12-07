@@ -21,10 +21,11 @@ difference of two routes' right shares with the same bootstrap).
 **The halves**: every summary is made for the open half, the sealed half and both (`fold.halves` over the lines'
 committee identifiers, the fold's unit: the sealed half leaves out the identifiers on the fold's list of what was
 seen), each cell with its judged identifiers (`judged_units`) and the identifiers it left out (`left_out_seen`). The
-summary table (`summary_<task>_<organism>.tsv`, column `half`) holds IDTrack's routes on the open half and every other
-route on every half; its sealed twin holds IDTrack's routes on the halves held out (`fold.held_out`). The page
-(`score_<task>_<organism>.md`) states the open half, every route side by side; its sealed twin states the sealed half
-and both. The per-line scores hold IDTrack's lines of the open half; their twin, those held out.
+summary table (`summary_<task>_<organism>.tsv`, column `half`) holds the sealed routes (IDTrack's, and the composed
+updater of the task `retired`: `ROUTE_SOURCES`, `sealed`) on the open half and every other route on every half; its
+sealed twin holds the sealed routes, and every row compared with one, on the halves held out (`fold.held_out`). The
+page (`score_<task>_<organism>.md`) states the open half, every route side by side; its sealed twin states the sealed
+half and both. The per-line scores hold the sealed routes' lines of the open half; their twin, those held out.
 """
 import argparse
 import collections
@@ -32,6 +33,7 @@ import os
 import re
 import sys
 
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.authority_record import stats as ST
 from idtrack_reproducibility.experiments.authority_record import store as S
@@ -43,6 +45,12 @@ SCORED = ("right", "tie_right", "wrong", "lost")
 ROUTES = {"retired": ["by_id", "release_aware", "record_tiers", "updater", "idtrack_recorded", "idtrack_inferred"],
           "symbols": ["exact_symbol", "updater", "release_aware", "idtrack_recorded", "idtrack_inferred"]}
 EXACT = {"retired": "by_id", "symbols": "exact_symbol"}
+# The sources each route of each task reads (`experiments/composed.py`; IDTrack's routes are IDTrack's by name). In the
+# task `retired` the updater reads the retired id's name from Ensembl's display attachment, else from the committee's
+# dated files, and then the committee's current file: more than one source, composed. Every other route reads one.
+ROUTE_SOURCES = {"retired": {"by_id": ("ensembl",), "release_aware": ("ensembl",), "record_tiers": ("ensembl",),
+                             "updater": ("ensembl", "committee")},
+                 "symbols": {"exact_symbol": ("ensembl",), "updater": ("committee",), "release_aware": ("ensembl",)}}
 EXPERIMENT = "authority_record"  # the fold's list of what was seen (`fold.seen`) is read for this experiment's units
 SUMMARY_COLUMNS = ["reading", "table", "group", "route", "against", "half", "lines", "judged_units", "left_out_seen",
                    "right", "right_or_tie", "wrong", "harm", "lost", "right_lo", "right_hi", "difference",
@@ -55,8 +63,10 @@ def halves(rows, unit=lambda r: r["unit"], half=lambda r: r["fold"]):
     return {h: (rs, n) for h, rs, n in FO.halves(rows, EXPERIMENT, unit, half)}
 
 
-def is_idtrack(route):
-    return route.startswith("idtrack")
+def sealed(task, *routes):
+    """Whether a row that names `routes` (a route, and the route it is compared with) rests on a sealed route of
+    `task` (`composed.sealed_any`: IDTrack's routes and the composed ones)."""
+    return CO.sealed_any(ROUTE_SOURCES[task], *routes)
 
 
 def outcome(answer, truth):
@@ -247,18 +257,20 @@ def main(argv=None):
             pages[held[half]] += part
     cols = ["qid", "reading", "route", "outcome", "harm", "name_bridge", "targets", "truth", "truth_cls", "unit", "weight",
             "stratum", "year", "fold"]
-    # IDTrack's lines and rows of the halves held out lie in the sealed twins; every other route's on every half not
-    late = [r for r in allrows if is_idtrack(r["route"]) and held[r["fold"]]]
+    # the lines and rows of a sealed route (IDTrack's, or composed) on the halves held out lie in the sealed twins;
+    # every other route's on every half not
+    late = [r for r in allrows if sealed(a.task, r["route"]) and held[r["fold"]]]
     SY.write_tsv(os.path.join(S.exp_dir(), "scores", f"{a.task}_{a.organism}.tsv.gz"), cols,
-                 [r for r in allrows if not (is_idtrack(r["route"]) and held[r["fold"]])])
+                 [r for r in allrows if not (sealed(a.task, r["route"]) and held[r["fold"]])])
     SY.write_tsv(os.path.join(S.exp_dir(), "scores", f"{a.task}_{a.organism}_sealed.tsv.gz"), cols, late)
     os.makedirs(S.results_dir(), exist_ok=True)
-    twin = [r for r in table if is_idtrack(r["route"]) and held[r["half"]]]
+    shut = [sealed(a.task, r["route"], r.get("against")) and held[r["half"]] for r in table]
+    twin = [r for r, s in zip(table, shut) if s]
     SY.write_tsv(os.path.join(S.results_dir(), f"summary_{a.task}_{a.organism}.tsv"), SUMMARY_COLUMNS,
-                 [r for r in table if not (is_idtrack(r["route"]) and held[r["half"]])])
+                 [r for r, s in zip(table, shut) if not s])
     SY.write_tsv(os.path.join(S.results_dir(), f"summary_{a.task}_{a.organism}_sealed.tsv"), SUMMARY_COLUMNS, twin)
-    for sealed, page in pages.items():
-        p = os.path.join(S.results_dir(), f"score_{a.task}_{a.organism}{'_sealed' if sealed else ''}.md")
+    for held_page, page in pages.items():
+        p = os.path.join(S.results_dir(), f"score_{a.task}_{a.organism}{'_sealed' if held_page else ''}.md")
         with open(p, "w") as fh:
             fh.write("\n".join(page) + "\n")
         print(p, file=sys.stderr)

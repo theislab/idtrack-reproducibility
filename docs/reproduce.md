@@ -379,7 +379,7 @@ The steps of every experiment, in an order in which each comes after the steps i
 | `uc_gwas` | units | the reported genes of the catalogue's associations, one unit per study and gene | `python -m idtrack_reproducibility.experiments.uc_gwas.units` | `tables/units.tsv.gz`, `tables/papers.tsv.gz`, `tables/units_counts.tsv` | `knowledge:fetch` | 1, 2 GB, 0.5 h |  |
 | `uc_gwas` | routes | the routes without IDTrack: each reported gene read at its date by the tables | `python -m idtrack_reproducibility.experiments.uc_gwas.routes` | `routes/answers.tsv.gz` | `units`, `knowledge:fetch` | 1, 7 GB, 0.5 h |  |
 | `uc_gwas` | answers | IDTrack's answers for every unit and the self-dating of each paper's genes | `python -m idtrack_reproducibility.experiments.uc_gwas.answers --graph {graph:homo_sapiens} --version {label}` | `answers/{label}/answers.tsv.gz`, `answers/{label}/self_dating.tsv.gz`, `answers/{label}/manifest.json` | `units` | 1, 5 GB, 4.5 h | IDTrack |
-| `uc_gwas` | score | every route's outcome per unit, the rates, paired differences, years, tiers | `python -m idtrack_reproducibility.experiments.uc_gwas.score --version {label}` | `scores/{label}/lines.tsv.gz`, `scores/{label}/rates.tsv`, `scores/{label}/paired.tsv`, `scores/{label}/years.tsv`, `scores/{label}/chance.tsv`, `scores/{label}/papers.tsv`, `scores/{label}/tiers.tsv`, `scores/{label}/rates_sealed.tsv`, `scores/{label}/paired_sealed.tsv`, `scores/{label}/years_sealed.tsv`, `scores/{label}/chance_sealed.tsv`, `scores/{label}/papers_sealed.tsv` | `routes`, `answers`, `authority_record:bioc` | 1, 3 GB, 0.5 h | IDTrack |
+| `uc_gwas` | score | every route's outcome per unit, the rates, paired differences, years, tiers | `python -m idtrack_reproducibility.experiments.uc_gwas.score --version {label}` | `scores/{label}/lines.tsv.gz`, `scores/{label}/rates.tsv`, `scores/{label}/paired.tsv`, `scores/{label}/years.tsv`, `scores/{label}/chance.tsv`, `scores/{label}/papers.tsv`, `scores/{label}/tiers.tsv`, `scores/{label}/rates_sealed.tsv`, `scores/{label}/paired_sealed.tsv`, `scores/{label}/years_sealed.tsv`, `scores/{label}/chance_sealed.tsv`, `scores/{label}/papers_sealed.tsv`, `scores/{label}/tiers_sealed.tsv` | `routes`, `answers`, `authority_record:bioc` | 1, 3 GB, 0.5 h | IDTrack |
 | `uc_gwas` | examples | the named examples by the rules of the document | `python -m idtrack_reproducibility.experiments.uc_gwas.examples --version {label}` | `scores/{label}/examples.tsv` | `score` | 1, 2 GB, 0.5 h | IDTrack |
 | `uc_gwas` | enrich | the enrichment test on the catalogue's libraries, each route's genes | `python -m idtrack_reproducibility.experiments.uc_gwas.enrich --version {label}` | `scores/{label}/enrich/members.tsv.gz`, `scores/{label}/enrich/terms.tsv`, `scores/{label}/enrich/pairs.tsv.gz`, `scores/{label}/enrich/summary.tsv` | `score`, `fetch`, `knowledge:fetch` | 1, 4 GB, 0.5 h | IDTrack |
 | `uc_gwas` | control_routes | the control: gnomAD's constraint tables joined across their two releases | `python -m idtrack_reproducibility.experiments.uc_gwas.control routes` | `control/rows.tsv.gz` | `fetch` | 1, 5.6 GB, 0.5 h |  |
@@ -848,16 +848,16 @@ Every experiment that judges IDTrack holds out half of its units: the fold (`exp
 | crossmodal | `scores/{label}/network/edges_sealed.tsv` | `network_edges` | `network`: the links IDTrack's readings keep, on the sealed half and on both |
 | crossmodal | `scores/{label}/network/dating_sealed.tsv` | `network_dating` | `network`: each table's dating checked sequence for sequence on the sealed half and on both |
 | crossmodal | `scores/{label}/pqtl/calls_sealed.tsv` | `pqtl_calls` | `pqtl`: IDTrack's cis and trans calls on the sealed half and on both |
-| expression_twice | `score/idtrack-{label}/answers_sealed.tsv` | `score` | IDTrack's answer and its class for every evaluable gene of the sealed half |
-| expression_twice | `score/idtrack-{label}/rates_sealed.tsv` | `score` | IDTrack's rates by class on the sealed half and on both |
-| expression_twice | `score/idtrack-{label}/paired_sealed.tsv` | `score` | IDTrack's routes against the baseline and the recipe, paired on the sealed half and on both |
+| expression_twice | `score/idtrack-{label}/answers_sealed.tsv` | `score` | the answers and classes of IDTrack's routes and the recipe for every evaluable gene of the sealed half |
+| expression_twice | `score/idtrack-{label}/rates_sealed.tsv` | `score` | the rates by class of IDTrack's routes and the recipe on the sealed half and on both |
+| expression_twice | `score/idtrack-{label}/paired_sealed.tsv` | `score` | IDTrack's routes and the recipe against the baseline, and every route against the recipe, paired on the sealed half and on both |
 | expression_twice | `score/idtrack-{label}/cases_sealed.tsv` | `score` | the named cases of the halves held out, with every route's answer |
-| joins | `{organism}/{label}/pairs_sealed.tsv.gz` | `pairs` | IDTrack's routes on the halves held out and on the strata that mix the halves, every pair |
+| joins | `{organism}/{label}/pairs_sealed.tsv.gz` | `pairs` | IDTrack's routes and the composed recipe on the halves held out and on the strata that mix the halves, every pair |
 | joins | `{organism}/{label}/lines.tsv.gz` | `pairs` | every gene's class under every route for the named pairs |
 | knowledge | `scores/{label}/lines.tsv.gz` | `score` | every unit's class under every route, IDTrack's on both halves |
 | knowledge | `scores/{label}/places_lines.tsv.gz` | `places_score` | every entry's gene placed by every route, IDTrack's on both halves |
-| knowledge | `scores/{label}/rates_sealed.tsv` | `score` | the rates' sealed half and both, IDTrack's routes and the routes compared |
-| knowledge | `scores/{label}/paired_sealed.tsv` | `score` | IDTrack's routes against each symbol route on the sealed half and both |
+| knowledge | `scores/{label}/rates_sealed.tsv` | `score` | the rates' sealed half and both: IDTrack's and composed routes, every route |
+| knowledge | `scores/{label}/paired_sealed.tsv` | `score` | the pairs' sealed half and both: IDTrack's and composed routes, every pair |
 | knowledge | `scores/{label}/places_rates_sealed.tsv` | `places_score` | the places' rates on the sealed half and both, every route |
 | knowledge | `scores/{label}/pam50_calls_sealed.tsv` | `signatures` | PAM50 calls of the sealed half and both, every route |
 | knowledge | `scores/{label}/pam50_summary_sealed.tsv` | `signatures` | the sealed half's and both halves' genes joined, lost and wrong, patients reassigned, kappa |
@@ -866,7 +866,7 @@ Every experiment that judges IDTrack holds out half of its units: the fold (`exp
 | knowledge | `scores/{label}/tables/red_rows_*_sealed.tsv` | `report` | the red rows of the units held out, every route's gene |
 | knowledge | `scores/{label}/tables/markers_another_gene_sealed.tsv` | `report` | the marker entries held out that name another gene |
 | knowledge | `scores/{label}/tables/census_changed_by_updaters_sealed.tsv` | `report` | the approved symbols held out that an updater turns into another gene's |
-| portal | `scored_{label}/policies_sealed.tsv` | `score` | IDTrack's policies judged by place on the sealed half and on both |
+| portal | `scored_{label}/policies_sealed.tsv` | `score` | every policy judged by place on the sealed half and on both |
 | portal | `scored_{label}/paired_sealed.tsv` | `score` | IDTrack's policies against every other, paired on the sealed half and on both |
 | portal | `scored_{label}/removed_ids_sealed.tsv` | `score` | every removed id of the sealed half with IDTrack's answers and their judgement |
 | portal | `scored_{label}/renamed_sealed.tsv` | `score` | the curators' renames of the sealed half with IDTrack's answers |
@@ -969,11 +969,12 @@ Every experiment that judges IDTrack holds out half of its units: the fold (`exp
 | uc_gwas | `answers/{label}/self_dating.tsv.gz` | `answers` | IDTrack's own dating of every paper's reported genes, both halves |
 | uc_gwas | `answers/{label}/control.tsv.gz` | `control_answers` | IDTrack's answers to every row of the control, both halves |
 | uc_gwas | `scores/{label}/lines.tsv.gz` | `score` | every unit's answer, place and NCBI outcome under every route |
-| uc_gwas | `scores/{label}/rates_sealed.tsv` | `score` | the rates of the sealed half and both, IDTrack's routes and those compared |
+| uc_gwas | `scores/{label}/rates_sealed.tsv` | `score` | the rates of the sealed half and both, IDTrack's and the composed routes and those compared |
 | uc_gwas | `scores/{label}/paired_sealed.tsv` | `score` | the paired differences of the sealed half and both where a route is IDTrack's |
 | uc_gwas | `scores/{label}/years_sealed.tsv` | `score` | the shares by year of the sealed half and both, every route |
 | uc_gwas | `scores/{label}/chance_sealed.tsv` | `score` | the shares by chance of the sealed half and both, every route |
 | uc_gwas | `scores/{label}/papers_sealed.tsv` | `score` | the papers read whole on the sealed half and both, every route |
+| uc_gwas | `scores/{label}/tiers_sealed.tsv` | `score` | the step or tier that answered, on the sealed half and both, every route |
 | uc_gwas | `scores/{label}/control_sealed.tsv` | `control_score` | the control's outcomes on the sealed half and both, every route |
 | uc_lists | `derived/answers/idtrack_{label}/{organism}/*.tsv.gz` | `answers` | IDTrack's answers per row, both halves |
 | uc_lists | `derived/answers/idtrack_{label}/{organism}/dating/*.tsv` | `answers` | IDTrack's dating of every input, both halves |
@@ -1013,7 +1014,7 @@ Every experiment that judges IDTrack holds out half of its units: the fold (`exp
 | uc_models | `derived/tables/{label}/tokens_routes_sealed.tsv` | `score_tokens` | Geneformer V2's input by route on the libraries held out |
 | uc_models | `derived/tables/{label}/tokens_lines.tsv.gz` | `score_tokens` | every column's token under every route, IDTrack's on both halves |
 | uc_models | `derived/tables/{label}/perturb_routes_sealed.tsv` | `score_perturb` | the tutorial's input by route where the screen is held out |
-| uc_models | `derived/tables/{label}/perturb_targets_sealed.tsv` | `score_perturb` | the screen's targets, IDTrack's tokens, where it is held out |
+| uc_models | `derived/tables/{label}/perturb_targets_sealed.tsv` | `score_perturb` | the screen's targets, every route's token, held out |
 | uc_models | `derived/tables/{label}/finetune_inputs_sealed.tsv` | `finetune_arms` | the arms' inputs where the screen is held out |
 | uc_models | `derived/tables/{label}/finetune_inputs_targets_sealed.tsv` | `finetune_arms` | each target in each arm where the screen is held out |
 | uc_models | `derived/tables/{label}/finetune_endpoint_sealed.tsv` | `finetune_evaluate` | the arms' endpoint where the screen is held out |

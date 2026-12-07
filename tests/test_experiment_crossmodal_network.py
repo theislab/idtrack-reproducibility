@@ -35,9 +35,11 @@ def test_a_link_with_an_unanswered_protein_is_lost_whatever_its_truth(tmp_path, 
     u1, u2, u3 = [u for u in (f"P{i}" for i in range(100)) if FO.drawn(u) == "open"][:3]
     table = "v11.0:homo_sapiens"
     C.write_tsv(pd.DataFrame({"version": ["11.0"], "organism": ["homo_sapiens"]}), C.tables("network", "tables.tsv"))
-    # route `a` answers u1 right, leaves u2 (undecided) unanswered and answers u3 (undecided); route `b` answers all
-    lines = [("a", u1, "G1", "right"), ("a", u2, "", "undecided"), ("a", u3, "G3", "undecided"),
-             ("b", u1, "G1", "right"), ("b", u2, "G2", "undecided"), ("b", u3, "G3", "undecided")]
+    # a route (`id_target`) answers u1 right, leaves u2 (undecided) unanswered and answers u3 (undecided);
+    # another (`name_exact`) answers all; every route a summary names is declared (`common.ROUTE_SOURCES`)
+    ra, rb = "id_target", "name_exact"
+    lines = [(ra, u1, "G1", "right"), (ra, u2, "", "undecided"), (ra, u3, "G3", "undecided"),
+             (rb, u1, "G1", "right"), (rb, u2, "G2", "undecided"), (rb, u3, "G3", "undecided")]
     C.write_tsv(pd.DataFrame([dict(table=table, row=p, unit=p, fold=FO.fold(p), route=r, role="source", answer=a,
                                    **{"class": c}) for r, p, a, c in lines]),
                 C.scores("x", "network", "lines.tsv.gz"))
@@ -48,6 +50,6 @@ def test_a_link_with_an_unanswered_protein_is_lost_whatever_its_truth(tmp_path, 
     E.main(["x"])
     t = C.read_tsv(C.scores("x", "network", "edges.tsv"))
     t = t[t["half"] == "open"].set_index("route")
-    assert (int(t.at["a", "links"]), int(t.at["a", "kept"]), int(t.at["a", "lost"])) == (2, 1, 1)
-    assert (int(t.at["a", "undecided"]), int(t.at["a", "right"])) == (1, 0)
-    assert (int(t.at["b", "kept"]), int(t.at["b", "lost"]), int(t.at["b", "undecided"])) == (2, 0, 2)
+    assert (int(t.at[ra, "links"]), int(t.at[ra, "kept"]), int(t.at[ra, "lost"])) == (2, 1, 1)
+    assert (int(t.at[ra, "undecided"]), int(t.at[ra, "right"])) == (1, 0)
+    assert (int(t.at[rb, "kept"]), int(t.at[rb, "lost"]), int(t.at[rb, "undecided"])) == (2, 0, 2)

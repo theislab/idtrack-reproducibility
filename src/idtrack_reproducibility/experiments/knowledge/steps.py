@@ -120,8 +120,8 @@ PUBLISH = ["scores/{label}/rates.tsv", "scores/{label}/paired.tsv", "scores/{lab
 SEALED = {
     "scores/{label}/lines.tsv.gz": "every unit's class under every route, IDTrack's on both halves",
     "scores/{label}/places_lines.tsv.gz": "every entry's gene placed by every route, IDTrack's on both halves",
-    "scores/{label}/rates_sealed.tsv": "the rates' sealed half and both, IDTrack's routes and the routes compared",
-    "scores/{label}/paired_sealed.tsv": "IDTrack's routes against each symbol route on the sealed half and both",
+    "scores/{label}/rates_sealed.tsv": "the rates' sealed half and both: IDTrack's and composed routes, every route",
+    "scores/{label}/paired_sealed.tsv": "the pairs' sealed half and both: IDTrack's and composed routes, every pair",
     "scores/{label}/places_rates_sealed.tsv": "the places' rates on the sealed half and both, every route",
     "scores/{label}/pam50_calls_sealed.tsv": "PAM50 calls of the sealed half and both, every route",
     "scores/{label}/pam50_summary_sealed.tsv":

@@ -45,7 +45,7 @@ def main(argv=None):
     truth = {r: call(C.split(t), rows.loc[r, "chrom"], int(float(rows.loc[r, "pos"])), places)
              for r, t in zip(units.index, units["truth"]) if units.loc[r, "truth_status"] == "decided"}
     out = pd.DataFrame(calls(lines, truth, rows, places))
-    pub, _ = C.write_halves(out, C.scores(label, TASK, "calls.tsv"), out["role"].isin(C.IDT_ROLES).to_numpy(),
+    pub, _ = C.write_halves(out, C.scores(label, TASK, "calls.tsv"), C.sealed_mask(out, TASK),
                             organisms=[ORG] * len(out))
     print(pub[pub["half"] == "open"].to_string())
 

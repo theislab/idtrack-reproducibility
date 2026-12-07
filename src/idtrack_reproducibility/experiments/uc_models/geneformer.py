@@ -14,14 +14,15 @@ then the collapsing dictionary); the release-aware routes and the two-line recip
 the stated release, recorded links only and with inferred links, and from the symbol.
 
 Every library of both halves is read. Writes `tables/tokens_routes.tsv` (per library and route: the library's half,
-`fold`, and whether it is a unit of the sealed half seen before the freeze, `seen`; the tokens fed, the share of
-counts fed, the cells whose 4,094 input tokens differ from the tokenizer's, the cells where a token the tokenizer does
-not feed enters the first 100 ranks; the rows of IDTrack's routes on a library held out, with those of every route on
-it, lie in its sealed twin `tables/tokens_routes_sealed.tsv`), `tables/tokens_lines.tsv.gz` (IDTrack's tokens on both
-halves: a file declared sealed) (per column: each route's token and the agreement of IDTrack's token with the
-careful route's: `same`, `other_token` (another gene's token: a wrong copy unless a truth says otherwise),
-`idtrack_only`, `careful_only`) and `tables/tokens_named.tsv` (per library, the ten most counted columns that the
-tokenizer feeds nothing and the careful route feeds, with the cells they enter and their median rank there).
+`fold`, and whether it is a unit of the sealed half seen before the freeze, `seen`; the tokens fed, the share of counts
+fed, the cells whose 4,094 input tokens differ from the tokenizer's, the cells where a token the tokenizer does not feed
+enters the first 100 ranks; the rows of IDTrack's routes and of the composed `two_line` (`ROUTE_SOURCES`) on a library
+held out, with those of every route on it, lie in its sealed twin `tables/tokens_routes_sealed.tsv`),
+`tables/tokens_lines.tsv.gz` (IDTrack's tokens on both halves: a file declared sealed) (per column: each route's token
+and the agreement of IDTrack's token with the careful route's: `same`, `other_token` (another gene's token: a wrong copy
+unless a truth says otherwise), `idtrack_only`, `careful_only`) and `tables/tokens_named.tsv` (per library, the ten most
+counted columns that the tokenizer feeds nothing and the careful route feeds, with the cells they enter and their median
+rank there).
 
 The truth of a token reached through a changed id: the same name at the vocabulary's release, else the same committee
 record (the updater of both symbols agrees), else `different_record` where both have a committee symbol, else
@@ -54,6 +55,9 @@ FIRST = 100
 ROUTES = ["own_rule", "careful", "exact", "release_stated", "release_dated", "release_union", "release_latest",
           "two_line"]
 ID_ROUTES = ["idtrack_recorded:given_id", "idtrack_inferred:given_id", "idtrack_inferred:given"]
+# The sources of the routes defined here (`experiments/composed.py`): the tokenizer's rule and its careful reading read
+# the model's own dictionaries alone; the other routes are routes.py's.
+ROUTE_SOURCES = {**RT.ROUTE_SOURCES, "own_rule": ("geneformer",), "careful": ("geneformer",)}
 
 
 def dictionaries(L):
@@ -170,7 +174,8 @@ def score(L, label):
                                   counts=int(colsum[i]),
                                   cells_with_token=len(pos), median_rank=int(np.median(pos)) if pos else ""))
         print(lid, flush=True)
-    PO.write_halves(L.derived("tables", label, "tokens_routes.tsv"), rrows, lambda x: x["route"].startswith("idtrack"))
+    PO.write_halves(L.derived("tables", label, "tokens_routes.tsv"), rrows,
+                    lambda x: RT.sealed(x["route"], ROUTE_SOURCES))
     PO._write(L.derived("tables", label, "tokens_lines.tsv.gz"), lrows)
     PO._write(L.derived("tables", label, "tokens_named.tsv"), nrows)
 

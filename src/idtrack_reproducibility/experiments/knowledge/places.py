@@ -14,19 +14,19 @@ Usage:
   several variants are left out and counted) and each gene of its `REPORTED GENE(S)` (`intergenic`, `NR` and `NA`
   excluded); its date: the publication's `DATE`.
 
-`score` reads every route's answer from the knowledge store (`updaters/`, `answers/<label>/`) and places each
-answered gene by the target release's GTF (primary assembly): a symbol route's gene through the committee's Ensembl
-column. Outcome: `on` (the gene's span overlaps the variant), `near` (within 5 kb; ClinVar), `off` (elsewhere; for
-GWAS: on another chromosome or more than 5 Mb away, `far`, with `within_5mb` apart), `none`, `no_place` (an answered
-gene without a span at the target), ties as `tie_on` / `tie_off`. The variant's own genes at the target (spans
-overlapping it) give the stratum `place_genes` (0, 1, 2 or more: `ambiguous by place`). Writes
-`scores/<label>/places_lines.tsv.gz` and `scores/<label>/places_rates.tsv` (units that ask the same question, one
-symbol at one release for one place, are scored once and counted with their number `n`; the shares are of units, the
-intervals Wilson's of units, which treats the repeated submissions of one variant as independent: a first count);
-every route's rates for the open half, the sealed half and both of the fold (`fold.halves` of the unit,
-`fold.place_unit`: the committee's gene where `committee` reads the symbol as one gene, else the symbol), each row
-with its judged units and the units left out as seen. The rates of IDTrack's routes on the sealed half and both, with those of every
-route compared with them, lie in its sealed twin `places_rates_sealed.tsv`; `places_rates.tsv` holds the rest.
+`score` reads every route's answer from the knowledge store (`updaters/`, `answers/<label>/`) and places each answered
+gene by the target release's GTF (primary assembly): a symbol route's gene through the committee's Ensembl column.
+Outcome: `on` (the gene's span overlaps the variant), `near` (within 5 kb; ClinVar), `off` (elsewhere; for GWAS: on
+another chromosome or more than 5 Mb away, `far`, with `within_5mb` apart), `none`, `no_place` (an answered gene without
+a span at the target), ties as `tie_on` / `tie_off`. The variant's own genes at the target (spans overlapping it) give
+the stratum `place_genes` (0, 1, 2 or more: `ambiguous by place`). Writes `scores/<label>/places_lines.tsv.gz` and
+`scores/<label>/places_rates.tsv` (units that ask the same question, one symbol at one release for one place, are scored
+once and counted with their number `n`; the shares are of units, the intervals Wilson's of units, which treats the
+repeated submissions of one variant as independent: a first count); every route's rates for the open half, the sealed
+half and both of the fold (`fold.halves` of the unit, `fold.place_unit`: the committee's gene where `committee` reads
+the symbol as one gene, else the symbol), each row with its judged units and the units left out as seen. The rates of
+IDTrack's routes and of the composed `two_line` on the sealed half and both, with those of every route compared with
+them, lie in its sealed twin `places_rates_sealed.tsv`; `places_rates.tsv` holds the rest.
 """
 import argparse
 import collections

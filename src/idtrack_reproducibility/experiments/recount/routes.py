@@ -40,6 +40,23 @@ import pandas as pd
 from idtrack_reproducibility.experiments.recount import gtf as G
 from idtrack_reproducibility.target import TARGET
 
+ROUTE_SOURCES = {
+    "exact_id": ("ensembl",), "exact_symbol": ("ensembl",), "overlap": ("ensembl",), "ensembl_walk": ("ensembl",),
+    "ensembl_walk_tiers": ("ensembl",),
+    # the id where b has it, else Ensembl's record walked (the record of an id b keeps is the id): one source
+    "release_aware": ("ensembl",), "release_aware_tiers": ("ensembl",),
+    # the id where b has it, else the exact name in b's table: Ensembl's tables alone
+    "hybrid_exact_symbol": ("ensembl",),
+    "seurat": ("seurat",), "hgnchelper": ("hgnchelper",), "limma": ("limma",),
+    # the id where b has it, else the updater's symbol: one source per kind of token
+    "hybrid_seurat": ("ensembl", "seurat"), "hybrid_hgnchelper": ("ensembl", "hgnchelper"),
+    "hybrid_limma": ("ensembl", "limma"),
+    # the ceiling: each gene's molecules' own top gene at b (`score.oracle`); the retired genes' instruments
+    "oracle": ("molecules",), "place": ("ensembl",), "sequence": ("ensembl",),
+}
+"""The sources each route draws its answers from (`experiments/composed.py`): the hybrids of an updater are composed;
+IDTrack's routes are named `idtrack...`."""
+
 
 def matrix_names(genes):
     """The names a matrix of the release holds, in file order: `gene_name`, else the id; made unique."""

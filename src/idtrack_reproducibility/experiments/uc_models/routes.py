@@ -41,6 +41,7 @@ import gzip
 import json
 import os
 
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments.uc_models import layout as LY
 from idtrack_reproducibility.experiments.uc_models import names as N
 from idtrack_reproducibility.target import TARGET
@@ -48,8 +49,23 @@ from idtrack_reproducibility.target import TARGET
 COLUMNS = ["list_id", "line", "symbol", "gene_id", "route", "read_at", "ids", "token", "status"]
 QUESTION_COLUMNS = ["list_id", "line", "query", "kind", "mode", "from_release", "to_release"]
 LIST_FILES = (".lines.tsv.gz", ".targets.txt.gz", ".json")  # the files of a list, `<list id><ending>`
+# The sources each route reads, in the order it tries them (`experiments/composed.py`; IDTrack's routes are IDTrack's
+# by name): `vocabulary` is the line as written against the model's own tokens, `committee` the committee's updater,
+# `ensembl` Ensembl's tables and record. `two_line` (the line's id in the target's table, else the updater's symbol) is
+# composed. `control` is the classifier's random-removal control (`classify.py`): the reference route's tokens with
+# some removed at random, each seed's run (`control_<seed>`) and their mean (`control (mean)`).
+ROUTE_SOURCES = {"exact": ("vocabulary",), "updater": ("committee",), "release_stated": ("ensembl",),
+                 "release_dated": ("ensembl",), "release_off": ("ensembl",), "release_union": ("ensembl",),
+                 "release_latest": ("ensembl",), "two_line": ("ensembl", "committee"), "control": ("ensembl",)}
+CONTROL = "control"
 META_KEYS = ["list_id", "piece", "organism", "unit", "fold", "release_stated", "target_release", "target_kind",
              "target_name"]
+
+
+def sealed(route, declared=ROUTE_SOURCES):
+    """Whether the held-out rows of `route` are sealed: IDTrack's routes and the composed ones (`composed.sealed`); a
+    run of the random-removal control is read as `control`."""
+    return CO.sealed(declared, CONTROL if str(route).startswith(CONTROL) else route)
 
 
 def write_list(L, meta, lines, targets):

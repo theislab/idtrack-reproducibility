@@ -42,6 +42,11 @@ from idtrack_reproducibility.experiments.record import history as HI
 from idtrack_reproducibility.target import TARGET
 
 ROUTES = ("name", "id", "hybrid", "release_aware")
+# The sources each route reads, in the order it tries them (`experiments/composed.py`): `name` and `id` the dataset's
+# own columns, `release_aware` Ensembl's tables and record; `hybrid` (the id in the target's table, else HGNChelper's
+# symbol) is composed. Every number of this experiment is of the open half, so no row of it is held out.
+ROUTE_SOURCES = {"name": ("dataset",), "id": ("dataset",), "hybrid": ("ensembl", "hgnchelper"),
+                 "release_aware": ("ensembl",)}
 
 
 def one_of(genes):

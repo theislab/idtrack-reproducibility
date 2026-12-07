@@ -10,10 +10,11 @@ both answers are right by the truth, `undecided` when either protein's truth doe
 answer on another gene, a tie, or an answer where the truth names no gene).
 
 A link is a pair of units: it is of the open half when both its proteins are open, of the sealed half when either is
-sealed (`fold.halves`; a link with a protein seen before the freeze is left out of the sealed half and both, and
-counted in `left_out_seen`; a link with a protein the table's units do not hold is of no half). Every route is counted on the open half, the sealed half and both (`half`), with
-the links judged (`judged_units`). Writes `scores/<label>/network/edges.tsv`, and the rows of IDTrack's readings on the
-sealed half and on both into its sealed twin `edges_sealed.tsv` (`common.write_halves`).
+sealed (`fold.halves`; a link with a protein seen before the freeze is left out of the sealed half and both, and counted
+in `left_out_seen`; a link with a protein the table's units do not hold is of no half). Every route is counted on the
+open half, the sealed half and both (`half`), with the links judged (`judged_units`). Writes
+`scores/<label>/network/edges.tsv`, and the rows of IDTrack's readings and of the composed routes (`common.sealed`) on
+the sealed half and on both into its sealed twin `edges_sealed.tsv` (`common.write_halves`).
 """
 import argparse
 
@@ -111,7 +112,7 @@ def main(argv=None):
         print(table, flush=True)
     df = pd.DataFrame(out)
     C.write_halves(df, C.scores(a.label, TASK, "edges.tsv"),
-                   df["role"].isin(C.IDT_ROLES).to_numpy() if len(df) else [],
+                   C.sealed_mask(df, TASK),
                    organisms=list(df["organism"]) if len(df) else None)
 
 

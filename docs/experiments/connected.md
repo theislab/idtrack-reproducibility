@@ -29,7 +29,7 @@ IDTrack's graph holds, for one organism, every identifier of every database that
 
 ## The measures over both halves
 
-Five published tables use no answer of IDTrack and are not split by the fold: they measure the data over both halves with the package as the instrument (`INSTRUMENT` in `steps.py`; [the fold](../fold.md#which-half-each-stated-number-reads), point 4), and hold nothing else.
+Five published tables use no answer of IDTrack and are not split by the fold: they measure the data over both halves with the package as the instrument (`INSTRUMENT` in `steps.py`; [the fold](../fold.md#which-half-each-stated-number-reads), point 4), and hold nothing else. No route of this experiment is composed ([the fold](../fold.md#which-half-each-stated-number-reads), point 3): the data's own symbols, UniProt's table, Ensembl's tables and Ensembl's record are read one each (`pairs.ROUTE_SOURCES`, `score.ROUTE_SOURCES`).
 
 - `derived/score/crossing_homo_sapiens.tsv` measures how the record truth and the sequence truth of the human census's protein units agree, per database and record status, over both halves: the units are those the census draws from IDTrack's graph, the instrument. `derived/score/crossing_mus_musculus.tsv` measures the same of the mouse census.
 - `derived/services/uniprot_idmapping_homo_sapiens.tsv.gz` measures whether UniProt's ID mapping answers what UniProt's files give, for a seeded sample of the human census's UniProt units over both halves, drawn from the units the census reads in IDTrack's graph, the instrument. `derived/services/uniprot_idmapping_mus_musculus.tsv.gz` measures the same of the mouse sample.

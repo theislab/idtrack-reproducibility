@@ -42,6 +42,7 @@ import json
 import math
 import os
 
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.vocabularies import answers as A
 from idtrack_reproducibility.experiments.vocabularies import roster
@@ -57,6 +58,11 @@ ZERO_FILL = {"scfoundation", "hlca_scarches"}  # unmatched vocabulary genes ente
 SMALL = set(roster.design()["doubled"]["small_rna_biotypes"])
 EXPERIMENT = "vocabularies"  # the fold's list of what was seen (`fold.seen`) is read for this experiment's units
 ORGANISM = "homo_sapiens"  # the lists IDTrack is asked about (`answers.py`)
+# The sources each route reads (`experiments/composed.py`; IDTrack's routes are IDTrack's by name): `own` and
+# `own_dictionary` the model's own rule and dictionaries; `walk` Ensembl's record; `recipe` the vocabulary's id, else
+# the name Ensembl's tables of the vocabulary's releases give (a symbol vocabulary: Ensembl's name of the id, else the
+# symbol as written): Ensembl's annotation alone, one source. No route here is composed.
+ROUTE_SOURCES = {"own": ("model",), "own_dictionary": ("model",), "recipe": ("ensembl",), "walk": ("ensembl",)}
 
 
 def halves(items, unit_of, half_of):
@@ -65,8 +71,9 @@ def halves(items, unit_of, half_of):
 
 
 def held(row, route="route"):
-    """Whether a summary row lies in the sealed twin: IDTrack's route on a half held out (`fold.held_out`)."""
-    return row[route].startswith("idtrack") and FO.held_out(row["half"], ORGANISM)
+    """Whether a summary row lies in the sealed twin: a sealed route (`composed.sealed`: IDTrack's; none here is
+    composed) on a half held out (`fold.held_out`)."""
+    return CO.sealed(ROUTE_SOURCES, row[route]) and FO.held_out(row["half"], ORGANISM)
 
 
 def write_twins(path, rows, route="route", cols=None):

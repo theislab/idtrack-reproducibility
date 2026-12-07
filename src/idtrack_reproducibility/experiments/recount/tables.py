@@ -5,7 +5,9 @@
   verdict, the cluster markers by verdict, and the paired difference in the share placed right against the
   release-aware baseline on three tiers and against the two-line recipe (HGNChelper), with the 95 % interval of the
   bootstrap over genes, and the genes judged and left out as seen (`judged_units`, `left_out_seen`); IDTrack's
-  routes on the sealed half and on both lie in its sealed twin `routes_sealed.tsv`;
+  routes and the composed ones (`score.sealed`: the two-line recipe among them) on the sealed half and on both lie in
+  its sealed twin `routes_sealed.tsv`, and a route's difference against a composed baseline on those halves is in the
+  scores' sealed twins alone;
 - `pairs.tsv`: per library, rule and pair: the molecules by fate, the genes judged and their classes, the genes whose
   id the later release keeps while their molecules moved, the evaluable ids at issue (judged genes whose id is absent
   at b, or whose symbol differs at b), and on the open half those whose id is absent;
@@ -17,7 +19,7 @@
 - `named.tsv`: by one rule, the genes behind each route's largest shortfall from the ceiling (molecules the ceiling
   places right and the route does not), the three most counted per library, pair against the target and route;
 - `par.tsv`: the pseudoautosomal genes' rows of the scores (IDTrack's on the sealed half and on both in
-  `par_sealed.tsv`);
+  `par_sealed.tsv`, with the composed routes');
 - `vendor.tsv`: the checks against the vendor's files, per library;
 - `costs.tsv`: the costs, per library (`run.cost`), published as a file of costs (`steps.COSTS`) and left out of the
   report: a cost of a step is no measure of the units;
@@ -30,6 +32,7 @@ import os
 
 import pandas as pd
 
+from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments.recount import layout as LY
 from idtrack_reproducibility.experiments.recount import run as RN
 from idtrack_reproducibility.experiments.recount import score as SC
@@ -108,6 +111,8 @@ def write(out=None, label=None):
                         row.update(markers=int(m["genes"]), markers_right=int(m["verdict_right"]),
                                    markers_lost=int(m["verdict_lost"]), markers_misplaced=int(m["verdict_misplaced"]))
                     for base in BASES:
+                        if SC.sealed(base) and not SC.sealed(r.route) and FO.held_out(r.fold, org):
+                            continue  # a pair with a sealed baseline on a held-out half: in the scores' twin alone
                         x = pp[(pp["fold"] == r.fold) & (pp["route"] == r.route) & (pp["baseline"] == base) &
                                (pp["endpoint"] == "right")]
                         if len(x):
@@ -183,7 +188,7 @@ def write(out=None, label=None):
             costs.append(c)
     tabs["vendor"] = pd.DataFrame(vend)
     tabs["costs"] = pd.concat(costs) if costs else pd.DataFrame()
-    for name in ("routes", "par"):  # IDTrack's rows of the halves held out go to the sealed twin
+    for name in ("routes", "par"):  # the sealed routes' rows of the halves held out go to the sealed twin
         t = tabs[name]
         h = SC.held(t, [S.LIBRARIES[x]["organism"] for x in t["library"]] if len(t) else None)
         tabs[name][h].to_csv(os.path.join(out, f"{name}_sealed.tsv"), sep="\t", index=False)

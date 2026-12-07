@@ -49,6 +49,17 @@ from idtrack_reproducibility.experiments.uc_lists.tables import FIRST, LAST, Tab
 from idtrack_reproducibility.target import TARGET
 
 ENS = re.compile(r"^ENS[A-Z]*G\d{11}$")
+ROUTE_SOURCES = {
+    "exact_target": ("ensembl",), "committee": ("committee",),
+    # the committee's updater on every token, an unknown one kept as it is, then the join to the target's table
+    "updater_target": ("committee",),
+    # an Ensembl gene id by id, every other token through the updater: one source per kind of token
+    "two_line": ("ensembl", "committee"),
+    **{f"table_{w}": ("ensembl",) for w in ("right", "right_join", "right_tiers", "before", "after", "hand")},
+    # the step `endtoend`: the token joined to the names of the portal's pinned gene reference
+    "exact_pin": ("portal",),
+}
+"""The sources each route draws its answers from (`experiments/composed.py`): `two_line` is composed."""
 
 
 def status_of(ans):

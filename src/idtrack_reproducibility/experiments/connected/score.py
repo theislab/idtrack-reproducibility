@@ -53,6 +53,9 @@ CLASSES = ("right", "tie_with_right", "other_gene", "answered_truth_none", "righ
 BOOT = 1000
 SEED = 20261130
 EXPERIMENT = "connected"
+# The sources each route reads (`experiments/composed.py`; IDTrack's routes are IDTrack's by name): Ensembl's
+# cross-references of the last release, and the release-aware walk of Ensembl's record: one source each, none composed.
+ROUTE_SOURCES = {"today_table": ("ensembl",), "release_walk": ("ensembl",)}
 
 
 def wilson(k, n, z=1.959964):

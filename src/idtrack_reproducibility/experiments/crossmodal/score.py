@@ -16,10 +16,11 @@ is judged by data (`JUDGES`: `legacy`) has its classes from its judge, every oth
 summary is written for the open half, the sealed half and both (`fold.halves`, `fold.HALVES`; column `half`): the
 sealed half leaves out the units of the list of what was seen (`fold.seen`), and every row carries its units judged
 (`judged_units`) and the units it left out as seen (`left_out_seen`). A row without a unit is of no half. The rows of
-IDTrack's readings, and of a comparison with them, on the sealed half and on both (and on every half of an organism
-nothing was developed on: `fold.held_out`) lie in each summary's sealed twin `<name>_sealed.tsv` beside it, in the
-same columns, declared in `steps.SEALED` and unpublished until the fold is opened; the rows of the routes that read no
-IDTrack are published on every half. Writes into `scores/<label>/<task>/` (`report` gathers every task's tables into
+IDTrack's readings and of the composed routes (`common.ROUTE_SOURCES`: the coalesced routes and `current_version`),
+and of a comparison with them, on the sealed half and on both (and on every half of an organism nothing was developed
+on: `fold.held_out`) lie in each summary's sealed twin `<name>_sealed.tsv` beside it, in the same columns, declared in
+`steps.SEALED` and unpublished until the fold is opened; the rows of the routes that read one source are published on
+every half. Writes into `scores/<label>/<task>/` (`report` gathers every task's tables into
 `scores/<label>/`):
 
 - `lines.tsv.gz` (sealed: it holds IDTrack's answers on both halves): one row per unit and route: the answer, its
@@ -580,7 +581,7 @@ def main(argv=None):
                        "another_x", "near_flag", "via", "read_release", "status", "decided_by", "bridges"]],
                 o("lines.tsv.gz"))
     r = halves_table(rates(task, lines, masks))
-    C.write_halves(r, o("rates.tsv"), r["role"].isin(IDT_ROLES).to_numpy(), organisms=by_table(r))
+    C.write_halves(r, o("rates.tsv"), C.sealed_mask(r, task), organisms=by_table(r))
     p = halves_table(paired(task, lines, masks))
     C.write_halves(p, o("paired.tsv"), np.ones(len(p), dtype=bool), organisms=by_table(p))
     go, oc = graph_only(task, units, lines)
@@ -590,7 +591,7 @@ def main(argv=None):
         task, oc.assign(**{"class": oc["class_co"]}) if len(oc) else oc, "only_coalesced", units["table"]))
     C.write_halves(gos, o("graph_only_summary.tsv"), np.ones(len(gos), dtype=bool), organisms=by_table(gos))
     w = halves_table(withdrawn(task, units, lines, masks), first=("task", "id_db", "id_status", "route"))
-    C.write_halves(w, o("withdrawn.tsv"), (w["route"] == "idtrack").to_numpy() if len(w) else [],
+    C.write_halves(w, o("withdrawn.tsv"), C.sealed_mask(w, task),
                    organisms=[orgs["all"]] * len(w))
     dn = halves_table(denominator(task, units, lines))
     C.write_halves(dn, o("denominator.tsv"), (dn["column"] == "id_answered").to_numpy() if len(dn) else [],

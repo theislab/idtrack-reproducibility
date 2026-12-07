@@ -15,7 +15,8 @@ table.
 Every line carries its lineage's unit (the cluster of every bootstrap) and its fold (`experiments/fold.py`): every
 route is summarised for the open half, the sealed half and both (`fold.halves` per cell; column `half`), each row with
 its judged units (`judged_units`, the lineages) and the lineages left out of the sealed half as seen (`seen_left_out`).
-Each table's rows of IDTrack's routes (`idtrack_g` and the version asked) on the sealed half and both, with those of
+Each table's rows of IDTrack's routes (`idtrack_g` and the version asked; no route here is composed,
+`routes.ROUTE_SOURCES`) on the sealed half and both, with those of
 every route compared with them, lie in its sealed twin `<table>_sealed.tsv` (`experiments/sealed_twin.py`); the
 published table holds the rest.
 Every line of task a also carries the tier of Ensembl's record that gives it a successor (`record`: gene,
@@ -315,16 +316,21 @@ def requests_table(df):
     return pd.DataFrame(rows)
 
 
-def is_idtrack(route):
-    return route.startswith("idtrack")
+def sealed_row(table):
+    """Per row of a table, whether it rests on a sealed route (`routes.sealed`): its route, or the reference it is
+    paired with; a table without a route is IDTrack's whole."""
+    import pandas as pd
+    names = [c for c in ("route", "reference") if c in table.columns]
+    if not names:
+        return True
+    return pd.Series([any(RT.sealed(r) for r in t if isinstance(r, str) and r)
+                      for t in table[names].itertuples(index=False)], index=table.index, dtype=bool)
 
 
 def write_halves(table, path):
-    """A table's published file and its sealed twin (`experiments/sealed_twin.py`): a row rests on IDTrack's answers
-    when its route, or the reference it is paired with, is IDTrack's; a table without a route is IDTrack's whole."""
-    uses = table.route.fillna("").map(is_idtrack) if "route" in table.columns else True
-    if "reference" in table.columns:
-        uses = uses | table.reference.map(is_idtrack)
+    """A table's published file and its sealed twin (`experiments/sealed_twin.py`): a row is sealed on a held-out half
+    where it rests on a sealed route (`sealed_row`)."""
+    uses = sealed_row(table)
     return ST.write_pair(table, path, uses, lambda d, p: d.to_csv(p, sep="\t", index=False), half="half",
                          organism="organism")
 

@@ -9,25 +9,26 @@ For a gene g of release a and a route's answer for it, each molecule that a assi
 - `dropped_had_gene`: the route answers no gene, or several (`ambiguous`), and b assigns the molecule to one gene;
 - `dropped_no_gene`: the route answers no gene, or several, and b assigns the molecule to several genes or none.
 
-The endpoints are the molecule-weighted shares `right` and `another_gene` over all molecules a assigns to one gene
-(of the called cells); co-primary with them, the genes detected in a tenth of cells (`DETECTED`) by their verdict:
-the route's single answer is the ceiling's gene (`right`), another gene (`misplaced`), none or several (`lost`), or b
-gives the gene's molecules to no single gene (`no_gene_at_b`). One rule scores every route: one answer is placed, none
-or several is dropped. Every route is scored on the open half of the genes, the sealed half and both (`FOLDS`,
-`fold.halves`: the sealed half leaves out the genes on the list of what was seen, and each row counts its judged
-genes, `judged_units`, and the genes it left out, `left_out_seen`). `paired.tsv`: each route against each baseline
-(`BASELINES`: the release-aware baseline, the two-line recipe, the exact joins), the paired difference on each half
-with a 95 % interval from a bootstrap over genes. The rows of IDTrack's routes (`IDTRACK_PREFIX`) on the sealed half
-and on both lie in the sealed twins (`scores_<label>_sealed.tsv`, `paired_<label>_sealed.tsv`), and their genes'
-table of the sealed half in `genes_<route>_sealed.tsv`; the published tables and `genes_<route>.tsv` hold IDTrack's
-open half and every other route on every half. The ceiling (`oracle`) answers, for each gene of a, the gene of b that receives most of its
-molecules: no relabelling of a's matrix places more molecules right. Outputs in the truth folder: `scores.tsv` (one
-row per route: molecules in each fate, the shares, genes in each fate, genes the route answers with several genes and
+The endpoints are the molecule-weighted shares `right` and `another_gene` over all molecules a assigns to one gene (of
+the called cells); co-primary with them, the genes detected in a tenth of cells (`DETECTED`) by their verdict: the
+route's single answer is the ceiling's gene (`right`), another gene (`misplaced`), none or several (`lost`), or b gives
+the gene's molecules to no single gene (`no_gene_at_b`). One rule scores every route: one answer is placed, none or
+several is dropped. Every route is scored on the open half of the genes, the sealed half and both (`FOLDS`,
+`fold.halves`: the sealed half leaves out the genes on the list of what was seen, and each row counts its judged genes,
+`judged_units`, and the genes it left out, `left_out_seen`). `paired.tsv`: each route against each baseline
+(`BASELINES`: the release-aware baseline, the two-line recipe, the exact joins), the paired difference on each half with
+a 95 % interval from a bootstrap over genes. The rows of IDTrack's routes (`IDTRACK_PREFIX`) and of the composed routes
+(`sealed`: the hybrids of an updater), and the pairs with either as route or baseline, on the sealed half and on both
+lie in the sealed twins (`scores_<label>_sealed.tsv`, `paired_<label>_sealed.tsv`), and their genes' table of the sealed
+half in `genes_<route>_sealed.tsv`; the published tables and `genes_<route>.tsv` hold their open half and every other
+route on every half. The ceiling (`oracle`) answers, for each gene of a, the gene of b that receives most of its
+molecules: no relabelling of a's matrix places more molecules right. Outputs in the truth folder: `scores.tsv` (one row
+per route: molecules in each fate, the shares, genes in each fate, genes the route answers with several genes and
 whether the right one is among them; per fold and part, `PARTS`; with a version label `scores_<label>.tsv`),
-`kept_id_moved.tsv` (the class of ids kept while
-their molecules moved, with every route's verdict), `markers.tsv` (the markers scored), `beyond_relabelling.tsv` (the genes only counting again repairs) and
-`genes_<route>.tsv` (per gene of a: its molecules in each fate, the answer,
-b's top gene and the class), the rows a reader looks at for the largest disagreements.
+`kept_id_moved.tsv` (the class of ids kept while their molecules moved, with every route's verdict), `markers.tsv` (the
+markers scored), `beyond_relabelling.tsv` (the genes only counting again repairs) and `genes_<route>.tsv` (per gene of
+a: its molecules in each fate, the answer, b's top gene and the class), the rows a reader looks at for the largest
+disagreements.
 """
 import glob
 import os
@@ -35,11 +36,14 @@ import os
 import numpy as np
 import pandas as pd
 
+from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments.recount import routes as RO
 
 DETECTED = 0.1  # "detected in a tenth of cells": the co-primary endpoint counts these genes
-# Routes that are IDTrack's answers: their rows of the held-out halves (`fold.held_out`) lie in the sealed twins;
-# every other route, the instrument's own controls and baselines, is published on every half.
+# Routes that are IDTrack's answers, and the routes the authors composed (`routes.ROUTE_SOURCES`: the hybrids of an
+# updater): their rows of the held-out halves (`fold.held_out`) lie in the sealed twins; every other route, the
+# instrument's own controls and baselines that read one source, is published on every half (`sealed`).
 IDTRACK_PREFIX = "idtrack"
 EXPERIMENT = "recount"  # the fold's list of what was seen (`fold.seen`) is read for this experiment's units
 FOLDS = FO.HALVES
@@ -153,19 +157,27 @@ def is_idtrack(route):
     return str(route).startswith(IDTRACK_PREFIX)
 
 
+def sealed(route):
+    """Whether a route's rows on a half held out lie in the sealed twins: IDTrack's or composed
+    (`experiments/composed.py`, `routes.ROUTE_SOURCES`)."""
+    return CO.sealed(RO.ROUTE_SOURCES, route)
+
+
 def held(t, organism=None, col="fold", route="route"):
-    """The rows of `t` that lie in the sealed twin: IDTrack's routes on a half held out (`fold.held_out`); `organism`
-    is one organism, or a sequence of the rows' organisms."""
+    """The rows of `t` that lie in the sealed twin: a sealed route (`sealed`; in a paired table, the route or its
+    baseline) on a half held out (`fold.held_out`); `organism` is one organism, or a sequence of the rows' organisms."""
     if not len(t):
         return pd.Series(False, index=t.index, dtype=bool)
     orgs = [organism] * len(t) if organism is None or isinstance(organism, str) else list(organism)
-    out = [is_idtrack(r) and FO.held_out(h, o) for r, h, o in zip(t[route], t[col], orgs)]
+    bases = t["baseline"] if "baseline" in t.columns else [""] * len(t)
+    out = [CO.sealed_any(RO.ROUTE_SOURCES, r, b) and FO.held_out(h, o)
+           for r, b, h, o in zip(t[route], bases, t[col], orgs)]
     return pd.Series(out, index=t.index, dtype=bool)
 
 
 def write_twins(t, path, organism=None, col="fold", route="route"):
-    """`t` into `path` (IDTrack's open half and every other route on every half) and its sealed twin beside it,
-    `<name>_sealed.tsv` (IDTrack's routes on the halves held out), in the same columns."""
+    """`t` into `path` (the open half of the sealed routes and every other route on every half) and its sealed twin
+    beside it, `<name>_sealed.tsv` (the sealed routes on the halves held out, `held`), in the same columns."""
     h = held(t, organism, col, route)
     t[~h].to_csv(path, sep="\t", index=False)
     t[h].to_csv(path[:-4] + "_sealed.tsv", sep="\t", index=False)
@@ -190,8 +202,8 @@ def write(truth_dir, routes_dir, markers=None, label=None, organism=None):
     for name, ans in routes.items():
         df = score_route(t, ans, classes)
         per_gene[name] = df
-        if is_idtrack(name):
-            # the genes' table of IDTrack's answers: the open half published, the sealed half in its twin
+        if sealed(name):
+            # the genes' table of IDTrack's or a composed route's answers: the open half, the sealed half in its twin
             df[df["fold"] == "open"].to_csv(os.path.join(truth_dir, f"genes_{name}.tsv"), sep="\t", index=False)
             df[df["fold"] != "open"].to_csv(os.path.join(truth_dir, f"genes_{name}_sealed.tsv"), sep="\t",
                                             index=False)
@@ -208,8 +220,8 @@ def write(truth_dir, routes_dir, markers=None, label=None, organism=None):
     write_twins(out, os.path.join(truth_dir, f"scores{sfx}.tsv"), organism)
     write_twins(paired({k: part(v, "main") for k, v in per_gene.items()}),
                 os.path.join(truth_dir, f"paired{sfx}.tsv"), organism)
-    # the class's table names each route's verdict: IDTrack's on the open half only (a case is of the open half)
-    kept_moved(truth_dir, classes, {k: v[v["fold"] == "open"] if is_idtrack(k) else v for k, v in per_gene.items()},
+    # the class's table names each route's verdict: a sealed route's on the open half only (a case is of the open half)
+    kept_moved(truth_dir, classes, {k: v[v["fold"] == "open"] if sealed(k) else v for k, v in per_gene.items()},
                t, sfx)
     if markers:
         pd.DataFrame([(g, ",".join(c)) for g, c in sorted(markers.items())], columns=["gene", "clusters"]).to_csv(
@@ -259,7 +271,7 @@ PAIRED_COLUMNS = ["fold", "route", "baseline", "endpoint", "difference", "low", 
 def kept_moved(truth_dir, classes, per_gene, t=None, sfx=""):
     """`kept_id_moved.tsv`: every gene of the class (its id is listed at b, its molecules went to another id), with the
     molecules' evidence (its molecules, the successor's share, the share its own id keeps) and each route's answer
-    and verdict (IDTrack's on the open half only), most counted first."""
+    and verdict (a sealed route's on the open half only), most counted first."""
     if "kept_id_moved" not in classes:
         return None
     c = classes[classes["kept_id_moved"].astype(str) == "True"].set_index("a_gene")
