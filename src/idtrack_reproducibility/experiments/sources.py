@@ -109,7 +109,8 @@ def index_names(name):
 
 def store_rows(folder, rehash=True, names=INDEX_FILES):
     """One row per file of a store (module docstring): {key: row}; a key is `<index>#<request_id>` for a file a request
-    stored, `<path>` for one without a request. Returns (rows, problems)."""
+    stored, `<path>` for one without a request. With `rehash` false a file's sha256 is its index row's, and a file whose
+    row carries none is hashed. Returns (rows, problems)."""
     rows, problems, named = {}, [], set()
     for dp, dns, fns in os.walk(folder):
         dns.sort()
@@ -130,7 +131,9 @@ def store_rows(folder, rehash=True, names=INDEX_FILES):
                     problems.append(f"{path}: named by {os.path.relpath(ip, folder)} but not in the store")
                     continue
                 size = os.path.getsize(full)
-                sha = sha256(full) if rehash else r.get("sha256") or ""
+                # a row without a sha256 (an error kept with its body, which some stores record without one) is hashed
+                # from its file, so that the file is judged by its bytes
+                sha = sha256(full) if rehash or not r.get("sha256") else r["sha256"]
                 if r.get("sha256") and rehash and sha != r["sha256"]:
                     problems.append(f"{path}: its bytes differ from its index row (sha256 {r['sha256'][:12]}...)")
                 if r.get("bytes") is not None and size != r["bytes"] and not (r.get("error") or "").startswith("partial"):

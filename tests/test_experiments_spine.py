@@ -1295,9 +1295,10 @@ def test_the_mirror_takes_a_table_store_of_folders_per_list_with_its_rows(root, 
     assert {r["path"]: c for c, _, r in SO.compare("demo")} == {p: "same" for p in files}
 
 
-def _table_store(folder, rows):
+def _table_store(folder, rows, bare=()):
     """A table-indexed store (`index.tsv`: `name`, `address`, `time`, `status`): `rows` [(name, time, status, body)],
-    each body under its name (a refusal kept under a name of its own, as the stores keep it)."""
+    each body under its name (a refusal kept under a name of its own, as the stores keep it); the rows of the names in
+    `bare` carry no bytes and no sha256 (an error kept with its body)."""
     os.makedirs(folder, exist_ok=True)
     p = os.path.join(folder, "index.tsv")
     new = not os.path.exists(p)
@@ -1308,8 +1309,8 @@ def _table_store(folder, rows):
             f = os.path.join(folder, name)
             os.makedirs(os.path.dirname(f), exist_ok=True)
             open(f, "wb").write(body)
-            fh.write(f"{name}\thttps://example.org/x\tx\t{when}\t{len(body)}\t{hashlib.sha256(body).hexdigest()}\t\t"
-                     f"{status}\n")
+            size, sha = ("", "") if name in bare else (len(body), hashlib.sha256(body).hexdigest())
+            fh.write(f"{name}\thttps://example.org/x\tx\t{when}\t{size}\t{sha}\t\t{status}\n")
 
 
 def test_a_kept_refusal_of_a_table_store_is_a_file_of_its_request_and_travels_with_its_row(root, monkeypatch):
@@ -1345,6 +1346,27 @@ def test_a_kept_refusal_of_a_table_store_is_a_file_of_its_request_and_travels_wi
     assert len(got) == 4 and got[-1].startswith("failed/x.xml.2026-12-05T10:00:01Z\t")
     assert {r["path"]: c for c, _, r in SO.compare("demo", folder=str(other))} == {p: "same" for p in rows}
     assert SO.seed("demo", base=str(root / "record"), folder=str(other), out=lambda *a: None)["taken"] == 0
+
+
+def test_a_kept_error_whose_row_has_no_sha256_is_judged_by_its_bytes(root, monkeypatch):
+    """An error kept with its body under a row without bytes or sha256: the manifest hashes the file, the seed counts
+    the store's copy as held (not as a file of other bytes) and the comparison calls it the same."""
+    _fixture(root, monkeypatch, _steps())
+    monkeypatch.setattr(SO, "HERE", str(root / "repo_experiments"))
+    os.makedirs(root / "repo_experiments" / "demo")
+    rows = [("a.txt", "2026-11-30T10:00:00Z", "200", b"alpha"),
+            ("x/.failed_error", "2026-11-30T10:00:01Z", "error", b"not a directory")]
+    record = root / "record" / "demo" / "raw"
+    _table_store(str(record), rows, bare=("x/.failed_error",))
+    assert SO.cmd_manifest("demo", str(record), out=lambda *a: None) == 0
+    m = {r["path"]: r for r in SO.read_manifest("demo")}
+    assert m["x/.failed_error"]["sha256"] == hashlib.sha256(b"not a directory").hexdigest()
+    assert m["x/.failed_error"]["status"] == "error"
+    local = root / "data" / "experiments" / "demo" / "raw"
+    _table_store(str(local), rows, bare=("x/.failed_error",))
+    counts = SO.seed("demo", base=str(root / "record"), out=lambda *a: None)
+    assert counts["held"] == 2 and counts["taken"] == counts["exists"] == 0
+    assert {r["path"]: c for c, _, r in SO.compare("demo")} == {p: "same" for p in m}
 
 
 def test_a_kept_file_whose_request_was_answered_again_is_the_same(root, monkeypatch):
