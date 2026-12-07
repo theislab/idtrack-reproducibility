@@ -101,6 +101,22 @@ def test_ncbi_hours():
     assert S.in_ncbi_hours(datetime.datetime(2026, 12, 5, 12, 0, tzinfo=e))  # Saturday
 
 
+def test_a_fetcher_keeping_ncbis_hours_waits_only_for_a_request_it_asks(tmp_path, monkeypatch):
+    waits = []
+    monkeypatch.setattr(S, "wait_for_ncbi_hours", lambda: waits.append(1))
+    f, sess = fetcher_with(tmp_path, {URL: Resp(200, b"abc", {"Content-Length": "3"}),
+                                      (URL, "bytes=0-1"): Resp(206, b"ab")})
+    f.keep_ncbi_hours = True
+    f.get(URL, "GSE1000/a", "GSE1000")
+    f.get(URL, "GSE1000/a.range-0-1", "GSE1000", byte_range=(0, 1))
+    assert len(waits) == 2 and len(sess.calls) == 2  # each asked: each waited for
+    f.get(URL, "GSE1000/a", "GSE1000")
+    f.get(URL, "GSE1000/a.range-0-1", "GSE1000", byte_range=(0, 1))
+    assert len(waits) == 2 and len(sess.calls) == 2  # both stored: read without waiting
+    f.get(URL, "GSE1000/a.range-0-2", "GSE1000", byte_range=(0, 2))
+    assert len(waits) == 3  # a range not stored is a request of its own
+
+
 # ---------------------------------------------------------------------------------------------------------- frame
 
 LISTING = """<pre>Name    Last modified   Size  <hr><a href="/geo/series/GSE1nnn/GSE1000/">Parent Directory</a>   -
@@ -689,6 +705,20 @@ def test_the_census_commands_name_no_version_of_their_own(data_root):
             main(args)
         assert e.value.code == 2  # the command line's error: --label is required
     assert "0.1." not in AN.__doc__ + CV.__doc__
+
+
+def test_the_pilots_list_rows_hold_the_reading_without_its_ids_symbols_and_pairs(data_root):
+    store = S.Store()
+    store.put(dict(request_id="r1", endpoint="GSM1/a.tsv", http_status=200, error=None),
+              b"ENSG00000000003\tTSPAN6\nENSG00000000005\tTNMD\n", "bin", {})
+    F.write_jsonl(P.rec("pilot_series.jsonl"), [dict(accession="GSE1", organisms=["Homo sapiens"])])
+    F.write_jsonl(P.rec("pilot_fetches.jsonl"), [dict(stored="GSM1/a.tsv", series="GSE1", where="GSM1", name="a.tsv",
+                                                      status=200, error=None)])
+    assert P.step_read(store) == (1, 1)
+    [reading], [row] = F.read_jsonl(P.rec("readings.jsonl")), F.read_jsonl(P.rec("lists.jsonl"))
+    assert reading["ids"] == ["ENSG00000000003", "ENSG00000000005"] and reading["symbols"] == ["TSPAN6", "TNMD"]
+    assert not {"ids", "symbols", "pairs"} & set(row)
+    assert row["name"] == "a.tsv" and row["n_ids_main"] == 2 and row["n_symbols_main"] == 2
 
 
 def test_the_reader_keeps_each_rows_id_and_symbol():

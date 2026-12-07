@@ -3,8 +3,8 @@
     python -m idtrack_reproducibility.experiments.uc_lists.answers --organism homo_sapiens --graph <graph file> \
         --label <label> [--only <content> ...] [--force]
 
-Run in IDTrack's own environment with the package on the path and a released graph (about 2.5 GB in memory). Three
-routes, each a call of `API.convert_many` to the target release and `final_database="base_ensembl_gene"`:
+Run in IDTrack's own environment with the package on the path and a released graph (about 4 GB in memory, human).
+Three routes, each a call of `API.convert_many` to the target release and `final_database="base_ensembl_gene"`:
 
 - `idtrack_undated`: no `from_release` (IDTrack reads a name at the target where it is one there, else at its latest
   release);
