@@ -123,6 +123,13 @@ _FAMILY = {
 }
 
 
+FIGURE_LIBRARY = "pbmc_1k_v3"
+FIGURE_A = S.LIBRARIES[FIGURE_LIBRARY]["vendor_release"]
+FIGURE_SCORES = f"truth/{FIGURE_LIBRARY}/exon50/{FIGURE_A}_{TARGET}/scores_{{label}}.tsv"
+"""The scores the paper's second figure reads: the pilot's library, rule `exon50`, the release of the vendor's own
+matrix of it (93) against the target release, within one assembly (docs/paper.md)."""
+
+
 def _family(family):
     """The family's units, one per library (`_FAMILY`), each declared from its projection."""
     d = _FAMILY[family]
@@ -255,18 +262,28 @@ STEPS = [
          measured="the rehearsal, 2026-12-07: 23 seconds and 0.52 GB at most for one library's two truth tables of "
                   "28,943 genes; the run's 558 tables, each of at most 1.45 times as many genes (the store of "
                   "record's largest per-gene table against this one), projected 2.6 hours, with half again"),
+    Step("undated_call", ".undated_call", "the cost of reading a whole list against every release: the figure's "
+                                          "older release's gene ids in one call of IDTrack without a release",
+         args=("--graph", "{graph}", "--routes", "{root}/routes", "--organism", "{organism}", "--a", str(FIGURE_A),
+               "--b", str(TARGET), "--label", "{label}", "--out", "{root}/undated_call/{label}.tsv"),
+         organisms=(S.LIBRARIES[FIGURE_LIBRARY]["organism"],), after=("names",), package=True, env="idtrack",
+         cores=1, memory_gb=4, hours=0.5, writes=("undated_call/{label}.tsv",),
+         measured="the rehearsal, 2026-12-07 (IDTrack 0.2.0, the human graph of the target release): 58,395 ids in "
+                  "one call of 79 seconds on one core, 95 seconds and 2.70 GB at most in all"),
 ]
-
-FIGURE_SCORES = f"truth/pbmc_1k_v3/exon50/93_{TARGET}/scores_{{label}}.tsv"
-"""The scores the paper's second figure reads: the pilot's library, rule `exon50`, release 93 against the target
-release, within one assembly (docs/paper.md)."""
 
 PUBLISH = ("retired/{label}/homo_sapiens_summary_open.tsv", "retired/{label}/mus_musculus_summary_open.tsv",
            "retired/{label}/homo_sapiens_by_place_class_open.tsv", "retired/{label}/mus_musculus_by_place_class_open.tsv",
            "tables/{label}/routes.tsv", "tables/{label}/pairs.tsv", "tables/{label}/kept_id_moved_open.tsv",
            "tables/{label}/named.tsv", "tables/{label}/vendor.tsv", "tables/{label}/intervals.tsv", FIGURE_SCORES)
-"""The headline tables. `tables/{label}/costs.tsv` (the steps' seconds, processor hours and memory, and IDTrack's
-seconds of a conversion) is written beside them and published nowhere: a cost of a step is no measure of the units."""
+"""The headline tables."""
+
+COSTS = ("tables/{label}/costs.tsv", "undated_call/{label}.tsv")
+"""The costs the experiment measures, published beside the headline tables and compared by no byte (a measured time
+differs between two runs): every library's steps' seconds, processor hours and memory with IDTrack's seconds of each
+conversion (`tables/{label}/costs.tsv`, which gathers `costs/<library>.tsv` with each row's library), and one call of
+IDTrack without a release, timed on one core (`undated_call/{label}.tsv`). A cost of a step is no measure of the
+units, and no number of it is by halves."""
 
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
 # fold is opened (`idtrack-repro experiments publish --sealed`; docs/reproduce.md, "The sealed half"). The scores'

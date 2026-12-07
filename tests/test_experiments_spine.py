@@ -853,7 +853,8 @@ def test_publish_compare_says_per_file_same_differs_or_missing_and_writes_nothin
     assert S.cmd_publish(["demo"], out=lines.append, compare=True) == 1
     assert _tree(root / "repo") == before
     assert lines == ["differs\tresults/experiments/demo/out/b.tsv", "same\tresults/experiments/demo/out/a_pig.tsv",
-                     "missing\tresults/experiments/demo/out/a_cow.tsv", "# 1 same, 1 differs, 1 missing; 0 problems"]
+                     "missing\tresults/experiments/demo/out/a_cow.tsv",
+                     "# 1 same, 0 measured, 1 differs, 1 missing; 0 problems"]
     lines = []
     assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 1  # not opened: nothing committed
     assert [x.split("\t")[0] for x in lines[:-1]] == ["missing", "missing"] and _tree(root / "repo") == before
@@ -861,7 +862,40 @@ def test_publish_compare_says_per_file_same_differs_or_missing_and_writes_nothin
     assert S.cmd_publish(["demo"], out=lambda *a: None, sealed=True) == 0
     lines = []
     assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 0  # after the opening
-    assert lines[-1] == "# 2 same, 0 differs, 0 missing; 0 problems"
+    assert lines[-1] == "# 2 same, 0 measured, 0 differs, 0 missing; 0 problems"
+
+
+def test_a_file_of_costs_is_published_beside_the_tables_and_compared_by_no_byte(root, monkeypatch):
+    """`COSTS`: the files of the costs an experiment measures are copied by `publish` with their provenance, and
+    `publish --compare` says them `measured`, never `differs`: a measured time differs between two runs of the same
+    code. The exercises compare the files of `PUBLISH` alone."""
+    from idtrack_reproducibility.experiments import exercise as EX
+    decl = _fixture(root, monkeypatch, _steps())
+    decl.COSTS = ("out/a_{organism}.tsv",)
+    monkeypatch.setattr(S, "ROOT", str(root / "repo"))
+    S.cmd_run([])
+    assert S.cmd_publish(["demo"], out=lambda *a: None) == 0
+    pub = root / "repo" / "results" / "experiments"
+    assert sorted(os.listdir(pub / "demo" / "out")) == ["a_cow.tsv", "a_pig.tsv", "b.tsv"]
+    prov = (pub / "provenance.tsv").read_text()
+    assert "results/experiments/demo/out/a_pig.tsv" in prov and "demo:a:pig" in prov
+    (pub / "demo" / "out" / "a_pig.tsv").write_text("another run's seconds\n")
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, compare=True) == 0
+    assert lines == ["same\tresults/experiments/demo/out/b.tsv", "measured\tresults/experiments/demo/out/a_pig.tsv",
+                     "measured\tresults/experiments/demo/out/a_cow.tsv",
+                     "# 1 same, 2 measured, 0 differs, 0 missing; 0 problems"]
+    assert sorted(EX._published_files("demo")) == ["out/b.tsv"]
+
+
+def test_every_file_of_costs_is_a_declared_output_published_apart_from_the_headline_tables():
+    us = S.units()
+    for n in S.experiment_names():
+        decl = S.declaration(n)
+        for pat in getattr(decl, "COSTS", ()):
+            assert [w.step.name for w in S.writers_of(n, pat, us)], (n, pat)
+            assert pat not in decl.PUBLISH and pat not in getattr(decl, "SEALED", {}), (n, pat)
+    assert {"tables/{label}/costs.tsv", "undated_call/{label}.tsv"} <= set(S.declaration("recount").COSTS)
 
 
 def test_every_writer_of_a_sealed_file_reads_idtracks_answers():

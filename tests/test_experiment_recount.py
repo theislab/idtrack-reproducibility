@@ -842,8 +842,9 @@ def _fake_inputs(read_csv):
     return fake
 
 
-def test_the_costs_are_written_beside_the_tables_and_published_nowhere(tmp_path, monkeypatch):
-    """A cost of a step is no measure of the units: `costs.tsv` is written, left out of `PUBLISH` and of the report."""
+def test_the_costs_are_written_beside_the_tables_and_published_as_costs(tmp_path, monkeypatch):
+    """A cost of a step is no measure of the units: `costs.tsv` is written, left out of the report and of `PUBLISH`,
+    and published as a measured cost (`COSTS`), which no comparison reads byte for byte."""
     from idtrack_reproducibility.experiments.recount import layout as LYT
     from idtrack_reproducibility.experiments.recount import sources as SRC
     from idtrack_reproducibility.experiments.recount import steps as STS
@@ -858,7 +859,7 @@ def test_the_costs_are_written_beside_the_tables_and_published_nowhere(tmp_path,
     assert (tmp_path / "tables" / "costs.tsv").exists()
     assert "costs" not in (tmp_path / "tables" / "report.md").read_text()
     assert "## vendor" in (tmp_path / "tables" / "report.md").read_text() and out
-    assert not any("costs" in p for p in STS.PUBLISH)
+    assert not any("costs" in p for p in STS.PUBLISH) and "tables/{label}/costs.tsv" in STS.COSTS
 
 
 def test_the_sealed_halfs_evidence_of_a_kept_id_is_declared_sealed_and_published_by_no_table():
@@ -1007,3 +1008,54 @@ def test_the_intervals_are_a_leaf_step_that_no_other_module_imports():
             if any(n.endswith("recount.intervals") or (mod.endswith("recount") and n == "intervals") for n in names):
                 found.append(p)
     assert found == []
+
+
+# ---------- the cost of an undated call ----------
+
+
+def test_the_undated_call_reads_the_whole_list_at_every_release_on_one_core(tmp_path, monkeypatch):
+    """One call without a release over the list of release a, timed; the file holds its cost and no answer."""
+    import sys
+    import types
+    from idtrack_reproducibility.experiments.recount import undated_call as UC
+    calls = []
+
+    class Api:
+        def releases(self):
+            return [93, 79, 116, 100]
+
+        def convert_many(self, ids, **kw):
+            calls.append((list(ids), kw))
+            return ["an answer"] * len(ids)
+
+    fake = types.SimpleNamespace(__version__="9.9.9", API=types.SimpleNamespace(load=lambda g: Api()))
+    monkeypatch.setitem(sys.modules, "idtrack", fake)
+    monkeypatch.setattr(UC.os, "sched_setaffinity", lambda pid, cores: calls.append(("cores", cores)), raising=False)
+    monkeypatch.setattr(UC.os, "sched_getaffinity", lambda pid: {3, 5}, raising=False)
+    folder = tmp_path / "routes" / "homo_sapiens" / f"93_{TARGET}"
+    folder.mkdir(parents=True)
+    (folder / "a_genes.tsv").write_text("a_gene\tname\nENSG1\tA\nENSG2\tB\nENSG1\tA\n")
+    out = tmp_path / "undated_call" / "v9.tsv"
+    UC.main(["--graph", "/g/graph_homo_sapiens.npz", "--routes", str(tmp_path / "routes"), "--organism",
+             "homo_sapiens", "--a", "93", "--b", str(TARGET), "--label", "v9", "--out", str(out)])
+    assert ("cores", {3}) in calls
+    ids, kw = next(c for c in calls if c[0] != "cores")
+    assert ids == ["ENSG1", "ENSG2", "ENSG1"] and kw == {"to_release": TARGET}
+    row = pd.read_csv(out, sep="\t").iloc[0]
+    assert list(row.index) == UC.COLUMNS
+    assert (row["strings"], row["distinct"], row["releases"], row["first_release"], row["last_release"]) == (
+        3, 2, 4, 79, 116)
+    assert row["graph"] == "graph_homo_sapiens.npz" and row["list"] == f"routes/homo_sapiens/93_{TARGET}/a_genes.tsv"
+    assert row["label"] == "v9" and row["idtrack"] == "9.9.9" and row["seconds"] >= 0
+    assert all(os.environ[k] == "1" for k in UC.THREADS)
+
+
+def test_the_costs_are_declared_and_the_undated_call_reads_the_figures_list():
+    from idtrack_reproducibility.experiments.recount import steps as STP
+    step = next(s for s in STP.STEPS if s.name == "undated_call")
+    assert step.package and step.env == "idtrack" and step.cores == 1 and step.after == ("names",)
+    assert step.organisms == (S.LIBRARIES[STP.FIGURE_LIBRARY]["organism"],)
+    args = " ".join(step.args)
+    assert f"--a {STP.FIGURE_A} --b {TARGET}" in args and f"/{STP.FIGURE_A}_{TARGET}/" in STP.FIGURE_SCORES
+    assert set(STP.COSTS) == {"tables/{label}/costs.tsv", "undated_call/{label}.tsv"}
+    assert not [s.name for s in STP.STEPS if "undated_call" in s.after]

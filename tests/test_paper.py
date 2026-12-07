@@ -650,6 +650,9 @@ def test_a_label_and_an_undeclared_table():
     assert sources.declared("survey", "records/series_datings_mus_musculus.jsonl") == "publish"
     assert sources.declared("survey", "records/datings_mus_musculus.jsonl") is None
     assert sources.declared("survey", "records/readings.jsonl") is None
+    # a file of costs an experiment measures is read as its headline tables are (`COSTS`)
+    assert sources.declared("recount", "tables/0.2.0/costs.tsv") == "publish"
+    assert sources.declared("recount", "undated_call/0.2.0.tsv") == "publish"
     with pytest.raises(ValueError, match="no label"):
         sources.locate("results/experiments/survey/{label}/x.tsv", ".", None)
 

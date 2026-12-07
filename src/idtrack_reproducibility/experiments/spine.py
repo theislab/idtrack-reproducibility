@@ -22,9 +22,11 @@ skipped where current) unless `--only` is given.
 
 **The declaration.** Each experiment's package has a module `steps.py` whose `STEPS` is an ordered list of `Step`s
 (below); `PUBLISH` lists its headline tables (`INSTRUMENT` those of them that measure the data over both halves
-with the package as the instrument; docs/fold.md), `SOURCES` how far each of its sources can be fetched again
-(`sources.py`), `ENVIRONMENTS` the environments its steps need beside the package's own. The experiment `idtrack` is
-declared here: the graphs of IDTrack that every step reading IDTrack's answers asks (`graph.py`).
+with the package as the instrument; docs/fold.md), `COSTS` the files of the costs it measures (seconds, processor
+hours, memory), published beside them and compared by no byte (`cmd_publish`), `SOURCES` how far each of its
+sources can be fetched again (`sources.py`), `ENVIRONMENTS` the environments its steps need beside the package's
+own. The experiment `idtrack` is declared here: the graphs of IDTrack that every step reading IDTrack's answers asks
+(`graph.py`).
 
 **A step's unit** is the step, or one organism of it where the step fans out (`organisms`). A unit waits for every
 unit of each step it names in `after`, except that where both fan out over organisms it waits only for the same
@@ -1200,8 +1202,9 @@ def opened_before(label):
 
 
 def cmd_publish(names, out=print, sealed=False, compare=False):
-    """Each experiment's headline tables (`PUBLISH`) copied into `results/experiments/<name>/`, a row each in
-    `results/experiments/provenance.tsv`: the unit that wrote it, its source in the data root, the stamp.
+    """Each experiment's headline tables (`PUBLISH`) and the files of the costs it measures (`COSTS`) copied into
+    `results/experiments/<name>/`, a row each in `results/experiments/provenance.tsv`: the unit that wrote it, its
+    source in the data root, the stamp.
 
     With `sealed`, the opening of the sealed half (docs/reproduce.md, "The sealed half"): the files each experiment
     declares in `SEALED` (IDTrack's outcomes on the sealed units, which no published table holds) are published into
@@ -1217,8 +1220,9 @@ def cmd_publish(names, out=print, sealed=False, compare=False):
     With `compare` (a reader's road, with or without `sealed`) nothing is written: each file the present run would
     publish is said `same`, `differs` or `missing` against the file committed in `results/experiments/` (a compressed
     file compared by its decompressed bytes), with the problems that publishing would meet; it needs no run of record,
-    and an opening the log records refuses nothing. The status is 0 only where every file is the same and nothing is
-    a problem."""
+    and an opening the log records refuses nothing. A file of costs (`COSTS`) is said `measured` where the committed
+    one is there, its bytes not compared: a measured time differs between two runs of the same code. The status is 0
+    only where every file is the same or measured and nothing is a problem."""
     import csv
 
     from idtrack_reproducibility.experiments import fold as FO
@@ -1290,20 +1294,28 @@ def _dest(n, sealed):
     return os.path.join(published_root(), SEALED_DIR, n) if sealed else os.path.join(published_root(), n)
 
 
+def costs_of(n):
+    """The files of the costs experiment `n` measures (`COSTS` of its declaration): published beside its headline
+    tables, and compared by no byte, since a measured time differs between two runs of the same code."""
+    return tuple(getattr(declaration(n), "COSTS", ()))
+
+
 def _compare(todo, problems, sealed, out):
     """`publish --compare`: each file the present run would publish against the committed one (`cmd_publish`)."""
     from idtrack_reproducibility.experiments import adopt as AD
-    counts = dict(same=0, differs=0, missing=0)
+    counts = dict(same=0, measured=0, differs=0, missing=0)
     for n, writer, pat in todo:
+        measured = not sealed and pat in costs_of(n)
         for f in _sources(writer, pat):
             committed = os.path.join(_dest(n, sealed), os.path.relpath(f, exp_root(n)))
-            said = "missing" if not os.path.isfile(committed) else "same" if AD.same_content(f, committed) \
-                else "differs"
+            said = "missing" if not os.path.isfile(committed) else "measured" if measured else "same" \
+                if AD.same_content(f, committed) else "differs"
             counts[said] += 1
             out(f"{said}\t{os.path.relpath(committed, ROOT)}")
     for p in problems:
         out("problem: " + p)
-    out(f"# {counts['same']} same, {counts['differs']} differs, {counts['missing']} missing; {len(problems)} problems")
+    out(f"# {counts['same']} same, {counts['measured']} measured, {counts['differs']} differs, {counts['missing']} "
+        f"missing; {len(problems)} problems")
     return 1 if problems or counts["differs"] or counts["missing"] else 0
 
 
@@ -1314,13 +1326,13 @@ def _sources(writer, pat):
 
 
 def _to_publish(names, us, sealed):
-    """([(experiment, writer, pattern)] that the present run publishes, [problem]): each declared pattern (`PUBLISH`,
-    or `SEALED` with `sealed`) by every unit that writes it (each organism's, where its step fans out); a pattern no
-    step writes, and a writer that is not current, is a problem."""
+    """([(experiment, writer, pattern)] that the present run publishes, [problem]): each declared pattern (`PUBLISH`
+    and `COSTS`, or `SEALED` with `sealed`) by every unit that writes it (each organism's, where its step fans out);
+    a pattern no step writes, and a writer that is not current, is a problem."""
     todo, problems, memo = [], [], {}
     for n in names:
         decl = declaration(n)
-        for pat in (getattr(decl, "SEALED", {}) if sealed else getattr(decl, "PUBLISH", ())):
+        for pat in (getattr(decl, "SEALED", {}) if sealed else tuple(getattr(decl, "PUBLISH", ())) + costs_of(n)):
             writers = writers_of(n, pat, us)
             if not writers:
                 problems.append(f"{n}: {pat} is written by no declared step")

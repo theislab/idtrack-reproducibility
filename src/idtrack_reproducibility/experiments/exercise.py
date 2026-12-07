@@ -179,7 +179,7 @@ _x("portal", asks=("answers",), summaries=("score",), split_also=("truth",), uni
 _x("rebuild", asks=("answers",), summaries=("compare", "judge"),
    split_also=("step_homo_sapiens", "step_mus_musculus", "step_sus_scrofa"), units=("unit",))
 _x("record", asks=("answers",), summaries=("agree", "facts"), units=("unit",))
-_x("recount", asks=("answers",), summaries=RC.units_of("score") + ("retired", "tables", "intervals"),
+_x("recount", asks=("answers", "undated_call"), summaries=RC.units_of("score") + ("retired", "tables", "intervals"),
    split_also=RC.units_of("truth"), units=("a_gene", "gene_id"))
 _x("reliability", asks=("answers",), summaries=("tables",), units=("unit",))
 _x("sequence", asks=("answers", "harness"), summaries=("harness_score", "score", "score_no_harness", "score_ensembl",

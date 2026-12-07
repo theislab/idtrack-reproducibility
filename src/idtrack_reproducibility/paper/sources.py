@@ -4,7 +4,8 @@ A figure, a number or a table of the paper names an experiment's table by the pa
 `results/experiments/<experiment>/<path>` (`idtrack-repro experiments publish` copies each experiment's headline
 tables there, docs/reproduce.md). While that file is not yet in the repository, `locate` finds its source in the data
 root, `<data>/experiments/<experiment>/<path>`, and only there: the path must be one the experiment declares in its
-`PUBLISH` (`experiments/<experiment>/steps.py`) or one of `UNDECLARED` below. Publication therefore changes no code
+`PUBLISH` or its `COSTS` (the files of the costs it measures, published beside the headline tables;
+`experiments/<experiment>/steps.py`) or one of `UNDECLARED` below. Publication therefore changes no code
 of the paper: the same path is read from the repository from then on.
 
 `{label}` in a path stands for the label of IDTrack's version that the experiment's tables carry (`label`): once the
@@ -120,7 +121,7 @@ def _published(experiment: str) -> tuple[str, ...]:
         steps = importlib.import_module(f"idtrack_reproducibility.experiments.{experiment}.steps")
     except ModuleNotFoundError:
         return ()
-    return tuple(getattr(steps, "PUBLISH", ()))
+    return tuple(getattr(steps, "PUBLISH", ())) + tuple(getattr(steps, "COSTS", ()))
 
 
 def _pattern(declared_path: str) -> re.Pattern[str]:
@@ -130,7 +131,7 @@ def _pattern(declared_path: str) -> re.Pattern[str]:
 
 def declared(experiment: str, rel: str) -> str | None:
     """How the experiment's table `rel` may be read before it is published: "publish" where the experiment declares
-    it in `PUBLISH`, "undeclared" where `UNDECLARED` holds it, else None."""
+    it in `PUBLISH` or `COSTS`, "undeclared" where `UNDECLARED` holds it, else None."""
     if any(_pattern(p).fullmatch(rel) for p in _published(experiment)):
         return "publish"
     if any(_pattern(p).fullmatch(f"{experiment}/{rel}") for p in UNDECLARED):
@@ -159,8 +160,8 @@ def locate(path: str, repository: str | Path, data: str | Path | None = None) ->
         return "repository", f"{PREFIX}{experiment}/{rel}"
     how = declared(experiment, rel)
     if how is None and _published(experiment):
-        raise ValueError(f"{path!r}: {experiment} does not declare {rel} in its PUBLISH, and sources.UNDECLARED does "
-                         "not hold it")
+        raise ValueError(f"{path!r}: {experiment} does not declare {rel} in its PUBLISH or COSTS, and "
+                         "sources.UNDECLARED does not hold it")
     if data is not None and how is not None and (Path(data) / "experiments" / experiment / rel).is_file():
         return "data", f"experiments/{experiment}/{rel}"
     raise Awaited(f"{experiment}: {rel}")
