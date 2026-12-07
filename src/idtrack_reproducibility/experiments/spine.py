@@ -803,13 +803,14 @@ def _env_for(env):
     return e
 
 
-THREADS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")
+THREADS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "NUMBA_NUM_THREADS")
 
 
 def threads_env(step):
-    """{variable: the step's cores} for the numerical libraries' thread pools (`THREADS`): a step's process uses as
-    many threads as the cores it declares, whatever the machine gives it or the caller's environment holds, since the
-    order of a floating sum, and so a result's last bits, follows the number of threads."""
+    """{variable: the step's cores} for the numerical libraries' thread pools (`THREADS`; numba's kernels too, whose
+    own default is the processors the process may run on): a step's process uses as many threads as the cores it
+    declares, whatever the machine gives it or the caller's environment holds, since the order of a floating sum, and
+    so a result's last bits, follows the number of threads."""
     return {k: str(step.cores) for k in THREADS}
 
 

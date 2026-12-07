@@ -554,7 +554,7 @@ def test_a_steps_numerical_libraries_get_its_cores_whatever_the_caller_set(root,
     us = S.units()
     for n in (1, 4):
         assert S.run_unit(us[f"demo:t{n}"], us, log=lambda *a: None) == "ran"
-        assert (root / "data" / "experiments" / "demo" / "out" / f"t{n}.tsv").read_text().split() == [str(n)] * 4
+        assert (root / "data" / "experiments" / "demo" / "out" / f"t{n}.tsv").read_text().split() == [str(n)] * 5
     assert os.environ["OMP_NUM_THREADS"] == "7"  # the caller's own process keeps its setting
 
 
