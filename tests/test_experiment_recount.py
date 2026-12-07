@@ -254,11 +254,13 @@ FAMILY_WRITES = {
                   "molecules/*/GRC*/cells.tsv"},
     "truth": {f"truth/*/{rule}/*/{name}" for rule in ("exon50", "genebody50")
               for name in ("table.parquet", "classes.tsv", "summary.json")},
-    "score": {"truth/*/exon50/*/scores_{label}.tsv", "truth/*/exon50/*/kept_id_moved_{label}.tsv",
-              "truth/*/*/*/scores_{label}_sealed.tsv", "truth/*/*/*/paired_{label}_sealed.tsv",
-              "truth/*/*/*/genes_idtrack*_{label}_sealed.tsv"},
+    "score": {f"truth/*/*/*/{name}" for name in (
+        "scores_{label}.tsv", "scores_{label}_sealed.tsv", "paired_{label}.tsv", "paired_{label}_sealed.tsv",
+        "kept_id_moved_{label}.tsv", "genes_*.tsv", "genes_idtrack*_{label}_sealed.tsv", "genes_hybrid_*_sealed.tsv",
+        "markers.tsv", "beyond_relabelling.tsv")},
 }
-"""What the one step of each family wrote for every library: its units together write the same."""
+"""What every library's unit of each family writes: the units together write what one step for every library would
+(the scoring's files as `score.write` writes them, held by the test that every file it writes is declared)."""
 
 
 def test_the_per_library_units_together_write_what_the_one_step_wrote_and_none_writes_anothers():
@@ -443,6 +445,42 @@ def test_every_file_of_a_truth_folder_is_declared_by_the_truth_step(truth_case):
         for name in os.listdir(truth_case):
             path = f"truth/pbmc_1k_v3/{rule}/75_{TARGET}/{name}"
             assert any(fnmatch.fnmatch(path, w) for w in step.writes), path
+
+
+@pytest.mark.parametrize("markers", [{"K": ["1"]}, None])
+def test_every_file_the_scoring_writes_is_declared_and_every_sealed_one_is_sealed(truth_case, tmp_path, markers):
+    """`score.write` in a pair's truth folder, with the vendor's markers and without: every file it adds to the truth
+    step's is a declared output of the library's `score` unit, a `_sealed` file is in `SEALED` and no other file is,
+    and every declared output is met (a unit that ends without one fails)."""
+    import fnmatch
+
+    from idtrack_reproducibility.experiments.recount import steps as STP
+    # the truth case's molecules with b's genes, as the truth step reads them (the class of ids kept while moved)
+    folder = str(tmp_path / "truth_b")
+    TR.write(str(tmp_path / "a.parquet"), str(tmp_path / "b.parquet"), None, folder,
+             genes_b=pd.DataFrame({"gene_id": ["Y", "S1", "S2", "K", "Z", "M", "Q", "W", "X"],
+                                   "gene_biotype": "protein_coding"}))
+    before = set(os.listdir(folder))
+    routes = tmp_path / "r_w"
+    routes.mkdir()
+    answers = {"X": ["Y"], "S": ["S1"], "N": [], "K": ["K"], "M": ["M"]}
+    for name in ("idtrack_v9", "exact_id", "release_aware", "hybrid_seurat", "hybrid_hgnchelper", "hybrid_limma"):
+        RT.write(name, answers, str(routes))
+    SC.write(folder, str(routes), markers=markers, label="v9", organism="homo_sapiens")
+    lib = "pbmc_1k_v3"
+    step = next(s for s in STP.STEPS if s.name == f"score_{lib}")
+    pats = [w.replace("{label}", "v9") for w in step.writes]
+    sealed = [p.replace("{label}", "v9") for p in STP.SEALED if p.startswith(f"truth/{lib}/")]
+    written = sorted(set(os.listdir(folder)) - before)
+    assert {"genes_hybrid_limma_sealed.tsv", "genes_idtrack_v9_sealed.tsv", "genes_oracle.tsv", "markers.tsv",
+            "beyond_relabelling.tsv", "paired_v9.tsv", "kept_id_moved_v9.tsv"} <= set(written)
+    for rule in ("exon50", "genebody50"):
+        paths = [f"truth/{lib}/{rule}/93_{TARGET}/{f}" for f in written]
+        for p in paths:
+            assert any(fnmatch.fnmatch(p, w) for w in pats), p
+            assert p.endswith("_sealed.tsv") == any(fnmatch.fnmatch(p, x) for x in sealed), p
+        for w in pats:
+            assert any(fnmatch.fnmatch(p, w) for p in paths), w
 
 
 def test_scores(truth_case, tmp_path):

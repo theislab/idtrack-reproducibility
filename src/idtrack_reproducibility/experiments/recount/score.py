@@ -26,9 +26,9 @@ molecules: no relabelling of a's matrix places more molecules right. Outputs in 
 per route: molecules in each fate, the shares, genes in each fate, genes the route answers with several genes and
 whether the right one is among them; per fold and part, `PARTS`; with a version label `scores_<label>.tsv`),
 `kept_id_moved.tsv` (the class of ids kept while their molecules moved, with every route's verdict), `markers.tsv` (the
-markers scored), `beyond_relabelling.tsv` (the genes only counting again repairs) and `genes_<route>.tsv` (per gene of
-a: its molecules in each fate, the answer, b's top gene and the class), the rows a reader looks at for the largest
-disagreements.
+markers scored; the header alone where the vendor's analysis names none), `beyond_relabelling.tsv` (the genes only
+counting again repairs) and `genes_<route>.tsv` (per gene of a: its molecules in each fate, the answer, b's top gene
+and the class), the rows a reader looks at for the largest disagreements.
 """
 import glob
 import os
@@ -223,9 +223,9 @@ def write(truth_dir, routes_dir, markers=None, label=None, organism=None):
     # the class's table names each route's verdict: a sealed route's on the open half only (a case is of the open half)
     kept_moved(truth_dir, classes, {k: v[v["fold"] == "open"] if sealed(k) else v for k, v in per_gene.items()},
                t, sfx)
-    if markers:
-        pd.DataFrame([(g, ",".join(c)) for g, c in sorted(markers.items())], columns=["gene", "clusters"]).to_csv(
-            os.path.join(truth_dir, "markers.tsv"), sep="\t", index=False)
+    # the markers scored, for every pair: none (the header alone) where the vendor's analysis names none
+    pd.DataFrame([(g, ",".join(c)) for g, c in sorted((markers or {}).items())], columns=["gene", "clusters"]).to_csv(
+        os.path.join(truth_dir, "markers.tsv"), sep="\t", index=False)
     beyond(truth_dir)
     return out
 

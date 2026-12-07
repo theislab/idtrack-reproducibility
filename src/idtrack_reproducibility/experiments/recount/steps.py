@@ -117,9 +117,15 @@ _FAMILY = {
     "score": dict(what="every route scored against the library's truth tables; the ids kept while molecules moved",
                   after=lambda lib: (f"truth_{lib}", "routes", "answers"), memory_gb=16, package=True,
                   args=("--label", "{label}"),
-                  writes=("truth/{lib}/exon50/*/scores_{label}.tsv", "truth/{lib}/exon50/*/kept_id_moved_{label}.tsv",
-                          "truth/{lib}/*/*/scores_{label}_sealed.tsv", "truth/{lib}/*/*/paired_{label}_sealed.tsv",
-                          "truth/{lib}/*/*/genes_idtrack*_{label}_sealed.tsv"), peak="1.6 GB (the rehearsal)"),
+                  # every pair and rule (`score.write`): the summaries and their sealed twins, every route's genes
+                  # (a sealed route's held-out genes in their own twin), the markers and the ceiling's misses
+                  writes=("truth/{lib}/*/*/scores_{label}.tsv", "truth/{lib}/*/*/scores_{label}_sealed.tsv",
+                          "truth/{lib}/*/*/paired_{label}.tsv", "truth/{lib}/*/*/paired_{label}_sealed.tsv",
+                          "truth/{lib}/*/*/kept_id_moved_{label}.tsv", "truth/{lib}/*/*/genes_*.tsv",
+                          "truth/{lib}/*/*/genes_idtrack*_{label}_sealed.tsv",
+                          "truth/{lib}/*/*/genes_hybrid_*_sealed.tsv", "truth/{lib}/*/*/markers.tsv",
+                          "truth/{lib}/*/*/beyond_relabelling.tsv"),
+                  peak="1.6 GB (the rehearsal)"),
 }
 
 
@@ -296,7 +302,8 @@ SEALED = {
     **{f"truth/{lib}/*/*/{f}_sealed.tsv": f"{lib}: {what}" for lib in S.LIBRARIES for f, what in (
         ("scores_{label}", "IDTrack's routes scored by molecules on the sealed half and on both"),
         ("paired_{label}", "IDTrack's routes against each baseline, paired on the sealed half and on both"),
-        ("genes_idtrack*_{label}", "IDTrack's answer and its molecules' fates for every gene of the sealed half"))},
+        ("genes_idtrack*_{label}", "IDTrack's answer and its molecules' fates for every gene of the sealed half"),
+        ("genes_hybrid_*", "a composed route's answer and its molecules' fates for every gene of the sealed half"))},
     "tables/{label}/routes_sealed.tsv": "the report's rows of IDTrack's routes on the sealed half and on both",
     "tables/{label}/par_sealed.tsv": "the pseudoautosomal genes' rows of IDTrack's routes on the sealed half and on "
                                      "both",
