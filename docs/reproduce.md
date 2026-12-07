@@ -596,14 +596,14 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | practice | NCBI's file server: a RAW.tar's member list (`geo/*/filelist.txt`) | exact | a series' archive is fixed | 48 | 0.1 |
 | practice | NCBI's file server: a series' or a sample's file or its byte ranges (`geo/*`) | exact | a deposited file under its own name | 114 | 470.4 |
 | rebuild | a failed or refused response, kept (`*.failed-*`) | from the stored responses only | an error of a day | 0 | 0.0 |
-| rebuild | Ensembl's FTP site: a release's GTF folder listing (`release-*/gtf/*/index.html`) | from the stored responses only | a listing the server writes for each request | 118 | 0.2 |
-| rebuild | Ensembl's FTP site: a release's GTF checksums (`release-*/gtf/*/CHECKSUMS`) | exact | an archived release | 113 | 0.0 |
-| rebuild | Ensembl's FTP site: a release's GTF file (`release-*/gtf/*/*.gtf.gz`) | exact | an archived release | 118 | 3,999.5 |
+| rebuild | Ensembl's FTP site: a release's GTF folder listing (`release-*/gtf/*/index.html`) | from the stored responses only | a listing the server writes for each request | 120 | 0.2 |
+| rebuild | Ensembl's FTP site: a release's GTF checksums (`release-*/gtf/*/CHECKSUMS`) | exact | an archived release | 115 | 0.0 |
+| rebuild | Ensembl's FTP site: a release's GTF file (`release-*/gtf/*/*.gtf.gz`) | exact | an archived release | 120 | 4,253.2 |
 | record | NCBI's FTP site: the response headers of the fetch of gene2pubmed (`gene2pubmed*.headers`) | from the stored responses only | the headers of one response | 1 | 0.0 |
 | record | NCBI's FTP site: gene/DATA/gene2pubmed.gz (`gene2pubmed*`) | from the stored responses only | NCBI rewrites the file every week; no dated copy is served | 1 | 292.6 |
-| recount | Ensembl's FTP site: a folder's checksums (`ensembl/release-*/CHECKSUMS`) | exact | an archived release | 25 | 0.1 |
-| recount | Ensembl's FTP site: a folder's checksums (`ensembl/*/CHECKSUMS`) | exact | an archived release | 25 | 0.1 |
-| recount | Ensembl's FTP site: a release's GTF file (`ensembl/*.gtf.gz`) | exact | an archived release | 21 | 1,066.3 |
+| recount | Ensembl's FTP site: a folder's checksums (`ensembl/release-*/CHECKSUMS`) | exact | an archived release | 26 | 0.1 |
+| recount | Ensembl's FTP site: a folder's checksums (`ensembl/*/CHECKSUMS`) | exact | an archived release | 26 | 0.1 |
+| recount | Ensembl's FTP site: a release's GTF file (`ensembl/*.gtf.gz`) | exact | an archived release | 22 | 1,174.1 |
 | recount | Ensembl's FTP site: a release's genome sequence (`ensembl/*.fa.gz`) | exact | an archived release | 4 | 3,364.3 |
 | recount | the vendor's barcode lists, from its installed counting software (Cell Ranger 9.0.1) (`vendor/barcodes/*`) | from the stored responses only | copied from an installed program, not fetched from an address | 4 | 20.4 |
 | recount | the vendor's public datasets: reads, matrices, per-molecule files, analyses (`vendor/*`) | exact | published files of a dataset, not changed at their address | 59 | 313,913.9 |
