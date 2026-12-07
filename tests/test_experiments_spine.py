@@ -1197,7 +1197,7 @@ def test_manifest_check_classes_and_mirror(root, monkeypatch):
                    "files/d.txt": "new"}
     # the mirror holds what the store lacks: c and the copy are taken from it, with c's index row
     counts = SO.seed("demo", base=str(root / "record"), out=lambda *a: None)
-    assert counts == dict(taken=2, absent=0, differs=0, exists=0, indexed=0)
+    assert counts == dict(taken=2, held=1, indexed=0, later_in_store=0, absent=0, differs=0, exists=1)
     got = {r["path"]: c for c, _, r in SO.compare("demo")}
     assert got["files/c.txt"] == "same" and got["COPIED.txt"] == "same"
     rows = [json.loads(x) for x in open(local / "index.jsonl")]
@@ -1236,7 +1236,7 @@ def test_the_seed_records_a_file_found_without_its_row_and_meets_a_stale_tempora
     (local / "files" / "b.txt.tmp").write_bytes(b"beta")  # written whole, not yet linked
     (local / "files" / "c.txt.tmp").write_bytes(b"gam")  # cut short while written
     counts = SO.seed("demo", base=str(root / "record"), out=lambda *a: None)
-    assert counts == dict(taken=2, absent=0, differs=0, exists=0, indexed=1)
+    assert counts == dict(taken=2, held=0, indexed=1, later_in_store=0, absent=0, differs=0, exists=0)
     rows = [json.loads(x) for x in open(local / "index.jsonl")]
     assert sorted(r["file"] for r in rows) == ["files/a.txt", "files/b.txt", "files/c.txt"]
     assert (local / "files" / "c.txt.tmp").read_bytes() == b"gam"
@@ -1287,7 +1287,7 @@ def test_the_mirror_takes_a_table_store_of_folders_per_list_with_its_rows(root, 
     assert SO.cmd_manifest("demo", str(record), out=lambda *a: None) == 0
     assert {r["path"]: r["index"] for r in SO.read_manifest("demo")} == {p: "index.tsv" for p in files}
     counts = SO.seed("demo", base=str(root / "record"), out=lambda *a: None)
-    assert counts == dict(taken=2, absent=0, differs=0, exists=0, indexed=0)
+    assert counts == dict(taken=2, held=0, indexed=0, later_in_store=0, absent=0, differs=0, exists=0)
     local = root / "data" / "experiments" / "demo" / "raw"
     assert {p: open(local / p, "rb").read() for p in files} == files
     got = open(local / "index.tsv").read().splitlines()
@@ -1366,6 +1366,60 @@ def test_a_kept_file_whose_request_was_answered_again_is_the_same(root, monkeypa
                                  asked_at="2026-12-01T10:00:00+00:00", error=None)) + "\n")
     got = sorted((c, r["path"]) for c, _, r in SO.compare("demo"))
     assert got == [("new", "files/c.txt"), ("same", "files/a.txt"), ("same", "files/c.failed-1")]
+
+
+def _answers(folder, answers):
+    """One request asked more than once in a named store: `answers` [(file, asked_at, status, body)] in order, each a
+    row of the same request id in index.jsonl (the last row is the store's answer)."""
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "index.jsonl"), "a") as fh:
+        for name, when, status, body in answers:
+            p = os.path.join(folder, name)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            open(p, "wb").write(body)
+            fh.write(json.dumps(dict(request_id="r" * 32, url="https://example.org/q", params={}, endpoint="q",
+                                     file=name, bytes=len(body), sha256=hashlib.sha256(body).hexdigest(),
+                                     asked_at=when, http_status=status, error=None)) + "\n")
+
+
+def test_the_seed_takes_a_later_answer_of_a_request_beside_the_earlier_one(root, monkeypatch):
+    """The mirror holds a refusal and then an answer of one request, the store the refusal alone: the seed takes the
+    answer beside the refusal (never over it) with its row, so that the store reads the request as the mirror does;
+    a second seed takes nothing. Where the store's answer is the later one, nothing is taken and it is reported."""
+    _fixture(root, monkeypatch, _steps())
+    monkeypatch.setattr(SO, "HERE", str(root / "repo_experiments"))
+    os.makedirs(root / "repo_experiments" / "demo")
+    record = root / "record" / "demo" / "raw"
+    refusal = ("q.json.failed-1", "2026-11-30T15:23:34+00:00", 403, b"rate limited")
+    answer = ("q.json", "2026-12-05T19:52:49+00:00", 200, b"[the comments]")
+    _answers(str(record), [refusal, answer])
+    assert SO.cmd_manifest("demo", str(record), out=lambda *a: None) == 0
+    rows = {r["path"]: r for r in SO.read_manifest("demo")}
+    assert rows["q.json"]["index"] == "index.jsonl" and rows["q.json.failed-1"]["index"] == ""
+    local = root / "data" / "experiments" / "demo" / "raw"
+    _answers(str(local), [refusal])
+    said = []
+    counts = SO.seed("demo", base=str(root / "record"), out=said.append)
+    assert counts == dict(taken=1, held=1, indexed=0, later_in_store=0, absent=0, differs=0, exists=0)
+    assert (local / "q.json").read_bytes() == b"[the comments]" and (local / "q.json.failed-1").read_bytes() == b"rate limited"
+    last = [json.loads(x) for x in open(local / "index.jsonl")][-1]
+    assert last["file"] == "q.json" and last["asked_at"] == answer[1]
+    assert {r["path"]: c for c, _, r in SO.compare("demo")} == {"q.json": "same", "q.json.failed-1": "same"}
+    assert SO.seed("demo", base=str(root / "record"), out=lambda *a: None) == dict(
+        taken=0, held=2, indexed=0, later_in_store=0, absent=0, differs=0, exists=0)
+    # the reverse: the store's answer is the later one; the manifest's earlier answer is not taken, and it is said
+    record2 = root / "record2" / "demo" / "raw"
+    _answers(str(record2), [answer[:1] + ("2026-11-30T15:23:34+00:00", 200, answer[3]),
+                            refusal[:1] + ("2026-12-05T19:52:49+00:00", 403, refusal[3])])
+    assert SO.cmd_manifest("demo", str(record2), out=lambda *a: None) == 0
+    other = root / "other" / "demo" / "raw"
+    _answers(str(other), [refusal[:1] + ("2026-11-30T15:23:34+00:00",) + refusal[2:],
+                          answer[:1] + ("2026-12-07T08:00:00+00:00",) + answer[2:]])
+    said = []
+    counts = SO.seed("demo", base=str(root / "record2"), folder=str(other), out=said.append)
+    assert counts["taken"] == 0 and counts["later_in_store"] == 1
+    assert any("not taken: the store's answer of its request is later" in x for x in said)
+    assert [json.loads(x)["file"] for x in open(other / "index.jsonl")] == ["q.json.failed-1", "q.json"]
 
 
 def test_fetch_seeds_every_store_before_a_step_runs(root, monkeypatch):

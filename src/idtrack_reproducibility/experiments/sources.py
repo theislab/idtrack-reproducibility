@@ -32,9 +32,14 @@ asks the source only for what the mirror did not hold. A file of the mirror whos
 file is written as `idtrack_reproducibility.rawfile` says (a temporary name of its own, then its name, never over a
 file), and its row is appended after it: a seed stopped between the two leaves a file under its name without its
 row, which the next seed records from the mirror's row where the file holds the manifest's bytes (`indexed`; a file
-of other bytes under the name stays as it is, `exists`). A temporary file a seed left under the fixed name of earlier
-code (`<file>.tmp`) gives the file its name where its bytes are the manifest's, and is kept as it is where they are
-not. `idtrack-repro experiments fetch --seed` takes the files and checks the stores without running any step.
+of other bytes under the name stays as it is, `exists`; a file of the manifest's bytes is `held`). A request of which
+the store holds an earlier answer than the manifest's (a refusal of one day, answered on a later one) takes the
+manifest's answer beside the earlier file, with its row appended, so that the store reads the request as the mirror
+does; which answer is the later is read from the two rows' times (the store's last row of the request, the mirror's
+row), and where the store's is the later nothing is taken and the case is counted and printed (`later_in_store`).
+A temporary file a seed left under the fixed name of earlier code (`<file>.tmp`) gives the file its name where its
+bytes are the manifest's, and is kept as it is where they are not. `idtrack-repro experiments fetch --seed` takes the
+files and checks the stores without running any step.
 """
 from __future__ import annotations
 
@@ -357,16 +362,21 @@ def _mirror_read(base, rel):
 
 
 def seed(name, base=None, folder=None, out=print):
-    """Take from the mirror every file of the manifest that the store lacks (module docstring); returns the counts."""
+    """Take from the mirror every file of the manifest that the store lacks (module docstring); returns the counts:
+    `taken`, `held` (the store holds the file at its path with its bytes), `indexed` (a file found without its row:
+    the row recorded), `later_in_store` (the store's answer of the request is later than the manifest's: kept, nothing
+    taken), `absent` (not in the mirror), `differs` (the mirror's bytes are not the manifest's), `exists` (a file of
+    other bytes under the name: kept as it is)."""
     base = base or mirror()
     if not base:
         return {}
     folder = folder or raw_root(name)
     manifest = read_manifest(name) or []
-    have, _ = store_rows(folder, rehash=False, names=index_names(name)) if os.path.isdir(folder) else ({}, [])
+    names = index_names(name)
+    have, _ = store_rows(folder, rehash=False, names=names) if os.path.isdir(folder) else ({}, [])
     named = {r["path"] for r in have.values() if r["index"]}  # the files an index row names
-    want = [m for m in manifest if key_of(m) not in have]
-    counts = dict(taken=0, absent=0, differs=0, exists=0, indexed=0)
+    asked = _asked_in_store(folder, names) if os.path.isdir(folder) else {}
+    counts = dict(taken=0, held=0, indexed=0, later_in_store=0, absent=0, differs=0, exists=0)
     index_rows = {}  # index path -> {request id: (row line, headers line)}
 
     def mirror_row(m):
@@ -377,14 +387,38 @@ def seed(name, base=None, folder=None, out=print):
         rk = m["request_id"] or os.path.relpath(m["path"], os.path.dirname(m["index"]) or ".")
         return index_rows[m["index"]].get(rk)
 
+    want = []
+    for m in manifest:
+        k = key_of(m)
+        h = have.get(k)
+        if h is None:
+            want.append(m)
+        elif h["path"] == m["path"]:
+            counts["held" if h["sha256"] == m["sha256"] else "exists"] += 1
+        else:
+            # the store's last row of the request names another file than the manifest's: the manifest's answer is
+            # taken beside it where it is the later one (the mirror's row asked after the store's last row)
+            row = mirror_row(m)
+            if row is None:
+                counts["absent"] += 1
+            elif _when(_asked_of(row)) > _when(asked.get(k, "")):
+                want.append(m)
+            else:
+                counts["later_in_store"] += 1
+                out(f"{name}: {m['path']} not taken: the store's answer of its request is later ({h['path']}, "
+                    f"asked {asked.get(k, '')})")
+
     for m in want:
         target = os.path.join(folder, m["path"])
         if os.path.exists(target):
             # a file of that name is never written over; one that holds the manifest's bytes and that no row names
             # was linked into place by a seed stopped before its row: the mirror's row is recorded for it
-            if m["path"] not in named and mirror_row(m) is not None and sha256(target) == m["sha256"]:
+            same = sha256(target) == m["sha256"]
+            if same and m["path"] not in named and mirror_row(m) is not None:
                 _add_row(folder, m["index"], mirror_row(m))
                 counts["indexed"] += 1
+            elif same:
+                counts["held"] += 1
             else:
                 counts["exists"] += 1
             continue
@@ -412,6 +446,46 @@ def seed(name, base=None, folder=None, out=print):
         counts["taken"] += 1
     out(f"{name}: from the mirror {counts}")
     return counts
+
+
+def _when(text):
+    """A row's time (ISO 8601, `Z` or an offset) as an aware datetime; the earliest time where there is none."""
+    import datetime
+    try:
+        t = datetime.datetime.fromisoformat((text or "").strip().replace("Z", "+00:00"))
+    except ValueError:
+        return datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)
+    return t if t.tzinfo else t.replace(tzinfo=datetime.timezone.utc)
+
+
+def _asked_of(row):
+    """The time a mirror's index row (`_mirror_index`: its line, headers line, a table's header) says it was asked."""
+    line, _, head = row
+    if head:
+        r = dict(zip(head.split("\t"), line.rstrip("\n").split("\t")))
+        return r.get("fetched_at") or r.get("time") or r.get("asked_at") or ""
+    try:
+        return json.loads(line).get("asked_at") or ""
+    except json.JSONDecodeError:
+        return ""
+
+
+def _asked_in_store(folder, names=INDEX_FILES):
+    """{key (as `key_of`): the time the store's last row of the request was asked} of the rows that name a file."""
+    out = {}
+    for dp, dns, fns in os.walk(folder):
+        for fn in fns:
+            if fn not in names:
+                continue
+            ip = os.path.join(dp, fn)
+            rel = os.path.relpath(ip, folder)
+            rel_dir = os.path.dirname(rel)
+            for r in _index_rows(ip).values():
+                if not r.get("file"):
+                    continue
+                path = os.path.join(rel_dir, r["file"]) if rel_dir else r["file"]
+                out[f"{rel}#{r.get('request_id') or path}"] = r.get("asked_at") or ""
+    return out
 
 
 def _stale_temporary(target, digest):
