@@ -765,13 +765,14 @@ def test_a_field_a_stored_file_does_not_hold_yet_is_awaited(tmp_path):
     age = ["dating", "age_months", "from_newest", "ids_one_per_series", "p50"]
     stored = records / "summary_dating.json"
     stored.write_text(json.dumps({"dating": {"age_months": {"ids_one_per_series": {"p50": 58}}}}))
+    d = numbers.Declare()
+    d.json("t.age.median", numbers.SURVEY_DATING, V.count(), "both", "instrument", *age)
     reg = V.Registry(ROOT, tmp_path)
-    numbers._published(reg, "fig1.census.age.median", numbers.SURVEY_DATING, V.count(), keys=age)
-    assert "fig1.census.age.median" not in reg.values
+    assert numbers.register(reg, d.stated[0]) is None and "t.age.median" not in reg.values
     stored.write_text(json.dumps({"dating": {"age_months": {"from_newest": {"ids_one_per_series": {"p50": 56}}}}}))
     reg = V.Registry(ROOT, tmp_path)
-    numbers._published(reg, "fig1.census.age.median", numbers.SURVEY_DATING, V.count(), keys=age)
-    assert reg["fig1.census.age.median"].raw == 56
+    numbers.register(reg, d.stated[0])
+    assert reg["t.age.median"].raw == 56
 
 
 def test_a_published_experiment_is_read_at_the_label_its_provenance_names(tmp_path):
@@ -787,3 +788,275 @@ def test_a_published_experiment_is_read_at_the_label_its_provenance_names(tmp_pa
     assert sources.locate("results/experiments/portal/scored_{label}/policies.tsv", tmp_path) == (
         "repository", "results/experiments/portal/scored_9.9.9/policies.tsv")
     assert sources.published_label("connected", tmp_path) is None  # not published: the stored label applies
+
+
+# ---- the list of stated numbers ----------------------------------------------------------------------------------
+
+
+def test_a_path_compares_reduces_combines_and_reads_another_row(tmp_path):
+    """The grammar of a path into a table (`values.Source`): comparisons of a number and `not`, the median and the
+    distinct values, columns combined (in each row before a reduction), the same path read in another row, a factor, a
+    count read beside, one bound of an interval stored in one cell and an interval turned around; a filter that selects
+    no row is a row not yet held (`values.NoRow`)."""
+    t = tmp_path / "t.tsv"
+    t.write_text("route\tfold\tk\tn\tshare\tyears\tci\n"
+                 "a\topen\t3\t4\t0.75\t2\t0.3-0.95\n"
+                 "a\tboth\t7\t10\t0.7\t7\t0.4-0.89\n"
+                 "b\topen\t1\t4\t0.25\t9\t0.05-0.7\n")
+    rs = V.read_source
+    assert rs(t, {"where": {"years": {"at_least": 6}}, "column": "k", "reduce": "count"}) == 2
+    assert rs(t, {"where": {"route": {"not": "b"}}, "column": "k", "reduce": "sum"}) == 10
+    assert rs(t, {"where": {"years": {"above": 2, "below": 9}}, "column": "k"}) == 7
+    assert rs(t, {"where": {}, "column": "years", "reduce": "median"}) == 7
+    assert rs(t, {"where": {}, "column": "route", "reduce": "distinct"}) == 2
+    assert rs(t, {"where": {"route": "a", "fold": "open"}, "column": ["k", "n"], "combine": "ratio"}) == 0.75
+    assert rs(t, {"where": {"route": "a", "fold": "open"}, "column": ["n", "k"], "combine": "difference"}) == 1
+    assert rs(t, {"where": {"route": "a", "fold": "open"}, "column": ["k", "n"], "combine": "rest"}) == 0.25
+    assert rs(t, {"where": {"route": "a", "fold": "open"}, "column": "share",
+                  "other": {"where": {"route": "b"}, "combine": "difference"}}) == 0.5
+    assert rs(t, {"where": {"route": "b", "fold": "open"}, "column": "share", "scale": -1}) == -0.25
+    assert rs(t, {"where": {"route": "a", "fold": "open"}, "column": ["share", "k"],
+                  "beside": {"where": {"fold": "both"}, "column": ["k", "n"]}}) == [0.75, 3, 7, 10]
+    bounds = {"where": {"route": "a", "fold": "open"}, "column": ["share", "ci:low", "ci:high"]}
+    assert rs(t, bounds) == [0.75, 0.3, 0.95]
+    assert rs(t, {"where": {"fold": "open"}, "column": "ci:high", "reduce": "max"}) == 0.95
+    pair = tmp_path / "p.tsv"
+    pair.write_text("d\td_ci\n0.01\t(-0.012, 0.031)\n")
+    assert rs(pair, {"where": {}, "column": ["d", "d_ci:low", "d_ci:high"]}) == [0.01, -0.012, 0.031]
+    by_row = {"where": {"fold": "open"}, "column": ["k", "n"], "combine": "ratio", "per_row": True}
+    assert rs(t, {**by_row, "reduce": "range"}) == [0.25, 0.75]
+    assert rs(t, {"where": {"route": "a", "fold": "open"}, "column": ["share", "ci:low", "ci:high"],
+                  "turned": True}) == [-0.75, -0.95, -0.3]
+    with pytest.raises(ValueError, match="not an interval"):
+        rs(t, {"where": {"route": "a", "fold": "open"}, "column": "share:low"})
+    with pytest.raises(V.NoRow):
+        rs(t, {"where": {"route": "c"}, "column": "k"})
+    with pytest.raises(ValueError, match="no comparison"):
+        rs(t, {"where": {"years": {"over": 1}}, "column": "k"})
+    j = tmp_path / "j.json"
+    j.write_text(json.dumps({"cases": [{"series": "GSE1", "n": 4}, {"series": "GSE2", "n": 9}]}))
+    assert rs(j, ["cases", {"series": "GSE2"}, "n"]) == 9
+    assert rs(j, ["cases", "#"]) == 2
+    assert rs(j, [["cases", 0, "n"], ["cases", 1, "n"]]) == [4, 9]
+    with pytest.raises(ValueError, match="0 elements"):
+        rs(j, ["cases", {"series": "GSE3"}, "n"])
+    m = tmp_path / "m.py"
+    m.write_text('"""A module."""\nMARGIN = {"points": 2, "rows": ("a", "b")}\n')
+    assert rs(m, ["MARGIN", "points"]) == 2 and rs(m, ["MARGIN", "rows", "#"]) == 2
+
+
+def test_a_held_number_follows_the_small_rule_and_a_word_its_number():
+    """Under 30 judged units of the held-out half a share is printed as "k of n" with both halves beside it, and a
+    difference or a share in words is not printed at all; from 30 on, the estimate with its interval."""
+    held = V.held(V.percent(1))
+    assert held([0.5, 0.4, 0.6, 30, 15, 30, 40, 70]).tex == "50.0\\% (95\\% CI 40.0--60.0\\%)"
+    assert held([0.5, 0.2, 0.8, 12, 6, 12, 20, 30]).plain == "6 of 12 (both halves: 20 of 30)"
+    assert held([0.02, -0.01, 0.05, 40]).tex == "2.0\\% (95\\% CI $-$1.0--5.0\\%)"
+    with pytest.raises(ValueError, match="not stated on so few"):
+        held([0.02, -0.01, 0.05, 12])
+    assert V.Format.from_spec(held.spec()) == held
+    assert V.word("reciprocal")(0.2).tex == "five"
+    assert V.word(scale=1 / 12, bound="at_least")(47).tex == "three"
+    assert V.word("complement", 100)(0.06).tex == "94"
+    assert V.word("reciprocal")([0.25, 31]).tex == "four"
+    with pytest.raises(ValueError, match="no rate is put in words"):
+        V.word("reciprocal")([0.25, 12])
+    assert V.Format.from_spec(V.word("complement", 100).spec()) == V.word("complement", 100)
+    # a range in words, rounded outwards; a complement turns its ends around
+    assert V.span(V.word("", 10))([0.62, 0.88]).plain == "six to nine"
+    assert V.span(V.word("complement", 10))([0.12, 0.38]).plain == "six to nine"
+    assert V.span(V.word("", 10))([0.7, 0.7]).plain == "seven"
+
+
+def _stated(key, file, kind, half, *, where=None, column="right_share", fmt=None, judged="", paired=()):
+    from idtrack_reproducibility.paper import stated as S
+    return S.Stated(key, file, {"where": where or {}, "column": column}, fmt or V.percent(1), half, kind,
+                    tuple(paired), judged)
+
+
+RATES = "results/experiments/uc_gwas/scores/{label}/rates.tsv"
+RATES_SEALED = "results/experiments/sealed/uc_gwas/scores/{label}/rates_sealed.tsv"
+
+
+def test_the_rule_decides_what_a_declaration_may_say():
+    """One rule for every key (`stated.problems`): a number of a file written by a step that reads IDTrack's
+    answers is an accuracy of IDTrack read from the sealed file unless its kind allows another half; its filter
+    selects the half it declares; a rate of the sealed half names its judged units and is printed by the small rule;
+    a case is never a rate; a comparison is drawn on the same units."""
+    from idtrack_reproducibility.paper import stated as S
+
+    held = V.held(V.percent(1))
+    good = [
+        _stated("a.idtrack", RATES_SEALED, "accuracy", "sealed", where={"scope": "sealed", "route": "idtrack_date"},
+                column=["right_1mb_share", "lo", "hi", "units"], fmt=held, judged="units", paired=("a.committee",)),
+        _stated("a.committee", RATES, "comparator", "sealed", where={"scope": "sealed", "route": "committee"},
+                column=["right_1mb_share", "lo", "hi", "units"], fmt=held, judged="units", paired=("a.idtrack",)),
+        _stated("a.alone", RATES, "alone", "both", where={"scope": "both", "route": "committee"}),
+        _stated("a.units", "results/experiments/uc_gwas/tables/units_counts.tsv", "no_idtrack", "both",
+                column="n", fmt=V.count()),
+        _stated("a.dating", "results/experiments/crossmodal/scores/{label}/dating.tsv", "instrument", "both",
+                column="tables", fmt=V.count()),
+        _stated("a.case", RATES, "case", "open", where={"scope": "open", "route": "committee"}, column="units",
+                fmt=V.count()),
+        # the stricter row of the sealed half is the sealed half; a scope that is no half selects none
+        _stated("a.strict", RATES_SEALED, "accuracy", "sealed", where={"scope": "sealed_strict"},
+                column=["right_1mb_share", "lo", "hi", "units"], fmt=held, judged="units"),
+        _stated("a.within", RATES, "no_idtrack", "both", where={"scope": "within", "route": "committee"},
+                column="units", fmt=V.count()),
+    ]
+    assert S.problems(good) == []
+    bad = {
+        "b.on_published": (_stated("b.on_published", RATES, "accuracy", "sealed",
+                                   where={"scope": "sealed", "route": "idtrack_date"}, fmt=held, judged="units"),
+                           "reads the file its experiment declares sealed"),
+        "b.open_accuracy": (_stated("b.open_accuracy", RATES_SEALED, "accuracy", "open",
+                                    where={"scope": "open"}, fmt=held, judged="units"), "reads sealed, not open"),
+        "b.wrong_filter": (_stated("b.wrong_filter", RATES_SEALED, "accuracy", "sealed",
+                                   where={"scope": "both"}, fmt=held, judged="units"), "not the half it declares"),
+        "b.no_judged": (_stated("b.no_judged", RATES_SEALED, "accuracy", "sealed", where={"scope": "sealed"},
+                                fmt=held), "names the column of its judged units"),
+        "b.bare_rate": (_stated("b.bare_rate", RATES_SEALED, "accuracy", "sealed", where={"scope": "sealed"},
+                                judged="units"), "printed by the small rule"),
+        "b.case_rate": (_stated("b.case_rate", RATES, "case", "open", where={"scope": "open"}),
+                        "is a count, never a rate"),
+        "b.no_half": (_stated("b.no_half", RATES_SEALED, "accuracy", "sealed", fmt=held, judged="units"),
+                      "names its half in its filter"),
+        "b.unpaired": (_stated("b.unpaired", RATES, "comparator", "sealed", where={"scope": "sealed"}, fmt=held,
+                               judged="units"), "names the keys it is compared with"),
+        "b.other_units": (_stated("b.other_units", RATES, "comparator", "sealed", where={"scope": "sealed"},
+                                  fmt=held, judged="units", paired=("a.dating",)), "the same units"),
+        "b.instrument": (_stated("b.instrument", RATES, "instrument", "both", where={"scope": "both"}),
+                         "declares an instrument's measure"),
+        "b.independent": (_stated("b.independent", "results/experiments/uc_gwas/tables/units_counts.tsv",
+                                  "accuracy", "sealed", fmt=V.count()), "reads the file its experiment declares"),
+        "b.undeclared": (_stated("b.undeclared", "results/experiments/uc_gwas/nothing.tsv", "no_idtrack", "both",
+                                 fmt=V.count()), "declares that it writes"),
+        "b.no_kind": (_stated("b.no_kind", RATES, "guess", "both"), "no kind"),
+    }
+    for key, (s, why) in bad.items():
+        got = S.problems(good + [s])
+        assert any(line.startswith(key + ":") and why in line for line in got), (key, got)
+    assert any("declared twice" in line for line in S.problems(good + [good[0]]))
+
+
+def test_the_list_is_sorted_deterministic_and_checked(tmp_path):
+    """One command writes the list (`stated.write_list`): one row per key, sorted, its digest the SHA-256 of its
+    text; the check names a key added, removed or declared otherwise; a constant of the design is printed whole."""
+    import hashlib
+
+    from idtrack_reproducibility.paper import stated as S
+    from idtrack_reproducibility.paper.cli import ROOT
+
+    declared = [_stated("z.alone", RATES, "alone", "both", where={"scope": "both"}),
+                _stated("a.case", RATES, "case", "open", where={"scope": "open"}, column="units", fmt=V.count()),
+                S.Stated("m.margin", "src/idtrack_reproducibility/paper/design.py", ["SCORECARD", "margin_points"],
+                         V.count(), "none", "design")]
+    (tmp_path / "src/idtrack_reproducibility/paper").mkdir(parents=True)
+    (tmp_path / "src/idtrack_reproducibility/paper/design.py").write_text(
+        (ROOT / "src/idtrack_reproducibility/paper/design.py").read_text())
+    path, digest = S.write_list(declared, tmp_path)
+    text = path.read_text()
+    assert digest == hashlib.sha256(text.encode()).hexdigest() == S.digest(declared, tmp_path)
+    lines = text.splitlines()
+    assert lines[0].split("\t") == list(S.LIST_COLUMNS)
+    assert [ln.split("\t")[0] for ln in lines[1:]] == ["a.case", "m.margin", "z.alone"]
+    assert S.write_list(list(reversed(declared)), tmp_path)[1] == digest
+    assert S.check_list(declared, tmp_path) == []
+    # the fold's log lists the list's SHA-256 before the opening; the check holds the stored list to its last row
+    log = tmp_path / S.FOLD_LOG
+    log.parent.mkdir(parents=True)
+    head = "when\tevent\twhat\tidtrack\texperiment\tfiles\n"
+    log.write_text(head + "2026-12-05\tdeclared\ta rule\t0.2.0\t\t\n")
+    assert S.listed(tmp_path) == "" and any("none yet" in p for p in S.check_list(declared, tmp_path))
+    log.write_text(head + f"2026-12-07\tlisted\tThe list, its SHA-256 {'0' * 64}.\t0.2.0\t\t{S.LIST}\n"
+                   f"2026-12-07\tlisted\tThe list, its SHA-256 {digest}.\t0.2.0\t\t{S.LIST}\n")
+    assert S.listed(tmp_path) == digest and S.check_list(declared, tmp_path) == []
+    # the constant is read whole from the repository's design module
+    row = next(r for r in S.list_rows(declared, tmp_path) if r["key"] == "m.margin")
+    assert json.loads(row["constant"])["margin_points"] >= 0 and row["clause"] == ""
+    changed = declared[:1] + [_stated("a.case", RATES, "case", "open", where={"scope": "open"}, column="rows",
+                                      fmt=V.count()), _stated("n.new", RATES, "alone", "both")]
+    got = S.check_list(changed, tmp_path)
+    assert "a.case: declared otherwise than the stored list (column)" in got
+    assert "n.new: declared, not on the stored list" in got
+    assert "m.margin: on the stored list, no longer declared" in got
+
+
+def test_the_units_of_the_list_are_those_of_the_fold_s_document():
+    """Each experiment's unit as the list prints it is word for word the fold's document's table."""
+    from idtrack_reproducibility.paper import stated as S
+    from idtrack_reproducibility.paper.cli import ROOT
+
+    doc = (ROOT / "docs" / "fold.md").read_text().split("### The unit of each experiment")[1].split("\n## ")[0]
+    table = {m.group(1): m.group(2).replace("`", "") for m in
+             re.finditer(r"^\| \[(\w+)\]\([^)]*\) \| (.*) \|$", doc, re.M)}
+    assert table == S.UNITS
+
+
+def test_the_halves_side_by_side_are_read_from_the_list(tmp_path):
+    """The table of the halves (`halves`) reads every accuracy of the stored list three times from its own summary
+    (the open half from the published file, both and the sealed half from the twin), gives sealed minus open with
+    its interval, and leaves the sealed half empty until the twin is there; under 30 sealed units, no difference."""
+    from idtrack_reproducibility.paper import halves as H
+    from idtrack_reproducibility.paper import stated as S
+
+    (tmp_path / "results/experiments").mkdir(parents=True)
+    (tmp_path / "results/experiments/provenance.tsv").write_text(
+        "file\texperiment\tidtrack\nx\tuc_gwas\t9.9.9\n")
+    cols = ["right_1mb_share", "lo", "hi", "units", "right", "n"]
+    declared = [S.Stated("g.share", RATES_SEALED, {"where": {"scope": "sealed", "route": "idtrack_{label}"},
+                                                  "column": cols, "beside": {"where": {"scope": "both"},
+                                                                             "column": ["right", "n"]}},
+                         V.held(V.percent(1)), "sealed", "accuracy", (), "units"),
+                S.Stated("g.small", RATES_SEALED, {"where": {"scope": "sealed", "route": "few"}, "column": cols},
+                         V.held(V.percent(1)), "sealed", "accuracy", (), "units")]
+    S.write_list(declared, tmp_path)
+    head = "scope\troute\tright_1mb_share\tlo\thi\tunits\tright\tn\n"
+    pub = tmp_path / "results/experiments/uc_gwas/scores/9.9.9/rates.tsv"
+    pub.parent.mkdir(parents=True)
+    pub.write_text(head + "open\tidtrack_9.9.9\t0.8\t0.75\t0.85\t200\t160\t200\nopen\tfew\t0.5\t0.3\t0.7\t40\t20\t40\n")
+    rows = {r["key"]: r for r in H.read(tmp_path)}
+    assert rows["g.share"]["open_estimate"] == 0.8 and rows["g.share"]["sealed_estimate"] is None
+    assert rows["g.share"]["differs"] is None
+    twin = tmp_path / "results/experiments/sealed/uc_gwas/scores/9.9.9/rates_sealed.tsv"
+    twin.parent.mkdir(parents=True)
+    twin.write_text(head + "sealed\tidtrack_9.9.9\t0.7\t0.64\t0.76\t180\t126\t180\n"
+                    "both\tidtrack_9.9.9\t0.75\t0.71\t0.79\t380\t286\t380\n"
+                    "sealed\tfew\t0.4\t0.1\t0.7\t10\t4\t10\nboth\tfew\t0.48\t0.3\t0.6\t50\t24\t50\n")
+    rows = {r["key"]: r for r in H.read(tmp_path)}
+    g = rows["g.share"]
+    d, lo, hi = S.difference((0.7, 0.64, 0.76), (0.8, 0.75, 0.85))
+    assert (g["difference"], g["difference_low"], g["difference_high"]) == (d, lo, hi)
+    assert round(d, 6) == -0.1 and lo < d < hi and g["differs"] == int(hi < 0)
+    assert g["both_estimate"] == 0.75 and g["sealed_units"] == 180
+    assert rows["g.small"]["difference"] is None and rows["g.small"]["sealed_units"] == 10
+    written = H.write(tmp_path)
+    assert written.read_text().splitlines()[0].split("\t") == list(H.COLUMNS)
+
+
+def test_the_scorecard_s_verdicts_follow_its_margin():
+    """A row's verdict comes from its paired difference alone, by the margin fixed before the opening; under 30
+    judged units there is none."""
+    from idtrack_reproducibility.paper import design
+    from idtrack_reproducibility.paper import scorecard as SC
+
+    m = 0.02
+    assert SC.verdict((0.03, 0.01, 0.05), 100, m) == "ahead"
+    assert SC.verdict((0.0, -0.02, 0.02), 100, m) == "within"
+    assert SC.verdict((-0.02, -0.05, 0.0), 100, m) == "between"
+    assert SC.verdict((-0.06, -0.09, -0.03), 100, m) == "behind"
+    assert SC.verdict((0.1, 0.05, 0.15), 12, m) == "few"
+    assert set(design.SCORECARD["verdicts"]) == {"ahead", "within", "between", "behind", "few", "none"}
+    for row in design.SCORECARD["rows"]:
+        assert {"kind", "experiment", "comparator", "idtrack"} <= set(row)
+    # every key a row names is declared on the sealed half, IDTrack's as an accuracy, of the row's experiment
+    from idtrack_reproducibility.paper import numbers
+
+    declared = {s.key: s for s in numbers.declarations()}
+    assert design.SCORECARD["rows"]
+    for row in design.SCORECARD["rows"]:
+        assert declared[row["idtrack"]].kind == "accuracy" and row["sign"] in (1, -1)
+        assert bool(row["careful"]) == bool(row["comparator"])
+        for name in ("idtrack", "careful", "difference"):
+            if row[name]:
+                assert declared[row[name]].half == "sealed" and declared[row[name]].experiment == row["experiment"]

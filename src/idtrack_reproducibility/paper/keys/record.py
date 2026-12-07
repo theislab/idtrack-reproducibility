@@ -1,0 +1,423 @@
+"""The paper's numbers: Ensembl's record judged by sequence, the record rebuilt, the tools that read it, the portal, the
+committees' records and the connected identifiers, and the organisms on which nothing was developed (`keys`)."""
+from __future__ import annotations
+
+from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments.sequence.pipeline import ORGANISMS as SEQUENCE_ORGANISMS
+from idtrack_reproducibility.paper import values as V
+from idtrack_reproducibility.paper.numbers import Declare, published, sealed
+from idtrack_reproducibility.target import TARGET
+
+DEVELOPED = {"human": "homo_sapiens", "mouse": "mus_musculus", "pig": "sus_scrofa", "rhesus": "macaca_mulatta",
+             "cynomolgus": "macaca_fascicularis"}
+"""The organisms on which development read (`config.ORGANISMS`), by the words the keys use."""
+HELD_OUT = tuple(o for o in SEQUENCE_ORGANISMS if o not in CFG.ORGANISMS)
+"""The organisms of the sequence experiment on which nothing was developed: every unit of theirs is held out."""
+PRIMARY_HELD_OUT = tuple(o for o in HELD_OUT if o != "danio_rerio")
+"""The held-out organisms that count toward the statement across organisms; zebrafish, judged before the freeze, is a
+row of its own and never counted among them."""
+ORGANISM_BAR = 0.85
+"""The bar by which an organism on which nothing was developed holds (the lower bound of its primary share at least
+this) or fails (the upper bound below it), declared before any table of theirs was fetched."""
+ORGANISM_JUDGED = 30
+"""The judged lineages an organism needs for a conclusion on its primary share."""
+
+SUMMARY = "products/full/summary_{label}/"
+"""The sequence experiment's summary folder."""
+
+
+def _sequence(d: Declare) -> None:
+    calibration = published("sequence", SUMMARY + "item4_a_calibration.tsv")
+    counts = published("sequence", SUMMARY + "item4_counts.tsv")
+    ends = published("sequence", SUMMARY + "item4_c_record_ends.tsv")
+    tiers = published("sequence", SUMMARY + "item4_b_tiers.tsv")
+    cases = published("sequence", SUMMARY + "item4_cases.tsv")
+    ends_s = sealed("sequence", SUMMARY + "item4_c_record_ends_sealed.tsv")
+    precision_s = sealed("sequence", SUMMARY + "item4_c_precision_sealed.tsv")
+    chain_s = sealed("sequence", SUMMARY + "item4_c_chain_sealed.tsv")
+    five = list(DEVELOPED.values())
+    both_all = {"scope": "all", "fold": "both"}
+
+    # Ensembl's mapping score against the sequence (no answer of IDTrack): ids across a change of assembly
+    for word, org in DEVELOPED.items():
+        d.table(f"sequence.high_right_{word}", calibration, V.percent(0), "both", "no_idtrack", column="include_exact",
+                where={"organism": org, "scope": "across", "decile": "0.9"},
+                note=f"{word} ids across a change whose recorded link scored 0.9 or more: the share whose links "
+                     "include the gene that holds the old sequence")
+        d.table(f"sequence.low_right_{word}", calibration, V.percent(0), "both", "no_idtrack", column="include_exact",
+                where={"organism": org, "scope": "across", "decile": "below_0.9"},
+                note=f"the same for {word} links scored below 0.9 (a pooled row the summary is to write)")
+        d.table(f"sequence.contains_across_{word}_share", calibration, V.percent(1), "both", "no_idtrack",
+                column="include_exact", where={"organism": org, "scope": "across", "decile": "all"},
+                note=f"{word} retired ids across a change with a recorded successor: the share whose successors "
+                     "include the gene that holds the old sequence")
+        d.table(f"sequence.only_across_{word}_share", calibration, V.percent(1), "both", "no_idtrack",
+                column="every_right", where={"organism": org, "scope": "across", "decile": "all"},
+                note=f"the same ids whose every successor is right by sequence (a part of the sequence counts as "
+                     f"right), {word}")
+        d.table(f"sequence.ends_one_gene_{word}_share", ends, V.percent(1), "both", "no_idtrack", column="one_gene",
+                where={"organism": org} | both_all,
+                note=f"{word} retired ids with no recorded successor in either tier whose sequence names exactly one "
+                     "gene")
+    for n, word in enumerate(("first", "second", "third")):
+        org = list(DEVELOPED.values())[n]
+        d.table(f"sequence.contains_within_{word}_share", calibration, V.percent(1), "both", "no_idtrack",
+                column="include_exact", where={"organism": org, "scope": "within", "decile": "all"},
+                note=f"retired ids within one assembly whose successors include the gene of the old sequence, {org}")
+    human = {"organism": "homo_sapiens"} | both_all
+    d.table("sequence.ends_one_gene_human_ids", counts, V.count(), "both", "no_idtrack", column="record_none_one_gene",
+            where=human, note="human retired ids with no recorded successor whose sequence names exactly one gene")
+    d.table("sequence.record_names_gene_tier_human_share", counts, V.percent(1), "both", "no_idtrack",
+            column="record_gene", divide_by="retired_primary", where=human,
+            note="retired human ids on the primary assembly for which the gene-level record names a successor")
+    d.table("sequence.record_names_gene_tier_human_ids", counts, V.count(), "both", "no_idtrack",
+            column="record_gene", where=human, note="the count behind that share")
+    d.table("sequence.record_names_human_retired", counts, V.count(), "both", "no_idtrack", column="retired_primary",
+            where=human, note="retired human ids on the primary assembly")
+    d.table("sequence.record_names_gene_tier_range_share", counts, V.span(V.percent(0)), "both", "no_idtrack",
+            column=["record_gene", "retired_primary"], combine="ratio", reduce="range", per_row=True,
+            where={"organism": five} | both_all,
+            note="the share for which the gene-level record names a successor, lowest to highest over the five "
+                 "development organisms (a ratio per row, then the range)")
+    d.table("sequence.record_names_in_ten_word", counts, V.span(V.word("complement", 10)), "both", "no_idtrack",
+            column=["record_none", "retired_primary"], combine="ratio", reduce="range", per_row=True,
+            where={"organism": five} | both_all,
+            note="retired ids in ten for which a tier names a successor, lowest to highest over the five, in words")
+    d.table("sequence.ends_in_ten_word", counts, V.span(V.word("", 10)), "both", "no_idtrack",
+            column=["record_none", "retired_primary"], combine="ratio", reduce="range", per_row=True,
+            where={"organism": five} | both_all,
+            note="retired ids in ten for which neither tier names a successor, lowest to highest over the five, in "
+                 "words")
+    for word in ("human", "mouse"):
+        d.table(f"sequence.ends_{word}_share", counts, V.percent(1), "both", "no_idtrack", column="record_none",
+                divide_by="retired_primary", where={"organism": DEVELOPED[word]} | both_all,
+                note=f"retired {word} ids on the primary assembly for which neither tier names a successor")
+    for scope in ("within", "across"):
+        d.table(f"sequence.tier2_names_human_{scope}_share", tiers, V.percent(0), "both", "no_idtrack",
+                column="second_tier_adds", where={"organism": "homo_sapiens", "scope": scope},
+                note=f"human retired ids the gene tier leaves without a successor that the second tier gives one, "
+                     f"{scope} an assembly")
+    d.table("sequence.tier2_names_range_share", tiers, V.span(V.percent(0)), "both", "no_idtrack",
+            column="second_tier_adds", reduce="range", where={"organism": five, "scope": "across"},
+            note="the same across a change of assembly, lowest to highest over the five development organisms")
+    d.table("sequence.tier2_right_range_share", tiers, V.span(V.percent(0)), "both", "no_idtrack",
+            column="second_tier_exact", reduce="range", where={"organism": five, "scope": "across"},
+            note="of the second tier's successors, the share that is the gene of the old sequence, over the five")
+    d.table("sequence.organisms_word", counts, V.word(), "both", "no_idtrack", column="organism", reduce="distinct",
+            where=both_all, note="the organisms judged by sequence, in words")
+
+    # where the record ends: IDTrack's inferred links on the sealed half, per organism (each with its interval)
+    for word, org in DEVELOPED.items():
+        cell = {"organism": org, "scope": "all", "fold": "sealed"}
+        d.held(f"sequence.inferred_answers_{word}_share", ends_s, "sealed", "accuracy", where=cell,
+               estimate="idtrack_reaches", low="idtrack_reaches_lower", high="idtrack_reaches_upper",
+               judged="idtrack_reaches_units",
+               note=f"{word} ids where the record ends and the sequence names one gene: the share IDTrack answers "
+                    "with exactly that gene")
+        d.held(f"sequence.inferred_another_gene_{word}_share", ends_s, "sealed", "accuracy", where=cell,
+               estimate="idtrack_other_gene", low="idtrack_other_gene_lower", high="idtrack_other_gene_upper",
+               judged="idtrack_other_gene_units",
+               note=f"the same {word} ids: the share IDTrack answers with another gene")
+        d.held(f"sequence.inferred_right_{word}_share", precision_s, "sealed", "accuracy", where=cell,
+               estimate="idtrack_exact_share", low="idtrack_exact_lower", high="idtrack_exact_upper",
+               judged="idtrack_answers_inferred_units", k="idtrack_exact", n="idtrack_answers_inferred",
+               note=f"of IDTrack's inferred answers where the sequence names one gene, the share that is exactly "
+                    f"that gene, {word}")
+        d.held(f"sequence.inferred_no_gene_{word}_share", precision_s, "sealed", "accuracy", where=cell,
+               estimate="idtrack_silent_share", low="idtrack_silent_lower", high="idtrack_silent_upper",
+               judged="idtrack_silent_units", k="idtrack_silent", n="idtrack_silent_of",
+               note=f"of the ids whose sequence lies in no gene, the share IDTrack leaves unanswered, {word}")
+    for word in ("human", "mouse"):
+        org = DEVELOPED[word]
+        cell = {"organism": org, "fold": "sealed"}
+        d.held(f"sequence.place_right_{word}_share", chain_s, "sealed", "comparator", where=cell,
+               estimate="place_reaches_share", low="place_reaches_lower", high="place_reaches_upper",
+               judged="one_gene_units", k="place_reaches", n="one_gene", paired=(f"sequence.place_idtrack_{word}_share",),
+               note=f"chained {word} ids where the record ends: the share the gene at the old gene's place is the "
+                    "gene of the old sequence")
+        d.held(f"sequence.place_idtrack_{word}_share", chain_s, "sealed", "accuracy", where=cell,
+               estimate="idtrack_reaches_share", low="idtrack_reaches_lower", high="idtrack_reaches_upper",
+               judged="one_gene_units", k="idtrack_reaches", n="one_gene", paired=(f"sequence.place_right_{word}_share",),
+               note=f"the same {word} ids: the share IDTrack answers with exactly that gene")
+    d.held("sequence.stricter_row", precision_s, "sealed", "accuracy",
+           where={"organism": "homo_sapiens", "scope": "all", "fold": "sealed_strict"},
+           estimate="idtrack_exact_share", low="idtrack_exact_lower", high="idtrack_exact_upper",
+           judged="idtrack_answers_inferred_units", k="idtrack_exact", n="idtrack_answers_inferred",
+           note="the stricter row of the human primary share: sealed lineages judged open in no truth development read")
+
+    # the named cases (open half by their rule: human, the open half's ids)
+    for key, case in (("inferred", "A_second_tier_only"), ("silent", "B_record_ends_place_agrees")):
+        d.table(f"sequence.case_{key}_last_release", cases, V.count(), "open", "case", column="last_release",
+                where={"organism": "homo_sapiens", "case": case, "rank": "1"},
+                note=f"the release at which the case of class {case} was last listed")
+
+
+def _organisms(d: Declare) -> None:
+    """The organisms on which nothing was developed (every unit held out: the row of both draws)."""
+    precision_s = sealed("sequence", SUMMARY + "item4_c_precision_sealed.tsv")
+    ends_s = sealed("sequence", SUMMARY + "item4_c_record_ends_sealed.tsv")
+    calibration = published("sequence", SUMMARY + "item4_a_calibration.tsv")
+    controls = published("sequence", SUMMARY + "item4_controls.tsv")
+    gate0 = published("sequence", SUMMARY + "item4_gate0.tsv")
+    for org in HELD_OUT:
+        cell = {"organism": org, "scope": "all", "fold": "both"}
+        for name, k, what in (("primary_share", "idtrack_exact", "exactly that gene (the primary number)"),
+                              ("another_gene_share", "idtrack_other_gene", "another gene"),
+                              ("part_share", "idtrack_part", "a gene that holds part of the old sequence")):
+            d.held(f"organisms.{org}.{name}", precision_s, "both", "organisms", where=cell,
+                   estimate=f"{k}_share", low=f"{k}_lower", high=f"{k}_upper",
+                   judged="idtrack_answers_inferred_units", k=k, n="idtrack_answers_inferred",
+                   note=f"{org}: of IDTrack's inferred answers where the record ends and the sequence names one gene, "
+                        f"the share on {what}")
+        d.held(f"organisms.{org}.reach", ends_s, "both", "organisms", where=cell, estimate="idtrack_reaches",
+               low="idtrack_reaches_lower", high="idtrack_reaches_upper", judged="idtrack_reaches_units",
+               note=f"{org}: where the record ends and the sequence names one gene, the share IDTrack answers with "
+                    "exactly it")
+        d.table(f"organisms.{org}.recorded_agreement", calibration, V.percent(1), "both", "no_idtrack",
+                column="include_exact", where={"organism": org, "scope": "all", "decile": "all"},
+                note=f"{org}: recorded links whose successors include the gene of the old sequence (agreement)")
+        d.table(f"organisms.{org}.gate0", gate0, V.count(), "both", "no_idtrack", column="retired_no_successor",
+                where={"organism": org}, note=f"{org}: retired ids on the primary assembly with no recorded successor "
+                                              "(gate 0: at least 540; a table the summary is to write)")
+        d.table(f"organisms.{org}.gate1_sensitivity", controls, V.percent(1), "both", "no_idtrack",
+                column="sens_same", reduce="min", where={"organism": org},
+                note=f"{org}: the instrument's sensitivity on the control's own gene, lowest over its controls (gate 1: "
+                     "at least 0.85)")
+        d.table(f"organisms.{org}.gate1_specificity", controls, V.number(3), "both", "no_idtrack",
+                column="hard_spec_right", reduce="min", where={"organism": org},
+                note=f"{org}: the instrument's specificity against the hard negatives, lowest over its controls "
+                     "(gate 1: at least 0.98)")
+    six = {"organism": list(PRIMARY_HELD_OUT), "scope": "all", "fold": "both",
+           "idtrack_answers_inferred_units": {"at_least": ORGANISM_JUDGED}}
+    for key, extra, what in (
+            ("judged", {}, "judged (at least 30 judged lineages)"),
+            ("hold", {"idtrack_exact_lower": {"at_least": ORGANISM_BAR}}, "that hold: lower bound at least the bar"),
+            ("fail", {"idtrack_exact_upper": {"below": ORGANISM_BAR}}, "that fail: upper bound below the bar"),
+            ("between", {"idtrack_exact_lower": {"below": ORGANISM_BAR},
+                         "idtrack_exact_upper": {"at_least": ORGANISM_BAR}}, "between the two")):
+        d.table(f"organisms.{key}", precision_s, V.word(), "both", "organisms", column="organism", reduce="count",
+                where=six | extra, note=f"the six organisms on which no accuracy was ever computed, {what}")
+
+
+def _rebuild(d: Declare) -> None:
+    outcomes = published("rebuild", "products/homo_sapiens/scores/outcomes.tsv")
+    steps = published("rebuild", "products/homo_sapiens/scores/by_step.tsv")
+    tier = {"stratum": "primary_within", "rule": "record_tier2", "fold": "both"}
+    d.table("rebuild.tier2_human_share", outcomes, V.percent(0), "both", "no_idtrack", column="proposes", where=tier,
+            note="human ids without a gene-tier successor that the second tier gives one")
+    d.table("rebuild.tier2_agree_share", outcomes, V.percent(1), "both", "no_idtrack", column="recorded_found",
+            where=tier, note="human ids for which the second tier names a successor of the first")
+    last = {"new_release": [str(r) for r in range(TARGET - 9, TARGET + 1)], "fold": "both"}
+    d.table("rebuild.rebuilt_found", steps, V.count(), "both", "no_idtrack", column="primary_ids_found",
+            reduce="sum", where=last,
+            note="recorded successions of the last ten human steps found again from two gene sets")
+    d.table("rebuild.rebuilt_recorded", steps, V.count(), "both", "no_idtrack", column="primary_ids_with_tier1",
+            reduce="sum", where=last, note="recorded successions of the last ten human steps")
+
+
+def _tools(d: Declare) -> None:
+    followed_s = sealed("tools", "tables/followed_sealed.tsv")
+    paired_s = sealed("tools", "tables/paired_sealed.tsv")
+    old = {"organism": "homo_sapiens", "subset": "a1+astar", "half": "sealed"}
+    idtrack = "idtrack_{label}_recorded"
+    d.held("tools.idtrack_recorded_share", followed_s, "sealed", "accuracy", where=old | {"route": idtrack},
+           estimate="rate", low="boot_low", high="boot_high", judged="judged_units",
+           paired=("tools.service_followed_share", "tools.service_once_share", "tools.merged_share"),
+           note="old human gene ids read right by IDTrack's recorded links")
+    for key, route, words in (("service_followed_share", "rest_followed", "Ensembl's service followed to its end"),
+                              ("service_once_share", "rest_one", "Ensembl's service asked once"),
+                              ("merged_share", "geneslator", "a tool that merges past releases into one table")):
+        d.held(f"tools.{key}", followed_s, "sealed", "comparator", where=old | {"route": route}, estimate="rate",
+               low="boot_low", high="boot_high", judged="judged_units", paired=("tools.idtrack_recorded_share",),
+               note=f"old human gene ids read right by {words}")
+    d.table("tools.idtrack_recorded_another_gene", followed_s, V.count(), "sealed", "accuracy", column="wrong_other",
+            where=old | {"route": idtrack}, judged="judged_units",
+            paired=("tools.service_followed_another_gene", "tools.merged_another_gene"),
+            note="old human gene ids IDTrack's recorded links read as another gene")
+    for key, route, column, words in (
+            ("service_followed_another_gene", "rest_followed", "wrong_other", "read as another gene by the service "
+                                                                              "followed"),
+            ("merged_another_gene", "geneslator", "wrong_other", "read as another gene by the merged table"),
+            ("service_once_short", "rest_one", "wrong_incomplete", "where the service asked once stops short")):
+        d.table(f"tools.{key}", followed_s, V.count(), "sealed", "comparator", column=column,
+                where=old | {"route": route}, judged="judged_units", paired=("tools.idtrack_recorded_another_gene",),
+                note=f"old human gene ids {words}")
+    d.table("tools.old_ids", followed_s, V.count(), "sealed", "comparator", column="lines",
+            where=old | {"route": "rest_followed"}, judged="judged_units", paired=("tools.idtrack_recorded_share",),
+            note="the old human gene ids asked (the lines kept, the same for every route)")
+    d.held("table1.retired_ids.margin", paired_s, "sealed", "accuracy",
+           where=old | {"route": "rest_followed", "reference": idtrack}, estimate="right_minus_ref",
+           low="right_low", high="right_high", judged="lineages", turned=True,
+           paired=("tools.idtrack_recorded_share", "tools.service_followed_share"),
+           note="IDTrack's recorded links less the service followed, paired on the same lines (the table's "
+                "difference, the service less IDTrack, turned)")
+
+
+def _portal(d: Declare) -> None:
+    classes = published("portal", "derived/classes.tsv")
+    policies = published("portal", "scored_{label}/policies.tsv")
+    policies_s = sealed("portal", "scored_{label}/policies_sealed.tsv")
+    cases = published("portal", "scored_{label}/named_cases.tsv")
+    migration = {"migration": "schema_7_0", "organism": "homo_sapiens", "region": "primary"}
+    d.table("portal.removed", classes, V.count(), "both", "no_idtrack", column="of",
+            where=migration | {"half": "both", "record_class": "merged_into_present"},
+            note="human gene ids the portal's change of release removed")
+    d.table("portal.merged", classes, V.count(), "both", "no_idtrack", column="ids",
+            where=migration | {"half": "both", "record_class": "merged_into_present"},
+            note="of them, merged by the record into a gene still present")
+    held = migration | {"half": "sealed"}
+    ours = ("portal.idtrack_restored", "portal.idtrack_another_gene")
+    d.table("portal.idtrack_restored", policies_s, V.count(), "sealed", "accuracy", column="right_by_place",
+            where=held | {"policy": "idtrack_inferred"}, judged="judged_units",
+            paired=("portal.walk_restored", "portal.rule_restored", "portal.judged"),
+            note="removed ids IDTrack restores to the right gene, judged by place")
+    d.table("portal.idtrack_another_gene", policies_s, V.count(), "sealed", "accuracy",
+            column=["other_gene_at_place", "elsewhere"], combine="sum", where=held | {"policy": "idtrack_inferred"},
+            judged="judged_units", paired=("portal.walk_another_gene",),
+            note="removed ids IDTrack restores to another gene (at the place or elsewhere)")
+    d.table("portal.walk_restored", policies, V.count(), "sealed", "comparator", column="right_by_place",
+            where=held | {"policy": "sum_recorded_tiers"}, judged="judged_units", paired=ours,
+            note="removed ids the record walked restores to the right gene")
+    d.table("portal.walk_another_gene", policies, V.count(), "sealed", "comparator",
+            column=["other_gene_at_place", "elsewhere"], combine="sum", where=held | {"policy": "sum_recorded_tiers"},
+            judged="judged_units", paired=ours, note="removed ids the record walked restores to another gene")
+    d.table("portal.rule_restored", policies, V.count(), "sealed", "comparator", column="right_by_place",
+            where=held | {"policy": "portal"}, judged="judged_units", paired=ours,
+            note="removed ids the portal's own rule restores to the right gene")
+    d.table("portal.judged", policies, V.count(), "sealed", "comparator", column="ids",
+            where=held | {"policy": "sum_recorded_tiers"}, judged="judged_units", paired=ours,
+            note="the removed ids judged by place (the same for every policy)")
+    case = {"rule": "most_cells_successor_in_pin", "migration": "schema_7_0", "organism": "homo_sapiens",
+            "fold": "open", "rank": "1"}
+    d.table("portal.case_nonzero_millions", cases, V.number(1), "open", "case", column="census_nnz", where=case,
+            scale=1e-6, note="the case's non-zero values in the census build before the change, in millions")
+    d.table("portal.case_datasets", cases, V.count(), "open", "case", column="census_n_datasets", where=case,
+            note="the datasets that measured the case's id")
+
+
+def _authority_record(d: Declare) -> None:
+    summary = published("authority_record", "results/summary_symbols_homo_sapiens.tsv")
+    summary_s = sealed("authority_record", "results/summary_symbols_homo_sapiens_sealed.tsv")
+    knows = {"reading": "truth", "table": "committee_knows", "group": "all", "half": "sealed"}
+    rate = dict(estimate="right", low="right_lo", high="right_hi", judged="judged_units")
+    d.held("authority_record.idtrack_share", summary_s, "sealed", "accuracy",
+           where=knows | {"route": "idtrack_inferred"}, **rate,
+           paired=("authority_record.committee_share", "table1.symbols.exact_share"),
+           note="symbols the committee knows, at their dates: the share IDTrack reads right")
+    d.held("authority_record.committee_share", summary, "sealed", "comparator", where=knows | {"route": "updater"},
+           **rate, paired=("authority_record.idtrack_share",),
+           note="the same symbols: the share the committee's own table (its updater) reads right")
+    d.held("table1.symbols.exact_share", summary, "sealed", "comparator", where=knows | {"route": "exact_symbol"},
+           **rate, paired=("authority_record.idtrack_share",),
+           note="the same symbols: the share exact matching reads right (Table 1's usual route)")
+    for key, route in (("idtrack_wrong_share", "idtrack_inferred"), ("committee_wrong_share", "updater")):
+        ours = route.startswith("idtrack")
+        d.held(f"table1.symbols.{key}", summary_s if ours else summary, "sealed", "accuracy" if ours else "comparator",
+               where=knows | {"route": route}, estimate="wrong", low="wrong_lo", high="wrong_hi",
+               judged="judged_units", paired=(("table1.symbols.committee_wrong_share",) if ours
+                                              else ("table1.symbols.idtrack_wrong_share",)),
+               note=f"the same symbols read as another gene by {route} (its interval: columns the summary is to "
+                    "write)")
+    d.held("authority_record.committee_margin_points", summary_s, "sealed", "accuracy",
+           where={"reading": "truth", "table": "committee_knows_paired", "group": "all", "half": "sealed",
+                  "route": "idtrack_inferred", "against": "updater"},
+           estimate="difference", low="difference_lo", high="difference_hi", judged="judged_units",
+           turned=True, inner=V.points(1),
+           paired=("authority_record.idtrack_share", "authority_record.committee_share"),
+           note="the committee's table less IDTrack on the same symbols, paired, in points (the table's difference, "
+                "IDTrack less the committee, turned)")
+    d.held("authority_record.one_database_idtrack_share", summary_s, "sealed", "accuracy",
+           where={"reading": "truth", "table": "one_database", "group": "all", "half": "sealed",
+                  "route": "idtrack_inferred"}, **rate,
+           note="names that only one database (NCBI) used: the share IDTrack reads right")
+
+
+def _connected(d: Declare) -> None:
+    def summary_s(org: str, by: str = "") -> str:
+        return sealed("connected", f"derived/score/summary{by}_{org}_idtrack-{{label}}_sealed.tsv")
+
+    def share(c: str) -> dict:
+        return dict(estimate=f"{c}_share", low=f"{c}_bootstrap:low", high=f"{c}_bootstrap:high",
+                    judged="judged_units", k=c, n="truth_genes")
+
+    for word, org in (("human", "homo_sapiens"), ("mouse", "mus_musculus")):
+        current = {"family": "ncbi_gene", "record_status": "current", "truth_source": "record", "fold": "sealed"}
+        d.held(f"connected.ncbi_another_gene_{word}_share", summary_s(org, "_by_record"), "sealed", "accuracy",
+               where=current | {"route": "idtrack_inferred"}, **share("other_gene"),
+               note=f"living {word} NCBI gene ids that today's Ensembl table no longer attaches: the share IDTrack "
+                    "reads as another gene")
+        d.table(f"connected.ncbi_decided_{word}", summary_s(org, "_by_record"), V.count(), "sealed", "comparator",
+                column="judged_units", where=current | {"route": "release_walk"}, judged="judged_units",
+                paired=(f"connected.ncbi_another_gene_{word}_share",),
+                note=f"such {word} NCBI gene ids for which a truth decides")
+        d.table(f"connected.table_identical_{word}_ids", sealed("connected", f"derived/controls/{{label}}/counts_{org}"
+                                                                              "_sealed.tsv"),
+                V.count(), "sealed", "accuracy", column="identical", reduce="sum",
+                where={"mode": "inferred", "fold": "sealed"}, judged="judged_units",
+                note=f"{word} identifiers today's table attaches for which IDTrack returns exactly the table's genes")
+    d.held("connected.uniprot_unreviewed_right_share", summary_s("homo_sapiens", "_by_record"), "sealed", "accuracy",
+           where={"family": "uniprot_unreviewed", "record_status": "primary", "truth_source": "record",
+                  "fold": "sealed", "route": "idtrack_inferred"}, **share("right"),
+           note="living unreviewed UniProt accessions (human) read right, by the maker's record")
+    words = {"today_table": "a conversion table of today",
+             "release_walk": "the table of the id's own release, then Ensembl's record"}
+    for row, family, usual in (("ncbi", "ncbi_gene", ("today_table", "release_walk")),
+                               ("protein", "uniprot_unreviewed", ("release_walk",))):
+        main = {"family": family, "stratum": "main", "fold": "sealed"}
+        ours = f"table1.{row}.idtrack_inferred_share"
+        d.held(ours, summary_s("homo_sapiens"), "sealed", "accuracy", where=main | {"route": "idtrack_inferred"},
+               **share("right"), paired=tuple(f"table1.{row}.{r}_share" for r in usual),
+               note=f"human {family} identifiers of the census read right by IDTrack")
+        for route in usual:
+            d.held(f"table1.{row}.{route}_share", summary_s("homo_sapiens"), "sealed", "comparator",
+                   where=main | {"route": route}, **share("right"), paired=(ours,),
+                   note=f"the same identifiers read right by {words[route]}")
+        d.held(f"table1.{row}.margin", sealed("connected", "derived/score/paired_homo_sapiens_idtrack-{label}"
+                                                            "_sealed.tsv"),
+               "sealed", "accuracy", where=main | {"route": "idtrack_inferred", "against": "release_walk"},
+               estimate="difference", low="difference_low", high="difference_high", judged="judged_units",
+               paired=(ours, f"table1.{row}.release_walk_share"),
+               note=f"IDTrack less the release's table walked on the same {family} identifiers, paired, with a "
+                    "bootstrap over clusters (a table the summary is to write)")
+
+
+SITUATIONS = (("split", "content_as_separator", "as_worded", "sequence"),
+              ("content", "content_where_record_silent", "identical", "committees"),
+              ("moved", "first_exception", "id_listed", "molecules"),
+              ("ends", "identical_place", "place_where_record_silent", "committees"))
+"""Fig. 4g's four situations: (key word, the contest that judges it, its class, the truth the cell reads)."""
+RELATIONS = ("same", "chain", "none")
+
+
+def _situations(d: Declare) -> None:
+    """Fig. 4g: each situation's cell per relation of the assemblies, human, on the sealed half of its contest's
+    outcome twin; the panel words each by the line (held at the bar, short of it, fails, under 30: no conclusion)."""
+    for word, contest, cls, truth in SITUATIONS:
+        for rel in RELATIONS:
+            d.held(f"fig4.situations.{word}.{rel}", sealed("contests", f"{{label}}/outcomes/{contest}_{rel}_sealed.tsv"),
+                   "sealed", "contest", where={"relation": rel, "cls": cls, "organism": "homo_sapiens",
+                                               "truth": truth, "half": "sealed"},
+                   estimate="share", low="low", high="high", judged="judged_units", k="right", n="judged",
+                   note=f"{contest} ({cls}, judged by {truth}, {rel}): the share the engine's rule names right")
+
+
+def _record(d: Declare) -> None:
+    d.held("record.stricter_row", sealed("record", "homo_sapiens/agree_{label}_summary_sealed.tsv"), "sealed",
+           "accuracy", where={"organism": "homo_sapiens", "release": "all", "step": "all", "fold": "sealed_strict",
+                              "gene_set": "all", "comparison": "recorded_vs_record", "verdict": "agree"},
+           estimate="share", low="lo", high="hi", judged="units", k="n", n="total",
+           note="human gene ids whose answer by IDTrack's recorded links agrees with the gene-level record: the "
+                "stricter row (sealed lineages judged open in no truth development read)")
+
+
+def declare(d: Declare) -> None:
+    """Declare this part's numbers."""
+    _sequence(d)
+    _organisms(d)
+    _rebuild(d)
+    _tools(d)
+    _portal(d)
+    _authority_record(d)
+    _connected(d)
+    _record(d)
+    _situations(d)

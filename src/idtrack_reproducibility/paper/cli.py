@@ -3,7 +3,11 @@
     idtrack-repro paper figures [--only <name>] --to <folder>    the figures, as PDF and PNG, into <folder>
     idtrack-repro paper values --to <manuscript>                 the numbers and tables into <manuscript>/generated/
     idtrack-repro paper all <manuscript>                         both: figures into <manuscript>/figures/
-    idtrack-repro paper check <manuscript>                       the written numbers and tables against their files
+    idtrack-repro paper check <manuscript>                       the written numbers and tables against their files,
+                                                                 the declarations against their rule and the list
+    idtrack-repro paper list                                     the list of stated numbers, with its SHA-256
+    idtrack-repro paper halves                                   the halves of every accuracy, side by side
+    idtrack-repro paper scorecard                                the scorecard
     idtrack-repro paper cases --graph <graph file> [--figure <f>] the real cases the illustrations draw, read again
 
 A number or a table read from the data root needs it: `--data <root>`, or the configuration's `[data] root`
@@ -16,7 +20,7 @@ import os
 import sys
 from pathlib import Path
 
-from idtrack_reproducibility.paper import numbers, tables
+from idtrack_reproducibility.paper import numbers, stated, tables
 from idtrack_reproducibility.paper import values as V
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -51,10 +55,25 @@ def write_values(manuscript: Path, data: Path | None) -> list[Path]:
     return written
 
 
+def check_declarations(repository: Path = ROOT) -> list[str]:
+    """What the rule refuses in the declarations (`stated.problems`), and where the stored list differs from them
+    (`stated.check_list`)."""
+    declared = numbers.declarations()
+    return stated.problems(declared) + stated.check_list(declared, repository)
+
+
 def check(manuscript: Path, data: Path | None) -> list[str]:
     generated = manuscript / "generated"
-    problems = V.check(generated / "values.json", ROOT, data)
+    problems = check_declarations(ROOT)
+    problems += V.check(generated / "values.json", ROOT, data)
     problems += tables.check_index(generated / "tables.json", ROOT, data)
+    written = generated / "values.json"
+    if written.exists():
+        import json
+
+        keys = {s.key for s in numbers.declarations()}
+        problems += [f"{k}: written, but not declared" for k in sorted(json.loads(written.read_text()))
+                     if k not in keys]
     return problems
 
 
@@ -70,13 +89,25 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("manuscript", type=Path)
     c = sub.add_parser("check", help="compare the written numbers and tables with their files")
     c.add_argument("manuscript", type=Path)
+    sub.add_parser("list", help="write the list of stated numbers and print its SHA-256")
+    h = sub.add_parser("halves", help="write the halves of every accuracy of the list, side by side")
+    s = sub.add_parser("scorecard", help="write the scorecard from the list")
     k = sub.add_parser("cases", help="read the illustrations' cases from the data root and a graph")
     k.add_argument("--graph", required=True, type=Path, help="the graph file of the organism (IDTrack's)")
     k.add_argument("--figure", action="append", help="a figure that holds cases (repeatable); default every one")
-    for p in (f, v, a, c, k):
+    for p in (f, v, a, c, k, h, s):
         p.add_argument("--data", default=None, help="the data root (default: the configuration's, where it exists)")
     args = ap.parse_args(argv)
+    if args.what == "list":
+        path, digest = stated.write_list(numbers.declarations(), ROOT)
+        print(f"list\t{os.path.relpath(path)}\nsha256\t{digest}")
+        return 0
     data = _data(args.data)
+    if args.what in ("halves", "scorecard"):
+        from idtrack_reproducibility.paper import halves, scorecard
+
+        print(f"{args.what}\t{os.path.relpath((halves if args.what == 'halves' else scorecard).write(ROOT, data))}")
+        return 0
     if args.what == "cases":
         from idtrack_reproducibility.paper import cases
 
