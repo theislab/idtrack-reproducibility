@@ -15,10 +15,8 @@ to (docs/experiments/uc_lncrna.md, "The store").
 - **Large files** (`download`): streamed to disk in pieces, with the same row.
 - **Client**: family G's (`families/g/client.py`: one connection per host, a pause between requests, backoff), with
   this module's hosts; a generic client name, no contact address.
-- **A request that gives no file** falls in one of three classes by its stored row (`failure`): absent (HTTP 404 or
-  410, the service's answer that it holds no such record), passing (a transport error or a time-out of any kind, a
-  5xx, a 408 or a 429 that the client waited out and gave up on for now, a body cut short) and refused (any other
-  status); the store keeps none of the passing class as an answer. A file a step needs that cannot be had, whatever its
+- **A request that gives no file** is read by the rule of `experiments/failure.py` (absent, passing, refused): the
+  store keeps none of the passing or refused class as an answer. A file a step needs that cannot be had, whatever its
   class, and a record it can do without that fails for another reason than absence, end the step with a non-zero exit,
   each request named with its status, after the step's other requests were asked (`Fetcher.need`,
   `Fetcher.candidate`, `Fetcher.end`).
@@ -30,6 +28,7 @@ import time
 import urllib.parse
 
 from idtrack_reproducibility import rawfile
+from idtrack_reproducibility.experiments import failure as FA
 from idtrack_reproducibility.experiments.survey import store as SV
 from idtrack_reproducibility.experiments.uc_lncrna import paths as P
 from idtrack_reproducibility.families.g import client as K
@@ -95,50 +94,14 @@ class Store(SV.Store):
         return row
 
 
-OK_STATUS = (200, 206)
-
-
-def failure(row):
-    """The class of a stored row that holds no answer's file, or None where it holds one (200 or 206, no error):
-    `absent` (404, 410), `passing` (no status, a 5xx, 408 or 429, or a body cut short) or `refused` (any other)."""
-    st = row.get("http_status")
-    if st in OK_STATUS:
-        return "passing" if row.get("error") else None
-    if st is None or st >= 500 or st in (408, 429):
-        return "passing"
-    return "absent" if st in (404, 410) else "refused"
-
-
-class Fetcher:
+class Fetcher(FA.Fetches):
     """Fetches into the store through family G's client with this experiment's hosts. `client` is for tests."""
+
+    who = "uc_lncrna"
 
     def __init__(self, store=None, client=None, log=None):
         self.store = store or Store()
         self.client = client or K.Client(hosts=HOSTS, group_of=group_of, log=log)
-        self.failed = []
-
-    def need(self, row):
-        """A file the step needs: a row that holds none, whatever its class, is remembered and the step goes on with
-        its other requests; `end` stops it."""
-        if failure(row):
-            self.failed.append(row)
-        return row
-
-    def candidate(self, row):
-        """A record the step can do without: True where the row holds it, False on the service's answer that it holds
-        no such record; a passing or refused failure is remembered, and `end` stops the step."""
-        kind = failure(row)
-        if kind not in (None, "absent"):
-            self.failed.append(row)
-        return kind is None
-
-    def end(self):
-        """End the step with a non-zero exit where a request was remembered as failed, each named with its status."""
-        if self.failed:
-            said = "; ".join(f"{r.get('url')} ({r.get('endpoint')}): "
-                             f"{r.get('error') or 'HTTP ' + str(r.get('http_status'))}" for r in self.failed)
-            raise SystemExit(f"uc_lncrna: could not have {said}; the attempts are kept in the store under their own "
-                             "names: submit the step again")
 
     def get(self, url, name, qid="-", params=None, ext="bin"):
         return self.client.fetch(self.store, "GET", url, params=params, qids=[qid], endpoint=name, ext=ext)

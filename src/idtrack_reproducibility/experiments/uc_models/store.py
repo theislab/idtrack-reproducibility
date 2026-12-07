@@ -16,7 +16,8 @@ The store is `<experiments>/uc_models/raw/` (`layout.Layout.raw`). A file lies a
 - Any other response (a 416 of another size, a 206 of another file included) is kept under its own name
   `<path>.failed_<status>_<time>` (or the first free `<path>.failed_<status>_<time>.<n>` where that is taken) with its
   row, so that what the server said is kept.
-- A request that gives no file falls in one of three classes by its status (`kind`; `FetchFailed.kind`): absent
+- A request that gives no file falls in one of three classes by its status (`kind`; `FetchFailed.kind`;
+  `experiments/failure.py`): absent
   (HTTP 404 or 410, the service's answer that it holds no such record), passing (a transport error or a time-out of
   any kind, a 5xx, a 408 or a 429, a body cut short) and refused (any other status: a block of the client, an
   address or a range the service will not serve, which says nothing of the record). Only an absent answer is kept as
@@ -41,6 +42,7 @@ import urllib.parse
 
 from idtrack_reproducibility import continued as CO
 from idtrack_reproducibility import rawfile
+from idtrack_reproducibility.experiments import failure as FA
 
 USER_AGENT = "gene-id-benchmark-client/1.0"
 PAUSE = 2.0
@@ -75,10 +77,8 @@ def store_path(url):
 
 def kind(status):
     """The class of a request that gave no file, by its HTTP status (None for a transport error, a time-out or a body
-    cut short): `absent` (404, 410), `passing` (no status, a 5xx, 408, 429) or `refused` (any other)."""
-    if status is None or status >= 500 or status in (408, 429):
-        return "passing"
-    return "absent" if status in (404, 410) else "refused"
+    cut short): `absent`, `passing` or `refused` (`experiments/failure.py`)."""
+    return FA.of_status(status)
 
 
 def status_of(error):

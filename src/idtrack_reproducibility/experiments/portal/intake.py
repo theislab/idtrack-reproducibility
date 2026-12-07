@@ -18,7 +18,7 @@ A collection, a series' listing, a gene list or a hosted copy's bytes are passed
 it holds no such record (HTTP 404 or 410), which the readers read as no file; any other failure
 (a passing one: a transport error or a time-out of any kind, a 5xx, a 408 or a 429, a body cut short; or another
 status) ends the step with a non-zero exit, so that no collection takes another's place because of it
-(`store.candidate`).
+(`failure.answered`).
 """
 import argparse
 import collections
@@ -26,6 +26,7 @@ import json
 import os
 import re
 
+from idtrack_reproducibility.experiments import failure as FA
 from idtrack_reproducibility.experiments.portal import lists as L
 from idtrack_reproducibility.experiments.portal import store as P
 from idtrack_reproducibility.experiments.portal import truth as TR
@@ -52,7 +53,7 @@ class Adapter:
 
     def get(self, url, name, accession, *, params=None, byte_range=None, ext="bin"):
         row = self.f.get(url, f"{self.prefix}/{name}", params=params, ext=ext, what=accession, byte_range=byte_range)
-        P.candidate(row)
+        FA.answered("portal", row)
         return row
 
 
@@ -65,7 +66,7 @@ class Answered:
 
     def get(self, *a, **k):
         row = self.f.get(*a, **k)
-        P.candidate(row)
+        FA.answered("portal", row)
         return row
 
 
@@ -107,7 +108,7 @@ def main(argv=None):
         if cid not in asked:
             asked.append(cid)
         row = f.get(API + cid, f"curation_api/collections/{cid}.json", ext="json", what=cid)
-        if not P.candidate(row):  # the portal's answer that it holds no such collection
+        if not FA.answered("portal", row):  # the portal's answer that it holds no such collection
             continue
         coll = json.loads(f.store.read(row["endpoint"]))
         series = sorted({m.group(1) for ln in coll.get("links", []) for m in [GSE.search(ln.get("link_url") or "")]

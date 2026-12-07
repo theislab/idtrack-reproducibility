@@ -17,14 +17,12 @@ appended to (docs/experiments/portal.md, "The store").
   name like any other, and a download cut short keeps its part where it lies, its row naming `_downloads/<part>`.
   The User-Agent is family G's generic client name; no contact
   address is sent.
-- **A request that gives no file** falls in one of three classes by its stored row (`failure`): absent (HTTP 404 or
-  410, the service's answer that it holds no such record), passing (a transport error or a time-out of any kind, a
-  5xx, a 408 or a 429 that family G's client waited out and gave up on for now, a body cut short) and refused (any
-  other status). The store keeps none of the passing class as an answer (a 404 alone is never asked again). A file a
-  step needs that cannot be had ends the step with a non-zero exit, each request named with its status, after the
-  step's other requests were asked (`Fetcher.need`, `Fetcher.end`; a listing the walk of the bucket cannot go on
-  without ends it at once, `Fetcher.must`); a step that can do without a record passes it
-  over only on the service's answer that it holds none, and stops on any other failure (`candidate`).
+- **A request that gives no file** is read by the rule of `experiments/failure.py` (absent, passing, refused): the
+  store keeps none of the passing or refused class as an answer (a 404 alone is never asked again). A file a step
+  needs that cannot be had ends the step with a non-zero exit, each request named with its status, after the step's
+  other requests were asked (`Fetcher.need`, `Fetcher.end`; a listing the walk of the bucket cannot go on without ends
+  it at once, `Fetcher.must`); a step that can do without a record passes it over only on the service's answer that it
+  holds none, and stops on any other failure (`failure.answered`).
 """
 import json
 import os
@@ -32,6 +30,7 @@ import time
 import urllib.parse
 
 from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments import failure as FA
 from idtrack_reproducibility.experiments.survey import store as S
 from idtrack_reproducibility.families.g import client as K
 
@@ -69,37 +68,6 @@ def group_of(url):
     if h == "api.cellxgene.cziscience.com":
         return "cxg_api"
     raise ValueError(f"{url}: a host the portal experiment does not ask (add it to HOSTS with its documented rate)")
-
-
-OK_STATUS = (200, 206)
-
-
-def failure(row):
-    """The class of a stored row that holds no answer's file, or None where it holds one (200 or 206, no error):
-    `absent` (404, 410), `passing` (no status, a 5xx, 408 or 429, or a body cut short) or `refused` (any other)."""
-    st = row.get("http_status")
-    if st in OK_STATUS:
-        return "passing" if row.get("error") else None
-    if st is None or st >= 500 or st in (408, 429):
-        return "passing"
-    return "absent" if st in (404, 410) else "refused"
-
-
-def stop(rows):
-    """End the step with a non-zero exit, each request named with its last attempt's status."""
-    said = "; ".join(f"{r.get('url')} ({r.get('endpoint')}): {r.get('error') or 'HTTP ' + str(r.get('http_status'))}"
-                     for r in rows)
-    raise SystemExit(f"portal: could not have {said}; the attempts are kept in the store under their own names: "
-                     "submit the step again")
-
-
-def candidate(row):
-    """A record the step can do without: True where the row holds it, False on the service's answer that it holds no
-    such record (absent), and the step stops on a passing or refused failure."""
-    kind = failure(row)
-    if kind not in (None, "absent"):
-        stop([row])
-    return kind is None
 
 
 def raw_root():
@@ -154,33 +122,14 @@ class _Named:
         return self.store.put(row, content if row.get("error") else None, ext, headers)
 
 
-class Fetcher:
+class Fetcher(FA.Fetches):
     """Fetches into the store through family G's client with this module's hosts. `client` is for tests."""
+
+    who = "portal"
 
     def __init__(self, store=None, client=None, log=None):
         self.store = store or Store()
         self.client = client or K.Client(hosts=HOSTS, group_of=group_of, log=log)
-        self.failed = []
-
-    def need(self, row):
-        """A file the step needs: a row that holds none is remembered and the step goes on with its other requests;
-        `end` stops it."""
-        if failure(row):
-            self.failed.append(row)
-        return row
-
-    def end(self):
-        """End the step non-zero where a needed file could not be had (`need`)."""
-        if self.failed:
-            stop(self.failed)
-
-    def must(self, row):
-        """A file the step cannot go on without: the row, or the step ends now, naming it with the needed files that
-        failed before it."""
-        self.need(row)
-        if failure(row):
-            self.end()
-        return row
 
     def get(self, url, name, *, params=None, ext="bin", what="", byte_range=None):
         """The stored row of `url` under `name` (fetched only when the store has no answer to it); `byte_range` (a, b)

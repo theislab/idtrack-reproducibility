@@ -314,11 +314,6 @@ def test_a_needed_file_of_the_portals_fetch_that_cannot_be_had_ends_the_step_aft
     monkeypatch.setattr(g, "get", lambda url, name, **k: _row(404, name=name))
     with pytest.raises(SystemExit, match="census_docs/.*HTTP 404.*census/_listing/.*HTTP 404"):
         PF.census(g)  # a listing the walk needs stops at once; the documents before it are named with it
-    for status, error, kind in ((200, None, None), (206, None, None), (200, "partial: 5 of 10 bytes", "passing"),
-                                (None, "ReadTimeout: x", "passing"), (503, "HTTP 503", "passing"),
-                                (429, "refused (429) for 21600 s; given up for now", "passing"), (408, None, "passing"),
-                                (404, None, "absent"), (410, None, "absent"), (403, None, "refused")):
-        assert ST.failure(_row(status, error)) == kind
 
 
 def test_intake_passes_a_collection_over_only_on_the_portals_answer_and_stops_on_a_passing_failure(tmp_path,

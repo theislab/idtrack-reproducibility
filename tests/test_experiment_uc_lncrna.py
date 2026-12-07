@@ -405,6 +405,3 @@ def test_a_failed_request_of_the_fetches_ends_the_step_unless_the_service_answer
                 FE.fulltext("both", europepmc=True)
         else:
             FE.fulltext("both", europepmc=True)
-    for status, kind in ((200, None), (206, None), (404, "absent"), (410, "absent"), (403, "refused"),
-                         (429, "passing"), (408, "passing"), (500, "passing"), (None, "passing")):
-        assert ST.failure(_row(status)) == kind
