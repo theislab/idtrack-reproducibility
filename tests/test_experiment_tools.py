@@ -189,6 +189,7 @@ def test_tables_give_three_halves_leave_out_the_seen_and_publish_no_held_out_row
         for i, (u, k) in enumerate(zip(units, kinds)):
             rows.append(dict(organism="homo_sapiens", route=route, qid=f"q{i}", unit=u, fold=FO.fold(u), kept=True,
                              kind=k, outcome="right" if k == "right" else "wrong", subset="a1+astar", task="a",
+                             block="history",
                              tier="transcript", region="primary", tier2_genes="G1",
                              got="G1" if k == "right" else "", reason="r"))
     df = pd.DataFrame(rows)
@@ -223,6 +224,95 @@ def test_tables_give_three_halves_leave_out_the_seen_and_publish_no_held_out_row
     assert b.right.tolist() == [1, 2, 3] and b.idtrack_right.isna().tolist() == [False, True, True]
     assert pd.read_csv(tmp_path / "blocks_sealed.tsv", sep="\t").idtrack_right.tolist() == [5, 6]
     assert set(pd.read_csv(tmp_path / "blocks_idtrack.tsv", sep="\t").half) == {"open"}
+
+
+def test_the_followed_and_paired_tables_split_the_old_ids_from_the_current_by_block(monkeypatch, tmp_path):
+    """Lines of both tasks: the block `history` counts the old ids alone, `no_history` the current ids, the block `all`
+    equals the cells over all lines as they are (every shared column), and the sealed twins hold the held-out rows of
+    IDTrack's routes for every block."""
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.tools import score as SC
+
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset())
+    opens = [f"ENSG{i:011d}" for i in range(400) if FO.fold(f"ENSG{i:011d}") == "open"][:6]
+    seals = [f"ENSG{i:011d}" for i in range(400) if FO.fold(f"ENSG{i:011d}") == "sealed"][:6]
+    lines = [dict(qid=f"q{i}", unit=u, task="a" if i % 3 else "b", from_release=90 if i % 3 else GL.TARGET,
+                  to_release=GL.TARGET) for i, u in enumerate(opens + seals)]
+    rows = [dict(organism="homo_sapiens", route=route, qid=q["qid"], unit=q["unit"], fold=FO.fold(q["unit"]),
+                 kept=True, task=q["task"], block=K.block(q), subset="a1+astar",
+                 kind="right" if (i + j) % 4 else "wrong_other", outcome="right" if (i + j) % 4 else "wrong")
+            for j, route in enumerate(("idtrack_v_inferred", "idtrack_v_recorded", "rest_followed"))
+            for i, q in enumerate(lines)]
+    df = pd.DataFrame(rows)
+    keys = ["organism", "route", "subset"]
+    s = SC.summarise(SC.by_block(df), keys + ["block"], 10)
+    both = s[(s.route == "rest_followed") & (s.half == "both")].set_index("block")
+    assert set(both.index) == {"all", "history", "no_history"}
+    assert both.at["history", "lines"] == sum(q["task"] == "a" for q in lines) == 8
+    assert both.at["no_history", "lines"] == 4 and both.at["all", "lines"] == 12
+    present = SC.summarise(df, keys, 10)
+    pd.testing.assert_frame_equal(s[s.block == "all"].drop(columns="block").reset_index(drop=True), present)
+    p = SC.paired(SC.by_block(df), "idtrack_v_inferred", 10)
+    assert set(p.block) == {"all", "history", "no_history"}
+    hist = p[(p.route == "rest_followed") & (p.block == "history") & (p.half == "both")]
+    assert hist["lines"].tolist() == [8]
+    pd.testing.assert_frame_equal(p[p.block == "all"].reset_index(drop=True),
+                                  SC.paired(df.assign(block="all"), "idtrack_v_inferred", 10))
+    for name, t in (("followed", s), ("paired", p)):
+        SC.write_halves(t, str(tmp_path / f"{name}.tsv"))
+        pub = pd.read_csv(tmp_path / f"{name}.tsv", sep="\t")
+        twin = pd.read_csv(tmp_path / f"{name}_sealed.tsv", sep="\t")
+        ours = twin[twin.route.str.startswith("idtrack")]
+        assert set(zip(ours.block, ours.half)) == {(b, h) for b in ("all", "history", "no_history")
+                                                    for h in ("sealed", "both")}, name
+        assert set(pub[pub.route.str.startswith("idtrack")].half) == {"open"}, name
+
+
+def test_a_rows_seen_left_out_is_its_own_organisms_and_blocks(monkeypatch):
+    """One sealed lineage of one organism is on the list of what was seen, and its line is an old id: in `paired` the
+    rows of that organism's block `history` and block `all` count it on the sealed half and both, the rows of its
+    block `no_history` and every row of another organism count none; `adds` and `tiers`, without the column `block`,
+    count it for that organism alone. No other column moves with the list of what was seen on the open half."""
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.tools import score as SC
+
+    def units(prefix, half):
+        return [f"{prefix}{i:011d}" for i in range(400) if FO.fold(f"{prefix}{i:011d}") == half][:6]
+
+    made = {"homo_sapiens": units("ENSG", "open") + units("ENSG", "sealed"),
+            "mus_musculus": units("ENSMUSG", "open") + units("ENSMUSG", "sealed")}
+    rows = []
+    for organism, us in made.items():
+        for j, route in enumerate(("idtrack_v_inferred", "idtrack_v_recorded", "rest_followed", "walk")):
+            for i, u in enumerate(us):
+                q = dict(task="a" if i % 3 else "b", from_release=90 if i % 3 else GL.TARGET, to_release=GL.TARGET)
+                right = bool((i + j) % 4)
+                rows.append(dict(organism=organism, route=route, qid=f"q{i}", unit=u, fold=FO.fold(u), kept=True,
+                                 task=q["task"], block=K.block(q), subset="a1+astar", tier="transcript",
+                                 region="primary", tier2_genes="G1", got="G1" if right else f"G{j}", reason="r",
+                                 kind="right" if right else "wrong_other", outcome="right" if right else "wrong"))
+    df = pd.DataFrame(rows)
+    seen = made["homo_sapiens"][7]  # a sealed lineage of human whose line is an old id (the block `history`)
+    assert FO.fold(seen) == "sealed" and set(df[df.unit == seen].block) == {"history"}
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset({seen}) if e == "tools" else frozenset())
+    p = SC.paired(SC.by_block(df), "idtrack_v_inferred", 10)
+    count = {k: set(g.seen_left_out) for k, g in p.groupby(["organism", "block", "half"])}
+    for half, n in (("open", 0), ("sealed", 1), ("both", 1)):
+        assert count[("homo_sapiens", "history", half)] == count[("homo_sapiens", "all", half)] == {n}, half
+        assert count[("homo_sapiens", "no_history", half)] == {0}, half
+        for block in ("all", "history", "no_history"):
+            assert count[("mus_musculus", block, half)] == {0}, (block, half)
+    for name, t in (("adds", SC.adds(df, "v")), ("tiers", SC.tiers(df, "v").dropna(subset=["route"]))):
+        count = {k: set(g.seen_left_out) for k, g in t.groupby(["organism", "half"])}
+        assert count[("homo_sapiens", "open")] == {0} and count[("mus_musculus", "sealed")] == {0}, name
+        assert count[("homo_sapiens", "sealed")] == count[("homo_sapiens", "both")] == {1}, name
+        assert count[("mus_musculus", "both")] == {0}, name
+    # every other column is what the halves taken over the whole frame give (membership of a half is by unit)
+    monkeypatch.setattr(SC, "left_out_as_seen", lambda frame, keys: collections.defaultdict(int))
+    whole = SC.paired(SC.by_block(df), "idtrack_v_inferred", 10)
+    pd.testing.assert_frame_equal(p.drop(columns="seen_left_out"), whole.drop(columns="seen_left_out"))
 
 
 def test_the_steps_that_read_idtracks_outcomes_are_made_again_with_the_package():

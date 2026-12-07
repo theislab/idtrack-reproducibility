@@ -35,7 +35,8 @@ STEPS = [
          + tuple(f"tables/{t}_sealed.tsv" for t in W.TWINS),
          after=("follow", "idtrack_routes", "geneslator", "record:lineages"), package=True, memory_gb=9, hours=0.5,
          reads=_G + ("truth/homo_sapiens/core",),
-         measured="9:36 minutes, 6.6 GB at most (one run, 2026-11-30)"),
+         measured="the three organisms in one run (2026-12-07): 10:06 minutes, 6.04 GiB at most (the process's "
+                  "high-water mark; the limit is half as much again)"),
     Step("blocks", ".blocks", "every tool of family G by kind of question and block",
          writes=W.BLOCKS + ("tables/blocks.sets.json",), after=("follow", "record:lineages"),
          package=True,
