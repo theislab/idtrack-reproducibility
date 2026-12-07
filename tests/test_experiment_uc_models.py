@@ -285,6 +285,19 @@ def test_the_list_steps_declare_every_file_of_every_list_they_write():
     assert "derived/lists/perturb__adamson__scgpt.idtable.tsv.gz" in step.writes
 
 
+def test_the_fetch_steps_that_look_in_the_vocabularies_store_declare_it_as_read():
+    """The registry's and the vendor's fetches skip an address the vocabularies store holds (`held_by_vocab`) and read
+    the registry there: each declares that store among its `reads`, so that whatever runs the step (the spine, a
+    scratch root of `misses`) gives it the store's files."""
+    from idtrack_reproducibility.experiments.uc_models import steps as US
+
+    for name in ("fetch_models", "fetch_tenx"):
+        step = next(s for s in US.STEPS if s.name == name)
+        for lid, fname in S.VOCAB_HELD.values():
+            path = f"experiments/vocabularies/raw/{lid}/{fname}"
+            assert any(path.startswith(r.rstrip("/") + "/") for r in step.reads), (name, path)
+
+
 def test_a_routes_pooled_interval_does_not_move_with_another_routes_rows():
     """Each route's bootstrap interval is drawn from a stream of its own: a route that uses no answer of IDTrack is
     published on the held-out half, so its interval may not move when IDTrack's routes cover fewer deposits (as where

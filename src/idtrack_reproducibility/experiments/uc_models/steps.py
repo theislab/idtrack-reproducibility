@@ -65,10 +65,11 @@ STEPS = [
          measured="the pilot imported them (`fetch imports --from`, a HELPER); 18 files, 257 MB"),
     Step("fetch_models", ".fetch", "every model of the classifier's registry (the registry and the default model are "
          "read in the vocabularies store)", args=("models",), writes=("raw/celltypist.cog.sanger.ac.uk",),
-         after=("fetch_imported", "vocabularies:fetch"), fetches=True, memory_gb=1, hours=0.5,
+         after=("fetch_imported", "vocabularies:fetch"), reads=(f"{_V}/raw",), fetches=True, memory_gb=1, hours=0.5,
          measured="the store's index: 60 files, 80 MB in 3 minutes"),
     Step("fetch_tenx", ".fetch", "the vendor's purified populations and PBMC libraries", args=("tenx",),
-         writes=("raw/cf.10xgenomics.com",), after=("fetch_models",), fetches=True, memory_gb=1, hours=0.5,
+         writes=("raw/cf.10xgenomics.com",), after=("fetch_models",), reads=(f"{_V}/raw",), fetches=True, memory_gb=1,
+         hours=0.5,
          measured="the store's index: 8 files, 117 MB in 2 minutes"),
     Step("fetch_usage", ".fetch", "download and article counts", args=("usage",), writes=("raw/pypistats.org",),
          after=("fetch_tenx",), fetches=True, memory_gb=1, hours=0.5, measured="the store's index: 8 requests"),
