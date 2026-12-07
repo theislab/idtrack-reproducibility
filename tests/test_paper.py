@@ -718,7 +718,8 @@ def test_rows_draw_a_bar_its_harm_and_its_columns():
 
 def test_every_figure_draws_without_its_data(tmp_path):
     """Without the data root every unpublished table is awaited: each figure still draws, at its size, with its
-    panels' frames, and nothing under the smallest type."""
+    panels' frames lettered exactly as it declares (none for a figure of one panel), and nothing under the smallest
+    type."""
     pytest.importorskip("idtrack")
     figures = pytest.importorskip("idtrack_reproducibility.paper.figures")
     pymupdf = pytest.importorskip("pymupdf")
@@ -727,6 +728,7 @@ def test_every_figure_draws_without_its_data(tmp_path):
 
     assert [n for n, f in figures.FIGURES.items() if f.kind == "main"] == [
         "fig1_date", "fig2_safe", "fig3_names", "fig4_record", "fig5_use"]
+    assert all(f.panels >= 4 for f in figures.FIGURES.values() if f.kind == "main")
     for name, entry in figures.FIGURES.items():
         pdf = figures.render(name, tmp_path, ROOT, None)
         page = pymupdf.open(pdf)[0]
@@ -736,7 +738,7 @@ def test_every_figure_draws_without_its_data(tmp_path):
                  if s["text"].strip()]
         assert min(s["size"] for s in spans) >= style.SMALLEST - 0.05
         letters = [s["text"].strip() for s in spans if s["size"] >= 7.9 and len(s["text"].strip()) == 1]
-        assert letters == sorted(letters) and len(letters) >= 4
+        assert letters == list("abcdefghijklmnopqrstuvwxyz"[:entry.panels]), name
         if entry.kind == "main":
             assert any("awaiting" in s["text"] for s in spans)
         assert not any("___" in s["text"] for s in spans)  # a headline is never drawn with a blank

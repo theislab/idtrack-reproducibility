@@ -2,8 +2,9 @@
 
 Each figure is a module of this package with a function `draw(repository, data)` that draws the figure from stored
 records (files of this repository, or of the data root where `data` is given) and returns it; `FIGURES` registers
-each under the name its files take (`<name>.pdf`, `<name>.png`) and the kind of figure it is (main, extended,
-supplementary: the kind sets how tall it may be, `style.HEIGHT`). Axes are placed by hand, in inches from the
+each under the name its files take (`<name>.pdf`, `<name>.png`), the kind of figure it is (main, extended,
+supplementary: the kind sets how tall it may be, `style.HEIGHT`) and how many lettered panels it has (a, b, ... in
+order; none for a figure of one panel). Axes are placed by hand, in inches from the
 figure's lower left corner (`place`), never by an automatic grid, so that the parts of every figure line up on the
 same measures.
 
@@ -22,21 +23,23 @@ __all__ = ["FIGURES", "Figure", "blank", "place", "render"]
 
 @dataclass(frozen=True)
 class Figure:
-    """A figure of the paper: its module (in this package) and its kind ("main", "extended", "supplementary")."""
+    """A figure of the paper: its module (in this package), its kind ("main", "extended", "supplementary") and the
+    number of its lettered panels (a, b, ... in order; 0 for a figure of one panel, which carries no letter)."""
 
     module: str
     kind: str
+    panels: int
 
 
 FIGURES = {
-    "fig1_date": Figure("fig1_date", "main"),
-    "fig2_safe": Figure("fig2_safe", "main"),
-    "fig3_names": Figure("fig3_names", "main"),
-    "fig4_record": Figure("fig4_record", "main"),
-    "fig5_use": Figure("fig5_use", "main"),
-    "sheet_vocabulary": Figure("sheet_vocabulary", "extended"),
-    "sheet_objects": Figure("sheet_objects", "extended"),
-    "ed_halves": Figure("ed_halves", "extended"),
+    "fig1_date": Figure("fig1_date", "main", 6),
+    "fig2_safe": Figure("fig2_safe", "main", 6),
+    "fig3_names": Figure("fig3_names", "main", 6),
+    "fig4_record": Figure("fig4_record", "main", 7),
+    "fig5_use": Figure("fig5_use", "main", 6),
+    "sheet_vocabulary": Figure("sheet_vocabulary", "extended", 5),
+    "sheet_objects": Figure("sheet_objects", "extended", 4),
+    "ed_halves": Figure("ed_halves", "extended", 0),
 }
 """The figures, by name, in the paper's order within each kind."""
 
