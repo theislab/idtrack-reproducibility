@@ -932,9 +932,11 @@ def test_forced_prepare_and_assign_remove_what_was_made_from_their_outputs(tmp_p
 
 
 def _scored(truth_case, tmp_path, monkeypatch, label="v9"):
-    """The truth case scored with IDTrack's route of `label`, an exact join and a renamer; one sealed gene seen."""
+    """The truth case scored with IDTrack's route of `label`, an exact join and a renamer (a made route, declared as
+    reading one source); one sealed gene seen."""
     routes = tmp_path / "r_iv"
     routes.mkdir()
+    monkeypatch.setitem(RT.ROUTE_SOURCES, "renamer", ("renamer",))
     RT.write(f"idtrack_{label}", {"X": ["Y"], "S": ["S1"], "N": [], "K": ["K"], "M": ["M"]}, str(routes))
     RT.write("exact_id", {"X": [], "S": [], "N": [], "K": ["K"], "M": ["M"]}, str(routes))
     RT.write("renamer", {"X": ["Y"], "S": ["S1", "S2"], "N": ["N"], "K": ["K"], "M": ["Q"]}, str(routes))
