@@ -104,6 +104,14 @@ def test_a_releases_gene_tables_are_written_by_the_genes_step_alone(gtf_file, tm
     assert list(g2["gene_id"]) == list(g["gene_id"])
 
 
+def _own(step, organism):
+    """A step's declared outputs as the unit of `organism` holds them: `{organism}` and the names it owns filled
+    (`spine.owned_writes`)."""
+    from idtrack_reproducibility.experiments import spine as SP
+    u = SP.Unit("recount", step, organism)
+    return [x.replace("{organism}", organism) for w in step.writes for x in SP.owned_writes(u, w)]
+
+
 def test_a_releases_unpacked_annotation_is_written_by_the_genes_step_alone(gtf_file, tmp_path, monkeypatch):
     # align and assign read it: one that is not there stops them, and they write nothing of the step `genes`
     from idtrack_reproducibility.experiments.recount import run as RN
@@ -120,7 +128,7 @@ def test_a_releases_unpacked_annotation_is_written_by_the_genes_step_alone(gtf_f
     with gzip.open(gtf_file, "rt") as fh:
         assert open(RN._unpacked_gtf("homo_sapiens", "GRCh38", 93)).read() == fh.read()
     step = next(s for s in STP.STEPS if s.name == "genes")
-    assert "genes/*/*.gtf" in step.writes
+    assert "genes/GRCh38/*.gtf" in _own(step, "homo_sapiens")
 
 
 def test_an_assemblys_junctions_are_written_by_the_index_step_alone(gtf_file, tmp_path, monkeypatch):
@@ -151,7 +159,7 @@ def test_an_assemblys_junctions_are_written_by_the_index_step_alone(gtf_file, tm
     assert os.path.exists(out / "reference" / "GRCh38" / "junctions_93_94.tsv")
     assert RN.junctions_path("homo_sapiens", "GRCh38") == str(out / "reference" / "GRCh38" / "junctions_93_94.tsv")
     step = next(s for s in STP.STEPS if s.name == "index")
-    assert "reference/*/junctions_*.tsv" in step.writes
+    assert "reference/GRCh38/junctions_*.tsv" in _own(step, "homo_sapiens")
 
 
 def test_the_routes_step_leaves_the_names_steps_file_alone(gtf_file, tmp_path, monkeypatch):
@@ -176,7 +184,7 @@ def test_every_file_of_the_index_the_aligner_reads_is_declared_by_the_index_step
     step = next(s for s in STP.STEPS if s.name == "index")
     for name in ("Genome", "SA", "SAindex", "chrName.txt", "chrLength.txt", "chrStart.txt", "chrNameLength.txt",
                  "genomeParameters.txt"):
-        assert any(fnmatch.fnmatch(f"reference/GRCh38/{name}", w) for w in step.writes), name
+        assert any(fnmatch.fnmatch(f"reference/GRCh38/{name}", w) for w in _own(step, "homo_sapiens")), name
 
 
 def test_every_route_the_score_reads_is_declared_by_the_routes_step(gtf_file, tmp_path, monkeypatch):
@@ -229,8 +237,8 @@ def test_no_steps_force_removes_a_file_another_step_declares(tmp_path, monkeypat
         checked = 0
         for step in [s for s in STP.STEPS if s.force and s.module == ".cli"]:
             for org in step.organisms:
-                others = [w.replace("{organism}", org).replace("{label}", "*") for s in STP.STEPS
-                          if s.name != step.name for w in s.writes]
+                others = [w.replace("{label}", "*") for s in STP.STEPS
+                          if s.name != step.name for w in _own(s, org)]
                 lib = step.args[step.args.index("--library") + 1] if "--library" in step.args else None
                 for item in CLI.items(step.args[0], org, lib):
                     a = CLI.parser().parse_args([step.args[0], "--organism", org, *item])

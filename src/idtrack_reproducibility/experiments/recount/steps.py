@@ -67,6 +67,13 @@ SCORE_REFERENCE = "5k_pbmc_protein_v3_nextgem"
 FAMILIES = ("align", "assign", "molecules", "truth", "score")
 
 
+def owned(organism):
+    """What a unit of one organism owns (`Step.owns`): the organism's libraries and assemblies (`sources`), the names
+    of the folders and files its steps write."""
+    return {"library": tuple(x for x, v in S.LIBRARIES.items() if v["organism"] == organism),
+            "assembly": tuple(S.assemblies(organism))}
+
+
 def _items(family, organism):
     """The items a unit of the family makes for one library at the target."""
     releases = sum(len(v) for (o, _), v in S.RELEASES.items() if o == organism)
@@ -171,8 +178,8 @@ STEPS = [
          what="every release's genes (region, vendor filters), merged exons, transcripts, its GTF unpacked",
          args=("genes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force",
          after=("fetch_homo_sapiens", "fetch_mus_musculus"), reads=("truth/{organism}/exceptions",),
-         writes=("genes/*/*.genes.parquet", "genes/*/*.exons.parquet", "genes/*/*.tx.parquet", "genes/*/*.gtf"),
-         memory_gb=5, hours=1,
+         writes=("genes/{assembly}/*.genes.parquet", "genes/{assembly}/*.exons.parquet",
+                 "genes/{assembly}/*.tx.parquet", "genes/{assembly}/*.gtf"), owns=owned, memory_gb=5, hours=1,
          measured="the pilot, 2026-11-30: both organisms' 20 releases in 13:46 minutes; 1.9 GB at most per release; "
                   "the rehearsal, 2026-12-04: 195 s for two releases, human's 13 projected 21 minutes"),
     Step("index", _CLI, env=_ENV,
@@ -180,15 +187,15 @@ STEPS = [
               "its releases' introns",
          args=("index", "--organism", "{organism}", "--threads", "16"), organisms=ORGANISMS, force="--force",
          after=("genes",), reads=("truth/{organism}/exceptions",), cores=16, memory_gb=38, hours=2,
-         writes=("reference/*/SAindex", "reference/*/done.json", "reference/*/junctions_*.tsv", "reference/*/Genome",
-                 "reference/*/SA", "reference/*/chrName.txt", "reference/*/chrLength.txt", "reference/*/chrStart.txt",
-                 "reference/*/chrNameLength.txt", "reference/*/genomeParameters.txt"),
+         writes=tuple(f"reference/{{assembly}}/{f}" for f in (
+             "SAindex", "done.json", "junctions_*.tsv", "Genome", "SA", "chrName.txt", "chrLength.txt", "chrStart.txt",
+             "chrNameLength.txt", "genomeParameters.txt")), owns=owned,
          measured="one run per assembly in the pilot, 2026-11-30 (human: 33:00 and 18:06 minutes; mouse: 21:39 "
                   "and 16:50 minutes); 30.0 GB at most"),
     Step("prepare", _CLI, env=_ENV, what="each library's cDNA reads named by their corrected barcode and molecular identifier",
          args=("prepare", "--organism", "{organism}", "--threads", "4"), organisms=ORGANISMS, force="--force",
          after=("fetch_homo_sapiens", "fetch_mus_musculus"), cores=6, memory_gb=2, hours=15,
-         writes=("reads/*/cdna.fastq.gz", "reads/*/cdna.summary.json"),
+         writes=("reads/{library}/cdna.fastq.gz", "reads/{library}/cdna.summary.json"), owns=owned,
          measured=("the store of record's run at 115 (logs/): human's nine libraries 8:01 hours in all (pbmc_10k_v3 "
                   "94:29, human_brain_3k from its BAM 81:53), 0.7 GB at most; mouse 11 and 13 minutes; x 1.21 (the "
                   "rehearsal against the stored run of the same library, 2026-12-04): human projected 9.7 h")),
@@ -197,7 +204,7 @@ STEPS = [
     Step("classes", _CLI, env=_ENV, what="every aligned read's class under every release: exonic, intronic, antisense, intergenic",
          args=("classes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force",
          after=units_of("assign"), memory_gb=51, hours=10.5,
-         writes=("assign/*/GRC*/classes/*.parquet", "assign/*/GRC*/classes/*.json"),
+         writes=("assign/{library}/GRC*/classes/*.parquet", "assign/{library}/GRC*/classes/*.json"), owns=owned,
          measured="5k_pbmc_protein_v3_nextgem, 2026-12-05: two minutes per release, 9.03 GB at most for 146,592,087 "
                   "aligned reads (8 GB ended it); scaled to the largest library, pbmc_10k_v3 (550,313,229 aligned "
                   "reads), with half again as margin: 9.03 x 3.75 x 1.5 = 51 GB. Time: two minutes x 13 releases x "
@@ -217,8 +224,10 @@ STEPS = [
          args=("routes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force",
          after=("updaters", "genes"), reads=_TRUTH + ("truth/homo_sapiens/hgnc",), memory_gb=6, hours=2,
          writes=("routes/{organism}/*/exact_id.tsv", "routes/{organism}/*/release_aware_tiers.tsv",
-                 "routes/{organism}/*/overlap.tsv", "routes/{organism}/*/hybrid_limma.tsv", "genes/*/sequences.tsv",
+                 "routes/{organism}/*/overlap.tsv", "routes/{organism}/*/hybrid_limma.tsv",
+                 "genes/{assembly}/sequences.tsv",
                  "routes/{organism}/*/[!ai]*.tsv"),  # every route's answers but `a_genes` and IDTrack's
+         owns=owned,
          measured="the pilot, 2026-11-30: human, 24 pairs with IDTrack, 1:13:54; mouse, 15 pairs, 39:52; "
                   "45 to 51 seconds and 4.3 GB at most per human pair; the four genomes' sequence checksums, once: "
                   "3:22 (2026-12-02)"),
@@ -246,13 +255,13 @@ STEPS = [
     Step("vendor", _CLI, env=_ENV, what="each library against the vendor's own per-molecule file and matrix at its release",
          args=("vendor", "--organism", "{organism}"), organisms=ORGANISMS, force="--force",
          after=units_of("molecules"),
-         memory_gb=66, hours=2, writes=("vendor/*.json",),
+         memory_gb=66, hours=2, writes=("vendor/{library}.json",), owns=owned,
          measured=("pbmc_10k_v3: 7:24 minutes, 52.6 GB at most (2026-12-01); human_brain_3k: 11.4 GB "
                   "(2026-12-01); neuron_1k_v3: 8.5 GB (2026-11-30)")),
     Step("cost", _CLI, env=_ENV, what="each library's cost of counting again beside the seconds of a conversion",
          args=("cost", "--organism", "{organism}"), organisms=ORGANISMS, after=units_of("score") + ("vendor",),
          memory_gb=1,
-         hours=0.5, writes=("costs/*.tsv",), measured="seconds", force="--force"),
+         hours=0.5, writes=("costs/{library}.tsv",), owns=owned, measured="seconds", force="--force"),
     Step("tables", _CLI, env=_ENV, what="the report's tables of every library and pair",
          args=("tables", "--label", "{label}"), after=("cost",), package=True, memory_gb=8, hours=1, force="--force",
          writes=("tables/{label}/routes.tsv", "tables/{label}/pairs.tsv", "tables/{label}/kept_id_moved_open.tsv",

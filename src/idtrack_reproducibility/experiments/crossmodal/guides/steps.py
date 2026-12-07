@@ -13,12 +13,19 @@ _MATCH = ("the rehearsal at the target release (2026-12-05), two runs per organi
           "above 5 GB at most (a run limited to 5 GB ran out of memory; the runs that ended sampled 4.75 GB); mouse "
           "7:41 and 8:25 minutes, 4.17 GB")
 
+def owned(organism):
+    """What a unit of `guides_match` owns (`Step.owns`): the organism's libraries (`libraries.ORGANISM`)."""
+    from idtrack_reproducibility.experiments.crossmodal.guides import libraries as LB
+    return {"library": tuple(lib for lib, o in LB.ORGANISM.items() if o == organism)}
+
+
 STEPS = [
     Step("guides_fetch", ".guides.fetch", "the literature counts of the rule, the libraries' pages and files",
          writes=("raw/guides/index.tsv",), fetches=True, memory_gb=2, hours=0.5,
          measured="the login node, 2026-12-01: seconds, under 1 GB"),
     Step("guides_match", ".guides.match", "each library's guides matched exactly against the target's transcripts",
-         args=("{organism}",), writes=("tables/guides/guides_*.tsv.gz", "tables/guides/hits_*.tsv.gz"),
+         args=("{organism}",), writes=("tables/guides/guides_{library}.tsv.gz", "tables/guides/hits_{library}.tsv.gz"),
+         owns=owned,
          after=("guides_fetch", "arrays_fetch", "connected:fetch_support"), organisms=ORGANISMS, force="--force",
          memory_gb=6.5, hours=0.6, measured=_MATCH),
     Step("guides_units", ".guides.units", "the libraries' gene labels and their truth by the guides' sequences",

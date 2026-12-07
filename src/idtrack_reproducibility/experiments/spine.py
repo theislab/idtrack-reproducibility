@@ -104,7 +104,12 @@ class Step:
       the data root), `{experiments}` (the data root's experiments location), `{data}` (the data root), `{truth}`
       (the truth location);
     - `writes`: what it writes, paths under the experiment's folder (placeholders allowed; a pattern with `*` stands for
-      the files it matches, at least one);
+      the files it matches, at least one); a unit's declared outputs are its own: no file can be matched by the
+      declared outputs of two units (a unit stamps the files its outputs match, with their sizes);
+    - `owns`: for a step that runs once per organism and writes files whose names do not name the organism, a function
+      of the organism giving {placeholder: names} of what its unit owns (its libraries, its assemblies), read from the
+      experiment's own tables; a declared output holding `{<placeholder>}` stands for the files of every one of those
+      names;
     - `after`: the steps it waits for, `<step>` of this experiment or `<experiment>:<step>`;
     - `cores`, `memory_gb`, `hours`: its job's cores, memory and time limit, from measured runs (`measured` says which);
       `gpus`: the GPUs its job needs (submitted to `[experiments] gpu_partition` with `gpu_qos` and `gpu_extra`);
@@ -133,6 +138,7 @@ class Step:
     fetches: bool = False
     package: bool = False
     organisms: tuple = ()
+    owns: object = None
     env: str = "repro"
     reads: tuple = ()
     measured: str = ""
@@ -502,12 +508,40 @@ def out_path(unit, w):
     return p if os.path.isabs(p) else os.path.join(exp_root(unit.experiment), p)
 
 
+def owned(unit):
+    """{placeholder: names} of what a unit owns (`Step.owns`), else empty."""
+    if unit.step.owns is None:
+        return {}
+    out = {k: tuple(v) for k, v in unit.step.owns(unit.organism).items()}
+    empty = [k for k, v in out.items() if not v]
+    if empty:
+        raise SystemExit(f"{unit.id} owns no {', '.join(empty)}")
+    return out
+
+
+def owned_writes(unit, w):
+    """One declared output of a unit as the declarations it stands for: `w` once per name the unit owns of each
+    placeholder of `owns` that `w` holds (the other placeholders unfilled)."""
+    ws = [w]
+    for key, names in owned(unit).items():
+        tag = "{" + key + "}"
+        ws = [x.replace(tag, n) for x in ws for n in names] if tag in w else ws
+    return ws
+
+
+def out_paths(unit, w):
+    """The paths (patterns) of one declared output of a unit (`owned_writes`, filled)."""
+    return [out_path(unit, x) for x in owned_writes(unit, w)]
+
+
 def outputs(unit):
     """{declared output: [files present]} of a unit."""
     out = {}
     for w in unit.step.writes:
-        p = out_path(unit, w)
-        out[w] = sorted(glob.glob(p)) if "*" in p else ([p] if os.path.exists(p) else [])
+        files = set()
+        for p in out_paths(unit, w):
+            files.update(glob.glob(p) if "*" in p else ([p] if os.path.exists(p) else []))
+        out[w] = sorted(files)
     return out
 
 
@@ -796,8 +830,7 @@ def run_unit(unit, us, force=False, log=print, memo=None):
     # the environment's own programs (DIAMOND, Rscript) first on the path, as activating it would put them
     env["PATH"] = os.path.dirname(os.path.abspath(cmd[0])) + os.pathsep + env.get("PATH", "")
     os.makedirs(exp_root(unit.experiment), exist_ok=True)
-    for w in unit.step.writes:  # the folders a step writes into are there before it runs
-        p = out_path(unit, w)
+    for p in (p for w in unit.step.writes for p in out_paths(unit, w)):  # its folders are there before it runs
         d = os.path.dirname(p.split("*")[0]) if "*" in p else os.path.dirname(p)
         if d.startswith(experiments_root()):
             os.makedirs(d, exist_ok=True)

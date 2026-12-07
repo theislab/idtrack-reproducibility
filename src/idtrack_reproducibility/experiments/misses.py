@@ -162,7 +162,7 @@ def run_guarded(unit, us, scratch, memo):
                 os.remove(p)
                 if os.path.isfile(source):
                     shutil.copyfile(source, p)
-        p = S.out_path(unit, w)
+    for p in (p for w in unit.step.writes for p in S.out_paths(unit, w)):
         d = os.path.dirname(p.split("*")[0]) if "*" in p else os.path.dirname(p)
         if d.startswith(S.experiments_root()):
             os.makedirs(d, exist_ok=True)

@@ -386,6 +386,142 @@ def test_a_unit_does_not_run_while_a_unit_it_waits_for_is_stale_or_incomplete(ro
     assert (out / "out" / "b.tsv").read_text() == "9.9.9\n"
 
 
+def _meet(a, b):
+    """Whether two glob segments (`*`, `?`, `[...]`, `[!...]`) can match one name."""
+    def tokens(x):
+        out, i = [], 0
+        while i < len(x):
+            if x[i] == "[" and "]" in x[i + 2:]:
+                j = x.index("]", i + 2)
+                body = x[i + 1:j]
+                out.append((frozenset(body.lstrip("!")), body.startswith("!")))
+                i = j + 1
+            else:
+                out.append("*" if x[i] == "*" else (frozenset(), True) if x[i] == "?" else (frozenset(x[i]), False))
+                i += 1
+        return out
+
+    def both(x, y):
+        (sx, nx), (sy, ny) = x, y
+        return True if nx and ny else bool(sy - sx) if nx else bool(sx - sy) if ny else bool(sx & sy)
+
+    ta, tb = tokens(a), tokens(b)
+    seen = {(0, 0)}
+    todo = [(0, 0)]
+    while todo:
+        i, j = todo.pop()
+        if i == len(ta) and j == len(tb):
+            return True
+        nxt = []
+        if i < len(ta) and ta[i] == "*":
+            nxt += [(i + 1, j)] + ([(i, j + 1)] if j < len(tb) else [])
+        if j < len(tb) and tb[j] == "*":
+            nxt += [(i, j + 1)] + ([(i + 1, j)] if i < len(ta) else [])
+        if i < len(ta) and j < len(tb) and "*" not in (ta[i], tb[j]) and both(ta[i], tb[j]):
+            nxt.append((i + 1, j + 1))
+        for k in nxt:
+            if k not in seen:
+                seen.add(k)
+                todo.append(k)
+    return False
+
+
+def overlaps(path_a, path_b):
+    """Whether two declared paths (glob patterns, `*` within a name) can match one path."""
+    a, b = path_a.split("/"), path_b.split("/")
+    return len(a) == len(b) and all(x == y if not (set("*?[") & set(x + y)) else _meet(x, y) for x, y in zip(a, b))
+
+
+def test_the_overlap_of_two_declared_paths_is_read_from_their_text():
+    assert overlaps("t/hits_*.tsv.gz", "t/hits_*.tsv.gz") and overlaps("t/*/a.tsv", "t/x/*.tsv")
+    assert overlaps("r/*/[!ai]*.tsv", "r/*/b.tsv") and not overlaps("r/*/[!ai]*.tsv", "r/*/a_genes.tsv")
+    assert not overlaps("reads/p1/x.gz", "reads/p2/x.gz") and not overlaps("t/a/*.tsv", "t/a/b/c.tsv")
+    assert not overlaps("c/*.json", "c/*.tsv") and overlaps("c/x_*_y", "c/*_y")
+
+
+def shared_pairs(us):
+    """[(unit, unit, path, path)]: pairs of units of which a declared output of one can match the same path as a
+    declared output of the other, but the two classes the declarations cannot make the unit's own (below)."""
+    paths = [(i, p) for i, u in us.items() for w in u.step.writes for p in S.out_paths(u, w)]
+    by_depth = {}
+    for i, p in paths:
+        by_depth.setdefault(p.count("/"), []).append((i, p))
+    out = []
+    for group in by_depth.values():
+        for k, (i, p) in enumerate(group):
+            for j, q in group[k + 1:]:
+                if i != j and overlaps(p, q) and not (_a_store(us[i], p) and _a_store(us[j], q)) \
+                        and not _names_of_a_step_waited_for(us, i, j, p):
+                    out.append((i, j, p, q))
+    return out
+
+
+def _a_store(u, p):
+    """A step that fetches, on its experiment's store (`raw/`): what it fetched is placed whole, under another name
+    and renamed (`rawfile`), so a stored file's size never changes once it is visible."""
+    return u.step.fetches and p.startswith(os.path.join(S.exp_root(u.experiment), "raw") + os.sep)
+
+
+def _names_of_a_step_waited_for(us, i, j, p):
+    """Two units of one step that make one file per name of a set that a unit of no organism they wait for wrote into
+    the same folder under one pattern: the names each organism's unit owns are chosen when it runs, and neither the
+    declaration nor the layout says which they are."""
+    if us[i].step is not us[j].step:
+        return False
+    return any(not us[d].organism and any("*" in w and os.path.dirname(q) == os.path.dirname(p)
+                                         for w in us[d].step.writes for q in S.out_paths(us[d], w))
+               for d in us[i].after)
+
+
+def test_no_file_can_be_matched_by_the_declared_outputs_of_two_units(root):
+    # a unit stamps the files its declared outputs match, with their sizes: a file another unit writes, at the same
+    # time or later, would make it stale (`status`) and refuse every unit that waits for it
+    us = S.units()
+    assert len(us) > 500
+    assert shared_pairs(us) == []
+
+
+def test_a_unit_stamped_while_its_siblings_file_grows_stays_current(root, monkeypatch):
+    # the two organisms' units of one step run at the same time; each declares its own files (`owns`)
+    def owned(organism):
+        return {"part": {"pig": ("p1", "p2"), "cow": ("c1",)}[organism]}
+
+    def steps(owns):
+        return [S.Step("m", "fixture_steps.write", "made per part", args=("{root}/out/x.tsv",),
+                       writes=("out/{part}.tsv",) if owns else ("out/*.tsv",), organisms=("pig", "cow"),
+                       owns=owns, measured="test")]
+
+    for owns, after in ((owned, "current"), (None, "stale")):
+        base = root / ("own" if owns else "shared")
+        _fixture(base, monkeypatch, steps(owns))
+        monkeypatch.setattr(S, "experiments_root", lambda: str(base / "experiments"))
+        us = S.units()
+        out = base / "experiments" / "demo" / "out"
+        out.mkdir(parents=True)
+        for n in ("p1", "p2"):
+            (out / f"{n}.tsv").write_text("pig\n")
+        (out / "c1.tsv").write_text("half")  # the cow's unit is still writing
+        S.write_stamp(us["demo:m:pig"], us, 1.0)
+        (out / "c1.tsv").write_text("half and the rest\n")
+        S.write_stamp(us["demo:m:cow"], us, 1.0)
+        assert S.status(us["demo:m:cow"], us)[0] == "current"
+        assert S.status(us["demo:m:pig"], us)[0] == after, owns
+        if owns:
+            assert S.outputs(us["demo:m:pig"]) == {"out/{part}.tsv": [str(out / "p1.tsv"), str(out / "p2.tsv")]}
+            assert S.outputs(us["demo:m:cow"]) == {"out/{part}.tsv": [str(out / "c1.tsv")]}
+            assert S.plan_rows()[0]["writes"] == ["out/{part}.tsv"]
+        else:
+            assert S.status(us["demo:m:pig"], us)[1] == "demo/out/c1.tsv changed after it was made"
+
+
+def test_a_unit_that_owns_no_name_is_refused(root, monkeypatch):
+    _fixture(root, monkeypatch, [S.Step("m", "fixture_steps.write", writes=("out/{part}.tsv",), organisms=("pig",),
+                                        owns=lambda o: {"part": ()}, measured="test")])
+    us = S.units()
+    with pytest.raises(SystemExit, match="demo:m:pig owns no part"):
+        S.outputs(us["demo:m:pig"])
+
+
 def test_submit_refuses_a_unit_whose_job_is_pending_or_running(root, monkeypatch):
     # a resubmission while jobs of the chain are alive: two jobs would write one output
     _fixture(root, monkeypatch, _steps())
