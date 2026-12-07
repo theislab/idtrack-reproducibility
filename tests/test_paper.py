@@ -83,8 +83,9 @@ def test_spans_and_intervals_are_rounded_outwards():
     assert got.plain == "91.0% (95% CI 90.2\u201391.6%)"
     with pytest.raises(ValueError):
         V.span(V.count())([3, 2])
+    assert V.interval(V.number(1))([0.5, 0.6, 0.7]).plain == "0.5 (0.6\u20130.7)"  # a percentile interval
     with pytest.raises(ValueError):
-        V.interval(V.number(1))([0.5, 0.6, 0.7])
+        V.interval(V.number(1))([0.5, 0.7, 0.6])
 
 
 def test_a_format_survives_its_spec():
@@ -1065,3 +1066,139 @@ def test_the_scorecard_s_verdicts_follow_its_margin():
         for name in ("idtrack", "careful", "difference"):
             if row[name]:
                 assert declared[row[name]].half == "sealed" and declared[row[name]].experiment == row["experiment"]
+
+
+def test_a_share_with_no_spread_takes_wilson_s_interval_and_a_verdict_at_a_bar_its_words():
+    """A held share of 0 or 1 whose bootstrap has no spread takes Wilson's interval over its judged units; a rule
+    measured at a bar holds, fails, is short of it, or under 30 judged units gives no conclusion."""
+    lo, hi = V.wilson(40, 40)
+    assert 0.9 < lo < 1 and hi == 1
+    assert V.no_spread([1, 1, 1, 40])[:3] == [1, round(lo, 6), round(hi, 6)]
+    assert V.no_spread([0, 0, 0, 40, 0, 40])[1:3] == [0, round(V.wilson(0, 40)[1], 6)]
+    assert V.no_spread([0.5, 0.4, 0.6, 40]) == [0.5, 0.4, 0.6, 40]
+    held = V.held(V.percent(1))
+    assert V.is_share(held) and not V.is_share(V.held(V.points(1)))
+    with pytest.raises(V.TooFew):
+        held([0.02, -0.01, 0.05, 12])
+    bar = V.bar(0.9)
+    assert bar([0.95, 0.91, 0.98, 40]).plain == "holds at the bar"
+    assert bar([0.8, 0.7, 0.85, 40]).plain == "fails"
+    assert bar([0.9, 0.85, 0.95, 40]).plain == "short of the bar"
+    assert bar([0.9, 0.85, 0.95, 12]).plain == "no conclusion"
+    assert bar([1, 1, 1, 40]).plain == "holds at the bar"  # Wilson's lower end over 40 units passes 0.90
+    assert V.bar_verdict(float("nan"), 0.9, 40, 0.9) == "few"
+    assert V.Format.from_spec(bar.spec()) == bar and bar.spec()["line"] == 0.9
+    # a percentile interval of a weighted share need not hold its estimate; its ends are ordered
+    assert V.interval(V.percent(1))([0.5, 0.51, 0.6]).plain == "50.0% (51.0–60.0%)"
+    with pytest.raises(ValueError, match="lower to its upper end"):
+        V.interval(V.percent(1))([0.5, 0.6, 0.51])
+
+
+def test_a_path_reads_a_cell_s_text_and_a_prefix(tmp_path):
+    """A cell read as text (`:text`, a verdict) and a filter on the start of a cell (`prefix`)."""
+    t = tmp_path / "t.tsv"
+    t.write_text("what\tverdict\trelease\tseconds\n"
+                 "idtrack_9.9.9_93_116_genes\t within \t93\t12\n"
+                 "recount_93\tbehind\t93-96\t5\n")
+    rs = V.read_source
+    assert rs(t, {"where": {"what": {"prefix": "idtrack_9.9.9_"}}, "column": "seconds"}) == 12
+    assert rs(t, {"where": {"what": {"prefix": "idtrack_"}}, "column": "verdict:text"}) == "within"
+    assert V.label()("within").plain == "within"
+    with pytest.raises(ValueError, match="a label"):
+        V.label()("Within!")
+    with pytest.raises(ValueError, match="not an interval"):
+        rs(t, {"where": {"what": {"prefix": "idtrack_"}}, "column": "release:low"})
+    assert rs(t, {"where": {"what": {"prefix": "recount_"}}, "column": ["release:low", "release:high"]}) == [93.0, 96.0]
+
+
+def test_the_halves_leave_a_stricter_row_alone_and_test_both_halves_for_30_units(tmp_path):
+    """A row of a stricter half (`sealed_strict`) has no open counterpart: it is read on the sealed half alone and
+    raises nothing; a difference of the halves is drawn only where both have 30 judged units."""
+    from idtrack_reproducibility.paper import halves as H
+    from idtrack_reproducibility.paper import stated as S
+
+    (tmp_path / "results/experiments").mkdir(parents=True)
+    (tmp_path / "results/experiments/provenance.tsv").write_text("file\texperiment\tidtrack\nx\tuc_gwas\t9.9.9\n")
+    cols = ["right_1mb_share", "lo", "hi", "units"]
+    declared = [S.Stated("g.strict", RATES_SEALED, {"where": {"scope": "sealed_strict", "route": "a"}, "column": cols},
+                         V.held(V.percent(1)), "sealed", "accuracy", (), "units"),
+                S.Stated("g.few_open", RATES_SEALED, {"where": {"scope": "sealed", "route": "b"}, "column": cols},
+                         V.held(V.percent(1)), "sealed", "accuracy", (), "units")]
+    S.write_list(declared, tmp_path)
+    head = "scope\troute\tright_1mb_share\tlo\thi\tunits\n"
+    pub = tmp_path / "results/experiments/uc_gwas/scores/9.9.9/rates.tsv"
+    pub.parent.mkdir(parents=True)
+    pub.write_text(head + "open\tb\t0.5\t0.3\t0.7\t20\n")
+    twin = tmp_path / "results/experiments/sealed/uc_gwas/scores/9.9.9/rates_sealed.tsv"
+    twin.parent.mkdir(parents=True)
+    twin.write_text(head + "sealed_strict\ta\t0.7\t0.6\t0.8\t90\nsealed\tb\t0.6\t0.5\t0.7\t90\n"
+                    "both\tb\t0.58\t0.5\t0.66\t110\n")
+    rows = {r["key"]: r for r in H.read(tmp_path)}
+    assert rows["g.strict"]["sealed_estimate"] == 0.7 and rows["g.strict"]["open_estimate"] is None
+    assert rows["g.strict"]["difference"] is None
+    assert rows["g.few_open"]["open_units"] == 20 and rows["g.few_open"]["difference"] is None
+
+
+def test_a_difference_with_a_missing_end_is_few_and_a_row_without_one_says_why():
+    """The scorecard gives no verdict where an end of the difference is missing (a bootstrap of too few clusters)."""
+    from idtrack_reproducibility.paper import scorecard as SC
+
+    assert SC.verdict((0.0, float("nan"), 0.01), 100, 0.02) == "few"
+    assert SC.verdict((0.0, None, 0.01), 100, 0.02) == "few"
+
+
+def test_the_list_is_fixed_once_a_sealed_half_is_opened(tmp_path):
+    """A row `listed` after the first row `opened` of the fold's log is refused by the list's check."""
+    from idtrack_reproducibility.paper import stated as S
+
+    declared = [_stated("z.alone", RATES, "alone", "both", where={"scope": "both"})]
+    _, digest = S.write_list(declared, tmp_path)
+    head = "when\tevent\twhat\tidtrack\texperiment\tfiles\n"
+    listed = f"2026-12-07\tlisted\tThe list, its SHA-256 {digest}.\t0.2.0\t\t{S.LIST}\n"
+    log = tmp_path / S.FOLD_LOG
+    log.parent.mkdir(parents=True)
+    log.write_text(head + listed + "2026-12-20\topened\tthe sealed half\t0.2.0\t\t\n")
+    assert S.opened(tmp_path) and S.listed_after_opening(tmp_path) == [] and S.check_list(declared, tmp_path) == []
+    log.write_text(head + listed + "2026-12-20\topened\tthe sealed half\t0.2.0\t\t\n" + listed)
+    assert S.listed_after_opening(tmp_path) == [4]
+    assert any("after" in p for p in S.check_list(declared, tmp_path))
+
+
+def test_a_number_that_waits_on_a_step_is_declared_on_its_names_and_refused_once_opened(tmp_path, monkeypatch):
+    """A declaration that waits on a step names what the step is to write; the rule does not refuse it for a file no
+    step declares yet, a rule of what waits that matches no declaration is an error, and once a sealed half is
+    opened every number that still waits is a problem of the check."""
+    from idtrack_reproducibility.paper import numbers as N
+    from idtrack_reproducibility.paper import stated as S
+    from idtrack_reproducibility.paper.keys import waits as W
+
+    undeclared = _stated("b.undeclared", "results/experiments/uc_gwas/nothing.tsv", "no_idtrack", "both",
+                         fmt=V.count())
+    assert any("declares that it writes" in p for p in S.problems([undeclared]))
+    import dataclasses
+    assert S.problems([dataclasses.replace(undeclared, waits="a table to be written")]) == []
+    monkeypatch.setattr(W, "RULES", (("a table to be written", lambda s: s.key == "b.undeclared"),))
+    marked = W.mark([undeclared])
+    assert marked[0].waits == "a table to be written"
+    assert S.list_rows(marked)[0]["waits"] == "a table to be written"
+    with pytest.raises(ValueError, match="matches no declaration"):
+        W.mark([_stated("z.alone", RATES, "alone", "both")])
+    monkeypatch.setattr(N, "declarations", lambda: marked)
+    assert N.unregistered(tmp_path) == ["b.undeclared: it still waits on a table to be written"]
+
+
+def test_every_waiting_number_and_every_verdict_of_the_scorecard_is_declared():
+    """The list's numbers that wait on a step name what it is to write; each scorecard row with a paired difference
+    has its verdict declared as a key, and the scorecard's judged kinds are a key."""
+    from idtrack_reproducibility.paper import design
+    from idtrack_reproducibility.paper import numbers
+
+    declared = {s.key: s for s in numbers.declarations()}
+    assert all(s.waits == "" or len(s.waits) > 20 for s in declared.values())
+    for row in design.SCORECARD["rows"]:
+        if row["difference"]:
+            s = declared[f"scorecard.verdict.{row['idtrack']}"]
+            assert s.fmt.kind == "label" and s.path["column"] == "verdict:text"
+    assert "scorecard.kinds_judged" in declared and "contests.bar" in declared
+    assert all(declared[k].fmt.kind == "bar" for k in declared if k.startswith("fig4.situations.")
+               and k.endswith(".verdict"))
