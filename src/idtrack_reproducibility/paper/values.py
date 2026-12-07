@@ -10,13 +10,25 @@ again with the format stored beside it (`Format.from_spec`).
 Formats:
 
 - `count`: an integer, thousands grouped by `THOUSANDS` from `GROUP_FROM` on (`8,500`; `999`);
-- `number`: a decimal number with stated decimals (`0.77`);
+- `number`: a decimal number with stated decimals (`0.77`), times its `scale` (`points`: a difference of two shares in
+  percentage points, the number times 100);
 - `percent`: a share between 0 and 1 printed as a percentage with stated decimals (`56.4%`);
 - `ratio`: a ratio with stated decimals, as a fold change (`2.5-fold`), with a times sign (`2.5x`) or bare;
 - `span`: two numbers as a range (`56-92%`: the unit once, at the end), rounded outwards (the lower down, the upper
   up), so that the printed range holds the measured one;
 - `interval`: an estimate with its interval (`91.0% (90.3-91.6%)`, optionally labelled: `95% CI`), the estimate
-  rounded to nearest and the interval outwards.
+  rounded to nearest and the interval outwards;
+- `held`: a number of the held-out half by the small rule (docs/fold.md, rule 6): with at least `SMALL` judged units
+  of the fold in its cell, the estimate with its interval as `interval` prints it; under `SMALL`, the count "k of n"
+  of the held-out half with the count of both halves beside it (`7 of 12 (both halves: 15 of 25)`), and no rate. Its
+  raw number is [estimate, low, high, judged units, k, n, k of both halves, n of both halves]: the format reads the
+  judged units when the value is written, so that no key is declared small or large by hand. A held difference
+  between two routes has no count: its raw number is [estimate, low, high, judged units], and under `SMALL` it is not
+  printed at all (no margin is stated on so few units);
+- `word`: a whole number as the prose writes it in words (`one` to `twenty`; a larger one in digits), from the raw
+  number as it is (`style` ""), from its reciprocal ("reciprocal": a share of 0.2 is "one in five"'s `five`) or its
+  complement ("complement": 1 less the number), or as an ordinal ("ordinal": `fifth`), times `scale` (12 months to a year: `scale` 1/12), rounded by its
+  bound; a word of the held-out half reads [the number, its judged units] and is refused under `SMALL`.
 
 Directional rounding: a value stated as a bound is rounded so that the printed statement stays true. An "at most"
 value (`bound="at_most"`) is rounded up, an "at least" value (`bound="at_least"`) down. Without a bound a number is
@@ -26,24 +38,31 @@ that 0.565 is not taken for 0.56499999.
 """
 from __future__ import annotations
 
+import ast
 import csv
+import gzip
 import hashlib
 import json
 import math
 import os
 import re
+import statistics
 from dataclasses import dataclass, field
 from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any
 
-__all__ = ["GROUP_FROM", "THOUSANDS", "Format", "Registry", "Source", "Value", "count", "interval", "number",
-           "percent", "ratio", "read_source", "rounded", "sha256", "span"]
+__all__ = ["GROUP_FROM", "SMALL", "THOUSANDS", "Format", "NoRow", "Registry", "Source", "Value", "count", "interval",
+           "number", "held", "percent", "points", "ratio", "read_source", "rounded", "sha256", "span", "word"]
 
 THOUSANDS = ","
 """The separator of thousands, as the journal prints them (`1,173`). One setting: a thin space is `"\\,"`."""
 GROUP_FROM = 1000
 """The smallest whole number whose thousands are grouped (`1,000` with 1000; `1000` and `10,000` with 10000)."""
+
+SMALL = 30
+"""Under this many judged units of the fold in the held-out half of a stated cell (the size under which no contest was
+run), a number of that half is a count, "k of n", never a rate (`held`)."""
 
 KEY = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*(?:\.[a-z0-9]+(?:_[a-z0-9]+)*)*$")
 """A key: lower-case words of letters and digits joined by underscores, dotted (`g.history.oldest.range`)."""
@@ -99,6 +118,7 @@ class Format:
     style: str = ""
     label: str = ""
     inner: Format | None = None
+    scale: float = 1
 
     def __post_init__(self) -> None:
         if self.kind not in KINDS:
@@ -119,6 +139,8 @@ class Format:
         for name in ("decimals", "bound", "style", "label"):
             if getattr(self, name) not in (0, None, ""):
                 out[name] = getattr(self, name)
+        if self.scale != 1:
+            out["scale"] = self.scale
         if self.inner is not None:
             out["inner"] = self.inner.spec()
         return out
@@ -129,7 +151,7 @@ class Format:
         inner = spec.get("inner")
         return cls(kind=spec["kind"], decimals=spec.get("decimals", 0), bound=spec.get("bound"),
                    style=spec.get("style", ""), label=spec.get("label", ""),
-                   inner=cls.from_spec(inner) if inner else None)
+                   inner=cls.from_spec(inner) if inner else None, scale=spec.get("scale", 1))
 
     def __call__(self, raw: Any) -> Printed:
         return getattr(self, "_" + self.kind)(raw)
@@ -142,7 +164,7 @@ class Format:
         return Printed(_signed(d, True), _signed(d, False))
 
     def _number(self, raw: Any) -> Printed:
-        d = rounded(raw, self.decimals, self.bound)
+        d = rounded(self._scaled(raw), self.decimals, self.bound)
         return Printed(_signed(d, True), _signed(d, False))
 
     def _percent(self, raw: Any) -> Printed:
@@ -162,10 +184,33 @@ class Format:
             d = rounded(scaled, self.decimals, "at_most")
         return d
 
+    def _scaled(self, raw: Any) -> Any:
+        if self.scale == 1:
+            return raw
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)) or not math.isfinite(raw):
+            raise ValueError(f"{raw!r} is not a finite number")
+        return Decimal(str(raw)) * Decimal(str(self.scale))
+
     def _ratio(self, raw: Any) -> Printed:
         d = rounded(raw, self.decimals, self.bound)
         tex, plain = RATIO_SUFFIX[self.style or "fold"]
         return Printed(_signed(d, True) + tex, _signed(d, False) + plain)
+
+    def _held(self, raw: Any) -> Printed:
+        if not isinstance(raw, (list, tuple)) or len(raw) not in (4, 8):
+            raise ValueError(f"a held number needs [estimate, low, high, judged units] and, for a share, [k, n, k of "
+                             f"both halves, n of both halves], not {raw!r}")
+        est, lo, hi, judged = raw[:4]
+        if judged >= SMALL:
+            return Format("interval", inner=self.inner, label=self.label or "95% CI")([est, lo, hi])
+        if len(raw) == 4:
+            raise ValueError(f"{judged} judged units, under {SMALL}: a difference is not stated on so few units; the "
+                             "sentence gives each route's count")
+        k, n, kb, nb = raw[4:]
+        c = count()
+        parts = [c(x) for x in (k, n, kb, nb)]
+        return Printed(f"{parts[0].tex} of {parts[1].tex} (both halves: {parts[2].tex} of {parts[3].tex})",
+                       f"{parts[0].plain} of {parts[1].plain} (both halves: {parts[2].plain} of {parts[3].plain})")
 
     def _parts(self, raw: Any, n: int) -> list[Any]:
         if not isinstance(raw, (list, tuple)) or len(raw) != n:
@@ -184,13 +229,15 @@ class Format:
         if inner.kind == "count":
             p = inner(raw)
             return p.tex, p.plain, "", ""
-        d = rounded(raw, inner.decimals, bound)
+        d = rounded(inner._scaled(raw), inner.decimals, bound)
         if inner.kind == "ratio":
             tex, plain = RATIO_SUFFIX[inner.style or "fold"]
             return _signed(d, True), _signed(d, False), tex, plain
         return _signed(d, True), _signed(d, False), "", ""
 
     def _span(self, raw: Any) -> Printed:
+        if self.inner is not None and self.inner.kind == "word":
+            return self._word_span(raw)
         lo, hi = self._parts(raw, 2)
         if lo > hi:
             raise ValueError(f"a span runs from its lower to its upper end, not {raw!r}")
@@ -199,6 +246,23 @@ class Format:
         if a == b:
             return Printed(a + unit, ap + unitp)
         return Printed(f"{a}--{b}{unit}", f"{ap}\u2013{bp}{unitp}")
+
+    def _word_span(self, raw: Any) -> Printed:
+        """A range in words ("seven to nine"): each end made by the inner word's style and scale, the range of the two
+        rounded outwards (a complement or a reciprocal turns the ends around)."""
+        if not isinstance(raw, (list, tuple)) or len(raw) != 2 or raw[0] > raw[1]:
+            raise ValueError(f"a span runs from its lower to its upper end, not {raw!r}")
+        w = self.inner
+        assert w is not None
+        if w.style == "ordinal":
+            raise ValueError("a span of ordinal words is not written")
+        made = {"": lambda v: v, "reciprocal": lambda v: 1 / v, "complement": lambda v: 1 - v}[w.style]
+        lo, hi = sorted(made(v) for v in raw)
+        a = Format("word", bound="at_least", scale=w.scale)(lo)
+        b = Format("word", bound="at_most", scale=w.scale)(hi)
+        if a == b:
+            return a
+        return Printed(f"{a.tex} to {b.tex}", f"{a.plain} to {b.plain}")
 
     def _interval(self, raw: Any) -> Printed:
         est, lo, hi = self._parts(raw, 3)
@@ -211,8 +275,40 @@ class Format:
         return Printed(f"{e}{unit} ({label[0]}{a}--{b}{unit})", f"{ep}{unitp} ({label[1]}{ap}\u2013{bp}{unitp})")
 
 
+    def _word(self, raw: Any) -> Printed:
+        if isinstance(raw, (list, tuple)):  # [the number, the judged units of the held-out half]
+            if len(raw) != 2:
+                raise ValueError(f"a word of the held-out half needs [number, judged units], not {raw!r}")
+            if raw[1] < SMALL:
+                raise ValueError(f"{raw[1]} judged units, under {SMALL}: no rate is put in words on so few units; the "
+                                 "sentence gives the count")
+            raw = raw[0]
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)) or not math.isfinite(raw):
+            raise ValueError(f"a word is made of a number, not {raw!r}")
+        x = {"": lambda v: v, "reciprocal": lambda v: 1 / v, "complement": lambda v: 1 - v,
+             "ordinal": lambda v: v}[self.style](raw)
+        d = int(rounded(Decimal(str(x)) * Decimal(str(self.scale)), 0, self.bound))
+        if self.style == "ordinal":
+            if not 1 <= d < len(ORDINALS):
+                raise ValueError(f"no ordinal word for {d}")
+            return Printed(ORDINALS[d], ORDINALS[d])
+        if 0 <= d < len(WORDS):
+            return Printed(WORDS[d], WORDS[d])
+        return Printed(_signed(Decimal(d), True), _signed(Decimal(d), False))
+
+
 KINDS = {"count": "a count", "number": "a number", "percent": "a share, as a percentage", "ratio": "a ratio",
-         "span": "a range", "interval": "an estimate with its interval"}
+         "span": "a range", "interval": "an estimate with its interval",
+         "held": "a number of the held-out half: an estimate with its interval, or a count under the small rule",
+         "word": "a whole number in words"}
+WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+         "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty")
+"""The whole numbers the prose writes in words; a larger one is written in digits."""
+ORDINALS = ("", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
+            "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth",
+            "nineteenth", "twentieth")
+"""The ordinal words the prose writes (`word("ordinal")`)."""
+WORD_STYLES = ("", "reciprocal", "complement", "ordinal")
 
 
 def count() -> Format:
@@ -223,6 +319,12 @@ def count() -> Format:
 def number(decimals: int, bound: str | None = None) -> Format:
     """A decimal number with `decimals` places."""
     return Format("number", decimals, bound)
+
+
+def points(decimals: int = 0, bound: str | None = None) -> Format:
+    """A difference of two shares in percentage points: the number times 100, with `decimals` places and no unit (the
+    sentence says "points")."""
+    return Format("number", decimals, bound, scale=100)
 
 
 def percent(decimals: int = 0, bound: str | None = None) -> Format:
@@ -237,6 +339,18 @@ def ratio(decimals: int = 1, bound: str | None = None, style: str = "fold") -> F
     return Format("ratio", decimals, bound, style=style)
 
 
+def held(inner: Format, label: str = "") -> Format:
+    """A number of the held-out half by the small rule (`SMALL`): its interval, or "k of n" with both halves beside."""
+    return Format("held", inner=inner, label=label)
+
+
+def word(style: str = "", scale: float = 1, bound: str | None = None) -> Format:
+    """A whole number in words, from the raw number (`style` ""), its reciprocal or its complement, times `scale`."""
+    if style not in WORD_STYLES:
+        raise ValueError(f"no word style {style!r} (one of {WORD_STYLES})")
+    return Format("word", bound=bound, style=style, scale=scale)
+
+
 def span(inner: Format) -> Format:
     """Two numbers [low, high] as a range, rounded outwards."""
     return Format("span", inner=inner)
@@ -249,19 +363,46 @@ def interval(inner: Format, label: str = "") -> Format:
 
 # ---- sources ----------------------------------------------------------------------------------------------------
 
-REDUCE = (None, "min", "max", "sum", "mean", "count", "range")
+REDUCE = (None, "min", "max", "sum", "mean", "median", "count", "distinct", "range")
+"""How the values of a column over the rows a path selects become one number."""
+COMBINE = (None, "sum", "difference", "ratio", "rest")
+"""How the columns of a path become one number: their sum, the first less the others, the sum of all but the last
+over the last, and 1 less that ratio."""
+COMPARE = {"at_least": lambda x, v: x >= v, "at_most": lambda x, v: x <= v, "above": lambda x, v: x > v,
+           "below": lambda x, v: x < v}
+"""The comparisons a path's `where` may make of a number (beside equality and `not`)."""
 
 
 @dataclass(frozen=True)
 class Source:
     """Where a raw number lies: a file (relative to `root`, "repository" or "data") and a path inside it.
 
-    For a table (`.tsv`, `.csv`) the path is ``{"where": {column: value or [values], ...}, "column": name or [names],
-    "reduce": None | "min" | "max" | "sum" | "mean" | "count" | "range", "divide_by": name}``: the rows whose
-    columns equal the values given (compared as text; a list: any of its values); without `reduce` exactly one row, and the value of its column
-    (several columns: a list); with `reduce` the column's values over the rows reduced (`count` counts the rows,
-    `range` gives [min, max]); with `divide_by` the sum of the column over the rows divided by the sum of that column.
-    For a JSON file the path is a list of keys and indices.
+    For a table (`.tsv`, `.csv`, `.tsv.gz`) the path is a dict:
+
+    - `where`: {column: what}: the rows whose columns hold it; `what` is a value (compared as text), a list of values
+      (any of them), {"not": value or list} (none of them), or a comparison of the number in the cell
+      ({"at_least": x}, {"at_most": x}, {"above": x}, {"below": x}; several are all to hold);
+    - `column`: a name, or a list of names (then a list of numbers, unless `combine` makes them one); a name ending
+      `:low` or `:high` reads one bound of an interval stored in one cell, `low-high` or `(low, high)` (`PARTS`);
+    - `reduce` (`REDUCE`): none: exactly one row; else each column's values over the rows reduced (`count` counts
+      the rows, `distinct` the different values of the column, `range` gives [min, max]);
+    - `divide_by`: the sum of the column over the rows divided by the sum of this column;
+    - `combine` (`COMBINE`): the columns, each read as above, made one number;
+    - `other`: {"where": {...}, "combine": "difference" | "ratio" | "sum"}: the same path read again with these columns
+      of `where` replaced, and the two numbers combined (the first less the second; the first over the second);
+    - `scale`: a factor the number is multiplied by at the end (-1 turns a single difference around);
+    - `per_row`: true: the columns are made one number (`combine`) in each row before the reduction (the range over
+      the organisms of a ratio of two columns);
+    - `turned`: true: an estimate with its interval read the other way round, [-estimate, -high, -low, ...] (a
+      difference written as B less A, stated as A less B);
+    - `beside`: {"where": {...}, "column": [names]}: the numbers of these columns in the row with these columns of
+      `where` replaced, appended (a count of both halves beside one of the held-out half).
+
+    For a JSON file the path is a list of steps: a key, an index, or {field: value} (the one element of a list whose
+    field holds the value, compared as text), or `#` (the number of its elements); a list of such paths gives their
+    numbers in order, and {"keys": [paths], "combine": ..., "scale": ...} makes them one number as a table's `combine`
+    does. A module of this repository (`.py`) is read the same way from one of its constants, its first step the constant's name (an
+    assignment of a literal at the top of the module, read from the text without importing it).
     """
 
     file: str
@@ -295,47 +436,186 @@ def _cell(text: str) -> int | float:
         return float(text)
 
 
+def _holds(cell: str | None, what: Any) -> bool:
+    if cell is None:
+        return False
+    if isinstance(what, dict):
+        if "not" in what:
+            no = what["not"] if isinstance(what["not"], list) else [what["not"]]
+            if cell in [str(x) for x in no]:
+                return False
+        tests = [(k, v) for k, v in what.items() if k != "not"]
+        if tests:
+            try:
+                x = _cell(cell)
+            except ValueError:
+                return False
+            return all(COMPARE[k](x, v) for k, v in tests)
+        return True
+    return cell in ([str(x) for x in what] if isinstance(what, list) else [str(what)])
+
+
+class NoRow(ValueError):
+    """A stored table holds no row a number's filter selects (the table was written before the rows were)."""
+
+
+def _rows(full: str, where: dict[str, Any]) -> list[dict[str, str]]:
+    for column, what in where.items():
+        if isinstance(what, dict) and set(what) - set(COMPARE) - {"not"}:
+            raise ValueError(f"no comparison {sorted(set(what) - set(COMPARE) - {'not'})} (one of {sorted(COMPARE)})")
+    opener = gzip.open if full.endswith(".gz") else open
+    with opener(full, "rt", newline="", encoding="utf-8") as fh:
+        delimiter = "," if full.endswith((".csv", ".csv.gz")) else "\t"
+        rows = [r for r in csv.DictReader(fh, delimiter=delimiter)
+                if all(_holds(r.get(k), v) for k, v in where.items())]
+    if not rows:
+        raise NoRow(f"no row of {os.path.basename(full)} has {where}")
+    return rows
+
+
+def _combined(how: str, xs: list[Any]) -> Any:
+    if how == "sum":
+        return sum(xs)
+    if how == "difference":
+        return xs[0] - sum(xs[1:])
+    ratio = sum(xs[:-1]) / xs[-1]
+    return ratio if how == "ratio" else 1 - ratio
+
+
+PARTS = (":low", ":high")
+"""Suffixes of a column that read one bound of an interval stored in one cell, as `low-high` (`0.8123-0.8541`) or as a
+pair `(low, high)` (`(-0.012, 0.031)`)."""
+
+
+def stored_column(column: str) -> str:
+    """The column of the stored table a path's column reads (`right_bootstrap` for `right_bootstrap:low`)."""
+    return column[: -len(next(p for p in PARTS if column.endswith(p)))] if column.endswith(PARTS) else column
+
+
+def _part(row: dict[str, str], column: str) -> Any:
+    """The number in a row's column; one bound of an interval's cell for a column ending in `PARTS`."""
+    cell = row[stored_column(column)]
+    if not column.endswith(PARTS):
+        return _cell(cell)
+    number = r"[0-9.]+(?:[eE][-+]?[0-9]+)?"
+    m = (re.fullmatch(rf"\s*({number})\s*-\s*({number})\s*", cell)
+         or re.fullmatch(rf"\s*[(\[]\s*(-?{number})\s*,\s*(-?{number})\s*[)\]]\s*", cell))
+    if not m:
+        raise ValueError(f"the cell {cell!r} of {stored_column(column)!r} is not an interval (low-high or (low, high))")
+    return float(m.group(1) if column.endswith(":low") else m.group(2))
+
+
+def _table(full: str, path: Any) -> Any:
+    if not isinstance(path, dict) or "column" not in path:
+        raise ValueError(f"the path into a table names a column: {path!r}")
+    where = dict(path.get("where") or {})
+    how, combine = path.get("reduce"), path.get("combine")
+    if how not in REDUCE:
+        raise ValueError(f"no reduction {how!r} (one of {REDUCE})")
+    if combine not in COMBINE:
+        raise ValueError(f"no combination {combine!r} (one of {COMBINE})")
+    rows = _rows(full, where)
+    columns = path["column"] if isinstance(path["column"], list) else [path["column"]]
+    for c in columns + ([path["divide_by"]] if path.get("divide_by") else []):
+        if stored_column(c) not in rows[0]:
+            raise ValueError(f"{os.path.basename(full)} has no column {stored_column(c)!r}")
+    if path.get("per_row"):  # the columns made one number in each row, then reduced over the rows
+        if not combine or how in ("count", "distinct"):
+            raise ValueError("`per_row` combines the columns of each row (`combine`) before a reduction of numbers")
+        made = [_combined(combine, [_part(r, c) for c in columns]) for r in rows]
+        if how is None and len(made) != 1:
+            raise ValueError(f"{len(rows)} rows of {os.path.basename(full)} have {where}; a value needs one")
+        got: Any = made[0] if how is None else _reduced(how, made)
+    elif path.get("divide_by"):
+        got = sum(_part(r, columns[0]) for r in rows) / sum(_part(r, path["divide_by"]) for r in rows)
+    elif how is None:
+        if len(rows) != 1:
+            raise ValueError(f"{len(rows)} rows of {os.path.basename(full)} have {where}; a value needs one")
+        got = [_part(rows[0], c) for c in columns]
+    elif how == "count":
+        got = [len(rows)]
+    elif how == "distinct":
+        got = [len({r[stored_column(c)] for r in rows}) for c in columns]
+    else:
+        got = [_reduced(how, [_part(r, c) for r in rows]) for c in columns]
+    if not path.get("divide_by") and not path.get("per_row"):
+        if combine:
+            got = _combined(combine, got)
+        elif not isinstance(path["column"], list) or how == "count":
+            got = got[0]
+    if path.get("other"):
+        o = path["other"]
+        again = _table(full, {**{k: v for k, v in path.items() if k not in ("other", "scale", "beside", "turned")},
+                              "where": {**where, **o["where"]}})
+        got = _combined(o.get("combine", "difference"), [got, again])
+    if path.get("scale") is not None:
+        got = [x * path["scale"] for x in got] if isinstance(got, list) else got * path["scale"]
+    if path.get("turned"):  # a difference read the other way round: [estimate, low, high, ...] negated
+        if not isinstance(got, list) or len(got) < 3:
+            raise ValueError("`turned` negates an estimate with its interval [estimate, low, high, ...]")
+        got = [-got[0], -got[2], -got[1]] + got[3:]
+    if path.get("beside"):  # the same cell read in another row (the count of both halves beside a held one)
+        b = path["beside"]
+        more = _table(full, {"where": {**where, **b["where"]}, "column": list(b["column"])})
+        got = (got if isinstance(got, list) else [got]) + more
+    return got
+
+
+def _reduced(how: str, vals: list[Any]) -> Any:
+    return {"min": min, "max": max, "sum": sum, "mean": lambda v: sum(v) / len(v), "median": statistics.median,
+            "range": lambda v: [min(v), max(v)]}[how](vals)
+
+
+def _json_step(node: Any, step: Any) -> Any:
+    if step == "#":
+        return len(node)
+    if isinstance(step, dict):
+        if not isinstance(node, list):
+            raise ValueError(f"a selection {step!r} is made in a list, not in {type(node).__name__}")
+        found = [e for e in node if isinstance(e, dict) and all(str(e.get(k)) == str(v) for k, v in step.items())]
+        if len(found) != 1:
+            raise ValueError(f"{len(found)} elements of the list have {step!r}; a step selects one")
+        return found[0]
+    return node[step]
+
+
 def read_source(full: str | os.PathLike, path: Any) -> Any:
     """The raw number (or list of numbers) at `path` in the file `full` (`Source` says what a path is)."""
     full = str(full)
-    if full.endswith((".tsv", ".csv")):
-        if not isinstance(path, dict) or "column" not in path:
-            raise ValueError(f"the path into a table names a column: {path!r}")
-        where = {k: [str(x) for x in v] if isinstance(v, list) else [str(v)]
-                 for k, v in (path.get("where") or {}).items()}
-        how = path.get("reduce")
-        if how not in REDUCE:
-            raise ValueError(f"no reduction {how!r}")
-        with open(full, newline="", encoding="utf-8") as fh:
-            rows = [r for r in csv.DictReader(fh, delimiter="\t" if full.endswith(".tsv") else ",")
-                    if all(r.get(k) in v for k, v in where.items())]
-        if not rows:
-            raise ValueError(f"no row of {os.path.basename(full)} has {where}")
-        columns = path["column"] if isinstance(path["column"], list) else [path["column"]]
-        for c in columns + ([path["divide_by"]] if path.get("divide_by") else []):
-            if c not in rows[0]:
-                raise ValueError(f"{os.path.basename(full)} has no column {c!r}")
-        if path.get("divide_by"):
-            num = sum(_cell(r[columns[0]]) for r in rows)
-            den = sum(_cell(r[path["divide_by"]]) for r in rows)
-            return num / den
-        if how is None:
-            if len(rows) != 1:
-                raise ValueError(f"{len(rows)} rows of {os.path.basename(full)} have {where}; a value needs one")
-            got = [_cell(rows[0][c]) for c in columns]
-            return got if isinstance(path["column"], list) else got[0]
-        if how == "count":
-            return len(rows)
-        vals = [_cell(r[columns[0]]) for r in rows]
-        return {"min": min, "max": max, "sum": sum, "mean": lambda v: sum(v) / len(v),
-                "range": lambda v: [min(v), max(v)]}[how](vals)
-    if full.endswith(".json"):
-        with open(full, encoding="utf-8") as fh:
-            node: Any = json.load(fh)
-        for step in path:
-            node = node[step]
+    if full.endswith((".tsv", ".csv", ".tsv.gz", ".csv.gz")):
+        return _table(full, path)
+    if full.endswith((".json", ".py")):
+        if isinstance(path, dict):  # several paths combined: {"keys": [path, ...], "combine": ..., "scale": ...}
+            if path.get("combine") not in COMBINE:
+                raise ValueError(f"no combination {path.get('combine')!r} (one of {COMBINE})")
+            got: Any = [read_source(full, p) for p in path["keys"]]
+            got = _combined(path["combine"], got) if path.get("combine") else got
+            return got * path["scale"] if path.get("scale") is not None else got
+        if path and all(isinstance(p, list) for p in path):  # several paths: their numbers, in order
+            return [read_source(full, p) for p in path]
+        node: Any = _module_constant(full, path[0]) if full.endswith(".py") else _json(full)
+        for step in path[1:] if full.endswith(".py") else path:
+            node = _json_step(node, step)
         return node
-    raise ValueError(f"no reader for {os.path.basename(full)} (a table .tsv or .csv, or .json)")
+    raise ValueError(f"no reader for {os.path.basename(full)} (a table .tsv, .csv or .tsv.gz, .json, or a module's "
+                     "constant)")
+
+
+def _json(full: str) -> Any:
+    with open(full, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def _module_constant(full: str, name: str) -> Any:
+    """The value of a module's constant `name` (an assignment at the top of the module to a literal), read from its
+    text without importing it."""
+    tree = ast.parse(Path(full).read_text(encoding="utf-8"))
+    for node in tree.body:
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) \
+            else []
+        if any(isinstance(t, ast.Name) and t.id == name for t in targets) and node.value is not None:
+            return ast.literal_eval(node.value)
+    raise KeyError(f"{os.path.basename(full)} has no constant {name!r} assigned a literal")
 
 
 # ---- the registry -----------------------------------------------------------------------------------------------
@@ -392,8 +672,9 @@ class Registry:
     def tsv(self, key: str, file: str, fmt: Format, *, column: str | list[str], where: dict[str, Any] | None = None,
             reduce: str | None = None, divide_by: str | None = None, root: str = "repository", note: str = "") -> Value:
         """`add` for a table: the rows `where` holds, their `column` (`Source`)."""
-        path: dict[str, Any] = {"where": {k: [str(x) for x in v] if isinstance(v, (list, tuple)) else str(v)
-                                          for k, v in (where or {}).items()}, "column": column}
+        path: dict[str, Any] = {"where": {k: [str(x) for x in v] if isinstance(v, (list, tuple)) else
+                                          v if isinstance(v, dict) else str(v) for k, v in (where or {}).items()},
+                                "column": column}
         if reduce:
             path["reduce"] = reduce
         if divide_by:

@@ -143,11 +143,17 @@ def locate(path: str, repository: str | Path, data: str | Path | None = None) ->
     own file where it is published, else its source in the data root. Raises `Awaited` where neither holds it. A sealed
     file (`SEALED_PREFIX`) is the repository's own file once the fold is opened, else awaited."""
     if path.startswith(SEALED_PREFIX):
-        if not path[len(SEALED_PREFIX):].partition("/")[2]:
+        experiment, _, rel = path[len(SEALED_PREFIX):].partition("/")
+        if not experiment or not rel:
             raise ValueError(f"{path!r} names no sealed file of an experiment")
-        if (Path(repository) / path).is_file():
-            return "repository", path
-        raise Awaited(f"the sealed half: {path[len(SEALED_PREFIX):]}")
+        if "{label}" in rel:
+            try:
+                rel = rel.replace("{label}", label(experiment, repository))
+            except ValueError as e:
+                raise ValueError(f"{path!r}: {e}") from None
+        if (Path(repository) / SEALED_PREFIX / experiment / rel).is_file():
+            return "repository", f"{SEALED_PREFIX}{experiment}/{rel}"
+        raise Awaited(f"the sealed half: {experiment}/{rel}")
     experiment, rel = _split(path, repository)
     if (Path(repository) / PREFIX / experiment / rel).is_file():
         return "repository", f"{PREFIX}{experiment}/{rel}"
