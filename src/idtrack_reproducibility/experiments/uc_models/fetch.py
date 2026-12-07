@@ -18,6 +18,13 @@ the RAW archive's file list), and a candidate is accepted or set aside with its 
 the metadata tables of a candidate are fetched first and read for a label column, then its matrices. Both halves of the
 fold are fetched; nothing reads the sealed half's files.
 
+A failed request is read by its class (`store.py`). The files of `imported`, `models`, `tenx`, `usage`, `gencode` and
+`scgpt` are needed (later steps read them): any that cannot be had ends the step with a non-zero exit, each named with
+its status, after the rest were asked. A candidate of `geo` is set aside on a failed request only where the answer is
+the service's own (absent, or refused and kept as the store's answer); a passing failure (a transport error or a
+time-out of any kind, a 5xx, a 408 or a 429, a body cut short) is no decision of the frame: the step ends non-zero,
+and the next submission asks again.
+
 `scgpt` fetches what the fine-tuning arms need beside the stored screen: scGPT's README and package record and GEARS's
 (`sources.SCGPT_INSTRUCTIONS`), the Google Drive folder of the pretrained model the tutorial loads, and the three files
 that folder page lists (`sources.drive_files`: the model's weights, its settings and its vocabulary).
@@ -41,6 +48,20 @@ def _store(L):
     return ST.Store(L.raw())
 
 
+def needed(failed):
+    """The step's files that could not be had (`FetchFailed` messages, each with its status): the step ends with a
+    non-zero exit naming each, the attempts kept in the store."""
+    if failed:
+        raise SystemExit("uc_models: could not have " + "; ".join(failed) + "; the attempts are kept in the store under "
+                         "their own names: submit the step again")
+
+
+def passing(e):
+    """A passing failure is no decision of the frame: the step ends, and the next submission asks again."""
+    if isinstance(e, ST.FetchFailed) and e.kind == "passing":
+        raise SystemExit(f"uc_models: {e}; a passing failure is no decision of the frame: submit the step again")
+
+
 def imports(L, table):
     s = _store(L)
     with open(table) as fh:
@@ -55,16 +76,17 @@ def imports(L, table):
 
 def imported(L):
     """Every address of `sources.IMPORTS` that the store does not hold, fetched (where no earlier copy was imported)."""
-    s = _store(L)
+    s, failed = _store(L), []
     for url in S.IMPORTS:
         try:
             print(s.fetch(url, S.path_of(url)), flush=True)
         except ST.FetchFailed as e:
-            print("FAILED", e, flush=True)
+            failed.append(str(e))
+    needed(failed)
 
 
 def models(L):
-    s = _store(L)
+    s, failed = _store(L), []
     for row in S.registry(L):
         url = row["url"]
         if S.held_by_vocab(L, url):
@@ -73,11 +95,12 @@ def models(L):
         try:
             print(s.fetch(url, S.path_of(url)), flush=True)
         except ST.FetchFailed as e:
-            print("FAILED", e, flush=True)
+            failed.append(str(e))
+    needed(failed)
 
 
 def tenx(L):
-    s = _store(L)
+    s, failed = _store(L), []
     for unit in S.TENX:
         url = S.tenx_url(unit)
         if S.held_by_vocab(L, url):
@@ -86,25 +109,28 @@ def tenx(L):
         try:
             print(s.fetch(url, S.path_of(url)), flush=True)
         except ST.FetchFailed as e:
-            print("FAILED", e, flush=True)
+            failed.append(str(e))
+    needed(failed)
 
 
 def gencode(L):
-    s = _store(L)
+    s, failed = _store(L), []
     for r in S.GENCODE_RELEASES:
         try:
             print(r, s.fetch(S.gencode_url(r), S.path_of(S.gencode_url(r))), flush=True)
         except ST.FetchFailed as e:
-            print("FAILED", e, flush=True)
+            failed.append(str(e))
+    needed(failed)
 
 
 def usage(L):
-    s = _store(L)
+    s, failed = _store(L), []
     for what, url in S.USAGE:
         try:
             print(what, s.fetch(url, S.path_of(url), note=what), flush=True)
         except ST.FetchFailed as e:
-            print("FAILED", what, e, flush=True)
+            failed.append(f"{what}: {e}")
+    needed(failed)
 
 
 def scgpt(L):
@@ -213,6 +239,7 @@ def geo(L, universe):
             try:
                 files = series_files(s, acc)
             except ST.FetchFailed as e:
+                passing(e)
                 rows.append(dict(row, decision="set_aside", reason=f"listing: {e}"))
                 continue
             got, why = choose(files)
@@ -228,6 +255,7 @@ def geo(L, universe):
                 except (ST.FetchFailed, Exception) as e:  # noqa: BLE001  (an unreadable table is a reason)
                     if rawfile.local_write_error(e):
                         raise  # a failure of this file system is no reason of the series: the step ends, no row
+                    passing(e)
                     why = f"metadata {f['name']}: {type(e).__name__}: {e}"[:300]
                     continue
                 if c is not None:
@@ -242,9 +270,11 @@ def geo(L, universe):
                 try:
                     s.fetch(f["url"], S.path_of(f["url"]))
                 except ST.FetchFailed as e:
-                    failed.append(str(e))
+                    failed.append(e)
+            for e in failed:
+                passing(e)
             if failed:
-                rows.append(dict(row, decision="set_aside", reason="matrix: " + "; ".join(failed)[:300]))
+                rows.append(dict(row, decision="set_aside", reason="matrix: " + "; ".join(map(str, failed))[:300]))
                 continue
             accepted += 1
             rows.append(dict(row, decision="accepted", matrix_kind=kind, files=len(mats) + 1,

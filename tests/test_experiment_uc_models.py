@@ -853,3 +853,137 @@ def test_a_forced_fine_tuning_run_starts_again_and_one_not_forced_continues(data
     FT.main(["train", "--label", "9.9.9", "--arm", "read", "--seed", "2"])
     FT.main(["train", "--label", "9.9.9", "--arm", "read", "--seed", "2", "--force"])
     assert seen == [["checkpoint.pt", "done.json", "epochs.tsv"], []]
+
+
+class _Answer:
+    """A service's answer to one request, as the store reads it."""
+
+    def __init__(self, code):
+        self.status_code, self.headers, self.content = code, {}, b"no"
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def iter_content(self, size):
+        return iter([b"body"])
+
+
+class _Service:
+    """A session that gives `answer` (an HTTP status, or an exception to raise) to every request, and counts them."""
+
+    def __init__(self, answer):
+        self.answer, self.asked = answer, []
+
+    def get(self, url, **kw):
+        self.asked.append(url)
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return _Answer(self.answer)
+
+
+def test_the_store_keeps_an_absent_or_refused_answer_and_asks_a_passing_failure_again(tmp_path, monkeypatch):
+    """A request that gives no file is of one of three classes by its status: no such record (404, 410) and refused
+    (another status) are kept as the answer and not asked again; a passing failure (a 5xx, 408, 429, a transport error
+    or a time-out) is never kept: the next fetch of the path asks again."""
+    import pytest
+    import requests
+
+    monkeypatch.setattr(ST, "PAUSE", 0.0)
+    for answer, kind, asks in ((503, "passing", 2), (429, "passing", 2), (408, "passing", 2), (404, "absent", 1),
+                               (410, "absent", 1), (403, "refused", 1),
+                               (requests.exceptions.ReadTimeout("read timed out"), "passing", 2)):
+        s, service = ST.Store(str(tmp_path / str(answer)[:8])), _Service(answer)
+        for _ in range(2):
+            with pytest.raises(ST.FetchFailed) as e:
+                s.fetch("https://example.org/a/b.txt", session=service)
+            assert e.value.kind == kind
+        assert len(service.asked) == asks
+        if kind == "passing":  # asked again by a later store: the file it gives is stored
+            assert ST.Store(s.root).fetch("https://example.org/a/b.txt", session=_Service(200)).endswith("b.txt")
+
+
+class _Layout:
+    """The places the fetch steps read and write, under a folder of the test."""
+
+    def __init__(self, root):
+        self.root = str(root)
+
+    def raw(self, *parts):
+        return os.path.join(self.root, "raw", *parts)
+
+    def derived(self, *parts):
+        os.makedirs(os.path.join(self.root, "derived", *parts[:-1]), exist_ok=True)
+        return os.path.join(self.root, "derived", *parts)
+
+    def other(self, *parts):
+        return os.path.join(self.root, "other", *parts)
+
+
+def test_a_needed_file_that_cannot_be_had_ends_the_fetch_non_zero_after_the_rest_were_asked(tmp_path, monkeypatch):
+    """The files of `fetch_gencode` (and the other fetches of files later steps read) are needed: one that cannot be
+    had, whatever its class, ends the step with a non-zero exit naming it with its status, after the rest were asked."""
+    import pytest
+
+    asked = []
+
+    def fetch(self, url, path=None, **kw):
+        asked.append(url)
+        if "release_35" in url:
+            raise ST.FetchFailed(f"{url}: HTTP 404", 404)
+        return "held"
+
+    monkeypatch.setattr(ST.Store, "fetch", fetch)
+    with pytest.raises(SystemExit, match="release_35/.*HTTP 404"):
+        FE.gencode(_Layout(tmp_path))
+    assert len(asked) == len(S.GENCODE_RELEASES)
+    monkeypatch.setattr(ST.Store, "fetch", lambda self, url, path=None, **kw: "held")
+    FE.gencode(_Layout(tmp_path))  # every file held: the step ends without a word
+
+
+def test_geo_sets_a_candidate_aside_only_on_the_services_own_answer_and_stops_on_a_passing_failure(tmp_path,
+                                                                                                    monkeypatch):
+    """A candidate of the frame is set aside on a failed request only where the service answered (absent, or refused
+    and kept as the store's answer); a passing failure of its listing, a metadata table or a matrix is no decision of
+    the frame: the step ends non-zero."""
+    import pytest
+
+    monkeypatch.setattr(S, "GEO_YEARS", (2020,))
+    monkeypatch.setattr(S, "geo_candidates", lambda path: {2020: ["GSE1"]})
+    meta = dict(name="GSE1_metadata.tsv.gz", url="https://example.org/meta", bytes=10)
+    mat = dict(name="GSE1_counts.tsv.gz", url="https://example.org/mat", bytes=10)
+    monkeypatch.setattr(FE, "choose", lambda files: (("dense", [mat], [meta]), ""))
+    failing = {}
+
+    def series_files(s, acc):
+        if "listing" in failing:
+            raise ST.FetchFailed("listing: failed", failing["listing"])
+        return []
+
+    def fetch(self, url, path=None, **kw):
+        if url in failing:
+            raise ST.FetchFailed(f"{url}: failed", failing[url])
+        return "table"
+
+    monkeypatch.setattr(FE, "series_files", series_files)
+    monkeypatch.setattr(ST.Store, "fetch", fetch)
+    monkeypatch.setattr(FE, "read_table", lambda p: pd.DataFrame({"cell_type": ["a", "b"]}))
+    L = _Layout(tmp_path)
+
+    def decision():
+        FE.geo(L, "day")
+        with open(L.derived("geo", "frame.tsv")) as fh:
+            return next(csv.DictReader(fh, delimiter="\t"))
+
+    assert decision()["decision"] == "accepted"
+    for where, status in (("listing", 404), (meta["url"], 403), (mat["url"], 410)):
+        failing.clear()
+        failing[where] = status
+        assert decision()["decision"] == "set_aside"
+    for where, status in (("listing", None), (meta["url"], 503), (mat["url"], 429)):
+        failing.clear()
+        failing[where] = status
+        with pytest.raises(SystemExit, match="passing failure is no decision of the frame"):
+            FE.geo(L, "day")

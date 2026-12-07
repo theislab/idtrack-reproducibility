@@ -279,3 +279,26 @@ def test_a_series_verdict_is_read_again_only_where_the_present_code_gave_it(data
     with open(FE.accept_path("GSE1")) as fh:
         assert json.load(fh) == dict(series="GSE1", verdict="accepted", release=100, rank=1, rule="b")
     assert len(FE.rule()) == 64 and FE.rule() == FE.rule()
+
+
+def test_a_cell_table_is_unread_on_the_services_own_answer_and_a_passing_failure_stops_the_fetch(tmp_path,
+                                                                                                  monkeypatch):
+    """A cell table that GEO answers it holds no such file for, or refuses with a status the store keeps, is unread
+    and the series goes on without it; a passing failure (a time-out, a 5xx, a 429) is no reason of a series: the
+    step stops."""
+    import pytest
+
+    from idtrack_reproducibility.experiments.integration import fetch as FE
+    from idtrack_reproducibility.experiments.uc_models import store as US
+
+    monkeypatch.setattr(L, "root", lambda: str(tmp_path))
+    F = object.__new__(FE.Fetch)
+    files = [dict(name="cells.tsv.gz", where="series", bytes=10, kind="table", url="https://example.org/cells")]
+    for status in (404, 410, 403):
+        F.get = lambda acc, f, status=status: (_ for _ in ()).throw(US.FetchFailed("failed", status))
+        assert F.try_tables("GSE1", files, {"cells.tsv.gz"}) == \
+            (None, [dict(file="cells.tsv.gz", problem="unread: FetchFailed (not fetched)")])
+    for status in (None, 503, 429, 408):
+        F.get = lambda acc, f, status=status: (_ for _ in ()).throw(US.FetchFailed("failed", status))
+        with pytest.raises(SystemExit, match="GSE1: failed; a passing failure is no reason of a series"):
+            F.try_tables("GSE1", files, {"cells.tsv.gz"})

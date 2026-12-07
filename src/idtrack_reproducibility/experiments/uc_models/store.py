@@ -15,8 +15,12 @@ The store is `<experiments>/uc_models/raw/` (`layout.Layout.raw`). A file lies a
   makes the part the file only where the size it announces is the part's.
 - Any other response (a 416 of another size, a 206 of another file included) is kept under its own name
   `<path>.failed_<status>_<time>` (or the first free `<path>.failed_<status>_<time>.<n>` where that is taken) with its
-  row, so that what the server said is kept; it is asked again only by a later pass that is told to
-  (`retry_failed`).
+  row, so that what the server said is kept.
+- A request that gives no file falls in one of three classes by its status (`kind`; `FetchFailed.kind`): absent
+  (HTTP 404 or 410, the service's answer that it holds no such record), passing (a transport error or a time-out of
+  any kind, a 5xx, a 408 or a 429, a body cut short) and refused (any other status). An absent or refused answer is
+  kept as the answer: it is asked again only by a later pass that is told to (`retry_failed`). A passing failure is
+  never kept as an answer: the next fetch of the path asks again. The steps read the same classes (`fetch.py`).
 - Every attempt appends one row to `INDEX.tsv` (`COLUMNS`): the store path, the address, what was asked (`asked`: the
   address, or the origin of an imported file), the time (UTC), the status (`complete`, `failed`, `partial`, `imported`),
   the bytes, the sha256, the server's size and Last-Modified, the error, and a note.
@@ -30,6 +34,7 @@ The store is `<experiments>/uc_models/raw/` (`layout.Layout.raw`). A file lies a
 import datetime
 import hashlib
 import os
+import re
 import time
 import urllib.parse
 
@@ -67,8 +72,27 @@ def store_path(url):
     return p
 
 
+def kind(status):
+    """The class of a request that gave no file, by its HTTP status (None for a transport error, a time-out or a body
+    cut short): `absent` (404, 410), `passing` (no status, a 5xx, 408, 429) or `refused` (any other)."""
+    if status is None or status >= 500 or status in (408, 429):
+        return "passing"
+    return "absent" if status in (404, 410) else "refused"
+
+
+def status_of(error):
+    """The HTTP status an index row's error names (`HTTP <status> ...`), or None."""
+    m = re.match(r"HTTP (\d+)", error or "")
+    return int(m.group(1)) if m else None
+
+
 class FetchFailed(Exception):
-    pass
+    """A request that gave no file, with its HTTP status (None where it has none) and its class (`kind`)."""
+
+    def __init__(self, message, status=None):
+        super().__init__(message)
+        self.status = status
+        self.kind = kind(status)
 
 
 class Store:
@@ -91,6 +115,12 @@ class Store:
 
     def failed(self, path):
         return [r for r in self.rows() if r["path"] == path and r["status"] == "failed"]
+
+    def kept_failure(self, path):
+        """The last failed row of a path where it is kept as the answer (absent or refused), or None: a passing
+        failure (a 5xx, 408 or 429) is asked again."""
+        failed = self.failed(path)
+        return failed[-1] if failed and kind(status_of(failed[-1]["error"])) != "passing" else None
 
     def append(self, row):
         rawfile.append_row(self.index, "\t".join(str(row.get(c, "") if row.get(c) is not None else "")
@@ -121,7 +151,8 @@ class Store:
 
     def fetch(self, url, path=None, session=None, retry_failed=False, note=""):
         """The stored file of `url` (fetched now if it is not complete in the store); its full path. Raises FetchFailed
-        (after recording the attempt) when the server answers otherwise than with the file."""
+        (after recording the attempt) when the server answers otherwise than with the file, with the answer's status;
+        an absent or refused answer kept by an earlier attempt raises it without a request (module docstring)."""
         import requests
         path = path or store_path(url)
         full = self.full(path)
@@ -129,8 +160,9 @@ class Store:
             return full
         if os.path.exists(full):
             return self.recover(path, url, url)
-        if self.failed(path) and not retry_failed:
-            raise FetchFailed(f"{url}: failed before ({self.failed(path)[-1]['error']}); not asked again")
+        answer = self.kept_failure(path)
+        if answer and not retry_failed:
+            raise FetchFailed(f"{url}: failed before ({answer['error']}); not asked again", status_of(answer["error"]))
         os.makedirs(os.path.dirname(full), exist_ok=True)
         fh, have, valid = CO.resume(self.root, full)
         part, copied = fh.name, have
@@ -168,7 +200,7 @@ class Store:
                     row.update(status="failed", error=error, bytes=os.path.getsize(self.full(kept)),
                                sha256=sha256(self.full(kept)), note=(note + f" kept as {kept}").strip())
                     self.append(row)
-                    raise FetchFailed(f"{url}: {error}")
+                    raise FetchFailed(f"{url}: {error}", r.status_code)
                 row["server_bytes"] = total
         except requests.RequestException as e:
             kept = rawfile.settle(fh, copied)

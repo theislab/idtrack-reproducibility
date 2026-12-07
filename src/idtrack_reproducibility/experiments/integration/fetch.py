@@ -9,7 +9,11 @@ are fetched into `<experiments>/integration/raw/<accession>/<file name>` by the 
 experiment (`uc_models.store`: one connection, a pause between requests, a generic client name, an index `INDEX.tsv`
 that is only appended to, a file never fetched twice or overwritten, a failed response kept under its own name). What
 the survey's store holds already is not fetched again. A series is refused with its reason, and the next series of
-the same release (else the next of the order) takes its slot. Writes `derived/accept/<accession>.json` per series
+the same release (else the next of the order) takes its slot. A failed request is read by its class (`uc_models.store`):
+a cell table the service answers it holds no such file for (absent), or refuses and the store keeps that answer, is
+unread; a passing failure (a transport error or a time-out of any kind, a 5xx, a 408 or a 429, a body cut short) is no
+reason of a series: the step ends with a non-zero exit, and the next submission asks again. A failed fetch of an
+`.h5ad` or of a matrix's files ends the step whatever its class. Writes `derived/accept/<accession>.json` per series
 tried and `derived/accept/trials.tsv`. A verdict written is read again by a rerun only where the same code gave it:
 each holds the digest of the code that reads a series (`rule`: the spine's digest of this module's code, with the
 modules it imports and the design and tables beside them); any other is given again from the stored files.
@@ -123,6 +127,9 @@ class Fetch:
                 path = self.get(acc, f)
                 df = DP.read_table(path)
             except Exception as e:  # a table the reader cannot parse is refused with its error's class and the file
+                if isinstance(e, US.FetchFailed) and e.kind == "passing":
+                    raise SystemExit(f"integration: {acc}: {e}; a passing failure is no reason of a series: submit "
+                                     "the step again") from e
                 read.append(dict(file=f["name"], problem=unread(e, path)))
                 continue
             lab = DP.label_column(list(df.columns), lambda c: set(DP.text(df[c].unique())), self.design)
