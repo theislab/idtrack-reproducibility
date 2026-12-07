@@ -397,3 +397,50 @@ def test_a_member_read_before_its_row_is_recorded_and_not_written_again(tmp_path
     members = [r for r in store.rows() if r["status"] == "member"]
     assert [(r["file"], "recovered" in r["note"]) for r in members] == [("m__vocab.txt", True)]
     assert not any(f.startswith("m__vocab.txt.") for f in os.listdir(os.path.join(store.folder, "T")))
+
+
+def test_a_refused_list_is_fetched_once_and_asked_again_only_by_hand(tmp_path, monkeypatch):
+    """A refusal is the source's answer of its day: a later run sends no request for the list (it prints it), and
+    `--retry-refused` asks once more, keeping the later answer beside the earlier; a 200 then makes the list stored.
+    A request that got no answer (an `error` row) is asked again by a plain run."""
+    import os
+
+    import requests
+
+    from idtrack_reproducibility.experiments.vocabularies import fetch as VF
+    _offline(monkeypatch)
+    data = tmp_path / "data"
+    store = VF.Store(str(data))
+    roster_rows = [dict(list_id="L", address="https://example.org/v.txt", extract=""),
+                   dict(list_id="E", address="https://example.org/e.txt", extract="")]
+    monkeypatch.setattr(VF.roster_mod, "read", lambda: roster_rows)
+    monkeypatch.setattr(VF, "PAUSE", 0)
+    answers = {"https://example.org/v.txt": [_Plain(b"Not Found", 404)], "https://example.org/e.txt": []}
+
+    class Session:
+        def __init__(self):
+            self.headers, self.asked = {}, []
+
+        def get(self, url, **k):
+            self.asked.append(url)
+            if not answers[url]:
+                raise requests.ConnectionError("no answer")
+            return answers[url].pop(0)
+
+    sessions = []
+    monkeypatch.setattr(VF.requests, "Session", lambda: sessions.append(Session()) or sessions[-1])
+    VF.main(["--data", str(data)])
+    assert sessions[-1].asked == ["https://example.org/v.txt", "https://example.org/e.txt"]
+    assert store.refused("L")["status"] == "404" and store.refused("E") is None
+    out = []
+    monkeypatch.setattr("builtins.print", lambda *a, **k: out.append(" ".join(map(str, a))))
+    VF.main(["--data", str(data)])  # the refusal is not asked again; the error is
+    assert sessions[-1].asked == ["https://example.org/e.txt"]
+    assert any("not asked again" in x and "'L'" in x and "--retry-refused" in x for x in out)
+    answers["https://example.org/v.txt"].append(_Plain(b"the list", 200))
+    VF.main(["--data", str(data), "--retry-refused", "--only", "L"])
+    assert sessions[-1].asked == ["https://example.org/v.txt"]
+    assert sorted(os.listdir(os.path.join(store.folder, "L"))) == ["v.txt", "v.txt.failed_404"]
+    assert store.done("L") and store.refused("L") is None
+    VF.main(["--data", str(data), "--only", "L"])
+    assert sessions[-1].asked == []

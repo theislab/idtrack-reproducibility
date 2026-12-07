@@ -1,12 +1,18 @@
 """Fetch the gene lists of the roster into the experiment's store, once, and keep them as fetched.
 
     python -m idtrack_reproducibility.experiments.vocabularies.fetch --data <data root> [--imports <tsv>] [--only <ids>]
+        [--retry-refused]
 
 The store is `<data root>/experiments/vocabularies/raw/<list_id>/`, one folder per roster row, and an appended index
 `raw/index.tsv` (`INDEX_COLUMNS`): the address, what was asked, the time, the bytes, the sha256, the server's
 Last-Modified, the HTTP status and the file. A list whose index has a row with status 200 (or `imported`) is never
 asked again. A failed or partial response is kept under its own name (`<file>.failed_<status>`, `<file>.head_<bytes>`)
-and its row says so. Nothing in the store is overwritten or removed: every file is written as
+and its row says so. A refusal (a status the source answered other than 200) is the source's answer of that day and
+is fetched once: a later run does not ask the list again, and prints the refused lists; `--retry-refused` asks them
+again by hand, the later answer kept beside the earlier one. A stored response is fetched once, and a run from stored
+files sends no request: asking again is a deliberate act. A request that got no answer (a row `error`) is asked again.
+Whether a list is refused is read from the index (the list's last row), so a store seeded from another reads as that
+store does. Nothing in the store is overwritten or removed: every file is written as
 `idtrack_reproducibility.rawfile` says, under a temporary name of its own. A good file (a whole answer, a member read
 from an archive) takes its name when it is whole, by a hard link that never replaces a file (`rawfile.publish`), so
 that a file under a good name is whole; a failed or partial answer takes the first free of its name, `<name>.2`,
@@ -70,6 +76,13 @@ class Store:
 
     def done(self, list_id):
         return any(r["list_id"] == list_id and r["status"] in ("200", "imported") for r in self.rows())
+
+    def refused(self, list_id):
+        """The list's last row where it is a refusal (a status the source answered other than 200 or 206, its body
+        kept under `<file>.failed_<status>`); else None. An `error` row (no answer) is no refusal."""
+        rows = [r for r in self.rows() if r["list_id"] == list_id]
+        last = rows[-1] if rows else None
+        return last if last and last["status"].isdigit() and last["status"] not in ("200", "206") else None
 
     def files(self, list_id):
         """The usable stored files of a list, as {file name: path}."""
@@ -266,6 +279,8 @@ def main(argv=None):
     ap.add_argument("--imports", help="TSV of files already fetched elsewhere: list_id, path, address, time")
     ap.add_argument("--only", help="comma-separated list ids")
     ap.add_argument("--continue-partial", help="a list id whose stored partial response is completed by a range")
+    ap.add_argument("--retry-refused", action="store_true",
+                    help="ask again the lists the source refused before (the later answer kept beside the earlier)")
     a = ap.parse_args(argv)
     store = Store(a.data)
     if a.continue_partial:
@@ -286,9 +301,13 @@ def main(argv=None):
                 print("imported", list_id, flush=True)
     session = requests.Session()
     session.headers["User-Agent"] = USER_AGENT
+    refused = []
     for row in roster_mod.read():
         lid, address = row["list_id"], row["address"]
         if (only and lid not in only) or not address.startswith("http") or store.done(lid):
+            continue
+        if store.refused(lid) and not a.retry_refused:
+            refused.append(lid)
             continue
         if any(r["list_id"] == lid and r["status"] == "partial" for r in store.rows()):
             continue
@@ -302,6 +321,9 @@ def main(argv=None):
             status = "error"
         print(lid, status, flush=True)
         time.sleep(PAUSE)
+    if refused:
+        print(f"refused before, kept as the source's answer and not asked again (--retry-refused asks again): "
+              f"{refused}", flush=True)
 
 
 if __name__ == "__main__":

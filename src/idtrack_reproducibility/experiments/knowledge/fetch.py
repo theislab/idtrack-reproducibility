@@ -1,6 +1,6 @@
 """Fetch every outside file the experiment reads, once, into the store's `raw/`.
 
-Usage: python -m idtrack_reproducibility.experiments.knowledge.fetch [--only <name> ...] [--list]
+Usage: python -m idtrack_reproducibility.experiments.knowledge.fetch [--only <name> ...] [--list] [--retry-refused]
 
 Each source (`SOURCES`: a name, its address, what it is) is fetched once: a name with a stored file is never asked
 again. HGNC's quarterly file of the target release is named by the archive's listing once that is stored
@@ -8,9 +8,15 @@ again. HGNC's quarterly file of the target release is named by the archive's lis
 and a row is appended to `raw/index.tsv`: name, address, what was asked, time (UTC), bytes, sha256, the server's
 Last-Modified, the HTTP status. A response that is not a 200 (or that breaks off, or ends before its announced length)
 is kept under `raw/failed/<name>.<time>` (or the first free `raw/failed/<name>.<time>.<n>` where that is taken) with
-its own row, and the name is asked again on the next run. Every file is written as `idtrack_reproducibility.rawfile`
-says: under a temporary name of its own, then renamed, never into a file that is there; a file found under its name
-without its row (a run stopped between the two) is recorded from its bytes and not asked again. A refusal ends the run
+its own row. A refusal (a status the source answered other than 200) is the source's answer of that day and is
+fetched once: a later run does not ask the name again, and prints the refused names; `--retry-refused` asks them
+again by hand, the later answer kept beside the earlier one. A stored response is fetched once, and a run from stored
+files sends no request: asking again is a deliberate act. A transfer that broke off, or a request that got no answer
+(a row `error:<kind>`), is no answer and is asked again on the next run. Whether a name is refused is read from the
+index's rows (the last row of the name), so a store seeded from another reads as that store does. Every file is
+written as `idtrack_reproducibility.rawfile` says: under a temporary name of its own, then renamed, never into a file
+that is there; a file found under its name without its row (a run stopped between the two) is recorded from its
+bytes and not asked again. A refusal ends the run
 well (it is the source's answer, kept; a later step that needs the file finds it missing); a broken transfer ends it
 with an error. Nothing in `raw/` is overwritten or removed.
 
@@ -21,6 +27,7 @@ import argparse
 import datetime
 import hashlib
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -154,6 +161,22 @@ def stored():
     return {r["name"]: r for r in rawfile.table_rows(_index_path())[1] if r.get("status") == "200"}
 
 
+_STAMP = r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z(\.\d+)?"
+
+
+def refused(name):
+    """The last row of `name` (its own name, or a refusal kept under `failed/<name>.<time>`) where that row is a
+    refusal (a status the source answered other than 200, not an `error:` of a transfer); else None."""
+    kept = re.compile(r"failed/" + re.escape(name.replace("/", "__")) + r"\." + _STAMP)
+    rows = [r for r in rawfile.table_rows(_index_path())[1]
+            if r.get("name") == name or kept.fullmatch(r.get("name", ""))]
+    if not rows:
+        return None
+    last = rows[-1]
+    st = last.get("status", "")
+    return last if st.isdigit() and st != "200" else None
+
+
 def _append(row):
     rawfile.append_row(_index_path(), "\t".join(str(row.get(k, "")) for k in INDEX_COLUMNS), "\t".join(INDEX_COLUMNS))
 
@@ -171,8 +194,9 @@ def _recover(name, address, what, when=None):
 _last = {}
 
 
-def get(name, address, what, chunk=1 << 20, headers=None):
-    """Fetch `address` into raw/<name> unless stored; return the index row."""
+def get(name, address, what, chunk=1 << 20, headers=None, retry_refused=False):
+    """Fetch `address` into raw/<name> unless stored, or refused before (the stored refusal's row is returned, nothing
+    asked, unless `retry_refused`); return the index row."""
     done = stored()
     if name in done and os.path.exists(P.raw(name)):
         return done[name]
@@ -180,6 +204,9 @@ def get(name, address, what, chunk=1 << 20, headers=None):
         row = _recover(name, address, what)
         print(f"recovered\t{row['bytes']}\t{name}", flush=True)
         return row
+    before = refused(name)
+    if before is not None and not retry_refused:
+        return before
     os.makedirs(P.raw("failed"), exist_ok=True)
     os.makedirs(os.path.dirname(P.raw(name)), exist_ok=True)
     host = urllib.parse.urlparse(address).hostname
@@ -229,6 +256,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--retry-refused", action="store_true",
+                    help="ask again the names the source refused before (the later answer kept beside the earlier)")
     a = ap.parse_args(argv)
     os.makedirs(P.raw(), exist_ok=True)
     todo = [(n, u, w) for n, u, w in SOURCES] + [(n, u, w) for n, (u, w) in EXTRA.items()]
@@ -238,15 +267,15 @@ def main(argv=None):
         done = stored()
         name = P.hgnc_target_name()
         for n, u, _ in todo + ([hgnc_target_source(name)] if name else []):
-            print(("stored " if n in done else "missing") + f"\t{n}\t{u}")
+            print(("stored " if n in done else "refused" if refused(n) else "missing") + f"\t{n}\t{u}")
         return
-    rows = {n: get(n, u, w) for n, u, w in todo}
+    rows = {n: get(n, u, w, retry_refused=a.retry_refused) for n, u, w in todo}
     if not a.only or HGNC_TARGET in a.only:
         if P.HGNC_LISTING not in rows:
-            get(*next(t for t in SOURCES if t[0] == P.HGNC_LISTING))
+            get(*next(t for t in SOURCES if t[0] == P.HGNC_LISTING), retry_refused=a.retry_refused)
         name = P.hgnc_target_name()
         if name:
-            rows[name] = get(*hgnc_target_source(name))
+            rows[name] = get(*hgnc_target_source(name), retry_refused=a.retry_refused)
     sys.exit(_outcome(rows))
 
 
@@ -265,7 +294,8 @@ def _outcome(rows):
     refused = sorted(n for n, r in rows.items() if r["status"] != "200" and not r["status"].startswith("error:"))
     broken = sorted(n for n, r in rows.items() if r["status"].startswith("error:"))
     if refused:
-        print(f"refused, kept under raw/failed/ and asked again on the next run: {refused}", flush=True)
+        print(f"refused, kept under raw/failed/ as the source's answer and not asked again (--retry-refused asks "
+              f"again): {refused}", flush=True)
     return f"not fetched (the transfer broke off): {broken}" if broken else 0
 
 

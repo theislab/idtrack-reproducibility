@@ -416,3 +416,60 @@ def test_the_paired_interval_is_a_bootstrap_over_symbols_shared_by_every_pair():
     lo, hi = S.boot_diff(drawn, [1, 1, 0, 1], [0, 0, 0, 1])
     assert 0 <= lo <= 0.5 <= hi <= 1
     assert S.boot_diff(drawn, [1, 0, 1, 0], [1, 0, 1, 0]) == (0.0, 0.0)
+
+
+def test_a_refused_name_is_fetched_once_and_asked_again_only_by_hand(data_root, monkeypatch):
+    """A refusal is the source's answer of its day: a later call sends no request for the name, `--retry-refused`
+    (`retry_refused`) asks once more and keeps the later answer beside the earlier; a 200 then makes the name stored.
+    A transfer that broke off (an `error:` row) is asked again."""
+    import io
+    import os
+    import urllib.error
+
+    from idtrack_reproducibility.experiments.knowledge import fetch as F
+    from idtrack_reproducibility.experiments.knowledge import paths as P
+
+    class Answer(io.BytesIO):
+        status = 200
+        headers = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    asked, plan = [], {}
+
+    def urlopen(req, timeout=None):
+        asked.append(req.full_url)
+        what = plan[req.full_url].pop(0)
+        if what == "refuse":
+            raise urllib.error.HTTPError(req.full_url, 500, "refused", {}, io.BytesIO(b"server error"))
+        if what == "break":
+            raise TimeoutError("no answer")
+        return Answer(b"the text")
+
+    monkeypatch.setattr(F, "PAUSE", 0)
+    monkeypatch.setattr(F.urllib.request, "urlopen", urlopen)
+    os.makedirs(P.raw(), exist_ok=True)
+    plan["https://example.org/t"] = ["refuse"]
+    assert F.get("t.xml", "https://example.org/t", "a text")["status"] == "500"
+    assert asked == ["https://example.org/t"] and F.refused("t.xml") is not None
+
+    def no_request(*a, **k):
+        raise AssertionError("a stored refusal was asked again")
+
+    monkeypatch.setattr(F.urllib.request, "urlopen", no_request)
+    assert F.get("t.xml", "https://example.org/t", "a text")["status"] == "500"
+    monkeypatch.setattr(F.urllib.request, "urlopen", urlopen)
+    plan["https://example.org/t"] = ["ok"]
+    assert F.get("t.xml", "https://example.org/t", "a text", retry_refused=True)["status"] == "200"
+    kept = [n for n in os.listdir(P.raw("failed")) if n.startswith("t.xml.")]
+    assert len(kept) == 1 and open(P.raw("t.xml"), "rb").read() == b"the text"
+    assert "t.xml" in F.stored() and F.refused("t.xml") is None
+    plan["https://example.org/b"] = ["break", "ok"]
+    assert F.get("b.txt", "https://example.org/b", "a file")["status"].startswith("error:")
+    assert F.refused("b.txt") is None
+    assert F.get("b.txt", "https://example.org/b", "a file")["status"] == "200"
+    assert asked == ["https://example.org/t", "https://example.org/t", "https://example.org/b", "https://example.org/b"]
