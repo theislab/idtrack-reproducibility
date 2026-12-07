@@ -487,7 +487,7 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | authority_record | HGNC's archived complete sets and withdrawn lists (`hgnc/*`) | exact | archived files under dated names | 165 | 1,261.4 |
 | authority_record | VGNC's current pig set (`vgnc/*`) | from the stored responses only | a current file, replaced at the same address | 1 | 3.2 |
 | authority_record | MGI's reports index (`mgi/*`) | from the stored responses only | a current page | 1 | 0.0 |
-| authority_record | ZFIN's current downloads: its Ensembl pairs and its merges (`zfin/*`) | from the stored responses only | current files, replaced at the same addresses | 0 | 0.0 |
+| authority_record | ZFIN's current downloads: its Ensembl pairs and its merges (`zfin/*`) | from the stored responses only | current files, replaced at the same addresses | 2 | 3.2 |
 | authority_record | Bioconductor's indexes and its packages of NCBI Gene's table (`bioc/*`) | exact | a released package is not changed | 112 | 4,753.4 |
 | connected | a failed attempt, kept under its own name (`*.failed-*`) | from the stored responses only | a refusal or error of the day it was asked | 3 | 0.0 |
 | connected | Ensembl's FTP site: a release's translations and CHECKSUMS (`ensembl/release-*/*`) | exact | an archived release | 0 | 0.0 |
@@ -604,7 +604,7 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | recount | Ensembl's FTP site: a release's GTF file (`ensembl/*.gtf.gz`) | exact | an archived release | 20 | 925.2 |
 | recount | Ensembl's FTP site: a release's genome sequence (`ensembl/*.fa.gz`) | exact | an archived release | 4 | 3,364.3 |
 | recount | the vendor's barcode lists, from its installed counting software (Cell Ranger 9.0.1) (`vendor/barcodes/*`) | from the stored responses only | copied from an installed program, not fetched from an address | 4 | 20.4 |
-| recount | the vendor's public datasets: reads, matrices, per-molecule files, analyses (`vendor/*`) | exact | published files of a dataset, not changed at their address | 28 | 118,986.2 |
+| recount | the vendor's public datasets: reads, matrices, per-molecule files, analyses (`vendor/*`) | exact | published files of a dataset, not changed at their address | 59 | 313,913.9 |
 | sequence | Ensembl's FTP site: folder listings (`*index.html`) | from the stored responses only | a listing is a page of the server's, not a file | 1,170 | 2.3 |
 | sequence | Ensembl's FTP site: the folders' checksums (`*CHECKSUMS`) | exact | an archived release's file | 655 | 0.2 |
 | sequence | Ensembl's BioMart of the target release (the archive site): paralogues (`biomart/*`) | from the stored responses only | a query service's answer | 0 | 0.0 |
