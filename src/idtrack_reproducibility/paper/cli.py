@@ -65,6 +65,8 @@ def check_declarations(repository: Path = ROOT) -> list[str]:
 def check(manuscript: Path, data: Path | None) -> list[str]:
     generated = manuscript / "generated"
     problems = check_declarations(ROOT)
+    if stated.opened(ROOT):  # once a sealed half is opened, a number whose file exists is read or is a problem
+        problems += numbers.unregistered(ROOT, data)
     problems += V.check(generated / "values.json", ROOT, data)
     problems += tables.check_index(generated / "tables.json", ROOT, data)
     written = generated / "values.json"

@@ -12,13 +12,17 @@ file and the rows it is read from, its format, and how it reads the fold:
   read and the point of the rule that allows them (`Kind.clause`, the numbering of docs/fold.md);
 - `unit`: the unit of its experiment's fold (`UNITS`), derived from the experiment of its file, never typed per key;
 - `paired`: the keys stated in the same sentence, panel or row whose difference with it is drawn on the same units;
-- `judged`: the column that gives the judged units of the fold where a rate is stated.
+- `judged`: the column that gives the judged units of the fold where a rate is stated;
+- `waits`: where a step still has to write the number's file, column or rows, what it is to write (words); empty for
+  every other number.
 
 One rule decides what a declaration may say (`problems`), and `idtrack-repro paper check` applies it to every key: a
 number whose file is written by a step that reads IDTrack's answers (`spine.reads_package`) is an accuracy of IDTrack
 and reads the sealed half from the file its experiment declares sealed, unless its kind is one that the rule allows on
 another half; its filter selects the half it declares; a rate of the sealed half names its judged units and is printed
-by the small rule (`values.held`). Nothing is decided per key that this rule decides.
+by the small rule (`values.held`). Nothing is decided per key that this rule decides. A number that waits on a step
+(`waits`) is declared on the names that step is to write; the rule does not refuse it for a file no step declares yet,
+and once a sealed half is opened nothing may wait (`numbers.unregistered`).
 
 The list (`write_list`): one row per key, sorted, with its digest; it is written before the fold is opened and
 `paper check` compares the stored list with the declarations (`check_list`).
@@ -39,7 +43,7 @@ from idtrack_reproducibility.paper.values import KEY, SMALL, Format
 
 __all__ = ["EVERY_UNIT", "FOLD_LOG", "HALVES", "HALF_COLUMNS", "KINDS", "LIST", "LIST_COLUMNS", "SMALL", "UNITS",
            "Kind", "Stated", "check_list", "difference", "digest", "half_column", "half_of", "is_rate", "list_rows",
-           "listed", "pair_of", "problems", "selected_half", "write_list"]
+           "listed", "listed_after_opening", "opened", "pair_of", "problems", "selected_half", "write_list"]
 
 REPOSITORY = Path(__file__).resolve().parents[3]
 """This repository's checkout (the design's constants are read from its modules)."""
@@ -58,11 +62,11 @@ LIST = "results/paper/stated.tsv"
 """The list of every stated number, in this repository."""
 
 LIST_COLUMNS = ("key", "file", "filter", "column", "reduce", "half", "kind", "unit", "paired", "judged", "format",
-                "clause", "constant")
+                "clause", "constant", "waits")
 """The columns of the list: what a number reads (its file, the filter of its rows or its JSON path, its column and
 reduction), how it reads the fold (half, kind, the unit of its experiment, the keys it is paired with, the column of
-its judged units), its format, the point of the rule that allows its half, and for a constant of the design the
-constant it reads, whole."""
+its judged units), its format, the point of the rule that allows its half, for a constant of the design the constant
+it reads, whole, and what a step is still to write for it (`Stated.waits`)."""
 
 
 @dataclass(frozen=True)
@@ -158,6 +162,7 @@ class Stated:
     judged: str = ""
     note: str = ""
     root: str = "repository"
+    waits: str = ""
 
     @property
     def experiment(self) -> str:
@@ -196,7 +201,7 @@ class Stated:
                 "paired": ",".join(sorted(self.paired)), "judged": self.judged,
                 "format": json.dumps(self.fmt.spec(), sort_keys=True, separators=(",", ":")),
                 "clause": KINDS[self.kind].clause if self.kind in KINDS else "",
-                "constant": self._constant(repository)}
+                "constant": self._constant(repository), "waits": self.waits}
 
     def _constant(self, repository: Path | None) -> str:
         """The constant of the design the number reads, whole ('' where its module does not hold it yet, which
@@ -346,7 +351,7 @@ def problems(declared: list[Stated], units: dict | None = None) -> list[str]:
         if k.sealed_file and not sealed_path and not (s.kind == "comparator" and _twin_declared(exp, rel)):
             out.append(f"{s.key}: a number of the kind {s.kind} reads the file its experiment declares sealed "
                        f"({sources.SEALED_PREFIX}<experiment>/<path>), not {s.file}")
-        if sealed_path and not _matches(_declared(exp, "SEALED"), rel):
+        if sealed_path and not _matches(_declared(exp, "SEALED"), rel) and not s.waits:
             out.append(f"{s.key}: {exp} declares no sealed file {rel}")
         if sealed_path and not k.sealed_file:
             out.append(f"{s.key}: a number of the kind {s.kind} reads no sealed file")
@@ -355,7 +360,7 @@ def problems(declared: list[Stated], units: dict | None = None) -> list[str]:
                        f"instrument's measure (INSTRUMENT), not {rel or s.file}")
         if exp and not sealed_path and rel:
             reads = reads_package(exp, rel, units)
-            if reads is None:
+            if reads is None and not s.waits:
                 out.append(f"{s.key}: no step of {exp} declares that it writes {rel}")
             elif reads and s.kind not in ("alone", "no_idtrack", "instrument", "case", "no_sealed", "spent") and not \
                     (s.kind == "comparator" and _twin_declared(exp, rel)):
@@ -440,6 +445,8 @@ def check_list(declared: list[Stated], repository: Path) -> list[str]:
     if logged is not None and logged != hashlib.sha256(path.read_bytes()).hexdigest():
         out.append(f"{LIST}: its SHA-256 is not the one the fold's log lists last "
                    f"({FOLD_LOG}, a row `listed`{', none yet' if not logged else ''})")
+    out += [f"{FOLD_LOG}:{i}: a row `listed` after the opening (the list is fixed once a sealed half is opened)"
+            for i in listed_after_opening(repository)]
     return out
 
 
@@ -457,6 +464,29 @@ def listed(repository: Path) -> str | None:
         rows = [r for r in csv.DictReader(fh, delimiter="\t") if r["event"] == "listed"]
     found = re.findall(r"\b[0-9a-f]{64}\b", rows[-1]["what"]) if rows else []
     return found[-1] if found else ""
+
+
+def _log(repository: Path) -> list[dict[str, str]]:
+    path = Path(repository) / FOLD_LOG
+    if not path.exists():
+        return []
+    with open(path, newline="", encoding="utf-8") as fh:
+        return list(csv.DictReader(fh, delimiter="\t"))
+
+
+def opened(repository: Path) -> bool:
+    """Whether the fold's log records the opening of a sealed half (a row `opened`)."""
+    return any(r["event"] == "opened" for r in _log(repository))
+
+
+def listed_after_opening(repository: Path) -> list[int]:
+    """The lines of the fold's log (the header is line 1) that list the list of stated numbers after its first row
+    `opened`: once a sealed half is opened, the list is fixed (docs/fold.md, clause 12)."""
+    rows = _log(repository)
+    first = next((i for i, r in enumerate(rows) if r["event"] == "opened"), None)
+    if first is None:
+        return []
+    return [i + 2 for i, r in enumerate(rows) if i > first and r["event"] == "listed"]
 
 
 def difference(sealed: tuple[float, float, float], opened: tuple[float, float, float]) -> tuple[float, float, float]:

@@ -142,14 +142,15 @@ class Declare:
 
 
 def declarations() -> list[S.Stated]:
-    """Every number the paper states, declared (`paper.keys`)."""
+    """Every number the paper states, declared (`paper.keys`), those that wait on a step marked (`keys.waits`)."""
     from idtrack_reproducibility.paper import keys
+    from idtrack_reproducibility.paper.keys import waits
 
     d = Declare()
     define(d)
     for module in keys.MODULES:
         module.declare(d)
-    return d.stated
+    return waits.mark(d.stated)
 
 
 def _missing_columns(full: Path, path: dict[str, Any]) -> list[str]:
@@ -184,28 +185,56 @@ def labelled(experiment: str, path: Any, repository: Path) -> Any:
 
 def register(reg: V.Registry, s: S.Stated) -> V.Value | None:
     """Read a declared number into the registry; None where its table is awaited (`sources.Awaited`, a column, a row
-    or a field the stored file does not hold yet)."""
+    or a field the stored file does not hold yet), or where the small rule states no such number (`values.TooFew`)."""
+    return _register(reg, s)[0]
+
+
+def _register(reg: V.Registry, s: S.Stated) -> tuple[V.Value | None, str]:
+    """(the value, ""), or (None, why it is not read: "" where its file does not exist, else what the file lacks)."""
     if s.file.startswith((sources.PREFIX, sources.SEALED_PREFIX)):
         try:
             root, file = sources.locate(s.file, reg.repository, reg.data)
             path = labelled(s.experiment, s.path, reg.repository)
         except (sources.Awaited, ValueError):  # not published, not stored, or not yet declared or labelled: the
-            return None  # check of the declarations (`stated.problems`) names a path that no step declares
+            return None, ""  # check of the declarations (`stated.problems`) names a path that no step declares
     else:
         root, file, path = "repository", s.file, s.path
         if not (reg.repository / file).is_file():
-            return None
+            return None, ""
     full = reg.base(root) / file
-    if isinstance(path, dict) and "column" in path and _missing_columns(full, path):
-        return None
+    if isinstance(path, dict) and "column" in path:
+        missing = _missing_columns(full, path)
+        if missing:
+            return None, f"{file} holds no column {', '.join(missing)}"
     try:
-        return reg.add(s.key, V.Source(file, path, root), s.fmt, s.note)
-    except V.NoRow:  # a row the stored file does not hold yet (written before the step that writes it)
-        return None
-    except (KeyError, IndexError):  # a field the stored file does not hold yet
+        return reg.add(s.key, V.Source(file, path, root), s.fmt, s.note), ""
+    except V.TooFew:  # the small rule: on so few judged units the number is not stated, the sentence gives counts
+        return None, ""
+    except V.NoRow as e:  # a row the stored file does not hold yet (written before the step that writes it)
+        return None, str(e) or f"{file} holds no row its filter selects"
+    except (KeyError, IndexError) as e:  # a field the stored file does not hold yet
         if isinstance(path, dict) and "column" in path:
             raise
-        return None
+        return None, f"{file} holds no field {e}"
+
+
+def unregistered(repository: Path, data: Path | None = None) -> list[str]:
+    """The declared numbers whose file exists and that do not register, with what the file lacks, and those that still
+    wait on a step (`stated.Stated.waits`): once a sealed half is opened (`stated.opened`), every such number is a
+    problem of `paper check`, never an awaited one."""
+    reg = V.Registry(Path(repository), Path(data) if data else None)
+    out = []
+    for s in declarations():
+        if s.waits:
+            out.append(f"{s.key}: it still waits on {s.waits}")
+            continue
+        try:
+            got, why = _register(reg, s)
+        except ValueError as e:  # a number its format cannot print (a rate on too few units, more than one row)
+            got, why = None, str(e)
+        if got is None and why:
+            out.append(f"{s.key}: its file exists and it does not register: {why}")
+    return out
 
 
 def registry(repository: Path, data: Path | None = None) -> V.Registry:

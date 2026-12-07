@@ -1432,10 +1432,15 @@ def check_published(problems):
             if next(rd, None) != FOLD_LOG_COLS:
                 problems.append(("experiments", rel, f"the fold's log has not the columns {FOLD_LOG_COLS}"))
             else:
+                was_opened = False
                 for i, r in enumerate(rd, 2):
                     if len(r) != len(FOLD_LOG_COLS) or r[1] not in FOLD_EVENTS or not r[0] or not r[2]:
                         problems.append(("experiments", f"{rel}:{i}", "a row of the fold's log without its when, "
                                          f"its event ({', '.join(FOLD_EVENTS)}) or what it says"))
+                    elif r[1] == "listed" and was_opened:
+                        problems.append(("experiments", f"{rel}:{i}", "a row `listed` after the opening: the list of "
+                                         "stated numbers is fixed once a sealed half is opened"))
+                    was_opened = was_opened or (len(r) > 1 and r[1] == "opened")
     prov_p = os.path.join(root, "provenance.tsv")
     prov = {}
     if os.path.exists(prov_p):
