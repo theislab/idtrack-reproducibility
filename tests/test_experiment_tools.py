@@ -10,6 +10,7 @@ from idtrack_reproducibility.experiments.tools import classes as K
 from idtrack_reproducibility.experiments.tools import follow as FW
 from idtrack_reproducibility.experiments.tools import record as RC
 from idtrack_reproducibility.experiments.tools import routes as RT
+from idtrack_reproducibility.families.g import likeforlike as GL
 
 
 def rec(i, current, reps=()):
@@ -56,12 +57,68 @@ def test_lineage_unit_is_the_smallest_id_joined_by_events(monkeypatch):
 
 
 def test_blocks():
-    assert K.block({"task": "a", "from_release": 80, "to_release": K.TARGET}) == "history"
-    assert K.block({"task": "b", "from_release": K.TARGET, "to_release": K.TARGET}) == "no_history"
+    assert K.block({"task": "a", "from_release": 80, "to_release": GL.TARGET}) == "history"
+    assert K.block({"task": "b", "from_release": GL.TARGET, "to_release": GL.TARGET}) == "no_history"
     assert K.block({"task": "c", "from_release": 90, "to_release": 90}) == "at_earlier_release"
     assert K.block({"task": "e", "source_stratum": "c3_secondary_held"}) == "history"
     assert K.block({"task": "e", "source_stratum": "c3_secondary"}) == "no_history"
-    assert K.kind({"task": "c", "from_release": 90, "to_release": K.TARGET}) == "name_earlier"
+    assert K.kind({"task": "c", "from_release": 90, "to_release": GL.TARGET}) == "name_earlier"
+
+
+def test_a_line_asked_to_gs_release_is_no_question_of_an_earlier_release_whatever_the_target(monkeypatch):
+    """The blocks read the release G's lines are asked to, not the shared target."""
+    from idtrack_reproducibility import target as TG
+    g = GL.TARGET
+    for target in (g, g + 1):
+        monkeypatch.setattr(TG, "TARGET", target)
+        assert K.block({"task": "b", "from_release": g, "to_release": g}) == "no_history"
+        assert K.block({"task": "c", "from_release": g - 5, "to_release": g - 5}) == "at_earlier_release"
+        assert K.kind({"task": "c", "from_release": g, "to_release": g}) == "name_current"
+
+
+def test_a_line_whose_truth_differs_at_rests_release_is_left_out_for_every_route_whatever_the_target(monkeypatch):
+    """G's lines are asked to G's release and every route answers at REST's: a line asked to G's release that G's
+    like-for-like table at REST's release holds unequal is left out of every route and counted, whatever the shared
+    target is; a line asked at its own release is kept."""
+    from idtrack_reproducibility import target as TG
+    from idtrack_reproducibility.experiments.tools import common as E
+    from idtrack_reproducibility.experiments.tools import lines as LN
+    from idtrack_reproducibility.experiments.tools import score as SC
+    from idtrack_reproducibility.families.g import report as GR
+    from idtrack_reproducibility.harness import make_queries as MQ
+
+    g = GL.TARGET
+    lines = [dict(qid="q1", id="ENSG01", task="a", from_release=80, to_release=g),
+             dict(qid="q2", id="ENSG02", task="a", from_release=80, to_release=g),
+             dict(qid="q3", id="ENSG03", task="b", from_release=g, to_release=g),
+             dict(qid="q4", id="ENSG04", task="b", from_release=90, to_release=90)]
+    table = {RT.REST_RELEASE: {"q1": (True, "equal"), "q2": (False, "walk differs: another successor"),
+                               "q3": (True, "equal")}}
+    monkeypatch.setattr(LN, "id_lines", lambda organism: lines)
+    monkeypatch.setattr(RT, "posed", lambda ls, organism: ls)
+    monkeypatch.setattr(GR, "likeforlike", lambda organism: table)
+
+    class Stop(Exception):
+        pass
+
+    def truth(*a, **k):
+        raise Stop
+
+    monkeypatch.setattr(MQ, "Truth", truth)
+    routes = ("rest_one", "walk", "idtrack_v_inferred")
+    info = {q["qid"]: dict(lineage=q["id"], fold="open", region="primary", tier="", tier2_genes="") for q in lines}
+    for target in (g + 1, g):
+        monkeypatch.setattr(TG, "TARGET", target)
+        monkeypatch.setattr(E, "TARGET", target)
+        said = []
+        with pytest.raises(Stop):
+            SC.score_organism("homo_sapiens", "v", log=lambda *x: said.append(" ".join(map(str, x))))
+        assert said == [f"homo_sapiens 4 lines; 1 left out by the rule of equal truth at {RT.REST_RELEASE}"]
+        keep, left = SC.equal_truth(lines, "homo_sapiens")
+        assert keep == dict(q1=True, q2=False, q3=True, q4=True) and left == {"q2": "walk differs"}
+        rows = [SC._row("homo_sapiens", r, q, "right", "", [], None, {}, keep, left, info) for r in routes for q in lines]
+        assert sorted((r["route"], r["qid"], r["left_out"]) for r in rows if not r["kept"]) == \
+            [(r, "q2", "walk differs") for r in sorted(routes)]
 
 
 def test_documented_uses_are_read():

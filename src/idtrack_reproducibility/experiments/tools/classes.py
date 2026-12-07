@@ -1,22 +1,21 @@
 """The kinds of question and the two blocks, by a rule fixed before any scoring (docs/experiments/tools.md, "The two
 blocks").
 
-A line **needs history** when its value is read at a release before the one it is asked at (`from_release` before
-`to_release`: an old id, a name as an earlier release wrote it carried to the target), or when the value is not
-current in its own database at the target: its stratum is one of the source family's strata of values that are no
+The lines are family G's, asked to G's release (`families/g/likeforlike.TARGET`) or at an earlier release. A line
+**needs history** when its value is read at a release before the one it is asked at (`from_release` before
+`to_release`: an old id, a name as an earlier release wrote it carried to G's release), or when the value is not
+current in its own database at G's release: its stratum is one of the source family's strata of values that are no
 longer current (`NOT_CURRENT`: retired, discontinued, deleted, an old or never-had version, a secondary accession
-once held as primary). A line asked **at an earlier release** (`to_release` before the target: a name read at R and
-asked at R) is a question of that release; it is counted apart and belongs to the history block when two blocks are
+once held as primary). A line asked **at an earlier release** (`to_release` before G's release: a name read at R
+and asked at R) is a question of that release; it is counted apart and belongs to the history block when two blocks are
 shown (it needs the release's own data). Every other line **needs no history**: an id, a name, a synonym or an
-external identifier of the target release.
+external identifier of G's release.
 
 The kind of question (`KINDS`) joins the task with the block; `documented_uses.tsv` says, per tool and kind, whether
 the tool's documentation claims the kind.
 """
 import csv
 import os
-
-from idtrack_reproducibility.target import TARGET
 
 NOT_CURRENT = ("retired", "discontinued", "deleted", "oldver", "secondary_held", "ver_lower", "ver_gap")
 BLOCKS = ("no_history", "history", "at_earlier_release")
@@ -28,10 +27,11 @@ KINDS = {("a", "history"): "old_id", ("b", "no_history"): "current_id", ("c", "n
 
 
 def block(line):
+    from idtrack_reproducibility.families.g.likeforlike import TARGET as G_RELEASE  # the release of G's lines
     fr, to = line.get("from_release"), line.get("to_release")
     if fr is not None and to is not None and int(fr) < int(to):
         return "history"
-    if to is not None and int(to) < TARGET:
+    if to is not None and int(to) < G_RELEASE:
         return "at_earlier_release"
     st = line.get("source_stratum") or line.get("stratum") or ""
     if any(tok in st for tok in NOT_CURRENT):

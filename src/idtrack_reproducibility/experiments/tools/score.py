@@ -3,9 +3,11 @@
 Usage: python -m idtrack_reproducibility.experiments.tools.score --idtrack-version <label> [--organisms <o,...>]
                                                                 [--bootstrap 1000]
 
-The lines: G's id lines of the web tier that Ensembl REST can pose (`routes.posed`), each kept or left out once, by
-the rule of equal truth at REST's release (`common.REST_RELEASE`; G's `likeforlike` table): a line left out is left out
-for every route and counted, so every route is scored on exactly the same lines. The routes: those of `routes` (from
+The lines: G's id lines of the web tier that Ensembl REST can pose (`routes.posed`), asked to G's release
+(`families/g/likeforlike.TARGET`). Every route answers at one release, REST's (`common.REST_RELEASE`, which is the
+shared target `target.TARGET`): a line asked to G's release whose truth differs between the two (G's `likeforlike`
+table at REST's release) is left out for every route and counted (`equal_truth`), so every route is scored on exactly
+the same lines. The routes: those of `routes` (from
 the stores and the stored tables), IDTrack as G scored it (`idtrack_g`: the tree `main`, the answers G's tables
 publish, read from G's scored folder), and IDTrack of the version asked by `idtrack_routes` with inferred links
 (`idtrack_<v>_inferred`) and recorded links only (`idtrack_<v>_recorded`). Each answer is judged by
@@ -107,17 +109,28 @@ def wrong_kind(line, got):
     return "wrong_other"
 
 
+def equal_truth(lines, organism):
+    """({qid: kept}, {qid: why left out}): the rule of equal truth, once per line for every route. A line asked to the
+    release G's lines are asked to (`families/g/likeforlike.TARGET`), where every route answers at another release
+    (REST's, `common.REST_RELEASE`), is kept when G's like-for-like table at REST's release holds its truth equal at
+    the two, and left out with the table's reason otherwise (`no table` where the table has no row of it); every
+    other line is kept."""
+    from idtrack_reproducibility.families.g import likeforlike as GL
+    from idtrack_reproducibility.families.g import report as GR
+    lf = GR.likeforlike(organism).get(RT.REST_RELEASE, {})
+    ruled = {q["qid"] for q in lines if q.get("to_release") == GL.TARGET != RT.REST_RELEASE}
+    keep = {q["qid"]: bool(lf.get(q["qid"], (False, ""))[0]) if q["qid"] in ruled else True for q in lines}
+    left = {q: lf.get(q, (False, "no table"))[1].split(":")[0] for q, k in keep.items() if not k}
+    return keep, left
+
+
 def score_organism(organism, version, log=print):
     import pandas as pd
     from idtrack_reproducibility.families import scorer as S
-    from idtrack_reproducibility.families.g import report as GR
     from idtrack_reproducibility.harness import score as HS
     from idtrack_reproducibility.harness.make_queries import Truth
     lines = RT.posed(LN.id_lines(organism), organism)
-    lf = GR.likeforlike(organism).get(RT.REST_RELEASE, {})
-    keep = {q["qid"]: (bool(lf.get(q["qid"], (False, ""))[0]) if q.get("to_release") == E.TARGET else True)
-            for q in lines}
-    left = {q["qid"]: lf.get(q["qid"], (False, "no table"))[1].split(":")[0] for q in lines if not keep[q["qid"]]}
+    keep, left = equal_truth(lines, organism)
     log(organism, len(lines), "lines;", len(left), f"left out by the rule of equal truth at {RT.REST_RELEASE}")
     truth = Truth(organism, E.TARGET)
     at_target = set(truth.genes[E.TARGET])
