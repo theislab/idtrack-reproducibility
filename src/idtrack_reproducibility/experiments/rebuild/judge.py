@@ -19,7 +19,9 @@ IDTrack's answers, on both halves, with its lineage's unit and fold, its verdict
 (`primary` for genes on chromosomes and unplaced scaffolds, `patch` for patches and haplotypes; `_within` or `_across`
 a change of assembly), tier of the record and route: the links, those judged (every verdict but the sequence's
 abstention), right (`same` or `part`), exact (`same`), `copy`, wrong (`touch` or `elsewhere`), the share right of
-those judged and its Wilson interval, the judged units and the lineages left out as seen. The rows of IDTrack's route
+those judged with its 95 % interval by the bootstrap over the lineage units (`boot`: the interval of docs/fold.md,
+point 1; a lineage unit holds a link of every rule, tier and step that reaches it) and Wilson's over the links beside
+it (`wilson`), as in the scored tables, the judged units and the lineages left out as seen. The rows of IDTrack's route
 on the sealed half and both, with those of every route compared with it, lie in the sealed twins
 `judged_summary_sealed.tsv` and `judged_rates_sealed.tsv`.
 
@@ -34,6 +36,7 @@ import os
 
 from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import sealed_twin as SV
+from idtrack_reproducibility.experiments import unit_bootstrap as UB
 from idtrack_reproducibility.experiments.rebuild import record as RC
 from idtrack_reproducibility.experiments.rebuild import score as SC
 from idtrack_reproducibility.experiments.rebuild import step as ST
@@ -87,8 +90,22 @@ def wilson(k, n, z=1.959964):
 
 
 JUDGED = ("same", "part", "copy", "touch", "elsewhere")
+DRAWS, SEED = 1000, 20261130  # the bootstrap over the lineage units of the share right's interval (`boot`)
 VERDICTS = ("copy", "elsewhere", "no_sequence", "not_judged", "part", "same", "touch", "unaligned")
 """Every verdict of a link (`verdict`), in the order of the summary's columns."""
+
+
+def boot(g):
+    """The 95 % interval of a cell's share right of the links judged, by the bootstrap over the lineage units
+    (docs/fold.md, point 1; `unit_bootstrap.share_intervals`, `DRAWS` draws, seed `SEED`, every judged link of a unit
+    drawn with it: a lineage unit holds a link of every rule, tier and step that reaches it), written as `wilson` is:
+    `(low, high)`, empty where the cell judges no link."""
+    j = g[g["verdict"].isin(JUDGED)]
+    if not len(j):
+        return ""
+    lo, hi = UB.share_intervals(j["unit"].astype(str), {"right": j["verdict"].isin(["same", "part"]).to_numpy()},
+                                n=DRAWS, seed=SEED)["right"]
+    return f"({round(lo, 3)}, {round(hi, 3)})"
 
 
 def rates(df):
@@ -111,6 +128,7 @@ def rates(df):
                             exact=int((v == "same").sum()), copy=int((v == "copy").sum()),
                             wrong=int(v.isin(["touch", "elsewhere"]).sum()),
                             right_share=round(right / judged, 3) if judged else "", wilson=wilson(right, judged),
+                            boot=boot(g),
                             judged_units=SV.judged(g[v.isin(JUDGED)], "unit"), seen_left_out=left))
     return pd.DataFrame(out)
 

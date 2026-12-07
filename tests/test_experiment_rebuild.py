@@ -241,6 +241,39 @@ def test_compare_and_judge_write_three_halves_and_publish_no_held_out_row_of_idt
     assert set(JG.summary(links).fold) == {"open", "sealed", "both"}
 
 
+def test_a_judged_share_interval_resamples_the_lineages_with_all_their_links(monkeypatch):
+    """Links of one lineage unit are drawn together: `boot`, the bootstrap over the lineage units, is wider than
+    Wilson's over the links where a unit holds several judged links of a cell; `wilson` beside it is Wilson's over the
+    links in every cell; one seed gives one frame."""
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.rebuild import judge as JG
+
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset())
+
+    def links(units, per):
+        return pd.DataFrame([dict(unit=f"U{u}", fold=FO.fold(f"U{u}"), seq_kind="chromosome", assembly_change=False,
+                                  tier="tier1", route="cascade", verdict="same" if u % 2 == 0 else "elsewhere")
+                             for u in range(units) for _ in range(per)])
+
+    def both(rates):
+        return rates[rates["fold"] == "both"].iloc[0]
+
+    def ends(text):
+        return tuple(float(x) for x in text.strip("()").split(","))
+
+    r = JG.rates(links(20, 3))
+    b = both(r)
+    assert (b["links"], b["judged"], b["right"], b["judged_units"]) == (60, 60, 30, 20)
+    assert b["wilson"] == JG.wilson(30, 60)
+    lo, hi = ends(JG.wilson(30, 60))
+    assert ends(b["boot"])[0] < lo and ends(b["boot"])[1] > hi
+    pd.testing.assert_frame_equal(r, JG.rates(links(20, 3)))
+    one = JG.rates(links(60, 1))
+    assert all(w == JG.wilson(int(k), int(n)) for w, k, n in zip(one["wilson"], one["right"], one["judged"]))
+    assert both(one)["boot"] != ""
+
+
 def test_a_class_or_cell_of_the_sealed_half_alone_changes_no_published_byte(tmp_path):
     """IDTrack's answers on the sealed units alone vary (a class, a verdict, a cell seen only there): the published
     summaries are the same bytes, their class columns every class as integers, and no open row of a sealed cell."""

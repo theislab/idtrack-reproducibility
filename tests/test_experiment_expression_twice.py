@@ -171,6 +171,39 @@ def _made_answers(n=40):
     return truth, {"id": cls("lost"), "walk": cls("right"), "recipe": cls("right"), "idtrack": cls("right")}
 
 
+def _paired_rows(genes, second):
+    """Made truth and answers: `genes` genes, each evaluable with one partner, the first `second` of them with a second
+    row on the other sex chromosome (`_PAR_Y`, the same unit); a gene's rows are all right (even genes) or all wrong,
+    and the baseline answers nothing."""
+    ids = [f"GENE{i}" for i in range(genes)] + [f"GENE{i}_PAR_Y" for i in range(second)]
+    truth = pd.DataFrame(dict(row=range(len(ids)), id=ids, fold=[FO.fold(S.unit(i)) for i in ids], evaluable=True,
+                              partners=1, stratum="absent", decile=1))
+    right = ["right" if int(S.unit(i)[4:]) % 2 == 0 else "wrong" for i in ids]
+    cls = lambda c: pd.DataFrame(dict(old_row=range(len(ids)), fold=truth["fold"], rows="1", ids="x",  # noqa
+                                      outside="", s_within="0.9", **{"class": c}))
+    return truth, {"id": cls("lost"), "walk": cls(right)}
+
+
+def test_a_rates_interval_resamples_the_genes_with_all_their_rows(monkeypatch):
+    """A gene with a row on each sex chromosome is one unit of the fold with two rows: the class shares' and harm's
+    intervals are the bootstrap over the units, wider than Wilson's over the rows; where every unit holds one row they
+    are Wilson's; one seed gives one frame."""
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset())
+    truth, answers = _paired_rows(20, 20)
+    r = S.rates(truth, answers)
+    w = r[(r["route"] == "walk") & (r["fold"] == "both") & (r["stratum"] == "all") & (r["decile"] == "all")].iloc[0]
+    assert (w["genes"], w["decided"], w["judged_units"], w["right"], w["wrong"], w["harm"]) == (40, 40, 20, 20, 20, 20)
+    lo, hi = S.wilson(20, 40)
+    for name in ("right", "wrong", "harm"):
+        assert w[f"{name}_lo"] < lo and w[f"{name}_hi"] > hi, name
+    pd.testing.assert_frame_equal(r, S.rates(truth, answers))
+    truth, answers = _paired_rows(40, 0)
+    r = S.rates(truth, answers)
+    w = r[(r["route"] == "walk") & (r["fold"] == "both") & (r["stratum"] == "all") & (r["decile"] == "all")].iloc[0]
+    for name in ("right", "wrong", "harm"):
+        assert (w[f"{name}_lo"], w[f"{name}_hi"]) == S.wilson(20, 40), name
+
+
 def test_rates_and_paired_on_three_halves_without_the_genes_seen(monkeypatch, tmp_path):
     truth, answers = _made_answers()
     sealed = [i for i, f in zip(truth["id"], truth["fold"]) if f == "sealed"]

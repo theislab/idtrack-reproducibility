@@ -14,8 +14,9 @@ hold IDTrack's answers in `score/idtrack-<version>/`; `--mapping` writes `mappin
 - `answers.tsv`: every route's answer for every evaluable row (one schema: `route`, `old_row`, `fold`, `rows`,
   `ids`, `outside`, `s_within` of each row named, `class`);
 - `rates.tsv`: per route, fold (`open`, `sealed`, `both`), stratum and decile (`all` or 1 to 10): the count and share
-  of each class with its Wilson interval, and harm, with the genes judged (`judged_units`) and those left out as seen
-  (`left_out_seen`);
+  of each class and harm, each with its 95 % interval (`_lo`, `_hi`: the bootstrap over the fold's units where a gene
+  holds a row on each sex chromosome, else Wilson's; `rate_row`), with the genes judged (`judged_units`) and those
+  left out as seen (`left_out_seen`);
 - `paired.tsv`: on each half (`fold`), each route against the release-aware baseline and against the two-line recipe:
   the paired difference of the shares right and wrong, with a bootstrap interval over genes;
 - `mapping_score.tsv`: Ensembl's recorded gene events between the two releases from each evaluable earlier gene, with
@@ -48,6 +49,7 @@ import pandas as pd
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import unit_bootstrap as UB
 from idtrack_reproducibility.experiments.expression_twice import fingerprints as F
 from idtrack_reproducibility.experiments.expression_twice import prepare as P
 from idtrack_reproducibility.experiments.expression_twice import sources, store
@@ -66,6 +68,7 @@ ROUTE_SOURCES = {"vid": ("tables",), "id": ("tables",), "sym": ("tables",), "upd
 EXPERIMENT = "expression_twice"  # the fold's list of what was seen (`fold.seen`) is read for this experiment's units
 CLASSES = ["right", "partly", "wrong", "lost", "undecided_answered", "undecided_silent"]
 DECIDED = ["right", "partly", "wrong", "lost"]
+DRAWS, SEED = 1000, 20261130  # the bootstrap over the units of the rates' intervals (`rate_row`)
 
 
 def out(sub, *parts):
@@ -134,7 +137,10 @@ def truth_table(old, new, th):
 
 def instrument(truth, threshold):
     """False negatives of the positive control and false acceptance of the hard null per kind, by decile (both
-    halves), and the control by biotype."""
+    halves), and the control by biotype. Each share counts pairs of the instrument's own sets (a control gene with
+    itself, a null pair of two genes), which check the instrument on both halves and are no route's accuracy over the
+    fold's units, so the rule of the units' bootstrap (docs/fold.md, point 1) does not reach them: the interval is
+    Wilson's over the pairs, each taken as drawn alone (a gene of the hard null gives a pair with each neighbour)."""
     tv = truth.set_index("row")
     ctl = pd.read_csv(F.out("control.tsv"), sep="\t")
     hard = pd.read_csv(F.out("null_hard.tsv"), sep="\t")
@@ -190,17 +196,34 @@ def classify(truth, route, threshold):
     return pd.DataFrame(recs, columns=["old_row", "fold", "rows", "ids", "outside", "s_within", "class"])
 
 
-def rate_row(cl, base, **key):
+def rate_row(cl, base, units, **key):
+    """One row of `rates`: each class's count and share (of the rows decided for a decided class, of every row else)
+    and harm, each with its 95 % interval. A row is a row of the earlier table and its unit of the fold the
+    unversioned gene id (`unit`), so a gene with a row on each sex chromosome holds two rows (`units`, one label per
+    row): where a unit holds several rows of the cell, the intervals are the bootstrap over the units
+    (`unit_bootstrap.share_intervals`, `DRAWS` draws, seed `SEED`, every row of a unit drawn with it; one generator
+    for every share of the row); where every unit holds one row, the rows are drawn alone and the intervals are
+    Wilson's."""
     n = len(cl)
-    decided = int(cl.isin(DECIDED).sum())
+    decided_rows = cl.isin(DECIDED)
+    decided = int(decided_rows.sum())
     row = dict(key, genes=n, decided=decided)
+    hits = {c: cl == c for c in CLASSES}
+    hits["harm"] = (cl == "wrong") & base.isin(["right", "lost"])
+    if len(set(units)) < n:
+        ci = UB.share_intervals(units, {c: hits[c].to_numpy() for c in DECIDED + ["harm"]},
+                                decided_rows.to_numpy(), n=DRAWS, seed=SEED)
+        ci.update(UB.share_intervals(units, {c: hits[c].to_numpy() for c in CLASSES if c not in DECIDED},
+                                     n=DRAWS, seed=SEED))
+    else:
+        ci = {c: wilson(int(hits[c].sum()), decided if c in DECIDED + ["harm"] else n) for c in hits}
     for c in CLASSES:
-        k = int((cl == c).sum())
+        k = int(hits[c].sum())
         den = decided if c in DECIDED else n
-        lo, hi = wilson(k, den)
+        lo, hi = ci[c]
         row.update({c: k, f"{c}_share": k / den if den else np.nan, f"{c}_lo": lo, f"{c}_hi": hi})
-    harm = int(((cl == "wrong") & base.isin(["right", "lost"])).sum())
-    lo, hi = wilson(harm, decided)
+    harm = int(hits["harm"].sum())
+    lo, hi = ci["harm"]
     row.update(harm=harm, harm_share=harm / decided if decided else np.nan, harm_lo=lo, harm_hi=hi)
     return row
 
@@ -234,8 +257,9 @@ def rates(truth, answers):
                     ed = es if dec == "all" else es[es["decile"] == dec]
                     if dec != "all" and stratum not in ("all", "absent", "renamed"):
                         continue
-                    recs.append(rate_row(a.loc[ed.index, "class"], base.loc[ed.index], route=route, fold=fd,
-                                         stratum=stratum, decile=dec, judged_units=judged(ed), left_out_seen=left))
+                    recs.append(rate_row(a.loc[ed.index, "class"], base.loc[ed.index], [unit(x) for x in ed["id"]],
+                                         route=route, fold=fd, stratum=stratum, decile=dec, judged_units=judged(ed),
+                                         left_out_seen=left))
     return pd.DataFrame(recs)
 
 
