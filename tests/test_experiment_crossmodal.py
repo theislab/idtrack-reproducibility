@@ -690,3 +690,51 @@ def test_a_legacy_archive_whose_md5_differs_from_its_md5_file_stops_the_step(tmp
     assert files["archive"].read_bytes() == b"archive"
     files["md5"].write_text(LF.md5(files["archive"]) + "  archive\n")
     LF.main([])
+
+
+def _clustered_lines():
+    """Made lines of twenty units of ten rows each, every row of a unit of one class (even units right)."""
+    return pd.DataFrame([dict(table="T", row=f"{u}.{j}", unit=f"U{u}", fold=FO.fold(f"U{u}"), cluster="T",
+                              route="idtrack", role="idtrack", answer="G", near_flag=0,
+                              **{"class": "right" if u % 2 == 0 else "another"})
+                         for u in range(20) for j in range(10)])
+
+
+def test_a_rates_interval_on_rows_resamples_the_units_with_all_their_rows():
+    """On rows the rates' intervals are the bootstrap over the units, wider than Wilson's over the rows, which takes
+    each row as drawn alone, for right and another and by the one rule for several genes; on distinct units (one row
+    each) they are Wilson's; the same seed gives the same intervals."""
+    lines = _clustered_lines()
+    r = pd.DataFrame(S.rates("t", lines))
+    both = r[(r["table"] == "all") & (r["half"] == "both")].set_index("per")
+    row, unit = both.loc["row"], both.loc["unit"]
+    assert int(row["units"]) == 10 * int(row["judged_units"])
+    lo, hi = C.wilson(int(row["right"]), int(row["units"]))
+    for name in ("right", "another", "right_expected", "another_expected"):
+        assert row[f"{name}_low"] < lo and row[f"{name}_high"] > hi, name
+    assert (unit["right_low"], unit["right_high"]) == C.wilson(int(unit["right"]), int(unit["units"]))
+    pd.testing.assert_frame_equal(r, pd.DataFrame(S.rates("t", lines)))
+
+
+def test_the_graph_only_summarys_interval_resamples_the_units_with_all_their_rows():
+    """The rows only one route answers: `right` and `judged` count rows, the interval is the bootstrap over the units
+    judged, wider than Wilson's over the rows."""
+    lines = _clustered_lines()
+    g = pd.DataFrame(S.summary_of("legacy", lines, "only_idtrack", ["T"])).set_index(["table", "half"])
+    g = g.loc[("all", "both")]
+    assert int(g["judged"]) == 10 * int(g["judged_units"])
+    lo, hi = C.wilson(int(g["right"]), int(g["judged"]))
+    assert g["right_low"] < lo and g["right_high"] > hi
+
+
+def test_the_mutations_breakdowns_interval_resamples_the_units_with_all_their_rows():
+    """The mutations' classes by year: a unit holds a row in every study that reports it, and the share right carries
+    the bootstrap over the units, wider than Wilson's over the rows."""
+    from idtrack_reproducibility.experiments.crossmodal.mutations import breakdown as B
+
+    lines = _clustered_lines()
+    units = pd.DataFrame({"table": "T", "row": lines["row"], "id": "1", "year": "2012"})
+    t = B.breakdown(lines, units)
+    y = t[(t["by"] == "year") & (t["half"] == "both")].iloc[0]
+    lo, hi = C.wilson(int(y["right"]), int(y["units"]))
+    assert y["right_low"] < lo and y["right_high"] > hi

@@ -10,7 +10,9 @@ the truth decides, the classes by `carries` (`id`: the row carries an NCBI gene 
 so every route reads the symbol) and by `year` (the study's year). The rows of IDTrack's readings and of the composed
 routes (`common.sealed`) on the sealed half and on both lie in its sealed twin `breakdown_sealed.tsv`
 (`common.write_halves`). The rows that carry no id are where IDTrack reads the symbol, so this table says how much of
-each route's result rests on each kind.
+each route's result rests on each kind. A unit (the pair symbol and gene id) holds a row in every study that reports it,
+so the share right carries the 95 % interval of the bootstrap over the units (`unit_bootstrap`; 1,000 draws, seed
+20261130, as in `score`), every row of a unit drawn with it.
 """
 import sys
 
@@ -18,11 +20,13 @@ import numpy as np
 import pandas as pd
 
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import unit_bootstrap as UB
 from idtrack_reproducibility.experiments.crossmodal import common as C
 
 TASK = "mutations"
 KEEP = ("right", "tie", "another", "none")
 C_HALVES = FO.HALVES
+DRAWS, SEED = 1000, 20261130  # the bootstrap's draws and seed, those of `score`
 
 
 def breakdown(lines, units):
@@ -40,7 +44,8 @@ def breakdown(lines, units):
                 d = lines[cell & keep & masks[half]]
                 c = d["class"].value_counts()
                 n = len(d)
-                lo, hi = C.wilson(int(c.get("right", 0)), n)
+                lo, hi = UB.share_intervals(d["unit"].astype(str), {"right": d["class"] == "right"}, n=DRAWS,
+                                            seed=SEED)["right"]
                 rows.append(dict(by=by, value=key, route=route, role=role, half=half, units=n,
                                  **{k: int(c.get(k, 0)) for k in KEEP},
                                  another_near=int(d.loc[d["class"] == "another", "near_flag"].astype(int).sum()),

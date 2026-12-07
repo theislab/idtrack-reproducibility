@@ -373,3 +373,25 @@ def test_the_summary_says_no_cost_of_the_readings(tmp_path, monkeypatch):
     text = open(P.scores("v9", "summary.txt")).read()
     assert "== self-dating of the open papers: 1 papers, 1 dated" in text
     assert "cost" not in text and "seconds" not in text
+
+
+def test_a_shares_interval_resamples_the_papers_with_all_their_units():
+    """Units clustered in papers (each paper all right or all wrong) give an interval from the bootstrap over papers
+    wider than Wilson's over the units, which takes each unit as drawn alone; the same seed gives the same interval."""
+    import pandas as pd
+
+    from idtrack_reproducibility.harness.harness_lib import wilson
+
+    pm = [str(p) for p in range(20) for _ in range(10)]  # 20 papers of 10 units each
+    df = pd.DataFrame(dict(pmid=pm, changed="1", kind="clone"))
+    df["composite_place"] = ["on" if int(p) % 2 else "far" for p in pm]
+    df["composite_ncbi"] = ["right" if int(p) % 2 else "wrong" for p in pm]
+    row = S.rate_rows(df, "composite", "open")[0]
+    assert (row["right_on"], row["units"], row["papers"]) == (100, 200, 20) and row["right_on_share"] == 0.5
+    lo, hi = wilson(100, 200)
+    assert row["right_on_lo"] < lo and row["right_on_hi"] > hi
+    assert row["ncbi_right_lo"] < lo and row["ncbi_right_hi"] > hi
+    again = S.rate_rows(df, "composite", "open")[0]
+    assert (again["right_on_lo"], again["right_on_hi"]) == (row["right_on_lo"], row["right_on_hi"])
+    y = pd.DataFrame(S.years(df.assign(year="2015"), ["composite"]))
+    assert y.loc[y.truth == "right_1mb", "lo"].iloc[0] < lo

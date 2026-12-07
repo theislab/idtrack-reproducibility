@@ -91,8 +91,6 @@ def test_one_rule_scores_one_answer():
     assert SC.outcome("G1|G3", "G1") == "tie"
     assert SC.outcome("G3", "G1") == "wrong"
     assert SC.outcome("", "G1") == "none"
-    lo, hi = SC.wilson(8, 10)
-    assert lo == pytest.approx(0.4902, abs=1e-3) and hi == pytest.approx(0.9433, abs=1e-3)
 
 
 def test_stated_release_from_statements():
@@ -339,3 +337,19 @@ def test_every_table_the_report_writes_is_declared_and_the_instrument_check_read
     with pytest.raises(SystemExit):
         RE.main(["--label", "v"])
     assert not called
+
+
+def test_a_shares_interval_resamples_the_papers_with_all_their_questions():
+    """Questions clustered in papers (each paper all right or all wrong) give an interval from the bootstrap over
+    papers wider than Wilson's over the questions; the same seed gives the same interval."""
+    from idtrack_reproducibility.harness.harness_lib import wilson
+
+    lines = [dict(truth="primer", unit=f"PMID:{p}", name=f"N{p}_{q}", route="newest", kind="clone", reused="0",
+                  stated="0", region="primary", outcome="right" if p % 2 else "wrong")
+             for p in range(20) for q in range(10)]
+    row = next(r for r in SC.rate_rows(lines) if r["stratum"] == "all")
+    assert (row["n"], row["papers"], row["right"], row["right_share"]) == (200, 20, 100, 0.5)
+    lo, hi = wilson(100, 200)
+    assert row["right_lo"] < lo and row["right_hi"] > hi and row["wrong_lo"] < lo and row["wrong_hi"] > hi
+    again = next(r for r in SC.rate_rows(lines) if r["stratum"] == "all")
+    assert (again["right_lo"], again["right_hi"]) == (row["right_lo"], row["right_hi"])

@@ -32,13 +32,14 @@ the part of the catalogue added through 2020), `sealed` (the units held out: the
 2021, without the papers seen) and `both`; so every comparison with IDTrack is paired on one set. The routes that are
 not sealed (below) are also scored on every unit (`every_unit`) and on the later part apart (`added_2021_on`). Each row
 of `rates.tsv` carries its judged units (`judged_units`: the papers of the cell) and the papers left out as seen
-(`seen_left_out`). Shares carry Wilson intervals over units; paired differences carry a bootstrap over papers (1,000
-resamples, seed 20261130). `chance` scores each route's answers given to the units in a shuffled order (the same seed):
-the share a truth calls right by chance. `years.tsv` and `papers.tsv` carry their judged papers and the papers left out
-as seen too; `papers.tsv` counts, per subset (`subsets`), the papers whose every unit a route places within 1 Mb
-(`every_unit_within_1mb`) and those whose every unit it answers (`every_unit_answered`: an answer of one gene or
-several, placed or not). `tiers.tsv` tallies the step or tier that answered each unit of `release_aware`,
-`archive_nearest` and `composite`, per half.
+(`seen_left_out`). A paper contributes several units to a share, so every share carries the 95 % percentile interval of
+a bootstrap that resamples the papers with all their units (`experiments/unit_bootstrap.py`; `N_BOOT`, `SEED`), and
+paired differences carry a bootstrap over papers (1,000 resamples, seed 20261130). `chance` scores each route's answers
+given to the units in a shuffled order (the same seed): the share a truth calls right by chance. `years.tsv` and
+`papers.tsv` carry their judged papers and the papers left out as seen too; `papers.tsv` counts, per subset (`subsets`),
+the papers whose every unit a route places within 1 Mb (`every_unit_within_1mb`) and those whose every unit it answers
+(`every_unit_answered`: an answer of one gene or several, placed or not). `tiers.tsv` tallies the step or tier that
+answered each unit of `release_aware`, `archive_nearest` and `composite`, per half.
 
 **The routes whose rows on held-out units are sealed** (`experiments/composed.py`): IDTrack's, and the routes the
 authors composed, which draw on more than one source (`routes.ROUTE_SOURCES`: `composite`, `composite_alive`, and
@@ -63,10 +64,10 @@ import pandas as pd
 
 from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import sealed_twin as ST
+from idtrack_reproducibility.experiments import unit_bootstrap as UB
 from idtrack_reproducibility.experiments.uc_gwas import answers as A
 from idtrack_reproducibility.experiments.uc_gwas import paths as P
 from idtrack_reproducibility.experiments.uc_gwas import routes as R
-from idtrack_reproducibility.harness.harness_lib import wilson
 
 MB = 1_000_000
 N_BOOT, SEED = 1000, 20261130
@@ -271,15 +272,17 @@ def rate_rows(df, route, scope, left=0):
         f = flags(d, route)
         rec = dict(route=route, scope=scope, subset=name, units=n, papers=d["pmid"].nunique(),
                    judged_units=ST.judged(d, "pmid"), seen_left_out=left)
-        for k in ("right_on", "right_nearest", "right_1mb", "far", "tie", "none", "no_place"):
+        places = ("right_on", "right_nearest", "right_1mb", "far", "tie", "none", "no_place")
+        ci = UB.share_intervals(d["pmid"], {k: f[k] for k in places}, n=N_BOOT, seed=SEED)
+        for k in places:
             c = int(f[k].sum())
-            lo, hi = wilson(c, n)
-            rec[k], rec[f"{k}_share"], rec[f"{k}_lo"], rec[f"{k}_hi"] = c, c / n if n else float("nan"), lo, hi
+            rec[k], rec[f"{k}_share"], rec[f"{k}_lo"], rec[f"{k}_hi"] = c, c / n if n else float("nan"), *ci[k]
         j = int(f["ncbi_judged"].sum())
+        ci = UB.share_intervals(d["pmid"], {k: f[k] for k in ("ncbi_right", "ncbi_wrong")}, f["ncbi_judged"],
+                                n=N_BOOT, seed=SEED)
         for k in ("ncbi_right", "ncbi_wrong"):
             c = int(f[k].sum())
-            lo, hi = wilson(c, j)
-            rec[k], rec[f"{k}_share"], rec[f"{k}_lo"], rec[f"{k}_hi"] = c, c / j if j else float("nan"), lo, hi
+            rec[k], rec[f"{k}_share"], rec[f"{k}_lo"], rec[f"{k}_hi"] = c, c / j if j else float("nan"), *ci[k]
         rec["ncbi_judged"] = j
         rec["ncbi_independent"] = int(route not in NCBI_DEPENDENT and route not in ("composite", "composite_alive"))
         out.append(rec)
@@ -325,17 +328,20 @@ def paired(df):
 
 
 def years(df, routes, left=0):
-    """Per year of publication, route and truth, on the changed units: the share right with its Wilson interval, the
-    year's papers (its judged units) and the papers of the half left out as seen."""
+    """Per year of publication, route and truth, on the changed units: the share right with its 95 % interval from a
+    bootstrap over the year's papers (`rate_rows`), the year's papers (its judged units) and the papers of the half left
+    out as seen."""
     out = []
     d = df[df["changed"] == "1"]
     for y, dy in d.groupby("year"):
         papers = ST.judged(dy, "pmid")
         for route in routes:
             f = flags(dy, route)
+            ci = UB.share_intervals(dy["pmid"], {k: f[k] for k in ("right_1mb", "right_nearest")}, n=N_BOOT,
+                                    seed=SEED)
             for k in ("right_1mb", "right_nearest"):
                 c, n = int(f[k].sum()), len(dy)
-                lo, hi = wilson(c, n)
+                lo, hi = ci[k]
                 out.append(dict(year=y, route=route, truth=k, units=n, right=c, share=c / n, lo=lo, hi=hi,
                                 papers=papers, seen_left_out=left))
     return out

@@ -3,16 +3,16 @@
 Usage: python -m idtrack_reproducibility.experiments.uc_lncrna.report --label <label>
        python -m idtrack_reproducibility.experiments.uc_lncrna.report --instrument
 
-Writes `scores/<label>/headline.tsv` (per truth and stratum (`all`, `region=primary`, `kind=clone`,
-`kind=accession`, `reused`), the routes of `HEADLINE` with n, share right and share wrong with their Wilson
-intervals), `scores/<label>/reused.tsv` (the names that named more than one gene, against the primers),
+Writes `scores/<label>/headline.tsv` (per truth and stratum (`all`, `region=primary`, `kind=clone`, `kind=accession`,
+`reused`), the routes of `HEADLINE` with n, share right and share wrong with their intervals from a bootstrap over
+papers, `score.rate_rows`), `scores/<label>/reused.tsv` (the names that named more than one gene, against the primers),
 `scores/<label>/wrong_kinds.tsv` (where the wrong answers lie), `scores/<label>/dated.tsv` and
-`scores/<label>/dated_crossed.tsv` (IDTrack self-dated against undated on the names that named more than one gene,
-a class fixed before any answer was read: `dated`), `signatures/<label>/summary.tsv`, `scores/<label>/cases.tsv` (the named cases, by the rules of `CASE_RULES`, three per rule with their
-rank) and `signatures/<label>/headline.tsv` (per chosen signature and route of `SIGNATURE_ROUTES`: the terms
-found, whether it can be computed whole, why no score is computed where none is (`unscored`), the hazard ratio of
-the high against the low half and its log-rank p, beside the published value of `published.tsv`; it stops when a
-chosen signature of either half has no row there).
+`scores/<label>/dated_crossed.tsv` (IDTrack self-dated against undated on the names that named more than one gene, a
+class fixed before any answer was read: `dated`), `signatures/<label>/summary.tsv`, `scores/<label>/cases.tsv` (the
+named cases, by the rules of `CASE_RULES`, three per rule with their rank) and `signatures/<label>/headline.tsv` (per
+chosen signature and route of `SIGNATURE_ROUTES`: the terms found, whether it can be computed whole, why no score is
+computed where none is (`unscored`), the hazard ratio of the high against the low half and its log-rank p, beside the
+published value of `published.tsv`; it stops when a chosen signature of either half has no row there).
 
 With `--instrument` it writes only `tables/instrument.tsv` (the instrument's check: the primer pairs of reference and
 other named genes and how many measure the gene of their label), from the controls alone: it reads no answer of
@@ -39,6 +39,7 @@ import csv
 import os
 import sys
 
+from idtrack_reproducibility.experiments import unit_bootstrap as UB
 from idtrack_reproducibility.experiments.uc_lncrna import paths as P
 from idtrack_reproducibility.experiments.uc_lncrna import readings as RD
 from idtrack_reproducibility.experiments.uc_lncrna import score as SC
@@ -253,7 +254,9 @@ def dated(label):
     questions, per truth and class. The class `reused` is fixed before any answer was read: the names that named more
     than one gene set over the releases of Ensembl's tables (`routes/readings.tsv`, `n_readings` above 1; the stratum
     `reused` of `score.py`); `stable` the others; `all` both. Per class: the questions, papers and names; each route's
-    outcomes (right, tie, wrong: another gene, none) with Wilson intervals; the paired differences self-dated minus
+    outcomes (right, tie, wrong: another gene, none), the shares right and wrong with their 95 % intervals from a
+    bootstrap that resamples the papers with all their questions (`experiments/unit_bootstrap.py`); the paired
+    differences self-dated minus
     undated in the shares right, wrong and none, with a 95 % interval from a bootstrap over papers (`score.N_BOOT`,
     `score.SEED`). The class `post_hoc_latest` is the subset defined after the cases were read (`latest_swap` of the
     undated answer), given for the record. `dated_crossed.tsv`: the questions by the pair of outcomes (undated,
@@ -295,8 +298,10 @@ def dated(label):
             c = collections.Counter(x[r] for x in qq)
             for o in SC.OUTCOMES:
                 row[f"{key}_{o}"] = c[o]
+            ci = UB.share_intervals([x["unit"] for x in qq], {o: [x[r] == o for x in qq] for o in ("right", "wrong")},
+                                    n=SC.N_BOOT, seed=SC.SEED)
             for o in ("right", "wrong"):
-                lo, hi = SC.wilson(c[o], len(qq))
+                lo, hi = ci[o]
                 row.update({f"{key}_{o}_share": round(c[o] / len(qq), 4), f"{key}_{o}_lo": round(lo, 4),
                             f"{key}_{o}_hi": round(hi, 4)})
 

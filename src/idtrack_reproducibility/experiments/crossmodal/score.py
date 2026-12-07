@@ -27,8 +27,10 @@ every half. Writes into `scores/<label>/<task>/` (`report` gathers every task's 
   class (`common.CLASSES`), `near` (1: an answer on another gene lies at the truth's place), the source that answered
   a coalesced route, and for IDTrack the release the identifier was read at, the status and what decided it;
 - `rates.tsv`: per task, table (`all`: every table of the task), route and half: units judged, each class's count,
-  right and another with Wilson intervals, the share undecided; per distinct unit as well (`per`: `row` or `unit`; a
-  distinct unit takes its rows' most frequent class);
+  right and another with 95 % intervals, the share undecided; per distinct unit as well (`per`: `row` or `unit`; a
+  distinct unit takes its rows' most frequent class). On rows a unit may hold several rows, so the intervals are the
+  bootstrap over the units (`unit_bootstrap`: 1,000 draws, seed 20261130, every row of a unit drawn with it); on
+  distinct units, one row each, they are Wilson's;
 - `paired.tsv`: per half, IDTrack's readings against the coalesced routes and the usual route, on the units the truth
   decides: right, another and none of each, their differences with bootstrap intervals over the task's clusters and
   over units (1,000 draws, seed 20261130, the same seed on each half), restored (IDTrack right where the other is not)
@@ -36,7 +38,8 @@ every half. Writes into `scores/<label>/<task>/` (`report` gathers every task's 
 - `graph_only.tsv` (the rows IDTrack answers and no source of the coalesced route does, each with its class, the
   release it was read at, the decision, the bridges and the identifier's record status), `coalesced_only.tsv` (the
   reverse): the open half's rows, the others in their sealed twins; and `graph_only_summary.tsv` (their counts with
-  Wilson intervals, per task, table and half, on every table of the task's units);
+  the bootstrap interval over the units, as on rows in `rates.tsv`, per task, table and half, on every table of the
+  task's units);
 - `withdrawn.tsv`: per task, database and half, the units whose identifier its database replaced, withdrew or
   deleted: how many IDTrack and the coalesced route answer, and how many of those are right, on another gene or
   answered where the truth names no gene;
@@ -58,6 +61,7 @@ import numpy as np
 import pandas as pd
 
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import unit_bootstrap as UB
 from idtrack_reproducibility.experiments.crossmodal import common as C
 from idtrack_reproducibility.experiments.crossmodal.antibodies import routes as antibodies_routes
 from idtrack_reproducibility.experiments.crossmodal.arrays import routes as arrays_routes
@@ -182,26 +186,40 @@ JUDGED = ("right", "tie", "another", "indeterminate", "unjudged", "none", "right
 
 
 def rate_row(task, table, route, role, half, per, sub, left=0):
+    """One row of `rates`: a cell's classes, right and another (each also by the one rule for several genes,
+    `expectation`) with their 95 % intervals. On rows (`per` = `row`) a unit may hold several rows of the cell, so the
+    intervals are the bootstrap over the units (`unit_bootstrap`, `DRAWS` draws, `SEED`); on distinct units (`per` =
+    `unit`, `per_unit`) the cell holds one row per unit by construction, so the intervals are Wilson's."""
     c = sub["class"].value_counts()
     n = int(sum(c.get(k, 0) for k in JUDGED))
     right, another = int(c.get("right", 0)), int(c.get("another", 0)) + int(c.get("answered_none", 0))
-    rl, rh = C.wilson(right, n)
-    al, ah = C.wilson(another, n)
+    judged = sub[sub["class"].isin(JUDGED)]
+    rx = float(judged["right_x"].sum()) if "right_x" in judged else float(right)
+    ax = float(judged["another_x"].sum()) if "another_x" in judged else float(another)
+    if per == "unit":
+        ci = dict(right=C.wilson(right, n), another=C.wilson(another, n), right_x=C.wilson(rx, n),
+                  another_x=C.wilson(ax, n))
+    else:
+        cls = judged["class"]
+        ci = UB.share_intervals(judged["unit"].astype(str), dict(
+            right=cls == "right", another=cls.isin(("another", "answered_none")),
+            right_x=judged["right_x"] if "right_x" in judged else cls == "right",
+            another_x=judged["another_x"] if "another_x" in judged else cls.isin(("another", "answered_none"))),
+            n=DRAWS, seed=SEED)
+    rl, rh = ci["right"]
+    al, ah = ci["another"]
     d = dict(task=task, table=table, route=route, role=role, half=half, per=per, units=n,
              undecided=int(c.get("undecided", 0)), right_share=right / n if n else np.nan, right_low=rl,
              right_high=rh, another_share=another / n if n else np.nan, another_low=al, another_high=ah,
              another_near=int(sub.loc[sub["class"] == "another", "near_flag"].astype(int).sum()))
     for k in JUDGED:
         d[k] = int(c.get(k, 0))
-    judged = sub[sub["class"].isin(JUDGED)]
     d["judged_units"], d["left_out_seen"] = int(judged["unit"].nunique()), int(left)
-    rx = float(judged["right_x"].sum()) if "right_x" in judged else float(right)
-    ax = float(judged["another_x"].sum()) if "another_x" in judged else float(another)
     d["right_expected"], d["another_expected"] = rx, ax
     d["right_expected_share"] = rx / n if n else np.nan
-    d["right_expected_low"], d["right_expected_high"] = C.wilson(rx, n)
+    d["right_expected_low"], d["right_expected_high"] = ci["right_x"]
     d["another_expected_share"] = ax / n if n else np.nan
-    d["another_expected_low"], d["another_expected_high"] = C.wilson(ax, n)
+    d["another_expected_low"], d["another_expected_high"] = ci["another_x"]
     return d
 
 
@@ -374,10 +392,11 @@ def write_lines(df, path):
 
 def summary_of(task, df, which, tables, key="class"):
     """Per table (`all` and each of `tables`, the task's tables as its units name them) and half: the rows of one side
-    of `graph_only`, judged, by class, right with its Wilson interval, the units judged and the units left out as
-    seen. Every table has its rows, whatever rows the side holds, so that which tables hold a row only one route
-    answers on the sealed half shows in no row of the open half; a task without both sides
-    (`compares_coalesced`) has none."""
+    of `graph_only`, judged, by class, right with its 95 % interval, the units judged and the units left out as
+    seen. `right` and `judged` count rows, and a unit may hold several rows of a side, so the interval is the bootstrap
+    over the units judged (`unit_bootstrap`, `DRAWS` draws, `SEED`), every row of a unit drawn with it. Every table
+    has its rows, whatever rows the side holds, so that which tables hold a row only one route answers on the sealed
+    half shows in no row of the open half; a task without both sides (`compares_coalesced`) has none."""
     rows = []
     if not compares_coalesced(task):
         return rows
@@ -391,7 +410,9 @@ def summary_of(task, df, which, tables, key="class"):
             c = d[key].value_counts() if len(d) else pd.Series(dtype=int)
             judged = int(sum(c.get(k, 0) for k in JUDGED))
             right = int(c.get("right", 0))
-            lo, hi = C.wilson(right, judged)
+            jd = d[d[key].isin(JUDGED)]
+            lo, hi = UB.share_intervals(jd["unit"].astype(str), {"right": jd[key] == "right"}, n=DRAWS,
+                                        seed=SEED)["right"]
             rows.append(dict(task=task, table=table_key, half=half, which=which, rows=len(d), judged=judged,
                              right=right, tie=int(c.get("tie", 0)),
                              another=int(c.get("another", 0)) + int(c.get("answered_none", 0)),

@@ -42,7 +42,7 @@ None is written by IDTrack.
 
 ## Design fixed in advance
 
-- Units: (paper, reported string); natural cluster: the paper. Shares carry Wilson intervals over units; paired differences between two routes carry a bootstrap over papers (1,000 resamples, seed 20261130).
+- Units: (paper, reported string); natural cluster: the paper. Shares carry a 95 % interval from a bootstrap that resamples the papers with all their units (the percentile interval of 1,000 draws, seed 20261130; [the fold](../fold.md#which-half-each-stated-number-reads), point 1), since a paper contributes several units to a share (`experiments/unit_bootstrap.py`); paired differences between two routes carry a bootstrap over papers (1,000 resamples, seed 20261130).
 - Headline: the paired difference `idtrack_date` minus `composite` on the changed open units, within 1 Mb and nearest, with the harm of each beside it; then every route on all open units; by year of publication; by kind of string.
 - Named cases by rules fixed before looking (`examples`): the strings that the most papers report among the units only IDTrack places on or nearest to the variant (the composite not within 1 Mb), the reverse, and the units where IDTrack's single answer is far while the composite is within 1 Mb; and one rule per fault class of the released package (the writer of a name, a dated reading that NCBI's truth calls wrong, a reading through a bridge or a synonym that lands away from the variant, a tie away from the variant).
 

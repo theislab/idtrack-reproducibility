@@ -8,8 +8,9 @@ under `scores/<label>/`:
 - `lines.tsv`: one row per question, truth and route (`unit`, `fold`, `name`, `kind`, `truth`, `truth_genes`, `route`,
   `answer`, `outcome`, `reused`, `stated`, `region`): every answer paired with its truth, to be scored again (both
   halves: a file declared sealed);
-- `rates.tsv`: per half, truth, stratum and route, the counts of each outcome, the share right with its Wilson
-  interval, the share wrong (harm) with its interval, and the number of papers;
+- `rates.tsv`: per half, truth, stratum and route, the counts of each outcome, the share right and the share wrong
+  (harm), each with its 95 % interval from a bootstrap that resamples the cell's papers with all their questions (a
+  paper asks several: `rate_rows`), and the number of papers;
 - `paired.tsv`: per half, truth and stratum, IDTrack's routes against each other route on the same questions: the
   difference in share right and in share wrong, with a 95 % interval from a bootstrap over papers (`N_BOOT`,
   `SEED`, drawn afresh for each half);
@@ -37,12 +38,12 @@ import argparse
 import collections
 import csv
 import gzip
-import math
 import random
 import sys
 
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments import sealed_twin as ST
+from idtrack_reproducibility.experiments import unit_bootstrap as UB
 from idtrack_reproducibility.experiments.uc_lncrna import answers as A
 from idtrack_reproducibility.experiments.uc_lncrna import paths as P
 from idtrack_reproducibility.experiments.uc_lncrna import routes as R
@@ -90,16 +91,6 @@ def outcome(answer, truth):
     if a & t:
         return "tie"
     return "wrong"
-
-
-def wilson(k, n, z=1.96):
-    if n == 0:
-        return (float("nan"), float("nan"))
-    p = k / n
-    d = 1 + z * z / n
-    c = (p + z * z / (2 * n)) / d
-    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
-    return (max(0.0, c - h), min(1.0, c + h))
 
 
 def read_tsv(path):
@@ -171,18 +162,23 @@ def main(argv=None):
 
 
 def rate_rows(lines):
-    """Per truth, stratum and route of the lines: the counts of each outcome and the shares with their intervals."""
+    """Per truth, stratum and route of the lines: the counts of each outcome and the shares right and wrong with their
+    95 % intervals, the percentile interval of a bootstrap that resamples the cell's papers with all their questions
+    (`experiments/unit_bootstrap.py`; `N_BOOT`, `SEED`): a paper asks several questions."""
     cells = collections.defaultdict(lambda: collections.Counter())
     papers = collections.defaultdict(set)
+    rows = collections.defaultdict(list)
     for ln in lines:
         for s in strata(ln):
             cells[(ln["truth"], s, ln["route"])][ln["outcome"]] += 1
             papers[(ln["truth"], s, ln["route"])].add(ln["unit"])
+            rows[(ln["truth"], s, ln["route"])].append((ln["unit"], ln["outcome"]))
     rates = []
     for (truth, s, route), c in sorted(cells.items()):
         n = sum(c.values())
-        lo, hi = wilson(c["right"], n)
-        wlo, whi = wilson(c["wrong"], n)
+        units, outs = zip(*rows[(truth, s, route)])
+        ci = UB.share_intervals(units, {o: [x == o for x in outs] for o in ("right", "wrong")}, n=N_BOOT, seed=SEED)
+        (lo, hi), (wlo, whi) = ci["right"], ci["wrong"]
         rates.append(dict(truth=truth, stratum=s, route=route, n=n, papers=len(papers[(truth, s, route)]),
                           **{o: c[o] for o in OUTCOMES}, right_share=round(c["right"] / n, 4),
                           right_lo=round(lo, 4), right_hi=round(hi, 4), wrong_share=round(c["wrong"] / n, 4),
