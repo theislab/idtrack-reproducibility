@@ -224,3 +224,81 @@ def test_names_in_other_name_sources_are_broad_in_d3(modules):
               to_release=115, genes_at_read=["G1"], expect=["H1"], broad=["H1", "H9"], stratum="d3_panglaodb_default")
     got = R3.names_broad("homo_sapiens", [d3], log=lambda *a: None, tr=tr, names_of=names.get)
     assert [q["broad"] for q in got] == [["H1", "H2", "H9"]]
+
+
+def test_family_d_s_runner_continues_a_folder_only_where_this_tree_and_graph_made_it(tmp_path, monkeypatch):
+    """Family D's runner keeps the runner's rule (runner.py): the load record names the clone's commit and the graph's
+    content digest and is written before any answer; another commit or graph stops the shard, unless forced; forced,
+    the answers are moved aside whole by a shard of one or by the submission, never by a shard of several."""
+    import glob
+    import json
+    import os
+    import sys
+    import time
+    from types import SimpleNamespace
+
+    from idtrack_reproducibility import jobs
+    from idtrack_reproducibility import words as W
+    from idtrack_reproducibility.families import common as C
+    from idtrack_reproducibility.families import lines as L
+    from idtrack_reproducibility.families import runner as R
+    from idtrack_reproducibility.families.d import run_d as RD
+    from idtrack_reproducibility.families.e import adapter_e as AE
+    state = dict(commit="c1", digest="d1", lines=["a"], loads=0)
+    out = str(tmp_path / "run")
+
+    class Fake:
+        def __init__(self, *args, **kw):
+            state["loads"] += 1
+            self.info = dict(content_digest=state["digest"])
+
+        def ask(self, q):
+            with open(os.path.join(out, "answers", "load_0_of_1.json")) as fh:
+                assert json.load(fh)["commit"] == state["commit"]  # the record is there before any answer
+            return [dict(qid=q["qid"], view="best", outcome="answer", got=["G"])]
+
+    monkeypatch.setattr(L, "load", lambda *a, **kw: ([dict(qid=q) for q in state["lines"]], {}, {}))
+    monkeypatch.setattr(C, "git_commit", lambda clone: (state["commit"], False))
+    monkeypatch.setattr(C, "generation", lambda clone: "convert")
+    monkeypatch.setattr(C, "release_of_graph", lambda graph: 1)
+    monkeypatch.setattr(W, "removed_calls", lambda clone: set())
+    monkeypatch.setattr(AE, "asked_on", lambda q, gen, removed: True)
+    monkeypatch.setattr(AE, "AdapterE", Fake)
+    monkeypatch.setattr(R, "reuse", lambda a, todo, shas, info: (todo, {}))
+
+    def run(shard="0/1", force=False):
+        RD.run(SimpleNamespace(clone="tree", graph="g", organism="o", release=1, out=out, timeout=1, sets=None,
+                               strata=None, limit=None, shard=shard, flush=10, again=None, force=force))
+
+    def parts(folder="answers"):
+        return glob.glob(os.path.join(out, folder, "*.parquet"))
+
+    run()
+    with open(os.path.join(out, "answers", "load_0_of_1.json")) as fh:
+        record = json.load(fh)
+    assert (record["commit"], record["clone_modified"], record["content_digest"]) == ("c1", False, "d1")
+    state["lines"].append("b")
+    run()  # the same tree and graph: continued, only the new line asked
+    assert len(parts()) == 2
+    state["commit"], loads = "c2", state["loads"]
+    with pytest.raises(SystemExit, match="names the commit c1, the clone is at c2"):
+        run()
+    assert state["loads"] == loads  # stopped before the graph is loaded
+    state["commit"], state["digest"] = "c1", "d2"
+    with pytest.raises(SystemExit, match="graph content digest d1, the graph's is d2"):
+        run()  # nothing left to ask: the graph is loaded to check its digest
+    with pytest.raises(SystemExit, match="started over by its submission"):
+        run(shard="0/2", force=True)
+    assert len(parts()) == 2 and not glob.glob(os.path.join(out, "answers_before_*"))
+    run(force=True)
+    assert len(parts("answers_before_*")) == 2 and len(parts()) == 1  # moved aside whole, kept; asked again
+    # the submission starts a folder of several shards over once, and its shards are not forced
+    time.sleep(1.1)  # the folder moved aside is named by the second
+    submitted = []
+    monkeypatch.setattr(jobs, "submit", lambda what, command, *a, **kw: submitted.append(command) or "1")
+    monkeypatch.setattr(C, "python_for", lambda clone: "python")
+    monkeypatch.setattr(sys, "argv", ["run_d.py", "--organism", "o", "--clone", "tree", "--graph", "g", "--out", out,
+                                      "--sets", "d2_v3", "--submit", "2", "--force"])
+    RD.main()
+    assert len(parts("answers_before_*")) == 3 and not parts()
+    assert len(submitted) == 2 and not any("--force" in c for c in submitted)
