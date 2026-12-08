@@ -144,6 +144,31 @@ def test_e6_allows_the_three_outcomes_of_a_budget_of_states_and_no_other():
     assert B.ladder(5_000_000)[-4:] == [500_000, 1_000_000, 2_000_000, 5_000_000]
 
 
+def test_e6_allows_a_reading_not_followed_where_the_full_search_lists_none():
+    """The full search drops a meaning of other releases whose reading answers the answer's own genes; where the
+    budget stops that reading, the answer lists it as not followed, without genes and with the warning: lawful. Fails
+    if such an entry is refused, or if one with genes, one without the warning, or one beside another answer, a
+    followed reading changed or a reading of U left without an entry to stand for it is allowed."""
+    u0 = dict(U, other_readings=[])
+    added = dict(graph_id="Z", match="exact", reason="not_followed", genes=[], releases=[95, 96])
+    warn = U["notes"] + [dict(code="other_reading_not_followed", tone="warning")]
+    assert B.lawful(dict(u0, other_readings=[added], notes=warn), u0) == "not_followed"
+    assert B.lawful(dict(u0, other_readings=[dict(added, genes=["G2"])], notes=warn), u0) is None
+    assert B.lawful(dict(u0, other_readings=[added]), u0) is None  # the warning is missing
+    assert B.lawful(dict(u0, other_readings=[added], notes=warn, genes=["G9"]), u0) is None  # another answer
+    # beside U's own readings: kept equal and in order, one added; a changed or a dropped reading is not lawful
+    kept = U["other_readings"]
+    assert B.lawful(dict(U, other_readings=kept + [added], notes=warn), U) == "not_followed"
+    assert B.lawful(dict(U, other_readings=[dict(kept[0], genes=["G7"]), kept[1], added], notes=warn), U) is None
+    assert B.lawful(dict(U, other_readings=[kept[1], added], notes=warn), U) is None  # X dropped, nothing for it
+    # X (releases 90) stood for by an entry that lists its releases, or by one of its node and match
+    assert B.lawful(dict(U, other_readings=[kept[1], dict(added, releases=[90, 95])], notes=warn), U) == "not_followed"
+    assert B.lawful(dict(U, other_readings=[dict(added, graph_id="X", releases=[]), kept[1]], notes=warn), U) == \
+        "not_followed"
+    u, mid = ("answer", u0), ("answer", dict(u0, other_readings=[added], notes=warn))
+    assert B.violations(u, {1: ("budget", None), 3: mid, 5: mid, 10: u, 20: u}, {}) == []
+
+
 class _Budget(Exception):
     """The package's `SearchBudgetExceededError`, stood in."""
 

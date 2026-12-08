@@ -11,12 +11,16 @@ asked by F0's check run; family E's runs; A*'s), by their `seconds`, each with i
 - the unbounded answer U (`budget_states` 10^9, `budget_seconds` 10^6), as its canonical `to_dict()` (det.py);
 - under `budget_states` b for b in 1, 2, 3, 5, 10, 20, 50, ... up to the package's default (`idtrack.settings.
   SearchSettings().budget_states`, the last rung) and `budget_seconds` 10^6, the outcome is one of three (`lawful`):
-  (i) `SearchBudgetExceededError`; (ii) exactly U; (iii) an answer whose own fields equal U's, whose
-  `other_readings` holds, for one or more of the readings U lists, the reason `not_followed` in place of that
-  reading's genes, and whose notes hold the warning `other_reading_not_followed` (the answer stands; a reading
-  beside it was not followed within the budget); never any other answer. Once a b gives (ii), every larger b gives
-  (ii); once a b gives (iii) or (ii), no larger b gives the error; a reading `not_followed` at b is `not_followed`
-  again or U's own reading at every larger b;
+  (i) `SearchBudgetExceededError`; (ii) exactly U; (iii) an answer whose own fields equal U's, whose notes hold the
+  warning `other_reading_not_followed`, and whose `other_readings` differ from U's only by one or more entries of the
+  reason `not_followed`, which name no gene (the answer stands; a reading beside it was not followed within the
+  budget): every reading it lists as followed is one of U's, equal to it and in U's order; every reading of U it does
+  not list so is stood for by a `not_followed` entry (one of the same node and match, or one that lists every release
+  of it); and a `not_followed` entry may stand where U lists no reading: the full search drops a meaning of other
+  releases whose reading answers the answer's own genes (`idtrack.dating._with_other_meanings`), and where the
+  budget stops that reading the package cannot know so and lists it as not followed. Never any other answer. Once a
+  b gives (ii), every larger b gives (ii); once a b gives (iii) or (ii), no larger b gives the error; and since every
+  rung is judged so, a reading not followed at b is not followed again or listed as U lists it at every larger b;
 - under `budget_seconds` s for s in 10^-5 to 30 (states 10^9), E6's own design of a budget of seconds asked on
   purpose: the outcome is (i), (ii) or (iii);
 - in a batch (`convert_many`) of the line's identifier beside two others, under `budget_states` 1: the item's status is
@@ -54,28 +58,42 @@ def ladder(default):
     return out + [default]
 
 
+def stands_for(a, b):
+    """Whether a `not_followed` entry `a` stands for U's reading `b`: it names it (the same node and match: a reading
+    set aside or of another release, read beside the answer), or it lists every release of it (a meaning of other
+    releases, listed by the releases at which the string has it)."""
+    if (a.get("graph_id"), a.get("match")) == (b.get("graph_id"), b.get("match")):
+        return True
+    return bool(b.get("releases")) and set(b["releases"]) <= set(a.get("releases") or ())
+
+
 def lawful(got, u):
     """The class of an answer `got` against the unbounded answer `u` (both canonical dicts): `answer` (exactly U),
-    `not_followed` (U's own fields, one or more of U's readings listed as not followed, the warning note), or None (an
-    answer the rule does not allow)."""
+    `not_followed` (U's own fields and the warning note; its readings U's but for entries `not_followed` without
+    genes, each reading of U it does not list as followed stood for by one: module docstring, (iii)), or None (an
+    answer the rule does not allow). A reading is matched as a whole entry, in U's order: the package's
+    `OtherReading` holds no field that names one reading apart from the others."""
     if got == u:
         return "answer"
     own = {k: v for k, v in got.items() if k not in ("other_readings", "notes")}
     if own != {k: v for k, v in u.items() if k not in ("other_readings", "notes")}:
         return None
-    mine, theirs = got.get("other_readings") or [], u.get("other_readings") or []
-    if len(mine) != len(theirs):
+    mine, theirs = got.get("other_readings") or [], list(u.get("other_readings") or [])
+    unfollowed = [a for a in mine if a.get("reason") == NOT_FOLLOWED]
+    if not unfollowed or any(a.get("genes") for a in unfollowed):
         return None
-    skipped = 0
-    for a, b in zip(mine, theirs):
-        if a == b:
-            continue
-        if a.get("reason") == NOT_FOLLOWED and not a.get("genes") and \
-                (a.get("graph_id"), a.get("match")) == (b.get("graph_id"), b.get("match")):
-            skipped += 1
-            continue
+    left, i = [], 0  # U's readings not listed as followed; every followed one is U's, in U's order
+    for a in (a for a in mine if a.get("reason") != NOT_FOLLOWED):
+        while i < len(theirs) and theirs[i] != a:
+            left.append(theirs[i])
+            i += 1
+        if i == len(theirs):
+            return None
+        i += 1
+    left += theirs[i:]
+    if not all(any(stands_for(a, b) for a in unfollowed) for b in left):
         return None
-    if not skipped or not any(n.get("code") == NOTE for n in got.get("notes") or []):
+    if not any(n.get("code") == NOTE for n in got.get("notes") or []):
         return None
     return NOT_FOLLOWED
 
@@ -104,17 +122,8 @@ def violations(u, by_states, by_seconds):
             v.append(f"finished_then_changed_after@{b}")
         if kinds.get(b) in ("answer", NOT_FOLLOWED) and any(kinds.get(x) == "budget" for x in later):
             v.append(f"answered_then_stopped_after@{b}")
-        if kinds.get(b) == NOT_FOLLOWED:
-            mine = by_states[b][1].get("other_readings") or []
-            for x in later:
-                if kinds.get(x) not in ("answer", NOT_FOLLOWED):
-                    continue
-                for j, a in enumerate(mine):
-                    if a.get("reason") != NOT_FOLLOWED:
-                        continue
-                    y = (by_states[x][1].get("other_readings") or [])[j]
-                    if y.get("reason") != NOT_FOLLOWED and y != (u[1].get("other_readings") or [])[j]:
-                        v.append(f"reading_neither_unfollowed_nor_U@{x}")
+    # a reading not followed at b is not followed again or listed as U lists it at every larger b: every rung's answer
+    # is judged by `lawful`, which allows no other reading
     return v
 
 
@@ -267,8 +276,8 @@ def run(a):
                 return sum(any(x.startswith(p) for x in r["violations"]) for r in rr)
             fo.write("\t".join(str(x) for x in [f, a.organism, len(rr), sum(bool(r["violations"]) for r in rr),
                                                 cnt("partial_or_other_answer"),
-                                                cnt("finished_then_changed") + cnt("answered_then_stopped")
-                                                + cnt("reading_neither"), cnt("other_error"),
+                                                cnt("finished_then_changed") + cnt("answered_then_stopped"),
+                                                cnt("other_error"),
                                                 cnt("batch"), cnt("unbounded"), ff[len(ff) // 2] if ff else "", ff[-1] if ff else ""]) + "\n")
     json.dump(dict(organism=a.organism, lines=len(res_rows), seconds=round(time.time() - t0, 1),  # this run's own
                    clone=a.clone,
