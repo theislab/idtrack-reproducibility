@@ -224,3 +224,25 @@ def test_a_move_that_stops_after_a_row_loses_no_rename_and_restore_skips_the_row
     SA.cmd_set_aside(move_root=str(data), restore_from=folder, out=out.append)
     assert any("was not made" in x and "skipped" in x for x in out) and out[-1].startswith("# restored 2 entries")
     assert _tree(str(data / "experiments")) == before
+
+
+def test_a_moved_entry_keeps_its_own_time_after_the_move_and_after_restore(tmp_path, monkeypatch):
+    """A folder renamed into another parent takes the rename's time on a networked file system (the test's own
+    temporary folder lies on one here); the command gives every moved entry, folder, file or link, its own time back."""
+    data = _root(tmp_path, monkeypatch)
+    e = _made_up(data)
+    os.symlink("/nowhere/else", str(e / "old_link"))
+    past = 1_500_000_000_000_000_000
+    for p in (e / "logs", e / "design" / "notes.txt"):
+        os.utime(p, ns=(past, past))
+    os.utime(e / "old_link", ns=(past, past), follow_symlinks=False)
+    monkeypatch.setattr(S, "status", lambda u, us, memo=None: ("missing", ""))
+    lines = []
+    SA.cmd_set_aside(move_root=str(data), out=lines.append)
+    folder = [x for x in lines if "moved into " in x][0].split("moved into ")[1].split(";")[0]
+    moved = os.path.join(folder, "experiments", "demo")
+    for rel in ("logs", "design/notes.txt", "old_link"):
+        assert os.lstat(os.path.join(moved, rel)).st_mtime_ns == past, rel
+    SA.cmd_set_aside(move_root=str(data), restore_from=folder, out=lines.append)
+    for rel in ("logs", "design/notes.txt", "old_link"):
+        assert os.lstat(e / rel).st_mtime_ns == past, rel

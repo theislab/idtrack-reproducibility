@@ -17,20 +17,21 @@ A run starts from the stores: an experiments location that holds, per experiment
   fetched data outside a store, kept whole and untouched (putting it into the store is a separate act); where a
   declared output can lie in such an entry too, fetched and derived are mixed, and the command refuses.
 
-Everything else of an experiment's folder goes, whole: outputs of earlier runs, labels and targets, pilots, logs,
-stamps (`.stamps`), temporary files. A folder of the experiments location that is no experiment of the plan is listed
-and left whole unless `--only` names it. The first line is the real path of the data root the command acts on.
-Without `--move` it lists, per experiment, what stays (by which rule, with its files and bytes) and what goes
-(entries, files, bytes, the oldest and newest day of a file), says apart each declared read that a unit writes (it
-goes with the outputs), and ends with one line per rule. With `--move <real path of the data root>` (the path must be
-the configured root's real path: the root is named by the one who runs it) it moves each entry that goes by one
-rename (`os.rename`, never a copy; an entry that holds a path that stays is entered and its other entries renamed one
-level down) into `<data>/earlier/<UTC date and time>/experiments/<experiment>/...`, writing there `set_aside.tsv`
-(from, to, files, bytes, the oldest and newest day, the parent folder's modification time): each row is written and
-synced to disk before its rename, so a move that stops loses no rename from the table, and a last row whose `to` is
-absent while its `from` is there is a rename not made (a later `--move` says so; `--restore` skips it). It ends by
-listing again: what would still go and the units by status word. `--restore <that folder>` renames every row back,
-in reverse order, and puts the parents' times back.
+Everything else of an experiment's folder goes, whole: outputs of earlier runs, labels and targets, pilots, logs, stamps
+(`.stamps`), temporary files. A folder of the experiments location that is no experiment of the plan is listed and left
+whole unless `--only` names it. The first line is the real path of the data root the command acts on. Without `--move`
+it lists, per experiment, what stays (by which rule, with its files and bytes) and what goes (entries, files, bytes, the
+oldest and newest day of a file), says apart each declared read that a unit writes (it goes with the outputs), and ends
+with one line per rule. With `--move <real path of the data root>` (the path must be the configured root's real path:
+the root is named by the one who runs it) it moves each entry that goes by one rename (`os.rename`, never a copy; an
+entry that holds a path that stays is entered and its other entries renamed one level down) into `<data>/earlier/<UTC
+date and time>/experiments/<experiment>/...`, writing there `set_aside.tsv` (from, to, files, bytes, the oldest and
+newest day, the parent folder's modification time, the entry's own): each row is written and synced to disk before its
+rename, so a move that stops loses no rename from the table, and a last row whose `to` is absent while its `from` is
+there is a rename not made (a later `--move` says so; `--restore` skips it). It ends by listing again: what would still
+go and the units by status word. After each rename the entry gets its own time back (on a networked file system a folder
+renamed into another parent takes the rename's time). `--restore <that folder>` renames every row back, in reverse
+order, and puts each entry's own time and the parents' times back.
 
 It refuses, before any rename: where a job of the plan is queued or running; where the target folder exists; where
 the experiments location or the target does not lie under the data root's real path, or on another file system;
@@ -51,7 +52,7 @@ from idtrack_reproducibility.experiments import spine as S
 STORE = "raw"
 FETCH_INDEXES = (".listing", "INDEX.tsv", "index.jsonl", "headers.jsonl", "passes.jsonl", "SOURCES.tsv")
 TABLE = "set_aside.tsv"
-COLUMNS = ["from", "to", "files", "bytes", "oldest", "newest", "parent_mtime_ns"]
+COLUMNS = ["from", "to", "files", "bytes", "oldest", "newest", "parent_mtime_ns", "mtime_ns"]
 RULES = ("store", "read", "kept", "graphs", "fetched")
 
 
@@ -339,11 +340,13 @@ def move(named, only=(), without=(), out=print, now=None):
             to = os.path.join(dest_root, os.path.relpath(p, root))
             os.makedirs(os.path.dirname(to), exist_ok=True)
             parent = os.stat(os.path.dirname(p)).st_mtime_ns
+            own = os.lstat(p).st_mtime_ns  # the entry's own time, part of the earlier run's record
             fh.write("\t".join(map(str, [os.path.relpath(p, data), os.path.relpath(to, data), k, b, _day(lo),
-                                         _day(hi), parent])) + "\n")
+                                         _day(hi), parent, own])) + "\n")
             fh.flush()
             os.fsync(fh.fileno())  # the row is on disk before its rename: a stop loses no rename from the table
             os.rename(p, to)  # one rename; across file systems it fails and the run stops (no copy)
+            _put_time(to, own)
     out(f"# moved into {folder}; the table of the moves: {table}")
     names, staying, moves, refused, problems, other = plan(only, without, us)
     memo = {}
@@ -351,6 +354,16 @@ def move(named, only=(), without=(), out=print, now=None):
     out(f"# after the move: {len(moves)} entries would still go; units by status: "
         + ", ".join(f"{w} {k}" for w, k in sorted(words.items())))
     return folder
+
+
+def _put_time(path, mtime_ns):
+    """Give `path` its own modification time again (a folder renamed into another parent takes the rename's time on
+    a networked file system); a link's own time where the platform sets it without following the link."""
+    if os.path.islink(path):
+        if os.utime in os.supports_follow_symlinks:
+            os.utime(path, ns=(os.lstat(path).st_atime_ns, mtime_ns), follow_symlinks=False)
+        return
+    os.utime(path, ns=(os.stat(path).st_atime_ns, mtime_ns))
 
 
 def _rows(folder):
@@ -404,6 +417,7 @@ def restore(folder, named, out=print):
     for r in reversed(rows):
         src, dst = os.path.join(data, r["to"]), os.path.join(data, r["from"])
         os.rename(src, dst)
+        _put_time(dst, int(r["mtime_ns"]))
     for r in rows:
         parent = os.path.dirname(os.path.join(data, r["from"]))
         st = os.stat(parent)
