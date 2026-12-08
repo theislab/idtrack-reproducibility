@@ -274,7 +274,7 @@ def test_family_d_s_runner_continues_a_folder_only_where_this_tree_and_graph_mad
     monkeypatch.setattr(R, "reuse", lambda a, todo, shas, info: (todo, {}))
 
     def run(shard="0/1", force=False):
-        RD.run(SimpleNamespace(clone="tree", graph="g", organism="o", release=1, out=out, timeout=1, sets=None,
+        RD.run(SimpleNamespace(clone="tree", graph="g", organism="o", release=1, out=out, timeout=1, guard=None, sets=None,
                                strata=None, limit=None, shard=shard, flush=10, again=None, force=force))
 
     def parts(folder="answers"):

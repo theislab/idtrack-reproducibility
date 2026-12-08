@@ -243,6 +243,18 @@ def write(folder, family=None, organism=None):
         _tsv(os.path.join(folder, fn), lc, _sorted_rows(chunks[o]))
     shutil.rmtree(tmp, ignore_errors=True)
     print(open(os.path.join(folder, "report.tsv")).read() if len(rep) < 80 else f"{len(rep)} report rows")
+    print(guard_line(info))
+
+
+def guard_line(info):
+    """One line on the lines the harness's guard stopped (`n_guard` of the scoring's record): counted in `missing`,
+    a failure of the harness and no outcome of IDTrack, looked at before a number of a run of record is used."""
+    n = info.get("n_guard") or 0
+    if not n:
+        return "guard: 0 lines stopped by the harness's guard"
+    by = ", ".join(f"{k} {v}" for k, v in sorted((info.get("guard") or {}).items()))
+    return (f"guard: {n} lines stopped by the harness's guard ({by}): counted in `missing`, a failure of the harness "
+            "and no outcome of IDTrack; the run's log names each")
 
 
 if __name__ == "__main__":

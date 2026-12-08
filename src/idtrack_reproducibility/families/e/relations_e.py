@@ -266,7 +266,7 @@ def paths(ad, T, org, n, rng, out):
         for q in sample:
             kw = {k: q.get(k) for k in ("from_release", "to_release", "final_database") if q.get(k) is not None}
             try:
-                r = ad.api.convert(q["id"], explain=True, budget_seconds=60, **W.arguments(kw, ad.interface))
+                r = ad.api.convert(q["id"], explain=True, **ad.no_clock, **W.arguments(kw, ad.interface))
             except Exception as e:  # noqa: BLE001
                 stats["call_error"] += 1
                 fo.write(json.dumps(dict(qid=q["qid"], problem="call_error", detail=str(e)[:300])) + "\n")

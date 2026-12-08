@@ -235,7 +235,7 @@ def test_a_folder_s_answers_are_continued_only_where_this_tree_and_graph_made_th
     out = str(tmp_path / "run")
 
     def run(shard="0/1", force=False):
-        R.run(SimpleNamespace(clone="tree", graph="g", organism="o", release=1, out=out, timeout=1, family="f",
+        R.run(SimpleNamespace(clone="tree", graph="g", organism="o", release=1, out=out, timeout=1, guard=None, family="f",
                               sets=None, strata=None, kinds=None, limit=None, shard=shard, flush=10, again=None,
                               label=None, force=force))
 

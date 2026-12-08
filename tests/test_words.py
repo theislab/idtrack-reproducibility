@@ -152,7 +152,7 @@ def test_record_answer_is_read_from_the_forms_the_field_may_take():
 def adapter(api, interface="0.2"):
     ad = A.Adapter.__new__(A.Adapter)
     ad.gen, ad.interface, ad.timeout, ad.renamed, ad.label_names = "convert", interface, 30.0, {}, {}
-    ad.api, ad.budget_error = api, type("Budget", (Exception,), {})
+    ad.api, ad.budget_error, ad.no_clock, ad.guard = api, type("Budget", (Exception,), {}), {}, A.GUARD_SECONDS
     ad.written_by = W.FAMILIES_WRITTEN_BY if W.takes(api, "written_by") else None
     return ad
 
@@ -405,6 +405,7 @@ def test_a_list_dated_by_date_list_is_read_as_source_inference_is():
     releases, mode `assembly` its assembly."""
     ad = AE.AdapterE.__new__(AE.AdapterE)
     ad.gen, ad.timeout, ad.budget_error, ad.api = "convert", 30.0, type("Budget", (Exception,), {}), ApiDating(Range(74, 75))
+    ad.no_clock, ad.guard = {}, A.GUARD_SECONDS
     line = dict(qid="h", id="names", call="date_list", batch=["A", "B"], kwargs=dict(mode="release"), strategy="best")
     a = ad.ask(line)[0]
     assert (a["got"], a["status"], a["flags"]["range"]) == (["74", "75"], "dated", "74-75")

@@ -16,7 +16,7 @@ Generations (`common.generation`):
   read, fallback, notes and status are read through `words` (`read_at`, `fallback`, `notes`, `status`).
 
 An answer (one per view; plain data, the runner's Parquet row, record version 1): `qid`, `view`, `outcome` (`answer`,
-`timeout`, `error`), `got` (the ids, sorted), `apart` (copies reported apart; None when the tree has no such list),
+`timeout`, `error`, `guard`: the harness's guard stopped the call), `got` (the ids, sorted), `apart` (copies reported apart; None when the tree has no such list),
 `status` (the subject's own word: `converted`, `tie`, `no_target`, `not_found`, `unknown_version`, and `unresolved`
 (0.2) or `no_conversion` (d4c2dda to 0.1.3), which `words.status` reads as one; for d4c2dda derived from its flags),
 `match`, `tie`, `from_release` (the release the identifier was read at: the result's `read_at`, `from_release` on
@@ -37,9 +37,16 @@ explained path on a tree from 4ed8ba9 on, whose result has no `bridges`, and `ex
 The writer: the families' truth is Ensembl's tables, the annotation's reading, so a tree whose `convert` takes
 `written_by` is asked with `written_by="annotation"` (`words.FAMILIES_WRITTEN_BY`; the load record says so).
 
-Budget: `timeout` seconds per call. d4c2dda: SIGALRM at `timeout` (the harness's limit); 71690ab on:
-`budget_seconds=timeout` and SIGALRM at `timeout + 30` as a backstop. A `SearchBudgetExceededError` is the outcome
-`timeout` (principle 5: over the budget), as the alarm is.
+Budget: no outcome of IDTrack depends on the clock. From 71690ab on a call is bounded by the package's budget of
+states (its default, unless a line of a design asks a budget on purpose), and the benchmark gives no budget of
+seconds: where the package's own default budget of seconds is a number (it reads the clock unless told otherwise;
+a tree without `idtrack.settings.SearchSettings` is taken so), every call passes `budget_seconds=NO_CLOCK` (10^6 s);
+where the default is none, nothing (`no_clock`). A `SearchBudgetExceededError` is the outcome `timeout`: stopped on
+its budget of states (or of seconds, where a line of a design asks one). A guard against a hang stays
+(`GUARD_SECONDS` per call, `GUARD_ITEM_SECONDS` more per item of a batch); where it fires, the answer's outcome is
+`guard`, a failure of the harness and no outcome of IDTrack (the scorer gives the line `missing` with the reason).
+d4c2dda: SIGALRM at `timeout` (the harness's limit, its only bound beside its own budget of states), the outcome
+`timeout`; its answers are stored and read, not asked again.
 
 Graph files: d4c2dda and 71690ab keep the graph's manifest in `graph.graph["manifest"]`; from graph format 3 on the
 file's own record is `graph.record` (`content_digest`, `package_commit`). Either is read into the load record.
@@ -70,6 +77,29 @@ from idtrack_reproducibility.families import common as C
 
 class QueryTimeout(BaseException):  # not an Exception: the package must not swallow it
     pass
+
+
+NO_CLOCK = 1e6
+"""The budget of seconds that is no bound (11.6 days): passed where the package's own default reads the clock."""
+GUARD_SECONDS = 1800.0
+"""The guard against a hang, per call: the worst search measured (600,000 strings; about 70 s at 4.15 million
+states) scales to about 85 s at the package's default budget of 5 million states, and an asking holds a few searches:
+1,800 s is about 21 times that, far above what the budget of states can take."""
+GUARD_ITEM_SECONDS = 1.0
+"""The guard's allowance per item of a batch, beside `GUARD_SECONDS`: a batch may rightly hold many long searches."""
+
+
+def no_clock(idtrack=None):
+    """The arguments that keep a call of a convert-generation tree off the clock: `{"budget_seconds": NO_CLOCK}` where
+    the package's default budget of seconds is a number (`idtrack.settings.SearchSettings`), or where the tree has
+    no such settings; `{}` where the default is none."""
+    import importlib
+    try:
+        settings = importlib.import_module("idtrack.settings")
+        default = settings.SearchSettings().budget_seconds
+    except (ImportError, AttributeError):
+        return {"budget_seconds": NO_CLOCK}
+    return {} if default is None else {"budget_seconds": NO_CLOCK}
 
 
 def _alarm(signum, frame):
@@ -138,8 +168,9 @@ def link_graph(graph, workdir):
 
 
 class Adapter:
-    def __init__(self, clone, graph, organism, release, workdir, timeout=30.0):
+    def __init__(self, clone, graph, organism, release, workdir, timeout=30.0, guard=GUARD_SECONDS):
         self.clone, self.organism, self.release, self.timeout = os.path.abspath(clone), organism, release, timeout
+        self.guard = guard or GUARD_SECONDS  # the convert generation's guard against a hang; `timeout`: d4c2dda's alarm
         self.gen = C.generation(self.clone)
         self.interface = W.interface(self.clone) if self.gen == "convert" else None
         sys.path.insert(0, self.clone)
@@ -162,6 +193,7 @@ class Adapter:
             self.graph = self.api.graph
             from idtrack.errors import SearchBudgetExceededError as Budget
         self.budget_error = Budget
+        self.no_clock = no_clock() if self.gen == "convert" else {}
         # the families' truth is Ensembl's tables: a tree whose `convert` takes the writer is asked as the annotation
         self.written_by = W.FAMILIES_WRITTEN_BY if self.gen == "convert" and W.takes(self.api, "written_by") else None
         manifest = graph_manifest(self.graph)
@@ -171,6 +203,7 @@ class Adapter:
         gc.freeze()  # a full collection over the loaded graph pauses for seconds; it would be counted as query time
         signal.signal(signal.SIGALRM, _alarm)
         self.info = dict(generation=self.gen, interface=self.interface, written_by=self.written_by,
+                         no_clock=self.no_clock, guard_seconds=self.guard if self.gen == "convert" else None,
                          idtrack_file=idtrack.__file__, pythonhashseed=os.environ.get("PYTHONHASHSEED"),
                          python=sys.version.split()[0], load_seconds=round(time.time() - t0, 1), graph=os.path.abspath(graph),
                          graph_real=os.path.realpath(graph), files_written_in_repo=sorted(set(os.listdir(repo)) - before),
@@ -203,9 +236,10 @@ class Adapter:
         return out
 
     def _call(self, fn, limit=None):
-        """Run fn() under the budget (or `limit` seconds of the whole call: a batch of many items); returns (result,
-        None) or (None, failure dict)."""
-        limit = limit or (self.timeout if self.gen == "d4c2dda" else self.timeout + 30)
+        """Run fn() under the guard (or `limit` seconds of the whole call: a batch of many items); returns (result,
+        None) or (None, failure dict). The guard that fires is the outcome `guard` (a failure of the harness); on
+        d4c2dda the alarm at `timeout` is its outcome `timeout`, as it always was."""
+        limit = limit or (self.timeout if self.gen == "d4c2dda" else self.guard)
         t0 = time.perf_counter()
         try:
             signal.setitimer(signal.ITIMER_REAL, limit)
@@ -215,7 +249,11 @@ class Adapter:
                 signal.setitimer(signal.ITIMER_REAL, 0)
             return res, None, time.perf_counter() - t0
         except QueryTimeout:
-            return None, dict(outcome="timeout", error_type="alarm", error=f"over {limit} s"), time.perf_counter() - t0
+            if self.gen == "d4c2dda":
+                return None, dict(outcome="timeout", error_type="alarm", error=f"over {limit} s"), \
+                    time.perf_counter() - t0
+            return None, dict(outcome="guard", error_type="guard",
+                              error=f"stopped by the harness's guard after {limit} s"), time.perf_counter() - t0
         except self.budget_error as e:
             return None, dict(outcome="timeout", error_type=type(e).__name__, error=str(e)[:500]), time.perf_counter() - t0
         except Exception as e:  # noqa: BLE001  a crash on a valid query is a result
@@ -286,7 +324,7 @@ class Adapter:
     def _ask_convert(self, line, views, explain):
         db = self.database(line.get("final_database"))
         kw = W.arguments(dict(from_release=line.get("from_release"), to_release=line.get("to_release"),
-                              final_database=db, budget_seconds=self.timeout), self.interface)
+                              final_database=db, **self.no_clock), self.interface)
         if self.written_by:
             kw["written_by"] = self.written_by
         if explain:

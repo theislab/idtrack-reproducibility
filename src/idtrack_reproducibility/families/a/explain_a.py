@@ -42,7 +42,9 @@ def main():
     ap.add_argument("--graph", required=True)
     ap.add_argument("--scored", required=True)
     ap.add_argument("--outcomes", default="wrong")
-    ap.add_argument("--timeout", type=float, default=60.0)
+    ap.add_argument("--timeout", type=float, default=60.0, help="d4c2dda's alarm per call (seconds)")
+    ap.add_argument("--guard", type=float, default=None,
+                    help="the guard against a hang per call (seconds; default adapter.GUARD_SECONDS)")
     a = ap.parse_args()
     if os.environ.get("PYTHONHASHSEED") != "0":
         os.environ["PYTHONHASHSEED"] = "0"
@@ -70,7 +72,7 @@ def main():
     if todo:
         from idtrack_reproducibility.families import adapter
         ad = adapter.Adapter(a.clone, a.graph, a.organism, C.release_of_graph(a.graph), os.path.dirname(out),
-                             timeout=a.timeout)
+                             timeout=a.timeout, guard=a.guard)
         with open(part, "a") as fh:
             for i, (q, v) in enumerate(todo):
                 rec = dict(by[q], strategy=v)

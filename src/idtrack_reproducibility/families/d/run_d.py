@@ -44,7 +44,7 @@ def run(a):
                      f"{len(todo)} to ask\n")
     if not todo and not R.holds_answers(a.out):
         return
-    ad = adapter_e.AdapterE(a.clone, a.graph, a.organism, a.release, a.out, timeout=a.timeout)
+    ad = adapter_e.AdapterE(a.clone, a.graph, a.organism, a.release, a.out, timeout=a.timeout, guard=a.guard)
     R.keep_or_stop(a.out, commit, ad.info.get("content_digest"))
     if not todo:
         return
@@ -62,7 +62,7 @@ def run(a):
     sys.stderr.write(f"shard {i}/{n}: reused {sum(info['reused'].values())} ({info['reused']}), {len(todo)} to ask\n")
     buf, t0, tf = [], time.time(), time.time()
     for k, q in enumerate(todo):
-        buf.extend(ad.ask(q))
+        buf.extend(R.name_guarded(ad.ask(q)))
         if len(buf) >= a.flush or time.time() - tf > 300:
             R.write_part(a.out, i, n, buf, prefix)
             buf, tf = [], time.time()
@@ -77,7 +77,8 @@ def submit(a):
     logs = os.path.join(a.out, "logs")
     os.makedirs(logs, exist_ok=True)
     args = (f"--organism {a.organism} --clone {a.clone} --graph {a.graph} --out {a.out} --timeout {a.timeout} "
-            f"--release {a.release} --flush {a.flush}" + (f" --sets {','.join(a.sets)}" if a.sets else "")
+            + (f"--guard {a.guard} " if a.guard else "")
+            + f"--release {a.release} --flush {a.flush}" + (f" --sets {','.join(a.sets)}" if a.sets else "")
             + (f" --strata {','.join(a.strata)}" if a.strata else "") + (f" --limit {a.limit}" if a.limit else ""))
     from idtrack_reproducibility import jobs
     mem = a.mem or (jobs.memory_for(a.organism) if C.generation(a.clone) == "d4c2dda" else 16)
@@ -97,7 +98,9 @@ def main():
     ap.add_argument("--sets", default=None)
     ap.add_argument("--strata", default=None)
     ap.add_argument("--limit", type=int, default=None)
-    ap.add_argument("--timeout", type=float, default=600.0)
+    ap.add_argument("--timeout", type=float, default=600.0, help="d4c2dda's alarm per call (seconds)")
+    ap.add_argument("--guard", type=float, default=None,
+                    help="the guard against a hang per call (seconds; default adapter.GUARD_SECONDS)")
     ap.add_argument("--release", type=int, default=None)
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--flush", type=int, default=2000)

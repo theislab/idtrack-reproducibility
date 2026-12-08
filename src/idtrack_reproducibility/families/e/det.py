@@ -12,7 +12,8 @@ The canonical answer of a line (docs/methods.md, E, E7): from 71690ab on `Conver
 `API.convert` call (both views are in it), on d4c2dda the result dicts of `convert_identifier` for the line's
 strategy, written as `json.dumps(sort_keys=True)`; an error as its class and message, except the budget error,
 whose message holds seconds (`SearchBudgetExceededError` alone). Searches are bounded by states, not seconds
-(`budget_seconds` 10^6 on 71690ab; d4c2dda's own budget of states), so that a budget cannot make an answer depend on
+(`budget_seconds` 10^6 on every tree of the convert generation, whatever the package's own default; d4c2dda's own
+budget of states), so that a budget cannot make an answer depend on
 timing. A configuration stores, per qid, the sha256 of the canonical answer; the reference (`ref`: hash seed 0,
 one process, file order, single calls) also stores the canonical answers, so that every difference is shown.
 

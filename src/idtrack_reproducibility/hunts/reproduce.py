@@ -903,7 +903,9 @@ def main(argv=None):
     ap.add_argument("--tree", default="d4c2dda", help="a configured tree (with --submit: a comma-separated list)")
     ap.add_argument("--organism", default=None, help="only the calls of this organism")
     ap.add_argument("--json", default=None, help="write the calls, answers and differences to this file")
-    ap.add_argument("--timeout", type=float, default=300.0, help="seconds per call (the adapter's budget)")
+    ap.add_argument("--timeout", type=float, default=300.0,
+                    help="d4c2dda's alarm per call (seconds); a tree of the convert generation is asked off the clock, "
+                         "under the adapter's guard against a hang (families/adapter.py, \"Budget\")")
     ap.add_argument("--list", action="store_true", help="print the table and exit")
     ap.add_argument("--submit", action="store_true", help="run as jobs, one per organism (jobs.submit)")
     ap.add_argument("--out", default=None, help="with --submit: folder of the answers and logs (default <hunts>/reproduce)")

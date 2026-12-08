@@ -23,7 +23,10 @@ Usage:
   nothing from other runs. Readers take the folder's files in `common.answer_files` order, so the answer to the new
   question wins.
 - The graph is loaded once per shard (adapter.Adapter: the file linked into `<out>/repo/`), `gc.freeze()` after;
-  `PYTHONHASHSEED=0` (the runner restarts itself with it when it is not set), a per-call budget (`--timeout`).
+  `PYTHONHASHSEED=0` (the runner restarts itself with it when it is not set); a call is bounded by the package's
+  budget of states and never by the clock (adapter.py, "Budget"); `--guard` is the seconds of the guard against a
+  hang (default `adapter.GUARD_SECONDS`), `--timeout` d4c2dda's alarm alone. A line the guard stopped is named in
+  the shard's log (`guard: <qid> ...`): a failure of the harness and no outcome of IDTrack.
 - Answers (adapter.py: one row per line and view) go to `<out>/answers/shard_<i>_of_<n>.<k>.parquet`, a new part
   every `--flush` lines or 5 minutes (an interrupted shard loses at most one part; those lines are asked again).
 - Answers already in the data root are taken, not asked again (`reuse`): a line whose qid another run of the same
@@ -138,6 +141,16 @@ def begin(a, i, n):
     return commit, modified
 
 
+def name_guarded(answers, write=None):
+    """`answers`, each one the guard stopped named in the log (`guard: <qid> <view> <why>`): a failure of the
+    harness, never quiet."""
+    write = write or sys.stderr.write
+    for x in answers:
+        if x.get("outcome") == "guard":
+            write(f"guard: {x.get('qid')} {x.get('view')} {x.get('error')}\n")
+    return answers
+
+
 def holds_answers(out):
     return bool(glob.glob(os.path.join(out, "answers", "*.parquet")))
 
@@ -249,7 +262,7 @@ def run(a):
     if not todo and not holds_answers(a.out):
         return
     from idtrack_reproducibility.families import adapter
-    ad = adapter.Adapter(a.clone, a.graph, a.organism, a.release, a.out, timeout=a.timeout)
+    ad = adapter.Adapter(a.clone, a.graph, a.organism, a.release, a.out, timeout=a.timeout, guard=a.guard)
     keep_or_stop(a.out, commit, ad.info.get("content_digest"))
     if not todo:
         return
@@ -269,7 +282,7 @@ def run(a):
     sys.stderr.write(f"shard {i}/{n}: reused {sum(info['reused'].values())} ({info['reused']}), {len(todo)} to ask\n")
     buf, t_all, t_flush = [], time.time(), time.time()
     for k, q in enumerate(todo):
-        buf.extend(ad.ask(q))
+        buf.extend(name_guarded(ad.ask(q)))
         if len(buf) >= a.flush or time.time() - t_flush > 300:
             write_part(a.out, i, n, buf, prefix)
             buf, t_flush = [], time.time()
@@ -293,6 +306,7 @@ def submit(a):
            + (f" --kinds {','.join(a.kinds)}" if a.kinds else "") + (f" --limit {a.limit}" if a.limit else ""))
     common = (f"--family {a.family} --organism {a.organism} --clone {a.clone} --graph {a.graph} --out {a.out} "
               f"--timeout {a.timeout} --release {a.release} --flush {a.flush}" + sel
+              + (f" --guard {a.guard}" if a.guard else "")
               + (f" --label {a.label}" if a.label else ""))
     py = C.python_for(a.clone)
     mem = a.mem or jobs.memory_for(a.organism)
@@ -335,7 +349,9 @@ def main():
     ap.add_argument("--strata", default=None)
     ap.add_argument("--kinds", default=None)
     ap.add_argument("--limit", type=int, default=None, help="smoke run: the first N lines of each stratum")
-    ap.add_argument("--timeout", type=float, default=30.0)
+    ap.add_argument("--timeout", type=float, default=30.0, help="d4c2dda's alarm per call (seconds)")
+    ap.add_argument("--guard", type=float, default=None,
+                    help="the guard against a hang per call (seconds; default adapter.GUARD_SECONDS)")
     ap.add_argument("--release", type=int, default=None)
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--flush", type=int, default=20000)

@@ -63,6 +63,7 @@ from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.families import lines as L
 
 SEP = "\x1f"
+GUARD = "guard"  # an answer the harness's guard stopped (adapter.py): scored `missing`, counted apart (`n_guard`)
 OUT_COLS = ["qid", "view", "family", "stratum", "kind", "variant", "unit", "set", "outcome", "reason", "n_got", "got",
             "seconds", "calls", "rule", "query", "expected", "broad", "status", "match", "error_type"]
 # The version of the record an outcome row is (docs/records.md): 1 = every row holds the query, the truth (`expected`,
@@ -164,6 +165,8 @@ def _score_line(line, view, ans, places):
     if ans is None:
         return "missing", "not run"
     o = ans["outcome"]
+    if o == GUARD:  # a failure of the harness, no outcome of IDTrack (adapter.py, "Budget")
+        return "missing", ans.get("error") or "stopped by the harness's guard"
     oe = or_error_outcome(line, ans)
     if oe:
         return oe
@@ -218,6 +221,8 @@ def relation_outcome(line, view, ans, other):
     rel = line["relation"]
     if ans is None or other is None:
         return "missing", "not run" if ans is None else f"the related line {rel['with']} has no answer"
+    if GUARD in (ans["outcome"], other["outcome"]):
+        return "missing", "stopped by the harness's guard"
     oe = or_error_outcome(line, ans)
     if oe:
         return oe
@@ -252,7 +257,7 @@ def score_part(a, part, nparts, places):
     os.makedirs(os.path.join(out_dir, "outcomes"), exist_ok=True)
     path = os.path.join(out_dir, "outcomes", f"part_{part}_of_{nparts}.parquet")
     writer = pq.ParquetWriter(path + ".tmp", out_schema(), compression="zstd")
-    rows, deferred, missing, n = [], [], {}, 0
+    rows, deferred, missing, guard, n = [], [], {}, {}, 0
 
     def flush():
         nonlocal rows, n
@@ -277,6 +282,10 @@ def score_part(a, part, nparts, places):
             if i is None:
                 missing[st] = missing.get(st, 0) + 1
                 continue
+            if cols["outcome"][i] == GUARD:  # the harness's guard stopped the call: no outcome, counted apart
+                missing[st] = missing.get(st, 0) + 1
+                guard[st] = guard.get(st, 0) + 1
+                continue
             got = cols["got"][i]
             got = list(got) if got is not None else []
             sec, calls = cols["seconds"][i], cols["calls"][i]
@@ -295,7 +304,7 @@ def score_part(a, part, nparts, places):
     flush()
     writer.close()
     os.replace(path + ".tmp", path)
-    return dict(n=n, missing=missing, excluded=excluded, sets=shas, deferred=deferred)
+    return dict(n=n, missing=missing, guard=guard, excluded=excluded, sets=shas, deferred=deferred)
 
 
 def _text(x):
@@ -388,12 +397,12 @@ def merge(a):
         if not os.path.exists(sp):
             raise SystemExit(f"partition {p} of {a.parts} is not scored ({sp})")
         stats.append(json.load(open(sp)))
-    tot, missing, excluded, sets, deferred = 0, {}, {}, {}, []
+    tot, missing, guard, excluded, sets, deferred = 0, {}, {}, {}, {}, []
     for r in stats:
         tot += r["n"]
         sets.update(r["sets"])
         deferred += [(d["line"], d["view"], d["base"]) for d in r["deferred"]]
-        for d_, src in ((missing, r["missing"]), (excluded, r["excluded"])):
+        for d_, src in ((missing, r["missing"]), (guard, r.get("guard", {})), (excluded, r["excluded"])):
             for k, v in src.items():
                 d_[k] = d_.get(k, 0) + v
     import re
@@ -412,6 +421,7 @@ def merge(a):
     info = dict(record_version=RECORD_VERSION, key=keys.pop() if len(keys) == 1 else None, family=a.family,
                 organism=a.organism, run=CFG.in_root(a.run), judge=a.judge, sets=sets, within=a.within, strata=a.strata, kinds=a.kinds,
                 limit=a.limit, n_rows=tot + nrel, n_relations=nrel, n_missing=sum(missing.values()), missing=missing,
+                n_guard=sum(guard.values()), guard=guard,
                 n_excluded=sum(excluded.values()), excluded=excluded, parts=a.parts,
                 scored_at=datetime.datetime.now().isoformat(timespec="seconds"), idtrack_files=clones, graph_digests=digests,
                 load=[dict({k: x.get(k) for k in ("generation", "load_seconds", "files_written_in_repo", "pythonhashseed",

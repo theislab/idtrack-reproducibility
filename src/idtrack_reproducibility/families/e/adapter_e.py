@@ -51,8 +51,9 @@ from idtrack_reproducibility.families import adapter as F0
 from idtrack_reproducibility.families import common as C
 
 GENERATIONS = ("d4c2dda", "convert")
-# The whole-call limit of a `batch_ref` batch: the per-call budget and half a minute, and this much per item (a list of
-# a release's display names holds up to tens of thousands; the measured cost is under a millisecond per item)
+# d4c2dda's whole-call alarm of a batch: its per-call alarm and half a minute, and this much per item (a list of a
+# release's display names holds up to tens of thousands; the measured cost is under a millisecond per item); the
+# convert generation's batch has the guard (`_batch_limit`)
 BATCH_ITEM_SECONDS = 0.05
 # d4c2dda's names of the infer_source modes (71690ab renamed two)
 MODE_D4C2DDA = {"release": "ensembl_release", "assembly_release": "assembly_ensembl_release"}
@@ -280,7 +281,8 @@ class AdapterE(F0.Adapter):
                 a["calls"] = len(views)
                 out.append(a)
             return out
-        kw.setdefault("budget_seconds", self.timeout)
+        for k, v in self.no_clock.items():  # off the clock, unless the line asks a budget of seconds
+            kw.setdefault(k, v)
         kw.pop("strategy", None)
         res, fail, sec = self._call(lambda: self.api.convert(ident, **kw))
         for v in views:
@@ -315,6 +317,14 @@ class AdapterE(F0.Adapter):
             return len(self._lists(ref["set"])[ref["key"]])
         return len(line["batch"])
 
+    def _batch_limit(self, line):
+        """The seconds a batch call may take before the guard stops it: `GUARD_SECONDS` and `GUARD_ITEM_SECONDS` per
+        item; on d4c2dda the alarm of its runs, `timeout` + 30 s and `BATCH_ITEM_SECONDS` per item."""
+        n = self._n_items(line)
+        if self.gen == "d4c2dda":
+            return self.timeout + 30 + BATCH_ITEM_SECONDS * n
+        return self.guard + F0.GUARD_ITEM_SECONDS * n
+
     def _kept_batch(self, line, kw, fn):
         """(result, failure, seconds, cached) of a batch call; a `batch_ref` batch is called once per arguments (the two
         latest kept)."""
@@ -325,7 +335,7 @@ class AdapterE(F0.Adapter):
         if key in kept:
             kept.move_to_end(key)
             return kept[key] + (True,)
-        out = fn(self.timeout + 30 + BATCH_ITEM_SECONDS * self._n_items(line))
+        out = fn(self._batch_limit(line))
         kept[key] = out
         while len(kept) > 2:
             kept.popitem(last=False)
@@ -360,7 +370,8 @@ class AdapterE(F0.Adapter):
                 a["calls"] = len(views)
                 out.append(a)
             return out
-        kw.setdefault("budget_seconds", self.timeout)
+        for k, v in self.no_clock.items():  # off the clock, unless the line asks a budget of seconds
+            kw.setdefault(k, v)
         res, fail, sec, cached = self._kept_batch(line, kw, lambda lim: self._call(
             lambda: self.api.convert_many(self._batch(line), **kw), lim))
         for v in views:

@@ -126,7 +126,7 @@ def test_one_release_pairs_strings_whose_reading_changes_between_releases(truth_
 def test_a_listed_batch_is_converted_once_per_arguments():
     from idtrack_reproducibility.families.e import adapter_e as AE
     ad = AE.AdapterE.__new__(AE.AdapterE)
-    ad.timeout, ad.organism = 30, "sus_scrofa"
+    ad.timeout, ad.organism, ad.gen, ad.guard = 30, "sus_scrofa", "convert", 1800.0
     ad._lists_cache = {"e8_batch": {"release|3": ["GB", "GB-1"], "release|2": ["GA"]}}
     calls = []
 
@@ -136,7 +136,7 @@ def test_a_listed_batch_is_converted_once_per_arguments():
     line = dict(batch_ref={"set": "e8_batch", "key": "release|3"})
     assert ad._kept_batch(line, {"from_release": 3}, fn) == (["result"], None, 1.0, False)
     assert ad._kept_batch(line, {"from_release": 3}, fn)[3] is True
-    assert len(calls) == 1 and calls[0] == 30 + 30 + AE.BATCH_ITEM_SECONDS * 2
+    assert len(calls) == 1 and calls[0] == 1800.0 + 1.0 * 2  # the guard, and a second per item
     ad._kept_batch(line, {}, fn)  # other arguments: another conversion
     ad._kept_batch(dict(batch_ref={"set": "e8_batch", "key": "release|2"}), {}, fn)
     assert len(calls) == 3
@@ -193,7 +193,7 @@ def test_family_e_s_runner_continues_a_folder_only_where_this_tree_and_graph_mad
     out = str(tmp_path / "run")
 
     def run(force=False):
-        RE.run(SimpleNamespace(clone="tree", graph="g", organism="o", release=1, out=out, timeout=1, sets=None,
+        RE.run(SimpleNamespace(clone="tree", graph="g", organism="o", release=1, out=out, timeout=1, guard=None, sets=None,
                                strata=None, limit=None, shard="0/1", flush=10, again=None, force=force))
 
     run()

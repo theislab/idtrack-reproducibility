@@ -9,10 +9,16 @@ The lines: the 200 slowest single calls of each run folder given with `--from` (
 asked by F0's check run; family E's runs; A*'s), by their `seconds`, each with its own arguments. For each line:
 
 - the unbounded answer U (`budget_states` 10^9, `budget_seconds` 10^6), as its canonical `to_dict()` (det.py);
-- under `budget_states` b for b in 1, 2, 3, 5, 10, 20, 50, ..., 200,000 (the default) and `budget_seconds` 10^6:
-  the outcome must be `SearchBudgetExceededError` or exactly U (never a partial answer), and once an answer is given
-  at b every larger b gives U (a larger budget never changes a finished answer);
-- under `budget_seconds` s for s in 10^-5 to 30 (states 10^9): the error or exactly U;
+- under `budget_states` b for b in 1, 2, 3, 5, 10, 20, 50, ... up to the package's default (`idtrack.settings.
+  SearchSettings().budget_states`, the last rung) and `budget_seconds` 10^6, the outcome is one of three (`lawful`):
+  (i) `SearchBudgetExceededError`; (ii) exactly U; (iii) an answer whose own fields equal U's, whose
+  `other_readings` holds, for one or more of the readings U lists, the reason `not_followed` in place of that
+  reading's genes, and whose notes hold the warning `other_reading_not_followed` (the answer stands; a reading
+  beside it was not followed within the budget); never any other answer. Once a b gives (ii), every larger b gives
+  (ii); once a b gives (iii) or (ii), no larger b gives the error; a reading `not_followed` at b is `not_followed`
+  again or U's own reading at every larger b;
+- under `budget_seconds` s for s in 10^-5 to 30 (states 10^9), E6's own design of a budget of seconds asked on
+  purpose: the outcome is (i), (ii) or (iii);
 - in a batch (`convert_many`) of the line's identifier beside two others, under `budget_states` 1: the item's status is
   `error` with the budget error, and the other items are answered (rule `typed_api` g: a batch never stops).
 
@@ -31,8 +37,80 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 from idtrack_reproducibility.families import common as C
 from idtrack_reproducibility.families import lines as L
 
-STATES = [1, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, 20_000, 50_000, 100_000, 200_000]
 SECONDS = [1e-5, 1e-4, 1e-3, 1e-2, 0.1, 1.0, 10.0, 30.0]
+NOT_FOLLOWED, NOTE = "not_followed", "other_reading_not_followed"
+
+
+def ladder(default):
+    """The budgets of states asked: 1, 2, 3, then 5, 10, 20, 50, ... below the package's default, and the default."""
+    out, k = [1, 2, 3], 5
+    while k < default:
+        out.append(k)
+        k = k * 2 if str(k)[0] in "15" else k * 5 // 2
+    return out + [default]
+
+
+def lawful(got, u):
+    """The class of an answer `got` against the unbounded answer `u` (both canonical dicts): `answer` (exactly U),
+    `not_followed` (U's own fields, one or more of U's readings listed as not followed, the warning note), or None (an
+    answer the rule does not allow)."""
+    if got == u:
+        return "answer"
+    own = {k: v for k, v in got.items() if k not in ("other_readings", "notes")}
+    if own != {k: v for k, v in u.items() if k not in ("other_readings", "notes")}:
+        return None
+    mine, theirs = got.get("other_readings") or [], u.get("other_readings") or []
+    if len(mine) != len(theirs):
+        return None
+    skipped = 0
+    for a, b in zip(mine, theirs):
+        if a == b:
+            continue
+        if a.get("reason") == NOT_FOLLOWED and not a.get("genes") and \
+                (a.get("graph_id"), a.get("match")) == (b.get("graph_id"), b.get("match")):
+            skipped += 1
+            continue
+        return None
+    if not skipped or not any(n.get("code") == NOTE for n in got.get("notes") or []):
+        return None
+    return NOT_FOLLOWED
+
+
+def violations(u, by_states, by_seconds):
+    """The rule's violations of one line (module docstring): `u` the unbounded outcome, `by_states` {b: outcome} in
+    ascending b, `by_seconds` {s: outcome}; an outcome is ("answer", dict), ("budget", None) or ("error", text)."""
+    v = []
+    if u[0] != "answer":
+        return [f"unbounded: {u[0]} {u[1]}"]
+    kinds = {}
+    for b, r in list(by_states.items()) + [(f"s{s}", r) for s, r in by_seconds.items()]:
+        if r[0] == "answer":
+            kinds[b] = lawful(r[1], u[1])
+            if kinds[b] is None:
+                v.append(f"partial_or_other_answer@{b}")
+        elif r[0] == "error":
+            v.append(f"other_error@{b}: {r[1]}")
+        else:
+            kinds[b] = "budget"
+    bs = list(by_states)
+    for i, b in enumerate(bs):
+        later = bs[i + 1:]
+        if kinds.get(b) == "answer" and any(kinds.get(x) != "answer" for x in later):
+            v.append(f"finished_then_changed_after@{b}")
+        if kinds.get(b) in ("answer", NOT_FOLLOWED) and any(kinds.get(x) == "budget" for x in later):
+            v.append(f"answered_then_stopped_after@{b}")
+        if kinds.get(b) == NOT_FOLLOWED:
+            mine = by_states[b][1].get("other_readings") or []
+            for x in later:
+                if kinds.get(x) not in ("answer", NOT_FOLLOWED):
+                    continue
+                for j, a in enumerate(mine):
+                    if a.get("reason") != NOT_FOLLOWED:
+                        continue
+                    y = (by_states[x][1].get("other_readings") or [])[j]
+                    if y.get("reason") != NOT_FOLLOWED and y != (u[1].get("other_readings") or [])[j]:
+                        v.append(f"reading_neither_unfollowed_nor_U@{x}")
+    return v
 
 
 def lines_of(family, organism, qids):
@@ -78,11 +156,21 @@ def slowest(run, family, organism, k=200):
     return out
 
 
+def _kind(r, u):
+    """The word of one outcome in the lines' record: `budget`, `error`, `answer` (exactly U), `not_followed`, or
+    `other_answer`."""
+    if r[0] != "answer":
+        return r[0]
+    return (lawful(r[1], u[1]) or "other_answer") if u[0] == "answer" else "answer"
+
+
 def run(a):
     sys.path.insert(0, a.clone)
     from idtrack_reproducibility.families import adapter as F0
     import idtrack
     from idtrack.errors import SearchBudgetExceededError as Budget
+    from idtrack.settings import SearchSettings
+    states = ladder(SearchSettings().budget_states)
     from idtrack_reproducibility.families.e import det
     from idtrack_reproducibility import words as W
     link = F0.link_graph(a.graph, a.out)
@@ -108,19 +196,10 @@ def run(a):
             except Exception as e:  # noqa: BLE001
                 return ("error", f"{type(e).__name__}: {str(e)[:200]}")
         u = ask(budget_states=10 ** 9, budget_seconds=1e6)
-        st = {b: ask(budget_states=b, budget_seconds=1e6) for b in STATES}
+        st = {b: ask(budget_states=b, budget_seconds=1e6) for b in states}
         se = {s: ask(budget_states=10 ** 9, budget_seconds=s) for s in SECONDS}
-        v = []
-        if u[0] != "answer":
-            v.append(f"unbounded: {u[0]} {u[1]}")
-        for b, r in list(st.items()) + [(f"s{s}", r) for s, r in se.items()]:
-            if r[0] == "answer" and r[1] != u[1]:
-                v.append(f"partial_or_other_answer@{b}")
-            if r[0] == "error":
-                v.append(f"other_error@{b}: {r[1]}")
-        first = next((b for b in STATES if st[b][0] == "answer"), None)
-        if first is not None and any(st[b][0] != "answer" for b in STATES if b > first):
-            v.append(f"finished_then_stopped_after@{first}")
+        v = violations(u, st, se)
+        first = next((b for b in states if _kind(st[b], u) == "answer"), None)
         # in a batch: the item stopped by the budget, the others answered
         if others is None:
             others = ["zz_nothing_zz", q["id"]]
@@ -132,8 +211,9 @@ def run(a):
                 v.append("batch_other_item_error")
         except Exception as e:  # noqa: BLE001
             v.append(f"batch_raised: {type(e).__name__}: {str(e)[:200]}")
-        res_rows.append(dict(q, unbounded=u, states={str(k): r[0] for k, r in st.items()}, first_finished_states=first,
-                             seconds_outcomes={str(k): r[0] for k, r in se.items()}, violations=v))
+        res_rows.append(dict(q, unbounded=u, states={str(k): _kind(r, u) for k, r in st.items()},
+                             first_finished_states=first, seconds_outcomes={str(k): _kind(r, u) for k, r in se.items()},
+                             violations=v))
     with gzip.open(os.path.join(a.out, "e6", "lines.jsonl.gz"), "wt") as fo:
         for r in res_rows:
             fo.write(json.dumps(r, default=str) + "\n")
@@ -149,7 +229,9 @@ def run(a):
             def cnt(p):
                 return sum(any(x.startswith(p) for x in r["violations"]) for r in rr)
             fo.write("\t".join(str(x) for x in [f, a.organism, len(rr), sum(bool(r["violations"]) for r in rr),
-                                                cnt("partial_or_other_answer"), cnt("finished_then_stopped"), cnt("other_error"),
+                                                cnt("partial_or_other_answer"),
+                                                cnt("finished_then_changed") + cnt("answered_then_stopped")
+                                                + cnt("reading_neither"), cnt("other_error"),
                                                 cnt("batch"), cnt("unbounded"), ff[len(ff) // 2] if ff else "", ff[-1] if ff else ""]) + "\n")
     json.dump(dict(organism=a.organism, lines=len(res_rows), seconds=round(time.time() - t0, 1), clone=a.clone,
                    commit=C.git_commit(a.clone)[0], sources=a.sources), open(os.path.join(a.out, "e6", "info.json"), "w"), indent=1)
