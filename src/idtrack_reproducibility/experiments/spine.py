@@ -1593,6 +1593,9 @@ def check_published(problems):
                     elif r[1] == "listed" and was_opened:
                         problems.append(("experiments", f"{rel}:{i}", "a row `listed` after the opening: the list of "
                                          "stated numbers is fixed once a sealed half is opened"))
+                    elif r[1] == "declared" and was_opened:
+                        problems.append(("experiments", f"{rel}:{i}", "a row `declared` after the opening: a rule "
+                                         "is declared before any outcome it bears on is read"))
                     was_opened = was_opened or (len(r) > 1 and r[1] == "opened")
     prov_p = os.path.join(root, "provenance.tsv")
     prov = {}

@@ -26,7 +26,8 @@ Fails (exit 1) on any of:
 - experiments: an experiment package without `steps.py`, a step that waits for one no experiment declares or a cycle
   of steps, a document whose generated table of steps differs from the declarations (docs/reproduce.md), a file of
   `results/experiments/` without its provenance row, edited after it was published, or holding an absolute path, a
-  file of its sealed half whose opening the fold's log does not record; for a run of record (`[data] of_record = true`)
+  file of its sealed half whose opening the fold's log does not record, a row of that log without its when, event or
+  text, a row `declared` or `listed` after its first row `opened`; for a run of record (`[data] of_record = true`)
   what it refuses (`fold.record_problems`: an exercise of the fold, the marker of one, experiments outside its data
   root, a label that is not the installed IDTrack's version); for any configuration, a data root it may not run in
   (`fold.root_problems`: a marker of an exercise it does not name, an exercise's written location outside its data

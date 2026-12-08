@@ -1215,7 +1215,9 @@ def test_the_fold_log_holds_its_declarations_and_only_opened_rows_open(root, mon
     with open(os.path.join(S.ROOT, "results", "experiments", S.FOLD_LOG), newline="") as fh:
         rows = list(csv.DictReader(fh, delimiter="\t"))
     declared = [r for r in rows if r["event"] == "declared"]
-    assert len(declared) >= 2 and all(r["when"] <= "2026-12-05" and r["what"] for r in declared)
+    first = next((i for i, r in enumerate(rows) if r["event"] == "opened"), len(rows))
+    assert len(declared) >= 2 and all(r["what"] for r in declared)
+    assert not [r for r in rows[first:] if r["event"] == "declared"]  # a declaration precedes every opening
     assert any("newest release of its band" in r["what"] for r in declared)
     assert any("Which half each stated number reads" in r["what"] and "seen.tsv" in r["what"] for r in declared)
     assert {r["event"] for r in rows} <= set(S.FOLD_EVENTS)
@@ -1230,7 +1232,6 @@ def test_the_fold_log_holds_its_declarations_and_only_opened_rows_open(root, mon
                           for r in breach)
     assert not S.opened_before("0.2.0") or all(r["event"] == "opened" for r in rows if r["experiment"] in
                                                S.opened_before("0.2.0"))
-    first = next((i for i, r in enumerate(rows) if r["event"] == "opened"), len(rows))
     assert not [r for r in rows[first:] if r["event"] == "listed"]  # the list is fixed once a half is opened
     decl = _fixture(root, monkeypatch, _sealed_steps())
     decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's outcomes"}
@@ -1254,6 +1255,11 @@ def test_the_fold_log_holds_its_declarations_and_only_opened_rows_open(root, mon
     late = []
     S.check_published(late)
     assert [p[1] for p in late] == [f"results/experiments/{S.FOLD_LOG}:4"] and "after the opening" in late[0][2]
+    (pub / S.FOLD_LOG).write_text("\n".join(log + ["2026-12-06\tdeclared\ta rule after\t0.2.0\t\t"]) + "\n")
+    late = []
+    S.check_published(late)
+    assert [p[1] for p in late] == [f"results/experiments/{S.FOLD_LOG}:4"]
+    assert "row `declared` after the opening" in late[0][2]
     (pub / S.FOLD_LOG).write_text(f"{head}\n2026-12-05\tread\ta rule\t\t\t\n")
     S.check_published(problems)
     # the row is no event of the log, and the opened files lose their opening with it
