@@ -66,12 +66,13 @@ STEPS += [
          args=("fetch", "--day", DAY, "--max-hours", "23.2"), writes=("records/census/series.jsonl",
                                                                    "records/census/fetches.jsonl",
                                                                    "records/census/range_lists/*/*"),
-         after=("universe",), fetches=True, from_store=True, memory_gb=5, hours=24,
+         after=("universe",), fetches=True, from_store=True, memory_gb=5, hours=23.75,
          measured="35,430 series in about 2.5 days at one request a second (2026-11-30 to 2026-12-02: three "
                   "runs of one stream, then three streams at 0.6 a second for 14 hours); 1.5 GB sampled, a burst "
                   "to 3 GB on one HDF5 file before the read was bounded; the step resumes and ends with an error "
                   "while series.jsonl lacks a series of the universe, so it is submitted again until the census is "
-                  "whole"),
+                  "whole; the limit is the queue's, 23.75 h, and `--max-hours 23.2` ends a run about half an hour "
+                  "before it"),
     Step("census_read", ".census", "every fetched list read; each distinct content stored once",
          args=("read", "--day", DAY), force="--force",
          writes=("records/census/readings.jsonl", "records/census/lists.jsonl"), after=("census_fetch",),
