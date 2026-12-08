@@ -1,8 +1,8 @@
 """The steps of the experiment uc_lists, in order, its headline tables and its sources (docs/experiments/uc_lists.md,
 "Reproduce"; the spine, `experiments/spine.py`, docs/reproduce.md). Memory and time limits from a measured run
-(`measured` names it): the peak plus a quarter, rounded up to a whole GB (twice the level at which a run was killed for
-its memory), and the time plus a half, rounded up to a half hour; a fetch step measured on stored files adds what a
-real fetch takes."""
+(`measured` names it), by the rule of docs/reproduce.md ("The steps"): at least the peak plus a quarter, rounded up
+(twice the level at which a run was killed for its memory), and at least 2.5 times the longest complete run; a fetch
+step measured on stored files adds what a real fetch takes."""
 from idtrack_reproducibility.experiments.spine import Step
 
 ORGANISMS = ("homo_sapiens", "mus_musculus")
@@ -14,13 +14,15 @@ STEPS = [
     Step("fetch", ".store", "the vendor's six sample matrices, GENCODE's GTFs of twenty-two releases, the GEO files "
                             "of "
                             "the end-to-end deposit and of the candidates for it",
-         args=("fetch", "--all"), writes=("raw/index.tsv",), fetches=True, memory_gb=1, hours=0.5,
-         measured="the store's index: 41 addresses, 1.0 GB, about 15 minutes at one connection and a pause"),
+         args=("fetch", "--all"), writes=("raw/index.tsv",), fetches=True, memory_gb=1.5, hours=0.5,
+         measured="the store's index: 41 addresses, 1.0 GB, about 15 minutes at one connection and a pause; a run of "
+                  "9 s ended under a limit of 1 GB, measured 2026-12-05"),
     Step("tables", ".tables", "Ensembl's gene tables of releases 48 to the target as presence tables of ids and names",
          args=("--organism", "{organism}"), organisms=ORGANISMS, reads=TRUTH,
          writes=("derived/tables/{organism}/pairs.tsv.gz", "derived/tables/{organism}/genes.tsv.gz",
                  "derived/tables/{organism}/meta.json"),
-         memory_gb=1, hours=0.5, measured="the pilot (login node): human 18 s and 0.18 GB at most, mouse 15 s and 0.15 GB"),
+         memory_gb=1.5, hours=0.5, measured="the pilot (login node): human 18 s and 0.18 GB at most, mouse 15 s and "
+                                          "0.15 GB; a run of 17 s ended under a limit of 1 GB, measured 2026-12-07"),
     Step("gencode", ".tables", "the names of GENCODE's GTF of every release the store holds",
          args=("--organism", "{organism}", "--gencode"), organisms=ORGANISMS, after=("fetch",),
          writes=("derived/tables/{organism}/gencode/*.tsv.gz",), memory_gb=1, hours=0.5,
@@ -28,16 +30,18 @@ STEPS = [
     Step("frame", ".frame", "the survey's stored lists read again: the symbol-only deposits and the reference library",
          after=("survey:fetch", "survey:census_fetch"), reads=("experiments/survey/records", "experiments/survey/raw"),
          writes=("derived/frame/lists.tsv", "derived/frame/meta.json", "derived/frame/rows/*.tsv.gz"),
-         memory_gb=1, hours=1,
+         memory_gb=1, hours=1.4,
          measured="measured 2026-12-05: 33:16 minutes, 0.31 GiB at most (the survey's stored files)"),
     Step("vendor", ".vendor", "the vendor's lists with their counts: whole, detected, variable, random",
          after=("fetch",), writes=("derived/vendor/lists.tsv", "derived/vendor/genes/*.tsv.gz",
                                    "derived/vendor/rows/*.tsv.gz"),
-         memory_gb=1, hours=0.5, measured="the pilot (login node): 15 s, 0.37 GB at most"),
+         memory_gb=1.5, hours=0.5, measured="the pilot (login node): 15 s, 0.37 GB at most; a run of 24 s ended under "
+                                          "a limit of 1 GB, measured 2026-12-07"),
     Step("published", ".published", "the LINCS L1000 gene table read by its symbols, judged by its authors' numbers",
          after=("vocabularies:fetch", "authority_record:ncbi"),
-         writes=("derived/published/lists.tsv", "derived/published/rows/*.tsv.gz"), memory_gb=1, hours=0.5,
-         measured="the pilot (login node): 2 s, 0.37 GB at most"),
+         writes=("derived/published/lists.tsv", "derived/published/rows/*.tsv.gz"), memory_gb=1.5, hours=0.5,
+         measured="the pilot (login node): 2 s, 0.37 GB at most; a run of 5 s ended under a limit of 1 GB, measured "
+                  "2026-12-07"),
     Step("reference", ".reference", "truth T1: each deposit's reference list, each row's gene id, the reference's release",
          after=("frame", "vendor", "published", "tables"),
          writes=("derived/reference/deposits.tsv", "derived/reference/candidates.tsv", "derived/reference/rows/*.tsv.gz"),
@@ -53,10 +57,10 @@ STEPS = [
          after=("reference",), package=True, env="idtrack",
          writes=("derived/answers/idtrack_{label}/{organism}/*.tsv.gz",
                  "derived/answers/idtrack_{label}/{organism}/dating/*.tsv"),
-         memory_gb=5, hours=5, force="--force",
+         memory_gb=5, hours=7.5, force="--force",
          measured="measured 2026-12-05 and 2026-12-06 (IDTrack 0.2.0, Ensembl 116), both halves, the step resumed: "
                   "human 3:15 hours over three runs (the first killed at 3 GB), 3.86 GiB at most; mouse 2:38 hours "
-                  "over two runs, 2.76 GiB at most"),
+                  "over two runs, 2.76 GiB at most; the longest complete run 2:57:18 hours, measured 2026-12-07"),
     Step("score", ".score", "every route scored per row; pooled shares, paired differences, dating, T1 against T2, "
                             "named examples, IDTrack's faults",
          args=("--label", "{label}"), after=("routes", "answers"), package=True,

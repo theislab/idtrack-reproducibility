@@ -12,14 +12,16 @@ _UNITS = "the pilot of 2026-12-01 (units and routes together): 7.9 GB, 14.5 minu
 STEPS = [
     Step("legacy_fetch", ".legacy.fetch", "the cohorts' legacy matrices and the harmonized matrices `uc_lncrna` lacks",
          writes=("raw/legacy/index.tsv", "raw/legacy/firehose/*.tar.gz", "raw/legacy/xena/TCGA-TGCT.star_fpkm.tsv.gz"),
-         after=("uc_lncrna:cohorts",), fetches=True, memory_gb=1, hours=0.5,
-         measured="the pilot's fetch on the login node: 131 MB in a few minutes"),
+         after=("uc_lncrna:cohorts",), fetches=True, memory_gb=1.5, hours=0.5,
+         measured="the pilot's fetch on the login node: 131 MB in a few minutes; a run of 10 s ended under a limit "
+                  "of 1 GB, measured 2026-12-05"),
     Step("legacy_units", ".legacy.units", "the legacy rows and their truth by the data, cohort by cohort",
          writes=("tables/legacy/units.tsv.gz", "tables/legacy/instrument.tsv", "tables/legacy/truth_*.tsv.gz",
                  "tables/legacy/expressed_*.txt"),
-         after=("legacy_fetch", "uc_lncrna:imports"), reads=TRUTH, memory_gb=10.5, hours=0.5,
+         after=("legacy_fetch", "uc_lncrna:imports"), reads=TRUTH, memory_gb=13, hours=0.7,
          measured="the rehearsal at the target release (2026-12-05), two runs: 14:42 and 14:40 minutes, 8.21 GB at "
-                  "most"),
+                  "most; a run of 14:42 minutes ended under a limit of 10 GB, measured 2026-12-07; the longest "
+                  "complete run 15:38 minutes, measured 2026-12-07"),
     Step("legacy_routes", ".legacy.routes", "the routes without IDTrack, why NCBI's record stops, and the "
          "questions to IDTrack",
          writes=("routes/legacy.tsv.gz", "queries/legacy.tsv.gz", "tables/legacy/ncbi_stops.tsv"),

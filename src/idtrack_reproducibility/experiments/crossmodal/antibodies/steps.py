@@ -14,17 +14,27 @@ STEPS = [
     Step("antibodies_fetch", ".antibodies.fetch", "the panel's table, feature lists, metadata, the leading parts of "
          "its count matrices; UniProt's CD list",
          writes=("raw/antibodies/index.tsv", "raw/antibodies/hao2021/GSE164378_Antibody_HTO_info.xlsx",
-                 "raw/antibodies/uniprot/cdlist.txt"), fetches=True, memory_gb=1, hours=0.5, measured=_LOGIN),
+                 "raw/antibodies/uniprot/cdlist.txt"), fetches=True, memory_gb=1.5, hours=0.5, measured=_LOGIN
+                                                                                                      + "; a run of "
+                                                                                                        "6 s ended "
+                                                                                                        "under a "
+                                                                                                        "limit of 1 "
+                                                                                                        "GB, "
+                                                                                                        "measured "
+                                                                                                        "2026-12-05"),
     Step("antibodies_units", ".antibodies.units", "the antibodies, the authors' genes checked against the curated "
-         "CD lists", writes=("tables/antibodies/units.tsv.gz",), after=("antibodies_fetch",), memory_gb=3,
-         hours=0.5, reads=TRUTH, measured=_LOGIN),
+         "CD lists", writes=("tables/antibodies/units.tsv.gz",), after=("antibodies_fetch",), memory_gb=4,
+         hours=0.5, reads=TRUTH, measured=_LOGIN
+                                          + "; a run of 28 s ended under a limit of 3 GB, measured 2026-12-07"),
     Step("antibodies_check", ".antibodies.check", "the instrument: each tag against its truth gene's RNA in the same "
          "cells", writes=("tables/antibodies/check.tsv", "tables/antibodies/check_summary.tsv"),
-         after=("antibodies_units",), memory_gb=5, hours=0.5, reads=("truth/homo_sapiens/gtf",),
-         measured="the pilot of 2026-12-01: 62 s, 3.56 GB"),
+         after=("antibodies_units",), memory_gb=6.5, hours=0.5, reads=("truth/homo_sapiens/gtf",),
+         measured="the pilot of 2026-12-01: 62 s, 3.56 GB; a run of 1:10 minutes ended under a limit of 5 GB, "
+                  "measured 2026-12-07"),
     Step("antibodies_routes", ".antibodies.routes", "the routes without IDTrack and the questions to IDTrack",
-         writes=("routes/antibodies.tsv.gz", "queries/antibodies.tsv.gz"), after=("antibodies_units",), memory_gb=3,
-         hours=0.5, reads=TRUTH, measured=_LOGIN),
+         writes=("routes/antibodies.tsv.gz", "queries/antibodies.tsv.gz"), after=("antibodies_units",), memory_gb=4,
+         hours=0.5, reads=TRUTH, measured=_LOGIN
+                                          + "; a run of 11 s ended under a limit of 3 GB, measured 2026-12-07"),
 ]
 
 SOURCES = [

@@ -16,13 +16,24 @@ _ROUTES = tuple(f"{t}_routes" for t in T.TASKS)
 _REHEARSAL = "the rehearsal at the target release with IDTrack 0.2.0 (2026-12-05)"
 # each task's scoring as measured (the longest of its runs and the largest peak); the default limits, 6 GB and half
 # an hour, hold all but the tasks named in `_SCORE_GB` and `_SCORE_HOURS`
-_SCORE_MEASURED = {"network": "24:26 minutes, 3.42 GB at most", "proteomes": "17:06 minutes, 1.33 GB at most",
-                   "mutations": "15:50 minutes, 1.34 GB at most", "arrays": "7:29 minutes, 1.43 GB at most",
-                   "guides": "7:24 minutes, 1.02 GB at most", "chromatin": "6:04 minutes, 0.63 GB at most",
-                   "legacy": "5:09 minutes, 1.98 GB at most", "pqtl": "0:59 minutes, 0.16 GB at most",
+_SCORE_MEASURED = {"network": "24:26 minutes, 3.42 GB at most; exact peak 4.29 GB, the largest resident set of one "
+                              "process, in a run of 45:41 minutes, measured 2026-12-08; the longest complete run "
+                              "45:38 minutes, measured 2026-12-08",
+                   "proteomes": "17:06 minutes, 1.33 GB at most; the longest complete run 28:16 minutes, measured "
+                                "2026-12-07",
+                   "mutations": "15:50 minutes, 1.34 GB at most; the longest complete run 17:49 minutes, measured "
+                                "2026-12-07",
+                   "arrays": "7:29 minutes, 1.43 GB at most; the longest complete run 14:47 minutes, measured "
+                             "2026-12-07",
+                   "guides": "7:24 minutes, 1.02 GB at most; the longest complete run 14:41 minutes, measured "
+                             "2026-12-07",
+                   "chromatin": "6:04 minutes, 0.63 GB at most",
+                   "legacy": "5:09 minutes, 1.98 GB at most; exact peak 7.8 GB, the largest resident set of one "
+                             "process, in a run of 5:22 minutes, measured 2026-12-08",
+                   "pqtl": "0:59 minutes, 0.16 GB at most",
                    "antibodies": "0:33 minutes, 0.13 GB at most"}
-_SCORE_GB = {"legacy": 2.5, "network": 4.5}
-_SCORE_HOURS = {"mutations": 0.6, "network": 0.9, "proteomes": 0.6}
+_SCORE_GB = {"legacy": 10, "network": 5.5}
+_SCORE_HOURS = {"mutations": 0.8, "network": 2, "proteomes": 1.2, "arrays": 0.7, "guides": 0.7}
 # each task's tables (`score`); the summaries of the three halves among them, each with its sealed twin beside it
 # (`common.write_halves`: the rows of IDTrack's readings on the sealed half and on both), and the tables of lines that
 # hold IDTrack's answers (their open half's rows published to the score's folder, the others in the twin)
@@ -49,10 +60,11 @@ STEPS = [s for p in _PARTS for s in p.STEPS] + [
          "links only", args=("{organism}", "{graph}", "{label}"),
          writes=tuple(f"answers/{{label}}/{t}__{x}{{organism}}.{e}" for t in T.TASKS
                       for x, e in (("", "tsv.gz"), ("dating_", "tsv"), ("manifest_", "json"))), after=_ROUTES, organisms=_ORGANISMS,
-         package=True, env="idtrack", memory_gb=6, hours=2.3,
+         package=True, env="idtrack", memory_gb=6, hours=3,
          measured=f"{_REHEARSAL}: human 1:08:22 and 1:02:09 hours, 4.43 GB at most (of the first run the legacy "
                   "task 640 s, the mutations 906 s, the probe sets 283 s, the guides 635 s, the chromatin 211 s, the "
-                  "proteomes 1061 s, the network 208 s, the pQTL 122 s); pig 14:40 and 16:32 minutes, 1.46 GB"),
+                  "proteomes 1061 s, the network 208 s, the pQTL 122 s); pig 14:40 and 16:32 minutes, 1.46 GB"
+                  "; the longest complete run 1:08:22 hours, measured 2026-12-05"),
 ] + [
     Step(f"{t}_score", ".score", f"every route's verdict per unit of the task `{t}`, its rates, paired differences, "
          "the graph's own contribution, withdrawn identifiers, denominator and named cases", args=("{label}", t),

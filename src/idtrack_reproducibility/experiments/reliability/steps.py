@@ -1,7 +1,8 @@
 """The steps of the reliability experiment, its published tables and its sources (docs/reproduce.md; the spine,
-`experiments/spine.py`). It fetches nothing: it asks IDTrack's tree for the units of the contests experiment's
-reference (the same label) and judges its answers by the truths other experiments stored. Cores, memory and time
-limits: the measured peak plus a quarter, and twice the measured time, at least half an hour."""
+`experiments/spine.py`). It fetches nothing: it asks IDTrack's tree for the units of the contests experiment's reference
+(the same label) and judges its answers by the truths other experiments stored. Cores, memory and time limits: by the
+rule of docs/reproduce.md ("The steps"), at least the measured peak plus a quarter and 2.5 times the longest complete
+run, at least half an hour."""
 from idtrack_reproducibility.experiments.recount import units as RC
 from idtrack_reproducibility.experiments.spine import Step
 

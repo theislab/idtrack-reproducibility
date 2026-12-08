@@ -1,9 +1,9 @@
-"""The steps of the published gene lists experiment, its headline tables and its sources (docs/reproduce.md; the
-spine, `experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the
-measured time, at least half an hour (`measured` names the run). The two steps that fetch append to one index of the
-store (`raw/index.tsv`), so they run one after another. The symbol updaters, the release-aware baseline and IDTrack's
-answers read the questions of both entries tables (`tables`, `places`) and leave out a table that is not there, so
-they wait for both.
+"""The steps of the published gene lists experiment, its headline tables and its sources (docs/reproduce.md; the spine,
+`experiments/spine.py`). Cores, memory and time limits: by the rule of docs/reproduce.md ("The steps"), at least the
+measured peak plus a quarter and 2.5 times the longest complete run, at least half an hour (`measured` names the run and
+its date). The two steps that fetch append to one index of the store (`raw/index.tsv`), so they run one after another.
+The symbol updaters, the release-aware baseline and IDTrack's answers read the questions of both entries tables
+(`tables`, `places`) and leave out a table that is not there, so they wait for both.
 
 `exports` writes the two tables of the store that R exports (`exports.py`): `tables/seurat_cc.tsv` (`seurat_cc.R`,
 from the Seurat of `environments/g_r.yml`, the R of `{rscript}`) and `tables/genefu/` (`genefu_export.R`, from
@@ -20,57 +20,64 @@ STEPS = [
                  "raw/hgnc_complete_set_*.txt", "raw/msigdb.v*.gmt", "raw/gene2pubmed.gz", "raw/clinvar_submission_summary.txt.gz",
                  "raw/clinvar_variant_summary.txt.gz", "raw/gwas-catalog-associations-full.zip",
                  "raw/genefu_2.46.0.tar.gz", "raw/ensembl_ftp_release-*_gtf_homo_sapiens.html"),
-         fetches=True, memory_gb=1, hours=0.5,
-         measured="the store's index: 46 files, 1.36 GB, the largest pass (1.33 GB) in under 2 minutes; memory not "
-                  "measured apart (bodies are streamed in 1 MiB chunks)"),
+         fetches=True, memory_gb=1.5, hours=0.5,
+         measured="the store's index: 46 files, 1.36 GB, the largest pass (1.33 GB) in under 2 minutes; a run of 12 "
+                  "s ended under a limit of 1 GB, measured 2026-12-05 (bodies are streamed in 1 MiB chunks)"),
     Step("exports", ".exports", "the toolkit's shipped cell-cycle lists and genefu's signatures and cohorts, by R",
          args=("--rscript", "{rscript}"), writes=("tables/seurat_cc.tsv", "tables/seurat_cc.tsv.meta",
                                                   "tables/genefu/pam50_centroids.tsv"),
-         after=("fetch",), memory_gb=2, hours=0.5, force="--force",
-         measured="37 s in all (a run on the store's tarball, 2026-11-30); memory not measured apart"),
+         after=("fetch",), memory_gb=2.5, hours=0.5, force="--force",
+         measured="37 s in all (a run on the store's tarball, 2026-11-30); a run of 16 s ended under a limit of 2 "
+                  "GB, measured 2026-12-07"),
     Step("tables", ".tables", "the entries of every collection with the truth each writes beside the symbol",
          writes=("tables/entries.tsv.gz", "tables/memberships.tsv.gz", "tables/msigdb_6.0_sets_left_out.txt",
                  "tables/msigdb_2026.2.Hs_sets_left_out.txt"),
-         after=("fetch", "exports"), memory_gb=3, hours=0.5,
+         after=("fetch", "exports"), memory_gb=4, hours=0.5,
          reads=("truth/homo_sapiens/hgnc", "truth/homo_sapiens/ncbi", "families/d/inputs/ensembl_releases.tsv",
                 "families/d/inputs/ensembl_gtf_dates.tsv", "families/d/inputs/cellmarker",
                 "families/d/inputs/panglaodb"),
-         measured=f"{_PILOT}: 84 s, 1.7 GB at most"),
+         measured=f"{_PILOT}: 84 s, 1.7 GB at most"
+                  "; a run of 1:27 minutes ended under a limit of 3 GB, measured 2026-12-07"),
     Step("places", ".places", "ClinVar's submitted symbols and the GWAS Catalog's reported genes with their places",
          args=("build",), writes=("tables/places_entries.tsv.gz", "tables/places_counts.tsv"),
-         after=("fetch",), memory_gb=2, hours=0.5,
+         after=("fetch",), memory_gb=2.5, hours=0.5,
          reads=("families/d/inputs/ensembl_releases.tsv", "families/d/inputs/ensembl_gtf_dates.tsv"),
-         measured=f"{_PILOT}: 3:30 minutes, 1.1 GB at most"),
+         measured=f"{_PILOT}: 3:30 minutes, 1.1 GB at most"
+                  "; a run of 3:52 minutes ended under a limit of 2 GB, measured 2026-12-07"),
     Step("updaters", ".updaters", "the symbol updaters' answers: HGNChelper, limma, the toolkit's two rules",
          args=("run", "--rscript", "{rscript}"),
          writes=("updaters/symbols.txt", "updaters/r_tools.tsv.gz", "updaters/r_tools.tsv.meta",
                  "updaters/org_hs_alias.tsv.gz", "updaters/org_hs_symbol.tsv.gz", "updaters/seurat_rules.tsv.gz"),
-         after=("tables", "places"), memory_gb=1, hours=0.5, reads=("truth/homo_sapiens/hgnc",),
-         measured=f"{_PILOT}: 46 s, 0.11 GB at most and R 0.44 GB at most"),
+         after=("tables", "places"), memory_gb=1.5, hours=0.5, reads=("truth/homo_sapiens/hgnc",),
+         measured=f"{_PILOT}: 46 s, 0.11 GB at most and R 0.44 GB at most"
+                  "; a run of 33 s ended under a limit of 1 GB, measured 2026-12-07"),
     Step("rest_check", ".rest_check",
          "the toolkit's rule against HGNC's REST service: every symbol it changes, 300 not",
          writes=("updaters/seurat_rest_check.tsv", "raw/hgnc_rest/prev_symbol/*.json"),
-         after=("fetch",), fetches=True, from_store=True, memory_gb=1, hours=0.5, reads=("truth/homo_sapiens/hgnc",),
-         measured="the store's index: 527 requests in 5:26 minutes; memory not measured apart (the reader of HGNC's "
-                  "set that `updaters` measured at 0.11 GB)"),
+         after=("fetch",), fetches=True, from_store=True, memory_gb=1.5, hours=0.5, reads=("truth/homo_sapiens/hgnc",),
+         measured="the store's index: 527 requests in 5:26 minutes; a run of 22 s ended under a limit of 1 GB, "
+                  "measured 2026-12-05 (the reader of HGNC's set that `updaters` measured at 0.11 GB)"),
     Step("baseline", ".baseline", "the release-aware baseline: each symbol in Ensembl's GTF of its date, walked to the target",
-         writes=("updaters/release_aware.tsv.gz",), after=("tables", "places"), memory_gb=8, hours=0.5,
+         writes=("updaters/release_aware.tsv.gz",), after=("tables", "places"), memory_gb=10, hours=0.5,
          reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core"),
-         measured=f"{_PILOT}: 1:50 minutes, 5.9 GB at most"),
+         measured=f"{_PILOT}: 1:50 minutes, 5.9 GB at most"
+                  "; a run of 1:59 minutes ended under a limit of 8 GB, measured 2026-12-07"),
     Step("answers", ".answers", "IDTrack's answers without a release, at the entry's release, recorded links only",
          args=("--graph", "{graph:homo_sapiens}", "--version", "{label}"),
          writes=("answers/{label}/answers.tsv.gz", "answers/{label}/manifest.json"),
-         after=("tables", "places"), package=True, env="idtrack", memory_gb=4, hours=1.5,
-         measured="the run of IDTrack 0.2.0 on the graph to release 116 (2026-12-05): 38:12 minutes, "
-                  "3,080,588 KiB (3.2 GB) at most"),
+         after=("tables", "places"), package=True, env="idtrack", memory_gb=4, hours=2.25,
+         measured="the run of IDTrack 0.2.0 on the graph to release 116 (2026-12-05): 38:12 minutes, 3,080,588 KiB "
+                  "(3.2 GB) at most; the longest complete run 48:11 minutes, measured 2026-12-07"),
     Step("score", ".score", "every route on every entry: its class, outcome, restored and harm; the rates; the "
                             "paired differences on the units every route decides",
          args=("--version", "{label}"),
          writes=("scores/{label}/lines.tsv.gz", "scores/{label}/rates.tsv", "scores/{label}/rates_sealed.tsv",
                  "scores/{label}/paired.tsv", "scores/{label}/paired_sealed.tsv"),
-         after=("tables", "updaters", "baseline", "answers"), package=True, memory_gb=3, hours=0.5,
+         after=("tables", "updaters", "baseline", "answers"), package=True, memory_gb=4, hours=0.9,
          reads=("truth/homo_sapiens/hgnc", "truth/homo_sapiens/gtf"),
-         measured=f"{_SCORING}: 4:30 minutes, 2.1 GB at most"),
+         measured=f"{_SCORING}: 4:30 minutes, 2.1 GB at most"
+                  "; exact peak 2.87 GB, the largest resident set of one process, in a run of 21:02 minutes, "
+                  "measured 2026-12-07; the longest complete run 21:00 minutes, measured 2026-12-07"),
     Step("places_score", ".places", "every route's gene placed against the variant at the target release",
          args=("score", "--version", "{label}"),
          writes=("scores/{label}/places_lines.tsv.gz", "scores/{label}/places_rates.tsv",

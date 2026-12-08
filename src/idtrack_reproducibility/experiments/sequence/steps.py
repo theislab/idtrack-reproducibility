@@ -1,7 +1,8 @@
 """The steps of the sequence experiment (scope `full`: its twelve organisms, `pipeline.ORGANISMS`), its headline tables
-and its sources (docs/reproduce.md; the spine, `experiments/spine.py`). Cores, memory and time limits: the measured
-peak plus a quarter, and twice the measured time, at least half an hour (`measured` names the run). The steps that
-write the store (`fetch`, `paralogs`) run one after another and each handles every organism in one unit.
+and its sources (docs/reproduce.md; the spine, `experiments/spine.py`). Cores, memory and time limits: by the rule of
+docs/reproduce.md ("The steps"), at least the measured peak plus a quarter and 2.5 times the longest complete run, at
+least half an hour (`measured` names the run and its date). The steps that write the store (`fetch`, `paralogs`) run one
+after another and each handles every organism in one unit.
 
 The accuracy harness's sets are asked (`harness`, `harness_score`) and read by the score (`--harness-run`) for the
 organisms that have the families' question sets (`HARNESS_ORGANISMS`: the organisms development used,
@@ -21,14 +22,16 @@ FULL = ("--scope", "full")
 P = "products/full/{organism}"
 TRUTH = ("truth/{organism}/gtf", "truth/{organism}/core", "truth/{organism}/exceptions")
 H = "harness/{label}/{organism}"  # the accuracy harness asked of the version scored: its undetermined lines
-HARNESS_GB, HARNESS_SCORE_GB = 7, 5.3  # 7: human's projected 5.28 GB plus a quarter
+HARNESS_GB, HARNESS_SCORE_GB = 7, 7.5  # 7: human's projected 5.28 GB plus a quarter
 HARNESS_MEASURED = ("the rehearsal at the target release with IDTrack 0.2.0 (2026-12-05): pig 9:17 minutes, 1.74 GB at most; human and mouse projected at 51 "
                     "and 36 minutes (pig's time times 5.5 and 3.8, the graphs' ratio of one reading of every gene); "
                     "human's memory projected at 5.28 GB (pig's peak times 3.03, human's over pig's in crossmodal's "
                     "answers on the same graphs: 4.43 and 1.46 GB); "
                     "IDTrack 0.1.3 on 2026-12-05: human 5:34 minutes and 3.6 GB at most, mouse 10:16 and 3.2 GB")
 HARNESS_HOURS = 1.8  # twice the human projection
-HARNESS_SCORE_MEASURED = "the same run: human 1:08 minutes and 4.1 GB at most, mouse 0:59 and 4.3 GB"
+HARNESS_SCORE_MEASURED = ("the same run: human 1:08 minutes and 4.1 GB at most, mouse 0:59 and 4.3 GB; exact peak "
+                          "5.88 GB, the largest resident set of one process, in a run of 1:11 minutes, measured "
+                          "2026-12-07")
 # every file the score writes into its scores folder (`score.run`); `undetermined.tsv` only with the harness's run
 SCORE_FILES = tuple(f"{t}.tsv" for t in ("headlines", "answers", "links", "answers_summary", "controls",
                                          "links_summary", "links_by_old_gene", "place_vs_sequence", "paired",
@@ -62,8 +65,9 @@ STEPS = [
     Step("units", ".cli", "the retired ids, the recorded links, the controls (Ensembl's tables only)",
          args=("units",) + FULL + ("--organism", "{organism}"), organisms=ORGANISMS,
          writes=(f"{P}/queries.tsv.gz", f"{P}/links.tsv.gz", f"{P}/controls.tsv.gz"), after=("fetch",),
-         memory_gb=5, hours=0.5, reads=TRUTH, force="--force",
-         measured="human 0:49 minutes and 4.0 GB at most, mouse 0:41 and 3.4 GB (the spine's runs of 2026-11-30)"),
+         memory_gb=6.5, hours=0.5, reads=TRUTH, force="--force",
+         measured="human 0:49 minutes and 4.0 GB at most, mouse 0:41 and 3.4 GB (the spine's runs of 2026-11-30); a "
+                  "run of 1:16 minutes ended under a limit of 5 GB, measured 2026-12-07"),
     Step("paralogs", ".cli", "the controls' paralogues by Ensembl's homology (BioMart of the target release)",
          args=("paralogs",) + FULL + ALL, writes=("products/full/*/paralogs.tsv.gz",
                                                   f"raw/biomart/release-{TARGET}"),
@@ -72,35 +76,39 @@ STEPS = [
     Step("sequences", ".cli", "the transcript tables, transcripts built from GTF and genome, the queries per assembly",
          args=("sequences",) + FULL + ("--organism", "{organism}"), organisms=ORGANISMS,
          writes=("derived/{organism}/transcripts/*.tsv.gz", "derived/{organism}/full/queries_*.fa",
-                 f"{P}/sequences.json"), after=("units",), memory_gb=8, hours=1.5, force="--force",
+                 f"{P}/sequences.json"), after=("units",), memory_gb=10, hours=1.7, force="--force",
          measured="human 16:36 minutes and 0.66 GB at most with its tables stored (the spine's run of 2026-11-30); "
-                  "about 40 minutes when the tables are made (the whole run of the organism's steps, the same "
-                  "day); building the transcripts Ensembl's files lack holds the needed chromosomes in memory: "
-                  "mouse ran out of memory at 2 GB, and ran in the whole runs of 28 to 34 GB (not measured apart)"),
+                  "about 40 minutes when the tables are made (the whole run of the organism's steps, the same day); "
+                  "building the transcripts Ensembl's files lack holds the needed chromosomes in memory: mouse ran "
+                  "out of memory at 2 GB, and ran in the whole runs of 28 to 34 GB (a run of 46 s ended under a "
+                  "limit of 8 GB, measured 2026-12-07; the longest complete run 40:19 minutes, measured 2026-12-07)"),
     Step("align", ".cli", "minimap2 of the transcripts to the genome of every target assembly (indexes removed after)",
          args=("align",) + FULL + ("--organism", "{organism}", "--threads", "8", "--drop-index"),
          organisms=ORGANISMS, writes=("derived/{organism}/full/alignments_*.paf", f"{P}/align.json"), force="--force",
-         after=("sequences",), env="exp_sequence", cores=8, memory_gb=37, hours=0.5,
+         after=("sequences",), env="exp_sequence", cores=8, memory_gb=47, hours=0.5,
          measured="the whole runs of each organism's steps, 2026-11-30: an index 80 to 100 s and 18.5 GB at most "
                   "(29.5 GB for the NCBI36 and NCBIM37 toplevel genomes), an alignment under 2 minutes; seconds "
-                  "where stored"),
+                  "where stored; a run of 3:00 minutes ended under a limit of 37 GB, measured 2026-12-07"),
     Step("evaluate", ".cli", "the instrument and the place for every (old gene, release, target)",
          args=("evaluate",) + FULL + ("--organism", "{organism}"), organisms=ORGANISMS,
          writes=(f"{P}/sequence.tsv.gz", f"{P}/place.tsv.gz", f"{P}/product.json"), after=("align",),
-         memory_gb=2, hours=0.5, reads=TRUTH, force="--force",
-         measured="human 4:14 minutes and 1.2 GB at most, mouse 2:56 and 0.7 GB (the spine's runs of 2026-11-30)"),
+         memory_gb=2.5, hours=0.5, reads=TRUTH, force="--force",
+         measured="human 4:14 minutes and 1.2 GB at most, mouse 2:56 and 0.7 GB (the spine's runs of 2026-11-30); a "
+                  "run of 17 s ended under a limit of 2 GB, measured 2026-12-07"),
     # both evaluations read the exon tables that the first reader makes in `derived/` (`place.exon_table`): this one
     # waits for `evaluate`, so that one step makes them
     Step("evaluate_ensembl", ".cli", "the same at Ensembl's own mapping thresholds (a sensitivity analysis)",
          args=("evaluate",) + FULL + ("--thresholds", "ensembl", "--organism", "{organism}"), organisms=ORGANISMS,
          writes=tuple(f"{P}/thresholds_ensembl/{f}" for f in ("sequence.tsv.gz", "place.tsv.gz", "product.json")),
-         after=("align", "evaluate"), memory_gb=2, hours=0.5, reads=TRUTH, force="--force",
-         measured="human 4:41 minutes and 1.2 GB at most (the spine's run of 2026-11-30)"),
+         after=("align", "evaluate"), memory_gb=2.5, hours=0.5, reads=TRUTH, force="--force",
+         measured="human 4:41 minutes and 1.2 GB at most (the spine's run of 2026-11-30); a run of 24 s ended under "
+                  "a limit of 2 GB, measured 2026-12-07"),
     Step("answers", ".answers", "IDTrack's answers for every retired id, with and without bridges, explained",
          args=FULL + ("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"),
          organisms=ORGANISMS, writes=(f"{P}/answers_{{label}}.jsonl.gz", f"{P}/answers_{{label}}.json"),
-         after=("units",), package=True, env="idtrack", memory_gb=3, hours=0.5,
-         measured="human 1:18 minutes and 2.2 GB at most, mouse 2:49 and 1.6 GB (the spine's runs of 2026-11-30)"),
+         after=("units",), package=True, env="idtrack", memory_gb=3, hours=0.6,
+         measured="human 1:18 minutes and 2.2 GB at most, mouse 2:49 and 1.6 GB (the spine's runs of 2026-11-30); "
+                  "the longest complete run 14:03 minutes, measured 2026-12-07"),
     Step("harness", "idtrack_reproducibility.families.runner", "the accuracy harness's sets asked of IDTrack",
          args=("--family", "harness", "--organism", "{organism}", "--clone", "{idtrack_source}", "--graph", "{graph}",
                "--out", "{root}/" + H, "--label", "{label}"),

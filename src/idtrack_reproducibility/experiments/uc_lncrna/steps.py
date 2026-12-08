@@ -1,8 +1,8 @@
 """The steps of the lncRNA literature experiment, its headline tables and its sources (docs/experiments/uc_lncrna.md,
-"How to run"). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured time, at least
-half an hour (`measured` names the run). The fetching steps append to one index of the store (`raw/index.jsonl`), so
-they run one after another. The steps marked `package` read IDTrack's answers; every other step is independent of
-IDTrack.
+"How to run"). Cores, memory and time limits: by the rule of docs/reproduce.md ("The steps"), at least the measured peak
+plus a quarter and 2.5 times the longest complete run, at least half an hour (`measured` names the run and its date).
+The fetching steps append to one index of the store (`raw/index.jsonl`), so they run one after another. The steps marked
+`package` read IDTrack's answers; every other step is independent of IDTrack.
 
 `imports` moves into the store the files that earlier studies fetched (Europe PMC's two searches, the target
 release's transcript sequences, the hub's gene map of GENCODE 36), with their first fetch's record; where those
@@ -25,13 +25,17 @@ STEPS = [
          writes=("raw/epmc/search/rp_p000.json", "raw/epmc/search/acc_p000.json",
                  f"raw/{FASTAS[0]}", f"raw/{FASTAS[1]}",
                  "raw/xena/gencode.v36.annotation.gtf.gene.probemap"),
-         fetches=True, memory_gb=1, hours=0.5, measured=f"{_PILOT}: 13 files, 210 MB, under a minute"),
+         fetches=True, memory_gb=1.5, hours=0.5, measured=f"{_PILOT}: 13 files, 210 MB, under a minute"
+                                                        "; a run of 7 s ended under a limit of 1 GB, measured "
+                                                        "2026-12-05"),
     Step("papers", ".papers", "the papers whose title or abstract names a gene by a clone or accession name, with the fold",
-         writes=("tables/papers.tsv", "tables/abstract_names.tsv"), after=("imports",), memory_gb=1, hours=0.5,
-         measured=f"{_PILOT}: 10 s, 0.3 GB"),
+         writes=("tables/papers.tsv", "tables/abstract_names.tsv"), after=("imports",), memory_gb=1.5, hours=0.5,
+         measured=f"{_PILOT}: 10 s, 0.3 GB"
+                  "; a run of 4 s ended under a limit of 1 GB, measured 2026-12-07"),
     Step("fulltext_fetch", ".fetch", "the open-access full texts of both halves (NCBI's E-utilities, forty a request)",
          args=("fulltext", "--half", "both"), writes=("raw/ncbi/pmc/*.xml",), after=("papers",), fetches=True,
-         memory_gb=1, hours=1, measured=f"{_PILOT}: 44 requests, 204 MB, 6 minutes"),
+         memory_gb=1.5, hours=1, measured=f"{_PILOT}: 44 requests, 204 MB, 6 minutes"
+                                        "; a run of 9 s ended under a limit of 1 GB, measured 2026-12-05"),
     Step("fulltext", ".fulltext", "names, printed ids, primers, statements and coefficients read from the open half's texts",
          args=("--half", "open"),
          writes=("tables/text_names.tsv", "tables/printed_ids.tsv", "tables/primers.tsv", "tables/statements.tsv",
@@ -48,21 +52,25 @@ STEPS = [
          measured=f"{_PILOT}: 525 s, 1.10 GB; {_REHEARSAL}: 10:27 minutes, 1.61 GB at most"),
     Step("primers_sealed", ".primers", "the sealed half's primer pairs matched the same way", args=("--half", "sealed"),
          writes=("tables/primer_genes_sealed.tsv", "tables/primer_hits_sealed.tsv.gz"), after=("fulltext_sealed",),
-         memory_gb=2.5, hours=0.5, reads=("truth/homo_sapiens/gtf",), force="--force",
-         measured=f"{_PILOT}, the open half's primers: 525 s, 1.10 GB; {_REHEARSAL}: 12:00 minutes, 1.61 GB at most"),
+         memory_gb=2.5, hours=0.6, reads=("truth/homo_sapiens/gtf",), force="--force",
+         measured=f"{_PILOT}, the open half's primers: 525 s, 1.10 GB; {_REHEARSAL}: 12:00 minutes, 1.61 GB at most"
+                  "; the longest complete run 12:54 minutes, measured 2026-12-07"),
     Step("truth", ".truth", "the questions of both halves with the papers' two truths, the controls, the stated "
                             "releases",
          writes=("tables/questions.tsv", "tables/controls.tsv", "tables/statements_by_paper.tsv"),
-         after=("primers", "primers_sealed"), memory_gb=7, hours=0.5,
+         after=("primers", "primers_sealed"), memory_gb=9, hours=0.5,
          reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core", "truth/homo_sapiens/hgnc",
                 "families/d/inputs/ensembl_releases.tsv", "families/d/inputs/ensembl_gtf_dates.tsv"),
          measured=f"{_PILOT}: 39 s, 4.79 GB; both halves (the sealed half's texts read, its primers not yet "
-                  "matched): 50 s, 5.4 GB at most (login node, 2026-12-05)"),
+                  "matched): 50 s, 5.4 GB at most (login node, 2026-12-05)"
+                  "; a run of 55 s ended under a limit of 7 GB, measured 2026-12-07"),
     Step("routes", ".routes", "today's tables, the archive tables and the record walked: every route but IDTrack",
-         writes=("routes/answers.tsv", "routes/readings.tsv", "routes/by_hand.tsv"), after=("truth",), memory_gb=10,
+         writes=("routes/answers.tsv", "routes/readings.tsv", "routes/by_hand.tsv"), after=("truth",), memory_gb=13,
          hours=0.5, reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core", "truth/homo_sapiens/hgnc",
                            "truth/homo_sapiens/ncbi"),
-         measured=f"{_PILOT}: 75 s, 6.31 GB; both halves' names not measured (the memory limit raised for them)"),
+         measured="the pilot's run on the open half (login node, 2026-11-30): 75 s, 6.31 GB; both halves' names: a "
+                  "run of 1:24 minutes ended under a limit of 10 GB, measured 2026-12-07 (the memory limit raised "
+                  "for them)"),
     Step("answers", ".answers", "IDTrack's answers: undated, recorded links only, self-dated, given the release",
          args=("--graph", "{graph:homo_sapiens}", "--label", "{label}"),
          writes=("answers/{label}/answers.tsv", "answers/{label}/manifest.json"), after=("truth",), package=True,
@@ -77,21 +85,26 @@ STEPS = [
     Step("signature_choice", ".signatures", "the signatures chosen by rule, with their papers' terms",
          args=("choose",), writes=("tables/signature_choice.tsv", "tables/signature_terms.tsv",
                                    "tables/signature_candidates.tsv"),
-         after=("truth",), memory_gb=4, hours=0.5, measured=f"{_PILOT}: 40 s, 3 GB"),
+         after=("truth",), memory_gb=5, hours=0.5, measured=f"{_PILOT}: 40 s, 3 GB"
+                                                            "; a run of 44 s ended under a limit of 4 GB, measured "
+                                                            "2026-12-07"),
     Step("signature_choice_sealed", ".signatures",
          "the sealed half's signatures chosen by the same rule, with their papers' terms",
          args=("choose", "--half", "sealed"),
          writes=("tables/signature_choice_sealed.tsv", "tables/signature_terms_sealed.tsv",
                  "tables/signature_candidates_sealed.tsv"),
-         after=("truth", "fulltext_sealed"), memory_gb=4, hours=0.5,
-         measured=f"{_PILOT}, the open half: 40 s, 3 GB; the sealed half: 35 s (login node, 2026-12-05)"),
+         after=("truth", "fulltext_sealed"), memory_gb=5, hours=0.5,
+         measured=f"{_PILOT}, the open half: 40 s, 3 GB; the sealed half: 35 s (login node, 2026-12-05)"
+                  "; a run of 47 s ended under a limit of 4 GB, measured 2026-12-07"),
     Step("cohorts", ".fetch", "the hub's FPKM matrix and survival table of each chosen signature's TCGA project",
          args=("cohorts",), writes=("raw/xena/TCGA-*.star_fpkm.tsv.gz", "raw/xena/TCGA-*.survival.tsv.gz"),
-         after=("signature_choice", "signature_choice_sealed"), fetches=True, memory_gb=1, hours=1,
-         measured=f"{_PILOT}: 18 files, 1.07 GB, 4 minutes"),
+         after=("signature_choice", "signature_choice_sealed"), fetches=True, memory_gb=1.5, hours=1,
+         measured=f"{_PILOT}: 18 files, 1.07 GB, 4 minutes"
+                  "; a run of 46 s ended under a limit of 1 GB, measured 2026-12-05"),
     Step("signature_routes", ".signatures", "each term read by every route but IDTrack, to GENCODE 36",
          args=("routes",), writes=("signatures/routes.tsv", "signatures/questions.tsv"), after=("signature_choice",),
-         memory_gb=6, hours=0.5, measured=f"{_PILOT}: 37 s, 4.10 GB"),
+         memory_gb=7.5, hours=0.5, measured=f"{_PILOT}: 37 s, 4.10 GB"
+                                          "; a run of 40 s ended under a limit of 6 GB, measured 2026-12-07"),
     Step("signature_answers", ".answers", "IDTrack's answers to the terms, to release 102 (the matrix's annotation)",
          args=("--graph", "{graph:homo_sapiens}", "--label", "{label}", "--target", "102", "--questions",
                "{root}/signatures/questions.tsv", "--out", "{root}/signatures/{label}/idtrack.tsv"),
@@ -104,7 +117,8 @@ STEPS = [
     Step("signature_routes_sealed", ".signatures", "the sealed half's terms read by every route but IDTrack",
          args=("routes", "--half", "sealed"),
          writes=("signatures/routes_sealed.tsv", "signatures/questions_sealed.tsv"), after=("signature_choice_sealed",),
-         memory_gb=6, hours=0.5, measured=f"{_PILOT}, the open half: 37 s, 4.10 GB"),
+         memory_gb=7.5, hours=0.5, measured=f"{_PILOT}, the open half: 37 s, 4.10 GB"
+                                          "; a run of 44 s ended under a limit of 6 GB, measured 2026-12-07"),
     Step("signature_answers_sealed", ".answers", "IDTrack's answers to the sealed half's terms, to release 102",
          args=("--graph", "{graph:homo_sapiens}", "--label", "{label}", "--target", "102", "--questions",
                "{root}/signatures/questions_sealed.tsv", "--out", "{root}/signatures/{label}/idtrack_sealed.tsv"),
@@ -118,14 +132,17 @@ STEPS = [
     Step("readings_export", ".readings", "the texts the readers read: the seeded sample's methods, the papers of "
                                          "both halves' signatures",
          args=("export",), writes=("readings/methods/*.txt", "readings/signatures/*.txt"),
-         after=("signature_choice", "signature_choice_sealed"), memory_gb=1, hours=0.5,
-         measured=f"{_PILOT}: 20 s, 0.4 GB"),
+         after=("signature_choice", "signature_choice_sealed"), memory_gb=1.5, hours=0.5,
+         measured=f"{_PILOT}: 20 s, 0.4 GB"
+                  "; a run of 25 s ended under a limit of 1 GB, measured 2026-12-07"),
     Step("readings_agree", ".readings", "the two readings of the methods compared",
-         args=("agree",), writes=("tables/methods_agreement.tsv",), after=("truth",), memory_gb=1, hours=0.5,
-         measured=f"{_PILOT}: 1 s"),
+         args=("agree",), writes=("tables/methods_agreement.tsv",), after=("truth",), memory_gb=1.5, hours=0.5,
+         measured=f"{_PILOT}: 1 s"
+                  "; a run of 2 s ended under a limit of 1 GB, measured 2026-12-07"),
     Step("instrument", ".report", "the instrument's check: the primer pairs of named genes that measure their label",
-         args=("--instrument",), writes=("tables/instrument.tsv",), after=("truth",), memory_gb=1, hours=0.5,
-         measured="a count over the controls' table, part of the 5 s of `report` (measured 2026-12-01)"),
+         args=("--instrument",), writes=("tables/instrument.tsv",), after=("truth",), memory_gb=1.5, hours=0.5,
+         measured="a count over the controls' table, part of the 5 s of `report` (measured 2026-12-01); a run of 4 s "
+                  "ended under a limit of 1 GB, measured 2026-12-07"),
     Step("report", ".report", "the headline tables of the experiment",
          args=("--label", "{label}"), writes=("scores/{label}/headline.tsv", "scores/{label}/cases.tsv",
                                              "scores/{label}/dated.tsv", "scores/{label}/dated_crossed.tsv",

@@ -1,14 +1,17 @@
 """The steps of the expression experiment, its headline tables and its sources (docs/reproduce.md; the spine,
-`experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
-time, at least half an hour (`measured` names the run and its date)."""
+`experiments/spine.py`). Cores, memory and time limits: by the rule of docs/reproduce.md ("The steps"), at least the
+measured peak plus a quarter and 2.5 times the longest complete run, at least half an hour (`measured` names the run and
+its date)."""
 from idtrack_reproducibility.experiments.spine import Step
 
 STEPS = [
     Step("fetch", ".fetch", "GTEx v8's and v10's per-sample tables, models and annotations; Compara's homologies",
-         writes=("raw/INDEX.tsv",), fetches=True, memory_gb=1, hours=1,
-         measured="4.4 GB in minutes (the pilot); large files in ranges of 256 MiB"),
+         writes=("raw/INDEX.tsv",), fetches=True, memory_gb=1.5, hours=1,
+         measured="4.4 GB in minutes (the pilot); large files in ranges of 256 MiB; a run of 3 s ended under a limit "
+                  "of 1 GB, measured 2026-12-05"),
     Step("verify", ".fetch", "every stored file of the bucket against the MD5 of the bucket's stored listing",
-         args=("--verify",), after=("fetch",), memory_gb=1, hours=0.5, measured="not measured apart"),
+         args=("--verify",), after=("fetch",), memory_gb=1.5, hours=0.5,
+         measured="a run of 10 s ended under a limit of 1 GB, measured 2026-12-05"),
     Step("prepare", ".prepare", "the shared samples, each release's genes, log2(TPM + 1) of the shared samples",
          writes=("prepared/genes_v8.tsv", "prepared/genes_v10.tsv", "prepared/log_v8.npy", "prepared/log_v10.npy",
                  "prepared/samples.tsv", "prepared/prepare.json"),
@@ -18,18 +21,22 @@ STEPS = [
          writes=("fingerprints/instrument.json", "fingerprints/control.tsv", "fingerprints/null_hard.tsv",
                  "fingerprints/null_random.tsv", "fingerprints/partners.tsv", "fingerprints/partner_counts.tsv",
                  "fingerprints/rows_v8.tsv", "fingerprints/rows_v10.tsv"),
-         after=("prepare",), cores=8, memory_gb=14, hours=1.9,
-         measured="24:21 minutes on 8 cores, 11.1 GB at most; a later run on 8 cores, 54:58 minutes, 9.8 GiB"),
+         after=("prepare",), cores=8, memory_gb=18, hours=4,
+         measured="24:21 minutes on 8 cores, 11.1 GB at most; a later run on 8 cores, 54:58 minutes, 9.8 GiB; a run "
+                  "of 1:31:18 hours ended under a limit of 14 GB, measured 2026-12-07; the longest complete run "
+                  "1:31:16 hours, measured 2026-12-07"),
     Step("routes_tables", ".routes", "the routes by the tables: id with and without version, symbol, updater, recipe",
          args=("--tables", "--rscript", "{rscript}"),
          writes=("routes/vid.tsv", "routes/id.tsv", "routes/sym.tsv", "routes/upd.tsv", "routes/recipe.tsv",
                  "routes/tables.json"),
-         after=("prepare",), memory_gb=5, hours=0.5, measured="the routes in one run of the pilot "
-                  "(2026-11-30): 1:21 minutes, 3.9 GB at most"),
+         after=("prepare",), memory_gb=6.5, hours=0.5,
+         measured="the routes in one run of the pilot (2026-11-30): 1:21 minutes, 3.9 GB at most; a run of 27 s "
+                  "ended under a limit of 5 GB, measured 2026-12-07"),
     Step("routes_record", ".routes", "the release-aware walk of Ensembl's record, in one and in three tiers",
          args=("--record",), writes=("routes/walk.tsv", "routes/walk_tiers.tsv"), after=("prepare",),
-         memory_gb=5, hours=0.5, reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core"),
-         measured="the routes in one run of the pilot (2026-11-30): 1:21 minutes, 3.9 GB at most"),
+         memory_gb=6.5, hours=0.5, reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core"),
+         measured="the routes in one run of the pilot (2026-11-30): 1:21 minutes, 3.9 GB at most; a run of 40 s "
+                  "ended under a limit of 5 GB, measured 2026-12-07"),
     Step("routes_idtrack", ".routes", "IDTrack's answers from 88 to 105, recorded links only and inferred",
          args=("--idtrack", "--graph", "{graph:homo_sapiens}", "--idtrack-python", "{idtrack_python}",
                "--idtrack-path", "{idtrack_path}", "--label", "{label}"),
@@ -50,8 +57,10 @@ STEPS = [
                  "score/idtrack-{label}/rates_sealed.tsv", "score/idtrack-{label}/paired_sealed.tsv",
                  "score/idtrack-{label}/cases_sealed.tsv"),
          after=("fingerprints", "routes_tables", "routes_record", "routes_idtrack"), package=True,
-         memory_gb=8, hours=0.5,
-         measured="14:19 minutes, 6,229,920 KiB (6.4 GB) at most (IDTrack 0.2.0's answers at release 116, 2026-12-05)"),
+         memory_gb=10, hours=1,
+         measured="14:19 minutes, 6,229,920 KiB (6.4 GB) at most (IDTrack 0.2.0's answers at release 116, "
+                  "2026-12-05); exact peak 7.21 GB, the largest resident set of one process, in a run of 17:33 "
+                  "minutes, measured 2026-12-07; the longest complete run 21:40 minutes, measured 2026-12-07"),
 ]
 
 PUBLISH = ["score/instrument.tsv", "score/mapping_score.tsv", "score/idtrack-{label}/rates.tsv",

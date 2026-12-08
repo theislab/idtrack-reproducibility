@@ -1,7 +1,8 @@
 """The steps of experiment `record`, its headline tables and its sources (docs/reproduce.md; the spine,
-`experiments/spine.py`). Memory: the measured peak plus a quarter; time: twice the measured time, at least half an
-hour (`measured` names the pilot's runs, 2026-11-30). The step `tables` runs the four table steps of the
-experiment in one process (`all.py`), which reads the organism's gene sets and history once."""
+`experiments/spine.py`). Memory: at least the measured peak plus a quarter; time: at least 2.5 times the longest
+complete run, at least half an hour (the rule of docs/reproduce.md ("The steps"); `measured` names the run and its
+date). The step `tables` runs the four table steps of the experiment in one process (`all.py`), which reads the
+organism's gene sets and history once."""
 from idtrack_reproducibility.experiments import stricter as ST
 from idtrack_reproducibility.experiments.sequence.pipeline import ORGANISMS as FOLDED
 from idtrack_reproducibility.experiments.spine import Step
@@ -26,29 +27,34 @@ STEPS = [
     Step("lineages", "idtrack_reproducibility.experiments.lineage_check",
          "the fold's reading of the ids that existed at 115 against Ensembl's gene tables; fails where they differ",
          args=("--organism", "{organism}", "--out", "{root}/{organism}/lineages.tsv"), organisms=FOLDED,
-         writes=("{organism}/lineages.tsv",), memory_gb=1, hours=0.5,
+         writes=("{organism}/lineages.tsv",), memory_gb=1.5, hours=0.5,
          reads=("truth/{organism}/core", "truth/{organism}/gtf"),
          measured="25 seconds and 0.62 GB at most for human, 20 seconds and 0.64 GB for mouse, under 12 seconds and "
-                  "0.48 GB for each other organism (one run at 116, 2026-12-05)"),
+                  "0.48 GB for each other organism (one run at 116, 2026-12-05); a run of 24 s ended under a limit "
+                  "of 1 GB, measured 2026-12-07"),
     Step("fetch", ".fetch", "NCBI's gene2pubmed, once, into the store with its index row",
-         writes=("raw/gene2pubmed.gz", "raw/index.tsv"), after=("lineages",), fetches=True, memory_gb=1, hours=0.5,
-         measured="the store's index: 292,550,625 bytes in under a minute (2026-11-30)"),
+         writes=("raw/gene2pubmed.gz", "raw/index.tsv"), after=("lineages",), fetches=True, memory_gb=1.5, hours=0.5,
+         measured="the store's index: 292,550,625 bytes in under a minute (2026-11-30); a run of 1 s ended under a "
+                  "limit of 1 GB, measured 2026-12-05"),
     Step("tables", ".all", "fates of ids and symbols in three tiers, events, contradictions, the census, churn",
          args=("--organism", "{organism}", "--steps", "fates,events,census,churn"), organisms=ORGANISMS,
-         writes=tuple("{organism}/" + t for t in TABLES), after=("fetch",), memory_gb=10, hours=0.5, reads=TRUTH,
+         writes=tuple("{organism}/" + t for t in TABLES), after=("fetch",), memory_gb=10, hours=0.6, reads=TRUTH,
          measured="human 14:34 minutes and 7.96 GB at most with the agreement step; mouse 20:20 and 6.38 GB; the "
-                  "others under 7 minutes and 3.5 GB (the pilot, 2026-11-30)"),
+                  "others under 7 minutes and 3.5 GB (the pilot, 2026-11-30); the longest complete run 14:17 "
+                  "minutes, measured 2026-12-07"),
     Step("answers", ".answers",
          "IDTrack's answers: every primary gene id of every release to the target (both modes) and "
          "to 75, 84, 93, 98, 110 (inferred links)",
          args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"), organisms=ORGANISMS,
          writes=("answers/{label}/{organism}/R*_T*_*.tsv.gz",), after=("lineages",), package=True, env="idtrack",
-         memory_gb=3, hours=12.1, force="--force",
+         memory_gb=4.5, hours=20.75, force="--force",
          reads=("truth/{organism}/gtf",),
-         measured="the rehearsal at the target release with IDTrack 0.2.0 (2026-12-05): pig 1:24:20 hours, 1.11 GB at most, 1.79 times its time in the pilot of "
-                  "2026-11-30 (47 minutes); the others projected from the pilot at that ratio: human 5.6 hours (three "
-                  "shards of 59 to 65 minutes, 2.38 GB at most), mouse 6.0 (three of 66 to 68 minutes, 1.86 GB), "
-                  "rhesus 1.7, crab-eating macaque 1.4"),
+         measured="the rehearsal at the target release with IDTrack 0.2.0 (2026-12-05): pig 1:24:20 hours, 1.11 GB "
+                  "at most, 1.79 times its time in the pilot of 2026-11-30 (47 minutes); the others projected from "
+                  "the pilot at that ratio: human 5.6 hours (three shards of 59 to 65 minutes, 2.38 GB at most), "
+                  "mouse 6.0 (three of 66 to 68 minutes, 1.86 GB), rhesus 1.7, crab-eating macaque 1.4; exact peak "
+                  "3.27 GB, the largest resident set of one process, in a run of 8:00:51 hours, measured 2026-12-08; "
+                  "the longest complete run 8:17:32 hours, measured 2026-12-08"),
     Step("agree", ".agree", "Ensembl's record read from the tables against IDTrack's answers, per half",
          args=("--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
          writes=("{organism}/agree_{label}_lines.tsv.gz", "{organism}/agree_{label}_summary.tsv",

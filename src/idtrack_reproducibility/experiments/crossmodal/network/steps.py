@@ -9,12 +9,15 @@ STEPS = [
     Step("network_fetch", ".network.fetch", "the network's protein tables of every version and organism served; "
          "the target release's translations of pig and the macaques", writes=("raw/network/index.tsv",
                                                                        "tables/network/tables.tsv"),
-         fetches=True, from_store=True, memory_gb=1, hours=0.5, measured="the pilot of 2026-12-01: 0.1 GB, 2 min"),
+         fetches=True, from_store=True, memory_gb=1.5, hours=0.5,
+         measured="the pilot of 2026-12-01: 0.1 GB, 2 min; a run of 15 s ended under a limit of 1 GB, measured "
+                  "2026-12-05"),
     Step("network_units", ".network.units", "the proteins of every table and their truth by the network's sequences "
          "(DIAMOND)", args=("--threads", "8"), writes=("tables/network/units.tsv.gz",),
          after=("network_fetch",) + CONNECTED, cores=8, env="exp_connected",
-         reads=GENES + tuple(f"truth/{o}/core" for o in ORGANISMS), memory_gb=2, hours=0.5,
-         measured="the pilot of 2026-12-01 (with routes): 1.6 GB, 4 min"),
+         reads=GENES + tuple(f"truth/{o}/core" for o in ORGANISMS), memory_gb=2.5, hours=0.5,
+         measured="the pilot of 2026-12-01 (with routes): 1.6 GB, 4 min; a run of 3:08 minutes ended under a limit "
+                  "of 2 GB, measured 2026-12-07"),
     Step("network_routes", ".network.routes", "the routes without IDTrack and the questions to IDTrack",
          writes=("routes/network.tsv.gz", "queries/network.tsv.gz"), after=("network_units",),
          reads=GENES, memory_gb=2.5, hours=0.5,
@@ -24,8 +27,9 @@ STEPS = [
          "sequence against that release's translations", args=("{label}",),
          writes=("scores/{label}/network/dating.tsv", "scores/{label}/network/dating_sealed.tsv"),
          after=("answers", "network_units"), fetches=True,
-         package=True, memory_gb=6, hours=0.5,
-         measured="the pilot of 2026-12-01 (score, dating and edges in one run): 4.5 GB, 10 min"),
+         package=True, memory_gb=7.5, hours=0.5,
+         measured="the pilot of 2026-12-01 (score, dating and edges in one run): 4.5 GB, 10 min; a run of 43 s ended "
+                  "under a limit of 6 GB, measured 2026-12-06"),
     Step("network_edges", ".network.edges", "the links of score 700 or more kept by each route",
          args=("{label}",), writes=("scores/{label}/network/edges.tsv", "scores/{label}/network/edges_sealed.tsv"),
          after=("network_score",), package=True,

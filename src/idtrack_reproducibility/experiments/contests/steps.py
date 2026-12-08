@@ -1,7 +1,8 @@
 """The steps of the contests experiment, its published tables and its sources (docs/reproduce.md; the spine,
 `experiments/spine.py`). It fetches nothing: it reads IDTrack's graphs through the graph layer of the tree in the
-`idtrack` environment, and the truths other experiments stored. Cores, memory and time limits: the measured peak plus a
-quarter, and twice the measured time, at least half an hour (`measured` names the run and its date).
+`idtrack` environment, and the truths other experiments stored. Cores, memory and time limits: by the rule of
+docs/reproduce.md ("The steps"), at least the measured peak plus a quarter and 2.5 times the longest complete run, at
+least half an hour (`measured` names the run and its date).
 
 The recount experiment's truth tables and retired units are read where they lie (`reads`), after the steps that
 write them (`recount:truth_<library>`, one unit per library, and `recount:retired`)."""
@@ -65,9 +66,9 @@ STEPS = [
     Step("counts", ".counts", "where each statement can speak, the sizes of the contests, the contested, the forks",
          args=("--label", "{label}") + _EVERY,
          writes=tuple(f"{{label}}/counts/{c}.tsv" for c in COUNTS), after=("reference",), package=True,
-         cores=1, memory_gb=8, hours=0.5,
-         measured="on graphs of format 7, 1:17 and 4.4 GB at most; a run limited to 5.6 GB ran out of memory "
-                  "(both 2026-12-02)"),
+         cores=1, memory_gb=10, hours=0.5,
+         measured="on graphs of format 7, 1:17 and 4.4 GB at most; a run limited to 5.6 GB ran out of memory (both "
+                  "2026-12-02); a run of 10 s ended under a limit of 8 GB, measured 2026-12-07"),
     Step("contests", ".contest", "the contests on the open half, the sealed half and both of each truth, judged by the "
                                  "one bar",
          args=("--label", "{label}") + _EVERY + (
@@ -101,9 +102,10 @@ STEPS += [
          writes=tuple(f"{FC}/{f}.tsv" for f in ("counts", "outcomes", "outcomes_sealed", "units", "units_sealed")),
          after=("reference", *RC.units_of("truth", experiment=True), "sequence:units"),
          reads=("experiments/recount/truth", "experiments/contests/git-8984615"), package=True, cores=1,
-         memory_gb=8, hours=0.5,
-         measured="not measured as a step: it reads the molecules' tables of five libraries again for each library "
-                  "it counts, as the step `contests` reads them once (10.2 GB at most for every truth)"),
+         memory_gb=10, hours=0.5,
+         measured="a run of 14 s ended under a limit of 8 GB, measured 2026-12-07; it reads the molecules' tables of "
+                  "five libraries again for each library it counts, as the step `contests` reads them once (10.2 GB "
+                  "at most for every truth)"),
 ]
 
 HELD_OUT = "danio_rerio"  # held out of development for every rule of place: judged once by its committee
@@ -116,8 +118,9 @@ STEPS += [
                                                                      "_census.json")),
          after=("expression_twice:score", *RC.units_of("truth", experiment=True)), reads=("experiments/recount/truth",),
          package=True, env="idtrack",
-         force="--force", cores=1, memory_gb=2.5, hours=0.75,
-         measured="on the graph of format 7, 21:16 and 1.7 GB at most (measured 2026-12-02)"),
+         force="--force", cores=1, memory_gb=2.5, hours=0.9,
+         measured="on the graph of format 7, 21:16 and 1.7 GB at most (measured 2026-12-02); the longest complete "
+                  "run 20:27 minutes, measured 2026-12-07"),
     Step("held_out", ".contest", "the rules of place on the organism held out, judged once by its committee against "
                                  "the line written beforehand; every half held out",
          args=("--label", "{label}", "--organism", HELD_OUT, "--committees", "{experiments}/authority_record/tables",
@@ -125,8 +128,9 @@ STEPS += [
          writes=(f"{_HO}/units.tsv", f"{_HO}/truths.tsv", f"{_HO}/line_sealed.tsv")
          + tuple(f"{_HO}/outcomes/{c}_{r}.tsv" for c in CONTESTS for r in RELATIONS)
          + tuple(f"{_HO}/{k}/*_sealed.tsv" for k in ("outcomes", "units", "listed")),
-         after=("reference_held_out", "authority_record:held_out"), package=True, cores=1, memory_gb=2, hours=0.5,
-         measured="27 seconds (measured 2026-12-02)"),
+         after=("reference_held_out", "authority_record:held_out"), package=True, cores=1, memory_gb=2.5, hours=0.5,
+         measured="27 seconds (measured 2026-12-02); exact peak 1.79 GB, the largest resident set of one process, in "
+                  "a run of 35 s, measured 2026-12-07"),
 ]
 
 PUBLISH = (["{label}/sizes.tsv", "{label}/matrix.tsv", "{label}/truths.tsv"] + list(_OUTCOMES) + list(_UNITS)

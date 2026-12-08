@@ -1,6 +1,7 @@
 """The steps of the rebuilding experiment, its headline tables and its sources (docs/reproduce.md; the spine,
-`experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
-time, at least half an hour (`measured` names the run and its date).
+`experiments/spine.py`). Cores, memory and time limits: by the rule of docs/reproduce.md ("The steps"), at least the
+measured peak plus a quarter and 2.5 times the longest complete run, at least half an hour (`measured` names the run and
+its date).
 
 The fetch and the rebuilding of the steps take a range of releases that differs by organism (an organism's releases
 in the store), so each is declared once per organism; the fetches append to one index (`raw/SOURCES.tsv`), so they
@@ -37,21 +38,29 @@ STEPS = [
          "Ensembl's GTF files of pig, releases 89 to the target, with listings and CHECKSUMS",
          args=("--organism", "{organism}", "--releases", f"89-{TARGET}"), organisms=("sus_scrofa",),
          writes=("raw/release-*/gtf/{organism}/*.gtf.gz",),after=("fetch_mus_musculus",),
-         fetches=True, memory_gb=1, hours=0.5, measured="the store's index: 81 requests, 0.5 GB in 2.7 minutes"),
+         fetches=True, memory_gb=1.5, hours=0.5, measured="the store's index: 81 requests, 0.5 GB in 2.7 minutes; a "
+                                                        "run of 8 s ended under a limit of 1 GB, measured 2026-12-05"),
     Step("step_homo_sapiens", ".step", "human's steps from 75: questions, the record's tiers, every rule's links, control",
          args=("--organism", "{organism}", "--first", "75", "--last", str(TARGET)), organisms=("homo_sapiens",),
-         writes=_STEP_WRITES, after=("fetch_homo_sapiens", "record:lineages"), memory_gb=9, hours=0.7, force="--force",
+         writes=_STEP_WRITES, after=("fetch_homo_sapiens", "record:lineages"), memory_gb=12, hours=0.9, force="--force",
          reads=TRUTH + ("truth/{organism}/chain",),
-         measured="19:49 minutes, 6.6 GiB at most (the pilot, 2026-11-30; the steps' own record of their peak)"),
+         measured="19:49 minutes, 6.6 GiB at most (the pilot, 2026-11-30; the steps' own record of their peak); a "
+                  "run of 20:40 minutes ended under a limit of 9 GB, measured 2026-12-06; the longest complete run "
+                  "20:40 minutes, measured 2026-12-06"),
     Step("step_mus_musculus", ".step", "mouse's steps from 67: questions, the record's tiers, every rule's links, control",
          args=("--organism", "{organism}", "--first", "67", "--last", str(TARGET)), organisms=("mus_musculus",),
-         writes=_STEP_WRITES, after=("fetch_mus_musculus", "record:lineages"), memory_gb=6, hours=0.5, force="--force",
+         writes=_STEP_WRITES, after=("fetch_mus_musculus", "record:lineages"), memory_gb=7.5, hours=0.6,
+         force="--force",
          reads=TRUTH + ("truth/{organism}/chain",),
-         measured="13:43 minutes, 4.7 GiB at most (the pilot, 2026-11-30; the steps' own record of their peak)"),
+         measured="13:43 minutes, 4.7 GiB at most (the pilot, 2026-11-30; the steps' own record of their peak); a "
+                  "run of 13:57 minutes ended under a limit of 6 GB, measured 2026-12-06; the longest complete run "
+                  "13:57 minutes, measured 2026-12-06"),
     Step("step_sus_scrofa", ".step", "pig's steps from 89: questions, the record's tiers, every rule's links, control",
          args=("--organism", "{organism}", "--first", "89", "--last", str(TARGET)), organisms=("sus_scrofa",),
-         writes=_STEP_WRITES, after=("fetch_sus_scrofa", "record:lineages"), memory_gb=3, hours=0.5, force="--force",
-         reads=TRUTH + ("truth/{organism}/chain",), measured="1:38 minutes, 2.3 GiB at most (the pilot, 2026-11-30)"),
+         writes=_STEP_WRITES, after=("fetch_sus_scrofa", "record:lineages"), memory_gb=4, hours=0.5, force="--force",
+         reads=TRUTH + ("truth/{organism}/chain",),
+         measured="1:38 minutes, 2.3 GiB at most (the pilot, 2026-11-30); a run of 1:52 minutes ended under a limit "
+                  "of 3 GB, measured 2026-12-07"),
     Step("score", ".score", "recall, agreement, outcomes per retired id, the steps, the control, seeded samples",
          args=("--organism", "{organism}"), organisms=ORGANISMS,
          writes=("products/{organism}/scores/tiers.tsv", "products/{organism}/scores/rules.tsv",
@@ -59,16 +68,19 @@ STEPS = [
                  "products/{organism}/scores/by_step.tsv", "products/{organism}/scores/control.tsv",
                  "products/{organism}/scores/samples_silent.tsv", "products/{organism}/scores/samples_elsewhere.tsv",
                  "products/{organism}/scores/samples_missed.tsv", "products/{organism}/scores/summary.json"),
-         after=REBUILT, memory_gb=9, hours=0.5, reads=("truth/{organism}/gtf",),
-         measured=_BY_HAND + "; the limit of the rebuilding step, whose tables it reads"),
+         after=REBUILT, memory_gb=12, hours=0.5, reads=("truth/{organism}/gtf",),
+         measured="a run of 24 s ended under a limit of 9 GB, measured 2026-12-07 (run by hand in the pilot, its log "
+                  "gives no time); the limit of the rebuilding step, whose tables it reads"),
     Step("gap", ".gap", "the coordinates rule across a gap: a retired gene brought back under a new id later",
          args=("--organism", "{organism}"), organisms=ORGANISMS, writes=("products/{organism}/scores/gap.tsv",),
-         after=REBUILT, memory_gb=9, hours=0.5, reads=("truth/{organism}/gtf", "truth/{organism}/SOURCES.tsv"),
-         measured=_BY_HAND + "; it holds every release's gene table, as the rebuilding step does"),
+         after=REBUILT, memory_gb=12, hours=0.5, reads=("truth/{organism}/gtf", "truth/{organism}/SOURCES.tsv"),
+         measured="a run of 18 s ended under a limit of 9 GB, measured 2026-12-07 (run by hand in the pilot, its log "
+                  "gives no time); it holds every release's gene table, as the rebuilding step does"),
     Step("queries", ".answers", "the ids to ask IDTrack: the retired ids of both halves without a gene-level successor",
          args=("--organism", "{organism}", "--export"), organisms=ORGANISMS,
-         writes=("products/{organism}/answer_queries.tsv",), after=REBUILT, memory_gb=2, hours=0.5,
-         measured=_BY_HAND + "; it reads the questions' tables alone"),
+         writes=("products/{organism}/answer_queries.tsv",), after=REBUILT, memory_gb=2.5, hours=0.5,
+         measured="a run of 4 s ended under a limit of 2 GB, measured 2026-12-07 (run by hand in the pilot, its log "
+                  "gives no time); it reads the questions' tables alone"),
     Step("answers", ".answers",
          "IDTrack's answers to the step's new release and to the target, inferred and recorded links only",
          args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"), organisms=ORGANISMS,

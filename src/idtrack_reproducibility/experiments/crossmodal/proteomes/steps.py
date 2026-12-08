@@ -23,16 +23,18 @@ STEPS = [
                   "0.84 GB at most"),
     Step("proteomes_units", ".proteomes.units", "the protein groups of every table and their truth by the leading "
          "protein's sequence (DIAMOND)", args=("--threads", "8"), writes=("tables/proteomes/units.tsv.gz",),
-         after=("proteomes_fetch",) + CONNECTED, cores=8, env="exp_connected", reads=UNIPROT + GENES, memory_gb=3,
-         hours=0.5, measured="the pilot of 2026-12-01 (with routes): 1.7 GB, 13 min"),
+         after=("proteomes_fetch",) + CONNECTED, cores=8, env="exp_connected", reads=UNIPROT + GENES, memory_gb=4,
+         hours=0.5, measured="the pilot of 2026-12-01 (with routes): 1.7 GB, 13 min; a run of 6:46 minutes ended "
+                             "under a limit of 3 GB, measured 2026-12-07"),
     Step("proteomes_routes", ".proteomes.routes", "the routes without IDTrack (any member) and the questions to "
          "IDTrack",
          writes=("routes/proteomes.tsv.gz", "queries/proteomes.tsv.gz"), after=("proteomes_units",),
          reads=UNIPROT + GENES + ("truth/homo_sapiens/core_xref", "truth/mus_musculus/core_xref",
                                   "truth/sus_scrofa/core_xref", "truth/homo_sapiens/ncbi", "truth/mus_musculus/ncbi",
                                   "truth/sus_scrofa/ncbi", "truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi",
-                                  "truth/sus_scrofa/vgnc"), memory_gb=3, hours=0.5,
-         measured="the pilot of 2026-12-01 (with units): 1.7 GB, 13 min"),
+                                  "truth/sus_scrofa/vgnc"), memory_gb=4, hours=0.5,
+         measured="the pilot of 2026-12-01 (with units): 1.7 GB, 13 min; a run of 6:24 minutes ended under a limit "
+                  "of 3 GB, measured 2026-12-07"),
 ]
 
 ENVIRONMENTS = {"exp_connected": "environments/exp_connected.yml"}

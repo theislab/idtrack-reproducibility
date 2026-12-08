@@ -26,24 +26,32 @@ STEPS = [
                  "raw/chromatin/tenx/pbmc_granulocyte_sorted_3k_atac_fragments.tsv.gz",
                  "raw/chromatin/tenx/e18_mouse_brain_fresh_5k_filtered_feature_bc_matrix.h5",
                  "tables/chromatin/annotation_check.tsv"),
-         fetches=True, from_store=True, memory_gb=1, hours=0.5, measured=_LOGIN),
+         fetches=True, from_store=True, memory_gb=1.5, hours=0.5, measured=_LOGIN
+                                                                         + "; a run of 7 s ended under a limit of 1 "
+                                                                           "GB, measured 2026-12-05"),
     Step("chromatin_export", ".chromatin.export", "the annotations' genes as tables (R)", args=("--rscript", "{rscript}"),
          writes=("tables/chromatin/annotation_homo_sapiens.tsv", "tables/chromatin/annotation_mus_musculus.tsv"),
-         after=("chromatin_fetch",), memory_gb=2, hours=0.5, measured=_LOGIN),
+         after=("chromatin_fetch",), memory_gb=2.5, hours=0.5, measured=_LOGIN
+                                                                      + "; a run of 30 s ended under a limit of 2 "
+                                                                        "GB, measured 2026-12-07"),
     Step("chromatin_units", ".chromatin.units", "the annotation genes, the RNA references' genes, the truth by place",
          writes=("tables/chromatin/units.tsv.gz", "tables/chromatin/rna_homo_sapiens.tsv",
                  "tables/chromatin/rna_mus_musculus.tsv"),
-         after=("chromatin_export",), memory_gb=2, hours=0.5, reads=TRUTH, measured=_LOGIN),
+         after=("chromatin_export",), memory_gb=2.5, hours=0.5, reads=TRUTH, measured=_LOGIN
+                                                                                    + "; a run of 49 s ended under a "
+                                                                                      "limit of 2 GB, measured "
+                                                                                      "2026-12-07"),
     Step("chromatin_routes", ".chromatin.routes", "the routes without IDTrack and the questions to IDTrack",
-         writes=("routes/chromatin.tsv.gz", "queries/chromatin.tsv.gz"), after=("chromatin_units",), memory_gb=3,
-         hours=0.5, reads=TRUTH, measured=_LOGIN),
+         writes=("routes/chromatin.tsv.gz", "queries/chromatin.tsv.gz"), after=("chromatin_units",), memory_gb=4,
+         hours=0.5, reads=TRUTH, measured=_LOGIN
+                                          + "; a run of 22 s ended under a limit of 3 GB, measured 2026-12-07"),
     Step("chromatin_gene_scores", ".chromatin.gene_scores", "the same-cell data: groups of cells from the RNA, gene "
          "scores from the fragments, the RNA per group",
          writes=("tables/chromatin/outcome_scores.npz", "tables/chromatin/outcome_rna.npz",
                  "tables/chromatin/outcome_meta.json"),
-         after=("chromatin_fetch", "chromatin_export"), memory_gb=4, hours=0.5,
-         measured="the pilot of 2026-12-01: 59 s, 1.49 GB; the spine's run of the same step that day ran out "
-         "of 2 GB, so twice that"),
+         after=("chromatin_fetch", "chromatin_export"), memory_gb=5, hours=0.5,
+         measured="the pilot of 2026-12-01: 59 s, 1.49 GB; the spine's run of the same step that day ran out of 2 "
+                  "GB, so twice that; a run of 1:05 minutes ended under a limit of 4 GB, measured 2026-12-07"),
     Step("chromatin_outcome", ".chromatin.outcome", "the outcome by route with its controls; the genes NCBI pairs "
          "with nothing", args=("{label}",),
          writes=tuple(f"scores/{{label}}/chromatin/{f}" for f in (

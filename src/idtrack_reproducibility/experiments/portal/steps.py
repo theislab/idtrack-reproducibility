@@ -1,7 +1,7 @@
 """The steps of the portal experiment, its headline tables and its sources (docs/reproduce.md; the spine,
-`experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
-time, at least half an hour (`measured` names the run). The fetching steps write one store and its index, so they
-run one after another."""
+`experiments/spine.py`). Cores, memory and time limits: by the rule of docs/reproduce.md ("The steps"), at least the
+measured peak plus a quarter and 2.5 times the longest complete run, at least half an hour (`measured` names the run and
+its date). The fetching steps write one store and its index, so they run one after another."""
 from idtrack_reproducibility.experiments.spine import Step
 
 ORGANISMS = ("homo_sapiens", "mus_musculus")
@@ -9,29 +9,34 @@ ORGANISMS = ("homo_sapiens", "mus_musculus")
 STEPS = [
     Step("fetch_curation", ".fetch", "the portal's code, lists and gene references at their commits; issue 572",
          args=("curation",), writes=("derived/commits.tsv", "raw/curation"), fetches=True,
-         from_store=True, memory_gb=1, hours=0.5,
-         measured="the store's index: 18 files, 6.3 MB in under a minute, and GitHub's API at 30 requests an hour"),
+         from_store=True, memory_gb=1.5, hours=0.5,
+         measured="the store's index: 18 files, 6.3 MB in under a minute, and GitHub's API at 30 requests an hour; a "
+                  "run of 5 s ended under a limit of 1 GB, measured 2026-12-05"),
     Step("fetch_census", ".fetch", "the gene tables of four Census builds (their arrays, whole)",
-         args=("census",), writes=("raw/census",), after=("fetch_curation",), fetches=True, memory_gb=1, hours=0.5,
-         measured="the store's index: 364 requests, 109 MB in 4.8 minutes"),
+         args=("census",), writes=("raw/census",), after=("fetch_curation",), fetches=True, memory_gb=1.5, hours=0.5,
+         measured="the store's index: 364 requests, 109 MB in 4.8 minutes; a run of 1 s ended under a limit of 1 GB, "
+                  "measured 2026-12-05"),
     Step("fetch_ensembl", ".fetch", "Ensembl's GTFs of the pins (104, 110, 114) with their CHECKSUMS",
-         args=("ensembl",), writes=("raw/ensembl",), after=("fetch_census",), fetches=True, memory_gb=1, hours=0.5,
-         measured="the store's index: 12 requests, 273 MB in under a minute"),
+         args=("ensembl",), writes=("raw/ensembl",), after=("fetch_census",), fetches=True, memory_gb=1.5, hours=0.5,
+         measured="the store's index: 12 requests, 273 MB in under a minute; a run of 1 s ended under a limit of 1 "
+                  "GB, measured 2026-12-05"),
     Step("lists", ".lists", "the removed ids of both migrations, checked against the references' difference",
-         writes=("derived/lists.tsv", "derived/lists_check.tsv"), after=("fetch_curation",), memory_gb=2, hours=0.5,
-         measured="not measured apart; seconds"),
+         writes=("derived/lists.tsv", "derived/lists_check.tsv"), after=("fetch_curation",), memory_gb=2.5, hours=0.5,
+         measured="a run of 4 s ended under a limit of 2 GB, measured 2026-12-07; seconds"),
     Step("truth", ".truth", "Ensembl's record in three tiers, the place, the portal's rule, the committees",
          args=("--organisms", "{organism}"), organisms=ORGANISMS,
          writes=("derived/truth_{organism}.tsv", "derived/exons_{organism}_*.tsv.gz"),
          after=("lists", "fetch_ensembl", "record:lineages"),
-         memory_gb=7, hours=0.5,
+         memory_gb=9, hours=0.5,
          reads=("truth/{organism}/gtf", "truth/{organism}/core"),
-         measured="human 1:46 minutes, 5.2 GB at most; mouse 1:21, 4.2 GB (the rehearsal's runs, 2026-11-30)"),
+         measured="human 1:46 minutes, 5.2 GB at most; mouse 1:21, 4.2 GB (the rehearsal's runs, 2026-11-30); a run "
+                  "of 54 s ended under a limit of 7 GB, measured 2026-12-07"),
     Step("census", ".census", "the Census builds' genes, presence and datasets, read with TileDB-SOMA",
          writes=("derived/census_genes_*.tsv", "derived/census_presence_*.tsv.gz", "derived/census_datasets_*.tsv"),
-         after=("fetch_census",), env="exp_portal", memory_gb=8, hours=0.5,
+         after=("fetch_census",), env="exp_portal", memory_gb=10, hours=0.5,
          measured="6:08 minutes and 4.8 GB at most in one run of the rehearsal (2026-11-30); another ran out of "
-                  "memory at 6 GB, 6.3 GB its last sample"),
+                  "memory at 6 GB, 6.3 GB its last sample; a run of 6:13 minutes ended under a limit of 8 GB, "
+                  "measured 2026-12-07"),
     Step("answers", ".answers", "IDTrack's answers for every removed id, recorded links only and inferred",
          args=("--graph", "homo_sapiens={graph:homo_sapiens}", "--graph", "mus_musculus={graph:mus_musculus}"),
          writes=("derived/answers_{label}_homo_sapiens.tsv", "derived/answers_{label}_mus_musculus.tsv"),
@@ -39,9 +44,9 @@ STEPS = [
          measured="0:33 minutes, 3.35 GB at most (the rehearsal at the target release with IDTrack 0.2.0, "
                   "2026-12-05)"),
     Step("classes", ".score", "the removed ids' classes of Ensembl's record on every half (no answer of IDTrack)",
-         args=("--classes",), writes=("derived/classes.tsv",), after=("truth", "census"), memory_gb=1, hours=0.5,
-         measured="not measured apart: a part of what `score` made in 1:07 minutes and 0.18 GB at most (the "
-                  "rehearsal's run, 2026-11-30)"),
+         args=("--classes",), writes=("derived/classes.tsv",), after=("truth", "census"), memory_gb=1.5, hours=0.5,
+         measured="a run of 4 s ended under a limit of 1 GB, measured 2026-12-07; a part of what `score` made in "
+                  "1:07 minutes and 0.18 GB at most (the rehearsal's run, 2026-11-30)"),
     Step("score", ".score", "the removed ids' table, policies, paired comparisons, named cases",
          args=("--idtrack", "{label}"),
          writes=("scored_{label}/removed_ids.tsv", "scored_{label}/policies.tsv",
@@ -53,10 +58,10 @@ STEPS = [
          measured="1:07 minutes, 0.18 GB at most (the rehearsal's run, 2026-11-30)"),
     Step("intake", ".intake", "the first look at intake: what hosted copies lack of their depositors' lists",
          writes=("derived/intake_datasets.tsv", "derived/intake_absent.tsv"), after=("census", "truth"),
-         fetches=True, memory_gb=8, hours=1, reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core"),
+         fetches=True, memory_gb=10, hours=1, reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core"),
          measured="the store's index: 60 collections, 25 ranges and 39 GEO files in 8 minutes; a run limited to 4 GB "
-                  "ran out of memory in the rehearsal of 2026-11-30 (it reads Ensembl's record as `truth` does: "
-                  "5.2 GB at most there)"),
+                  "ran out of memory in the rehearsal of 2026-11-30 (it reads Ensembl's record as `truth` does: 5.2 "
+                  "GB at most there); a run of 2:39 minutes ended under a limit of 8 GB, measured 2026-12-05"),
 ]
 
 # The headline tables: copied into results/experiments/portal/ by `idtrack-repro experiments publish`.

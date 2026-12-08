@@ -9,14 +9,18 @@ STEPS = [
     Step("mutations_fetch", ".mutations.fetch", "the portal's study list and the chosen studies' mutation tables",
          writes=("raw/mutations/index.tsv", "raw/mutations/cbioportal_studies.json",
                  "raw/mutations/datahub/*/data_mutations.txt"),
-         fetches=True, memory_gb=1, hours=1, measured="the pilot's fetch on the login node: 309 MB in about 15 minutes"),
+         fetches=True, memory_gb=1.5, hours=1, measured="the pilot's fetch on the login node: 309 MB in about 15 "
+                                                      "minutes; a run of 8 s ended under a limit of 1 GB, measured "
+                                                      "2026-12-05"),
     Step("mutations_units", ".mutations.units", "one unit per study, symbol and gene id, with its truth by place",
          writes=("tables/mutations/units.tsv.gz", "tables/mutations/studies.tsv", "tables/mutations/dropped.tsv"),
-         after=("mutations_fetch",), reads=TRUTH, memory_gb=1, hours=0.5,
-         measured="the pilot of 2026-12-01 (with routes): 0.45 GB, 44 s"),
+         after=("mutations_fetch",), reads=TRUTH, memory_gb=1.5, hours=0.5,
+         measured="the pilot of 2026-12-01 (with routes): 0.45 GB, 44 s; a run of 42 s ended under a limit of 1 GB, "
+                  "measured 2026-12-07"),
     Step("mutations_routes", ".mutations.routes", "the routes without IDTrack and the questions to IDTrack",
          writes=("routes/mutations.tsv.gz", "queries/mutations.tsv.gz"), after=("mutations_units",), reads=TRUTH,
-         memory_gb=1, hours=0.5, measured="the pilot of 2026-12-01 (with units): 0.45 GB, 44 s"),
+         memory_gb=1.5, hours=0.5, measured="the pilot of 2026-12-01 (with units): 0.45 GB, 44 s; a run of 24 s ended "
+                                          "under a limit of 1 GB, measured 2026-12-07"),
     Step("mutations_breakdown", ".mutations.breakdown", "the classes by what a row carries (an id, or a symbol only) "
          "and by the study's year", args=("{label}",), writes=("scores/{label}/mutations/breakdown.tsv",
                                                         "scores/{label}/mutations/breakdown_sealed.tsv"),

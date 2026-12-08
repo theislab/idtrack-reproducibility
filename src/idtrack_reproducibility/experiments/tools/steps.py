@@ -1,6 +1,7 @@
 """The steps of the tools experiment, its headline tables and its sources (docs/reproduce.md; the spine,
-`experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
-time, at least half an hour (`measured` names the run and its date)."""
+`experiments/spine.py`). Cores, memory and time limits: by the rule of docs/reproduce.md ("The steps"), at least the
+measured peak plus a quarter and 2.5 times the longest complete run, at least half an hour (`measured` names the run and
+its date)."""
 from idtrack_reproducibility.experiments.spine import Step
 from idtrack_reproducibility.experiments.tools import written as W
 from idtrack_reproducibility.experiments.tools.common import REST_RELEASE
@@ -11,13 +12,14 @@ _G = ("families/g/raw/ensembl_rest", "families/g/queries")
 STEPS = [
     Step("follow", ".follow", "Ensembl REST's archive/id followed to the end of every chain",
          writes=tuple(f"raw/ensembl_rest/{REST_RELEASE}/{o}/index.jsonl" for o in ORGANISMS), fetches=True,
-         memory_gb=2, hours=0.5, reads=_G, measured="human 9 requests, mouse 7, pig 7, in 5 minutes (the pilot)"),
+         memory_gb=2.5, hours=0.5, reads=_G, measured="human 9 requests, mouse 7, pig 7, in 5 minutes (the pilot); a "
+                                                    "run of 6 s ended under a limit of 2 GB, measured 2026-12-05"),
     Step("geneslator", ".geneslator", "Geneslator's databases of the record 2026.11 (its list and three organisms)",
          writes=tuple(f"raw/geneslator/2026.11/{d}.sqlite" for d in ("org.Hsapiens.db", "org.Mmusculus.db",
                                                                     "org.Sscrofa.db")) + ("raw/geneslator/2026.11/databases.json",),
-         fetches=True, memory_gb=1, hours=0.5,
-         measured="the store's index: 4 files, 708 MB, asked from 15:27:31 to 15:28:37 UTC (the pilot); memory not "
-                  "measured apart (the files are streamed)"),
+         fetches=True, memory_gb=1.5, hours=0.5,
+         measured="the store's index: 4 files, 708 MB, asked from 15:27:31 to 15:28:37 UTC (the pilot); a run of 0 s "
+                  "ended under a limit of 1 GB, measured 2026-12-05 (the files are streamed)"),
     Step("idtrack_routes", ".idtrack_routes", "IDTrack's answers to the id lines, recorded links only and inferred",
          args=("--organism", "{organism}", "--clone", "{idtrack_source}", "--graph", "{graph}", "--label", "{label}"),
          organisms=ORGANISMS,
@@ -33,23 +35,25 @@ STEPS = [
          writes=tuple(f"tables/{t}.tsv" for t in W.TABLES) + ("tables/checks.json", "tables/score.sets.json",
                                                              "runs/*/*/outcomes.parquet")
          + tuple(f"tables/{t}_sealed.tsv" for t in W.TWINS),
-         after=("follow", "idtrack_routes", "geneslator", "record:lineages"), package=True, memory_gb=9, hours=0.5,
+         after=("follow", "idtrack_routes", "geneslator", "record:lineages"), package=True, memory_gb=9, hours=0.6,
          reads=_G + ("truth/homo_sapiens/core",),
          measured="the three organisms in one run (2026-12-07): 10:06 minutes, 6.04 GiB at most (the process's "
-                  "high-water mark; the limit is half as much again)"),
+                  "high-water mark; the limit is half as much again); the longest complete run 12:28 minutes, "
+                  "measured 2026-12-07"),
     Step("blocks", ".blocks", "every tool of family G by kind of question and block",
          writes=W.BLOCKS + ("tables/blocks.sets.json",), after=("follow", "record:lineages"),
          package=True,
-         memory_gb=4, hours=1,
-         reads=("families/g",), measured="27:44 minutes, 3.1 GB at most (one run, 2026-11-30)"),
+         memory_gb=4, hours=1.1,
+         reads=("families/g",), measured="27:44 minutes, 3.1 GB at most (one run, 2026-11-30); the longest complete "
+                                         "run 25:50 minutes, measured 2026-12-05"),
     Step("equivalence", ".equivalence", "the service's records against the query its code runs on the stored dump",
-         writes=("tables/equivalence.tsv",), after=("follow", "record:lineages"), memory_gb=4, hours=0.5,
-         reads=_G, measured="not measured apart"),
+         writes=("tables/equivalence.tsv",), after=("follow", "record:lineages"), memory_gb=5, hours=0.5,
+         reads=_G, measured="a run of 32 s ended under a limit of 4 GB, measured 2026-12-07"),
     Step("repeat", ".repeat", "the cost of a repeat of the stored requests and the seeded tenth",
          writes=("tables/repeat_cost.tsv", "tables/repeat_cost_hosts.tsv", "repeat/sample_v1.tsv"), after=("follow",),
          kept=("repeat/sample_v1.tsv", "repeat/sample_v1.manifest.json"),
-         memory_gb=2, hours=0.5,
-         reads=("families/g/raw",), measured="not measured apart"),
+         memory_gb=2.5, hours=0.5,
+         reads=("families/g/raw",), measured="a run of 27 s ended under a limit of 2 GB, measured 2026-12-07"),
 ]
 
 # The cost of a repeat (`repeat_cost.tsv`, `repeat_cost_hosts.tsv`: seconds measured, wall hours) is written and not

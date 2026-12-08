@@ -1,11 +1,11 @@
 """The steps of the connected experiment, its headline tables and its sources (docs/reproduce.md; the spine,
-`experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
-time, at least half an hour (`measured` names the run). The steps that fetch append to one store's index
-(`raw/SOURCES.tsv`), so they run one after another, one organism at a time; the computing steps of the pilot ran in
-one interactive allocation, timed by their logs, with every step under 5 GB (docs/experiments/connected.md and the
-pilot's report). `deleted` looks the census's UniProt accessions up in UniProt's list of deleted TrEMBL entries once
-for both organisms (`truth` reads it); `fetch_support` fetches the CCLE, DepMap and GEO files that the steps of the
-pairs and `kinds` read, last in the chain of the store's fetches."""
+`experiments/spine.py`). Cores, memory and time limits: by the rule of docs/reproduce.md ("The steps"), at least the
+measured peak plus a quarter and 2.5 times the longest complete run, at least half an hour (`measured` names the run and
+its date). The steps that fetch append to one store's index (`raw/SOURCES.tsv`), so they run one after another, one
+organism at a time; the computing steps of the pilot ran in one interactive allocation, timed by their logs, with every
+step under 5 GB (docs/experiments/connected.md and the pilot's report). `deleted` looks the census's UniProt accessions
+up in UniProt's list of deleted TrEMBL entries once for both organisms (`truth` reads it); `fetch_support` fetches the
+CCLE, DepMap and GEO files that the steps of the pairs and `kinds` read, last in the chain of the store's fetches."""
 from idtrack_reproducibility.experiments.spine import Step
 from idtrack_reproducibility.target import TARGET
 
@@ -25,9 +25,9 @@ STEPS = [
                  f"raw/ensembl/release-{TARGET}/fasta/homo_sapiens/pep/CHECKSUMS",
                  f"raw/ensembl/release-{TARGET}/fasta/mus_musculus/pep/Mus_musculus.GRCm39.pep.all.fa.gz",
                  f"raw/ensembl/release-{TARGET}/fasta/mus_musculus/pep/CHECKSUMS"),
-         fetches=True, memory_gb=1, hours=0.5,
-         measured="the store's index: 4 requests, 31 MB in 3 s; memory not measured apart (the store's fetch runs "
-                  "of 2026-11-30: 0.53 GB at most)"),
+         fetches=True, memory_gb=1.5, hours=0.5,
+         measured="the store's index: 4 requests, 31 MB in 3 s; a run of 10 s ended under a limit of 1 GB, measured "
+                  "2026-12-05 (the store's fetch runs of 2026-11-30: 0.53 GB at most)"),
     Step("census", ".census", "every identifier of the five databases the graph holds, its releases and last genes",
          args=("{organism}", "{graph}"), organisms=ORGANISMS, writes=("derived/census/{organism}.tsv.gz",),
          package=True, env="idtrack", memory_gb=7, hours=0.5,
@@ -35,13 +35,15 @@ STEPS = [
     Step("answers", ".answers", "IDTrack's answers for the units, recorded links only and inferred",
          args=("{organism}", "{graph}", "{label}"), organisms=ORGANISMS,
          writes=("derived/answers/{label}/{organism}.tsv.gz",), after=("census",), package=True,
-         env="idtrack", memory_gb=7, hours=0.6,
-         measured=f"{_REHEARSAL}: 15:52 minutes human, 4.97 GB at most; 7:38 minutes mouse, 3.02 GB"),
+         env="idtrack", memory_gb=7, hours=0.9,
+         measured=f"{_REHEARSAL}: 15:52 minutes human, 4.97 GB at most; 7:38 minutes mouse, 3.02 GB"
+                  "; the longest complete run 20:19 minutes, measured 2026-12-07"),
     Step("answers_controls", ".answers", "IDTrack's answers at the target for what the last release's table attaches",
          args=("{organism}", "{graph}", "{label}", "--controls"), organisms=ORGANISMS,
          writes=("derived/answers/{label}/controls_{organism}.tsv.gz",), after=("census",), package=True,
-         env="idtrack", memory_gb=7, hours=0.6,
-         measured=f"{_REHEARSAL}: 18:00 minutes human, 4.73 GB at most; 8:13 minutes mouse, 2.84 GB"),
+         env="idtrack", memory_gb=7, hours=1,
+         measured=f"{_REHEARSAL}: 18:00 minutes human, 4.73 GB at most; 8:13 minutes mouse, 2.84 GB"
+                  "; the longest complete run 23:22 minutes, measured 2026-12-07"),
     Step("deleted", ".deleted", "the census's UniProt accessions looked up in UniProt's list of deleted TrEMBL entries",
          writes=("derived/truth/uniprot_all_ids.txt", "derived/truth/delac_tr_hits.txt"), after=("census",),
          memory_gb=1, hours=0.5, reads=("truth/_shared/uniprot/delac_tr.txt.gz",),
@@ -49,22 +51,24 @@ STEPS = [
                   "memory not measured apart"),
     Step("truth", ".truth", "the record truth: UniProt's secondary and deleted lists, NCBI's history, RefSeq 238",
          args=("{organism}",), organisms=ORGANISMS, writes=("derived/truth/record_{organism}.tsv.gz",),
-         after=("census", "deleted"), memory_gb=7, hours=0.5,
+         after=("census", "deleted"), memory_gb=9, hours=0.5,
          reads=("truth/_shared/uniprot", "truth/{organism}/uniprot", "truth/{organism}/ncbi",
                 "truth/{organism}/refseq"),
-         measured=f"about a minute per organism (the pilot's report); {_PEAK}"),
+         measured="about a minute per organism (the pilot's report); every step of the pilot under 5 GB; a run of 22 "
+                  "s ended under a limit of 7 GB, measured 2026-12-07"),
     Step("fetch_uniprot_homo_sapiens", ".sequence", "UniProt's current human entries; UniSave for a sample",
          args=("fetch_uniprot", "homo_sapiens"),
          writes=("raw/uniprot/proteome/homo_sapiens_current.fasta.gz", "raw/uniprot/unisave"),
-         after=("fetch", "truth"), fetches=True, memory_gb=1, hours=1.1,
-         measured="the pilot's UniProt fetch of 2026-11-30 (stopped once and resumed): 1,441 requests, 77 MB "
-                  "in 30.5 minutes by the store's index; 0.53 GB at most"),
+         after=("fetch", "truth"), fetches=True, memory_gb=1.5, hours=1.1,
+         measured="the pilot's UniProt fetch of 2026-11-30 (stopped once and resumed): 1,441 requests, 77 MB in 30.5 "
+                  "minutes by the store's index; 0.53 GB at most; a run of 7 s ended under a limit of 1 GB, measured "
+                  "2026-12-05"),
     Step("fetch_uniprot_mus_musculus", ".sequence", "UniProt's current mouse entries; UniSave for a sample",
          args=("fetch_uniprot", "mus_musculus"),
          writes=("raw/uniprot/proteome/mus_musculus_current.fasta.gz", "raw/uniprot/unisave"),
-         after=("fetch_uniprot_homo_sapiens", "truth"), fetches=True, memory_gb=1, hours=0.7,
+         after=("fetch_uniprot_homo_sapiens", "truth"), fetches=True, memory_gb=1.5, hours=0.7,
          measured="the pilot's UniProt fetch of 2026-11-30: 1,025 requests, 56 MB in 18:20 minutes by the store's "
-                  "index; 0.39 GB at most"),
+                  "index; 0.39 GB at most; a run of 3 s ended under a limit of 1 GB, measured 2026-12-05"),
     Step("fetch_refseq_homo_sapiens", ".sequence", "NCBI's summaries of the human RefSeq units; a sample's sequences",
          args=("fetch_refseq", "homo_sapiens"), writes=("raw/ncbi/esummary", "raw/ncbi/efetch"),
          after=("fetch_uniprot_mus_musculus", "truth"), fetches=True, memory_gb=1, hours=0.8,
@@ -72,19 +76,23 @@ STEPS = [
                   "index; 0.40 GB at most"),
     Step("fetch_refseq_mus_musculus", ".sequence", "NCBI's summaries of the mouse RefSeq units; a sample's sequences",
          args=("fetch_refseq", "mus_musculus"), writes=("raw/ncbi/esummary", "raw/ncbi/efetch"),
-         after=("fetch_refseq_homo_sapiens", "truth"), fetches=True, memory_gb=1, hours=0.5,
+         after=("fetch_refseq_homo_sapiens", "truth"), fetches=True, memory_gb=1.5, hours=0.6,
          measured="the pilot's RefSeq fetch of 2026-11-30: 294 requests, 50 MB in 14:57 minutes by the store's "
-                  "index; 0.40 GB at most"),
+                  "index; 0.40 GB at most; a run of 13:49 minutes ended under a limit of 1 GB, measured 2026-12-05; "
+                  "the longest complete run 13:49 minutes, measured 2026-12-05"),
     Step("match", ".sequence", "the sequence truth: an identical translation of the target, else DIAMOND's best hits",
          args=("match", "{organism}"), organisms=ORGANISMS,
          writes=("derived/truth/sequence_{organism}.tsv.gz", "derived/sequence/{organism}/pep_target.dmnd"),
          after=("truth", "fetch") + _FETCHED_UNIPROT + _FETCHED_REFSEQ, cores=8, env="exp_connected",
-         memory_gb=7, hours=0.6, measured=f"{_REHEARSAL}, on 8 threads: 14:23 and 16:24 minutes human, 4.75 GB at "
-                                           "most; 7:43 minutes mouse, 3.51 GB"),
+         memory_gb=9, hours=0.8, measured=f"{_REHEARSAL}, on 8 threads: 14:23 and 16:24 minutes human, 4.75 GB at "
+                                           "most; 7:43 minutes mouse, 3.51 GB"
+                                          "; a run of 18:16 minutes ended under a limit of 7 GB, measured "
+                                          "2026-12-07; the longest complete run 18:15 minutes, measured 2026-12-07"),
     Step("place", ".place", "the truth by place for NCBI gene ids: the target release's genes over NCBI's span",
          args=("{organism}",), organisms=ORGANISMS, writes=("derived/truth/place_{organism}.tsv.gz",),
-         after=("truth",), memory_gb=7, hours=0.5, reads=("truth/{organism}/ncbi", "truth/{organism}/gtf"),
-         measured=f"about 2 minutes (the pilot's report); {_PEAK}"),
+         after=("truth",), memory_gb=9, hours=0.5, reads=("truth/{organism}/ncbi", "truth/{organism}/gtf"),
+         measured="about 2 minutes (the pilot's report); every step of the pilot under 5 GB; a run of 12 s ended "
+                  "under a limit of 7 GB, measured 2026-12-07"),
     Step("score", ".score", "every route's class per unit, the summaries with intervals, the second readings",
          args=("{organism}", "{label}"), organisms=ORGANISMS,
          writes=("derived/score/answers_{organism}_idtrack-{label}.tsv.gz",
@@ -107,25 +115,29 @@ STEPS = [
     Step("services_homo_sapiens", ".services", "UniProt's ID mapping asked for a seeded sample of human units",
          args=("homo_sapiens",),
          writes=("raw/uniprot/idmapping", "derived/services/uniprot_idmapping_homo_sapiens.tsv.gz"),
-         after=("truth", "fetch_refseq_mus_musculus"), fetches=True, memory_gb=7, hours=0.5,
-         measured=f"19 requests in 1.4 minutes by the store's index; {_PEAK}"),
+         after=("truth", "fetch_refseq_mus_musculus"), fetches=True, memory_gb=9, hours=0.5,
+         measured="19 requests in 1.4 minutes by the store's index; every step of the pilot under 5 GB; a run of 21 "
+                  "s ended under a limit of 7 GB, measured 2026-12-05"),
     Step("services_mus_musculus", ".services", "UniProt's ID mapping asked for a seeded sample of mouse units",
          args=("mus_musculus",),
          writes=("raw/uniprot/idmapping", "derived/services/uniprot_idmapping_mus_musculus.tsv.gz"),
-         after=("truth", "services_homo_sapiens"), fetches=True, memory_gb=7, hours=0.5,
-         measured=f"16 requests in 1.2 minutes by the store's index; {_PEAK}"),
+         after=("truth", "services_homo_sapiens"), fetches=True, memory_gb=9, hours=0.5,
+         measured="16 requests in 1.2 minutes by the store's index; every step of the pilot under 5 GB; a run of 12 "
+                  "s ended under a limit of 7 GB, measured 2026-12-05"),
     Step("fetch_support", ".fetch", "the CCLE proteomics table, DepMap 24Q4's model, RNA and guide tables, the "
                                      "portal's listing, figshare's records, GEO's annotation of GPL570",
          args=("support",), writes=("raw/ccle/depmap_24q4/OmicsExpressionProteinCodingGenesTPMLogp1.csv",
                                     "raw/ccle/gygi/protein_quant_current_normalized.csv.gz",
                                     "raw/geo/GPL570/GPL570.annot.gz"),
-         after=("services_mus_musculus",), fetches=True, memory_gb=1, hours=0.5,
-         measured="the pilot's fetches of these nine files (the store's index); memory not measured apart"),
+         after=("services_mus_musculus",), fetches=True, memory_gb=1.5, hours=0.5,
+         measured="the pilot's fetches of these nine files (the store's index); a run of 7 s ended under a limit of "
+                  "1 GB, measured 2026-12-05"),
     Step("annotators", ".annotators", "where NCBI's and Ensembl's tables between gene ids differ, judged by place",
          args=("{organism}",), organisms=("homo_sapiens",), writes=("derived/annotators/{organism}.tsv.gz",),
-         memory_gb=7, hours=0.5,
+         memory_gb=9, hours=0.5,
          reads=("truth/{organism}/ncbi", f"truth/{{organism}}/biomart/{TARGET}", "truth/{organism}/gtf"),
-         measured=f"about 2 minutes (the pilot's report); {_PEAK}"),
+         measured="about 2 minutes (the pilot's report); every step of the pilot under 5 GB; a run of 10 s ended "
+                  "under a limit of 7 GB, measured 2026-12-07"),
     Step("pairs_answers", ".pairs", "IDTrack's answers for the CCLE proteomics accessions and DepMap's gene ids",
          args=("answers", "{graph:homo_sapiens}", "{label}"), writes=("derived/pairs/idtrack_{label}.tsv.gz",),
          package=True,

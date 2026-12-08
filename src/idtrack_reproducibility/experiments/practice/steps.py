@@ -1,7 +1,8 @@
-"""The steps of the practice experiment, its headline tables and its sources (docs/experiments/practice.md,
-"Reproduce"; the spine, `experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and
-twice the measured time, at least half an hour (`measured` names the run). The fetching steps write one store and its
-indices, so they run one after another. Every step but `dating`, `join` and `report` is independent of IDTrack.
+"""The steps of the practice experiment, its headline tables and its sources (docs/experiments/practice.md, "Reproduce";
+the spine, `experiments/spine.py`). Cores, memory and time limits: by the rule of docs/reproduce.md ("The steps"), at
+least the measured peak plus a quarter and 2.5 times the longest complete run, at least half an hour (`measured` names
+the run and its date). The fetching steps write one store and its indices, so they run one after another. Every step but
+`dating`, `join` and `report` is independent of IDTrack.
 
 Two tables of this package are read by hand from the stored full texts and are inputs, not outputs: `reader_r1.jsonl`
 (the first reading of the frame's second version, coded with `codebook.md`) and `reader_r1_frame_v1.jsonl` (the
@@ -19,37 +20,49 @@ STEPS = [
     Step("frame_v1_count", ".frame", "the frame's first version: its size per year (Europe PMC's search)",
          args=("count", "--day", DAY, "--version", "1"), writes=(f"records/frame_{DAY}_counts.json",), fetches=True,
          from_store=True,
-         memory_gb=1, hours=0.5, measured=f"{_PILOT}: 9 searches, about a minute"),
+         memory_gb=1.5, hours=0.5, measured=f"{_PILOT}: 9 searches, about a minute"
+                                          "; a run of 2 s ended under a limit of 1 GB, measured 2026-12-05"),
     Step("frame_v1", ".frame", "the frame's first version: its articles and the seeded order of reading",
          args=("enumerate", "--day", DAY, "--version", "1"),
          writes=(f"records/frame_{DAY}.jsonl", f"records/order_{DAY}.json"), after=("frame_v1_count",),
          fetches=True,
-         from_store=True, memory_gb=1, hours=1, measured=f"{_PILOT}: 26 pages of 1,000 articles, 16 minutes"),
+         from_store=True, memory_gb=1.5, hours=1, measured=f"{_PILOT}: 26 pages of 1,000 articles, 16 minutes"
+                                                         "; a run of 2 s ended under a limit of 1 GB, measured "
+                                                         "2026-12-05"),
     Step("frame_count", ".frame", "the frame (second version): its size per year",
          args=("count", "--day", DAY, "--version", "2"), writes=(f"records/frame_v2_{DAY}_counts.json",),
          after=("frame_v1",), fetches=True,
-         from_store=True, memory_gb=1, hours=0.5, measured=f"{_PILOT}: 9 searches, 3 minutes"),
+         from_store=True, memory_gb=1.5, hours=0.5, measured=f"{_PILOT}: 9 searches, 3 minutes"
+                                                           "; a run of 1 s ended under a limit of 1 GB, measured "
+                                                           "2026-12-05"),
     Step("frame", ".frame", "the frame (second version): its articles and the seeded order of reading",
          args=("enumerate", "--day", DAY, "--version", "2"),
          writes=(f"records/frame_v2_{DAY}.jsonl", f"records/order_v2_{DAY}.json"), after=("frame_count",),
-         fetches=True, from_store=True, memory_gb=1, hours=0.5, measured=f"{_PILOT}: 11 pages, about 8 minutes"),
+         fetches=True, from_store=True, memory_gb=1.5, hours=0.5, measured=f"{_PILOT}: 11 pages, about 8 minutes"
+                                                                         "; a run of 1 s ended under a limit of 1 "
+                                                                         "GB, measured 2026-12-05"),
     Step("fulltext_fetch", ".fulltext", "the full text (JATS XML) of every article the readings name",
          args=("fetch", "--from-readings"), writes=("raw/epmc/fulltext/*.xml",), after=("frame",), fetches=True,
-         memory_gb=1, hours=4,
+         memory_gb=1.5, hours=4,
          measured=f"{_PILOT}: 185 articles fetched (150 named by the readings) at 15 to 60 s each (Europe PMC's "
-                  "answer time); some stalled and were asked again, 2 never answered"),
+                  "answer time); some stalled and were asked again, 2 never answered"
+                  "; a run of 1 s ended under a limit of 1 GB, measured 2026-12-05"),
     Step("packets", ".fulltext", "each stored text cut into its sections: the reading packets",
          args=("packets", "--day", DAY, "--version", "2"), writes=("records/packets/*.md", "records/packets.jsonl"),
-         after=("fulltext_fetch",), memory_gb=1, hours=0.5, measured=f"{_PILOT}: 22 s, 0.03 GB"),
+         after=("fulltext_fetch",), memory_gb=1.5, hours=0.5, measured=f"{_PILOT}: 22 s, 0.03 GB"
+                                                                     "; a run of 28 s ended under a limit of 1 GB, "
+                                                                     "measured 2026-12-07"),
     Step("inputs_fetch", ".inputs", "the GEO series the eligible articles joined: holdings and one gene list each",
          args=("fetch",), writes=("records/inputs.jsonl", "records/bundle_members/*.bin", "raw/geo/*"),
          after=("fulltext_fetch",), fetches=True, from_store=True,
-         memory_gb=1, hours=2, measured=f"{_PILOT}: 89 series, 450 MB, about 40 minutes at NCBI's rate"),
+         memory_gb=1.5, hours=2, measured=f"{_PILOT}: 89 series, 450 MB, about 40 minutes at NCBI's rate"
+                                        "; a run of 11 s ended under a limit of 1 GB, measured 2026-12-05"),
     Step("inputs_read", ".inputs", "each input list read as (gene id, symbol) rows",
          args=("read",), writes=("records/input_pairs.jsonl", "records/input_readings.jsonl"),
-         after=("inputs_fetch",), memory_gb=7, hours=0.5,
+         after=("inputs_fetch",), memory_gb=9, hours=0.5,
          measured=f"{_PILOT}: 74 lists, 366 s, 5.34 GB at most; the rehearsal at the target release "
-                  "(2026-12-05), two runs: 6:20 minutes, 5.56 GB at most"),
+                  "(2026-12-05), two runs: 6:20 minutes, 5.56 GB at most"
+                  "; a run of 6:59 minutes ended under a limit of 7 GB, measured 2026-12-07"),
     Step("dating", "idtrack_reproducibility.experiments.survey.dating", "each input list dated by IDTrack",
          args=("--readings", "{root}/records/input_readings.jsonl",
                "--out", "{root}/records/{label}/input_datings_{organism}.jsonl", "--graph", "{organism}={graph}",
@@ -68,15 +81,20 @@ STEPS = [
          measured=f"{_PILOT}: 57 s, 5.58 GB at most"),
     Step("summary", ".summary", "the reading's tables: eligibility, every item's codes with intervals, examples",
          args=("--day", DAY, "--version", "2"), writes=("records/summary_r1.json", "records/coded_r1.tsv"),
-         after=("frame", "frame_v1"), memory_gb=1, hours=0.5, measured=f"{_PILOT}: 2 s, 0.02 GB"),
+         after=("frame", "frame_v1"), memory_gb=1.5, hours=0.5, measured=f"{_PILOT}: 2 s, 0.02 GB"
+                                                                       "; a run of 2 s ended under a limit of 1 GB, "
+                                                                       "measured 2026-12-07"),
     Step("agreement", ".agreement",
          "the two readings compared item by item, the third reading, the headline three ways",
          args=("--day", DAY, "--version", "2"),
          writes=("records/agreement.json", "records/agreement_disagreements.tsv"),
-         after=("frame",), memory_gb=1, hours=0.5, measured=f"{_SECOND}: 1.4 s, 0.02 GB"),
+         after=("frame",), memory_gb=1.5, hours=0.5, measured=f"{_SECOND}: 1.4 s, 0.02 GB"
+                                                            "; a run of 3 s ended under a limit of 1 GB, measured "
+                                                            "2026-12-07"),
     Step("frame_sharper", ".sharper", "a sharper frame tried on the articles read: what it keeps, drops and would cost",
-         writes=("records/frame_sharper.json",), after=("agreement", "fulltext_fetch"), memory_gb=1, hours=0.5,
-         measured=f"{_SECOND}: 2 s, 0.03 GB"),
+         writes=("records/frame_sharper.json",), after=("agreement", "fulltext_fetch"), memory_gb=1.5, hours=0.5,
+         measured=f"{_SECOND}: 2 s, 0.03 GB"
+                  "; a run of 12 s ended under a limit of 1 GB, measured 2026-12-07"),
     Step("report", ".report", "the headline tables and each joined article's losses and swaps",
          args=("--label", "{label}"), writes=("records/{label}/headline.tsv", "records/{label}/headline_dated.tsv",
                                               "records/{label}/joins_summary.json"),

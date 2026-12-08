@@ -1,10 +1,11 @@
 """The steps of the recount experiment, its headline tables and its sources (docs/reproduce.md; the spine,
 `experiments/spine.py`). Each step's unit is one organism, or one library for the steps run once per library (below),
-and runs every item of it (a library, an assembly, a release, a pair; `cli.items`), each item as its own process
-that records its own cost in `logs/`; an item whose outputs are there is skipped, and `--force` writes them again.
-Cores, memory and time limits: the measured peak of the step's largest item plus a quarter, and twice the measured
-time of all its items, at least half an hour; a unit run once per library declares its projected time and half again
-(`measured` names the run and its date, or the projection's basis; the costs per item are `costs/<library>.tsv`).
+and runs every item of it (a library, an assembly, a release, a pair; `cli.items`), each item as its own process that
+records its own cost in `logs/`; an item whose outputs are there is skipped, and `--force` writes them again. Cores,
+memory and time limits: by the rule of docs/reproduce.md ("The steps"), at least the measured peak of the step's largest
+item plus a quarter and 2.5 times the longest complete run, at least half an hour; a unit run once per library declares
+2.5 times its projected time, at least 3.5 hours (`FLOOR`) and at most a quarter hour under the queue's longest wall
+time (`measured` names the run and its date, or the projection's basis; the costs per item are `costs/<library>.tsv`).
 No unit's limit exceeds the queue's longest wall time (`spine.MAX_HOURS`).
 
 The two fetches append to one index of the store (`raw/INDEX.tsv`), so they run one after another. The vendor's
@@ -18,7 +19,7 @@ import math
 
 from idtrack_reproducibility.experiments.recount import sources as S
 from idtrack_reproducibility.experiments.recount.units import units_of
-from idtrack_reproducibility.experiments.spine import Step
+from idtrack_reproducibility.experiments.spine import MAX_HOURS, Step
 from idtrack_reproducibility.target import TARGET
 
 ORGANISMS = ("homo_sapiens", "mus_musculus")
@@ -28,15 +29,23 @@ _ENV = "exp_recount"  # STAR, featureCounts, samtools, pigz and this package's P
 
 # --- the steps run once per library ---------------------------------------------------------------------------
 #
-# A unit's time limit is at most `spine.MAX_HOURS` (the queue's longest wall time) and its projected time plus a half
-# fits inside it (`MARGIN`). An organism's alignments, assignment passes, molecule tables, truths and scores exceed
-# that for human, so each of these steps is a family of one unit per library (`<step>_<library>`, `units.units_of`),
-# of either organism alike; a unit of the family waits for its own library's unit of the step before, and a step that
-# reads every library waits for every unit of the family. Each unit's projection scales the store of record's own run of
-# the library at release 115 (`STORED`) to the items it makes at the target.
+# A unit's time limit is 2.5 times its projected time (`MARGIN`), the factor of time of every step of the plan, at least
+# `FLOOR` and at most a quarter hour under the queue's longest wall time (`spine.MAX_HOURS`). An organism's alignments,
+# assignment passes, molecule tables, truths and scores exceed that wall time for human, so each of these steps is a
+# family of one unit per library (`<step>_<library>`, `units.units_of`), of either organism alike; a unit of the family
+# waits for its own library's unit of the step before, and a step that reads every library waits for every unit of the
+# family. Each unit's projection scales the store of record's own run of the library at release 115 (`STORED`) to the
+# items it makes at the target.
 
-MARGIN = 1.5
-"""A unit's limit is its projected time and half again, in half hours."""
+MARGIN = 2.5
+"""A unit's limit is its projected time times this, in half hours: the factor of time of every step of the plan over
+its longest complete run (docs/reproduce.md, "The steps"), set by the spread of two runs of one unit on this file
+system."""
+FLOOR = 3.5
+"""The least limit of a unit, in hours: a small library's time is set by fixed costs (loading the index, reading the
+annotations, starting each item) that a projection scaled from the library's own run does not separate. It is 2.5 times
+the longest any unit of a 1k library took in the store of record's run at 115 (4,977 s, the assignment passes of
+pbmc_1k_v3, `logs/`; that run does not time `score`)."""
 STORED = {
     "pbmc_1k_v3": dict(align=(0.556, 2), assign=(1.023, 36), molecules=(0.564, 24), truth=(0.468, 50)),
     "500_PBMC_3p_LT_Chromium_X": dict(align=(0.587, 2), assign=(0.918, 36), molecules=(0.482, 24), truth=(0.279, 48)),
@@ -98,24 +107,29 @@ def projected(family, library):
 
 
 def limit(hours):
-    """The time limit of a projection: half again, in half hours, at least half an hour."""
-    return max(0.5, math.ceil(hours * MARGIN * 2) / 2)
+    """The time limit of a projection: `MARGIN` times it, in half hours, at least `FLOOR` and at most a quarter hour
+    under the queue's longest wall time."""
+    return min(MAX_HOURS - 0.25, max(FLOOR, math.ceil(hours * MARGIN * 2) / 2))
 
 
 _FAMILY = {
     "align": dict(what="the library's alignment to each assembly, guided by the union of its releases' introns",
-                  after=lambda lib: ("index", "prepare", "genes"), cores=8, memory_gb=48, threads=True,
+                  after=lambda lib: ("index", "prepare", "genes"), cores=8, memory_gb=60, threads=True,
                   writes=("align/{lib}/GRC*/Aligned.out.bam", "align/{lib}/GRC*/Log.final.out"),
-                  peak="37.8 GB at most"),
+                  peak="37.8 GB at most; the step's own run of 46:48 minutes ended under a limit of 48 GB, measured "
+                       "2026-12-05"),
     "assign": dict(what="every aligned read's genes under every release by three rules (featureCounts)",
-                   after=lambda lib: (f"align_{lib}", "genes"), cores=8, memory_gb=5, threads=True,
+                   after=lambda lib: (f"align_{lib}", "genes"), cores=8, memory_gb=6.5, threads=True,
                    writes=("assign/{lib}/GRC*/exon50/*.parquet", "assign/{lib}/GRC*/genebody50/*.parquet",
-                           "assign/{lib}/GRC*/antisense_genebody50/*.parquet"), peak="3.8 GB at most"),
+                           "assign/{lib}/GRC*/antisense_genebody50/*.parquet"),
+                           peak="3.8 GB at most; the step's own run of 11:09 minutes ended under a limit of 5 GB, "
+                                "measured 2026-12-05"),
     "molecules": dict(what="every molecule's genes under every release (two rules), in ranges of barcodes; the cells",
-                      after=lambda lib: (f"assign_{lib}",), memory_gb=21,
+                      after=lambda lib: (f"assign_{lib}",), memory_gb=24,
                       writes=("molecules/{lib}/GRC*/exon50/*.parquet", "molecules/{lib}/GRC*/genebody50/*.parquet",
                               "molecules/{lib}/GRC*/cells.tsv"),
-                      peak="16.1 GB at most (10k_PBMC_3p_nextgem_Chromium_X)"),
+                      peak="16.1 GB at most (10k_PBMC_3p_nextgem_Chromium_X); the step's own run of 10:34 minutes "
+                           "ended under a limit of 19 GB, measured 2026-12-05"),
     "truth": dict(what="the library's truth table of every pair and rule, across assemblies first",
                   after=lambda lib: (f"molecules_{lib}",), memory_gb=16,
                   writes=tuple(f"truth/{{lib}}/{rule}/*/{name}" for rule in ("exon50", "genebody50")
@@ -186,19 +200,25 @@ STEPS = [
          what="each assembly's aligner index, Y's pseudoautosomal copies masked by Ensembl's exceptions; the union of "
               "its releases' introns",
          args=("index", "--organism", "{organism}", "--threads", "16"), organisms=ORGANISMS, force="--force",
-         after=("genes",), reads=("truth/{organism}/exceptions",), cores=16, memory_gb=38, hours=2,
+         after=("genes",), reads=("truth/{organism}/exceptions",), cores=16, memory_gb=48, hours=2.25,
          writes=tuple(f"reference/{{assembly}}/{f}" for f in (
              "SAindex", "done.json", "junctions_*.tsv", "Genome", "SA", "chrName.txt", "chrLength.txt", "chrStart.txt",
              "chrNameLength.txt", "genomeParameters.txt")), owns=owned,
-         measured="one run per assembly in the pilot, 2026-11-30 (human: 33:00 and 18:06 minutes; mouse: 21:39 "
-                  "and 16:50 minutes); 30.0 GB at most"),
+         measured="one run per assembly in the pilot, 2026-11-30 (human: 33:00 and 18:06 minutes; mouse: 21:39 and "
+                  "16:50 minutes); 30.0 GB at most; the step's own run of 33:14 minutes ended under a limit of 38 "
+                  "GB, measured 2026-12-05; the limit at least 2.5 times the 3,098 s of an organism's two "
+                  "assemblies' records in the store of record's run at 115 (logs/, 2026-11-30 to 2026-12-03)"),
     Step("prepare", _CLI, env=_ENV, what="each library's cDNA reads named by their corrected barcode and molecular identifier",
          args=("prepare", "--organism", "{organism}", "--threads", "4"), organisms=ORGANISMS, force="--force",
-         after=("fetch_homo_sapiens", "fetch_mus_musculus"), cores=6, memory_gb=2, hours=15,
+         after=("fetch_homo_sapiens", "fetch_mus_musculus"), cores=6, memory_gb=2.5, hours=23.75,
          writes=("reads/{library}/cdna.fastq.gz", "reads/{library}/cdna.summary.json"), owns=owned,
          measured=("the store of record's run at 115 (logs/): human's nine libraries 8:01 hours in all (pbmc_10k_v3 "
-                  "94:29, human_brain_3k from its BAM 81:53), 0.7 GB at most; mouse 11 and 13 minutes; x 1.21 (the "
-                  "rehearsal against the stored run of the same library, 2026-12-04): human projected 9.7 h")),
+                   "94:29, human_brain_3k from its BAM 81:53), 0.7 GB at most; mouse 11 and 13 minutes; x 1.21 (the "
+                   "rehearsal against the stored run of the same library, 2026-12-04): human projected 9.7 h; the "
+                   "step's own run of 49:27 minutes ended under a limit of 2 GB, measured 2026-12-05; the limit 2.5 "
+                   "times human's projected 9.7 h, 24.25 h, and so the queue's limit, 23.75 h (2.45 times the "
+                   "projection); the nine human libraries' records sum 28,933 s in the store of record's run at 115 "
+                   "(logs/, 2026-11-30 to 2026-12-03)")),
     *_family("align"),
     *_family("assign"),
     Step("classes", _CLI, env=_ENV, what="every aligned read's class under every release: exonic, intronic, antisense, intergenic",
@@ -255,9 +275,10 @@ STEPS = [
     Step("vendor", _CLI, env=_ENV, what="each library against the vendor's own per-molecule file and matrix at its release",
          args=("vendor", "--organism", "{organism}"), organisms=ORGANISMS, force="--force",
          after=units_of("molecules"),
-         memory_gb=66, hours=2, writes=("vendor/{library}.json",), owns=owned,
-         measured=("pbmc_10k_v3: 7:24 minutes, 52.6 GB at most (2026-12-01); human_brain_3k: 11.4 GB "
-                  "(2026-12-01); neuron_1k_v3: 8.5 GB (2026-11-30)")),
+         memory_gb=75, hours=2, writes=("vendor/{library}.json",), owns=owned,
+         measured=("pbmc_10k_v3: 7:24 minutes, 52.6 GB at most (2026-12-01); human_brain_3k: 11.4 GB (2026-12-01); "
+                   "neuron_1k_v3: 8.5 GB (2026-11-30); three times a sampled 19.9 GB in the step's own run of 7:47 "
+                   "minutes, measured 2026-12-05")),
     Step("cost", _CLI, env=_ENV, what="each library's cost of counting again beside the seconds of a conversion",
          args=("cost", "--organism", "{organism}"), organisms=ORGANISMS, after=units_of("score") + ("vendor",),
          memory_gb=1,

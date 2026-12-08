@@ -1,12 +1,12 @@
 """The steps of the experiment, in order, its headline tables and its sources (docs/experiments/uc_gwas.md, "How to
 run"; the spine, `experiments/spine.py`, docs/reproduce.md).
 
-Each step's memory is the measured peak plus a quarter, rounded up, and its time a generous limit: `routes`, which
-loads every archived gene table, about 6 GB and three minutes; every other step under 4 GB and a few minutes on one
-core (the pilot). The association catalogue and HGNC's complete set of the target release are read in the
-knowledge experiment's store (`knowledge:fetch`), NCBI's dated official symbols in the committees' records experiment's
-tables (`authority_record:bioc`). `fetch` also fetches gnomAD's two constraint files from their addresses (versioned
-release files) where the store does not hold them.
+Each step's memory is at least the measured peak plus a quarter, rounded up, and its time at least 2.5 times its longest
+complete run (the rule of docs/reproduce.md ("The steps")): `routes`, which loads every archived gene table, about 6 GB
+and three minutes; every other step under 4 GB and a few minutes on one core (the pilot). The association catalogue and
+HGNC's complete set of the target release are read in the knowledge experiment's store (`knowledge:fetch`), NCBI's dated
+official symbols in the committees' records experiment's tables (`authority_record:bioc`). `fetch` also fetches gnomAD's
+two constraint files from their addresses (versioned release files) where the store does not hold them.
 """
 from idtrack_reproducibility.experiments.spine import Step
 
@@ -17,20 +17,25 @@ TRUTH = ("truth/homo_sapiens/hgnc", "truth/homo_sapiens/ncbi", "truth/homo_sapie
 
 STEPS = [
     Step("fetch", ".fetch", "Enrichr's libraries, Europe PMC's records, gnomAD's constraint files (`sources.tsv`)",
-         writes=("raw/gnomad.v2.1.1.lof_metrics.by_gene.txt.bgz", "raw/gnomad.v4.1.constraint_metrics.tsv"), fetches=True, memory_gb=2, hours=0.5, measured=_PILOT),
+         writes=("raw/gnomad.v2.1.1.lof_metrics.by_gene.txt.bgz", "raw/gnomad.v4.1.constraint_metrics.tsv"), fetches=True, memory_gb=2.5, hours=0.5,
+         measured='the pilot (docs/experiments/uc_gwas.md, "How to run"): under 4 GB and a few minutes; a run of 1 s '
+                  'ended under a limit of 2 GB, measured 2026-12-05'),
     Step("units", ".units", "the reported genes of the catalogue's associations, one unit per study and gene",
          writes=("tables/units.tsv.gz", "tables/papers.tsv.gz", "tables/units_counts.tsv"), after=("knowledge:fetch",),
-         memory_gb=2, hours=0.5, reads=TRUTH, measured=_PILOT),
+         memory_gb=2.5, hours=0.5, reads=TRUTH, measured='the pilot (docs/experiments/uc_gwas.md, "How to run"): under '
+                                                       '4 GB and a few minutes; a run of 13 s ended under a limit of '
+                                                       '2 GB, measured 2026-12-07'),
     Step("routes", ".routes", "the routes without IDTrack: each reported gene read at its date by the tables",
-         writes=("routes/answers.tsv.gz",), after=("units", "knowledge:fetch"), memory_gb=7, hours=0.5, reads=TRUTH,
-         measured="the pilot: about 6 GB and three minutes (it loads every archived gene table)"),
+         writes=("routes/answers.tsv.gz",), after=("units", "knowledge:fetch"), memory_gb=9, hours=0.5, reads=TRUTH,
+         measured="the pilot: about 6 GB and three minutes (it loads every archived gene table); a run of 2:24 "
+                  "minutes ended under a limit of 7 GB, measured 2026-12-07"),
     Step("answers", ".answers", "IDTrack's answers for every unit and the self-dating of each paper's genes",
          args=("--graph", "{graph:homo_sapiens}", "--version", "{label}"),
          writes=("answers/{label}/answers.tsv.gz", "answers/{label}/self_dating.tsv.gz", "answers/{label}/manifest.json"),
-         after=("units",), package=True, env="idtrack", memory_gb=5, hours=4.5,
+         after=("units",), package=True, env="idtrack", memory_gb=5, hours=5.5,
          measured="IDTrack 0.2.0 on the graph to release 116 (2026-12-05): 2:06:47 hours, of which 1:56:43 the self "
-                  "route (each paper's strings read at its list's range, at every release of it), "
-                  "3,655,932 KiB (3.7 GB) at most"),
+                  "route (each paper's strings read at its list's range, at every release of it), 3,655,932 KiB (3.7 "
+                  "GB) at most; the longest complete run 2:09:06 hours, measured 2026-12-07"),
     Step("score", ".score", "every route's outcome per unit, the rates, paired differences, years, tiers",
          args=("--version", "{label}"),
          writes=("scores/{label}/lines.tsv.gz", "scores/{label}/rates.tsv", "scores/{label}/paired.tsv",
@@ -48,8 +53,9 @@ STEPS = [
          after=("score", "fetch", "knowledge:fetch"),
          package=True, memory_gb=4, hours=0.5, measured=_PILOT),
     Step("control_routes", ".control", "the control: gnomAD's constraint tables joined across their two releases",
-         args=("routes",), writes=("control/rows.tsv.gz",), after=("fetch",), memory_gb=5.6, hours=0.5,
-         measured="a run of the step alone (getrusage of the process and its children): 4.4 GiB, 64 s"),
+         args=("routes",), writes=("control/rows.tsv.gz",), after=("fetch",), memory_gb=7.5, hours=0.5,
+         measured="a run of the step alone (getrusage of the process and its children): 4.4 GiB, 64 s; a run of 50 s "
+                  "ended under a limit of 6 GB, measured 2026-12-07"),
     Step("control_answers", ".control", "IDTrack's answers for the control's rows",
          args=("answers", "--graph", "{graph:homo_sapiens}", "--version", "{label}"),
          writes=("answers/{label}/control.tsv.gz",), after=("control_routes",), package=True, env="idtrack",

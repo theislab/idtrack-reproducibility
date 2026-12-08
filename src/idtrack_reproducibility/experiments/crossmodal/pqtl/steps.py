@@ -6,12 +6,14 @@ TRUTH = ("truth/_shared/uniprot", "truth/homo_sapiens/uniprot", "truth/homo_sapi
 
 STEPS = [
     Step("pqtl_fetch", ".pqtl.fetch", "the study's supplementary tables", writes=("raw/pqtl/index.tsv",),
-         fetches=True, memory_gb=1, hours=0.5, measured="the pilot: seconds, under 1 GB"),
+         fetches=True, memory_gb=1.5, hours=0.5, measured="the pilot: seconds, under 1 GB; a run of 6 s ended under a "
+                                                        "limit of 1 GB, measured 2026-12-05"),
     Step("pqtl_units", ".pqtl.units", "the rows of one target and their truth by the target's sequence",
          writes=("tables/pqtl/units.tsv.gz", "tables/pqtl/rows.tsv.gz"),
          after=("pqtl_fetch", "connected:fetch", "connected:fetch_uniprot_homo_sapiens", "proteomes_fetch"),
-         env="exp_connected", reads=TRUTH, memory_gb=4, hours=0.5,
-         measured="the pilot on the login node: 2 minutes"),
+         env="exp_connected", reads=TRUTH, memory_gb=5, hours=0.5,
+         measured="the pilot on the login node: 2 minutes; a run of 2:26 minutes ended under a limit of 4 GB, "
+                  "measured 2026-12-07"),
     Step("pqtl_routes", ".pqtl.routes", "the routes without IDTrack and the questions to IDTrack",
          writes=("routes/pqtl.tsv.gz", "queries/pqtl.tsv.gz"), after=("pqtl_units",),
          reads=TRUTH + ("truth/homo_sapiens/core_xref", "truth/homo_sapiens/hgnc"), memory_gb=4, hours=0.5,

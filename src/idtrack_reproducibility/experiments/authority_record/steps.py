@@ -1,6 +1,7 @@
 """The steps of the committees' records experiment, its headline tables and its sources (docs/reproduce.md; the spine,
-`experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
-time, at least half an hour (`measured` names the run and its date)."""
+`experiments/spine.py`). Cores, memory and time limits: by the rule of docs/reproduce.md ("The steps"), at least the
+measured peak plus a quarter and 2.5 times the longest complete run, at least half an hour (`measured` names the run and
+its date)."""
 from idtrack_reproducibility.experiments.spine import Step
 from idtrack_reproducibility.target import TARGET
 
@@ -10,14 +11,18 @@ _ALL = "the pilot: every step under 3 minutes and 7 GB (docs/experiments/authori
 STEPS = [
     Step("fetch", ".fetch", "the bucket's listing, HGNC's archived sets and withdrawn lists, VGNC's pig set, MGI's index",
          args=("listing", "hgnc", "vgnc", "mgi"), writes=("raw/SOURCES.tsv", "raw/hgnc/index.jsonl"),
-         fetches=True, memory_gb=1, hours=0.5, measured="2:49 minutes, 39 MB at most (one run, 2026-11-30)"),
+         fetches=True, memory_gb=1.5, hours=0.5, measured="2:49 minutes, 39 MB at most (one run, 2026-11-30); a run of "
+                                                        "3 s ended under a limit of 1 GB, measured 2026-12-05"),
     Step("fetch_bioc", ".fetch", "NCBI Gene's table as packaged by Bioconductor, every release from 2.1 to 3.22",
          args=("bioc",), writes=("raw/bioc/index.jsonl",), after=("fetch",),
-         fetches=True, memory_gb=1, hours=0.5, measured="3:54 minutes, 43 MB at most, 4.5 GB fetched "
-                  "(one run, 2026-11-30)"),
+         fetches=True, memory_gb=1.5, hours=0.5, measured="3:54 minutes, 43 MB at most, 4.5 GB fetched (one run, "
+                                                        "2026-11-30); a run of 5 s ended under a limit of 1 GB, "
+                                                        "measured 2026-12-05"),
     Step("fetch_zfin", ".fetch", "the zebrafish committee's current files: its records with their Ensembl genes, its merges",
-         args=("zfin",), writes=("raw/zfin/index.jsonl",), after=("fetch_bioc",), fetches=True, memory_gb=1, hours=0.5,
-         measured="seconds, two files of 1.6 MB (by hand, 2026-12-01)"),
+         args=("zfin",), writes=("raw/zfin/index.jsonl",), after=("fetch_bioc",), fetches=True, memory_gb=1.5,
+         hours=0.5,
+         measured="seconds, two files of 1.6 MB (by hand, 2026-12-01); a run of 1 s ended under a limit of 1 GB, "
+                  "measured 2026-12-05"),
     Step("held_out", ".held_out", "truth (c) for zebrafish, held out: reading a from Ensembl's stored tables up to the target",
          args=("--organism", "danio_rerio", "--graph", "{graph:danio_rerio}", "--committee", "ZFIN_ID",
                "--snapshot", str(TARGET), "--tables", "{tables_source}"),
@@ -27,31 +32,43 @@ STEPS = [
          writes=("tables/symbol_periods_homo_sapiens.tsv.gz", "tables/symbol_events_homo_sapiens.tsv.gz",
                  "tables/reassigned_homo_sapiens.tsv", "tables/symbol_periods_mus_musculus.tsv.gz",
                  "tables/inputs_symbols.tsv"),
-         after=("fetch",), memory_gb=4, hours=0.5, reads=("truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi"),
-         measured="1:45 minutes, 2.6 GB at most (the rehearsal's runs, 2026-11-30)"),
+         after=("fetch",), memory_gb=5, hours=0.5, reads=("truth/homo_sapiens/hgnc", "truth/mus_musculus/mgi"),
+         measured="1:45 minutes, 2.6 GB at most (the rehearsal's runs, 2026-11-30); a run of 1:51 minutes ended "
+                  "under a limit of 4 GB, measured 2026-12-07"),
     Step("dated", ".dated", "reading d: the Ensembl gene ids that HGNC's dated files link to a record",
          args=("--organism", "{organism}"), organisms=ORGANISMS, writes=("tables/dated_links_{organism}.tsv.gz",),
-         after=("fetch",), memory_gb=9, hours=0.5, measured=_ALL),
+         after=("fetch",), memory_gb=12, hours=0.5, measured=_ALL
+                                                            + "; a run of 58 s ended under a limit of 9 GB, measured "
+                                                              "2026-12-07"),
     Step("bioc", ".bioc", "truth (a) for NCBI's era: a symbol's runs in the packaged tables",
          args=("--organism", "{organism}"), organisms=ORGANISMS,
          writes=("tables/ncbi_symbols_{organism}.tsv.gz", "tables/ncbi_packages_{organism}.tsv"),
-         after=("fetch_bioc",), memory_gb=1, hours=0.5, measured="1:51 minutes, 0.34 GB at most (human)"),
+         after=("fetch_bioc",), memory_gb=1.5, hours=0.5,
+         measured="1:51 minutes, 0.34 GB at most (human); a run of 2:05 minutes ended under a limit of 1 GB, "
+                  "measured 2026-12-07"),
     Step("ncbi", ".ncbi", "truth (b): an NCBI gene id's fate",
          args=("--organism", "{organism}"), organisms=ORGANISMS,
          writes=("tables/ncbi_fate_{organism}.tsv.gz", "tables/inputs_ncbi_{organism}.tsv"),
-         after=("bioc",), memory_gb=9, hours=0.5, reads=("truth/{organism}/ncbi",), measured=_ALL),
+         after=("bioc",), memory_gb=12, hours=0.5, reads=("truth/{organism}/ncbi",), measured=_ALL
+                                                                                             + "; a run of 9 s ended "
+                                                                                               "under a limit of 9 "
+                                                                                               "GB, measured "
+                                                                                               "2026-12-07"),
     Step("ensembl_ids", ".ensembl_ids", "truth (c): the Ensembl gene ids that carried a committee's name",
          args=("--organism", "{organism}"), organisms=ORGANISMS,
          writes=("tables/ensembl_ids_{organism}.tsv.gz", "tables/inputs_ensembl_ids_{organism}.tsv"),
-         after=("dated",), memory_gb=10, hours=0.5,
+         after=("dated",), memory_gb=13, hours=0.5,
          reads=("truth/{organism}/gtf", "truth/{organism}/core", "truth/{organism}/core_display"),
          measured="human 1:48 minutes, 6.8 GB at most (the pilot's run); 1:37, 7.6 GB (the rehearsal's); both "
-                  "2026-11-30"),
+                  "2026-11-30; a run of 1:38 minutes ended under a limit of 10 GB, measured 2026-12-07"),
     Step("measure", ".measure", "the 2x2 of retired named ids, symbol changes, reassigned symbols",
          args=("--organism", "{organism}"), organisms=ORGANISMS,
          writes=("results/measure_{organism}.md", "results/retired_2x2_{organism}.tsv",
                  "results/symbol_changes_{organism}.tsv", "results/reassigned_{organism}.tsv"),
-         after=("ensembl_ids", "ncbi", "symbols"), memory_gb=9, hours=0.5, measured=_ALL),
+         after=("ensembl_ids", "ncbi", "symbols"), memory_gb=12, hours=0.5, measured=_ALL
+                                                                                    + "; a run of 11 s ended under a "
+                                                                                      "limit of 9 GB, measured "
+                                                                                      "2026-12-07"),
     Step("lines", ".lines", "the lines of both tasks, IDTrack's queries and the routes that are not IDTrack",
          args=("--organism", "{organism}", "--release-dates", "{idtrack_source}/docs/release_dates.csv"),
          organisms=ORGANISMS,

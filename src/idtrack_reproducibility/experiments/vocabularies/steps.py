@@ -1,6 +1,7 @@
 """The steps of the vocabularies experiment, its headline tables and its sources (docs/reproduce.md; the spine,
-`experiments/spine.py`). Cores, memory and time limits: the measured peak plus a quarter, and twice the measured
-time, at least half an hour (`measured` names the run).
+`experiments/spine.py`). Cores, memory and time limits: by the rule of docs/reproduce.md ("The steps"), at least the
+measured peak plus a quarter and 2.5 times the longest complete run, at least half an hour (`measured` names the run and
+its date).
 
 The three steps that fetch (`fetch`, `fetch_partial`, `census`) append to one index of the store (`raw/index.tsv`),
 so they run one after another; the index itself is no declared output, since each of them grows it after the one
@@ -26,18 +27,20 @@ STEPS = [
                             "TranscriptFormer's archive streamed up to its first 1 GB",
          args=("--data", DATA),
          writes=tuple(f"raw/{x}/*" for x in SCORED) + ("raw/transcriptformer_sapiens/tf_sapiens.tar.gz.head_*",),
-         fetches=True, memory_gb=2, hours=0.5,
-         measured=f"{_BY_HAND}: its log 6:42 minutes (the store's index: 40 requests, 0.54 GB and the archive's first "
-                  "1.0 GB, streamed in 4:50 minutes); memory not measured apart (bodies are streamed in 1 MiB chunks)"),
+         fetches=True, memory_gb=2.5, hours=0.5,
+         measured="run by hand in the pilot: its log 6:42 minutes (the store's index: 40 requests, 0.54 GB and the "
+                  "archive's first 1.0 GB, streamed in 4:50 minutes); a run of 5 s ended under a limit of 2 GB, "
+                  "measured 2026-12-05 (bodies are streamed in 1 MiB chunks)"),
     Step("fetch_partial", ".fetch", "the rest of TranscriptFormer's archive by a byte range, the two parts joined, its "
                                     "small members read",
          args=("--data", DATA, "--continue-partial", "transcriptformer_sapiens"),
          writes=("raw/transcriptformer_sapiens/tf_sapiens.tar.gz.rest_from_*",
                  "raw/transcriptformer_sapiens/tf_sapiens__vocabs__homo_sapiens_gene.h5",
                  "derived/archives/transcriptformer_sapiens/tf_sapiens.tar.gz"),
-         after=("fetch",), fetches=True, from_store=True, memory_gb=2, hours=0.5,
-         measured=f"{_BY_HAND}: its log 9:30 minutes (0.82 GB by one range in 9:02, the 1.8 GB archive joined); "
-                  "memory not measured apart (the parts are copied and read as streams)"),
+         after=("fetch",), fetches=True, from_store=True, memory_gb=2.5, hours=0.5,
+         measured="run by hand in the pilot: its log 9:30 minutes (0.82 GB by one range in 9:02, the 1.8 GB archive "
+                  "joined); a run of 15 s ended under a limit of 2 GB, measured 2026-12-05 (the parts are copied and "
+                  "read as streams)"),
     Step("census", ".census", "the gene tables of three long-term Census builds, read with TileDB-SOMA",
          args=("--data", DATA),
          writes=("raw/census_lts_2023-12-15/var.tsv", "raw/census_lts_2025-01-30/var.tsv",
@@ -66,17 +69,18 @@ STEPS = [
          measured=f"{_BY_HAND}: its logs, 1:54, 2:58 and 2:08 minutes (three runs); memory not measured apart"),
     Step("datasets", ".datasets", "per-gene counts, detection and top-100 ranks of the three vendor datasets",
          args=("--data", DATA), writes=tuple(f"derived/datasets/{x}.tsv.gz" for x in DATASETS),
-         after=("fetch",), memory_gb=4, hours=0.5,
-         measured=f"{_BY_HAND}: its three tables written within 3 s (no log, its start unknown); memory not "
-                  "measured apart"),
+         after=("fetch",), memory_gb=5, hours=0.5,
+         measured="run by hand in the pilot: its three tables written within 3 s (no log, its start unknown); a run "
+                  "of 12 s ended under a limit of 4 GB, measured 2026-12-07"),
     Step("answers_walk", ".answers", "Ensembl's record walked: the vocabularies' tokens to the target release, "
                                      "the datasets' ids to each vocabulary's release",
          args=("walk", "--data", DATA),
          writes=("derived/answers/fate_walk.tsv.gz",) + tuple(f"derived/answers/coverage_walk_{r}.tsv.gz"
                                                               for r in COVERAGE),
-         after=("lists", "profiles", "date"), memory_gb=6, hours=0.5, force="--force",
+         after=("lists", "profiles", "date"), memory_gb=7.5, hours=0.5, force="--force",
          reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core"),
-         measured="the pilot, 2026-11-30: 1:47 minutes, 4,124,568 KiB (4.2 GB) at most"),
+         measured="the pilot, 2026-11-30: 1:47 minutes, 4,124,568 KiB (4.2 GB) at most; a run of 1:53 minutes ended "
+                  "under a limit of 6 GB, measured 2026-12-07"),
     Step("answers_idtrack", ".answers", "IDTrack's answers, recorded links only and inferred: the fates, the coverage, "
                                         "its own dating of every list",
          args=("idtrack", "--data", DATA, "--graph", "{graph:homo_sapiens}", "--label", "{label}", "--workers", "6"),
@@ -84,10 +88,10 @@ STEPS = [
          writes=("derived/answers/fate_idtrack_{label}.tsv.gz", "derived/answers/dating_idtrack_{label}.tsv",
                  "derived/answers/parts_idtrack_{label}/*.tsv.gz")
          + tuple(f"derived/answers/coverage_{r}_idtrack_{{label}}.tsv.gz" for r in COVERAGE),
-         after=("lists", "profiles", "date"), package=True, env="idtrack", cores=6, memory_gb=30, hours=3,
+         after=("lists", "profiles", "date"), package=True, env="idtrack", cores=6, memory_gb=30, hours=3.25,
          measured="IDTrack 0.2.0 on the graph to release 116, 2026-12-05, six workers: 79:20 minutes in two runs "
-                  "(the first killed at 20 GB after 59:33, the second resuming from its parts), "
-                  "23,170,800 KiB (23.7 GB) at most"),
+                  "(the first killed at 20 GB after 59:33, the second resuming from its parts), 23,170,800 KiB (23.7 "
+                  "GB) at most; the longest complete run 1:15:18 hours, measured 2026-12-07"),
     Step("score", ".score", "the table of lists, the validation, the cards, fates, doubled genes, the portal's "
                             "releases, coverage and the inputs a dataset feeds each model",
          args=("--data", DATA, "--truth", TRUTH, "--label", "{label}"),

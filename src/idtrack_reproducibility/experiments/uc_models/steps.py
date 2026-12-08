@@ -1,10 +1,11 @@
 """The steps of the uc_models experiment, in order, its headline tables and its sources (docs/experiments/uc_models.md,
 "How to run"; the spine, `experiments/spine.py`, docs/reproduce.md).
 
-Cores, memory and time limits: the measured peak plus a quarter and twice the measured time, at least half an hour
-(`measured` names the run and its date). The fetching steps append to one index of the store (`raw/INDEX.tsv`), so
-they run one after another. The modules read their places from the configuration; the vocabularies experiment's
-readers they call take the folder above the experiments location (layout.py).
+Cores, memory and time limits: by the rule of docs/reproduce.md ("The steps"), at least the measured peak plus a quarter
+and 2.5 times the longest complete run, at least half an hour (`measured` names the run and its date). The fetching
+steps append to one index of the store (`raw/INDEX.tsv`), so they run one after another. The modules read their places
+from the configuration; the vocabularies experiment's readers they call take the folder above the experiments location
+(layout.py).
 """
 from idtrack_reproducibility.experiments.spine import Step
 
@@ -21,7 +22,10 @@ TRUTH = ("truth/homo_sapiens/gtf", "truth/homo_sapiens/core", "truth/mus_musculu
 UNIVERSE_DAY = "2026-11-30"  # the survey's universe of GEO series the deposits are chosen from (sources.py)
 # The fine-tuning steps' limits, from the pilot and the runs (finetune.py; docs/experiments/uc_models.md).
 FT_CORES = 8
-FT_PREPARE_GB, FT_PREPARE_H, FT_PREPARE_MEASURED = 9.3, 0.5, "measured 2026-12-01: 7:14 minutes, 7.4 GiB at most"
+FT_PREPARE_GB, FT_PREPARE_H, FT_PREPARE_MEASURED = 12, 0.5, ("measured 2026-12-01: 7:14 minutes, 7.4 GiB at most; "
+                                                              "exact peak 9.37 GB, the largest resident set of one "
+                                                              "process, in a run of 6:51 minutes, measured "
+                                                              "2026-12-07")
 FT_TRAIN_GB, FT_TRAIN_H, FT_TRAIN_MEASURED = 15, 4.5, (
     "the pilot of 2026-12-01 (`finetune pilot --epochs 2` on one A100 80GB, at the scheduler's priority quality "
     "of service): 455 s per epoch, 181 s for the test evaluation, about 610 s of loading; a run of 15 epochs about "
@@ -32,7 +36,9 @@ FT_TRAIN_GB, FT_TRAIN_H, FT_TRAIN_MEASURED = 15, 4.5, (
 # min each at most, the measured 2.1 hours with room, so that its three runs together take at most 9.75 GPU hours; a
 # run that ends at its limit continues from its last checkpoint when submitted again.
 FT_TRAIN_H_OF = {"exact": FT_TRAIN_H, "read": 3.25}
-FT_EVAL_GB, FT_EVAL_H, FT_EVAL_MEASURED = 13, 0.5, "measured 2026-12-02: 6:33 minutes, 10.4 GiB at most"
+FT_EVAL_GB, FT_EVAL_H, FT_EVAL_MEASURED = 15, 0.5, ("measured 2026-12-02: 6:33 minutes, 10.4 GiB at most; exact peak "
+                                                    "11.4 GB of a run of the step's reads with three of its six "
+                                                    "runs, which it holds one at a time, measured 2026-12-07")
 STORED_RUNS = "0.1.3"  # the label of IDTrack's version whose six fine-tuning runs are stored (arms_compare.py)
 STORED_FOLDER = f"experiments/uc_models/derived/finetune/{STORED_RUNS}"  # its runs and arms' inputs: a stored input
 # The arm `exact`'s three runs: with stored runs (`STORED_RUNS`), each is taken from them without a GPU where the arms'
@@ -63,48 +69,59 @@ def _finetune_run(arm, seed):
 STEPS = [
     Step("fetch_imported", ".fetch", "the addresses an earlier fetch held (the screen, GEARS's and Geneformer's files, "
          "scGPT's tutorial, six purified populations): fetched where the store lacks them",
-         args=("imported",), writes=("raw/dataverse.harvard.edu",), fetches=True, memory_gb=2, hours=0.5,
-         measured="the pilot imported them (`fetch imports --from`, a HELPER); 18 files, 257 MB"),
+         args=("imported",), writes=("raw/dataverse.harvard.edu",), fetches=True, memory_gb=2.5, hours=0.5,
+         measured="the pilot imported them (`fetch imports --from`, a HELPER); 18 files, 257 MB; a run of 3 s ended "
+                  "under a limit of 2 GB, measured 2026-12-05"),
     Step("fetch_models", ".fetch", "every model of the classifier's registry (the registry and the default model are "
          "read in the vocabularies store)", args=("models",), writes=("raw/celltypist.cog.sanger.ac.uk",),
-         after=("fetch_imported", "vocabularies:fetch"), reads=(f"{_V}/raw",), fetches=True, memory_gb=1, hours=0.5,
-         measured="the store's index: 60 files, 80 MB in 3 minutes"),
+         after=("fetch_imported", "vocabularies:fetch"), reads=(f"{_V}/raw",), fetches=True, memory_gb=1.5, hours=0.5,
+         measured="the store's index: 60 files, 80 MB in 3 minutes; a run of 5 s ended under a limit of 1 GB, "
+                  "measured 2026-12-05"),
     Step("fetch_tenx", ".fetch", "the vendor's purified populations and PBMC libraries", args=("tenx",),
          writes=("raw/cf.10xgenomics.com",), after=("fetch_models", "vocabularies:fetch"), reads=(f"{_V}/raw",),
-         fetches=True, memory_gb=1, hours=0.5,
-         measured="the store's index: 8 files, 117 MB in 2 minutes"),
+         fetches=True, memory_gb=1.5, hours=0.5,
+         measured="the store's index: 8 files, 117 MB in 2 minutes; a run of 5 s ended under a limit of 1 GB, "
+                  "measured 2026-12-05"),
     Step("fetch_usage", ".fetch", "download and article counts", args=("usage",), writes=("raw/pypistats.org",),
-         after=("fetch_tenx",), fetches=True, memory_gb=1, hours=0.5, measured="the store's index: 8 requests"),
+         after=("fetch_tenx",), fetches=True, memory_gb=1.5, hours=0.5,
+         measured="the store's index: 8 requests; a run of 4 s ended under a limit of 1 GB, measured 2026-12-05"),
     Step("fetch_gencode", ".fetch", "GENCODE's annotation of the human releases from 98 on that the routes read",
-         args=("gencode",), writes=("raw/ftp.ebi.ac.uk",), after=("fetch_usage",), fetches=True, memory_gb=1,
-         hours=0.5, measured="the store's index: 4 files, 181 MB in 2 minutes"),
+         args=("gencode",), writes=("raw/ftp.ebi.ac.uk",), after=("fetch_usage",), fetches=True, memory_gb=1.5,
+         hours=0.5, measured="the store's index: 4 files, 181 MB in 2 minutes; a run of 3 s ended under a limit of 1 "
+                             "GB, measured 2026-12-05"),
     Step("fetch_geo", ".fetch", "the public deposits with their authors' labels, by the rule of sources.py",
          args=("geo", "--universe", UNIVERSE_DAY), writes=("derived/geo/frame.tsv", "raw/ftp.ncbi.nlm.nih.gov"),
-         after=("fetch_gencode", "survey:universe"), fetches=True, from_store=True, memory_gb=11.5, hours=6,
+         after=("fetch_gencode", "survey:universe"), fetches=True, from_store=True, memory_gb=15, hours=6,
          reads=(f"experiments/survey/records/universe_{UNIVERSE_DAY}.jsonl",),
          measured="the pilot's first pass: 299 candidates listed, 7 accepted, 1.6 GB of files, about 70 minutes at "
                   "one request every 2 s; memory from a run on the stored files (getrusage of the process and its "
-                  "children): 9.1 GiB, 108 s"),
+                  "children): 9.1 GiB, 108 s; three times a sampled 3.93 GB in a run of 2:16 minutes, measured "
+                  "2026-12-05"),
     Step("fetch_scgpt", ".fetch", "scGPT's README and package records, and the pretrained model its perturbation "
          "tutorial loads (the whole-human model's weights, settings and vocabulary)", args=("scgpt",),
-         writes=("raw/drive.usercontent.google.com",), after=("fetch_geo",), fetches=True, memory_gb=1, hours=0.5,
-         measured="on the login node: 9 requests, 207 MB in 3 minutes"),
+         writes=("raw/drive.usercontent.google.com",), after=("fetch_geo",), fetches=True, memory_gb=1.5, hours=0.5,
+         measured="on the login node: 9 requests, 207 MB in 3 minutes; a run of 18 s ended under a limit of 1 GB, "
+                  "measured 2026-12-05"),
     Step("models", ".models", "each model's features, cell types and weights, by the classifier's own loader",
          writes=("derived/models/models.tsv", "derived/models/*.npz"), after=("fetch_models",), env="exp_uc_models",
          memory_gb=2, hours=0.5,
          measured=_LOGIN),
     Step("portal_lists", ".portal", "one list per model of human or mouse cells against the portal's pinned names",
          args=("prepare",), writes=_lists("portal"), after=("models",),
-         memory_gb=2, hours=0.5, reads=(f"{_V}/raw/cxg_pin_7.0_hs", f"{_V}/raw/cxg_pin_7.0_mm"), measured=_LOGIN),
+         memory_gb=2.5, hours=0.5, reads=(f"{_V}/raw/cxg_pin_7.0_hs", f"{_V}/raw/cxg_pin_7.0_mm"),
+         measured="the pilot, on the login node: under 2 GB and a few minutes; a run of 35 s ended under a limit of "
+                  "2 GB, measured 2026-12-07"),
     Step("perturb_prepare", ".perturb", "the screen's genes, conditions and scored genes from GEARS's file",
          args=("prepare",), writes=("derived/perturb/genes.tsv", "derived/perturb/conditions.tsv",
                                     "derived/perturb/de20.tsv"),
-         after=("fetch_imported",), env="exp_uc_models", memory_gb=6, hours=0.5,
-         measured="the pilot, on the login node: one minute; the screen's 606 MB AnnData file read whole"),
+         after=("fetch_imported",), env="exp_uc_models", memory_gb=7.5, hours=0.5,
+         measured="the pilot, on the login node: one minute; the screen's 606 MB AnnData file read whole; a run of "
+                  "52 s ended under a limit of 6 GB, measured 2026-12-07"),
     Step("perturb_lists", ".perturb", "the screen's genes against scGPT's vocabulary; its targets against GEARS's genes",
          args=("lists",), writes=_lists("perturb") + ("derived/lists/perturb__adamson__scgpt.idtable.tsv.gz",),
-         after=("perturb_prepare", "vocabularies:fetch", "vocabularies:profiles"), memory_gb=2, hours=0.5,
-         measured=_LOGIN),
+         after=("perturb_prepare", "vocabularies:fetch", "vocabularies:profiles"), memory_gb=2.5, hours=0.5,
+         measured="the pilot, on the login node: under 2 GB and a few minutes; a run of 11 s ended under a limit of "
+                  "2 GB, measured 2026-12-07"),
     Step("deposits_read", ".deposits", "the deposits of both halves read into one form",
          args=("read",), writes=("derived/deposits/index.tsv",), after=("fetch_tenx", "fetch_geo"), memory_gb=8,
          hours=0.5, measured="the pilot, 2026-11-30, the open half (13 deposits): 6:23 minutes, 2.6 GB at most "
@@ -126,11 +143,12 @@ STEPS = [
                                "mus_musculus={graph:mus_musculus}", "--label", "{label}"),
          writes=("derived/answers/{label}/perturb__adamson__scgpt.tsv.gz", "derived/answers/{label}/*.tsv.gz",
                  "derived/answers/{label}/*.dating.json"),
-         after=("routes",), cores=2, memory_gb=9, hours=20, package=True, env="idtrack", force="--force",
-         measured="IDTrack 0.2.0 on the graphs to release 116 (2026-12-06), the 101 lists of both halves in two runs: "
-                  "94 lists in 8:57:23 hours and 6,484,180 KiB (6.6 GB) at most, the other seven in 47 minutes; the "
-                  "longest list, GSE267033's against the default model (757 copies of one name of 758 genes), 2:36:49 "
-                  "alone (the time limit from the sum of the two runs, doubled)"),
+         after=("routes",), cores=2, memory_gb=18, hours=22.5, package=True, env="idtrack", force="--force",
+         measured="IDTrack 0.2.0 on the graphs to release 116 (2026-12-06), the 101 lists of both halves in two "
+                  "runs: 94 lists in 8:57:23 hours and 6,484,180 KiB (6.6 GB) at most, the other seven in 47 "
+                  "minutes; the longest list, GSE267033's against the default model (757 copies of one name of 758 "
+                  "genes), 2:36:49 alone (the time limit from the sum of the two runs, doubled); three times a "
+                  "sampled 4.79 GB of a run not ended after 2:45:51 hours, measured 2026-12-08"),
     Step("classify", ".classify", "the classifier with majority voting on every deposit under every route and "
          "control seed", args=("--label", "{label}"),
          writes=("derived/labels/{label}/naive_t__Immune_All_Low.tsv.gz", "derived/labels/{label}/*.tsv.gz",
@@ -199,9 +217,10 @@ STEPS = [
          args=("--label", "{label}"),
          writes=("derived/tables/{label}/tokens_routes.tsv", "derived/tables/{label}/tokens_lines.tsv.gz",
                  "derived/tables/{label}/tokens_named.tsv", "derived/tables/{label}/tokens_routes_sealed.tsv"),
-         after=("idtrack_answers",), package=True, memory_gb=6, hours=1,
-         measured="the pilot, on the login node: about 6 minutes for the nine open libraries; memory not measured "
-                  "apart; the 17 libraries of both halves about twice that"),
+         after=("idtrack_answers",), package=True, memory_gb=6.5, hours=1,
+         measured="the pilot, on the login node: about 6 minutes for the nine open libraries; exact peak 4.85 GB, "
+                  "the largest resident set of one process, in a run of 9:27 minutes, measured 2026-12-07; the 17 "
+                  "libraries of both halves about twice that"),
 ]
 
 PUBLISH = ["derived/tables/{label}/portal_models.tsv", "derived/tables/{label}/portal_pooled.tsv",
