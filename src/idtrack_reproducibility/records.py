@@ -72,9 +72,11 @@ SCHEMA = [
     ("expected", "string", "the truth: the expected ids (`,` between)", ""),
     ("broad", "string", "the wider set Ensembl's data also allow (`,` between); empty where none", ""),
     ("outcome", "string", "the verdict",
-     "`right`, `wrong`, `undetermined` (the truth cannot decide), `timeout`, `error`, `expected_error` (the error the "
-     "docs promise), `not_supported` (a tool that cannot ask such a query), `missing` (no answer stored), `unjudged` (a "
-     "call without truth: the regression corpus, H's timed calls)"),
+     "`right`, `wrong`, `undetermined` (the truth cannot decide), `timeout` (stopped on its budget of states, or of "
+     "seconds where a line of a design asks one), `error`, `expected_error` (the error the docs promise), "
+     "`not_supported` (a tool that cannot ask such a query), `missing` (no answer stored, or the harness's guard "
+     "against a hang stopped the call: a failure of the harness, no outcome of the subject), `unjudged` (a call "
+     "without truth: the regression corpus, H's timed calls)"),
     ("reason", "string", "why, in words (the rule that decided it)", ""),
     ("got", "string", "the answer's ids as the subject returned them (`,` between)", ""),
     ("n_got", "int32", "how many", ""),
