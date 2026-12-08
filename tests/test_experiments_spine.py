@@ -558,6 +558,38 @@ def test_a_steps_numerical_libraries_get_its_cores_whatever_the_caller_set(root,
     assert os.environ["OMP_NUM_THREADS"] == "7"  # the caller's own process keeps its setting
 
 
+def test_misses_runs_a_step_in_the_environment_of_the_run_but_for_the_guards_record(root, monkeypatch):
+    """One function gives a step's environment (`spine.step_env`): what `misses` runs a step in is what `run_unit`
+    runs it in, plus the guard's record (`netguard.RECORD`) alone, so a variable added to the one is in the other."""
+    from idtrack_reproducibility import netguard as NG
+    monkeypatch.setenv("OMP_NUM_THREADS", "7")  # the caller's own setting, replaced in both
+    _fixture(root, monkeypatch, [S.Step("e", "fixture_steps.write", args=("{root}/out/e.tsv",), writes=("out/e.tsv",),
+                                        fetches=True, cores=3, measured="test")])
+    us = S.units()
+    unit, seen = us["demo:e"], {}
+
+    def measured(cmd, env):
+        seen["run_unit"] = dict(env)
+        out = root / "data" / "experiments" / "demo" / "out" / "e.tsv"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("made\n")
+        return 0, 1
+    monkeypatch.setattr(S, "run_measured", measured)
+    assert S.run_unit(unit, us, log=lambda *a: None) == "ran"
+    for p in S.stamp_path(unit), root / "data" / "experiments" / "demo" / "out" / "e.tsv":
+        os.remove(p)
+
+    def run(cmd, env=None, **kw):
+        seen["misses"] = dict(env)
+        return subprocess.CompletedProcess(cmd, 0)
+    monkeypatch.setattr(MI.subprocess, "run", run)
+    MI.run_guarded(unit, S.units(), str(root / "scr"), {})
+    guard = {k: v for k, v in seen["misses"].items() if k not in seen["run_unit"] or seen["run_unit"][k] != v}
+    assert list(guard) == [NG.RECORD]
+    assert {k: v for k, v in seen["misses"].items() if k != NG.RECORD} == seen["run_unit"]
+    assert seen["misses"]["OMP_NUM_THREADS"] == "3"
+
+
 def test_a_stamp_written_without_the_peak_reads_as_before(root, monkeypatch):
     _fixture(root, monkeypatch, _steps())
     S.cmd_run([])

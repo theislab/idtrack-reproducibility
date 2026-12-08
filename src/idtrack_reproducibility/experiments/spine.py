@@ -814,6 +814,15 @@ def threads_env(step):
     return {k: str(step.cores) for k in THREADS}
 
 
+def step_env(unit):
+    """The environment a step's own command runs in, wherever it is run (`run_unit`, `misses.run_guarded`): the
+    caller's, the variables handed to steps (`_env_for`), the thread variables of its cores (`threads_env`), and its
+    environment's own programs (DIAMOND, Rscript) first on the path, as activating the environment would put them."""
+    env = dict(os.environ, **_env_for(unit.step.env), **threads_env(unit.step))
+    env["PATH"] = os.path.dirname(os.path.abspath(python_of(unit.step.env))) + os.pathsep + env.get("PATH", "")
+    return env
+
+
 def check_reads(unit):
     missing = [r for r in unit.step.reads if not os.path.exists(_read_path(fill(r, unit)))]
     if missing:
@@ -863,9 +872,7 @@ def run_unit(unit, us, force=False, log=print, memo=None):
         cmd.append(unit.step.force)  # outputs not made by the present code: written again, never reused
     log(f"{unit.id}: {shlex.join(cmd)}")
     t0 = time.monotonic()
-    env = dict(os.environ, **_env_for(unit.step.env), **threads_env(unit.step))
-    # the environment's own programs (DIAMOND, Rscript) first on the path, as activating it would put them
-    env["PATH"] = os.path.dirname(os.path.abspath(cmd[0])) + os.pathsep + env.get("PATH", "")
+    env = step_env(unit)
     os.makedirs(exp_root(unit.experiment), exist_ok=True)
     for p in (p for w in unit.step.writes for p in out_paths(unit, w)):  # its folders are there before it runs
         d = os.path.dirname(p.split("*")[0]) if "*" in p else os.path.dirname(p)

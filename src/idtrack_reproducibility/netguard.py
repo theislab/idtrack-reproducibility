@@ -30,11 +30,12 @@ DEAD_PROXY = "http://127.0.0.1:9"  # the discard port: a proxy that answers noth
 PROXIES = ("http_proxy", "https_proxy", "ftp_proxy", "all_proxy", "HTTP_PROXY", "HTTPS_PROXY", "FTP_PROXY",
            "ALL_PROXY")
 WRITING = ("w", "a", "x", "+")
+RECORD = "IDTRACK_REPRO_MISSES"  # the variable that names the file of the records
 
 
 def record(kind, what, module):
     line = f"{kind}\t{' '.join(str(what).split())}\t{module}\n"
-    path = os.environ.get("IDTRACK_REPRO_MISSES")
+    path = os.environ.get(RECORD)
     if path:
         with _open(path, "a") as fh:
             fh.write(line)

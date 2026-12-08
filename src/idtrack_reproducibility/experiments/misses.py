@@ -46,6 +46,7 @@ import time
 
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments import spine as S
+from idtrack_reproducibility.netguard import RECORD as GUARD_RECORD
 
 COPIED = ("index.jsonl", "headers.jsonl", "index.parquet", "INDEX.tsv", "index.tsv", "passes.jsonl", "SOURCES.tsv")
 ALWAYS = ("experiments", "truth", "cache")  # the locations every experiment step may read besides its `reads`
@@ -180,9 +181,7 @@ def run_guarded(unit, us, scratch, memo):
     if unit.step.force and st in ("stale", "unstamped", "incomplete"):
         cmd.append(unit.step.force)
     record = os.path.join(logs, unit.id.replace(":", "__") + ".misses.tsv")
-    env = dict(os.environ, **S._env_for(unit.step.env))
-    env["PATH"] = os.path.dirname(os.path.abspath(cmd[0])) + os.pathsep + env.get("PATH", "")
-    env["IDTRACK_REPRO_MISSES"] = record
+    env = dict(S.step_env(unit), **{GUARD_RECORD: record})  # the run's environment and the guard's record
     os.makedirs(S.exp_root(unit.experiment), exist_ok=True)
     with open(row["log"], "w") as fh:
         r = subprocess.run(cmd, env=env, stdout=fh, stderr=subprocess.STDOUT)
