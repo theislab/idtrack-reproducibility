@@ -5,32 +5,40 @@
     idtrack-repro experiments set-aside --restore <folder> --move <real path of the data root>
 
 A run starts from the stores: an experiments location that holds, per experiment, only what the plan names as stored
-(docs/reproduce.md, "A run starts from the stores"). What stays, each by a rule the plan states:
+(docs/reproduce.md, "A run starts from the stores"). What stays, each by a rule:
 
-- `store`: the experiment's store `raw/`;
+- `store`: the store `raw/` of every folder of the experiments location, whether the plan knows the folder or not;
 - `read`: what a unit declares in `reads` (`experiments/<experiment>/<path>`) and no unit's declared output can match,
   kept whole (a stored run of an earlier version, a table of an earlier run that a step judges against);
 - `kept`: the records fixed once that a step declares in `kept` (`spine.Step`);
-- `graphs`: IDTrack's graphs folder where it lies in the experiments location (its own step checks every file).
+- `graphs`: IDTrack's graphs folder where it lies in the experiments location (its own step checks every file);
+- `fetched`: a top-level entry of an experiment's folder that holds an index of fetched files (`.listing`,
+  `INDEX.tsv`, `index.jsonl`, `headers.jsonl`, `passes.jsonl`, `SOURCES.tsv`) which no unit declares as its output:
+  fetched data outside a store, kept whole and untouched (putting it into the store is a separate act); where a
+  declared output can lie in such an entry too, fetched and derived are mixed, and the command refuses.
 
 Everything else of an experiment's folder goes, whole: outputs of earlier runs, labels and targets, pilots, logs,
-stamps (`.stamps`), temporary files. The first line is the real path of the data root the command acts on. Without
-`--move` it lists, per experiment, what stays (by which rule) and what goes (entries, files, bytes, the oldest and
-newest day of a file), and ends with one line per rule. With `--move <real path of the data root>` (the path must be
+stamps (`.stamps`), temporary files. A folder of the experiments location that is no experiment of the plan is listed
+and left whole unless `--only` names it. The first line is the real path of the data root the command acts on.
+Without `--move` it lists, per experiment, what stays (by which rule, with its files and bytes) and what goes
+(entries, files, bytes, the oldest and newest day of a file), says apart each declared read that a unit writes (it
+goes with the outputs), and ends with one line per rule. With `--move <real path of the data root>` (the path must be
 the configured root's real path: the root is named by the one who runs it) it moves each entry that goes by one
 rename (`os.rename`, never a copy; an entry that holds a path that stays is entered and its other entries renamed one
 level down) into `<data>/earlier/<UTC date and time>/experiments/<experiment>/...`, writing there `set_aside.tsv`
-(from, to, files, bytes, oldest and newest day, the parent folder's modification time), one row per rename as it is
-made; `--restore <that folder>` renames every row back, in reverse order, and puts the parents' times back.
+(from, to, files, bytes, the oldest and newest day, the parent folder's modification time): each row is written and
+synced to disk before its rename, so a move that stops loses no rename from the table, and a last row whose `to` is
+absent while its `from` is there is a rename not made (a later `--move` says so; `--restore` skips it). It ends by
+listing again: what would still go and the units by status word. `--restore <that folder>` renames every row back,
+in reverse order, and puts the parents' times back.
 
 It refuses, before any rename: where a job of the plan is queued or running; where the target folder exists; where
 the experiments location or the target does not lie under the data root's real path, or on another file system;
 where an experiment's folder is a symbolic link or its real path lies outside the experiments location (it is named,
 and listed as not this root's; `--only`/`--without` leave it out); where an entry that would go holds an index of
-fetched files outside a store (`.listing`, `INDEX.tsv`, `index.jsonl`, `headers.jsonl`, `passes.jsonl`,
-`SOURCES.tsv`) that no unit declares as its output; and, in `--restore`, where a path to put back exists or a path
-to take is gone. It never follows a link while walking: a link is an entry of its own, renamed as a link, its target
-untouched. It deletes nothing.
+fetched files that no unit declares as its output, or fetched and derived files are mixed in a top-level entry;
+and, in `--restore`, where a path to put back exists or a path to take is gone. It never follows a link while
+walking: a link is an entry of its own, renamed as a link, its target untouched. It deletes nothing.
 """
 import collections
 import datetime
@@ -44,7 +52,7 @@ STORE = "raw"
 FETCH_INDEXES = (".listing", "INDEX.tsv", "index.jsonl", "headers.jsonl", "passes.jsonl", "SOURCES.tsv")
 TABLE = "set_aside.tsv"
 COLUMNS = ["from", "to", "files", "bytes", "oldest", "newest", "parent_mtime_ns"]
-RULES = ("store", "read", "kept", "graphs")
+RULES = ("store", "read", "kept", "graphs", "fetched")
 
 
 class Refused(SystemExit):
@@ -102,8 +110,6 @@ def stays(us=None):
     outs = _outputs(us)
     root = os.path.abspath(S.experiments_root())
     out = {}
-    for name in sorted({u.experiment for u in us.values()}):
-        out[os.path.join(root, name, STORE)] = ("store", "the experiment's store")
     for u in us.values():
         for r in u.step.reads:
             loc, _, rest = r.partition("/")
@@ -156,48 +162,67 @@ def _day(t):
     return datetime.datetime.fromtimestamp(t).strftime("%Y-%m-%d") if t is not None else ""
 
 
+def _indexes(files, outs):
+    """The indexes of fetched files among `files` that no declared output can match."""
+    return [f for f in files if (os.path.basename(f) in FETCH_INDEXES or f.endswith(".listing"))
+            and not any(fnmatch.fnmatchcase(f, o) for o in outs)]
+
+
 def plan(only=(), without=(), us=None):
     """(experiments, {experiment: [(path, rule)] that stay}, [moves (path, files, bytes, oldest, newest, [files])],
-    [refused experiments (name, real path)], [problems])."""
+    [refused experiments (name, real path)], [problems], [folders not of the plan])."""
     us = us or S.units()
     keep = stays(us)
     outs = _outputs(us)
+    of_plan = {u.experiment for u in us.values()}
     root = os.path.abspath(S.experiments_root())
     real_root, data = _real(root), data_root()
     if not _under(real_root, data):
         raise Refused(f"the experiments location {real_root} does not lie under the data root {data}")
     names = sorted(os.listdir(root)) if os.path.isdir(root) else []
     names = [n for n in names if (not only or n in only) and n not in without]
-    staying, moves, refused, problems = collections.defaultdict(list), [], [], []
+    staying, moves, refused, problems, other = collections.defaultdict(list), [], [], [], []
 
-    def visit(path, exp):
+    def visit(path, exp, top):
+        if top and os.path.basename(path) == STORE:  # the store of every folder, known to the plan or not
+            staying[exp].append((path, "store"))
+            return
         rule = _stay_of(path, keep) or (_stay_of(_real(path), keep) if not os.path.islink(path) else None)
         if rule:
             staying[exp].append((path, rule))
             return
+        walked = _walk(path)
+        found = _indexes(walked[4], outs)
+        if top and found:  # fetched data outside a store: stays whole, unless outputs can lie in it too
+            mixed = [o for o in outs if _prefix_match(o, path) and len(_parts(o)) > len(_parts(path))]
+            if mixed:
+                problems.append(f"{path}: holds an index of fetched files ({os.path.relpath(found[0], path)}) and "
+                                f"declared outputs can lie in it ({mixed[0]}): fetched and derived are mixed")
+            else:
+                staying[exp].append((path, "fetched"))
+            return
         if os.path.isdir(path) and not os.path.islink(path) and _holds_kept(path, keep):
             for c in sorted(os.listdir(path)):
-                visit(os.path.join(path, c), exp)
+                visit(os.path.join(path, c), exp, False)
             return
-        n, b, lo, hi, files = _walk(path)
-        for f in files:
-            base = os.path.basename(f)
-            if (base in FETCH_INDEXES or base.endswith(".listing")) and not any(
-                    fnmatch.fnmatchcase(f, o) for o in outs):
-                problems.append(f"{f}: an index of fetched files outside a store, declared by no unit as its output")
-        moves.append((path, n, b, lo, hi, files))
+        problems.extend(f"{f}: an index of fetched files outside a store, declared by no unit as its output"
+                        for f in found)
+        moves.append((path,) + walked)
 
     for n in names:
         p = os.path.join(root, n)
         if os.path.islink(p) or not _under(_real(p), real_root):
             refused.append((n, _real(p)))
             continue
+        if n not in of_plan and n not in only:
+            other.append(n)
+            continue
         if os.path.isdir(p):
             for c in sorted(os.listdir(p)):
-                visit(os.path.join(p, c), n)
+                visit(os.path.join(p, c), n, True)
         else:
-            visit(p, n)
-    return names, dict(staying), moves, refused, problems
+            visit(p, n, False)
+    return names, dict(staying), moves, refused, problems, other
 
 
 def _counted(path):
@@ -208,7 +233,7 @@ def _counted(path):
     return n, b
 
 
-def report(names, staying, moves, refused, problems, out=print, us=None):
+def report(names, staying, moves, refused, problems, other, out=print, us=None):
     root = os.path.abspath(S.experiments_root())
     totals = collections.defaultdict(lambda: [0, 0])
     by_exp = collections.defaultdict(list)
@@ -220,6 +245,9 @@ def report(names, staying, moves, refused, problems, out=print, us=None):
         if real is not None:
             out(f"  a link to {real}: not this root's; nothing is done here")
             continue
+        if n in other:
+            out("  not of the plan: nothing is done here (name it with --only to act on it)")
+            continue
         for p, rule in staying.get(n, []):
             if rule == "store":
                 out(f"  stays\t{rule}\t{os.path.relpath(p, os.path.join(root, n))}")
@@ -227,7 +255,8 @@ def report(names, staying, moves, refused, problems, out=print, us=None):
             k, b = _counted(p)
             totals[rule][0] += k
             totals[rule][1] += b
-            out(f"  stays\t{rule}\t{os.path.relpath(p, os.path.join(root, n))}\t{k} files\t{b} bytes")
+            note = "\tno declared output can lie in it" if rule == "fetched" else ""
+            out(f"  stays\t{rule}\t{os.path.relpath(p, os.path.join(root, n))}\t{k} files\t{b} bytes{note}")
         for p, k, b, lo, hi, _ in by_exp.get(n, []):
             rel = os.path.relpath(p, os.path.join(root, n))
             out(f"  goes\t{rel}\t{k} files\t{b} bytes\t{_day(lo)}..{_day(hi)}")
@@ -258,6 +287,8 @@ def report(names, staying, moves, refused, problems, out=print, us=None):
         f"{totals['stamps'][0]} files)")
     if refused:
         out(f"# not this root's: {', '.join(n for n, _ in refused)}")
+    if other:
+        out(f"# not of the plan, left whole: {', '.join(other)}")
 
 
 def _alive(us):
@@ -281,13 +312,14 @@ def move(named, only=(), without=(), out=print, now=None):
     alive = _alive(us)
     if alive:
         raise Refused(f"jobs of the plan are queued or running ({', '.join(alive[:5])}): nothing is moved")
-    names, staying, moves, refused, problems = plan(only, without, us)
-    report(names, staying, moves, refused, problems, out, us)
+    _interrupted(data, out)
+    names, staying, moves, refused, problems, other = plan(only, without, us)
+    report(names, staying, moves, refused, problems, other, out, us)
     if refused:
         raise Refused(f"{', '.join(n for n, _ in refused)}: an experiment's folder that is a link or lies outside "
                       "this root; leave it out with --only/--without: nothing is moved")
     if problems:
-        raise Refused(f"{len(problems)} index(es) of fetched files outside a store would go: nothing is moved")
+        raise Refused(f"{len(problems)} problem(s) with fetched files outside a store: nothing is moved")
     if not moves:
         out("# nothing goes: nothing is moved")
         return None
@@ -307,17 +339,44 @@ def move(named, only=(), without=(), out=print, now=None):
             to = os.path.join(dest_root, os.path.relpath(p, root))
             os.makedirs(os.path.dirname(to), exist_ok=True)
             parent = os.stat(os.path.dirname(p)).st_mtime_ns
-            os.rename(p, to)  # one rename; across file systems it fails and the run stops (no copy)
             fh.write("\t".join(map(str, [os.path.relpath(p, data), os.path.relpath(to, data), k, b, _day(lo),
                                          _day(hi), parent])) + "\n")
             fh.flush()
+            os.fsync(fh.fileno())  # the row is on disk before its rename: a stop loses no rename from the table
+            os.rename(p, to)  # one rename; across file systems it fails and the run stops (no copy)
     out(f"# moved into {folder}; the table of the moves: {table}")
+    names, staying, moves, refused, problems, other = plan(only, without, us)
+    memo = {}
+    words = collections.Counter(S.status(u, us, memo)[0] for u in us.values())
+    out(f"# after the move: {len(moves)} entries would still go; units by status: "
+        + ", ".join(f"{w} {k}" for w, k in sorted(words.items())))
     return folder
+
+
+def _rows(folder):
+    import csv
+    with open(os.path.join(folder, TABLE), newline="") as fh:
+        return list(csv.DictReader(fh, delimiter="\t"))
+
+
+def _not_made(row, data):
+    """Whether a table's row is a move that stopped before its rename: its `to` absent and its `from` there."""
+    return not os.path.lexists(os.path.join(data, row["to"])) and os.path.lexists(os.path.join(data, row["from"]))
+
+
+def _interrupted(data, out):
+    """Say each earlier move whose last row was not made (the move stopped between the row and its rename)."""
+    base = os.path.join(data, "earlier")
+    for t in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        if os.path.exists(os.path.join(base, t, TABLE)):
+            rows = _rows(os.path.join(base, t))
+            if rows and _not_made(rows[-1], data):
+                out(f"# {os.path.join(base, t)}: its last row was not made (the move stopped before its rename): "
+                    f"{rows[-1]['from']} is in place")
 
 
 def restore(folder, named, out=print):
     """Put back every row of a folder's table of moves, in reverse order (module docstring)."""
-    import csv
     us = S.units()
     data = _check_named(named)
     alive = _alive(us)
@@ -326,8 +385,11 @@ def restore(folder, named, out=print):
     folder = os.path.abspath(folder)
     if not _under(_real(folder), data):
         raise Refused(f"{folder} does not lie under the data root {data}")
-    with open(os.path.join(folder, TABLE), newline="") as fh:
-        rows = list(csv.DictReader(fh, delimiter="\t"))
+    rows = _rows(folder)
+    if rows and _not_made(rows[-1], data):
+        out(f"# the last row was not made (the move stopped before its rename): {rows[-1]['from']} is in place; "
+            "skipped")
+        rows = rows[:-1]
     bad = []
     for r in rows:
         src, dst = os.path.join(data, r["to"]), os.path.join(data, r["from"])

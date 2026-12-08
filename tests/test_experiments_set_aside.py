@@ -78,7 +78,11 @@ def _made_up(data):
     _put(str(e / ".stamps" / "demo__make.json"), "{}", 1_700_000_400)
     _put(str(e / "logs" / "job.out"), "log", 1_700_000_400)
     os.symlink("/nowhere/at/all", str(e / "logs" / "a_link"))
+    _put(str(e / "probe" / "SOURCES.tsv"), "fetched by hand", 1_700_000_600)
+    _put(str(e / "probe" / "page.body"), "a page", 1_700_000_600)
     _put(str(data / "experiments" / "idtrack" / "graphs" / "graph_x.npz"), "graph", 1_700_000_500)
+    _put(str(data / "experiments" / "elsewhere" / "raw" / "kept.txt"), "a store of no experiment", 1_700_000_700)
+    _put(str(data / "experiments" / "elsewhere" / "made.tsv"), "made", 1_700_000_700)
     return e
 
 
@@ -91,7 +95,12 @@ def test_the_listing_keeps_the_store_the_declared_reads_no_unit_writes_the_kept_
     assert SA.cmd_set_aside(out=lines.append) == 0
     assert lines[0] == f"data root: {os.path.realpath(data)}"
     stays = {tuple(x.split("\t")[1:3]) for x in lines if x.startswith("  stays")}
-    assert stays == {("store", "raw"), ("kept", "design/sample.tsv"), ("read", "earlier_run"), ("graphs", "graphs")}
+    assert stays == {("store", "raw"), ("kept", "design/sample.tsv"), ("read", "earlier_run"), ("fetched", "probe")}
+    assert any(x.startswith("  stays\tfetched\tprobe\t2 files") and x.endswith("no declared output can lie in it")
+               for x in lines)
+    # folders the plan does not know are left whole (the graphs' folder of this made-up plan among them)
+    assert lines[lines.index("== elsewhere") + 1].startswith("  not of the plan: nothing is done here")
+    assert lines[lines.index("== idtrack") + 1].startswith("  not of the plan: nothing is done here")
     goes = {x.split("\t")[1] for x in lines if x.startswith("  goes")}
     assert goes == {"design/notes.txt", "design/sample.manifest.json", "out", ".stamps", "logs"}
     # the declared read that a unit writes (`out/{label}`) goes with the outputs, and is said apart
@@ -109,9 +118,12 @@ def test_move_renames_what_goes_keeps_the_rest_in_place_and_restore_gives_the_sa
     with pytest.raises(SA.Refused, match="not the configured data root"):
         SA.cmd_set_aside(move_root=str(tmp_path / "another"), out=lines.append)
     assert _tree(str(data / "experiments")) == before
+    monkeypatch.setattr(S, "status", lambda u, us, memo=None: ("missing", ""))
     SA.cmd_set_aside(move_root=str(data), out=lines.append)
-    folder = lines[-1].split("moved into ")[1].split(";")[0]
-    assert sorted(os.listdir(e)) == ["design", "earlier_run", "raw"]
+    folder = [x for x in lines if "moved into " in x][0].split("moved into ")[1].split(";")[0]
+    assert lines[-1] == "# after the move: 0 entries would still go; units by status: missing 4"
+    assert sorted(os.listdir(e)) == ["design", "earlier_run", "probe", "raw"]
+    assert sorted(os.listdir(data / "experiments" / "elsewhere")) == ["made.tsv", "raw"]  # not of the plan
     assert sorted(os.listdir(e / "design")) == ["sample.tsv"]
     assert os.lstat(e / "design" / "sample.tsv").st_mtime_ns == kept  # a kept path inside an entry stays with its times
     moved = os.path.join(folder, "experiments", "demo")
@@ -152,7 +164,8 @@ def test_an_experiment_that_is_a_link_to_another_root_is_named_and_nothing_moves
     assert not os.path.exists(data / "earlier")
 
 
-def test_move_refuses_while_a_job_of_the_plan_is_alive_and_an_index_of_fetched_files_would_go(tmp_path, monkeypatch):
+def test_move_refuses_while_a_job_of_the_plan_is_alive_and_where_fetched_and_derived_are_mixed(tmp_path,
+                                                                                                monkeypatch):
     data = _root(tmp_path, monkeypatch)
     _made_up(data)
     before = _tree(str(data))
@@ -160,9 +173,54 @@ def test_move_refuses_while_a_job_of_the_plan_is_alive_and_an_index_of_fetched_f
     monkeypatch.setattr(S, "queued_jobs", lambda: {S.job_name(S.units()["demo:make"])})
     with pytest.raises(SA.Refused, match="queued or running"):
         SA.cmd_set_aside(move_root=str(data), out=lambda *a: None)
-    monkeypatch.setattr(S, "queued_jobs", lambda: set())
-    _put(str(data / "experiments" / "demo" / "logs" / "INDEX.tsv"), "an index of fetched files")
-    before = _tree(str(data))
-    with pytest.raises(SA.Refused, match="index"):
-        SA.cmd_set_aside(move_root=str(data), out=lambda *a: None)
     assert _tree(str(data)) == before
+    monkeypatch.setattr(S, "queued_jobs", lambda: set())
+    _put(str(data / "experiments" / "demo" / "out" / "INDEX.tsv"), "an index of fetched files among outputs")
+    before = _tree(str(data))
+    lines = []
+    with pytest.raises(SA.Refused, match="fetched files"):
+        SA.cmd_set_aside(move_root=str(data), out=lines.append)
+    assert any("fetched and derived are mixed" in x for x in lines)
+    assert _tree(str(data)) == before
+
+
+def test_a_folder_the_plan_does_not_know_is_acted_on_only_when_named_and_its_store_stays(tmp_path, monkeypatch):
+    data = _root(tmp_path, monkeypatch)
+    _made_up(data)
+    monkeypatch.setattr(S, "status", lambda u, us, memo=None: ("missing", ""))
+    lines = []
+    SA.cmd_set_aside(only=["elsewhere"], move_root=str(data), out=lines.append)
+    assert sorted(os.listdir(data / "experiments" / "elsewhere")) == ["raw"]
+    assert os.path.exists(data / "experiments" / "demo" / "out" / "9.9.9" / "table.tsv")  # not named: untouched
+
+
+def test_a_move_that_stops_after_a_row_loses_no_rename_and_restore_skips_the_row_not_made(tmp_path, monkeypatch):
+    data = _root(tmp_path, monkeypatch)
+    _made_up(data)
+    before = _tree(str(data / "experiments"))
+    real, calls = os.rename, []
+
+    def stopping(a, b):
+        calls.append(a)
+        if len(calls) == 3:
+            raise OSError("stopped")
+        real(a, b)
+    os.rename = stopping
+    try:
+        with pytest.raises(OSError, match="stopped"):
+            SA.cmd_set_aside(move_root=str(data), out=lambda *a: None)
+    finally:
+        os.rename = real
+    (folder,) = [os.path.join(data, "earlier", x) for x in os.listdir(data / "earlier")]
+    rows = SA._rows(folder)
+    assert len(rows) == 3 and SA._not_made(rows[-1], str(os.path.realpath(data)))  # the row was written first
+    lines = []
+    monkeypatch.setattr(S, "status", lambda u, us, memo=None: ("missing", ""))
+    with pytest.raises(SA.Refused):  # a second move in the same second would meet its own folder; say it first
+        SA.move(str(data), out=lines.append, now=__import__("datetime").datetime.strptime(
+            os.path.basename(folder), "%Y-%m-%dT%H-%M-%SZ"))
+    assert any("its last row was not made" in x for x in lines)
+    out = []
+    SA.cmd_set_aside(move_root=str(data), restore_from=folder, out=out.append)
+    assert any("was not made" in x and "skipped" in x for x in out) and out[-1].startswith("# restored 2 entries")
+    assert _tree(str(data / "experiments")) == before
