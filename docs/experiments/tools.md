@@ -35,7 +35,7 @@ The truth of every line is family G's (the families' truth: Ensembl's record wal
 | `recipe` | the id where Ensembl's GTF of the target release holds it, else its gene name at its release read as a name of the target release |
 | `geneslator` | Geneslator's `mapIds(keytype = "ENSEMBL", column = "ENSEMBL", search.archives = TRUE, multiVals = "list")` on its database of the record 2026.11 |
 | `hca_rule` | a consortium validator's rule for retired ids (one successor per id among events scored above 0, followed to the reference) |
-| `idtrack_g` | IDTrack as G scored it (the tree `main`) |
+| `idtrack_g` | IDTrack as G scored it (the IDTrack the run installs: [Results of the families' runs](../reproduce.md#results-of-the-families-runs)) |
 | `idtrack_<version>_inferred`, `idtrack_<version>_recorded` | IDTrack of the version asked, inferred links on and off (`inference=True` and `False`; `allow_bridges` before IDTrack 0.2.0) |
 | `nothing` | the empty answer |
 
@@ -55,7 +55,7 @@ python -m idtrack_reproducibility.experiments.tools.equivalence
 python -m idtrack_reproducibility.experiments.tools.repeat
 ```
 
-`follow` and `geneslator` open connections (`follow` only for ids neither store has asked); `geneslator` fetches Geneslator's databases once into the store with their index. `idtrack_routes` holds a graph (a job of a few GB); `score` and `blocks` read the stores and the truth store only. `score` reads the answers of the version it is given (`--idtrack-version`, the label `idtrack_routes` wrote them under; the step passes the run's label).
+`follow` and `geneslator` open connections (`follow` only for ids neither store has asked); `geneslator` fetches Geneslator's databases once into the store with their index. `idtrack_routes` holds a graph (a job of a few GB); `score` and `blocks` read the stores and the truth store only. `score` reads the answers of the version it is given (`--idtrack-version`, the label `idtrack_routes` wrote them under; the step passes the run's label). `score` and `blocks` also read family G's scored folders, which the families' stage of family G makes from the IDTrack the run installs, every tool's folder before IDTrack's: they run after that stage, and each is refused before it starts while IDTrack's scoring there names another commit than the installed IDTrack's or lacks G's mark `g` ([Results of the families' runs](../reproduce.md#results-of-the-families-runs)).
 
 ## What is stored
 

@@ -1973,3 +1973,49 @@ def test_misses_reads_a_graphs_folder_outside_the_data_root_and_writes_nothing_i
     assert sorted(os.listdir(graphs)) == ["graph_pig_116.json"]
     assert "IDTRACK_REPRO_EXPERIMENT_GRAPHS" not in os.environ and S.graphs_folder() == str(graphs)
 
+
+
+def _scored(root, organism, **info):
+    d = root / "data" / "families" / "g" / "runs" / "idtrack" / "stated" / organism
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "run.json").write_text(json.dumps(info))
+
+
+def test_a_unit_reads_results_of_another_run_only_where_they_are_of_the_installed_idtrack(root, monkeypatch):
+    """`Step.made_by_run`: a unit is refused before it starts where a scoring it reads from another run names another
+    commit than the installed IDTrack's, or lacks the mark its maker writes last; it runs where both hold. Fails if a
+    unit reads an earlier tree's scoring or one not yet finished."""
+    made = (("families/g/runs/idtrack/stated/{organism}/run.json", "g", "the maker's stage"),)
+    steps = [S.Step("a", "fixture_steps.write", "first", args=("{root}/out/a_{organism}.tsv", "x"),
+                    writes=("out/a_{organism}.tsv",), organisms=("pig",), made_by_run=made, measured="test")]
+    _fixture(root, monkeypatch, steps)
+    monkeypatch.setattr(S, "installed_commit", lambda: "c" * 40)
+    us = S.units()
+    u = us["demo:a:pig"]
+    for info, why in ((dict(commit="b" * 40, g={}), f"commit {'b' * 40}"), (dict(commit="c" * 40), "without the mark"),
+                      ({}, "commit none")):
+        _scored(root, "pig", **info)
+        with pytest.raises(SystemExit) as e:
+            S.run_unit(u, us)
+        text = str(e.value)
+        assert "families/g/runs/idtrack/stated/pig" in text and why in text and "c" * 40 in text
+        assert "the maker's stage makes them" in text and not (root / "data" / "experiments" / "demo" / "out").exists()
+    _scored(root, "pig", commit="c" * 40, g={"tree": "v"})
+    assert S.run_unit(u, us) == "ran"
+
+
+@pytest.mark.parametrize("step", ["score", "blocks"])
+def test_the_tools_units_read_family_g_s_scoring_of_the_installed_idtrack_alone(root, monkeypatch, step):
+    """`tools:score` and `tools:blocks` read family G's scored folders: refused while IDTrack's scoring there names
+    another commit (an earlier tree's, or G's stage not yet run) or lacks G's mark; let through where every organism's
+    names the installed commit and carries the mark."""
+    from idtrack_reproducibility.experiments.tools import steps as TS
+    monkeypatch.setattr(S, "installed_commit", lambda: "c" * 40)
+    u = S.units()[f"tools:{step}"]
+    assert u.step.made_by_run == TS.G_SCORED
+    for o in TS.ORGANISMS:
+        _scored(root, o, commit="c" * 40, g={"tree": "v"})
+    S.check_made_by_run(u)
+    _scored(root, TS.ORGANISMS[-1], commit="b" * 40, g={"tree": "w"})
+    with pytest.raises(SystemExit, match=f"stated/{TS.ORGANISMS[-1]} \\(commit {'b' * 40}\\)"):
+        S.check_made_by_run(u)

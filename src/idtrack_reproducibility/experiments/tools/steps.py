@@ -8,6 +8,12 @@ from idtrack_reproducibility.experiments.tools.common import REST_RELEASE
 
 ORGANISMS = ("homo_sapiens", "mus_musculus", "sus_scrofa")  # the pilot's organisms (`common.ORGANISMS`)
 _G = ("families/g/raw/ensembl_rest", "families/g/queries")
+G_SCORED = tuple((f"families/g/runs/idtrack/stated/{o}/run.json", "g",
+                  "the families' stage of family G (`families.g.score --subjects all`, which scores every tool before "
+                  "the subject `idtrack` and marks that folder `g` last)") for o in ORGANISMS)
+"""Family G's scoring of IDTrack's answers, which `score` and `blocks` read with every tool's scored folder: of the
+IDTrack the run installs and finished (`spine.Step.made_by_run`); G's scoring rewrites every tool's folder before the
+subject `idtrack`, so the mark `g` on IDTrack's folder of this commit stands for the whole pass."""
 
 STEPS = [
     Step("follow", ".follow", "Ensembl REST's archive/id followed to the end of every chain",
@@ -36,7 +42,7 @@ STEPS = [
                                                              "runs/*/*/outcomes.parquet")
          + tuple(f"tables/{t}_sealed.tsv" for t in W.TWINS),
          after=("follow", "idtrack_routes", "geneslator", "record:lineages"), package=True, memory_gb=9, hours=0.6,
-         reads=_G + ("truth/homo_sapiens/core",),
+         reads=_G + ("truth/homo_sapiens/core",), made_by_run=G_SCORED,
          measured="the three organisms in one run (2026-12-07): 10:06 minutes, 6.04 GiB at most (the process's "
                   "high-water mark; the limit is half as much again); the longest complete run 12:28 minutes, "
                   "measured 2026-12-07"),
@@ -44,8 +50,9 @@ STEPS = [
          writes=W.BLOCKS + ("tables/blocks.sets.json",), after=("follow", "record:lineages"),
          package=True,
          memory_gb=4, hours=1.1,
-         reads=("families/g",), measured="27:44 minutes, 3.1 GB at most (one run, 2026-11-30); the longest complete "
-                                         "run 25:50 minutes, measured 2026-12-05"),
+         reads=("families/g",), made_by_run=G_SCORED,
+         measured="27:44 minutes, 3.1 GB at most (one run, 2026-11-30); the longest complete run 25:50 minutes, "
+                  "measured 2026-12-05"),
     Step("equivalence", ".equivalence", "the service's records against the query its code runs on the stored dump",
          writes=("tables/equivalence.tsv",), after=("follow", "record:lineages"), memory_gb=5, hours=0.5,
          reads=_G, measured="a run of 32 s ended under a limit of 4 GB, measured 2026-12-07"),

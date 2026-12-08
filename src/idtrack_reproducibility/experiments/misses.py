@@ -161,6 +161,7 @@ def run_guarded(unit, us, scratch, memo):
     row["log"] = os.path.join(logs, unit.id.replace(":", "__") + ".log")
     try:
         S.check_reads(unit)
+        S.check_made_by_run(unit)
     except SystemExit as e:
         row.update(verdict="failed", first=str(e))
         return row

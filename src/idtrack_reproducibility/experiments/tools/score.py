@@ -5,11 +5,11 @@ Usage: python -m idtrack_reproducibility.experiments.tools.score --idtrack-versi
 
 The lines: G's id lines of the web tier that Ensembl REST can pose (`routes.posed`), asked to G's release
 (`families/g/likeforlike.TARGET`). Every route answers at one release, REST's (`common.REST_RELEASE`, which is the
-shared target `target.TARGET`): a line asked to G's release whose truth differs between the two (G's `likeforlike`
-table at REST's release) is left out for every route and counted (`equal_truth`), so every route is scored on exactly
-the same lines. The routes: those of `routes` (from
-the stores and the stored tables), IDTrack as G scored it (`idtrack_g`: the tree `main`, the answers G's tables
-publish, read from G's scored folder), and IDTrack of the version asked by `idtrack_routes` with inferred links
+shared target `target.TARGET`): a line asked to G's release whose truth differs between the two (G's `likeforlike` table
+at REST's release) is left out for every route and counted (`equal_truth`), so every route is scored on exactly the same
+lines. The routes: those of `routes` (from the stores and the stored tables), IDTrack as G scored it (`idtrack_g`: the
+IDTrack the run installs, the answers G's tables publish, read from G's scored folder, whose commit the spine checks
+before the step starts), and IDTrack of the version asked by `idtrack_routes` with inferred links
 (`idtrack_<v>_inferred`) and recorded links only (`idtrack_<v>_recorded`). Each answer is judged by
 `families/scorer.score_line` under the view `all` (the answer must be exactly the truth's genes), as G's published
 table.

@@ -119,6 +119,10 @@ class Step:
     - `reads`: inputs from outside the experiments, `<location>/<path>` of the data root (`truth/homo_sapiens/core`),
       checked before it runs; a read of `experiments/<experiment>/<path>` that no unit's declared output can match is
       a stored input of the run (a stored run of an earlier version, an earlier run's table a step judges against);
+    - `made_by_run`: results of IDTrack that another run makes (the families' runs), each `(<location>/<path> of the
+      scoring's `run.json`, the key its maker writes last, what makes it)`: the unit is refused before it starts
+      unless each such file states the commit of the IDTrack the run installs (`commit`) and holds that key
+      (`check_made_by_run`), so that it never reads another tree's results or a scoring not yet finished;
     - `from_store`: for a step that fetches, its records outside its store are made again from the store alone,
       shown by a pass with the network closed on a root that holds the stores alone; a run starting from the fetched
       state then makes them again (`experiments set-aside` sets them aside with the other outputs);
@@ -150,6 +154,7 @@ class Step:
     owns: object = None
     env: str = "repro"
     reads: tuple = ()
+    made_by_run: tuple = ()
     kept: tuple = ()
     from_store: bool = False
     measured: str = ""
@@ -434,6 +439,20 @@ def installed_label():
                              f"[experiments] idtrack_source = <checkout>):\n{r.stderr.strip()}")
         _LABEL["v"] = r.stdout.strip().splitlines()[-1]
     return _LABEL["v"]
+
+
+def installed_commit():
+    """The commit of the IDTrack the `idtrack` environment imports (`idtrack._version.package_commit`; empty where it
+    is not known), read as the run's label is (`installed_label`)."""
+    if "c" not in _LABEL:
+        code = "from idtrack import _version as v; print(v.package_commit() or '')"
+        r = subprocess.run([python_of("idtrack"), "-c", code], capture_output=True, text=True,
+                           env=dict(os.environ, **_env_for("idtrack")))
+        if r.returncode:
+            raise SystemExit(f"IDTrack is not importable in the `idtrack` environment:\n{r.stderr.strip()}")
+        out = r.stdout.strip().splitlines()
+        _LABEL["c"] = out[-1].strip() if out else ""
+    return _LABEL["c"]
 
 
 def _from_config(value):
@@ -840,6 +859,32 @@ def check_reads(unit):
                          "\"Storage and configuration\": the benchmarks' truth)")
 
 
+def check_made_by_run(unit):
+    """Refuse a unit before it starts where a result of IDTrack it reads from another run (`Step.made_by_run`) does
+    not state the commit of the IDTrack the run installs, or lacks the key its maker writes last: it would read an
+    earlier tree's results, or a scoring not yet finished."""
+    if not unit.step.made_by_run:
+        return
+    want = installed_commit()
+    bad, makers = [], []
+    for path, mark, maker in unit.step.made_by_run:
+        p = _read_path(fill(path, unit))
+        info = {}
+        if os.path.exists(p):
+            with open(p) as fh:
+                info = json.load(fh)
+        got = info.get("commit")
+        if not want or got != want or mark not in info:
+            bad.append(f"{os.path.dirname(fill(path, unit))} (commit {got or 'none'}"
+                       + ("" if mark in info else f", without the mark `{mark}` of its finished scoring") + ")")
+            makers.append(maker)
+    if bad:
+        raise SystemExit(f"{unit.id} reads results of IDTrack made by another run that are not those of the IDTrack "
+                         f"this run installs (commit {want or 'unknown'}): {'; '.join(bad)}. "
+                         f"{'; '.join(dict.fromkeys(makers))} makes them: submit the unit again when it has ended and "
+                         "no job of it is alive (docs/reproduce.md, \"Results of the families' runs\")")
+
+
 def _read_path(r):
     loc, _, rest = r.partition("/")
     if loc in CFG.LOCATIONS:
@@ -877,6 +922,7 @@ def run_unit(unit, us, force=False, log=print, memo=None):
         raise SystemExit(f"{unit.id} waits for " + "; ".join(f"{d} ({s}: {why})" for d, s, why in old)
                          + ": run that first (`idtrack-repro experiments run` without --only), or force it (--force)")
     check_reads(unit)
+    check_made_by_run(unit)
     cmd = command(unit)
     if unit.step.force and (st in ("stale", "unstamped", "incomplete") or force):
         cmd.append(unit.step.force)  # outputs not made by the present code: written again, never reused
@@ -1082,7 +1128,8 @@ def plan_rows(targets=None):
                          what=s.what, command=shlex.join(command(u, symbolic=True)),
                          writes=[fill(w, u, symbolic=True) for w in s.writes], after=list(u.after),
                          cores=s.cores, memory_gb=s.memory_gb, hours=s.hours, gpus=s.gpus, fetches=s.fetches,
-                         package=s.package, env=s.env, reads=list(s.reads), measured=s.measured))
+                         package=s.package, env=s.env, reads=list(s.reads),
+                         made_by_run=[fill(m[0], u, symbolic=True) for m in s.made_by_run], measured=s.measured))
     return rows
 
 
