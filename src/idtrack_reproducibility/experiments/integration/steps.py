@@ -13,6 +13,7 @@ STEPS = [
          measured="measured 2026-12-06 (Ensembl 116): 1:08 minutes, 0.68 GiB at most"),
     Step("fetch", ".fetch", "the chosen series' matrices and cell tables from GEO, accepted or refused in order",
          writes=("derived/accept/trials.tsv", "raw/INDEX.tsv"), after=("frame",), fetches=True, env="exp_integration",
+         kept=("derived/accept/*.json",),
          memory_gb=2, hours=5.5,
          measured="measured 2026-12-06: 4:41 minutes and 1.08 GiB with every file in the store; 2026-12-03: 3:22 hours "
                   "with every file fetched; the store's 25.5 GB came over four runs"),

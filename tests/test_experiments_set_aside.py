@@ -27,7 +27,8 @@ STEPS = [
 ]
 
 
-def _root(tmp_path, monkeypatch):
+def _root(tmp_path, monkeypatch, steps=None):
+    steps = steps or STEPS
     data = tmp_path / "data"
     cfg = tmp_path / "idtrack-repro.toml"
     cfg.write_text(f'[data]\nroot = "{data}"\n[experiments]\nlabel = "9.9.9"\n'
@@ -37,7 +38,7 @@ def _root(tmp_path, monkeypatch):
         if k.startswith("IDTRACK_REPRO_") and k != "IDTRACK_REPRO_CONFIG":
             monkeypatch.delenv(k)
     CFG.reset()
-    decl = type("D", (_Decl,), {"STEPS": STEPS})
+    decl = type("D", (_Decl,), {"STEPS": steps})
     monkeypatch.setattr(S, "experiment_names", lambda: ["demo"])
     monkeypatch.setattr(S, "declaration", lambda n: decl)
     return data
@@ -95,7 +96,8 @@ def test_the_listing_keeps_the_store_the_declared_reads_no_unit_writes_the_kept_
     assert SA.cmd_set_aside(out=lines.append) == 0
     assert lines[0] == f"data root: {os.path.realpath(data)}"
     stays = {tuple(x.split("\t")[1:3]) for x in lines if x.startswith("  stays")}
-    assert stays == {("store", "raw"), ("kept", "design/sample.tsv"), ("read", "earlier_run"), ("fetched", "probe")}
+    assert stays == {("store", "raw"), ("kept", "demo:draw"), ("read", "earlier_run"), ("fetched", "probe")}
+    assert "  stays\tkept\tdemo:draw\t1 files\t5 bytes" in lines  # the kept records, counted per unit
     assert any(x.startswith("  stays\tfetched\tprobe\t2 files") and x.endswith("no declared output can lie in it")
                for x in lines)
     # folders the plan does not know are left whole (the graphs' folder of this made-up plan among them)
@@ -246,3 +248,43 @@ def test_a_moved_entry_keeps_its_own_time_after_the_move_and_after_restore(tmp_p
     SA.cmd_set_aside(move_root=str(data), restore_from=folder, out=lines.append)
     for rel in ("logs", "design/notes.txt", "old_link"):
         assert os.lstat(e / rel).st_mtime_ns == past, rel
+
+
+FETCHING = [
+    S.Step("frame", "x.frame", "fetches and writes its records beside the store",
+           writes=("raw/index.tsv", "records/series.jsonl"), kept=("records/verdict_*.json",), fetches=True,
+           measured="t"),
+    S.Step("read", "x.read", "reads the records", writes=("tables/read.tsv",), after=("frame",), measured="t"),
+]
+
+
+def test_the_fetched_state_stays_by_its_steps_declarations_and_a_derived_output_goes(tmp_path, monkeypatch):
+    data = _root(tmp_path, monkeypatch, FETCHING)
+    e = data / "experiments" / "demo"
+    _put(str(e / "raw" / "index.tsv"), "fetched")
+    _put(str(e / "records" / "series.jsonl"), "what was listed")
+    _put(str(e / "records" / "verdict_GSE1.json"), "accepted")
+    _put(str(e / "records" / "notes.txt"), "an earlier note")
+    _put(str(e / "tables" / "read.tsv"), "derived")
+    lines = []
+    SA.cmd_set_aside(out=lines.append)
+    assert "  stays\tfetch\tdemo:frame\t1 files\t15 bytes" in lines
+    assert "  stays\tkept\tdemo:frame\t1 files\t8 bytes" in lines
+    goes = {x.split("\t")[1] for x in lines if x.startswith("  goes")}
+    assert goes == {"records/notes.txt", "tables"}
+
+
+def test_a_path_the_fetched_state_and_a_derived_output_both_match_is_refused_as_mixed(tmp_path, monkeypatch):
+    mixed = [FETCHING[0], S.Step("derive", "x.derive", "writes into the records", writes=("records/series*.jsonl",),
+                                 after=("frame",), measured="t")]
+    data = _root(tmp_path, monkeypatch, mixed)
+    e = data / "experiments" / "demo"
+    _put(str(e / "raw" / "index.tsv"), "fetched")
+    _put(str(e / "records" / "series.jsonl"), "both")
+    _put(str(e / "records" / "other.txt"), "goes")
+    before = _tree(str(data))
+    lines = []
+    with pytest.raises(SA.Refused, match="fetched files"):
+        SA.cmd_set_aside(move_root=str(data), out=lines.append)
+    assert any("fetched state and derived output are mixed" in x and "demo:derive" in x for x in lines)
+    assert _tree(str(data)) == before

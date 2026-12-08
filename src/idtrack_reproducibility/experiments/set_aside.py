@@ -1,16 +1,21 @@
-"""`idtrack-repro experiments set-aside`: an experiments location brought to what a run starts from, the stores alone.
+"""`idtrack-repro experiments set-aside`: an experiments location brought to what a run starts from, the fetched state.
 
     idtrack-repro experiments set-aside [--only <experiment> ...] [--without <experiment> ...]
     idtrack-repro experiments set-aside --move <real path of the data root> [--only ...] [--without ...]
     idtrack-repro experiments set-aside --restore <folder> --move <real path of the data root>
 
-A run starts from the stores: an experiments location that holds, per experiment, only what the plan names as stored
-(docs/reproduce.md, "A run starts from the stores"). What stays, each by a rule:
+A run starts from the fetched state: the stores and the records of the steps that fetch, which fix what was asked and
+what was refused (docs/reproduce.md, "A run starts from the fetched state"). What stays, each by a rule the plan
+states:
 
 - `store`: the store `raw/` of every folder of the experiments location, whether the plan knows the folder or not;
+- `fetch`: what a unit whose step fetches (`Step.fetches`) declares as its outputs outside the store; a file there that
+  a declared output of a unit that fetches nothing also matches mixes fetched state and derived output, and the
+  command refuses;
 - `read`: what a unit declares in `reads` (`experiments/<experiment>/<path>`) and no unit's declared output can match,
   kept whole (a stored run of an earlier version, a table of an earlier run that a step judges against);
-- `kept`: the records fixed once that a step declares in `kept` (`spine.Step`);
+- `kept`: the records fixed once that a step declares in `kept` (`spine.Step`): a fetching step's records that it
+  writes or reads back without declaring them as outputs, a drawn sample;
 - `graphs`: IDTrack's graphs folder where it lies in the experiments location (its own step checks every file);
 - `fetched`: a top-level entry of an experiment's folder that holds an index of fetched files (`.listing`,
   `INDEX.tsv`, `index.jsonl`, `headers.jsonl`, `passes.jsonl`, `SOURCES.tsv`) which no unit declares as its output:
@@ -53,7 +58,7 @@ STORE = "raw"
 FETCH_INDEXES = (".listing", "INDEX.tsv", "index.jsonl", "headers.jsonl", "passes.jsonl", "SOURCES.tsv")
 TABLE = "set_aside.tsv"
 COLUMNS = ["from", "to", "files", "bytes", "oldest", "newest", "parent_mtime_ns", "mtime_ns"]
-RULES = ("store", "read", "kept", "graphs", "fetched")
+RULES = ("store", "fetch", "kept", "read", "graphs", "fetched")
 
 
 class Refused(SystemExit):
@@ -124,6 +129,13 @@ def stays(us=None):
             p = os.path.normpath(os.path.join(S.exp_root(u.experiment), S.fill(k, u)))
             rule, why = out.get(p, ("kept", ""))
             out[p] = (rule, ", ".join(filter(None, [why, u.id])))
+        if u.step.fetches:  # what a step that fetches writes outside its store: the fetched state, as it was fetched
+            for w in u.step.writes:
+                for p in S.out_paths(u, w):
+                    p = os.path.normpath(p)
+                    if _under(p, root) and _parts(os.path.relpath(p, root))[1:2] != [STORE]:
+                        rule, why = out.get(p, ("fetch", ""))
+                        out[p] = (rule, ", ".join(filter(None, [why, u.id])))
     g = os.path.abspath(S.graphs_folder())
     if _under(g, root):
         out[g] = ("graphs", "IDTrack's graphs, checked by their own step")
@@ -131,11 +143,22 @@ def stays(us=None):
 
 
 def _stay_of(path, keep):
-    """The rule that keeps `path` whole, or None."""
-    for k, (rule, _) in keep.items():
+    """(the rule that keeps `path` whole, the units it is kept for), or None."""
+    for k, (rule, why) in keep.items():
         if fnmatch.fnmatchcase(path, k) or any(_under(path, x) for x in [k] if "*" not in k):
-            return rule
+            return rule, why
     return None
+
+
+def _derived(us):
+    """{experiment: [(absolute pattern, unit id)]} of the declared outputs of the units whose step fetches nothing."""
+    out = collections.defaultdict(list)
+    for i, u in us.items():
+        if not u.step.fetches:
+            for w in u.step.writes:
+                for p in S.out_paths(u, w):
+                    out[u.experiment].append((p, i))
+    return out
 
 
 def _holds_kept(path, keep):
@@ -175,6 +198,7 @@ def plan(only=(), without=(), us=None):
     us = us or S.units()
     keep = stays(us)
     outs = _outputs(us)
+    derived = _derived(us)
     of_plan = {u.experiment for u in us.values()}
     root = os.path.abspath(S.experiments_root())
     real_root, data = _real(root), data_root()
@@ -186,11 +210,20 @@ def plan(only=(), without=(), us=None):
 
     def visit(path, exp, top):
         if top and os.path.basename(path) == STORE:  # the store of every folder, known to the plan or not
-            staying[exp].append((path, "store"))
+            staying[exp].append((path, "store", ""))
             return
-        rule = _stay_of(path, keep) or (_stay_of(_real(path), keep) if not os.path.islink(path) else None)
-        if rule:
-            staying[exp].append((path, rule))
+        got = _stay_of(path, keep) or (_stay_of(_real(path), keep) if not os.path.islink(path) else None)
+        if got:
+            rule, why = got
+            if rule in ("fetch", "kept"):  # the fetched state may hold no file another unit's derived output names
+                own = set(why.split(", "))
+                for f in _walk(path)[4]:
+                    mixed = next((i for o, i in derived.get(exp, ()) if i not in own and fnmatch.fnmatchcase(f, o)),
+                                 None)
+                    if mixed:
+                        problems.append(f"{f}: kept by {rule} ({why}) and an output of {mixed}, a unit that fetches "
+                                        "nothing: fetched state and derived output are mixed in one path")
+            staying[exp].append((path, rule, why))
             return
         walked = _walk(path)
         found = _indexes(walked[4], outs)
@@ -200,7 +233,7 @@ def plan(only=(), without=(), us=None):
                 problems.append(f"{path}: holds an index of fetched files ({os.path.relpath(found[0], path)}) and "
                                 f"declared outputs can lie in it ({mixed[0]}): fetched and derived are mixed")
             else:
-                staying[exp].append((path, "fetched"))
+                staying[exp].append((path, "fetched", ""))
             return
         if os.path.isdir(path) and not os.path.islink(path) and _holds_kept(path, keep):
             for c in sorted(os.listdir(path)):
@@ -249,15 +282,22 @@ def report(names, staying, moves, refused, problems, other, out=print, us=None):
         if n in other:
             out("  not of the plan: nothing is done here (name it with --only to act on it)")
             continue
-        for p, rule in staying.get(n, []):
+        per_unit = collections.defaultdict(lambda: [0, 0])  # (rule, units): the fetched state and the kept records
+        for p, rule, why in staying.get(n, []):
             if rule == "store":
                 out(f"  stays\t{rule}\t{os.path.relpath(p, os.path.join(root, n))}")
                 continue
             k, b = _counted(p)
             totals[rule][0] += k
             totals[rule][1] += b
+            if rule in ("fetch", "kept"):
+                per_unit[(rule, why)][0] += k
+                per_unit[(rule, why)][1] += b
+                continue
             note = "\tno declared output can lie in it" if rule == "fetched" else ""
             out(f"  stays\t{rule}\t{os.path.relpath(p, os.path.join(root, n))}\t{k} files\t{b} bytes{note}")
+        for (rule, why), (k, b) in sorted(per_unit.items()):
+            out(f"  stays\t{rule}\t{why}\t{k} files\t{b} bytes")
         for p, k, b, lo, hi, _ in by_exp.get(n, []):
             rel = os.path.relpath(p, os.path.join(root, n))
             out(f"  goes\t{rel}\t{k} files\t{b} bytes\t{_day(lo)}..{_day(hi)}")
@@ -279,7 +319,7 @@ def report(names, staying, moves, refused, problems, other, out=print, us=None):
                 f"read by {', '.join(sorted(set(ids))[:4])}{' ...' if len(set(ids)) > 4 else ''}")
     for x in problems:
         out(f"# refused: {x}")
-    counts = collections.Counter(rule for v in staying.values() for _, rule in v)
+    counts = collections.Counter(rule for v in staying.values() for _, rule, _ in v)
     for rule in RULES:
         extra = "" if rule == "store" else f", {totals[rule][0]} files, {totals[rule][1]} bytes"
         out(f"# stays by {rule}: {counts.get(rule, 0)} paths{extra}")
