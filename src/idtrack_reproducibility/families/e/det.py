@@ -2,8 +2,8 @@
 
 Usage (the tree's Python; one configuration per process, its hash seed set before the interpreter starts):
   det.py run --organism <o> --clone <clone> --graph <graph> --out <run>/<organism> --config <name> [--sets ...]
-  det.py submit --organism <o> --clone <clone> --graph <graph> --out <run>/<organism> [--configs a,b]
-  det.py compare --out <run>/<organism>          -> e7_report.tsv, e7_differences.jsonl.gz
+  det.py submit --organism <o> --clone <clone> --graph <graph> --out <run>/<organism> [--configs a,b] [--mem GB]
+  det.py compare --out <run>/<organism> [--configs a,b]   -> e7_report.tsv, e7_differences.jsonl.gz
 
 The lines: every line of the harness's published sets (`lines.load("harness", ...)`, judge revised) and family E's
 `convert` lines of sets e1, e2, e8 (strings only), each asked with its own arguments.
@@ -31,6 +31,14 @@ Configurations (each compared with `ref` line by line):
   after_raise              each call preceded by a call that raises (an empty string; an unknown release; on 71690ab a
                            budget of one state)
   explain                  `explain=True`: the answer without its `path` field
+
+The configurations asked (`asked`): those of `--configs`, else every configuration of the tree's generation. A
+submission is one job that runs the reference and its configurations one after the other and then compares; its
+comparison asks the configurations of this submission and of every earlier one to the same folder (their records,
+`e7/logs/bundle_*.sh.json`), so that a run submitted in parts (the reference and the seeds, then the others) compares
+each part with what was asked before it and never what a later part asks. `compare` names in `e7_report.tsv` (state
+`no digests`) and on its log every configuration asked that has no `digests.parquet` (its run failed or did not end),
+and then ends with exit 1; lines that differ are reported and end with exit 0.
 """
 import argparse
 import gzip
@@ -304,13 +312,31 @@ CONFIGS_D4C2DDA = ["seed0_p1", "seed1_p1", "seed2_p1", "seedR_p1", "seed0_p2", "
                    "shuffled", "batch1", "batch100", "batch10000", "duplicates", "junk", "after_raise", "explain"]
 
 
+def asked(generation, configs=None):
+    """The configurations asked (module docstring): `configs` (comma-separated), else every configuration of the
+    generation."""
+    if configs:
+        return [c for c in configs.split(",") if c]
+    return list(CONFIGS_CONVERT if generation == "convert" else CONFIGS_D4C2DDA)
+
+
+def submitted(out):
+    """The configurations the earlier submissions to a folder asked, from their records, in order."""
+    import glob
+    seen = []
+    for p in sorted(glob.glob(os.path.join(out, "e7", "logs", "bundle_*.sh.json"))):
+        seen += json.load(open(p)).get("configs") or []
+    return list(dict.fromkeys(seen))
+
+
 def submit(a):
     """One job per organism and tree that runs the reference, then every configuration, one process after the other
     (each with its own hash seed); configurations already done are skipped, so a resubmission continues.
     d4c2dda's graphs take 11 to 50 GB per process: there 1 and 2 processes only (8 forked processes of the human
     graph would need about 400 GB)."""
     gen = C.generation(a.clone)
-    cfgs = a.configs.split(",") if a.configs else (CONFIGS_CONVERT if gen == "convert" else CONFIGS_D4C2DDA)
+    cfgs = asked(gen, a.configs)
+    compared = list(dict.fromkeys(submitted(a.out) + cfgs))  # this part and the parts submitted before it
     logs = os.path.join(a.out, "e7", "logs")
     os.makedirs(logs, exist_ok=True)
     from idtrack_reproducibility import config as CFG
@@ -324,14 +350,18 @@ def submit(a):
     else:
         mem = 48
         cpus = 9
-    script = os.path.join(logs, f"bundle_{time.strftime('%Y%m%d_%H%M%S')}.sh")
+    mem = a.mem or mem  # the job's memory where the plan states it
+    script, k = os.path.join(logs, f"bundle_{time.strftime('%Y%m%d_%H%M%S')}.sh"), 0
+    while os.path.exists(script):  # two submissions in one second: each keeps its own record
+        k += 1
+        script = os.path.join(logs, f"bundle_{time.strftime('%Y%m%d_%H%M%S')}_{k}.sh")
     with open(script, "w") as fo:
         fo.write("#!/bin/bash\n")
         for cfg in ["ref"] + [c for c in cfgs if c != "ref"]:
             done = os.path.join(a.out, "e7", cfg, "digests.parquet")
             seed = seed_of(cfg)
             fo.write(f"[ -f {done} ] || PYTHONHASHSEED={seed} {py} {me} run {common} --config {cfg}" + (" || exit 1" if cfg == "ref" else "") + "\n")
-        fo.write(f"{CFG.get().python} {me} compare --out {a.out}\n")
+        fo.write(f"{CFG.get().python} {me} compare --out {a.out} --configs {','.join(compared)}\n")
     os.chmod(script, 0o700)
     jid = jobs.submit(f"e7_{gen}_{a.organism}", f"bash {script}", logs, cpus=cpus, mem_gb=mem, time=a.time)
     print(jid)
@@ -339,9 +369,14 @@ def submit(a):
 
 
 def compare(a):
+    """`e7_report.tsv` and `e7_differences.jsonl.gz` of every configuration with digests; each configuration asked
+    (`asked`) without them is named (state `no digests`) and makes the comparison end with exit 1."""
     import pyarrow.parquet as pq
     root = os.path.join(a.out, "e7")
     ref = pq.read_table(os.path.join(root, "ref", "digests.parquet")).to_pandas().set_index("qid")
+    gen = json.load(open(os.path.join(root, "ref", "info.json"))).get("generation")
+    want = asked(gen, a.configs)
+    lacking = [c for c in want if c != "ref" and not os.path.exists(os.path.join(root, c, "digests.parquet"))]
     rows = []
     from idtrack_reproducibility.families import report as RP
     with gzip.open(os.path.join(a.out, "e7_differences.jsonl.gz"), "wt") as fo:
@@ -368,14 +403,22 @@ def compare(a):
                                         if isinstance(ref.at[x["qid"], "answer"], str) else None)) + "\n")
             rows.append([cfg, info.get("generation"), info.get("pythonhashseed"), n, same, differ, missing,
                          f"{same / (same + differ):.6f}" if same + differ else "", f"{lo:.6f}", f"{hi:.6f}", info.get("seconds"),
-                         ";".join(f"{k}:{v}" for k, v in sorted(kinds.items(), key=lambda kv: -kv[1])[:10])])
+                         ";".join(f"{k}:{v}" for k, v in sorted(kinds.items(), key=lambda kv: -kv[1])[:10]),
+                         "compared"])
+    for cfg in lacking:  # asked, and its run left no digests: named, never left out without a word
+        rows.append([cfg, gen] + [""] * 10 + ["no digests: its run failed or did not end"])
     hdr = ["config", "generation", "pythonhashseed", "n", "identical", "different", "missing", "share_identical", "wilson_low",
-           "wilson_high", "seconds", "different_by_kind"]
+           "wilson_high", "seconds", "different_by_kind", "state"]
     with open(os.path.join(a.out, "e7_report.tsv"), "w") as fo:
         fo.write("\t".join(hdr) + "\n")
         for r in rows:
             fo.write("\t".join(str(x) for x in r) + "\n")
     print("\n".join("\t".join(str(x) for x in r) for r in [hdr] + rows))
+    if lacking:
+        print(f"{len(lacking)} of the {len(want)} configurations asked have no digests: {', '.join(lacking)}",
+              file=sys.stderr)
+        return 1
+    return 0
 
 
 def main():
@@ -389,6 +432,9 @@ def main():
     ap.add_argument("--configs")
     ap.add_argument("--sets", default=None)
     ap.add_argument("--time", default="24:00:00")
+    ap.add_argument("--mem", type=int, default=None,
+                    help="the job's memory in GB (default: 48 on a tree of the convert generation; on d4c2dda twice "
+                         "the organism's graph and 8)")
     ap.add_argument("--limit", type=int, default=None)
     a = ap.parse_args()
     a.out = os.path.abspath(a.out)
@@ -403,8 +449,8 @@ def main():
     elif a.what == "submit":
         submit(a)
     else:
-        compare(a)
+        return compare(a)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

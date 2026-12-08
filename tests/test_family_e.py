@@ -220,3 +220,62 @@ def test_the_causes_of_a_scoring_with_no_wrong_and_no_error_row_ask_for_no_answe
     pq.write_table(pa.Table.from_pylist([row]).select(cols), d / "shard_0_of_1.0.parquet")
     assert CE.answers_of(str(tmp_path), set()) == {}
     assert CE.answers_of(str(tmp_path), {"q1"})[("q1", "best")]["got"] == ["G1"]
+
+
+def test_e7_submits_its_memory_and_compares_what_this_part_and_the_earlier_ones_asked(tmp_path, monkeypatch):
+    """`det submit`: the job's memory is `--mem` where given (48 GB on the convert generation otherwise); a run
+    submitted in parts compares, at the end of each part, the configurations of that part and of the parts before it,
+    never those of a later part. Fails if the memory is fixed in the code or a first part's comparison asks the second
+    part's configurations."""
+    import types
+    from idtrack_reproducibility import config as CFG
+    from idtrack_reproducibility import jobs
+    from idtrack_reproducibility.families import common as C
+    from idtrack_reproducibility.families.e import det as D
+    asked_jobs = []
+    monkeypatch.setattr(C, "generation", lambda clone: "convert")
+    monkeypatch.setattr(C, "python_for", lambda clone: "tree_python")
+    monkeypatch.setattr(CFG, "get", lambda: types.SimpleNamespace(python="repro_python"))
+    monkeypatch.setattr(jobs, "submit", lambda name, cmd, logs, cpus, mem_gb, time: asked_jobs.append(mem_gb) or "1")
+
+    def submit(configs, mem=None):
+        a = types.SimpleNamespace(organism="mus_musculus", clone="c", graph="g", out=str(tmp_path), configs=configs,
+                                  sets_arg=None, time="24:00:00", mem=mem)
+        D.submit(a)
+        import glob
+        script = sorted(glob.glob(str(tmp_path / "e7" / "logs" / "bundle_*.sh")))[-1]
+        return [x for x in open(script).read().splitlines() if " compare " in x][0]
+
+    first = submit("seed0_p1,seed1_p1")
+    second = submit("threads8,explain", mem=60)
+    assert first.endswith("--configs seed0_p1,seed1_p1")
+    assert second.endswith("--configs seed0_p1,seed1_p1,threads8,explain")
+    assert asked_jobs == [48, 60]
+    assert D.asked("convert") == D.CONFIGS_CONVERT and len(D.asked("convert")) == 21
+
+
+def test_e7_compare_names_every_configuration_asked_that_has_no_digests(tmp_path, capsys):
+    """A configuration asked whose run left no digests is a row of the report (state `no digests`) and a line of the
+    log, and the comparison ends with exit 1; lines that differ are reported and end with exit 0. Fails if a failed
+    configuration is left out without a word."""
+    import json
+    import types
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from idtrack_reproducibility.families.e import det as D
+
+    def config(name, digests):
+        d = tmp_path / "e7" / name
+        d.mkdir(parents=True)
+        pq.write_table(pa.Table.from_pylist([dict(qid=q, digest=g, answer=None) for q, g in digests.items()]),
+                       d / "digests.parquet")
+        (d / "info.json").write_text(json.dumps(dict(generation="convert", pythonhashseed="0", seconds=1)))
+    config("ref", {"harness|a|1": "x", "harness|a|2": "y"})
+    config("seed0_p1", {"harness|a|1": "x", "harness|a|2": "z"})  # one line differs
+    a = types.SimpleNamespace(out=str(tmp_path), configs="seed0_p1,seed1_p1")
+    assert D.compare(a) == 1
+    rows = [x.split("\t") for x in (tmp_path / "e7_report.tsv").read_text().splitlines()]
+    assert rows[0][-1] == "state" and [r[0] for r in rows[1:]] == ["seed0_p1", "seed1_p1"]
+    assert rows[1][5] == "1" and rows[1][-1] == "compared" and rows[2][-1].startswith("no digests")
+    assert "1 of the 2 configurations asked have no digests: seed1_p1" in capsys.readouterr().err
+    assert D.compare(types.SimpleNamespace(out=str(tmp_path), configs="seed0_p1")) == 0
