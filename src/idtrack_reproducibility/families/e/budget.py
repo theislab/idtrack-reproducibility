@@ -22,8 +22,12 @@ asked by F0's check run; family E's runs; A*'s), by their `seconds`, each with i
 - in a batch (`convert_many`) of the line's identifier beside two others, under `budget_states` 1: the item's status is
   `error` with the budget error, and the other items are answered (rule `typed_api` g: a batch never stops).
 
-Writes `<out>/e6/lines.jsonl.gz` (per line: the outcomes per budget) and `<out>/e6_report.tsv` (per family: lines,
-violations by kind: partial answer, a finished answer changed by a larger budget, another error, a batch stopped).
+Each answer is read as its canonical dict (`canonical`: `to_dict()` without the explained path, through det.py's
+canonical JSON) and kept in the lines' record by its digest. Each line's row is appended to `<out>/e6/lines.jsonl.part`
+as it is asked, so that a run that stops goes on where it stopped (the rows there are not asked again); when every
+line is asked, the run writes `<out>/e6/lines.jsonl.gz` (per line: the outcomes per budget) and `<out>/e6_report.tsv`
+(per family: lines, violations by kind: partial answer, a finished answer changed by a larger budget, another error,
+a batch stopped) from them.
 """
 import argparse
 import gzip
@@ -78,7 +82,8 @@ def lawful(got, u):
 
 def violations(u, by_states, by_seconds):
     """The rule's violations of one line (module docstring): `u` the unbounded outcome, `by_states` {b: outcome} in
-    ascending b, `by_seconds` {s: outcome}; an outcome is ("answer", dict), ("budget", None) or ("error", text)."""
+    ascending b, `by_seconds` {s: outcome}; an outcome is ("answer", the canonical dict: `canonical`), ("budget",
+    None) or ("error", text)."""
     v = []
     if u[0] != "answer":
         return [f"unbounded: {u[0]} {u[1]}"]
@@ -158,10 +163,36 @@ def slowest(run, family, organism, k=200):
 
 def _kind(r, u):
     """The word of one outcome in the lines' record: `budget`, `error`, `answer` (exactly U), `not_followed`, or
-    `other_answer`."""
+    `other_answer` (outcomes as `violations` takes them)."""
     if r[0] != "answer":
         return r[0]
     return (lawful(r[1], u[1]) or "other_answer") if u[0] == "answer" else "answer"
+
+
+def canonical(result):
+    """A result's canonical answer as `lawful` reads it: `to_dict()` without the explained path, through det.py's
+    canonical JSON (the form whose digest the lines' record keeps)."""
+    from idtrack_reproducibility.families.e import det
+    return json.loads(det.canon(result.to_dict() | {"path": None}))
+
+
+def stored(r):
+    """An outcome as the lines' record keeps it: an answer by the digest of its canonical form."""
+    from idtrack_reproducibility.families.e import det
+    return (r[0], det.dig(r[1])) if r[0] == "answer" else r
+
+
+def done_rows(part):
+    """The rows a run of this folder wrote before (its `.part` file), in order; a row cut by an interruption is asked
+    again."""
+    rows = []
+    if os.path.exists(part):
+        for x in open(part):
+            try:
+                rows.append(json.loads(x))
+            except ValueError:
+                pass
+    return rows
 
 
 def run(a):
@@ -171,7 +202,6 @@ def run(a):
     from idtrack.errors import SearchBudgetExceededError as Budget
     from idtrack.settings import SearchSettings
     states = ladder(SearchSettings().budget_states)
-    from idtrack_reproducibility.families.e import det
     from idtrack_reproducibility import words as W
     link = F0.link_graph(a.graph, a.out)
     api = idtrack.API.load(link)
@@ -184,13 +214,18 @@ def run(a):
         fam, run_ = spec.split("=", 1)
         picked += slowest(run_, fam, a.organism)
     os.makedirs(os.path.join(a.out, "e6"), exist_ok=True)
-    others = None
-    res_rows = []
+    part = os.path.join(a.out, "e6", "lines.jsonl.part")
+    res_rows = done_rows(part)  # a run that stopped goes on where it stopped
+    done = {(r["family"], r["qid"]) for r in res_rows}
     t0 = time.time()
+    fh = open(part, "a")
     for q in picked:
+        if (q["family"], q["qid"]) in done:
+            continue
+
         def ask(**b):
             try:
-                return ("answer", det.dig(api.convert(q["id"], **W.arguments(q["kw"], itf), **b).to_dict() | {"path": None}))
+                return ("answer", canonical(api.convert(q["id"], **W.arguments(q["kw"], itf), **b)))
             except Budget:
                 return ("budget", None)
             except Exception as e:  # noqa: BLE001
@@ -200,10 +235,7 @@ def run(a):
         se = {s: ask(budget_states=10 ** 9, budget_seconds=s) for s in SECONDS}
         v = violations(u, st, se)
         first = next((b for b in states if _kind(st[b], u) == "answer"), None)
-        # in a batch: the item stopped by the budget, the others answered
-        if others is None:
-            others = ["zz_nothing_zz", q["id"]]
-        try:
+        try:  # in a batch: the item stopped by the budget, the other item answered
             br = api.convert_many([q["id"], "zz_nothing_zz"], **W.arguments(q["kw"], itf), budget_states=1, budget_seconds=1e6)
             if br[0].status == "error" and br[0].error.type != "SearchBudgetExceededError":
                 v.append(f"batch_item_other_error: {br[0].error.type}")
@@ -211,12 +243,17 @@ def run(a):
                 v.append("batch_other_item_error")
         except Exception as e:  # noqa: BLE001
             v.append(f"batch_raised: {type(e).__name__}: {str(e)[:200]}")
-        res_rows.append(dict(q, unbounded=u, states={str(k): _kind(r, u) for k, r in st.items()},
-                             first_finished_states=first, seconds_outcomes={str(k): _kind(r, u) for k, r in se.items()},
-                             violations=v))
-    with gzip.open(os.path.join(a.out, "e6", "lines.jsonl.gz"), "wt") as fo:
+        row = dict(q, unbounded=stored(u), states={str(k): _kind(r, u) for k, r in st.items()},
+                   first_finished_states=first, seconds_outcomes={str(k): _kind(r, u) for k, r in se.items()},
+                   violations=v)
+        fh.write(json.dumps(row, default=str) + "\n")
+        fh.flush()
+        res_rows.append(json.loads(json.dumps(row, default=str)))
+    fh.close()
+    with gzip.open(os.path.join(a.out, "e6", "lines.jsonl.gz.tmp"), "wt") as fo:
         for r in res_rows:
             fo.write(json.dumps(r, default=str) + "\n")
+    os.replace(os.path.join(a.out, "e6", "lines.jsonl.gz.tmp"), os.path.join(a.out, "e6", "lines.jsonl.gz"))
     fams = sorted({r["family"] for r in res_rows})
     hdr = ["family", "organism", "lines", "lines_with_violation", "partial_answer", "changed_by_larger", "other_error",
            "batch", "unbounded_not_answered", "median_first_finished_states", "max_first_finished_states"]
@@ -233,7 +270,8 @@ def run(a):
                                                 cnt("finished_then_changed") + cnt("answered_then_stopped")
                                                 + cnt("reading_neither"), cnt("other_error"),
                                                 cnt("batch"), cnt("unbounded"), ff[len(ff) // 2] if ff else "", ff[-1] if ff else ""]) + "\n")
-    json.dump(dict(organism=a.organism, lines=len(res_rows), seconds=round(time.time() - t0, 1), clone=a.clone,
+    json.dump(dict(organism=a.organism, lines=len(res_rows), seconds=round(time.time() - t0, 1),  # this run's own
+                   clone=a.clone,
                    commit=C.git_commit(a.clone)[0], sources=a.sources), open(os.path.join(a.out, "e6", "info.json"), "w"), indent=1)
 
 

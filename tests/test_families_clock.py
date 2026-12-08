@@ -142,3 +142,76 @@ def test_e6_allows_the_three_outcomes_of_a_budget_of_states_and_no_other():
         ["answered_then_stopped_after@1"]
     assert B.violations(u, {1: ("answer", dict(U, genes=["G9"]))}, {}) == ["partial_or_other_answer@1"]
     assert B.ladder(5_000_000)[-4:] == [500_000, 1_000_000, 2_000_000, 5_000_000]
+
+
+class _Budget(Exception):
+    """The package's `SearchBudgetExceededError`, stood in."""
+
+
+class _Result:
+    def __init__(self, d):
+        self.d = d
+
+    def to_dict(self):
+        return dict(self.d, path={"steps": []})  # the explained path, which the canonical answer leaves out
+
+
+class _BudgetApi:
+    """Answers by budget of states: 1 stops on the budget, 2 gives the line's answer at 2, 3 and more give U; a budget
+    of seconds under 0.01 stops, any other gives U; in a batch the line's item stops on the budget."""
+
+    def __init__(self, at_two):
+        self.at_two, self.calls = at_two, 0
+
+    def convert(self, identifier, budget_states=None, budget_seconds=None, **kw):
+        self.calls += 1
+        if budget_states == 1 or (budget_seconds is not None and budget_seconds < 0.01):
+            raise _Budget("over")
+        return _Result(self.at_two[identifier] if budget_states == 2 else U)
+
+    def convert_many(self, ids, **kw):
+        stop = types.SimpleNamespace(status="error", error=types.SimpleNamespace(type="SearchBudgetExceededError"))
+        return [stop, types.SimpleNamespace(status="not_found", error=None)]
+
+
+def _e6_package(monkeypatch, api):
+    pkg = types.ModuleType("idtrack")
+    pkg.API = types.SimpleNamespace(load=lambda link: api)
+    errors, settings = types.ModuleType("idtrack.errors"), types.ModuleType("idtrack.settings")
+    errors.SearchBudgetExceededError = _Budget
+    settings.SearchSettings = lambda: types.SimpleNamespace(budget_states=10, budget_seconds=None)
+    for name, mod in (("idtrack", pkg), ("idtrack.errors", errors), ("idtrack.settings", settings)):
+        monkeypatch.setitem(sys.modules, name, mod)
+
+
+def test_e6_reads_answers_that_differ_from_the_unbounded_one_and_goes_on_where_it_stopped(monkeypatch, tmp_path):
+    """E6's run reads every bounded answer as the canonical dict it judges (`lawful`): a line whose answers under the
+    budgets are the error, U's own answer with a reading not followed, and U is lawful; a line with another answer at
+    a budget is a violation. Fails if an answer reaches the rule as its digest (the run then stops at the first
+    bounded answer that differs from U), or if a run that finds its rows asks those lines again."""
+    import gzip
+    import json
+    from idtrack_reproducibility import words as W
+    from idtrack_reproducibility.families import common as C
+    api = _BudgetApi({"lawful": _unfollowed("X"), "unlawful": dict(U, genes=["G9"])})
+    _e6_package(monkeypatch, api)
+    picked = [dict(family="f", qid=q, id=q, seconds=1.0, kw=dict(to_release=115)) for q in ("lawful", "unlawful")]
+    monkeypatch.setattr(B, "slowest", lambda run, family, organism: picked)
+    monkeypatch.setattr(A, "link_graph", lambda graph, out: str(tmp_path / "graph.pickle"))
+    monkeypatch.setattr(W, "interface", lambda clone: "0.2")
+    monkeypatch.setattr(C, "git_commit", lambda clone: ("c0ffee", False))
+    a = types.SimpleNamespace(clone=str(tmp_path), graph=str(tmp_path / "graph.pickle"), out=str(tmp_path / "out"),
+                              sources=["f=run"], organism="o")
+    B.run(a)
+    with gzip.open(tmp_path / "out" / "e6" / "lines.jsonl.gz", "rt") as fh:
+        rows = {r["qid"]: r for r in map(json.loads, fh)}
+    assert rows["lawful"]["violations"] == []
+    assert rows["lawful"]["states"] == {"1": "budget", "2": "not_followed", "3": "answer", "5": "answer",
+                                        "10": "answer"}
+    assert rows["lawful"]["unbounded"][1] == B.stored(("answer", B.canonical(_Result(U))))[1]
+    assert rows["unlawful"]["violations"] == ["partial_or_other_answer@2"] and rows["unlawful"]["states"]["2"] == \
+        "other_answer"
+    assert B._kind(("answer", B.canonical(_Result(U))), ("answer", B.canonical(_Result(U)))) == "answer"
+    asked, report = api.calls, (tmp_path / "out" / "e6_report.tsv").read_text()
+    B.run(a)  # every line's row is there: nothing is asked again, and the report is the same
+    assert api.calls == asked and (tmp_path / "out" / "e6_report.tsv").read_text() == report
