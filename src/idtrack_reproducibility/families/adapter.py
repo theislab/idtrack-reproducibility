@@ -29,10 +29,12 @@ the class label and the agreement of origins where the engine states them, kept 
 `error_type`, `error_mro` (class names, for the rule `expect_error`),
 `error` (message), `traceback`, `seconds` (of the call that gave this view), `calls` (calls made for the line), and
 with `explain` `path` (JSON: per candidate of the view `ensembl_gene`, `target_id`, `entry_gene`, `external_jump`,
-`edges` [source, target, kind, release], `edge_dbs` [`<database>@<assembly>`, ...]: the format the cause classifier
-reads, for both generations; `external_jump` is the candidate's links through a shared identifier, counted from its
-explained path on a tree from 4ed8ba9 on, whose result has no `bridges`, and `external_gap` None there,
-`words.bridges_of`).
+`external_gap`, `score`, `edges` [source, target, kind, release], `edge_dbs` [`<database>@<assembly>`, ...]: the format
+the cause classifier reads, for both generations; `external_jump` is the candidate's links through a shared
+identifier, counted from its explained path on a tree from 4ed8ba9 on, whose result has no `bridges`
+(`words.bridges_of`), and `external_gap` their release distance, None there (`words.bridge_gap_of`); `score` is the
+product of Ensembl's mapping scores along the path's history (0.1's ranking record), None on a tree from 944c052 on,
+which states none (`words.ranking`)).
 
 The writer: the families' truth is Ensembl's tables, the annotation's reading, so a tree whose `convert` takes
 `written_by` is asked with `written_by="annotation"` (`words.FAMILIES_WRITTEN_BY`; the load record says so).
@@ -413,7 +415,8 @@ class Adapter:
                 edges.append([s.source, s.target, s.kind, s.release if s.release is not None else s.new_release])
                 dbs.append([f"{d}@{s.assembly}" for d in s.databases] if s.databases else None)
             out.append(dict(ensembl_gene=c.gene, target_id=c.target, entry_gene=c.entry_gene,
-                            external_jump=W.bridges_of(c, steps), external_gap=W.bridge_gap_of(c), score=c.score,
+                            external_jump=W.bridges_of(c, steps), external_gap=W.bridge_gap_of(c),
+                            score=W.ranking(c, "score"),
                             edges=edges, edge_dbs=dbs))
             if len(out) >= keep:
                 break

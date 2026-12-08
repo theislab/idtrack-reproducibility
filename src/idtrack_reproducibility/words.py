@@ -58,7 +58,17 @@ NOT_COMPARED = {
     "bridge_gap": "IDTrack 0.2.0 states no release distance between two carriers of an identifier",
     "decided_by": "0.1's ranking criterion; from 4ed8ba9 on the kind of statement that decided, None until the engine "
                   "states it",
+    "ranking": "0.1's ranking record of a candidate (`RANKING`: its score, entry support, steps outside Ensembl, "
+               "sameness to the query, annotation), which IDTrack's engine from 944c052 on replaces by the kinds of "
+               "statement read at the target release and does not state",
 }
+
+# The ranking record of 0.1's `Candidate`, what its engine compared (the release 0.1.3 and the trees up to IDTrack's
+# commit 944c052, which decides an answer by the kinds of statement read at the target release and removes these
+# fields): `score` is the product of Ensembl's mapping scores along the history of the path (1.0 without a scored
+# event). Read through `ranking`: the value where a tree's candidate has the field, None where the tree states none.
+# (`history_steps`, of the same record, is counted from an explained path on such a tree: `history_steps`.)
+RANKING = ("score", "entry_support", "own_version", "unscored_steps", "same_as_query", "external_steps", "annotation")
 
 # The writer of every identifier the benchmark families ask: their truth is Ensembl's tables, the annotation's reading,
 # so a tree whose `convert` takes `written_by` (IDTrack 0.2.0's engine) is asked under it.
@@ -223,6 +233,15 @@ def bridge_gap_of(candidate):
     """0.1's and 8413d5a's release distance of a candidate's links through a shared identifier; None from 4ed8ba9 on,
     which states none (`NOT_COMPARED`)."""
     return getattr(candidate, "bridge_gap", None)
+
+
+def ranking(candidate, field):
+    """A field of 0.1's ranking record of a candidate (`RANKING`: `score`, `entry_support`, ...): its value where the
+    tree's candidate has the field (0.1, up to IDTrack's commit 944c052), None from 944c052 on, which states none
+    (`NOT_COMPARED`)."""
+    if field not in RANKING:
+        raise ValueError(f"{field!r} is not a field of 0.1's ranking record of a candidate: {RANKING}")
+    return getattr(candidate, field, None)
 
 
 def shared_identifier_checks(path):

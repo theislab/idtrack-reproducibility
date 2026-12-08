@@ -26,7 +26,11 @@ calls` and the differing calls grouped by entry and class of difference, with ex
 
 Where a run's header names fields its tree states nothing of (`meta.not_compared`: `external_jump`, `external_gap`,
 `initial_filter` on a tree whose result has no count of links through a shared identifier, IDTrack 0.2.0 from 4ed8ba9
-on), they are left out of both answers, and the report lists them with the reason (`not compared: ...`).
+on; `score`, `entry_support`, `external_step`, `same_as_input_filter`, `node_importance_filter` on a tree whose
+candidates carry no ranking record of 0.1's engine, from 944c052 on), they are left out of both answers, and the
+report lists them with the reason (`not compared: ...`). A field that one call's line names (`not_compared`:
+`ensembl_step` on a call without a returned path, on a tree from 944c052 on) is left out of that call alone, on both
+sides, and the report counts the calls; a difference in it is reported only where both sides state it.
 
 A batch's `classified` is compared where both answers hold it: a tree of IDTrack 0.2.0's interface does not classify a
 batch (0.2.0 removed `API.classify`), and its batch answers are compared by their `results`.
@@ -191,15 +195,27 @@ def without(x, keys):
 def compare(a: str, b: str, corpus: str | None = None, examples: int = 5) -> dict:
     A, ma = load(a)
     B, mb = load(b)
-    from idtrack_reproducibility.corpus.run_corpus import NOT_COMPARED
+    from idtrack_reproducibility.corpus.run_corpus import CALL_NOT_COMPARED, NOT_COMPARED as N1, \
+        RANKING_NOT_COMPARED as N2
+    NOT_COMPARED = {**N1, **N2}
     skip = set(ma.get("meta", {}).get("not_compared") or ()) | set(mb.get("meta", {}).get("not_compared") or ())
     if skip:  # a tree that states nothing of these fields: left out on both sides, and the report says so
         for D in (A, B):
             for r in D.values():
                 if r.get("ok") and "result" in r:
                     r["result"] = without(r["result"], skip)
+    calls = collections.Counter()  # a call one side states nothing of a field in: that field left out of the call
+    for q in set(A) & set(B):
+        left = (set(A[q].get("not_compared") or ()) | set(B[q].get("not_compared") or ())) - skip
+        if left:
+            calls.update(left)
+            for r in (A[q], B[q]):
+                if r.get("ok") and "result" in r:
+                    r["result"] = without(r["result"], left)
     report = compare_records(A, B, read_corpus(corpus), examples)
-    return {"a": a, "b": b, "not_compared": {k: NOT_COMPARED.get(k, "") for k in sorted(skip)}, **report}
+    nc = {k: NOT_COMPARED.get(k, "") for k in sorted(skip)}
+    nc.update({k: f"{CALL_NOT_COMPARED.get(k, '')}; in {n} calls" for k, n in sorted(calls.items())})
+    return {"a": a, "b": b, "not_compared": nc, **report}
 
 
 def text(report: dict) -> str:

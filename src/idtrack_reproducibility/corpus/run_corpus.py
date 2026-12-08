@@ -8,7 +8,8 @@ Usage (in the tree's Python; `pipeline.py run` starts it so, as a job or locally
 The graph is the configured one of the tree and organism (`[trees.<tree>.graphs]`), linked into `<workdir>/repo/`
 (default: the run folder `<corpus>/runs/<tree>/<organism>/`); loading it writes nothing and needs no network.
 
-Each output line: `{"qid", "entry", "ok", "result" | "error", "dt"}`. `result` is canonical (`canon`): dict keys
+Each output line: `{"qid", "entry", "ok", "result" | "error", "dt"}`, and `not_compared` where the call states nothing
+of a field that other calls of its tree state (`CALL_NOT_COMPARED`). `result` is canonical (`canon`): dict keys
 sorted, sets as `{"__set__": [...]}` sorted, dicts with non-string keys as `{"__dict__": [[k, v], ...]}` sorted,
 floats NaN/inf as strings, numpy scalars as Python values. Lists keep their order: the order of `target_id` and
 `last_node` of `convert_identifier` is the engine's ranking and part of the answer. `error` holds the exception type,
@@ -33,10 +34,14 @@ Two api generations answer the same calls (`_common.generation`):
   own JSON round trip (`meta_end.round_trips_checked`). On a tree whose result has no count of links through a
   shared identifier and no release distance (IDTrack 0.2.0 from 4ed8ba9 on), `external_jump` is counted from the
   explained path where there is one, else read from the candidate's route where it states one
-  (`words.bridges_of`), else None, `external_gap` is None, and the run's `meta.not_compared`
-  names the fields the comparator leaves out (`words.NOT_COMPARED`). A tree of IDTrack 0.2.0's interface (`words.interface`) is
-  asked in its names (`to_database`, `inference`) and read through `words` (`read_at`, `fallback`, `status`); its
-  batches are not classified (0.2.0 removed `API.classify`), so their answer holds `results` alone.
+  (`words.bridges_of`), else None, and `external_gap` is None; on a tree whose candidates carry no ranking record of
+  0.1's engine (from 944c052 on) its fields are None (`score`, `entry_support`, `external_step`, the filters'
+  criteria: `words.ranking`) and `ensembl_step` is counted from the explained path (`words.history_steps`), and a
+  call without a returned path names it in its line's `not_compared`; the run's
+  `meta.not_compared` names the fields the comparator leaves out (`words.NOT_COMPARED`). A tree of IDTrack 0.2.0's
+  interface (`words.interface`) is asked in its names (`to_database`, `inference`) and read through `words`
+  (`read_at`, `fallback`, `status`); its batches are not classified (0.2.0 removed `API.classify`), so their answer
+  holds `results` alone.
 """
 
 from __future__ import annotations
@@ -152,6 +157,16 @@ _RENAMED_ENGINE = {"identifier": "from_id"}
 # reason of `words.NOT_COMPARED`: the comparator leaves them out on both sides.
 NOT_COMPARED = {"external_jump": W.NOT_COMPARED["bridges"], "external_gap": W.NOT_COMPARED["bridge_gap"],
                 "initial_filter": "the engine's ranking criteria, which IDTrack 0.2.0 replaces"}
+# The fields of the reference's answer that hold 0.1's ranking of a candidate (`words.RANKING`), which a tree from
+# IDTrack's commit 944c052 on states nothing of: left out on both sides likewise.
+RANKING_NOT_COMPARED = {k: W.NOT_COMPARED["ranking"] for k in ("score", "entry_support", "external_step",
+                                                                "same_as_input_filter", "node_importance_filter")}
+# The fields one call of a tree may state nothing of where another call of the same tree states them: written on the
+# call's line (`not_compared`) and left out of that call alone, on both sides (`compare.py`).
+CALL_NOT_COMPARED = {"ensembl_step": "the events of Ensembl's history on a candidate's path, which a tree from 944c052 "
+                                     "on counts only from an explained path: a call without a returned path states "
+                                     "none"}
+_UNSTATED = set()  # the fields of `CALL_NOT_COMPARED` that the call being asked states nothing of
 COUNTS = {"round_trips_checked": 0, "messages_mapped": 0}
 
 
@@ -246,7 +261,7 @@ def old_conversion(r, strategy: str, explain: bool, of: str = "0.1") -> dict:
                 "entry_gene": c.entry_gene,
                 "external_jump": W.bridges_of(c, r.path.steps),
                 "external_gap": W.bridge_gap_of(c),
-                "score": c.score,
+                "score": W.ranking(c, "score"),
                 "edges": raw_steps(r.path, c.path + c.final_path),
             }
             for c in cands
@@ -259,8 +274,13 @@ def old_engine(conv, prioritize: bool, return_path: bool):
     if not conv.candidates:
         return None
     view = [c for c in conv.candidates if c.best] if prioritize else list(conv.candidates)
+    steps = conv.path.steps if conv.path is not None else None
     result = {}
     for c in view:
+        score, annotation = W.ranking(c, "score"), W.ranking(c, "annotation")
+        history = W.history_steps(c, steps)
+        if history is None:
+            _UNSTATED.add("ensembl_step")
         if c.gene not in result:
             entry = {
                 "from_id": conv.graph_id,
@@ -268,13 +288,13 @@ def old_engine(conv, prioritize: bool, return_path: bool):
                 "from_release_inferred": conv.from_release_inferred,
                 "from_databases": list(conv.from_databases),
                 "entry_gene": c.entry_gene,
-                "entry_support": c.entry_support,
+                "entry_support": W.ranking(c, "entry_support"),
                 "to_release": conv.to_release,
                 "external_jump": W.bridges_of(c),
                 "external_gap": W.bridge_gap_of(c),
-                "external_step": c.external_steps,
-                "ensembl_step": c.history_steps,
-                "score": c.score,
+                "external_step": W.ranking(c, "external_steps"),
+                "ensembl_step": history,
+                "score": score,
                 "tie": conv.tie,
                 "alternative_locus_genes": list(conv.alternative_locus_genes),
                 "final_conversion": {
@@ -293,10 +313,10 @@ def old_engine(conv, prioritize: bool, return_path: bool):
             element["the_path"] = raw_steps(conv.path, c.final_path)
         if prioritize:
             element["filter_scores"] = {
-                "initial_filter": [c.final_confidence, W.bridges_of(c), W.bridge_gap_of(c), c.entry_support,
-                                   round(c.score, 12)],
-                "same_as_input_filter": c.same_as_query,
-                "node_importance_filter": None if c.annotation is None else list(c.annotation),
+                "initial_filter": [c.final_confidence, W.bridges_of(c), W.bridge_gap_of(c),
+                                   W.ranking(c, "entry_support"), None if score is None else round(score, 12)],
+                "same_as_input_filter": W.ranking(c, "same_as_query"),
+                "node_importance_filter": None if annotation is None else list(annotation),
             }
         result[c.gene]["final_conversion"]["final_elements"][c.target] = element
     return result
@@ -419,11 +439,17 @@ def main(argv=None) -> None:
     t_load = C.now() - t1
     of = W.interface(t["source"])
     ask = run_one if gen == "d4c2dda" else (lambda api_, q_: run_one_typed(api_, q_, of))
-    # a tree whose candidates count no links through a shared identifier (IDTrack 0.2.0 from 4ed8ba9 on)
-    counts_links = gen == "d4c2dda" or "bridges" in getattr(__import__("idtrack.results", fromlist=["Candidate"]),
-                                                            "Candidate").__dataclass_fields__
+    # a tree whose candidates count no links through a shared identifier (IDTrack 0.2.0 from 4ed8ba9 on), and one whose
+    # candidates carry no ranking of 0.1's engine (from 944c052 on)
+    fields = None  # d4c2dda: its answers are the reference's own
+    if gen != "d4c2dda":
+        from idtrack.results import Candidate
+        fields = Candidate.__dataclass_fields__
+    counts_links = fields is None or "bridges" in fields
+    ranks = fields is None or "score" in fields
+    left_out = ([] if counts_links else list(NOT_COMPARED)) + ([] if ranks else list(RANKING_NOT_COMPARED))
     meta = {
-        "not_compared": [] if counts_links else sorted(NOT_COMPARED),
+        "not_compared": sorted(left_out),
         "tree": args.tree, "commit": t["commit"], "generation": gen, "interface": of if gen != "d4c2dda" else None,
         "idtrack_file": idtrack.__file__,
         "graph": os.path.basename(graph), "graph_real": os.path.realpath(graph), "corpus": os.path.abspath(corpus),
@@ -439,12 +465,15 @@ def main(argv=None) -> None:
         out.write(json.dumps({"meta": meta}) + "\n")
         for i, q in enumerate(queries):
             rec = {"qid": q["qid"], "entry": q["entry"]}
+            _UNSTATED.clear()
             t_call = time.perf_counter()
             if args.timeout:
                 signal.alarm(args.timeout)
             try:
                 rec["result"] = ask(api, q)
                 rec["ok"] = True
+                if _UNSTATED:
+                    rec["not_compared"] = sorted(_UNSTATED)
             except CallTimeout:
                 rec["ok"] = False
                 rec["timeout"] = args.timeout

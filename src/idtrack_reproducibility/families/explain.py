@@ -4,14 +4,15 @@ Usage:
   explain.py --family <f> --organism <o> --clone <clone> --graph <graph file> --scored <scored folder>
              [--outcomes wrong] [--per-unit 3] [--qids <file of qid<TAB>view lines>] [--out <file.jsonl.gz>]
 
-Takes the (qid, view) of the scored folder whose outcome is in --outcomes (default `wrong`), at most --per-unit per
-unit and stratum (default: all), asks each line once more through the adapter with explain=True on the tree and graph
-given, and writes one JSON line per (qid, view) to --out (default `<scored>/explain_<outcomes>.jsonl.gz`): `qid`,
-`view`, `rec` (the query line), `res` (`target_id`: the answer of this call, `graph_id`, `match`, `from_release`,
+Takes the (qid, view) of the scored folder whose outcome is in --outcomes (default `wrong`), at most --per-unit per unit
+and stratum (default: all), asks each line once more through the adapter with explain=True on the tree and graph given,
+and writes one JSON line per (qid, view) to --out (default `<scored>/explain_<outcomes>.jsonl.gz`): `qid`, `view`, `rec`
+(the query line), `res` (`target_id`: the answer of this call, `graph_id`, `match`, `from_release`,
 `alternative_locus_genes`, `paths`: per candidate `ensembl_gene`, `target_id`, `entry_gene`, `external_jump`,
-`edges`, `edge_dbs`; the classifier's format for both api generations), `same_answer` (the explained call returned
-the scored answer), `seconds`. Resumable (a `.part` file). Run it in the tree's Python (common.python_for) and, for
-large sets, as a job.
+`external_gap`, `score`, `edges`, `edge_dbs`; the classifier's format for both api generations, as the adapter writes
+it: `external_gap` and `score` are None on a tree that states none, from 4ed8ba9 and 944c052 on), `same_answer` (the
+explained call returned the scored answer), `seconds`. Resumable (a `.part` file). Run it in the tree's Python
+(common.python_for) and, for large sets, as a job.
 
 Memory: only the rows to explain are read (each outcome partition filtered by outcome as it is read) and only their
 query lines (`lines.load_qids`, streaming over the sets): a family of tens of millions of lines is explained in the

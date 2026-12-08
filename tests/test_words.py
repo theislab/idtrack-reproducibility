@@ -254,7 +254,7 @@ def test_links_through_a_shared_identifier_are_counted_from_the_path_where_the_r
     new = CandNoBridges(path=(0, 1, 2), final_path=(3,))
     assert W.bridges_of(new, steps) == 1 and W.bridges_of(new) is None and W.bridge_gap_of(new) is None
     assert W.most_bridges([old, old]) == 2 and W.most_bridges([new]) is None and W.most_bridges([]) is None
-    assert set(W.NOT_COMPARED) == {"bridges", "bridge_gap", "decided_by"}
+    assert set(W.NOT_COMPARED) == {"bridges", "bridge_gap", "decided_by", "ranking"}
 
 
 class CandWithRoute(CandNoBridges):
@@ -320,6 +320,103 @@ def test_a_corpus_comparison_leaves_out_what_a_tree_states_nothing_of(tmp_path):
     assert "not compared: external_jump" in CMP.text(rep)
     run(tmp_path / "c.jsonl.gz", {}, 2)
     assert CMP.compare(str(tmp_path / "a.jsonl.gz"), str(tmp_path / "c.jsonl.gz"))["groups"]
+
+
+class PathStep:
+    def __init__(self, kind, source, target, release=None):
+        self.kind, self.source, self.target, self.release, self.new_release = kind, source, target, release, None
+        self.key, self.databases, self.assembly, self.reason = 1, (), None, ""
+
+
+class Path:
+    def __init__(self, steps):
+        self.steps = tuple(steps)
+
+
+class CandNoRanking(CandNoBridges):
+    """A candidate of IDTrack from 944c052 on: no ranking record (`words.RANKING`: no `score`, ...), a `route`."""
+
+    def __init__(self, path=(0,), final_path=()):
+        super().__init__(path=path, final_path=final_path)
+        self.entry_gene, self.best, self.route, self.final_confidence = "G0.1", True, "gene_record", 0
+
+
+def test_an_explained_path_reads_the_score_where_the_tree_states_one():
+    """The adapter's explained path holds a candidate's `score` where the tree's candidate has one (0.1) and None where
+    it has none (from 944c052 on). Fails if a candidate without a ranking record breaks the explained path (every
+    `explain` job of such a tree), or a 0.1 candidate's score is lost."""
+    r = Result02()
+    r.candidates, r.path = (CandNoRanking(),), Path([PathStep("history", "G0.1", "G1.1", release=100)])
+    row = adapter(Api02(r)).ask(dict(qid="q", id="X", to_release=115), explain=True)[0]
+    (p,) = json.loads(row["path"])
+    assert row["outcome"] == "answer" and p["score"] is None and p["external_gap"] is None
+    assert p["edges"] == [["G0.1", "G1.1", "history", 100]] and p["entry_gene"] == "G0.1"
+    old = Result02()
+    old.path = Path([])
+    old.candidates[0].score = 0.25
+    (p,) = json.loads(adapter(Api02(old)).ask(dict(qid="q", id="X", to_release=115), explain=True)[0]["path"])
+    assert p["score"] == 0.25
+    with pytest.raises(ValueError):
+        W.ranking(Cand("G1.1"), "bridges")  # not a field of the ranking record: read through its own accessor
+
+
+class Conversion:
+    """An engine conversion (`api.engine.convert`) with one candidate and its explained path (None: not asked)."""
+
+    def __init__(self, cand, steps):
+        self.candidates, self.path = (cand,), None if steps is None else Path(steps)
+        self.graph_id, self.from_release, self.from_release_inferred, self.from_databases = "X", 100, False, ()
+        self.to_release, self.tie, self.alternative_locus_genes, self.final_database = 115, False, (), None
+        self.no_target, self.no_target_genes = False, ()
+
+
+def test_the_corpus_writes_a_candidate_without_a_ranking_record_as_none():
+    """The corpus's engine answer and explained path read the ranking record through `words.ranking`: None from 944c052
+    on, the value on 0.1. Fails if such a candidate raises, or a 0.1 value is lost."""
+    from idtrack_reproducibility.corpus import run_corpus as RC
+    steps = [PathStep("history", "G0.1", "G1.1", release=100)]
+    e = RC.old_engine(Conversion(CandNoRanking(), steps), prioritize=True, return_path=True)["G1.1"]
+    assert (e["score"], e["entry_support"], e["external_step"], e["ensembl_step"]) == (None, None, None, 1)
+    f = e["final_conversion"]["final_elements"]["G1.1"]["filter_scores"]
+    assert f["initial_filter"][3:] == [None, None] and f["same_as_input_filter"] is None
+    assert f["node_importance_filter"] is None
+    old = Cand("G1.1")
+    old.path, old.final_confidence = (0,), 0
+    old.entry_support, old.external_steps, old.history_steps, old.same_as_query, old.annotation = 2, 0, 1, False, (1,)
+    e = RC.old_engine(Conversion(old, steps), prioritize=True, return_path=True)["G1.1"]
+    assert (e["score"], e["entry_support"], e["ensembl_step"]) == (1.0, 2, 1)
+    assert e["final_conversion"]["final_elements"]["G1.1"]["filter_scores"]["node_importance_filter"] == [1]
+    assert set(RC.RANKING_NOT_COMPARED) == {"score", "entry_support", "external_step", "same_as_input_filter",
+                                            "node_importance_filter"}
+
+
+def test_a_call_that_states_no_count_of_history_steps_leaves_it_out_of_that_call_alone(tmp_path):
+    """On a tree from 944c052 on, a `track_convert` call without a returned path states no `ensembl_step`: the run
+    names it on that call's line, and the comparator leaves it out of that call alone. Fails if such a call reports a
+    difference against a count, or if a difference between two stated counts is hidden."""
+    import gzip
+    from idtrack_reproducibility.corpus import compare as CMP
+    from idtrack_reproducibility.corpus import run_corpus as RC
+    RC._UNSTATED.clear()
+    e = RC.old_engine(Conversion(CandNoRanking(), None), prioritize=False, return_path=False)["G1.1"]
+    assert e["ensembl_step"] is None and RC._UNSTATED == {"ensembl_step"}
+    RC._UNSTATED.clear()
+    RC.old_engine(Conversion(CandNoRanking(), [PathStep("history", "G0.1", "G1.1", 100)]), False, True)
+    assert not RC._UNSTATED
+
+    def run(path, rows):
+        with gzip.open(path, "wt") as fh:
+            fh.write(json.dumps({"meta": {}}) + "\n")
+            for qid, step, left in rows:
+                rec = {"qid": qid, "entry": "track_convert", "ok": True, "result": {"G1.1": {"ensembl_step": step}}}
+                if left:
+                    rec["not_compared"] = ["ensembl_step"]
+                fh.write(json.dumps(rec) + "\n")
+    run(tmp_path / "ref.jsonl.gz", [("q1", 2, False), ("q2", 3, False)])
+    run(tmp_path / "new.jsonl.gz", [("q1", None, True), ("q2", 4, False)])
+    rep = CMP.compare(str(tmp_path / "ref.jsonl.gz"), str(tmp_path / "new.jsonl.gz"))
+    assert [g["qids"] for g in rep["groups"]] == [["q2"]]
+    assert rep["not_compared"]["ensembl_step"].endswith("in 1 calls")
 
 
 class Inference:
