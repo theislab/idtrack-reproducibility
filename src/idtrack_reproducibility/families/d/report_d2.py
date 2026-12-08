@@ -18,6 +18,9 @@ The answer of a right line is its expected set (F0 stores the answer of non-righ
 answers themselves. The first origin is the first release the call returned (the answer's `flags.order`, recorded since
 2026-11-20); for an answer stored without it, the documented order of `d4c2dda` and `71690ab` (the tied releases,
 ascending: the first is the lowest), else unknown (empty).
+
+A folder with no answer or no outcome (a tree without `infer_source`, whose D2 lines are not asked: the runner counts
+them in `answers/skipped_*.json`) gets each table with its header alone, and the log says what is empty and why.
 """
 import argparse
 import collections
@@ -32,6 +35,22 @@ from idtrack_reproducibility.families import report as RP
 ASCENDING = ("d4c2dda", "71690ab")  # trees whose infer_source returns the tied releases in ascending order
 
 
+def empty_because(folder):
+    """Why a folder holds no answer of D2: the lines not asked as calls the tree removed (`answers/skipped_*.json`),
+    else that none is stored."""
+    import glob
+    import json
+    n, removed = 0, set()
+    for p in glob.glob(os.path.join(folder, "answers", "skipped_*.json")):
+        d = json.load(open(p))
+        n += int(d.get("n") or 0)
+        removed |= set(d.get("removed_calls") or ())
+    if n:
+        calls = ", ".join(sorted(removed)) if removed else "named in answers/skipped_*.json"
+        return f"{n} lines not asked, each a call the tree removed ({calls})"
+    return "no answer is stored"
+
+
 def price(a):
     """`--price` (module docstring)."""
     import gzip
@@ -43,7 +62,14 @@ def price(a):
     lines = {q["qid"]: q for q in L.load("d", a.organism, sets)[0] if q["qid"].startswith("d2")}
     info = json.load(open(os.path.join(a.scored, "run.json")))
     ascending = any(str(info.get("commit") or "").startswith(t) for t in ASCENDING)
-    ans = pd.concat([pd.read_parquet(f, columns=["qid", "view", "outcome", "got", "flags"]) for f in C.answer_files(a.scored)])
+    cols = ["qid", "view", "outcome", "got", "flags"]
+    files = C.answer_files(a.scored)
+    if files:
+        ans = pd.concat([pd.read_parquet(f, columns=cols) for f in files])
+    else:
+        ans = pd.DataFrame(columns=cols)
+        print(f"no answer of D2 in {a.scored}: {empty_because(a.scored)}; price.tsv and lines.tsv.gz hold their "
+              "headers", file=sys.stderr)
     ans = ans[ans.qid.isin(lines.keys())].drop_duplicates(["qid", "view"], keep="last")
     outc = RP.read_outcomes(a.scored, columns=["qid", "outcome"])
     outc = dict(zip(outc["qid"], outc["outcome"]))
@@ -101,8 +127,11 @@ def main():
         return price(a)
     lines, _, _ = L.load("d", a.organism, a.sets.split(","))
     by = {q["qid"]: q for q in lines if q["qid"].startswith("d2")}
-    df = RP.read_outcomes(a.scored)
+    df = RP.read_outcomes(a.scored, columns=["qid", "outcome", "got"])
     df = df[df["qid"].isin(by.keys())]
+    if df.empty:
+        print(f"no outcome of D2 in {a.scored}: {empty_because(a.scored)}; synthetic.tsv holds its header",
+              file=sys.stderr)
     out = os.path.join(a.scored, "d2")
     os.makedirs(out, exist_ok=True)
     syn = collections.defaultdict(collections.Counter)

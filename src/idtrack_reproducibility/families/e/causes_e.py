@@ -93,9 +93,12 @@ def answers_of(run, qids):
     import pyarrow.compute as pc
     import pyarrow.parquet as pq
     out = {}
+    if not qids:
+        return out
+    want = pa.array(sorted(qids), type=pa.string())
     for p in C.answer_files(run):  # the runner's order: the last answer of a qid wins
         t = pq.read_table(p, columns=["qid", "view", "status", "match", "got", "from_release", "error_type", "outcome"])
-        t = t.filter(pc.is_in(t.column("qid"), value_set=pa.array(sorted(qids))))
+        t = t.filter(pc.is_in(t.column("qid"), value_set=want))
         for r in t.to_pylist():
             out[(r["qid"], r["view"])] = r
     return out
@@ -249,6 +252,9 @@ def main():
                 s[1].add(unit)
         K.write_summary(os.path.join(folder, "causes_summary.tsv"), summ, CAUSES)
         un = sum(n for (st, c), (n, _) in summ.items() if c == "unexplained")
+        if not rows:
+            print(f"{a.organism} {judge}: no wrong or error row under this judge; causes.tsv.gz and causes_summary.tsv "
+                  "hold their headers")
         print(f"{a.organism} {judge}: {len(rows)} wrong or error rows; {un} unexplained")
 
 

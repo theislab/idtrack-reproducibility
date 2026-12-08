@@ -28,7 +28,7 @@ What is not built: `d2_v2` on `d4c2dda` and human's `d2_v3` on `71690ab`; `infer
 
 ## What it measures
 
-- **D2, source inference**: whether `infer_source` in release mode answers every release that fits a list best by Ensembl's records and none that fits it significantly worse (rule `within_band`), on synthetic lists of every release; and beside the rate what the answer costs: the number of releases per answer, how often it holds the release the list was drawn from, how often its first (best) origin is that release, how often it is the exact tie (`d2/price.tsv`).
+- **D2, source inference**: whether `infer_source` in release mode answers every release that fits a list best by Ensembl's records and none that fits it significantly worse (rule `within_band`), on synthetic lists of every release; and beside the rate what the answer costs: the number of releases per answer, how often it holds the release the list was drawn from, how often its first (best) origin is that release, how often it is the exact tie (`d2/price.tsv`). A tree whose API has no `infer_source` (IDTrack 0.2.0, which dates a list with `API.date_list`) is asked none of D2's lines: the runner counts them as calls the tree removed (`answers/skipped_*.json`), and D2's reports write their tables with their headers alone and say so in their log.
 - **D3, marker lists**: every symbol of PanglaoDB, CellMarker 2.0 and MSigDB's cell type signatures, to 115 from the release of the list's date and without a release.
 - **D4, mixed lists**: every item of a list of 5 to 100 identifiers of every kind, asked in one batch call, judged as its single call is judged, and compared with that single call.
 

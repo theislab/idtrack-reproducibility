@@ -46,12 +46,13 @@ def outcome_parts(folder):
 
 def read_outcomes(folder, columns=None, outcomes=None):
     """Every outcome row of a scored folder as one pandas frame (with `outcomes`: only rows of those outcomes, filtered
-    while reading). For families of tens of millions of rows read partition by partition (`outcome_parts`)."""
+    while reading). For families of tens of millions of rows read partition by partition (`outcome_parts`). A folder
+    with no partition gives an empty frame of the columns asked."""
     import pandas as pd
     import pyarrow.parquet as pq
     parts = outcome_parts(folder)
     if not parts:
-        return pd.DataFrame()
+        return pd.DataFrame(columns=list(columns or ()))
     flt = [("outcome", "in", list(outcomes))] if outcomes else None
     return pd.concat([pq.read_table(p, columns=columns, filters=flt).to_pandas() for p in parts], ignore_index=True)
 

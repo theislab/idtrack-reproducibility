@@ -204,3 +204,19 @@ def test_family_e_s_runner_continues_a_folder_only_where_this_tree_and_graph_mad
     run(force=True)
     assert len(glob.glob(os.path.join(out, "answers_before_*", "*.parquet"))) == 1
     assert len(glob.glob(os.path.join(out, "answers", "*.parquet"))) == 1
+
+
+def test_the_causes_of_a_scoring_with_no_wrong_and_no_error_row_ask_for_no_answer(tmp_path):
+    """A scoring with no wrong and no error row under a judge: its answers are read for no qid and nothing raises (the
+    causes table keeps its header). Fails if an empty set of qids is built into an Arrow array of no type."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from idtrack_reproducibility.families.e import causes_e as CE
+    d = tmp_path / "answers"
+    d.mkdir()
+    cols = ["qid", "view", "status", "match", "got", "from_release", "error_type", "outcome"]
+    row = dict(qid="q1", view="best", status="converted", match="exact", got=["G1"], from_release=100, error_type=None,
+               outcome="answer")
+    pq.write_table(pa.Table.from_pylist([row]).select(cols), d / "shard_0_of_1.0.parquet")
+    assert CE.answers_of(str(tmp_path), set()) == {}
+    assert CE.answers_of(str(tmp_path), {"q1"})[("q1", "best")]["got"] == ["G1"]

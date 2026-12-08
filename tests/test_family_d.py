@@ -309,3 +309,41 @@ def test_family_d_s_runner_continues_a_folder_only_where_this_tree_and_graph_mad
     RD.main()
     assert len(parts("answers_before_*")) == 3 and not parts()
     assert len(submitted) == 2 and not any("--force" in c for c in submitted)
+
+
+def test_d2_s_reports_of_a_tree_that_asks_none_of_its_lines_write_their_headers(tmp_path, monkeypatch, capsys):
+    """A tree without `infer_source` is asked none of D2's lines (the runner counts them in `answers/skipped_*.json`):
+    the report and the band's price write their tables with their headers and say why, and never raise. Fails if a
+    report raises on a folder with no answer or no outcome."""
+    import gzip
+    import json
+    import os
+    import sys
+    from idtrack_reproducibility.families import lines as L
+    from idtrack_reproducibility.families.d import report_d2 as R2
+    scored = tmp_path / "d2" / "sus_scrofa"
+    (scored / "answers").mkdir(parents=True)
+    (scored / "run.json").write_text(json.dumps({"commit": "f" * 40}))
+    (scored / "answers" / "skipped_0_of_1.json").write_text(
+        json.dumps(dict(generation="convert", removed_calls=["classify", "infer_source"], n=7, qids=[])))
+    line = dict(qid="d2s|x", stratum="d2_synth_50_0", expect=["100"], size=50, noise="0", drawn=100)
+    monkeypatch.setattr(L, "load", lambda family, organism, sets, *x, **k: ([line], {}, {}))
+    monkeypatch.setattr(L, "set_names", lambda family, organism: ["d2_v3"])
+    for argv in (["--price"], []):
+        monkeypatch.setattr(sys, "argv", ["report_d2", str(scored), "--organism", "sus_scrofa"] + argv)
+        R2.main()
+    err = capsys.readouterr().err
+    assert "7 lines not asked, each a call the tree removed (classify, infer_source)" in err
+    out = scored / "d2"
+    assert (out / "price.tsv").read_text().splitlines() == [
+        "stratum\tlines\tright\twrong\trate\twidth_mean\twidth_median\ttie_mean\tband_mean\tholds_drawn\t"
+        "first_is_drawn\tis_tie"]
+    with gzip.open(out / "lines.tsv.gz", "rt") as fh:
+        assert fh.read().splitlines() == ["qid\tstratum\tdrawn\ttie\tband\tanswer\tfirst\toutcome"]
+    assert len((out / "synthetic.tsv").read_text().splitlines()) == 1 and os.path.exists(out / "synthetic.tsv")
+
+
+def test_a_scored_folder_without_outcomes_reads_as_an_empty_frame_of_the_columns_asked(tmp_path):
+    from idtrack_reproducibility.families import report as RP
+    df = RP.read_outcomes(str(tmp_path), columns=["qid", "outcome"])
+    assert df.empty and list(df.columns) == ["qid", "outcome"]
