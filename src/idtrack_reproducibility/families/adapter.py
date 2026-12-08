@@ -82,9 +82,10 @@ class QueryTimeout(BaseException):  # not an Exception: the package must not swa
 NO_CLOCK = 1e6
 """The budget of seconds that is no bound (11.6 days): passed where the package's own default reads the clock."""
 GUARD_SECONDS = 1800.0
-"""The guard against a hang, per call: the worst search measured (600,000 strings; about 70 s at 4.15 million
-states) scales to about 85 s at the package's default budget of 5 million states, and an asking holds a few searches:
-1,800 s is about 21 times that, far above what the budget of states can take."""
+"""The guard against a hang, per call. The largest search measured on the twelve graphs of Ensembl 116 counts 6,293,041
+states and takes about two minutes (a zebrafish accession read at release 59: the package's page of limitations, the
+table of its search budget), under the package's default budget of 10,000,000 states; an asking holds a few searches,
+and 1,800 s is fifteen times that search, far above what the budget of states can take."""
 GUARD_ITEM_SECONDS = 1.0
 """The guard's allowance per item of a batch, beside `GUARD_SECONDS`: a batch may rightly hold many long searches."""
 
