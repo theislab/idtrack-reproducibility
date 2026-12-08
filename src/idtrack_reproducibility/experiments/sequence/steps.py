@@ -92,9 +92,10 @@ STEPS = [
     Step("evaluate", ".cli", "the instrument and the place for every (old gene, release, target)",
          args=("evaluate",) + FULL + ("--organism", "{organism}"), organisms=ORGANISMS,
          writes=(f"{P}/sequence.tsv.gz", f"{P}/place.tsv.gz", f"{P}/product.json"), after=("align",),
-         memory_gb=2.5, hours=0.5, reads=TRUTH, force="--force",
+         memory_gb=2.5, hours=0.8, reads=TRUTH, force="--force",
          measured="human 4:14 minutes and 1.2 GB at most, mouse 2:56 and 0.7 GB (the spine's runs of 2026-11-30); a "
-                  "run of 17 s ended under a limit of 2 GB, measured 2026-12-07"),
+                  "run of 17 s ended under a limit of 2 GB, measured 2026-12-07; the longest complete run 17:21 "
+                  "minutes, measured 2026-12-08"),
     # both evaluations read the exon tables that the first reader makes in `derived/` (`place.exon_table`): this one
     # waits for `evaluate`, so that one step makes them
     Step("evaluate_ensembl", ".cli", "the same at Ensembl's own mapping thresholds (a sensitivity analysis)",

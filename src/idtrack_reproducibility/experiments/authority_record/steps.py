@@ -85,8 +85,10 @@ STEPS = [
          args=("--graph", "{graph}", "--queries", "{root}/queries/symbols_{organism}.tsv",
                "--out", "{root}/answers/symbols_{organism}_idtrack-{label}.tsv.gz"), organisms=ORGANISMS,
          writes=("answers/symbols_{organism}_idtrack-{label}.tsv.gz",), after=("lines",), package=True,
-         env="idtrack", memory_gb=3.5, hours=0.5,
-         measured="the rehearsal at the target release with IDTrack 0.2.0 (2026-12-05): human 8:00 minutes, 2.63 GB at most; mouse 9:10, 2.12 GB"),
+         env="idtrack", memory_gb=4, hours=0.5,
+         measured="the rehearsal at the target release with IDTrack 0.2.0 (2026-12-05): human 8:00 minutes, 2.63 GB "
+                  "at most; mouse 9:10, 2.12 GB; exact peak 2.81 GB, the largest resident set of one process, in a "
+                  "run of 10:17 minutes, measured 2026-12-08"),
     Step("score_retired", ".score", "every route scored on the retired ids",
          args=("--organism", "{organism}", "--task", "retired",
                "--answers", "{root}/answers/retired_{organism}_idtrack-{label}.tsv.gz"), organisms=ORGANISMS,

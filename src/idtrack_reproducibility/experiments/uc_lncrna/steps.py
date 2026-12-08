@@ -51,8 +51,9 @@ STEPS = [
          measured="the sealed half's 875 texts: 23 s, 0.08 GB at most (login node, 2026-12-05)"),
     Step("primers", ".primers", "each primer pair matched exactly to the target release's transcripts",
          writes=("tables/primer_genes.tsv", "tables/primer_hits.tsv.gz"), after=("fulltext",), memory_gb=2.5,
-         hours=0.5, reads=("truth/homo_sapiens/gtf",), force="--force",
-         measured=f"{_PILOT}: 525 s, 1.10 GB; {_REHEARSAL}: 10:27 minutes, 1.61 GB at most"),
+         hours=0.6, reads=("truth/homo_sapiens/gtf",), force="--force",
+         measured=f"{_PILOT}: 525 s, 1.10 GB; {_REHEARSAL}: 10:27 minutes, 1.61 GB at most"
+                  "; the longest complete run 12:16 minutes, measured 2026-12-08"),
     Step("primers_sealed", ".primers", "the sealed half's primer pairs matched the same way", args=("--half", "sealed"),
          writes=("tables/primer_genes_sealed.tsv", "tables/primer_hits_sealed.tsv.gz"), after=("fulltext_sealed",),
          memory_gb=2.5, hours=0.6, reads=("truth/homo_sapiens/gtf",), force="--force",

@@ -22,10 +22,13 @@ TRUTH = ("truth/homo_sapiens/gtf", "truth/homo_sapiens/core", "truth/mus_musculu
 UNIVERSE_DAY = "2026-11-30"  # the survey's universe of GEO series the deposits are chosen from (sources.py)
 # The fine-tuning steps' limits, from the pilot and the runs (finetune.py; docs/experiments/uc_models.md).
 FT_CORES = 8
-FT_PREPARE_GB, FT_PREPARE_H, FT_PREPARE_MEASURED = 12, 0.5, ("measured 2026-12-01: 7:14 minutes, 7.4 GiB at most; "
-                                                              "exact peak 9.37 GB, the largest resident set of one "
-                                                              "process, in a run of 6:51 minutes, measured "
-                                                              "2026-12-07")
+FT_PREPARE_GB, FT_PREPARE_H, FT_PREPARE_MEASURED = 13, 0.6, ("measured 2026-12-01: 7:14 minutes, 7.4 GiB at most; "
+                                                             "exact peak 9.37 GB, the largest resident set of one "
+                                                             "process, in a run of 6:51 minutes, measured "
+                                                             "2026-12-07; exact peak 9.71 GB, the largest resident "
+                                                             "set of one process, in a run of 12:29 minutes, "
+                                                             "measured 2026-12-08; the longest complete run 12:12 "
+                                                             "minutes, measured 2026-12-08")
 FT_TRAIN_GB, FT_TRAIN_H, FT_TRAIN_MEASURED = 15, 4.5, (
     "the pilot of 2026-12-01 (`finetune pilot --epochs 2` on one A100 80GB, at the scheduler's priority quality "
     "of service): 455 s per epoch, 181 s for the test evaluation, about 610 s of loading; a run of 15 epochs about "

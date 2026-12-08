@@ -42,19 +42,19 @@ STEPS = [
                                                         "run of 8 s ended under a limit of 1 GB, measured 2026-12-05"),
     Step("step_homo_sapiens", ".step", "human's steps from 75: questions, the record's tiers, every rule's links, control",
          args=("--organism", "{organism}", "--first", "75", "--last", str(TARGET)), organisms=("homo_sapiens",),
-         writes=_STEP_WRITES, after=("fetch_homo_sapiens", "record:lineages"), memory_gb=12, hours=0.9, force="--force",
+         writes=_STEP_WRITES, after=("fetch_homo_sapiens", "record:lineages"), memory_gb=12, hours=1, force="--force",
          reads=TRUTH + ("truth/{organism}/chain",),
          measured="19:49 minutes, 6.6 GiB at most (the pilot, 2026-11-30; the steps' own record of their peak); a "
                   "run of 20:40 minutes ended under a limit of 9 GB, measured 2026-12-06; the longest complete run "
-                  "20:40 minutes, measured 2026-12-06"),
+                  "20:40 minutes, measured 2026-12-06; the longest complete run 23:15 minutes, measured 2026-12-08"),
     Step("step_mus_musculus", ".step", "mouse's steps from 67: questions, the record's tiers, every rule's links, control",
          args=("--organism", "{organism}", "--first", "67", "--last", str(TARGET)), organisms=("mus_musculus",),
-         writes=_STEP_WRITES, after=("fetch_mus_musculus", "record:lineages"), memory_gb=7.5, hours=0.6,
+         writes=_STEP_WRITES, after=("fetch_mus_musculus", "record:lineages"), memory_gb=7.5, hours=0.7,
          force="--force",
          reads=TRUTH + ("truth/{organism}/chain",),
          measured="13:43 minutes, 4.7 GiB at most (the pilot, 2026-11-30; the steps' own record of their peak); a "
                   "run of 13:57 minutes ended under a limit of 6 GB, measured 2026-12-06; the longest complete run "
-                  "13:57 minutes, measured 2026-12-06"),
+                  "13:57 minutes, measured 2026-12-06; the longest complete run 16:36 minutes, measured 2026-12-08"),
     Step("step_sus_scrofa", ".step", "pig's steps from 89: questions, the record's tiers, every rule's links, control",
          args=("--organism", "{organism}", "--first", "89", "--last", str(TARGET)), organisms=("sus_scrofa",),
          writes=_STEP_WRITES, after=("fetch_sus_scrofa", "record:lineages"), memory_gb=4, hours=0.5, force="--force",

@@ -77,23 +77,25 @@ STEPS += [
     Step("census_read", ".census", "every fetched list read; each distinct content stored once",
          args=("read", "--day", DAY), force="--force",
          writes=("records/census/readings.jsonl", "records/census/lists.jsonl"), after=("census_fetch",),
-         memory_gb=5, hours=15,
+         memory_gb=5, hours=16.5,
          measured="measured 2026-12-06: 5:37:58 hours, 3.50 GiB at most (the 42,846 lists; about half a second of "
-                  "reading a list); the longest complete run 5:55:47 hours, measured 2026-12-07"),
+                  "reading a list); the longest complete run 5:55:47 hours, measured 2026-12-07; the longest "
+                  "complete run 6:34:28 hours, measured 2026-12-08"),
     Step("census_stated", ".census", "every census series' statement and dates",
          args=("stated", "--day", DAY), force="--force", writes=("records/census/stated.jsonl",),
-         after=("census_fetch",), memory_gb=2, hours=2.75,
+         after=("census_fetch",), memory_gb=2, hours=3,
          measured="measured 2026-12-05: 59:16 minutes, 0.90 GiB at most; the longest complete run 1:01:55 hours, "
-                  "measured 2026-12-07"),
+                  "measured 2026-12-07; the longest complete run 1:07:00 hours, measured 2026-12-08"),
     Step("census_fields", ".census", "the release fields of the HDF5 files read by ranges",
          args=("fields", "--day", DAY), force="--force", writes=("records/census/file_fields.jsonl",),
-         after=("census_fetch",), memory_gb=1, hours=1.3,
+         after=("census_fetch",), memory_gb=1, hours=1.7,
          measured="measured 2026-12-05: 13:58 minutes, 0.68 GiB at most; the longest complete run 29:27 minutes, "
-                  "measured 2026-12-07"),
+                  "measured 2026-12-07; the longest complete run 38:32 minutes, measured 2026-12-08"),
     Step("census_labels", ".census", "which series hold a matrix with their authors' cell labels",
          args=("labels", "--day", DAY), force="--force", writes=("records/census/labels.jsonl",),
-         after=("census_fetch",), memory_gb=1, hours=1.3,
-         measured="measured 2026-12-05: 30:09 minutes, 0.60 GiB at most"),
+         after=("census_fetch",), memory_gb=1, hours=1.8,
+         measured="measured 2026-12-05: 30:09 minutes, 0.60 GiB at most; the longest complete run 43:08 minutes, "
+                  "measured 2026-12-08"),
     Step("census_overlap", ".overlap", "each distinct list dated by overlap with every release's gene table",
          args=("--frame", "census"), force="--force", writes=("records/census/overlap.jsonl",), after=("census_read",),
          reads=("truth/homo_sapiens/gtf", "truth/mus_musculus/gtf"), memory_gb=5, hours=2.25,
@@ -207,10 +209,10 @@ STEPS += [
                                          "a run of 40 s ended under a limit of 4 GB, measured 2026-12-05"),
     Step("bulk_read", ".bulk", "the count tables' first columns and the statements read",
          args=("read",), force="--force", writes=("records/bulk/readings.jsonl", "records/bulk/stated.jsonl"),
-         after=("bulk_fetch",), memory_gb=3.5, hours=1.3,
+         after=("bulk_fetch",), memory_gb=3.5, hours=1.4,
          measured="measured 2026-12-05: 29:51 minutes, 2.08 GiB at most; exact peak 2.57 GB, the largest resident "
                   "set of one process, in a run of 30:17 minutes, measured 2026-12-07; the longest complete run "
-                  "30:13 minutes, measured 2026-12-07"),
+                  "30:13 minutes, measured 2026-12-07; the longest complete run 33:11 minutes, measured 2026-12-08"),
     Step("bulk_overlap", ".overlap", "the bulk stratum's lists dated by overlap",
          args=("--frame", "bulk"), force="--force", writes=("records/bulk/overlap.jsonl",), after=("bulk_read",),
          memory_gb=1,

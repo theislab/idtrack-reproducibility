@@ -21,10 +21,10 @@ STEPS = [
          writes=("fingerprints/instrument.json", "fingerprints/control.tsv", "fingerprints/null_hard.tsv",
                  "fingerprints/null_random.tsv", "fingerprints/partners.tsv", "fingerprints/partner_counts.tsv",
                  "fingerprints/rows_v8.tsv", "fingerprints/rows_v10.tsv"),
-         after=("prepare",), cores=8, memory_gb=18, hours=4,
+         after=("prepare",), cores=8, memory_gb=18, hours=8,
          measured="24:21 minutes on 8 cores, 11.1 GB at most; a later run on 8 cores, 54:58 minutes, 9.8 GiB; a run "
                   "of 1:31:18 hours ended under a limit of 14 GB, measured 2026-12-07; the longest complete run "
-                  "1:31:16 hours, measured 2026-12-07"),
+                  "1:31:16 hours, measured 2026-12-07; the longest complete run 3:10:20 hours, measured 2026-12-08"),
     Step("routes_tables", ".routes", "the routes by the tables: id with and without version, symbol, updater, recipe",
          args=("--tables", "--rscript", "{rscript}"),
          writes=("routes/vid.tsv", "routes/id.tsv", "routes/sym.tsv", "routes/upd.tsv", "routes/recipe.tsv",
