@@ -119,6 +119,9 @@ class Step:
     - `reads`: inputs from outside the experiments, `<location>/<path>` of the data root (`truth/homo_sapiens/core`),
       checked before it runs; a read of `experiments/<experiment>/<path>` that no unit's declared output can match is
       a stored input of the run (a stored run of an earlier version, an earlier run's table a step judges against);
+    - `from_store`: for a step that fetches, its records outside its store are made again from the store alone,
+      shown by a pass with the network closed on a root that holds the stores alone; a run starting from the fetched
+      state then makes them again (`experiments set-aside` sets them aside with the other outputs);
     - `kept`: records fixed once, paths or patterns under the experiment's folder (placeholders allowed): what a step
       that fetches, or that designs a fetch, wrote once and the present code cannot make again identically from the
       stores without the network (a drawn sample, a frame, a list of trials, a verdict of acceptance); part of what a
@@ -148,6 +151,7 @@ class Step:
     env: str = "repro"
     reads: tuple = ()
     kept: tuple = ()
+    from_store: bool = False
     measured: str = ""
     force: str = ""
 

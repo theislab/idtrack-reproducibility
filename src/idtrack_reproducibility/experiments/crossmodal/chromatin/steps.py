@@ -26,7 +26,7 @@ STEPS = [
                  "raw/chromatin/tenx/pbmc_granulocyte_sorted_3k_atac_fragments.tsv.gz",
                  "raw/chromatin/tenx/e18_mouse_brain_fresh_5k_filtered_feature_bc_matrix.h5",
                  "tables/chromatin/annotation_check.tsv"),
-         fetches=True, memory_gb=1, hours=0.5, measured=_LOGIN),
+         fetches=True, from_store=True, memory_gb=1, hours=0.5, measured=_LOGIN),
     Step("chromatin_export", ".chromatin.export", "the annotations' genes as tables (R)", args=("--rscript", "{rscript}"),
          writes=("tables/chromatin/annotation_homo_sapiens.tsv", "tables/chromatin/annotation_mus_musculus.tsv"),
          after=("chromatin_fetch",), memory_gb=2, hours=0.5, measured=_LOGIN),

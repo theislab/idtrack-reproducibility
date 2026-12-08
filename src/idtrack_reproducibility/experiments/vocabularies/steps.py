@@ -35,7 +35,7 @@ STEPS = [
          writes=("raw/transcriptformer_sapiens/tf_sapiens.tar.gz.rest_from_*",
                  "raw/transcriptformer_sapiens/tf_sapiens__vocabs__homo_sapiens_gene.h5",
                  "derived/archives/transcriptformer_sapiens/tf_sapiens.tar.gz"),
-         after=("fetch",), fetches=True, memory_gb=2, hours=0.5,
+         after=("fetch",), fetches=True, from_store=True, memory_gb=2, hours=0.5,
          measured=f"{_BY_HAND}: its log 9:30 minutes (0.82 GB by one range in 9:02, the 1.8 GB archive joined); "
                   "memory not measured apart (the parts are copied and read as streams)"),
     Step("census", ".census", "the gene tables of three long-term Census builds, read with TileDB-SOMA",

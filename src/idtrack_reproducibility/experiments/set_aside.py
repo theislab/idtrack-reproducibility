@@ -9,9 +9,10 @@ what was refused (docs/reproduce.md, "A run starts from the fetched state"). Wha
 states:
 
 - `store`: the store `raw/` of every folder of the experiments location, whether the plan knows the folder or not;
-- `fetch`: what a unit whose step fetches (`Step.fetches`) declares as its outputs outside the store; a file there that
-  a declared output of a unit that fetches nothing also matches mixes fetched state and derived output, and the
-  command refuses;
+- `fetch`: what a unit whose step fetches (`Step.fetches`) declares as its outputs outside the store, unless the step
+  declares that it makes them again from the store alone (`Step.from_store`, shown by a pass with the network closed
+  on the stores alone: then they go with the other outputs); a file there that a declared output of a unit that
+  fetches nothing also matches mixes fetched state and derived output, and the command refuses;
 - `read`: what a unit declares in `reads` (`experiments/<experiment>/<path>`) and no unit's declared output can match,
   kept whole (a stored run of an earlier version, a table of an earlier run that a step judges against);
 - `kept`: the records fixed once that a step declares in `kept` (`spine.Step`): a fetching step's records that it
@@ -129,7 +130,7 @@ def stays(us=None):
             p = os.path.normpath(os.path.join(S.exp_root(u.experiment), S.fill(k, u)))
             rule, why = out.get(p, ("kept", ""))
             out[p] = (rule, ", ".join(filter(None, [why, u.id])))
-        if u.step.fetches:  # what a step that fetches writes outside its store: the fetched state, as it was fetched
+        if u.step.fetches and not u.step.from_store:  # a fetching step's records the store alone cannot make again
             for w in u.step.writes:
                 for p in S.out_paths(u, w):
                     p = os.path.normpath(p)

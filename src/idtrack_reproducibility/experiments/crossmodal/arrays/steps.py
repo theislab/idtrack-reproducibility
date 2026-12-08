@@ -16,7 +16,8 @@ _MATCH = ("the rehearsal at the target release (2026-12-05), one run per organis
 STEPS = [
     Step("arrays_fetch", ".arrays.fetch", "GEO's platform records, the platforms chosen by the rule, their annotation "
          "files and probe sequences, the target release's transcripts", args=("--rscript", "{rscript}"),
-         writes=("raw/arrays/index.tsv", "tables/arrays/probes_*.tsv.gz"), fetches=True, memory_gb=4, hours=0.5,
+         writes=("raw/arrays/index.tsv", "tables/arrays/probes_*.tsv.gz"), fetches=True,
+         from_store=True, memory_gb=4, hours=0.5,
          measured=_FETCH),
     Step("arrays_match", ".arrays.match", "each platform's probes matched exactly against the target's transcripts",
          args=("{organism}",), writes=("tables/arrays/hits_*.tsv.gz",), after=("arrays_fetch",),

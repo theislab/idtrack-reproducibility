@@ -288,3 +288,20 @@ def test_a_path_the_fetched_state_and_a_derived_output_both_match_is_refused_as_
         SA.cmd_set_aside(move_root=str(data), out=lines.append)
     assert any("fetched state and derived output are mixed" in x and "demo:derive" in x for x in lines)
     assert _tree(str(data)) == before
+
+
+def test_a_fetch_step_that_remakes_its_records_from_the_store_lets_them_go(tmp_path, monkeypatch):
+    steps = [S.Step("frame", "x.frame", "remade from the store alone", writes=("raw/index.tsv", "records/series.jsonl"),
+                    fetches=True, from_store=True, measured="t"),
+             S.Step("trials", "x.trials", "cannot be remade without the network", writes=("raw/t.tsv", "records/t.jsonl"),
+                    fetches=True, measured="t")]
+    data = _root(tmp_path, monkeypatch, steps)
+    e = data / "experiments" / "demo"
+    _put(str(e / "raw" / "index.tsv"), "fetched")
+    _put(str(e / "records" / "series.jsonl"), "remade")
+    _put(str(e / "records" / "t.jsonl"), "kept")
+    lines = []
+    SA.cmd_set_aside(out=lines.append)
+    assert "  stays\tfetch\tdemo:trials\t1 files\t4 bytes" in lines
+    assert not any("demo:frame" in x for x in lines if x.startswith("  stays"))
+    assert {x.split("\t")[1] for x in lines if x.startswith("  goes")} == {"records/series.jsonl"}

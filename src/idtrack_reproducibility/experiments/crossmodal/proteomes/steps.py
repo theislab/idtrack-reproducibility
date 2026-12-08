@@ -17,7 +17,7 @@ STEPS = [
          "(their records, listings and protein-group tables by byte ranges); pig's translations and UniProt "
          "entries; UniSave's last versions of deleted leading entries",
          writes=("raw/proteomes/index.tsv", "tables/proteomes/deposits.tsv"),
-         after=CONNECTED, fetches=True, reads=UNIPROT + GENES, memory_gb=1.5, hours=1,
+         after=CONNECTED, fetches=True, from_store=True, reads=UNIPROT + GENES, memory_gb=1.5, hours=1,
          measured="the pilot of 2026-12-01: 19 min (the scan, 9 deposits, 404 UniSave entries), 0.7 GB; the "
                   "rehearsal at the target release (2026-12-05), mostly from the store: 5:34 and 5:16 minutes, "
                   "0.84 GB at most"),

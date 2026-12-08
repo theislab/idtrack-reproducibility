@@ -50,7 +50,7 @@ STEPS = [
     Step("rest_check", ".rest_check",
          "the toolkit's rule against HGNC's REST service: every symbol it changes, 300 not",
          writes=("updaters/seurat_rest_check.tsv", "raw/hgnc_rest/prev_symbol/*.json"),
-         after=("fetch",), fetches=True, memory_gb=1, hours=0.5, reads=("truth/homo_sapiens/hgnc",),
+         after=("fetch",), fetches=True, from_store=True, memory_gb=1, hours=0.5, reads=("truth/homo_sapiens/hgnc",),
          measured="the store's index: 527 requests in 5:26 minutes; memory not measured apart (the reader of HGNC's "
                   "set that `updaters` measured at 0.11 GB)"),
     Step("baseline", ".baseline", "the release-aware baseline: each symbol in Ensembl's GTF of its date, walked to the target",

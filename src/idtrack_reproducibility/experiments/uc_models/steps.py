@@ -80,7 +80,7 @@ STEPS = [
          hours=0.5, measured="the store's index: 4 files, 181 MB in 2 minutes"),
     Step("fetch_geo", ".fetch", "the public deposits with their authors' labels, by the rule of sources.py",
          args=("geo", "--universe", UNIVERSE_DAY), writes=("derived/geo/frame.tsv", "raw/ftp.ncbi.nlm.nih.gov"),
-         after=("fetch_gencode", "survey:universe"), fetches=True, memory_gb=11.5, hours=6,
+         after=("fetch_gencode", "survey:universe"), fetches=True, from_store=True, memory_gb=11.5, hours=6,
          reads=(f"experiments/survey/records/universe_{UNIVERSE_DAY}.jsonl",),
          measured="the pilot's first pass: 299 candidates listed, 7 accepted, 1.6 GB of files, about 70 minutes at "
                   "one request every 2 s; memory from a run on the stored files (getrusage of the process and its "

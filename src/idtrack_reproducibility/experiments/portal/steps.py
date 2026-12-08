@@ -8,7 +8,8 @@ ORGANISMS = ("homo_sapiens", "mus_musculus")
 
 STEPS = [
     Step("fetch_curation", ".fetch", "the portal's code, lists and gene references at their commits; issue 572",
-         args=("curation",), writes=("derived/commits.tsv", "raw/curation"), fetches=True, memory_gb=1, hours=0.5,
+         args=("curation",), writes=("derived/commits.tsv", "raw/curation"), fetches=True,
+         from_store=True, memory_gb=1, hours=0.5,
          measured="the store's index: 18 files, 6.3 MB in under a minute, and GitHub's API at 30 requests an hour"),
     Step("fetch_census", ".fetch", "the gene tables of four Census builds (their arrays, whole)",
          args=("census",), writes=("raw/census",), after=("fetch_curation",), fetches=True, memory_gb=1, hours=0.5,

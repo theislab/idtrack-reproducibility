@@ -11,7 +11,7 @@ DATED = ("homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta")  # the 
 
 STEPS = [
     Step("universe", ".pilot", "the universe of the day: GEO's single-cell series by NCBI's query service",
-         args=("universe", "--day", DAY), writes=(f"records/universe_{DAY}.jsonl",), fetches=True,
+         args=("universe", "--day", DAY), writes=(f"records/universe_{DAY}.jsonl",), fetches=True, from_store=True,
          memory_gb=1, hours=0.5, measured="the store's index: 212 requests, 271 MB in 7.4 minutes"),
     Step("sample", ".pilot", "the seeded stratified sample of 288 series",
          args=("sample", "--day", DAY), writes=("records/pilot_sample.jsonl",), after=("universe",),
@@ -64,7 +64,7 @@ STEPS += [
          args=("fetch", "--day", DAY, "--max-hours", "23.2"), writes=("records/census/series.jsonl",
                                                                    "records/census/fetches.jsonl",
                                                                    "records/census/range_lists/*/*"),
-         after=("universe",), fetches=True, memory_gb=5, hours=24,
+         after=("universe",), fetches=True, from_store=True, memory_gb=5, hours=24,
          measured="35,430 series in about 2.5 days at one request a second (2026-11-30 to 2026-12-02: three "
                   "runs of one stream, then three streams at 0.6 a second for 14 hours); 1.5 GB sampled, a burst "
                   "to 3 GB on one HDF5 file before the read was bounded; the step resumes and ends with an error "
@@ -184,10 +184,11 @@ STEPS += [
          measured="measured 2026-12-05 (Ensembl 116): 1:27 minutes, 0.17 GiB at most"),
     Step("bulk_frame", ".bulk", "the bulk stratum's frame and its seeded sample of 2,000 (NCBI's hours)",
          args=("frame", "--ncbi-hours"), writes=("records/bulk/universe_2026-12-01.jsonl",), fetches=True,
+         from_store=True,
          memory_gb=2, hours=12, measured="88,671 series counted; minutes, once NCBI's hours began"),
     Step("bulk_fetch", ".bulk", "per sampled series its listing, SOFT head and one count table",
          args=("fetch", "--n", "2000"), writes=("records/bulk/series.jsonl", "records/bulk/fetches.jsonl"),
-         after=("bulk_frame",), fetches=True,
+         after=("bulk_frame",), fetches=True, from_store=True,
          memory_gb=4, hours=12, measured="the pilot of 50: 2.9 requests and 2.1 MB a series; 2,000 in about 2 hours"),
     Step("bulk_read", ".bulk", "the count tables' first columns and the statements read",
          args=("read",), force="--force", writes=("records/bulk/readings.jsonl", "records/bulk/stated.jsonl"),
