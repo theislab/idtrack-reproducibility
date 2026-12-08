@@ -542,11 +542,11 @@ A run that fetched new files into a data root of its own (a rehearsal) places th
 | crossmodal | a deposit's files read by the trials (`proteomes/mouse/PXD*/*`) | exact | a deposit's files are fixed | 1 | 105.5 |
 | crossmodal | UniSave's versions of an entry (`proteomes/unisave/*`) | exact | an entry's past versions are fixed | 1,632 | 41.2 |
 | crossmodal | UniProt's current entries of an organism (`proteomes/uniprot/*`) | from the stored responses only | UniProt's current release changes | 1 | 18.8 |
-| crossmodal | Ensembl's translations of a release and their CHECKSUMS (`proteomes/ensembl/*`) | exact | an archived release | 59 | 220.0 |
+| crossmodal | Ensembl's translations of a release and their CHECKSUMS (`proteomes/ensembl/*`) | exact | an archived release | 68 | 248.8 |
 | crossmodal | a response that was not a 200, kept (`proteomes/*.failed-*`) | from the stored responses only | a failure of one day | 0 | 0.0 |
 | crossmodal | the network's download listings (`network/frame/*`) | from the stored responses only | the listing changes | 6 | 12.4 |
 | crossmodal | the network's protein tables of a version (`network/string/*`) | exact | a version's files are fixed | 80 | 1,761.8 |
-| crossmodal | Ensembl's translations of a release and their CHECKSUMS (`network/ensembl/*`) | exact | an archived release | 59 | 220.0 |
+| crossmodal | Ensembl's translations of a release and their CHECKSUMS (`network/ensembl/*`) | exact | an archived release | 68 | 248.8 |
 | crossmodal | a response that was not a 200, kept (`network/*.failed-*`) | from the stored responses only | a failure of one day | 0 | 0.0 |
 | crossmodal | the study's article page and supplementary tables (`pqtl/papers/*`) | exact | a published supplement | 2 | 2.9 |
 | crossmodal | a response that was not a 200, kept (`antibodies/*.failed-*`) | from the stored responses only | a failure of one day | 0 | 0.0 |
