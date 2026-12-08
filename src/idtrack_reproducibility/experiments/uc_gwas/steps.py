@@ -14,6 +14,9 @@ _PILOT = "the pilot (docs/experiments/uc_gwas.md, \"How to run\"): under 4 GB an
 # The summaries of the score written for three halves, each with its sealed twin
 _TWINS = ("rates", "paired", "years", "chance", "papers", "tiers")
 TRUTH = ("truth/homo_sapiens/hgnc", "truth/homo_sapiens/ncbi", "truth/homo_sapiens/gtf", "truth/homo_sapiens/core")
+DATES = ("families/d/inputs/ensembl_releases.tsv", "families/d/inputs/ensembl_gtf_dates.tsv")
+"""Ensembl's release dates (the data root's family D inputs), which `units` reads
+(`knowledge.tables.release_dates`)."""
 
 STEPS = [
     Step("fetch", ".fetch", "Enrichr's libraries, Europe PMC's records, gnomAD's constraint files (`sources.tsv`)",
@@ -22,9 +25,9 @@ STEPS = [
                   'ended under a limit of 2 GB, measured 2026-12-05'),
     Step("units", ".units", "the reported genes of the catalogue's associations, one unit per study and gene",
          writes=("tables/units.tsv.gz", "tables/papers.tsv.gz", "tables/units_counts.tsv"), after=("knowledge:fetch",),
-         memory_gb=2.5, hours=0.5, reads=TRUTH, measured='the pilot (docs/experiments/uc_gwas.md, "How to run"): under '
-                                                       '4 GB and a few minutes; a run of 13 s ended under a limit of '
-                                                       '2 GB, measured 2026-12-07'),
+         memory_gb=2.5, hours=0.5, reads=TRUTH + DATES,
+         measured='the pilot (docs/experiments/uc_gwas.md, "How to run"): under 4 GB and a few minutes; a run of 13 '
+                  's ended under a limit of 2 GB, measured 2026-12-07'),
     Step("routes", ".routes", "the routes without IDTrack: each reported gene read at its date by the tables",
          writes=("routes/answers.tsv.gz",), after=("units", "knowledge:fetch"), memory_gb=9, hours=0.5, reads=TRUTH,
          measured="the pilot: about 6 GB and three minutes (it loads every archived gene table); a run of 2:24 "

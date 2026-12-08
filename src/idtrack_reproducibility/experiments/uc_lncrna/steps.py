@@ -16,6 +16,9 @@ published hazard ratio of each chosen signature). No module makes them; `reading
 from idtrack_reproducibility.experiments.spine import Step
 from idtrack_reproducibility.experiments.uc_lncrna.paths import FASTAS
 
+DATES = ("families/d/inputs/ensembl_releases.tsv", "families/d/inputs/ensembl_gtf_dates.tsv")
+"""Ensembl's release dates (the data root's family D inputs), which `signature_routes` and
+`signature_routes_sealed` read (`names.release_dates`)."""
 _PILOT = "the pilot's run on the open half (login node, 2026-11-30)"
 _REHEARSAL = "the rehearsal at the target release (2026-12-05)"
 
@@ -103,7 +106,7 @@ STEPS = [
                   "; a run of 46 s ended under a limit of 1 GB, measured 2026-12-05"),
     Step("signature_routes", ".signatures", "each term read by every route but IDTrack, to GENCODE 36",
          args=("routes",), writes=("signatures/routes.tsv", "signatures/questions.tsv"), after=("signature_choice",),
-         memory_gb=7.5, hours=0.5, measured=f"{_PILOT}: 37 s, 4.10 GB"
+         reads=DATES, memory_gb=7.5, hours=0.5, measured=f"{_PILOT}: 37 s, 4.10 GB"
                                           "; a run of 40 s ended under a limit of 6 GB, measured 2026-12-07"),
     Step("signature_answers", ".answers", "IDTrack's answers to the terms, to release 102 (the matrix's annotation)",
          args=("--graph", "{graph:homo_sapiens}", "--label", "{label}", "--target", "102", "--questions",
@@ -117,7 +120,7 @@ STEPS = [
     Step("signature_routes_sealed", ".signatures", "the sealed half's terms read by every route but IDTrack",
          args=("routes", "--half", "sealed"),
          writes=("signatures/routes_sealed.tsv", "signatures/questions_sealed.tsv"), after=("signature_choice_sealed",),
-         memory_gb=7.5, hours=0.5, measured=f"{_PILOT}, the open half: 37 s, 4.10 GB"
+         reads=DATES, memory_gb=7.5, hours=0.5, measured=f"{_PILOT}, the open half: 37 s, 4.10 GB"
                                           "; a run of 44 s ended under a limit of 6 GB, measured 2026-12-07"),
     Step("signature_answers_sealed", ".answers", "IDTrack's answers to the sealed half's terms, to release 102",
          args=("--graph", "{graph:homo_sapiens}", "--label", "{label}", "--target", "102", "--questions",

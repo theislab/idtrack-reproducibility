@@ -5,6 +5,9 @@ for its memory), and at least 2.5 times the longest complete run; a fetch step m
 fetch takes."""
 from idtrack_reproducibility.experiments.spine import Step
 
+DATES = ("families/d/inputs/ensembl_releases.tsv", "families/d/inputs/ensembl_gtf_dates.tsv")
+"""Ensembl's release dates (the data root's family D inputs), which `rows` reads
+(`record.history.History`)."""
 PANGLAO = "{experiments}/vocabularies/raw/panglaodb/PanglaoDB_markers_27_Mar_2020.tsv.gz"
 
 STEPS = [
@@ -26,7 +29,7 @@ STEPS = [
          measured="measured 2026-12-06 (Ensembl 116): 2:41 minutes, 1.69 GiB at most"),
     Step("rows", ".rows", "the truth by Ensembl's record and the routes without IDTrack, per row",
          writes=("derived/rows/summary.json", "derived/rows/*.tsv.gz"), after=("datasets", "joins:updaters"),
-         memory_gb=6, hours=0.5, reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core"),
+         memory_gb=6, hours=0.5, reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core") + DATES,
          measured="measured 2026-12-06 (Ensembl 116): 2:08 minutes, 4.71 GiB at most"),
     Step("answers", ".answers", "IDTrack's harmonizer in one call over every dataset",
          args=("--graph", "{graph:homo_sapiens}", "--label", "{label}"),
