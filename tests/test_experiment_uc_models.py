@@ -468,6 +468,14 @@ def _stored_run(L, seed, stored="0.1.3"):
     return d, rows
 
 
+def _inputs_row(L, stored="0.1.3"):
+    """The record's row of the stored label's inputs of the arms (`arms.tsv`), from the file as it is."""
+    import hashlib
+    body = open(L.derived("finetune", stored, "arms.tsv"), "rb").read()
+    return dict(label=stored, idtrack=stored, arm="", seed="", made="2026-12-01", environment="repro", gpu="",
+                file="arms.tsv", bytes=str(len(body)), sha256=hashlib.sha256(body).hexdigest())
+
+
 def test_a_stored_run_of_the_arm_exact_is_adopted_only_where_its_inputs_and_files_are_the_stored_ones(data_root):
     """`adopt` copies a stored run of the arm exact into the label's folder under the names `finetune train` writes,
     with its record; it refuses on a missing comparison, on an input row of the arm exact that differs, on a stored
@@ -486,7 +494,7 @@ def test_a_stored_run_of_the_arm_exact_is_adopted_only_where_its_inputs_and_file
     for label in ("0.1.3", "9.9.9"):
         _write_arms(L.derived("finetune", label, "arms.tsv"), stored)
     src, rows = _stored_run(L, 2)
-    record = {("0.1.3", "exact", 2): rows}
+    record = {("0.1.3", "exact", 2): rows, ("0.1.3", "", None): [_inputs_row(L)]}
     # no comparison yet: refused
     with pytest.raises(AD.Refused, match="no comparison"):
         AD.adopt(L, "0.1.3", "9.9.9", 2, record)
@@ -502,6 +510,11 @@ def test_a_stored_run_of_the_arm_exact_is_adopted_only_where_its_inputs_and_file
     with pytest.raises(AD.Refused, match="not equal row by row"):
         AD.adopt(L, "0.1.3", "9.9.9", 2, record)
     _write_arms(L.derived("finetune", "9.9.9", "arms.tsv"), stored)
+    # the stored label's inputs differ from their record, or the record lacks them: refused
+    with pytest.raises(AD.Refused, match="no row of 0.1.3's inputs"):
+        AD.adopt(L, "0.1.3", "9.9.9", 2, {("0.1.3", "exact", 2): rows})
+    with pytest.raises(AD.Refused, match="arms.tsv is not the stored file"):
+        AD.adopt(L, "0.1.3", "9.9.9", 2, {**record, ("0.1.3", "", None): [dict(_inputs_row(L), sha256="0" * 64)]})
     # a stored file differs from its record: refused
     with open(os.path.join(src, "test.npz"), "a") as fh:
         fh.write("x")
@@ -551,7 +564,10 @@ def test_the_record_of_the_stored_runs_names_every_file_of_the_arm_exact():
     from idtrack_reproducibility.experiments.uc_models import adopt as AD
     from idtrack_reproducibility.experiments.uc_models import steps as ST
     rec = AD.stored_record()
-    assert sorted(rec) == [(ST.STORED_RUNS, "exact", k) for k in (1, 2, 3)]
+    assert sorted(rec) == [(ST.STORED_RUNS, "", None)] + [(ST.STORED_RUNS, "exact", k) for k in (1, 2, 3)]
+    (inputs,) = rec.pop((ST.STORED_RUNS, "", None))  # the stored label's inputs of the arms, which adopt checks too
+    assert inputs["file"] == "arms.tsv" and len(inputs["sha256"]) == 64 and int(inputs["bytes"]) > 0
+    assert ST.STORED_FOLDER == f"experiments/uc_models/derived/finetune/{ST.STORED_RUNS}"
     for rows in rec.values():
         assert sorted(r["file"] for r in rows) == sorted(AD.FILES)
         assert all(len(r["sha256"]) == 64 and int(r["bytes"]) > 0 and r["gpu"] and r["environment"] for r in rows)

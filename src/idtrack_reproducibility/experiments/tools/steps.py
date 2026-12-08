@@ -47,6 +47,7 @@ STEPS = [
          reads=_G, measured="not measured apart"),
     Step("repeat", ".repeat", "the cost of a repeat of the stored requests and the seeded tenth",
          writes=("tables/repeat_cost.tsv", "tables/repeat_cost_hosts.tsv", "repeat/sample_v1.tsv"), after=("follow",),
+         kept=("repeat/sample_v1.tsv", "repeat/sample_v1.manifest.json"),
          memory_gb=2, hours=0.5,
          reads=("families/g/raw",), measured="not measured apart"),
 ]

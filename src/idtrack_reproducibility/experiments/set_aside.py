@@ -1,0 +1,362 @@
+"""`idtrack-repro experiments set-aside`: an experiments location brought to what a run starts from, the stores alone.
+
+    idtrack-repro experiments set-aside [--only <experiment> ...] [--without <experiment> ...]
+    idtrack-repro experiments set-aside --move <real path of the data root> [--only ...] [--without ...]
+    idtrack-repro experiments set-aside --restore <folder> --move <real path of the data root>
+
+A run starts from the stores: an experiments location that holds, per experiment, only what the plan names as stored
+(docs/reproduce.md, "A run starts from the stores"). What stays, each by a rule the plan states:
+
+- `store`: the experiment's store `raw/`;
+- `read`: what a unit declares in `reads` (`experiments/<experiment>/<path>`) and no unit's declared output can match,
+  kept whole (a stored run of an earlier version, a table of an earlier run that a step judges against);
+- `kept`: the records fixed once that a step declares in `kept` (`spine.Step`);
+- `graphs`: IDTrack's graphs folder where it lies in the experiments location (its own step checks every file).
+
+Everything else of an experiment's folder goes, whole: outputs of earlier runs, labels and targets, pilots, logs,
+stamps (`.stamps`), temporary files. The first line is the real path of the data root the command acts on. Without
+`--move` it lists, per experiment, what stays (by which rule) and what goes (entries, files, bytes, the oldest and
+newest day of a file), and ends with one line per rule. With `--move <real path of the data root>` (the path must be
+the configured root's real path: the root is named by the one who runs it) it moves each entry that goes by one
+rename (`os.rename`, never a copy; an entry that holds a path that stays is entered and its other entries renamed one
+level down) into `<data>/earlier/<UTC date and time>/experiments/<experiment>/...`, writing there `set_aside.tsv`
+(from, to, files, bytes, oldest and newest day, the parent folder's modification time), one row per rename as it is
+made; `--restore <that folder>` renames every row back, in reverse order, and puts the parents' times back.
+
+It refuses, before any rename: where a job of the plan is queued or running; where the target folder exists; where
+the experiments location or the target does not lie under the data root's real path, or on another file system;
+where an experiment's folder is a symbolic link or its real path lies outside the experiments location (it is named,
+and listed as not this root's; `--only`/`--without` leave it out); where an entry that would go holds an index of
+fetched files outside a store (`.listing`, `INDEX.tsv`, `index.jsonl`, `headers.jsonl`, `passes.jsonl`,
+`SOURCES.tsv`) that no unit declares as its output; and, in `--restore`, where a path to put back exists or a path
+to take is gone. It never follows a link while walking: a link is an entry of its own, renamed as a link, its target
+untouched. It deletes nothing.
+"""
+import collections
+import datetime
+import fnmatch
+import os
+
+from idtrack_reproducibility import config as CFG
+from idtrack_reproducibility.experiments import spine as S
+
+STORE = "raw"
+FETCH_INDEXES = (".listing", "INDEX.tsv", "index.jsonl", "headers.jsonl", "passes.jsonl", "SOURCES.tsv")
+TABLE = "set_aside.tsv"
+COLUMNS = ["from", "to", "files", "bytes", "oldest", "newest", "parent_mtime_ns"]
+RULES = ("store", "read", "kept", "graphs")
+
+
+class Refused(SystemExit):
+    pass
+
+
+def _real(p):
+    return os.path.realpath(p)
+
+
+def _under(path, folder):
+    return path == folder or path.startswith(folder.rstrip(os.sep) + os.sep)
+
+
+def _parts(p):
+    return [x for x in p.split(os.sep) if x]
+
+
+def _prefix_match(pattern, path):
+    """Whether a path matching `pattern` (wildcards per component) can lie at or under `path`, or `path` under it."""
+    a, b = _parts(pattern), _parts(path)
+    return all(fnmatch.fnmatchcase(y, x) for x, y in zip(a, b))
+
+
+def data_root():
+    return _real(CFG.get().root)
+
+
+def _outputs(us):
+    """Every declared output of the plan as an absolute pattern."""
+    return [p for u in us.values() for w in u.step.writes for p in S.out_paths(u, w)]
+
+
+def written_reads(us=None, outs=None):
+    """{absolute path: [unit ids]} of the reads of the experiments location that a unit's declared output can match:
+    outputs of a run, which go with the run's other outputs."""
+    us = us or S.units()
+    outs = outs if outs is not None else _outputs(us)
+    root = os.path.abspath(S.experiments_root())
+    out = collections.defaultdict(list)
+    for u in us.values():
+        for r in u.step.reads:
+            loc, _, rest = r.partition("/")
+            if loc == "experiments":
+                p = os.path.normpath(os.path.join(root, S.fill(rest, u)))
+                in_store = _parts(os.path.relpath(p, root))[1:2] == [STORE]
+                if not in_store and any(_prefix_match(o, p) for o in outs):
+                    out[p].append(u.id)
+    return dict(out)
+
+
+def stays(us=None):
+    """{absolute path or pattern: (rule, why)} of what stays in the experiments location."""
+    us = us or S.units()
+    outs = _outputs(us)
+    root = os.path.abspath(S.experiments_root())
+    out = {}
+    for name in sorted({u.experiment for u in us.values()}):
+        out[os.path.join(root, name, STORE)] = ("store", "the experiment's store")
+    for u in us.values():
+        for r in u.step.reads:
+            loc, _, rest = r.partition("/")
+            if loc != "experiments":
+                continue
+            p = os.path.normpath(os.path.join(root, S.fill(rest, u)))
+            if not any(_prefix_match(o, p) for o in outs):
+                rule, why = out.get(p, ("read", ""))
+                out[p] = (rule, ", ".join(filter(None, [why, u.id])))
+        for k in u.step.kept:
+            p = os.path.normpath(os.path.join(S.exp_root(u.experiment), S.fill(k, u)))
+            rule, why = out.get(p, ("kept", ""))
+            out[p] = (rule, ", ".join(filter(None, [why, u.id])))
+    g = os.path.abspath(S.graphs_folder())
+    if _under(g, root):
+        out[g] = ("graphs", "IDTrack's graphs, checked by their own step")
+    return out
+
+
+def _stay_of(path, keep):
+    """The rule that keeps `path` whole, or None."""
+    for k, (rule, _) in keep.items():
+        if fnmatch.fnmatchcase(path, k) or any(_under(path, x) for x in [k] if "*" not in k):
+            return rule
+    return None
+
+
+def _holds_kept(path, keep):
+    return any(_prefix_match(k, path) and len(_parts(k)) > len(_parts(path)) for k in keep)
+
+
+def _walk(path):
+    """(files, bytes, oldest, newest, [paths of the files]) of an entry, links counted as entries, never followed."""
+    st = os.lstat(path)
+    if not os.path.isdir(path) or os.path.islink(path):
+        return 1, st.st_size, st.st_mtime, st.st_mtime, [path]
+    n, b, lo, hi, names = 0, 0, None, None, []
+    for dp, dns, fns in os.walk(path, followlinks=False):
+        for f in fns + [d for d in dns if os.path.islink(os.path.join(dp, d))]:
+            q = os.path.join(dp, f)
+            s = os.lstat(q)
+            n, b = n + 1, b + s.st_size
+            lo = s.st_mtime if lo is None else min(lo, s.st_mtime)
+            hi = s.st_mtime if hi is None else max(hi, s.st_mtime)
+            names.append(q)
+    return n, b, lo, hi, names
+
+
+def _day(t):
+    return datetime.datetime.fromtimestamp(t).strftime("%Y-%m-%d") if t is not None else ""
+
+
+def plan(only=(), without=(), us=None):
+    """(experiments, {experiment: [(path, rule)] that stay}, [moves (path, files, bytes, oldest, newest, [files])],
+    [refused experiments (name, real path)], [problems])."""
+    us = us or S.units()
+    keep = stays(us)
+    outs = _outputs(us)
+    root = os.path.abspath(S.experiments_root())
+    real_root, data = _real(root), data_root()
+    if not _under(real_root, data):
+        raise Refused(f"the experiments location {real_root} does not lie under the data root {data}")
+    names = sorted(os.listdir(root)) if os.path.isdir(root) else []
+    names = [n for n in names if (not only or n in only) and n not in without]
+    staying, moves, refused, problems = collections.defaultdict(list), [], [], []
+
+    def visit(path, exp):
+        rule = _stay_of(path, keep) or (_stay_of(_real(path), keep) if not os.path.islink(path) else None)
+        if rule:
+            staying[exp].append((path, rule))
+            return
+        if os.path.isdir(path) and not os.path.islink(path) and _holds_kept(path, keep):
+            for c in sorted(os.listdir(path)):
+                visit(os.path.join(path, c), exp)
+            return
+        n, b, lo, hi, files = _walk(path)
+        for f in files:
+            base = os.path.basename(f)
+            if (base in FETCH_INDEXES or base.endswith(".listing")) and not any(
+                    fnmatch.fnmatchcase(f, o) for o in outs):
+                problems.append(f"{f}: an index of fetched files outside a store, declared by no unit as its output")
+        moves.append((path, n, b, lo, hi, files))
+
+    for n in names:
+        p = os.path.join(root, n)
+        if os.path.islink(p) or not _under(_real(p), real_root):
+            refused.append((n, _real(p)))
+            continue
+        if os.path.isdir(p):
+            for c in sorted(os.listdir(p)):
+                visit(os.path.join(p, c), n)
+        else:
+            visit(p, n)
+    return names, dict(staying), moves, refused, problems
+
+
+def _counted(path):
+    """(files, bytes) under a path that stays (a store is not walked: its own manifests count it)."""
+    if not os.path.lexists(path):
+        return 0, 0
+    n, b, _, _, _ = _walk(path)
+    return n, b
+
+
+def report(names, staying, moves, refused, problems, out=print, us=None):
+    root = os.path.abspath(S.experiments_root())
+    totals = collections.defaultdict(lambda: [0, 0])
+    by_exp = collections.defaultdict(list)
+    for m in moves:
+        by_exp[os.path.relpath(m[0], root).split(os.sep)[0]].append(m)
+    for n in names:
+        real = dict(refused).get(n)
+        out(f"== {n}")
+        if real is not None:
+            out(f"  a link to {real}: not this root's; nothing is done here")
+            continue
+        for p, rule in staying.get(n, []):
+            if rule == "store":
+                out(f"  stays\t{rule}\t{os.path.relpath(p, os.path.join(root, n))}")
+                continue
+            k, b = _counted(p)
+            totals[rule][0] += k
+            totals[rule][1] += b
+            out(f"  stays\t{rule}\t{os.path.relpath(p, os.path.join(root, n))}\t{k} files\t{b} bytes")
+        for p, k, b, lo, hi, _ in by_exp.get(n, []):
+            rel = os.path.relpath(p, os.path.join(root, n))
+            out(f"  goes\t{rel}\t{k} files\t{b} bytes\t{_day(lo)}..{_day(hi)}")
+            key = "stamps" if rel.split(os.sep)[0] == ".stamps" else "outputs"
+            totals[key][0] += k
+            totals[key][1] += b
+    wr = written_reads(us)
+    moved = [f for m in moves for f in m[5]]
+    under = collections.Counter()
+    for f in moved:
+        for r in sorted(wr, key=lambda x: -len(_parts(x))):  # the deepest read that holds the file
+            if _under(f, r):
+                under[r] += 1
+                break
+    for r, ids in sorted(wr.items()):
+        rel = os.path.relpath(r, root)
+        if under[r] or os.path.lexists(r):
+            out(f"# a declared read that units write, goes with the outputs: {rel}\t{under[r]} files\t"
+                f"read by {', '.join(sorted(set(ids))[:4])}{' ...' if len(set(ids)) > 4 else ''}")
+    for x in problems:
+        out(f"# refused: {x}")
+    counts = collections.Counter(rule for v in staying.values() for _, rule in v)
+    for rule in RULES:
+        extra = "" if rule == "store" else f", {totals[rule][0]} files, {totals[rule][1]} bytes"
+        out(f"# stays by {rule}: {counts.get(rule, 0)} paths{extra}")
+    out(f"# goes: {len(moves)} entries, {sum(m[1] for m in moves)} files, {sum(m[2] for m in moves)} bytes "
+        f"(outputs and other files {totals['outputs'][0]} files, {totals['outputs'][1]} bytes; stamps "
+        f"{totals['stamps'][0]} files)")
+    if refused:
+        out(f"# not this root's: {', '.join(n for n, _ in refused)}")
+
+
+def _alive(us):
+    if CFG.get().runner == "local":
+        return []
+    names = {S.job_name(u): i for i, u in us.items()}
+    return sorted(names[j] for j in S.queued_jobs() if j in names)
+
+
+def _check_named(named):
+    data = data_root()
+    if not named or _real(named) != data:
+        raise Refused(f"--move names {named!r}, not the configured data root's real path {data}: nothing is done")
+    return data
+
+
+def move(named, only=(), without=(), out=print, now=None):
+    """Move what goes (module docstring); returns the folder of the moves."""
+    us = S.units()
+    data = _check_named(named)
+    alive = _alive(us)
+    if alive:
+        raise Refused(f"jobs of the plan are queued or running ({', '.join(alive[:5])}): nothing is moved")
+    names, staying, moves, refused, problems = plan(only, without, us)
+    report(names, staying, moves, refused, problems, out, us)
+    if refused:
+        raise Refused(f"{', '.join(n for n, _ in refused)}: an experiment's folder that is a link or lies outside "
+                      "this root; leave it out with --only/--without: nothing is moved")
+    if problems:
+        raise Refused(f"{len(problems)} index(es) of fetched files outside a store would go: nothing is moved")
+    if not moves:
+        out("# nothing goes: nothing is moved")
+        return None
+    stamp = (now or datetime.datetime.now(datetime.timezone.utc)).strftime("%Y-%m-%dT%H-%M-%SZ")
+    folder = os.path.join(data, "earlier", stamp)
+    if os.path.lexists(folder):
+        raise Refused(f"{folder} exists: nothing is moved")
+    root = os.path.abspath(S.experiments_root())
+    dest_root = os.path.join(folder, "experiments")
+    os.makedirs(dest_root)
+    if os.stat(dest_root).st_dev != os.stat(root).st_dev or not _under(_real(dest_root), data):
+        raise Refused(f"{dest_root} is not on the file system of {root} under {data}: nothing is moved")
+    table = os.path.join(folder, TABLE)
+    with open(table, "w") as fh:
+        fh.write("\t".join(COLUMNS) + "\n")
+        for p, k, b, lo, hi, _ in moves:
+            to = os.path.join(dest_root, os.path.relpath(p, root))
+            os.makedirs(os.path.dirname(to), exist_ok=True)
+            parent = os.stat(os.path.dirname(p)).st_mtime_ns
+            os.rename(p, to)  # one rename; across file systems it fails and the run stops (no copy)
+            fh.write("\t".join(map(str, [os.path.relpath(p, data), os.path.relpath(to, data), k, b, _day(lo),
+                                         _day(hi), parent])) + "\n")
+            fh.flush()
+    out(f"# moved into {folder}; the table of the moves: {table}")
+    return folder
+
+
+def restore(folder, named, out=print):
+    """Put back every row of a folder's table of moves, in reverse order (module docstring)."""
+    import csv
+    us = S.units()
+    data = _check_named(named)
+    alive = _alive(us)
+    if alive:
+        raise Refused(f"jobs of the plan are queued or running ({', '.join(alive[:5])}): nothing is restored")
+    folder = os.path.abspath(folder)
+    if not _under(_real(folder), data):
+        raise Refused(f"{folder} does not lie under the data root {data}")
+    with open(os.path.join(folder, TABLE), newline="") as fh:
+        rows = list(csv.DictReader(fh, delimiter="\t"))
+    bad = []
+    for r in rows:
+        src, dst = os.path.join(data, r["to"]), os.path.join(data, r["from"])
+        if not os.path.lexists(src):
+            bad.append(f"{r['to']} is gone")
+        if os.path.lexists(dst):
+            bad.append(f"{r['from']} exists")
+        if not _under(_real(os.path.dirname(dst)), data) or not _under(_real(os.path.dirname(src)), data):
+            bad.append(f"{r['from']}: not under the data root")
+    if bad:
+        raise Refused("nothing is restored: " + "; ".join(bad[:10]))
+    for r in reversed(rows):
+        src, dst = os.path.join(data, r["to"]), os.path.join(data, r["from"])
+        os.rename(src, dst)
+    for r in rows:
+        parent = os.path.dirname(os.path.join(data, r["from"]))
+        st = os.stat(parent)
+        os.utime(parent, ns=(st.st_atime_ns, int(r["parent_mtime_ns"])))
+    out(f"# restored {len(rows)} entries from {folder}")
+    return len(rows)
+
+
+def cmd_set_aside(only=(), without=(), move_root=None, restore_from=None, out=print):
+    out(f"data root: {data_root()}")
+    if restore_from:
+        restore(restore_from, move_root, out)
+        return 0
+    if move_root is not None:
+        move(move_root, only, without, out)
+        return 0
+    report(*plan(only, without), out=out)
+    return 0

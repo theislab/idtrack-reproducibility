@@ -117,7 +117,12 @@ class Step:
     - `fetches`: it asks the network; `package`: it reads IDTrack's answers (it is made again when the package changes;
       its outputs carry `{label}`); `organisms`: it runs once per organism; `env`: its environment;
     - `reads`: inputs from outside the experiments, `<location>/<path>` of the data root (`truth/homo_sapiens/core`),
-      checked before it runs;
+      checked before it runs; a read of `experiments/<experiment>/<path>` that no unit's declared output can match is
+      a stored input of the run (a stored run of an earlier version, an earlier run's table a step judges against);
+    - `kept`: records fixed once, paths or patterns under the experiment's folder (placeholders allowed): what a step
+      that fetches, or that designs a fetch, wrote once and the present code cannot make again identically from the
+      stores without the network (a drawn sample, a frame, a list of trials, a verdict of acceptance); part of what a
+      run starts from, beside the store (`experiments set-aside`, `set_aside.py`);
     - `force`: the argument that makes the step write its outputs again where they exist (a step that skips what it
       finds written); the spine adds it whenever it runs a unit that has outputs it did not make with the present
       code and inputs (`stale`, `unstamped`, `incomplete`), so that old outputs are never stamped as current; every
@@ -142,6 +147,7 @@ class Step:
     owns: object = None
     env: str = "repro"
     reads: tuple = ()
+    kept: tuple = ()
     measured: str = ""
     force: str = ""
 
@@ -1677,6 +1683,13 @@ def main(argv=None):
                                           "else: all a sealed file is opened for (docs/fold.md)")
     p.add_argument("files", nargs="+")
     sub.add_parser("exercise", help="the fold's exercises of the sealed code: build, units, check (docs/fold.md)")
+    p = sub.add_parser("set-aside", help="what a run does not start from, listed; moved whole into <data>/earlier/ "
+                                         "(--move), and put back (--restore)")
+    p.add_argument("--only", action="append", default=[], help="an experiment's folder to act on (repeatable)")
+    p.add_argument("--without", action="append", default=[], help="an experiment's folder left out (repeatable)")
+    p.add_argument("--move", dest="move_root", default=None, metavar="DATA_ROOT",
+                   help="move: the real path of the configured data root, named by the one who runs it")
+    p.add_argument("--restore", default=None, metavar="FOLDER", help="put back the moves of <data>/earlier/<time>")
     a = ap.parse_args(argv)
     if a.cmd not in ("plan", "sealed-peek"):  # every command that reads or writes the data root
         from idtrack_reproducibility.experiments import fold as FO
@@ -1699,6 +1712,11 @@ def main(argv=None):
     if a.cmd == "misses":
         from idtrack_reproducibility.experiments import misses as MI
         return MI.cmd_misses(a.targets, a.scratch, a.without)
+    if a.cmd == "set-aside":
+        from idtrack_reproducibility.experiments import set_aside as SA
+        if a.restore and not a.move_root:
+            raise SystemExit("--restore needs --move <real path of the data root>")
+        return SA.cmd_set_aside(a.only, a.without, a.move_root, a.restore)
     if a.cmd == "adopt":
         from idtrack_reproducibility.experiments import adopt as AD
         return AD.cmd_adopt(a.targets, a.source, dry=a.dry_run, take_derived=a.take_derived)

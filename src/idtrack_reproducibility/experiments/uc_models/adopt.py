@@ -11,9 +11,11 @@ what was taken (`adopted.json`). It refuses, before writing anything,
 - where the comparison has not passed: its summary (`arms_against_<stored>_summary.tsv`) or its stamp is missing, or
   the two labels' inputs, read again here, do not hold the same genes in the same order with the arm `exact` equal on
   every row (`arms_compare.compare`);
-- where the stored run is not that arm and seed under the stored label (its `done.json`), or any file it takes does
-  not have the size and sha256 that the record of the stored runs holds (`STORED`, `stored_runs.tsv`, committed with
-  the code: the sizes and digests were read on 2026-12-06 from the runs' files as made on 2026-12-01);
+- where the stored run is not that arm and seed under the stored label (its `done.json`), or any file it takes, or
+  the stored label's inputs of the arms (`arms.tsv`, which the comparison reads), does not have the size and sha256
+  that the record of the stored runs holds (`STORED`, `stored_runs.tsv`, committed with the code: the sizes and
+  digests were read on 2026-12-06 and 2026-12-08 from the files as made on 2026-12-01; the inputs' row names no arm
+  and no seed);
 - where the label is the stored label: the stored runs are never a run's destination;
 - where any file of the run is already in the label's folder: it never writes over a file, and it copies, never moving
   or linking into the stored runs. `--force` removes the label's run folder first, so that the run is taken anew; it
@@ -56,12 +58,18 @@ def _sha256(path):
 
 
 def stored_record(path=STORED):
-    """{(label, arm, seed): [row per file]} of the record of the stored runs."""
+    """{(label, arm, seed): [row per file]} of the record of the stored runs; the stored label's inputs of the arms
+    under (label, "", None)."""
     out = {}
     with open(path, newline="") as fh:
         for r in csv.DictReader(fh, delimiter="\t"):
-            out.setdefault((r["label"], r["arm"], int(r["seed"])), []).append(r)
+            out.setdefault((r["label"], r["arm"], int(r["seed"]) if r["seed"] else None), []).append(r)
     return out
+
+
+def _held(p, r):
+    """Whether the file `p` has the size and sha256 of its record's row."""
+    return os.path.exists(p) and os.path.getsize(p) == int(r["bytes"]) and _sha256(p) == r["sha256"]
 
 
 def _run_dir(L, label, seed):
@@ -81,6 +89,13 @@ def check(L, stored, label, seed, record=None):
         raise Refused(f"the comparison of the arms' inputs has no stamp: {stamp_file} is missing")
     with open(summary, newline="") as fh:
         (row,) = list(csv.DictReader(fh, delimiter="\t"))
+    record = record if record is not None else stored_record()
+    inputs = record.get((stored, "", None)) or []
+    stored_arms = L.derived("finetune", stored, "arms.tsv")
+    if [r["file"] for r in inputs] != ["arms.tsv"]:
+        raise Refused(f"the record of the stored runs holds no row of {stored}'s inputs of the arms (arms.tsv)")
+    if not _held(stored_arms, inputs[0]):
+        raise Refused(f"{stored_arms} is not the stored file the record holds (sha256 {inputs[0]['sha256']})")
     try:
         _, again = AC.compare(AC._tsv(L.derived("finetune", stored, "arms.tsv")),
                               AC._tsv(L.derived("finetune", label, "arms.tsv")))
@@ -88,7 +103,7 @@ def check(L, stored, label, seed, record=None):
         raise Refused(f"the arm {ARM}'s inputs are not equal row by row: {e}") from None
     if (row["stored"], row["label"], int(row["rows"])) != (stored, label, again["rows"]):
         raise Refused(f"the comparison's summary is not of these inputs: {dict(row)}")
-    rows = (record if record is not None else stored_record()).get((stored, ARM, seed))
+    rows = record.get((stored, ARM, seed))
     if not rows or sorted(r["file"] for r in rows) != sorted(FILES):
         raise Refused(f"the record of the stored runs holds no run {ARM}_s{seed} of {stored} with {', '.join(FILES)}")
     src = _run_dir(L, stored, seed)
@@ -98,7 +113,7 @@ def check(L, stored, label, seed, record=None):
         raise Refused(f"{src}/done.json is not the run {ARM}_s{seed} of {stored}")
     for r in rows:
         p = os.path.join(src, r["file"])
-        if not os.path.exists(p) or os.path.getsize(p) != int(r["bytes"]) or _sha256(p) != r["sha256"]:
+        if not _held(p, r):
             raise Refused(f"{p} is not the stored file the record holds (sha256 {r['sha256']})")
     out = _run_dir(L, label, seed)
     there = [f for f in FILES + (RECORD,) if os.path.exists(os.path.join(out, f))]
