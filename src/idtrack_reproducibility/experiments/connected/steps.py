@@ -105,6 +105,12 @@ STEPS = [
          after=("census", "truth", "match", "place", "answers"), package=True, memory_gb=7, hours=0.5,
          reads=(f"truth/{{organism}}/biomart/{TARGET}", "truth/{organism}/gtf", "truth/{organism}/core"),
          measured=f"about a minute, the walk 22 s to load and 3.6 GB (the pilot's report); {_PEAK}"),
+    Step("paired", ".paired", "IDTrack's routes less each route compared with them, paired, from the scored units",
+         args=("{organism}", "{label}"), organisms=ORGANISMS,
+         writes=("derived/score/paired_{organism}_idtrack-{label}.tsv",
+                 "derived/score/paired_{organism}_idtrack-{label}_sealed.tsv"),
+         after=("score",), package=True, memory_gb=2, hours=0.5,
+         measured="not measured apart: a reading of the scored units and 1,000 draws per cell, under a minute"),
     Step("controls", ".controls", "the negative controls: IDTrack at the target against the last release's own table",
          args=("{organism}", "{label}"), organisms=ORGANISMS,
          writes=("derived/controls/{label}/differences_{organism}.tsv.gz",
@@ -168,7 +174,7 @@ STEPS = [
 
 # The headline tables: copied into results/experiments/connected/ by `idtrack-repro experiments publish`.
 PUBLISH = [f"derived/score/{t}_{o}_idtrack-{{label}}.tsv" for o in ORGANISMS
-           for t in ("summary", "summary_by_era", "summary_by_record", "second_reading")] \
+           for t in ("summary", "summary_by_era", "summary_by_record", "second_reading", "paired")] \
     + [f"derived/score/crossing_{o}.tsv" for o in ORGANISMS] \
     + [f"derived/controls/{{label}}/counts_{o}.tsv" for o in ORGANISMS] \
     + [f"derived/services/uniprot_idmapping_{o}.tsv.gz" for o in ORGANISMS] \
@@ -195,6 +201,8 @@ SEALED = {
         "the summary by record status and truth's sealed half and both halves",
     "derived/score/second_reading_{organism}_idtrack-{label}_sealed.tsv":
         "the second readings' sealed half and both halves",
+    "derived/score/paired_{organism}_idtrack-{label}_sealed.tsv":
+        "IDTrack's routes less the routes compared with them, paired, on the sealed half and both halves",
     "derived/controls/{label}/counts_{organism}_sealed.tsv": "the negative controls' counts on the sealed half and both",
     "derived/pairs/support_{label}_sealed.tsv": "the support of each route's private pairs on the sealed half and both",
     "derived/pairs/references_{label}_sealed.tsv.gz":

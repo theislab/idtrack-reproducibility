@@ -424,3 +424,48 @@ def test_the_connected_store_asks_again_only_for_a_passing_failure_and_the_step_
         else:
             with pytest.raises(SystemExit, match=f"\\({path}\\): failed: (ReadTimeout|HTTP 403)"):
                 ST.refusal(path, "https://example.org/a")
+
+
+def test_the_paired_table_gives_idtrack_less_each_route_on_the_same_units_in_three_halves(tmp_path):
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.connected import paired as PA
+
+    units = _units_of_both_halves()
+    units["idtrack_recorded_class"] = "right"
+    units["today_table_class"] = ["right", "right", "other_gene", "right", "right"]
+    out = PA.paired(units, "homo_sapiens")
+    got = {(r.stratum, r.route, r.against, r.fold): r for r in out.itertuples()}
+    o = got[("main", "idtrack_inferred", "release_walk", "open")]
+    assert (o.judged_units, o.difference, o.right_only_route, o.right_only_against) == (2, -0.5, 0, 1)
+    assert o.difference_low <= o.difference <= o.difference_high
+    b = got[("main", "idtrack_inferred", "today_table", "both")]
+    assert (b.units, b.judged_units, b.seen_left_out, b.difference) == (4, 4, 1, 0.0)
+    assert (b.right_only_route, b.right_only_against) == (1, 1)
+    # the record status is a stratum of its own over the main units
+    assert ("record_status:primary", "idtrack_recorded", "release_walk", "sealed") in got
+    path = str(tmp_path / "paired_homo_sapiens_idtrack-x.tsv")
+    score.write_halves(out, path)
+    pub, twin = pd.read_csv(path, sep="\t"), pd.read_csv(path.replace(".tsv", "_sealed.tsv"), sep="\t")
+    assert set(pub.fold) == {"open"} and set(twin.fold) == {"sealed", "both"}
+    for c in ("difference", "difference_low", "difference_high", "judged_units", "family", "stratum", "against"):
+        assert c in pub.columns
+    with pytest.raises(SystemExit):
+        PA.paired(pd.concat([units, units.iloc[:1]]), "homo_sapiens")  # a unit twice is no unit
+
+
+def test_the_paired_step_is_declared_published_and_sealed_and_imported_by_no_other_step():
+    from idtrack_reproducibility.experiments import spine as SP
+    from idtrack_reproducibility.experiments.connected import steps as CS
+
+    step = next(s for s in CS.STEPS if s.name == "paired")
+    assert set(step.writes) == {"derived/score/paired_{organism}_idtrack-{label}.tsv",
+                                "derived/score/paired_{organism}_idtrack-{label}_sealed.tsv"}
+    assert "derived/score/paired_homo_sapiens_idtrack-{label}.tsv" in CS.PUBLISH
+    assert "derived/score/paired_{organism}_idtrack-{label}_sealed.tsv" in CS.SEALED
+    # a leaf: the code of no other step of the experiment reaches it, so a change of it stales this step alone
+    mine = os.path.realpath(os.path.join(HERE, "paired.py"))
+    for u in SP.units().values():
+        if u.experiment == "connected":
+            files = {os.path.realpath(f) for f in SP.code_files(u.module)}
+            assert (mine in files) == (u.step.name == "paired"), u.step.name
