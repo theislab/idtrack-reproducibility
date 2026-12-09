@@ -155,3 +155,25 @@ def test_a_withheld_unit_lies_in_no_half_of_the_reach(monkeypatch):
     rows = RT.reach({"org": [_answer(u, "record", s="listed") for u in (a, b)]}, tables, {})
     by = {r["half"]: r for r in rows}
     assert by["open"]["units"] == 1 and by["open"]["no_unit"] == 0
+
+
+def test_a_cell_counts_its_exact_answers_and_draws_an_interval_over_the_truth_s_own_unit():
+    """`right_exact` counts the units answered with the truth's gene alone (a tie holding it is not exact); the interval
+    over the truth's unit draws each committee id with all its rows, beside the lineage's."""
+    opened, _ = _units(40)
+    ids = opened[:20]  # committee ids of the open half
+    # two rows per committee id: its unit is the id, the lineage each row's own gene
+    com = TR.Table("committees", {(u, 3, 9): TR.Truth("one", "B", ids[i // 2]) for i, u in enumerate(opened)},
+                   collections.Counter())
+    answers = {"org": [_answer(u, "place", genes="B") for u in opened[:20]]
+               + [_answer(u, "place", genes="B;C") for u in opened[20:30]]
+               + [_answer(u, "place", genes="C") for u in opened[30:]]}
+    out = RT.judge(answers, {("committees", "org"): com}, {}, keys=("decided_by", "relation"))
+    row = next(r for r in out if r["truth"] == "committees" and r["half"] == "open")
+    assert (row["judged"], row["right"], row["right_exact"], row["judged_units"]) == (40, 25.0, 20, 20)
+    assert isinstance(row["right_exact"], int)
+    assert row["truth_unit_low"] <= row["share"] <= row["truth_unit_high"]
+    lo, hi = RT._lineage([(ids[i // 2], r) for i, r in enumerate([1.0] * 20 + [0.5] * 10 + [0.0] * 10)],
+                         "reliability:org:place/same:committees:truth_unit")
+    assert (row["truth_unit_low"], row["truth_unit_high"]) == (round(lo, 4), round(hi, 4))
+    assert [RT.exact(g, "B") for g in (["B"], ["B", "C"], ["C"], [], ["B", "B"])] == [1, 0, 0, 0, 1]

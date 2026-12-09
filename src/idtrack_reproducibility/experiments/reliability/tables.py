@@ -19,7 +19,11 @@ opened): for each class of answer (what decided it, the agreement, the relation 
 evidence), each truth the matrix allows for what decided it, and each half of that truth (`half`: the fold applied in
 `truths.py`, split by `fold.halves` on the truth's own unit without the units of its experiment on the list of what was
 seen, `left_out_seen`), the judged units, the expected share right by the one scoring rule (an answer of k genes scores
-1/k where the truth's gene is among them), its Wilson interval and an interval by lineage. A tie is judged as the
+1/k where the truth's gene is among them), its Wilson interval, an interval by lineage (`lineage_low`, `lineage_high`)
+and one by the truth's own unit (`truth_unit_low`, `truth_unit_high`: the committee's id for the committees' truth,
+the gene for molecules and expression, the truth's lineage for the sequence), both drawn by `_lineage`, and the count
+of units answered with exactly the truth's gene alone (`right_exact`, an integer, so that a cell under 30 judged units
+is stated as a count). A tie is judged as the
 statement that spoke first (the gene record or the content: one origin, Ensembl's mapping); an answer through a shared
 identifier as keys through a committee's record (the committees never judge it, since the identifier may be the
 committee's own). Molecules and expression keep one unit per gene, its earliest release read, as the contests do. A cell
@@ -166,7 +170,7 @@ def judge(answers, tables, lineages, keys=("decided_by", "agreement", "relation"
         for half, part, left, _ in parts:
             if not part and not left:
                 continue
-            c, clusters, judged = Counter(), [], []
+            c, clusters, by_unit, judged = Counter(), [], [], []
             for r in part:
                 c["units"] += 1
                 x = t.get((r["gene_id"], int(r["read"]), int(r["target"])))
@@ -179,28 +183,38 @@ def judge(answers, tables, lineages, keys=("decided_by", "agreement", "relation"
                 c["right"] += right
                 c["another_gene"] += wrong
                 c["none"] += none
+                c["right_exact"] += exact(genes, x.gene)
                 judged.append(x)
                 clusters.append((lineage.get(r["gene_id"], r["gene_id"]), right))
+                by_unit.append((x.unit, right))
             n = c["judged"]
             lo, hi = BAR.wilson(c["right"], n)
             blo, bhi = _lineage(clusters, f"reliability:{org}:{'/'.join(cls)}:{tname}")
+            ulo, uhi = _lineage(by_unit, f"reliability:{org}:{'/'.join(cls)}:{tname}:truth_unit")
             rows.append(dict(organism=org, **dict(zip(keys, cls)), truth=tname, half=half,
                              use=MX.LABELS[MX.ACCURACY], units=c["units"],
                              no_unit=no_unit if FO.held_out(half, org) else "",
                              no_truth_one_gene=c["no_truth_one_gene"], judged=n,
                              judged_units=FO.judged_units(judged, lambda x: x.unit), left_out_seen=left,
-                             right=round(c["right"], 2), another_gene=round(c["another_gene"], 2),
+                             right=round(c["right"], 2), right_exact=c["right_exact"],
+                             another_gene=round(c["another_gene"], 2),
                              none=round(c["none"], 2), share=round(c["right"] / n, 4) if n else "",
                              low=round(lo, 4) if n else "", high=round(hi, 4) if n else "",
                              lineage_low=round(blo, 4) if n else "", lineage_high=round(bhi, 4) if n else "",
+                             truth_unit_low=round(ulo, 4) if n else "", truth_unit_high=round(uhi, 4) if n else "",
                              note="" if n >= BAR.MIN_UNITS else f"under {BAR.MIN_UNITS} judged units"))
     return rows
 
 
+def exact(genes, gene):
+    """1 where an answer names exactly the truth's gene and no other, else 0."""
+    return int(set(genes) == {gene})
+
+
 def _lineage(clusters, seed, replicates=BAR.BOOT_REPLICATES):
-    """The 95 % interval of a share of expected right by a bootstrap over lineages, as `bar.lineage_interval` draws them
-    (lineages with replacement, each with all its units; seeded by `seed`), a unit's right being a fraction where its
-    answer names several genes (1/k)."""
+    """The 95 % interval of a share of expected right by a bootstrap over clusters, as `bar.lineage_interval` draws
+    them (clusters with replacement, each with all its units; seeded by `seed`), a unit's right being a fraction where
+    its answer names several genes (1/k). `clusters` is [(cluster, right)]: the lineage, or the truth's own unit."""
     import hashlib
     import random
 
