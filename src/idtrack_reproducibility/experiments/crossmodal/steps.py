@@ -79,8 +79,9 @@ STEPS = [s for p in _PARTS for s in p.STEPS] + [
                  "scores/{label}/graph_only_summary.tsv", "scores/{label}/withdrawn.tsv",
                  "scores/{label}/denominator.tsv", "scores/{label}/cases.tsv", "scores/{label}/dating.tsv",
                  "scores/{label}/panel.tsv") + tuple(f"scores/{{label}}/{_twin(x)}" for x in _REPORT_TWINS),
-         after=tuple(f"{t}_score" for t in T.TASKS), package=True, memory_gb=2, hours=0.5,
-         measured=f"{_REHEARSAL}: 10 and 14 seconds, too short for its memory to be sampled"),
+         after=tuple(f"{t}_score" for t in T.TASKS) + ("legacy_cases",), package=True, memory_gb=3.5, hours=0.5,
+         measured="a run on a complete pass's stored inputs at the target release (2026-12-10), with the shares "
+                  "beside the counts (`shares`): 8:55 minutes, 2.68 GB"),
 ]
 
 PUBLISH = ["scores/{label}/summary.txt", "scores/{label}/rates.tsv", "scores/{label}/paired.tsv",

@@ -120,3 +120,41 @@ def test_why_ncbis_record_stops_is_counted_by_reason_and_published(data_root):
                                                              later_gene=1, other_gene=1)
     step = next(s for s in CS.STEPS if s.name == "legacy_routes")
     assert "tables/legacy/ncbi_stops.tsv" in step.writes and "tables/legacy/ncbi_stops.tsv" in CS.PUBLISH
+
+
+def test_a_named_cases_correlations_are_the_truths_spearman_with_each_routes_one_gene(tmp_path, monkeypatch):
+    """`cases_rho.tsv`: per named case, the Spearman correlation over the judging cohort's shared tumours of its legacy
+    row with the gene each route answers, as the truth computes it; none for an answer of several genes or of a gene
+    the cohort does not express."""
+    import numpy as np
+    import pandas as pd
+    import pytest
+
+    from idtrack_reproducibility.experiments.crossmodal.legacy import cases as K
+    from idtrack_reproducibility.experiments.crossmodal.legacy import units as U
+
+    monkeypatch.setenv("IDTRACK_CROSSMODAL_STORE", str(tmp_path))
+    rng = np.random.default_rng(1)
+    tumours = [f"TCGA-00-{i:04d}-01A" for i in range(30)]
+    x = rng.gamma(2.0, size=30)
+    leg = pd.DataFrame([x, rng.gamma(2.0, size=30)], index=["A1BG|1", "B|2"], columns=tumours)
+    genes = {"G1": x * 3 + rng.normal(0, 0.5, 30), "G2": rng.gamma(2.0, size=30),
+             "G3": np.r_[np.ones(5), np.zeros(25)]}
+    gdc = pd.DataFrame(genes, index=tumours).T
+    monkeypatch.setattr(U, "legacy_matrix", lambda cohort: leg.copy())
+    monkeypatch.setattr(U, "harmonized_matrix", lambda cohort: gdc.copy())
+    cases = pd.DataFrame([dict(task="legacy", rule="r1", table="T", row="A1BG|1", idtrack="G1", coalesced="G2|G1",
+                               usual="symbol_exact=G3"),
+                          dict(task="legacy", rule="r2", table="T", row="A1BG|1", idtrack="G2", coalesced="",
+                               usual="symbol_exact=G1")])
+    units = pd.DataFrame({"table": ["T"], "row": ["A1BG|1"], "judging_cohort": ["ACC"]})
+    got = K.rows_of(cases, units).set_index("rule")
+    assert list(got.columns) == [c for c in K.COLUMNS if c != "rule"]
+    spearman = lambda g: round(pd.Series(x).corr(pd.Series(genes[g]), method="spearman"), 4)  # noqa: E731
+    assert got.at["r1", "rho_idtrack"] == pytest.approx(spearman("G1"), abs=1e-4)
+    assert got.at["r2", "rho_usual"] == pytest.approx(spearman("G1"), abs=1e-4)
+    assert got.at["r2", "rho_idtrack"] == pytest.approx(spearman("G2"), abs=1e-4)
+    assert (got.at["r1", "rho_coalesced"], got.at["r1", "rho_usual"], got.at["r2", "rho_coalesced"]) == ("", "", "")
+    assert (got.at["r1", "cohort"], got.at["r1", "tumours"]) == ("ACC", 30)
+    with pytest.raises(ValueError):
+        K.usual_gene("a=G1;b=G2")

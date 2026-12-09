@@ -738,3 +738,91 @@ def test_the_mutations_breakdowns_interval_resamples_the_units_with_all_their_ro
     y = t[(t["by"] == "year") & (t["half"] == "both")].iloc[0]
     lo, hi = C.wilson(int(y["right"]), int(y["units"]))
     assert y["right_low"] < lo and y["right_high"] > hi
+
+
+def test_the_share_answered_with_none_is_drawn_on_the_units_and_draws_of_right():
+    """`none_share` on rows: a unit holds several rows, so its interval is the bootstrap over the units, on the same
+    draws as right's (`score.rate_row`): where every row is right or none, it is right's interval turned over; on
+    distinct units it is Wilson's from the row's own counts."""
+    from idtrack_reproducibility.experiments.crossmodal import shares as SH
+
+    lines = _clustered_lines().assign(organism="homo_sapiens")
+    lines["class"] = lines["class"].replace({"another": "none"})
+    r = pd.DataFrame(S.rates("t", lines)).set_index(SH.NONE_KEYS)
+    got = SH.none_rows("t", lines).set_index(SH.NONE_KEYS)
+    key = ("t", "all", "idtrack", "idtrack", "both", "row")
+    row, x = r.loc[key], got.loc[key]
+    assert x["none_share"] == pytest.approx(int(row["none"]) / int(row["units"]))
+    assert (x["none_low"], x["none_high"]) == pytest.approx((1 - row["right_high"], 1 - row["right_low"]))
+    assert x["none_low"] < C.wilson(int(row["none"]), int(row["units"]))[0]
+    assert set(got.index) == set(r[r.index.get_level_values("per") == "row"].index)
+    share, lo, hi = SH.none_of_units(3, 10)
+    assert (share, lo, hi) == (0.3, *C.wilson(3, 10))
+
+
+def test_the_rows_only_one_route_answers_are_a_share_of_the_rows_both_sides_read():
+    """`rows_share`: the rows only one side answers over the rows of the half that both sides read (`table_rows`),
+    every table and `all` on every half, with the bootstrap over the units; its count of rows is the summary's."""
+    from idtrack_reproducibility.experiments.crossmodal import shares as SH
+
+    rows = []
+    for u in range(30):
+        for j in range(4):
+            table = "T1" if u < 15 else "T2"
+            for route, role, answer in (("idtrack", "idtrack", "G" if u % 3 else ""),
+                                        ("coalesced", "coalesced", "" if u % 2 else "G")):
+                rows.append(dict(table=table, row=f"{u}.{j}", unit=f"U{u}", fold=FO.fold(f"U{u}"), organism="h",
+                                 route=route, role=role, answer=answer, **{"class": "right" if answer else "none"}))
+    lines = pd.DataFrame(rows)
+    got = SH.table_rows("legacy", lines).set_index(SH.ROWS_KEYS)
+    units, _ = C.half_masks(lines[lines["route"] == "idtrack"])
+    idt = lines[lines["route"] == "idtrack"].reset_index(drop=True)
+    for half in S.HALVES:
+        d = idt[units[half]]
+        only = d[(d["answer"] != "") & d["unit"].map(lambda u: int(u[1:]) % 2 == 1)]
+        x = got.loc[("legacy", "all", half, "only_idtrack")]
+        assert (int(x["table_rows"]), int(x["rows"]), int(x["table_units"])) == (len(d), len(only),
+                                                                                 d["unit"].nunique())
+        assert x["rows_share"] == pytest.approx(len(only) / len(d))
+        assert x["rows_low"] <= x["rows_share"] <= x["rows_high"]
+    assert set(got.index.get_level_values("table")) == {"all", "T1", "T2"} and len(got) == 3 * 3 * 2
+    go, _ = S.graph_only("legacy", pd.DataFrame({"table": [], "row": []}).assign(
+        **{c: [] for c in ("id", "id_db", "id_kind", "id_status", "name")}), lines.assign(
+        near_flag=0, read_release="", decided_by="", bridges="", from_databases="", via=""))
+    summary = pd.DataFrame(S.summary_of("legacy", go, "only_idtrack", ["T1", "T2"])).set_index(
+        ["table", "half"])
+    for (table, half), s in summary.iterrows():
+        assert int(s["rows"]) == int(got.loc[("legacy", table, half, "only_idtrack"), "rows"])
+
+
+def test_the_report_joins_the_shares_the_cases_half_and_the_datings_band(tmp_path, monkeypatch):
+    """The gathered tables carry the columns of `shares` on every row, published or sealed, no row moved between the
+    two; the cases their half and their correlations where a task writes them; the dating its band's two ends."""
+    from idtrack_reproducibility.experiments.crossmodal import report as RP
+
+    _task(tmp_path, monkeypatch)
+    monkeypatch.setattr(S, "JUDGES", {})
+    S.main(["x", "legacy"])
+    cases = C.read_tsv(C.scores("x", "legacy", "cases.tsv"))
+    assert len(cases)
+    C.write_tsv(cases[["task", "rule", "table", "row"]].assign(rho_idtrack="0.9"),
+                C.scores("x", "legacy", RP.CASES_RHO))
+    pd.DataFrame([dict(task="legacy", table="T1", reading="idtrack_dated", strings=3, band="98|99|100", margin="",
+                       release="98-100", not_found=0)]).to_csv(C.answers("x", "legacy__dating_homo_sapiens.tsv"),
+                                                              sep="\t", index=False)
+    RP.main(["x"])
+    for name in ("rates.tsv", "graph_only_summary.tsv"):
+        for path in (name, C.sealed_twin(name)):
+            t = C.read_tsv(C.scores("x", path))
+            per_task = C.read_tsv(C.scores("x", "legacy", path))
+            assert len(t) == len(per_task) and list(t["half"]) == list(per_task["half"]), path
+            share = {"rates.tsv": "none_share", "graph_only_summary.tsv": "rows_share"}[name]
+            judged = t["units"] if name == "rates.tsv" else t["table_rows"]
+            assert (t.loc[judged.astype(int) > 0, share] != "").all(), path
+    g = C.read_tsv(C.scores("x", "graph_only_summary_sealed.tsv"))
+    assert {"table_rows", "rows_share", "rows_low", "rows_high"} <= set(g.columns)
+    c = C.read_tsv(C.scores("x", "cases.tsv"))
+    assert set(c["half"]) == {"open"} and set(c["rho_idtrack"]) == {"0.9"}
+    d = C.read_tsv(C.scores("x", "dating.tsv"))
+    assert (d.at[0, "band_lo"], d.at[0, "band_hi"]) == ("98", "100")
+    assert RP.band_ends("98") == (98, 98) and RP.band_ends("") == ("", "")

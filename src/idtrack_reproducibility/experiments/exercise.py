@@ -165,7 +165,8 @@ _x("contests", asks=("reference", "scheme_readings", "key_continuity", "referenc
 _x("crossmodal", asks=("answers",),
    summaries=tuple(f"{t}_score" for t in ("legacy", "mutations", "arrays", "guides", "chromatin", "proteomes",
                                           "network", "pqtl", "antibodies"))
-   + ("legacy_biotype", "mutations_breakdown", "chromatin_outcome", "network_edges", "pqtl_calls", "report"),
+   + ("legacy_biotype", "legacy_cases", "mutations_breakdown", "chromatin_outcome", "network_edges", "pqtl_calls",
+      "report"),
    not_reached="the stand-in dates no table (each row of the self-dated tables has no band and every string not "
                "found), so the dating's branch of `report` runs on no dating, the same in both passes; the split "
                "exercise runs it on IDTrack's own datings",
