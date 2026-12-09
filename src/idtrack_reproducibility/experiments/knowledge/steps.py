@@ -73,11 +73,12 @@ STEPS = [
          args=("--version", "{label}"),
          writes=("scores/{label}/lines.tsv.gz", "scores/{label}/rates.tsv", "scores/{label}/rates_sealed.tsv",
                  "scores/{label}/paired.tsv", "scores/{label}/paired_sealed.tsv"),
-         after=("tables", "updaters", "baseline", "answers"), package=True, memory_gb=4, hours=0.9,
+         after=("tables", "updaters", "baseline", "answers"), package=True, memory_gb=4.5, hours=0.9,
          reads=("truth/homo_sapiens/hgnc", "truth/homo_sapiens/gtf"),
          measured=f"{_SCORING}: 4:30 minutes, 2.1 GB at most"
                   "; exact peak 2.87 GB, the largest resident set of one process, in a run of 21:02 minutes, "
-                  "measured 2026-12-07; the longest complete run 21:00 minutes, measured 2026-12-07"),
+                  "measured 2026-12-07; the longest complete run 21:00 minutes, measured 2026-12-07; with the rates "
+                  "by years, exact peak 3.37 GiB in a complete run of 20:36 minutes, measured 2026-12-10"),
     Step("places_score", ".places", "every route's gene placed against the variant at the target release",
          args=("score", "--version", "{label}"),
          writes=("scores/{label}/places_lines.tsv.gz", "scores/{label}/places_rates.tsv",
