@@ -202,7 +202,8 @@ _x("tools", asks=("idtrack_routes",), summaries=("score", "blocks"), units=("lin
                "every line as `missing` (no right, wrong, undetermined or error is counted there) and "
                "`blocks_idtrack.tsv` holds no row of the local tier; `score` and `blocks`' rows of the other "
                "subjects run on every line")
-_x("uc_gwas", asks=("answers", "control_answers"), summaries=("score", "examples", "enrich", "control_score", "report"),
+_x("uc_gwas", asks=("answers", "control_answers"),
+   summaries=("score", "trend", "examples", "enrich", "control_score", "report"),
    split_also=("units", "control_routes"), units=("pmid", "gene_id"))
 _x("uc_lists", asks=("answers",), summaries=("score", "endtoend"), split_also=("vendor", "published", "reference"),
    units=("members",))

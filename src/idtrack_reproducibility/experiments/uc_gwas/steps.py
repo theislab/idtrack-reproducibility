@@ -10,6 +10,8 @@ two constraint files from their addresses (versioned release files) where the st
 """
 from idtrack_reproducibility.experiments.spine import Step
 
+_TREND = ("a run on a complete pass's stored scores at the target release: 4.9 s, 712 MB at most, measured "
+          "2026-12-09)")
 _PILOT = "the pilot (docs/experiments/uc_gwas.md, \"How to run\"): under 4 GB and a few minutes; not measured apart"
 # The summaries of the score written for three halves, each with its sealed twin
 _TWINS = ("rates", "paired", "years", "chance", "papers", "tiers")
@@ -46,6 +48,9 @@ STEPS = [
                  "scores/{label}/tiers.tsv") + tuple(f"scores/{{label}}/{t}_sealed.tsv" for t in _TWINS),
          after=("routes", "answers", "authority_record:bioc"), package=True, memory_gb=3, hours=0.5, reads=TRUTH,
          measured=_PILOT),
+    Step("trend", ".trend", "the slope of each route's share right over the year of publication, by halves",
+         args=("--version", "{label}"), writes=("scores/{label}/trend.tsv", "scores/{label}/trend_sealed.tsv"),
+         after=("score",), package=True, memory_gb=1, hours=0.5, measured=_TREND),
     Step("examples", ".examples", "the named examples by the rules of the document",
          args=("--version", "{label}"), writes=("scores/{label}/examples.tsv",), after=("score",), package=True,
          memory_gb=2, hours=0.5, measured=_PILOT),
@@ -74,7 +79,7 @@ STEPS = [
 
 PUBLISH = ["scores/{label}/rates.tsv", "scores/{label}/paired.tsv", "scores/{label}/years.tsv",
            "scores/{label}/chance.tsv", "scores/{label}/papers.tsv", "scores/{label}/tiers.tsv",
-           "scores/{label}/examples.tsv",
+           "scores/{label}/trend.tsv", "scores/{label}/examples.tsv",
            "scores/{label}/control.tsv", "scores/{label}/summary.txt", "tables/units_counts.tsv"]
 
 # IDTrack's outcomes on the sealed half of the fold, written by the steps and read by no published table until the
@@ -92,6 +97,8 @@ SEALED = {
     "scores/{label}/chance_sealed.tsv": "the shares by chance of the sealed half and both, every route",
     "scores/{label}/papers_sealed.tsv": "the papers read whole on the sealed half and both, every route",
     "scores/{label}/tiers_sealed.tsv": "the step or tier that answered, on the sealed half and both, every route",
+    "scores/{label}/trend_sealed.tsv":
+        "the slopes of the share right over the years of the sealed half and both, every route",
     "scores/{label}/control_sealed.tsv": "the control's outcomes on the sealed half and both, every route",
 }
 

@@ -419,3 +419,42 @@ def test_a_record_is_opened_by_no_step_and_a_source_a_step_reads_ends_the_fetch_
         assert all(f"'{n}: {status}'" in msg for n in names if n not in F.RECORDS)
         assert not any(f"'{n}: " in msg for n in F.RECORDS)
     assert F._outcome({n: dict(status="503") for n in F.RECORDS}) == 0
+
+
+def test_the_trend_is_the_slope_of_the_share_right_over_the_years_with_the_papers_resampled(tmp_path):
+    """The slope of a route's share right over the year of publication is the least-squares line through the changed
+    units, with the interval of a bootstrap over papers; a route right on every unit has no trend; a unit without a
+    year is counted apart; the rows of IDTrack's routes held out lie in the twin alone."""
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.uc_gwas import trend as TR
+
+    opens = [str(i) for i in range(1000, 1400) if FO.fold(str(i)) == "open"][:11]
+    seals = [str(i) for i in range(1000, 1400) if FO.fold(str(i)) == "sealed"][:2]
+    years = [str(2005 + k) for k in range(10)] + [""] + ["2010", "2012"]
+    pm = [p for p in opens + seals for _ in range(4)]  # four units per paper
+    yr = [y for y in years for _ in range(4)]
+    df = pd.DataFrame(dict(pmid=pm, year=yr, changed="1", kind="clone", positions="1:150",
+                           held_out=["1" if FO.fold(p) == "sealed" else "0" for p in pm]))
+    for r in S.ALL_ROUTES:
+        df[f"{r}_place"], df[f"{r}_ncbi"] = "on", "right"
+    df["committee_place"] = ["on" if y and int(y) >= 2010 else "far" for y in yr]
+    t = TR.trend(df).set_index(["scope", "route", "truth"])
+    c = t.loc[("open", "committee", "right_1mb")]
+    x = np.arange(10)
+    want = float(np.polyfit(x, (x >= 5).astype(float), 1)[0])
+    assert round(c["slope"], 6) == round(want, 6) and 0 <= c["slope_low"] < c["slope"] < c["slope_high"]
+    assert (c["units"], c["right"], c["papers"], c["judged_units"], c["no_year"]) == (40, 20, 10, 10, 4)
+    assert (c["first_year"], c["last_year"], c["years"], c["resamples"]) == (2005, 2014, 10, S.N_BOOT)
+    again = TR.trend(df).set_index(["scope", "route", "truth"]).loc[("open", "committee", "right_1mb")]
+    assert (again["slope_low"], again["slope_high"]) == (c["slope_low"], c["slope_high"])
+    i = t.loc[("open", "idtrack_date", "right_1mb")]
+    assert (i["slope"], i["slope_low"], i["slope_high"]) == (0, 0, 0)
+    sealed = t.loc[("sealed", "committee", "right_1mb")]  # two papers: a resample that draws one twice has no slope
+    assert sealed["slope"] == 0 and 0 < sealed["resamples"] < S.N_BOOT
+    assert set(t.index.get_level_values(0)) == {"open", "sealed", "both"}
+    TR.write(t.reset_index(), str(tmp_path / "trend.tsv"))
+    pub = pd.read_csv(tmp_path / "trend.tsv", sep="\t", dtype=str)
+    twin = pd.read_csv(tmp_path / "trend_sealed.tsv", sep="\t", dtype=str)
+    assert set(pub[S.sealed_rows(pub)].scope) == {"open"} and set(twin.scope) == {"sealed", "both"}
+    assert "scores/{label}/trend.tsv" in ST.PUBLISH and "scores/{label}/trend_sealed.tsv" in ST.SEALED
