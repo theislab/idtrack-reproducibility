@@ -50,7 +50,7 @@ SCORE_HOURS = 1.5
 SUMMARY_TABLES = ("item4_check_single_high.tsv", "item4_check_single_high_parts.tsv", "item4_counts.tsv",
                   "item4_c_precision.tsv", "item4_c_kinds.tsv", "item4_c_chain.tsv", "item4_cases.tsv",
                   "item4_a_calibration.tsv", "item4_b_tiers.tsv", "item4_c_record_ends.tsv", "item4_c_biotypes.tsv",
-                  "item4_controls.tsv")
+                  "item4_controls.tsv", "item4_gate0.tsv")
 # the summary's sealed twins (`summary.SEALED_TABLES`) and the set of the stricter row
 SUMMARY_SEALED = ("item4_counts_sealed.tsv", "item4_c_precision_sealed.tsv", "item4_c_kinds_sealed.tsv",
                   "item4_c_chain_sealed.tsv", "item4_c_record_ends_sealed.tsv", "item4_strict_sealed.tsv")

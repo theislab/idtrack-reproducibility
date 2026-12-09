@@ -900,3 +900,86 @@ def test_a_paralogue_answer_without_the_completion_stamp_is_kept_apart_and_asked
     assert P.paralog_answer(str(cut)) == "partial: no completion stamp"
     cut.write_bytes(PARALOGS + b"[success]")
     assert P.paralog_answer(str(cut)) is None
+
+
+def _link(i, decile, verdict, change="across", lineage=None):
+    """An invented line of `links.tsv`: one old gene `X<i>` with one successor at a score of tenth `decile`."""
+    score = {"unmeasured": "0", "unscored": ""}.get(decile, decile)
+    return dict(x=f"X{i}", L="70", T="116", x_region="primary", x_class="one", score=score,
+                decile=SC.score_decile(score), lineage=lineage or f"L{i}", change=change, assembly="A",
+                target_assembly="B", verdict=verdict)
+
+
+def test_the_calibration_pools_the_measured_tenths_below_0_9(monkeypatch):
+    from idtrack_reproducibility.experiments.sequence import summary as SU
+
+    links = ([_link(i, "0.2", "same") for i in range(3)] + [_link(3, "0.5", "elsewhere"), _link(4, "0.8", "same")]
+             + [_link(5, "0.9", "elsewhere"), _link(6, "0.95", "same"), _link(7, "unmeasured", "elsewhere")])
+    monkeypatch.setattr(SU, "_read", lambda org, label, name: [dict(r) for r in links])
+    rows = {(r["scope"], r["decile"]): r for r in SU.calibration("x", "v")}
+    below = rows[("across", "below_0.9")]
+    # the tenths 0.0 to 0.8 pooled: four of five ids include the gene; the unmeasured link is in no tenth
+    assert (below["ids"], below["include_exact"], below["links"]) == (5, 0.8, 5)
+    assert below["include_lower"] != "" and rows[("all", "below_0.9")]["ids"] == 5
+    assert rows[("across", "0.9")]["ids"] == 2 and rows[("across", "all")]["ids"] == 8
+    assert [SU.in_decile(d, "below_0.9") for d in ("0.0", "0.8", "0.9", "unmeasured", "unscored")] == \
+        [True, True, False, False, False]
+
+
+def test_every_cell_of_the_record_ends_writes_its_integer_count(monkeypatch):
+    from idtrack_reproducibility.experiments.sequence import summary as SU
+
+    _fold(monkeypatch)
+    rows = _lines()
+    monkeypatch.setattr(SU, "_read", lambda org, label, name: [dict(r) for r in rows])
+    op = {(r["scope"], r["fold"]): r for r in SU.record_ends("x", "v", set(), "75")[0]}[("all", "open")]
+    assert (op["idtrack_reaches_k"], op["idtrack_reaches_of"]) == (6, 10)
+    assert (op["idtrack_other_gene_k"], op["one_gene_k"]) == (1, 10)
+    assert all(isinstance(op[f"{k}_k"], int) for k in ("idtrack_reaches", "idtrack_other_gene", "place_reaches"))
+
+
+def test_the_gates_hold_the_thresholds_the_fold_log_declares():
+    """The constant of the gates holds the three thresholds of the fold's two `declared` rows of the gates."""
+    import csv
+
+    from idtrack_reproducibility.experiments.sequence import summary as SU
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, "results", "experiments", "fold_log.tsv")) as fh:
+        rows = [r["what"] for r in csv.DictReader(fh, delimiter="\t") if r["event"] == "declared"
+                and r["experiment"] == "sequence" and r["what"].startswith("Gate ")]
+    g0 = next(w for w in rows if w.startswith("Gate 0"))
+    g1 = next(w for w in rows if w.startswith("Gate 1"))
+    assert f"at least {SU.GATES['gate0']['retired_no_successor']} of its retired gene ids" in g0
+    assert f"control's own gene is at least {SU.GATES['gate1']['sens_same']}" in g1
+    assert f"hard negatives at least {SU.GATES['gate1']['hard_spec_right']}" in g1
+    assert "GATES in src/idtrack_reproducibility/experiments/sequence/summary.py" in g0
+
+
+def test_an_organism_passes_the_gates_on_its_counts_and_controls():
+    from idtrack_reproducibility.experiments.sequence import summary as SU
+
+    def counts(n):
+        return [dict(scope="all", fold="open", record_none=1), dict(scope="all", fold="both", record_none=n),
+                dict(scope="last_step", fold="both", record_none=1)]
+
+    good = [dict(sens_same="0.90", hard_spec_right="0.990"), dict(sens_same="0.86", hard_spec_right="0.985"),
+            dict(sens_same="", hard_spec_right="")]
+    row, status = SU.gates("x", counts(540), good)
+    assert status == "passed" and row == dict(organism="x", retired_no_successor=540, at_least=540, gate0="passed")
+    assert SU.gates("x", counts(539), good)[1] == "gate0"
+    assert SU.gates("x", counts(600), good + [dict(sens_same="0.84", hard_spec_right="0.99")])[1] == "gate1"
+    assert SU.gates("x", counts(600), good + [dict(sens_same="0.9", hard_spec_right="0.979")])[1] == "gate1"
+    assert SU.gates("x", counts(10), [])[1] == "gate0+gate1"  # no measured control fails gate 1
+
+
+def test_the_summary_declares_and_publishes_the_table_of_gate_0():
+    import inspect
+
+    from idtrack_reproducibility.experiments.sequence import steps as SS
+    from idtrack_reproducibility.experiments.sequence import summary as SU
+
+    step = next(s for s in SS.STEPS if s.name == "summary")
+    path = f"products/full/summary_{{label}}/{SU.GATE0_TABLE}"
+    assert path in step.writes and path in SS.PUBLISH
+    assert '"gate": status' in inspect.getsource(SU.run)

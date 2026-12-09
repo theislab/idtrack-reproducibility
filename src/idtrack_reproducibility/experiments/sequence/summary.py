@@ -13,7 +13,8 @@ ids whose last release is the release just before it.
 - `item4_a_calibration.tsv`: Ensembl's recorded links against its mapping score. Per identifier: the old gene's
   successors at the session that retires it, binned by the highest score among them (tenths), whether they include
   the gene its sequence names (`include_exact`) and whether every one is that gene or holds part of it
-  (`every_right`); per link: exact and right. Within an assembly, across a change, and per pair of assemblies.
+  (`every_right`); per link: exact and right. Within an assembly, across a change, and per pair of assemblies; beside
+  the tenths, every row `all` and the pooled row `below_0.9` (the tenths 0.0 to 0.8; `BELOW`).
 - `item4_b_tiers.tsv`: the retired ids by the tier of Ensembl's record that reaches the target (gene-level walk; the
   transcript- and translation-level record; none), and what the second tier adds: the ids it alone gives a successor,
   and how often that successor is right by sequence (`scopes`).
@@ -22,6 +23,8 @@ ids whose last release is the release just before it.
   nothing) and what the rule on gene models (place) names, with the answers where the sequence has no gene (harm).
 - `item4_c_biotypes.tsv`: those ids with one gene by sequence, the old biotype against the new.
 - `item4_controls.tsv`: the instrument's error per organism, every pair of control releases and both kinds pooled.
+- `item4_gate0.tsv`: per organism, the retired ids on the primary assembly with no recorded successor in either tier
+  (`retired_no_successor`, both halves) against gate 0 (`GATES`).
 - `item4_check_single_high.tsv`: a single recorded successor at a score of 0.99 or more across a change of
   assembly, judged by sequence (`single_high`), per half.
 - `item4_c_chain.tsv` (and its twin): item (c) where place is independent of the instrument: across a change of
@@ -31,7 +34,8 @@ ids whose last release is the release just before it.
 - `item4_counts.tsv` (and its twin): per organism, half and scope: the retired ids by the tier of the record, those
   where it ends with one gene by sequence, and those IDTrack reads to that gene by an inferred link (`counts`).
 - `item4_c_precision.tsv` (and its twin): where the record ends, IDTrack's inferred answers and the rule on gene
-  models' answers as precision, and their silence where the sequence finds no gene (`precision`).
+  models' answers as precision, and their silence where the sequence finds no gene (`precision`); each row with the
+  organism's status at the gates (`gate`, `gates`).
 - `item4_c_kinds.tsv` (and its twin): the ids where the record ends with one gene by sequence, split by what the old
   model was (`kind_of`), with what IDTrack and the rule on gene models answer in each part (`record_end_kinds`).
 - `item4_cases.tsv`: two named cases, by the rule of `cases` (human; needs `--pubmed`), of the open half by rule.
@@ -51,6 +55,14 @@ from idtrack_reproducibility.experiments.sequence.instrument import NAMED
 
 CHANGES = ("within", "across", "all")
 UNIT = (lambda r: r["lineage"])
+BELOW = ("below_0.9", 0.9)
+"""The calibration's pooled row (`calibration`): its name and the score below which the tenths are pooled."""
+GATES = {"gate0": {"retired_no_successor": 540}, "gate1": {"sens_same": 0.85, "hard_spec_right": 0.98}}
+"""The gates an organism on which nothing was developed passes before it is judged, as the fold's log declares them
+(its two `declared` rows of 2026-12-08), the one place their thresholds are held: gate 0, at least this many retired
+gene ids on the primary assembly with no recorded successor (`item4_gate0.tsv`); gate 1, the instrument's sensitivity
+on the control's own gene and its specificity against the hard negatives, each the lowest over the organism's controls
+(`item4_controls.tsv`), at least these."""
 
 
 def last_release(org):
@@ -116,7 +128,22 @@ def _write(path, rows, cols=None):
             fo.write("\t".join(str(r.get(c, "")) for c in cols) + "\n")
 
 
+def in_decile(decile, row):
+    """Whether an id or a link of score tenth `decile` (`score.score_decile`) counts in the calibration's row `row`:
+    `all`, its own tenth, or the pooled row (`BELOW`), which holds the measured tenths below its score (0.0 to 0.8; an
+    unmeasured or unscored link is in no tenth)."""
+    if row == "all":
+        return True
+    if row == BELOW[0]:
+        return decile not in ("unmeasured", "unscored") and float(decile) < BELOW[1]
+    return decile == row
+
+
 def calibration(org, label):
+    """`item4_a_calibration.tsv`: per scope (change, pair of assemblies, all) and row of scores (`all`, each tenth of
+    the highest score among an old gene's successors, and the pooled tenths below 0.9, `BELOW`), per identifier whether
+    the successors include the gene the old gene's sequence names (`include_exact`) and whether every one is right
+    (`every_right`), per link exact and right, each with its interval over lineages."""
     links = [r for r in _read(org, label, "links.tsv") if r["x_region"] == "primary"]
     out = []
     by_x = collections.defaultdict(list)
@@ -134,11 +161,11 @@ def calibration(org, label):
                           every=all(r["verdict"] in SC.RIGHT for r in rr)))
     scopes = sorted({("change", g["change"]) for g in genes} | {("pair", g["pair"]) for g in genes}) + [("all", "all")]
     for kind, sc in scopes:
-        for dec in ["all"] + sorted({g["decile"] for g in genes}):
-            gg = [g for g in genes if (kind == "all" or g[kind] == sc) and (dec == "all" or g["decile"] == dec)]
+        for dec in ["all"] + sorted({g["decile"] for g in genes}) + [BELOW[0]]:
+            gg = [g for g in genes if (kind == "all" or g[kind] == sc) and in_decile(g["decile"], dec)]
             ll = [r for r in links if (kind == "all" or (r["change"] if kind == "change" else
                                                             f"{r['assembly']} to {r['target_assembly']}") == sc)
-                  and (dec == "all" or r["decile"] == dec) and r["verdict"] in SC.JUDGED and r["verdict"] != "copy"]
+                  and in_decile(r["decile"], dec) and r["verdict"] in SC.JUDGED and r["verdict"] != "copy"]
             if not gg and not ll:
                 continue
             inc, every = _rate(gg, lambda g: g["include"]), _rate(gg, lambda g: g["every"])
@@ -178,10 +205,11 @@ def tiers(org, label, last=None):
 
 
 def _cell(key, rows, hit):
-    """A rate's columns: the share (`<key>`), its interval, its lines (`_of`) and its judged lineages (`_units`)."""
+    """A rate's columns: the share (`<key>`), its interval, the lines it holds for (`_k`, an integer) of its lines
+    (`_of`), and its judged lineages (`_units`)."""
     x = _rate(rows, hit)
-    return {key: x["rate"], f"{key}_lower": x["lower"], f"{key}_upper": x["upper"], f"{key}_of": x["n"],
-            f"{key}_units": x["lineages"]}
+    return {key: x["rate"], f"{key}_lower": x["lower"], f"{key}_upper": x["upper"], f"{key}_k": x["k"],
+            f"{key}_of": x["n"], f"{key}_units": x["lineages"]}
 
 
 def record_ends(org, label, strict=frozenset(), last=None):
@@ -235,6 +263,25 @@ def controls(org, label):
                                       "hard_spec_right", "paralog_judged", "paralog_same", "antisense_judged",
                                       "antisense_same", "tandem_judged", "tandem_same")} | dict(organism=org))
     return out
+
+
+def gates(org, count_rows, control_rows):
+    """(the organism's row of `item4_gate0.tsv`, its status at the gates). Gate 0 reads the retired ids on the primary
+    assembly with no recorded successor in either tier, both halves (`counts`: scope `all`, `record_none`); gate 1 the
+    lowest of each column of `GATES["gate1"]` over the organism's controls (`controls`), a control without a measured
+    value left out and an organism with none failing it. The status is `passed`, or the gates that failed (`gate0`,
+    `gate1`, `gate0+gate1`). Each threshold is read from `GATES`; the rule is the same for every organism, and the paper
+    reads it for those on which nothing was developed."""
+    both = next(r for r in count_rows if r["scope"] == "all" and r["fold"] == "both")
+    n, floor = int(both["record_none"]), GATES["gate0"]["retired_no_successor"]
+    failed = [] if n >= floor else ["gate0"]
+    for col, bar in GATES["gate1"].items():
+        values = [float(r[col]) for r in control_rows if r.get(col) not in ("", None)]
+        if not values or min(values) < bar:
+            failed.append("gate1")
+            break
+    row = dict(organism=org, retired_no_successor=n, at_least=floor, gate0="failed" if "gate0" in failed else "passed")
+    return row, "+".join(failed) or "passed"
 
 
 def single_high(org, label):
@@ -677,6 +724,8 @@ SEALED_TABLES = ("item4_counts.tsv", "item4_c_precision.tsv", "item4_c_kinds.tsv
                  "item4_c_record_ends.tsv")
 """The tables that hold IDTrack's answers beside the record's: each written with its sealed twin
 (`stricter.split`; the columns of IDTrack, `of_idtrack`)."""
+GATE0_TABLE = "item4_gate0.tsv"
+"""Gate 0 per organism (`gates`)."""
 STRICT_TABLE = "item4_strict_sealed.tsv"
 """The sealed lineages left out of the stricter row, every organism (`score.strict_out`)."""
 
@@ -690,8 +739,11 @@ def run(organisms, label, pubmed=None):
         tables[STRICT_TABLE] += strict_rows
         tables["item4_check_single_high.tsv"] += single_high(org, label)
         tables["item4_check_single_high_parts.tsv"] += single_high_parts(org, label)
-        tables["item4_counts.tsv"] += counts(org, label, strict, last)
-        tables["item4_c_precision.tsv"] += precision(org, label, strict, last)
+        count_rows, control_rows = counts(org, label, strict, last), controls(org, label)
+        gate0, status = gates(org, count_rows, control_rows)
+        tables["item4_counts.tsv"] += count_rows
+        tables[GATE0_TABLE].append(gate0)
+        tables["item4_c_precision.tsv"] += [r | {"gate": status} for r in precision(org, label, strict, last)]
         tables["item4_c_kinds.tsv"] += record_end_kinds(org, label, strict, last)
         tables["item4_c_chain.tsv"] += record_ends_chain(org, label, strict)
         if pubmed and org == "homo_sapiens":
@@ -701,7 +753,7 @@ def run(organisms, label, pubmed=None):
         ends, bt = record_ends(org, label, strict, last)
         tables["item4_c_record_ends.tsv"] += ends
         tables["item4_c_biotypes.tsv"] += bt
-        tables["item4_controls.tsv"] += controls(org, label)
+        tables["item4_controls.tsv"] += control_rows
     for name, rows in tables.items():
         cols = _columns(rows, ST.EXCLUDED_COLS if name == STRICT_TABLE else ())
         if name in SEALED_TABLES:
