@@ -11,9 +11,10 @@ that the databases through which an inferred link passed are kept (`bridge_datab
 `bridge_near` and `bridge_far` of the best targets' paths, `shared_identifier` from IDTrack 0.2.0's 4ed8ba9 on; `transcript` where a bridge passed through a shared
 transcript). Lines are grouped by release and converted with `convert_many`. One row per line and route: the best
 answer's genes without version (`targets`), the status, the codes of the notes, how the identifier matched, whether it was read at
-another release than asked, the bridges on the best paths and an error. Nothing here judges an answer: the scoring
-(`score.py`) does, on the open half of the fold, the sealed half and both. This module imports nothing of the benchmark package beyond
-itself and `idtrack_import.py` (which needs the standard library alone), so that it runs in IDTrack's own environment.
+another release than asked, the bridges on the best paths and an error (its type, then its message). Nothing here
+judges an answer: the scoring (`score.py`) does, on the open half of the fold, the sealed half and both. This module
+imports nothing of the benchmark package beyond itself and `idtrack_import.py` (which needs the standard library
+alone), so that it runs in IDTrack's own environment.
 Each row's `idtrack_version` is the version of the IDTrack installed in the step's environment, whose commit the step
 prints (`idtrack_import.py`).
 """
@@ -58,7 +59,8 @@ def bridge_dbs(res):
 def row_of(qid, route, version, res):
     if res.error is not None:
         return dict(qid=qid, route=route, idtrack_version=version, status="error", notes="", match="", read_elsewhere="",
-                    targets="", n_targets=0, bridges="", bridge_databases="", error=str(res.error)[:300])
+                    targets="", n_targets=0, bridges="", bridge_databases="",
+                    error=f"{type(res.error).__name__}: {res.error}"[:300])
     tg = sorted({base(t) for t in res.targets()})
     best = res.best
     new = hasattr(res, "note_codes")  # IDTrack 0.2.0's result; its reasons and from_release_fallback before

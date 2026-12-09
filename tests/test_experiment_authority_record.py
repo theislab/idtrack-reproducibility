@@ -215,8 +215,8 @@ def test_scores_on_three_halves_and_idtracks_held_out_rows_in_the_twins(tmp_path
     monkeypatch.setattr(SC.S, "exp_dir", lambda: str(tmp_path))
     monkeypatch.setattr(SC.S, "results_dir", lambda: str(tmp_path / "results"))
     lines = [dict(qid=f"S:2021-01-01:G{i}", task="symbols", fold=FO.fold(u), unit=u, identifier=f"G{i}",
-                  date="2021-01-01", stratum="changed", weight=1, truth=f"ENSG{i}", truth_cls="approved")
-             for i, u in enumerate(units)]
+                  date="2021-01-01", date_source="hgnc_archive", stratum="changed", weight=1, truth=f"ENSG{i}",
+                  truth_cls="approved") for i, u in enumerate(units)]
     SY.write_tsv(str(tmp_path / "lines" / "symbols_homo_sapiens.tsv.gz"), list(lines[0]), lines)
     routes = [dict(qid=ln["qid"], route=r, targets=ln["truth"] if r != "exact_symbol" else "")
               for ln in lines for r in ("exact_symbol", "updater", "release_aware")]
@@ -505,3 +505,68 @@ def test_the_held_out_truth_stops_without_the_tables_or_with_a_release_missing(t
         repo = _repository(tmp_path / f"repo_{len(releases)}", releases)
         with pytest.raises(SystemExit, match=lacks):
             _held_out(tmp_path, monkeypatch, "--tables", repo)
+
+
+def _symbol_scores(tmp_path, monkeypatch, n=80):
+    """The task `symbols` scored on invented lines of both eras: the committee's file reads the first half of the
+    lines of each era (right), IDTrack is right on three in four lines and wrong on the fourth, and the package refuses
+    one line as an input error."""
+    import csv
+    units = [f"HGNC:{i}" for i in range(n)]
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset())
+    monkeypatch.setattr(SC.S, "exp_dir", lambda: str(tmp_path))
+    monkeypatch.setattr(SC.S, "results_dir", lambda: str(tmp_path / "results"))
+    lines = [dict(qid=f"S:{i}", task="symbols", fold=FO.fold(u), unit=u, identifier=f"G{i}", date="2010-01-01",
+                  date_source="hgnc_archive" if i % 2 else "ncbi_bioc", stratum="changed" if i % 5 else "unchanged",
+                  weight=1, truth=f"ENSG{i}", truth_cls="approved") for i, u in enumerate(units)]
+    SY.write_tsv(str(tmp_path / "lines" / "symbols_homo_sapiens.tsv.gz"), list(lines[0]), lines)
+    routes = [dict(qid=ln["qid"], route=r, targets=ln["truth"] if r != "updater" or i < n // 2 else "")
+              for i, ln in enumerate(lines) for r in ("exact_symbol", "updater", "release_aware")]
+    SY.write_tsv(str(tmp_path / "routes" / "symbols_homo_sapiens.tsv.gz"), ["qid", "route", "targets"], routes)
+    ans = [dict(qid=ln["qid"], route=r, targets=ln["truth"] if i % 4 else "ENSGX", idtrack_version="9.9.9",
+                status="ok", bridges="", bridge_databases="", error="")
+           for i, ln in enumerate(lines) for r in ("idtrack_recorded", "idtrack_inferred")]
+    ans[2] |= dict(targets="", status="error", error="MissingValueError: `x` is empty")
+    SY.write_tsv(str(tmp_path / "answers.tsv.gz"), list(ans[0]), ans)
+    SC.main(["--organism", "homo_sapiens", "--task", "symbols", "--answers", str(tmp_path / "answers.tsv.gz")])
+    rd = lambda n: list(csv.DictReader(open(tmp_path / "results" / n), delimiter="\t"))  # noqa: E731
+    return lines, rd("summary_symbols_homo_sapiens.tsv") + rd("summary_symbols_homo_sapiens_sealed.tsv")
+
+
+def test_the_symbols_the_committee_knows_and_the_names_of_one_database(tmp_path, monkeypatch):
+    lines, rows = _symbol_scores(tmp_path, monkeypatch)
+    by = {(r["table"], r["group"], r["route"], r["half"]): r for r in rows}
+    changed = [i for i, ln in enumerate(lines) if ln["stratum"] == "changed"]
+    knows = [i for i in changed if i < len(lines) // 2]
+    one = [i for i in changed if i >= len(lines) // 2 and lines[i]["date_source"] == "ncbi_bioc"]
+    k = by[("committee_knows", "all", "updater", "both")]
+    assert (int(k["lines"]), float(k["right"])) == (len(knows), 1.0)
+    ours = by[("committee_knows", "all", "idtrack_inferred", "both")]
+    assert float(ours["right"]) == round(sum(1 for i in knows if i % 4) / len(knows), 6)
+    assert float(ours["wrong_lo"]) <= float(ours["wrong"]) <= float(ours["wrong_hi"])
+    eras = {g for t, g, r, h in by if t == "committee_knows" and r == "updater"}
+    assert eras == {"all", "hgnc_archive", "ncbi_bioc"}
+    p = by[("committee_knows_paired", "all", "idtrack_inferred", "both")]
+    assert p["against"] == "updater" and float(p["difference"]) == round(float(ours["right"]) - 1.0, 6)
+    assert float(p["difference_lo"]) <= float(p["difference"]) <= float(p["difference_hi"])
+    o = by[("one_database", "all", "idtrack_inferred", "both")]
+    assert int(o["lines"]) == len(one) and float(by[("one_database", "all", "updater", "both")]["right"]) == 0
+    # the rows of IDTrack's held-out halves lie in the twin alone
+    pub = (tmp_path / "results" / "summary_symbols_homo_sapiens.tsv").read_text().splitlines()
+    assert not [x for x in pub if "\tidtrack_inferred\t" in x and ("\tsealed\t" in x or "\tboth\t" in x)]
+    hidden = (tmp_path / "results" / "score_symbols_homo_sapiens_sealed.md").read_text()
+    page = (tmp_path / "results" / "score_symbols_homo_sapiens.md").read_text()
+    half = FO.fold(f"HGNC:{1}")  # the refused line's unit
+    assert "refused 1 lines as an input error (`MissingValueError`)" in (page if half == "open" else hidden)
+
+
+def test_an_answer_keeps_the_type_of_the_error_that_refused_it():
+    from idtrack_reproducibility.experiments.authority_record import answers as AN
+
+    class Refused:
+        error = ValueError("`x` is empty: ''")
+
+    row = AN.row_of("q", "idtrack_inferred", "0.2.0", Refused())
+    assert row["status"] == "error" and row["error"] == "ValueError: `x` is empty: ''"
+    assert SC.refusal({"status": "error", "error": row["error"]}) == "ValueError"
+    assert SC.refusal({"status": "ok", "error": ""}) == ""

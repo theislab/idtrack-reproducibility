@@ -15,8 +15,22 @@ committee's own names would otherwise judge a link built on them (the plan's rul
 made of).
 
 Rates: the share of lines right (and right or a tie that holds the truth) among the scored lines, weighted by the
-lines' sampling weights, with a bootstrap over committee identifiers; routes compared paired, line by line (the
-difference of two routes' right shares with the same bootstrap).
+lines' sampling weights, with a bootstrap over committee identifiers (`right_lo`, `right_hi`; the share wrong's by the
+same resampling, `wrong_lo`, `wrong_hi`); routes compared paired, line by line (the difference of two routes' right
+shares with the same bootstrap).
+
+**The symbols the committee knows** (task `symbols`): a changed symbol (stratum `changed`) whose committee's current
+file, read as the route `updater` reads it, gives a gene (`updater_answers`) is one the committee knows; the table
+`committee_knows` gives every route's rates on those lines (group `all`, and per era of the dated file that gives the
+symbol, the line's `date_source`: `hgnc_archive`, `ncbi_bioc`), and `committee_knows_paired` IDTrack's inferred links
+less the updater on them, paired. **The names only one database used**: a changed symbol of NCBI's era (`ncbi_bioc`)
+that the committee's current file does not read (`updater_answers` 0); the table `one_database` gives every route's
+rates on those lines.
+
+**Refusals.** A line is asked of IDTrack as the dated file writes it; where the package refuses the identifier as an
+input error (`answers.py` keeps the error's type, `<type>: <message>`), its answer is no gene and the line is scored as
+every route's is (`lost`): the symbol is one the dated file gave a gene, and IDTrack gave none. The page counts the
+refusals of each half by the error's type.
 
 **The halves**: every summary is made for the open half, the sealed half and both (`fold.halves` over the lines'
 committee identifiers, the fold's unit: the sealed half leaves out the identifiers on the fold's list of what was
@@ -53,7 +67,8 @@ ROUTE_SOURCES = {"retired": {"by_id": ("ensembl",), "release_aware": ("ensembl",
                  "symbols": {"exact_symbol": ("ensembl",), "updater": ("committee",), "release_aware": ("ensembl",)}}
 EXPERIMENT = "authority_record"  # the fold's list of what was seen (`fold.seen`) is read for this experiment's units
 SUMMARY_COLUMNS = ["reading", "table", "group", "route", "against", "half", "lines", "judged_units", "left_out_seen",
-                   "right", "right_or_tie", "wrong", "harm", "lost", "right_lo", "right_hi", "difference",
+                   "right", "right_or_tie", "wrong", "harm", "lost", "right_lo", "right_hi", "wrong_lo", "wrong_hi",
+                   "difference",
                    "difference_lo", "difference_hi", "right_only_route", "right_only_against", "answered",
                    "unanswered", "truth_cls"]
 
@@ -90,8 +105,27 @@ def load(task, org, answers):
             version = r["idtrack_version"]
             nb = bool(r["bridge_databases"]) and any(NAME_DATABASE.search(x) for x in r["bridge_databases"].split(";"))
             ans[r["qid"]][r["route"]] = dict(targets=set(filter(None, r["targets"].split(","))), name_bridge=nb,
-                                             status=r["status"], bridges=r["bridges"], bridge_databases=r["bridge_databases"])
+                                             status=r["status"], bridges=r["bridges"],
+                                             bridge_databases=r["bridge_databases"], error=r.get("error", ""))
     return lines, ans, version
+
+
+def refusal(answer):
+    """The type of the input error by which the package refused a line (`answers.py`'s `error`, `<type>: <message>`),
+    else empty."""
+    if answer.get("status") != "error":
+        return ""
+    return (answer.get("error") or "").split(":", 1)[0].strip() or "error"
+
+
+def committee_knows(r):
+    """Whether a scored row is of a changed symbol that the committee's current file reads (module docstring)."""
+    return r["stratum"] == "changed" and bool(r["updater_answers"])
+
+
+def one_database(r):
+    """Whether a scored row is of a changed symbol of NCBI's era that the committee's current file does not read."""
+    return r["stratum"] == "changed" and r["date_source"] == "ncbi_bioc" and not r["updater_answers"]
 
 
 def score(task, lines, ans, truth_key="truth"):
@@ -109,7 +143,9 @@ def score(task, lines, ans, truth_key="truth"):
                              name_bridge=int(a.get("name_bridge", False)), targets=",".join(sorted(a["targets"])),
                              truth=t, truth_cls=ln[f"{truth_key}_cls"] if f"{truth_key}_cls" in ln else ln["truth_cls"],
                              unit=ln["unit"], weight=float(ln["weight"] or 1), stratum=ln["stratum"],
-                             year=ln["date"][:4], fold=ln["fold"]))
+                             year=ln["date"][:4], fold=ln["fold"], date_source=ln["date_source"],
+                             updater_answers=int(bool(ans[qid].get("updater", {}).get("targets"))),
+                             refused=refusal(a)))
     return rows
 
 
@@ -138,6 +174,8 @@ def summary(rows, title, out, half, table, group=None, exclude_name_bridge=False
                 c[r["outcome"]] += r["weight"]
                 c["harm"] += r["weight"] * r["harm"]
             est = ST.cluster_boot(rs, lambda r: r["unit"], lambda r: float(r["outcome"] == "right"), weight=lambda r: r["weight"], B=500)
+            bad = ST.cluster_boot(rs, lambda r: r["unit"], lambda r: float(r["outcome"] == "wrong"),
+                                  weight=lambda r: r["weight"], B=500)
             units = FO.judged_units(rs, lambda r: r["unit"])
             body.append([g, route, f"{len(rs):,}", f"{units:,}", f"{left:,}", f"{100 * c['right'] / w:.1f} %",
                          f"{100 * (c['right'] + c['tie_right']) / w:.1f} %",
@@ -149,7 +187,9 @@ def summary(rows, title, out, half, table, group=None, exclude_name_bridge=False
                                    wrong=round(c["wrong"] / w, 6), harm=round(c["harm"] / w, 6),
                                    lost=round(c["lost"] / w, 6),
                                    right_lo=round(est[1], 6) if est and est[1] is not None else "",
-                                   right_hi=round(est[2], 6) if est and est[2] is not None else ""))
+                                   right_hi=round(est[2], 6) if est and est[2] is not None else "",
+                                   wrong_lo=round(bad[1], 6) if bad and bad[1] is not None else "",
+                                   wrong_hi=round(bad[2], 6) if bad and bad[2] is not None else ""))
     out.append(f"### {title}\n")
     out.append("| " + " | ".join(head) + " |")
     out.append("| " + " | ".join("---" for _ in head) + " |")
@@ -158,9 +198,9 @@ def summary(rows, title, out, half, table, group=None, exclude_name_bridge=False
     return table_rows
 
 
-def paired(rows, a, b, out, title, half, exclude_name_bridge=False):
+def paired(rows, a, b, out, title, half, exclude_name_bridge=False, table=None):
     """The paired difference of the right shares of routes a and b on the lines both scored, on one half; appends
-    the page's line to `out` and returns the row of the summary table."""
+    the page's line to `out` and returns the row of the summary table (`table`: its name, else `paired`)."""
     x = collections.defaultdict(dict)
     for r in rows:
         if r["outcome"] in SCORED:
@@ -178,7 +218,8 @@ def paired(rows, a, b, out, title, half, exclude_name_bridge=False):
     out.append(f"{title}: `{a}` minus `{b}` on {len(both):,} paired lines ({units:,} identifiers, {left:,} left out as "
                f"seen): {100 * est[0]:+.2f} points (95 % interval "
                f"{100 * est[1]:+.2f} to {100 * est[2]:+.2f}); right only by `{a}` {gain:,} lines, only by `{b}` {loss:,}.\n")
-    return [dict(table="paired" + ("_without_name_bridges" if exclude_name_bridge else ""), group="all", route=a,
+    name = table or "paired" + ("_without_name_bridges" if exclude_name_bridge else "")
+    return [dict(table=name, group="all", route=a,
                  against=b, half=half, lines=len(both), judged_units=units, left_out_seen=left,
                  difference=round(est[0], 6), difference_lo=round(est[1], 6), difference_hi=round(est[2], 6),
                  right_only_route=gain, right_only_against=loss)]
@@ -224,8 +265,26 @@ def report(task, rows, name, out, half):
         t += paired(rows, "idtrack_inferred", "release_aware", out, name, half)
         t += paired(rows, "idtrack_inferred", "updater", out, name, half)
         t += paired(rows, "idtrack_inferred", "exact_symbol", out, name, half)
+        knows = [r for r in rows if committee_knows(r)]
+        t += summary(knows, f"{name}: changed symbols the committee's current file reads", out, half,
+                     "committee_knows")
+        t += summary(knows, f"{name}: the same by the era of the dated file", out, half, "committee_knows",
+                     group=lambda r: r["date_source"])
+        t += paired(knows, "idtrack_inferred", "updater", out, f"{name}, symbols the committee knows", half,
+                    table="committee_knows_paired")
+        t += summary([r for r in rows if one_database(r)], f"{name}: changed symbols of NCBI's era the committee's "
+                     "current file does not read", out, half, "one_database")
     t += classes(rows, out, name, half)
+    refused(rows, out, name, half)
     return t
+
+
+def refused(rows, out, title, half):
+    """The page's count of IDTrack's lines the package refused as an input error, by the error's type, on one half."""
+    sel, _ = halves(rows)[half]
+    c = collections.Counter((r["route"], r["refused"]) for r in sel if r["refused"])
+    for (route, kind), n in sorted(c.items()):
+        out.append(f"{title}: `{route}` refused {n:,} lines as an input error (`{kind}`), each scored `lost`.\n")
 
 
 def main(argv=None):
@@ -256,7 +315,7 @@ def main(argv=None):
             table += [dict(t, reading=key) for t in report(a.task, rows, f"{name} ({half})", part, half)]
             pages[held[half]] += part
     cols = ["qid", "reading", "route", "outcome", "harm", "name_bridge", "targets", "truth", "truth_cls", "unit", "weight",
-            "stratum", "year", "fold"]
+            "stratum", "year", "fold", "date_source", "updater_answers", "refused"]
     # the lines and rows of a sealed route (IDTrack's, or composed) on the halves held out lie in the sealed twins;
     # every other route's on every half not
     late = [r for r in allrows if sealed(a.task, r["route"]) and held[r["fold"]]]
