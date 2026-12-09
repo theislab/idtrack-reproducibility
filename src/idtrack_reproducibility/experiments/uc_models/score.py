@@ -21,7 +21,9 @@ route.
 `tables/classify_pooled.tsv` pools the deposits of each half (`fold.halves` over the deposits: the open half, the
 sealed half and both, column `fold`): per route, the difference in share right from exact matching and from the
 reference route, the mean over deposits with a bootstrap interval over deposits (the deposit is the unit; seed
-20261130 with the reading, level and route, a stream of each route's own), the judged units (`judged_units`, the
+20261130 with the reading, level and route, a stream of each route's own), the cells labelled right of the cells
+scored (`right`, `scored`) and that share (`share_right`) with the interval of a bootstrap that resamples the
+deposits with all their cells (`share_right_low`, `share_right_high`), the judged units (`judged_units`, the
 deposits) and the deposits of the sealed half left out as seen (`seen_left_out`).
 
 Every deposit of both halves is scored; the per-deposit tables give its half (`fold`) and whether it is a unit of the
@@ -41,6 +43,7 @@ import numpy as np
 import pandas as pd
 
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import unit_bootstrap as UB
 from idtrack_reproducibility.experiments.uc_models import layout as LY
 from idtrack_reproducibility.experiments.uc_models import portal as PO
 from idtrack_reproducibility.experiments.uc_models import routes as RT
@@ -163,9 +166,12 @@ def score(L, label, boot):
 
 def pool(pf, boot):
     """Per reading, level and route: the mean difference in share right from exact matching and from the reference
-    route over the deposits of `pf` (one half), with bootstrap intervals over deposits. Each reading, level and route
-    draws from a stream of its own (`SEED` with the three names), so that no route's interval moves with another
-    route's deposits: a route without IDTrack is published on the held-out half beside IDTrack's."""
+    route over the deposits of `pf` (one half), with bootstrap intervals over deposits; and the cells the route labels
+    right (`right`) of the cells scored (`scored`), with that share (`share_right`) and its interval
+    (`share_right_low`, `share_right_high`): the percentile interval of a bootstrap that resamples the deposits with all
+    their cells (`experiments/unit_bootstrap.py`, `share_interval`; a deposit's cells are not independent). Each
+    reading, level and route draws from streams of its own (`SEED` with the three names), so that no route's interval
+    moves with another route's deposits: a route without IDTrack is published on the held-out half beside IDTrack's."""
     prow = []
     if len(pf):
         for (reading, level, route), g in pf.groupby(["reading", "level", "route"]):
@@ -182,13 +188,20 @@ def pool(pf, boot):
             dr = np.array([gi[u] - rfs[u] for u in units])
             bx = [rng.choice(dx, len(dx)).mean() for _ in range(boot)] if len(dx) > 1 else [dx.mean()]
             br = [rng.choice(dr, len(dr)).mean() for _ in range(boot)] if len(dr) > 1 else [dr.mean()]
+            cells = g.groupby("unit")[["right", "scored"]].sum().loc[units]
+            k, n = int(cells.right.sum()), int(cells.scored.sum())
+            lo, hi = UB.share_interval(cells.right.to_numpy(float), cells.scored.to_numpy(float),
+                                       [SEED, zlib.crc32(f"{reading}|{level}|{route}|cells".encode())], b=boot)
             prow.append(dict(reading=reading, level=level, route=route, deposits=len(units),
                              minus_exact=round(float(dx.mean()), 5),
                              minus_exact_ci=(round(float(np.percentile(bx, 2.5)), 5), round(float(np.percentile(bx, 97.5)), 5)),
                              minus_reference=round(float(np.nanmean(dr)), 5),
                              minus_reference_ci=(round(float(np.nanpercentile(br, 2.5)), 5),
                                                  round(float(np.nanpercentile(br, 97.5)), 5)),
-                             gained=int(g.gained.sum()), harmed=int(g.harmed.sum()), scored=int(g.scored.sum()),
+                             gained=int(g.gained.sum()), harmed=int(g.harmed.sum()), scored=n, right=k,
+                             share_right=round(k / n, 5) if n else float("nan"),
+                             share_right_low=round(lo, 5) if lo is not None else float("nan"),
+                             share_right_high=round(hi, 5) if hi is not None else float("nan"),
                              judged_units=len(units)))
     return prow
 

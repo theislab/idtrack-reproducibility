@@ -259,7 +259,7 @@ def test_the_classifier_is_pooled_for_three_halves_without_the_seen_deposits():
     for k, u in enumerate(opens + seals + [seen]):
         for route, share in (("exact", 0.5), ("idtrack_inferred:given", 0.5 + 0.1 * (k + 1)), ("release_dated", 0.5)):
             per.append(dict(unit=u, fold=FO.fold(u), reading="cell", level="lineage", route=route, share_right=share,
-                            reference="release_dated", gained=1, harmed=0, scored=10))
+                            reference="release_dated", gained=1, harmed=0, scored=10, right=round(share * 10)))
     out = {}
     for half, part, left in FO.halves(per, "uc_models", lambda x: x["unit"], lambda x: x["fold"]):
         for r in SC.pool(pd.DataFrame(part), 50):
@@ -267,6 +267,25 @@ def test_the_classifier_is_pooled_for_three_halves_without_the_seen_deposits():
     i = [out[("idtrack_inferred:given", h)] for h in ("open", "sealed", "both")]
     assert [x["judged_units"] for x in i] == [2, 2, 4] and [x["seen_left_out"] for x in i] == [0, 1, 1]
     assert [x["minus_exact"] for x in i] == [0.15, 0.35, 0.25]
+
+
+def test_the_pooled_classifier_states_the_cells_labelled_right_with_an_interval_over_deposits():
+    """Each pooled row counts the cells its route labels right over the cells scored (`right`, `scored`) and gives
+    that share with the percentile interval of the bootstrap that resamples the deposits with all their cells: deposits
+    of many cells, each all right or all wrong, give an interval wider than Wilson's over the cells; the same seed
+    gives the same interval, and a half of one deposit has its share with no width."""
+    deposits = [f"GSE{i}" for i in range(20)]
+    per = [dict(unit=u, reading="cell", level="lineage", route=route, share_right=s, right=round(s * 100),
+                scored=100, reference="exact", gained=0, harmed=0)
+           for k, u in enumerate(deposits) for route, s in (("exact", 0.5), ("updater", float(k % 2)))]
+    row = next(r for r in SC.pool(pd.DataFrame(per), 200) if r["route"] == "updater")
+    assert (row["right"], row["scored"], row["share_right"], row["judged_units"]) == (1000, 2000, 0.5, 20)
+    lo, hi = SC.wilson(1000, 2000)
+    assert row["share_right_low"] < lo and row["share_right_high"] > hi
+    again = next(r for r in SC.pool(pd.DataFrame(per), 200) if r["route"] == "updater")
+    assert (again["share_right_low"], again["share_right_high"]) == (row["share_right_low"], row["share_right_high"])
+    one = next(r for r in SC.pool(pd.DataFrame(per[:2]), 200) if r["route"] == "updater")
+    assert (one["right"], one["share_right"], one["share_right_low"], one["share_right_high"]) == (0, 0.0, 0.0, 0.0)
 
 def test_the_list_steps_declare_every_file_of_every_list_they_write():
     """A step's outputs are the files it writes: each list step declares the three files `routes.write_list` writes
@@ -309,10 +328,12 @@ def test_a_routes_pooled_interval_does_not_move_with_another_routes_rows():
         for route, share in (("exact", 0.5), ("idtrack_inferred:given", 0.4 + 0.05 * k),
                              ("release_dated", 0.5 + 0.03 * (k % 3))):
             per.append(dict(unit=u, fold="open", reading="cell", level="lineage", route=route, share_right=share,
-                            reference="release_dated", gained=1, harmed=0, scored=10))
+                            reference="release_dated", gained=1, harmed=0, scored=10, right=round(share * 10)))
     fewer = [r for r in per if not (r["route"].startswith("idtrack") and r["unit"] in units[:2])]
     a, b = ({r["route"]: r for r in SC.pool(pd.DataFrame(rows), 50)} for rows in (per, fewer))
     assert a["release_dated"]["minus_exact_ci"] == b["release_dated"]["minus_exact_ci"]
+    ends = ("share_right_low", "share_right_high")
+    assert [a["release_dated"][e] for e in ends] == [b["release_dated"][e] for e in ends]
     assert a["idtrack_inferred:given"]["deposits"] == 6 and b["idtrack_inferred:given"]["deposits"] == 4
 
 
