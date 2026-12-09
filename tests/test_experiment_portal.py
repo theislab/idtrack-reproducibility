@@ -125,12 +125,6 @@ def test_judge_by_place():
     assert S.judge("", dict(place_class="place_none", place_gene=""), set()) == "none_right"
 
 
-def test_wilson_interval():
-    lo, hi = S.wilson(5, 10)
-    assert 0.23 < lo < 0.24 and 0.76 < hi < 0.77
-    assert S.wilson(0, 0) == ("", "")
-
-
 def _scored_rows(n=40):
     """Made rows of the removed ids' table: every policy right by place, one lineage per id."""
     rows = []
@@ -385,3 +379,31 @@ def test_intake_reads_a_416_past_an_empty_hosted_copys_end_as_before_and_stops_o
     assert after == before and after[0] is None and after[1][2]["problem"]
     with pytest.raises(SystemExit, match="hosted/d/h.h5ad.range-0-.*HTTP 416"):
         read(IN.Adapter(Fetcher(5 * SR.BLOCK), "hosted"))
+
+
+def test_policies_and_classes_intervals_are_over_lineages_not_ids(monkeypatch):
+    """A lineage (the fold's unit) holds several ids, so a share's interval resamples lineages with their ids: where
+    every lineage holds one id right by place and one lost, every resample's share is one half, and so is the interval
+    (an interval over ids would be wide); the record's classes likewise."""
+    monkeypatch.setattr(FO, "seen", lambda e: frozenset())
+    rows = []
+    for r in _scored_rows(60):
+        if r["fold"] != "open":
+            continue
+        twin = dict(r, feature_id=r["feature_id"] + "1", record_class="replaced")
+        for p in S.POLICIES:
+            twin[f"{p}_judge"] = "lost"
+        rows += [r, twin]
+    lineages = len(rows) // 2
+    assert lineages >= 10
+    got = {(p["policy"], p["half"]): p for p in S.policy_rows(rows)}
+    row = got[("idtrack_inferred", "open")]
+    assert (row["ids"], row["judged_units"], row["right_by_place"], row["lost"]) == (2 * lineages, lineages,
+                                                                                    lineages, lineages)
+    assert (row["right_by_place_lo"], row["right_by_place_hi"]) == (0.5, 0.5)
+    assert (row["lost_lo"], row["lost_hi"]) == (0.5, 0.5)
+    assert (row["elsewhere_lo"], row["elsewhere_hi"]) == (0.0, 0.0)
+    assert got[("portal", "sealed")]["ids"] == 0 and got[("portal", "sealed")]["right_by_place_lo"] == ""
+    classes = {(c["half"], c["record_class"]): c for c in S.class_rows(rows)}
+    c = classes[("both", "replaced")]
+    assert (c["ids"], c["of"], c["share_lo"], c["share_hi"]) == (lineages, 2 * lineages, 0.5, 0.5)

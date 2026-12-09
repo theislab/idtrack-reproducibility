@@ -55,7 +55,8 @@ STEPS = [
                  "scored_{label}/paired_sealed.tsv", "scored_{label}/removed_ids_sealed.tsv",
                  "scored_{label}/renamed_sealed.tsv", "scored_{label}/named_cases_sealed.tsv"),
          after=("truth", "census", "answers"), package=True, memory_gb=1, hours=0.5,
-         measured="1:07 minutes, 0.18 GB at most (the rehearsal's run, 2026-11-30)"),
+         measured="1:07 minutes, 0.18 GB at most (the rehearsal's run, 2026-11-30); with the intervals over "
+                  "lineages 5:34 minutes, 0.19 GB (a run on stored inputs, 2026-12-10)"),
     Step("intake", ".intake", "the first look at intake: what hosted copies lack of their depositors' lists",
          writes=("derived/intake_datasets.tsv", "derived/intake_absent.tsv"), after=("census", "truth"),
          fetches=True, memory_gb=10, hours=1, reads=("truth/homo_sapiens/gtf", "truth/homo_sapiens/core"),

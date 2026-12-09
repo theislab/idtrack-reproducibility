@@ -5,8 +5,9 @@
     python -m idtrack_reproducibility.experiments.portal.score --classes
 
 With `--classes` (step `classes`, which reads no answer of IDTrack) it writes `<derived>/classes.tsv`: per migration,
-organism, region, half (both halves, and each id's own half) and record class, the ids, the share with its Wilson
-interval, by biotype, non-zero cells and dataset pairs held in the Census build before the migration. The record's
+organism, region, half (both halves, and each id's own half) and record class, the ids, the share with its interval
+over lineages (`lineage_intervals`), by biotype, non-zero cells and dataset pairs held in the Census build before the
+migration. The record's
 classes hold no answer of IDTrack, and the step that counts them reads none, so the table is independent of IDTrack
 by declaration and lists every half.
 
@@ -15,7 +16,8 @@ Otherwise it writes to `<out>` (default `<experiments>/portal/scored_<version>/`
     removed_ids.tsv      one row per removed human and mouse id (`TABLE_COLUMNS`): class, evidence, every policy's
                          answer and its judgement by place, the committees' record, what the id held in the Census
     policies.tsv         per migration, organism, region, half and policy: answers by judgement, by ids and by non-zero
-                         cells, on the open half, the sealed half and both
+                         cells, each judgement's share of the ids with its interval over lineages, on the open half,
+                         the sealed half and both
     paired.tsv           IDTrack's policies against each other policy on each half, primary assembly, paired by id,
                          with a bootstrap over lineages
     renamed.tsv          the curators' renames, with what the record, the place, the portal's rule and IDTrack say
@@ -24,7 +26,12 @@ Otherwise it writes to `<out>` (default `<experiments>/portal/scored_<version>/`
 
 The halves are `fold.halves` over the lineage units: the sealed half leaves out the units on the fold's list of what
 was seen, and every row of `policies.tsv` and `paired.tsv` counts its judged lineages (`judged_units`) and the units
-it left out (`left_out_seen`). The rows of the halves held out (`fold.held_out`) lie in sealed twins written beside the
+it left out (`left_out_seen`). **Intervals are over lineages**: a lineage holds every id joined to it by recorded
+events, so its ids are not independent, and a share of ids (a judgement's in `policies.tsv`, a class's in
+`classes.tsv`: `<name>_lo`, `<name>_hi`) has the percentile interval of a bootstrap that resamples the cell's lineages
+with all their ids (`lineage_intervals`: `unit_bootstrap.share_intervals`, `REPS` draws, seed `SEED`, one set of
+draws per cell for every share of it, so the policies of a cell are drawn on the same lineages); the paired
+differences use the same unit. The rows of the halves held out (`fold.held_out`) lie in sealed twins written beside the
 tables and declared sealed, `policies_sealed.tsv` and `paired_sealed.tsv`, every policy's, so that a policy compared
 with IDTrack's is read there on the same units; the published `policies.tsv` keeps those of the policies that are
 neither IDTrack's nor composed too (`ROUTE_SOURCES`: no policy is composed; `symbol_exact` reads the id, then its exact
@@ -42,6 +49,7 @@ import os
 
 from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import fold as FO
+from idtrack_reproducibility.experiments import unit_bootstrap as UB
 from idtrack_reproducibility.experiments.portal import fetch as F
 from idtrack_reproducibility.experiments.portal import lists as L
 from idtrack_reproducibility.experiments.portal import store as P
@@ -68,6 +76,9 @@ NAMED_RULES = {
     "most_cells_no_successor": "the five removed ids of each migration and organism with the most non-zero cells, among "
                                "the classes with no recorded successor in the new pin",
 }
+SEED = 20261130
+REPS = 2000
+"""The bootstrap over lineages: its seed and its number of draws (`lineage_intervals`, `paired`)."""
 TABLE_COLUMNS = [
     "migration", "organism", "feature_id", "fold", "lineage_unit", "region", "name", "biotype", "biotype_group",
     "old_release", "new_release", "last_release", "portal_action", "renamed_to", "record_class", "record_tier",
@@ -82,14 +93,15 @@ TABLE_COLUMNS = [
 ]
 
 
-def wilson(k, n, z=1.959964):
-    if n == 0:
-        return ("", "")
-    p = k / n
-    d = 1 + z * z / n
-    c = (p + z * z / (2 * n)) / d
-    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
-    return (round(max(0.0, c - h), 4), round(min(1.0, c + h), 4))
+def lineage_intervals(rows, shares):
+    """{name: (low, high)} of each share of `rows` (`shares[name]`: whether each row counts, one per row; the share is
+    over every row), by the bootstrap over the rows' lineages (`lineage_unit`; module docstring), rounded to four
+    places; a cell without rows has none ("", "")."""
+    if not rows:
+        return {name: ("", "") for name in shares}
+    got = UB.share_intervals([r["lineage_unit"] for r in rows], {k: [float(x) for x in v] for k, v in shares.items()},
+                             n=REPS, seed=SEED)
+    return {k: ("", "") if math.isnan(lo) else (round(lo, 4), round(hi, 4)) for k, (lo, hi) in got.items()}
 
 
 def biotype_group(b):
@@ -220,9 +232,11 @@ def class_rows(rows):
     for (mig, o, region, half), rr in sorted(groups.items()):
         n = len(rr)
         tot_nnz = sum(num(r["census_nnz"]) for r in rr)
-        for cls, cc in sorted(collections.Counter(r["record_class"] for r in rr).items()):
+        counts = collections.Counter(r["record_class"] for r in rr)
+        ci = lineage_intervals(rr, {cls: [r["record_class"] == cls for r in rr] for cls in counts})
+        for cls, cc in sorted(counts.items()):
             sub = [r for r in rr if r["record_class"] == cls]
-            lo, hi = wilson(cc, n)
+            lo, hi = ci[cls]
             bt = collections.Counter(r["biotype_group"] for r in sub)
             nnz = sum(num(r["census_nnz"]) for r in sub)
             classes.append(dict(migration=mig, organism=o, region=region, half=half, record_class=cls, ids=cc, of=n,
@@ -237,7 +251,7 @@ def class_rows(rows):
 
 def policy_rows(rows):
     """The policies judged by place on the open half, the sealed half and both (`halves`), every policy on the same
-    ids."""
+    ids, each judgement's share with its interval over lineages (`lineage_intervals`)."""
     policies = []
     cells = collections.defaultdict(list)
     for r in rows:
@@ -245,6 +259,7 @@ def policy_rows(rows):
     for (mig, o, region), cell in sorted(cells.items()):
         for half, rr, left in halves(cell):
             n = len(rr)
+            ci = lineage_intervals(rr, {(p, j): [r[f"{p}_judge"] == j for r in rr] for p in POLICIES for j in JUDGES})
             for p in POLICIES:
                 cnt = collections.Counter(r[f"{p}_judge"] for r in rr)
                 w = collections.Counter()
@@ -254,14 +269,14 @@ def policy_rows(rows):
                            answered=sum(1 for r in rr if r[f"{p}_answer"]))
                 for j in JUDGES:
                     row[j] = cnt[j]
-                    row[f"{j}_lo"], row[f"{j}_hi"] = wilson(cnt[j], n)
+                    row[f"{j}_lo"], row[f"{j}_hi"] = ci[(p, j)]
                     row[f"{j}_nnz"] = w[j]
                 row.update(judged_units=FO.judged_units(rr, lambda r: r["lineage_unit"]), left_out_seen=left)
                 policies.append(row)
     return policies
 
 
-def paired(rows, reps=2000, seed=20261130):
+def paired(rows, reps=REPS, seed=SEED):
     """IDTrack's policies against each other policy on each half (`halves`) of the primary assembly, paired by id: the
     difference of the shares right by place and elsewhere, with a bootstrap over lineages (the fold's unit)."""
     import random
