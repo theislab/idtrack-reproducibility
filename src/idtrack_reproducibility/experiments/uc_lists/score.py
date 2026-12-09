@@ -39,7 +39,8 @@ by its checksum, a published table by its file's checksum; `reference.py` writes
 seen before the freeze. The rows of IDTrack's routes held out (`fold.held_out`), with those of every route compared with
 them, lie in the sealed twins `table_sealed.tsv`, `pooled_sealed.tsv`, `paired_sealed.tsv` and `dating_sealed.tsv`
 (`experiments/sealed_twin.py`); in `dating.tsv` a sealed input's row keeps the dating by hand with IDTrack's columns
-empty. The named examples and IDTrack's faults are of the open half.
+empty. The named examples and IDTrack's faults are of the open half; `examples.tsv` also holds the example of one
+table read by the annotation of three consecutive releases (kind `one_table`, by the rule of `one_table`).
 """
 import argparse
 import collections
@@ -245,7 +246,9 @@ def build(version):
     write_dating(dating(version), os.path.join(out, "dating.tsv"))
     D.write_tsv(os.path.join(out, "agreement.tsv"), agreement(loaded))
     ex, faults = examples(rows_out)
-    D.write_tsv(os.path.join(out, "examples.tsv"), ex)
+    ex += one_table(table, D.read_tsv(D.derived("reference", "deposits.tsv")),
+                    {r["content"]: r for r in D.read_tsv(D.derived("routes", "releases.tsv"))})
+    D.write_tsv(os.path.join(out, "examples.tsv"), ex, list(dict.fromkeys(k for r in ex for k in r)) or None)
     D.write_tsv(os.path.join(out, "faults.tsv"), faults)
     return out
 
@@ -447,6 +450,35 @@ def examples(rows_out):
                                exact_target=r["exact_target"], table_hand=r["table_hand"],
                                table_right=r.get("table_right", "")))
     return out, faults
+
+
+ONE_TABLE = ("table_before", "table_right", "table_after")
+"""The routes of the example of one table: the annotation of the release before the reference's band, of its release
+(r*), and of the release after it."""
+
+
+def one_table(table, deposits, releases):
+    """The example of one table read by the annotation of three consecutive releases, by a rule fixed before looking:
+    of the deposits of the open half read by order (row identity) whose reference's band is one release wide with a
+    release on either side (`releases`, {content: row of `releases.tsv`}: `before` and `after`), so that the releases
+    before, at and after it are consecutive, the one with the most rows, ties by its series accessions and then its
+    content. Rows of kind `one_table`, one per route of `ONE_TABLE` that `table` (the rows of `table.tsv`) holds for
+    it: the release the route reads, the rows judged (`n`), right, wrong and with no gene; `series` is the count of its
+    series and `in_series` their accessions, as in the other kinds. None where no deposit qualifies."""
+    ok = [d for d in deposits
+          if d["input"] == "deposit" and d["mode"] == "order" and d["fold"] == "open" and len(d["band"].split()) == 1
+          and releases.get(d["content"], {}).get("before") and releases.get(d["content"], {}).get("after")]
+    if not ok:
+        return []
+    pick = min(ok, key=lambda d: (-int(d["rows"]), d["series"], d["content"]))
+    rel = releases[pick["content"]]
+    read = {"table_before": rel["before"], "table_right": rel["r_star"], "table_after": rel["after"]}
+    by_route = {t["route"]: t for t in table if t["content"] == pick["content"]}
+    return [dict(kind="one_table", organism=pick["organism"], fold=pick["fold"], content=pick["content"],
+                 series=len(pick["series"].split()), in_series=pick["series"], rows=pick["rows"], route=r,
+                 release=read[r], n=by_route[r]["n"], right=by_route[r]["right"], wrong=by_route[r]["wrong"],
+                 none=by_route[r]["none"])
+            for r in ONE_TABLE if r in by_route]
 
 
 def dating(version):

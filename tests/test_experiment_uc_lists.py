@@ -442,3 +442,28 @@ def test_a_row_of_the_table_counts_its_input_as_one_judged_unit_or_as_left_out_a
     assert score.judged_of("sealed", sealed, gone) == (1, 0)
     assert score.judged_of("sealed", seen, gone) == (0, 1)
 
+
+def test_the_example_of_one_table_is_chosen_by_its_rule_and_read_by_three_consecutive_releases():
+    """Of the open deposits read by order whose band is one release wide with a release on either side, the one with
+    the most rows, ties by its series accession: rows of kind `one_table` with the release each table route reads."""
+    from idtrack_reproducibility.experiments import fold as FO
+
+    def dep(content, series, rows, band, mode="order", fold="open"):
+        return dict(content=content, input="deposit", organism="homo_sapiens", series=series, fold=fold, mode=mode,
+                    rows=str(rows), band=band)
+
+    deposits = [dep("wide", "GSE1", 900, "80 81"), dep("held", "GSE2", 900, "80", fold="sealed"),
+                dep("set", "GSE3", 900, "80", mode="set"), dep("edge", "GSE4", 900, "48"),
+                dep("b", "GSE20", 500, "90"), dep("a", "GSE10", 500, "70"), dep("small", "GSE5", 400, "60")]
+    releases = {d["content"]: dict(content=d["content"], r_star=d["band"].split()[-1],
+                                   before=str(int(d["band"].split()[0]) - 1) if d["content"] != "edge" else "",
+                                   after=str(int(d["band"].split()[-1]) + 1)) for d in deposits}
+    table = [dict(content=c, input="deposit_order", fold="open", route=r, n=10, right=k, wrong=1, none=10 - k - 1)
+             for c in ("a", "b", "wide") for k, r in enumerate(("table_before", "table_right", "table_after",
+                                                                 "exact_target"))]
+    rows = score.one_table(table, deposits, releases)
+    assert [(r["kind"], r["route"], r["release"], r["n"], r["right"]) for r in rows] == [
+        ("one_table", "table_before", "69", 10, 0), ("one_table", "table_right", "70", 10, 1),
+        ("one_table", "table_after", "71", 10, 2)]
+    assert {(r["fold"], r["in_series"], r["content"]) for r in rows} == {("open", "GSE10", "a")}
+    assert FO.HALVES[0] == "open" and score.one_table(table, deposits[:4], releases) == []
