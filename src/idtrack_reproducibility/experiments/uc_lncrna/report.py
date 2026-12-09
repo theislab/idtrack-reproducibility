@@ -8,8 +8,11 @@ Writes `scores/<label>/headline.tsv` (per truth and stratum (`all`, `region=prim
 papers, `score.rate_rows`), `scores/<label>/reused.tsv` (the names that named more than one gene, against the primers),
 `scores/<label>/wrong_kinds.tsv` (where the wrong answers lie), `scores/<label>/dated.tsv` and
 `scores/<label>/dated_crossed.tsv` (IDTrack self-dated against undated on the names that named more than one gene, a
-class fixed before any answer was read: `dated`), `signatures/<label>/summary.tsv`, `scores/<label>/cases.tsv` (the
-named cases, by the rules of `CASE_RULES`, three per rule with their rank) and `signatures/<label>/headline.tsv` (per
+class fixed before any answer was read: `dated`), `signatures/<label>/summary.tsv` (per class of the signatures,
+`signature_class`: a signature the citations chose is `cited` only where it is written with no clone-based name; one
+the citations chose that is written with a clone-based name is of neither clean class and is counted apart,
+`cited_and_clone`), `scores/<label>/cases.tsv` (the named cases, by the rules of `CASE_RULES`, three per rule with
+their rank, their half and the stratum of their name's kind) and `signatures/<label>/headline.tsv` (per
 chosen signature and route of `SIGNATURE_ROUTES`: the terms found, whether it can be computed whole, why no score is
 computed where none is (`unscored`), the hazard ratio of the high against the low half and its log-rank p, beside the
 published value of `published.tsv`; it stops when a chosen signature of either half has no row there).
@@ -80,35 +83,13 @@ def main(argv=None):
         if x["fold"] == "open":
             by[(x["unit"], x["name"])][x["route"]] = x
     readings = {r["name"]: r for r in T.read_tsv_path(P.routes("readings.tsv"))}
-    picks = collections.defaultdict(list)
-    for (u, n), o in by.items():
-        oc = {k: v["outcome"] for k, v in o.items()}
-        if oc.get("idtrack_undated") == "right" and all(oc.get(k) != "right"
-                                                        for k in ("exact_target", "hgnc", "ncbi")):
-            picks["only_history"].append((u, n))
-        if readings.get(n, {}).get("n_readings", "0") not in ("0", "1"):
-            picks["reused"].append((u, n))
-        if all(oc.get(k) == "wrong" for k in ("newest", "by_hand", "idtrack_undated")):
-            picks["all_wrong"].append((u, n))
-    cases = []
-    for rule in CASE_RULES:
-        ranked = sorted(picks[rule], key=lambda k: (-count[k[1]], -cites[k[1]], k[1], k[0]))
-        for i, (u, n) in enumerate(ranked[:3], 1):
-            o = by[(u, n)]
-            cases.append(dict(rule=rule, rank=i, of=len(ranked), unit=u, name=n, papers=count[n], cited=cites[n],
-                              primer_genes=o["newest"]["truth_genes"],
-                              exact_target=o["exact_target"]["answer"], hgnc=o["hgnc"]["answer"],
-                              newest=o["newest"]["answer"], by_hand=o["by_hand"]["answer"],
-                              idtrack_undated=o["idtrack_undated"]["answer"],
-                              idtrack_given=o.get("idtrack_given", {}).get("answer", ""),
-                              readings=readings.get(n, {}).get("readings", "")))
+    cases = named_cases(by, count, cites, readings)
     T.write_to(P.scores(args.label, "cases.tsv"), cases)
     # signatures
     sig = signature_scores(args.label)
     if sig:
         pub = RD.published()
-        choice = {r["unit"]: r for name in ("signature_choice.tsv", "signature_choice_sealed.tsv")
-                  if os.path.exists(P.tables(name)) for r in T.read(name)}
+        choice = signature_choice()
         missing = RD.unread(choice.values(), pub)
         if missing:
             raise SystemExit(f"published.tsv holds no row of the chosen signatures {', '.join(missing)}: read them "
@@ -131,6 +112,38 @@ def main(argv=None):
     dated(args.label)
     signature_summary(args.label)
     print(len(head), "headline rows;", len(cases), "cases")
+
+
+def named_cases(by, count, cites, readings):
+    """The named cases of the open half's questions `by` ({(paper, name): {route: line}}): per rule of `CASE_RULES`,
+    the first three by the count of the name (`count`), then the papers' summed citations (`cites`), then the name
+    (module docstring). Each row carries its half (`fold`, its paper's) and the stratum of its name's kind
+    (`stratum`: `kind=clone` or `kind=accession`, as the rates name it)."""
+    picks = collections.defaultdict(list)
+    for (u, n), o in by.items():
+        oc = {k: v["outcome"] for k, v in o.items()}
+        if oc.get("idtrack_undated") == "right" and all(oc.get(k) != "right"
+                                                        for k in ("exact_target", "hgnc", "ncbi")):
+            picks["only_history"].append((u, n))
+        if readings.get(n, {}).get("n_readings", "0") not in ("0", "1"):
+            picks["reused"].append((u, n))
+        if all(oc.get(k) == "wrong" for k in ("newest", "by_hand", "idtrack_undated")):
+            picks["all_wrong"].append((u, n))
+    cases = []
+    for rule in CASE_RULES:
+        ranked = sorted(picks[rule], key=lambda k: (-count[k[1]], -cites[k[1]], k[1], k[0]))
+        for i, (u, n) in enumerate(ranked[:3], 1):
+            o = by[(u, n)]
+            first = next(iter(o.values()))
+            cases.append(dict(rule=rule, rank=i, of=len(ranked), fold=first["fold"], stratum=f"kind={first['kind']}",
+                              unit=u, name=n, papers=count[n], cited=cites[n],
+                              primer_genes=o["newest"]["truth_genes"],
+                              exact_target=o["exact_target"]["answer"], hgnc=o["hgnc"]["answer"],
+                              newest=o["newest"]["answer"], by_hand=o["by_hand"]["answer"],
+                              idtrack_undated=o["idtrack_undated"]["answer"],
+                              idtrack_given=o.get("idtrack_given", {}).get("answer", ""),
+                              readings=readings.get(n, {}).get("readings", "")))
+    return cases
 
 
 def read_halves(path):
@@ -333,23 +346,59 @@ def dated(label):
                     cols=["fold", "truth", "lines", "undated", "self_dated", "questions"])
 
 
+def signature_choice():
+    """{unit: its row of the choice} of both halves (`tables/signature_choice.tsv` and `signature_choice_sealed.tsv`,
+    those that exist)."""
+    return {r["unit"]: r for name in ("signature_choice.tsv", "signature_choice_sealed.tsv")
+            if os.path.exists(P.tables(name)) for r in T.read(name)}
+
+
+SIGNATURE_CLASSES = ("clone", "cited", "cited_and_clone")
+"""The classes of a chosen signature that the summary counts apart (`signature_class`), beside `all`."""
+
+
+def signature_class(choice):
+    """The class of a chosen signature by its row of the choice: `cited` where the citations alone chose it and it is
+    written with no clone-based name; `clone` where only the rule of clone-based names chose it; `cited_and_clone`
+    where the citations chose it and it is written with a clone-based name (a term the rule reads as clone-based,
+    `clone_terms`, whether the rule of clone-based names took it too or not): such a signature is of neither clean
+    class and is counted apart."""
+    chosen_by = set(filter(None, choice.get("stratum", "").split("|")))
+    if not chosen_by & {"cited", "clone"}:
+        raise ValueError(f"a signature the choice did not take by either rule: {choice.get('unit', '')!r}")
+    clone_based = int(choice.get("clone_terms") or 0) > 0 or "clone" in chosen_by
+    if "cited" in chosen_by:
+        return "cited_and_clone" if clone_based else "cited"
+    return "clone"
+
+
 def signature_summary(label):
-    """`signatures/<label>/summary.tsv`: per half (`fold.halves` over the signatures' papers) and route, the signatures
-    computed whole, and those whose high-risk half has worse overall survival at p < 0.05 (log-rank) on the whole
-    cohort, computed whole and on the terms found; with its sealed twin."""
+    """`signatures/<label>/summary.tsv`: per half (`fold.halves` over the signatures' papers), class of the signatures
+    (`stratum`: `all` and each of `SIGNATURE_CLASSES`, `signature_class`) and route, the signatures, those computed
+    whole, and those whose high-risk half has worse overall survival at p < 0.05 (log-rank) on the whole cohort,
+    computed whole and on the terms found; every route of a half has a row of each class, a class without a signature
+    in the half one of zero counts. With its sealed twin."""
     every = signature_scores(label)
     if not every:
         return
+    choice = signature_choice()
     out = []
     for half, rows, left in SC.halves(every):
-        out += [dict(r, fold=half, judged_units=r["signatures"], seen_left_out=left) for r in signature_counts(rows)]
-    SC.write_halves(P.signatures(label, "summary.tsv"), out)
+        routes = sorted({r["route"] for r in rows})
+        for stratum in ("all",) + SIGNATURE_CLASSES:
+            part = [r for r in rows if stratum == "all" or signature_class(choice.get(r["unit"], r)) == stratum]
+            out += [dict(r, fold=half, stratum=stratum, judged_units=r["signatures"], seen_left_out=left)
+                    for r in signature_counts(part, routes)]
+    SC.write_halves(P.signatures(label, "summary.tsv"), out,
+                    cols=["fold", "stratum", "route", "signatures", "whole", "none_found", "worse_whole",
+                          "worse_found", "judged_units", "seen_left_out"])
 
 
-def signature_counts(rows):
-    """Per route of the signatures' rows: the signatures computed whole and those with worse survival."""
+def signature_counts(rows, routes=None):
+    """Per route of the signatures' rows (or of `routes`, those without a row counted as none): the signatures, those
+    computed whole and those with worse survival."""
     out = []
-    for rt in sorted({r["route"] for r in rows}):
+    for rt in routes if routes is not None else sorted({r["route"] for r in rows}):
         x = [r for r in rows if r["route"] == rt]
 
         def worse(r):

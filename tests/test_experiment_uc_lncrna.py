@@ -355,6 +355,61 @@ def test_a_shares_interval_resamples_the_papers_with_all_their_questions():
     assert (again["right_lo"], again["right_hi"]) == (row["right_lo"], row["right_hi"])
 
 
+def test_the_signatures_summary_counts_each_class_apart_and_the_cases_carry_their_half(tmp_path, monkeypatch):
+    """The signatures' summary gives each class of the choice apart, by half and route: `clone` (chosen by the clone
+    rule alone), `cited` (chosen by the citations alone and written with no clone-based name), `cited_and_clone`
+    (chosen by the citations and written with a clone-based name: of neither clean class) and `all`; a class without a
+    signature in a half is written with its zero counts. The named cases carry their half and their name's stratum,
+    and the summary, the paired differences and the named cases are published."""
+    from idtrack_reproducibility.experiments.uc_lncrna import paths as P
+    from idtrack_reproducibility.experiments.uc_lncrna import report as RE
+    from idtrack_reproducibility.experiments.uc_lncrna import steps as STEPS
+
+    monkeypatch.setenv("IDTRACK_UC_LNCRNA_STORE", str(tmp_path))
+    opens = [f"PMID:{i}" for i in range(1000, 1300) if F.fold(f"PMID:{i}") == "open"][:4]
+    seals = [f"PMID:{i}" for i in range(1000, 1300) if F.fold(f"PMID:{i}") == "sealed"][:1]
+    cols = ["rank", "unit", "project", "stratum", "terms", "named_terms", "clone_terms"]
+    choice = [("cited", 0), ("cited|clone", 2), ("clone", 1), ("cited", 1)]  # the last: cited, a clone-based term
+    T.write("signature_choice.tsv", [dict(rank=i, unit=u, project="LUAD", stratum=s, terms=3, named_terms=1,
+                                          clone_terms=c) for i, (u, (s, c)) in enumerate(zip(opens, choice), 1)], cols)
+    T.write("signature_choice_sealed.tsv", [dict(rank=1, unit=seals[0], project="GBM", stratum="clone", terms=3,
+                                                 named_terms=1, clone_terms=1)], cols)
+    assert [RE.signature_class(r) for r in T.read("signature_choice.tsv")] == [
+        "cited", "cited_and_clone", "clone", "cited_and_clone"]
+
+    def scores(units, half):
+        return [dict(unit=u, fold=half, project="LUAD", route=rt, terms=3, found=3, complete=int(rt != "exact_v36"),
+                     missing=0, hr_median=2, p_logrank=0.01) for u in units for rt in ("exact_v36", "idtrack_undated")]
+
+    T.write_to(P.signatures("v", "scores.tsv"), scores(opens, "open"))
+    T.write_to(P.signatures("v", "scores_sealed.tsv"), scores(seals, "sealed"))
+    RE.signature_summary("v")
+    pub = T.read_tsv_path(P.signatures("v", "summary.tsv"))
+    twin = T.read_tsv_path(P.signatures("v", "summary_sealed.tsv"))
+    got = {(r["fold"], r["stratum"], r["route"]): (r["signatures"], r["whole"], r["judged_units"]) for r in pub + twin}
+    assert got[("open", "all", "idtrack_undated")] == ("4", "4", "4")
+    assert got[("open", "cited", "idtrack_undated")] == ("1", "1", "1")
+    assert got[("open", "cited_and_clone", "idtrack_undated")] == ("2", "2", "2")
+    assert got[("open", "clone", "exact_v36")] == ("1", "0", "1")
+    assert got[("sealed", "clone", "idtrack_undated")] == ("1", "1", "1")
+    assert got[("sealed", "cited", "idtrack_undated")] == ("0", "0", "0")
+    assert {r["fold"] for r in pub if r["route"] == "idtrack_undated"} == {"open"}
+    assert {(r["fold"], r["route"]) for r in twin} >= {("sealed", "idtrack_undated"), ("both", "exact_v36")}
+
+    def line(u, route, outcome, answer):
+        return dict(unit=u, fold="open", name="RP11-1A1.1", kind="clone", truth="primer", truth_genes="T",
+                    route=route, answer=answer, outcome=outcome)
+
+    by = {(opens[0], "RP11-1A1.1"): {r: line(opens[0], r, o, a) for r, o, a in (
+        ("idtrack_undated", "right", "T"), ("exact_target", "none", ""), ("hgnc", "none", ""),
+        ("ncbi", "none", ""), ("newest", "wrong", "X"), ("by_hand", "wrong", "X"))}}
+    cases = RE.named_cases(by, {"RP11-1A1.1": 2}, {"RP11-1A1.1": 5}, {})
+    assert [(c["rule"], c["rank"], c["fold"], c["stratum"], c["papers"]) for c in cases] == [
+        ("only_history", 1, "open", "kind=clone", 2)]
+    assert {"scores/{label}/paired.tsv", "scores/{label}/cases.tsv", "signatures/{label}/summary.tsv"} <= set(
+        STEPS.PUBLISH)
+
+
 def _row(status, error=None, name="x"):
     return dict(url=f"https://example.org/{name}", endpoint=name, http_status=status, error=error)
 

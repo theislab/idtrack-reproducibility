@@ -196,8 +196,9 @@ ENVIRONMENTS = {}
 # cohorts' matrices: 1.00 GB) and the derived tables (0.02 GB), as measured at the target release (2026-12-05).
 DISK_GB = 2.5
 
-PUBLISH = ("scores/{label}/headline.tsv", "scores/{label}/rates.tsv", "scores/{label}/dated.tsv",
-           "scores/{label}/dated_crossed.tsv", "signatures/{label}/headline.tsv")
+PUBLISH = ("scores/{label}/headline.tsv", "scores/{label}/rates.tsv", "scores/{label}/paired.tsv",
+           "scores/{label}/dated.tsv", "scores/{label}/dated_crossed.tsv", "scores/{label}/cases.tsv",
+           "signatures/{label}/headline.tsv", "signatures/{label}/summary.tsv")
 
 SOURCES = [
     ("epmc/search/*", "Europe PMC's search service (two queries, cursor pages)", "stored",
