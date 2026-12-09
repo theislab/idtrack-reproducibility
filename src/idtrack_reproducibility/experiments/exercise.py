@@ -153,7 +153,7 @@ _x("authority_record", asks=("answers_retired", "answers_symbols"),
    summaries=("score_retired", "score_symbols", "cases"),
    split_also=("ensembl_ids", "lines", "answers_symbols"), instruments=("held_out",), units=("unit",))
 _x("connected", asks=("census", "answers", "answers_controls", "pairs_answers", "kinds"),
-   summaries=("score", "controls", "pairs_support"), units=("identifier", "accession"))
+   summaries=("score", "controls", "pairs_support", "paired"), units=("identifier", "accession"))
 _x("contests", asks=("reference", "scheme_readings", "key_continuity", "reference_held_out"),
    summaries=("counts", "contests", "fresh_continued", "held_out"), units=("unit",),
    # the truths table of an earlier run, read for the molecules' libraries it judged
