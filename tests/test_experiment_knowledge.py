@@ -570,3 +570,30 @@ def test_a_record_is_opened_by_no_step_and_only_a_source_a_step_reads_ends_the_f
         assert not any(f"'{n}: " in msg for n in passed)
     assert F._outcome({n: dict(status="503") for n in F.RECORDS}) == 0
     assert F._outcome({n: dict(status="404") for n in F.RECORDS | F.CANDIDATES}) == 0
+
+
+def test_a_collection_whose_entries_carry_a_year_is_rated_by_bands_of_years_with_an_interval_over_units():
+    """A collection whose entries carry the year of the paper they cite (more than one year among its entries) gains
+    rows of `stratum_kind` `year` (until 2010, 2011 to 2015, since 2016, no year); a collection of one date gains none.
+    Their intervals are over the fold's units, a unit drawn with all its rows."""
+    opens, _, _ = _units(4, 0)
+    a, b, c, d = opens
+    years = ["2005-06-30", "2005-06-30", "2005-06-30", "2009-06-30", "2012-06-30", "2018-06-30", ""]
+    units = [a, a, a, b, c, d, d]
+    m = pd.DataFrame(dict(collection="m", truth=units, second="", date=years, fold="open", cls="current",
+                          pub_stratum="p", symbol=[f"S{i}" for i in range(7)]))
+    one = m.assign(collection="one", date="2020-03-27")
+    df = pd.concat([m, one], ignore_index=True)
+    for r in S.ROUTES:
+        df[f"{r}_out"] = ["none", "none", "none", "right", "right", "none", "right"] * 2
+        df[f"{r}_restored"], df[f"{r}_harm"] = 0, 0
+    r = S.rates(df)
+    y = r[(r.stratum_kind == "year") & (r.route == "exact") & (r.fold == "open")].set_index("stratum")
+    assert set(r[r.stratum_kind == "year"].collection) == {"m"}
+    assert y.loc[["until_2010", "2011_2015", "since_2016", "no_year"], ["n", "none", "judged_units"]].values.tolist() == [
+        [4, 3, 2], [1, 0, 1], [1, 1, 1], [1, 0, 1]]
+    assert (y["interval"] == "bootstrap_units").all()
+    assert set(r[r.stratum_kind != "year"].interval) == {"wilson_rows"}
+    # two units, one of three rows with no gene and one right: a unit drawn twice gives 0 or 1
+    assert (y.loc["until_2010", "none_lo"], y.loc["until_2010", "none_hi"]) == (0.0, 1.0)
+

@@ -27,7 +27,8 @@ the record says, not as an independent result.
 Every route's rates are written for the open half, the sealed half and both (`fold.halves`; column `fold`), each row
 with its judged units and the units left out of the sealed half as seen (`seen_left_out`).
 
-**Two denominators.** A route's own rows (`stratum_kind` `all`, `cls`, `pub_stratum`) are of the units it decides:
+**Two denominators.** A route's own rows (`stratum_kind` `all`, `cls`, `pub_stratum`, `year`) are of the units it
+decides:
 a symbol route decides every unit with a truth, a route answering Ensembl ids only those whose truth has an Ensembl
 id of the target in the committee's file, so the two kinds of route have different denominators there, and these
 rows compare no route with another. The rows of `stratum_kind` `common` are of the units every route decides
@@ -35,9 +36,16 @@ rows compare no route with another. The rows of `stratum_kind` `common` are of t
 symbol route reads them, or the paired differences on them (`paired`). Every row counts the half's rows it leaves
 out as undecided (`undecided_left_out`).
 
+**Years.** A collection whose entries carry the year of what each cites (`carries_years`: more than one year among
+its entries' dates) is rated by bands of that year too (`stratum_kind` `year`, `year_band`: `until_2010`,
+`2011_2015`, `since_2016`, `no_year`). A unit of the fold gives such a band many entries, so the intervals of these
+rows are the bootstrap over the units, each drawn with all its rows (`unit_bootstrap.share_intervals`, seeded); the
+column `interval` says which interval a row carries (`bootstrap_units`, else `wilson_rows`).
+
 Writes `scores/<label>/lines.tsv.gz` (one row per unit: its class, fold, publications, each route's answer and
-outcome), `scores/<label>/rates.tsv` (per collection, route, half and stratum: counts and shares with Wilson
-intervals, and a bootstrap over symbols for the shares of the rows `all` and `common`) and `scores/<label>/paired.tsv`
+outcome), `scores/<label>/rates.tsv` (per collection, route, half and stratum: counts and shares with intervals,
+Wilson's over rows and for the rows of `year` the bootstrap over units, and a bootstrap over symbols for the harm and
+restored shares of the rows `all` and `common`) and `scores/<label>/paired.tsv`
 (per collection and half, on the units every route decides: each of IDTrack's routes and the baseline against each
 symbol route, the rows right by each and by one only, the paired differences of the right and harm shares with a
 bootstrap over symbols). The rows of IDTrack's routes and of the composed `two_line` (`ROUTE_SOURCES`,
@@ -56,6 +64,7 @@ import pandas as pd
 from idtrack_reproducibility.experiments import composed as CO
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.experiments import sealed_twin as ST
+from idtrack_reproducibility.experiments import unit_bootstrap as UB
 from idtrack_reproducibility.experiments.knowledge import names as N
 from idtrack_reproducibility.experiments.knowledge import paths as P
 from idtrack_reproducibility.harness.harness_lib import wilson
@@ -75,6 +84,24 @@ ROUTE_SOURCES = {"exact": ("committee",), "upper": ("committee",), "hgnchelper":
 N_BOOT, SEED = 1000, 20261130
 EXPERIMENT = "knowledge"
 ORGANISM = "homo_sapiens"
+UNTIL, SINCE = 2010, 2016
+"""The bands of the year an entry cites (`stratum_kind` `year`): until `UNTIL`, the years between, since `SINCE`."""
+
+
+def year_band(date):
+    """The band of an entry's year (`date` begins with it): `until_2010`, `2011_2015`, `since_2016` (`UNTIL`, `SINCE`),
+    or `no_year` for an entry without a date."""
+    y = str(date)[:4]
+    if not y.isdigit():
+        return "no_year"
+    y = int(y)
+    return f"until_{UNTIL}" if y <= UNTIL else f"since_{SINCE}" if y >= SINCE else f"{UNTIL + 1}_{SINCE - 1}"
+
+
+def carries_years(d):
+    """Whether a collection's entries carry the year of what each cites: more than one year among their dates (a
+    collection dated once, by its version or its one publication, carries none)."""
+    return "date" in d.columns and d["date"].astype(str).str[:4].loc[lambda x: x.str.isdigit()].nunique() > 1
 
 
 def unit_of(df):
@@ -223,10 +250,12 @@ def rates(df, version=None):
     for coll, d0 in df.groupby("collection"):
         common = d0[decided_by_all(d0)]
         rows_of = {half: len(d) for half, d, _ in ST.frame_halves(d0, EXPERIMENT, "unit", "fold")}
+        years = carries_years(d0)
         for route in ROUTES:
             judged_rows = d0[d0[f"{route}_out"] != "undecided"]
             parts = [(half, d, left, (("all", [("all", d)]), ("cls", list(d.groupby("cls"))),
-                                      ("pub_stratum", list(d.groupby("pub_stratum")))))
+                                      ("pub_stratum", list(d.groupby("pub_stratum"))))
+                      + ((("year", list(d.groupby(d["date"].map(year_band)))),) if years else ()))
                      for half, d, left in ST.frame_halves(judged_rows, EXPERIMENT, "unit", "fold")]
             parts += [(half, d, left, (("common", [("all", d)]),))
                       for half, d, left in ST.frame_halves(common, EXPERIMENT, "unit", "fold")]
@@ -238,15 +267,17 @@ def rates(df, version=None):
                             continue
                         rec = dict(collection=coll, route=route, fold=half, stratum_kind=stratum_kind, stratum=st,
                                    n=m, judged_units=ST.judged(ds, "unit"), seen_left_out=left,
-                                   undecided_left_out=rows_of[half] - len(d))
-                        for o in ("right", "tie_right", "wrong", "none"):
-                            c = int((ds[f"{route}_out"] == o).sum())
-                            lo, hi = wilson(c, m)
+                                   undecided_left_out=rows_of[half] - len(d),
+                                   interval="bootstrap_units" if stratum_kind == "year" else "wilson_rows")
+                        flags = {o: (ds[f"{route}_out"] == o).to_numpy(int) for o in ("right", "tie_right", "wrong",
+                                                                                       "none")}
+                        flags |= {f: ds[f"{route}_{f}"].to_numpy(int) for f in ("restored", "harm")}
+                        over_units = UB.share_intervals(ds["unit"].astype(str).to_numpy(), flags, n=N_BOOT,
+                                                        seed=SEED) if stratum_kind == "year" else None
+                        for o, x in flags.items():
+                            c = int(x.sum())
+                            lo, hi = over_units[o] if over_units else wilson(c, m)
                             rec[o], rec[f"{o}_share"], rec[f"{o}_lo"], rec[f"{o}_hi"] = c, c / m, lo, hi
-                        for f in ("restored", "harm"):
-                            c = int(ds[f"{route}_{f}"].sum())
-                            lo, hi = wilson(c, m)
-                            rec[f], rec[f"{f}_share"], rec[f"{f}_lo"], rec[f"{f}_hi"] = c, c / m, lo, hi
                         if stratum_kind in ("all", "common") and m > 1:
                             for f in ("harm", "restored"):
                                 rec[f"{f}_boot_lo"], rec[f"{f}_boot_hi"] = boot(ds, f"{route}_{f}")
