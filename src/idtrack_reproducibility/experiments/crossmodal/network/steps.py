@@ -34,7 +34,8 @@ STEPS = [
          args=("{label}",), writes=("scores/{label}/network/edges.tsv", "scores/{label}/network/edges_sealed.tsv"),
          after=("network_score",), package=True,
          memory_gb=6, hours=0.5,
-         measured="the pilot of 2026-12-01 (score, dating and edges in one run): 4.5 GB, 10 min"),
+         measured="the pilot of 2026-12-01 (score, dating and edges in one run): 4.5 GB, 10 min; with the interval "
+                  "over protein units 6:48 minutes, 2.38 GB (a run on stored inputs, 2026-12-10)"),
 ]
 
 ENVIRONMENTS = {"exp_connected": "environments/exp_connected.yml"}

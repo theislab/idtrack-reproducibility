@@ -286,7 +286,7 @@ def test_network_links_are_sealed_when_either_protein_is(monkeypatch):
     assert ("0", "absent") not in got["both"][0]
     cls = {"idtrack": dict(zip(first["row"], ["right"] * 12))}
     answered = {"idtrack": dict(zip(first["row"], [True] * 12))}
-    assert E.count(got["open"][0], cls, answered)["idtrack"]["right"] == len(got["open"][0])
+    assert E.count(got["open"][0], cls, answered)[0]["idtrack"]["kept_right"] == len(got["open"][0])
 
 
 def test_chromatin_unpaired_on_three_halves(monkeypatch):
