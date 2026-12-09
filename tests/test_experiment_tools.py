@@ -269,6 +269,27 @@ def test_the_followed_and_paired_tables_split_the_old_ids_from_the_current_by_bl
         assert set(pub[pub.route.str.startswith("idtrack")].half) == {"open"}, name
 
 
+def test_the_three_readings_are_counted_per_block_beside_every_line():
+    """The readings' agreement is counted in the block `all` and in each block of the lines, so that a panel of the
+    old ids reads it on the same lines as the followed table."""
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.tools import score as SC
+
+    lines = [dict(qid=f"q{i}", unit=f"U{i}", task="a" if i % 3 else "b", from_release=90 if i % 3 else GL.TARGET,
+                  to_release=GL.TARGET) for i in range(9)]
+    rows = [dict(organism="homo_sapiens", route=route, qid=q["qid"], kept=True, subset="a1+astar", block=K.block(q),
+                 got="G1" if route != "walk" or i % 2 else "G2")
+            for route in ("rest_followed_target", "converter_all", "converter_best", "walk")
+            for i, q in enumerate(lines)]
+    r = SC.readings(SC.by_block(pd.DataFrame(rows))).set_index("block")
+    assert set(r.index) == {"all", "history", "no_history"}
+    old = [i for i, q in enumerate(lines) if q["task"] == "a"]
+    assert r.at["history", "lines"] == len(old) and r.at["all", "lines"] == 9
+    assert r.at["history", "followed_eq_walk"] == sum(i % 2 for i in old)
+    assert r.at["all", "all_three_equal"] == sum(i % 2 for i in range(9))
+
+
 def test_a_rows_seen_left_out_is_its_own_organisms_and_blocks(monkeypatch):
     """One sealed lineage of one organism is on the list of what was seen, and its line is an old id: in `paired` the
     rows of that organism's block `history` and block `all` count it on the sealed half and both, the rows of its

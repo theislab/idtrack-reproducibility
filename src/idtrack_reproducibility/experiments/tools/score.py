@@ -37,8 +37,9 @@ The lines hold old ids (task a) and current ids (task b) together, and every lin
 `followed.tsv`, `followed_by_distance.tsv`, `followed_by_successor.tsv`, `followed_by_region.tsv` and `paired.tsv`
 carry the column `block` (`by_block`): `all` (every line: the cells over the lines as a whole) and, beside them, one
 row per block of the lines, each cell with its own halves, judged units, lineages left out as seen and bootstrap over
-the lineages, and in the sealed twin by the same rule. `followed_by_tier.tsv` (task a alone), `adds.tsv`,
-`requests.tsv` and `readings.tsv` (every line together) have no such column.
+the lineages, and in the sealed twin by the same rule; `readings.tsv` (both halves, no answer of IDTrack) carries it
+too, so that its counts are read on the lines a panel of the followed table draws. `followed_by_tier.tsv` (task a
+alone), `adds.tsv` and `requests.tsv` (every line together) have no such column.
 """
 import argparse
 import collections
@@ -460,14 +461,15 @@ def _paired_half(k, reference, reps, seed, half, left):
 
 def readings(df):
     """The three readings of the gene-level record (the followed service at the target, the converter's tree, the plain
-    walk):
-    on how many kept lines their answers are the same gene sets (both halves: no answer of IDTrack)."""
+    walk): on how many kept lines their answers are the same gene sets (both halves: no answer of IDTrack), per
+    organism, subset and block (`df` as `by_block` gives it: `all`, and each block of the lines)."""
     import pandas as pd
     k = df[df.kept & df.route.isin(["rest_followed_target", "converter_all", "converter_best", "walk"])]
-    w = k.pivot_table(index=["organism", "subset", "qid"], columns="route", values="got", aggfunc="first").reset_index()
+    w = k.pivot_table(index=["organism", "subset", "block", "qid"], columns="route", values="got",
+                      aggfunc="first").reset_index()
     rows = []
-    for (org, sub), g in w.groupby(["organism", "subset"]):
-        rows.append(dict(organism=org, subset=sub, lines=len(g),
+    for (org, sub, blk), g in w.groupby(["organism", "subset", "block"]):
+        rows.append(dict(organism=org, subset=sub, block=blk, lines=len(g),
                          followed_eq_walk=int((g.rest_followed_target == g.walk).sum()),
                          converter_all_eq_walk=int((g.converter_all == g.walk).sum()),
                          converter_best_eq_walk=int((g.converter_best == g.walk).sum()),
@@ -529,7 +531,7 @@ def main(argv=None):
     write_halves(summarise(both[both.task == "a"], ["organism", "route", "subset", "tier"], 0),
                  os.path.join(t, "followed_by_tier.tsv"))
     requests_table(both).to_csv(os.path.join(t, "requests.tsv"), sep="\t", index=False)
-    readings(both).to_csv(os.path.join(t, "readings.tsv"), sep="\t", index=False)
+    readings(blocked).to_csv(os.path.join(t, "readings.tsv"), sep="\t", index=False)
     if (df.route == f"idtrack_{a.idtrack_version}_inferred").any():
         write_halves(pd.concat([paired(blocked, f"idtrack_{a.idtrack_version}_{r}", a.bootstrap)
                                 for r in ("inferred", "recorded")]), os.path.join(t, "paired.tsv"))
