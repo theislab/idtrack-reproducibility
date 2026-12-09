@@ -99,3 +99,46 @@ def test_a_probe_set_answer_without_the_completion_stamp_is_kept_apart_and_asked
     cut = data_root.parent / "cut.tsv"
     cut.write_bytes(PROBESETS)
     assert PS.answer_problem(str(cut)) == "partial: no completion stamp"
+
+
+def test_the_platforms_table_reads_the_stored_records_samples_and_the_day_they_were_fetched(tmp_path, monkeypatch):
+    """`platforms.tsv` lists, per organism, the platform records in the rule's order down to the last platform chosen,
+    each with the samples its stored record lists and the day that record was fetched (the store's index), and why
+    the rule passed over the others; nothing is fetched."""
+    import json
+
+    from idtrack_reproducibility.experiments.crossmodal import common as C
+    from idtrack_reproducibility.experiments.crossmodal import store as S
+    from idtrack_reproducibility.experiments.crossmodal.arrays import platforms as P
+
+    monkeypatch.setenv("IDTRACK_CROSSMODAL_STORE", str(tmp_path))
+    records = {"homo_sapiens": [("GPL1", 900, "high-throughput sequencing"), ("GPL2", 800, "in situ oligonucleotide"),
+                                ("GPL3", 700, "in situ oligonucleotide"), ("GPL4", 600, "in situ oligonucleotide"),
+                                ("GPL5", 500, "in situ oligonucleotide")],
+               "mus_musculus": [("GPL9", 50, "in situ oligonucleotide"), ("GPL8", 40, "in situ oligonucleotide")]}
+    index = ["\t".join(S.COLUMNS)]
+    for org, recs in records.items():
+        tag = F.ORGANISMS[org].replace(" ", "_")
+        path = f"geo/esummary_gpl_{tag}_00000.json"
+        result = {"uids": [g for g, _, _ in recs]}
+        result.update({g: dict(accession=g, n_samples=str(n), ptechtype=t, title=f"[{g}] chip") for g, n, t in recs})
+        with open(C.ensure_dir(C.raw("arrays", path)), "w") as fh:
+            json.dump({"result": result}, fh)
+        day = "2026-12-01" if org == "homo_sapiens" else "2026-12-02"
+        index.append("\t".join([path, "https://x", "", f"{day}T23:59:59+00:00", "1", "0", "", "ok"]))
+    with open(C.raw("arrays", "index.tsv"), "w") as fh:
+        fh.write("\n".join(index) + "\n")
+    chosen = {"homo_sapiens": ["GPL2", "GPL4"], "mus_musculus": ["GPL9", "GPL8"]}
+    monkeypatch.setattr(F, "choose", lambda org, fetch=False, rscript=None: (
+        [dict(gpl=g) for g in chosen[org]],
+        [dict(gpl="GPL3", why="no public probe sequences")] if org == "homo_sapiens" else []))
+    P.main([])
+    t = C.read_tsv(C.tables("arrays", "platforms.tsv"))
+    assert list(t.columns) == P.COLUMNS
+    assert list(t["platform"]) == ["GPL1", "GPL2", "GPL3", "GPL4", "GPL9", "GPL8"]
+    got = t.set_index("platform")
+    assert (got.at["GPL2", "samples"], got.at["GPL2", "fetched"], got.at["GPL2", "chosen"]) == ("800", "2026-12-01",
+                                                                                                "1")
+    assert (got.at["GPL1", "why"], got.at["GPL3", "why"], got.at["GPL3", "chosen"]) == (
+        P.NOT_ARRAY, "no public probe sequences", "0")
+    assert got.at["GPL8", "fetched"] == "2026-12-02" and got.at["GPL8", "rank"] == "2"

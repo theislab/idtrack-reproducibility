@@ -19,6 +19,10 @@ STEPS = [
          writes=("raw/arrays/index.tsv", "tables/arrays/probes_*.tsv.gz"), fetches=True,
          from_store=True, memory_gb=4, hours=0.5,
          measured=_FETCH),
+    Step("arrays_platforms", ".arrays.platforms", "the platforms in the rule's order with the samples GEO lists for "
+         "each, from the stored platform records, and the day they were fetched",
+         writes=("tables/arrays/platforms.tsv",), after=("arrays_fetch",), memory_gb=1, hours=0.5,
+         measured="a run on a complete pass's stored inputs at the target release (2026-12-10): 17 s, 0.51 GB"),
     Step("arrays_match", ".arrays.match", "each platform's probes matched exactly against the target's transcripts",
          args=("{organism}",), writes=("tables/arrays/hits_*.tsv.gz",), after=("arrays_fetch",),
          organisms=ORGANISMS, force="--force", memory_gb=7.5, hours=0.7, measured=_MATCH),
@@ -59,4 +63,4 @@ SOURCES = [
 DISK_GB = 1.05
 
 # the task's own headline tables, published beside the shared ones (crossmodal/steps.py)
-PUBLISH = ["tables/arrays/kinds.tsv"]
+PUBLISH = ["tables/arrays/kinds.tsv", "tables/arrays/platforms.tsv"]
