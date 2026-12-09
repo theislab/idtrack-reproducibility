@@ -106,12 +106,12 @@ STEPS += [
                "--out", "{root}/records/census/datings/idtrack-{label}/{organism}_0of1.jsonl",
                "--graph", "{organism}={graph}", "--organisms", "{organism}", "--shard", "0/1"), force="--force",
          organisms=FIVE, writes=("records/census/datings/idtrack-{label}/{organism}_0of1.jsonl",),
-         after=("census_read",), package=True, env="idtrack", memory_gb=10, hours=11.75,
+         after=("census_read",), package=True, env="idtrack", memory_gb=10, hours=13.75,
          measured="measured 2026-12-06 (IDTrack 0.2.0, Ensembl 116), one run each: human 4:40:34 hours, 4.78 GiB at "
                   "most (5.01 GB); mouse 4:26:58 hours, 2.49 GiB; pig 7:24 minutes, 0.95 GiB; rhesus macaque 7:25 "
                   "minutes, 0.94 GiB; crab-eating macaque 1:56 minutes, 0.60 GiB; the step dates an organism in one "
                   "run, whose file is the one the analysis reads; a run of 4:40:34 hours ended under a limit of 8 "
-                  "GB, measured 2026-12-06"),
+                  "GB, measured 2026-12-06; the longest complete run 5:24:28 hours, measured 2026-12-09"),
     Step("census_guessers", ".guessers", "the two published release guessers on every census list",
          args=("run",), writes=("records/census/guessers.jsonl",), after=("census_read",), fetches=True,
          env="survey_guessers", memory_gb=10, hours=3.5,
@@ -148,12 +148,13 @@ STEPS += [
          organisms=SHARDED, writes=(("records/census/conversions/idtrack-{label}/{organism}/none.json.gz",) if i == 0
                                     else ()) + (f"records/census/conversions/idtrack-{{label}}/{{organism}}/"
                                                 f"[0-9]*[{i}{i + SHARDS}].json.gz",),
-         after=("census_conversions_plan",), package=True, env="idtrack", memory_gb=5.5, hours=11,
+         after=("census_conversions_plan",), package=True, env="idtrack", memory_gb=5.5, hours=12.5,
          measured=CONVERSIONS_MEASURED + f"; {SHARDS} units an organism where its releases times its measured release "
                   "pass 12 hours (human 47 x 1,246 s = 16.3 hours, mouse 70 x 1,068 s = 20.8 hours): the largest "
                   "shard holds 10 of human's releases (3.5 hours) and 15 of mouse's (4.5 hours, 5.5 hours with the "
                   "later releases' cost on the package before its repair, 1,611 s over 1,303 s a release); 4.06 GiB "
-                  "at most (human)")
+                  "at most (human)"
+                  + "; the longest complete run 4:55:21 hours, measured 2026-12-09")
     for i in range(SHARDS)
 ] + [
     Step("census_analysis", ".analysis", "the census's numbers with their intervals, on every half of the fold",

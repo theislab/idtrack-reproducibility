@@ -156,11 +156,11 @@ STEPS = [
          "control seed", args=("--label", "{label}"),
          writes=("derived/labels/{label}/naive_t__Immune_All_Low.tsv.gz", "derived/labels/{label}/*.tsv.gz",
                  "derived/labels/{label}/*.features.tsv"),
-         after=("idtrack_answers", "fetch_models"), cores=2, memory_gb=17, hours=4, package=True, env="exp_uc_models",
+         after=("idtrack_answers", "fetch_models"), cores=2, memory_gb=17, hours=9, package=True, env="exp_uc_models",
          force="--force",
-         measured="one run per deposit in the pilot, 2026-11-30: 2:16 to 8:56 minutes each, "
-                  "13.0 GB at most (GSE162335, 55,931 cells); in one process the thirteen open deposits take about "
-                  "an hour, the 24 of both halves about two"),
+         measured="one run per deposit in the pilot, 2026-11-30: 2:16 to 8:56 minutes each, 13.0 GB at most "
+                  "(GSE162335, 55,931 cells); in one process the thirteen open deposits take about an hour, the 24 "
+                  "of both halves about two; the longest complete run 3:32:00 hours, measured 2026-12-09"),
     Step("score_classify", ".score", "labels against the deposits' own labels, harm beside gain, controls, pooled",
          args=("--label", "{label}"),
          writes=("derived/tables/{label}/classify_routes.tsv", "derived/tables/{label}/classify_controls.tsv",

@@ -47,14 +47,15 @@ STEPS = [
          "to 75, 84, 93, 98, 110 (inferred links)",
          args=("--organism", "{organism}", "--graph", "{graph}", "--label", "{label}"), organisms=ORGANISMS,
          writes=("answers/{label}/{organism}/R*_T*_*.tsv.gz",), after=("lineages",), package=True, env="idtrack",
-         memory_gb=4.5, hours=20.75, force="--force",
+         memory_gb=4.5, hours=22, force="--force",
          reads=("truth/{organism}/gtf",),
          measured="the rehearsal at the target release with IDTrack 0.2.0 (2026-12-05): pig 1:24:20 hours, 1.11 GB "
                   "at most, 1.79 times its time in the pilot of 2026-11-30 (47 minutes); the others projected from "
                   "the pilot at that ratio: human 5.6 hours (three shards of 59 to 65 minutes, 2.38 GB at most), "
                   "mouse 6.0 (three of 66 to 68 minutes, 1.86 GB), rhesus 1.7, crab-eating macaque 1.4; exact peak "
                   "3.27 GB, the largest resident set of one process, in a run of 8:00:51 hours, measured 2026-12-08; "
-                  "the longest complete run 8:17:32 hours, measured 2026-12-08"),
+                  "the longest complete run 8:17:32 hours, measured 2026-12-08; the longest complete run 8:42:31 "
+                  "hours, measured 2026-12-09"),
     Step("agree", ".agree", "Ensembl's record read from the tables against IDTrack's answers, per half",
          args=("--organism", "{organism}", "--label", "{label}"), organisms=ORGANISMS,
          writes=("{organism}/agree_{label}_lines.tsv.gz", "{organism}/agree_{label}_summary.tsv",
