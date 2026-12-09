@@ -377,6 +377,13 @@ def test_every_path_the_fetcher_writes_matches_a_source_pattern(data_root, monke
     assert [w for w in written if SO.classify("knowledge", w, rules) is None] == []
 
 
+def _memberships(P, rows):
+    """`tables/memberships.tsv.gz` of the store: (collection, list, symbol, date) rows."""
+    os.makedirs(P.tables(), exist_ok=True)
+    pd.DataFrame([dict(collection=c, list=x, symbol=s, second="", date=d) for c, x, s, d in rows]).to_csv(
+        P.tables("memberships.tsv.gz"), sep="\t", index=False)
+
+
 def test_the_reports_tables_publish_the_open_halfs_units_and_keep_the_held_out_in_twins(tmp_path, monkeypatch):
     """The step `report` reads IDTrack's answers, so its tables of units (the red rows, the markers that name another
     gene, the updaters' census) publish the units of the open half alone; the units held out lie in sealed twins with
@@ -403,6 +410,7 @@ def test_the_reports_tables_publish_the_open_halfs_units_and_keep_the_held_out_i
         rows.append(row)
     os.makedirs(P.scores("v", ""), exist_ok=True)
     pd.DataFrame(rows).to_csv(P.scores("v", "lines.tsv.gz"), sep="\t", index=False)
+    _memberships(P, [("msigdb_2026.2.Hs", "S1", "A", "2026-10-15")])
     R.main(["--version", "v"])
     for name in ("red_rows_cellmarker2", "markers_another_gene", "census_changed_by_updaters"):
         pub = pd.read_csv(P.scores("v", "tables", f"{name}.tsv"), sep="\t", dtype=str)
@@ -597,3 +605,45 @@ def test_a_collection_whose_entries_carry_a_year_is_rated_by_bands_of_years_with
     # two units, one of three rows with no gene and one right: a unit drawn twice gives 0 or 1
     assert (y.loc["until_2010", "none_lo"], y.loc["until_2010", "none_hi"]) == (0.0, 1.0)
 
+
+def test_the_census_counts_the_gene_sets_holding_each_changed_symbol_and_flags_its_case_by_rule(tmp_path, monkeypatch):
+    """`census_changed_by_updaters.tsv` gives each approved symbol an updater changes the number of sets of the newest
+    gene-set collection stored that hold it (`msigdb_sets`, with `msigdb_version`), and flags per updater the case:
+    the row of the open half with the most such sets, ties by the symbol."""
+    import types
+
+    from idtrack_reproducibility.experiments.knowledge import paths as P
+    from idtrack_reproducibility.experiments.knowledge import report as R
+    monkeypatch.setenv("IDTRACK_KNOWLEDGE_STORE", str(tmp_path))
+    opened = [u for u in (f"HGNC:{i}" for i in range(1, 400)) if FO.fold(u) == "open"][:3]
+    sealed = next(u for u in (f"HGNC:{i}" for i in range(1, 400)) if FO.fold(u) == "sealed")
+    genes = dict(zip(("A", "C", "D", "B"), opened + [sealed]))
+    hg = types.SimpleNamespace(symbol={}, location={}, approved=dict(genes, X="HGNC:999"))
+    monkeypatch.setattr(R.N, "Hgnc", lambda: hg)
+    monkeypatch.setattr(R.S, "hgnc_target", lambda: types.SimpleNamespace(ensembl={}, by_ensembl={}))
+    monkeypatch.setattr(R.H, "gtf_genes", lambda *a: {})
+    rows = []
+    for symbol, truth in genes.items():
+        row = dict(collection="census_hgnc", symbol=symbol, second=truth, date="", cls="current", pubs="1",
+                   n_lists="1", truth=truth, fold=FO.fold(truth))
+        for r in S.ROUTES:
+            row[f"{r}_out"], row[f"{r}_answer"] = ("wrong", "X") if r in ("seurat_today", "limma_table") else ("right",
+                                                                                                         symbol)
+        rows.append(row)
+    os.makedirs(P.scores("v", ""), exist_ok=True)
+    pd.DataFrame(rows).to_csv(P.scores("v", "lines.tsv.gz"), sep="\t", index=False)
+    new, old = ("msigdb_2026.2.Hs", "2026-10-15"), ("msigdb_6.0", "2017-04-05")
+    _memberships(P, [(*new[:1], f"S{i}", "A", new[1]) for i in range(2)]
+                 + [(*new[:1], f"S{i}", "C", new[1]) for i in range(3)] + [(*new[:1], "S0", "C", new[1])]
+                 + [(*new[:1], f"S{i}", "D", new[1]) for i in range(3)]
+                 + [(*old[:1], f"T{i}", "A", old[1]) for i in range(9)]
+                 + [(*new[:1], f"S{i}", "B", new[1]) for i in range(7)] + [("cellmarker2", "L", "A", "2019-06-30")])
+    R.main(["--version", "v"])
+    pub = pd.read_csv(P.scores("v", "tables", "census_changed_by_updaters.tsv"), sep="\t", dtype=str)
+    twin = pd.read_csv(P.scores("v", "tables", "census_changed_by_updaters_sealed.tsv"), sep="\t", dtype=str)
+    got = pub.set_index(["updater", "approved_symbol"])
+    assert got.loc["seurat_today", "msigdb_sets"].to_dict() == {"A": "2", "C": "3", "D": "3"}
+    assert set(pub["msigdb_version"]) == {"msigdb_2026.2.Hs"}
+    assert got.loc["seurat_today", "case"].to_dict() == {"A": "0", "C": "1", "D": "0"}
+    assert got.loc["limma_table", "case"].to_dict() == {"A": "0", "C": "1", "D": "0"}
+    assert twin[["approved_symbol", "msigdb_sets", "case"]].drop_duplicates().values.tolist() == [["B", "7", "0"]]

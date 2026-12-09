@@ -9,7 +9,10 @@ Writes into `scores/<label>/tables/`:
   that some route answers with another gene: the entry, its class, its gene (symbol today, HGNC id, cytogenetic band,
   the target release's span), and per route the gene given with its band and span;
 - `markers_another_gene.tsv`: every marker entry (CellMarker 2.0, PanglaoDB) that today names another gene;
-- `census_changed_by_updaters.tsv`: every approved symbol of today that an updater turns into another gene's symbol.
+- `census_changed_by_updaters.tsv`: every approved symbol of today that an updater turns into another gene's symbol,
+  with the number of sets of the newest gene-set collection stored that hold the symbol as written (`msigdb_sets`, the
+  collection in `msigdb_version`: `gene_sets`) and, per updater, the flag of its case (`case`, 1 on one row): the row
+  of the open half whose symbol the most sets hold, ties by the symbol (`case`), so that no case is picked by hand.
 
 The step reads IDTrack's answers, and which units a table lists can carry them, so each table publishes the units of
 the open half alone (column `fold`); the units held out (`fold.held_out`) lie in its sealed twin
@@ -17,6 +20,8 @@ the open half alone (column `fold`); the units held out (`fold.held_out`) lie in
 IDTrack's included, answers with another gene.
 """
 import argparse
+import collections
+import gzip
 import os
 
 import pandas as pd
@@ -27,6 +32,41 @@ from idtrack_reproducibility.experiments.knowledge import paths as P
 from idtrack_reproducibility.experiments.knowledge import score as S
 from idtrack_reproducibility.harness import harness_lib as H
 from idtrack_reproducibility.target import TARGET
+
+
+GENE_SETS = "msigdb_"
+"""The prefix of the gene-set collections of the entries (`tables.py`: one per version of MSigDB)."""
+
+
+def gene_sets(symbols):
+    """(collection, {symbol: the number of its sets that hold the symbol as written}) of the newest gene-set
+    collection of `tables/memberships.tsv.gz` (of the collections named `GENE_SETS...`, the one of the latest date),
+    for each of `symbols`."""
+    lists, dates = collections.defaultdict(set), {}
+    with gzip.open(P.tables("memberships.tsv.gz"), "rt") as fh:
+        head = fh.readline().rstrip("\n").split("\t")
+        ic, il, isy, idt = (head.index(k) for k in ("collection", "list", "symbol", "date"))
+        for line in fh:
+            f = line.rstrip("\n").split("\t")
+            if not f[ic].startswith(GENE_SETS):
+                continue
+            dates[f[ic]] = max(dates.get(f[ic], ""), f[idt])
+            if f[isy] in symbols:
+                lists[(f[ic], f[isy])].add(f[il])
+    if not dates:
+        raise SystemExit(f"no gene-set collection ({GENE_SETS}*) in {P.tables('memberships.tsv.gz')}")
+    newest = max(dates, key=lambda c: (dates[c], c))
+    return newest, {s: len(lists.get((newest, s), ())) for s in symbols}
+
+
+def case(t):
+    """The flag of the case of each updater (1 on one row of each, else 0): of the rows of the open half whose symbol
+    some gene set holds, the one whose symbol the most sets hold (`msigdb_sets`), ties by the symbol."""
+    flag = pd.Series(0, index=t.index, dtype=int)
+    held = t[(t["fold"] == "open") & (t["msigdb_sets"] > 0)]
+    for _, g in held.groupby("updater"):
+        flag[min(g.index, key=lambda i: (-g.at[i, "msigdb_sets"], g.at[i, "approved_symbol"]))] = 1
+    return flag
 
 
 def write_twins(rows, path):
@@ -91,6 +131,12 @@ def main(argv=None):
             rows.append(dict(updater=r, approved_symbol=u["symbol"], fold=u["fold"], its_gene=where_hgnc(u["truth"]),
                              pubs=u["pubs"],
                              returned="; ".join(where_hgnc(hg.approved[x]) for x in ans if x in hg.approved)))
+    version, held = gene_sets({r["approved_symbol"] for r in rows})
+    for r in rows:
+        r.update(msigdb_sets=held[r["approved_symbol"]], msigdb_version=version)
+    if rows:
+        t = pd.DataFrame(rows)
+        rows = t.assign(case=case(t)).to_dict("records")
     write_twins(rows, os.path.join(out, "census_changed_by_updaters.tsv"))
     print("red rows:", red.groupby("collection").size().to_dict())
 
