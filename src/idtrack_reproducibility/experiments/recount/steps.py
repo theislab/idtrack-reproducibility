@@ -294,7 +294,8 @@ STEPS = [
     Step("intervals", ".intervals", "each route's shares with their intervals by a bootstrap over genes, and its share "
                                     "of the ceiling's", args=("--label", "{label}"), after=units_of("score"),
          package=True, env=_ENV, memory_gb=1, hours=4,
-         writes=("tables/{label}/intervals.tsv", "tables/{label}/intervals_sealed.tsv"),
+         writes=("tables/{label}/intervals.tsv", "tables/{label}/intervals_sealed.tsv",
+                 "tables/{label}/intervals_paired.tsv", "tables/{label}/intervals_paired_sealed.tsv"),
          measured="the rehearsal, 2026-12-07: 23 seconds and 0.52 GB at most for one library's two truth tables of "
                   "28,943 genes; the run's 558 tables, each of at most 1.45 times as many genes (the store of "
                   "record's largest per-gene table against this one), projected 2.6 hours, with half again"),
@@ -311,7 +312,8 @@ STEPS = [
 PUBLISH = ("retired/{label}/homo_sapiens_summary_open.tsv", "retired/{label}/mus_musculus_summary_open.tsv",
            "retired/{label}/homo_sapiens_by_place_class_open.tsv", "retired/{label}/mus_musculus_by_place_class_open.tsv",
            "tables/{label}/routes.tsv", "tables/{label}/pairs.tsv", "tables/{label}/kept_id_moved_open.tsv",
-           "tables/{label}/named.tsv", "tables/{label}/vendor.tsv", "tables/{label}/intervals.tsv", FIGURE_SCORES)
+           "tables/{label}/named.tsv", "tables/{label}/vendor.tsv", "tables/{label}/intervals.tsv",
+           "tables/{label}/intervals_paired.tsv", FIGURE_SCORES)
 """The headline tables."""
 
 COSTS = ("tables/{label}/costs.tsv", "undated_call/{label}.tsv")
@@ -339,6 +341,8 @@ SEALED = {
                                      "both",
     "tables/{label}/intervals_sealed.tsv": "the shares of IDTrack's routes on the sealed half and on both, with their "
                                            "intervals and their share of the ceiling's",
+    "tables/{label}/intervals_paired_sealed.tsv": "IDTrack's routes less each baseline on every library pooled, on "
+                                                  "the sealed half and on both",
     "tables/{label}/kept_id_moved_evidence_sealed_half.tsv": "the sealed half's genes whose id the later release keeps "
                                                              "while their molecules moved, with the molecules' "
                                                              "evidence",
