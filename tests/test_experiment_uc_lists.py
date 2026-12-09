@@ -405,3 +405,40 @@ def test_an_address_the_fetch_cannot_have_ends_it_non_zero_after_the_rest_and_is
     answers.update({"https://example.org/a.txt": 200, "https://example.org/b.txt": 200, "https://example.org/c.txt": 200})
     store.fetch(list(answers))
     assert asked == list(answers)[:3]
+
+
+def test_pooled_and_paired_count_judged_units_as_distinct_units_of_the_fold_not_lists():
+    """Two lists of one series are one unit of the fold: the pooled and paired rows count the distinct units of the
+    fold their inputs are drawn from (`fold_unit`), not the inputs."""
+    from idtrack_reproducibility.experiments import fold as FO
+
+    one, two = [f"GSE{i}" for i in range(900, 1300) if FO.fold(f"GSE{i}") == "open"][:2]
+    inputs = [("c1", one), ("c2", one), ("c3", two)]  # c1 and c2: two lists of the series `one`
+    per_input = collections.defaultdict(list)
+    rows_out = []
+    for c, series in inputs:
+        for r in ("exact_target", "idtrack_selfdated"):
+            per_input[("deposit_order", "homo_sapiens", r)].append(dict(
+                content=c, unit=series, fold="open", series=series,
+                counts=collections.Counter(n=1, right=1, wrong=0, harm=0, **{"in": 1, "iright": 1})))
+        rows_out.append(dict(input="deposit_order", organism="homo_sapiens", content=c, fold="open", series=series,
+                             at_issue=1, exact_target="none", idtrack_selfdated="right"))
+    pooled = {(p["route"], p["fold"]): p for p in score.pool(per_input, 20, 1)}
+    assert pooled[("idtrack_selfdated", "open")]["judged_units"] == 2
+    assert pooled[("idtrack_selfdated", "both")]["judged_units"] == 2
+    pairs = score.pairs(rows_out, 20, 1, {c: s for c, s in inputs})
+    assert {p["judged_units"] for p in pairs if p["fold"] == "open"} == {2}
+
+
+def test_a_row_of_the_table_counts_its_input_as_one_judged_unit_or_as_left_out_as_seen():
+    """Each row of `table.tsv` is one input, one unit of the fold: judged in its half, or, a sealed input whose unit
+    was seen before the freeze, left out of the sealed half's counts."""
+    from idtrack_reproducibility.experiments import fold as FO
+
+    gone = FO.seen("uc_lists")
+    seen = sorted(gone)[0]
+    sealed = next(f"GSE{i}" for i in range(900, 1300) if FO.fold(f"GSE{i}") == "sealed" and f"GSE{i}" not in gone)
+    assert score.judged_of("open", "GSE1", gone) == (1, 0)
+    assert score.judged_of("sealed", sealed, gone) == (1, 0)
+    assert score.judged_of("sealed", seen, gone) == (0, 1)
+

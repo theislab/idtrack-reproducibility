@@ -21,8 +21,9 @@ nothing: a gene put into the wrong row. `at_issue`: the rows `exact_target` does
 restore).
 
 Writes `derived/scores/<label>/`: `rows.tsv.gz` (per row: truth, every route's outcome, fold), `table.tsv` (per input,
-route: counts, shares with Wilson 95 % intervals, on all rows and on the rows at issue; `fold` the input's half and
-`seen` whether it is a unit of the sealed half seen before the freeze),
+route: counts, shares with Wilson 95 % intervals, on all rows and on the rows at issue; `fold` the input's half,
+`seen` whether it is a unit of the sealed half seen before the freeze, and, the input being one unit of the fold,
+`judged_units` and `seen_left_out` as `fold.halves` counts it: `judged_of`),
 `pooled.tsv` (per class of input, organism, half and route: shares pooled over inputs with a bootstrap over series),
 `paired.tsv` (IDTrack's routes against each other route on the same rows, per half: the difference of right shares
 with its bootstrap interval), `dating.tsv`, `agreement.tsv` (truth T1 against the committees' dated record T2),
@@ -30,7 +31,8 @@ with its bootstrap interval), `dating.tsv`, `agreement.tsv` (truth T1 against th
 
 Every input of both halves is scored by every route, IDTrack's included. The pooled shares and the paired differences
 are written for the open half, the sealed half and both (`fold.halves` over the inputs; column `fold`), each row with
-its judged units (`judged_units`, the inputs) and the units of the sealed half left out as seen (`seen_left_out`). An
+its judged units (`judged_units`: the distinct units of the fold its inputs are drawn from, so that two lists of one
+series are one unit) and the units of the sealed half left out as seen (`seen_left_out`). An
 input's half is drawn from its members, the units of the fold (`members`: a deposit's series, a vendor's whole list
 by its checksum, a published table by its file's checksum; `reference.py` writes the half, `fold.of_units`), and
 `fold.halves` reads the member that decides it (`fold_unit`); `seen` says whether a member is a unit of the sealed half
@@ -121,6 +123,14 @@ def fold_unit(units, gone):
     return next((u for u in units if u in gone), next((u for u in units if FO.drawn(u) == "sealed"), units[0]))
 
 
+def judged_of(fold, unit, gone):
+    """(judged units, units left out as seen) of one row of `table.tsv`: its input is one unit of the fold (`unit`, the
+    member that decides its half, `fold_unit`), counted as `fold.halves` counts it: judged in its half, or, where it is
+    a unit of the sealed half seen before the freeze (`gone`), left out of the sealed half (`seen_left_out` 1)."""
+    parts = {h: (rows, left) for h, rows, left in FO.halves([unit], EXPERIMENT, str, lambda _: fold)}
+    return len(parts["open"][0]) + len(parts["sealed"][0]), parts["sealed"][1]
+
+
 def load(version):
     deposits = D.read_tsv(D.derived("reference", "deposits.tsv"))
     vendor, published = unit_tables()
@@ -204,13 +214,15 @@ def build(version):
                 rec[r + "_answer"] = a[r]["answer"] if r in a else ""
             rows_out.append(rec)
         unit = d["series"]
+        judged, left = judged_of(d["fold"], unit_of[d["content"]], gone)
         for r in routes:
             c, i = counts[r], issue[r]
             lo, hi = wilson(c["right"], c["n"])
             ilo, ihi = wilson(i["right"], i["n"])
             table.append(dict(input=d["input"], content=d["content"], series=d["series"],
                               members=members_cell(d["units"]), organism=d["organism"], fold=d["fold"],
-                              seen=int(any(u in gone for u in d["units"])), route=r, n=c["n"],
+                              seen=int(any(u in gone for u in d["units"])), judged_units=judged,
+                              seen_left_out=left, route=r, n=c["n"],
                               right=c["right"], wrong=c["wrong"],
                               several=c["several"] + c["several_with_truth"], several_with_truth=c["several_with_truth"],
                               none=c["none"], unjudged=c["unjudged"], harm=c["harm"],
@@ -282,7 +294,8 @@ def write_dating(rows, path):
 def pool(per_input, nboot, seed):
     """Per class of input, organism, route and half (`fold.halves` over the inputs, by the unit that decides each
     one's half, `fold_unit`): the shares pooled over the half's inputs with a bootstrap over series; the judged units
-    (inputs) and the units left out as seen."""
+    (`fold.judged_units` over the unit that decides each input's half: two lists of one series are one unit) and the
+    units left out as seen."""
     pooled = []
     for (inp, org, r), entries in sorted(per_input.items()):
         for fold, part, left in FO.halves(entries, EXPERIMENT, lambda e: e["unit"], lambda e: e["fold"]):
@@ -292,7 +305,7 @@ def pool(per_input, nboot, seed):
             if not units:
                 continue
             pooled.append(dict(pooled_row(inp, org, fold, r, list(units.values()), nboot, seed),
-                               judged_units=len({e["content"] for e in part}), seen_left_out=left))
+                               judged_units=FO.judged_units(part, lambda e: e["unit"]), seen_left_out=left))
     return pooled
 
 
@@ -316,8 +329,8 @@ def pooled_row(inp, org, fold, r, us, nboot, seed):
 def pairs(rows_out, nboot, seed, unit_of):
     """IDTrack's routes against each other route on the same rows, per class of input, organism and half
     (`fold.halves` over the rows, by the unit that decides their input's half: `unit_of`, {content: `fold_unit`}):
-    the difference of right shares with a bootstrap over series; the judged units (inputs) and the units left out as
-    seen."""
+    the difference of right shares with a bootstrap over series; the judged units (the distinct units of the fold of
+    the rows' inputs, `fold.judged_units`) and the units left out as seen."""
     paired = []
     by_input = collections.defaultdict(list)
     for rec in rows_out:
@@ -334,7 +347,8 @@ def pairs(rows_out, nboot, seed, unit_of):
                         row = paired_row(recs, a, b, issue, nboot, seed)
                         if row:
                             paired.append(dict(input=inp, organism=org, fold=fold, rows="at_issue" if issue else "all",
-                                               **row, judged_units=len({x["content"] for x in recs}),
+                                               **row, judged_units=FO.judged_units(
+                                                   recs, lambda x: unit_of[x["content"]]),
                                                seen_left_out=left))
     return paired
 
