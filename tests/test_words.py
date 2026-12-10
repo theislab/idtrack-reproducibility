@@ -197,11 +197,42 @@ def test_a_call_the_tree_removed_is_not_asked(tmp_path):
     api.write_text("class API:\n    def classify(self):\n        pass\n    def infer_source(self):\n        pass\n")
     assert W.removed_calls(str(tmp_path)) == frozenset()
     assert W.removed_calls(str(tmp_path / "nothing")) == frozenset()
-    removed = W.removed_calls(str(tmp_path))
-    assert AE.asked_on(dict(call="classify"), "convert", removed)
-    assert not AE.asked_on(dict(call="infer_source"), "convert", {"classify", "infer_source"})
-    assert AE.asked_on(dict(call="convert"), "convert", {"classify", "infer_source"})
+    assert AE.asked_on(dict(call="classify"), "convert", str(tmp_path))
+    api.write_text("class API:\n    def convert(self):\n        pass\n")
+    assert not AE.asked_on(dict(call="infer_source"), "convert", str(tmp_path))
+    assert not AE.asked_on(dict(call="classify"), "convert", str(tmp_path))
+    assert AE.asked_on(dict(call="convert"), "convert", str(tmp_path))
     assert not AE.asked_on(dict(call="convert", generations=["d4c2dda"]), "convert")
+
+
+def test_a_line_of_source_inference_is_asked_through_the_dating_where_the_dating_answers_it(tmp_path):
+    """`asked_call`: on a tree that dates lists and has no source inference, a line of `infer_source` whose only
+    argument is the mode `release` or `assembly`, and whose truth is no error of that call, is asked through
+    `date_list`; every other line of a removed call is not asked; a tree that has the call is asked it. The rule reads
+    the line's own fields. Fails if such a line is left out, or if a line whose question only the removed call has
+    (another mode, a switch, an expected error, no mode) is asked of the dating."""
+    (tmp_path / "idtrack").mkdir()
+    api, tree = tmp_path / "idtrack" / "api.py", str(tmp_path)
+    infer = dict(call="infer_source", batch=["A"], kwargs={"mode": "release"})
+    api.write_text("class API:\n    def convert(self):\n        pass\n    def date_list(self, x):\n        pass\n")
+    assert W.asked_call(infer, tree) == "date_list"
+    assert W.asked_call(dict(infer, kwargs={"mode": "assembly"}, open="a valid mode"), tree) == "date_list"
+    not_answered = [dict(infer, kwargs={"mode": "complete"}), dict(infer, kwargs={"mode": "assembly_release"}),
+                    dict(infer, kwargs={"mode": "release", "report_only_winner": True}), dict(infer, kwargs={}),
+                    dict(call="infer_source", batch=[]), dict(infer, kwargs={"mode": None}), dict(infer, kwargs={"mode": 1}),
+                    dict(infer, expect_error="UnknownIdentifierError"), dict(call="classify", kwargs={"mode": "release"})]
+    for line in not_answered:
+        assert W.asked_call(line, tree) is None, line
+        assert not AE.asked_on(line, "convert", tree)
+    assert W.asked_call(dict(qid="q"), tree) == "convert" and W.asked_call(dict(call="convert_many"), tree) == "convert_many"
+    assert AE.asked_on(infer, "convert", tree) and not AE.asked_on(dict(infer, generations=["d4c2dda"]), "convert", tree)
+    # a tree with neither call answers no such line; a tree with source inference is asked it, whatever the arguments
+    api.write_text("class API:\n    def convert(self):\n        pass\n")
+    assert W.asked_call(infer, tree) is None
+    api.write_text("class API:\n    def infer_source(self, x):\n        pass\n    def date_list(self, x):\n        pass\n")
+    assert W.asked_call(infer, tree) == "infer_source"
+    assert W.asked_call(dict(infer, kwargs={"mode": "complete"}, expect_error="E"), tree) == "infer_source"
+    assert W.asked_call(infer, str(tmp_path / "nothing")) == "infer_source"  # d4c2dda: no `idtrack/api.py`, nothing removed
 
 
 def test_the_record_s_answer_is_written_beside_the_answer_and_derived_into_a_run_of_its_own(tmp_path):
@@ -509,6 +540,24 @@ def test_a_list_dated_by_date_list_is_read_as_source_inference_is():
     assert ad.ask(dict(line, kwargs=dict(mode="assembly")))[0]["got"] == ["GRCh38"]
     ad.api = ApiDating(None)
     assert ad.ask(line)[0]["got"] == []
+
+
+def test_the_adapter_asks_a_line_of_source_inference_of_the_dating_on_a_tree_without_it(tmp_path):
+    """A published line keeps its call (`infer_source`); on a tree that removed it the adapter asks the call
+    `words.asked_call` names. Fails if the removed method is called (an AttributeError, stored as an error)."""
+    (tmp_path / "idtrack").mkdir()
+    (tmp_path / "idtrack" / "api.py").write_text("class API:\n    def date_list(self, x):\n        pass\n")
+    ad = AE.AdapterE.__new__(AE.AdapterE)
+    ad.gen, ad.timeout, ad.budget_error, ad.api = "convert", 30.0, type("Budget", (Exception,), {}), ApiDating(Range(74, 75))
+    ad.no_clock, ad.guard, ad.clone = {}, A.GUARD_SECONDS, str(tmp_path)
+    line = dict(qid="d2s|x", id="<list of 2>", call="infer_source", batch=["A", "B"], kwargs=dict(mode="release"),
+                strategy="best", rule="within_band")
+    a = ad.ask(line)[0]
+    assert (a["outcome"], a["got"], a["status"]) == ("answer", ["74", "75"], "dated")
+    assert a["flags"]["datable"] is True and a["flags"]["range"] == "74-75"
+    ad.api = ApiDating(None)
+    a = ad.ask(line)[0]
+    assert (a["outcome"], a["got"], a["flags"]["range"]) == ("answer", [], None)
 
 
 def test_the_crossmodal_answers_read_either_interface():

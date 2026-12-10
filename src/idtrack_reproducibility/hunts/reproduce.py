@@ -797,9 +797,9 @@ class Session:
         qid = f"hunt|{finding['angle']}|{finding['id']}|{i}"
         if call["kind"] == "infer":  # source inference, or the dating where the tree has no source inference
             names = gtf_names(call["organism"], call["release"])
-            asked = "date_list" if "infer_source" in W.removed_calls(self.tree["source"]) else "infer_source"
-            line = dict(qid=qid, id=f"names of GTF {call['release']}", call=asked, batch=names,
+            line = dict(qid=qid, id=f"names of GTF {call['release']}", call="infer_source", batch=names,
                         kwargs=dict(mode=call["mode"]), strategy="best")
+            line["call"] = W.asked_call(line, self.tree["source"]) or line["call"]
         elif call["kind"] == "convert_many":
             line = dict(qid=qid, id=call["id"], call="convert_many", batch=call["items"], pos=call["pos"],
                         strategy=call["view"], kwargs=dict(call["kwargs"]))

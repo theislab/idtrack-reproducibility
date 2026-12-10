@@ -12,15 +12,25 @@ Writes `<scored>/d2/`:
                  band costs and gains is measured beside the rate) per stratum and per group (`d2_synth_ids`, every
                  synthetic id list; `*`): lines judged, right, wrong, rate; the number of releases per answer (mean,
                  median), of the tie and of the band (mean); the share of answers that hold the drawn release, whose first
-                 (best) origin is the drawn release, and that are the exact tie
-  lines.tsv.gz   (`--price`) every D2 line: qid, stratum, drawn, tie, band, answer, first origin, outcome
+                 (best) origin is the drawn release, and that are the exact tie; and for a tree that dates the list
+                 (below) the answers the tree calls not datable (`not_datable`) and, of them, those without a range
+                 (`no_range`)
+  lines.tsv.gz   (`--price`) every D2 line: qid, stratum, drawn, tie, band, answer, first origin, outcome, datable
 The answer of a right line is its expected set (F0 stores the answer of non-right rows only); `--price` reads the
 answers themselves. The first origin is the first release the call returned (the answer's `flags.order`, recorded since
 2026-11-20); for an answer stored without it, the documented order of `d4c2dda` and `71690ab` (the tied releases,
 ascending: the first is the lowest), else unknown (empty).
 
-A folder with no answer or no outcome (a tree without `infer_source`, whose D2 lines are not asked: the runner counts
-them in `answers/skipped_*.json`) gets each table with its header alone, and the log says what is empty and why.
+A tree without `infer_source` that dates a list (IDTrack 0.2.0's `date_list`; `words.asked_call`) answers a D2 line
+with the releases of the list's range. A range has no first origin: nothing is chosen within it, so `first` and
+`first_is_drawn` are empty for such a tree. Its answers carry the dating's own word on the list (the answer's
+`flags.datable` and `flags.range`): `not_datable` counts the judged answers whose dating says the list cannot be read at
+its range (no range, or one too wide), `no_range` those of them with no range at all, which are the empty answers the
+judge calls wrong where Ensembl's records date the list; `datable` in `lines.tsv.gz` is `yes` or `no` per line. The
+three are empty for an answer of source inference, which has no such word.
+
+A folder with no answer or no outcome (a tree whose D2 lines no call answers: the runner counts them in
+`answers/skipped_*.json`) gets each table with its header alone, and the log says what is empty and why.
 """
 import argparse
 import collections
@@ -77,27 +87,31 @@ def price(a):
     os.makedirs(out, exist_ok=True)
     groups = collections.defaultdict(list)
     with gzip.open(os.path.join(out, "lines.tsv.gz"), "wt") as fo:
-        fo.write("qid\tstratum\tdrawn\ttie\tband\tanswer\tfirst\toutcome\n")
+        fo.write("qid\tstratum\tdrawn\ttie\tband\tanswer\tfirst\toutcome\tdatable\n")
         for qid, o, got, flags in zip(ans["qid"], ans["outcome"], ans["got"], ans["flags"]):
             q = lines[qid]
             g = sorted({str(x) for x in (got if got is not None else [])}, key=int) if o == "answer" else []
-            order = (json.loads(flags) if isinstance(flags, str) and flags else {}).get("order")
+            flags = json.loads(flags) if isinstance(flags, str) and flags else {}
+            order = flags.get("order")
             first = str(order[0]) if order else (g[0] if g and ascending else "")
+            # a dating's own word on the list (an answer of `date_list`); None for an answer of source inference
+            datable = bool(flags["datable"]) if o == "answer" and flags.get("datable") is not None else None
             oc = outc.get(qid, "")
             drawn = "" if q.get("drawn") is None else str(q["drawn"])
             fo.write("\t".join([qid, q["stratum"], drawn, ",".join(q["expect"]), ",".join(q.get("band") or []), ",".join(g),
-                                 first, oc]) + "\n")
+                                 first, oc, "" if datable is None else "yes" if datable else "no"]) + "\n")
             if q.get("open") or oc not in ("right", "wrong", "error"):
                 continue
             rec = dict(outcome=oc, width=len(g), tie=len(q["expect"]), band=len(q.get("band") or []),
                        drawn=(drawn in g) if drawn else None, first=(first == drawn) if drawn and first else None,
-                       is_tie=set(g) == set(q["expect"]))
+                       is_tie=set(g) == set(q["expect"]), datable=datable,
+                       no_range=None if datable is None else flags.get("range") is None)
             st = q["stratum"]
             for k in (st, "d2_synth_ids" if st.startswith("d2_synth_") and "names" not in st and "versioned" not in st else None, "*"):
                 if k:
                     groups[k].append(rec)
     cols = ["stratum", "lines", "right", "wrong", "rate", "width_mean", "width_median", "tie_mean", "band_mean",
-            "holds_drawn", "first_is_drawn", "is_tie"]
+            "holds_drawn", "first_is_drawn", "is_tie", "not_datable", "no_range"]
     with open(os.path.join(out, "price.tsv"), "w") as fo:
         fo.write("\t".join(cols) + "\n")
         for k in sorted(groups):
@@ -106,10 +120,13 @@ def price(a):
             right = sum(r["outcome"] == "right" for r in rs)
             dr = [r["drawn"] for r in rs if r["drawn"] is not None]
             fi = [r["first"] for r in rs if r["first"] is not None]
+            dated = [r for r in rs if r["datable"] is not None]
             row = [k, n, right, n - right, f"{right / n:.4f}", f"{sum(r['width'] for r in rs) / n:.2f}",
                    f"{statistics.median(r['width'] for r in rs):g}", f"{sum(r['tie'] for r in rs) / n:.2f}",
                    f"{sum(r['band'] for r in rs) / n:.2f}", f"{sum(dr) / len(dr):.4f}" if dr else "",
-                   f"{sum(fi) / len(fi):.4f}" if fi else "", f"{sum(r['is_tie'] for r in rs) / n:.4f}"]
+                   f"{sum(fi) / len(fi):.4f}" if fi else "", f"{sum(r['is_tie'] for r in rs) / n:.4f}",
+                   sum(not r["datable"] for r in dated) if dated else "",
+                   sum(not r["datable"] and r["no_range"] for r in dated) if dated else ""]
             fo.write("\t".join(map(str, row)) + "\n")
     print(open(os.path.join(out, "price.tsv")).read())
 

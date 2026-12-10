@@ -269,7 +269,7 @@ def test_family_d_s_runner_continues_a_folder_only_where_this_tree_and_graph_mad
     monkeypatch.setattr(C, "generation", lambda clone: "convert")
     monkeypatch.setattr(C, "release_of_graph", lambda graph: 1)
     monkeypatch.setattr(W, "removed_calls", lambda clone: set())
-    monkeypatch.setattr(AE, "asked_on", lambda q, gen, removed: True)
+    monkeypatch.setattr(AE, "asked_on", lambda q, gen, clone: True)
     monkeypatch.setattr(AE, "AdapterE", Fake)
     monkeypatch.setattr(R, "reuse", lambda a, todo, shas, info: (todo, {}))
 
@@ -312,9 +312,9 @@ def test_family_d_s_runner_continues_a_folder_only_where_this_tree_and_graph_mad
 
 
 def test_d2_s_reports_of_a_tree_that_asks_none_of_its_lines_write_their_headers(tmp_path, monkeypatch, capsys):
-    """A tree without `infer_source` is asked none of D2's lines (the runner counts them in `answers/skipped_*.json`):
-    the report and the band's price write their tables with their headers and say why, and never raise. Fails if a
-    report raises on a folder with no answer or no outcome."""
+    """A folder none of whose D2 lines was asked (a tree whose API has no call that answers them; the runner counts
+    them in `answers/skipped_*.json`): the report and the band's price write their tables with their headers and say
+    why, and never raise. Fails if a report raises on a folder with no answer or no outcome."""
     import gzip
     import json
     import os
@@ -337,9 +337,9 @@ def test_d2_s_reports_of_a_tree_that_asks_none_of_its_lines_write_their_headers(
     out = scored / "d2"
     assert (out / "price.tsv").read_text().splitlines() == [
         "stratum\tlines\tright\twrong\trate\twidth_mean\twidth_median\ttie_mean\tband_mean\tholds_drawn\t"
-        "first_is_drawn\tis_tie"]
+        "first_is_drawn\tis_tie\tnot_datable\tno_range"]
     with gzip.open(out / "lines.tsv.gz", "rt") as fh:
-        assert fh.read().splitlines() == ["qid\tstratum\tdrawn\ttie\tband\tanswer\tfirst\toutcome"]
+        assert fh.read().splitlines() == ["qid\tstratum\tdrawn\ttie\tband\tanswer\tfirst\toutcome\tdatable"]
     assert len((out / "synthetic.tsv").read_text().splitlines()) == 1 and os.path.exists(out / "synthetic.tsv")
 
 
@@ -347,3 +347,55 @@ def test_a_scored_folder_without_outcomes_reads_as_an_empty_frame_of_the_columns
     from idtrack_reproducibility.families import report as RP
     df = RP.read_outcomes(str(tmp_path), columns=["qid", "outcome"])
     assert df.empty and list(df.columns) == ["qid", "outcome"]
+
+
+def test_the_band_s_price_counts_the_lists_a_dating_calls_not_datable(tmp_path, monkeypatch):
+    """D2 on a tree that dates the list: the answer is the range's releases, without a first origin, and the dating's
+    own word on the list is counted beside the outcomes: `not_datable` (no range, or one too wide to read the list at)
+    and `no_range` (the empty answers). An answer of source inference has no such word. Fails if a range is given a
+    first origin, or if a list the tree does not date is counted with the datable ones."""
+    import gzip
+    import json
+    import sys
+
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from idtrack_reproducibility.families import lines as L
+    from idtrack_reproducibility.families.d import report_d2 as R2
+
+    def folder(name, answers):
+        scored = tmp_path / name / "sus_scrofa"
+        (scored / "answers").mkdir(parents=True)
+        (scored / "outcomes").mkdir()
+        (scored / "run.json").write_text(json.dumps({"commit": "f" * 40, "parts": 1}))
+        qids = [f"d2s|{i}" for i in range(len(answers))]
+        pq.write_table(pa.table(dict(qid=qids, view=["best"] * len(qids), outcome=["answer"] * len(qids),
+                                     got=pa.array([a[0] for a in answers], pa.list_(pa.string())),
+                                     flags=[json.dumps(a[1]) for a in answers])),
+                       str(scored / "answers" / "shard_0_of_1.0.parquet"))
+        pq.write_table(pa.table(dict(qid=qids, outcome=[a[2] for a in answers])), str(scored / "outcomes" / "part_0_of_1.parquet"))
+        lines = [dict(qid=q, stratum="d2_synth_50_0", expect=["100", "101"], band=["99", "100", "101"], drawn=100) for q in qids]
+        monkeypatch.setattr(L, "load", lambda family, organism, sets, *x, **k: (lines, {}, {}))
+        monkeypatch.setattr(L, "set_names", lambda family, organism: ["d2_v3"])
+        monkeypatch.setattr(sys, "argv", ["report_d2", str(scored), "--organism", "sus_scrofa", "--price"])
+        R2.main()
+        with gzip.open(scored / "d2" / "lines.tsv.gz", "rt") as fh:
+            rows = [r.split("\t") for r in fh.read().splitlines()]
+        price = [r.split("\t") for r in (scored / "d2" / "price.tsv").read_text().splitlines()]
+        return rows, {r[0]: dict(zip(price[0], r)) for r in price[1:]}["*"]
+
+    rows, total = folder("dated", [
+        (["100", "101"], dict(range="100-101", datable=True), "right"),
+        (["99", "100", "101", "102"], dict(range="99-102", datable=False), "wrong"),   # a range too wide to read at
+        ([], dict(range=None, datable=False), "wrong"),                                # no range: the empty answer
+        ([], dict(range=None, datable=False), "wrong")])
+    assert rows[0][-3:] == ["first", "outcome", "datable"]
+    assert [(r[5], r[6], r[8]) for r in rows[1:]] == [("100,101", "", "yes"), ("99,100,101,102", "", "no"), ("", "", "no"),
+                                                       ("", "", "no")]
+    assert (total["stratum"], total["lines"], total["right"], total["wrong"]) == ("*", "4", "1", "3")
+    assert (total["not_datable"], total["no_range"], total["first_is_drawn"]) == ("3", "2", "")
+    assert total["holds_drawn"] == "0.5000" and total["is_tie"] == "0.2500"
+    rows, total = folder("inferred", [(["100", "101"], dict(order=["100", "101"], n=2), "right")])
+    assert rows[1][6] == "100" and rows[1][8] == "" and total["first_is_drawn"] == "1.0000"
+    assert (total["not_datable"], total["no_range"]) == ("", "")

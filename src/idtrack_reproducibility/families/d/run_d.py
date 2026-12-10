@@ -9,7 +9,9 @@ Usage:
 Score with F0's scorer (`../scorer.py --family d ...`). A resubmission asks only what has no answer, and a folder's
 answers are continued only where this tree and graph made them (runner.py, its rule and `--force`). A line whose
 call the tree's API no longer has (`infer_source` on the trees of IDTrack 0.2.0 that removed it: `words.removed_calls`)
-is not asked, as family E's are not, and is counted in `<out>/answers/skipped_<i>_of_<n>.json`.
+is asked through the call of that tree that answers it (`words.asked_call`: D2's lines, source inference in release
+mode, through `date_list`, read as the releases of the list's range); a line no call of the tree answers is not
+asked, as family E's are not, and is counted in `<out>/answers/skipped_<i>_of_<n>.json`.
 """
 import argparse
 import json
@@ -33,8 +35,8 @@ def run(a):
     i, n = (int(x) for x in a.shard.split("/"))
     mine, shas, _ = L.load(FAMILY, a.organism, a.sets, a.strata, None, shard=(i, n), limit=a.limit)
     gen, removed = C.generation(a.clone), W.removed_calls(a.clone)
-    skipped = [q["qid"] for q in mine if not adapter_e.asked_on(q, gen, removed)]
-    mine = [q for q in mine if adapter_e.asked_on(q, gen, removed)]
+    skipped = [q["qid"] for q in mine if not adapter_e.asked_on(q, gen, a.clone)]
+    mine = [q for q in mine if adapter_e.asked_on(q, gen, a.clone)]
     a.family = FAMILY
     commit, modified = R.begin(a, i, n)  # the folder's answers continued only where this tree and graph made them
     json.dump(dict(generation=gen, removed_calls=sorted(removed), n=len(skipped), qids=skipped[:2000]),

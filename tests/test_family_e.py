@@ -187,7 +187,7 @@ def test_family_e_s_runner_continues_a_folder_only_where_this_tree_and_graph_mad
     monkeypatch.setattr(C, "generation", lambda clone: "convert")
     monkeypatch.setattr(W, "interface", lambda clone: None)
     monkeypatch.setattr(W, "removed_calls", lambda clone: set())
-    monkeypatch.setattr(AE, "asked_on", lambda q, gen, removed: True)
+    monkeypatch.setattr(AE, "asked_on", lambda q, gen, clone: True)
     monkeypatch.setattr(AE, "AdapterE", Fake)
     monkeypatch.setattr(R, "reuse", lambda a, todo, shas, info: (todo, {}))
     out = str(tmp_path / "run")

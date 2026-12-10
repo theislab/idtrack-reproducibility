@@ -27,9 +27,14 @@ STATUS = {"no_conversion": "unresolved", "unconverted_no_conversion": "unconvert
 ARGUMENTS = {"final_database": "to_database", "allow_bridges": "inference"}
 
 # The calls of the 0.1 interface that 0.2.0 removes, by a line's `call`: the API's method, and what replaces it. A line
-# that asks one is not asked on a tree whose API no longer has the method (`removed_calls`).
+# that asks one is asked on a tree whose API no longer has the method only where another call of that tree answers
+# what the line asks (`asked_call`), and is not asked otherwise (`removed_calls`).
 REMOVED_CALLS = {"classify": ("classify", "ConversionTable.summary()"),
                  "infer_source": ("infer_source", "API.date_list(): a list dated from its identifiers")}
+
+# The modes of source inference that the dating of a list answers: the releases the list fits (its range), and the
+# assembly of that range.
+DATED_MODES = ("release", "assembly")
 
 INTERFACES = ("0.1", "0.2")
 
@@ -108,12 +113,46 @@ def removed_calls(clone):
     """The calls of `REMOVED_CALLS` whose method the checkout's API no longer defines (`def <method>(` in
     `idtrack/api.py`); a checkout without `idtrack/api.py` (d4c2dda) removes none of them. Reads the source; imports
     nothing."""
-    path = os.path.join(clone, "idtrack", "api.py")
-    if not os.path.exists(path):
+    text = _api_source(clone)
+    if text is None:
         return frozenset()
-    with open(path, encoding="utf-8") as fh:
-        text = fh.read()
     return frozenset(call for call, (method, _) in REMOVED_CALLS.items() if f"def {method}(" not in text)
+
+
+_API_SOURCE = {}  # the path of a checkout's `idtrack/api.py` -> (its size and time of change, its text)
+
+
+def _api_source(clone):
+    """The text of the checkout's `idtrack/api.py` (None where it has none), read once per state of the file."""
+    path = os.path.join(clone, "idtrack", "api.py")
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    state = (st.st_size, st.st_mtime_ns)
+    if _API_SOURCE.get(path, (None, None))[0] != state:
+        with open(path, encoding="utf-8") as fh:
+            _API_SOURCE[path] = (state, fh.read())
+    return _API_SOURCE[path][1]
+
+
+def asked_call(line, clone):
+    """The call through which a line is asked on the checkout, or None where the line is not asked on it.
+
+    A line is asked through its own `call` wherever the checkout's API has it. A line of `infer_source` is asked
+    through `date_list` on a checkout that has no source inference and dates lists (`def date_list(` in
+    `idtrack/api.py`), where the dating answers what the line asks: its only argument is the mode, `release` or
+    `assembly` (`DATED_MODES`: the releases of the list's range, or the range's assembly), and its truth is not an
+    error of the removed call (no `expect_error`). Every other line of a call the checkout removed
+    (`removed_calls`) is not asked. Reads the source; imports nothing."""
+    call = line.get("call") or "convert"
+    if call not in removed_calls(clone):
+        return call
+    kwargs = line.get("kwargs") or {}
+    if call == "infer_source" and "def date_list(" in (_api_source(clone) or "") and not line.get("expect_error") \
+            and set(kwargs) == {"mode"} and isinstance(kwargs["mode"], str) and kwargs["mode"] in DATED_MODES:
+        return "date_list"
+    return None
 
 
 def interface(clone):

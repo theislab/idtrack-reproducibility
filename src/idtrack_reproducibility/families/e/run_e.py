@@ -8,8 +8,9 @@ Usage (as `../runner.py`; the tree's Python is chosen by `common.python_for`):
 
 A folder's answers are continued only where this tree and graph made them (runner.py, its rule and `--force`).
 
-Lines whose `generations` leave out the tree's api generation, or whose call the tree's API removed
-(`adapter_e.asked_on`), are not asked (counted in the log and in `<out>/answers/skipped_<i>_of_<n>.json`).
+Lines whose `generations` leave out the tree's api generation, or whose call the tree's API removed and no call of
+it answers (`adapter_e.asked_on`), are not asked (counted in the log and in
+`<out>/answers/skipped_<i>_of_<n>.json`).
 """
 import argparse
 import json
@@ -34,8 +35,8 @@ def run(a):
     interface = W.interface(a.clone) if gen == "convert" else None
     removed = W.removed_calls(a.clone)
     from idtrack_reproducibility.families.e import adapter_e
-    skipped = [q["qid"] for q in mine if not adapter_e.asked_on(q, gen, removed)]
-    mine = [q for q in mine if adapter_e.asked_on(q, gen, removed)]
+    skipped = [q["qid"] for q in mine if not adapter_e.asked_on(q, gen, a.clone)]
+    mine = [q for q in mine if adapter_e.asked_on(q, gen, a.clone)]
     a.family = FAMILY
     commit, modified = R.begin(a, i, n)  # the folder's answers continued only where this tree and graph made them
     json.dump(dict(generation=gen, interface=interface, removed_calls=sorted(removed), n=len(skipped), qids=skipped[:2000]),

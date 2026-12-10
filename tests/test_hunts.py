@@ -266,3 +266,28 @@ def test_a_batch_call_is_described_and_asked_as_one_item_of_the_list():
     assert line["call"] == "convert_many" and line["batch"] == ["OCLN", "OCLN_2"] and line["pos"] == 1
     assert line["kwargs"] == {"from_release": 61, "to_release": 61}
     assert R.compare(c["recorded"], obs) == []
+
+
+def test_a_source_inference_is_asked_of_the_dating_on_a_tree_without_source_inference(tmp_path, monkeypatch):
+    """A reproducer's source inference is asked as `infer_source` on a tree that has it and as `date_list` on a tree
+    that dates lists instead (`words.asked_call`), with the mode as its one argument. Fails if a tree of 0.2.0 is asked
+    the method it removed."""
+    (tmp_path / "idtrack").mkdir()
+    api = tmp_path / "idtrack" / "api.py"
+    c = R.infer("homo_sapiens", 75, "assembly", dict(got=["38"]), "assembly 38", "Ensembl's GTF of release 75")
+    asked = []
+
+    class Ad:
+        def ask(self, line):
+            asked.append(line)
+            return [dict(outcome="answer", status="dated", got=["38"])]
+    monkeypatch.setattr(R, "gtf_names", lambda org, release: ["A", "B"])
+    sess = R.Session.__new__(R.Session)
+    sess.adapter, sess.tree = (lambda org: Ad()), dict(source=str(tmp_path))
+    api.write_text("class API:\n    def infer_source(self, x):\n        pass\n")
+    sess.answer(dict(angle="inputs", id="IN-7"), 0, c)
+    assert asked[-1]["call"] == "infer_source"
+    api.write_text("class API:\n    def date_list(self, x):\n        pass\n")
+    obs = sess.answer(dict(angle="inputs", id="IN-7"), 0, c)
+    assert asked[-1]["call"] == "date_list" and asked[-1]["kwargs"] == {"mode": "assembly"} and asked[-1]["batch"] == ["A", "B"]
+    assert obs["n_items"] == 2 and obs["got"] == ["38"]

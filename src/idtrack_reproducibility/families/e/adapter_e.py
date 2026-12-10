@@ -21,7 +21,10 @@ A line of family E is F0's line (docs/families/f0.md, "The query line") plus:
   (the two latest batches; a set holds the lines of one list together), each such line's `flags.batch_cached` says so.
 - `generations`: the api generations the line is asked on (default both; a line whose argument only one generation
   has names it). A line whose `call` the tree's API no longer has (`words.removed_calls`: `classify` and
-  `infer_source` on the trees of 0.2.0 that removed them) is not asked on it either. A line not asked is left out by `run_e.py` and counted in its log.
+  `infer_source` on the trees of 0.2.0 that removed them) is asked through the call of that tree that answers what it
+  asks, where there is one (`words.asked_call`: a line of `infer_source` whose only argument is the mode `release` or
+  `assembly` and whose truth is no error of that call is asked through `date_list`), and is not asked on it otherwise.
+  A line not asked is left out by `run_e.py` and counted in its log.
 
 An *encoded value* is a JSON value (a string, number, boolean, null, list) or `{"$": codec, "v": value}` with codec
 `float` (`"nan"`, `"inf"`, `"-inf"` or a number), `np` (`[dtype, value]`: `np.int64(115)`, `np.float64(nan)`,
@@ -198,6 +201,8 @@ class AdapterE(F0.Adapter):
             for a in out:
                 self._fail_tag(a)
             return out
+        if call in W.REMOVED_CALLS:  # asked through the call of the tree that answers it, where the tree removed it
+            call = W.asked_call(line, self.clone) or call
         vs = ["best", "all"] if (line.get("strategy") or "best") == "both" else [line.get("strategy") or "best"]
         fn = getattr(self, f"_ask_{call}")
         out = fn(line, vs, explain)
@@ -488,10 +493,11 @@ class AdapterE(F0.Adapter):
         return out
 
 
-def asked_on(line, gen, removed=frozenset()):
-    """Whether a line is asked on a tree of api generation `gen` whose API removed the calls `removed`
-    (`words.removed_calls`): its `generations` hold the generation, and its call is not a removed one."""
-    if (line.get("call") or "convert") in removed:
+def asked_on(line, gen, clone=None):
+    """Whether a line is asked on the checkout `clone` of api generation `gen`: its `generations` hold the generation,
+    and the checkout's API has a call that answers it (`words.asked_call`: its own, or `date_list` for a line of the
+    removed `infer_source` that a dating answers). Without `clone` only the generation is read."""
+    if clone is not None and W.asked_call(line, clone) is None:
         return False
     g = line.get("generations")
     return not g or gen in g
