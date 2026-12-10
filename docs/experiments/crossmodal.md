@@ -39,6 +39,8 @@ An answer is a set of genes of the task's target release. Against a unit's truth
 
 **One rule for an answer of several genes, for every route alike** (`score.expectation`): such an answer is scored by the expected outcome of taking one of its genes at random: a tie of k genes of which m are truth genes counts m/k right and (k − m)/k on another gene. So a route that names one of two genes and a route that answers both are held to the same expectation. The rates and the paired differences carry the counts by class (`right`, `tie`, `another`) and the expected ones (`right_expected`, `another_expected`) side by side; the headline is the expected one.
 
+**A label is asked as its source writes it.** A label that spells a missing value (such as `NA`) is a unit like any other: IDTrack refuses it as an input error (a spelling of a missing value read without a source database), and the refusal is read as no answer (`none`).
+
 **The count on another gene stands beside every gain**: each task's table prints, for every route, its count on another gene, the usual route's own count beside IDTrack's; for the protein network, whose answers on another gene outnumber its lost ones, the unit of the headline is the network's link kept on the right gene (`network.edges`: kept on the right gene, on another gene, lost).
 
 ## The tasks
