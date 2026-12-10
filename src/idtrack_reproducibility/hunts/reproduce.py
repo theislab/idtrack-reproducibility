@@ -48,6 +48,7 @@ import time
 
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility import words as W
+from idtrack_reproducibility.families import asked as ASK
 from idtrack_reproducibility.harness import harness_lib as H
 
 ANGLES = ("inputs", "history", "regions", "attack", "readings")
@@ -799,7 +800,7 @@ class Session:
             names = gtf_names(call["organism"], call["release"])
             line = dict(qid=qid, id=f"names of GTF {call['release']}", call="infer_source", batch=names,
                         kwargs=dict(mode=call["mode"]), strategy="best")
-            line["call"] = W.asked_call(line, self.tree["source"]) or line["call"]
+            line["call"] = ASK.asked_call(line, self.tree["source"]) or line["call"]
         elif call["kind"] == "convert_many":
             line = dict(qid=qid, id=call["id"], call="convert_many", batch=call["items"], pos=call["pos"],
                         strategy=call["view"], kwargs=dict(call["kwargs"]))

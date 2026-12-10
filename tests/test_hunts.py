@@ -270,7 +270,7 @@ def test_a_batch_call_is_described_and_asked_as_one_item_of_the_list():
 
 def test_a_source_inference_is_asked_of_the_dating_on_a_tree_without_source_inference(tmp_path, monkeypatch):
     """A reproducer's source inference is asked as `infer_source` on a tree that has it and as `date_list` on a tree
-    that dates lists instead (`words.asked_call`), with the mode as its one argument. Fails if a tree of 0.2.0 is asked
+    that dates lists instead (`families/asked.py`), with the mode as its one argument. Fails if a tree of 0.2.0 is asked
     the method it removed."""
     (tmp_path / "idtrack").mkdir()
     api = tmp_path / "idtrack" / "api.py"

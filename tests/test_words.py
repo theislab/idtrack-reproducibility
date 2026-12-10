@@ -6,6 +6,7 @@ import pytest
 
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.families import adapter as A
+from idtrack_reproducibility.families import asked as ASK
 from idtrack_reproducibility.families import record_answer as RA
 from idtrack_reproducibility.families.e import adapter_e as AE
 
@@ -215,24 +216,24 @@ def test_a_line_of_source_inference_is_asked_through_the_dating_where_the_dating
     api, tree = tmp_path / "idtrack" / "api.py", str(tmp_path)
     infer = dict(call="infer_source", batch=["A"], kwargs={"mode": "release"})
     api.write_text("class API:\n    def convert(self):\n        pass\n    def date_list(self, x):\n        pass\n")
-    assert W.asked_call(infer, tree) == "date_list"
-    assert W.asked_call(dict(infer, kwargs={"mode": "assembly"}, open="a valid mode"), tree) == "date_list"
+    assert ASK.asked_call(infer, tree) == "date_list"
+    assert ASK.asked_call(dict(infer, kwargs={"mode": "assembly"}, open="a valid mode"), tree) == "date_list"
     not_answered = [dict(infer, kwargs={"mode": "complete"}), dict(infer, kwargs={"mode": "assembly_release"}),
                     dict(infer, kwargs={"mode": "release", "report_only_winner": True}), dict(infer, kwargs={}),
                     dict(call="infer_source", batch=[]), dict(infer, kwargs={"mode": None}), dict(infer, kwargs={"mode": 1}),
                     dict(infer, expect_error="UnknownIdentifierError"), dict(call="classify", kwargs={"mode": "release"})]
     for line in not_answered:
-        assert W.asked_call(line, tree) is None, line
+        assert ASK.asked_call(line, tree) is None, line
         assert not AE.asked_on(line, "convert", tree)
-    assert W.asked_call(dict(qid="q"), tree) == "convert" and W.asked_call(dict(call="convert_many"), tree) == "convert_many"
+    assert ASK.asked_call(dict(qid="q"), tree) == "convert" and ASK.asked_call(dict(call="convert_many"), tree) == "convert_many"
     assert AE.asked_on(infer, "convert", tree) and not AE.asked_on(dict(infer, generations=["d4c2dda"]), "convert", tree)
     # a tree with neither call answers no such line; a tree with source inference is asked it, whatever the arguments
     api.write_text("class API:\n    def convert(self):\n        pass\n")
-    assert W.asked_call(infer, tree) is None
+    assert ASK.asked_call(infer, tree) is None
     api.write_text("class API:\n    def infer_source(self, x):\n        pass\n    def date_list(self, x):\n        pass\n")
-    assert W.asked_call(infer, tree) == "infer_source"
-    assert W.asked_call(dict(infer, kwargs={"mode": "complete"}, expect_error="E"), tree) == "infer_source"
-    assert W.asked_call(infer, str(tmp_path / "nothing")) == "infer_source"  # d4c2dda: no `idtrack/api.py`, nothing removed
+    assert ASK.asked_call(infer, tree) == "infer_source"
+    assert ASK.asked_call(dict(infer, kwargs={"mode": "complete"}, expect_error="E"), tree) == "infer_source"
+    assert ASK.asked_call(infer, str(tmp_path / "nothing")) == "infer_source"  # d4c2dda: no `idtrack/api.py`, nothing removed
 
 
 def test_the_record_s_answer_is_written_beside_the_answer_and_derived_into_a_run_of_its_own(tmp_path):
@@ -544,7 +545,7 @@ def test_a_list_dated_by_date_list_is_read_as_source_inference_is():
 
 def test_the_adapter_asks_a_line_of_source_inference_of_the_dating_on_a_tree_without_it(tmp_path):
     """A published line keeps its call (`infer_source`); on a tree that removed it the adapter asks the call
-    `words.asked_call` names. Fails if the removed method is called (an AttributeError, stored as an error)."""
+    `asked.asked_call` names. Fails if the removed method is called (an AttributeError, stored as an error)."""
     (tmp_path / "idtrack").mkdir()
     (tmp_path / "idtrack" / "api.py").write_text("class API:\n    def date_list(self, x):\n        pass\n")
     ad = AE.AdapterE.__new__(AE.AdapterE)

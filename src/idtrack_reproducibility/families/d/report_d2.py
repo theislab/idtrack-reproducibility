@@ -21,7 +21,7 @@ answers themselves. The first origin is the first release the call returned (the
 2026-11-20); for an answer stored without it, the documented order of `d4c2dda` and `71690ab` (the tied releases,
 ascending: the first is the lowest), else unknown (empty).
 
-A tree without `infer_source` that dates a list (IDTrack 0.2.0's `date_list`; `words.asked_call`) answers a D2 line
+A tree without `infer_source` that dates a list (IDTrack 0.2.0's `date_list`; `families/asked.py`) answers a D2 line
 with the releases of the list's range. A range has no first origin: nothing is chosen within it, so `first` and
 `first_is_drawn` are empty for such a tree. Its answers carry the dating's own word on the list (the answer's
 `flags.datable` and `flags.range`): `not_datable` counts the judged answers whose dating says the list cannot be read at

@@ -22,7 +22,7 @@ A line of family E is F0's line (docs/families/f0.md, "The query line") plus:
 - `generations`: the api generations the line is asked on (default both; a line whose argument only one generation
   has names it). A line whose `call` the tree's API no longer has (`words.removed_calls`: `classify` and
   `infer_source` on the trees of 0.2.0 that removed them) is asked through the call of that tree that answers what it
-  asks, where there is one (`words.asked_call`: a line of `infer_source` whose only argument is the mode `release` or
+  asks, where there is one (`families/asked.py`, `asked_call`: a line of `infer_source` whose only argument is the mode `release` or
   `assembly` and whose truth is no error of that call is asked through `date_list`), and is not asked on it otherwise.
   A line not asked is left out by `run_e.py` and counted in its log.
 
@@ -51,6 +51,7 @@ import time
 
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.families import adapter as F0
+from idtrack_reproducibility.families import asked as ASK
 from idtrack_reproducibility.families import common as C
 
 GENERATIONS = ("d4c2dda", "convert")
@@ -202,7 +203,7 @@ class AdapterE(F0.Adapter):
                 self._fail_tag(a)
             return out
         if call in W.REMOVED_CALLS:  # asked through the call of the tree that answers it, where the tree removed it
-            call = W.asked_call(line, self.clone) or call
+            call = ASK.asked_call(line, self.clone) or call
         vs = ["best", "all"] if (line.get("strategy") or "best") == "both" else [line.get("strategy") or "best"]
         fn = getattr(self, f"_ask_{call}")
         out = fn(line, vs, explain)
@@ -495,9 +496,9 @@ class AdapterE(F0.Adapter):
 
 def asked_on(line, gen, clone=None):
     """Whether a line is asked on the checkout `clone` of api generation `gen`: its `generations` hold the generation,
-    and the checkout's API has a call that answers it (`words.asked_call`: its own, or `date_list` for a line of the
+    and the checkout's API has a call that answers it (`asked.asked_call`: its own, or `date_list` for a line of the
     removed `infer_source` that a dating answers). Without `clone` only the generation is read."""
-    if clone is not None and W.asked_call(line, clone) is None:
+    if clone is not None and ASK.asked_call(line, clone) is None:
         return False
     g = line.get("generations")
     return not g or gen in g

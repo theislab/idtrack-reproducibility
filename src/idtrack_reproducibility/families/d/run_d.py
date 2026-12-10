@@ -9,7 +9,7 @@ Usage:
 Score with F0's scorer (`../scorer.py --family d ...`). A resubmission asks only what has no answer, and a folder's
 answers are continued only where this tree and graph made them (runner.py, its rule and `--force`). A line whose
 call the tree's API no longer has (`infer_source` on the trees of IDTrack 0.2.0 that removed it: `words.removed_calls`)
-is asked through the call of that tree that answers it (`words.asked_call`: D2's lines, source inference in release
+is asked through the call of that tree that answers it (`families/asked.py`: D2's lines, source inference in release
 mode, through `date_list`, read as the releases of the list's range); a line no call of the tree answers is not
 asked, as family E's are not, and is named in `<out>/answers/skipped_<i>_of_<n>.json`.
 """
