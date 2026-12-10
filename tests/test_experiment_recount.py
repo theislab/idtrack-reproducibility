@@ -1065,8 +1065,8 @@ def test_the_intervals_of_held_out_halves_lie_in_the_twin_for_every_route_the_sc
 def test_every_library_of_an_organism_pooled_draws_a_gene_id_once_with_all_its_rows(truth_case, tmp_path,
                                                                                      monkeypatch):
     """The pooled row sums every library's molecules; a gene id counted in two libraries is one unit (its rows drawn
-    together), the libraries' own shares are its range, and each route less each baseline is paired on the pooled
-    genes; IDTrack's held-out rows lie in the twins."""
+    together), the libraries' own shares are its range, and each held-out route less the careful route is paired on
+    the pooled genes; IDTrack's held-out rows lie in the twins."""
     import shutil
 
     from idtrack_reproducibility.experiments.recount import intervals as IV
@@ -1082,6 +1082,7 @@ def test_every_library_of_an_organism_pooled_draws_a_gene_id_once_with_all_its_r
     monkeypatch.setattr(S, "pairs", lambda org: [(93, TARGET)])
     monkeypatch.setattr(S, "assembly_of", lambda org, r: "GRCh38")
     monkeypatch.setattr(LYT, "path", lambda *parts: str(root.joinpath(*map(str, parts))))
+    monkeypatch.setattr(IV, "CAREFUL", "exact_id")  # the case's only baseline stands for the careful route
     out = os.path.dirname(IV.write(label))
     rd = lambda n: pd.concat([pd.read_csv(os.path.join(out, f"{n}{x}.tsv"), sep="\t")  # noqa: E731
                               for x in ("", "_sealed")])
@@ -1096,6 +1097,8 @@ def test_every_library_of_an_organism_pooled_draws_a_gene_id_once_with_all_its_r
     ok = pooled["right_share_low"] <= pooled["right_share"] + 1e-12
     assert ok.all() and (pooled["right_share"] <= pooled["right_share_high"] + 1e-12).all()
     p = rd("intervals_paired").set_index(["library", "part", "fold", "route", "baseline", "endpoint"])
+    assert set(p.index.get_level_values("route")) == {f"idtrack_{label}"}  # the held-out routes alone
+    assert set(p.index.get_level_values("baseline")) == {"exact_id"}
     d = p.loc[("all_homo_sapiens", "main", "both", f"idtrack_{label}", "exact_id", "right")]
     assert d["difference"] == pytest.approx(pooled.loc[f"idtrack_{label}", "right_share"]
                                             - pooled.loc["exact_id", "right_share"])

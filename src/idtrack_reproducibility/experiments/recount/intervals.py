@@ -23,10 +23,11 @@ every library), with the lowest and highest of the libraries' own shares beside 
 `library_right_share_max`). Its intervals come from a bootstrap over genes in which a gene id is one unit wherever it
 was counted: each resample draws gene ids with all their rows across the libraries (a gene's molecules summed over the
 libraries first), so `genes` and `judged_units` count distinct gene ids, and `left_out_seen` the distinct gene ids left
-out as seen. Beside it, `tables/<label>/intervals_paired.tsv` and its twin give on the pooled genes each route less
-each baseline of the scoring (`score.BASELINES`; `release_aware_tiers`, the careful route, among them), in the share of
-molecules placed right and on another gene (`endpoint`): `difference` with its interval (`low`, `high`) from the same
-resamples, so that both routes of a difference are drawn on the same genes.
+out as seen. Beside it, `tables/<label>/intervals_paired.tsv` and its twin give on the pooled genes each route whose
+per-gene tables have a sealed twin (IDTrack's routes and those composed with them) less the careful route (`CAREFUL`,
+Ensembl's record walked through its tiers, a baseline of the scoring), in the share of molecules placed right and on
+another gene (`endpoint`): `difference` with its interval (`low`, `high`) from the same resamples, so that both routes
+of a difference are drawn on the same genes.
 
 The resamples of a cell (library, rule, pair, part, half) come from a generator seeded by `SEED` and the cell's name,
 the same for every route of the cell, so that each route's interval and each route's share of the ceiling are drawn
@@ -59,6 +60,10 @@ RULES = ("exon50", "genebody50")
 SHARES = ("right", "another_gene")
 POOLED = "all_{organism}"
 """The name of the row pooled over every library of an organism (the column `library`)."""
+CAREFUL = "release_aware_tiers"
+"""The baseline each held-out route is paired with on the pooled genes (`intervals_paired.tsv`)."""
+if CAREFUL not in SC.BASELINES:
+    raise SystemExit(f"{CAREFUL}: not a baseline of the scoring (score.BASELINES)")
 COLUMNS = ["library", "rule", "a", "b", "across_assemblies", "part", "fold", "route", "genes", "molecules",
            "right_share", "right_share_low", "right_share_high", "another_gene_share", "another_gene_share_low",
            "another_gene_share_high", "relabel_share", "relabel_share_low", "relabel_share_high", "judged_units",
@@ -188,6 +193,7 @@ def pooled_rows(key, loaded, own):
     `load_pair`'s tuple}, `own` the libraries' own rows (for the range of their shares). Returns (rows, paired
     rows)."""
     routes = [r for r in next(iter(loaded.values()))[0] if all(r in v[0] for v in loaded.values())]
+    held_routes = [r for r in routes if any(r in v[4] for v in loaded.values())]
     lo_hi = {}
     for r in own:
         lo_hi.setdefault((r["part"], r["fold"], r["route"]), []).append(r["right_share"])
@@ -206,24 +212,19 @@ def pooled_rows(key, loaded, own):
                 rows.append(dict(r, libraries=len(loaded),
                                  library_right_share_min=min(own_shares) if own_shares else float("nan"),
                                  library_right_share_max=max(own_shares) if own_shares else float("nan")))
-            if boot is None:
-                continue
             col = {r: j for j, r in enumerate(routes)}
-            k = len(routes)
-            for base in SC.BASELINES:
-                if base not in col:
-                    continue
-                for r in routes:
-                    if r == base:
-                        continue
-                    for e, off in (("right", 1), ("another_gene", 1 + k)):
-                        a, b = values[:, off + col[r]].sum(), values[:, off + col[base]].sum()
-                        lo, hi = _interval(boot[:, off + col[r]] - boot[:, off + col[base]], boot[:, 0])
-                        paired.append(dict(key, part=pt, fold=half, route=r, baseline=base, endpoint=e,
-                                           difference=_share(a - b, values[:, 0].sum()), low=lo, high=hi,
-                                           genes=int(len(g)), molecules=int(values[:, 0].sum()),
-                                           judged_units=int(len(g)), left_out_seen=left, bootstraps=BOOTSTRAPS,
-                                           seed=SEED, libraries=len(loaded)))
+            if boot is None or CAREFUL not in col:
+                continue
+            k, base = len(routes), CAREFUL
+            for r in held_routes:
+                for e, off in (("right", 1), ("another_gene", 1 + k)):
+                    a, b = values[:, off + col[r]].sum(), values[:, off + col[base]].sum()
+                    lo, hi = _interval(boot[:, off + col[r]] - boot[:, off + col[base]], boot[:, 0])
+                    paired.append(dict(key, part=pt, fold=half, route=r, baseline=base, endpoint=e,
+                                       difference=_share(a - b, values[:, 0].sum()), low=lo, high=hi,
+                                       genes=int(len(g)), molecules=int(values[:, 0].sum()),
+                                       judged_units=int(len(g)), left_out_seen=left, bootstraps=BOOTSTRAPS,
+                                       seed=SEED, libraries=len(loaded)))
     return rows, paired
 
 

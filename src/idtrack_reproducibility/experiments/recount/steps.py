@@ -293,12 +293,15 @@ STEPS = [
          measured="minutes (it reads the stored scores)"),
     Step("intervals", ".intervals", "each route's shares with their intervals by a bootstrap over genes, and its share "
                                     "of the ceiling's", args=("--label", "{label}"), after=units_of("score"),
-         package=True, env=_ENV, memory_gb=1, hours=4,
+         package=True, env=_ENV, memory_gb=3, hours=4,
          writes=("tables/{label}/intervals.tsv", "tables/{label}/intervals_sealed.tsv",
                  "tables/{label}/intervals_paired.tsv", "tables/{label}/intervals_paired_sealed.tsv"),
          measured="the rehearsal, 2026-12-07: 23 seconds and 0.52 GB at most for one library's two truth tables of "
                   "28,943 genes; the run's 558 tables, each of at most 1.45 times as many genes (the store of "
-                  "record's largest per-gene table against this one), projected 2.6 hours, with half again"),
+                  "record's largest per-gene table against this one), projected 2.6 hours, with half again; with "
+                  "the rows pooled over an organism's libraries, 2026-12-10: 607 seconds and 0.77 GB at most for one "
+                  "library's 54 truth tables; the pooled rows hold every library of an organism in memory at once, "
+                  "so the memory is three times the largest measured"),
     Step("undated_call", ".undated_call", "the cost of reading a whole list against every release: the figure's "
                                           "older release's gene ids in one call of IDTrack without a release",
          args=("--graph", "{graph}", "--routes", "{root}/routes", "--organism", "{organism}", "--a", str(FIGURE_A),
@@ -341,8 +344,8 @@ SEALED = {
                                      "both",
     "tables/{label}/intervals_sealed.tsv": "the shares of IDTrack's routes on the sealed half and on both, with their "
                                            "intervals and their share of the ceiling's",
-    "tables/{label}/intervals_paired_sealed.tsv": "IDTrack's routes less each baseline on every library pooled, on "
-                                                  "the sealed half and on both",
+    "tables/{label}/intervals_paired_sealed.tsv": "IDTrack's routes less the careful route on every library "
+                                                  "pooled, on the sealed half and on both",
     "tables/{label}/kept_id_moved_evidence_sealed_half.tsv": "the sealed half's genes whose id the later release keeps "
                                                              "while their molecules moved, with the molecules' "
                                                              "evidence",
