@@ -864,10 +864,48 @@ def published_sets(family, organism):
     return out
 
 
+def not_asked(folder, info, family, organism):
+    """{stratum: (missing rows, lines, calls)} of the lines that the records of a scored folder's run name as not asked
+    because the tree removed their call (`answers/skipped_*.json`, written by D's and E's runners): the rows the
+    scorer counts as missing for them (a line's views; a relation line is not counted by it), the lines, and their
+    calls. A stratum is left out where one of its named lines has an outcome after all. Nothing where the run keeps no
+    such record, or where a record names fewer lines than it counts: what is not named cannot be told from a gap."""
+    from .families import lines as L
+    from .families import report as RP
+    run = CFG.from_root(info.get("run")) or folder
+    named, removed = set(), set()
+    for p in sorted(glob.glob(os.path.join(run, "answers", "skipped_*.json"))):
+        rec = load_json(p) or {}
+        qids = rec.get("qids") or []
+        if int(rec.get("n") or 0) != len(qids):
+            return {}
+        named |= set(qids)
+        removed |= set(rec.get("removed_calls") or ())
+    if not named or not removed:
+        return {}
+    out, stratum_of = {}, {}
+    for qid, q in L.load_qids(family, organism, named, sets=list(info.get("sets") or {}) or None,
+                              judge=info.get("judge") or "revised").items():
+        call = q.get("call") or "convert"
+        if call not in removed:
+            continue  # left out for another reason (its `generations`): no call the tree removed
+        st = stratum_of[qid] = L.stratum_of(q)
+        rows, n, calls = out.get(st, (0, 0, frozenset()))
+        out[st] = (rows + (0 if q.get("rule") == "relation" else len(L.views(q))), n + 1, calls | {call})
+    if stratum_of:
+        import pyarrow.parquet as pq
+        for p in RP.outcome_parts(folder):
+            scored = pq.read_table(p, columns=["qid"], filters=[("qid", "in", sorted(stratum_of))])
+            for qid in scored.column("qid").to_pylist():
+                out.pop(stratum_of[qid], None)  # a line named as not asked that has an outcome: not settled by the record
+    return out
+
+
 def complete(tree, reference=None, organisms=None):
     """The record of a complete (exhaustive) run of the tree: per family and organism its scored folders and their
     `run.json`, the published sets no folder asked, and every stratum with lines missing, with why (asked in another
-    folder of the tree; missing on the reference as well) or `gap`."""
+    folder of the tree; not asked, each missing line a call the tree removed; missing on the reference as well) or
+    `gap`."""
     from .records import RECORD_VERSION
     cfg = CFG.get()
     organisms = organisms or list(CFG.ORGANISMS)
@@ -885,9 +923,9 @@ def complete(tree, reference=None, organisms=None):
             if not folders:
                 continue
             entry = dict(folders=[], sets_not_asked=[], missing={}, problems=[])
-            asked, strata = set(), {}
+            asked, strata, infos, removed = set(), {}, {}, {}
             for f in folders:
-                info = load_json(os.path.join(f, "run.json")) or {}
+                info = infos[CFG.in_root(f)] = load_json(os.path.join(f, "run.json")) or {}
                 asked |= set(info.get("sets") or {})
                 strata[f] = report_strata(f)
                 rel = CFG.in_root(f)
@@ -914,10 +952,19 @@ def complete(tree, reference=None, organisms=None):
                              not s[stratum][1]]
                 if elsewhere:
                     why = f"asked in {', '.join(elsewhere)}"
-                elif stratum in ref_missing:
-                    why = f"missing on the reference {reference} as well ({ref_missing[stratum]})"
                 else:
-                    why = "gap"
+                    for w in where:  # the folders' own records of lines not asked, read once per folder
+                        if w["folder"] not in removed:
+                            removed[w["folder"]] = not_asked(CFG.from_root(w["folder"]), infos[w["folder"]], fam, o)
+                    named = [removed[w["folder"]].get(stratum) for w in where]
+                    if all(x and x[0] == w["n"] for x, w in zip(named, where)):
+                        # every missing line is one its folder names as not asked: settled by the rule, no gap
+                        calls = sorted(set().union(*(x[2] for x in named)))
+                        why = f"not asked: a call the tree removed ({', '.join(calls)}), {sum(x[1] for x in named)} lines"
+                    elif stratum in ref_missing:
+                        why = f"missing on the reference {reference} as well ({ref_missing[stratum]})"
+                    else:
+                        why = "gap"
                 entry["missing"][stratum] = dict(where=where, why=why)
             entry["complete"] = not entry["sets_not_asked"] and not entry["problems"] and \
                 all(m["why"] != "gap" for m in entry["missing"].values())

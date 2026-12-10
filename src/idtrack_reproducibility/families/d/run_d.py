@@ -11,7 +11,7 @@ answers are continued only where this tree and graph made them (runner.py, its r
 call the tree's API no longer has (`infer_source` on the trees of IDTrack 0.2.0 that removed it: `words.removed_calls`)
 is asked through the call of that tree that answers it (`words.asked_call`: D2's lines, source inference in release
 mode, through `date_list`, read as the releases of the list's range); a line no call of the tree answers is not
-asked, as family E's are not, and is counted in `<out>/answers/skipped_<i>_of_<n>.json`.
+asked, as family E's are not, and is named in `<out>/answers/skipped_<i>_of_<n>.json`.
 """
 import argparse
 import json
@@ -39,7 +39,7 @@ def run(a):
     mine = [q for q in mine if adapter_e.asked_on(q, gen, a.clone)]
     a.family = FAMILY
     commit, modified = R.begin(a, i, n)  # the folder's answers continued only where this tree and graph made them
-    json.dump(dict(generation=gen, removed_calls=sorted(removed), n=len(skipped), qids=skipped[:2000]),
+    json.dump(dict(generation=gen, removed_calls=sorted(removed), n=len(skipped), qids=skipped),
               open(os.path.join(a.out, "answers", f"skipped_{i}_of_{n}.json"), "w"))
     todo, prefix = R.to_ask(a, mine, i, n)
     sys.stderr.write(f"shard {i}/{n}: {len(mine)} lines ({len(skipped)} not asked: a call the tree removed), "

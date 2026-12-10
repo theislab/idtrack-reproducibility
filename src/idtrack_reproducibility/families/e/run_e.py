@@ -9,7 +9,7 @@ Usage (as `../runner.py`; the tree's Python is chosen by `common.python_for`):
 A folder's answers are continued only where this tree and graph made them (runner.py, its rule and `--force`).
 
 Lines whose `generations` leave out the tree's api generation, or whose call the tree's API removed and no call of
-it answers (`adapter_e.asked_on`), are not asked (counted in the log and in
+it answers (`adapter_e.asked_on`), are not asked (counted in the log and named, every one, in
 `<out>/answers/skipped_<i>_of_<n>.json`).
 """
 import argparse
@@ -39,7 +39,7 @@ def run(a):
     mine = [q for q in mine if adapter_e.asked_on(q, gen, a.clone)]
     a.family = FAMILY
     commit, modified = R.begin(a, i, n)  # the folder's answers continued only where this tree and graph made them
-    json.dump(dict(generation=gen, interface=interface, removed_calls=sorted(removed), n=len(skipped), qids=skipped[:2000]),
+    json.dump(dict(generation=gen, interface=interface, removed_calls=sorted(removed), n=len(skipped), qids=skipped),
               open(os.path.join(a.out, "answers", f"skipped_{i}_of_{n}.json"), "w"))
     todo, prefix = R.to_ask(a, mine, i, n)
     sys.stderr.write(f"shard {i}/{n}: {len(mine)} lines ({len(skipped)} not asked on {gen}), {len(todo)} to ask\n")

@@ -29,7 +29,7 @@ its range (no range, or one too wide), `no_range` those of them with no range at
 judge calls wrong where Ensembl's records date the list; `datable` in `lines.tsv.gz` is `yes` or `no` per line. The
 three are empty for an answer of source inference, which has no such word.
 
-A folder with no answer or no outcome (a tree whose D2 lines no call answers: the runner counts them in
+A folder with no answer or no outcome (a tree whose D2 lines no call answers: the runner names them in
 `answers/skipped_*.json`) gets each table with its header alone, and the log says what is empty and why.
 """
 import argparse

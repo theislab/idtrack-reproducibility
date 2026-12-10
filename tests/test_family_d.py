@@ -312,7 +312,7 @@ def test_family_d_s_runner_continues_a_folder_only_where_this_tree_and_graph_mad
 
 
 def test_d2_s_reports_of_a_tree_that_asks_none_of_its_lines_write_their_headers(tmp_path, monkeypatch, capsys):
-    """A folder none of whose D2 lines was asked (a tree whose API has no call that answers them; the runner counts
+    """A folder none of whose D2 lines was asked (a tree whose API has no call that answers them; the runner names
     them in `answers/skipped_*.json`): the report and the band's price write their tables with their headers and say
     why, and never raise. Fails if a report raises on a folder with no answer or no outcome."""
     import gzip
@@ -347,6 +347,50 @@ def test_a_scored_folder_without_outcomes_reads_as_an_empty_frame_of_the_columns
     from idtrack_reproducibility.families import report as RP
     df = RP.read_outcomes(str(tmp_path), columns=["qid", "outcome"])
     assert df.empty and list(df.columns) == ["qid", "outcome"]
+
+
+@pytest.mark.parametrize("family", ["d", "e"])
+def test_the_record_of_lines_not_asked_names_every_one(family, tmp_path, monkeypatch):
+    """D's and E's runners write `answers/skipped_<i>_of_<n>.json` with every line they did not ask, so that the
+    complete record can tell a line a rule settles from a gap. Fails if the record names fewer lines than it counts."""
+    import json
+    import os
+    from types import SimpleNamespace
+
+    from idtrack_reproducibility import words as W
+    from idtrack_reproducibility.families import common as C
+    from idtrack_reproducibility.families import lines as L
+    from idtrack_reproducibility.families import runner as R
+    from idtrack_reproducibility.families.e import adapter_e as AE
+    run = importlib.import_module(f"idtrack_reproducibility.families.{family}.run_{family}")
+    (tmp_path / "tree" / "idtrack").mkdir(parents=True)
+    (tmp_path / "tree" / "idtrack" / "api.py").write_text("class API:\n    def date_list(self, x):\n        pass\n")
+    lines = [dict(qid=f"q{i}", call="infer_source", kwargs={"mode": "complete"}) for i in range(2500)]
+    lines += [dict(qid="dated", call="infer_source", kwargs={"mode": "release"}), dict(qid="plain")]
+    asked = []
+
+    class Fake:
+        def __init__(self, *args, **kw):
+            self.info = dict(content_digest="d1")
+
+        def ask(self, q):
+            asked.append(q["qid"])
+            return [dict(qid=q["qid"], view="best", outcome="answer", got=["G"])]
+
+    monkeypatch.setattr(L, "load", lambda *a, **kw: (lines, {}, {}))
+    monkeypatch.setattr(C, "git_commit", lambda clone: ("c1", False))
+    monkeypatch.setattr(C, "generation", lambda clone: "convert")
+    monkeypatch.setattr(W, "interface", lambda clone: "0.2")
+    monkeypatch.setattr(AE, "AdapterE", Fake)
+    monkeypatch.setattr(R, "reuse", lambda a, todo, shas, info: (todo, {}))
+    out = str(tmp_path / "run")
+    run.run(SimpleNamespace(clone=str(tmp_path / "tree"), graph="g", organism="o", release=1, out=out, timeout=1, guard=None,
+                            sets=None, strata=None, limit=None, shard="0/1", flush=10, again=None, force=False))
+    with open(os.path.join(out, "answers", "skipped_0_of_1.json")) as fh:
+        record = json.load(fh)
+    assert record["n"] == 2500 and record["qids"] == [f"q{i}" for i in range(2500)]
+    assert record["removed_calls"] == ["classify", "infer_source"]
+    assert asked == ["dated", "plain"]  # the line a dating answers is asked, with the lines of calls the tree has
 
 
 def test_the_band_s_price_counts_the_lists_a_dating_calls_not_datable(tmp_path, monkeypatch):

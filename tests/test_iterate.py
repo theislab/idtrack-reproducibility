@@ -309,3 +309,65 @@ def test_the_reports_job_observes_and_submits_nothing(conf, tmp_path, monkeypatc
     assert len(sched.submitted) == n and state["steps"]["a"]["status"] == "done"
     assert state["steps"]["b"]["status"] == "active"
     assert (conf / "iterations" / "t2" / "iterate_report.md").exists()
+
+
+def test_complete_reads_a_line_the_tree_cannot_be_asked_as_settled_not_as_a_gap(conf):
+    """A stratum whose every missing line the folder's own records name as not asked, each a call the tree removed
+    (`answers/skipped_*.json`), reads `not asked: ...` and leaves the family complete; a missing line that no record
+    names stays a gap, and so does a stratum of a record that names fewer lines than it counts, or one whose named
+    line has an outcome after all. Fails if a line the tree cannot be asked makes the family incomplete, or if a line
+    that was merely not answered is read as settled."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    fam = conf / "families" / "y"
+    q = fam / "queries" / ORG
+    q.mkdir(parents=True)
+    lines = [dict(qid="r1", kind="k", stratum="removed", call="infer_source", strategy="both"),
+             dict(qid="r2", kind="k", stratum="removed", call="classify"),
+             dict(qid="r3", kind="k", stratum="removed", call="infer_source", rule="relation"),
+             dict(qid="m1", kind="k", stratum="mixed", call="infer_source"),
+             dict(qid="m2", kind="k", stratum="mixed"),       # asked, and has no answer: a gap
+             dict(qid="s1", kind="k", stratum="stale", call="infer_source"),
+             dict(qid="s2", kind="k", stratum="stale", call="infer_source"),
+             dict(qid="g1", kind="k", stratum="generation", generations=["other"])]
+    (q / "y1_v1.manifest.json").write_text(json.dumps(dict(revises=None)))
+    write_gz(str(q / "y1_v1.jsonl.gz"), "".join(json.dumps(x) + "\n" for x in lines))
+
+    def scored(organism, missing, skipped, outcome_of=()):
+        d = fam / "runs" / "t2" / organism
+        (d / "answers").mkdir(parents=True)
+        (d / "outcomes").mkdir()
+        (d / "run.json").write_text(json.dumps(dict(record_version=1, commit="t2aaaaaaa", sets={"y1_v1": "h"}, n_rows=1,
+                                                    n_missing=sum(missing.values()), missing=missing)))
+        (d / "report.tsv").write_text("stratum\tview\tn\tmissing\n" + "".join(f"{s}\t*\t{k}\t{k}\n" for s, k in missing.items()))
+        for i, rec in enumerate(skipped):
+            (d / "answers" / f"skipped_{i}_of_{len(skipped)}.json").write_text(json.dumps(rec))
+        pq.write_table(pa.table(dict(qid=pa.array(list(outcome_of), pa.string()),
+                                     stratum=pa.array(["stale"] * len(outcome_of), pa.string()))),
+                       str(d / "outcomes" / "part_0_of_1.parquet"))
+
+    removed = ["classify", "infer_source"]
+    for o in (ORG, "mus_musculus"):
+        if o != ORG:
+            (fam / "queries" / o).mkdir()
+            for name in ("y1_v1.manifest.json", "y1_v1.jsonl.gz"):
+                (fam / "queries" / o / name).write_bytes((q / name).read_bytes())
+    # every line not asked is named, over two shards' records; one named line of `stale` has an outcome
+    scored(ORG, {"removed": 3, "mixed": 2, "stale": 2, "generation": 1},
+           [dict(removed_calls=removed, n=4, qids=["r1", "r2", "r3", "m1"]), dict(removed_calls=removed, n=3, qids=["s1", "s2", "g1"])],
+           outcome_of=["s2"])
+    # a record that names fewer lines than it counts settles nothing
+    scored("mus_musculus", {"removed": 3}, [dict(removed_calls=removed, n=3, qids=["r1", "r2"])])
+    c = IT.complete("t2", organisms=[ORG, "mus_musculus"])
+    e = c["families"]["y"][ORG]
+    assert e["missing"]["removed"]["why"] == "not asked: a call the tree removed (classify, infer_source), 3 lines"
+    assert e["missing"]["mixed"]["why"] == "gap" and e["missing"]["stale"]["why"] == "gap"
+    assert e["missing"]["generation"]["why"] == "gap" and e["complete"] is False
+    assert c["families"]["y"]["mus_musculus"]["missing"]["removed"]["why"] == "gap"
+    # with the lines of the removed calls alone missing, the family is complete
+    import shutil
+    shutil.rmtree(fam / "runs" / "t2")
+    scored(ORG, {"removed": 3}, [dict(removed_calls=removed, n=3, qids=["r1", "r2", "r3"])])
+    c = IT.complete("t2", organisms=[ORG])
+    assert c["families"]["y"][ORG]["complete"] is True
+    assert "removed: not asked: a call the tree removed (classify, infer_source), 3 lines" in "\n".join(IT.complete_md(c))
