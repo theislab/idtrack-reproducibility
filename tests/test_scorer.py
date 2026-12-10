@@ -82,6 +82,46 @@ def test_locus_rule_by_place():
     assert S.score_one(rec, answer(["FAR", "NEAR"]), places)[0] == "wrong"
 
 
+class NoSegment:
+    """Assembly exceptions of one release: a scaffold whose row carries no coordinates, and a haplotype with them;
+    the projection itself must not be asked for a place on the first."""
+    ROWS = {"SCAFFOLD_1": [dict(seqname="SCAFFOLD_1", start="na", end="na", type="HAP", ref_seqname="1",
+                                ref_start="na", ref_end="na")],
+            "HAP_1": [dict(seqname="HAP_1", start="1", end="1000", type="HAP", ref_seqname="1", ref_start="1",
+                           ref_end="1000")]}
+
+    def rows(self, rel):
+        return self.ROWS
+
+    def project(self, place, rel):
+        assert place["seqname"] != "SCAFFOLD_1"
+        return dict(place, seqname="1", projected_from=place["seqname"]) if place["seqname"] in self.ROWS else place
+
+
+class PlacesWithExceptions(S.Places):
+    def __init__(self, genes):
+        super().__init__("an_organism")
+        self.cache, self.asm, self._exc = genes, {3: "asm1"}, NoSegment()
+
+
+def test_an_answer_on_a_scaffold_without_coordinates_is_not_judged_by_place():
+    places = PlacesWithExceptions({3: {"ONSCAFFOLD": dict(seqname="SCAFFOLD_1", start=150, end=400, strand="+"),
+                                       "ONHAP": dict(seqname="HAP_1", start=150, end=400, strand="+"),
+                                       "FAR": dict(seqname="2", start=150, end=400, strand="+")}})
+    got = places.projected(3, places.get(3, "ONSCAFFOLD"))
+    assert (got["seqname"], got["start"], got["projected_from"], got["exception"]) == ("SCAFFOLD_1", 150,
+                                                                                       "SCAFFOLD_1", "HAP")
+    assert "SCAFFOLD_1" in got["unplaced"] and "release 3" in got["unplaced"]
+    assert places.projected(3, places.get(3, "ONHAP"))["seqname"] == "1" and places.projected(3, None) is None
+    assert places.projected(3, places.get(3, "FAR")) == places.get(3, "FAR")
+    loc = dict(assembly="asm1", seqname="1", start=100, end=200, strand="+")
+    rec = line(expect=[], locus=loc, exceptions=True)
+    out, why = S.score_one(rec, answer(["ONSCAFFOLD"]), places)
+    assert out == "undetermined" and "no place on the reference sequence (ONSCAFFOLD)" in why
+    assert S.score_one(rec, answer(["ONSCAFFOLD", "ONHAP"]), places)[0] == "undetermined"
+    assert S.score_one(rec, answer(["ONSCAFFOLD", "FAR"]), places)[0] == "wrong"
+
+
 def test_locus_on_another_assembly_without_a_mapped_place_is_open():
     loc = dict(assembly="asm0", seqname="1", start=100, end=200, strand="+")
     places = Places({3: {"FAR": dict(seqname="2", start=1, end=9, strand="+")}})

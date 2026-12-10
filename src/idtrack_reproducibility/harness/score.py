@@ -201,6 +201,9 @@ class Places:
     """Gene places at a release, from Ensembl's GTF (for the locus rule); with `projected`, a place on a haplotype,
     patch, alternative locus or Y PAR put on its reference sequence (assembly_map.Exceptions)."""
 
+    COORDINATES = ("start", "end", "ref_start", "ref_end")
+    """The columns of a row of assembly exceptions that say where its segment lies (`projected`)."""
+
     def __init__(self, org):
         self.org, self.cache, self.asm, self._exc = org, {}, None, None
 
@@ -214,11 +217,21 @@ class Places:
         return self.cache[key].get(gid)
 
     def projected(self, rel, g):
+        """A gene's place put on the reference sequence (`assembly_map.Exceptions.project`). A place on a haplotype or
+        patch none of whose rows of the release carries coordinates (`COORDINATES`: the GRC names the scaffold's
+        chromosome and gives it no segment there, which human's tables from release 110 on hold) is returned with
+        `unplaced` (the reason), as a place that the GRC aligns to nothing is: nothing says where on the chromosome it
+        lies, so the judge does not compare it by place."""
         if g is None:
             return None
         if self._exc is None:
             from idtrack_reproducibility.harness import assembly_map
             self._exc = assembly_map.Exceptions(self.org)
+        rows = [r for r in self._exc.rows(rel).get(g["seqname"], ()) if r["type"] != "PAR"]
+        if rows and not any(all(str(r[k]).isdigit() for k in self.COORDINATES) for r in rows):
+            return dict(g, projected_from=g["seqname"], exception=rows[0]["type"],
+                        unplaced=f"the assembly exceptions of release {rel} give {g['seqname']} no segment on "
+                                 f"{rows[0]['ref_seqname']}")
         return self._exc.project(g, rel)
 
     def assembly(self, rel):
