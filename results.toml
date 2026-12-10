@@ -75,6 +75,19 @@ macaca_fascicularis = "881d8af7db843120b8bdbb8c9c503089a449f5694dd321baf06c1233e
 sus_scrofa = "3aebf2cabb579c94811c785f2a1f4a43b9652267469e4102f0da47151983d19c"
 homo_sapiens = "3346eff66af6fda5dff67f957c6a1415ec7c8bf6ce68ba3ccb5b2e3309081272"
 
+# the graphs of the tree `v0.2.0` (IDTrack f37b9dd), built by its own builder (the data root's graphs/v0.2.0/)
+[graphs."v0.2.0"]
+sus_scrofa = "370c458855c0e53dcff997e8640b909da8ce59ec33a975a30fe02012c38b7717"
+mus_musculus = "389c54e1b037edd2710c83c7d08bd2da8b74dafc4a1ae05820421a58c83caf46"
+homo_sapiens = "46ce488403860835f2066ae4315dd957815f41e195203c337390e1a55d893d4b"
+macaca_mulatta = "1339673e024634ee970a33f70ba5b131665fd35708512c428de13f250d101007"
+macaca_fascicularis = "44720c2b65b2741e3ac684976211c48beb9da5a3eb7d7c94c3b8545bff4d4beb"
+
+# the graphs of snapshot 110 (family A's A8), built by v0.2.0's builder (graphs/v0.2.0_s110; not judged against d4c2dda's)
+[graphs."v0.2.0_s110"]
+sus_scrofa = "a46081f52f1cf37be0afa9ec17bff522424dbf97f06880b3a59c3a82e7d3cd80"
+homo_sapiens = "8cbfc9949ba16e116af1656676a2ef5a7d5907d15408f656f03016b76bacc200"
+
 # ---------------- the accuracy harness ----------------
 [[run]]
 family = "harness"
@@ -746,9 +759,177 @@ optional = ["harm_report.tsv", "now_causes_summary.tsv", "decided_causes_summary
 index = { "now_report.tsv" = "report" }
 
 
+# ---------------- the complete run on the tree `v0.2.0` (IDTrack f37b9dd; the graphs of its own builder): every
+# family's sets whole ----------------
+# the harness's sets: exhaustive in the tree's modest run (the modest set holds them whole), not asked again
+[[run]]
+family = "f0"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
+graphs = "v0.2.0"
+organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
+folder = "modest/v0.2.0/{organism}/harness"
+scope = "exhaustive"
+limits = "outcomes"
+generator = "the tree's modest run (idtrack-repro modest organism --tree v0.2.0: runner --family harness; idtrack-repro score --family harness)"
+files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv" }
+index = { "report.tsv" = "report" }
+
+[[run]]
+family = "astar"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
+organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
+folder = "families/astar/runs/v0.2.0/{organism}"
+scope = "exhaustive"
+limits = "outcomes"
+generator = "idtrack-repro run --family astar; idtrack-repro score --family astar; idtrack-repro family astar report_astar"
+files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "per_pattern.tsv" = "astar/per_pattern.tsv", "per_pattern_stratum.tsv" = "astar/per_pattern_stratum.tsv", "open.tsv" = "astar/open.tsv", "hard_ids.tsv.gz" = "astar/hard_ids.tsv.gz" }
+index = { "report.tsv" = "report" }
+
+[[run]]
+family = "astar"
+tree = "v0.2.0_tx"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
+graphs = "v0.2.0"
+organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
+folder = "families/astar/runs/v0.2.0_tx/{organism}"
+scope = "exhaustive"
+limits = "outcomes"
+generator = "idtrack-repro run --family astar --sets tx*; idtrack-repro score --family astar"
+files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv" }
+index = { "report.tsv" = "report" }
+
+[[run]]
+family = "a"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
+organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
+folder = "families/a/runs/v0.2.0/{organism}"
+scope = "exhaustive"
+generator = "idtrack-repro run --family a; idtrack-repro score --family a; family a explain_a; idtrack-repro causes --plugin families/a/causes_a.py; idtrack-repro family a report_a"
+files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "causes_summary.tsv" = "causes_summary.tsv", "axes.tsv" = "axes.tsv", "patterns.tsv" = "patterns.tsv", "wrong_units.tsv" = "wrong_units.tsv" }
+index = { "report.tsv" = "report" }
+optional = ["causes_summary.tsv", "wrong_units.tsv"]  # a run without wrong answers has no causes
+
+# A8 on the tree's builder's snapshot-110 graphs (graphs/v0.2.0_s110; Ensembl's tables of 110 read for the build only, the
+# graphs not judged against d4c2dda's: docs/families/a.md, "A8")
+[[run]]
+family = "a"
+tree = "v0.2.0_s110"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
+graphs = "v0.2.0_s110"
+organisms = ["sus_scrofa", "homo_sapiens"]
+folder = "families/a/runs/v0.2.0_s110/{organism}"
+scope = "exhaustive"
+generator = "idtrack-repro graph-build --tree v0.2.0_s110; idtrack-repro run --family a --sets a8*; idtrack-repro score --family a"
+files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv" }
+index = { "report.tsv" = "report" }
+
+[[run]]
+family = "a"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
+organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
+folder = "families/a/a0/v0.2.0/{organism}"
+scored = ["summary.json"]
+generator = "idtrack-repro family a a0_fidelity (then --resummarize)"
+files = { "a0_summary.tsv" = "summary.tsv" }
+rows = "every row that is not ok: presence/history/transcripts/names.tsv.gz; counts per class of the others"
+
+[[run]]
+family = "b"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
+organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
+folder = "families/b/runs/v0.2.0/{organism}"
+scope = "exhaustive"
+scored = ["scores_now/run.json", "scores_decided/run.json"]
+limits = "b"
+generator = "idtrack-repro run --family b; idtrack-repro score --family b (scores_now: the sets without _dec; scores_decided: every set); idtrack-repro family b report_b"
+files = { "now_report.tsv" = "scores_now/report.tsv", "now_scores.tsv" = "scores_now/scores.tsv", "decided_report.tsv" = "scores_decided/report.tsv", "decided_scores.tsv" = "scores_decided/scores.tsv", "report_b.tsv" = "report_b.tsv", "authority_b.tsv" = "authority_b.tsv", "name_src_b.tsv" = "name_src_b.tsv" }
+index = { "now_report.tsv" = "report" }
+
+[[run]]
+family = "c"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
+organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
+folder = "families/c/runs/v0.2.0/{organism}"
+scope = "exhaustive"
+generator = "idtrack-repro run --family c; idtrack-repro score --family c; family c explain_qids; idtrack-repro explain; idtrack-repro causes --plugin families/c/causes_c.py; family c authority_c"
+files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "causes_summary.tsv" = "causes_summary.tsv", "authority.tsv" = "authority.tsv" }
+index = { "report.tsv" = "report" }
+optional = ["causes_summary.tsv", "authority.tsv"]
+
+[[run]]
+family = "d"
+tree = "v0.2.0_d2"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
+graphs = "v0.2.0"
+organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens"]
+folder = "families/d/runs/v0.2.0_d2/{organism}"
+scope = "exhaustive"
+generator = "family d run_d; idtrack-repro score --family d; family d report_d2 (and --price)"
+files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "synthetic.tsv" = "d2/synthetic.tsv", "price.tsv" = "d2/price.tsv" }
+index = { "report.tsv" = "report" }
+
+[[run]]
+family = "d"
+tree = "v0.2.0_d3"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
+graphs = "v0.2.0"
+organisms = ["mus_musculus", "homo_sapiens"]
+folder = "families/d/runs/v0.2.0_d3/{organism}"
+scope = "exhaustive"
+generator = "idtrack-repro run --family d --sets d3*; idtrack-repro score --family d; idtrack-repro explain; idtrack-repro causes --plugin families/d/causes_d.py; family d report_d3"
+files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "causes_summary.tsv" = "causes_summary.tsv", "authority.tsv" = "d3/authority.tsv" }
+index = { "report.tsv" = "report" }
+optional = ["causes_summary.tsv"]
+
+[[run]]
+family = "d"
+tree = "v0.2.0_d4"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
+graphs = "v0.2.0"
+organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
+folder = "families/d/runs/v0.2.0_d4/{organism}"
+scope = "exhaustive"
+generator = "family d run_d; idtrack-repro score --family d; idtrack-repro explain; idtrack-repro causes --plugin families/d/causes_d.py; family d report_d4 (single calls: the tree's modest run of the harness's sets)"
+files = { "report.tsv" = "report.tsv", "scores.tsv" = "scores.tsv", "causes_summary.tsv" = "causes_summary.tsv", "batch_vs_single.tsv" = "d4/batch_vs_single.tsv" }
+index = { "report.tsv" = "report" }
+optional = ["causes_summary.tsv"]
+
+[[run]]
+family = "e"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
+organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
+folder = "families/e/runs/v0.2.0/{organism}"
+scope = "exhaustive"
+scored = ["scores_now/run.json", "scores_decided/run.json"]
+generator = "family e run_e; family e score_e; family e causes_e; family e budget / det / relations_e / harm_e (e6, e7, e8, harm); E9 not run on this tree"
+files = { "now_report.tsv" = "scores_now/report.tsv", "decided_report.tsv" = "scores_decided/report.tsv", "now_causes_summary.tsv" = "scores_now/causes_summary.tsv", "decided_causes_summary.tsv" = "scores_decided/causes_summary.tsv", "e_summary.tsv" = "e_summary.tsv", "e6_report.tsv" = "e6_report.tsv", "e7_report.tsv" = "e7_report.tsv", "e8_report.tsv" = "e8_report.tsv", "harm_report.tsv" = "harm/report.tsv" }
+optional = ["harm_report.tsv", "now_causes_summary.tsv", "decided_causes_summary.tsv"]
+index = { "now_report.tsv" = "report" }
+
+# F: the harmonizer's two configurations, as on the tree `main` (above)
+[[run]]
+family = "f"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
+graphs = "v0.2.0"
+organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
+folder = "families/f/runs/v0.2.0/{organism}"
+scored = ["scores_gene/run.json", "scores_symbol/run.json"]
+generator = "idtrack-repro family f run_f; idtrack-repro family f score_f; idtrack-repro explain and causes --plugin f/causes_f.py on each scoring"
+files = { "gene_report.tsv" = "scores_gene/report.tsv", "symbol_report.tsv" = "scores_symbol/report.tsv", "gene_causes_summary.tsv" = "scores_gene/causes_summary.tsv", "symbol_causes_summary.tsv" = "scores_symbol/causes_summary.tsv", "f_assign.tsv" = "f_assign.tsv", "f_counts.tsv" = "f_counts.tsv", "f_checks.tsv" = "f_checks.tsv" }
+index = { "gene_report.tsv" = "report" }
+
+
 # Family G (comparison with other tools; docs/families/g.md): one entry per subject and form of the input, its scored
 # folders made from the store of fetched responses (`<families>/g/raw/`) by `families.g.score` (IDTrack's own entry,
-# without `subject`, is the tree main on G's lines). `subject` names the tool the folders' run.json records and `form`
+# without `subject`, is the tree `v0.2.0` on G's lines). `subject` names the tool the folders' run.json records and `form`
 # the reading of the input (`best` or `stated`); the check holds every entry of a family that compares subjects to
 # today's judge (results.py, "Checks"). G's tables are written by its own generator into results/g/ (below, the
 # `generated` entry) and its store's manifest is checked against the data manifest (the `store` entry). An organism
@@ -756,8 +937,8 @@ index = { "now_report.tsv" = "report" }
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 form = "stated"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
 folder = "families/g/runs/idtrack/stated/{organism}"
@@ -766,8 +947,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "ensembl_rest"
 form = "best"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -777,8 +958,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "ensembl_rest"
 form = "stated"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -788,8 +969,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "ensembl_rest_lookup"
 form = "best"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -799,8 +980,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "ensembl_rest_lookup"
 form = "stated"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -810,8 +991,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "biomart"
 form = "best"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -821,8 +1002,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "biomart"
 form = "stated"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -832,8 +1013,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "gprofiler"
 form = "best"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -843,8 +1024,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "gprofiler"
 form = "stated"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -854,8 +1035,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "mygene"
 form = "best"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -865,8 +1046,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "mygene"
 form = "stated"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -876,8 +1057,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "hgnc"
 form = "best"
 organisms = ["homo_sapiens"]
@@ -887,8 +1068,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "hgnc"
 form = "stated"
 organisms = ["homo_sapiens"]
@@ -898,8 +1079,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "uniprot"
 form = "best"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -909,8 +1090,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "uniprot"
 form = "stated"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -920,8 +1101,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "bridgedb"
 form = "best"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta"]
@@ -931,8 +1112,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "bridgedb"
 form = "stated"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta"]
@@ -942,8 +1123,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "gget"
 form = "best"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -953,8 +1134,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "gget"
 form = "stated"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -964,8 +1145,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "seurat"
 form = "best"
 organisms = ["homo_sapiens"]
@@ -975,8 +1156,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "seurat"
 form = "stated"
 organisms = ["homo_sapiens"]
@@ -986,8 +1167,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "pyensembl"
 form = "best"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -997,8 +1178,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "pyensembl"
 form = "stated"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -1008,8 +1189,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "orgdb"
 form = "best"
 organisms = ["mus_musculus", "homo_sapiens", "macaca_mulatta"]
@@ -1019,8 +1200,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "orgdb"
 form = "stated"
 organisms = ["mus_musculus", "homo_sapiens", "macaca_mulatta"]
@@ -1030,8 +1211,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "limma"
 form = "best"
 organisms = ["mus_musculus", "homo_sapiens"]
@@ -1041,8 +1222,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "limma"
 form = "stated"
 organisms = ["mus_musculus", "homo_sapiens"]
@@ -1052,8 +1233,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "hgnchelper"
 form = "best"
 organisms = ["mus_musculus", "homo_sapiens"]
@@ -1063,8 +1244,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "hgnchelper"
 form = "stated"
 organisms = ["mus_musculus", "homo_sapiens"]
@@ -1074,8 +1255,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "ensdb"
 form = "best"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -1085,8 +1266,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "ensdb"
 form = "stated"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -1096,8 +1277,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "ncbi_files"
 form = "best"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
@@ -1107,8 +1288,8 @@ files = {}
 
 [[run]]
 family = "g"
-tree = "main"
-commit = "cabfd9a880c0ea3531b420533e4e82d8ac8db9a1"
+tree = "v0.2.0"
+commit = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9"
 subject = "ncbi_files"
 form = "stated"
 organisms = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"]
