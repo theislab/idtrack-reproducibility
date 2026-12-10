@@ -11,7 +11,7 @@ two constraint files from their addresses (versioned release files) where the st
 from idtrack_reproducibility.experiments.spine import Step
 
 _TREND = ("a run on a complete pass's stored scores at the target release: 4.9 s, 712 MB at most, measured "
-          "2026-12-09)")
+          "2026-12-09")
 _PILOT = "the pilot (docs/experiments/uc_gwas.md, \"How to run\"): under 4 GB and a few minutes; not measured apart"
 # The summaries of the score written for three halves, each with its sealed twin
 _TWINS = ("rates", "paired", "years", "chance", "papers", "tiers")
