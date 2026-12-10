@@ -1825,7 +1825,7 @@ def test_sealed_peek_prints_a_files_header_and_row_count_and_nothing_else(tmp_pa
     (tmp_path / "d.json").write_text(json.dumps({"validation": {"held": 3}, "dating": [secret]}))
     said = []
     S.cmd_peek([str(tmp_path / n) for n in ("a.tsv", "b.tsv.gz", "c.parquet", "d.json")], out=said.append)
-    text = "\n".join(said)
+    text = "\n".join(said).replace(str(tmp_path), "")  # the files' names are printed; their folder is not the test's matter
     assert "ENSG" not in text and "97" not in text and "held" not in text
     assert [S.peek(str(tmp_path / n)) for n in ("a.tsv", "b.tsv.gz", "c.parquet", "d.json")] == [
         ("gene\tband", 2), ("gene\tband", 1), ("gene\tband", 1), ("dating\tvalidation", None)]
@@ -1835,7 +1835,7 @@ def test_sealed_peek_prints_a_files_header_and_row_count_and_nothing_else(tmp_pa
         fh.write(record)
     said = []
     S.cmd_peek([str(tmp_path / n) for n in ("e.jsonl", "f.jsonl.gz")], out=said.append)
-    text = "\n".join(said)
+    text = "\n".join(said).replace(str(tmp_path), "")
     assert "ENSG" not in text and "97" not in text and "GSE1" not in text
     keys = "ids_band_hi\tids_band_lo\tlist\tseries"
     assert [S.peek(str(tmp_path / n)) for n in ("e.jsonl", "f.jsonl.gz")] == [(keys, 3), (keys, 1)]
