@@ -56,11 +56,19 @@ def bridge_dbs(res):
     return ";".join(sorted(out))
 
 
+def error_text(error):
+    """`<type>: <message>` of the error that stopped a line: the package's record of it (`type` and `message`, as
+    IDTrack 0.2.0's `ErrorInfo` holds them), or the exception an earlier IDTrack gave."""
+    kind = getattr(error, "type", None)
+    if isinstance(kind, str):
+        return f"{kind}: {getattr(error, 'message', '')}"
+    return f"{type(error).__name__}: {error}"
+
+
 def row_of(qid, route, version, res):
     if res.error is not None:
         return dict(qid=qid, route=route, idtrack_version=version, status="error", notes="", match="", read_elsewhere="",
-                    targets="", n_targets=0, bridges="", bridge_databases="",
-                    error=f"{type(res.error).__name__}: {res.error}"[:300])
+                    targets="", n_targets=0, bridges="", bridge_databases="", error=error_text(res.error)[:300])
     tg = sorted({base(t) for t in res.targets()})
     best = res.best
     new = hasattr(res, "note_codes")  # IDTrack 0.2.0's result; its reasons and from_release_fallback before

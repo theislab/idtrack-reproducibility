@@ -563,10 +563,24 @@ def test_the_symbols_the_committee_knows_and_the_names_of_one_database(tmp_path,
 def test_an_answer_keeps_the_type_of_the_error_that_refused_it():
     from idtrack_reproducibility.experiments.authority_record import answers as AN
 
+    import dataclasses
+
+    @dataclasses.dataclass
+    class ErrorInfo:  # the fields of the package's record of an error that stopped a line
+        type: str
+        message: str
+        input_error: bool
+
     class Refused:
+        error = ErrorInfo("MissingValueError", "`identifier`='NA' stands for a missing value", True)
+
+    class Raised:
         error = ValueError("`x` is empty: ''")
 
     row = AN.row_of("q", "idtrack_inferred", "0.2.0", Refused())
-    assert row["status"] == "error" and row["error"] == "ValueError: `x` is empty: ''"
-    assert SC.refusal({"status": "error", "error": row["error"]}) == "ValueError"
+    assert row["status"] == "error"
+    assert row["error"] == "MissingValueError: `identifier`='NA' stands for a missing value"
+    assert SC.refusal({"status": "error", "error": row["error"]}) == "MissingValueError"
+    raised = AN.row_of("q", "idtrack_inferred", "0.1.3", Raised())
+    assert raised["error"] == "ValueError: `x` is empty: ''" and SC.refusal(raised) == "ValueError"
     assert SC.refusal({"status": "ok", "error": ""}) == ""
