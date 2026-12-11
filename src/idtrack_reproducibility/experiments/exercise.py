@@ -396,8 +396,8 @@ def exercise_config(mode, source, label):
         if loc in raw.get("data", {}) and loc not in ("experiments", "cache"):
             data[loc] = getattr(source, loc)
     out = {"data": data, "fold": {"exercise": mode}, "experiments": exp, "jobs": jobs}
-    if raw.get("sources"):
-        out["sources"] = {k: source.source(k) for k in raw["sources"]}
+    if raw.get("sources"):  # external inputs, read where the run's configuration names them
+        out["sources"] = {k: S._from_config(v) for k, v in raw["sources"].items()}
     return out
 
 

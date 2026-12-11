@@ -152,6 +152,18 @@ def test_a_split_root_is_the_runs_files_with_the_exercises_outputs_left_out(run,
     assert said[-1].endswith(f"submit --only joins:pairs:{O}")
 
 
+def test_an_exercise_s_configuration_names_the_runs_external_inputs_where_they_are(run, tmp_path):
+    """A run's `[sources]` (external inputs, a path relative to its configuration) reach the exercise's configuration
+    as the absolute paths the run reads. Fails if a configuration with `[sources]` stops the build."""
+    root, use = run
+    cfg = root / "idtrack-repro.toml"
+    cfg.write_text(cfg.read_text() + '[sources]\nkit = "inputs/kit"\n')
+    use(cfg)
+    EX.build("split", tmp_path / "ex", ["joins"], organisms=[O], out=lambda s: None)
+    use(tmp_path / "ex" / "idtrack-repro.toml")
+    assert CFG.get().raw["sources"] == {"kit": str(root / "inputs" / "kit")}
+
+
 def test_an_exercise_is_built_only_where_it_cannot_reach_the_run(run, tmp_path, monkeypatch):
     root, use = run
     monkeypatch.setitem(EX.EXERCISES, "portal", EX.Exercise(asks=("answers",)))  # an experiment without a stand-in
