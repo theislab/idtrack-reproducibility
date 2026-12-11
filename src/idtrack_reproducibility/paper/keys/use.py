@@ -69,7 +69,8 @@ def _crossmodal(d: Declare) -> None:
         d.table(key, file, V.count(), half, kind, column=column, where=where, judged="judged_units", paired=paired,
                 note=note)
 
-    # the datings: IDTrack as the instrument (both halves), and the network's dating checked by sequence (sealed)
+    # the datings: IDTrack as the instrument (both halves), and the network's dating checked by sequence (sealed);
+    # each is the range of the call `date_list` (`words.date` on a tree without source inference)
     for key, task, table, note in (
             ("crossmodal.legacy_dated_release", "legacy", LEGACY_TABLE, "the release the legacy matrix dates to"),
             ("crossmodal.dated_guides_release", "guides", "geckov2_human", "the release the guide library dates to"),
@@ -77,12 +78,14 @@ def _crossmodal(d: Declare) -> None:
              "the release the chromatin toolkit's annotation dates to")):
         d.table(key, DATING, V.span(V.count()), "both", "instrument", column=["band_lo", "band_hi"],
                 where={"task": task, "table": table, "reading": "idtrack_dated"},
-                note=f"{note} (a release, or the range of releases it fits)")
+                note=f"{note}: the range of the call `date_list` (one release, or the lowest and the highest release "
+                     "the table fits, which may hold releases between them that it does not fit)")
     for key, which, end in (("crossmodal.dated_network_low", "oldest", "lo"),
                             ("crossmodal.dated_network_high", "newest", "hi")):
         d.table(key, DATING, V.count(), "both", "instrument", column=f"band_{end}",
                 where={"task": "network", "table": NETWORK_TABLE, "reading": "idtrack_dated"},
-                note=f"the {which} release of the range the protein network dates to")
+                note=f"the {which} release of the range the protein network dates to (the call `date_list`: the "
+                     "lowest and the highest release the network fits)")
     net = {"table": NETWORK_TABLE, "half": "sealed"}
     count("crossmodal.dated_network_ids", NET_DATING_S, "sealed", "accuracy", "proteins", net,
           ("crossmodal.dated_network_ids_held",), "the network's proteins with a sequence, of the held-out half")
