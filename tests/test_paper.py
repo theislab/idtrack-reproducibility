@@ -612,7 +612,7 @@ def test_a_published_table_is_read_from_the_repository_else_from_the_data_root(t
     with pytest.raises(ValueError, match="does not declare"):
         sources.locate("results/experiments/portal/derived/another.tsv", repository, data)
     with pytest.raises(ValueError, match="not a published path"):
-        sources.locate("results/g/main/all/by_distance.tsv", repository, data)
+        sources.locate("results/g/v0.2.0/all/by_distance.tsv", repository, data)
 
 
 def test_a_sealed_twin_is_read_from_the_repository_once_opened_and_awaited_before(tmp_path):

@@ -264,19 +264,19 @@ def run(organisms, out):
     return {k: len(v) for k, v in tabs.items()}
 
 
-# The tables published in the repository (results/g/main/all/: the tables a manuscript cites, one row per subject,
+# The tables published in the repository (results/g/v0.2.0/all/: the tables a manuscript cites, one row per subject,
 # task, class or organism) and the per-line tables that stay in the data root (`<families>/g/report/`, listed in the
 # family's data manifest): every disagreement (`disagreements.tsv`, about 1 million lines) and every sampled line read
 # (`reading.tsv`), as the other families keep their per-line tables (wrong.tsv.gz, causes.tsv.gz) in their runs.
 PUBLISHED = ("tool_task", "not_supported", "by_distance", "forms", "speed", "failures", "disagreement_classes",
              "reading_classes", "reading_summary")
 PER_LINE = ("disagreements", "reading")
-PUBLISH_DIR = os.path.join("results", "g", "main", "all")
+PUBLISH_DIR = os.path.join("results", "g", "v0.2.0", "all")
 GENERATOR = "python -m idtrack_reproducibility.families.g.report --publish"
 
 
 def publish(root):
-    """The published tables (PUBLISHED) copied from `<families>/g/report/` into `results/g/main/all/`, each with its
+    """The published tables (PUBLISHED) copied from `<families>/g/report/` into `results/g/v0.2.0/all/`, each with its
     `.provenance` (sources: the table in the data root, every registered scored folder's run.json, the store's summary),
     and the document's tables written from them (`write_doc`)."""
     import datetime
@@ -320,7 +320,7 @@ def _pct(x):
 
 
 def doc_tables(root):
-    """{block: Markdown table} of the document's tables, from the published tables (`results/g/main/all/`): `rates`
+    """{block: Markdown table} of the document's tables, from the published tables (`results/g/v0.2.0/all/`): `rates`
     (each tool's rate and IDTrack's on the same kept lines, form best, view all, with the kept lines) and `reading`
     (the reading's groups per tool and task, weighted shares)."""
     import pandas as pd

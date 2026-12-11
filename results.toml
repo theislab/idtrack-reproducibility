@@ -1300,7 +1300,7 @@ files = {}
 [[generated]]
 family = "g"
 generated_by = "python -m idtrack_reproducibility.families.g.report --publish"
-files = ["results/g/main/all/*.tsv"]
+files = ["results/g/v0.2.0/all/*.tsv"]
 
 [[store]]
 family = "g"

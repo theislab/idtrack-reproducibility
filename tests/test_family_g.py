@@ -454,7 +454,7 @@ def test_an_idtrack_wrong_line_no_limitation_states_is_read_by_what_idtrack_did(
 
 
 def test_the_documents_tables_are_the_published_tables():
-    # docs/families/g.md's tables are written from results/g/main/all/ by `report --publish` (report.write_doc)
+    # docs/families/g.md's tables are written from results/g/v0.2.0/all/ by `report --publish` (report.write_doc)
     from idtrack_reproducibility.check import ROOT
     from idtrack_reproducibility.families.g import report as REP
     text = open(os.path.join(ROOT, REP.DOC)).read()

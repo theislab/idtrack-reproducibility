@@ -43,7 +43,7 @@ DESIGN = "src/idtrack_reproducibility/paper/design.py"
 """The constants of the paper's design that it states (the scorecard's margin, the bars of the rules), read from the
 module by name."""
 
-G_BY_DISTANCE = "results/g/main/all/by_distance.tsv"
+G_BY_DISTANCE = "results/g/v0.2.0/all/by_distance.tsv"
 """Family G's lines of families A and A* by their distance in releases to release 115, per subject and organism: n
 (the lines kept), right, and the share right among the lines the truth decides (docs/families/g.md, "Tables")."""
 SERVICE = "ensembl_rest"
