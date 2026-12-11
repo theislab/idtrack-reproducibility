@@ -455,12 +455,17 @@ def test_the_stored_cases_hold_what_the_illustrations_draw():
     whole = page["whole"]
     assert whole["shared_ids"] + whole["older_without_partner"] == page["lists"][0]["rows"]
     assert sum(whole["by_name"][k] for k in ("right", "lost", "another")) == page["lists"][0]["rows"]
-    assert sum(whole["read_by_id"].values()) == page["lists"][0]["rows"]
+    # what IDTrack reads of the older list is counted on its rows of the open half: those counts add up to that half
+    half = whole["read_half"]
+    assert half["half"] == "open" and 0 < half["rows"] <= half["of"] == page["lists"][0]["rows"]
+    assert sum(whole["read_by_id"].values()) == half["rows"]
     read = whole["without_partner_read"]
-    assert read["record"] + read["inferred"] + read["none"] <= read["rows"] == whole["older_without_partner"]
+    assert read["record"] + read["inferred"] + read["none"] <= read["rows"] <= whole["older_without_partner"]
     judged = whole["read_and_asked_at_the_newer_release"]
-    assert judged["own_id_in_the_newer_list"] == whole["shared_ids"] and judged["not_judged"] == read["rows"]
-    assert judged["on_the_own_id"] + judged["on_another_row"] + judged["own_id_and_no_row"] == whole["shared_ids"]
+    assert judged["rows"] == half["rows"] == judged["own_id_in_the_newer_list"] + read["rows"]
+    assert judged["own_id_in_the_newer_list"] <= whole["shared_ids"] and judged["not_judged"] == read["rows"]
+    assert (judged["on_the_own_id"] + judged["on_another_row"] + judged["own_id_and_no_row"]
+            == judged["own_id_in_the_newer_list"])
     # the groups of lanes: one gene under two names; one name on two genes; an inferred link; an end
     groups = {g["kind"]: g for g in one["groups"]}
     two_names = groups["two_names"]["reads"]
@@ -584,7 +589,8 @@ def test_the_numbers_inside_an_illustration_are_registered():
     assert reg["fig1.a.whole.by_id"].raw == whole["shared_ids"]
     assert reg["fig1.a.whole.by_name"].raw == whole["by_name"]["right"]
     assert reg["fig1.a.window.by_name"].raw == 3 and reg["fig1.a.window.rows"].raw == 8
-    assert reg["fig1.a.join.own"].raw + reg["fig1.a.join.not_judged"].raw >= reg["fig1.a.whole.by_id"].raw
+    assert (reg["fig1.a.join.own"].raw + reg["fig1.a.join.another"].raw + reg["fig1.a.join.not_judged"].raw
+            <= reg["fig1.a.read.rows"].raw <= reg["survey.instance_rows"].raw)
     assert reg["fig1.a.join.not_judged"].raw == reg["fig1.a.join.meet"].raw
     assert reg["fig1.a.read.record"].raw + reg["fig1.a.read.inferred"].raw == reg["fig1.a.read.gene"].raw
 

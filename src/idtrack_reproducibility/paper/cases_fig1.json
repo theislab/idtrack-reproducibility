@@ -1,5 +1,5 @@
 {
- "asked": 115,
+ "asked": 116,
  "assemblies": {
   "100": "GRCh38",
   "101": "GRCh38",
@@ -17,6 +17,7 @@
   "113": "GRCh38",
   "114": "GRCh38",
   "115": "GRCh38",
+  "116": "GRCh38",
   "74": "GRCh37",
   "75": "GRCh37",
   "76": "GRCh38",
@@ -67,7 +68,7 @@
  "crossings": [
   {
    "answer": [
-    "ENSG00000141338.16"
+    "ENSG00000141338.17"
    ],
    "asked": "Q49AI9",
    "database": "Uniprot/SPTREMBL",
@@ -76,7 +77,7 @@
    "fold": "open",
    "gene": "ENSG00000141338",
    "identifier": "Q49AI9",
-   "identifiers_of_its_kind": 98645,
+   "identifiers_of_its_kind": 98545,
    "identifiers_of_its_kind_are": "UniProt accessions that Ensembl attached to a human gene at some release and that no table of the last release holds",
    "identity": 100.0,
    "in_a_table_of_the_release_asked": false,
@@ -96,7 +97,7 @@
    "read_at": 104,
    "read_from": [
     "experiments/connected/derived/census/homo_sapiens.tsv.gz",
-    "experiments/connected/derived/score/units_homo_sapiens_idtrack-0.1.3+ac7fd58.tsv.gz",
+    "experiments/connected/derived/score/units_homo_sapiens_idtrack-0.2.0.tsv.gz",
     "the graph, through IDTrack: API.convert with explain; final_database for its gene's records elsewhere"
    ],
    "status": "converted",
@@ -161,9 +162,20 @@
      "release": null,
      "score": 0.99,
      "to": "ENSG00000141338.16"
+    },
+    {
+     "databases": [],
+     "from": "ENSG00000141338.16",
+     "kind": "history",
+     "new_release": 116,
+     "old_release": 115,
+     "reason": "new_version",
+     "release": null,
+     "score": 0.99,
+     "to": "ENSG00000141338.17"
     }
    ],
-   "to_release": 115,
+   "to_release": 116,
    "truth": "sequence",
    "words": "another database"
   }
@@ -178,7 +190,7 @@
    "reads": [
     {
      "answer": [
-      "ENSG00000204628.13"
+      "ENSG00000204628.14"
      ],
      "asked": "GNB2L1",
      "by": "name",
@@ -226,13 +238,24 @@
        "release": null,
        "score": 0.99,
        "to": "ENSG00000204628.13"
+      },
+      {
+       "databases": [],
+       "from": "ENSG00000204628.13",
+       "kind": "history",
+       "new_release": 116,
+       "old_release": 115,
+       "reason": "new_version",
+       "release": null,
+       "score": 0.99,
+       "to": "ENSG00000204628.14"
       }
      ],
-     "to_release": 115
+     "to_release": 116
     },
     {
      "answer": [
-      "ENSG00000204628.13"
+      "ENSG00000204628.14"
      ],
      "asked": "RACK1",
      "by": "name",
@@ -279,9 +302,20 @@
        "release": null,
        "score": 0.99,
        "to": "ENSG00000204628.13"
+      },
+      {
+       "databases": [],
+       "from": "ENSG00000204628.13",
+       "kind": "history",
+       "new_release": 116,
+       "old_release": 115,
+       "reason": "new_version",
+       "release": null,
+       "score": 0.99,
+       "to": "ENSG00000204628.14"
       }
      ],
-     "to_release": 115
+     "to_release": 116
     }
    ],
    "rows_of_kind": 11116,
@@ -298,7 +332,8 @@
    "reads": [
     {
      "answer": [
-      "ENSG00000258399.10"
+      "ENSG00000258399.10",
+      "ENSG00000225746.15"
      ],
      "asked": "MEG8",
      "by": "name",
@@ -307,7 +342,7 @@
      "list": 0,
      "name": "MEG8",
      "read_at": 84,
-     "status": "converted",
+     "status": "tie",
      "steps": [
       {
        "databases": [
@@ -366,9 +401,20 @@
        "release": null,
        "score": 0.99,
        "to": "ENSG00000258399.10"
+      },
+      {
+       "databases": [],
+       "from": "ENSG00000258399.6",
+       "kind": "kept_transcript",
+       "new_release": null,
+       "old_release": null,
+       "reason": "kept_transcript",
+       "release": 116,
+       "score": null,
+       "to": "ENSG00000225746.15"
       }
      ],
-     "to_release": 115
+     "to_release": 116
     },
     {
      "answer": [
@@ -452,7 +498,7 @@
        "to": "ENSG00000225746.15"
       }
      ],
-     "to_release": 115
+     "to_release": 116
     }
    ],
    "rows_of_kind": 287,
@@ -469,7 +515,7 @@
    "reads": [
     {
      "answer": [
-      "ENSG00000288611.1"
+      "ENSG00000288611.2"
      ],
      "asked": "ENSG00000183729",
      "by": "id",
@@ -500,10 +546,10 @@
         "UniProtKB Gene Name"
        ],
        "from": "ENSG00000183729.3",
-       "kind": "bridge_near",
+       "kind": "shared_identifier",
        "new_release": null,
        "old_release": null,
-       "reason": "bridge_near",
+       "reason": "shared_identifier_out",
        "release": 100,
        "score": null,
        "to": "NPBWR1"
@@ -515,20 +561,20 @@
         "UniProtKB Gene Name"
        ],
        "from": "NPBWR1",
-       "kind": "bridge_far",
+       "kind": "shared_identifier",
        "new_release": null,
        "old_release": null,
-       "reason": "bridge_far",
-       "release": 101,
+       "reason": "shared_identifier_in",
+       "release": 116,
        "score": null,
-       "to": "ENSG00000288611.1"
+       "to": "ENSG00000288611.2"
       }
      ],
-     "to_release": 115
+     "to_release": 116
     },
     {
      "answer": [
-      "ENSG00000288611.1"
+      "ENSG00000288611.2"
      ],
      "asked": "ENSG00000183729",
      "by": "id",
@@ -559,10 +605,10 @@
         "UniProtKB Gene Name"
        ],
        "from": "ENSG00000183729.3",
-       "kind": "bridge_near",
+       "kind": "shared_identifier",
        "new_release": null,
        "old_release": null,
-       "reason": "bridge_near",
+       "reason": "shared_identifier_out",
        "release": 100,
        "score": null,
        "to": "NPBWR1"
@@ -574,19 +620,19 @@
         "UniProtKB Gene Name"
        ],
        "from": "NPBWR1",
-       "kind": "bridge_far",
+       "kind": "shared_identifier",
        "new_release": null,
        "old_release": null,
-       "reason": "bridge_far",
-       "release": 101,
+       "reason": "shared_identifier_in",
+       "release": 116,
        "score": null,
-       "to": "ENSG00000288611.1"
+       "to": "ENSG00000288611.2"
       }
      ],
-     "to_release": 115
+     "to_release": 116
     }
    ],
-   "rows_of_kind": 461,
+   "rows_of_kind": 35,
    "rows_of_kind_are": "rows of the older list read on an inferred link",
    "words": "new id, same name"
   },
@@ -606,27 +652,27 @@
      "list": 0,
      "name": "PRR21",
      "read_at": 84,
-     "status": "no_conversion",
+     "status": "unresolved",
      "steps": [],
-     "to_release": 115
+     "to_release": 116
     }
    ],
-   "rows_of_kind": 428,
+   "rows_of_kind": 155,
    "rows_of_kind_are": "rows of the older list with no gene to answer with",
    "words": "an id ends"
   }
  ],
  "made_with": {
   "graph": {
-   "digest": "f922779314f8a27dd1d1a7a4f24e7b6a316fa7fb8f7b071f3d66857095682cfb",
-   "file": "graph_homo_sapiens_assembly38_min48_max115.npz",
+   "digest": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
+   "file": "graph_homo_sapiens_assembly38_min48_max116.npz",
    "organism": "homo_sapiens",
    "releases": [
     48,
-    115
+    116
    ]
   },
-  "idtrack": "0.1.3"
+  "idtrack": "0.2.0"
  },
  "page": {
   "gene": "ENSG00000204628",
@@ -657,6 +703,7 @@
      "113": 1611,
      "114": 1615,
      "115": 1619,
+     "116": 1625,
      "74": 1551,
      "75": 1551,
      "76": 620,
@@ -715,6 +762,7 @@
      "113": 1160,
      "114": 1164,
      "115": 1168,
+     "116": 1174,
      "74": 1781,
      "75": 1781,
      "76": 875,
@@ -895,48 +943,53 @@
    "older_without_partner": 703,
    "read_and_asked_at_the_newer_release": {
     "asked_at": 93,
-    "not_judged": 703,
-    "not_judged_meet": 179,
+    "not_judged": 327,
+    "not_judged_meet": 114,
     "on_another_row": 0,
-    "on_the_own_id": 32991,
+    "on_the_own_id": 16573,
     "on_the_own_id_by_an_inferred_link": 0,
     "own_id_and_no_row": 0,
-    "own_id_in_the_newer_list": 32991,
-    "rows": 33694
+    "own_id_in_the_newer_list": 16573,
+    "rows": 16900
    },
    "read_by_id": {
-    "another_id": 729,
-    "inferred": 461,
-    "none": 428,
-    "same": 6493,
-    "undecided": 1,
-    "version": 25582
+    "another_id": 563,
+    "inferred": 35,
+    "none": 155,
+    "same": 3252,
+    "undecided": 102,
+    "version": 12793
+   },
+   "read_half": {
+    "half": "open",
+    "of": 33694,
+    "rows": 16900
    },
    "read_meets": {
-    "on_an_inferred_link": 399,
-    "on_the_record": 32597,
-    "rows": 32996
+    "on_an_inferred_link": 20,
+    "on_the_record": 16551,
+    "rows": 16571
    },
    "shared_ids": 32991,
    "shared_ids_two_names": 11116,
    "without_partner_asked_at_the_newer_release": {
     "asked_at": 93,
-    "meet": 179,
-    "meet_on_an_inferred_link": 175,
-    "meet_on_the_record": 4,
-    "none": 245,
-    "rows": 703,
-    "to_a_gene_the_newer_list_does_not_hold": 279
+    "meet": 114,
+    "meet_on_an_inferred_link": 16,
+    "meet_on_the_record": 98,
+    "none": 90,
+    "rows": 327,
+    "to_a_gene_the_newer_list_does_not_hold": 123
    },
    "without_partner_read": {
-    "inferred": 240,
-    "meet_on_an_inferred_link": 181,
-    "meet_on_the_record": 14,
-    "meet_the_newer_list": 195,
-    "none": 241,
-    "record": 222,
-    "rows": 703,
-    "to_a_gene": 462
+    "inferred": 19,
+    "meet_on_an_inferred_link": 5,
+    "meet_on_the_record": 62,
+    "meet_the_newer_list": 67,
+    "none": 87,
+    "record": 171,
+    "rows": 327,
+    "to_a_gene": 190
    }
   },
   "window": {
@@ -945,6 +998,12 @@
    "first_line": 10169,
    "last_line": 10176,
    "rows": 8
+  },
+  "years": {
+   "apart": 2,
+   "newer": 2018,
+   "of": "the newest release of each list's band by its gene ids (API.release_dates)",
+   "older": 2016
   }
  },
  "read_from": [
@@ -953,11 +1012,11 @@
  ],
  "record": {
   "asked": "GNB2L1",
-  "gene": "ENSG00000204628.13",
+  "gene": "ENSG00000204628.14",
   "levels": [
    {
     "database": "NCBI gene",
-    "ensembl": "ENSG00000204628.13",
+    "ensembl": "ENSG00000204628.14",
     "ids": [
      "10399"
     ],
@@ -988,14 +1047,14 @@
    "assembly": 38,
    "end": 181248096,
    "region": "5",
-   "start": 181236897,
+   "start": 181235391,
    "strand": -1
   },
   "read_at": 84,
-  "recorded_steps": 2,
-  "release": 115,
+  "recorded_steps": 3,
+  "release": 116,
   "undated": [
-   "ENSG00000204628.13"
+   "ENSG00000204628.14"
   ]
  },
  "sealed_shown": [
@@ -1003,7 +1062,7 @@
  ],
  "shelf": [
   74,
-  115
+  116
  ],
  "threads": {
   "ENSG00000141338": {
@@ -1013,7 +1072,7 @@
     [
      "ABCA8",
      74,
-     115
+     116
     ]
    ],
    "versions": [
@@ -1056,6 +1115,11 @@
      "ENSG00000141338.16",
      115,
      115
+    ],
+    [
+     "ENSG00000141338.17",
+     116,
+     116
     ]
    ]
   },
@@ -1089,7 +1153,7 @@
     [
      "RACK1",
      85,
-     115
+     116
     ]
    ],
    "versions": [
@@ -1127,6 +1191,11 @@
      "ENSG00000204628.13",
      115,
      115
+    ],
+    [
+     "ENSG00000204628.14",
+     116,
+     116
     ]
    ]
   },
@@ -1170,7 +1239,7 @@
     [
      "MEG8",
      89,
-     115
+     116
     ]
    ],
    "versions": [
@@ -1232,7 +1301,7 @@
     [
      "ENSG00000225746.15",
      113,
-     115
+     116
     ]
    ]
   },
@@ -1258,7 +1327,7 @@
     [
      "MIR493HG",
      107,
-     115
+     116
     ]
    ],
    "versions": [
@@ -1305,7 +1374,7 @@
     [
      "ENSG00000258399.10",
      113,
-     115
+     116
     ]
    ]
   },
@@ -1316,7 +1385,7 @@
     [
      "NPBWR1",
      101,
-     115
+     116
     ]
    ],
    "versions": [
@@ -1324,6 +1393,11 @@
      "ENSG00000288611.1",
      101,
      115
+    ],
+    [
+     "ENSG00000288611.2",
+     116,
+     116
     ]
    ]
   }
@@ -1392,6 +1466,10 @@
   "115": [
    2025,
    9
+  ],
+  "116": [
+   2026,
+   6
   ],
   "74": [
    2013,

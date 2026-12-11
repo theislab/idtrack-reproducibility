@@ -8,18 +8,12 @@ may wait (`numbers.unregistered`)."""
 from __future__ import annotations
 
 import dataclasses
-import json
 from collections.abc import Callable
 
 from idtrack_reproducibility.paper import stated as S
 
 
-RULES: tuple[tuple[str, Callable[[S.Stated], bool]], ...] = (
-    # the paper's own stored cases
-    ("the stored cases of Figure 1 written again (`idtrack-repro paper cases`): the half its rows are read on and the "
-     "years of the lists' releases", lambda s: s.file.endswith("cases_fig1.json") and any(
-         f in json.dumps(s.path) for f in ('"years"', '"read_half"'))),
-)
+RULES: tuple[tuple[str, Callable[[S.Stated], bool]], ...] = ()
 """What a step is still to write, and which declarations wait on it."""
 
 

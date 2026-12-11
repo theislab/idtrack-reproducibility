@@ -389,7 +389,8 @@ def _fig1(api, data: Path) -> dict[str, Any]:
             place = {"region": p.region, "start": p.start, "end": p.end, "strand": p.strand, "assembly": p.assembly}
     levels = []
     for level, words, database in LEVELS:
-        found = api.convert(gene, from_release=asked, to_release=asked, final_database=database)
+        found = api.convert(gene, from_release=asked, to_release=asked,
+                            **W.arguments(dict(final_database=database), W.interface_of(api)))
         ids = list(found.targets("best"))
         ensembl = None
         if ids and level != "gene":
@@ -449,7 +450,8 @@ def _crossing(api, data: Path, threads: dict[str, Any]) -> dict[str, Any]:
     threads[gene] = _thread(api, gene) | {"fold": "the unit's: " + unit["fold"]}
     out = {}
     for words, database in KEYS:
-        found = api.convert(unit["identifier"], from_release=last, to_release=SHELF[1], final_database=database)
+        found = api.convert(unit["identifier"], from_release=last, to_release=SHELF[1],
+                            **W.arguments(dict(final_database=database), W.interface_of(api)))
         out[words] = list(found.targets("best")) if found.status == "converted" else []
     held = sum(1 for r in census.values() if r["at_last_any"] == "False" and r["at_last_other_assembly"] == "False")
     return {"identifier": unit["identifier"], "database": path["steps"][0]["databases"][0], "family": unit["family"],
