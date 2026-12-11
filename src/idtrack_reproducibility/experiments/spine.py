@@ -246,11 +246,32 @@ def all_steps(names=None):
     return out
 
 
+def plan_steps(names=None):
+    """{experiment: [Step]} of a plan: the named experiments (all) and every experiment a step of them waits for, at
+    any remove, in the whole plan's order, with the experiment `idtrack` first where a step of any of them asks a
+    graph. Its graphs are those of every experiment of the plan, the ones it was closed over included, named in the
+    whole plan's order: a unit's `after` is then the same in every plan that holds the unit, and so is its stamp."""
+    every = experiment_names()
+    want = set(names or every) - {"idtrack"}
+    while True:
+        more = {a.split(":")[0] for n in want for s in declaration(n).STEPS for a in s.after if ":" in a}
+        more -= want | {"idtrack"}
+        if not more:
+            break
+        want |= more
+    order = [n for n in every if n in want] + sorted(want - set(every))
+    out = {n: list(declaration(n).STEPS) for n in order}
+    orgs = set(graph_organisms([s for ss in out.values() for s in ss]))
+    if orgs:
+        whole = graph_organisms([s for n in dict.fromkeys(every + order) for s in declaration(n).STEPS])
+        out = {"idtrack": _IdtrackDeclaration.steps([o for o in whole if o in orgs]), **out}
+    return out
+
+
 def units(names=None):
-    """Every unit of the experiments, in an order where each comes after the units it waits for; {id: Unit}."""
-    decl = all_steps(names)
-    if names:  # the experiments a named one waits for are part of its plan
-        decl = _closure(decl)
+    """Every unit of the plan of the named experiments (`plan_steps`; all), in an order where each comes after the
+    units it waits for; {id: Unit}."""
+    decl = plan_steps(names)
     by_step = {}
     for exp, steps in decl.items():
         for s in steps:
@@ -272,19 +293,6 @@ def units(names=None):
                         deps += [g for g in by_step.get("idtrack:graph", []) if g.organism == o]
                 u.after = sorted({d.id for d in deps}, key=[x.id for x in _flat(by_step)].index)
     return _ordered({u.id: u for u in _flat(by_step)})
-
-
-def _closure(decl):
-    """The declarations of `decl` and of every experiment a step of them waits for."""
-    decl = dict(decl)
-    while True:
-        more = [a.split(":")[0] for ss in decl.values() for s in ss for a in s.after if ":" in a]
-        more = [m for m in more if m not in decl]
-        if not more:
-            return decl
-        extra = all_steps(sorted(set(more) - {"idtrack"}))
-        for k, v in extra.items():
-            decl.setdefault(k, v)
 
 
 def _flat(by_step):

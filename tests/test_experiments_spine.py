@@ -136,6 +136,33 @@ def test_a_package_step_waits_for_its_graphs():
             assert any(d.startswith("idtrack:graph:") for d in u.after), i
 
 
+
+def test_a_plan_holds_the_graphs_of_the_experiments_it_is_closed_over(monkeypatch):
+    """A plan of a named experiment holds the graphs of every experiment it waits for: `a` (one organism) waits for
+    a package step of `b` (two organisms), and `units(["a"])` holds both graphs and gives every unit the `after` of the
+    whole plan. Fails if the plan's graphs are those of the named experiment alone (`b`'s second organism's unit then
+    waits for no graph and its stamp's `after` differs from the one its job recorded)."""
+    graph = ("--graph", "{graph}")
+    b = type("B", (_Decl,), {"STEPS": [S.Step("ans", "m", "answers", args=graph, organisms=("pig", "cow"),
+                                              package=True, measured="test")]})
+    a = type("A", (_Decl,), {"STEPS": [S.Step("sum", "m", "a summary", args=graph, organisms=("pig",),
+                                              package=True, after=("b:ans",), measured="test")]})
+    monkeypatch.setattr(S, "experiment_names", lambda: ["a", "b"])
+    monkeypatch.setattr(S, "declaration", lambda n: {"a": a, "b": b}[n] if n in ("a", "b") else S._IdtrackDeclaration)
+    whole, named = S.units(), S.units(["a"])
+    assert {i for i in named if i.startswith("idtrack:graph:")} == {"idtrack:graph:pig", "idtrack:graph:cow"}
+    assert named["b:ans:cow"].after == ["idtrack:graph:cow"]
+    assert set(named) == set(whole) and {i: u.after for i, u in named.items()} == {i: u.after for i, u in whole.items()}
+
+
+def test_every_unit_waits_for_the_same_units_in_every_plan_that_holds_it():
+    """On the repository's own declarations: for every experiment, each unit of its plan (`units([name])`, closed over
+    the experiments it waits for) has the `after` of the same unit in the whole plan, so that its stamp is the one its
+    job recorded whichever plan reads it."""
+    whole = {i: u.after for i, u in S.units().items()}
+    differ = sorted((n, i) for n in S.experiment_names() for i, u in S.units([n]).items() if u.after != whole[i])
+    assert not differ, differ
+
 _ARCHIVES = "Ensembl's archive site of every release: a table with one entry per release"
 _SERVICES = ("the release the web services answered at when family G's responses were fetched: a datum of the "
              "stored responses")
