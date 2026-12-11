@@ -10,8 +10,9 @@ record of today's version (`scorer.RECORD_VERSION`), with:
 - the sets it read, and every set published after it that revises them (a published set is never rewritten: a
   change of the truth is a revision set, and the latest line of a qid is its truth); a decided judge's revision set
   (`<set>_dec<k>`, or a set whose manifest names the judge `decided`) only in a decided scoring (a folder
-  `scores_decided`), after the others (`score_e.sets_for`); bounded to the qids of the sets it read (`--within`: a
-  revision set may also revise lines of sets the run did not ask, e.g. the harness's travel lines beside its kinds);
+  `scores_decided`); in the order the family's own scorer reads them (`reading_order`: publication order, and for
+  family E the decided judge's revision sets after the others); bounded to the qids of the sets it read (`--within`:
+  a revision set may also revise lines of sets the run did not ask, e.g. the harness's travel lines beside its kinds);
 - the strata, kinds and limit it was scored with; the partitions of the stored scoring, `--workers` at
   once (each a process of the scorer), then the merge (`run.json`, the reports). A partition stored under the same
   scoring key (`scorer.scoring_key`: the sets with their checksums, the selection, the record version and the code
@@ -45,6 +46,22 @@ def is_decided_set(family, organism, name):
     return bool(SE.DEC.match(name)) or L.manifest(family, organism, name).get("judge") == "decided"
 
 
+def reading_order(family, organism, names):
+    """The sets `names` of a decided scoring, given in publication order, in the order the family's own scorer reads
+    them (the last line of a qid is its truth, so the order decides which line a qid of two sets is judged by).
+
+    Publication order: a family's decided sets are made against the sets published before them, and a revision of
+    the truth published after a decided set replaces that set's lines of its qids, the decided judge's line of the
+    revised truth being published after it where it differs (family B: revise_b.py). Family E's own scorer reads
+    the decided judge's revision sets after every other set (`score_e.sets_for`, which says why), so E's order is
+    the one `score_e.sets_for` gives."""
+    from .families.e import score_e as SE
+    if family != SE.FAMILY:
+        return list(names)
+    own = SE.sets_for(organism, "decided")
+    return [n for n in own if n in names] + [n for n in names if n not in own]
+
+
 def current_sets(family, organism, original, decided):
     """(sets in reading order, within): the sets a scoring that read `original` reads today (module docstring)."""
     from .families import lines as L
@@ -57,8 +74,7 @@ def current_sets(family, organism, original, decided):
         if n in orig or set(L.manifest(family, organism, n).get("revises") or []) & set(keep):
             keep.append(n)
     if decided:
-        keep = [n for n in keep if not is_decided_set(family, organism, n)] + \
-               [n for n in keep if is_decided_set(family, organism, n)]
+        keep = reading_order(family, organism, keep)
     added = [n for n in keep if n not in orig]
     return keep, (sorted(orig) if added else None)
 
