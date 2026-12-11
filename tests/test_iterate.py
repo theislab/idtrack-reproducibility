@@ -289,6 +289,21 @@ def test_complete_lists_the_folders_and_finds_the_gaps(conf):
     assert "## The complete run" in md and "lost: gap" in md
 
 
+def test_the_record_of_a_complete_run_keeps_the_previous_iteration_the_call_names(conf):
+    """A tree outside the order has no previous iteration by the order: the record of its complete run names the one
+    the call gives (`--previous`), in the state and in the report. Fails if the call's previous iteration is dropped."""
+    cfg = CFG.get()
+    cfg.trees["t9"] = dict(cfg.trees["t2"], commit="t9aaaaaaa")
+    assert cfg.previous("t9") is None
+    assert IT.main(["t9", "--previous", "t1", "--complete"]) == 0
+    saved = json.loads((conf / "iterations" / "t9" / "iterate.json").read_text())
+    assert saved["previous"] == "t1" and saved["reference"] == "t0"
+    assert "previous iteration `t1`" in (conf / "iterations" / "t9" / "iterate_report.md").read_text()
+    # a tree of the order keeps the order's previous iteration where the call names none
+    assert IT.main(["t2", "--complete"]) == 0
+    assert json.loads((conf / "iterations" / "t2" / "iterate.json").read_text())["previous"] == "t1"
+
+
 def test_a_done_step_runs_again_after_a_predecessor_that_runs_again(conf, tmp_path):
     (tmp_path / "b.out").write_text("x")  # b's output is there, a's is not: b would be stale after a
     steps = [stub("a", tmp_path), stub("b", tmp_path, ["a"]), stub("c", tmp_path)]

@@ -1012,7 +1012,7 @@ def complete_tsv(c):
     return rows
 
 
-def cmd_complete(tree, reference, organisms, dry, out=print):
+def cmd_complete(tree, reference, organisms, dry, out=print, previous=None):
     c = complete(tree, reference, organisms)
     for line in complete_md(c):
         out(line)
@@ -1021,7 +1021,7 @@ def cmd_complete(tree, reference, organisms, dry, out=print):
         return c
     state = load_state(tree) or dict(tree=tree, commit=CFG.get().trees.get(tree, {}).get("commit"), steps={},
                                      created=now(), organisms=organisms or list(CFG.ORGANISMS), reference=reference,
-                                     previous=CFG.get().previous(tree))
+                                     previous=previous or CFG.get().previous(tree))
     state["complete"], state["updated"] = c, now()
     save_state(tree, state)
     write_report(tree, state)
@@ -1056,7 +1056,7 @@ def main(argv=None):
     reference = a.reference or cfg.iteration["reference"]
     organisms = organisms_of(a.tree, a.organisms.split(","))
     if a.complete:
-        cmd_complete(a.tree, reference, organisms, a.dry)
+        cmd_complete(a.tree, reference, organisms, a.dry, previous=previous)
         return 0
     if a.report:  # every step's status from its outputs and jobs, then the report; nothing submitted
         if not load_state(a.tree):
