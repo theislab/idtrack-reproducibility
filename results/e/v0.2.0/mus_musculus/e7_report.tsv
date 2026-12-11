@@ -1,0 +1,22 @@
+config	generation	pythonhashseed	n	identical	different	missing	share_identical	wilson_low	wilson_high	seconds	different_by_kind	state
+after_raise	convert	0	798614	798614	0	0	1.000000	0.999995	1.000000	1573.6		compared
+batch1	convert	0	798614	798614	0	0	1.000000	0.999995	1.000000	1453.3		compared
+batch100	convert	0	798614	798591	23	0	0.999971	0.999957	0.999981	1445.0	separator_variant:14;e2_lookalike_tl:6;e2_emoji_tl:3	compared
+batch10000	convert	0	798614	798591	23	0	0.999971	0.999957	0.999981	1443.2	separator_variant:14;e2_lookalike_tl:6;e2_emoji_tl:3	compared
+duplicates	convert	0	798614	798591	23	0	0.999971	0.999957	0.999981	1718.4	separator_variant:14;e2_lookalike_tl:6;e2_emoji_tl:3	compared
+explain	convert	0	798614	798614	0	0	1.000000	0.999995	1.000000	1359.1		compared
+junk	convert	0	798614	798591	23	0	0.999971	0.999957	0.999981	1613.4	separator_variant:14;e2_lookalike_tl:6;e2_emoji_tl:3	compared
+seed0_p1	convert	0	798614	798614	0	0	1.000000	0.999995	1.000000	1412.6		compared
+seed0_p2	convert	0	798614	798614	0	0	1.000000	0.999995	1.000000	741.0		compared
+seed0_p8	convert	0	798614	798614	0	0	1.000000	0.999995	1.000000	283.0		compared
+seed1_p1	convert	1	798614	798614	0	0	1.000000	0.999995	1.000000	1278.4		compared
+seed1_p2	convert	1	798614	798614	0	0	1.000000	0.999995	1.000000	749.4		compared
+seed1_p8	convert	1	798614	798614	0	0	1.000000	0.999995	1.000000	282.8		compared
+seed2_p1	convert	2	798614	798614	0	0	1.000000	0.999995	1.000000	1280.3		compared
+seed2_p2	convert	2	798614	798614	0	0	1.000000	0.999995	1.000000	743.5		compared
+seed2_p8	convert	2	798614	798614	0	0	1.000000	0.999995	1.000000	282.5		compared
+seedR_p1	convert	3286030167	798614	798614	0	0	1.000000	0.999995	1.000000	1329.3		compared
+seedR_p2	convert	2192036490	798614	798614	0	0	1.000000	0.999995	1.000000	736.9		compared
+seedR_p8	convert	1704175235	798614	798614	0	0	1.000000	0.999995	1.000000	281.5		compared
+shuffled	convert	0	798614	798614	0	0	1.000000	0.999995	1.000000	1442.8		compared
+threads8	convert	0	798614	798614	0	0	1.000000	0.999995	1.000000	2351.8		compared

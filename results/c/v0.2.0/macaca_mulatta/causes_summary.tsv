@@ -1,0 +1,36 @@
+stratum	cause	class	rule	answers	units
+c1_at	unexplained	?	-	11	1
+c1_not_held	unexplained	?	-	82	82
+c1_retired	unexplained	?	-	134	134
+c2_at	unexplained	?	-	699	64
+c2_at_v	unexplained	?	-	699	64
+c2_oldver	unexplained	?	-	3476	3313
+c2_retired	unexplained	?	-	2252	2252
+c2_ver_lower	unexplained	?	-	66	66
+c3_at	unexplained	?	-	161	17
+c3_at_v	unexplained	?	-	56	4
+c3_default	unexplained	?	-	4	4
+c3_default_v	unexplained	?	-	4	4
+c3_deleted	unexplained	?	-	665	665
+c3_entry	unexplained	?	-	6	6
+c3_oldver	unexplained	?	-	27	4
+c3_retired	unexplained	?	-	1336	1336
+c3_secondary_held	unexplained	?	-	45	45
+c3_ver_higher	unexplained	?	-	1	1
+c4_rfam_acc_retired	rfam_family_label	b	rule `one_kind_per_database` renames, does not remove; rule `rfam_display_label`	1	1
+c4_rfam_label_not_held	unexplained	?	-	1	1
+c4_rfam_label_retired	rfam_label_is_accession	d	-	3	3
+c4_rfam_label_retired	unexplained	?	-	1	1
+c6:NCBI gene (formerly Entrezgene)	ncbi_label_name_by_release	a	rule `one_kind_per_database` (decided)	64	18
+c6:RefSeq_mRNA_predicted	unexplained	?	-	22	2
+c6:RefSeq_peptide_predicted	unexplained	?	-	22	2
+c6:Uniprot/SPTREMBL	unexplained	?	-	56	6
+c7_ncbi	name_in_other_source	e	rule `names_before_synonyms`	4	2
+c7_ncbi	unexplained	?	-	4263	614
+c7_ncbi	value_of_another_database	e	-	1320	176
+c7_refseq	unexplained	?	-	23369	3081
+c7_refseq	value_of_another_database	e	-	3722	400
+c7_rfam	value_of_another_database	e	-	2	2
+c7_rfam_label	value_of_another_database	e	-	2	2
+c7_uniprot	unexplained	?	-	479	415
+c7_uniprot	value_of_another_database	e	-	148	127

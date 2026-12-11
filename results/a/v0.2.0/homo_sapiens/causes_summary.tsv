@@ -1,0 +1,81 @@
+stratum	cause	class	rule	answers	units
+A1	external_bridge	b	rule `external_bridge`	4436	365
+A1	strict_walk_drops_living_id	d	rules `id_lives_on` and `own_id_first`	14	2
+A1	unexplained	?	-	190926	4444
+A2	external_bridge	b	rule `external_bridge`	389	179
+A2	unexplained	?	-	5784	2416
+A3_+1	copies_apart_before_82	d	rule `judge_copies_apart` (its limit)	26	17
+A3_+1	external_bridge	b	rule `external_bridge`	207	92
+A3_+1	gtf_lacks_core_gene	d	-	4	2
+A3_+1	strict_walk_drops_living_id	d	rules `id_lives_on` and `own_id_first`	2	2
+A3_+1	unexplained	?	-	14574	6483
+A3_+2	copies_apart_before_82	d	rule `judge_copies_apart` (its limit)	51	17
+A3_+2	external_bridge	b	rule `external_bridge`	371	108
+A3_+2	gtf_lacks_core_gene	d	-	3	2
+A3_+2	strict_walk_drops_living_id	d	rules `id_lives_on` and `own_id_first`	4	2
+A3_+2	unexplained	?	-	18054	6344
+A3_-1	copies_apart_before_82	d	rule `judge_copies_apart` (its limit)	72	22
+A3_-1	external_bridge	b	rule `external_bridge`	2028	789
+A3_-1	unexplained	?	-	10809	5801
+A3_-2	copies_apart_before_82	d	rule `judge_copies_apart` (its limit)	143	22
+A3_-2	external_bridge	b	rule `external_bridge`	3360	897
+A3_-2	gtf_lacks_core_gene	d	-	2	1
+A3_-2	unexplained	?	-	15015	5772
+A3_first	copies_apart_before_82	d	rule `judge_copies_apart` (its limit)	2867	9
+A3_first	external_bridge	b	rule `external_bridge`	66543	1345
+A3_first	gtf_lacks_core_gene	d	-	3998	107
+A3_first	strict_walk_drops_living_id	d	rules `id_lives_on` and `own_id_first`	60	1
+A3_first	unexplained	?	-	74008	1979
+A4_back	unexplained	?	-	58	24
+A4_back_version_not_in_gtf	copies_apart_before_82	d	rule `judge_copies_apart` (its limit)	72	22
+A4_back_version_not_in_gtf	external_bridge	b	rule `external_bridge`	112	56
+A4_back_version_not_in_gtf	unexplained	?	-	394	122
+A4_fwd	unexplained	?	-	24	8
+A4_fwd_version_not_in_gtf	copies_apart_before_82	d	rule `judge_copies_apart` (its limit)	26	17
+A4_fwd_version_not_in_gtf	unexplained	?	-	210	132
+A4_ver	unexplained	?	-	3288	2335
+A5_54_55_born	copies_apart_before_82	d	rule `judge_copies_apart` (its limit)	47	9
+A5_54_55_born	external_bridge	b	rule `external_bridge`	33	17
+A5_54_55_born	unexplained	?	-	439	193
+A5_54_55_dies	copies_apart_before_82	d	rule `judge_copies_apart` (its limit)	18	12
+A5_54_55_dies	external_bridge	b	rule `external_bridge`	1	1
+A5_54_55_dies	unexplained	?	-	157	97
+A5_54_55_lives	unexplained	?	-	2019	1793
+A5_75_76_born	copies_apart_before_82	d	rule `judge_copies_apart` (its limit)	17	8
+A5_75_76_born	external_bridge	b	rule `external_bridge`	220	116
+A5_75_76_born	unexplained	?	-	112	66
+A5_75_76_dies	external_bridge	b	rule `external_bridge`	82	41
+A5_75_76_dies	unexplained	?	-	76	54
+A5_75_76_lives	unexplained	?	-	653	620
+A6_backward	copies_apart_before_82	d	rule `judge_copies_apart` (its limit)	14	1
+A6_backward	external_bridge	b	rule `external_bridge`	41747	266
+A6_backward	gtf_lacks_core_gene	d	-	24	2
+A6_backward	unexplained	?	-	27240	336
+A6_backward_handoff	copies_apart_before_82	d	rule `judge_copies_apart` (its limit)	1190	3
+A6_backward_handoff	external_bridge	b	rule `external_bridge`	87343	317
+A6_backward_handoff	gtf_lacks_core_gene	d	-	972	10
+A6_backward_handoff	unexplained	?	-	98754	351
+A6_forward	copies_apart_before_82	d	rule `judge_copies_apart` (its limit)	80	3
+A6_forward	external_bridge	b	rule `external_bridge`	1754	12
+A6_forward	unexplained	?	-	50325	404
+A6_forward_handoff	copies_apart_before_82	d	rule `judge_copies_apart` (its limit)	4062	21
+A6_forward_handoff	external_bridge	b	rule `external_bridge`	10621	30
+A6_forward_handoff	unexplained	?	-	181873	521
+A6_same	unexplained	?	-	222	60
+A7_tl_115	external_bridge	b	rule `external_bridge`	1144	208
+A7_tl_115	unexplained	?	-	13285	2239
+A7_tl_at	unexplained	?	-	13	12
+A7_tl_sample	external_bridge	b	rule `external_bridge`	53	27
+A7_tl_sample	unexplained	?	-	1378	730
+A7_tx_115	core_version_on_versionless_release	d	A*'s TruthA (core-only genes, human 48-51)	2	1
+A7_tx_115	external_bridge	b	rule `external_bridge`	1509	349
+A7_tx_115	transcript_read_elsewhere	a	family A's reading of its wrong answers	6	3
+A7_tx_115	unexplained	?	-	28447	4012
+A7_tx_at	transcript_read_elsewhere	a	family A's reading of its wrong answers	6	5
+A7_tx_at	unexplained	?	-	12	11
+A7_tx_sample	external_bridge	b	rule `external_bridge`	63	28
+A7_tx_sample	transcript_read_elsewhere	a	family A's reading of its wrong answers	2	1
+A7_tx_sample	unexplained	?	-	5260	1829
+A8	external_bridge	b	rule `external_bridge`	4186	361
+A8	strict_walk_drops_living_id	d	rules `id_lives_on` and `own_id_first`	14	2
+A8	unexplained	?	-	134700	3958

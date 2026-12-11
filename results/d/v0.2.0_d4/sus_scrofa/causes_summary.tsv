@@ -1,0 +1,5 @@
+stratum	cause	class	rule	answers	units
+d4_id_old	unexplained	?	-	517	323
+d4_symbol	mirbase_not_in_graph	c	rule `mirbase_genes`	14	4
+d4_symbol	rule_decided_after_tree	a	rule `judge_follows_rules` (a rule IDTrack decided after this tree)	2	1
+d4_symbol	unexplained	?	-	1	1

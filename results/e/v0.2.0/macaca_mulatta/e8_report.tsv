@@ -1,0 +1,39 @@
+relation	organism	count	value
+composition	macaca_mulatta	by_history	71
+composition	macaca_mulatta	holds	2928
+composition	macaca_mulatta	not_one_gene	1891
+composition	macaca_mulatta	refuted	1
+composition	macaca_mulatta	triples	3000
+return	macaca_mulatta	holds	3000
+return	macaca_mulatta	pairs	3000
+roundtrip	macaca_mulatta	EntrezGene|holds	626
+roundtrip	macaca_mulatta	EntrezGene|ids	626
+roundtrip	macaca_mulatta	EntrezGene|no_id	390
+roundtrip	macaca_mulatta	HGNC Symbol|holds	11
+roundtrip	macaca_mulatta	HGNC Symbol|ids	11
+roundtrip	macaca_mulatta	HGNC Symbol|no_id	989
+roundtrip	macaca_mulatta	NCBI gene (formerly Entrezgene)|holds	626
+roundtrip	macaca_mulatta	NCBI gene (formerly Entrezgene)|ids	626
+roundtrip	macaca_mulatta	NCBI gene (formerly Entrezgene)|no_id	390
+roundtrip	macaca_mulatta	RefSeq_mRNA|holds	164
+roundtrip	macaca_mulatta	RefSeq_mRNA|ids	164
+roundtrip	macaca_mulatta	RefSeq_mRNA|no_id	840
+roundtrip	macaca_mulatta	UniProtKB Gene Name|holds	517
+roundtrip	macaca_mulatta	UniProtKB Gene Name|ids	517
+roundtrip	macaca_mulatta	UniProtKB Gene Name|no_id	483
+roundtrip	macaca_mulatta	Uniprot/SWISSPROT|holds	4
+roundtrip	macaca_mulatta	Uniprot/SWISSPROT|ids	4
+roundtrip	macaca_mulatta	Uniprot/SWISSPROT|no_id	996
+roundtrip	macaca_mulatta	VGNC Symbol|holds	446
+roundtrip	macaca_mulatta	VGNC Symbol|ids	446
+roundtrip	macaca_mulatta	VGNC Symbol|no_id	554
+path	macaca_mulatta	candidates	5503
+path	macaca_mulatta	candidates_with_problem	33
+path	macaca_mulatta	final_held	22
+path	macaca_mulatta	final_steps	22
+path	macaca_mulatta	history_event	6066
+path	macaca_mulatta	history_event_versions_equal	6066
+path	macaca_mulatta	history_steps	6066
+path	macaca_mulatta	lines	3000
+path	macaca_mulatta	shared_identifier_steps	132
+path	macaca_mulatta	shared_identifier_undetermined	132

@@ -1,0 +1,44 @@
+stratum	cause	class	rule	answers	units
+A1	external_bridge	b	rule `external_bridge`	904	28
+A1	unexplained	?	-	40090	998
+A2	external_bridge	b	rule `external_bridge`	96	28
+A2	unexplained	?	-	2066	985
+A3_+1	external_bridge	b	rule `external_bridge`	32	15
+A3_+1	unexplained	?	-	3635	1413
+A3_+2	external_bridge	b	rule `external_bridge`	62	16
+A3_+2	unexplained	?	-	3985	1413
+A3_-1	external_bridge	b	rule `external_bridge`	254	129
+A3_-1	unexplained	?	-	4868	2112
+A3_-2	external_bridge	b	rule `external_bridge`	498	130
+A3_-2	unexplained	?	-	4908	2112
+A3_first	external_bridge	b	rule `external_bridge`	6184	142
+A3_first	unexplained	?	-	13237	521
+A4_back	unexplained	?	-	256	82
+A4_back_version_not_in_gtf	unexplained	?	-	46	41
+A4_fwd	unexplained	?	-	366	119
+A4_fwd_version_not_in_gtf	unexplained	?	-	364	127
+A4_ver	unexplained	?	-	1183	1026
+A5_66_67_born	external_bridge	b	rule `external_bridge`	238	123
+A5_66_67_born	unexplained	?	-	102	81
+A5_66_67_dies	external_bridge	b	rule `external_bridge`	28	14
+A5_66_67_dies	unexplained	?	-	391	154
+A5_66_67_lives	unexplained	?	-	208	206
+A5_89_90_born	unexplained	?	-	88	32
+A5_89_90_dies	unexplained	?	-	192	77
+A5_89_90_lives	unexplained	?	-	2664	1286
+A6_backward	external_bridge	b	rule `external_bridge`	156	2
+A6_backward	unexplained	?	-	13824	106
+A6_backward_handoff	external_bridge	b	rule `external_bridge`	18203	38
+A6_backward_handoff	unexplained	?	-	131028	263
+A6_forward	external_bridge	b	rule `external_bridge`	576	4
+A6_forward	unexplained	?	-	20688	145
+A6_forward_handoff	unexplained	?	-	288237	231
+A6_same	unexplained	?	-	9	1
+A7_tl_115	external_bridge	b	rule `external_bridge`	50	16
+A7_tl_115	unexplained	?	-	5161	863
+A7_tl_sample	external_bridge	b	rule `external_bridge`	22	9
+A7_tl_sample	unexplained	?	-	2852	680
+A7_tx_115	external_bridge	b	rule `external_bridge`	52	19
+A7_tx_115	unexplained	?	-	5643	956
+A7_tx_sample	external_bridge	b	rule `external_bridge`	20	8
+A7_tx_sample	unexplained	?	-	3108	760

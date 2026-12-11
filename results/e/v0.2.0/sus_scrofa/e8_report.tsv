@@ -1,0 +1,40 @@
+relation	organism	count	value
+composition	sus_scrofa	by_history	106
+composition	sus_scrofa	holds	2889
+composition	sus_scrofa	not_one_gene	2795
+composition	sus_scrofa	refuted	5
+composition	sus_scrofa	triples	3000
+return	sus_scrofa	holds	3000
+return	sus_scrofa	pairs	3000
+roundtrip	sus_scrofa	EntrezGene|holds	460
+roundtrip	sus_scrofa	EntrezGene|ids	460
+roundtrip	sus_scrofa	EntrezGene|no_id	544
+roundtrip	sus_scrofa	HGNC Symbol|holds	390
+roundtrip	sus_scrofa	HGNC Symbol|ids	390
+roundtrip	sus_scrofa	HGNC Symbol|no_id	610
+roundtrip	sus_scrofa	NCBI gene (formerly Entrezgene)|holds	460
+roundtrip	sus_scrofa	NCBI gene (formerly Entrezgene)|ids	460
+roundtrip	sus_scrofa	NCBI gene (formerly Entrezgene)|no_id	544
+roundtrip	sus_scrofa	RefSeq_mRNA|holds	116
+roundtrip	sus_scrofa	RefSeq_mRNA|ids	116
+roundtrip	sus_scrofa	RefSeq_mRNA|no_id	887
+roundtrip	sus_scrofa	UniProtKB Gene Name|holds	515
+roundtrip	sus_scrofa	UniProtKB Gene Name|ids	515
+roundtrip	sus_scrofa	UniProtKB Gene Name|no_id	502
+roundtrip	sus_scrofa	Uniprot/SWISSPROT|holds	15
+roundtrip	sus_scrofa	Uniprot/SWISSPROT|ids	15
+roundtrip	sus_scrofa	Uniprot/SWISSPROT|no_id	985
+roundtrip	sus_scrofa	VGNC Symbol|holds	414
+roundtrip	sus_scrofa	VGNC Symbol|ids	414
+roundtrip	sus_scrofa	VGNC Symbol|no_id	586
+path	sus_scrofa	candidates	4654
+path	sus_scrofa	candidates_with_problem	73
+path	sus_scrofa	final_held	53
+path	sus_scrofa	final_steps	53
+path	sus_scrofa	history_event	6977
+path	sus_scrofa	history_event_versions_equal	6977
+path	sus_scrofa	history_steps	6977
+path	sus_scrofa	lines	3000
+path	sus_scrofa	shared_identifier_held	6
+path	sus_scrofa	shared_identifier_steps	268
+path	sus_scrofa	shared_identifier_undetermined	262

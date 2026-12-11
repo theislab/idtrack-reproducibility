@@ -1,0 +1,87 @@
+stratum	name_src	rows	right	wrong	undetermined	error	timeout
+b1_at115_shared	biomart+core_xref+synonyms	600	516	1	83	0	0
+b1_at115_unique	biomart+core_xref+synonyms	154386	153823	8	555	0	0
+b1_atR_patchonly	core_xref+synonyms	272	262	8	2	0	0
+b1_atR_patchonly	core_xref+synonyms_reach	7988	5888	1118	982	0	0
+b1_atR_patchonly	none+reach+synonyms_reach	386	312	42	32	0	0
+b1_atR_shared	biomart+core_xref+synonyms	476	380	3	93	0	0
+b1_atR_shared	biomart+core_xref+synonyms_reach	652	479	20	153	0	0
+b1_atR_shared	core_xref+synonyms	2764	1628	88	1048	0	0
+b1_atR_shared	core_xref+synonyms_reach	29964	24073	1412	4479	0	0
+b1_atR_shared	none+reach+synonyms_reach	176	150	0	26	0	0
+b1_atR_unique	biomart+core_xref+synonyms	222082	220997	15	1070	0	0
+b1_atR_unique	biomart+core_xref+synonyms_reach	164422	162974	102	1346	0	0
+b1_atR_unique	core_xref+synonyms	43398	42539	82	777	0	0
+b1_atR_unique	core_xref+synonyms_reach	5270316	5196646	42239	31431	0	0
+b1_atR_unique	none+reach+synonyms_reach	95372	95085	12	275	0	0
+b1_default_shared	biomart+core_xref	42	36	4	2	0	0
+b1_default_unique	biomart+core_xref	150114	149702	8	404	0	0
+b1_to115_patchonly	core_xref+synonyms	166	28	10	128	0	0
+b1_to115_patchonly	core_xref+synonyms_reach	7952	3142	178	4632	0	0
+b1_to115_patchonly	none+reach+synonyms_reach	484	126	16	342	0	0
+b1_to115_shared	biomart+core_xref+synonyms	448	366	5	77	0	0
+b1_to115_shared	biomart+core_xref+synonyms_reach	662	563	59	40	0	0
+b1_to115_shared	core_xref+synonyms	772	363	71	338	0	0
+b1_to115_shared	core_xref+synonyms_reach	30402	23874	4494	2034	0	0
+b1_to115_shared	none+reach+synonyms_reach	144	107	19	18	0	0
+b1_to115_unique	biomart+core_xref+synonyms	217772	216039	736	997	0	0
+b1_to115_unique	biomart+core_xref+synonyms_reach	165202	154530	972	9700	0	0
+b1_to115_unique	core_xref+synonyms	6874	6654	67	153	0	0
+b1_to115_unique	core_xref+synonyms_reach	5246652	4978623	69606	198423	0	0
+b1_to115_unique	none+reach+synonyms_reach	95736	90993	411	4332	0	0
+b2_moved_default	biomart+core_xref	4830	4601	67	162	0	0
+b2_moved_from	biomart+core_xref+synonyms	930	534	324	72	0	0
+b2_moved_from	biomart+core_xref+synonyms_reach	2618	888	367	1363	0	0
+b2_moved_from	core_xref+synonyms	182	129	21	32	0	0
+b2_moved_from	core_xref+synonyms_reach	60596	20639	9092	30865	0	0
+b2_moved_from	none+reach+synonyms_reach	676	260	147	269	0	0
+b4_prev_default		142624	137212	548	4864	0	0
+b4_prev_from	biomart+core_xref+synonyms	596	571	7	18	0	0
+b4_prev_from	biomart+core_xref+synonyms_reach	1794	1703	7	84	0	0
+b4_prev_from	core_xref+synonyms	42	35	0	7	0	0
+b4_prev_from	core_xref+synonyms_reach	24714	19454	439	4821	0	0
+b4_prev_from	none+reach+synonyms_reach	960	946	5	9	0	0
+b5_alias_mgi		100476	100160	59	257	0	0
+b5_alias_ncbi		146924	143396	562	2966	0	0
+b5_syn_at115	biomart	100888	100874	13	1	0	0
+b5_syn_atR	biomart	194644	194634	7	3	0	0
+b5_syn_atR	core_synonyms	285914	281445	4457	12	0	0
+b5_syn_to115	biomart	194644	194100	502	42	0	0
+b5_syn_to115	core_synonyms	285914	278805	5998	1111	0	0
+b6_case		316138	313874	19	2245	0	0
+b6_fullwidth		9574	9574	0	0	0	0
+b6_invisible		29160	29158	2	0	0	0
+b6_sep		1266	1261	2	3	0	0
+b6_space		309980	308826	18	1136	0	0
+b7_date		420	420	0	0	0	0
+b7_greek		90	90	0	0	0	0
+b7_suffix		12000	12000	0	0	0	0
+b8_biomart	biomart	546244	546232	12	0	0	0
+b8_core_xref	core_xref	5621590	5617850	3740	0	0	0
+b9_early_clone_based_ensembl_gene	core_display+core_xref+core_synonyms	191618	190101	629	888	0	0
+b9_early_clone_based_vega_gene	core_display+core_xref+core_synonyms	110094	109033	692	369	0	0
+b9_early_clone_based_vega_transcript	core_display+core_xref+core_synonyms	4	4	0	0	0	0
+b9_early_entrezgene	core_display+core_xref+core_synonyms	974	940	0	34	0	0
+b9_early_hgnc	core_display+core_xref+core_synonyms	286	275	3	8	0	0
+b9_early_imgt_gene_db	core_display+core_xref+core_synonyms	3256	3256	0	0	0	0
+b9_early_mgi	core_display+core_xref+core_synonyms	4299150	4272066	144	26940	0	0
+b9_early_mgi_automatic_gene	core_display+core_xref+core_synonyms	190956	189744	33	1179	0	0
+b9_early_mgi_automatic_transcript	core_display+core_xref+core_synonyms	248	248	0	0	0	0
+b9_early_mgi_curated_gene	core_display+core_xref+core_synonyms	177816	176432	103	1281	0	0
+b9_early_mirbase	core_display+core_xref+core_synonyms	15882	15008	362	512	0	0
+b9_early_mirbase_gene_name	core_display+core_xref+core_synonyms	188	188	0	0	0	0
+b9_early_patchonly	core_display+core_xref+core_synonyms	8616	6444	1156	1016	0	0
+b9_early_refseq_dna	core_display+core_xref+core_synonyms	1004	993	11	0	0	0
+b9_early_refseq_peptide	core_display+core_xref+core_synonyms	1820	1812	8	0	0	0
+b9_early_rfam	core_display+core_xref+core_synonyms	4334	4321	13	0	0	0
+b9_early_rfam_gene_name	core_display+core_xref+core_synonyms	13380	13380	0	0	0	0
+b9_early_uniprot_genename	core_display+core_xref+core_synonyms	880	347	529	4	0	0
+b9_early_uniprot_gn	core_display+core_xref+core_synonyms	926	137	251	538	0	0
+b9_early_uniprot_sptrembl	core_display+core_xref+core_synonyms	1436	1428	8	0	0	0
+b9_early_uniprot_swissprot	core_display+core_xref+core_synonyms	138	137	1	0	0	0
+b9_early_uniprot_varsplic	core_display+core_xref+core_synonyms	196	196	0	0	0	0
+b9_late_entrezgene	core_display+core_xref+core_synonyms	744	738	0	6	0	0
+b9_late_hgnc	core_display+core_xref+core_synonyms	44	44	0	0	0	0
+b9_late_mgi	core_display+core_xref+core_synonyms	934660	930542	23	4095	0	0
+b9_shared_early	core_display+core_xref+core_synonyms	30238	29178	101	959	0	0
+b9_shared_late	core_display+core_xref+core_synonyms	3648	3589	8	51	0	0

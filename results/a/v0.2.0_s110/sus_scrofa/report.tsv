@@ -1,0 +1,4 @@
+family	organism	stratum	view	n	right	expected_error	wrong	undetermined	timeout	error	not_supported	missing	rate	wilson_low	wilson_high	boot_low	boot_high	units	units_wrong	units_error	recovered	s_p50	s_p95	s_p99	s_max
+a	sus_scrofa	A8	*	4817680	4342053	0	40981	434646	0	0	0	0	0.9907	0.9906	0.9907	0.9898	0.9915	56799	1030	0	0	0.00087	0.00169	0.00365	0.8918
+a	sus_scrofa	A8	all	2408840	2153678	0	37875	217287	0	0	0		0.9827	0.9825	0.9829	0.9810	0.9843	56799	1030	0	0	0.00087	0.00169	0.00365	0.8918
+a	sus_scrofa	A8	best	2408840	2188375	0	3106	217359	0	0	0		0.9986	0.9985	0.9986	0.9983	0.9988	56799	150	0	0	0.00087	0.00169	0.00365	0.8918

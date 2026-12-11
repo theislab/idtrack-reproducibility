@@ -1,0 +1,18 @@
+stratum	cause	class	rule	answers	units
+f1_born_late	unexplained	?	-	19	18
+f1_duplicate	unexplained	?	-	8	7
+f1_made_unique	copy_of_another_feature	b	rule `made_unique_copies`	3	3
+f1_name_moved	best_keeps_part_of_shared_name	b	rule `ties`	2	1
+f1_name_moved	external_bridge	b	rule `external_bridge`	11	11
+f1_name_moved	lrg_record_as_gene	a	rule `lrg_copies`	1	1
+f1_name_moved	unexplained	?	-	458	207
+f1_name_shared	best_keeps_part_of_shared_name	b	rule `ties`	4	2
+f1_name_shared	external_bridge	b	rule `external_bridge`	8	8
+f1_name_shared	support_ranks_shared_name	b	rules `ties`, `from_database`, `support_counts_all`, `all_order` and `support_ranks_shared_name`	4	3
+f1_name_shared	unexplained	?	-	42	40
+f1_name_unique	external_bridge	b	rule `external_bridge`	4	4
+f1_name_unique	unexplained	?	-	36	32
+f1_renamed	unexplained	?	-	2	1
+f1_retired	external_bridge	b	rule `external_bridge`	10	6
+f1_retired	unexplained	?	-	2	2
+f1_unchanged	unexplained	?	-	37	31

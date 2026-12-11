@@ -1,0 +1,6 @@
+kind	variant	n	right	wrong	undetermined	timeout	error	rate	ci_low	ci_high
+d3_symbol	*	518208	465188	1203	51817	0	0	0.9974	0.9973	0.9976
+d3_symbol	all,default	129552	118655	403	10494	0	0	0.9966	0.9963	0.9969
+d3_symbol	all,from	129552	113121	386	16045	0	0	0.9966	0.9962	0.9969
+d3_symbol	best,default	129552	119368	337	9847	0	0	0.9972	0.9969	0.9975
+d3_symbol	best,from	129552	114044	77	15431	0	0	0.9993	0.9992	0.9995

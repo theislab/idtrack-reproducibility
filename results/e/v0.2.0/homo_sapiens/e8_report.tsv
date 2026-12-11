@@ -1,0 +1,39 @@
+relation	organism	count	value
+composition	homo_sapiens	by_history	79
+composition	homo_sapiens	holds	2914
+composition	homo_sapiens	not_one_gene	2036
+composition	homo_sapiens	refuted	7
+composition	homo_sapiens	triples	3000
+return	homo_sapiens	forward_not_itself	2
+return	homo_sapiens	holds	2998
+return	homo_sapiens	pairs	3000
+roundtrip	homo_sapiens	EntrezGene|holds	331
+roundtrip	homo_sapiens	EntrezGene|ids	331
+roundtrip	homo_sapiens	EntrezGene|no_id	672
+roundtrip	homo_sapiens	HGNC Symbol|holds	500
+roundtrip	homo_sapiens	HGNC Symbol|ids	500
+roundtrip	homo_sapiens	HGNC Symbol|no_id	500
+roundtrip	homo_sapiens	NCBI gene (formerly Entrezgene)|holds	331
+roundtrip	homo_sapiens	NCBI gene (formerly Entrezgene)|ids	331
+roundtrip	homo_sapiens	NCBI gene (formerly Entrezgene)|no_id	672
+roundtrip	homo_sapiens	RefSeq_mRNA|holds	443
+roundtrip	homo_sapiens	RefSeq_mRNA|ids	443
+roundtrip	homo_sapiens	RefSeq_mRNA|no_id	771
+roundtrip	homo_sapiens	UniProtKB Gene Name|holds	241
+roundtrip	homo_sapiens	UniProtKB Gene Name|ids	241
+roundtrip	homo_sapiens	UniProtKB Gene Name|no_id	767
+roundtrip	homo_sapiens	Uniprot/SWISSPROT|holds	232
+roundtrip	homo_sapiens	Uniprot/SWISSPROT|ids	232
+roundtrip	homo_sapiens	Uniprot/SWISSPROT|no_id	769
+path	homo_sapiens	candidates	3925
+path	homo_sapiens	candidates_with_problem	111
+path	homo_sapiens	final_held	16
+path	homo_sapiens	final_steps	16
+path	homo_sapiens	history_event	8970
+path	homo_sapiens	history_event_versions_equal	8970
+path	homo_sapiens	history_steps	8970
+path	homo_sapiens	lines	3000
+path	homo_sapiens	shared_identifier_held	8
+path	homo_sapiens	shared_identifier_not_held	1
+path	homo_sapiens	shared_identifier_steps	240
+path	homo_sapiens	shared_identifier_undetermined	231

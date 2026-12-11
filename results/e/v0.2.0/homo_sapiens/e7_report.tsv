@@ -1,0 +1,22 @@
+config	generation	pythonhashseed	n	identical	different	missing	share_identical	wilson_low	wilson_high	seconds	different_by_kind	state
+after_raise	convert	0	751798	751798	0	0	1.000000	0.999995	1.000000	1107.1		compared
+batch1	convert	0	751798	751798	0	0	1.000000	0.999995	1.000000	1163.5		compared
+batch100	convert	0	751798	751776	22	0	0.999971	0.999956	0.999981	1087.7	synonym_to_gene:9;e2_lookalike_tl:4;e2_lookalike_tx:4;e2_emoji_tl:2;e2_emoji_tx:2;e2_prefix:1	compared
+batch10000	convert	0	751798	751770	28	0	0.999963	0.999946	0.999974	1095.5	synonym_to_gene:11;e2_lookalike_tl:4;e2_lookalike_tx:4;e2_emoji_tl:2;e2_emoji_tx:2;e2_lookalike_gv:2;e2_emoji_gv:1;e2_innerspace_gv:1;e2_prefix:1	compared
+duplicates	convert	0	751798	751776	22	0	0.999971	0.999956	0.999981	1217.6	synonym_to_gene:9;e2_lookalike_tl:4;e2_lookalike_tx:4;e2_emoji_tl:2;e2_emoji_tx:2;e2_prefix:1	compared
+explain	convert	0	751798	751798	0	0	1.000000	0.999995	1.000000	1061.6		compared
+junk	convert	0	751798	751776	22	0	0.999971	0.999956	0.999981	1089.7	synonym_to_gene:9;e2_lookalike_tl:4;e2_lookalike_tx:4;e2_emoji_tl:2;e2_emoji_tx:2;e2_prefix:1	compared
+seed0_p1	convert	0	751798	751798	0	0	1.000000	0.999995	1.000000	1151.5		compared
+seed0_p2	convert	0	751798	751798	0	0	1.000000	0.999995	1.000000	675.7		compared
+seed0_p8	convert	0	751798	751798	0	0	1.000000	0.999995	1.000000	245.7		compared
+seed1_p1	convert	1	751798	751798	0	0	1.000000	0.999995	1.000000	1148.9		compared
+seed1_p2	convert	1	751798	751798	0	0	1.000000	0.999995	1.000000	547.4		compared
+seed1_p8	convert	1	751798	751798	0	0	1.000000	0.999995	1.000000	238.7		compared
+seed2_p1	convert	2	751798	751798	0	0	1.000000	0.999995	1.000000	1151.8		compared
+seed2_p2	convert	2	751798	751798	0	0	1.000000	0.999995	1.000000	576.5		compared
+seed2_p8	convert	2	751798	751798	0	0	1.000000	0.999995	1.000000	234.6		compared
+seedR_p1	convert	2136854118	751798	751798	0	0	1.000000	0.999995	1.000000	1123.6		compared
+seedR_p2	convert	1975817846	751798	751798	0	0	1.000000	0.999995	1.000000	574.7		compared
+seedR_p8	convert	839502500	751798	751798	0	0	1.000000	0.999995	1.000000	229.9		compared
+shuffled	convert	0	751798	751798	0	0	1.000000	0.999995	1.000000	1205.6		compared
+threads8	convert	0	751798	751798	0	0	1.000000	0.999995	1.000000	2961.0		compared

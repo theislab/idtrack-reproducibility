@@ -1,0 +1,51 @@
+stratum	cause	class	rule	answers	units
+c1_at	unexplained	?	-	124	14
+c1_not_held	unexplained	?	-	19	19
+c1_retired	unexplained	?	-	235	235
+c2_at	unexplained	?	-	440	49
+c2_at_v	unexplained	?	-	440	49
+c2_oldver	external_bridge	b	rule `external_bridge`	2	1
+c2_oldver	unexplained	?	-	2379	2047
+c2_retired	external_bridge	b	rule `external_bridge`	2	1
+c2_retired	unexplained	?	-	1694	1694
+c2_retired	value_of_another_database	e	-	3	3
+c3_at	unexplained	?	-	332	43
+c3_at_v	unexplained	?	-	164	41
+c3_deleted	external_bridge	b	rule `external_bridge`	23	12
+c3_deleted	unexplained	?	-	1641	1641
+c3_entry	unexplained	?	-	117	117
+c3_oldver	external_bridge	b	rule `external_bridge`	4	1
+c3_oldver	unexplained	?	-	2304	967
+c3_retired	external_bridge	b	rule `external_bridge`	23	12
+c3_retired	unexplained	?	-	1929	1929
+c3_secondary_held	unexplained	?	-	66	66
+c3_ver_higher_retired	unexplained	?	-	170	170
+c3_ver_lower	accession_version_never_had	a	rule `accession_versions` (decided)	1	1
+c3_ver_lower	unexplained	?	-	49	49
+c4_rfam_label_retired	rfam_label_is_accession	d	-	2	2
+c5_clone_retired	synonym_spelling_merged	c	rules `spelling_steps` and `spelling_of_release` (9d point 3)	2	1
+c5_clone_retired	unexplained	?	-	292	289
+c5_clone_retired	value_of_another_database	e	-	21	19
+c5_ottg_retired	name_in_db_not_in_truth	d	-	64	64
+c5_ottt_retired	unexplained	?	-	200	200
+c6:EntrezGene	unexplained	?	-	86	10
+c6:NCBI gene (formerly Entrezgene)	ncbi_label_name_by_release	a	rule `one_kind_per_database` (decided)	30	8
+c6:NCBI gene (formerly Entrezgene)	unexplained	?	-	86	10
+c6:RefSeq_mRNA_predicted	unexplained	?	-	72	8
+c6:RefSeq_peptide_predicted	unexplained	?	-	72	8
+c6:Uniprot/SPTREMBL	unexplained	?	-	115	13
+c7_clone	name_in_other_source	e	rule `names_before_synonyms`	2	2
+c7_clone	unexplained	?	-	27	25
+c7_ncbi	external_bridge	b	rule `external_bridge`	53	11
+c7_ncbi	no_successor_answer_elsewhere	b	rule `external_bridge`; rule `bridge_same_place` (decided)	481	66
+c7_ncbi	unexplained	?	-	11566	1030
+c7_ncbi	value_of_another_database	e	-	4244	309
+c7_ottg	name_in_db_not_in_truth	d	-	10	10
+c7_ottt	unexplained	?	-	22	21
+c7_refseq	external_bridge	b	rule `external_bridge`	258	52
+c7_refseq	no_successor_answer_elsewhere	b	rule `external_bridge`; rule `bridge_same_place` (decided)	1506	246
+c7_refseq	unexplained	?	-	72053	6675
+c7_refseq	value_of_another_database	e	-	20098	1468
+c7_uniprot	external_bridge	b	rule `external_bridge`	10	4
+c7_uniprot	unexplained	?	-	1191	938
+c7_uniprot	value_of_another_database	e	-	323	234

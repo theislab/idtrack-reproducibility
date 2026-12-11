@@ -1,0 +1,48 @@
+stratum	cause	class	rule	answers	units
+A1	external_bridge	b	rule `external_bridge`	4467	145
+A1	unexplained	?	-	62771	1536
+A2	external_bridge	b	rule `external_bridge`	303	113
+A2	unexplained	?	-	3428	1082
+A3_+1	external_bridge	b	rule `external_bridge`	111	41
+A3_+1	unexplained	?	-	6090	2279
+A3_+2	external_bridge	b	rule `external_bridge`	164	42
+A3_+2	unexplained	?	-	7042	2289
+A3_-1	external_bridge	b	rule `external_bridge`	192	75
+A3_-1	unexplained	?	-	5004	2171
+A3_-2	external_bridge	b	rule `external_bridge`	280	78
+A3_-2	unexplained	?	-	6246	2159
+A3_first	external_bridge	b	rule `external_bridge`	12041	266
+A3_first	path_through_resurrection	e	graph builder: `<id>.Retired -> <id>.<v>` when an id comes back	14	1
+A3_first	unexplained	?	-	34846	950
+A4_back	unexplained	?	-	66	24
+A4_back_version_not_in_gtf	unexplained	?	-	173	84
+A4_fwd	unexplained	?	-	146	28
+A4_fwd_version_not_in_gtf	unexplained	?	-	155	82
+A4_ver	unexplained	?	-	1163	894
+A5_102_103_born	external_bridge	b	rule `external_bridge`	4	1
+A5_102_103_born	unexplained	?	-	18	5
+A5_102_103_dies	external_bridge	b	rule `external_bridge`	48	12
+A5_102_103_dies	unexplained	?	-	12	3
+A5_102_103_lives	unexplained	?	-	10	5
+A5_67_68_born	external_bridge	b	rule `external_bridge`	25	14
+A5_67_68_born	unexplained	?	-	179	149
+A5_67_68_dies	external_bridge	b	rule `external_bridge`	33	17
+A5_67_68_dies	unexplained	?	-	180	147
+A5_67_68_lives	unexplained	?	-	341	275
+A6_backward	external_bridge	b	rule `external_bridge`	5284	25
+A6_backward	unexplained	?	-	17159	193
+A6_backward_handoff	external_bridge	b	rule `external_bridge`	38738	77
+A6_backward_handoff	unexplained	?	-	58175	160
+A6_forward	external_bridge	b	rule `external_bridge`	116	2
+A6_forward	unexplained	?	-	37644	244
+A6_forward_handoff	external_bridge	b	rule `external_bridge`	15179	24
+A6_forward_handoff	unexplained	?	-	230373	290
+A6_same	unexplained	?	-	492	80
+A7_tl_115	external_bridge	b	rule `external_bridge`	316	96
+A7_tl_115	unexplained	?	-	2989	821
+A7_tl_sample	external_bridge	b	rule `external_bridge`	43	19
+A7_tl_sample	unexplained	?	-	806	392
+A7_tx_115	external_bridge	b	rule `external_bridge`	438	142
+A7_tx_115	unexplained	?	-	6440	1453
+A7_tx_sample	external_bridge	b	rule `external_bridge`	58	31
+A7_tx_sample	unexplained	?	-	1952	822

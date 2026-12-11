@@ -1,0 +1,7 @@
+kind	variant	n	right	wrong	undetermined	timeout	error	rate	ci_low	ci_high
+d2_ids	*	5437	5072	365	0	0	0	0.9329	0.9259	0.9392
+d2_ids	best,default	5437	5072	365	0	0	0	0.9329	0.9259	0.9392
+d2_ids_versioned	*	195	190	0	5	0	0	1.0000	0.9802	1.0000
+d2_ids_versioned	best,default	195	190	0	5	0	0	1.0000	0.9802	1.0000
+d2_symbols	*	408	343	65	0	0	0	0.8407	0.8020	0.8730
+d2_symbols	best,default	408	343	65	0	0	0	0.8407	0.8020	0.8730

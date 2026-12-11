@@ -1,0 +1,9 @@
+stratum	cause	class	rule	answers	units
+f1_born_late	unexplained	?	-	6	6
+f1_name_moved	external_bridge	b	rule `external_bridge`	9	8
+f1_name_moved	unexplained	?	-	20	15
+f1_name_shared	best_keeps_part_of_shared_name	b	rule `ties`	3	2
+f1_name_shared	rfam_family_label	b	rule `one_kind_per_database` renames, does not remove; rule `rfam_display_label`	2	1
+f1_name_unique	unexplained	?	-	3	3
+f1_retired	external_bridge	b	rule `external_bridge`	3	3
+f1_unchanged	unexplained	?	-	6	6

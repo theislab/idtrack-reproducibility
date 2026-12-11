@@ -1,0 +1,13 @@
+stratum	cause	class	rule	answers	units
+f1_born_late	unexplained	?	-	1	1
+f1_made_unique	copy_of_another_feature	b	rule `made_unique_copies`	1	1
+f1_name_moved	external_bridge	b	rule `external_bridge`	10	6
+f1_name_moved	unexplained	?	-	67	37
+f1_name_shared	best_keeps_part_of_shared_name	b	rule `ties`	2	2
+f1_name_shared	external_bridge	b	rule `external_bridge`	4	3
+f1_name_shared	synonym_spelling_merged	c	rules `spelling_steps` and `spelling_of_release` (9d point 3)	2	1
+f1_name_shared	unexplained	?	-	12	8
+f1_name_unique	external_bridge	b	rule `external_bridge`	10	9
+f1_name_unique	unexplained	?	-	12	11
+f1_retired	external_bridge	b	rule `external_bridge`	10	10
+f1_retired	unexplained	?	-	1	1

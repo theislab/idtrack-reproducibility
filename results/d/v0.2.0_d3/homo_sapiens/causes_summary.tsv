@@ -1,0 +1,19 @@
+stratum	cause	class	rule	answers	units
+d3_cellmarker_default	d3_name_in_other_source	e	rule `names_before_synonyms`	795	370
+d3_cellmarker_default	d3_nothing	c	-	6	2
+d3_cellmarker_default	d3_part_of_several	c	rule `mirbase_genes`	15	6
+d3_cellmarker_default	d3_read_elsewhere	e	rule `start_release`	1096	537
+d3_cellmarker_default	name_in_db_not_in_truth	d	-	98	55
+d3_cellmarker_default	name_in_other_source	e	rule `names_before_synonyms`	546	212
+d3_cellmarker_default	synonym_spelling_merged	c	rules `spelling_steps` and `spelling_of_release` (9d point 3)	102	34
+d3_cellmarker_default	unexplained	?	-	1217	396
+d3_cellmarker_from	d3_name_in_other_source	e	rule `names_before_synonyms`	1604	791
+d3_cellmarker_from	d3_part_of_several	c	rule `mirbase_genes`	13	13
+d3_cellmarker_from	name_in_other_source	e	rule `names_before_synonyms`	10	10
+d3_cellmarker_from	synonym_spelling_merged	c	rules `spelling_steps` and `spelling_of_release` (9d point 3)	44	20
+d3_cellmarker_from	unexplained	?	-	542	222
+d3_msigdb_default	d3_name_in_other_source	e	rule `names_before_synonyms`	2	1
+d3_msigdb_default	name_in_other_source	e	rule `names_before_synonyms`	2	2
+d3_msigdb_from	d3_name_in_other_source	e	rule `names_before_synonyms`	25	18
+d3_panglaodb_default	name_in_other_source	e	rule `names_before_synonyms`	5	3
+d3_panglaodb_from	d3_name_in_other_source	e	rule `names_before_synonyms`	31	25

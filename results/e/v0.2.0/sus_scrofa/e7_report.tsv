@@ -1,0 +1,22 @@
+config	generation	pythonhashseed	n	identical	different	missing	share_identical	wilson_low	wilson_high	seconds	different_by_kind	state
+after_raise	convert	0	568190	568190	0	0	1.000000	0.999993	1.000000	674.3		compared
+batch1	convert	0	568190	568190	0	0	1.000000	0.999993	1.000000	703.4		compared
+batch100	convert	0	568190	568159	31	0	0.999945	0.999923	0.999962	658.2	synonym_to_gene:15;e2_lookalike_tl:10;e2_emoji_tl:5;e2_prefix:1	compared
+batch10000	convert	0	568190	568155	35	0	0.999938	0.999914	0.999956	671.9	synonym_to_gene:15;e2_lookalike_tl:10;e2_emoji_tl:5;e2_lookalike_gv:2;e2_emoji_gv:1;e2_innerspace_gv:1;e2_prefix:1	compared
+duplicates	convert	0	568190	568159	31	0	0.999945	0.999923	0.999962	784.8	synonym_to_gene:15;e2_lookalike_tl:10;e2_emoji_tl:5;e2_prefix:1	compared
+explain	convert	0	568190	568190	0	0	1.000000	0.999993	1.000000	646.9		compared
+junk	convert	0	568190	568159	31	0	0.999945	0.999923	0.999962	692.3	synonym_to_gene:15;e2_lookalike_tl:10;e2_emoji_tl:5;e2_prefix:1	compared
+seed0_p1	convert	0	568190	568190	0	0	1.000000	0.999993	1.000000	651.4		compared
+seed0_p2	convert	0	568190	568190	0	0	1.000000	0.999993	1.000000	384.1		compared
+seed0_p8	convert	0	568190	568190	0	0	1.000000	0.999993	1.000000	141.2		compared
+seed1_p1	convert	1	568190	568190	0	0	1.000000	0.999993	1.000000	649.5		compared
+seed1_p2	convert	1	568190	568190	0	0	1.000000	0.999993	1.000000	361.8		compared
+seed1_p8	convert	1	568190	568190	0	0	1.000000	0.999993	1.000000	148.0		compared
+seed2_p1	convert	2	568190	568190	0	0	1.000000	0.999993	1.000000	639.0		compared
+seed2_p2	convert	2	568190	568190	0	0	1.000000	0.999993	1.000000	369.2		compared
+seed2_p8	convert	2	568190	568190	0	0	1.000000	0.999993	1.000000	135.2		compared
+seedR_p1	convert	3771002973	568190	568190	0	0	1.000000	0.999993	1.000000	649.1		compared
+seedR_p2	convert	1775355118	568190	568190	0	0	1.000000	0.999993	1.000000	356.8		compared
+seedR_p8	convert	2051304229	568190	568190	0	0	1.000000	0.999993	1.000000	146.3		compared
+shuffled	convert	0	568190	568190	0	0	1.000000	0.999993	1.000000	699.9		compared
+threads8	convert	0	568190	568190	0	0	1.000000	0.999993	1.000000	1273.7		compared

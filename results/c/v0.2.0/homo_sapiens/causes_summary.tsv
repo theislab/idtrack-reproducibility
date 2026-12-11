@@ -1,0 +1,139 @@
+stratum	cause	class	rule	answers	units
+c1_at	rule_decided_after_tree	a	rule `judge_follows_rules` (a rule IDTrack decided after this tree)	16	1
+c1_at	unexplained	?	-	71	18
+c1_default	unexplained	?	-	6	6
+c1_discontinued	external_bridge	b	rule `external_bridge`	38	21
+c1_discontinued	unexplained	?	-	397	285
+c1_discontinued	value_of_another_database	e	-	3383	1776
+c1_not_held	external_bridge	b	rule `external_bridge`	30	17
+c1_not_held	unexplained	?	-	228	226
+c1_not_held	value_of_another_database	e	-	4	2
+c1_retired	external_bridge	b	rule `external_bridge`	2	1
+c1_retired	unexplained	?	-	562	560
+c2_at	rule_decided_after_tree	a	rule `judge_follows_rules` (a rule IDTrack decided after this tree)	16	1
+c2_at	unexplained	?	-	446	99
+c2_at	value_of_another_database	e	-	12	6
+c2_at_v	rule_decided_after_tree	a	rule `judge_follows_rules` (a rule IDTrack decided after this tree)	16	1
+c2_at_v	unexplained	?	-	478	113
+c2_at_v	value_of_another_database	e	-	4	2
+c2_default	unexplained	?	-	51	51
+c2_default_v	unexplained	?	-	51	51
+c2_oldver	accession_old_version_read_at_target	a	rule `accession_versions` (decided)	6	4
+c2_oldver	external_bridge	b	rule `external_bridge`	262	138
+c2_oldver	unexplained	?	-	5922	5304
+c2_retired	external_bridge	b	rule `external_bridge`	224	122
+c2_retired	name_in_other_source	e	rule `names_before_synonyms`	6	3
+c2_retired	unexplained	?	-	4485	4372
+c2_retired	value_of_another_database	e	-	19	19
+c2_ver_higher	unexplained	?	-	1	1
+c2_ver_lower	unexplained	?	-	36	36
+c3_at	unexplained	?	-	150	26
+c3_at_v	unexplained	?	-	140	16
+c3_default	unexplained	?	-	16	16
+c3_default_v	unexplained	?	-	16	16
+c3_deleted	external_bridge	b	rule `external_bridge`	116	68
+c3_deleted	unexplained	?	-	1869	1852
+c3_entry	external_bridge	b	rule `external_bridge`	2	1
+c3_entry	unexplained	?	-	29	29
+c3_entry	value_of_another_database	e	-	4	4
+c3_isoform	rule_decided_after_tree	a	rule `judge_follows_rules` (a rule IDTrack decided after this tree)	12	6
+c3_isoform	unexplained	?	-	8	8
+c3_isoform	value_of_another_database	e	-	14	6
+c3_isoform_canonical	unexplained	?	-	1	1
+c3_oldver	unexplained	?	-	477	96
+c3_retired	external_bridge	b	rule `external_bridge`	192	108
+c3_retired	unexplained	?	-	4366	4327
+c3_secondary_held	external_bridge	b	rule `external_bridge`	34	18
+c3_secondary_held	unexplained	?	-	1371	1355
+c3_ver_higher	unexplained	?	-	1	1
+c3_ver_higher_retired	unexplained	?	-	69	69
+c3_ver_lower	unexplained	?	-	4	4
+c4_mirbase_acc	rule_decided_after_tree	a	rule `judge_follows_rules` (a rule IDTrack decided after this tree)	8	4
+c4_mirbase_label	mirbase_not_in_graph	c	rule `mirbase_genes`	4	2
+c4_mirbase_label	rule_decided_after_tree	a	rule `judge_follows_rules` (a rule IDTrack decided after this tree)	4	2
+c4_mirbase_label	synonym_spelling_merged	c	rules `spelling_steps` and `spelling_of_release` (9d point 3)	56	28
+c4_mirbase_label	unexplained	?	-	7	7
+c4_mirbase_label	value_of_another_database	e	-	2	2
+c4_rfam_acc_at	unexplained	?	-	5	1
+c4_rfam_acc_retired	rfam_family_label	b	rule `one_kind_per_database` renames, does not remove; rule `rfam_display_label`	2	2
+c4_rfam_label_at	rfam_label_is_accession	d	-	4	1
+c4_rfam_label_at	rule_decided_after_tree	a	rule `judge_follows_rules` (a rule IDTrack decided after this tree)	6	1
+c4_rfam_label_default	rule_decided_after_tree	a	rule `judge_follows_rules` (a rule IDTrack decided after this tree)	1	1
+c4_rfam_label_not_held	unexplained	?	-	25	13
+c4_rfam_label_retired	rfam_label_is_accession	d	-	9	9
+c5_ccds_at	unexplained	?	-	67	14
+c5_ccds_default	unexplained	?	-	7	7
+c5_ccds_label	external_bridge	b	rule `external_bridge`	2	1
+c5_ccds_label	unexplained	?	-	97	85
+c5_ccds_label	value_of_another_database	e	-	14	9
+c5_ccds_label_retired	external_bridge	b	rule `external_bridge`	8	4
+c5_ccds_label_retired	unexplained	?	-	157	154
+c5_ccds_label_retired	value_of_another_database	e	-	7	4
+c5_ccds_not_held	external_bridge	b	rule `external_bridge`	7	5
+c5_ccds_not_held	unexplained	?	-	46	46
+c5_ccds_retired	external_bridge	b	rule `external_bridge`	6	3
+c5_ccds_retired	unexplained	?	-	152	152
+c5_clone_at	name_in_db_not_in_truth	d	-	8	6
+c5_clone_at	unexplained	?	-	66	12
+c5_clone_at	value_of_another_database	e	-	14	7
+c5_clone_retired	external_bridge	b	rule `external_bridge`	231	140
+c5_clone_retired	name_in_db_not_in_truth	d	-	562	419
+c5_clone_retired	name_in_other_source	e	rule `names_before_synonyms`	201	108
+c5_clone_retired	synonym_spelling_merged	c	rules `spelling_steps` and `spelling_of_release` (9d point 3)	16	10
+c5_clone_retired	unexplained	?	-	3128	2859
+c5_clone_retired	value_of_another_database	e	-	228	209
+c5_hgnc_id	unexplained	?	-	1	1
+c5_ottg_at	name_in_db_not_in_truth	d	-	18	18
+c5_ottg_retired	external_bridge	b	rule `external_bridge`	35	20
+c5_ottg_retired	name_in_db_not_in_truth	d	-	1646	1640
+c5_ottg_retired	name_in_other_source	e	rule `names_before_synonyms`	4	2
+c5_ottg_retired	unexplained	?	-	11	11
+c5_ottp_at	unexplained	?	-	9	9
+c5_ottp_retired	external_bridge	b	rule `external_bridge`	77	45
+c5_ottp_retired	unexplained	?	-	2320	2269
+c5_ottp_retired	value_of_another_database	e	-	3528	2994
+c5_ottt_at	unexplained	?	-	34	34
+c5_ottt_not_held	unexplained	?	-	6	6
+c5_ottt_retired	external_bridge	b	rule `external_bridge`	92	50
+c5_ottt_retired	unexplained	?	-	7964	7941
+c5_vega_gene_at	name_in_db_not_in_truth	d	-	9	9
+c5_vega_gene_retired	external_bridge	b	rule `external_bridge`	3	2
+c5_vega_gene_retired	name_in_db_not_in_truth	d	-	1527	1527
+c5_vega_gene_retired	name_in_other_source	e	rule `names_before_synonyms`	2	1
+c5_vega_gene_retired	unexplained	?	-	4	4
+c6:CCDS	unexplained	?	-	55	11
+c6:EntrezGene	unexplained	?	-	56	8
+c6:Havana gene	unexplained	?	-	6	6
+c6:Havana transcript	unexplained	?	-	6	6
+c6:NCBI gene (formerly Entrezgene)	ncbi_label_name_by_release	a	rule `one_kind_per_database` (decided)	25	22
+c6:NCBI gene (formerly Entrezgene)	unexplained	?	-	56	8
+c6:RefSeq_mRNA	unexplained	?	-	1022	447
+c6:RefSeq_mRNA_predicted	unexplained	?	-	1	1
+c6:RefSeq_ncRNA	unexplained	?	-	80	20
+c6:RefSeq_ncRNA_predicted	unexplained	?	-	28	1
+c6:RefSeq_peptide	unexplained	?	-	135	46
+c6:RefSeq_peptide_predicted	unexplained	?	-	3	2
+c6:Uniprot/SPTREMBL	unexplained	?	-	32	4
+c6:Uniprot/SWISSPROT	unexplained	?	-	52	6
+c7_ccds	unexplained	?	-	54	43
+c7_ccds	value_of_another_database	e	-	6	3
+c7_clone	unexplained	?	-	115	77
+c7_ncbi	external_bridge	b	rule `external_bridge`	9	5
+c7_ncbi	no_successor_answer_elsewhere	b	rule `external_bridge`; rule `bridge_same_place` (decided)	1	1
+c7_ncbi	rule_decided_after_tree	a	rule `judge_follows_rules` (a rule IDTrack decided after this tree)	4	1
+c7_ncbi	unexplained	?	-	7314	1333
+c7_ncbi	value_of_another_database	e	-	11188	767
+c7_ottg	name_in_db_not_in_truth	d	-	76	53
+c7_ottp	unexplained	?	-	72	64
+c7_ottt	external_bridge	b	rule `external_bridge`	3	2
+c7_ottt	unexplained	?	-	369	268
+c7_refseq	external_bridge	b	rule `external_bridge`	156	79
+c7_refseq	name_in_db_not_in_truth	d	-	2	1
+c7_refseq	no_successor_answer_elsewhere	b	rule `external_bridge`; rule `bridge_same_place` (decided)	3	1
+c7_refseq	rule_decided_after_tree	a	rule `judge_follows_rules` (a rule IDTrack decided after this tree)	4	1
+c7_refseq	unexplained	?	-	50237	7741
+c7_refseq	value_of_another_database	e	-	29862	1556
+c7_rfam	unexplained	?	-	1	1
+c7_uniprot	unexplained	?	-	171	143
+c7_uniprot	value_of_another_database	e	-	26	22
+c7_vega_gene	name_in_db_not_in_truth	d	-	61	42

@@ -1,0 +1,42 @@
+relation	organism	count	value
+composition	mus_musculus	by_history	56
+composition	mus_musculus	holds	2943
+composition	mus_musculus	not_one_gene	2408
+composition	mus_musculus	refuted	1
+composition	mus_musculus	triples	3000
+return	mus_musculus	back_not_itself	2
+return	mus_musculus	holds	2998
+return	mus_musculus	pairs	3000
+roundtrip	mus_musculus	EntrezGene|holds	366
+roundtrip	mus_musculus	EntrezGene|ids	366
+roundtrip	mus_musculus	EntrezGene|no_id	640
+roundtrip	mus_musculus	HGNC Symbol|holds	1
+roundtrip	mus_musculus	HGNC Symbol|ids	1
+roundtrip	mus_musculus	HGNC Symbol|no_id	999
+roundtrip	mus_musculus	MGI Symbol|holds	986
+roundtrip	mus_musculus	MGI Symbol|ids	986
+roundtrip	mus_musculus	MGI Symbol|no_id	14
+roundtrip	mus_musculus	NCBI gene (formerly Entrezgene)|holds	366
+roundtrip	mus_musculus	NCBI gene (formerly Entrezgene)|ids	366
+roundtrip	mus_musculus	NCBI gene (formerly Entrezgene)|no_id	640
+roundtrip	mus_musculus	RefSeq_mRNA|holds	464
+roundtrip	mus_musculus	RefSeq_mRNA|ids	464
+roundtrip	mus_musculus	RefSeq_mRNA|no_id	741
+roundtrip	mus_musculus	UniProtKB Gene Name|holds	266
+roundtrip	mus_musculus	UniProtKB Gene Name|ids	266
+roundtrip	mus_musculus	UniProtKB Gene Name|no_id	737
+roundtrip	mus_musculus	Uniprot/SWISSPROT|holds	202
+roundtrip	mus_musculus	Uniprot/SWISSPROT|ids	202
+roundtrip	mus_musculus	Uniprot/SWISSPROT|no_id	798
+path	mus_musculus	candidates	7871
+path	mus_musculus	candidates_with_problem	57
+path	mus_musculus	final_held	158
+path	mus_musculus	final_steps	158
+path	mus_musculus	history_event	12542
+path	mus_musculus	history_event_versions_differ	38
+path	mus_musculus	history_event_versions_equal	12504
+path	mus_musculus	history_steps	12542
+path	mus_musculus	lines	3000
+path	mus_musculus	shared_identifier_held	21
+path	mus_musculus	shared_identifier_steps	196
+path	mus_musculus	shared_identifier_undetermined	175

@@ -1,0 +1,13 @@
+stratum	view	lines	with_authority	ensembl_vs_authority_differ	agree	other	nothing	open_agree	open_other	open_nothing	open_agree_alias	open_agree_approved	open_agree_previous	open_nothing_alias	open_nothing_approved	open_nothing_previous	open_other_alias	open_other_approved	open_other_previous
+d3_cellmarker_default	all	182351	132930	917	130863	2050	17	2026	102	17	1620	1	405	8	9	0	52	20	30
+d3_cellmarker_default	best	182351	132930	917	132164	749	17	2026	102	17	1620	1	405	8	9	0	52	20	30
+d3_cellmarker_from	all	182351	132930	359	129953	2957	20	7575	455	20	2664	189	4722	8	9	3	82	78	295
+d3_cellmarker_from	best	182351	132930	359	131664	1246	20	7664	366	20	2689	189	4786	8	9	3	57	78	231
+d3_msigdb_default	all	20436	20151	211	19772	377	2	0	1	2	0	0	0	0	2	0	0	1	0
+d3_msigdb_default	best	20436	20151	211	20040	109	2	0	1	2	0	0	0	0	2	0	0	1	0
+d3_msigdb_from	all	20436	20151	209	19756	393	2	3	2	2	0	3	0	0	2	0	0	2	0
+d3_msigdb_from	best	20436	20151	209	20028	121	2	3	2	2	0	3	0	0	2	0	0	2	0
+d3_panglaodb_default	all	4343	4335	6	4307	28	0	0	0	0	0	0	0	0	0	0	0	0	0
+d3_panglaodb_default	best	4343	4335	6	4332	3	0	0	0	0	0	0	0	0	0	0	0	0	0
+d3_panglaodb_from	all	4343	4335	4	4284	51	0	42	2	0	0	2	40	0	0	0	0	0	2
+d3_panglaodb_from	best	4343	4335	4	4325	10	0	43	1	0	0	2	41	0	0	0	0	0	1
