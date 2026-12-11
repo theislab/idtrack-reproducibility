@@ -51,7 +51,7 @@ rebuild = "generate: python -m idtrack_reproducibility.design.sizes / hard_sizes
 
 [[area]]
 name = "families/f0"
-folders = ["families/f0/runs/check_d4c2dda", "families/f0/runs/check_71690ab", "families/f0/recheck_2026_11_19"]
+folders = ["families/f0/runs/check_d4c2dda", "families/f0/runs/check_71690ab", "families/f0/recheck_2026_11_19", "modest/v0.2.0/{organism}/harness"]
 exclude = ['/logs/', '/repo/', '\.tmp$', '\.part$', '\.log$']
 rebuild = "generate: idtrack-repro score / causes (from the answers)"
 rules = [
@@ -62,7 +62,7 @@ rules = [
 
 [[area]]
 name = "families/astar"
-folders = ["families/astar/queries", "families/astar/panels", "families/astar/selection", "families/astar/truth", "families/astar/runs/d4c2dda", "families/astar/runs/d4c2dda_tx"]
+folders = ["families/astar/queries", "families/astar/panels", "families/astar/selection", "families/astar/truth", "families/astar/runs/d4c2dda", "families/astar/runs/d4c2dda_tx", "families/astar/runs/v0.2.0", "families/astar/runs/v0.2.0_tx"]
 exclude = ['/logs/', '/repo/', '\.tmp$', '\.part$', '\.log$']
 rebuild = "generate: idtrack-repro score / causes / family astar report_astar (from the answers)"
 rules = [
@@ -76,7 +76,7 @@ rules = [
 
 [[area]]
 name = "families/a"
-folders = ["families/a/queries", "families/a/panels", "families/a/patterns", "families/a/a0/d4c2dda", "families/a/a8/d4c2dda", "families/a/runs/d4c2dda", "families/a/runs/d4c2dda_s110"]
+folders = ["families/a/queries", "families/a/panels", "families/a/patterns", "families/a/a0/d4c2dda", "families/a/a8/d4c2dda", "families/a/runs/d4c2dda", "families/a/runs/d4c2dda_s110", "families/a/a0/v0.2.0", "families/a/runs/v0.2.0", "families/a/runs/v0.2.0_s110"]
 exclude = ['/logs/', '/repo/', '\.tmp$', '\.part$', '\.log$', '/idtrack_tables/']
 rebuild = "generate: idtrack-repro score / causes / family a report_a (from the answers)"
 rules = [
@@ -91,7 +91,7 @@ rules = [
 
 [[area]]
 name = "families/e"
-folders = ["families/e/queries", "families/e/panels", "families/e/runs/d4c2dda", "families/e/runs/71690ab", "families/e/runs/71690ab_web"]
+folders = ["families/e/queries", "families/e/panels", "families/e/runs/d4c2dda", "families/e/runs/71690ab", "families/e/runs/71690ab_web", "families/e/runs/v0.2.0"]
 exclude = ['/logs/', '/repo/', '/store/', '\.tmp$', '\.part$', '_superseded', '/e6_without_astar/', '\.log$']
 rebuild = "generate: idtrack-repro family e score_e (from the answers)"
 rules = [
