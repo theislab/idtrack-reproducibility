@@ -8,10 +8,10 @@ root, `<data>/experiments/<experiment>/<path>`, and only there: the path must be
 `experiments/<experiment>/steps.py`) or one of `UNDECLARED` below. Publication therefore changes no code
 of the paper: the same path is read from the repository from then on.
 
-`{label}` in a path stands for the label of IDTrack's version that the experiment's tables carry (`label`): once the
-experiment is published, the one its rows of `results/experiments/provenance.tsv` name (column `idtrack`); before that,
-the label of its stored tables in the data root (`LABELS`). A figure that reads a value named by the label inside a
-table (a route named `idtrack_<label>`) takes the same label from `label`.
+`{label}` in a path stands for the label of the one version of IDTrack the paper states (`LABEL`): the label its
+complete run gave its tables. A value named by the label inside a table (a route named `idtrack_<label>`) takes the
+same label. A published table that another version of IDTrack made (its row of `results/experiments/provenance.tsv`
+names another label in its column `idtrack`) is not the paper's: it is read as not published, from the data root.
 
 A table that is neither published nor in the data root is awaited (`Awaited`): a figure draws the panel's frame with
 the note "awaiting: <what>", and a number of it is not registered. So is a table that does not yet hold a column its
@@ -36,8 +36,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-__all__ = ["Awaited", "LABELS", "PREFIX", "SEALED_PREFIX", "UNDECLARED", "declared", "jsonl", "label", "locate",
-           "published_label",
+__all__ = ["Awaited", "LABEL", "PREFIX", "SEALED_PREFIX", "UNDECLARED", "declared", "jsonl", "locate", "made_by",
            "read_json", "table"]
 
 PREFIX = "results/experiments/"
@@ -46,18 +45,9 @@ PREFIX = "results/experiments/"
 SEALED_PREFIX = PREFIX + "sealed/"
 """Where the files an experiment declares sealed lie in the repository once the fold is opened."""
 
-LABELS = {
-    "connected": "0.1.3+ac7fd58",
-    "expression_twice": "0.1.3",
-    "knowledge": "0.1.3",
-    "portal": "git-ac7fd58",
-    "rebuild": "0.1.3",
-    "recount": "v0.1.3",
-    "uc_gwas": "0.1.3",
-    "uc_lncrna": "0.2.0",  # its stored tables of 0.1.3 name the route of the target's table by release 115
-}
-"""The label of IDTrack's version in each experiment's stored paths in the data root, read where the experiment is
-not published yet (a published experiment's label is its provenance's)."""
+LABEL = "0.2.0"
+"""The label of the one version of IDTrack the paper states: the version its complete run installed, which labels the
+run's tables (`experiments.spine.label`)."""
 
 UNDECLARED = {
     "survey/records/pilot_sample.jsonl": "each sampled series with its date of deposit",
@@ -76,43 +66,33 @@ class Awaited(LookupError):
         self.what = what
 
 
-def published_label(experiment: str, repository: str | Path | None) -> str | None:
-    """The label of IDTrack's version that the experiment's published tables carry (`provenance.tsv`, column
-    `idtrack`), or None where none of its tables is published with one."""
-    if repository is None:
-        return None
+@functools.cache
+def _provenance(path: Path, stamp: int) -> dict[str, str]:
+    with open(path, encoding="utf-8", newline="") as fh:
+        return {r["file"]: r.get("idtrack") or "" for r in csv.DictReader(fh, delimiter="\t")}
+
+
+def made_by(file: str, repository: str | Path) -> str:
+    """The label of the IDTrack that made the published file `file` (relative to the repository), as its row of
+    `provenance.tsv` names it: empty where its unit asks no answer of IDTrack or the file has no row."""
     p = Path(repository) / PREFIX / "provenance.tsv"
     if not p.is_file():
-        return None
-    with open(p, encoding="utf-8", newline="") as fh:
-        labels = {r["idtrack"] for r in csv.DictReader(fh, delimiter="\t") if r["experiment"] == experiment
-                  and r.get("idtrack")}
-    if len(labels) > 1:
-        raise ValueError(f"{experiment}'s published tables carry several labels of IDTrack: {sorted(labels)}")
-    return labels.pop() if labels else None
+        return ""
+    return _provenance(p, p.stat().st_mtime_ns).get(file, "")
 
 
-def label(experiment: str, repository: str | Path | None) -> str:
-    """The label of IDTrack's version that the experiment's tables carry: its published tables' (`published_label`),
-    else its stored tables' in the data root (`LABELS`). Raises where neither names one."""
-    found = published_label(experiment, repository) or LABELS.get(experiment)
-    if not found:
-        raise ValueError(f"no label is set for the experiment {experiment} (sources.LABELS)")
-    return found
+def _ours(file: str, repository: str | Path) -> bool:
+    """Whether the repository's file `file` is published and made by no other version of IDTrack than `LABEL`."""
+    return (Path(repository) / file).is_file() and made_by(file, repository) in ("", LABEL)
 
 
-def _split(path: str, repository: str | Path | None = None) -> tuple[str, str]:
+def _split(path: str) -> tuple[str, str]:
     if not path.startswith(PREFIX):
         raise ValueError(f"{path!r} is not a published path ({PREFIX}<experiment>/<path>)")
     experiment, _, rel = path[len(PREFIX):].partition("/")
     if not experiment or not rel:
         raise ValueError(f"{path!r} names no table of an experiment")
-    if "{label}" in rel:
-        try:
-            rel = rel.replace("{label}", label(experiment, repository))
-        except ValueError as e:
-            raise ValueError(f"{path!r}: {e}") from None
-    return experiment, rel
+    return experiment, rel.replace("{label}", LABEL)
 
 
 @functools.cache
@@ -141,22 +121,19 @@ def declared(experiment: str, rel: str) -> str | None:
 
 def locate(path: str, repository: str | Path, data: str | Path | None = None) -> tuple[str, str]:
     """The root ("repository" or "data") and the file, relative to it, of the published path `path`: the repository's
-    own file where it is published, else its source in the data root. Raises `Awaited` where neither holds it. A sealed
-    file (`SEALED_PREFIX`) is the repository's own file once the fold is opened, else awaited."""
+    own file where it is published by the version of IDTrack the paper states (`LABEL`), else its source in the data
+    root. Raises `Awaited` where neither holds it. A sealed file (`SEALED_PREFIX`) is the repository's own file once
+    the fold is opened, else awaited."""
     if path.startswith(SEALED_PREFIX):
         experiment, _, rel = path[len(SEALED_PREFIX):].partition("/")
         if not experiment or not rel:
             raise ValueError(f"{path!r} names no sealed file of an experiment")
-        if "{label}" in rel:
-            try:
-                rel = rel.replace("{label}", label(experiment, repository))
-            except ValueError as e:
-                raise ValueError(f"{path!r}: {e}") from None
-        if (Path(repository) / SEALED_PREFIX / experiment / rel).is_file():
+        rel = rel.replace("{label}", LABEL)
+        if _ours(f"{SEALED_PREFIX}{experiment}/{rel}", repository):
             return "repository", f"{SEALED_PREFIX}{experiment}/{rel}"
         raise Awaited(f"the sealed half: {experiment}/{rel}")
-    experiment, rel = _split(path, repository)
-    if (Path(repository) / PREFIX / experiment / rel).is_file():
+    experiment, rel = _split(path)
+    if _ours(f"{PREFIX}{experiment}/{rel}", repository):
         return "repository", f"{PREFIX}{experiment}/{rel}"
     how = declared(experiment, rel)
     if how is None and _published(experiment):

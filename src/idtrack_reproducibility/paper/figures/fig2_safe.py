@@ -34,8 +34,9 @@ OPEN = {"fold": "open", "part": "main"}
 
 
 def idtrack(src: Sources) -> dict[str, str]:
-    """The row of IDTrack's route in the recount's scores: named by the label of IDTrack's version its tables carry."""
-    return {"route": f"idtrack_{sources.label('recount', src.repository)}"}
+    """The row of IDTrack's route in the recount's scores: named by the label of the version of IDTrack the paper
+    states (`sources.LABEL`)."""
+    return {"route": f"idtrack_{sources.LABEL}"}
 
 
 def routes(src: Sources) -> tuple[Route, ...]:

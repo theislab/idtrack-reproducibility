@@ -32,10 +32,8 @@ from idtrack_reproducibility import words as W
 from idtrack_reproducibility.experiments.survey import case as SURVEY_CASE
 from idtrack_reproducibility.target import TARGET
 
-__all__ = ["COLLECTORS", "FIG1", "FIG2", "FIG4", "REPOSITORY", "SHELF", "collect", "file", "load", "write"]
+__all__ = ["COLLECTORS", "FIG1", "FIG2", "FIG4", "SHELF", "collect", "file", "load", "write"]
 
-REPOSITORY = Path(__file__).resolve().parents[3]
-"""This repository: where an experiment's published tables name the label of IDTrack's version (`sources.label`)."""
 
 SHELF = (74, TARGET)
 """The releases the cases of Figure 1 are read at (the shelf): the oldest shown, and the target release."""
@@ -434,7 +432,7 @@ def _crossing(api, data: Path, threads: dict[str, Any]) -> dict[str, Any]:
     derived = data / "experiments" / spec["experiment"] / "derived"
     from idtrack_reproducibility.paper import sources
 
-    label = sources.LABELS[spec["experiment"]]
+    label = sources.LABEL
     census = {r["identifier"]: r for r in _table(derived / "census" / f"{organism}.tsv.gz")
               if r["family"] in spec["families"]}
     units = [r for r in _table(derived / "score" / f"units_{organism}_idtrack-{label}.tsv.gz")
@@ -486,7 +484,7 @@ def _route_file(route: str, label: str) -> str:
     return f"genes_{route}_{label}.tsv" if route == "idtrack" else f"genes_{route}.tsv"
 
 
-def _loci(data: Path, repository: Path = REPOSITORY) -> dict[str, Any]:
+def _loci(data: Path) -> dict[str, Any]:
     """The loci of Figure 2, read from the recount's truth folder of the pair (`FIG2`); awaited (`sources.Awaited`)
     where the data root does not hold that folder's tables."""
     import pandas as pd
@@ -497,7 +495,7 @@ def _loci(data: Path, repository: Path = REPOSITORY) -> dict[str, Any]:
     root = data / "experiments" / "recount"
     rel_truth = f"experiments/recount/truth/{spec['library']}/{spec['rule']}/{spec['a']}_{spec['b']}"
     truth = data / rel_truth
-    label = sources.label("recount", repository)
+    label = sources.LABEL
     files = ["table.parquet", "classes.tsv"] + [_route_file(route, label) for route in ROUTES]
     if not all((truth / f).is_file() for f in files):
         raise sources.Awaited(f"recount: the truth of {spec['library']}, {spec['rule']}, {spec['a']} to "

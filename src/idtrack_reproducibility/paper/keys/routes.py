@@ -29,9 +29,9 @@ COSTS = "tables/{label}/costs.tsv"
 COUNTING = ("prepare", "align", "assign", "molecules")
 """The steps that count a library's reads again at a release: its reads, their alignment, their assignment to genes and
 their molecules."""
-KEYS_SHARED = "git-89ac0e7/outcomes/keys_against_shared_identifiers_by_sequence.tsv"
-"""The table of the run that decided keys against the shared identifiers: IDTrack's stored answers at release 115
-(`docs/experiments/contests.md`), its open half; the contest was not run again."""
+KEYS_SHARED = "{label}/outcomes/keys_against_shared_identifiers_by_sequence.tsv"
+"""The contest of keys against the shared identifiers on IDTrack's answers of the run (`--released`,
+`docs/experiments/contests.md`): its published file, the open half."""
 ROUTES = "tables/{label}/routes.tsv"
 ROUTES_SEALED = "tables/{label}/routes_sealed.tsv"
 IDTRACK = "idtrack_{label}"
@@ -318,8 +318,8 @@ def _engine(d: Declare) -> None:
 
 
 def _contests(d: Declare) -> None:
-    # the contest that kept the links through a shared identifier: its deciding run's published table, of the open half
-    # alone (written before the halves were; a key's answers are scores of 1/k where it names k genes)
+    # the contest that kept the links through a shared identifier: its published table, the open half (a key's answers
+    # are scores of 1/k where it names k genes)
     for column, fmt, note in (
             ("keys_right", V.number(1), "keys right (a key naming k genes, one of them right, counts 1/k)"),
             ("keys_another_gene", V.number(1), "keys on another gene, counted as the keys right are"),
@@ -327,7 +327,7 @@ def _contests(d: Declare) -> None:
             ("shared_another_gene", V.count(), "links through a shared identifier on another gene"),
             ("judged", V.count(), "the judged units")):
         d.table(f"contests.keys_against_shared_identifiers.{column}", published("contests", KEYS_SHARED), fmt,
-                "open", "no_sealed", column=column, where={"organism": HUMAN, "relation": "chain"},
+                "open", "no_sealed", column=column, where={"organism": HUMAN, "relation": "chain", "half": "open"},
                 note=f"human through a chain, where record and content are silent (the contest that kept the links): "
                      f"{note}")
 

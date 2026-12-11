@@ -546,10 +546,10 @@ def test_the_loci_of_figure_2_are_read_from_the_truth_of_its_pair(tmp_path, monk
     data = tmp_path / "data"
     assert (cases.FIG2["a"], cases.FIG2["b"]) == (93, TARGET)
     with pytest.raises(sources.Awaited, match=f"93_{TARGET}"):
-        cases._loci(data, tmp_path)
-    label = sources.label("recount", tmp_path)
+        cases._loci(data)
+    label = sources.LABEL
     truth = _recount_pair(data, cases, label)
-    loci = cases._loci(data, tmp_path)
+    loci = cases._loci(data)
     assert (loci["a"], loci["b"]) == (93, TARGET) and len(loci["cases"]) == 3
     for case in loci["cases"]:
         assert sum(g["molecules"] for g in case["goes_to"]) == case["molecules"] == 100
@@ -559,7 +559,7 @@ def test_the_loci_of_figure_2_are_read_from_the_truth_of_its_pair(tmp_path, monk
     assert f"{rel}/genes_idtrack_{label}.tsv" in loci["read_from"] and f"{rel}/table.parquet" in loci["read_from"]
     (truth / f"genes_idtrack_{label}.tsv").unlink()  # the answers of another version of IDTrack are not read
     with pytest.raises(sources.Awaited):
-        cases._loci(data, tmp_path)
+        cases._loci(data)
     # `write`: a figure whose tables are awaited has no stored file, and one stored before is removed
     stored = tmp_path / "cases_fig2.json"
     stored.write_text("{}")
@@ -647,14 +647,15 @@ def test_a_sealed_twin_is_read_from_the_repository_once_opened_and_awaited_befor
 def test_a_label_and_an_undeclared_table():
     from idtrack_reproducibility.paper import sources
 
-    assert sources.declared("portal", f"scored_{sources.LABELS['portal']}/policies.tsv") == "publish"
+    assert sources.declared("portal", f"scored_{sources.LABEL}/policies.tsv") == "publish"
     assert sources.declared("survey", "records/series_datings_mus_musculus.jsonl") == "publish"
     assert sources.declared("survey", "records/datings_mus_musculus.jsonl") is None
     assert sources.declared("survey", "records/readings.jsonl") is None
     # a file of costs an experiment measures is read as its headline tables are (`COSTS`)
     assert sources.declared("recount", "tables/0.2.0/costs.tsv") == "publish"
     assert sources.declared("recount", "undated_call/0.2.0.tsv") == "publish"
-    with pytest.raises(ValueError, match="no label"):
+    # `{label}` is the label of the version of IDTrack the paper states, for every experiment
+    with pytest.raises(ValueError, match=f"does not declare {sources.LABEL}/x.tsv"):
         sources.locate("results/experiments/survey/{label}/x.tsv", ".", None)
 
 
@@ -781,19 +782,38 @@ def test_a_field_a_stored_file_does_not_hold_yet_is_awaited(tmp_path):
     assert reg["t.age.median"].raw == 56
 
 
-def test_a_published_experiment_is_read_at_the_label_its_provenance_names(tmp_path):
-    """A run on an installed IDTrack labels its tables by the version (`0.1.3`), a run on a checkout by the commit:
-    the paper reads a published experiment at the label its rows of provenance.tsv carry, not at the stored one."""
+def test_a_published_table_is_read_only_where_the_version_the_paper_states_made_it(tmp_path):
+    """The paper states one version of IDTrack (`sources.LABEL`): `{label}` is its label, and a published table that
+    another version made (its row of provenance.tsv names another label) is read as not published, from the data root
+    where the run of the paper's version wrote it; a table whose unit asks no answer of IDTrack is read as published."""
     from idtrack_reproducibility.paper import sources
-    folder = tmp_path / "results" / "experiments" / "portal" / "scored_9.9.9"
-    folder.mkdir(parents=True)
-    (folder / "policies.tsv").write_text("a\n1\n")
+    label = sources.LABEL
+    published = tmp_path / "results" / "experiments" / "vocabularies" / "derived" / "scores"
+    published.mkdir(parents=True)
+    for name in ("table.tsv", "coverage.tsv", "fates.tsv"):
+        (published / name).write_text("a\n1\n")
     (tmp_path / "results" / "experiments" / "provenance.tsv").write_text(
         "file\tsha256\texperiment\tunit\tsource\tsource_sha256\tstamp\tmade\tidtrack\n"
-        "results/experiments/portal/scored_9.9.9/policies.tsv\tx\tportal\tportal:score\ts\tx\tx\tt\t9.9.9\n")
-    assert sources.locate("results/experiments/portal/scored_{label}/policies.tsv", tmp_path) == (
-        "repository", "results/experiments/portal/scored_9.9.9/policies.tsv")
-    assert sources.published_label("connected", tmp_path) is None  # not published: the stored label applies
+        "results/experiments/vocabularies/derived/scores/table.tsv\tx\tvocabularies\tu\ts\tx\tx\tt\t0.0.1\n"
+        f"results/experiments/vocabularies/derived/scores/coverage.tsv\tx\tvocabularies\tu\ts\tx\tx\tt\t{label}\n"
+        "results/experiments/vocabularies/derived/scores/fates.tsv\tx\tvocabularies\tu\ts\tx\tx\tt\t\n")
+    assert sources.made_by("results/experiments/vocabularies/derived/scores/table.tsv", tmp_path) == "0.0.1"
+    for name in ("coverage.tsv", "fates.tsv"):
+        assert sources.locate(f"results/experiments/vocabularies/derived/scores/{name}", tmp_path) == (
+            "repository", f"results/experiments/vocabularies/derived/scores/{name}")
+    with pytest.raises(sources.Awaited):
+        sources.locate("results/experiments/vocabularies/derived/scores/table.tsv", tmp_path)
+    data = tmp_path / "data"
+    stored = data / "experiments" / "vocabularies" / "derived" / "scores"
+    stored.mkdir(parents=True)
+    (stored / "table.tsv").write_text("a\n2\n")
+    assert sources.locate("results/experiments/vocabularies/derived/scores/table.tsv", tmp_path, data) == (
+        "data", "experiments/vocabularies/derived/scores/table.tsv")
+    portal = data / "experiments" / "portal" / f"scored_{label}"
+    portal.mkdir(parents=True)
+    (portal / "policies.tsv").write_text("a\n1\n")
+    assert sources.locate("results/experiments/portal/scored_{label}/policies.tsv", tmp_path, data) == (
+        "data", f"experiments/portal/scored_{label}/policies.tsv")
 
 
 # ---- the list of stated numbers ----------------------------------------------------------------------------------
@@ -1026,16 +1046,15 @@ def test_the_units_of_the_list_are_those_of_the_fold_s_document():
     assert table == S.UNITS
 
 
-def test_the_halves_side_by_side_are_read_from_the_list(tmp_path):
+def test_the_halves_side_by_side_are_read_from_the_list(tmp_path, monkeypatch):
     """The table of the halves (`halves`) reads every accuracy of the stored list three times from its own summary
     (the open half from the published file, both and the sealed half from the twin), gives sealed minus open with
     its interval, and leaves the sealed half empty until the twin is there; under 30 sealed units, no difference."""
     from idtrack_reproducibility.paper import halves as H
+    from idtrack_reproducibility.paper import sources
     from idtrack_reproducibility.paper import stated as S
 
-    (tmp_path / "results/experiments").mkdir(parents=True)
-    (tmp_path / "results/experiments/provenance.tsv").write_text(
-        "file\texperiment\tidtrack\nx\tuc_gwas\t9.9.9\n")
+    monkeypatch.setattr(sources, "LABEL", "9.9.9")
     cols = ["right_1mb_share", "lo", "hi", "units", "right", "n"]
     declared = [S.Stated("g.share", RATES_SEALED, {"where": {"scope": "sealed", "route": "idtrack_{label}"},
                                                   "column": cols, "beside": {"where": {"scope": "both"},
@@ -1138,14 +1157,14 @@ def test_a_path_reads_a_cell_s_text_and_a_prefix(tmp_path):
     assert rs(t, {"where": {"what": {"prefix": "recount_"}}, "column": ["release:low", "release:high"]}) == [93.0, 96.0]
 
 
-def test_the_halves_leave_a_stricter_row_alone_and_test_both_halves_for_30_units(tmp_path):
+def test_the_halves_leave_a_stricter_row_alone_and_test_both_halves_for_30_units(tmp_path, monkeypatch):
     """A row of a stricter half (`sealed_strict`) has no open counterpart: it is read on the sealed half alone and
     raises nothing; a difference of the halves is drawn only where both have 30 judged units."""
     from idtrack_reproducibility.paper import halves as H
+    from idtrack_reproducibility.paper import sources
     from idtrack_reproducibility.paper import stated as S
 
-    (tmp_path / "results/experiments").mkdir(parents=True)
-    (tmp_path / "results/experiments/provenance.tsv").write_text("file\texperiment\tidtrack\nx\tuc_gwas\t9.9.9\n")
+    monkeypatch.setattr(sources, "LABEL", "9.9.9")
     cols = ["right_1mb_share", "lo", "hi", "units"]
     declared = [S.Stated("g.strict", RATES_SEALED, {"where": {"scope": "sealed_strict", "route": "a"}, "column": cols},
                          V.held(V.percent(1)), "sealed", "accuracy", (), "units"),

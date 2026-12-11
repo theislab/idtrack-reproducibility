@@ -94,7 +94,8 @@ def readings(fig, src: Sources, top: float, bottom: float, left: float) -> None:
                  "service\nagainst the record"), left, top,
         src.words("truth: Ensembl’s record; {fig4.readings.lines} old human gene ids",
                   bare="truth: Ensembl’s record; old human gene ids"))
-    routes = (Route("IDTrack, recorded links", "idtrack", {"route": "idtrack_0.1.3_recorded"}, False, bold=True),
+    routes = (Route("IDTrack, recorded links", "idtrack", {"route": f"idtrack_{sources.LABEL}_recorded"}, False,
+                    bold=True),
               Route("the record walked", "careful", {"route": "walk"}, False),
               Route("Ensembl’s service, to its end", "careful", {"route": "rest_followed"}, False),
               Route("Ensembl’s service, asked once", "usual", {"route": "rest_one"}, False),

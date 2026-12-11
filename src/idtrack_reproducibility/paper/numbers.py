@@ -166,11 +166,12 @@ def _missing_columns(full: Path, path: dict[str, Any]) -> list[str]:
     return [c for c in wanted if V.stored_column(c) not in header]
 
 
-def labelled(experiment: str, path: Any, repository: Path) -> Any:
-    """The path with `{label}` in its values replaced by the label of the experiment's tables (`sources.label`)."""
+def labelled(path: Any) -> Any:
+    """The path with `{label}` in its values replaced by the label of the version of IDTrack the paper states
+    (`sources.LABEL`)."""
     if "{label}" not in repr(path):
         return path
-    lab = sources.label(experiment, repository)
+    lab = sources.LABEL
 
     def fill(x: Any) -> Any:
         if isinstance(x, str):
@@ -194,7 +195,7 @@ def _register(reg: V.Registry, s: S.Stated) -> tuple[V.Value | None, str]:
     if s.file.startswith((sources.PREFIX, sources.SEALED_PREFIX)):
         try:
             root, file = sources.locate(s.file, reg.repository, reg.data)
-            path = labelled(s.experiment, s.path, reg.repository)
+            path = labelled(s.path)
         except (sources.Awaited, ValueError):  # not published, not stored, or not yet declared or labelled: the
             return None, ""  # check of the declarations (`stated.problems`) names a path that no step declares
     else:

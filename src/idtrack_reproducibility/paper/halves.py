@@ -88,8 +88,6 @@ def _path(row: dict[str, str]) -> Any:
 def _read(file: str, path: Any, repository: Path, data: Path | None, share: bool = False) -> list[Any] | None:
     """[estimate, low, high, judged units] of a list row's path in `file`; None where the file is awaited or does not
     hold the row yet. A share (`share`) whose interval has no spread takes Wilson's (`values.no_spread`)."""
-    experiment = file[len(sources.SEALED_PREFIX if file.startswith(sources.SEALED_PREFIX) else sources.PREFIX):]
-    experiment = experiment.partition("/")[0]
     try:
         root, rel = sources.locate(file, repository, data)
     except sources.Awaited:
@@ -98,7 +96,7 @@ def _read(file: str, path: Any, repository: Path, data: Path | None, share: bool
 
     base = Path(repository) if root == "repository" else Path(data)  # type: ignore[arg-type]
     try:
-        got = list(V.read_source(base / rel, labelled(experiment, path, Path(repository))))[:4]
+        got = list(V.read_source(base / rel, labelled(path)))[:4]
     except V.NoRow:
         return None
     return V.no_spread(got) if share else got
