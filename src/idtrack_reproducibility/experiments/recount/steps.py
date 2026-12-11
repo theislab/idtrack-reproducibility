@@ -223,13 +223,19 @@ STEPS = [
     *_family("assign"),
     Step("classes", _CLI, env=_ENV, what="every aligned read's class under every release: exonic, intronic, antisense, intergenic",
          args=("classes", "--organism", "{organism}"), organisms=ORGANISMS, force="--force",
-         after=units_of("assign"), memory_gb=51, hours=10.5,
+         after=units_of("assign"), memory_gb=51, hours=23.75,
          writes=("assign/{library}/GRC*/classes/*.parquet", "assign/{library}/GRC*/classes/*.json"), owns=owned,
          measured="5k_pbmc_protein_v3_nextgem, 2026-12-05: two minutes per release, 9.03 GB at most for 146,592,087 "
                   "aligned reads (8 GB ended it); scaled to the largest library, pbmc_10k_v3 (550,313,229 aligned "
                   "reads), with half again as margin: 9.03 x 3.75 x 1.5 = 51 GB. Time: two minutes x 13 releases x "
                   "15.97 (human's 2,341,357,370 aligned reads of nine libraries against this library's): projected "
-                  "6.9 h"),
+                  "6.9 h. The store of record's run of 2026-12-10 ended human's step at that projection's limit of "
+                  "10.5 h, within the eighth library; with a second start of 2026-12-11, which writes every file "
+                  "again, the files' times give eight libraries 10.9 h in all (pbmc_10k_v3 3.4 h, 15.7 minutes per "
+                  "release, 2.1 times the projection's share) and at most 16.9 GB through the largest library; the "
+                  "ninth by its two minutes scaled alike, human is projected 11.8 h; the limit 2.5 times that, "
+                  "29.5 h, and so the queue's limit, 23.75 h (2.0 times the projection). Mouse's step took 16 "
+                  "minutes"),
     *_family("molecules"),
     Step("names", _CLI, env=_ENV, what="every pair's genes of the older release with the names a matrix holds",
          args=("names", "--organism", "{organism}"), organisms=ORGANISMS, after=("genes",), memory_gb=2, hours=0.5,
