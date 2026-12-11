@@ -239,8 +239,10 @@ def _knowledge(d: Declare) -> None:
                        "stratum": stratum}, note=note)
     d.table("knowledge.case_gene_sets", published("knowledge", "scores/{label}/tables/census_changed_by_updaters.tsv"),
             V.count(), "open", "case", column="msigdb_sets",
-            where={"updater": "seurat_today", "approved_symbol": "XBP1", "fold": "open"},
-            note="sets of one gene-set collection that hold the symbol the updater writes in its place")
+            where={"updater": "seurat_today", "case": 1, "fold": "open"},
+            note="sets of one gene-set collection that hold the symbol the updater writes in its place: the updater's "
+                 "case by the experiment's rule (`knowledge.report.case`: of the open half's symbols it changes, the "
+                 "one the most sets hold)")
 
 
 def _joins(d: Declare) -> None:

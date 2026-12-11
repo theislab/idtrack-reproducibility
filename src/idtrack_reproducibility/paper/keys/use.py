@@ -225,7 +225,7 @@ def _crossmodal(d: Declare) -> None:
     # the rows only IDTrack answers (beyond every source tried in turn), per task, of the held-out half
     d.held("crossmodal.graph_only_rows_share", GRAPH_ONLY_S, "sealed", "accuracy",
            where={"task": "legacy", "table": "all", "which": "only_idtrack", "half": "sealed"},
-           estimate="rows_share", low="rows_low", high="rows_high", judged="judged_units", k="rows", n="table_rows",
+           estimate="rows_share", low="rows_low", high="rows_high", judged="table_units", k="rows", n="table_rows",
            note="held-out rows of the legacy matrix that only the call answers")
     for task in ("legacy", "mutations", "arrays", "guides", "chromatin", "proteomes", "network", "pqtl",
                  "antibodies"):

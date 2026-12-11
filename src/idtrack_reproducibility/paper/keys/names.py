@@ -32,6 +32,7 @@ RATES = sealed("uc_gwas", "scores/{label}/rates_sealed.tsv")
 GWAS_PAIRED = sealed("uc_gwas", "scores/{label}/paired_sealed.tsv")
 YEARS = sealed("uc_gwas", "scores/{label}/years_sealed.tsv")
 PAPERS = sealed("uc_gwas", "scores/{label}/papers_sealed.tsv")
+TREND = sealed("uc_gwas", "scores/{label}/trend_sealed.tsv")
 CONTROL = published("uc_gwas", "scores/{label}/control.tsv")
 
 ORGANISMS = (("homo_sapiens", ""), ("mus_musculus", "_mouse"))
@@ -251,37 +252,42 @@ def _primers(d: Declare) -> None:
 
 def _signatures(d: Declare) -> None:
     """Published prognostic signatures recomputed: computed whole, and their association with survival found again."""
-    clone = {"fold": "sealed", "stratum": "clone"}
+    # written with a clone-based name: the signatures the rule of such names alone took (`clone`) and those the
+    # citations took that are written with one (`cited_and_clone`), summed (`uc_lncrna.report.signature_class`)
+    clone = {"fold": "sealed", "stratum": ["clone", "cited_and_clone"]}
     d.table("uc_lncrna.signatures", SIGNATURES, V.count(), "sealed", "accuracy", column="signatures",
-            where=clone | {"route": "idtrack_undated"}, note="held-out signatures written with a clone-based name")
+            reduce="sum", where=clone | {"route": "idtrack_undated"},
+            note="held-out signatures written with a clone-based name")
     d.table("fig3.signatures.n", SIGNATURES, V.count(), "sealed", "accuracy", column="signatures",
-            where=clone | {"route": "idtrack_undated"}, note="as uc_lncrna.signatures, as Figure 3's heading prints it")
+            reduce="sum", where=clone | {"route": "idtrack_undated"},
+            note="as uc_lncrna.signatures, as Figure 3's heading prints it")
     for key, route, kind in (("committee", "hgnc", "comparator"), ("newest", "newest", "comparator"),
                              ("idtrack", "idtrack_undated", "accuracy")):
         against = ("uc_lncrna.signatures_idtrack",) if kind == "comparator" else (
             "uc_lncrna.signatures_newest", "uc_lncrna.signatures_committee")
         d.table(f"uc_lncrna.signatures_{key}", SIGNATURES, V.count(), "sealed", kind, column="whole",
-                where=clone | {"route": route}, paired=against, note=f"of them, computed whole by {route}")
+                reduce="sum", where=clone | {"route": route}, paired=against,
+                note=f"of them, computed whole by {route}")
         d.table(f"uc_lncrna.signatures_{key}_reproduced", SIGNATURES, V.count(), "sealed", kind,
-                column="worse_whole", where=clone | {"route": route},
+                column="worse_whole", reduce="sum", where=clone | {"route": route},
                 paired=[a + "_reproduced" for a in against],
                 note=f"of them, computed whole by {route} with the published association found again (log-rank "
                      "p < 0.05, hazard ratio above 1)")
     d.table("uc_lncrna.signatures_usual", SIGNATURES, V.count(), "sealed", "comparator", column="whole",
-            where=clone | {"route": "exact_v36"}, paired=("uc_lncrna.signatures_idtrack",),
+            reduce="sum", where=clone | {"route": "exact_v36"}, paired=("uc_lncrna.signatures_idtrack",),
             note="of them, computed whole by the matrix's own names (the usual route)")
     d.table("fig3.signatures.newest", SIGNATURES, V.count(), "sealed", "comparator", column="whole",
-            where=clone | {"route": "newest"}, paired=("fig3.signatures.idtrack",),
+            reduce="sum", where=clone | {"route": "newest"}, paired=("fig3.signatures.idtrack",),
             note="as uc_lncrna.signatures_newest, as Figure 3's heading prints it")
     d.table("fig3.signatures.idtrack", SIGNATURES, V.count(), "sealed", "accuracy", column="whole",
-            where=clone | {"route": "idtrack_undated"}, paired=("fig3.signatures.newest",),
+            reduce="sum", where=clone | {"route": "idtrack_undated"}, paired=("fig3.signatures.newest",),
             note="as uc_lncrna.signatures_idtrack, as Figure 3's heading prints it")
     d.table("uc_lncrna.signatures_inferred_word", SIGNATURES, V.word(), "sealed", "accuracy", column="whole",
-            where=clone | {"route": "idtrack_undated"}, other={"where": {"route": "idtrack_recorded"}},
+            reduce="sum", where=clone | {"route": "idtrack_undated"}, other={"where": {"route": "idtrack_recorded"}},
             note="signatures IDTrack computes whole only through an inferred link: whole with no release less "
                  "whole on recorded links alone")
     d.table("uc_lncrna.signatures_inferred_reproduced", SIGNATURES, V.count(), "sealed", "accuracy",
-            column="worse_whole", where=clone | {"route": "idtrack_undated"},
+            column="worse_whole", reduce="sum", where=clone | {"route": "idtrack_undated"},
             other={"where": {"route": "idtrack_recorded"}}, paired=("uc_lncrna.signatures_inferred_word",),
             note="of the signatures IDTrack computes whole only through an inferred link, those with the published "
                  "association found again (log-rank p < 0.05, hazard ratio above 1): found again with no release "
@@ -342,6 +348,11 @@ def _places(d: Declare) -> None:
                paired=(f"uc_gwas.committee_{'last' if key == 'first' else 'first'}_year_share",),
                note=f"the committee's checker's share within a megabase, papers of {y} (set beside the other year's: "
                     "its units are one year's names, not those of IDTrack's share)")
+    d.held("uc_gwas.committee_trend_points", TREND, "sealed", "comparator", where=year, estimate="slope",
+           low="slope_low", high="slope_high", judged="judged_units", inner=V.points(1),
+           paired=("uc_gwas.committee_first_year_share", "uc_gwas.committee_last_year_share"),
+           note="the change per year of publication of the committee's checker's share within a megabase, in points: "
+                "the least-squares slope over the held-out changed names, with its bootstrap interval over papers")
     pair = changed | {"a": "idtrack_date", "b": "composite"}
     d.held("uc_gwas.margin_points", GWAS_PAIRED, "sealed", "accuracy", where=pair, estimate="right_1mb_diff",
            low="right_1mb_diff_lo", high="right_1mb_diff_hi", judged="papers",

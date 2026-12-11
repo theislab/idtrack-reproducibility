@@ -274,6 +274,17 @@ def _tools(d: Declare) -> None:
            paired=("tools.idtrack_recorded_share", "tools.service_followed_share"),
            note="IDTrack's recorded links less the service followed, paired on the same lines (the table's "
                 "difference, the service less IDTrack, turned)")
+    # three readings of one record (the service followed to its end, the converter's tree, the plain walk), on the old
+    # ids of the followed table's panel (block `history`): how often each gives the walk's gene set (no answer of
+    # IDTrack, both halves)
+    readings = published("tools", "tables/readings.tsv")
+    history = {"organism": "homo_sapiens", "subset": "a1+astar", "block": "history"}
+    d.table("fig4.readings.lines", readings, V.count(), "both", "no_idtrack", column="lines", where=history,
+            note="the old human gene ids that the three readings of the record read")
+    d.table("fig4.readings.service", readings, V.percent(1), "both", "no_idtrack", column="followed_eq_walk",
+            divide_by="lines", where=history,
+            note="of them, the share on which Ensembl's service followed to its end gives the gene set of the record "
+                 "walked (the truth: Ensembl's record)")
 
 
 def _portal(d: Declare) -> None:
@@ -336,7 +347,8 @@ def _authority_record(d: Declare) -> None:
     d.held("authority_record.idtrack_share", summary_s, "sealed", "accuracy",
            where=knows | {"route": "idtrack_inferred"}, **rate,
            paired=("authority_record.committee_share", "table1.symbols.exact_share"),
-           note="symbols the committee knows, at their dates: the share IDTrack reads right")
+           note="changed symbols that the committee's current file reads to a gene, at their dates: the share IDTrack "
+                "reads right")
     d.held("authority_record.committee_share", summary, "sealed", "comparator", where=knows | {"route": "updater"},
            **rate, paired=("authority_record.idtrack_share",),
            note="the same symbols: the share the committee's own table (its updater) reads right")
@@ -349,8 +361,7 @@ def _authority_record(d: Declare) -> None:
                where=knows | {"route": route}, estimate="wrong", low="wrong_lo", high="wrong_hi",
                judged="judged_units", paired=(("table1.symbols.committee_wrong_share",) if ours
                                               else ("table1.symbols.idtrack_wrong_share",)),
-               note=f"the same symbols read as another gene by {route} (its interval: columns the summary is to "
-                    "write)")
+               note=f"the same symbols read as another gene by {route}")
     d.held("authority_record.committee_margin_points", summary_s, "sealed", "accuracy",
            where={"reading": "truth", "table": "committee_knows_paired", "group": "all", "half": "sealed",
                   "route": "idtrack_inferred", "against": "updater"},
