@@ -2025,3 +2025,22 @@ def test_the_tools_units_read_family_g_s_scoring_of_the_installed_idtrack_alone(
     _scored(root, TS.ORGANISMS[-1], commit="b" * 40, g={"tree": "w"})
     with pytest.raises(SystemExit, match=f"stated/{TS.ORGANISMS[-1]} \\(commit {'b' * 40}\\)"):
         S.check_made_by_run(u)
+
+
+@pytest.mark.parametrize("step", ["score", "blocks"])
+def test_in_the_standin_the_tools_units_read_family_g_s_folder_of_the_standin(root, monkeypatch, step):
+    """In the exercise `standin`, IDTrack's scored folder of family G is the stand-in's, which states the stand-in's
+    label as its commit: `tools:score` and `tools:blocks` read it, and refuse a folder of the installed IDTrack's
+    commit there. Fails if the stand-in's folder stops the two units."""
+    from idtrack_reproducibility.experiments import exercise as EX
+    from idtrack_reproducibility.experiments import fold as FO
+    from idtrack_reproducibility.experiments.tools import steps as TS
+    monkeypatch.setattr(S, "installed_commit", lambda: "c" * 40)
+    monkeypatch.setattr(FO, "exercise", lambda: "standin")
+    u = S.units()[f"tools:{step}"]
+    for o in TS.ORGANISMS:
+        _scored(root, o, commit=EX.LABEL, g={"tree": "v"})
+    S.check_made_by_run(u)
+    _scored(root, TS.ORGANISMS[0], commit="c" * 40, g={"tree": "v"})
+    with pytest.raises(SystemExit, match=f"stated/{TS.ORGANISMS[0]} \\(commit {'c' * 40}\\)"):
+        S.check_made_by_run(u)

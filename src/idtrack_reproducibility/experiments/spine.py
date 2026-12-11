@@ -862,10 +862,13 @@ def check_reads(unit):
 def check_made_by_run(unit):
     """Refuse a unit before it starts where a result of IDTrack it reads from another run (`Step.made_by_run`) does
     not state the commit of the IDTrack the run installs, or lacks the key its maker writes last: it would read an
-    earlier tree's results, or a scoring not yet finished."""
+    earlier tree's results, or a scoring not yet finished. In the exercise `standin` those results are the stand-in's,
+    which states its label (`exercise.LABEL`) where IDTrack's state the commit."""
     if not unit.step.made_by_run:
         return
-    want = installed_commit()
+    from idtrack_reproducibility.experiments import exercise as EX
+    from idtrack_reproducibility.experiments import fold as FO
+    want = EX.LABEL if FO.exercise() == "standin" else installed_commit()
     bad, makers = [], []
     for path, mark, maker in unit.step.made_by_run:
         p = _read_path(fill(path, unit))
