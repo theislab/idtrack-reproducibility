@@ -253,18 +253,55 @@ def _tools(d: Declare) -> None:
                        f"tools.{key.replace('_margin', '_share')}"),
                note=f"IDTrack's recorded links less {words}, paired on the same lines, with a bootstrap over lineages "
                     "(the table's difference, the route less IDTrack, turned)")
+    # another gene (`wrong_other`): an answer that is not empty, not a part of the truth's genes and not every one of
+    # them with others (`tools.score.wrong_kind`)
+    other_gene = "a gene the truth does not name, without every gene of the truth"
     d.table("tools.idtrack_recorded_another_gene", followed_s, V.count(), "sealed", "accuracy", column="wrong_other",
             where=old | {"route": idtrack}, judged="judged_units",
             paired=("tools.service_followed_another_gene", "tools.merged_another_gene"),
-            note="old human gene ids IDTrack's recorded links read as another gene")
+            note=f"old human gene ids IDTrack's recorded links read as another gene ({other_gene})")
     for key, route, column, words in (
             ("service_followed_another_gene", "rest_followed", "wrong_other", "read as another gene by the service "
-                                                                              "followed"),
-            ("merged_another_gene", "geneslator", "wrong_other", "read as another gene by the merged table"),
+                                                                              f"followed ({other_gene})"),
+            ("merged_another_gene", "geneslator", "wrong_other", f"read as another gene by the merged table "
+                                                                 f"({other_gene})"),
             ("service_once_short", "rest_one", "wrong_incomplete", "where the service asked once stops short")):
         d.table(f"tools.{key}", followed_s, V.count(), "sealed", "comparator", column=column,
                 where=old | {"route": route}, judged="judged_units", paired=("tools.idtrack_recorded_another_gene",),
                 note=f"old human gene ids {words}")
+    # IDTrack's listing of every gene a statement names (`result.targets("all")`), judged by the same exact test under
+    # a route of its own, beside its answer (`result.targets("best")`, the route the primary keys read)
+    listing = "idtrack_{label}_recorded_listing"
+    d.held("tools.idtrack_recorded_share_listing", followed_s, "sealed", "accuracy", where=old | {"route": listing},
+           **share, paired=("tools.idtrack_recorded_share",),
+           note="old human gene ids read right by IDTrack's recorded links when its listing of every gene a "
+                "statement names is judged in place of its answer (of every kept line)")
+    d.table("tools.idtrack_recorded_another_gene_listing", followed_s, V.count(), "sealed", "accuracy",
+            column="wrong_other", where=old | {"route": listing}, judged="judged_units",
+            paired=("tools.idtrack_recorded_another_gene",),
+            note=f"old human gene ids that IDTrack's listing on recorded links reads as another gene ({other_gene})")
+    # the lenient test (a non-empty part of the truth's genes is right): the table gives its rate without an
+    # interval, and a rate of the sealed half is printed with its interval (the small rule), so the count of the
+    # lines right by it is stated, of the same kept lines as the primary shares (`tools.old_ids`)
+    for key, route, kind, words in (("idtrack_recorded_right_lenient", idtrack, "accuracy", "IDTrack's recorded links"),
+                                    ("service_followed_right_lenient", "rest_followed", "comparator",
+                                     "Ensembl's service followed to its end")):
+        d.table(f"tools.{key}", followed_s, V.count(), "sealed", kind, column="right_lenient",
+                where=old | {"route": route}, judged="judged_units",
+                paired=(f"tools.{key.replace('_right_lenient', '_share')}", "tools.old_ids"),
+                note=f"old human gene ids that {words} read right by the lenient test (a part of the truth's genes "
+                     "is right), of the kept lines")
+    # more genes than the truth: every gene of the truth and others (`wrong_more`)
+    for key, route, kind, words in (("idtrack_recorded_more_genes", idtrack, "accuracy", "IDTrack's recorded links"),
+                                    ("idtrack_recorded_more_genes_listing", listing, "accuracy",
+                                     "IDTrack's listing on recorded links"),
+                                    ("service_followed_more_genes", "rest_followed", "comparator",
+                                     "Ensembl's service followed to its end")):
+        d.table(f"tools.{key}", followed_s, V.count(), "sealed", kind, column="wrong_more",
+                where=old | {"route": route}, judged="judged_units",
+                paired=tuple(f"tools.{k}" for k in ("idtrack_recorded_more_genes", "service_followed_more_genes")
+                             if k != key),
+                note=f"old human gene ids that {words} read as every gene of the truth and others")
     d.table("tools.old_ids", followed_s, V.count(), "sealed", "comparator", column="lines",
             where=old | {"route": "rest_followed"}, judged="judged_units", paired=("tools.idtrack_recorded_share",),
             note="the old human gene ids asked (the lines kept, the same for every route)")
