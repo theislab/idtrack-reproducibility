@@ -116,7 +116,8 @@ def test_a_line_whose_truth_differs_at_rests_release_is_left_out_for_every_route
         assert said == [f"homo_sapiens 4 lines; 1 left out by the rule of equal truth at {RT.REST_RELEASE}"]
         keep, left = SC.equal_truth(lines, "homo_sapiens")
         assert keep == dict(q1=True, q2=False, q3=True, q4=True) and left == {"q2": "walk differs"}
-        rows = [SC._row("homo_sapiens", r, q, "right", "", [], None, {}, keep, left, info) for r in routes for q in lines]
+        rows = [SC._row("homo_sapiens", r, q, "right", "", [], None, {}, keep, left, info, "right")
+                for r in routes for q in lines]
         assert sorted((r["route"], r["qid"], r["left_out"]) for r in rows if not r["kept"]) == \
             [(r, "q2", "walk differs") for r in sorted(routes)]
 
@@ -189,6 +190,7 @@ def test_tables_give_three_halves_leave_out_the_seen_and_publish_no_held_out_row
         for i, (u, k) in enumerate(zip(units, kinds)):
             rows.append(dict(organism="homo_sapiens", route=route, qid=f"q{i}", unit=u, fold=FO.fold(u), kept=True,
                              kind=k, outcome="right" if k == "right" else "wrong", subset="a1+astar", task="a",
+                             lenient="right" if k == "right" else "wrong",
                              block="history",
                              tier="transcript", region="primary", tier2_genes="G1",
                              got="G1" if k == "right" else "", reason="r"))
@@ -241,7 +243,8 @@ def test_the_followed_and_paired_tables_split_the_old_ids_from_the_current_by_bl
                   to_release=GL.TARGET) for i, u in enumerate(opens + seals)]
     rows = [dict(organism="homo_sapiens", route=route, qid=q["qid"], unit=q["unit"], fold=FO.fold(q["unit"]),
                  kept=True, task=q["task"], block=K.block(q), subset="a1+astar",
-                 kind="right" if (i + j) % 4 else "wrong_other", outcome="right" if (i + j) % 4 else "wrong")
+                 kind="right" if (i + j) % 4 else "wrong_other", outcome="right" if (i + j) % 4 else "wrong",
+                 lenient="right" if (i + j) % 4 else "wrong")
             for j, route in enumerate(("idtrack_v_inferred", "idtrack_v_recorded", "rest_followed"))
             for i, q in enumerate(lines)]
     df = pd.DataFrame(rows)
@@ -288,6 +291,75 @@ def test_the_three_readings_are_counted_per_block_beside_every_line():
     assert r.at["history", "lines"] == len(old) and r.at["all", "lines"] == 9
     assert r.at["history", "followed_eq_walk"] == sum(i % 2 for i in old)
     assert r.at["all", "all_three_equal"] == sum(i % 2 for i in range(9))
+
+
+CASES = (  # name, the truth's genes, IDTrack's answer (`best`), its listing (`all`), exact, its kind, lenient
+    ("right", ["G1"], ["G1"], ["G1", "G9"], "right", "right", "right"),
+    ("incomplete", ["G1", "G2"], ["G1"], ["G1", "G2"], "wrong", "wrong_incomplete", "right"),
+    ("more", ["G1"], ["G1", "G2"], ["G1", "G2"], "wrong", "wrong_more", "wrong"),
+    ("another gene", ["G1"], ["G3"], ["G3"], "wrong", "wrong_other", "wrong"),
+    ("tie equal to the truth", ["G1", "G2"], ["G1", "G2"], ["G1", "G2"], "right", "right", "right"),
+    ("tie with one gene too many", ["G1", "G2"], ["G1", "G2", "G3"], ["G1", "G2", "G3"], "wrong", "wrong_more",
+     "wrong"),
+    ("nothing where the truth is nothing", [], [], ["G4"], "right", "right", "right"),
+)
+
+
+def _case_lines_and_answers():
+    lines = [dict(qid=f"q{i}", id=f"ENSG{i:011d}", expect=e, rule="set", strategy="both", cmp=None)
+             for i, (_, e, *_) in enumerate(CASES)]
+    answers = {}
+    for i, (_, _, best, listing, *_) in enumerate(CASES):
+        for view, got in (("best", best), ("all", listing)):
+            answers[(f"q{i}", view)] = dict(outcome="answer", got=got, flags=None, status="ok")
+    return lines, answers
+
+
+def test_idtrack_is_judged_on_its_answer_by_the_exact_test_with_its_listing_and_the_lenient_test_beside():
+    """IDTrack's route judges its answer (`best`) by the exact test, `<route>_listing` its listing (`all`) by the same
+    test, and every row carries the answer by the lenient test; a wrong answer is classed by what it holds."""
+    from idtrack_reproducibility.experiments.tools import score as SC
+
+    lines, answers = _case_lines_and_answers()
+    rows = SC.idtrack_routes_rows("idtrack_v_recorded", answers, lines, None, lambda route, q, o, why, lenient, a: dict(
+        route=route, qid=q["qid"], outcome=o, lenient=lenient,
+        kind=SC.wrong_kind(q, a["got"]) if o == "wrong" else o))
+    by = {(r["route"], r["qid"]): r for r in rows}
+    for i, (name, _, _, _, exact, kind, lenient) in enumerate(CASES):
+        r = by[("idtrack_v_recorded", f"q{i}")]
+        assert (r["outcome"], r["kind"], r["lenient"]) == (exact, kind, lenient), name
+    listing = {q: by[("idtrack_v_recorded_listing", q)] for q in ("q0", "q1", "q6")}
+    assert listing["q0"]["kind"] == "wrong_more"  # the listing names a gene beside the answer
+    assert listing["q1"]["outcome"] == "right"  # the listing holds every gene the answer leaves out
+    assert listing["q6"]["kind"] == "wrong_other"  # a gene where the truth is nothing is another gene
+    assert {r["route"] for r in rows} == {"idtrack_v_recorded", "idtrack_v_recorded_listing"}
+    assert RT.sealed("idtrack_v_recorded_listing") and RT.sealed("idtrack_g_listing")
+
+
+def test_the_summaries_count_more_genes_apart_and_the_lenient_test_beside_the_exact():
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.tools import score as SC
+
+    lines, answers = _case_lines_and_answers()
+    rows = SC.idtrack_routes_rows("idtrack_v_recorded", answers, lines, None, lambda route, q, o, why, lenient, a: dict(
+        organism="homo_sapiens", route=route, subset="a1+astar", qid=q["qid"], unit=q["id"], fold=FO.fold(q["id"]),
+        kept=True, outcome=o, lenient=lenient, kind=SC.wrong_kind(q, a["got"]) if o == "wrong" else o))
+    s = SC.summarise(pd.DataFrame(rows), ["organism", "route", "subset"], 0)
+    both = s[s.half == "both"].set_index("route")
+    a = both.loc["idtrack_v_recorded"]
+    assert (a.right, a.wrong_incomplete, a.wrong_more, a.wrong_other, a.wrong_nothing) == (3, 1, 2, 1, 0)
+    assert a.right_lenient == 4 and a.rate_lenient == pytest.approx(4 / 7) and a.rate == pytest.approx(3 / 7)
+    assert both.loc["idtrack_v_recorded_listing", "right"] == 2
+
+
+def test_the_blocks_count_the_lenient_test_beside_the_exact():
+    from idtrack_reproducibility.experiments.tools import blocks as BL
+
+    c = BL._counts(["right", "wrong", "wrong", "undetermined"], ["right", "right", "wrong", "undetermined"])
+    assert (c["right"], c["rate"], c["right_lenient"]) == (1, 1 / 3, 2)
+    assert c["rate_lenient"] == 2 / 3 and c["rate_lenient_und_wrong"] == 2 / 4
+    assert "right_lenient" not in BL._counts(["right"])
 
 
 def test_a_rows_seen_left_out_is_its_own_organisms_and_blocks(monkeypatch):

@@ -56,15 +56,17 @@ question the tool claims` (a reading of another release; a synonym a display-nam
 Ensembl's tables of the tool's release do not name the gene), `the service failed` (the service could not read the
 input).
 
-A sampled line where IDTrack is wrong is classed by its cause in the families' runs and that cause's row of the
-known-limitations table (`L-...`; the family's and organism's row, else the row of any family that states the cause;
-the cause `unexplained` names none), else by the source family's map of its wrong answers' classes
+IDTrack's side is its answer, `result.targets("best")`, judged by the exact test (`report.idtrack_answer`): a sampled
+line where IDTrack is wrong is classed by its cause in the families' runs of the answer (the view `best`) and that
+cause's row of the known-limitations table (`L-...`; the family's and organism's row, else the row of any family that
+states the cause; the cause `unexplained` names none), else by the source family's map of its wrong answers' classes
 (`limitations_map_outcomes.tsv`, `limits_outcomes.classify`) on IDTrack's answer. A line no known limitation states is
-read here by what IDTrack did (`idtrack_class`, against Ensembl's tables of the release the line asks to): a string
-that stands for a missing value, refused (`L-missing-values`); a symbol in another case that is another gene's synonym
-(the answer's match `synonym:case`) or a string no Ensembl table of any release holds, answered (the graph holds
-Ensembl's strings only: one held in another case) (`L-case-synonym`); else a new cause (`new: ...`): a gene where the truth names none, the truth's copies on patches or
-haplotypes in the answer, a name on patches answered with another patch's gene, another gene.
+read here by what IDTrack did (`idtrack_class`, against Ensembl's tables of the release the line asks to): a string that
+stands for a missing value, refused (`L-missing-values`); a symbol in another case that is another gene's synonym (the
+answer's match `synonym:case`) or a string no Ensembl table of any release holds, answered (the graph holds Ensembl's
+strings only: one held in another case) (`L-case-synonym`); else a new cause (`new: ...`): a gene where the truth names
+none, the truth's copies on patches or haplotypes in the answer, a name on patches answered with another patch's gene,
+another gene.
 """
 import argparse
 import collections
@@ -80,6 +82,7 @@ from idtrack_reproducibility.families.g import likeforlike as LL
 from idtrack_reproducibility.harness import harness_lib as H
 
 TARGET = 115
+ANSWER_VIEW = "best"  # IDTrack's answer, `result.targets("best")`: the view the families store it under
 
 GROUPS = {
     "truly wrong": "truly wrong", "no answer": "truly wrong",
@@ -201,14 +204,15 @@ def idtrack_class(line, got, at, match=None, reason=None):
 
 
 def causes_of(source_family, organism, tree):
-    """{qid: (cause, class)} of the families' run of the tree (view all; a family that scores in folders: `scores_now`)."""
+    """{qid: (cause, class)} of the families' run of the tree, of IDTrack's answer (the view `best`; a family that
+    scores in folders: `scores_now`)."""
     out = {}
     base = os.path.join(C.family_dir(source_family), "runs", tree, organism)
     for p in (os.path.join(base, "causes.tsv.gz"), os.path.join(base, "scores_now", "causes.tsv.gz")):
         if os.path.exists(p):
             with gzip.open(p, "rt", newline="") as fh:
                 for r in csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE):
-                    if r["view"] == "all":
+                    if r["view"] == ANSWER_VIEW:
                         out[r["qid"]] = (r["cause"], r["class"])
     return out
 
@@ -245,20 +249,14 @@ def outcome_maps():
     return out
 
 
-def idtrack_outcomes(organism):
-    """{qid: (status, match, reason, got)} of IDTrack's scoring on G's lines (view all)."""
-    import pyarrow.parquet as pq
-    d = os.path.join(C.family_dir("g"), "runs", "idtrack", "stated", organism, "outcomes")
-    out = {}
-    if os.path.isdir(d):
-        for f in sorted(os.listdir(d)):
-            if f.endswith(".parquet"):
-                cols = ["qid", "view", "status", "match", "reason", "got"]
-                for r in pq.read_table(os.path.join(d, f), columns=cols).to_pylist():
-                    if r["view"] == "all":
-                        got = r["got"] if isinstance(r["got"], str) else ",".join(r["got"] or [])
-                        out[r["qid"]] = (r["status"], r["match"], r["reason"], got)
-    return out
+def idtrack_outcomes(organism, lines):
+    """{qid: (status, match, reason, got)} of IDTrack's answer on G's lines `lines` ({qid: line}), judged by the exact
+    test (`report.idtrack_answer`)."""
+    from idtrack_reproducibility.families.g import report as GR
+    d = os.path.join(C.family_dir("g"), "runs", "idtrack", "stated", organism)
+    if not os.path.isdir(d):
+        return {}
+    return {q: (st, mt, why, got) for q, (_, why, got, st, mt) in GR.idtrack_answer(d, organism, lines).items()}
 
 
 # the tables `run` writes (their record of G's sets read: `sets_read`, `reading.sets.json`)
@@ -312,7 +310,7 @@ def run(organisms, tree="main", out_dir=None):
                     causes[src] = causes_of(src, org, tree)
                 c = causes[src].get(r.qid)
                 if idto is None:
-                    idto = idtrack_outcomes(org)
+                    idto = idtrack_outcomes(org, lines)
                 st, mt, rs, ig = idto.get(r.qid, (None, None, None, ""))
                 L_ = None
                 if c:

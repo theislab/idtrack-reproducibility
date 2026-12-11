@@ -7,17 +7,26 @@ The lines: G's id lines of the web tier that Ensembl REST can pose (`routes.pose
 (`families/g/likeforlike.TARGET`). Every route answers at one release, REST's (`common.REST_RELEASE`, which is the
 shared target `target.TARGET`): a line asked to G's release whose truth differs between the two (G's `likeforlike` table
 at REST's release) is left out for every route and counted (`equal_truth`), so every route is scored on exactly the same
-lines. The routes: those of `routes` (from the stores and the stored tables), IDTrack as G scored it (`idtrack_g`: the
-IDTrack the run installs, the answers G's tables publish, read from G's scored folder, whose commit the spine checks
-before the step starts), and IDTrack of the version asked by `idtrack_routes` with inferred links
-(`idtrack_<v>_inferred`) and recorded links only (`idtrack_<v>_recorded`). Each answer is judged by
-`families/scorer.score_line` under the view `all` (the answer must be exactly the truth's genes), as G's published
-table.
+lines. The routes: those of `routes` (from the stores and the stored tables), IDTrack's answers to G's lines
+(`idtrack_g`: the IDTrack the run installs, the answers G's tables publish, read from G's scored folder, whose commit
+the spine checks before the step starts), and IDTrack of the version asked by `idtrack_routes` with inferred links
+(`idtrack_<v>_inferred`) and recorded links only (`idtrack_<v>_recorded`).
+
+Every subject is judged on the set its documented call returns, by one test (`families/scorer.score_line` under the
+view `all`): the answer is right when it is exactly the truth's genes. For every route of `routes` that is the one set
+it returns; for IDTrack it is its answer, `result.targets("best")` (`ANSWER`: the families store it as the view `best`
+of every line; a tie gives every gene of the tie). Beside each IDTrack route, the route `<route>_listing` (`LISTING`)
+judges IDTrack's listing of every gene a statement names, `result.targets("all")`, by the same test. Every route's row
+also carries its answer judged by the lenient test (`lenient`: the view `best`, a non-empty part of the truth's genes,
+or nothing where the truth is nothing), counted beside the exact test in every summary (`right_lenient`,
+`rate_lenient`, `rate_lenient_und_wrong`). A wrong answer is classed by what it holds (`wrong_kind`): nothing, a part
+of the truth's genes (`wrong_incomplete`), every gene of the truth and others (`wrong_more`, more genes than the
+truth), or another gene (`wrong_other`).
 
 Every line carries its lineage's unit (the cluster of every bootstrap) and its fold (`experiments/fold.py`): every
 route is summarised for the open half, the sealed half and both (`fold.halves` per cell; column `half`), each row with
 its judged units (`judged_units`, the lineages) and the lineages left out of the sealed half as seen (`seen_left_out`).
-Each table's rows of IDTrack's routes (`idtrack_g` and the version asked; no route here is composed,
+Each table's rows of IDTrack's routes (`idtrack_g`, the version asked and their listings; no route here is composed,
 `routes.ROUTE_SOURCES`) on the sealed half and both, with those of
 every route compared with them, lie in its sealed twin `<table>_sealed.tsv` (`experiments/sealed_twin.py`); the
 published table holds the rest.
@@ -27,8 +36,9 @@ in the release's GTF).
 
 Outcomes per line and route: `<experiments>/tools/runs/<route>/<organism>/outcomes.parquet`. Tables in
 `<experiments>/tools/tables/`: `followed.tsv` (organism x route x subset x block: lines, right, wrong split into
-nothing answered / an incomplete answer / another gene, undetermined, error, the rate on decided lines and with
-undetermined counted wrong, Wilson intervals and a bootstrap over the lines' units, ids), `followed_by_distance.tsv`,
+nothing answered / an incomplete answer / more genes than the truth / another gene, undetermined, error, the rate on
+decided lines and with undetermined counted wrong, Wilson intervals and a bootstrap over the lines' units, ids, and the
+same answers under the lenient test), `followed_by_distance.tsv`,
 `followed_by_successor.tsv`, `requests.tsv` (requests per id of the followed service), `adds.tsv` (what inferred
 links change).
 
@@ -56,8 +66,14 @@ from idtrack_reproducibility.experiments.tools import record as RC
 from idtrack_reproducibility.experiments.tools import routes as RT
 
 SUBSETS = ("all", "a1+astar")
+COUNTED = ("right", "wrong", "error")  # the outcomes of a decided line
 EXPERIMENT = "tools"
 ALL = "all"  # the block of every line (`by_block`)
+ANSWER = "best"  # IDTrack's answer, `result.targets("best")`: the view the families store it under
+LISTING = "all"  # IDTrack's listing of every gene a statement names, `result.targets("all")`
+LISTED = "_listing"  # the suffix of the route that judges IDTrack's listing
+LENIENT = "best"  # the view whose test is lenient (`harness/score.py`: a part of the truth's genes)
+WRONG = ("wrong_nothing", "wrong_incomplete", "wrong_more", "wrong_other")
 DIST_BINS = ((0, 0), (1, 5), (6, 15), (16, 30), (31, 10_000))
 ROUTES = {
     "rest_one": lambda c: RT.rest_one(c.lines, c.organism),
@@ -100,16 +116,13 @@ def subset_of(line):
     return "a1+astar"
 
 
-def idtrack_g(organism):
-    """{qid: (outcome, reason, got)} of IDTrack as G scored it (view `all`)."""
-    import pandas as pd
+def idtrack_g(organism, qids):
+    """({(qid, view): answer row} of IDTrack's answers to G's lines `qids`, as G's scored folder stores them, both
+    views; the commit of the IDTrack that answered)."""
     from idtrack_reproducibility.families import common as C
-    from idtrack_reproducibility.families import report as R
+    from idtrack_reproducibility.families.g import report as GR
     run = os.path.join(C.family_dir("g"), "runs", "idtrack", "stated", organism)
-    o = R.read_outcomes(run, columns=["qid", "view", "outcome", "reason", "got"])
-    o = o[o["view"] == "all"]
-    return {q: (oc, r, g) for q, oc, r, g in zip(o["qid"], o["outcome"], o["reason"], o["got"])}, \
-        json.load(open(os.path.join(run, "run.json"))).get("commit")
+    return GR.answers_of(run, qids), json.load(open(os.path.join(run, "run.json"))).get("commit")
 
 
 def g_rest_stored(organism):
@@ -132,13 +145,38 @@ def idtrack_answers(version, route, organism):
 
 
 def wrong_kind(line, got):
+    """The class of a wrong answer by what it holds against the truth's genes: nothing, a part of them, every one of
+    them and others (more genes than the truth), or another gene."""
     exp = set(line.get("expect") or [])
     g = set(got or [])
     if not g:
         return "wrong_nothing"
     if g < exp:
         return "wrong_incomplete"
+    if exp and exp < g:
+        return "wrong_more"
     return "wrong_other"
+
+
+def judged(q, a, places):
+    """(outcome, reason, lenient outcome) of the answer row `a` of line `q`: by the exact test (the line's view,
+    `view_of`) and by the lenient test (`LENIENT`)."""
+    from idtrack_reproducibility.families import scorer as S
+    o, why = S.score_line(q, view_of(q), a, places)
+    return o, why, S.score_line(q, LENIENT, a, places)[0]
+
+
+def idtrack_routes_rows(route, answers, lines, places, row):
+    """The rows of one IDTrack route and of its listing (`<route>_listing`): IDTrack's answer (`ANSWER`) and its listing
+    (`LISTING`) of every line, each judged by the exact and the lenient test (`judged`); `row(route, q, outcome, why,
+    lenient, answer)` makes a row."""
+    out = []
+    for name, view in ((route, ANSWER), (route + LISTED, LISTING)):
+        for q in lines:
+            a = answers.get((q["qid"], view))
+            o, why, lenient = judged(q, a, places) if a is not None else ("missing", "not asked", "missing")
+            out.append(row(name, q, o, why, lenient, a))
+    return out
 
 
 def equal_truth(lines, organism):
@@ -158,7 +196,7 @@ def equal_truth(lines, organism):
 
 def score_organism(organism, version, log=print):
     import pandas as pd
-    from idtrack_reproducibility.families import scorer as S
+    from idtrack_reproducibility.families.g import report as GR
     from idtrack_reproducibility.harness import score as HS
     from idtrack_reproducibility.harness.make_queries import Truth
     lines = RT.posed(LN.id_lines(organism), organism)
@@ -187,25 +225,24 @@ def score_organism(organism, version, log=print):
     for route, ans in answers.items():
         for q in lines:
             a = ans.get(q["qid"])
-            o, why = S.score_line(q, view_of(q), a, places) if a is not None else ("not_answered", "no stored response")
+            o, why, lenient = judged(q, a, places) if a is not None else ("not_answered", "no stored response",
+                                                                          "not_answered")
             rows.append(_row(organism, route, q, o, why, (a or {}).get("got") or [], (a or {}).get("status"),
-                             (a or {}).get("extra") or {}, keep, left, info))
-    idt, commit = idtrack_g(organism)
-    for q in lines:
-        oc, why, got = idt.get(q["qid"], ("missing", "no answer", ""))
-        got = [x for x in (got or "").split(",") if x]
-        rows.append(_row(organism, "idtrack_g", q, oc, why, [x.split(".")[0] for x in got], None, {}, keep, left, info))
+                             (a or {}).get("extra") or {}, keep, left, info, lenient))
+
+    def idtrack_row(route, q, o, why, lenient, a):
+        got = [x.split(".")[0] for x in GR.genes_of((a or {}).get("got"))]
+        return _row(organism, route, q, o, why, got, (a or {}).get("status"), dict(seconds=(a or {}).get("seconds")),
+                    keep, left, info, lenient)
+
+    idt, commit = idtrack_g(organism, {q["qid"] for q in lines})
+    rows += idtrack_routes_rows("idtrack_g", idt, lines, places, idtrack_row)
     for route in ("inferred", "recorded"):
         ia = idtrack_answers(version, route, organism)
         if ia is None:
             log(organism, f"no answers of IDTrack {version} {route}")
             continue
-        for q in lines:
-            a = ia.get((q["qid"], view_of(q)))
-            o, why = S.score_line(q, view_of(q), a, places) if a is not None else ("missing", "not asked")
-            got = [x.split(".")[0] for x in (a or {}).get("got") or []]
-            rows.append(_row(organism, f"idtrack_{version}_{route}", q, o, why, got, (a or {}).get("status"),
-                             dict(seconds=(a or {}).get("seconds")), keep, left, info))
+        rows += idtrack_routes_rows(f"idtrack_{version}_{route}", ia, lines, places, idtrack_row)
     df = pd.DataFrame(rows)
     for route, sub in df.groupby("route"):
         d = E.run_dir(route, organism)
@@ -248,7 +285,7 @@ def line_info(lines, truth, units, walked, log=print):
     return out
 
 
-def _row(organism, route, q, outcome, why, got, status, extra, keep, left, info):
+def _row(organism, route, q, outcome, why, got, status, extra, keep, left, info, lenient):
     from idtrack_reproducibility.families import lines as L
     exp = q.get("expect") or []
     return dict(organism=organism, route=route, qid=q["qid"], unit=info[q["qid"]]["lineage"], fold=info[q["qid"]]["fold"],
@@ -257,7 +294,7 @@ def _row(organism, route, q, outcome, why, got, status, extra, keep, left, info)
                 task=q.get("task"), subset=subset_of(q), distance=LN.distance(q), dist_bin=dist_bin(LN.distance(q)),
                 successor="has a successor" if exp else "no successor", block=K.block(q), kept=keep[q["qid"]],
                 left_out=left.get(q["qid"], ""), outcome=outcome,
-                kind=wrong_kind(q, got) if outcome == "wrong" else outcome, reason=(why or "")[:300],
+                kind=wrong_kind(q, got) if outcome == "wrong" else outcome, lenient=lenient, reason=(why or "")[:300],
                 got=",".join(sorted(got)), status=status, levels=extra.get("levels"), requests=extra.get("requests"),
                 seconds=extra.get("seconds"))
 
@@ -338,18 +375,21 @@ def _counts(g, reps):
     c = g.kind.value_counts().to_dict()
     n = len(g)
     right = c.get("right", 0)
-    wrong = sum(c.get(x, 0) for x in ("wrong_nothing", "wrong_incomplete", "wrong_other"))
+    wrong = sum(c.get(x, 0) for x in WRONG)
     und, err = c.get("undetermined", 0), c.get("error", 0)
     decided = right + wrong + err
-    r = dict(lines=n, ids=g.unit.nunique(), right=right, wrong_nothing=c.get("wrong_nothing", 0),
-             wrong_incomplete=c.get("wrong_incomplete", 0), wrong_other=c.get("wrong_other", 0), undetermined=und,
+    r = dict(lines=n, ids=g.unit.nunique(), right=right, **{x: c.get(x, 0) for x in WRONG}, undetermined=und,
              error=err, other=n - right - wrong - und - err,
              rate=right / decided if decided else float("nan"), rate_und_wrong=right / n if n else float("nan"),
              rate_und_right=(right + und) / n if n else float("nan"))
+    cl = g.lenient.value_counts().to_dict()
+    rl, dl = cl.get("right", 0), sum(cl.get(x, 0) for x in COUNTED)
+    r.update(right_lenient=rl, undetermined_lenient=cl.get("undetermined", 0),
+             rate_lenient=rl / dl if dl else float("nan"), rate_lenient_und_wrong=rl / n if n else float("nan"))
     r["wilson_low"], r["wilson_high"] = wilson(right, decided)
     r["wilson_low_und_wrong"], r["wilson_high_und_wrong"] = wilson(right, n)
     is_right = (g.kind == "right").astype(int).tolist()
-    is_dec = g.kind.isin(["right", "wrong_nothing", "wrong_incomplete", "wrong_other", "error"]).astype(int).tolist()
+    is_dec = g.kind.isin(("right", "error") + WRONG).astype(int).tolist()
     r["boot_low"], r["boot_high"], r["boot_low_und_wrong"], r["boot_high_und_wrong"] = boot(
         g.unit.tolist(), is_right, is_dec, [1] * n, reps)
     return r

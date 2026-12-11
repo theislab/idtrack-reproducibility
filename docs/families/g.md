@@ -8,7 +8,7 @@ The comparison sets are published (`g_<family>_v1`, 2026-11-24, with their revis
 
 ## What it measures
 
-Per tool, task and organism: which lines it can pose (`not_supported` otherwise, with the reason), coverage (lines with an answer), accuracy (the rate of the common scorer, right / (right + wrong + error), with Wilson and cluster-bootstrap intervals) under the views `all` (the tool's answer is exactly the truth's genes) and `best` (a non-empty part of them, or nothing where the truth is nothing), the lines left out by the rule of equal truth and why, the accuracy by distance in releases for old ids, seconds per 1,000 lines with the network, the overlap of the tools' failures, and every disagreement with IDTrack sampled and read.
+Per tool, task and organism: which lines it can pose (`not_supported` otherwise, with the reason), coverage (lines with an answer), accuracy (the rate of the common scorer, right / (right + wrong + error), with Wilson and cluster-bootstrap intervals) of the set each subject's documented call returns for the question, by one test, the view `all` (the answer is exactly the truth's genes: for a tool the one set it returns, for IDTrack its answer, `result.targets("best")`, a tie giving every gene of the tie), and beside it by the lenient test, the view `best` (a non-empty part of the truth's genes, or nothing where the truth is nothing), with IDTrack's listing of every gene a statement names, `result.targets("all")`, by the exact test, the lines left out by the rule of equal truth and why, the accuracy by distance in releases for old ids, seconds per 1,000 lines with the network, the overlap of the tools' failures, and every disagreement with IDTrack sampled and read.
 
 ## The tools
 
@@ -135,68 +135,68 @@ One job per host, at the host's interval (above): Ensembl REST (`xrefs/symbol` o
 
 The passes of 2026-11-24 and 2026-11-25 (one date per service; the dates, versions and endpoints of every response in `raw/STORE_SUMMARY.tsv`), scored from the store with the network off. The tables are made in `<families>/g/report/`; the summary tables are published in this repository, in [`results/g/v0.2.0/all/`](../../results/g/v0.2.0/all/) with their provenance (each names its table in the data root, every registered scored folder's `run.json` and the store's summary: `report --publish`), and the per-line tables (`disagreements.tsv`, about a million lines, and `reading.tsv`, every sampled line read) stay in the data root, listed in the family's data manifest (`manifests/families/g.tsv.gz`), as the other families keep their per-line tables in their runs. The tables: `tool_task.tsv` (per subject, reading of the input, organism and task: the tier's lines, the lines their source family withdrew (`excluded`), `not_supported`, posed, `not_answered`, left out by the rule of equal truth, kept, right, wrong, undetermined, error under `all` and `best`, the rate with its Wilson interval, coverage, and IDTrack's rate on the same kept lines), `not_supported.tsv` (the reasons), `forms.tsv` (per tool the posed lines whose two readings differ and how many change their outcome), `by_distance.tsv`, `speed.tsv`, `failures.tsv`, `disagreements.tsv` with `disagreement_classes.tsv` (every disagreement with IDTrack classed by the two verdicts of the common scorer: IDTrack wrong, the tool wrong, both wrong, the truth cannot decide; a seeded sample of at most 200 per subject, task and organism stratified by the outcome pair is marked for reading) and the reading's `reading.tsv`, `reading_classes.tsv`, `reading_summary.tsv` (below). A table's rows follow its content (the organisms in the order asked, then subject, reading of the input and task), never the order in which the file system lists the folders: the same folders listed in another order give the same bytes.
 
-The rate of each tool and IDTrack's rate on the same kept lines, in per cent, with the kept lines (form `best`, view `all`; a dash where the tool cannot pose the task for the organism):
+The rate of each tool, then of IDTrack's answer and of IDTrack's listing on the same kept lines, in per cent, with the kept lines (form `best`, view `all`; a dash where the tool cannot pose the task for the organism, or where the published table holds no rate). The published tables give IDTrack's listing (`idtrack_rate_all`) and its answer by the lenient test (`idtrack_rate_best`); IDTrack's answer by the exact test (`idtrack_rate_answer`, `report.idtrack_answer`), the disagreements with it and their reading are written from the stored answers when the fold of the experiment tools is opened, since G's tables over all kept lines hold both halves of that fold ([tools](../experiments/tools.md#how-an-answer-is-judged)). Until then the disagreements and the reading published here are those of IDTrack's listing.
 
 <!-- table g:rates -->
 | tool | task | pig | mouse | human | rhesus | cynomolgus |
 | --- | --- | --- | --- | --- | --- | --- |
-| BioMart | b | 100 / 100 (1,173) | 100 / 100 (1,721) | 100 / 100 (1,478) | 100 / 100 (1,506) | 100 / 100 (2,228) |
-| BioMart | c | 90 / 99 (5,468) | 86 / 93 (4,877) | 71 / 93 (4,955) | 87 / 99 (5,412) | 88 / 99 (6,677) |
-| BioMart | d | 73 / 99 (2,951) | 90 / 99 (3,383) | 91 / 98 (3,041) | 76 / 99 (2,478) | 35 / 99 (1,350) |
-| BioMart | e | 70 / 99 (8,908) | 70 / 99 (8,879) | 66 / 99 (8,045) | 70 / 99 (8,444) | 72 / 99 (8,476) |
-| BridgeDb | b | 93 / 100 (1,172) | 100 / 100 (1,499) | 91 / 100 (1,285) | 99 / 100 (1,506) | – |
-| BridgeDb | c | – | – | 69 / 94 (4,720) | – | – |
-| BridgeDb | e | 71 / 99 (7,796) | 67 / 99 (7,936) | 68 / 98 (7,626) | 68 / 99 (8,294) | – |
-| EnsDb 113 | b | 100 / 100 (8,595) | 100 / 100 (13,216) | 100 / 100 (13,921) | 100 / 100 (9,863) | 100 / 100 (13,124) |
-| EnsDb 113 | c | 88 / 98 (63,584) | 80 / 91 (39,208) | 64 / 92 (43,353) | 82 / 98 (68,852) | 94 / 99 (73,354) |
-| EnsDb 113 | e | 81 / 99 (11,215) | 60 / 96 (13,580) | 58 / 95 (13,342) | 77 / 98 (11,994) | 76 / 99 (10,442) |
-| Ensembl REST | a | 74 / 93 (18,827) | 92 / 95 (18,278) | 94 / 94 (18,521) | 82 / 97 (18,494) | 100 / 98 (17,772) |
-| Ensembl REST | b | 100 / 100 (1,173) | 100 / 100 (1,721) | 100 / 100 (1,478) | 100 / 100 (1,506) | 100 / 100 (2,228) |
-| Ensembl REST | c | 94 / 99 (5,148) | 86 / 93 (4,699) | 67 / 93 (4,860) | 92 / 98 (5,054) | 93 / 99 (6,320) |
-| Ensembl REST | d | 79 / 98 (2,374) | 90 / 99 (3,116) | 85 / 98 (3,011) | 82 / 99 (2,438) | 45 / 99 (1,323) |
-| Ensembl REST | e | 68 / 99 (8,200) | 69 / 99 (8,432) | 61 / 98 (7,778) | 69 / 99 (8,298) | 69 / 99 (7,389) |
-| Ensembl REST `lookup/symbol` | c | 89 / 99 (5,148) | 78 / 93 (4,699) | 65 / 93 (4,860) | 86 / 98 (5,054) | 81 / 99 (6,320) |
-| Ensembl REST `lookup/symbol` | d | 10 / 98 (2,374) | 15 / 99 (3,116) | 6 / 98 (3,011) | 12 / 99 (2,438) | 32 / 99 (1,323) |
-| gget | b | 100 / 100 (1,173) | 100 / 100 (1,721) | 100 / 100 (1,478) | 100 / 100 (1,506) | 100 / 100 (2,228) |
-| g:Profiler | b | 100 / 100 (1,173) | 100 / 100 (1,721) | 90 / 100 (1,478) | 100 / 100 (1,506) | 100 / 100 (2,228) |
-| g:Profiler | c | 92 / 99 (5,630) | 86 / 93 (4,874) | 68 / 94 (5,388) | 88 / 99 (5,659) | 92 / 99 (7,772) |
-| g:Profiler | d | 17 / 99 (2,964) | 15 / 99 (3,654) | 8 / 98 (3,530) | 16 / 100 (3,192) | 27 / 99 (1,618) |
-| g:Profiler | e | 73 / 99 (9,482) | 73 / 99 (9,642) | 69 / 99 (8,941) | 73 / 99 (9,588) | 74 / 99 (9,084) |
-| HGNC | c | – | – | 67 / 93 (4,860) | – | – |
-| HGNC | d | – | – | 92 / 98 (3,011) | – | – |
-| HGNC | e | – | – | 40 / 98 (7,778) | – | – |
-| HGNChelper | c | – | 59 / 91 (42,647) | 57 / 92 (43,592) | – | – |
-| HGNChelper | d | – | 32 / 99 (35,349) | 82 / 98 (33,844) | – | – |
-| limma | c | – | 60 / 91 (42,647) | 57 / 92 (43,592) | – | – |
-| limma | d | – | 80 / 99 (35,349) | 67 / 98 (33,844) | – | – |
-| MyGene.info | b | 98 / 100 (1,173) | 100 / 100 (1,721) | 100 / 100 (1,478) | 99 / 100 (1,506) | 100 / 100 (2,228) |
-| MyGene.info | c | 89 / 99 (5,176) | 84 / 93 (4,737) | 70 / 93 (4,904) | 83 / 98 (5,081) | 80 / 99 (6,342) |
-| MyGene.info | d | 92 / 98 (2,385) | 80 / 99 (3,130) | 73 / 98 (3,024) | 90 / 99 (2,442) | 72 / 99 (1,325) |
-| MyGene.info | e | 51 / 99 (8,200) | 69 / 99 (8,432) | 63 / 98 (7,778) | 53 / 99 (8,298) | 55 / 99 (7,389) |
-| NCBI's files | c | 28 / 98 (61,635) | 58 / 91 (42,461) | 59 / 92 (43,460) | 74 / 98 (64,161) | 67 / 99 (71,826) |
-| NCBI's files | d | 10 / 98 (10,130) | 82 / 99 (35,287) | 71 / 98 (33,715) | 78 / 99 (6,588) | 49 / 98 (3,434) |
-| NCBI's files | e | 40 / 99 (43,657) | 67 / 99 (40,655) | 63 / 98 (32,748) | 64 / 99 (44,196) | 57 / 99 (37,098) |
-| org.\*.eg.db | c | – | 58 / 91 (42,647) | 56 / 92 (43,592) | 74 / 98 (68,983) | – |
-| org.\*.eg.db | d | – | 80 / 99 (35,349) | 68 / 98 (33,844) | – | – |
-| org.\*.eg.db | e | – | 68 / 99 (83,657) | 57 / 98 (77,681) | 73 / 99 (82,129) | – |
-| pyensembl | b | 100 / 100 (8,595) | 100 / 100 (13,223) | 100 / 100 (13,934) | 100 / 100 (9,863) | 100 / 100 (13,124) |
-| pyensembl | c | 89 / 99 (76,333) | 86 / 91 (56,490) | 70 / 94 (59,406) | 86 / 99 (81,506) | 95 / 99 (83,390) |
-| Seurat | c | – | – | 55 / 93 (4,904) | – | – |
-| Seurat | d | – | – | 38 / 98 (3,025) | – | – |
-| UniProt | e | 65 / 99 (3,831) | 48 / 99 (4,226) | 74 / 99 (4,313) | 78 / 99 (3,641) | 75 / 99 (3,812) |
+| BioMart | b | 100 / – / 100 (1,173) | 100 / – / 100 (1,721) | 100 / – / 100 (1,478) | 100 / – / 100 (1,506) | 100 / – / 100 (2,228) |
+| BioMart | c | 90 / – / 99 (5,468) | 86 / – / 93 (4,877) | 71 / – / 93 (4,955) | 87 / – / 99 (5,412) | 88 / – / 99 (6,677) |
+| BioMart | d | 73 / – / 99 (2,951) | 90 / – / 99 (3,383) | 91 / – / 98 (3,041) | 76 / – / 99 (2,478) | 35 / – / 99 (1,350) |
+| BioMart | e | 70 / – / 99 (8,908) | 70 / – / 99 (8,879) | 66 / – / 99 (8,045) | 70 / – / 99 (8,444) | 72 / – / 99 (8,476) |
+| BridgeDb | b | 93 / – / 100 (1,172) | 100 / – / 100 (1,499) | 91 / – / 100 (1,285) | 99 / – / 100 (1,506) | – |
+| BridgeDb | c | – | – | 69 / – / 94 (4,720) | – | – |
+| BridgeDb | e | 71 / – / 99 (7,796) | 67 / – / 99 (7,936) | 68 / – / 98 (7,626) | 68 / – / 99 (8,294) | – |
+| EnsDb 113 | b | 100 / – / 100 (8,595) | 100 / – / 100 (13,216) | 100 / – / 100 (13,921) | 100 / – / 100 (9,863) | 100 / – / 100 (13,124) |
+| EnsDb 113 | c | 88 / – / 98 (63,584) | 80 / – / 91 (39,208) | 64 / – / 92 (43,353) | 82 / – / 98 (68,852) | 94 / – / 99 (73,354) |
+| EnsDb 113 | e | 81 / – / 99 (11,215) | 60 / – / 96 (13,580) | 58 / – / 95 (13,342) | 77 / – / 98 (11,994) | 76 / – / 99 (10,442) |
+| Ensembl REST | a | 74 / – / 93 (18,827) | 92 / – / 95 (18,278) | 94 / – / 94 (18,521) | 82 / – / 97 (18,494) | 100 / – / 98 (17,772) |
+| Ensembl REST | b | 100 / – / 100 (1,173) | 100 / – / 100 (1,721) | 100 / – / 100 (1,478) | 100 / – / 100 (1,506) | 100 / – / 100 (2,228) |
+| Ensembl REST | c | 94 / – / 99 (5,148) | 86 / – / 93 (4,699) | 67 / – / 93 (4,860) | 92 / – / 98 (5,054) | 93 / – / 99 (6,320) |
+| Ensembl REST | d | 79 / – / 98 (2,374) | 90 / – / 99 (3,116) | 85 / – / 98 (3,011) | 82 / – / 99 (2,438) | 45 / – / 99 (1,323) |
+| Ensembl REST | e | 68 / – / 99 (8,200) | 69 / – / 99 (8,432) | 61 / – / 98 (7,778) | 69 / – / 99 (8,298) | 69 / – / 99 (7,389) |
+| Ensembl REST `lookup/symbol` | c | 89 / – / 99 (5,148) | 78 / – / 93 (4,699) | 65 / – / 93 (4,860) | 86 / – / 98 (5,054) | 81 / – / 99 (6,320) |
+| Ensembl REST `lookup/symbol` | d | 10 / – / 98 (2,374) | 15 / – / 99 (3,116) | 6 / – / 98 (3,011) | 12 / – / 99 (2,438) | 32 / – / 99 (1,323) |
+| gget | b | 100 / – / 100 (1,173) | 100 / – / 100 (1,721) | 100 / – / 100 (1,478) | 100 / – / 100 (1,506) | 100 / – / 100 (2,228) |
+| g:Profiler | b | 100 / – / 100 (1,173) | 100 / – / 100 (1,721) | 90 / – / 100 (1,478) | 100 / – / 100 (1,506) | 100 / – / 100 (2,228) |
+| g:Profiler | c | 92 / – / 99 (5,630) | 86 / – / 93 (4,874) | 68 / – / 94 (5,388) | 88 / – / 99 (5,659) | 92 / – / 99 (7,772) |
+| g:Profiler | d | 17 / – / 99 (2,964) | 15 / – / 99 (3,654) | 8 / – / 98 (3,530) | 16 / – / 100 (3,192) | 27 / – / 99 (1,618) |
+| g:Profiler | e | 73 / – / 99 (9,482) | 73 / – / 99 (9,642) | 69 / – / 99 (8,941) | 73 / – / 99 (9,588) | 74 / – / 99 (9,084) |
+| HGNC | c | – | – | 67 / – / 93 (4,860) | – | – |
+| HGNC | d | – | – | 92 / – / 98 (3,011) | – | – |
+| HGNC | e | – | – | 40 / – / 98 (7,778) | – | – |
+| HGNChelper | c | – | 59 / – / 91 (42,647) | 57 / – / 92 (43,592) | – | – |
+| HGNChelper | d | – | 32 / – / 99 (35,349) | 82 / – / 98 (33,844) | – | – |
+| limma | c | – | 60 / – / 91 (42,647) | 57 / – / 92 (43,592) | – | – |
+| limma | d | – | 80 / – / 99 (35,349) | 67 / – / 98 (33,844) | – | – |
+| MyGene.info | b | 98 / – / 100 (1,173) | 100 / – / 100 (1,721) | 100 / – / 100 (1,478) | 99 / – / 100 (1,506) | 100 / – / 100 (2,228) |
+| MyGene.info | c | 89 / – / 99 (5,176) | 84 / – / 93 (4,737) | 70 / – / 93 (4,904) | 83 / – / 98 (5,081) | 80 / – / 99 (6,342) |
+| MyGene.info | d | 92 / – / 98 (2,385) | 80 / – / 99 (3,130) | 73 / – / 98 (3,024) | 90 / – / 99 (2,442) | 72 / – / 99 (1,325) |
+| MyGene.info | e | 51 / – / 99 (8,200) | 69 / – / 99 (8,432) | 63 / – / 98 (7,778) | 53 / – / 99 (8,298) | 55 / – / 99 (7,389) |
+| NCBI's files | c | 28 / – / 98 (61,635) | 58 / – / 91 (42,461) | 59 / – / 92 (43,460) | 74 / – / 98 (64,161) | 67 / – / 99 (71,826) |
+| NCBI's files | d | 10 / – / 98 (10,130) | 82 / – / 99 (35,287) | 71 / – / 98 (33,715) | 78 / – / 99 (6,588) | 49 / – / 98 (3,434) |
+| NCBI's files | e | 40 / – / 99 (43,657) | 67 / – / 99 (40,655) | 63 / – / 98 (32,748) | 64 / – / 99 (44,196) | 57 / – / 99 (37,098) |
+| org.\*.eg.db | c | – | 58 / – / 91 (42,647) | 56 / – / 92 (43,592) | 74 / – / 98 (68,983) | – |
+| org.\*.eg.db | d | – | 80 / – / 99 (35,349) | 68 / – / 98 (33,844) | – | – |
+| org.\*.eg.db | e | – | 68 / – / 99 (83,657) | 57 / – / 98 (77,681) | 73 / – / 99 (82,129) | – |
+| pyensembl | b | 100 / – / 100 (8,595) | 100 / – / 100 (13,223) | 100 / – / 100 (13,934) | 100 / – / 100 (9,863) | 100 / – / 100 (13,124) |
+| pyensembl | c | 89 / – / 99 (76,333) | 86 / – / 91 (56,490) | 70 / – / 94 (59,406) | 86 / – / 99 (81,506) | 95 / – / 99 (83,390) |
+| Seurat | c | – | – | 55 / – / 93 (4,904) | – | – |
+| Seurat | d | – | – | 38 / – / 98 (3,025) | – | – |
+| UniProt | e | 65 / – / 99 (3,831) | 48 / – / 99 (4,226) | 74 / – / 99 (4,313) | 78 / – / 99 (3,641) | 75 / – / 99 (3,812) |
 <!-- /table -->
 
-Only Ensembl REST (`archive/id`) and IDTrack pose task a (an old Ensembl id to its gene at 115), 44 to 47 % of the web lines. On symbols (task c), aliases (d) and external identifiers (e) no tool's rate reaches IDTrack's on the same kept lines in any organism; on Ensembl ids of 115 (task b) most tools are right on every line, and IDTrack's rate on the same kept lines is 99.9 % or more. The rule of equal truth leaves out at most 4.4 % of a tool's posed lines (BridgeDb at 111; NCBI's files 3.1 %, every other tool 2.2 % or less). What a tool's wrong lines are is read below: most are questions the tool does not claim to answer, and the rates are not a ranking of the tools' quality on the questions they claim.
+Only Ensembl REST (`archive/id`) and IDTrack pose task a (an old Ensembl id to its gene at 115), 44 to 47 % of the web lines. On symbols (task c), aliases (d) and external identifiers (e) no tool's rate reaches that of IDTrack's listing on the same kept lines in any organism; on Ensembl ids of 115 (task b) most tools are right on every line, and IDTrack's rate on the same kept lines is 99.9 % or more. The rule of equal truth leaves out at most 4.4 % of a tool's posed lines (BridgeDb at 111; NCBI's files 3.1 %, every other tool 2.2 % or less). What a tool's wrong lines are is read below: most are questions the tool does not claim to answer, and the rates are not a ranking of the tools' quality on the questions they claim.
 
 **BioMart** was asked while some of its archives answered HTTP 500 for hours (2026-11-24 and 25: `dec2021` (105) and `oct2022` to `may2024` (108 to 112)): its lines at 115 and at the archives that answered are scored; the lines of the archives that did not answer are `not_answered` (not answered by the service on these dates, never scored as wrong): pig 34 (c), 263 (d), 247 (e); mouse 40, 275, 306; human 61, 507, 457; rhesus 84, 717, 558; cynomolgus 363, 351, 458. A later pass of the same fetch asks only these and `score --subjects biomart`, `report` and `reading` join them to the tables without anything else being fetched again.
 
 ## The reading of the disagreements
 
-Every disagreement with IDTrack is listed (`disagreements.tsv`), and a seeded sample of at most 200 per subject, task and organism, stratified by the pair of outcomes, is read from the store, the truth store and the families' runs with the network off (`families/g/reading.py`; `reading.tsv` one row per sampled line and side, `reading_classes.tsv` the classes with three examples each, `reading_summary.tsv` the groups). A sampled line carries the weight of its sampling cell (the cell's lines over its sampled lines), so that the shares below estimate the shares among all of a subject's disagreements of that task, every organism together.
+Every disagreement with IDTrack's answer, judged by the exact test, is listed (`disagreements.tsv`), and a seeded sample of at most 200 per subject, task and organism, stratified by the pair of outcomes, is read from the store, the truth store and the families' runs with the network off (`families/g/reading.py`; `reading.tsv` one row per sampled line and side, `reading_classes.tsv` the classes with three examples each, `reading_summary.tsv` the groups). A sampled line carries the weight of its sampling cell (the cell's lines over its sampled lines), so that the shares below estimate the shares among all of a subject's disagreements of that task, every organism together.
 
 A line where **the tool is wrong** is classed by what the tool did, read at the release it answers at: the service could not read the input (an error answer); the tool named only genes of another Ensembl annotation of the species (NCBI's and MyGene.info's pig genes on breed assemblies); an id that is no gene of the tool's release (a retired id, another annotation's); a gene on a patch or haplotype; a part of the truth's genes (right under the view `best`); the authority's gene (HGNC, MGI, VGNC, NCBI, UniProt name it for the input; the truth reads Ensembl's tables); a reading of another release (the line asks a name, id or accession as an earlier release read it, and the tool reads today's tables); another gene the string names at the tool's release (a shared name, a synonym, a cross-reference); a successor Ensembl's history allows (the wide walk); a synonym a tool that reads display names only does not read (Ensembl REST's `lookup/symbol`); no answer where Ensembl's tables of the tool's release name the truth's gene by the input; no answer where they do not; truly wrong (another current gene by none of these readings). The classes fall in four groups: **truly wrong** (another current gene, or no answer where Ensembl's tables name the truth's gene), **right under another reading** (another annotation, another release's id, a patch copy, a part of the truth, the authority's gene, another gene the string names, a successor of the wide walk), **not a question the tool claims** (a reading of another release, a synonym a display-name lookup does not read, no answer where Ensembl's tables do not name the gene either), **the service failed**.
 
-A line where **IDTrack is wrong** is classed by its cause in the families' runs and that cause's row of the known-limitations table (`results/limitations/limitations.tsv`; a cause's row in any family, the source family's map of its wrong answers' classes), else by what IDTrack did against Ensembl's tables of the release the line asks to: a string that stands for a missing value, refused (`L-missing-values`); a symbol in another case that is another gene's synonym, or a string no Ensembl table of any release holds, answered (the graph holds Ensembl's strings only: a string held in another case; `L-case-synonym`); else a new cause (`new: ...`), each a row of the maintainers' backlog with its reproducer.
+A line where **IDTrack is wrong** is classed by its cause in the families' runs of its answer (the view `best`) and that cause's row of the known-limitations table (`results/limitations/limitations.tsv`; a cause's row in any family, the source family's map of its wrong answers' classes), else by what IDTrack did against Ensembl's tables of the release the line asks to: a string that stands for a missing value, refused (`L-missing-values`); a symbol in another case that is another gene's synonym, or a string no Ensembl table of any release holds, answered (the graph holds Ensembl's strings only: a string held in another case; `L-case-synonym`); else a new cause (`new: ...`), each a row of the maintainers' backlog with its reproducer.
 
 Per tool and task: the sampled lines where the tool is wrong (every organism together) and the weighted shares of the four groups, in per cent; the sampled lines where IDTrack is wrong and the weighted share of them that a known limitation states:
 

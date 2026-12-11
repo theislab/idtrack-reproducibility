@@ -560,6 +560,54 @@ def test_the_reports_tables_do_not_depend_on_the_order_the_file_system_lists(dat
     assert len(pd.read_csv(data_root / "listed" / "forms.tsv", sep="\t")) == 3
 
 
+def test_idtrack_s_answer_is_judged_by_the_exact_test_in_g_s_tables(data_root, monkeypatch):
+    """`idtrack_answer` judges the stored `best` answer by the exact test (a part of the truth's genes, more genes, a
+    tie equal to the truth); `tool_task` gives its rate beside the two views', and `by_distance`, `disagreements` and
+    the reading of IDTrack's side read it."""
+    import pandas as pd
+    from idtrack_reproducibility.families.g import fetch as GF
+    from idtrack_reproducibility.families.g import reading as RD
+    from idtrack_reproducibility.families.g import report as REP
+    from idtrack_reproducibility.harness import score as HS
+    org = "sus_scrofa"
+    truth = (["G1"], ["G1", "G2"], ["G1"], ["G1", "G2"])
+    best = (["G1"], ["G1"], ["G1", "G2"], ["G1", "G2"])
+    lines = [dict(qid=f"q{i}", task="a", tier="web", to_release=115, source_family="a", from_release=100 + i,
+                  expect=e, rule="set", strategy="both", cmp=None, id=f"ENSSSCG{i:011d}") for i, e in enumerate(truth)]
+    answers = {(f"q{i}", v): dict(qid=f"q{i}", view=v, outcome="answer", got=g if v == "best" else ["G1", "G2", "G9"],
+                                  flags=None, status="ok", match="id:exact") for i, g in enumerate(best)
+               for v in ("best", "all")}
+    monkeypatch.setattr(REP, "iter_answers", lambda folder, qids, views: [
+        a for (q, v), a in answers.items() if q in qids and v in views])
+    monkeypatch.setattr(HS, "Places", lambda organism: None)
+    got = REP.idtrack_answer("folder", org, {q["qid"]: q for q in lines})
+    assert [got[f"q{i}"][0] for i in range(4)] == ["right", "wrong", "wrong", "right"]
+    assert got["q3"][2:] == ("G1,G2", "ok", "id:exact")
+    for subj, form in (("idtrack", "stated"), ("biomart", "best")):
+        d = data_root / "families" / "g" / "runs" / subj / form / org
+        d.mkdir(parents=True)
+        (d / "run.json").write_text(json.dumps(dict(g=dict(tier="web"))))
+
+    def frame(folder):  # the stored verdicts: IDTrack's listing wrong everywhere, the tool right everywhere
+        idtrack = folder.split(os.sep)[-3] == "idtrack"
+        return pd.DataFrame([dict(qid=q["qid"], view=v, outcome="wrong" if idtrack else "right", got="G1", reason="",
+                                  release=115) for q in lines for v in ("all", "best")])
+
+    monkeypatch.setattr(REP, "frame", frame)
+    monkeypatch.setattr(GF, "g_lines", lambda organism, tier, *a, **k: [dict(q) for q in lines])
+    out = data_root / "out"
+    REP.run([org], str(out))
+    tt = pd.read_csv(out / "tool_task.tsv", sep="\t").set_index("form").loc["best"]
+    assert (tt.idtrack_rate_all, tt.idtrack_rate_answer, tt.idtrack_n_answer) == (0.0, 0.5, 4)
+    dist = pd.read_csv(out / "by_distance.tsv", sep="\t")
+    assert dist[dist.subject == "idtrack"].right.sum() == 2
+    dis = pd.read_csv(out / "disagreements.tsv", sep="\t")
+    assert sorted(dis.qid) == ["q1", "q2"] and set(dis.idtrack) == {"wrong"}
+    monkeypatch.setattr(REP, "idtrack_answer", lambda folder, organism, ls: got)
+    (data_root / "families" / "g" / "runs" / "idtrack" / "stated" / org).mkdir(parents=True, exist_ok=True)
+    assert RD.idtrack_outcomes(org, {q["qid"]: q for q in lines})["q3"] == ("ok", "id:exact", "", "G1,G2")
+
+
 def test_a_table_records_the_sets_it_read_and_one_made_before_a_revision_is_reported(data_root):
     """Every writer that reads G's sets records the sha256 of each set it read; the check reports a table with no record
     and a table whose record names other sets than G publishes now (a revision set published after it)."""

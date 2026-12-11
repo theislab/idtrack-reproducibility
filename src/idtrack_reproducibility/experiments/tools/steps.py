@@ -41,18 +41,19 @@ STEPS = [
          writes=tuple(f"tables/{t}.tsv" for t in W.TABLES) + ("tables/checks.json", "tables/score.sets.json",
                                                              "runs/*/*/outcomes.parquet")
          + tuple(f"tables/{t}_sealed.tsv" for t in W.TWINS),
-         after=("follow", "idtrack_routes", "geneslator", "record:lineages"), package=True, memory_gb=9, hours=0.6,
+         after=("follow", "idtrack_routes", "geneslator", "record:lineages"), package=True, memory_gb=9, hours=0.7,
          reads=_G + ("truth/homo_sapiens/core",), made_by_run=G_SCORED,
-         measured="the three organisms in one run (2026-12-07): 10:06 minutes, 6.04 GiB at most (the process's "
-                  "high-water mark; the limit is half as much again); the longest complete run 12:28 minutes, "
-                  "measured 2026-12-07"),
+         measured="the three organisms in one run (2026-12-11, IDTrack's answer and its listing judged): 15:34 "
+                  "minutes, 6.57 GiB at most (the process's high-water mark), the longest of four runs, measured "
+                  "2026-12-11"),
     Step("blocks", ".blocks", "every tool of family G by kind of question and block",
          writes=W.BLOCKS + ("tables/blocks.sets.json",), after=("follow", "record:lineages"),
          package=True,
-         memory_gb=4, hours=1.1,
+         memory_gb=5, hours=1.1,
          reads=("families/g",), made_by_run=G_SCORED,
          measured="27:44 minutes, 3.1 GB at most (one run, 2026-11-30); the longest complete run 25:50 minutes, "
-                  "measured 2026-12-05"),
+                  "measured 2026-12-05; with IDTrack's answer judged by the place rules, 14:35 minutes and 3.10 GiB "
+                  "at most (the process's high-water mark) over four runs, measured 2026-12-11"),
     Step("equivalence", ".equivalence", "the service's records against the query its code runs on the stored dump",
          writes=("tables/equivalence.tsv",), after=("follow", "record:lineages"), memory_gb=5, hours=0.5,
          reads=_G, measured="a run of 32 s ended under a limit of 4 GB, measured 2026-12-07"),

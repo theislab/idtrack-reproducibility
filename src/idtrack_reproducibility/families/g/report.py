@@ -12,19 +12,28 @@ and the raw index (`<families>/g/raw/`), and writes into `--out` (default `<fami
                        `not_answered` (posable, no usable response stored: not answered by the service on the dates
                        asked), left out
                        by the rule of equal truth, kept, right / wrong / undetermined / error under `all` and `best`,
-                       the rate with its Wilson interval, coverage (kept lines with a gene), and IDTrack's rate on the
-                       same kept lines (the tree's answers, `all` and `best`)
+                       the rate with its Wilson interval, coverage (kept lines with a gene), and IDTrack's rates on
+                       the same kept lines: its listing and its answer as the views `all` and `best` score them, and
+                       its answer by the exact test (`answer`, `idtrack_rate_answer`; `idtrack_answer`)
   not_supported.tsv    subject x organism x reason: the lines a subject cannot pose, counted by reason
-  by_distance.tsv      A1's and A*'s lines by distance in releases to 115: n, right, rate per subject (form best)
+  by_distance.tsv      A1's and A*'s lines by distance in releases to 115: n, right, rate per subject (form best,
+                       view all; IDTrack's answer by the exact test)
   forms.tsv            per subject and organism: the posed lines whose two readings differ, and how many of them
                        change their outcome between the forms
   speed.tsv            per subject and organism: requests, seconds of the requests, lines asked, seconds per 1,000 lines
   failures.tsv         per organism and task: the sets of subjects wrong (form best, view all) on the lines kept for
                        every subject of the set, counted (an UpSet's table)
-  disagreements.tsv    every line where a subject and IDTrack disagree (form best, view all), its class, and a seeded
+  disagreements.tsv    every line where a subject (form best, view all) and IDTrack's answer by the exact test
+                       disagree, its class, and a seeded
                        sample of at most 200 per subject, task and organism stratified by the outcome pair (`sampled`)
   disagreement_classes.tsv  the classes counted: `idtrack wrong` (the subject right, IDTrack wrong), `the tool wrong`
                        (IDTrack right), `both wrong`, `the truth cannot decide` (either undetermined)
+
+Every subject is judged on the set its documented call returns, by one test: the answer is right when it is exactly
+the truth's genes (the common scorer's view `all`). For a tool that is the one set it returns; for IDTrack it is its
+answer, `result.targets("best")`, which the families store as the view `best` of every line (`idtrack_answer`).
+IDTrack's listing of every gene a statement names (`result.targets("all")`, the view `all`) and every answer by the
+lenient test (the view `best`: a non-empty part of the truth's genes) stand beside it in `tool_task.tsv`.
 
 A table's rows follow its content (the organisms in the order asked, then subject, form and task), never the order in
 which the file system lists the folders: every listing read is sorted by its paths. Beside them, `report.sets.json`
@@ -44,6 +53,7 @@ from idtrack_reproducibility.families import report as R
 from idtrack_reproducibility.families.g import fetch as F
 
 COUNTED = ("right", "wrong", "error")
+ANSWER = "answer"  # IDTrack's answer judged by the exact test: its key beside the views' (`idtrack_answer`)
 # the tables `run` writes (their record of G's sets read: `sets_read`, `report.sets.json`)
 TABLES = ("tool_task", "not_supported", "by_distance", "forms", "speed", "failures", "disagreements",
           "disagreement_classes")
@@ -77,6 +87,51 @@ def frame(folder):
     return o
 
 
+def iter_answers(folder, qids, views=("all", "best")):
+    """The stored answer rows (dicts) of a scored folder to the lines `qids` in the views `views`, file by file in the
+    runner's order (a later row of a (qid, view) replaces an earlier one), each as `scorer.read_answers` reads it (but
+    the path and the traceback); one file's rows at a time are held."""
+    import pyarrow as pa
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+    want_q, want_v = pa.array(sorted(qids), type=pa.string()), pa.array(sorted(views), type=pa.string())
+    for p in C.answer_files(folder):
+        names = [c for c in pq.ParquetFile(p).schema_arrow.names if c not in ("path", "traceback")]
+        t = pq.read_table(p, columns=names)
+        t = t.filter(pc.and_(pc.is_in(t.column("qid"), value_set=want_q), pc.is_in(t.column("view"), value_set=want_v)))
+        yield from t.to_pandas().to_dict("records")
+
+
+def answers_of(folder, qids, views=("all", "best")):
+    """{(qid, view): answer row} of a scored folder's stored answers to the lines `qids` (`iter_answers`; the last
+    answer of a (qid, view) wins)."""
+    return {(r["qid"], r["view"]): r for r in iter_answers(folder, qids, views)}
+
+
+def genes_of(got):
+    """The genes of a stored answer: a list, or a comma-separated text."""
+    if got is None or (isinstance(got, float) and got != got):
+        return []
+    if isinstance(got, str):
+        return [x for x in got.split(",") if x]
+    return [str(x) for x in got]
+
+
+def idtrack_answer(folder, organism, lines):
+    """{qid: (outcome, reason, got, status, match)} of IDTrack's answer, `result.targets("best")` (the view `best` of
+    the folder's stored answers), judged by the exact test (the common scorer's view `all`) on G's lines `lines`
+    ({qid: line})."""
+    from idtrack_reproducibility.families import scorer as S
+    from idtrack_reproducibility.harness import score as HS
+    places = HS.Places(organism)
+    out = {}
+    for a in iter_answers(folder, lines, ("best",)):  # scored row by row: a later answer of a line replaces it
+        q = a["qid"]
+        o, why = S.score_line(lines[q], "all", a, places)
+        out[q] = (o, why, ",".join(genes_of(a.get("got"))), a.get("status"), a.get("match"))
+    return dict(sorted(out.items()))
+
+
 def likeforlike(organism):
     import pandas as pd
     out = {}
@@ -102,6 +157,13 @@ def kept_mask(o, lines, lf):
     return kept, why
 
 
+def idtrack_rate(idt, qids, view):
+    """(lines with an outcome, rate on decided lines) of IDTrack's outcomes `idt` under `view` on the lines `qids`."""
+    ic = collections.Counter(x for x in (idt.get((q, view)) for q in qids) if x)
+    iden = sum(ic[x] for x in COUNTED)
+    return sum(ic.values()), round(ic["right"] / iden, 4) if iden else None
+
+
 def run(organisms, out):
     import pandas as pd
     os.makedirs(out, exist_ok=True)
@@ -118,6 +180,7 @@ def run(organisms, out):
         if ("idtrack", "stated") in sc:
             idt = frame(sc[("idtrack", "stated")])
             idt = {(q, v): o for q, v, o in zip(idt["qid"], idt["view"], idt["outcome"])}
+            idt.update({(q, ANSWER): x[0] for q, x in idtrack_answer(sc[("idtrack", "stated")], org, lines).items()})
         per_subject = {}
         for (subj, form), folder in sorted(sc.items()):
             if subj == "idtrack":
@@ -136,7 +199,11 @@ def run(organisms, out):
                 sub = o[(o.task == task)]
                 row = dict(subject=subj, form=form, organism=org, task=task, tier=tier, lines=n_lines,
                            excluded=sum(1 for q in tier_all if q["task"] == task and q.get("excluded")))
-                for view in ("all", "best"):
+                for view in ("all", "best", ANSWER):
+                    if view == ANSWER:  # IDTrack's answer by the exact test on the lines the tool's view `all` keeps
+                        if idt is not None:
+                            row[f"idtrack_n_{view}"], row[f"idtrack_rate_{view}"] = idtrack_rate(idt, k_all.qid, view)
+                        continue
                     v = sub[sub.view == view]
                     row["not_supported"] = int((v.outcome == "not_supported").sum())
                     posed = v[v.outcome != "not_supported"]
@@ -156,12 +223,9 @@ def run(organisms, out):
                     row[f"wilson_low_{view}"], row[f"wilson_high_{view}"] = lo, hi
                     if view == "all":
                         row["coverage"] = round(float((k.got.fillna("") != "").mean()), 4) if len(k) else None
+                        k_all = k
                     if idt is not None:
-                        io = [idt.get((q, view)) for q in k.qid]
-                        ic = collections.Counter(x for x in io if x)
-                        iden = sum(ic[x] for x in COUNTED)
-                        row[f"idtrack_n_{view}"] = sum(ic.values())
-                        row[f"idtrack_rate_{view}"] = round(ic["right"] / iden, 4) if iden else None
+                        row[f"idtrack_n_{view}"], row[f"idtrack_rate_{view}"] = idtrack_rate(idt, k.qid, view)
                 tt.append(row)
             v = o[o.view == "all"]
             for reason, n in v[v.outcome == "not_supported"].reason.value_counts().items():
@@ -194,14 +258,15 @@ def run(organisms, out):
             diff = [q for q in sm.qid if q in changed]
             moved = sum(1 for q, x in zip(sm.qid, sm.outcome) if q in changed and bm.get((q, "all")) != x)
             forms.append(dict(subject=subj, organism=org, posed=len(sm), readings_differ=len(diff), outcome_moved=moved))
-        # by distance (A1 and A*: the source release's distance to 115)
+        # by distance (A1 and A*: the source release's distance to 115); IDTrack's answer by the exact test
         for subj, o in list(per_subject.items()) + ([("idtrack", None)] if idt is not None else []):
-            src = o if o is not None else frame(sc[("idtrack", "stated")]).assign(kept=True)
-            v = src[(src.view == "all") & (src.outcome != "not_supported")]
-            if "kept" in v:
-                v = v[v.kept]
+            if o is not None:
+                v = o[(o.view == "all") & (o.outcome != "not_supported") & o.kept]
+                pairs_ = zip(v.qid, v.outcome)
+            else:
+                pairs_ = sorted((q, x) for (q, view), x in idt.items() if view == ANSWER)
             c = collections.defaultdict(collections.Counter)
-            for q, x in zip(v.qid, v.outcome):
+            for q, x in pairs_:
                 ln = lines.get(q) or {}
                 if ln.get("source_family") in ("a", "astar") and ln.get("from_release") is not None:
                     c[dist_bin(115 - int(ln["from_release"]))][x] += 1
@@ -222,7 +287,7 @@ def run(organisms, out):
                 continue
             pairs = collections.defaultdict(list)
             for q, x, t, got in zip(v.qid, v.outcome, v.task, v.got):
-                y = idt.get((q, "all"))
+                y = idt.get((q, ANSWER))
                 if y is None or x == y:
                     continue
                 cls = ("idtrack wrong" if x == "right" and y in ("wrong", "error") else
@@ -321,8 +386,9 @@ def _pct(x):
 
 def doc_tables(root):
     """{block: Markdown table} of the document's tables, from the published tables (`results/g/v0.2.0/all/`): `rates`
-    (each tool's rate and IDTrack's on the same kept lines, form best, view all, with the kept lines) and `reading`
-    (the reading's groups per tool and task, weighted shares)."""
+    (each tool's rate, form best, view all, then IDTrack's answer by the exact test and its listing on the same kept
+    lines, with the kept lines; a dash where the published table holds no such rate) and `reading` (the reading's
+    groups per tool and task, weighted shares)."""
     import pandas as pd
     d = os.path.join(root, PUBLISH_DIR)
     tt = pd.read_csv(os.path.join(d, "tool_task.tsv"), sep="\t")
@@ -339,7 +405,8 @@ def doc_tables(root):
                 cells.append("–")
                 continue
             r = r.iloc[0]
-            cells.append(f"{_pct(r.rate_all)} / {_pct(r.idtrack_rate_all)} ({int(r.kept):,})")
+            cells.append(f"{_pct(r.rate_all)} / {_pct(r.get('idtrack_rate_answer'))} / {_pct(r.idtrack_rate_all)} "
+                         f"({int(r.kept):,})")
         lines.append(f"| {SUBJECT_NAMES.get(s, s)} | {t} | " + " | ".join(cells) + " |")
     out = {"rates": "\n".join(lines)}
     rs = pd.read_csv(os.path.join(d, "reading_summary.tsv"), sep="\t")

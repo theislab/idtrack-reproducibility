@@ -427,8 +427,9 @@ def test_the_tools_standin_puts_ensembl_rest_in_idtracks_place_in_family_g(made_
         EX.EXERCISES["tools"].standin(ctx)
         blobs.append({p: open(p, "rb").read() for p in ctx.written})
         if not _:
-            idt, commit = TS.idtrack_g(O)
-            assert commit == EX.LABEL and idt == {"a": ("wrong", "another gene: X", "X")}  # the view `all`
+            idt, commit = TS.idtrack_g(O, {"a"})
+            assert commit == EX.LABEL and set(idt) == {("a", "all"), ("a", "best")}  # the line's answers, both views
+            assert GR.genes_of(idt[("a", "best")]["got"]) == GR.genes_of(idt[("a", "all")]["got"]) == ["X"]
             fr = GR.frame(GR.scored(O)[("idtrack", "stated")])
             assert set(fr["release"].dropna()) == {116} and len(fr) == 6
         for p in ctx.written:
