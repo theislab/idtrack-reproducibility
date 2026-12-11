@@ -51,7 +51,7 @@ def _sequence(d: Declare) -> None:
                      "include the gene that holds the old sequence")
         d.table(f"sequence.low_right_{word}", calibration, V.percent(0), "both", "no_idtrack", column="include_exact",
                 where={"organism": org, "scope": "across", "decile": "below_0.9"},
-                note=f"the same for {word} links scored below 0.9 (a pooled row the summary is to write)")
+                note=f"the same for {word} links scored below 0.9 (the pooled row of the tenths below 0.9)")
         d.table(f"sequence.contains_across_{word}_share", calibration, V.percent(1), "both", "no_idtrack",
                 column="include_exact", where={"organism": org, "scope": "across", "decile": "all"},
                 note=f"{word} retired ids across a change with a recorded successor: the share whose successors "
@@ -184,7 +184,7 @@ def _organisms(d: Declare) -> None:
                 note=f"{org}: recorded links whose successors include the gene of the old sequence (agreement)")
         d.table(f"organisms.{org}.gate0", gate0, V.count(), "both", "no_idtrack", column="retired_no_successor",
                 where={"organism": org}, note=f"{org}: retired ids on the primary assembly with no recorded successor "
-                                              "(gate 0: at least 540; a table the summary is to write)")
+                                              "(gate 0: at least 540)")
         d.table(f"organisms.{org}.gate1_sensitivity", controls, V.percent(1), "both", "no_idtrack",
                 column="sens_same", reduce="min", where={"organism": org},
                 note=f"{org}: the instrument's sensitivity on the control's own gene, lowest over its controls (gate 1: "
@@ -423,7 +423,7 @@ def _connected(d: Declare) -> None:
                estimate="difference", low="difference_low", high="difference_high", judged="judged_units",
                paired=(ours, f"table1.{row}.release_walk_share"),
                note=f"IDTrack less the release's table walked on the same {family} identifiers, paired, with a "
-                    "bootstrap over clusters (a table the summary is to write)")
+                    "bootstrap over clusters")
         if row == "ncbi":  # the sentence that names NCBI's own table as the best reading of living NCBI gene ids
             d.held("table1.ncbi.today_margin", sealed("connected", "derived/score/paired_homo_sapiens_idtrack-{label}"
                                                                     "_sealed.tsv"),
