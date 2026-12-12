@@ -8,9 +8,10 @@ from the same summary: the open half from the published file of the twin pair (`
 the sealed half from the sealed twin, each by the row's own path with its half set (`with_half`). Each half gives its
 estimate, its 95 % interval and its judged units. Sealed minus open is given with its 95 % interval by the method of
 variance estimates recovered from the two halves' intervals (`stated.difference`), which needs no outcome beyond the
-two summaries' own intervals; a row whose interval of the difference excludes zero is marked (`differs`), and the
-paper counts such rows beside the one in twenty expected by chance. No test between the halves decides anything. A row
-with fewer than `values.SMALL` judged units on either half has no difference: its cells give the units alone. A share
+two summaries' own intervals; a row whose interval of the difference excludes zero is marked (`differs` 1, else 0),
+and the paper counts such rows beside one in twenty of the rows that have a difference, the number expected by chance.
+No test between the halves decides anything. A row with fewer than `values.SMALL` judged units on either half has no
+difference (`differs` empty): its cells give the units alone. A share
 whose bootstrap interval has no spread (every unit of the half right, or none) takes Wilson's interval over the judged
 units (`values.no_spread`), as the printed number does. A row whose half is qualified (`sealed_strict`: the stricter
 reading of the sealed half) has no open counterpart by its definition: only its sealed cell is read, and it has no

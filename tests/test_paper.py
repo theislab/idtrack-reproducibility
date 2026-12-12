@@ -1333,6 +1333,30 @@ def test_the_halves_set_the_half_in_each_json_path_and_give_an_empty_cell_its_un
     assert row["difference"] is None and row["differs"] is None
 
 
+def test_the_halves_count_the_compared_rows_those_that_differ_and_those_expected_to_by_chance(tmp_path):
+    """Of the table of the halves, `halves.rows` counts every row; a row with a difference of sealed minus open (30
+    judged units on either half) has `differs` 1 or 0, and one without it (fewer units, or no open counterpart) has it
+    empty. `halves.compared` counts the rows with a difference, `halves.differ` those marked, 0 when none is, and
+    `halves.expected` is one in twenty of the compared rows: an empty cell is neither."""
+    from idtrack_reproducibility.paper import halves as H
+    from idtrack_reproducibility.paper import numbers as PN
+    decl = {s.key: s for s in PN.declarations() if s.key.startswith("halves.")}
+    assert set(decl) == {"halves.rows", "halves.compared", "halves.differ", "halves.expected"}
+    full = tmp_path / "halves.tsv"
+
+    def read(cells):
+        rows = [dict.fromkeys(H.COLUMNS, "") | {"key": f"k{i}", "differs": c} for i, c in enumerate(cells)]
+        full.write_text("\t".join(H.COLUMNS) + "\n" + "".join("\t".join(r[c] for c in H.COLUMNS) + "\n" for r in rows))
+        return {k: V.read_source(full, s.path, held=V.reads_held(s.fmt)) for k, s in decl.items()}
+
+    got = read(["1", "0", "", "1", "0", "0", ""])
+    assert got == {"halves.rows": 7, "halves.compared": 5, "halves.differ": 2, "halves.expected": pytest.approx(0.25)}
+    got = read(["0", "", "0"])
+    assert got == {"halves.rows": 3, "halves.compared": 2, "halves.differ": 0, "halves.expected": pytest.approx(0.1)}
+    got = read(["", ""])
+    assert got == {"halves.rows": 2, "halves.compared": 0, "halves.differ": 0, "halves.expected": 0}
+
+
 def test_before_the_opening_the_open_numbers_are_read_and_the_sealed_ones_in_shape_from_their_twins(tmp_path,
                                                                                                    monkeypatch):
     """Before the opening, `paper check` reads every number of the open half and of both halves (one that does not

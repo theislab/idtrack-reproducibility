@@ -11,10 +11,15 @@ def declare(d: Declare) -> None:
     """Declare this part's numbers."""
     d.table("halves.rows", halves.FILE, V.count(), "none", "summary", column="key", reduce="count",
             note="the accuracies of IDTrack the paper states, each set beside its open half")
-    d.table("halves.differ", halves.FILE, V.count(), "sealed", "summary", column="differs", reduce="sum",
-            note="of them, those whose 95% interval of sealed minus open excludes zero")
-    d.table("halves.expected", halves.FILE, V.number(1), "none", "summary", column="key", reduce="count",
-            scale=0.05, note="the number of them expected by chance alone, one in twenty")
+    d.table("halves.compared", halves.FILE, V.count(), "sealed", "summary", column="differs",
+            where={"differs": {"at_least": 0}}, reduce="count",
+            note="of them, those with a difference of sealed minus open: 30 judged units on either half")
+    d.table("halves.differ", halves.FILE, V.count(), "sealed", "summary", column="differs",
+            where={"differs": {"at_least": 1}}, reduce="count",
+            note="of the compared ones, those whose 95% interval of sealed minus open excludes zero")
+    d.table("halves.expected", halves.FILE, V.number(1), "sealed", "summary", column="differs",
+            where={"differs": {"at_least": 0}}, reduce="count", scale=0.05,
+            note="the number of the compared ones expected to differ by chance alone, one in twenty")
     d.design("scorecard.margin_points", V.count(), "SCORECARD", "margin_points",
              note="the scorecard's margin, in percentage points, fixed before the fold is opened")
     d.design("scorecard.kinds", V.count(), "SCORECARD", "rows", "#", note="the kinds of identifier of the scorecard")
