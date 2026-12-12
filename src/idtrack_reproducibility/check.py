@@ -24,13 +24,16 @@ Fails (exit 1) on any of:
 - sets: a table derived from family G's lines whose record of the sets it read names other sets than G publishes, or
   that has no such record (families/g/sets_read.py), when the data root is present;
 - experiments: an experiment package without `steps.py`, a step that waits for one no experiment declares or a cycle
-  of steps, a document whose generated table of steps differs from the declarations (docs/reproduce.md), a file of
-  `results/experiments/` without its provenance row, edited after it was published, or holding an absolute path, a
-  file of its sealed half whose opening the fold's log does not record, a row of that log without its when, event or
-  text, a row `declared` or `listed` after its first row `opened`; for a run of record (`[data] of_record = true`)
-  what it refuses (`fold.record_problems`: an exercise of the fold, the marker of one, experiments outside its data
-  root, a label that is not the installed IDTrack's version); for any configuration, a data root it may not run in
-  (`fold.root_problems`: a marker of an exercise it does not name, an exercise's written location outside its data
+  of steps, an experiment that declares sealed files and not which of them are records (`SEALED_RECORDS`), a document
+  whose generated table of steps differs from the declarations (docs/reproduce.md), a file of `results/experiments/`
+  without its provenance row, edited after it was published, or holding an absolute path, a file under its
+  `sealed/` larger than the ceiling of the sealed half's tables, a file of its sealed half whose opening the fold's log
+  does not record, a record of the sealed half kept in the data root that is not there with the size and sha256 of
+  its provenance row (when the data root is present; else counted as skipped), a row of that log without its when,
+  event or text, a row `declared` or `listed` after its first row `opened`; for a run of record (`[data] of_record =
+  true`) what it refuses (`fold.record_problems`: an exercise of the fold, the marker of one, experiments outside its
+  data root, a label that is not the installed IDTrack's version); for any configuration, a data root it may not run
+  in (`fold.root_problems`: a marker of an exercise it does not name, an exercise's written location outside its data
   root) (docs/fold.md);
 - paper: the files of `results/paper/`, by the paper's own check (`paper.cli.check_written`, docs/paper.md): a
   declaration its rule refuses; a list of stated numbers that is not what `idtrack-repro paper list` writes from the
@@ -272,10 +275,10 @@ def check_sets(problems, skipped):
     SR.check(problems, skipped)
 
 
-def check_experiments(problems):
+def check_experiments(problems, skipped):
     from .experiments import fold, spine
     spine.check_declarations(problems)
-    spine.check_published(problems)
+    spine.check_published(problems, skipped)
     problems.extend(("experiments", "configuration", p) for p in fold.record_problems() + fold.root_problems())
 
 
@@ -313,7 +316,7 @@ def main(argv=None):
     if "sets" in only:
         check_sets(problems, skipped)
     if "experiments" in only:
-        check_experiments(problems)
+        check_experiments(problems, skipped)
     if "paper" in only:
         check_paper(problems, skipped)
     for kind, where, what in problems:

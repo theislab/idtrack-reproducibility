@@ -2,6 +2,7 @@
 a run, a dry submission, the stale list, the manifests, the check of a store and the mirror, on small invented cases
 (no data root needed)."""
 import ast
+import dataclasses
 import fnmatch
 import gzip
 import hashlib
@@ -1099,15 +1100,16 @@ def test_publish_compare_says_per_file_same_differs_or_missing_and_writes_nothin
     assert _tree(root / "repo") == before
     assert lines == ["differs\tresults/experiments/demo/out/b.tsv", "same\tresults/experiments/demo/out/a_pig.tsv",
                      "missing\tresults/experiments/demo/out/a_cow.tsv",
-                     "# 1 same, 0 measured, 1 differs, 1 missing; 0 problems"]
+                     "# 1 same, 0 measured, 1 differs, 1 missing; 0 problems",
+                     "# to the repository: 3 files, 14 bytes; kept in the data root: 0 records, 0 bytes"]
     lines = []
     assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 1  # not opened: nothing committed
-    assert [x.split("\t")[0] for x in lines[:-1]] == ["missing", "missing"] and _tree(root / "repo") == before
+    assert [x.split("\t")[0] for x in lines[:-2]] == ["missing", "missing"] and _tree(root / "repo") == before
     _of_record(root, monkeypatch)
     assert S.cmd_publish(["demo"], out=lambda *a: None, sealed=True) == 0
     lines = []
     assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 0  # after the opening
-    assert lines[-1] == "# 2 same, 0 measured, 0 differs, 0 missing; 0 problems"
+    assert lines[-2] == "# 2 same, 0 measured, 0 differs, 0 missing; 0 problems"
 
 
 def test_a_file_of_costs_is_published_beside_the_tables_and_compared_by_no_byte(root, monkeypatch):
@@ -1129,7 +1131,8 @@ def test_a_file_of_costs_is_published_beside_the_tables_and_compared_by_no_byte(
     assert S.cmd_publish(["demo"], out=lines.append, compare=True) == 0
     assert lines == ["same\tresults/experiments/demo/out/b.tsv", "measured\tresults/experiments/demo/out/a_pig.tsv",
                      "measured\tresults/experiments/demo/out/a_cow.tsv",
-                     "# 1 same, 2 measured, 0 differs, 0 missing; 0 problems"]
+                     "# 1 same, 2 measured, 0 differs, 0 missing; 0 problems",
+                     "# to the repository: 3 files, 14 bytes; kept in the data root: 0 records, 0 bytes"]
     assert sorted(EX._published_files("demo")) == ["out/b.tsv"]
 
 
@@ -1225,7 +1228,8 @@ def test_publish_sealed_opens_the_sealed_half_once_and_writes_the_fold_log(root,
     assert sorted(os.listdir(pub / "sealed" / "demo" / "out")) == ["a_cow.tsv", "a_pig.tsv"]
     log = (pub / S.FOLD_LOG).read_text().splitlines()
     assert log[0].split("\t") == S.FOLD_LOG_COLS
-    assert log[1].split("\t")[1:] == ["opened", "the sealed half's files published", "9.9.9", "demo", "2"]
+    assert log[1].split("\t")[1:] == ["opened", "the sealed half opened: 2 tables published into the repository, 0 "
+                                      "records kept in the data root", "9.9.9", "demo", "2"]
     with pytest.raises(SystemExit, match="opened for IDTrack 9.9.9 already"):
         S.cmd_publish(["demo"], out=lambda *a: None, sealed=True)
     # publishing the headline tables again keeps the opened files and their provenance
@@ -1234,6 +1238,185 @@ def test_publish_sealed_opens_the_sealed_half_once_and_writes_the_fold_log(root,
     problems = []
     S.check_published(problems)
     assert problems == []
+
+def _prov(pub):
+    import csv
+    with open(pub / "provenance.tsv", newline="") as fh:
+        return {r["file"]: r for r in csv.DictReader(fh, delimiter="\t")}
+
+
+def test_the_opening_publishes_the_tables_and_keeps_the_records_in_the_data_root(root, monkeypatch):
+    """A record of the sealed half (`SEALED_RECORDS`) is not copied: its row of provenance names it under sealed/,
+    with its source in the data root, its size and SHA-256 and the SHA-256 of its content, kept `data`; the tables are
+    copied as before. The fold's log counts both kinds, and `check` holds each record against the data root where one
+    is present and counts it as skipped where none is."""
+    import hashlib
+    decl = _fixture(root, monkeypatch, _sealed_steps())
+    decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's lines", "out/b.tsv": "the sealed half's rates"}
+    decl.SEALED_RECORDS = ("out/a_{organism}.tsv",)
+    monkeypatch.setattr(S, "ROOT", str(root / "repo"))
+    _of_record(root, monkeypatch)
+    S.cmd_run([])
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True) == 0
+    pub = root / "repo" / "results" / "experiments"
+    assert sorted(os.listdir(pub / "sealed" / "demo" / "out")) == ["b.tsv"]
+    assert any(x.startswith("1 files published into the repository (6 bytes), 2 records kept in the data root (8 "
+                            "bytes)") for x in lines)
+    prov = _prov(pub)
+    data = root / "data" / "experiments" / "demo" / "out" / "a_pig.tsv"
+    r = prov["results/experiments/sealed/demo/out/a_pig.tsv"]
+    digest = hashlib.sha256(data.read_bytes()).hexdigest()
+    assert (r["kept"], r["source"], r["bytes"], r["sha256"], r["content_sha256"], r["idtrack"]) == (
+        "data", "experiments/demo/out/a_pig.tsv", "4", digest, digest, "9.9.9")
+    t = prov["results/experiments/sealed/demo/out/b.tsv"]
+    assert (t["kept"], t["bytes"], t["content_sha256"]) == ("repository", "6", "")
+    log = (pub / S.FOLD_LOG).read_text().splitlines()
+    assert log[1].split("\t")[1:] == ["opened", "the sealed half opened: 1 tables published into the repository, 2 "
+                                      "records kept in the data root", "9.9.9", "demo", "3"]
+    problems, skipped = [], []
+    S.check_published(problems, skipped)
+    assert problems == [] and skipped == []
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 0
+    assert "same\tresults/experiments/sealed/demo/out/a_cow.tsv\t(kept in the data root)" in lines
+    assert lines[-1] == "# to the repository: 1 files, 6 bytes; kept in the data root: 2 records, 8 bytes"
+    # publishing the headline tables again keeps the records' rows
+    assert S.cmd_publish(["demo"], out=lambda *a: None) == 0
+    assert "results/experiments/sealed/demo/out/a_cow.tsv" in _prov(pub)
+    # the record changed in the data root: the check and the comparison say so
+    data.write_text("pog\n")
+    problems = []
+    S.check_published(problems, skipped)
+    assert [(w, "differs from its provenance" in m) for _, w, m in problems] == [
+        ("results/experiments/sealed/demo/out/a_pig.tsv", True)]
+    # without the data root the records are counted as skipped, never as passed
+    os.rename(root / "data", root / "elsewhere")
+    problems, skipped = [], []
+    S.check_published(problems, skipped)
+    assert problems == [] and skipped and "2 records of the sealed half" in skipped[0]
+    os.rename(root / "elsewhere", root / "data")
+    # a record that lies in the repository is a problem: the row says it is kept in the data root
+    (pub / "sealed" / "demo" / "out" / "a_cow.tsv").write_text("cow\n")
+    problems = []
+    S.check_published(problems, [])
+    assert ("results/experiments/sealed/demo/out/a_cow.tsv" in {w for _, w, _ in problems})
+
+
+def test_a_sealed_table_over_the_ceiling_stops_the_opening(root, monkeypatch):
+    """A sealed file to be copied that is larger than the ceiling stops the opening before anything is removed,
+    copied or recorded; declared a record, it is kept in the data root and the opening goes on. A file under sealed/
+    over the ceiling is a problem of `check`."""
+    decl = _fixture(root, monkeypatch, _sealed_steps())
+    decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's rates", "out/b.tsv": "the sealed half's lines"}
+    decl.SEALED_RECORDS = ()
+    monkeypatch.setattr(S, "ROOT", str(root / "repo"))
+    monkeypatch.setattr(S, "SEALED_TABLE_CEILING", 5)  # b.tsv holds 6 bytes, a_<organism>.tsv 4
+    _of_record(root, monkeypatch)
+    S.cmd_run([])
+    assert S.cmd_publish(["demo"], out=lambda *a: None) == 0
+    pub = root / "repo" / "results" / "experiments"
+    before = _tree(pub)
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True) == 1
+    assert _tree(pub) == before and S.opened_before("9.9.9") == set()
+    assert [x for x in lines if x.startswith("problem:")] == [
+        "problem: demo: out/b.tsv is to be copied into the repository and holds 6 bytes, over the ceiling of 5: a "
+        "record is declared in SEALED_RECORDS and kept in the data root"]
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 1
+    assert any("over the ceiling" in x for x in lines)
+    decl.SEALED_RECORDS = ("out/b.tsv",)
+    assert S.cmd_publish(["demo"], out=lambda *a: None, sealed=True) == 0
+    problems = []
+    S.check_published(problems, [])
+    assert problems == []
+    (pub / "sealed" / "demo" / "out" / "a_pig.tsv").write_text("larger than five\n")
+    S.check_published(problems, [])
+    assert any(w == "results/experiments/sealed/demo/out/a_pig.tsv" and "over the ceiling" in m
+               for _, w, m in problems)
+
+
+def test_publish_refuses_a_source_that_holds_an_absolute_path(root, monkeypatch):
+    """A source file that holds an absolute path stops publishing the headline tables and the opening, before
+    anything is removed, copied or recorded, a record kept in the data root too; the problem names the file and the
+    line, never the path (a cell of the file); `--compare` reports the same."""
+    steps = _sealed_steps()
+    steps[1] = dataclasses.replace(steps[1], args=("{root}/out/b.tsv", "read", "{root}/out/a_pig.tsv"))
+    decl = _fixture(root, monkeypatch, steps)
+    decl.SEALED = {"out/b.tsv": "the sealed half's lines"}
+    decl.SEALED_RECORDS = ("out/b.tsv",)
+    monkeypatch.setattr(S, "ROOT", str(root / "repo"))
+    _of_record(root, monkeypatch)
+    S.cmd_run([])
+    pub = root / "repo" / "results" / "experiments"
+    for kw in (dict(), dict(sealed=True), dict(compare=True), dict(sealed=True, compare=True)):
+        lines = []
+        assert S.cmd_publish(["demo"], out=lines.append, **kw) == 1, kw
+        found = [x for x in lines if x.startswith("problem:")]
+        assert found == ["problem: demo: out/b.tsv:1 holds an absolute path (a file of the machine that made it)"], kw
+        assert not any(str(root) in x for x in lines)
+    assert not pub.exists()
+
+
+def test_content_sha256_reads_a_compressed_file_through():
+    """A record's content digest is that of its decompressed bytes: two compressions of one table, written at other
+    times, have the same."""
+    import gzip
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        a, b = os.path.join(d, "a.tsv.gz"), os.path.join(d, "b.tsv.gz")
+        for p, t in ((a, 1), (b, 2)):
+            with open(p, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=t) as fh:
+                fh.write(b"gene\tclass\nG1\tright\n")
+        assert S.sha256_file(a) != S.sha256_file(b) and S.content_sha256(a) == S.content_sha256(b)
+
+
+def test_absolute_paths_are_found_across_the_pieces_a_large_file_is_read_in(tmp_path, monkeypatch):
+    """The scan reads a file in pieces: a path on a line that a piece cuts is found, with its line number, the first
+    of each line alone, in a plain and in a compressed file."""
+    text = "x\n" * 3 + "a\t/srv/run/one.tsv\n" + "y\n" * 10 + "b\t/srv/run/two.tsv\tand /srv/run/more\n"
+    (tmp_path / "big.tsv").write_text(text)
+    with gzip.open(tmp_path / "big.tsv.gz", "wt") as fh:
+        fh.write(text)
+    for size in (1, 3, 7, 16, 1 << 24):
+        monkeypatch.setattr(S, "_PIECE", size)
+        for name in ("big.tsv", "big.tsv.gz"):
+            assert S.absolute_paths(str(tmp_path / name)) == [(4, "/srv/run/one.tsv"), (15, "/srv/run/two.tsv")], \
+                (size, name)
+
+
+def test_every_sealed_file_is_a_table_or_a_record_and_no_reader_of_the_paper_reads_a_record():
+    """Each experiment with sealed files declares which of them are records (`SEALED_RECORDS`, patterns of its
+    `SEALED`); no record is the sealed twin of a published table; no stated number of the list reads a record, and
+    the first figure's sealed files (IDTrack's dating of the pilot lists of the series held out) are tables (the
+    figure's own reading of them: tests/test_paper.py)."""
+    import csv
+
+    from idtrack_reproducibility.experiments.sealed_twin import twin_path
+    from idtrack_reproducibility.paper import sources, stated
+    problems = []
+    S.check_declarations(problems)
+    assert not [p for p in problems if "SEALED" in p[2]]
+    for n in S.experiment_names():
+        decl = S.declaration(n)
+        sealed = getattr(decl, "SEALED", {})
+        assert not sealed or hasattr(decl, "SEALED_RECORDS"), n
+        assert set(S.sealed_records(n)) <= set(sealed), n
+        twins = {twin_path(p) for p in getattr(decl, "PUBLISH", ())}
+        assert not twins & set(S.sealed_records(n)), n
+    with open(os.path.join(S.ROOT, "results", "paper", "stated.tsv"), newline="") as fh:
+        files = {r["file"] for r in csv.DictReader(fh, delimiter="\t")}
+    sealed_files = [f[len(sources.SEALED_PREFIX):].partition("/") for f in files
+                    if f.startswith(sources.SEALED_PREFIX)]
+    assert sealed_files and not [(e, rel) for e, _, rel in sealed_files if stated.is_record(e, rel)]
+    survey = S.declaration("survey")
+    first = [f"records/series_datings_{o}_sealed.jsonl" for o in survey.DATED]
+    assert all(f in survey.SEALED and not stated.is_record("survey", f) for f in first)
+    # the label is filled before a pattern is matched: a record named `<x>_{label}.tsv` is no table beside it
+    assert stated.is_record("rebuild", "products/homo_sapiens/scores/compare_{label}.tsv")
+    assert not stated.is_record("rebuild", "products/homo_sapiens/scores/compare_{label}_summary_sealed.tsv")
+
 
 def test_the_fold_log_holds_its_declarations_and_only_opened_rows_open(root, monkeypatch):
     """The committed log: its columns, its rows written before any result (`declared`), none of which opens an

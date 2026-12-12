@@ -23,7 +23,9 @@ once the fold is opened, `results/experiments/sealed/<experiment>/<path>` (`SEAL
 publish --sealed`). It is read from the repository alone, never from the data root: before the opening it is awaited,
 and the figure draws the published half without it. The first figure reads such pairs, IDTrack's dating of each
 pilot list by its series' half: `survey/records/series_datings_<organism>.jsonl`, published, and its twin
-`series_datings_<organism>_sealed.jsonl`, sealed.
+`series_datings_<organism>_sealed.jsonl`, sealed. The opening publishes the sealed half's tables alone; its records
+(an experiment's `SEALED_RECORDS`, line by line) are kept in the data root, and nothing of the paper reads one
+(`stated.problems` refuses a number that does).
 """
 from __future__ import annotations
 

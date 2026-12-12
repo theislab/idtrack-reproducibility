@@ -648,6 +648,14 @@ def test_a_sealed_twin_is_read_from_the_repository_once_opened_and_awaited_befor
     assert [r["series"] for r in fig1._series_datings(Src(), "mus_musculus")] == ["open", "held"]
     with pytest.raises(ValueError, match="names no sealed file"):
         sources.locate("results/experiments/sealed/survey", repository, data)
+    # the files the figure reads under the sealed prefix are tables the opening publishes, never records kept in the
+    # data root (`SEALED_RECORDS`)
+    from idtrack_reproducibility.experiments.survey import steps as survey
+    from idtrack_reproducibility.paper import stated
+    assert fig1.OPENED_RECORDS == sources.SEALED_PREFIX + "survey/records/"
+    for organism in survey.DATED:
+        rel = f"records/series_datings_{organism}_sealed.jsonl"
+        assert rel in survey.SEALED and not stated.is_record("survey", rel)
 
 
 def test_a_label_and_an_undeclared_table():

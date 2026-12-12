@@ -23,7 +23,9 @@ skipped where current) unless `--only` is given.
 **The declaration.** Each experiment's package has a module `steps.py` whose `STEPS` is an ordered list of `Step`s
 (below); `PUBLISH` lists its headline tables (`INSTRUMENT` those of them that measure the data over both halves
 with the package as the instrument; docs/fold.md), `COSTS` the files of the costs it measures (seconds, processor
-hours, memory), published beside them and compared by no byte (`cmd_publish`), `SOURCES` how far each of its
+hours, memory), published beside them and compared by no byte (`cmd_publish`), `SEALED` the files that hold
+IDTrack's outcomes on the sealed half and `SEALED_RECORDS` those of them that are records, kept in the data root when
+the fold is opened (`cmd_publish`; docs/reproduce.md, "The sealed half"), `SOURCES` how far each of its
 sources can be fetched again (`sources.py`), `ENVIRONMENTS` the environments its steps need beside the package's
 own. The experiment `idtrack` is declared here: the graphs of IDTrack that every step reading IDTrack's answers asks
 (`graph.py`).
@@ -1240,14 +1242,17 @@ def sources_markdown(names=None):
 
 
 def sealed_markdown(names=None):
-    """The files that hold IDTrack's outcomes on the sealed half (`SEALED`), each with the step that writes it: they
-    exist, and no table publishes them until the fold is opened (`publish --sealed`)."""
-    out = ["| experiment | file | written by | what it holds |", "|---|---|---|---|"]
+    """The files that hold IDTrack's outcomes on the sealed half (`SEALED`), each with the step that writes it and what
+    the opening does with it (`publish --sealed`): a table is published into the repository, a record
+    (`SEALED_RECORDS`) is kept in the data root. They exist, and no table publishes them until the fold is opened."""
+    out = ["| experiment | file | written by | what it holds | at the opening |", "|---|---|---|---|---|"]
     for n in names or experiment_names():
         decl = declaration(n)
+        records = sealed_records(n)
         for pat, what in getattr(decl, "SEALED", {}).items():
             steps = [s.name for s in decl.STEPS if any(fnmatch.fnmatch(pat, w) for w in s.writes)]
-            out.append(f"| {n} | `{pat}` | {', '.join(f'`{x}`' for x in steps)} | {what} |")
+            kept = "kept in the data root" if pat in records else "published"
+            out.append(f"| {n} | `{pat}` | {', '.join(f'`{x}`' for x in steps)} | {what} | {kept} |")
     return "\n".join(out)
 
 
@@ -1336,7 +1341,22 @@ def published_root():
     return os.path.join(ROOT, "results", "experiments")
 
 
-PROV_COLS = ["file", "sha256", "experiment", "unit", "source", "source_sha256", "stamp", "made", "idtrack"]
+PROV_COLS = ["file", "sha256", "experiment", "unit", "source", "source_sha256", "stamp", "made", "idtrack", "bytes",
+             "kept", "content_sha256"]
+"""The columns of `results/experiments/provenance.tsv` (docs/reproduce.md, "Checking the paper's numbers"): the
+published path; the file's SHA-256; its experiment and the unit that wrote it; its place in the data root and the
+SHA-256 there; the unit's stamp and when it was made; IDTrack's version where it rests on IDTrack's answers; its size
+in bytes; where it is kept (`KEPT`); and, for a record kept in the data root, the SHA-256 of its content (a
+compressed file's decompressed bytes), by which `publish --compare` compares it."""
+
+KEPT = ("repository", "data")
+"""Where a published file is kept: in the repository at its path, or, for a record of the sealed half
+(`SEALED_RECORDS`), in the data root at its source alone."""
+
+SEALED_TABLE_CEILING = 10_000_000
+"""The largest file, in bytes (10 MB), that the opening copies into the repository: the sealed half's tables are well
+under it (the largest a stated number reads is 6.4 MB), and a larger file to be copied is a record not declared as
+one, which stops the opening (`_to_publish`) and is a problem of `check` under `results/experiments/sealed/`."""
 
 
 SEALED_DIR = "sealed"  # results/experiments/sealed/<experiment>/: the sealed half's files, once the fold is opened
@@ -1370,23 +1390,28 @@ def cmd_publish(names, out=print, sealed=False, compare=False):
     `results/experiments/<name>/`, a row each in `results/experiments/provenance.tsv`: the unit that wrote it, its
     source in the data root, the stamp.
 
-    With `sealed`, the opening of the sealed half (docs/reproduce.md, "The sealed half"): the files each experiment
-    declares in `SEALED` (IDTrack's outcomes on the sealed units, which no published table holds) are published into
-    `results/experiments/sealed/<name>/` the same way, and the opening is appended to the fold's dated log
-    (`results/experiments/fold_log.tsv`: an `opened` row per experiment with when, IDTrack's version and the number of
-    files, after the `declared` rows written before any result). It is done once per version of IDTrack: an experiment
-    the log already records as opened for this version is refused. The opening is the run of record's alone (`[data]
-    of_record = true`, with none of `fold.record_problems`), and it is whole or nothing: every file is decided before
-    any is removed, copied or recorded, and a problem (a pattern no step writes, a writer that is not current) stops
-    it with nothing changed. Nothing is published from a data root made for an exercise of the fold
-    (`fold.exercise`).
+    With `sealed`, the opening of the sealed half (docs/reproduce.md, "The sealed half"): of the files each experiment
+    declares in `SEALED` (IDTrack's outcomes on the sealed units, which no published table holds), the tables are
+    published into `results/experiments/sealed/<name>/` the same way, and the records (`SEALED_RECORDS`: line by line,
+    one row per unit, line, gene, cell or question) are kept where they lie in the data root, each with its row of
+    provenance (its path under `sealed/<name>/` as its name, its source, size and SHA-256, the SHA-256 of its content,
+    kept `data`) and no copy. The opening is appended to the fold's dated log (`results/experiments/fold_log.tsv`: an
+    `opened` row per experiment with when, IDTrack's version, the tables published and the records kept, after the
+    `declared` rows written before any result). It is done once per version of IDTrack: an experiment the log already
+    records as opened for this version is refused. The opening is the run of record's alone (`[data] of_record =
+    true`, with none of `fold.record_problems`), and it is whole or nothing: every file is decided before any is
+    removed, copied or recorded, and a problem (a pattern no step writes, a writer that is not current, a table to be
+    copied that is larger than `SEALED_TABLE_CEILING`) stops it with nothing changed. Nothing is published from a data
+    root made for an exercise of the fold (`fold.exercise`).
 
     With `compare` (a reader's road, with or without `sealed`) nothing is written: each file the present run would
     publish is said `same`, `differs` or `missing` against the file committed in `results/experiments/` (a compressed
-    file compared by its decompressed bytes), with the problems that publishing would meet; it needs no run of record,
-    and an opening the log records refuses nothing. A file of costs (`COSTS`) is said `measured` where the committed
-    one is there, its bytes not compared: a measured time differs between two runs of the same code. The status is 0
-    only where every file is the same or measured and nothing is a problem."""
+    file compared by its decompressed bytes; a record kept in the data root, by the SHA-256 of its content against its
+    committed row of provenance), with the problems that publishing would meet and the totals of each kind (files and
+    bytes to the repository, records and bytes kept in the data root); it needs no run of record, and an opening the
+    log records refuses nothing. A file of costs (`COSTS`) is said `measured` where the committed one is there, its
+    bytes not compared: a measured time differs between two runs of the same code. The status is 0 only where every
+    file is the same or measured and nothing is a problem."""
     import csv
 
     from idtrack_reproducibility.experiments import fold as FO
@@ -1407,13 +1432,13 @@ def cmd_publish(names, out=print, sealed=False, compare=False):
         if again:
             raise SystemExit(f"the fold's log records the sealed half of {', '.join(again)} as opened for IDTrack "
                              f"{label()} already ({os.path.join('results', 'experiments', FOLD_LOG)})")
-    todo, problems = _to_publish(names, us, sealed)
+    todo, problems, refused = _to_publish(names, us, sealed)
     if compare:
-        return _compare(todo, problems, sealed, out)
-    for p in problems:
+        return _compare(todo, problems + refused, sealed, out)
+    for p in problems + refused:
         out("problem: " + p)
-    if sealed and problems:
-        out(f"nothing published, nothing opened: {len(problems)} problems")
+    if refused or (sealed and problems):
+        out(f"nothing published{', nothing opened' if sealed else ''}: {len(problems) + len(refused)} problems")
         return 1
     prov_p = os.path.join(published_root(), "provenance.tsv")
     old = []
@@ -1426,8 +1451,8 @@ def cmd_publish(names, out=print, sealed=False, compare=False):
         for p in glob.glob(os.path.join(_dest(n, sealed), "**", "*"), recursive=True):
             if os.path.isfile(p):
                 os.remove(p)  # publishing replaces
-    for n, writer, pat in todo:
-        rows += _publish(n, writer, pat, _dest(n, sealed), us)
+    for n, writer, pat, kept in todo:
+        rows += _publish(n, writer, pat, _dest(n, sealed), us, kept)
     rows = sorted(old + rows, key=lambda r: r["file"])
     os.makedirs(published_root(), exist_ok=True)
     with open(prov_p + ".tmp", "w", newline="") as fh:
@@ -1436,7 +1461,7 @@ def cmd_publish(names, out=print, sealed=False, compare=False):
         w.writerows(rows)
     os.replace(prov_p + ".tmp", prov_p)
     mine = [r for r in rows if r["experiment"] in names and _is_sealed_file(r["file"]) == sealed]
-    out(f"{len(mine)} files published{' (the sealed half)' if sealed else ''}; {len(problems)} problems")
+    out(f"{_kinds(mine)}{' (the sealed half)' if sealed else ''}; {len(problems)} problems")
     if sealed and not problems:
         log_p = os.path.join(published_root(), FOLD_LOG)
         new_log = not os.path.exists(log_p)
@@ -1446,10 +1471,22 @@ def cmd_publish(names, out=print, sealed=False, compare=False):
             if new_log:
                 w.writeheader()
             for n in names:
-                w.writerow(dict(when=when, event="opened", what="the sealed half's files published", idtrack=label(),
-                                experiment=n, files=sum(1 for r in mine if r["experiment"] == n)))
+                ours = [r for r in mine if r["experiment"] == n]
+                tables = sum(1 for r in ours if r["kept"] == "repository")
+                w.writerow(dict(when=when, event="opened", idtrack=label(), experiment=n, files=len(ours),
+                                what=f"the sealed half opened: {tables} tables published into the repository, "
+                                     f"{len(ours) - tables} records kept in the data root"))
         out(f"the opening is written into {os.path.relpath(log_p, ROOT)}")
     return 1 if problems else 0
+
+
+def _kinds(rows):
+    """The files and bytes of provenance rows, by where they are kept: those published into the repository, and the
+    records kept in the data root."""
+    tables = [r for r in rows if r["kept"] == "repository"]
+    records = [r for r in rows if r["kept"] == "data"]
+    return (f"{len(tables)} files published into the repository ({sum(int(r['bytes']) for r in tables)} bytes), "
+            f"{len(records)} records kept in the data root ({sum(int(r['bytes']) for r in records)} bytes)")
 
 
 def _dest(n, sealed):
@@ -1465,21 +1502,40 @@ def costs_of(n):
 
 
 def _compare(todo, problems, sealed, out):
-    """`publish --compare`: each file the present run would publish against the committed one (`cmd_publish`)."""
+    """`publish --compare`: each file the present run would publish against the committed one (`cmd_publish`); a
+    record kept in the data root, by the SHA-256 of its content against its committed row of provenance."""
+    import csv
+
     from idtrack_reproducibility.experiments import adopt as AD
+    prov_p = os.path.join(published_root(), "provenance.tsv")
+    prov = {}
+    if os.path.exists(prov_p):
+        with open(prov_p) as fh:
+            prov = {r["file"]: r for r in csv.DictReader(fh, delimiter="\t")}
     counts = dict(same=0, measured=0, differs=0, missing=0)
-    for n, writer, pat in todo:
+    kinds = dict(repository=[0, 0], data=[0, 0])
+    for n, writer, pat, kept in todo:
         measured = not sealed and pat in costs_of(n)
         for f in _sources(writer, pat):
             committed = os.path.join(_dest(n, sealed), os.path.relpath(f, exp_root(n)))
-            said = "missing" if not os.path.isfile(committed) else "measured" if measured else "same" \
-                if AD.same_content(f, committed) else "differs"
+            rel = os.path.relpath(committed, ROOT)
+            if kept == "data":
+                row = prov.get(rel)
+                said = "missing" if not row or row.get("kept") != "data" else "same" \
+                    if row["content_sha256"] == content_sha256(f) else "differs"
+            else:
+                said = "missing" if not os.path.isfile(committed) else "measured" if measured else "same" \
+                    if AD.same_content(f, committed) else "differs"
             counts[said] += 1
-            out(f"{said}\t{os.path.relpath(committed, ROOT)}")
+            kinds[kept][0] += 1
+            kinds[kept][1] += os.path.getsize(f)
+            out(f"{said}\t{rel}" + ("\t(kept in the data root)" if kept == "data" else ""))
     for p in problems:
         out("problem: " + p)
     out(f"# {counts['same']} same, {counts['measured']} measured, {counts['differs']} differs, {counts['missing']} "
         f"missing; {len(problems)} problems")
+    out(f"# to the repository: {kinds['repository'][0]} files, {kinds['repository'][1]} bytes; kept in the data root: "
+        f"{kinds['data'][0]} records, {kinds['data'][1]} bytes")
     return 1 if problems or counts["differs"] or counts["missing"] else 0
 
 
@@ -1489,14 +1545,27 @@ def _sources(writer, pat):
     return sorted(glob.glob(src)) if "*" in src else [src]
 
 
+def sealed_records(n):
+    """The patterns of experiment `n`'s sealed files that are records (`SEALED_RECORDS`): kept in the data root when
+    the fold is opened, never copied into the repository."""
+    return tuple(getattr(declaration(n), "SEALED_RECORDS", ()))
+
+
 def _to_publish(names, us, sealed):
-    """([(experiment, writer, pattern)] that the present run publishes, [problem]): each declared pattern (`PUBLISH`
-    and `COSTS`, or `SEALED` with `sealed`) by every unit that writes it (each organism's, where its step fans out);
-    a pattern no step writes, and a writer that is not current, is a problem."""
-    todo, problems, memo = [], [], {}
+    """([(experiment, writer, pattern, kept)] that the present run publishes, [problem], [refusal]): each declared
+    pattern (`PUBLISH` and `COSTS`, or `SEALED` with `sealed`) by every unit that writes it (each organism's, where its
+    step fans out), kept in the repository or, for a record of the sealed half (`SEALED_RECORDS`), in the data root.
+    A pattern no step writes, and a writer that is not current, is a problem. A source file that holds an absolute
+    path (`absolute_paths`, named by its line alone: a file of the machine that made it, which goes neither into the
+    repository nor into the data's deposit), and a sealed file to be copied into the repository that is larger than
+    `SEALED_TABLE_CEILING`, is a refusal: it stops every publishing, the headline tables' too, with nothing changed.
+    Each source is read once."""
+    todo, problems, refused, memo, scanned = [], [], [], {}, set()
     for n in names:
         decl = declaration(n)
+        records = sealed_records(n) if sealed else ()
         for pat in (getattr(decl, "SEALED", {}) if sealed else tuple(getattr(decl, "PUBLISH", ())) + costs_of(n)):
+            kept = "data" if pat in records else "repository"
             writers = writers_of(n, pat, us)
             if not writers:
                 problems.append(f"{n}: {pat} is written by no declared step")
@@ -1505,8 +1574,20 @@ def _to_publish(names, us, sealed):
                 if st != "current":
                     problems.append(f"{n}: {pat} is not current ({writer.id}: {st} {why})")
                     continue
-                todo.append((n, writer, pat))
-    return todo, problems
+                todo.append((n, writer, pat, kept))
+                for f in _sources(writer, pat):
+                    rel = os.path.relpath(f, exp_root(n))
+                    if sealed and kept == "repository" and os.path.getsize(f) > SEALED_TABLE_CEILING:
+                        refused.append(f"{n}: {rel} is to be copied into the repository and holds "
+                                       f"{os.path.getsize(f)} bytes, over the ceiling of {SEALED_TABLE_CEILING}: a "
+                                       "record is declared in SEALED_RECORDS and kept in the data root")
+                    if os.path.realpath(f) in scanned:
+                        continue
+                    scanned.add(os.path.realpath(f))
+                    for line, _ in absolute_paths(f)[:1]:
+                        refused.append(f"{n}: {rel}:{line} holds an absolute path (a file of the machine that made "
+                                       "it)")
+    return todo, problems, refused
 
 
 def reads_package(unit, us):
@@ -1538,49 +1619,96 @@ def writers_of(n, pat, us):
     return out
 
 
-def _publish(n, writer, pat, dest, us):
-    """Copy the files of `pat` that `writer` made into `dest`; their provenance rows."""
+def _publish(n, writer, pat, dest, us, kept="repository"):
+    """Copy the files of `pat` that `writer` made into `dest`, or, for a record kept in the data root (`kept` "data"),
+    copy nothing; their provenance rows."""
     import shutil
     rec = read_stamp(writer)
     rows = []
     for f in _sources(writer, pat):
         rel_src = os.path.relpath(f, exp_root(n))
         target = os.path.join(dest, rel_src)
-        os.makedirs(os.path.dirname(target), exist_ok=True)
-        shutil.copyfile(f, target)
-        sha = sha256_file(target)
+        if kept == "data":
+            sha, content = sha256_file(f), content_sha256(f)
+        else:
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            shutil.copyfile(f, target)
+            sha, content = sha256_file(target), ""
         rows.append(dict(file=os.path.relpath(target, ROOT), sha256=sha, experiment=n, unit=writer.id,
                          source=os.path.relpath(f, CFG.get().root) if f.startswith(CFG.get().root) else
                          os.path.join("experiments", n, rel_src),
                          source_sha256=sha, stamp=rec["stamp"], made=rec["made"],
-                         idtrack=label() if reads_package(writer, us) else ""))
+                         idtrack=label() if reads_package(writer, us) else "", bytes=os.path.getsize(f), kept=kept,
+                         content_sha256=content))
     return rows
+
+
+def content_sha256(path):
+    """The SHA-256 of a file's content: a gzip-compressed file's decompressed bytes (its compressed bytes hold the time
+    it was written), any other file's bytes."""
+    import gzip
+    if not path.endswith(".gz"):
+        return sha256_file(path)
+    h = hashlib.sha256()
+    with gzip.open(path, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 22), b""):
+            h.update(b)
+    return h.hexdigest()
 
 
 # An absolute path of a file system, at the start of a value: a `/` after a line's start, a blank, a quote, a
 # backtick, `=`, `:`, a bracket, a brace, an angle bracket, `*` or a separator (so in Markdown's code, links and
 # emphasis, and in a tag), followed by folders (an address's `//` and a word's `and/or` are not one).
 ABSOLUTE_PATH = re.compile(r"(?:^|[\s\"'`=:(,\[{<>*;|])(/(?:[A-Za-z0-9_.+~-]+/)+[A-Za-z0-9_.+~-]*)")
+ABSOLUTE_PATH_IN_LINES = re.compile(ABSOLUTE_PATH.pattern, re.M)
 
 
 def absolute_paths(path):
-    """The (line, path) of every absolute path in a published file (a gzip-compressed one read through), its bytes
-    read as UTF-8 with every byte that is not UTF-8 replaced, so that such a byte hides nothing after it; none in a
-    file that cannot be read."""
+    """The (line, path) of every line that holds an absolute path in a file (a gzip-compressed one read through; the
+    first such path of each line), its bytes read as UTF-8 with every byte that is not UTF-8 replaced, so that such a
+    byte hides nothing after it; none in a file that cannot be read. The file is read in large pieces, each searched
+    whole, so that a file of many gigabytes is read at the speed of its decompression."""
     import gzip
+    out, line, rest = [], 1, ""
     try:
         with (gzip.open if path.endswith(".gz") else open)(path, "rt", encoding="utf-8", errors="replace") as fh:
-            return [(i, m.group(1)) for i, line in enumerate(fh, 1) if (m := ABSOLUTE_PATH.search(line))]
+            for piece in iter(lambda: fh.read(_PIECE), ""):
+                text = rest + piece
+                cut = text.rfind("\n") + 1  # whole lines now, the last partial one with the next piece
+                rest = text[cut:]
+                out += _paths_in(text[:cut], line)
+                line += text.count("\n", 0, cut)
+            out += _paths_in(rest, line)
     except (OSError, EOFError):
         return []
+    return out
 
 
-def check_published(problems):
-    """`idtrack-repro check`: every file of results/experiments/ has its provenance row with its sha256 (the
+_PIECE = 1 << 24
+"""The characters `absolute_paths` reads at once."""
+
+
+def _paths_in(text, first):
+    """(line, path) of the first absolute path of each line of `text`, whose first line is numbered `first`."""
+    found, at, line = [], 0, first
+    for m in ABSOLUTE_PATH_IN_LINES.finditer(text):
+        line += text.count("\n", at, m.start(1))
+        at = m.start(1)
+        if not found or found[-1][0] != line:
+            found.append((line, m.group(1)))
+    return found
+
+
+def check_published(problems, skipped=None):
+    """`idtrack-repro check`: every file of results/experiments/ has its provenance row with its sha256 and size (the
     provenance table and the fold's log apart: the log is no published table, and has its columns and events), every
-    file of `sealed/<experiment>/` has the `opened` row of its experiment for the IDTrack version of its provenance
-    row, and no published file holds an absolute path (a file of the machine that made it)."""
+    file of `sealed/<experiment>/` and every record of the sealed half kept in the data root has the `opened` row of
+    its experiment for the IDTrack version of its provenance row, no file under `sealed/` is larger than
+    `SEALED_TABLE_CEILING`, and no published file holds an absolute path (a file of the machine that made it). A
+    record kept in the data root (`kept` "data") is no file of the repository: where the data root is present it is
+    there, at its source, with its size and SHA-256; where it is not, its check is counted as skipped."""
     import csv
+    skipped = [] if skipped is None else skipped
     root = published_root()
     if not os.path.isdir(root):
         return
@@ -1588,6 +1716,9 @@ def check_published(problems):
         if os.path.isfile(p):
             for i, found in absolute_paths(p)[:1]:
                 problems.append(("experiments", f"{os.path.relpath(p, ROOT)}:{i}", f"an absolute path: {found!r}"))
+            if _is_sealed_file(os.path.relpath(p, ROOT)) and os.path.getsize(p) > SEALED_TABLE_CEILING:
+                problems.append(("experiments", os.path.relpath(p, ROOT), f"{os.path.getsize(p)} bytes under sealed/, "
+                                 f"over the ceiling of {SEALED_TABLE_CEILING}: a record is kept in the data root"))
     log_p = os.path.join(root, FOLD_LOG)
     if os.path.exists(log_p):
         rel = os.path.relpath(log_p, ROOT)
@@ -1612,21 +1743,51 @@ def check_published(problems):
     prov = {}
     if os.path.exists(prov_p):
         with open(prov_p) as fh:
-            prov = {r["file"]: r for r in csv.DictReader(fh, delimiter="\t")}
+            rd = csv.DictReader(fh, delimiter="\t")
+            if rd.fieldnames != PROV_COLS:
+                problems.append(("experiments", os.path.relpath(prov_p, ROOT), f"not the columns {PROV_COLS}"))
+                return
+            prov = {r["file"]: r for r in rd}
     for p in glob.glob(os.path.join(root, "**", "*"), recursive=True):
         if not os.path.isfile(p) or p in (prov_p, os.path.join(root, FOLD_LOG)):
             continue
         rel = os.path.relpath(p, ROOT)
         if rel not in prov:
             problems.append(("experiments", rel, "not published by `idtrack-repro experiments publish` (no provenance row)"))
-        elif prov[rel]["sha256"] != sha256_file(p):
-            problems.append(("experiments", rel, "edited after it was published (sha256 differs from its provenance)"))
-    for rel in prov:
-        if not os.path.exists(os.path.join(ROOT, rel)):
+        elif prov[rel]["kept"] != "repository":
+            problems.append(("experiments", rel, "a file of the repository whose provenance row says it is kept in "
+                             f"the data root ({prov[rel]['kept']!r})"))
+        elif prov[rel]["sha256"] != sha256_file(p) or prov[rel]["bytes"] != str(os.path.getsize(p)):
+            problems.append(("experiments", rel, "edited after it was published (sha256 or size differs from its "
+                             "provenance)"))
+    records = []
+    for rel, r in prov.items():
+        if r["kept"] not in KEPT:
+            problems.append(("experiments", "results/experiments/provenance.tsv",
+                             f"row of {rel}: kept {r['kept']!r}, not one of {', '.join(KEPT)}"))
+        elif r["kept"] == "data":
+            records.append((rel, r))
+        elif not os.path.exists(os.path.join(ROOT, rel)):
             problems.append(("experiments", "results/experiments/provenance.tsv", f"row of a missing file: {rel}"))
+    for rel, r in records:
+        if not _is_sealed_file(rel):
+            problems.append(("experiments", rel, "kept in the data root, but no file of the sealed half: only a "
+                             "record of the sealed half is kept there"))
+    data = CFG.get().root
+    if records and not os.path.isdir(data):
+        skipped.append(f"experiments: {len(records)} records of the sealed half kept in the data root: no data root "
+                       "to check them in")
+    elif records:
+        for rel, r in records:
+            p = os.path.join(data, r["source"])
+            if not os.path.isfile(p):
+                problems.append(("experiments", rel, f"kept in the data root, and not there ({r['source']})"))
+            elif str(os.path.getsize(p)) != r["bytes"] or sha256_file(p) != r["sha256"]:
+                problems.append(("experiments", rel, f"kept in the data root, and its file there ({r['source']}) "
+                                 "differs from its provenance (size or sha256)"))
     opened = {}
     for rel, r in sorted(prov.items()):  # a sealed file is published by the opening alone, which the log records
-        if not _is_sealed_file(rel) or not os.path.exists(os.path.join(ROOT, rel)):
+        if not _is_sealed_file(rel) or (r["kept"] == "repository" and not os.path.exists(os.path.join(ROOT, rel))):
             continue
         version = r["idtrack"]
         if version not in opened:
@@ -1637,7 +1798,9 @@ def check_published(problems):
 
 
 def check_declarations(problems):
-    """`idtrack-repro check`: every experiment declares its steps, and every document holds its generated table."""
+    """`idtrack-repro check`: every experiment declares its steps, every experiment with sealed files says which of
+    them are records (`SEALED_RECORDS`, each a pattern of its `SEALED`), and every document holds its generated
+    table."""
     for n in experiment_names():
         if not os.path.exists(os.path.join(HERE, n, "steps.py")):
             problems.append(("experiments", n, f"no steps.py (src/{PACKAGE}/experiments/{n}/steps.py)"))
@@ -1645,6 +1808,13 @@ def check_declarations(problems):
         for f in getattr(declaration(n), "INPUTS", {}):
             if not os.path.exists(os.path.join(HERE, n, f)):
                 problems.append(("experiments", n, f"its input {f} (INPUTS) is not in the package"))
+        sealed = getattr(declaration(n), "SEALED", {})
+        if sealed and not hasattr(declaration(n), "SEALED_RECORDS"):
+            problems.append(("experiments", n, "declares SEALED and not which of its files are records "
+                             "(SEALED_RECORDS)"))
+        for pat in sealed_records(n):
+            if pat not in sealed:
+                problems.append(("experiments", n, f"its record {pat} (SEALED_RECORDS) is no pattern of its SEALED"))
     try:
         units()
     except SystemExit as e:

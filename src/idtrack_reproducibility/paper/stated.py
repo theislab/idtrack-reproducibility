@@ -42,8 +42,9 @@ from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper.values import KEY, SMALL, Format
 
 __all__ = ["EVERY_UNIT", "FOLD_LOG", "HALVES", "HALF_COLUMNS", "KINDS", "LIST", "LIST_COLUMNS", "SMALL", "UNITS",
-           "Kind", "Stated", "check_list", "difference", "digest", "half_column", "half_of", "is_rate", "list_rows",
-           "listed", "listed_after_opening", "opened", "pair_of", "problems", "selected_half", "write_list"]
+           "Kind", "Stated", "check_list", "difference", "digest", "half_column", "half_of", "is_rate", "is_record",
+           "list_rows", "listed", "listed_after_opening", "opened", "pair_of", "problems", "selected_half",
+           "write_list"]
 
 REPOSITORY = Path(__file__).resolve().parents[3]
 """This repository's checkout (the design's constants are read from its modules)."""
@@ -232,6 +233,14 @@ def _matches(declared: tuple[str, ...], rel: str) -> bool:
     return any(sources._pattern(p).fullmatch(rel) for p in declared)
 
 
+def is_record(experiment: str, rel: str) -> bool:
+    """Whether the experiment's sealed file `rel` is a record (`SEALED_RECORDS`): kept in the data root when the fold
+    is opened, and read by no number, figure or table of the paper. The version's label is put in both paths first, so
+    that a placeholder matches no more than its own part of a name."""
+    return any(sources._pattern(p.replace("{label}", sources.LABEL)).fullmatch(rel.replace("{label}", sources.LABEL))
+               for p in _declared(experiment, "SEALED_RECORDS"))
+
+
 def reads_package(experiment: str, rel: str, units: dict | None = None) -> bool | None:
     """Whether the step that writes the experiment's file `rel` reads IDTrack's answers, itself or through a step it
     waits for (`spine.reads_package`); None where no declared step writes it."""
@@ -353,6 +362,9 @@ def problems(declared: list[Stated], units: dict | None = None) -> list[str]:
                        f"({sources.SEALED_PREFIX}<experiment>/<path>), not {s.file}")
         if sealed_path and not _matches(_declared(exp, "SEALED"), rel) and not s.waits:
             out.append(f"{s.key}: {exp} declares no sealed file {rel}")
+        if sealed_path and is_record(exp, rel):
+            out.append(f"{s.key}: {rel} is a record of the sealed half (SEALED_RECORDS), kept in the data root: a "
+                       "stated number reads a table the opening publishes")
         if sealed_path and not k.sealed_file:
             out.append(f"{s.key}: a number of the kind {s.kind} reads no sealed file")
         if k.instrument_file and not _matches(_declared(exp, "INSTRUMENT"), rel):
