@@ -164,6 +164,11 @@ SEALED = {
     f"{_HO}/line_sealed.tsv": "the organism held out: each rule of place and keys against the line written first",
 }
 
+# The sealed files that are records, line by line (one row per unit, line, gene, cell or question): the opening
+# keeps each in the data root and records it by its size and SHA-256; every other sealed file is a table that the
+# opening publishes into the repository (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = ("{label}/schemes/homo_sapiens_sealed.tsv", f"{_HO}/units/*_sealed.tsv", f"{_HO}/listed/*_sealed.tsv")
+
 ENVIRONMENTS = {}
 
 HELPERS = {}

@@ -259,6 +259,11 @@ SEALED = {
     "beside the guessers' answers and the stated releases",
 }
 
+# The sealed files that are records, line by line (one row per unit, line, gene, cell or question): the opening
+# keeps each in the data root and records it by its size and SHA-256; every other sealed file is a table that the
+# opening publishes into the repository (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = ("records/datings_{organism}.jsonl", "records/census/guessers_compared_sealed.jsonl")
+
 ENVIRONMENTS = {"survey_guessers": "environments/survey_guessers.yml"}
 
 HELPERS = {"cbgenes": "run by the step census_guessers (guessers.py), once per list it gives the cell browser"}

@@ -112,6 +112,12 @@ SEALED = {**{f"scores/{{label}}/{t}/lines.tsv.gz": f"every route's verdict per u
           **{f"scores/{{label}}/{_twin(x)}": f"every task: {_SEALED_WHAT[x]}" for x in _REPORT_TWINS},
           **{k: v for p in _PARTS for k, v in getattr(p, "SEALED", {}).items()}}
 
+# The sealed files that are records, line by line (one row per unit, line, gene, cell or question): the opening
+# keeps each in the data root and records it by its size and SHA-256; every other sealed file is a table that the
+# opening publishes into the repository (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = tuple(f"scores/{{label}}/{t}/{x}" for t in T.TASKS
+                       for x in ("lines.tsv.gz", _twin("graph_only.tsv"), _twin("coalesced_only.tsv")))
+
 # modules with a `__main__` that no step runs: the store's import of a file fetched before, and the proteomes'
 # import of the trials' fetched files with their recorded addresses, times and checksums
 HELPERS = {"store": "by hand: a file fetched before taken into the store (`store import`)",

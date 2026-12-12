@@ -44,6 +44,10 @@ SEALED = {
     "{label}/tables/reliability_by_kind_sealed.tsv": "the same by what decided the answer",
 }
 
+# Every sealed file of the experiment is a table that the opening publishes into the repository: none is a record
+# kept in the data root (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = ()
+
 ENVIRONMENTS = {}
 
 HELPERS = {}

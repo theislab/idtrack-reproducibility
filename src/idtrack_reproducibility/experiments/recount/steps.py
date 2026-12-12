@@ -357,6 +357,12 @@ SEALED = {
                                                              "evidence",
 }
 
+# The sealed files that are records, line by line (one row per unit, line, gene, cell or question): the opening
+# keeps each in the data root and records it by its size and SHA-256; every other sealed file is a table that the
+# opening publishes into the repository (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = ("retired/{label}/{organism}_units_sealed.tsv",) + tuple(
+    f"truth/{lib}/*/*/{f}_sealed.tsv" for lib in S.LIBRARIES for f in ("genes_idtrack*_{label}", "genes_hybrid_*"))
+
 ENVIRONMENTS = {"exp_recount": "environments/exp_recount.yml"}
 
 # Modules with a `__main__` that no step runs itself: {module: what runs it}.

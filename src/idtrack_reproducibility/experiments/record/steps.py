@@ -91,6 +91,11 @@ SEALED = {
 } | {"{organism}/facts_{label}_" + f + "_sealed.tsv": "the statements of IDTrack's answers on the halves held out"
      for f in FACTS_SEALED}
 
+# The sealed files that are records, line by line (one row per unit, line, gene, cell or question): the opening
+# keeps each in the data root and records it by its size and SHA-256; every other sealed file is a table that the
+# opening publishes into the repository (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = ("{organism}/agree_{label}_lines.tsv.gz", "{organism}/agree_{label}_strict_sealed.tsv")
+
 ENVIRONMENTS = {}
 
 # The modules with a __main__ that no step runs alone: `tables` runs them in one process (all.py).

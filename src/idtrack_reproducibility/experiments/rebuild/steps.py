@@ -126,6 +126,11 @@ SEALED = {
         "the share right by sequence on the sealed half and both, IDTrack's and the routes compared",
 }
 
+# The sealed files that are records, line by line (one row per unit, line, gene, cell or question): the opening
+# keeps each in the data root and records it by its size and SHA-256; every other sealed file is a table that the
+# opening publishes into the repository (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = ("products/{organism}/scores/compare_{label}.tsv", "products/{organism}/scores/judged.tsv")
+
 ENVIRONMENTS = {}
 
 # Modules with a `__main__` that no step runs itself: {module: what runs it}.

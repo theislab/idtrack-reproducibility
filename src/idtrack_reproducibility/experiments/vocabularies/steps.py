@@ -133,6 +133,14 @@ SEALED = {
     "derived/scores/merged_tokens_sealed.tsv.gz": "the tokens IDTrack feeds from two or more columns, on both halves",
 }
 
+# The sealed files that are records, line by line (one row per unit, line, gene, cell or question): the opening
+# keeps each in the data root and records it by its size and SHA-256; every other sealed file is a table that the
+# opening publishes into the repository (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = ("derived/answers/fate_idtrack_{label}.tsv.gz",) + tuple(
+    f"derived/answers/coverage_{r}_idtrack_{{label}}.tsv.gz" for r in COVERAGE) + (
+    "derived/answers/dating_idtrack_{label}.tsv", "derived/answers/parts_idtrack_{label}/*.tsv.gz",
+    "derived/scores/merged_tokens_sealed.tsv.gz")
+
 # `census` reads TileDB-SOMA arrays; `lists` reads one R data file (azimuth_homologs) with the Rscript the variable
 # IDTRACK_EXP_RSCRIPT names (else `Rscript` on the path): the R of environments/g_r.yml.
 ENVIRONMENTS = {"exp_vocabularies": "environments/exp_vocabularies.yml"}

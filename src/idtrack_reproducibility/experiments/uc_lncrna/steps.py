@@ -190,6 +190,12 @@ SEALED = {
     "signatures/{label}/summary_sealed.tsv": "the signatures computed whole per route, sealed half and both",
 }
 
+# The sealed files that are records, line by line (one row per unit, line, gene, cell or question): the opening
+# keeps each in the data root and records it by its size and SHA-256; every other sealed file is a table that the
+# opening publishes into the repository (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = ("answers/{label}/answers.tsv", "answers/{label}/manifest.json", "scores/{label}/lines.tsv",
+                  "signatures/{label}/idtrack_sealed.tsv", "signatures/{label}/idtrack_sealed.tsv.json")
+
 ENVIRONMENTS = {}
 
 # The store of record (raw/ 1.48 GB), the files a run at the target release adds (its transcripts and five more

@@ -102,6 +102,12 @@ SEALED = {
     "scores/{label}/control_sealed.tsv": "the control's outcomes on the sealed half and both, every route",
 }
 
+# The sealed files that are records, line by line (one row per unit, line, gene, cell or question): the opening
+# keeps each in the data root and records it by its size and SHA-256; every other sealed file is a table that the
+# opening publishes into the repository (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = ("answers/{label}/answers.tsv.gz", "answers/{label}/self_dating.tsv.gz",
+                  "answers/{label}/control.tsv.gz", "scores/{label}/lines.tsv.gz")
+
 ENVIRONMENTS = {}
 
 DISK_GB = 0.5  # not measured apart: the store's raw/ and the derived tables

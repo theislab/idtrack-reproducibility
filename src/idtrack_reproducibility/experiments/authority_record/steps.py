@@ -132,6 +132,11 @@ SEALED = {
                                             "answers",
 }
 
+# The sealed files that are records, line by line (one row per unit, line, gene, cell or question): the opening
+# keeps each in the data root and records it by its size and SHA-256; every other sealed file is a table that the
+# opening publishes into the repository (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = ("scores/retired_{organism}_sealed.tsv.gz", "scores/symbols_{organism}_sealed.tsv.gz")
+
 ENVIRONMENTS = {}
 
 # The store of record (raw/ 5.7 GB) and the tables, lines, answers and scores, as measured.

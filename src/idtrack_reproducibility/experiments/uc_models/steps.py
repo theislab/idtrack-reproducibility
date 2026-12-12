@@ -264,6 +264,14 @@ SEALED = {
     "arm `read` IDTrack's on both halves",
 }
 
+# The sealed files that are records, line by line (one row per unit, line, gene, cell or question): the opening
+# keeps each in the data root and records it by its size and SHA-256; every other sealed file is a table that the
+# opening publishes into the repository (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = ("derived/answers/{label}/*.tsv.gz", "derived/answers/{label}/*.dating.json",
+                  "derived/labels/{label}/*.tsv.gz", "derived/labels/{label}/*.features.tsv",
+                  "derived/tables/{label}/portal_features.tsv.gz", "derived/tables/{label}/tokens_lines.tsv.gz",
+                  "derived/tables/{label}/perturb_genes.tsv.gz", "derived/finetune/{label}/arms.tsv")
+
 ENVIRONMENTS = {"exp_uc_models": "environments/exp_uc_models.yml",
                 "exp_uc_models_gpu": "environments/exp_uc_models_gpu.yml"}
 

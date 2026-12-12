@@ -209,6 +209,14 @@ SEALED = {
         "the references of the pairs (agreed, paralogue null, random) drawn within the sealed half and within both",
 }
 
+# The sealed files that are records, line by line (one row per unit, line, gene, cell or question): the opening
+# keeps each in the data root and records it by its size and SHA-256; every other sealed file is a table that the
+# opening publishes into the repository (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = ("derived/score/answers_{organism}_idtrack-{label}.tsv.gz",
+                  "derived/score/units_{organism}_idtrack-{label}.tsv.gz",
+                  "derived/controls/{label}/differences_{organism}.tsv.gz", "derived/pairs/pairs_{label}.tsv.gz",
+                  "derived/pairs/references_{label}_sealed.tsv.gz")
+
 ENVIRONMENTS = {"exp_connected": "environments/exp_connected.yml"}
 
 # Modules with a `__main__` that no step runs itself: {module: what runs it}.

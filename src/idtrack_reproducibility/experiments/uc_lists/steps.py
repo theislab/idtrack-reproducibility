@@ -103,6 +103,13 @@ SEALED = {
     "derived/endtoend/{label}/GSE163837/markers_sealed.tsv": "its markers by route where it is held out",
 }
 
+# The sealed files that are records, line by line (one row per unit, line, gene, cell or question): the opening
+# keeps each in the data root and records it by its size and SHA-256; every other sealed file is a table that the
+# opening publishes into the repository (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = ("derived/answers/idtrack_{label}/{organism}/*.tsv.gz",
+                  "derived/answers/idtrack_{label}/{organism}/dating/*.tsv", "derived/scores/{label}/rows.tsv.gz",
+                  "derived/endtoend/{label}/GSE163837/genes.tsv.gz")
+
 ENVIRONMENTS = {}
 
 HELPERS = {}

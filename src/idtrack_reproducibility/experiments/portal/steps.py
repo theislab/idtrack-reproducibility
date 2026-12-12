@@ -81,6 +81,10 @@ SEALED = {
     "scored_{label}/named_cases_sealed.tsv": "the named cases drawn among the held-out ids, every policy's answer",
 }
 
+# Every sealed file of the experiment is a table that the opening publishes into the repository: none is a record
+# kept in the data root (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = ()
+
 ENVIRONMENTS = {"exp_portal": "environments/exp_portal.yml"}
 
 # The store of record (raw/ 0.41 GB) and the derived tables (0.46 GB), as measured at the target release (2026-12-05).

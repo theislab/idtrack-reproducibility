@@ -168,6 +168,15 @@ SEALED = {
 } | {f"products/full/summary_{{label}}/{f}": "the rows of IDTrack's answers on the halves held out"
      for f in SUMMARY_SEALED}
 
+# The sealed files that are records, line by line (one row per unit, line, gene, cell or question): the opening
+# keeps each in the data root and records it by its size and SHA-256; every other sealed file is a table that the
+# opening publishes into the repository (docs/reproduce.md, "The sealed half").
+# The headline rows of each organism (`headlines_sealed.tsv`) list every judged lineage of each row; their open
+# counterpart is published by no table either, and the summary's tables read them.
+SEALED_RECORDS = tuple(f"products/full/{{organism}}/{d}scores_{{label}}/{f}" for d in ("", "thresholds_ensembl/")
+                       for f in ("answers.tsv", "headlines_sealed.tsv", "strict_sealed.tsv")) + (
+    "products/full/{organism}/scores_{label}/undetermined.tsv", "products/full/summary_{label}/item4_strict_sealed.tsv")
+
 ENVIRONMENTS = {"exp_sequence": "environments/exp_sequence.yml"}
 
 HELPERS = {"__main__": "the same command line as `cli.py`, for the pilot scope and `projection`, run by hand"}

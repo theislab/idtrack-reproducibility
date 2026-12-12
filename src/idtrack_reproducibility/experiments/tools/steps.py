@@ -80,6 +80,11 @@ SEALED = {
     "tables/blocks_idtrack_sealed.tsv": "IDTrack on every line of family G by block, the sealed half and both",
 }
 
+# The sealed files that are records, line by line (one row per unit, line, gene, cell or question): the opening
+# keeps each in the data root and records it by its size and SHA-256; every other sealed file is a table that the
+# opening publishes into the repository (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = ("runs/idtrack*/*/outcomes.parquet",)
+
 ENVIRONMENTS = {}
 
 # The store of record (raw/ 0.71 GB) and the runs and tables (0.04 GB), as measured at the target release (2026-12-05).

@@ -46,6 +46,11 @@ SEALED = {
     "{organism}/{label}/lines.tsv.gz": "every gene's class under every route for the named pairs",
 }
 
+# The sealed files that are records, line by line (one row per unit, line, gene, cell or question): the opening
+# keeps each in the data root and records it by its size and SHA-256; every other sealed file is a table that the
+# opening publishes into the repository (docs/reproduce.md, "The sealed half").
+SEALED_RECORDS = ("{organism}/{label}/lines.tsv.gz",)
+
 ENVIRONMENTS = {}
 
 # The pairs' tables (0.06 GB), the per-line answers of the named pairs (3.3 GB, most of it rhesus's and cynomolgus's
