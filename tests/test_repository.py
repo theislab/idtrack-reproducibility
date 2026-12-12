@@ -158,3 +158,20 @@ def test_the_limitations_the_experiments_measure_name_their_tables():
             assert r["table"].split("<")[0] in doc and r["holds"], r
         assert bool(r["note"]) == (r["coverage"] != "full"), r
         assert (f"`{r['limitation']}`" in methods) == (r["coverage"] != "left"), r
+
+
+def test_a_result_file_name_keeps_a_source_s_spelling_and_no_two_names_differ_in_case_only(tmp_path, monkeypatch):
+    """A result file's name may carry upper case where it is taken from a source (an accession, a collection's
+    version); a name with another character, and two names of one folder that differ in case only, are problems."""
+    from idtrack_reproducibility import check as K
+    folder = tmp_path / "results" / "experiments" / "demo"
+    folder.mkdir(parents=True)
+    for name in ("instance_GSE139249.json", "red_rows_msigdb_2026.2.Hs.tsv", "a b.tsv", "case.tsv", "CASE.tsv"):
+        (folder / name).write_text("x\n")
+    monkeypatch.setattr(K, "ROOT", str(tmp_path))
+    problems = []
+    K.check_results(problems, [])
+    style = sorted((p[1], p[2].split(":")[0]) for p in problems if p[0] == "style")
+    assert style == [("results/experiments/demo/CASE.tsv", "names of one folder that differ in case only"),
+                     ("results/experiments/demo/a b.tsv", "result file name must match "
+                      + K.NAME_RULES["result file"])]

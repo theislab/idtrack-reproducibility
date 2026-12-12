@@ -25,7 +25,7 @@ Other benchmarks follow the same pattern: the accuracy harness (`harness`), the 
 - **Sets**: `<stratum or group>_v<n>` for a published set, `<set>_r<n>` for a revision set of it (a family's own scheme is kept once published: published names never change); the harness's sets are `v<n>` in publication order.
 - **Trees**: the short commit of IDTrack (`d4c2dda`, `71690ab`), with a suffix for a variant run of the same tree (`d4c2dda_s110`: a graph of snapshot 110).
 - **Runs**: `runs/<tree>/<organism>/`.
-- **Result files**: lower case, `[a-z0-9_.-]`, the table's kind first (`report.tsv`, `scores.tsv`, `travel_report.tsv`, `moved_d4c2dda_to_71690ab.tsv`).
+- **Result files**: `[A-Za-z0-9_.-]`, the table's kind first (`report.tsv`, `scores.tsv`, `travel_report.tsv`, `moved_d4c2dda_to_71690ab.tsv`), in lower case but for a name taken from a source, which keeps its spelling (an accession, `instance_GSE139249.json`; a collection's version, `red_rows_msigdb_2026.2.Hs.tsv`); no two names of one folder differ in case only (`idtrack-repro check`, section `results`).
 
 ## The query line and the report
 

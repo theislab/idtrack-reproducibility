@@ -118,7 +118,7 @@ SOURCE_NAME_RULES = ("machine path", "cluster account or work folder", "producti
 TEXT_SUFFIXES = (".py", ".md", ".toml", ".yml", ".yaml", ".tsv", ".json", ".txt", ".sh", ".cfg", ".ini")
 NAME_RULES = {
     "family": r"^[a-z][a-z0-9]*$",
-    "result file": r"^[a-z0-9][a-z0-9_.-]*$",
+    "result file": r"^[A-Za-z0-9][A-Za-z0-9_.-]*$",
 }
 
 
@@ -247,11 +247,18 @@ def check_results(problems, skipped):
     from . import results as R
     R.check(ROOT, problems, skipped)
     pat = re.compile(NAME_RULES["result file"])
-    for dp, _, fs in os.walk(os.path.join(ROOT, "results")):
+    for dp, ds, fs in os.walk(os.path.join(ROOT, "results")):
         for f in fs:
             if not pat.match(f):
                 problems.append(("style", os.path.relpath(os.path.join(dp, f), ROOT),
                                  "result file name must match " + NAME_RULES["result file"]))
+        by_case = {}
+        for f in sorted(ds + fs):
+            by_case.setdefault(f.lower(), []).append(f)
+        for names in by_case.values():
+            if len(names) > 1:
+                problems.append(("style", os.path.relpath(os.path.join(dp, names[0]), ROOT),
+                                 f"names of one folder that differ in case only: {', '.join(names)}"))
 
 
 def sha256(path):
