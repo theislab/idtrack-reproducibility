@@ -1428,3 +1428,125 @@ def test_the_organisms_whose_agreement_is_not_stated_are_those_the_calibration_l
     assert R.calibration_problems(tmp_path) == [
         "lemur: in record.NO_CALIBRATION, and the calibration of the record has its row",
         "rat: not in record.NO_CALIBRATION, and the calibration of the record has no row of it"]
+
+
+# ---- the table of analyses made after the opening ----------------------------------------------------------------
+
+
+AFTER_DECLARED = {"5.1": {"1.1": ("after.s.one",), "1.2": ("after.s.two", "after.s.two.part")},
+                  "5.3": {"3.10": ("after.t.ten",)}}
+
+
+def _after_rows():
+    from idtrack_reproducibility.paper.after.common import row
+
+    return [row("5.3", "3.10", "after.t.ten", "t", "sealed", "points", -1.25, "a difference", "x.parquet", n=40,
+                low=-2.5, high=0.125, interval="bootstrap over lineages"),
+            row("5.1", "1.2", "after.s.two.part", "s", "both", "count", 3, "a part", "y.json", k=3, n=10),
+            row("5.1", "1.2", "after.s.two", "s", "both", "share", 0.3, "a share", "y.json", k=3, n=10, low=0.1,
+                high=0.6, interval="wilson"),
+            row("5.1", "1.1", "after.s.one", "s", "open", "count", 7, "a count", "z.tsv", k=7, n=9)]
+
+
+def test_a_number_of_the_after_table_is_written_as_computed():
+    """An integer as an integer, a decimal in its shortest exact form, nothing and not a number as an empty cell; a
+    truth value is refused."""
+    import numpy as np
+
+    from idtrack_reproducibility.paper.after.common import text
+
+    assert [text(7), text(np.int64(7)), text(0.1 + 0.2), text(np.float64(0.25)), text(None), text(float("nan")),
+            text("x")] == ["7", "7", "0.30000000000000004", "0.25", "", "", "x"]
+    with pytest.raises(TypeError):
+        text(True)
+
+
+def test_the_after_table_text_is_sorted_and_the_same_from_the_same_rows():
+    """One line per row, sorted by part, row (as numbers: 3.10 after 3.2) and name, the same bytes whatever the
+    order of the rows; read back to the same rows; its JSON maps each name to its numbers."""
+    from idtrack_reproducibility.paper import after as A
+
+    rows = _after_rows()
+    text = A.text(rows)
+    assert text == A.text(list(reversed(rows)))
+    head, *lines = text.splitlines()
+    assert head.split("\t") == list(A.COLUMNS)
+    assert [line.split("\t")[2] for line in lines] == ["after.s.one", "after.s.two", "after.s.two.part",
+                                                       "after.t.ten"]
+    assert A.parse(text) == sorted(rows, key=lambda r: (r.part, len(r.row), r.row, r.name))
+    got = A.as_json(rows)
+    assert got["after.t.ten"] == {"value": -1.25, "k": None, "n": 40, "low": -2.5, "high": 0.125, "unit": "points"}
+    assert got["after.s.one"]["value"] == 7 and isinstance(got["after.s.one"]["value"], int)
+    with pytest.raises(ValueError):
+        A.parse("part\trow\n")
+
+
+def test_the_after_table_rule_refuses_what_it_names():
+    """A table that meets its declaration has no problem; each breach is named: a name not well formed, twice, a key
+    of the list, not declared or declared under another row; a declared row missing; a half, unit or interval not of
+    the table's; an interval without its ends; a cell that is not a number."""
+    import dataclasses
+
+    from idtrack_reproducibility.paper import after as A
+
+    rows = _after_rows()
+    assert A.problems(rows, frozenset(), AFTER_DECLARED) == []
+    one, two, part, ten = sorted(rows, key=lambda r: r.name)
+    bad = [dataclasses.replace(one, name="after.S.one"), two, two, dataclasses.replace(part, row="1.1"),
+           dataclasses.replace(ten, half="all", unit="lines", interval="normal", value="about 1", low="")]
+    got = A.problems(bad, frozenset({"after.s.two"}), AFTER_DECLARED)
+    assert "after.S.one: not a name of the table (after.<experiment>.<what>, lower case, dots and underscores)" in got
+    assert "after.S.one: not declared" in got
+    assert "after.s.two: twice in the table" in got
+    assert "after.s.two: a key of the list of stated numbers" in got
+    assert "after.s.two.part: declared in part 5.1, row 1.2, not 5.1, 1.1" in got
+    assert "after.t.ten: half 'all' is none of sealed, open, both" in got
+    assert "after.t.ten: unit 'lines' is none of count, percent, points, releases, months, share, text" in got
+    assert "after.t.ten: interval 'normal' is not wilson, a bootstrap over its units or none" in got
+    assert "after.t.ten: an interval needs its two ends and its kind" in got
+    assert "after.t.ten: value 'about 1' is not a number" in got
+    assert "after.s.one: declared in part 5.1, row 1.1, and not in the table" in got
+
+
+def test_the_declared_rows_of_the_after_table_are_names_of_its_own():
+    """Every declared name is well formed, declared once, in a declared part, and is no key of the stored list of
+    stated numbers."""
+    from idtrack_reproducibility.paper import after as A
+    from idtrack_reproducibility.paper.cli import ROOT
+
+    names = [n for rows in A.DECLARED.values() for ns in rows.values() for n in ns]
+    assert len(names) == len(set(names)) == len(A.declared_names())
+    assert all(A.NAME.match(n) for n in names)
+    assert set(A.DECLARED) == set(A.PARTS)
+    assert not set(names) & A.stated_keys(ROOT)
+
+
+def test_the_stored_after_table_is_checked_against_its_rule_and_its_text(tmp_path, monkeypatch):
+    """`after.check_stored` names a table not written, one that breaks the rule, and one edited by hand; the
+    paper's check of `results/paper/` (`cli.check_written`) runs it; a written JSON is compared with the stored
+    table."""
+    from idtrack_reproducibility.paper import after as A
+    from idtrack_reproducibility.paper import cli as P
+
+    monkeypatch.setattr(A, "DECLARED", AFTER_DECLARED)
+    assert A.check_stored(tmp_path) == [f"{A.FILE}: not written (`idtrack-repro paper after`)"]
+    rows = _after_rows()
+    path = A.write(rows, tmp_path)
+    assert A.check_stored(tmp_path) == []
+    assert not [p for p in P.check_written(tmp_path)[0] if A.FILE in p]
+    assert A.compare(rows, tmp_path) == []
+    assert A.compare(rows[1:], tmp_path) == ["after.t.ten: stored, not computed"]
+    head, *lines = path.read_text().splitlines(keepends=True)
+    path.write_text(head + "".join(reversed(lines)))
+    assert A.check_stored(tmp_path) == [f"{A.FILE}: not the text `idtrack-repro paper after` writes from its rows "
+                                        "(edited by hand)"]
+    A.write(rows[1:], tmp_path)
+    assert f"{A.FILE}: after.t.ten: declared in part 5.3, row 3.10, and not in the table" in \
+        P.check_written(tmp_path)[0]
+    A.write(rows, tmp_path)
+    written = A.write_json(rows, tmp_path / "manuscript")
+    assert written == tmp_path / "manuscript" / "generated" / A.JSON
+    assert A.check_json(written, tmp_path) == []
+    written.write_text("{}\n")
+    assert A.check_json(written, tmp_path) == [f"{written}: not what `idtrack-repro paper after --to` writes from "
+                                               f"{A.FILE}"]
