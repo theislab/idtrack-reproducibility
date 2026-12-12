@@ -355,7 +355,7 @@ def test_a_run_of_record_refuses_every_exercise(setting, capsys):
     with pytest.raises(SystemExit, match="a run of record"):
         S.cmd_submit([], dry=True, out=lambda *a: None)
     problems = []
-    CH.check_experiments(problems)
+    CH.check_experiments(problems, [])
     assert [p for p in problems if p[1] == "configuration"] == [("experiments", "configuration", m)
                                                                  for m in FO.record_problems()]
     setting(None, marker="standin", of_record=True)  # a marker left in the root alone
