@@ -80,10 +80,39 @@ def test_tier2_splits_put_lines_without_a_gene_first():
     assert P5.idtrack_split(line()) == "exact"
     assert P5.idtrack_split(line(idtrack_n=2)) == "tie"
     assert P5.idtrack_split(line(idtrack_verdict="copy")) == "copy"
-    assert P5.idtrack_split(line(idtrack_verdict="part")) == "another"
+    assert P5.idtrack_split(line(idtrack_verdict="part")) == "part"
+    assert P5.idtrack_split(line(idtrack_verdict="elsewhere")) == "elsewhere"
     assert P5.walk_split(dict(seq_class="none", tier2_verdict="same")) == "no_gene"
     assert P5.walk_split(dict(seq_class="one", tier2_verdict="same")) == "right"
-    assert P5.walk_split(dict(seq_class="several", tier2_verdict="touch")) == "wrong"
+    assert P5.walk_split(dict(seq_class="several", tier2_verdict="touch")) == "touch"
+    assert set(P5.CLASSES) >= {"exact", "tie", "right", "copy", "part", "touch", "elsewhere", "no_gene"}
+
+
+def unit(**kw):
+    base = dict(gene_id="G", read="100", half="sealed", in_cell="1", in_lines="0", holder="0", genes="A",
+                truth_kind="one", truth_gene="A", region="primary", record="none", tier2_verdict="no_answer")
+    base.update(kw)
+    return base
+
+
+def test_rule_score_and_cell_counts_follow_the_reliability_rule():
+    assert P5.rule_score(["A"], "A") == (1.0, 1)
+    assert P5.rule_score(["A", "B"], "A") == (0.5, 0)
+    assert P5.rule_score(["B"], "A") == (0.0, 0)
+    assert P5.rule_score([""], "A") == (0.0, 0)
+    units = [unit(), unit(genes="A;B"), unit(genes="B"), unit(truth_kind="several", truth_gene=""),
+             unit(truth_kind="", truth_gene="")]
+    assert P5.cell_counts(units) == dict(units=5, no_truth_one_gene=2, judged=3, right=1.5, right_exact=1)
+
+
+def test_halves_and_what_the_lines_say_of_a_unit():
+    assert P5.in_half(unit(), "sealed") and P5.in_half(unit(), "both") and not P5.in_half(unit(), "open")
+    assert not P5.in_half(unit(half=""), "both")
+    assert P5.cell_line(unit(in_lines="1")) == "lines"
+    assert P5.cell_line(unit(region="patch")) == "not_primary"
+    assert P5.cell_line(unit()) == "record_none"
+    assert P5.cell_line(unit(record="gene")) == "record_gene"
+    assert P5.cell_line(unit(record="transcript_or_translation", tier2_verdict="copy")) == "tier2_copy"
 
 
 # ---- part 5.6 ----------------------------------------------------------------------------------------------------

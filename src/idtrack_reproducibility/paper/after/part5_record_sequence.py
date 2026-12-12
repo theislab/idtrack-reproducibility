@@ -12,7 +12,9 @@ answers carry Wilson's interval, as their tables do.
 
 Row 5.7 reads the reliability of answers again unit by unit, which needs the truths of sequence and molecules: it is
 computed by `engine_ties` and stored under `results/paper/after/` (`TIES`), and the row reads that table, so that the
-table of analyses is written again without the truths.
+table of analyses is written again without the truths. Row 5.8 sets its lines beside the reliability of answers' cell
+of answers decided by content through a chain, judged by sequence, and judges them by that experiment's rule; both
+need the truth of sequence, read once by `tier2_reliability` and stored as `TIER2_RELIABILITY`.
 """
 
 from __future__ import annotations
@@ -595,27 +597,39 @@ def ties_rows() -> list[Row]:
 # --- row 5.8: the record of transcripts walked plainly ------------------------------------------------------------
 
 
-def tier2_rows(org: str = "homo_sapiens") -> list[Row]:
-    """Row 5.8: the retired ids across a change of assembly that the gene tier leaves without a successor and for
-    which a walk of the second tier names one, the instrument reading that walk's answer (its verdict among the
-    judged, an equal copy left out: the population of `sequence.tier2_right_range_share`, every line, both halves,
-    no answer of IDTrack in it); the share whose successor is the gene of the old sequence; beside it, how many of
-    those ids IDTrack answers, how many by the holder of the transcripts, and of these on the sealed half, how many
-    are exactly the gene the sequence names."""
+def tier2_lines(org: str = "homo_sapiens") -> list[dict]:
+    """The lines of row 5.8: the retired ids across a change of assembly that the gene tier leaves without a successor
+    and for which a walk of the second tier names one that the sequence judges (an equal copy left out): the
+    population of `sequence.tier2_right_range_share`, every line, both halves, the lineages seen kept."""
     from idtrack_reproducibility.experiments.sequence import score as SC
 
-    rows = [r for r in lines(org) if r["change"] == "across" and r["record"] == "transcript_or_translation"
+    return [r for r in lines(org) if r["change"] == "across" and r["record"] == "transcript_or_translation"
             and r["tier2_verdict"] in SC.JUDGED and r["tier2_verdict"] != "copy"]
+
+
+def is_holder(r: dict) -> bool:
+    """Whether IDTrack answers a scored line by the holder of the transcripts (recorded, decided by content)."""
+    return bool(r["idtrack_n"]) and r["idtrack_route"] == "recorded" and r["decided_by"] == "content"
+
+
+def tier2_rows(org: str = "homo_sapiens") -> list[Row]:
+    """Row 5.8: on the lines of `tier2_lines`, the instrument reading the walk's answer, the share whose successor is
+    the gene of the old sequence; beside it, how many of those ids IDTrack answers, how many by the holder of the
+    transcripts, and of these on the sealed half, how many are exactly the gene the sequence names; then the same
+    lines split class by class (`_tier2_like_for_like`), judged by the rule of the reliability of answers
+    (`_tier2_rule`), and set beside the reliability of answers' own cell (`_tier2_reconcile`)."""
+    rows = tier2_lines(org)
     src = _seq(org, f"scores_{LABEL}", "answers.tsv")
     pop = ("retired human ids across a change of assembly that the gene tier leaves without a successor and for "
            "which a walk of the second tier names one that the sequence judges")
     k, n, rate, lo, hi = boot(rows, lambda r: r["tier2_verdict"] == "same")
-    holder = [r for r in rows if r["idtrack_route"] == "recorded" and r["decided_by"] == "content"]
+    holder = [r for r in rows if is_holder(r)]
     sealed_holder = held(org, holder)
     one = [r for r in sealed_holder if one_gene(r)]
     return [
         _row("5.8", "after.sequence.tier2_walk_right.homo_sapiens", "sequence", "both", "share", k / n, k, n, lo, hi,
-             "bootstrap over lineages", f"{pop}: the share whose successors include the gene the sequence names", src),
+             "bootstrap over lineages", f"{pop}: the share whose successors include the gene the sequence names "
+             f"(its verdict `same`). {TIERS_RULE}", src),
         _count("5.8", "after.sequence.tier2_walk_no_gene.homo_sapiens", "sequence", "both",
                sum(1 for r in rows if r["seq_class"] == "none"), n,
                f"{pop}: the ids whose old sequence lies in no gene of the target (the instrument's class 'none')", src),
@@ -632,39 +646,85 @@ def tier2_rows(org: str = "homo_sapiens") -> list[Row]:
                lambda r: outcome(r) == "exact",
                f"{pop}, held out, answered by IDTrack by the holder of the transcripts, the sequence naming one gene: "
                "the share that is exactly that gene", _answers_source(org)),
-    ] + _tier2_like_for_like(org, rows, pop)
+    ] + _tier2_like_for_like(org, rows, pop) + _tier2_rule(org, pop) + _tier2_reconcile(org)
 
 
 CALL = ("IDTrack's stored answer of the run that the scored line reads: the default call, inferred links allowed "
         "(`answers_<label>.jsonl.gz`, `bridges_allowed` true; the call with recorded links alone is stored beside it "
         "in the same table, columns `history_*`, and not read here), judged by the same sequence instrument (`idtrack_verdict`)")
+TIERS_RULE = ("The sequence experiment's rule of the second tier (`summary.tiers`, table `item4_b_tiers.tsv`, whose "
+              "column `second_tier_exact` the stated key `sequence.tier2_right_range_share` reads) judges every line "
+              "of these classes (same, part, touch, elsewhere, no_gene; an equal copy is not judged) and counts only "
+              "`same` right; its column `second_tier_right` counts `same` and `part` right")
+RELIABILITY_RULE = ("The rule of the reliability of answers (`reliability.tables.judge`, truth `sequence`) judges a "
+                    "line only where the sequence names one gene (the instrument's classes one and dominant, on the "
+                    "primary assembly); an answer there scores 1/k where that gene is among its k genes "
+                    "(`contests.bar.score`), and is exact where it is that gene alone; every other line is left out "
+                    "as `no_truth_one_gene`")
+CLASSES = {
+    "exact": ("exactly the gene the sequence names", "right and exact", "right"),
+    "tie": ("a tie of several genes that holds it", "right by 1/k, not exact", "right"),
+    "right": ("successors that include the gene the sequence names (verdict `same`, one gene or several)",
+              "right by 1/k (exact where the walk names one gene)", "right"),
+    "copy": ("a gene the instrument finds as one of equal copies, unable to choose (verdict `copy`)",
+             "not judged (the sequence names copies or several genes)", "not judged"),
+    "part": ("a gene that holds part of the old sequence and is not the gene it names (verdict `part`)",
+             "judged wrong where the sequence names one gene, else not judged",
+             "judged, not right (right in its column `second_tier_right`)"),
+    "touch": ("a gene that holds some bases of the old sequence, below the share of `part` (verdict `touch`)",
+              "judged wrong where the sequence names one gene, else not judged", "judged wrong"),
+    "elsewhere": ("a gene that holds none of the old sequence, which lies in other genes (verdict `elsewhere`)",
+                  "judged wrong where the sequence names one gene, else not judged", "judged wrong"),
+    "no_gene": ("any answer on a line whose old sequence lies in no gene (the instrument's class `none`)",
+                "not judged (no gene named)", "judged wrong"),
+}
+"""For each class of a split of row 5.8: (what it is, how the reliability of answers' rule counts it, how the
+sequence experiment's rule of the second tier counts it)."""
 
 
 def idtrack_split(r: dict) -> str:
     """IDTrack's answer on a line of row 5.8, by the sequence instrument: `no_gene` (the old sequence lies in no gene;
-    whatever IDTrack answers), `exact` (the sequence's gene alone), `tie` (several genes holding it), `copy` (the
-    instrument names equal copies and cannot choose), `another` (another gene, or a gene holding part of the
-    sequence or touching it)."""
+    whatever IDTrack answers), `exact` (the sequence's gene alone), `tie` (several genes holding it), else the
+    instrument's verdict on the answer (`copy`, `part`, `touch`, `elsewhere`)."""
     if r["seq_class"] == "none":
         return "no_gene"
     if r["idtrack_verdict"] == "same":
         return "exact" if r["idtrack_n"] == 1 else "tie"
-    return "copy" if r["idtrack_verdict"] == "copy" else "another"
+    return r["idtrack_verdict"]
 
 
 def walk_split(r: dict) -> str:
     """The second tier's walk on a line of row 5.8, by the sequence instrument: `no_gene` (the old sequence lies in no
-    gene), `right` (its successors hold the sequence's gene) or `wrong` (another gene, or one holding part of the
-    sequence or touching it)."""
+    gene), `right` (its successors hold the sequence's gene, verdict `same`), else its verdict (`part`, `touch`,
+    `elsewhere`)."""
     if r["seq_class"] == "none":
         return "no_gene"
-    return "right" if r["tier2_verdict"] == "same" else "wrong"
+    return "right" if r["tier2_verdict"] == "same" else r["tier2_verdict"]
+
+
+def _class_words(what: str) -> str:
+    desc, reliability, tiers = CLASSES[what]
+    return f"{desc}; the rule of the reliability of answers: {reliability}; the rule of the second tier: {tiers}"
+
+
+def _judged_wrong(name: str, mine: list[dict], split, what: str, desc: str, src: str) -> list[Row]:
+    """For a class that the reliability of answers' rule judges only where the sequence names one gene (`part`,
+    `touch`, `elsewhere`): how many lines of the class it judges (wrong), the rest left out as `no_truth_one_gene`."""
+    if what not in ("part", "touch", "elsewhere"):
+        return []
+    cls = [r for r in mine if split(r) == what]
+    stem, org = name.rsplit(".", 1)
+    return [_count("5.8", f"{stem}_judged_wrong.{org}", "sequence", "both", sum(1 for r in cls if r["seq_class"] in NAMED),
+                   len(cls), f"{desc}: of the lines of the class `{what}`, those where the sequence names one gene "
+                   "(the instrument's classes one and dominant), which the rule of the reliability of answers judges "
+                   "wrong; it leaves the others out as `no_truth_one_gene`", src)]
 
 
 def _tier2_like_for_like(org: str, rows: list[dict], pop: str) -> list[Row]:
-    """Row 5.8, like for like: the walk where a gene exists; IDTrack's answers on the same lines, split by the same
-    instrument, for all it answers, those decided by the holder of the transcripts and those equal to the walk's
-    successors; the walk on the lines IDTrack leaves unanswered."""
+    """Row 5.8, like for like: the walk where a gene exists, and the walk on every line split by the instrument's
+    classes; IDTrack's answers on the same lines, split by the same instrument, for all it answers, those decided by
+    the holder of the transcripts and those equal to the walk's successors, with the walk's own split on each of those
+    groups; the walk on the lines IDTrack leaves unanswered."""
     src = _answers_source(org)
     gene = [r for r in rows if r["seq_class"] != "none"]
     k, n, rate, lo, hi = boot(gene, lambda r: walk_split(r) == "right")
@@ -672,28 +732,305 @@ def _tier2_like_for_like(org: str, rows: list[dict], pop: str) -> list[Row]:
                 lo, hi, "bootstrap over lineages",
                 f"{pop}, the old sequence lying in a gene of the target: the share whose successors include the gene "
                 "the sequence names", src)]
+    walk = ("part", "touch", "elsewhere")
+    for what in walk:
+        out.append(_count("5.8", f"after.sequence.tier2_walk_{what}.{org}", "sequence", "both",
+                          sum(1 for r in rows if walk_split(r) == what), len(rows),
+                          f"{pop}: the lines where the walk names {_class_words(what)}", src))
+        out += _judged_wrong(f"after.sequence.tier2_walk_{what}.{org}", rows, walk_split, what, pop, src)
     answered = [r for r in rows if r["idtrack_n"]]
     groups = (("answered", "answered by IDTrack (any route)", answered),
               ("holder", "answered by IDTrack by the holder of the transcripts (recorded, decided by content)",
-               [r for r in answered if r["idtrack_route"] == "recorded" and r["decided_by"] == "content"]),
+               [r for r in answered if is_holder(r)]),
               ("equal", "answered by IDTrack with exactly the walk's successors",
                [r for r in answered if r["idtrack_best"] == r["tier2"]]))
-    words = {"exact": "exactly the gene the sequence names", "tie": "a tie of several genes that holds it",
-             "copy": "an answer where the instrument names equal copies and cannot choose",
-             "another": "another gene, or a gene that holds part of the sequence or touches it",
-             "no_gene": "any answer on a line whose old sequence lies in no gene"}
     for tag, desc, mine in groups:
-        for what in ("exact", "tie", "copy", "another", "no_gene"):
+        for what in ("exact", "tie", "copy", "part", "touch", "elsewhere", "no_gene"):
             c = sum(1 for r in mine if idtrack_split(r) == what)
             out.append(_count("5.8", f"after.sequence.tier2_idtrack_{tag}_{what}.{org}", "sequence", "both", c,
-                              len(mine), f"{pop}, {desc}: the answers that are {words[what]}. {CALL}", src))
+                              len(mine), f"{pop}, {desc}: IDTrack's answers that are {_class_words(what)}. {CALL}",
+                              src))
+            out += _judged_wrong(f"after.sequence.tier2_idtrack_{tag}_{what}.{org}", mine, idtrack_split, what,
+                                 f"{pop}, {desc}, IDTrack's answers", src)
+        for what in ("right",) + walk + ("no_gene",):
+            c = sum(1 for r in mine if walk_split(r) == what)
+            out.append(_count("5.8", f"after.sequence.tier2_walk_on_{tag}_{what}.{org}", "sequence", "both", c,
+                              len(mine), f"{pop}, {desc}: the lines where the walk names {_class_words(what)}", src))
+            out += _judged_wrong(f"after.sequence.tier2_walk_on_{tag}_{what}.{org}", mine, walk_split, what,
+                                 f"{pop}, {desc}, the walk", src)
     silent = [r for r in rows if not r["idtrack_n"]]
-    for what, desc in (("right", "the walk's successors hold the gene the sequence names"),
-                       ("wrong", "the walk names another gene, or a gene that holds part of the sequence or touches it"),
-                       ("no_gene", "the walk names a successor where the old sequence lies in no gene")):
+    for what in ("right",) + walk + ("no_gene",):
         c = sum(1 for r in silent if walk_split(r) == what)
         out.append(_count("5.8", f"after.sequence.tier2_idtrack_silent_walk_{what}.{org}", "sequence", "both", c,
-                          len(silent), f"{pop}, IDTrack giving no answer: the lines where {desc}. {CALL}", src))
+                          len(silent), f"{pop}, IDTrack giving no answer: the lines where the walk names "
+                          f"{_class_words(what)}. {CALL}", src))
+        out += _judged_wrong(f"after.sequence.tier2_idtrack_silent_walk_{what}.{org}", silent, walk_split, what,
+                             f"{pop}, IDTrack giving no answer, the walk", src)
+    return out
+
+
+# --- row 5.8 beside the reliability of answers ----------------------------------------------------------------------
+
+
+TIER2_RELIABILITY = "results/paper/after/tier2_reliability.tsv"
+"""The lines of row 5.8 and the units of the reliability of answers' cell of human answers decided by content through
+a chain, judged by sequence, one row each (`tier2_reliability`), as `write_tier2_reliability` stores them."""
+TIER2_COLUMNS = ("gene_id", "read", "target", "half", "in_cell", "in_lines", "holder", "decided_by", "relation",
+                 "genes", "walk", "truth_kind", "truth_class", "truth_gene", "region", "record", "tier2_verdict",
+                 "seq_class", "idtrack_verdict")
+RELIABILITY_OPEN = "results/experiments/reliability/0.2.0/tables/reliability_by_kind.tsv"
+"""The published open half of the reliability of answers by kind (`RELIABILITY` holds the sealed half and both)."""
+CELL = ("content", "chain", "sequence")
+"""The reliability of answers' cell set beside row 5.8: decided by content, through a chain, judged by sequence."""
+
+
+def rule_score(genes: list[str], gene: str) -> tuple[float, int]:
+    """(right, exact) of an answer of `genes` against the truth's one gene by the reliability of answers' rule: right
+    is 1/k where the gene is among the k genes (`contests.bar.score`), exact 1 where it is that gene alone."""
+    from idtrack_reproducibility.experiments.contests import bar as B
+
+    genes = [g for g in genes if g]
+    return B.score(genes, gene)[0], int(set(genes) == {gene})
+
+
+def cell_counts(units: list[dict]) -> dict:
+    """The reliability of answers' counts of a cell from rows of `TIER2_COLUMNS`: units, those with no truth of one
+    gene, judged, right (by `rule_score`, rounded as the table rounds it) and right exactly."""
+    judged = [u for u in units if u["truth_kind"] == "one"]
+    scores = [rule_score(u["genes"].split(";"), u["truth_gene"]) for u in judged]
+    return dict(units=len(units), no_truth_one_gene=len(units) - len(judged), judged=len(judged),
+                right=round(sum(s[0] for s in scores), 2), right_exact=sum(s[1] for s in scores))
+
+
+def _stored_cell(org: str, half: str) -> dict | None:
+    path = REPOSITORY / (RELIABILITY_OPEN if half == "open" else RELIABILITY)
+    for r in _read(path):
+        if (r["organism"], r["decided_by"], r["relation"], r["truth"], r["half"]) == (org,) + CELL + (half,):
+            return dict(units=int(r["units"]), no_truth_one_gene=int(r["no_truth_one_gene"]),
+                        judged=int(r["judged"]), right=float(r["right"]), right_exact=int(r["right_exact"]))
+    return None
+
+
+def _scored_every_region(org: str) -> dict:
+    with open(_data(_seq(org, f"scores_{LABEL}", "answers.tsv")), encoding="utf-8", newline="") as fh:
+        return {(r["gene_id"], r["release"]): r for r in csv.DictReader(fh, delimiter="\t")}
+
+
+def tier2_reliability(org: str = "homo_sapiens") -> list[dict]:
+    """The lines of row 5.8 and the units of the reliability of answers' cell (`CELL`), one row each: IDTrack's answer
+    as the reliability of answers stored it, the walk's successors, the sequence's truth as that experiment reads it
+    (`contests.truths.sequence`, the primary assembly), the half of the truth's own unit (`contest.halves`) and what
+    the scored line says of it. The cell is read again from these rows, half by half, and checked against the stored
+    tables; IDTrack's genes on every line of row 5.8 are checked equal to the scored line's."""
+    from idtrack_reproducibility.experiments.contests import contest as CT
+    from idtrack_reproducibility.experiments.contests import truths as TR
+    from idtrack_reproducibility.experiments.reliability import tables as RT
+
+    E = _experiments()
+    answers = [r for r in RT.read_answers(E / "reliability" / LABEL / "answers" / f"{org}.tsv.gz")
+               if r["set"] == RT._SETS["sequence"]]
+    by = {(r["gene_id"], r["read"]): r for r in answers}
+    mine = {(r["gene_id"], r["release"]): r for r in tier2_lines(org)}
+    every = _scored_every_region(org)
+    for k, r in mine.items():
+        a = by.get(k)
+        if a is None or sorted(g for g in a["genes"].split(";") if g) != sorted(
+                g for g in r["idtrack_best"].split(";") if g):
+            raise SystemExit(f"{k}: the reliability of answers' answer differs from the scored line's")
+    (target,) = {int(r["target"]) for r in answers}
+    t = TR.sequence(str(E / "sequence" / "products" / "full" / org / "sequence.tsv.gz"), target, TR.Regions(org))
+    lineage = TR.lineages(str(E / "sequence" / "products" / "full" / org / "queries.tsv.gz"))
+
+    def key(r):
+        return r["gene_id"], int(r["read"]), int(r["target"])
+
+    def in_cell(r):
+        return (r["decided_by"], r["relation"]) == CELL[:2]
+
+    members = [r for r in answers if in_cell(r)] + [by[k] for k in mine if not in_cell(by[k])]
+    parts, _ = CT.halves(members, t, lineage, key=key)
+    half_of = {key(r): h for h, part, _, _ in parts if h in ("open", "sealed") for r in part}
+    out = []
+    for r in members:
+        k2 = (r["gene_id"], r["read"])
+        line, s, x = mine.get(k2), every.get(k2), t.get(key(r))
+        out.append(dict(gene_id=r["gene_id"], read=r["read"], target=r["target"], half=half_of.get(key(r), ""),
+                        in_cell=int(in_cell(r)), in_lines=int(line is not None),
+                        holder=int(line is not None and is_holder(line)), decided_by=r["decided_by"],
+                        relation=r["relation"], genes=r["genes"], walk=line["tier2"] if line else "",
+                        truth_kind=x.kind if x else "", truth_class=x.detail if x else "",
+                        truth_gene=x.gene if x else "", region=s["region"] if s else "",
+                        record=s["record"] if s else "", tier2_verdict=s["tier2_verdict"] if s else "",
+                        seq_class=s["seq_class"] if s else "", idtrack_verdict=s["idtrack_verdict"] if s else ""))
+    for u in out:
+        if not u["in_lines"]:
+            continue
+        line = mine[(u["gene_id"], u["read"])]
+        if (u["truth_kind"] == "one") != (line["seq_class"] in NAMED) or (
+                u["truth_kind"] == "one" and u["truth_gene"] != line["seq_named"]):
+            raise SystemExit(f"{u['gene_id']}: the truth differs from the scored line's class")
+        if u["truth_kind"] == "one" and (
+                (u["truth_gene"] in line["tier2"].split(";")) != (line["tier2_verdict"] == "same")
+                or (u["truth_gene"] in u["genes"].split(";")) != (line["idtrack_verdict"] == "same")):
+            raise SystemExit(f"{u['gene_id']}: the truth's gene and the instrument's verdict disagree")
+    cell = [u for u in out if u["in_cell"]]
+    checked = []
+    for half in ("open", "sealed", "both"):
+        got = cell_counts([u for u in cell if u["half"] == half or (half == "both" and u["half"])])
+        stored = _stored_cell(org, half)
+        if stored != got:
+            raise SystemExit(f"{half}: {got}, the stored table {stored}")
+        checked.append(half)
+    print("cell checked against the stored tables:", ", ".join(checked))
+    return out
+
+
+def write_tier2_reliability(path: Path | None = None) -> Path:
+    """Store `tier2_reliability` at `TIER2_RELIABILITY` (or `path`)."""
+    path = path or REPOSITORY / TIER2_RELIABILITY
+    rows = tier2_reliability()
+    os.makedirs(path.parent, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        fh.write("\t".join(TIER2_COLUMNS) + "\n")
+        for r in sorted(rows, key=lambda r: (r["gene_id"], int(r["read"]))):
+            fh.write("\t".join(str(r[c]) for c in TIER2_COLUMNS) + "\n")
+    return path
+
+
+def in_half(u: dict, half: str) -> bool:
+    """Whether a row of `TIER2_COLUMNS` lies in a half: `both` is the open half and the sealed half together."""
+    return u["half"] == half or (half == "both" and u["half"] in ("open", "sealed"))
+
+
+def cell_line(u: dict) -> str:
+    """What the scored lines say of a unit of the reliability of answers' cell: `lines` (a line of row 5.8),
+    `not_primary` (no scored line on the primary assembly), `within` (one assembly by the scored line), `record_gene`
+    (the gene tier names a successor), `record_none` (neither tier of the record names one), else `tier2_<verdict>`
+    (the walk of the second tier names one that the sequence does not judge, or an equal copy)."""
+    if u["in_lines"] == "1":
+        return "lines"
+    if u["region"] != "primary":
+        return "not_primary"
+    if u["record"] == "gene":
+        return "record_gene"
+    if u["record"] == "none":
+        return "record_none"
+    return f"tier2_{u['tier2_verdict']}"
+
+
+CELL_LINES = {
+    "lines": "lines of row 5.8",
+    "not_primary": "ids with no scored line on the primary assembly (on a patch or a haplotype the sequence names "
+                   "no truth)",
+    "record_gene": "ids whose gene tier names a successor",
+    "record_none": "ids for which neither tier of Ensembl's record names a successor (IDTrack's content reads the "
+                   "genes of the target that hold the gene's transcripts, which no walk of the record reaches)",
+}
+
+
+def _cell_line_words(c: str) -> str:
+    return CELL_LINES.get(c, f"ids whose walk of the second tier ends in the verdict `{c[6:]}`, which the second "
+                             "tier's rule does not judge (an equal copy, or the instrument abstaining)")
+
+
+def _tier2_reconcile(org: str) -> list[Row]:
+    """Row 5.8 beside the reliability of answers' cell (`CELL`), from `TIER2_RELIABILITY`: the cell's units by what
+    the scored lines say of them, and, for the cell, its units that are the holder's lines of row 5.8 and its other
+    units, how many are judged, right and right exactly, half by half; the units left out by the truth's kind."""
+    p = REPOSITORY / TIER2_RELIABILITY
+    if not p.is_file():
+        return []
+    rows = _read(p)
+    cell = [u for u in rows if u["in_cell"] == "1"]
+    what = ("the units of the reliability of answers' cell of human retired ids decided by content through a chain, "
+            "judged by sequence (`reliability_by_kind`, `content`/`chain`/`sequence`), read again unit by unit "
+            f"and equal to the stored table in its counts. {RELIABILITY_RULE}")
+    out = []
+    holder = [u for u in rows if u["holder"] == "1"]
+    out.append(_count("5.8", f"after.sequence.tier2_reliability.both.holder_in_cell.{org}", "reliability", "both",
+                      sum(1 for u in holder if u["in_cell"] == "1"), len(holder),
+                      "the lines of row 5.8 that IDTrack answers by the holder of the transcripts: those that are "
+                      f"units of the cell; {what}", TIER2_RELIABILITY))
+    for half in ("both", "sealed"):
+        units = [u for u in cell if in_half(u, half)]
+        c = collections.Counter(cell_line(u) for u in units)
+        for line in sorted(c, key=lambda x: (x != "lines", x)):
+            out.append(_count("5.8", f"after.sequence.tier2_reliability.{half}.cell_{line}.{org}", "reliability",
+                              half, c[line], len(units), f"{what}: the units that are {_cell_line_words(line)}",
+                              TIER2_RELIABILITY))
+        for tag, desc, pop in (("cell", "every unit", units),
+                               ("holder", "the units that are lines of row 5.8 (all answered by the holder of the "
+                                          "transcripts)", [u for u in units if u["holder"] == "1"]),
+                               ("other", "the units that are not lines of row 5.8",
+                                [u for u in units if u["holder"] != "1"])):
+            cc = cell_counts(pop)
+            n = cc["judged"]
+            base = f"{what}; {desc}"
+            out.append(_count("5.8", f"after.sequence.tier2_reliability.{half}.{tag}_judged.{org}", "reliability",
+                              half, n, cc["units"], f"{base}: the units judged (the sequence names one gene)",
+                              TIER2_RELIABILITY))
+            kinds = collections.Counter(u["truth_kind"] or "no_row" for u in pop if u["truth_kind"] != "one")
+            for kind in ("several", "none", "no_row"):
+                words = dict(several="the sequence names several genes or equal copies (classes several, "
+                                     "below_share, copies)",
+                             none="the old sequence lies in no gene (class none)",
+                             no_row="the truth has no row on the primary assembly (a patch or a haplotype, or the "
+                                    "instrument abstaining)")[kind]
+                out.append(_count("5.8", f"after.sequence.tier2_reliability.{half}.{tag}_left_out_{kind}.{org}",
+                                  "reliability", half, kinds[kind], cc["units"],
+                                  f"{base}: the units left out as `no_truth_one_gene` because {words}",
+                                  TIER2_RELIABILITY))
+            out.append(_count("5.8", f"after.sequence.tier2_reliability.{half}.{tag}_right_exact.{org}",
+                              "reliability", half, cc["right_exact"], n,
+                              f"{base}: the judged units answered with exactly the truth's gene alone", TIER2_RELIABILITY))
+            if n:
+                lo, hi = wilson(cc["right"], n)
+                out.append(_row("5.8", f"after.sequence.tier2_reliability.{half}.{tag}_right.{org}", "reliability",
+                                half, "share", cc["right"] / n, cc["right"], n, lo, hi, "Wilson",
+                                f"{base}: the expected share right of the judged units", TIER2_RELIABILITY))
+    return out
+
+
+def _tier2_rule(org: str, pop: str) -> list[Row]:
+    """Row 5.8 judged by the rule of the reliability of answers, from `TIER2_RELIABILITY`: on the lines that rule
+    judges, the walk's share right and its count right exactly, and IDTrack's beside it, for all its answers, those
+    of the holder of the transcripts and those equal to the walk; both halves and the sealed half."""
+    p = REPOSITORY / TIER2_RELIABILITY
+    if not p.is_file():
+        return []
+    rows = [u for u in _read(p) if u["in_lines"] == "1"]
+    out = []
+    groups = (("lines", "every line", lambda u: True),
+              ("answered", "the lines IDTrack answers (any route)", lambda u: bool(u["decided_by"])),
+              ("holder", "the lines IDTrack answers by the holder of the transcripts", lambda u: u["holder"] == "1"),
+              ("equal", "the lines IDTrack answers with exactly the walk's successors",
+               lambda u: bool(u["decided_by"]) and sorted(u["genes"].split(";")) == sorted(u["walk"].split(";"))))
+    for half in ("both", "sealed"):
+        kept = [u for u in rows if in_half(u, half)]
+        if half == "both":
+            out.append(_count("5.8", f"after.sequence.tier2_rule.both.lines_in_a_half.{org}", "reliability", "both",
+                              len(kept), len(rows), f"{pop}: the lines whose truth's unit lies in a half of the fold "
+                              "(the open half or the sealed half without the units seen)", TIER2_RELIABILITY))
+        for tag, desc, keep in groups:
+            mine = [u for u in kept if keep(u)]
+            judged = [u for u in mine if u["truth_kind"] == "one"]
+            base = f"{pop}, {desc}, judged by the rule of the reliability of answers. {RELIABILITY_RULE}"
+            out.append(_count("5.8", f"after.sequence.tier2_rule.{half}.{tag}_judged.{org}", "reliability", half,
+                              len(judged), len(mine), f"{base}: the lines judged", TIER2_RELIABILITY))
+            whos = (("walk", "the walk's successors", "walk"),) + (
+                (("idtrack", f"IDTrack's answer ({CALL})", "genes"),) if tag != "lines" else ())
+            for who, words, col in whos:
+                s = [rule_score(u[col].split(";"), u["truth_gene"]) for u in judged]
+                right, exact = sum(x[0] for x in s), sum(x[1] for x in s)
+                out.append(_count("5.8", f"after.sequence.tier2_rule.{half}.{tag}_{who}_exact.{org}", "reliability",
+                                  half, exact, len(judged), f"{base}: the judged lines where {words} is exactly the "
+                                  "truth's gene alone", TIER2_RELIABILITY))
+                if judged:
+                    lo, hi = wilson(right, len(judged))
+                    out.append(_row("5.8", f"after.sequence.tier2_rule.{half}.{tag}_{who}_right.{org}",
+                                    "reliability", half, "share", right / len(judged), round(right, 2), len(judged),
+                                    lo, hi, "Wilson", f"{base}: the expected share right of the judged lines, "
+                                    f"{words}", TIER2_RELIABILITY))
     return out
 
 
