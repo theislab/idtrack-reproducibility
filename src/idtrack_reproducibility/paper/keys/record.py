@@ -20,7 +20,8 @@ row of its own and never counted among them."""
 NO_CALIBRATION = ("microcebus_murinus",)
 """The held-out organisms whose record holds, on the primary assembly, no identifier whose sequence names one gene and
 no judged link: the calibration of the record (`item4_a_calibration.tsv`) has no row of theirs, so their agreement is
-not defined and not stated."""
+not defined and not stated. `paper check` names an organism of it whose row the calibration holds, and a held-out
+organism outside it whose row it lacks (`calibration_problems`)."""
 ORGANISM_BAR = 0.85
 """The bar by which an organism on which nothing was developed holds (the lower bound of its primary share at least
 this) or fails (the upper bound below it), declared before any table of theirs was fetched."""
@@ -32,6 +33,23 @@ retired ids without a recorded successor; 1: the instrument's sensitivity and sp
 status names the gate that failed."""
 
 SUMMARY = "products/full/summary_{label}/"
+
+
+def calibration_problems(repository, data=None) -> list[str]:
+    """Where `NO_CALIBRATION` no longer says what the calibration of the record holds (`paper check`): an organism of
+    it with a row of every scope and score (`all`, `all`) in `item4_a_calibration.tsv`, or a held-out organism outside
+    it without one. Nothing while the table is awaited."""
+    from idtrack_reproducibility.paper import sources
+    try:
+        rows = sources.table(published("sequence", SUMMARY + "item4_a_calibration.tsv"), repository, data,
+                             scope="all", decile="all")
+    except sources.Awaited:
+        return []
+    held = {r["organism"] for r in rows}
+    return [f"{org}: in record.NO_CALIBRATION, and the calibration of the record has its row" for org in HELD_OUT
+            if org in NO_CALIBRATION and org in held] + \
+        [f"{org}: not in record.NO_CALIBRATION, and the calibration of the record has no row of it" for org in HELD_OUT
+         if org not in NO_CALIBRATION and org not in held]
 """The sequence experiment's summary folder."""
 
 

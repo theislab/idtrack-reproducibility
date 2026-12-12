@@ -269,7 +269,7 @@ def _at_open(path: Any) -> tuple[Any, bool]:
                         return p[:i] + [x[: len(x) - len(h)] + "open"] + p[i + 1:]
         return p
 
-    if isinstance(path, dict) or not path:
+    if not path:  # a JSON path of no step: the whole file, which names no half
         return path, True
     if all(isinstance(p, list) for p in path):
         return [step(p) for p in path], True
@@ -281,9 +281,9 @@ def twin_problems(repository: Path, data: Path | None = None) -> list[str]:
     half set to the open half (`_at_open`): the twin is stored and published, it holds the columns the path reads and
     selects by, its filter selects a row, and the format prints the number read there (a number the small rule does
     not state passes). A sealed number of a kind with no open half, or of a qualified half, has no open counterpart:
-    its twin, where it is published, is checked for its columns alone. No cell of a sealed file is read; `paper check` names these problems before the opening, and
-    `idtrack-repro experiments publish --sealed` refuses to open the fold while one is named, since no list can be
-    logged after the opening."""
+    its twin, where it is published, is checked for its columns alone. No cell of a sealed file is read; `paper check`
+    names these problems before the opening, and `idtrack-repro experiments publish --sealed` refuses to open the fold
+    while one is named, since no list can be logged after the opening."""
     reg = V.Registry(Path(repository), Path(data) if data else None)
     out = []
     for s in declarations():

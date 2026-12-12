@@ -100,6 +100,8 @@ def check(manuscript: Path, data: Path | None) -> list[str]:
     # a number whose file exists is read or is a problem: before the opening those of the open half and of both
     # halves, with every sealed number read in shape from its open twin; once a sealed half is opened, every number
     problems += numbers.unregistered(ROOT, data, waiting=opened)
+    from idtrack_reproducibility.paper.keys import record  # the organisms whose agreement is not stated
+    problems += record.calibration_problems(ROOT, data)
     if not opened:
         problems += numbers.twin_problems(ROOT, data)
     problems += V.check(generated / "values.json", ROOT, data)
