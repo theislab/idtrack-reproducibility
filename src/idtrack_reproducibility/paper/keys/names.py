@@ -347,7 +347,8 @@ def _places(d: Declare) -> None:
                estimate="share", low="lo", high="hi", judged="papers", k="right", n="units",
                paired=(f"uc_gwas.committee_{'last' if key == 'first' else 'first'}_year_share",),
                note=f"the committee's checker's share within a megabase, papers of {y} (set beside the other year's: "
-                    "its units are one year's names, not those of IDTrack's share)")
+                    "its units are one year's names, not those of IDTrack's share"
+                    + ("; 14 papers of the sealed half: a count under the small rule" if key == "first" else "") + ")")
     d.held("uc_gwas.committee_trend_points", TREND, "sealed", "comparator", where=year, estimate="slope",
            low="slope_low", high="slope_high", judged="judged_units", inner=V.points(1),
            paired=("uc_gwas.committee_first_year_share", "uc_gwas.committee_last_year_share"),

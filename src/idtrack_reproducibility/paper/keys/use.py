@@ -48,6 +48,13 @@ PAIRED_ROUTES = {
 """Per task: the reading of IDTrack the text states, the table it states, and the routes it is paired with (the roles
 coalesced, usual and own_key of the experiment's `design.tsv`)."""
 
+STUDIES = {"any": " (the interval resamples the fold's units, pairs of a symbol and a gene id; the rows come from 16 "
+                   "studies, and the table's interval over the studies, its columns `_cluster`, is wider)",
+           ("coalesced", "right"): " (the interval resamples the fold's units, pairs of a symbol and a gene id; the "
+                                   "rows come from 16 studies, over which the table's interval, its columns "
+                                   "`_cluster`, is -0.5 to 5.6 points)"}
+"""What the interval of a paired difference of the mutations' task rests on, for its notes (`paired_sealed.tsv`)."""
+
 PORTAL_MODELS = published(UM, "derived/tables/{label}/portal_models.tsv")
 PORTAL_POOLED = published(UM, "derived/tables/{label}/portal_pooled.tsv")
 PORTAL_POOLED_S = sealed(UM, "derived/tables/{label}/portal_pooled_sealed.tsv")
@@ -265,7 +272,8 @@ def _crossmodal(d: Declare) -> None:
                        judged="judged_units", inner=V.points(1),
                        paired=(f"crossmodal.paired.{task}.{other}.{'another' if what == 'right' else 'right'}",),
                        note=f"held-out rows {words}: the call ({idt}) less the route {other} on the same rows "
-                            f"({task}, table {table}), in points")
+                            f"({task}, table {table}), in points" + (STUDIES.get((other, what), STUDIES["any"])
+                                                                     if task == "mutations" else ""))
 
     # the named case of the legacy matrix (open by its rule); the join by name lands the case on no gene, so the case
     # has no correlation by name
@@ -282,7 +290,8 @@ def _crossmodal(d: Declare) -> None:
                   "table": {"not": "all"}, "units": {"above": 0}},
            reduce="max", style="reciprocal", bound="at_least",
            note="the largest share of a table's rows a join by name loses, as 'one in n' (per table: none over "
-                "units)")
+                "units; the largest is a proteome table of which a join by name loses 4,925 rows of 4,926, so the "
+                "word is 'one' and no fraction: the key is printed nowhere)")
 
 
 def _uc_models(d: Declare) -> None:
@@ -342,7 +351,8 @@ def _uc_models(d: Declare) -> None:
                where={"organism": "homo_sapiens", "route": route, "fold": "sealed"}, estimate="share", low="lower",
                high="upper", judged="judged_units", k="reached", n="absent",
                paired=tuple(f"uc_models.classifier_{n}_back_share" for n in back if n != name),
-               note=f"the absent features of the held-out human models that {route} gives back")
+               note=f"the absent features of the held-out human models for which {route} reaches a name of the "
+                    "portal (no truth judges the name)")
     for name, (route, _, _) in back.items():
         if name == "idtrack":
             continue

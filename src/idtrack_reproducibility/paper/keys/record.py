@@ -34,6 +34,17 @@ status names the gate that failed."""
 
 SUMMARY = "products/full/summary_{label}/"
 """The sequence experiment's summary folder."""
+LOW_UNITS = {"human": "; 38 ids of 25 lineages: under 30 lineages a share is stated with its counts",
+             "mouse": "; 9 ids of 6 lineages: under 30 lineages a share is stated with its counts"}
+"""What the pooled rows below 0.9 of the calibration (`item4_a_calibration.tsv`) rest on, where it is under 30 lineages,
+for their notes."""
+ORGANISM_NOTES = {
+    ("oryctolagus_cuniculus", "recorded_agreement"): "; 269 ids of 103 lineages, all within the assembly OryCun2.0: no "
+                                                     "id across the change of assembly is judged",
+    ("oryctolagus_cuniculus", "gate1_sensitivity"): "; 0 at one step, release 56 to 57, whose gene models lie on "
+                                                    "scaffold names that the genome aligned to does not carry"}
+"""What an organism's calibration or controls rest on, where a note needs it (read from `item4_a_calibration.tsv` and
+`item4_controls.tsv`, and the release's annotation file)."""
 
 
 def calibration_problems(repository, data=None) -> list[str]:
@@ -73,7 +84,8 @@ def _sequence(d: Declare) -> None:
                      "include the gene that holds the old sequence")
         d.table(f"sequence.low_right_{word}", calibration, V.percent(0), "both", "no_idtrack", column="include_exact",
                 where={"organism": org, "scope": "across", "decile": "below_0.9"},
-                note=f"the same for {word} links scored below 0.9 (the pooled row of the tenths below 0.9)")
+                note=f"the same for {word} links scored below 0.9 (the pooled row of the tenths below 0.9"
+                     f"{LOW_UNITS.get(word, '')})")
         d.table(f"sequence.contains_across_{word}_share", calibration, V.percent(1), "both", "no_idtrack",
                 column="include_exact", where={"organism": org, "scope": "across", "decile": "all"},
                 note=f"{word} retired ids across a change with a recorded successor: the share whose successors "
@@ -109,12 +121,13 @@ def _sequence(d: Declare) -> None:
     d.table("sequence.record_names_in_ten_word", counts, V.span(V.word("complement", 10)), "both", "no_idtrack",
             column=["record_none", "retired_primary"], combine="ratio", reduce="range", per_row=True,
             where={"organism": five} | both_all,
-            note="retired ids in ten for which a tier names a successor, lowest to highest over the five, in words")
+            note="retired ids in ten for which a tier names a successor, lowest to highest over the five, in words "
+                 "(rounded outward: 11.5 to 31.2 % prints 'one to four')")
     d.table("sequence.ends_in_ten_word", counts, V.span(V.word("", 10)), "both", "no_idtrack",
             column=["record_none", "retired_primary"], combine="ratio", reduce="range", per_row=True,
             where={"organism": five} | both_all,
             note="retired ids in ten for which neither tier names a successor, lowest to highest over the five, in "
-                 "words")
+                 "words (rounded outward: 68.8 to 88.5 % prints 'six to nine')")
     for word in ("human", "mouse"):
         d.table(f"sequence.ends_{word}_share", counts, V.percent(1), "both", "no_idtrack", column="record_none",
                 divide_by="retired_primary", where={"organism": DEVELOPED[word]} | both_all,
@@ -129,7 +142,10 @@ def _sequence(d: Declare) -> None:
             note="the same across a change of assembly, lowest to highest over the five development organisms")
     d.table("sequence.tier2_right_range_share", tiers, V.span(V.percent(0)), "both", "no_idtrack",
             column="second_tier_exact", reduce="range", where={"organism": five, "scope": "across"},
-            note="of the second tier's successors, the share that is the gene of the old sequence, over the five")
+            note="of the retired ids the gene tier leaves without a successor and the second tier of Ensembl's "
+                 "record gives one, where the sequence names a gene: the share whose successor is that gene, across a "
+                 "change of assembly, lowest to highest over the five (a plain reading of the record, not IDTrack's "
+                 "answers)")
     d.table("sequence.organisms_word", counts, V.word(), "both", "no_idtrack", column="organism", reduce="distinct",
             where=both_all, note="the organisms judged by sequence, in words")
 
@@ -170,7 +186,8 @@ def _sequence(d: Declare) -> None:
            where={"organism": "homo_sapiens", "scope": "all", "fold": "sealed_strict"},
            estimate="idtrack_exact_share", low="idtrack_exact_lower", high="idtrack_exact_upper",
            judged="idtrack_answers_inferred_units", k="idtrack_exact", n="idtrack_answers_inferred",
-           note="the stricter row of the human primary share: sealed lineages judged open in no truth development read")
+           note="the stricter row of the human primary share: sealed lineages judged open in no truth development "
+                "read (it does not leave out a lineage for being named in the development set of questions)")
 
     # the named cases (open half by their rule: human, the open half's ids)
     for key, case in (("inferred", "A_second_tier_only"), ("silent", "B_record_ends_place_agrees")):
@@ -204,14 +221,15 @@ def _organisms(d: Declare) -> None:
         if org not in NO_CALIBRATION:
             d.table(f"organisms.{org}.recorded_agreement", calibration, V.percent(1), "both", "no_idtrack",
                     column="include_exact", where={"organism": org, "scope": "all", "decile": "all"},
-                    note=f"{org}: recorded links whose successors include the gene of the old sequence (agreement)")
+                    note=f"{org}: recorded links whose successors include the gene of the old sequence (agreement"
+                         + ORGANISM_NOTES.get((org, "recorded_agreement"), "") + ")")
         d.table(f"organisms.{org}.gate0", gate0, V.count(), "both", "no_idtrack", column="retired_no_successor",
                 where={"organism": org}, note=f"{org}: retired ids on the primary assembly with no recorded successor "
                                               "(gate 0: at least 540)")
         d.table(f"organisms.{org}.gate1_sensitivity", controls, V.percent(1), "both", "no_idtrack",
                 column="sens_same", reduce="min", where={"organism": org},
                 note=f"{org}: the instrument's sensitivity on the control's own gene, lowest over its controls (gate 1: "
-                     "at least 0.85)")
+                     "at least 0.85" + ORGANISM_NOTES.get((org, "gate1_sensitivity"), "") + ")")
         d.table(f"organisms.{org}.gate1_specificity", controls, V.number(3), "both", "no_idtrack",
                 column="hard_spec_right", reduce="min", where={"organism": org},
                 note=f"{org}: the instrument's specificity against the hard negatives, lowest over its controls "
@@ -256,10 +274,15 @@ def _tools(d: Declare) -> None:
     share = dict(estimate="rate_und_wrong", low="boot_low_und_wrong", high="boot_high_und_wrong", judged="judged_units")
     others = (("service_followed_share", "rest_followed", "Ensembl's service followed to its end"),
               ("service_once_share", "rest_one", "Ensembl's service asked once"),
-              ("merged_share", "geneslator", "a tool that merges past releases into one table"),
+              ("merged_share", "geneslator", "a table of past releases merged into one, read from the tool's "
+                                             "published data (the tool was not run)"),
               ("walk_share", "walk", "a plain walk of the recorded events to the target release"),
-              ("converter_all_share", "converter_all", "Ensembl's ID History Converter, every current id of its tree"),
-              ("converter_best_share", "converter_best", "Ensembl's ID History Converter, its best-scored branch"))
+              ("converter_all_share", "converter_all", "the documented reading of Ensembl's ID History Converter, "
+                                                       "every current id of its tree, computed from Ensembl's record "
+                                                       "(the web tool was not run)"),
+              ("converter_best_share", "converter_best", "the documented reading of Ensembl's ID History Converter, "
+                                                         "its best-scored branch, computed from Ensembl's record (the "
+                                                         "web tool was not run)"))
     d.held("tools.idtrack_recorded_share", followed_s, "sealed", "accuracy", where=old | {"route": idtrack}, **share,
            paired=tuple(f"tools.{key}" for key, _, _ in others),
            note="old human gene ids read right by IDTrack's recorded links (of every kept line)")
@@ -268,8 +291,12 @@ def _tools(d: Declare) -> None:
                paired=("tools.idtrack_recorded_share",),
                note=f"old human gene ids read right by {words} (of every kept line)")
     for key, route, words in (("walk_margin", "walk", "the plain walk"),
-                              ("converter_all_margin", "converter_all", "the converter's every current id"),
-                              ("converter_best_margin", "converter_best", "the converter's best-scored branch")):
+                              ("converter_all_margin", "converter_all",
+                               "the converter's documented reading, every current id, computed from the record (the "
+                               "web tool was not run)"),
+                              ("converter_best_margin", "converter_best",
+                               "the converter's documented reading, its best-scored branch, computed from the record "
+                               "(the web tool was not run)")):
         d.held(f"tools.{key}", paired_s, "sealed", "accuracy", where=old | {"route": route, "reference": idtrack},
                estimate="right_minus_ref", low="right_low", high="right_high", judged="lineages", turned=True,
                paired=("tools.idtrack_recorded_share", f"tools.{route}_share" if route == "walk" else
@@ -286,9 +313,13 @@ def _tools(d: Declare) -> None:
     for key, route, column, words in (
             ("service_followed_another_gene", "rest_followed", "wrong_other", "read as another gene by the service "
                                                                               f"followed ({other_gene})"),
-            ("merged_another_gene", "geneslator", "wrong_other", f"read as another gene by the merged table "
-                                                                 f"({other_gene})"),
-            ("service_once_short", "rest_one", "wrong_incomplete", "where the service asked once stops short")):
+            ("merged_another_gene", "geneslator", "wrong_other", "read as another gene by the table of past "
+                                                                 f"releases merged into one ({other_gene}; read from "
+                                                                 "the tool's published data, the tool was not run)"),
+            ("service_once_short", "rest_one", "wrong_incomplete", "that the service asked once answers with a part "
+                                                                   "of the truth's genes and no other gene (a wrong "
+                                                                   "answer that is incomplete; not the lines on which "
+                                                                   "one request stops short of the record's end)")):
         d.table(f"tools.{key}", followed_s, V.count(), "sealed", "comparator", column=column,
                 where=old | {"route": route}, judged="judged_units", paired=("tools.idtrack_recorded_another_gene",),
                 note=f"old human gene ids {words}")
@@ -344,7 +375,7 @@ def _tools(d: Declare) -> None:
     d.table("fig4.readings.service", readings, V.percent(1), "both", "no_idtrack", column="followed_eq_walk",
             divide_by="lines", where=history,
             note="of them, the share on which Ensembl's service followed to its end gives the gene set of the record "
-                 "walked (the truth: Ensembl's record)")
+                 "walked (human; the agreement of two readings of one record, Ensembl's, not an accuracy)")
 
 
 def _portal(d: Declare) -> None:
@@ -396,9 +427,12 @@ def _portal(d: Declare) -> None:
     case = {"rule": "most_cells_successor_in_pin", "migration": "schema_7_0", "organism": "homo_sapiens",
             "fold": "open", "rank": "1"}
     d.table("portal.case_nonzero_millions", cases, V.number(1), "open", "case", column="census_nnz", where=case,
-            scale=1e-6, note="the case's non-zero values in the census build before the change, in millions")
+            scale=1e-6, note="the case's non-zero values in the census build before the change, in millions (the case "
+                             "the rule ranks first: an id the record replaced and the portal's own rule renames to "
+                             "the right gene, so no case of loss)")
     d.table("portal.case_datasets", cases, V.count(), "open", "case", column="census_n_datasets", where=case,
-            note="the datasets that measured the case's id")
+            note="the datasets that measured the case's id (the case the rule ranks first: an id the record replaced "
+                 "and the portal's own rule renames to the right gene, so no case of loss)")
 
 
 def _authority_record(d: Declare) -> None:
@@ -416,7 +450,8 @@ def _authority_record(d: Declare) -> None:
            note="the same symbols: the share the committee's own table (its updater) reads right")
     d.held("table1.symbols.exact_share", summary, "sealed", "comparator", where=knows | {"route": "exact_symbol"},
            **rate, paired=("authority_record.idtrack_share",),
-           note="the same symbols: the share exact matching reads right (Table 1's usual route)")
+           note="the same symbols: the share exact matching reads right (Table 1's usual route; low by the "
+                "definition of a changed symbol, one that its gene no longer carries)")
     for key, route in (("idtrack_wrong_share", "idtrack_inferred"), ("committee_wrong_share", "updater")):
         ours = route.startswith("idtrack")
         d.held(f"table1.symbols.{key}", summary_s if ours else summary, "sealed", "accuracy" if ours else "comparator",
@@ -435,7 +470,8 @@ def _authority_record(d: Declare) -> None:
     d.held("authority_record.one_database_idtrack_share", summary_s, "sealed", "accuracy",
            where={"reading": "truth", "table": "one_database", "group": "all", "half": "sealed",
                   "route": "idtrack_inferred"}, **rate,
-           note="names that only one database (NCBI) used: the share IDTrack reads right")
+           note="names that only one database (NCBI) used: the share IDTrack reads right (88 % of the lines are "
+                "placeholder names of the form LOC<number>)")
 
 
 def _connected(d: Declare) -> None:
@@ -452,16 +488,19 @@ def _connected(d: Declare) -> None:
         d.held(f"connected.ncbi_another_gene_{word}_share", summary_s(org, "_by_record"), "sealed", "accuracy",
                where=current | {"route": "idtrack_inferred"}, **share("other_gene"),
                note=f"living {word} NCBI gene ids that today's Ensembl table no longer attaches: the share IDTrack "
-                    "reads as another gene")
+                    "reads as another gene (of the ids NCBI itself pairs with an Ensembl gene; the truth is NCBI's "
+                    "pairing)")
         d.table(f"connected.ncbi_decided_{word}", summary_s(org, "_by_record"), V.count(), "sealed", "comparator",
                 column="judged_units", where=current | {"route": "release_walk"}, judged="judged_units",
                 paired=(f"connected.ncbi_another_gene_{word}_share",),
-                note=f"such {word} NCBI gene ids for which a truth decides")
+                note=f"such {word} NCBI gene ids for which a truth decides (the ids NCBI itself pairs with an "
+                     "Ensembl gene; the truth is NCBI's pairing)")
         d.table(f"connected.table_identical_{word}_ids", sealed("connected", f"derived/controls/{{label}}/counts_{org}"
                                                                               "_sealed.tsv"),
                 V.count(), "sealed", "accuracy", column="identical", reduce="sum",
                 where={"mode": "inferred", "fold": "sealed"}, judged="judged_units",
-                note=f"{word} identifiers today's table attaches for which IDTrack returns exactly the table's genes")
+                note=f"{word} identifiers today's table attaches for which IDTrack returns exactly the table's genes "
+                     "(a round trip through the table the graph is built from: no accuracy)")
     d.held("connected.uniprot_unreviewed_right_share", summary_s("homo_sapiens", "_by_record"), "sealed", "accuracy",
            where={"family": "uniprot_unreviewed", "record_status": "primary", "truth_source": "record",
                   "fold": "sealed", "route": "idtrack_inferred"}, **share("right"),
@@ -478,7 +517,9 @@ def _connected(d: Declare) -> None:
         for route in usual:
             d.held(f"table1.{row}.{route}_share", summary_s("homo_sapiens"), "sealed", "comparator",
                    where=main | {"route": route}, **share("right"), paired=(ours,),
-                   note=f"the same identifiers read right by {words[route]}")
+                   note=f"the same identifiers read right by {words[route]}" + (
+                       " (0 by the units' definition: identifiers that the last release attaches under no database)"
+                       if route == "today_table" else ""))
         d.held(f"table1.{row}.margin", sealed("connected", "derived/score/paired_homo_sapiens_idtrack-{label}"
                                                             "_sealed.tsv"),
                "sealed", "accuracy", where=main | {"route": "idtrack_inferred", "against": "release_walk"},
@@ -493,7 +534,8 @@ def _connected(d: Declare) -> None:
                    estimate="difference", low="difference_low", high="difference_high", judged="judged_units",
                    paired=(ours, "table1.ncbi.today_table_share"),
                    note="IDTrack less a conversion table of today on the same NCBI gene ids, paired, with a bootstrap "
-                        "over clusters")
+                        "over clusters (the table of today answers none of them by their definition, so the margin "
+                        "is IDTrack's share again)")
 
 
 RELATIONS = ("same", "chain", "none")
@@ -511,19 +553,30 @@ def _situations(d: Declare) -> None:
     outcome twin; the panel words each by the line (held at the bar, short of it, fails, under 30: no conclusion)."""
     d.design("contests.bar", V.number(2), "CONTEST_BAR",
              note="the bar at which a rule adopted by a contest is measured on the sealed half")
+    # what IDTrack answers where the contest's rule is one it does not apply (`docs/experiments/contests.md`, the
+    # table of the rules' words): there the cell measures the rule, not IDTrack's answers
+    not_applied = {("split", rel): "IDTrack answers the tie of the record's genes there" for rel in RELATIONS}
+    not_applied |= {("moved", "same"): "IDTrack answers a tie there",
+                    ("moved", "chain"): "IDTrack answers the id itself there, as the record names it"}
     for word, contest, cls, truth, relations in SITUATIONS:
         for rel in relations:
+            answer = not_applied.get((word, rel))
+            alone = " (the class `identical` alone)" if word == "content" else ""
+            what = (f"the share a rule that IDTrack 0.2.0 does not apply would name right ({answer})" if answer else
+                    f"the share of IDTrack's answers so decided that the judge confirms{alone}")
+            verdict = (f"the verdict at the bar, in words, of a rule that IDTrack 0.2.0 does not apply ({answer})"
+                       if answer else f"the verdict at the bar, in words, of IDTrack's answers so decided{alone}")
             d.held(f"fig4.situations.{word}.{rel}", sealed("contests", f"{{label}}/outcomes/{contest}_{rel}_sealed.tsv"),
                    "sealed", "contest", where={"relation": rel, "cls": cls, "organism": "homo_sapiens",
                                                "truth": truth, "half": "sealed"},
                    estimate="share", low="low", high="high", judged="judged_units", k="right", n="judged",
-                   note=f"{contest} ({cls}, judged by {truth}, {rel}): the share the engine's rule names right")
+                   note=f"{contest} ({cls}, judged by {truth}, {rel}): {what}")
             d.table(f"fig4.situations.{word}.{rel}.verdict",
                     sealed("contests", f"{{label}}/outcomes/{contest}_{rel}_sealed.tsv"), V.bar(design.CONTEST_BAR),
                     "sealed", "contest", column=["share", "low", "high", "judged_units"],
                     where={"relation": rel, "cls": cls, "organism": "homo_sapiens", "truth": truth, "half": "sealed"},
                     judged="judged_units", paired=(f"fig4.situations.{word}.{rel}",),
-                    note=f"{contest} ({cls}, judged by {truth}, {rel}): the rule's verdict at the bar, in words")
+                    note=f"{contest} ({cls}, judged by {truth}, {rel}): {verdict}")
 
 
 def _record(d: Declare) -> None:
@@ -532,7 +585,8 @@ def _record(d: Declare) -> None:
                               "gene_set": "all", "comparison": "recorded_vs_record", "verdict": "agree"},
            estimate="share", low="lo", high="hi", judged="units", k="n", n="total",
            note="human gene ids whose answer by IDTrack's recorded links agrees with the gene-level record: the "
-                "stricter row (sealed lineages judged open in no truth development read)")
+                "stricter row (sealed lineages judged open in no truth development read; it does not leave out a "
+                "lineage for being named in the development set of questions)")
 
 
 def declare(d: Declare) -> None:

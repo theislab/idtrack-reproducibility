@@ -66,13 +66,16 @@ def _census(d: Declare) -> None:
     d.json("survey.no_means_in_word", c, V.word(scale=5, bound="at_least"), "both", "no_idtrack", *nomeans,
            note="the m of 'm in five' series that give no means to know the release")
     d.json("survey.contradicted_series", c, V.count(), "both", "no_idtrack", "validation_overlap",
-           "series_any_contradicted", "k", note="series whose stated release a dated list of theirs contradicts")
+           "series_any_contradicted", "k", note="pairs of a series and a release it states for which a dated list of "
+           "the series contradicts the release (a series that states two releases counts twice)")
     d.json("survey.contradicted_stated", c, V.count(), "both", "no_idtrack", "validation_overlap",
-           "series_any_contradicted", "n", note="series that state a release and have a dated list")
+           "series_any_contradicted", "n", note="pairs of a series and a release it states, of series that have a "
+           "dated list (a series that states two releases counts twice)")
     d.json("survey.contradicted_in_word", c, V.word("reciprocal"), "both", "no_idtrack", "validation_overlap",
            "series_any_contradicted", "share", note="the n of 'one stated release in n is contradicted'")
     interval("survey.contradicted_share", V.percent(1), "validation_overlap", "series_any_contradicted",
-             note="series that state a release and have a dated list: those whose stated release a list contradicts")
+             note="pairs of a series and a release it states, of series that have a dated list: those whose stated "
+                  "release a list of the series contradicts")
     d.json("survey.arbiter_lists", c, V.count(), "both", "no_idtrack", "front", "arbiter",
            "with_a_packaged_reference", note="contradicted lists that are, id for id, a packaged reference")
     d.json("survey.arbiter_contradicted_lists", c, V.count(), "both", "no_idtrack", "front", "arbiter",
@@ -112,10 +115,13 @@ def _census(d: Declare) -> None:
     d.json("survey.age_growth_months_word", c, V.word(), "both", "no_idtrack", "age", "growth_by_year", "slope",
            note="months by which the median age grows with every year of deposit ('about')")
     interval("survey.age_growth_months", V.number(1), "age", "growth_by_year", estimate="slope",
-             note="months by which the median age grows with every year of deposit, with its interval over series")
+             note="months by which the median age grows with every year of deposit, with its interval over series (the "
+                  "least-squares slope of each year's median age at submission over the year, each year weighted by "
+                  "its series)")
     lag = ("age", "vendor_lag")
     interval("survey.age_newest_reference_months", V.number(0), *lag, "age_at_newest", estimate="median",
-             note="the median age of series on the vendor's newest packaged reference of their day")
+             note="the median age of series on the vendor's newest packaged reference of their day, in months from "
+                  "the release's date to the series' first public date")
     interval("survey.age_no_vendor_share", V.percent(0), *lag, "not_vendor", note="dated series whose list is no vendor's packaged reference")
     # series that mix releases, and the forms of their lists
     mixed = ("front", "mixed_series", "halves", "all")
@@ -145,7 +151,8 @@ def _census(d: Declare) -> None:
              note="stated lists whose band by overlap holds the stated release, with the interval over series")
     d.json("survey.guessers_held", c, V.count(), "both", "alone", "guessers_common_by_half", "both", "all_organisms",
            "common", "all", "genevintage", "stated_in_answer_set", "k",
-           note="the same stated lists held by the published guesser genevintage (its answer set)")
+           note="of the stated lists the guessers were given (7,133, not every list checked), those the published "
+                "guesser genevintage holds (its answer set)")
     # the stated case (open half): its list against the release it states
     case = ("validation_overlap", "disagreements", CASE)
     for key, fig in (("survey.case_ids", "fig1.dates.ids"),):
@@ -175,14 +182,16 @@ def _held_out_check(d: Declare) -> None:
            [*s, "lists_held", "k"], [*s, "lists_held", "n"], [*b, "lists_held", "k"], [*b, "lists_held", "n"],
            judged="judged_units", note="of the stated lists of the sealed half, those whose band by IDTrack holds "
            "the stated release (the band: the range of the call `date_list`, from the lowest to the highest release "
-           "the list fits)")
+           "the list fits; agreement with the deposits' statements, of which about one in five is contradicted by the "
+           "deposit's own dated lists: no accuracy of dating)")
 
 
 def _figure1(d: Declare) -> None:
     c = CENSUS
     states = ("front", "statements", "states_release", "all")
     d.json("fig1.census.sampled", c, V.count(), "both", "no_idtrack", *states, "n",
-           note="the census's series with a statement read")
+           note="the census's series with a statement read (every series of the universe: the census is not a "
+                "sample)")
     d.json("fig1.census.universe", c, V.count(), "both", "no_idtrack", "reach", "universe",
            note="the series of the survey's universe")
     sub = ("age", "to_submission")

@@ -79,7 +79,8 @@ def _recount(d: Declare) -> None:
            where=WITHIN | main_sealed | {"route": IDTRACK},
            estimate="relabel_share", low="relabel_share_low", high="relabel_share_high", judged="judged_units",
            inner=V.percent(1), paired=("recount.within_best",),
-           note="IDTrack's molecules on the right gene over the ceiling's (relabelling against counting again)")
+           note="IDTrack's molecules on the right gene over those of the best relabelling (the ceiling); not a share "
+                "of counting again")
     # the routes beside it, on the same sealed genes (the published file holds every route but IDTrack's sealed rows)
     for key, route, note in (("recount.within_exact_id", "exact_id", "exact matching by gene id"),
                              ("recount.within_best", "oracle", "the ceiling: no relabelling places more"),
@@ -110,8 +111,8 @@ def _recount(d: Declare) -> None:
     for key in ("recount.kept_id_genes", "fig2.unseen.genes"):
         d.table(key, rc(SCORES), V.count(), "sealed", "comparator", column="detected_misplaced",
                 where=main_sealed | {"route": "exact_id"}, paired=("recount.kept_id_idtrack_right",),
-                note="detected genes whose id was kept while their molecules moved (exact matching by id misplaces "
-                     "them)")
+                note="detected genes that exact matching by gene id puts on another gene than their molecules (the "
+                     "class of an id kept while its molecules moved is a part of them)")
     d.table("fig2.unseen.detected", rc(SCORES), V.count(), "sealed", "comparator", column="detected_genes",
             where=main_sealed | {"route": "exact_id"}, paired=("recount.kept_id_idtrack_right",),
             note="the detected genes of the sealed half (Fig. 2f's note)")
@@ -201,7 +202,8 @@ def _recount(d: Declare) -> None:
            estimate="share", low="low", high="high", judged="rule_judged", k="rule_right", n="rule_judged",
            inner=V.percent(1),
            note="retired ids whose record ends and whose gene at the identical place is the gene their molecules go "
-                "to, of those the rule speaks for")
+                "to, of those the rule speaks for and the molecules judge (the rule speaks for 15 held-out ids, 11 "
+                "are judged)")
 
     # what relabelling and counting again cost (no answer of IDTrack, no fold): the steps' own records
     costs = published("recount", COSTS)
@@ -240,9 +242,9 @@ def _knowledge(d: Declare) -> None:
     d.table("knowledge.case_gene_sets", published("knowledge", "scores/{label}/tables/census_changed_by_updaters.tsv"),
             V.count(), "open", "case", column="msigdb_sets",
             where={"updater": "seurat_today", "case": 1, "fold": "open"},
-            note="sets of one gene-set collection that hold the symbol the updater writes in its place: the updater's "
-                 "case by the experiment's rule (`knowledge.report.case`: of the open half's symbols it changes, the "
-                 "one the most sets hold)")
+            note="sets of one gene-set collection that hold the approved symbol the updater replaces (the case's "
+                 "symbol itself): the updater's case by the experiment's rule (`knowledge.report.case`: of the open "
+                 "half's symbols it changes, the one the most sets hold)")
 
 
 def _joins(d: Declare) -> None:
@@ -299,12 +301,18 @@ def _record(d: Declare) -> None:
             note="human gene ids of 2007 the record carries on to another gene id (both tiers)")
 
 
+TIE = (" (an answer of k genes that holds the judge's gene counts 1/k in the expected share; under 30 judged units "
+       "the count stated is of answers that are exactly the judge's gene, so that a tie counts as not right)")
+"""How a tie counts in the reliability experiment's shares (`docs/experiments/reliability.md`), for the notes of the
+cells decided by a tie."""
+
+
 def _engine(d: Declare) -> None:
     by_kind = sealed("reliability", BY_KIND)
     for key, decided_by, truth, note in (
             ("engine.holder", "content", "sequence", "answers decided by the holder of the gene's transcripts"),
-            ("engine.right_copy", "tie", "sequence", "answers among several recorded successors (a tie)"),
-            ("engine.kept_id_moved", "tie", "molecules", "listed ids kept while their content moved"),
+            ("engine.right_copy", "tie", "sequence", "answers among several recorded successors (a tie)" + TIE),
+            ("engine.kept_id_moved", "tie", "molecules", "listed ids kept while their content moved" + TIE),
             ("engine.record_ends.place", "place", "committees", "where the record ends: by the identical place "
              "(judged by the committees' identifiers: the sequence never judges a place)"),
             ("engine.record_ends.shared_identifier", "shared_identifier", "sequence",
