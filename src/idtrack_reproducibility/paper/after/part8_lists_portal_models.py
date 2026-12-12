@@ -200,20 +200,28 @@ def models_rows() -> list[Row]:
         out.append(_row("8.4", f"after.uc_models.tutorial_difference_seed_{x['seed']}", "uc_models", "open", "number",
                         float(x["difference"]), n=int(x["conditions"]),
                         definition=f"{pop}: seed {x['seed']}, mean over its conditions", source=TUTORIAL))
-    for seed, tag, words in (("mean_of_seeds", "over_seeds", "mean of the seeds, with the t interval over the three "
-                                                             "seeds"),
-                             ("pooled_conditions", "over_conditions", "over the conditions, with the interval of "
-                                                                      "draws of the targets")):
+    seeds = [float(x["difference"]) for x in rows if x["seed"].isdigit()]
+    out.append(_row("8.4", "after.uc_models.tutorial_difference_seed_range", "uc_models", "open", "range",
+                    f"{_num(min(seeds))} to {_num(max(seeds))}", n=len(seeds), low=min(seeds), high=max(seeds),
+                    interval="range over the seeds",
+                    definition=f"{pop}: the range of the per-seed differences (each the mean over its conditions), "
+                               "lowest to highest", source=TUTORIAL))
+    for seed, tag, words in (("mean_of_seeds", "mean_of_seeds_t_interval", "mean of the seeds, with the t interval "
+                                                                           "over the three seeds (not a range)"),
+                             ("pooled_conditions", "pooled_conditions", "over the conditions pooled, with the "
+                                                                        "interval of draws of the targets")):
         x = one(rows, seed=seed)
         out.append(_row("8.4", f"after.uc_models.tutorial_difference_{tag}", "uc_models", "open", "number",
                         float(x["difference"]), n=int(x["conditions"]), low=x["low"], high=x["high"],
                         interval=x["interval"], definition=f"{pop}: {words}", source=TUTORIAL))
     x = one(_repo(TUTORIAL), set="fed_both", metric="pearson_de_delta", seed="mean_of_seeds")
-    out.append(_row("8.4", "after.uc_models.tutorial_difference_fed_both", "uc_models", "open", "number",
+    out.append(_row("8.4", "after.uc_models.tutorial_fed_both_difference", "uc_models", "open", "number",
                     float(x["difference"]), n=int(x["conditions"]), low=x["low"], high=x["high"],
                     interval=x["interval"],
-                    definition="the tutorial's test conditions whose target both arms feed (the arms still differ in "
-                               "the other genes they feed): the same difference, mean of the seeds", source=TUTORIAL))
+                    definition="the tutorial's test conditions whose target both arms feed (set fed_both; not an "
+                               "arm fed the same input twice: the arms still differ in the other genes they feed): "
+                               "the same difference, mean of the seeds, with the t interval over the seeds",
+                    source=TUTORIAL))
     return out
 
 

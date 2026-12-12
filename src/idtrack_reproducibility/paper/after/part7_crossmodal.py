@@ -166,7 +166,15 @@ def tables_rows() -> list[Row]:
                     len(tasks), definition="the tasks in which one call's share of held-out rows right (every table) is "
                                            "at or above that of the best route of one existing source (roles usual, "
                                            "usual_fair, source, own_key)", source=src))
-    for r in sorted(below_zero(tabs), key=lambda r: float(r["right_diff"])):
+    behind = below_zero(tabs)
+    far = [r for r in behind if float(r["right_diff"]) < -POINT]
+    out.append(_row("7.3", "after.crossmodal.tables_below_zero", "sealed", "count", len(behind), len(behind), len(tabs),
+                    definition=f"{pop}: those whose interval over the fold's units lies wholly below zero",
+                    source=PAIRED))
+    out.append(_row("7.3", "after.crossmodal.tables_below_zero_by_more_than_one_point", "sealed", "count", len(far),
+                    len(far), len(behind), definition=f"{pop}, of those whose interval lies wholly below zero: those "
+                                                      "more than one point below", source=PAIRED))
+    for r in sorted(behind, key=lambda r: float(r["right_diff"])):
         out.append(_row("7.3", f"after.crossmodal.behind.{r['task']}.{r['table']}", "sealed", "share",
                         float(r["right_diff"]), n=int(r["judged_units"]), low=r["right_diff_low_unit"],
                         high=r["right_diff_high_unit"], interval="bootstrap over units",

@@ -68,6 +68,24 @@ def test_fasta_names_reads_the_first_word_of_each_header(tmp_path):
     assert P5.fasta_names(p) == {"1", "GL018700"}
 
 
+def test_situation_cells_keep_the_second_population():
+    base = dict(half="sealed", organism="homo_sapiens", truth="committees", cls="half", judged_units="31", judged="31")
+    rows = [base, dict(base, half="both"), dict(base, organism="all"), dict(base, truth="sequence"),
+            dict(base, cls="apart"), dict(base, judged_units="29"), dict(base, truth="molecules", organism="mus_musculus")]
+    assert P5.situation_cells(rows) == [rows[0], rows[-1]]
+
+
+def test_tier2_splits_put_lines_without_a_gene_first():
+    assert P5.idtrack_split(line(seq_class="none", idtrack_verdict="same")) == "no_gene"
+    assert P5.idtrack_split(line()) == "exact"
+    assert P5.idtrack_split(line(idtrack_n=2)) == "tie"
+    assert P5.idtrack_split(line(idtrack_verdict="copy")) == "copy"
+    assert P5.idtrack_split(line(idtrack_verdict="part")) == "another"
+    assert P5.walk_split(dict(seq_class="none", tier2_verdict="same")) == "no_gene"
+    assert P5.walk_split(dict(seq_class="one", tier2_verdict="same")) == "right"
+    assert P5.walk_split(dict(seq_class="several", tier2_verdict="touch")) == "wrong"
+
+
 # ---- part 5.6 ----------------------------------------------------------------------------------------------------
 
 

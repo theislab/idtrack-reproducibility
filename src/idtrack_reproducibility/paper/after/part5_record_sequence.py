@@ -430,10 +430,63 @@ def holder_rows() -> list[Row]:
                                 "answers by the holder", rel))
     src = f"{CONTESTS}/content_where_record_silent_same_sealed.tsv; {CONTESTS}/content_where_record_silent_chain_sealed.tsv"
     cells = sum(verdicts.values())
+    out.extend(situations_rows())
     for v in ("holds", "short", "fails"):
         out.append(_count("5.6", f"after.contests.holder_cells_{v}", "contests", "sealed", verdicts[v], cells,
                           f"of the cells of human and mouse with at least {MIN_UNITS} judged units, those whose "
                           f"verdict at the bar is '{v}'", src))
+    return out
+
+
+SITUATIONS = (("content_where_record_silent", "content", "the holder of the transcripts where the record is silent"),
+              ("identical_place", "ends", "the identical place where the record ends"))
+"""The two situations IDTrack itself answers beyond the gene record, by their contests (row 5.6, second population)."""
+SITUATION_TRUTHS = ("committees", "molecules")
+"""The truths that judge them for accuracy."""
+NOT_ANSWERED = ("apart",)
+"""Declared classes where IDTrack does not answer by the situation's evidence (the holder lies apart from the old
+place)."""
+
+
+def situation_cells(rows: list[dict], least: int = MIN_UNITS) -> list[dict]:
+    """The cells of a contest's sealed table (`rows`) that row 5.6's second population counts: the sealed half,
+    human or mouse, a truth of `SITUATION_TRUTHS`, a class IDTrack answers, at least `least` judged units."""
+    return [r for r in rows if r["half"] == "sealed" and r["organism"] in DEVELOPED and r["truth"] in SITUATION_TRUTHS
+            and r["cls"] not in NOT_ANSWERED and int(r["judged_units"] or 0) >= least and int(r["judged"] or 0)]
+
+
+def situations_rows() -> list[Row]:
+    """Row 5.6, second population: on the sealed half, every declared class of the two situations IDTrack itself
+    answers (content: the holder of the transcripts where the record is silent; ends: the identical place where the
+    record ends), the class `apart` aside, under every truth that judges them for accuracy (the committees, the
+    molecules), human and mouse, in every relation of the assemblies; each cell of at least `MIN_UNITS` judged units
+    with its share right, Wilson's interval and its verdict at the bar; the count of cells per verdict."""
+    out, verdicts, srcs = [], collections.Counter(), []
+    for contest, short, words in SITUATIONS:
+        for relation in ("same", "chain"):
+            rel = f"{CONTESTS}/{contest}_{relation}_sealed.tsv"
+            srcs.append(rel)
+            for r in situation_cells(_read(REPOSITORY / rel)):
+                k, n = float(r["right"]), int(r["judged"])
+                lo, hi = wilson(k, n)
+                v = bar_verdict(k, n)
+                verdicts[v] += 1
+                out.append(_row("5.6", f"after.contests.situations.{short}.{relation}.{r['cls']}.{r['organism']}."
+                                f"{r['truth']}", "contests", "sealed", "text", v, k, n, lo, hi, "wilson",
+                                f"the situation '{words}' ({contest}), "
+                                f"{'within one assembly' if relation == 'same' else 'through a change of assembly'}, "
+                                f"class '{r['cls']}', {r['organism']}, judged by the {r['truth']} "
+                                f"({r['judged_units']} judged units): the verdict at the bar of {BAR} (holds where "
+                                "Wilson's lower end is at least the bar, fails where the upper end is below it, else "
+                                "short), with the answers right (k) of those judged (n)", rel))
+    cells = sum(verdicts.values())
+    for v in ("holds", "short", "fails"):
+        out.append(_count("5.6", f"after.contests.situations_cells_{v}", "contests", "sealed", verdicts[v], cells,
+                          "of the cells of the sealed half of the two situations IDTrack itself answers (content: the "
+                          "holder of the transcripts where the record is silent; ends: the identical place where the "
+                          "record ends), every declared class but 'apart', judged by the committees or the molecules, "
+                          f"human and mouse, both relations, with at least {MIN_UNITS} judged units: those whose "
+                          f"verdict at the bar of {BAR} is '{v}'", "; ".join(srcs)))
     return out
 
 
@@ -579,7 +632,69 @@ def tier2_rows(org: str = "homo_sapiens") -> list[Row]:
                lambda r: outcome(r) == "exact",
                f"{pop}, held out, answered by IDTrack by the holder of the transcripts, the sequence naming one gene: "
                "the share that is exactly that gene", _answers_source(org)),
-    ]
+    ] + _tier2_like_for_like(org, rows, pop)
+
+
+CALL = ("IDTrack's stored answer of the run that the scored line reads: the default call, inferred links allowed "
+        "(`answers_<label>.jsonl.gz`, `bridges_allowed` true; the call with recorded links alone is stored beside it "
+        "in the same table, columns `history_*`, and not read here), judged by the same sequence instrument (`idtrack_verdict`)")
+
+
+def idtrack_split(r: dict) -> str:
+    """IDTrack's answer on a line of row 5.8, by the sequence instrument: `no_gene` (the old sequence lies in no gene;
+    whatever IDTrack answers), `exact` (the sequence's gene alone), `tie` (several genes holding it), `copy` (the
+    instrument names equal copies and cannot choose), `another` (another gene, or a gene holding part of the
+    sequence or touching it)."""
+    if r["seq_class"] == "none":
+        return "no_gene"
+    if r["idtrack_verdict"] == "same":
+        return "exact" if r["idtrack_n"] == 1 else "tie"
+    return "copy" if r["idtrack_verdict"] == "copy" else "another"
+
+
+def walk_split(r: dict) -> str:
+    """The second tier's walk on a line of row 5.8, by the sequence instrument: `no_gene` (the old sequence lies in no
+    gene), `right` (its successors hold the sequence's gene) or `wrong` (another gene, or one holding part of the
+    sequence or touching it)."""
+    if r["seq_class"] == "none":
+        return "no_gene"
+    return "right" if r["tier2_verdict"] == "same" else "wrong"
+
+
+def _tier2_like_for_like(org: str, rows: list[dict], pop: str) -> list[Row]:
+    """Row 5.8, like for like: the walk where a gene exists; IDTrack's answers on the same lines, split by the same
+    instrument, for all it answers, those decided by the holder of the transcripts and those equal to the walk's
+    successors; the walk on the lines IDTrack leaves unanswered."""
+    src = _answers_source(org)
+    gene = [r for r in rows if r["seq_class"] != "none"]
+    k, n, rate, lo, hi = boot(gene, lambda r: walk_split(r) == "right")
+    out = [_row("5.8", f"after.sequence.tier2_walk_right_where_gene.{org}", "sequence", "both", "share", k / n, k, n,
+                lo, hi, "bootstrap over lineages",
+                f"{pop}, the old sequence lying in a gene of the target: the share whose successors include the gene "
+                "the sequence names", src)]
+    answered = [r for r in rows if r["idtrack_n"]]
+    groups = (("answered", "answered by IDTrack (any route)", answered),
+              ("holder", "answered by IDTrack by the holder of the transcripts (recorded, decided by content)",
+               [r for r in answered if r["idtrack_route"] == "recorded" and r["decided_by"] == "content"]),
+              ("equal", "answered by IDTrack with exactly the walk's successors",
+               [r for r in answered if r["idtrack_best"] == r["tier2"]]))
+    words = {"exact": "exactly the gene the sequence names", "tie": "a tie of several genes that holds it",
+             "copy": "an answer where the instrument names equal copies and cannot choose",
+             "another": "another gene, or a gene that holds part of the sequence or touches it",
+             "no_gene": "any answer on a line whose old sequence lies in no gene"}
+    for tag, desc, mine in groups:
+        for what in ("exact", "tie", "copy", "another", "no_gene"):
+            c = sum(1 for r in mine if idtrack_split(r) == what)
+            out.append(_count("5.8", f"after.sequence.tier2_idtrack_{tag}_{what}.{org}", "sequence", "both", c,
+                              len(mine), f"{pop}, {desc}: the answers that are {words[what]}. {CALL}", src))
+    silent = [r for r in rows if not r["idtrack_n"]]
+    for what, desc in (("right", "the walk's successors hold the gene the sequence names"),
+                       ("wrong", "the walk names another gene, or a gene that holds part of the sequence or touches it"),
+                       ("no_gene", "the walk names a successor where the old sequence lies in no gene")):
+        c = sum(1 for r in silent if walk_split(r) == what)
+        out.append(_count("5.8", f"after.sequence.tier2_idtrack_silent_walk_{what}.{org}", "sequence", "both", c,
+                          len(silent), f"{pop}, IDTrack giving no answer: the lines where {desc}. {CALL}", src))
+    return out
 
 
 # --- the part -----------------------------------------------------------------------------------------------------
