@@ -1262,3 +1262,121 @@ def test_every_waiting_number_and_every_verdict_of_the_scorecard_is_declared():
     assert "scorecard.kinds_judged" in declared and "contests.bar" in declared
     assert all(declared[k].fmt.kind == "bar" for k in declared if k.startswith("fig4.situations.")
                and k.endswith(".verdict"))
+
+
+def test_an_estimate_left_empty_in_a_cell_with_no_judged_unit_is_no_number(tmp_path):
+    """A step leaves the estimate and bounds of a cell with no judged unit empty: a held number reads it as no number
+    and prints the small rule's counts, a verdict at the bar says no conclusion; the same empty cell with 30 judged
+    units or more, or read by any other format, is a problem."""
+    f = tmp_path / "t.tsv"
+    f.write_text("half\tshare\tlow\thigh\tjudged_units\tright\tjudged\n"
+                 "sealed\t\t\t\t0\t0\t0\nboth\t\t\t\t0\t0\t0\nopen\t\t\t\t40\t0\t40\n")
+    reg = V.Registry(tmp_path)
+    cols = ["share", "low", "high", "judged_units", "right", "judged"]
+    held = {"where": {"half": "sealed"}, "column": cols, "beside": {"where": {"half": "both"}, "column": ["right", "judged"]}}
+    v = reg.add("a.held", V.Source("t.tsv", held), V.held(V.percent(1)))
+    assert v.raw[:4] == [None, None, None, 0] and v.plain == "0 of 0 (both halves: 0 of 0)"
+    verdict = {"where": {"half": "sealed"}, "column": cols[:4]}
+    assert reg.add("a.bar", V.Source("t.tsv", verdict), V.bar(0.9)).plain == "no conclusion"
+    with pytest.raises(ValueError, match="an empty cell"):  # 40 judged units: the estimate is needed
+        reg.add("b.held", V.Source("t.tsv", {**held, "where": {"half": "open"}}), V.held(V.percent(1)))
+    with pytest.raises(ValueError, match="an empty cell"):  # another format reads the cell as it is
+        reg.add("c.share", V.Source("t.tsv", {"where": {"half": "sealed"}, "column": "share"}), V.percent(1))
+    with pytest.raises(ValueError, match="an empty cell"):
+        V.read_source(f, verdict)  # not read as a held number: every cell is a number
+
+
+def test_a_count_of_rows_that_the_comparisons_leave_none_of_is_zero(tmp_path):
+    """A count whose names select rows and whose comparisons leave none is 0; where the names select no row, the
+    table does not hold the rows yet."""
+    f = tmp_path / "t.tsv"
+    f.write_text("organism\tfold\tlower\nrat\tboth\t0.9\ncow\tboth\t0.95\n")
+    path = {"where": {"organism": ["rat", "cow"], "fold": "both", "lower": {"below": 0.85}}, "column": "organism",
+            "reduce": "count"}
+    assert V.read_source(f, path) == 0
+    assert V.read_source(f, {**path, "where": {**path["where"], "lower": {"below": 0.92}}}) == 1
+    assert V.Registry(tmp_path).add("a.count", V.Source("t.tsv", path), V.word()).plain == "zero"
+    with pytest.raises(V.NoRow):
+        V.read_source(f, {**path, "where": {**path["where"], "fold": "open"}})
+    with pytest.raises(V.NoRow):  # a value read from one row still needs that row
+        V.read_source(f, {"where": {"organism": "rat", "lower": {"below": 0.85}}, "column": "lower"})
+
+
+def test_the_halves_set_the_half_in_each_json_path_and_give_an_empty_cell_its_units_alone(tmp_path, monkeypatch):
+    """A number read by several JSON paths has its half set in each of its first four (estimate, low, high, judged
+    units); a cell with no judged unit gives its units alone and the row no difference."""
+    from idtrack_reproducibility.paper import halves as H
+    from idtrack_reproducibility.paper import sources
+    from idtrack_reproducibility.paper import stated as S
+
+    paths = [["v_sealed", "held", "share"], ["v_sealed", "held", "lo"], ["v_sealed", "held", "hi"],
+             ["v_sealed", "units"], ["v_sealed", "held", "k"], ["v_both", "held", "k"]]
+    assert H.with_half(paths, "open") == [["v_open", "held", "share"], ["v_open", "held", "lo"],
+                                          ["v_open", "held", "hi"], ["v_open", "units"]]
+    monkeypatch.setattr(sources, "LABEL", "9.9.9")
+    cols = ["right_1mb_share", "lo", "hi", "units", "right", "n"]
+    S.write_list([S.Stated("g.none", RATES_SEALED, {"where": {"scope": "sealed", "route": "none"}, "column": cols,
+                                                    "beside": {"where": {"scope": "both"}, "column": ["right", "n"]}},
+                           V.held(V.percent(1)), "sealed", "accuracy", (), "units")], tmp_path)
+    head = "scope\troute\tright_1mb_share\tlo\thi\tunits\tright\tn\n"
+    pub = tmp_path / "results/experiments/uc_gwas/scores/9.9.9/rates.tsv"
+    pub.parent.mkdir(parents=True)
+    pub.write_text(head + "open\tnone\t\t\t\t0\t0\t0\n")
+    twin = tmp_path / "results/experiments/sealed/uc_gwas/scores/9.9.9/rates_sealed.tsv"
+    twin.parent.mkdir(parents=True)
+    twin.write_text(head + "sealed\tnone\t\t\t\t0\t0\t0\nboth\tnone\t\t\t\t0\t0\t0\n")
+    row = H.read(tmp_path)[0]
+    assert (row["open_estimate"], row["open_units"], row["sealed_estimate"], row["sealed_units"]) == (None, 0, None, 0)
+    assert row["difference"] is None and row["differs"] is None
+
+
+def test_before_the_opening_the_open_numbers_are_read_and_the_sealed_ones_in_shape_from_their_twins(tmp_path,
+                                                                                                   monkeypatch):
+    """Before the opening, `paper check` reads every number of the open half and of both halves (one that does not
+    register is a problem; one that waits on a step is not, until the opening) and every number of a sealed file in
+    shape from its open twin, its half set to open: a twin that is not there, a column it lacks, a filter that selects
+    no row of it, a cell its format cannot print. A number with no open counterpart (a qualified half) is checked for
+    its twin's columns alone. No sealed file is read: none exists here."""
+    import dataclasses
+
+    from idtrack_reproducibility.paper import numbers as N
+    from idtrack_reproducibility.paper import sources
+
+    monkeypatch.setattr(sources, "LABEL", "9.9.9")
+    cols = ["right_1mb_share", "lo", "hi", "units", "right", "n"]
+
+    def held(key, where, file=RATES_SEALED):
+        from idtrack_reproducibility.paper import stated as S
+        return S.Stated(key, file, {"where": where, "column": cols,
+                                    "beside": {"where": {"scope": "both"}, "column": ["right", "n"]}},
+                        V.held(V.percent(1)), "sealed", "accuracy", (), "units")
+
+    declared = [
+        held("s.good", {"scope": "sealed", "route": "idtrack_9.9.9"}),
+        held("s.no_row", {"scope": "sealed", "route": "absent"}),
+        held("s.no_column", {"scope": "sealed", "route": "idtrack_9.9.9", "organism": "cow"}),
+        held("s.strict", {"scope": "sealed_strict", "route": "absent"}),
+        held("s.empty_cell", {"scope": "sealed", "route": "empty"}),
+        _stated("o.count", RATES, "alone", "both", where={"scope": "open", "route": "empty"}, column="right_1mb_share",
+                fmt=V.percent(1)),
+        dataclasses.replace(_stated("o.waits", RATES, "alone", "both", where={"scope": "open", "route": "x"}),
+                            waits="a table to be written"),
+    ]
+    monkeypatch.setattr(N, "declarations", lambda: declared)
+    assert N.twin_problems(tmp_path) == ["s.good: its open twin results/experiments/uc_gwas/scores/{label}/rates.tsv "
+                                         "is not stored", "s.no_row: its open twin results/experiments/uc_gwas/scores"
+                                         "/{label}/rates.tsv is not stored", "s.no_column: its open twin results/"
+                                         "experiments/uc_gwas/scores/{label}/rates.tsv is not stored",
+                                         "s.empty_cell: its open twin results/experiments/uc_gwas/scores/{label}/"
+                                         "rates.tsv is not stored"]
+    pub = tmp_path / "results/experiments/uc_gwas/scores/9.9.9/rates.tsv"
+    pub.parent.mkdir(parents=True)
+    pub.write_text("scope\troute\tright_1mb_share\tlo\thi\tunits\tright\tn\n"
+                   "open\tidtrack_9.9.9\t0.8\t0.75\t0.85\t200\t160\t200\nopen\tempty\t\t\t\t40\t0\t40\n")
+    found = N.twin_problems(tmp_path)
+    assert [p.split(":")[0] for p in found] == ["s.no_row", "s.no_column", "s.empty_cell"]
+    assert "no row of its open twin" in found[0] and "holds no column organism" in found[1]
+    assert "an empty cell" in found[2]
+    assert N.unregistered(tmp_path, waiting=False) == ["o.count: its file exists and it does not register: an empty "
+                                                       "cell"]
+    assert N.unregistered(tmp_path)[-1] == "o.waits: it still waits on a table to be written"

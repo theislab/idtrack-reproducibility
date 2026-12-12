@@ -5,7 +5,10 @@
     idtrack-repro paper all <manuscript>                         both: figures into <manuscript>/figures/
     idtrack-repro paper check <manuscript>                       the written numbers and tables against their files,
                                                                  the declarations against their rule, the list and
-                                                                 the other files of results/paper/
+                                                                 the other files of results/paper/, every number
+                                                                 read (before the opening: the open half's and both
+                                                                 halves', the sealed ones in shape from their open
+                                                                 twins)
     idtrack-repro paper list                                     the list of stated numbers, with its SHA-256
     idtrack-repro paper halves                                   the halves of every accuracy, side by side
     idtrack-repro paper scorecard                                the scorecard
@@ -93,8 +96,12 @@ def check_written(repository: Path = ROOT, data: Path | None = None) -> tuple[li
 def check(manuscript: Path, data: Path | None) -> list[str]:
     generated = manuscript / "generated"
     problems = check_written(ROOT, data)[0]
-    if stated.opened(ROOT):  # once a sealed half is opened, a number whose file exists is read or is a problem
-        problems += numbers.unregistered(ROOT, data)
+    opened = stated.opened(ROOT)
+    # a number whose file exists is read or is a problem: before the opening those of the open half and of both
+    # halves, with every sealed number read in shape from its open twin; once a sealed half is opened, every number
+    problems += numbers.unregistered(ROOT, data, waiting=opened)
+    if not opened:
+        problems += numbers.twin_problems(ROOT, data)
     problems += V.check(generated / "values.json", ROOT, data)
     problems += tables.check_index(generated / "tables.json", ROOT, data)
     written = generated / "values.json"

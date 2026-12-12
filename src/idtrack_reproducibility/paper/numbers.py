@@ -25,7 +25,8 @@ from idtrack_reproducibility.paper.tables import Column, Table
 from idtrack_reproducibility.paper.tables import latex_text as tables_text
 
 __all__ = ["CASES", "DESIGN", "G_BY_DISTANCE", "SURVEY", "SURVEY_DATING", "VOCABULARIES", "Declare", "declarations",
-           "labelled", "define", "published", "register", "registry", "sealed", "tables"]
+           "labelled", "define", "published", "register", "registry", "sealed", "tables", "twin_problems",
+           "unregistered"]
 
 SURVEY = "results/experiments/survey/records/summary.json"
 """The survey's pilot: the tables of its 288 sampled series (docs/experiments/survey.md, "The pilot")."""
@@ -219,15 +220,17 @@ def _register(reg: V.Registry, s: S.Stated) -> tuple[V.Value | None, str]:
         return None, f"{file} holds no field {e}"
 
 
-def unregistered(repository: Path, data: Path | None = None) -> list[str]:
-    """The declared numbers whose file exists and that do not register, with what the file lacks, and those that still
-    wait on a step (`stated.Stated.waits`): once a sealed half is opened (`stated.opened`), every such number is a
-    problem of `paper check`, never an awaited one."""
+def unregistered(repository: Path, data: Path | None = None, waiting: bool = True) -> list[str]:
+    """The declared numbers whose file exists and that do not register, with what the file lacks, and, with `waiting`,
+    those that still wait on a step (`stated.Stated.waits`). `paper check` names them as problems: before the opening
+    the numbers of the open half and of both halves (a sealed file is not there yet), the numbers that wait apart;
+    once a sealed half is opened (`stated.opened`), every number, none awaited any more."""
     reg = V.Registry(Path(repository), Path(data) if data else None)
     out = []
     for s in declarations():
         if s.waits:
-            out.append(f"{s.key}: it still waits on {s.waits}")
+            if waiting:
+                out.append(f"{s.key}: it still waits on {s.waits}")
             continue
         try:
             got, why = _register(reg, s)
@@ -235,6 +238,88 @@ def unregistered(repository: Path, data: Path | None = None) -> list[str]:
             got, why = None, str(e)
         if got is None and why:
             out.append(f"{s.key}: its file exists and it does not register: {why}")
+    return out
+
+
+def _at_open(path: Any) -> tuple[Any, bool]:
+    """(a sealed number's path with its half set to the open half, whether a row of the open half answers it): the
+    filter's half column (`stated.HALF_COLUMNS`) of a table, the count of both halves beside it (`beside`) as well, or
+    the step of each JSON path that names the half. A qualified half (`sealed_strict`) has no open counterpart by its
+    definition, and a number of the organisms on which nothing was developed (kind `organisms`: every unit held out)
+    has no open half; a path that names no half reads the open twin as it reads the sealed file."""
+    if isinstance(path, dict):
+        where = dict(path.get("where") or {})
+        col = next((c for c in S.HALF_COLUMNS if c in where and S.half_of(where[c]) is not None), None)
+        if col is None:
+            return path, True
+        if S.half_of(where[col]) != str(where[col]):
+            return path, False
+        where[col] = "open"
+        out = {**path, "where": where}
+        if path.get("beside"):
+            out["beside"] = {**path["beside"], "where": {k: "open" if k == col else v
+                                                         for k, v in path["beside"]["where"].items()}}
+        return out, True
+
+    def step(p: list[Any]) -> list[Any]:
+        for i, x in enumerate(p):
+            if isinstance(x, str):
+                for h in S.HALVES[:3]:
+                    if x == h or x.endswith("_" + h):
+                        return p[:i] + [x[: len(x) - len(h)] + "open"] + p[i + 1:]
+        return p
+
+    if isinstance(path, dict) or not path:
+        return path, True
+    if all(isinstance(p, list) for p in path):
+        return [step(p) for p in path], True
+    return step(list(path)), True
+
+
+def twin_problems(repository: Path, data: Path | None = None) -> list[str]:
+    """Before the opening, every number of a sealed file read in shape from its open twin (`stated.pair_of`), with its
+    half set to the open half (`_at_open`): the twin is stored and published, it holds the columns the path reads and
+    selects by, its filter selects a row, and the format prints the number read there (a number the small rule does
+    not state passes). A sealed number of a kind with no open half, or of a qualified half, has no open counterpart:
+    its twin, where it is published, is checked for its columns alone. No cell of a sealed file is read; `paper check` names these problems before the opening, and
+    `idtrack-repro experiments publish --sealed` refuses to open the fold while one is named, since no list can be
+    logged after the opening."""
+    reg = V.Registry(Path(repository), Path(data) if data else None)
+    out = []
+    for s in declarations():
+        if s.waits or not s.file.startswith(sources.SEALED_PREFIX):
+            continue
+        twin = S.pair_of(s.file)
+        path, rows = _at_open(labelled(s.path))
+        rows = rows and s.kind != "organisms"
+        try:
+            root, file = sources.locate(twin, repository, data)
+        except sources.Awaited:
+            if rows:
+                out.append(f"{s.key}: its open twin {twin} is not stored")
+            continue
+        except ValueError as e:
+            if rows:
+                out.append(f"{s.key}: its open twin is not published: {e}")
+            continue
+        full = reg.base(root) / file
+        if isinstance(path, dict) and "column" in path:
+            missing = _missing_columns(full, path)
+            if missing:
+                out.append(f"{s.key}: its open twin {file} holds no column {', '.join(missing)}")
+                continue
+        if not rows:
+            continue
+        try:
+            raw = V.read_source(full, path, V.reads_held(s.fmt))
+            s.fmt(V.no_spread(raw) if V.is_share(s.fmt) else raw)
+        except V.TooFew:
+            pass
+        except V.NoRow:
+            out.append(f"{s.key}: no row of its open twin {file} has the filter of the open half")
+        except (ValueError, KeyError, IndexError, TypeError) as e:
+            out.append(f"{s.key}: its open twin {file} does not give a number its format prints: "
+                       f"{type(e).__name__}: {e}")
     return out
 
 

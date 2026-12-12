@@ -1402,7 +1402,8 @@ def cmd_publish(names, out=print, sealed=False, compare=False):
     records as opened for this version is refused. The opening is the run of record's alone (`[data] of_record =
     true`, with none of `fold.record_problems`), and it is whole or nothing: every file is decided before any is
     removed, copied or recorded, and a problem (a pattern no step writes, a writer that is not current, a table to be
-    copied that is larger than `SEALED_TABLE_CEILING`) stops it with nothing changed. Nothing is published from a data
+    copied that is larger than `SEALED_TABLE_CEILING`, a number of the list of stated numbers whose open twin does not
+    give it in shape, `list_problems`) stops it with nothing changed. Nothing is published from a data
     root made for an exercise of the fold (`fold.exercise`).
 
     With `compare` (a reader's road, with or without `sealed`) nothing is written: each file the present run would
@@ -1434,6 +1435,8 @@ def cmd_publish(names, out=print, sealed=False, compare=False):
             raise SystemExit(f"the fold's log records the sealed half of {', '.join(again)} as opened for IDTrack "
                              f"{label()} already ({os.path.join('results', 'experiments', FOLD_LOG)})")
     todo, problems, refused = _to_publish(names, us, sealed)
+    if sealed:
+        refused += list_problems()
     if compare:
         return _compare(todo, problems + refused, sealed, out)
     for p in problems + refused:
@@ -1544,6 +1547,17 @@ def _sources(writer, pat):
     """The files of a published pattern that a unit made, in the data root."""
     src = out_path(writer, pat)
     return sorted(glob.glob(src)) if "*" in src else [src]
+
+
+def list_problems():
+    """The problems of the list of stated numbers that the opening cannot leave behind, since no list is logged after
+    it (docs/fold.md): every sealed number read in shape from its open twin (`paper.numbers.twin_problems`). No cell
+    of a sealed file is read."""
+    from pathlib import Path
+
+    from idtrack_reproducibility.paper import numbers as PN
+    data = Path(CFG.get().root)
+    return [f"the list of stated numbers: {p}" for p in PN.twin_problems(Path(ROOT), data if data.is_dir() else None)]
 
 
 def sealed_records(n):

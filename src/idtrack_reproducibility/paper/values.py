@@ -24,11 +24,16 @@ Formats:
   raw number is [estimate, low, high, judged units, k, n, k of both halves, n of both halves]: the format reads the
   judged units when the value is written, so that no key is declared small or large by hand. A held difference
   between two routes has no count: its raw number is [estimate, low, high, judged units], and under `SMALL` it is not
-  printed at all (no margin is stated on so few units);
+  printed at all (no margin is stated on so few units). A step leaves the estimate or a bound of a cell with no judged
+  unit empty: under `SMALL` judged units such a cell is read as no number (`None`), which the small rule never prints;
+  an empty cell anywhere else is a problem;
 - `word`: a whole number as the prose writes it in words (`one` to `twenty`; a larger one in digits), from the raw
   number as it is (`style` ""), from its reciprocal ("reciprocal": a share of 0.2 is "one in five"'s `five`) or its
   complement ("complement": 1 less the number), or as an ordinal ("ordinal": `fifth`), times `scale` (12 months to a year: `scale` 1/12), rounded by its
   bound; a word of the held-out half reads [the number, its judged units] and is refused under `SMALL`.
+
+A count of rows (`reduce: count`) whose filter selects rows by name (an equality or a list of values) and whose
+comparisons (`COMPARE`) leave none is 0; where the names select no row, the table does not hold the rows yet (`NoRow`).
 
 Directional rounding: a value stated as a bound is rounded so that the printed statement stays true. An "at most"
 value (`bound="at_most"`) is rounded up, an "at least" value (`bound="at_least"`) down. Without a bound a number is
@@ -54,7 +59,7 @@ from typing import Any
 
 __all__ = ["BAR_WORDS", "GROUP_FROM", "SMALL", "THOUSANDS", "Format", "NoRow", "Registry", "Source", "TooFew", "Value",
            "bar", "bar_verdict", "count", "held", "interval", "is_share", "label", "no_spread", "number", "percent",
-           "points", "ratio", "read_source", "rounded", "sha256", "span", "wilson", "word"]
+           "points", "ratio", "read_source", "reads_held", "rounded", "sha256", "span", "wilson", "word"]
 
 THOUSANDS = ","
 """The separator of thousands, as the journal prints them (`1,173`). One setting: a thin space is `"\\,"`."""
@@ -532,6 +537,12 @@ def no_spread(raw: Any) -> Any:
     return raw
 
 
+def reads_held(fmt: Format) -> bool:
+    """Whether a number's raw value is [estimate, low, high, judged units, ...] of the held-out half by the small rule:
+    a held number or a verdict at the bar (an estimate left empty under `SMALL` judged units is no number)."""
+    return fmt.kind in ("held", "bar")
+
+
 def is_share(fmt: Format) -> bool:
     """Whether a held number is a share (its inner format a percentage), to which `no_spread` applies."""
     return fmt.kind == "held" and fmt.inner is not None and fmt.inner.kind == "percent"
@@ -598,7 +609,21 @@ def _part(row: dict[str, str], column: str) -> Any:
     return float(m.group(1) if column.endswith(":low") else m.group(2))
 
 
-def _table(full: str, path: Any) -> Any:
+def _held_parts(row: dict[str, str], columns: list[str]) -> list[Any]:
+    """[estimate, low, high, judged units, ...] of a held number or of a verdict at the bar: an estimate or a bound
+    that the step left empty is None where the judged units are under `SMALL` (a cell with no judged unit); every
+    other cell is read as `_part` reads it, an empty one a problem."""
+    judged = _part(row, columns[3])
+    return [None if i < 3 and judged < SMALL and not row[stored_column(c)].strip() else _part(row, c)
+            for i, c in enumerate(columns)]
+
+
+def _named(where: dict[str, Any]) -> dict[str, Any]:
+    """The filter's selections by name (an equality or a list of values), its comparisons (`COMPARE`) left out."""
+    return {k: v for k, v in where.items() if not isinstance(v, dict)}
+
+
+def _table(full: str, path: Any, held: bool = False) -> Any:
     if not isinstance(path, dict) or "column" not in path:
         raise ValueError(f"the path into a table names a column: {path!r}")
     where = dict(path.get("where") or {})
@@ -607,10 +632,16 @@ def _table(full: str, path: Any) -> Any:
         raise ValueError(f"no reduction {how!r} (one of {REDUCE})")
     if combine not in COMBINE:
         raise ValueError(f"no combination {combine!r} (one of {COMBINE})")
-    rows = _rows(full, where)
+    try:
+        rows = _rows(full, where)
+    except NoRow:  # a count over rows that the names select and the comparisons leave none of is 0
+        if how != "count" or _named(where) == where:
+            raise
+        rows = []
+        named = _rows(full, _named(where))
     columns = path["column"] if isinstance(path["column"], list) else [path["column"]]
     for c in columns + ([path["divide_by"]] if path.get("divide_by") else []):
-        if stored_column(c) not in rows[0]:
+        if stored_column(c) not in (rows or named)[0]:
             raise ValueError(f"{os.path.basename(full)} has no column {stored_column(c)!r}")
     if path.get("per_row"):  # the columns made one number in each row, then reduced over the rows
         if not combine or how in ("count", "distinct"):
@@ -624,7 +655,7 @@ def _table(full: str, path: Any) -> Any:
     elif how is None:
         if len(rows) != 1:
             raise ValueError(f"{len(rows)} rows of {os.path.basename(full)} have {where}; a value needs one")
-        got = [_part(rows[0], c) for c in columns]
+        got = _held_parts(rows[0], columns) if held and len(columns) >= 4 else [_part(rows[0], c) for c in columns]
     elif how == "count":
         got = [len(rows)]
     elif how == "distinct":
@@ -642,11 +673,12 @@ def _table(full: str, path: Any) -> Any:
                               "where": {**where, **o["where"]}})
         got = _combined(o.get("combine", "difference"), [got, again])
     if path.get("scale") is not None:
-        got = [x * path["scale"] for x in got] if isinstance(got, list) else got * path["scale"]
+        got = [None if x is None else x * path["scale"] for x in got] if isinstance(got, list) else \
+            got * path["scale"]
     if path.get("turned"):  # a difference read the other way round: [estimate, low, high, ...] negated
         if not isinstance(got, list) or len(got) < 3:
             raise ValueError("`turned` negates an estimate with its interval [estimate, low, high, ...]")
-        got = [-got[0], -got[2], -got[1]] + got[3:]
+        got = [None if x is None else -x for x in (got[0], got[2], got[1])] + got[3:]
     if path.get("beside"):  # the same cell read in another row (the count of both halves beside a held one)
         b = path["beside"]
         more = _table(full, {"where": {**where, **b["where"]}, "column": list(b["column"])})
@@ -672,11 +704,12 @@ def _json_step(node: Any, step: Any) -> Any:
     return node[step]
 
 
-def read_source(full: str | os.PathLike, path: Any) -> Any:
-    """The raw number (or list of numbers) at `path` in the file `full` (`Source` says what a path is)."""
+def read_source(full: str | os.PathLike, path: Any, held: bool = False) -> Any:
+    """The raw number (or list of numbers) at `path` in the file `full` (`Source` says what a path is). `held`: the
+    path reads [estimate, low, high, judged units, ...] of a held number or of a verdict at the bar (`reads_held`)."""
     full = str(full)
     if full.endswith((".tsv", ".csv", ".tsv.gz", ".csv.gz")):
-        return _table(full, path)
+        return _table(full, path, held)
     if full.endswith((".json", ".py")):
         if isinstance(path, dict):  # several paths combined: {"keys": [path, ...], "combine": ..., "scale": ...}
             if path.get("combine") not in COMBINE:
@@ -756,7 +789,7 @@ class Registry:
         if key in self.values:
             raise ValueError(f"{key!r} is registered twice")
         full = self.base(source.root) / source.file
-        raw = read_source(full, source.path)
+        raw = read_source(full, source.path, reads_held(fmt))
         raw = no_spread(raw) if is_share(fmt) else raw
         printed = fmt(raw)
         value = Value(key, raw, printed.tex, printed.plain, source, sha256(full), note or fmt.note, fmt)
@@ -794,8 +827,10 @@ class Registry:
 
 def check(values_json: str | os.PathLike, repository: Path, data: Path | None = None) -> list[str]:
     """The problems of a written values.json: a file whose sha256 changed, a raw number that is no longer at its
-    path, a text that its format does not give from the raw number."""
+    path, a text that its format does not give from the raw number; none where no values.json is written."""
     problems = []
+    if not Path(values_json).exists():
+        return problems
     records = json.loads(Path(values_json).read_text(encoding="utf-8"))
     for key, r in sorted(records.items()):
         base = data if r["root"] == "data" else repository
@@ -809,7 +844,7 @@ def check(values_json: str | os.PathLike, repository: Path, data: Path | None = 
         if sha256(full) != r["sha256"]:
             problems.append(f"{key}: {r['file']} has changed since the value was written")
         try:
-            raw = read_source(full, r["path"])
+            raw = read_source(full, r["path"], reads_held(Format.from_spec(r["format"])))
         except (ValueError, KeyError, IndexError) as e:
             problems.append(f"{key}: {e}")
             continue

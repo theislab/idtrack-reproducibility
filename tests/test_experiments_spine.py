@@ -25,6 +25,13 @@ from idtrack_reproducibility.experiments import spine as S
 MAIN = re.compile(r"^if __name__ == .__main__.:", re.M)
 
 
+@pytest.fixture(autouse=True)
+def _list_in_shape(monkeypatch):
+    """The opening refuses while a stated number is not in shape in its open twin (`spine.list_problems`, read from the
+    paper's declarations, tested in tests/test_paper.py): the experiments of these tests are no part of the paper."""
+    monkeypatch.setattr(S, "list_problems", lambda: [])
+
+
 @pytest.fixture
 def root(tmp_path, monkeypatch):
     cfg = tmp_path / "idtrack-repro.toml"
@@ -2254,3 +2261,26 @@ def test_in_the_standin_the_tools_units_read_family_g_s_folder_of_the_standin(ro
     _scored(root, TS.ORGANISMS[0], commit="c" * 40, g={"tree": "v"})
     with pytest.raises(SystemExit, match=f"stated/{TS.ORGANISMS[0]} \\(commit {'c' * 40}\\)"):
         S.check_made_by_run(u)
+
+
+def test_the_opening_refuses_while_a_stated_number_is_not_in_shape_in_its_open_twin(root, monkeypatch):
+    """No list is logged after the opening, so a number of the list that its sealed file's open twin does not give in
+    shape stops the opening with nothing changed, and `--compare` names the same problem."""
+    decl = _fixture(root, monkeypatch, _sealed_steps())
+    decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's outcomes"}
+    decl.SEALED_RECORDS = ()
+    monkeypatch.setattr(S, "ROOT", str(root / "repo"))
+    _of_record(root, monkeypatch)
+    S.cmd_run([])
+    assert S.cmd_publish(["demo"], out=lambda *a: None) == 0
+    pub = root / "repo" / "results" / "experiments"
+    before = _tree(pub)
+    monkeypatch.setattr(S, "list_problems", lambda: ["the list of stated numbers: a.key: no row of its open twin"])
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True) == 1
+    assert _tree(pub) == before and not (pub / "sealed").exists() and S.opened_before("9.9.9") == set()
+    assert "problem: the list of stated numbers: a.key: no row of its open twin" in lines
+    assert lines[-1].startswith("nothing published, nothing opened")
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 1
+    assert any("a.key: no row of its open twin" in x for x in lines)

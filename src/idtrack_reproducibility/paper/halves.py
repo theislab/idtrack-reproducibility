@@ -14,7 +14,9 @@ with fewer than `values.SMALL` judged units on either half has no difference: it
 whose bootstrap interval has no spread (every unit of the half right, or none) takes Wilson's interval over the judged
 units (`values.no_spread`), as the printed number does. A row whose half is qualified (`sealed_strict`: the stricter
 reading of the sealed half) has no open counterpart by its definition: only its sealed cell is read, and it has no
-difference. A row its file does not hold yet is awaited, as in the registry (`values.NoRow`).
+difference. A row its file does not hold yet is awaited, as in the registry (`values.NoRow`). A cell with no judged
+unit, whose estimate and bounds the step left empty, gives its units alone, as the small rule reads it (`values`,
+`held`).
 
 `write` writes the table into this repository (`FILE`); before the fold is opened the sealed twins are awaited and
 only the open half is filled. The manuscript's table and the paper's keys `halves.*` read that file; the panel is
@@ -58,7 +60,11 @@ def compared(rows: list[dict[str, str]]) -> list[dict[str, str]]:
 def with_half(path: Any, half: str) -> Any:
     """A list row's path, reading its estimate, interval and judged units only (turned around where the list's path
     turns them), with its half set to `half`: the filter's half column (`stated.half_column`; a qualified half such as
-    `sealed_strict` keeps its qualifier) of a table, or the step of a JSON path that names the half."""
+    `sealed_strict` keeps its qualifier) of a table, or the step of a JSON path that names the half; of several JSON
+    paths (one per number: estimate, low, high, judged units, then the counts), the first four, each with its half
+    set."""
+    if isinstance(path, list) and path and all(isinstance(p, list) for p in path):
+        return [with_half(p, half) for p in path[:4]]
     if isinstance(path, dict):
         where = dict(path.get("where") or {})
         col = next((c for c in S.HALF_COLUMNS if c in where and S.half_of(where[c]) is not None), None)
@@ -96,7 +102,7 @@ def _read(file: str, path: Any, repository: Path, data: Path | None, share: bool
 
     base = Path(repository) if root == "repository" else Path(data)  # type: ignore[arg-type]
     try:
-        got = list(V.read_source(base / rel, labelled(path)))[:4]
+        got = list(V.read_source(base / rel, labelled(path), held=True))[:4]
     except V.NoRow:
         return None
     return V.no_spread(got) if share else got
