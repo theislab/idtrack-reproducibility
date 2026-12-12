@@ -1073,6 +1073,11 @@ def test_every_file_the_census_analysis_writes_is_declared(data_root, monkeypatc
     assert {"records/census/guessers_compared.jsonl", "records/census/pairs_compared.jsonl",
             "records/census/reading_300_all.tsv", "records/census/pairs_homo_sapiens.parquet"} <= written
     assert not [f for f in written if not any(fnmatch.fnmatch(f, w) for w in writes)]
+    # no file it writes names a path of the machine that made it: a file among them is published
+    from idtrack_reproducibility.experiments import spine
+    top = os.path.dirname(S.records_root())
+    assert not {f: spine.absolute_paths(os.path.join(top, f))[:1] for f in written
+                if not f.endswith(".parquet") and spine.absolute_paths(os.path.join(top, f))}
 
 
 def test_the_guessers_are_compared_on_common_lists_and_over_every_stated_list(data_root, monkeypatch):

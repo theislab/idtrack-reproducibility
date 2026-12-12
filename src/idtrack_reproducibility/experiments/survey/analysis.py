@@ -430,7 +430,7 @@ def reading_lists(stated, series, n=300, seed=SEED):
                 fh.write(f"{a}\t{FO.fold(a)}\t{cls}"
                          f"\t{';'.join(sorted(s.get('assemblies') or {}))}\t{' | '.join(texts)[:300]}\t{soft}\n")
         os.replace(path + ".tmp", path)
-        out[name] = dict(pool=len(pool), listed=len(pick), path=path)
+        out[name] = dict(pool=len(pool), listed=len(pick), path=os.path.relpath(path, S.records_root()))
     return out
 
 
