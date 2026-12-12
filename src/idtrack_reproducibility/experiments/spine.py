@@ -1388,7 +1388,8 @@ def opened_before(label):
 def cmd_publish(names, out=print, sealed=False, compare=False):
     """Each experiment's headline tables (`PUBLISH`) and the files of the costs it measures (`COSTS`) copied into
     `results/experiments/<name>/`, a row each in `results/experiments/provenance.tsv`: the unit that wrote it, its
-    source in the data root, the stamp.
+    source in the data root, the stamp. A source file that holds an absolute path stops it before anything is removed,
+    copied or recorded (`_to_publish`).
 
     With `sealed`, the opening of the sealed half (docs/reproduce.md, "The sealed half"): of the files each experiment
     declares in `SEALED` (IDTrack's outcomes on the sealed units, which no published table holds), the tables are
